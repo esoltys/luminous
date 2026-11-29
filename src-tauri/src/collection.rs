@@ -11,6 +11,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use luminous_metadata::{cue, dr};
+use rand::RngExt;
 use rayon::prelude::*;
 
 use rusqlite::params;
@@ -3063,34 +3064,234 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
 }
 
 // ---------------------------------------------------------------------------
-// Queue population mode (#120) — weighted-random selection fragments
+// Queue population mode (#120, #2291, #2292, #2293) — weighted-random selection
 // ---------------------------------------------------------------------------
 
-/// Extra `WHERE`-clause fragment and `ORDER BY` expression implementing a
-/// `QueuePopulationMode`'s bias. Spliced onto a base scope filter (genre,
-/// decade, or a Smart Playlist's own filter query) by `TagManager`'s
-/// curated-tag matchers, `get_songs_by_decade`, and `search_songs_by_mode`.
-/// Binds no parameters of its own, so it's safe to splice into either
-/// positional (`?N`) SQL.
-///
-/// Ordering uses `RANDOM()` (uniform shuffle) for unweighted modes, and an
-/// `RANDOM() * weight` key for `Familiar`/`Discover` — a lightweight, easy-
-/// to-audit approximation of weighted random sampling: good enough to bias
-/// selection without returning the same deterministic block every time.
-pub(crate) fn mode_query_fragments(mode: QueuePopulationMode) -> (&'static str, &'static str) {
-    match mode {
-        QueuePopulationMode::All => ("", "RANDOM()"),
-        QueuePopulationMode::Favourites => (" AND loved = 1", "RANDOM()"),
-        QueuePopulationMode::DeepCuts => (" AND (playcount = 0 OR lastplayed IS NULL)", "RANDOM()"),
-        QueuePopulationMode::Familiar => (
-            " AND playcount > 0",
-            "((ABS(RANDOM()) % 1000000) / 1000000.0) * (playcount + 1) DESC",
-        ),
-        QueuePopulationMode::Discover => (
-            " AND playcount > 0",
-            "((ABS(RANDOM()) % 1000000) / 1000000.0) * (1.0 / playcount) DESC",
-        ),
+/// Rolling window (90 days in seconds) for recent-listening emphasis in
+/// `Familiar`, `Discover`, and `DeepCuts` (#2292, #2293).
+const RECENT_PLAYS_WINDOW_SECS: i64 = 90 * 86_400;
+
+/// Per-song play counts aggregated from `play_history` across the recent
+/// 90-day window and all time.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PlayWindowCounts {
+    pub(crate) plays_90d: i64,
+    pub(crate) plays_all: i64,
+}
+
+/// Loads per-song `(plays_90d, plays_all)` counts from `play_history` in a
+/// single grouped query (covered by `idx_play_history_song_played_at`).
+fn load_play_window_counts(
+    conn: &rusqlite::Connection,
+    cutoff_90d: i64,
+) -> Result<HashMap<i64, PlayWindowCounts>> {
+    let mut stmt = conn.prepare(
+        "SELECT song_id,
+                COUNT(*) AS plays_all,
+                SUM(CASE WHEN played_at >= ?1 THEN 1 ELSE 0 END) AS plays_90d
+         FROM play_history
+         GROUP BY song_id",
+    )?;
+    let rows = stmt.query_map(params![cutoff_90d], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            PlayWindowCounts {
+                plays_all: row.get(1)?,
+                plays_90d: row.get(2)?,
+            },
+        ))
+    })?;
+    let mut counts = HashMap::new();
+    for row in rows {
+        let (song_id, entry) = row?;
+        counts.insert(song_id, entry);
     }
+    Ok(counts)
+}
+
+/// Loads per-artist 90-day play counts from `play_history` joined with `songs`
+/// (using `idx_play_history_played_at`), keyed by [`crate::models::effective_artist_key`].
+fn load_artist_recent_plays(
+    conn: &rusqlite::Connection,
+    cutoff_90d: i64,
+) -> Result<HashMap<String, i64>> {
+    let mut stmt = conn.prepare(
+        "SELECT s.album_artist, s.artist, COUNT(*)
+         FROM play_history ph
+         JOIN songs s ON s.id = ph.song_id
+         WHERE ph.played_at >= ?1
+         GROUP BY s.album_artist, s.artist",
+    )?;
+    let rows = stmt.query_map(params![cutoff_90d], |row| {
+        Ok((
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, i64>(2)?,
+        ))
+    })?;
+    let mut counts = HashMap::new();
+    for row in rows {
+        let (album_artist, artist, plays) = row?;
+        if let Some(key) =
+            crate::models::effective_artist_key(album_artist.as_deref(), artist.as_deref())
+        {
+            *counts.entry(key).or_insert(0) += plays;
+        }
+    }
+    Ok(counts)
+}
+
+/// SQL `WHERE`-clause fragment, optional `ORDER BY` clause, and SQL `LIMIT`
+/// for a `QueuePopulationMode` query. Spliced onto a base scope filter by
+/// `TagManager` and `CollectionScanner` query methods; binds no parameters of
+/// its own.
+///
+/// Unweighted modes (`All`, `Favourites`) sort and limit directly in SQL via
+/// `ORDER BY RANDOM()`. `Familiar`, `Discover`, and `DeepCuts` return no
+/// `ORDER BY` and `-1` for the SQL limit; callers must pass the resulting rows
+/// through [`apply_mode_order`] to apply exact weighted sampling and `limit` in
+/// Rust.
+pub(crate) fn mode_query_sql(
+    mode: QueuePopulationMode,
+    limit: i64,
+) -> (&'static str, &'static str, i64) {
+    match mode {
+        QueuePopulationMode::All => ("", "ORDER BY RANDOM()", limit),
+        QueuePopulationMode::Favourites => (" AND loved = 1", "ORDER BY RANDOM()", limit),
+        // Bundled SQLite (libsqlite3-sys) disables SQLITE_ENABLE_MATH_FUNCTIONS
+        // so LN() is unavailable in SQL; sample and truncate in Rust instead.
+        QueuePopulationMode::DeepCuts => (" AND (playcount = 0 OR lastplayed IS NULL)", "", -1),
+        QueuePopulationMode::Familiar | QueuePopulationMode::Discover => {
+            (" AND playcount > 0", "", -1)
+        }
+    }
+}
+
+/// Artist-affinity weight for `DeepCuts` (#2293): `1 + ln(1 + plays_90d)` so
+/// unplayed songs by artists in heavy recent rotation come first while keeping
+/// weights strictly positive and finite.
+pub(crate) fn deep_cuts_artist_weight(artist_plays_90d: i64) -> f64 {
+    1.0 + (1.0 + artist_plays_90d.max(0) as f64).ln()
+}
+
+/// Recency-blended damped weight for `Familiar` and `Discover` modes (#2291, #2292).
+///
+/// `Familiar` uses `1 + 2·ln(1 + plays_90d) + ln(1 + plays_all)` and `Discover`
+/// uses its reciprocal `1 / (1 + 2·ln(1 + plays_90d) + ln(1 + plays_all))`, so
+/// current favourites lead without erasing older favourites, while keeping
+/// weights strictly positive and finite.
+pub(crate) fn weighted_mode_weight(
+    plays_90d: i64,
+    plays_all: i64,
+    mode: QueuePopulationMode,
+) -> f64 {
+    let damped =
+        1.0 + 2.0 * (1.0 + plays_90d.max(0) as f64).ln() + (1.0 + plays_all.max(0) as f64).ln();
+    match mode {
+        QueuePopulationMode::Familiar => damped,
+        QueuePopulationMode::Discover => 1.0 / damped,
+        _ => 1.0,
+    }
+}
+
+/// Orders `songs` by weighted random sampling without replacement
+/// (Efraimidis–Spirakis): each song draws key `ln(u) / w` with `u` uniform in
+/// `(0, 1]`, and the highest (least-negative) key comes first, giving each song
+/// exact probability `w_i / sum(w_j)` of appearing first.
+fn sample_weighted_by(
+    songs: Vec<Song>,
+    mut weight_fn: impl FnMut(&Song) -> f64,
+    rng: &mut impl rand::Rng,
+) -> Vec<Song> {
+    let mut keyed: Vec<(f64, Song)> = songs
+        .into_iter()
+        .map(|song| {
+            let w = weight_fn(&song);
+            debug_assert!(
+                w > 0.0 && w.is_finite(),
+                "sampling weight must be positive and finite, got {w}"
+            );
+            // `random` is in [0, 1), so `1.0 - random` is in (0, 1] and `ln` is finite.
+            let u = 1.0 - rng.random::<f64>();
+            (u.ln() / w, song)
+        })
+        .collect();
+    keyed.sort_by(|a, b| b.0.total_cmp(&a.0));
+    keyed.into_iter().map(|(_, song)| song).collect()
+}
+
+/// Weighted sampling for `Familiar` and `Discover` using per-song play-window counts.
+pub(crate) fn sample_weighted_songs(
+    songs: Vec<Song>,
+    counts: &HashMap<i64, PlayWindowCounts>,
+    mode: QueuePopulationMode,
+    rng: &mut impl rand::Rng,
+) -> Vec<Song> {
+    sample_weighted_by(
+        songs,
+        |song| {
+            let entry = counts.get(&song.id).copied().unwrap_or_default();
+            // Fall back to `songs.playcount` when `play_history` has fewer/no rows
+            // (e.g. imported or pre-history play counts) so lifetime weight isn't lost.
+            let plays_all = (song.playcount as i64).max(entry.plays_all);
+            weighted_mode_weight(entry.plays_90d, plays_all, mode)
+        },
+        rng,
+    )
+}
+
+/// Weighted sampling for `DeepCuts` using per-artist 90-day play counts.
+pub(crate) fn sample_deep_cuts_songs(
+    songs: Vec<Song>,
+    artist_plays: &HashMap<String, i64>,
+    rng: &mut impl rand::Rng,
+) -> Vec<Song> {
+    sample_weighted_by(
+        songs,
+        |song| {
+            let plays_90d = crate::models::effective_artist_key(
+                song.album_artist.as_deref(),
+                song.artist.as_deref(),
+            )
+            .and_then(|k| artist_plays.get(&k).copied())
+            .unwrap_or(0);
+            deep_cuts_artist_weight(plays_90d)
+        },
+        rng,
+    )
+}
+
+/// Finalizes ordering and `limit` for a query prepared with [`mode_query_sql`].
+/// For `Familiar` and `Discover`, loads per-song play-window counts once for the
+/// pass; for `DeepCuts`, loads per-artist 90-day play counts once; both perform
+/// exact weighted sampling in Rust. Always truncates to `limit` when `limit >= 0`
+/// (negative means no limit), so callers that don't apply `LIMIT` in SQL can
+/// rely on this unconditionally.
+pub(crate) fn apply_mode_order(
+    conn: &rusqlite::Connection,
+    mut songs: Vec<Song>,
+    mode: QueuePopulationMode,
+    limit: i64,
+) -> Result<Vec<Song>> {
+    if !songs.is_empty() {
+        match mode {
+            QueuePopulationMode::Familiar | QueuePopulationMode::Discover => {
+                let cutoff_90d = crate::clock::unix_now() - RECENT_PLAYS_WINDOW_SECS;
+                let counts = load_play_window_counts(conn, cutoff_90d)?;
+                songs = sample_weighted_songs(songs, &counts, mode, &mut rand::rng());
+            }
+            QueuePopulationMode::DeepCuts => {
+                let cutoff_90d = crate::clock::unix_now() - RECENT_PLAYS_WINDOW_SECS;
+                let artist_plays = load_artist_recent_plays(conn, cutoff_90d)?;
+                songs = sample_deep_cuts_songs(songs, &artist_plays, &mut rand::rng());
+            }
+            QueuePopulationMode::All | QueuePopulationMode::Favourites => {}
+        }
+    }
+    if limit >= 0 {
+        songs.truncate(limit as usize);
+    }
+    Ok(songs)
 }
 
 // ---------------------------------------------------------------------------
@@ -4772,6 +4973,444 @@ mod tests {
             .get_songs_by_tag(genre, 10, QueuePopulationMode::DeepCuts)
             .unwrap();
         assert_eq!(titles(deep_cuts), vec!["DeepCut", "Fav"]);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_weighted_sampling_proportional_and_damped() {
+        use rand::{rngs::StdRng, SeedableRng};
+
+        let make_song = |id: i64, playcount: i32| Song {
+            id,
+            playcount,
+            ..Default::default()
+        };
+
+        // Verify log-damping keeps extreme playcounts bounded relative to
+        // moderate playcounts in both Familiar and Discover, and that recent
+        // 90-day plays carry double log weight over lifetime plays.
+        let w_fam_10 = weighted_mode_weight(0, 10, QueuePopulationMode::Familiar);
+        let w_fam_1000 = weighted_mode_weight(0, 1000, QueuePopulationMode::Familiar);
+        assert!((w_fam_10 - (1.0 + 11.0_f64.ln())).abs() < 1e-12);
+        assert!((w_fam_1000 - (1.0 + 1001.0_f64.ln())).abs() < 1e-12);
+        assert!(
+            w_fam_1000 / w_fam_10 < 3.0,
+            "100x more plays should yield <3x weight ratio under log damping, got {}",
+            w_fam_1000 / w_fam_10
+        );
+
+        // A song played 20 times in the last 90 days must outweigh a song
+        // played 300 times long ago (0 recent plays) in Familiar, and have
+        // lower weight in Discover.
+        let w_recent_fam = weighted_mode_weight(20, 20, QueuePopulationMode::Familiar);
+        let w_stale_fam = weighted_mode_weight(0, 300, QueuePopulationMode::Familiar);
+        assert!(
+            w_recent_fam > w_stale_fam,
+            "20 recent plays ({w_recent_fam:.3}) should outweigh 300 stale plays ({w_stale_fam:.3})"
+        );
+        let w_recent_disc = weighted_mode_weight(20, 20, QueuePopulationMode::Discover);
+        let w_stale_disc = weighted_mode_weight(0, 300, QueuePopulationMode::Discover);
+        assert!(w_recent_disc < w_stale_disc);
+
+        let w_disc_1 = weighted_mode_weight(0, 1, QueuePopulationMode::Discover);
+        let w_disc_50 = weighted_mode_weight(0, 50, QueuePopulationMode::Discover);
+        assert!((w_disc_1 - 1.0 / (1.0 + 2.0_f64.ln())).abs() < 1e-12);
+        assert!((w_disc_50 - 1.0 / (1.0 + 51.0_f64.ln())).abs() < 1e-12);
+        assert!(w_disc_1 > w_disc_50);
+
+        // Over many seeded draws, how often a song comes first must track its
+        // damped weight ratio w_i / sum(w_j) within tolerance.
+        let mut counts_map = HashMap::new();
+        counts_map.insert(
+            1,
+            PlayWindowCounts {
+                plays_90d: 0,
+                plays_all: 1,
+            },
+        );
+        counts_map.insert(
+            2,
+            PlayWindowCounts {
+                plays_90d: 5,
+                plays_all: 10,
+            },
+        );
+        counts_map.insert(
+            3,
+            PlayWindowCounts {
+                plays_90d: 25,
+                plays_all: 100,
+            },
+        );
+        let draws = 10_000;
+        for (mode, seed) in [
+            (QueuePopulationMode::Familiar, 42_u64),
+            (QueuePopulationMode::Discover, 99_u64),
+        ] {
+            let mut rng = StdRng::seed_from_u64(seed);
+            let songs = vec![make_song(1, 1), make_song(2, 10), make_song(3, 100)];
+            let weights: Vec<f64> = songs
+                .iter()
+                .map(|s| {
+                    let c = counts_map[&s.id];
+                    weighted_mode_weight(c.plays_90d, c.plays_all, mode)
+                })
+                .collect();
+            let total_w: f64 = weights.iter().sum();
+
+            let mut first_counts = [0_usize; 3];
+            for _ in 0..draws {
+                let ordered = sample_weighted_songs(songs.clone(), &counts_map, mode, &mut rng);
+                let idx = (ordered[0].id - 1) as usize;
+                first_counts[idx] += 1;
+            }
+
+            for i in 0..3 {
+                let observed = first_counts[i] as f64 / draws as f64;
+                let expected = weights[i] / total_w;
+                assert!(
+                    (observed - expected).abs() < 0.02,
+                    "{mode:?} song {i}: observed {observed:.4} vs expected {expected:.4}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_play_window_counts_and_lifetime_fallback() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_play_window_counts_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        let now = crate::clock::unix_now();
+        let recent_ts = now - 5 * 86_400; // 5 days ago (inside 90d window)
+        let stale_ts = now - 180 * 86_400; // 180 days ago (outside 90d window)
+
+        let insert_song = |path: &str, title: &str, playcount: i32| -> i64 {
+            upsert_song(
+                &conn,
+                &Song {
+                    path: Some(path.to_string()),
+                    title: Some(title.to_string()),
+                    year: Some(2005),
+                    source: SongSource::LocalFile,
+                    filetype: FileType::Mp3,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE songs SET playcount = ?1, lastplayed = ?2 WHERE path = ?3",
+                params![playcount, recent_ts, path],
+            )
+            .unwrap();
+            conn.query_row("SELECT id FROM songs WHERE path = ?1", params![path], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+
+        let recent_id = insert_song("/music/recent.mp3", "Recent", 20);
+        let stale_id = insert_song("/music/stale.mp3", "Stale", 300);
+        let legacy_id = insert_song("/music/legacy.mp3", "Legacy", 40);
+
+        for _ in 0..20 {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![recent_id, recent_ts],
+            )
+            .unwrap();
+        }
+        for _ in 0..300 {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![stale_id, stale_ts],
+            )
+            .unwrap();
+        }
+        // `legacy_id` intentionally has no `play_history` rows.
+
+        let counts = load_play_window_counts(&conn, now - RECENT_PLAYS_WINDOW_SECS).unwrap();
+        assert_eq!(counts[&recent_id].plays_90d, 20);
+        assert_eq!(counts[&recent_id].plays_all, 20);
+        assert_eq!(counts[&stale_id].plays_90d, 0);
+        assert_eq!(counts[&stale_id].plays_all, 300);
+        assert!(!counts.contains_key(&legacy_id));
+
+        // Verify apply_mode_order preserves all matching songs and respects limit.
+        let songs: Vec<Song> = [recent_id, stale_id, legacy_id]
+            .into_iter()
+            .map(|id| Song {
+                id,
+                playcount: if id == recent_id {
+                    20
+                } else if id == stale_id {
+                    300
+                } else {
+                    40
+                },
+                ..Default::default()
+            })
+            .collect();
+        let ordered = apply_mode_order(&conn, songs, QueuePopulationMode::Familiar, -1).unwrap();
+        assert_eq!(ordered.len(), 3);
+
+        // Verify the `songs.playcount` fallback when `play_history` has no rows:
+        // with an empty counts map, `playcount = 100` must still win first place
+        // significantly more often than `playcount = 1` under Familiar.
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        let empty_counts = HashMap::new();
+        let fallback_songs = vec![
+            Song {
+                id: 1001,
+                playcount: 1,
+                ..Default::default()
+            },
+            Song {
+                id: 1002,
+                playcount: 100,
+                ..Default::default()
+            },
+        ];
+        let mut high_first = 0_usize;
+        for _ in 0..1000 {
+            let res = sample_weighted_songs(
+                fallback_songs.clone(),
+                &empty_counts,
+                QueuePopulationMode::Familiar,
+                &mut rng,
+            );
+            if res[0].id == 1002 {
+                high_first += 1;
+            }
+        }
+        assert!(
+            high_first > 700,
+            "expected playcount=100 to lead >70% via lifetime fallback, got {high_first}/1000"
+        );
+
+        // Verify the covering index exists in SQLite.
+        let has_index: bool = conn
+            .prepare(
+                "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_play_history_song_played_at'",
+            )
+            .unwrap()
+            .exists([])
+            .unwrap();
+        assert!(has_index);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_deep_cuts_artist_weight_properties() {
+        assert!((deep_cuts_artist_weight(0) - 1.0).abs() < 1e-12);
+        assert!((deep_cuts_artist_weight(-5) - 1.0).abs() < 1e-12);
+        let w_10 = deep_cuts_artist_weight(10);
+        let w_100 = deep_cuts_artist_weight(100);
+        assert!(w_10 > 1.0 && w_10.is_finite());
+        assert!(w_100 > w_10 && w_100.is_finite());
+    }
+
+    #[test]
+    fn test_deep_cuts_favours_recently_played_artists_and_preserves_membership() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_deep_cuts_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        let now = crate::clock::unix_now();
+        let recent_ts = now - 5 * 86_400;
+        let stale_ts = now - 120 * 86_400;
+
+        let insert = |path: &str,
+                      title: &str,
+                      artist: &str,
+                      album_artist: Option<&str>,
+                      playcount: i32,
+                      lastplayed: Option<i64>| {
+            let song = Song {
+                path: Some(path.to_string()),
+                title: Some(title.to_string()),
+                artist: Some(artist.to_string()),
+                album_artist: album_artist.map(str::to_string),
+                genre: Some("Indie".to_string()),
+                source: SongSource::LocalFile,
+                filetype: FileType::Mp3,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.execute(
+                "UPDATE songs SET playcount = ?1, lastplayed = ?2 WHERE path = ?3",
+                params![playcount, lastplayed, path],
+            )
+            .unwrap();
+            conn.query_row("SELECT id FROM songs WHERE path = ?1", params![path], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap()
+        };
+
+        // Played tracks establishing 90d vs stale (>90d) artist affinity.
+        let fav_played = insert(
+            "/music/fav_hit.mp3",
+            "Fav Hit",
+            "Favorite Band; Guest",
+            Some("Favorite Band"),
+            50,
+            Some(recent_ts),
+        );
+        let stale_played = insert(
+            "/music/stale_hit.mp3",
+            "Stale Hit",
+            "Old Band",
+            None,
+            50,
+            Some(stale_ts),
+        );
+
+        // Unplayed Deep Cuts candidates.
+        let fav_unplayed_multi = insert(
+            "/music/fav_deep_1.mp3",
+            "Fav Deep Multi",
+            "Favorite Band; Other Artist",
+            None,
+            0,
+            None,
+        );
+        let fav_unplayed_album_artist = insert(
+            "/music/fav_deep_2.mp3",
+            "Fav Deep AlbumArtist",
+            "Side Project",
+            Some("Favorite Band"),
+            0,
+            None,
+        );
+        let unknown_unplayed = insert(
+            "/music/unknown_deep.mp3",
+            "Unknown Deep",
+            "Never Played Band",
+            None,
+            0,
+            None,
+        );
+
+        for _ in 0..50 {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![fav_played, recent_ts],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![stale_played, stale_ts],
+            )
+            .unwrap();
+        }
+
+        let artist_plays = load_artist_recent_plays(&conn, now - RECENT_PLAYS_WINDOW_SECS).unwrap();
+        assert_eq!(artist_plays.get("favorite band").copied(), Some(50));
+        assert!(!artist_plays.contains_key("old band"));
+
+        // Statistical bias check: unplayed song by Favorite Band (via first artist
+        // fallback or album_artist) comes first far more often than Never Played Band.
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(42);
+        let candidates = vec![
+            Song {
+                id: fav_unplayed_multi,
+                artist: Some("Favorite Band; Other Artist".to_string()),
+                ..Default::default()
+            },
+            Song {
+                id: unknown_unplayed,
+                artist: Some("Never Played Band".to_string()),
+                ..Default::default()
+            },
+        ];
+        let mut fav_first = 0_usize;
+        for _ in 0..1000 {
+            let ordered = sample_deep_cuts_songs(candidates.clone(), &artist_plays, &mut rng);
+            if ordered[0].id == fav_unplayed_multi {
+                fav_first += 1;
+            }
+        }
+        assert!(
+            fav_first > 750,
+            "expected unplayed song by 50-play artist (w={:.2}) to lead >75% over 0-play artist (w=1.0), got {fav_first}/1000",
+            deep_cuts_artist_weight(50)
+        );
+
+        // End-to-end query via get_songs_by_tag: membership is strictly the 3 unplayed tracks.
+        let tag_mgr = crate::tags::TagManager::new(db.clone());
+        let results = tag_mgr
+            .get_songs_by_tag("Indie", 10, QueuePopulationMode::DeepCuts)
+            .unwrap();
+        let mut ids: Vec<i64> = results.iter().map(|s| s.id).collect();
+        ids.sort();
+        let mut expected = vec![
+            fav_unplayed_multi,
+            fav_unplayed_album_artist,
+            unknown_unplayed,
+        ];
+        expected.sort();
+        assert_eq!(ids, expected, "DeepCuts membership must remain unchanged");
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_mode_limit_honored_for_weighted_modes() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_mode_limit_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        for i in 1..=5 {
+            let path = format!("/music/track_{i}.mp3");
+            let song = Song {
+                path: Some(path.clone()),
+                title: Some(format!("Track {i}")),
+                artist: Some("Artist".to_string()),
+                year: Some(1995),
+                source: SongSource::LocalFile,
+                filetype: FileType::Mp3,
+                unavailable: false,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.execute(
+                "UPDATE songs SET playcount = ?1, lastplayed = 1700000000 WHERE path = ?2",
+                params![i * 10, path],
+            )
+            .unwrap();
+        }
+        drop(conn);
+
+        let scanner = CollectionScanner::new(db);
+        for mode in [QueuePopulationMode::Familiar, QueuePopulationMode::Discover] {
+            let limited = scanner.get_songs_by_decade("1990s", 2, mode).unwrap();
+            assert_eq!(limited.len(), 2, "{mode:?} should respect positive limit");
+
+            let unlimited = scanner.get_songs_by_decade("1990s", -1, mode).unwrap();
+            assert_eq!(
+                unlimited.len(),
+                5,
+                "{mode:?} should return all matching songs when limit is -1"
+            );
+        }
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

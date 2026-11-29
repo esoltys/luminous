@@ -11,7 +11,7 @@
 //! song as a subgenre of it (see `get_genre_graph`).
 
 use crate::{
-    collection::{mode_query_fragments, row_to_song, SONG_SELECT_COLS},
+    collection::{apply_mode_order, mode_query_sql, row_to_song, SONG_SELECT_COLS},
     db::Database,
     genre_aliases::GenreAliases,
     language::canonical_language,
@@ -32,19 +32,6 @@ use std::{
 /// stored as an index into it (`tag_groups.color_index`), the actual hue
 /// values only matter to the frontend's swatch rendering.
 const PALETTE_SIZE: i32 = 10;
-
-/// Converts a caller-supplied `limit` into a `.take()` bound, honoring the
-/// same "negative means no limit" convention `playlist.rs`'s `NO_SONG_LIMIT`
-/// uses for SQL `LIMIT` clauses — `limit.max(0) as usize` would otherwise
-/// silently truncate a "no limit" (-1) call to zero results, since these
-/// component-match methods filter/take in Rust rather than in SQL.
-fn take_limit(limit: i64) -> usize {
-    if limit < 0 {
-        usize::MAX
-    } else {
-        limit as usize
-    }
-}
 
 /// What two artist-tag spellings must share to count as the same tag:
 /// the letters and digits, lowercased, with Latin accents folded. Spacing,
@@ -340,23 +327,23 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE (genre IS NULL OR genre = '')
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?1",
             SONG_SELECT_COLS,
             lib_where = library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![limit], row_to_song)?
+            .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Songs whose genre list contains `tag_name` at any position
@@ -370,7 +357,7 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let members: Vec<String> = GenreAliases::load(&conn)?
             .members_of(tag_name)
             .into_iter()
@@ -387,7 +374,7 @@ impl TagManager {
              WHERE ({like_any})
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
@@ -397,7 +384,7 @@ impl TagManager {
             .filter_map(|r| r.ok())
             .collect();
 
-        let songs = candidates
+        let filtered: Vec<Song> = candidates
             .into_iter()
             .filter(|song| {
                 song.genre
@@ -409,9 +396,8 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
-            .take(take_limit(limit))
             .collect();
-        Ok(songs)
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// Returns summaries of all distinct languages present across library tracks,
@@ -489,14 +475,14 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE language IS NOT NULL
                AND language != ''
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
@@ -507,7 +493,7 @@ impl TagManager {
             .collect();
 
         let target = canonical_language(language);
-        let songs = candidates
+        let filtered: Vec<Song> = candidates
             .into_iter()
             .filter(|song| {
                 song.language
@@ -519,9 +505,8 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
-            .take(take_limit(limit))
             .collect();
-        Ok(songs)
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// Songs whose genre list contains `group_name` itself OR any tag
@@ -548,19 +533,19 @@ impl TagManager {
         // contain `group_name` as a substring (e.g. group "Metal" with child
         // "Doom"). Mirrors songs_containing_any's full-scan-then-filter
         // shape instead.
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE {lib_where}
                AND genre IS NOT NULL
                AND genre != ''
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
-        let songs = stmt
+        let filtered: Vec<Song> = stmt
             .query_map([], row_to_song)?
             .filter_map(|r| r.ok())
             .filter(|song: &Song| {
@@ -573,9 +558,8 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
-            .take(take_limit(limit))
             .collect();
-        Ok(songs)
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// `group_name` and its curated children, lowercased: the genre values

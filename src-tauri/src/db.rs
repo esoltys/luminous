@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 101;
+pub const CURRENT_SCHEMA_VERSION: i32 = 102;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1126,6 +1126,17 @@ const MIGRATIONS: &[Migration] = &[
                     ))?;
                 }
             }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 102,
+        description: "covering index on play_history(song_id, played_at) for Familiar/Discover recency (#2292)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_play_history_song_played_at \
+                 ON play_history(song_id, played_at);",
+            )?;
             Ok(())
         },
     },

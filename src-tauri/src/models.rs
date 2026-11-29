@@ -427,6 +427,24 @@ impl FileType {
 /// Delimiter used to pack multiple values into `songs.genre`/`artist`/
 pub use luminous_metadata::values::{join_multi_value, parse_multi_value, MULTI_VALUE_DELIMITER};
 
+/// Canonical lowercased artist key for a track: `album_artist` (trimmed and
+/// lowercased) when non-empty, falling back to the first value of `artist`
+/// (parsed via [`parse_multi_value`]). Matches `stats_exclusions`, Auto
+/// Continue (`song_mix`), and `DeepCuts` artist-affinity weighting.
+pub(crate) fn effective_artist_key(
+    album_artist: Option<&str>,
+    artist: Option<&str>,
+) -> Option<String> {
+    album_artist
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            artist
+                .and_then(|a| parse_multi_value(a).into_iter().next())
+                .map(|a| a.to_lowercase())
+        })
+}
+
 // ---------------------------------------------------------------------------
 // Song — central data model
 // ---------------------------------------------------------------------------
