@@ -1,14 +1,12 @@
 <script lang="ts">
   import {
     PlayIcon as Play,
-    BookmarkSimpleIcon as Bookmark,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     PencilSimpleIcon as Pencil,
   } from "phosphor-svelte";
   import { onMount } from "svelte";
   import { i18n } from "../../stores/i18n.svelte";
-  import { pinnedStore } from "../../stores/pinned.svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import type { RadioDirectoryStation } from "../../types";
   import ContextMenu from "../ContextMenu.svelte";
@@ -24,7 +22,6 @@
 
   let { x, y, station, onClose }: Props = $props();
 
-  const pinned = $derived(pinnedStore.isPinned("station", station.stationuuid));
   const saved = $derived(radioStore.isSaved(station.stationuuid));
 
   onMount(() => {
@@ -53,20 +50,10 @@
   {/if}
 
   <ContextMenuItem
-    icon={Bookmark}
+    icon={saved ? PinOff : Pin}
     label={saved ? i18n.t("radio.unsaveStation") : i18n.t("radio.saveStation")}
     onclick={() => {
       void radioStore.toggleSaveByUuid(station.stationuuid);
-      onClose();
-    }}
-  />
-  <ContextMenuItem
-    icon={pinned ? PinOff : Pin}
-    label={pinned
-      ? i18n.t("playlists.contextMenuUnpinHome")
-      : i18n.t("playlists.contextMenuPinHome")}
-    onclick={() => {
-      void pinnedStore.toggle("station", station.stationuuid);
       onClose();
     }}
   />

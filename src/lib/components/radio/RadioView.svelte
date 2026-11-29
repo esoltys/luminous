@@ -21,11 +21,14 @@
   import RadioDiscoverView from "./RadioDiscoverView.svelte";
   import RadioMyStationsView from "./RadioMyStationsView.svelte";
   import AddStationModal from "./AddStationModal.svelte";
+  import StationListModal from "./StationListModal.svelte";
+  import Button from "../Button.svelte";
 
   let overflowButtonEl: HTMLButtonElement | null = $state(null);
   let showOverflowMenu = $state(false);
   let overflowMenuPos = $state({ x: 0, y: 0 });
   let showAddStationModal = $state(false);
+  let showStationListModal = $state(false);
 
   function toggleOverflowMenu() {
     if (showOverflowMenu) {
@@ -42,7 +45,7 @@
     try {
       const savePath = await save({
         title: i18n.t("radio.exportStationsTooltip"),
-        defaultPath: "saved-stations.pls",
+        defaultPath: "pinned-stations.pls",
         filters: [
           { name: "PLS Playlist (*.pls)", extensions: ["pls"] },
           { name: "M3U8 Playlist (*.m3u8)", extensions: ["m3u8"] },
@@ -65,7 +68,9 @@
   });
 
   const needsOptIn = $derived(!radioStore.status?.optedIn || radioStore.status.stationCount === 0);
+  // The station count and index age describe the directory, so only Discover shows them.
   const headerSubtitle = $derived.by(() => {
+    if (radioStore.subView !== "discover") return "";
     const count = radioStore.status?.playableStationCount ?? 0;
     const countText =
       count > 0 ? i18n.t("radio.stationCount", { count: count.toLocaleString() }) : "";
@@ -129,6 +134,21 @@
       >
         <MoreIcon class="w-4 h-4" />
       </button>
+    {/snippet}
+
+    {#snippet toolbar()}
+      {#if radioStore.subView === "discover" && !needsOptIn}
+        <Button
+          onclick={() => {
+            showStationListModal = true;
+          }}
+          variant="primary"
+          title={i18n.t("radio.newStationList")}
+        >
+          <Plus class="w-4 h-4" />
+          <span>{i18n.t("radio.newStationList")}</span>
+        </Button>
+      {/if}
     {/snippet}
   </CollectionHeader>
 
@@ -216,6 +236,18 @@
       />
     {/if}
   </ContextMenu>
+{/if}
+
+{#if showStationListModal}
+  <StationListModal
+    onClose={() => {
+      showStationListModal = false;
+    }}
+    onSaved={() => {
+      // The new playlist's card lives on My stations.
+      radioStore.subView = "my_stations";
+    }}
+  />
 {/if}
 
 {#if showAddStationModal}

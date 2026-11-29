@@ -359,14 +359,6 @@
     ),
   );
 
-  let sortedStationLists = $derived(
-    sortByPlaylistField(
-      playlistsStore.playlists.filter((p) => isStationList(p)),
-      { field: customSortField, asc: customSortAsc },
-      (p) => ({ label: p.name, trackCount: p.track_count, updated: p.updated }),
-    ),
-  );
-
   let activeViewMode = $derived(
     navigationStore.playlistsSubTab === "auto"
       ? prefs.playlistsAutoViewMode
@@ -611,7 +603,7 @@
             </div>
           {/snippet}
 
-          {#if sortedPlaylists.length === 0 && sortedStationLists.length === 0}
+          {#if sortedPlaylists.length === 0}
             <div class="col-span-full py-16 text-center">
               <EmptyState
                 card
@@ -622,18 +614,7 @@
               />
             </div>
           {:else}
-            {#if sortedPlaylists.length > 0}
-              {@render playlistGrid(sortedPlaylists)}
-            {/if}
-
-            {#if sortedStationLists.length > 0}
-              <section class="mt-8 space-y-3" data-testid="playlists-station-lists-section">
-                <h3 class="label-heading text-brand-text-secondary">
-                  {i18n.t("radio.stationListsTitle")}
-                </h3>
-                {@render playlistGrid(sortedStationLists)}
-              </section>
-            {/if}
+            {@render playlistGrid(sortedPlaylists)}
           {/if}
         {/if}
       </div>

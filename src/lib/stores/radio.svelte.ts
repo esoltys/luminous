@@ -7,6 +7,7 @@ import type {
   RadioDirectoryFacets,
   RadioDirectoryOrder,
   RadioDirectoryStation,
+  TopStationsChart,
   RadioDirectoryStatus,
   RadioDirectorySyncProgress,
   RadioDirectorySyncStats,
@@ -177,6 +178,7 @@ class RadioStore {
   // My stations state
   savedStations = $state<RadioDirectoryStation[]>([]);
   recentStations = $state<RadioDirectoryStation[]>([]);
+  topStations = $state<TopStationsChart>({ periodStart: null, items: [] });
   editingStation = $state<RadioDirectoryStation | null>(null);
   editingStationOnSaved = $state<(() => void) | undefined>(undefined);
   myStationsLoading = $state(false);
@@ -454,8 +456,21 @@ class RadioStore {
     }
   }
 
+  async loadTopStations(): Promise<void> {
+    try {
+      const chart = await invoke<TopStationsChart>("get_top_radio_stations", {
+        limit: 10,
+        hideUnsupported: this._hideUnsupported,
+      });
+      this.topStations = chart?.items ? chart : { periodStart: null, items: [] };
+    } catch (err) {
+      console.error("Failed to load top radio stations:", err);
+    }
+  }
+
   async loadMyStations(): Promise<void> {
     this.myStationsLoading = true;
+    void this.loadTopStations();
     try {
       const [saved, recent] = await Promise.all([
         invoke<RadioDirectoryStation[]>("get_saved_radio_stations", {

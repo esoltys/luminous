@@ -62,6 +62,7 @@ pub mod profiles;
 pub mod provenance;
 pub mod radio;
 pub mod radio_directory;
+pub mod radio_listening;
 pub mod ratings_sync;
 pub mod remote_scheduler;
 pub mod restart_manager;
@@ -516,6 +517,8 @@ fn spawn_position_tick_loop(
                 }
                 tick_counter = tick_counter.wrapping_add(1);
                 if tick_counter.is_multiple_of(4) {
+                    // Four 250 ms ticks of audible playback.
+                    p.note_station_listening(1);
                     p.persist_position(pos).await;
                     let playback_snapshot = p.get_state().await;
                     crate::media_session::mirror_state(&app_handle, &playback_snapshot).await;
@@ -1411,6 +1414,7 @@ pub fn run() {
             commands::radio_directory::get_saved_radio_stations,
             commands::radio_directory::reorder_saved_stations,
             commands::radio_directory::get_recent_radio_stations,
+            commands::radio_directory::get_top_radio_stations,
             commands::radio_directory::get_radio_playlist_ids,
             commands::radio_directory::play_radio_station,
             commands::radio_directory::get_radio_station_list_tags,

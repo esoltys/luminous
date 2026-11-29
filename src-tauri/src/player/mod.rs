@@ -1505,6 +1505,29 @@ impl Player {
         )
     }
 
+    /// Credits `seconds` of audible playback to the current song if it is a
+    /// live station, for the Top stations chart. Does nothing otherwise.
+    pub fn note_station_listening(&self, seconds: i64) {
+        let Some(song) = self
+            .current_song
+            .as_ref()
+            .filter(|s| PlaybackProfile::for_song(s).tracks_station_play)
+        else {
+            return;
+        };
+        let recorded = self.db.pool.get().map_err(Into::into).and_then(|conn| {
+            crate::radio_listening::record_listening(
+                &conn,
+                song.id,
+                seconds,
+                crate::clock::unix_now(),
+            )
+        });
+        if let Err(e) = recorded {
+            log::warn!("Failed to record listening for station {}: {e}", song.id);
+        }
+    }
+
     /// Update position and check scrobble point. When the scrobble point is
     /// crossed, the listen is recorded (playcount/lastplayed) and the
     /// `song-stats-changed` payload is returned for the caller to emit.

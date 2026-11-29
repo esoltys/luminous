@@ -34,11 +34,12 @@
   import { toastStore } from "../stores/toast.svelte";
   import { provenanceStore } from "../stores/provenance.svelte";
   import { playerStore } from "../stores/player.svelte";
+  import { radioStore } from "../stores/radio.svelte";
   import { startSongRadio } from "../utils/playlist";
   import {
     isLosslessFileType,
     isOnlineLyricsSource,
-    pinRefForSong,
+    stationUuidOf,
     type Song,
     type Playlist,
     type LyricsPayload,
@@ -98,6 +99,12 @@
     /** Items the caller adds at the end of the menu, after a divider. */
     trailing?: Snippet;
   } = $props();
+
+  /** Set when the song is a live station, which pins to Internet Radio instead of Home. */
+  const stationUuid = $derived(stationUuidOf(song));
+  $effect(() => {
+    if (stationUuid) void radioStore.ensureSavedLoaded();
+  });
 
   /** A success toast, with the caller's `notice` after it as a second sentence
    * (the success messages carry no full stop of their own). */
@@ -477,16 +484,30 @@
         />
       {/if}
 
-      <ContextMenuItem
-        icon={pinnedStore.isPinned(...pinRefForSong(song)) ? PinOff : Pin}
-        label={pinnedStore.isPinned(...pinRefForSong(song))
-          ? i18n.t("playlists.contextMenuUnpinHome")
-          : i18n.t("playlists.contextMenuPinHome")}
-        onclick={() => {
-          pinnedStore.toggle(...pinRefForSong(song));
-          onClose();
-        }}
-      />
+      {#if stationUuid}
+        <!-- A station is pinned to Internet Radio, never to Home (#2470). -->
+        <ContextMenuItem
+          icon={radioStore.isSaved(stationUuid) ? PinOff : Pin}
+          label={radioStore.isSaved(stationUuid)
+            ? i18n.t("radio.unsaveStation")
+            : i18n.t("radio.saveStation")}
+          onclick={() => {
+            void radioStore.toggleSaveByUuid(stationUuid);
+            onClose();
+          }}
+        />
+      {:else}
+        <ContextMenuItem
+          icon={pinnedStore.isPinned("song", String(song.id)) ? PinOff : Pin}
+          label={pinnedStore.isPinned("song", String(song.id))
+            ? i18n.t("playlists.contextMenuUnpinHome")
+            : i18n.t("playlists.contextMenuPinHome")}
+          onclick={() => {
+            pinnedStore.toggle("song", String(song.id));
+            onClose();
+          }}
+        />
+      {/if}
     {/if}
 
     <ContextMenuDivider />

@@ -1205,6 +1205,7 @@ impl CollectionScanner {
     pub fn clear_play_history(&self) -> Result<()> {
         let conn = self.db.pool.get()?;
         conn.execute("DELETE FROM play_history", [])?;
+        crate::radio_listening::clear_listening(&conn)?;
         Ok(())
     }
 
@@ -1362,14 +1363,7 @@ impl CollectionScanner {
         tz: &jiff::tz::TimeZone,
     ) -> Result<Vec<TopAlbumItem>> {
         let conn = self.db.pool.get()?;
-        let start_sunday: bool = conn
-            .query_row(
-                "SELECT value FROM app_state WHERE key = 'week_start'",
-                [],
-                |row| row.get::<_, String>(0),
-            )
-            .map(|v| v == "sunday")
-            .unwrap_or(true);
+        let start_sunday = week_starts_sunday(&conn);
         // The chart is last week's listening: the in-progress week only
         // appears once it has ended, so a new week starts out showing the
         // week that just finished, not an empty or half-built chart.
@@ -1720,22 +1714,33 @@ fn rebuild_chart_history_if_stale(
     Ok(())
 }
 
+/// Whether the user's `week_start` setting begins weeks on Sunday (the default).
+pub(crate) fn week_starts_sunday(conn: &rusqlite::Connection) -> bool {
+    conn.query_row(
+        "SELECT value FROM app_state WHERE key = 'week_start'",
+        [],
+        |row| row.get::<_, String>(0),
+    )
+    .map(|v| v == "sunday")
+    .unwrap_or(true)
+}
+
 /// The calendar week containing `now`, as seen in the user's time zone.
-struct ChartWeek {
+pub(crate) struct ChartWeek {
     /// The week's first calendar date, encoded as that date's UTC midnight.
     /// A time-zone-independent key for `album_chart_history` (so the prior
     /// week is always exactly seven days earlier, across DST) that
     /// the frontend renders as a date with `timeZone: "UTC"`.
-    period_start: i64,
+    pub(crate) period_start: i64,
     /// The instant the week began: local midnight on that first date. Plays
     /// at or after this count toward the week.
-    starts_at: i64,
+    pub(crate) starts_at: i64,
 }
 
 /// Round `now` down to the most recent Sunday or Monday (per `start_sunday`)
 /// on the local calendar of `tz`. Using the UTC calendar instead rolls the
 /// chart into next week early (or late) by the zone's UTC offset.
-fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) -> ChartWeek {
+pub(crate) fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) -> ChartWeek {
     use jiff::{civil, Span, Timestamp};
     // An unrepresentable `now` falls back to the epoch's calendar day.
     let today = Timestamp::from_second(now)
