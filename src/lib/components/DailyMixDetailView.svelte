@@ -282,9 +282,7 @@
       </div>
 
       {#if coverStack.length > 0}
-        <div
-          class="hidden @xl:flex w-40 h-40 shrink-0 rounded-xl overflow-hidden border border-brand-border/60"
-        >
+        <div class="hidden @xl:flex h-40 shrink-0">
           <CoverMosaic covers={coverStack} />
         </div>
       {/if}
