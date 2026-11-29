@@ -13,6 +13,7 @@
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import GenreChips from "./GenreChips.svelte";
+  import NewReleasePill from "./NewReleasePill.svelte";
   import AlbumCard from "./AlbumCard.svelte";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import PlaylistCard from "./PlaylistCard.svelte";
@@ -59,6 +60,8 @@
     PlayContext,
     ArtistProfile,
     ExtendedArtworkResponse,
+    FreshReleaseItem,
+    FreshReleaseResponse,
   } from "../types";
   import { getArtistAlbums, classifyRelease } from "../utils/artist";
   import {
@@ -101,6 +104,16 @@
   let showShareModal = $state(false);
   let isBioExpanded = $state(false);
   let selectedKeys = $state<Set<string>>(new Set());
+  let freshReleases = $state<FreshReleaseItem[]>([]);
+
+  async function handleDismissFreshRelease(releaseGroupMbid: string) {
+    freshReleases = freshReleases.filter((r) => r.release_group_mbid !== releaseGroupMbid);
+    try {
+      await invoke("dismiss_fresh_release", { releaseGroupMbid });
+    } catch (err) {
+      console.warn("Failed to dismiss fresh release:", err);
+    }
+  }
 
   let overflowMenuPos = $state<{ x: number; y: number } | null>(null);
 
@@ -473,9 +486,19 @@
   $effect(() => {
     const requested = artistName;
     isBioExpanded = false;
+    freshReleases = [];
     // Track collectionStore.songs so artist details update when the library changes (e.g. new albums added)
     const _libraryVersion = collectionStore.songs;
     loading = true;
+    invoke<FreshReleaseResponse>("get_artist_fresh_releases", { artistName: requested })
+      .then((res) => {
+        if (requested === artistName && res && Array.isArray(res.items)) {
+          freshReleases = res.items;
+        }
+      })
+      .catch((err) => {
+        console.warn("Failed to load artist fresh releases:", err);
+      });
     Promise.all([
       invoke<Song[]>("get_songs_by_artist", { artist: requested }),
       invoke<Playlist[]>("get_playlists_by_artist", { artist: requested }),
@@ -841,14 +864,19 @@
   </div>
 
   <div class="px-6 pt-6 flex flex-col gap-8">
-    {#if !windowLayoutStore.isDetailHeaderCollapsed && hasChips}
+    {#if !windowLayoutStore.isDetailHeaderCollapsed && (hasChips || freshReleases.length > 0)}
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <GenreChips
-          curatedTags={artistOnlyTags}
-          onCuratedTagClick={handleTagClick}
-          curatedTagTitle={(tag) => `Filter artists tagged "${tag}"`}
-          variant="full"
-        />
+        {#if hasChips}
+          <GenreChips
+            curatedTags={artistOnlyTags}
+            onCuratedTagClick={handleTagClick}
+            curatedTagTitle={(tag) => `Filter artists tagged "${tag}"`}
+            variant="full"
+          />
+        {:else}
+          <div></div>
+        {/if}
+        <NewReleasePill releases={freshReleases} onDismiss={handleDismissFreshRelease} />
       </div>
     {/if}
 

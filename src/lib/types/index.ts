@@ -1639,3 +1639,21 @@ export interface DiscoverResponse {
   online_enabled: boolean;
   updated_at: number | null;
 }
+
+export interface FreshReleaseItem {
+  release_group_mbid: string;
+  release_mbid: string | null;
+  release_name: string;
+  artist_key: string;
+  artist_name: string;
+  artist_mbid: string;
+  release_date: string;
+  primary_type: string | null;
+  artist_plays_90d: number;
+}
+
+export interface FreshReleaseResponse {
+  items: FreshReleaseItem[];
+  online_enabled: boolean;
+  updated_at: number | null;
+}

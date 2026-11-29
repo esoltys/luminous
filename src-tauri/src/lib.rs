@@ -33,6 +33,7 @@ pub mod eq_store;
 pub mod fade;
 pub mod files;
 pub mod filter_parser;
+pub mod fresh_releases;
 pub mod genre_aliases;
 pub mod hierarchy_sidecar;
 pub mod hls;
@@ -1257,6 +1258,8 @@ pub fn run() {
             commands::discover::get_discover_recommendations,
             commands::discover::get_artist_discover_recommendations,
             commands::discover::set_discover_feedback,
+            commands::fresh_releases::get_artist_fresh_releases,
+            commands::fresh_releases::dismiss_fresh_release,
             // Tag Editor commands
             commands::tageditor::get_song_details,
             commands::tageditor::describe_musical_key,

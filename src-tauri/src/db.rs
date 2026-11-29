@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 105;
+pub const CURRENT_SCHEMA_VERSION: i32 = 106;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1170,6 +1170,11 @@ const MIGRATIONS: &[Migration] = &[
             )?;
             Ok(())
         },
+    },
+    Migration {
+        version: 106,
+        description: "cached ListenBrainz fresh releases and dismissals (#2298)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_106)?),
     },
 ];
 
@@ -3604,6 +3609,34 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
     first_seen_at         INTEGER NOT NULL,
     updated_at            INTEGER NOT NULL,
     rank                  INTEGER NOT NULL
+);
+";
+
+const MIGRATION_106: &str = "
+CREATE TABLE IF NOT EXISTS fresh_releases_cache (
+    release_group_mbid TEXT PRIMARY KEY,
+    artist_key         TEXT NOT NULL COLLATE NOCASE,
+    artist_name        TEXT NOT NULL,
+    artist_mbid        TEXT NOT NULL,
+    release_mbid       TEXT,
+    release_name       TEXT NOT NULL,
+    release_date       TEXT NOT NULL,
+    primary_type       TEXT,
+    artist_plays_90d   INTEGER NOT NULL DEFAULT 0,
+    updated_at         INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_fresh_releases_artist_key
+    ON fresh_releases_cache(artist_key);
+
+CREATE TABLE IF NOT EXISTS fresh_releases_meta (
+    id         INTEGER PRIMARY KEY CHECK (id = 1),
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS fresh_releases_dismissed (
+    release_group_mbid TEXT PRIMARY KEY,
+    dismissed_at       INTEGER NOT NULL
 );
 ";
 
