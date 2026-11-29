@@ -5,7 +5,7 @@
   import {
     MusicNotesIcon as Music,
     DiscIcon as Disc,
-    UserIcon as User,
+    MicrophoneStageIcon as Mic2,
     ArrowUUpLeftIcon as Return,
     ClockIcon as Clock,
     ArrowSquareOutIcon as ExternalLink,
@@ -255,7 +255,7 @@
             {#if subject?.kind === "album"}
               <Disc class="w-4 h-4" />
             {:else if subject?.kind === "artist"}
-              <User class="w-4 h-4" />
+              <Mic2 class="w-4 h-4" />
             {:else}
               <Music class="w-4 h-4" />
             {/if}
