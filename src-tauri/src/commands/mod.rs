@@ -10,6 +10,7 @@ pub mod files;
 pub mod loudness;
 pub mod lyrics;
 pub mod metadata_blocklist;
+pub mod mixes;
 pub mod musicbrainz;
 pub mod organizer;
 pub mod picard;

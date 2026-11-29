@@ -53,6 +53,7 @@ pub async fn set_stats_excluded(
     })
     .await
     .map_err(|e| e.to_string())?;
+    state.daily_mixes.invalidate();
     let _ = app.emit("stats-exclusions-changed", ());
     Ok(())
 }

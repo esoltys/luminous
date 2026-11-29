@@ -161,6 +161,11 @@ impl Profile {
         }
     }
 
+    /// Adds canonicalised lowercased genres to the profile.
+    pub fn add_genres(&mut self, genres: impl IntoIterator<Item = String>) {
+        self.genres.extend(genres);
+    }
+
     /// Sets the ListenBrainz similar-artist map (lowercased name or MBID ->
     /// 0–1 match).
     pub fn set_similar_artists(&mut self, similar: HashMap<String, f64>) {
@@ -301,6 +306,9 @@ pub struct MixOptions<'a> {
     /// `lead_with_seed`: the lead then sits directly before the rest and its
     /// artist counts instead.
     pub after_artist: Option<&'a str>,
+    /// When true, omit `Tier::Unmatched` filler so mixes only contain songs
+    /// that match the profile (seed artists, similar artists, or genres/tags).
+    pub matched_only: bool,
     pub tuning: &'a Tuning,
 }
 
@@ -363,13 +371,15 @@ pub fn pick(
         .candidates
         .iter()
         .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !pool.exclusions.excludes(c))
-        .map(|c| {
+        .filter_map(|c| {
             let mult = song_multipliers(c, &loved_artists, opts.now);
             let w = profile.song_weight(c, pool, opts.tuning);
             if w > 0.0 {
-                (Tier::Match, w * mult, c)
+                Some((Tier::Match, w * mult, c))
+            } else if !opts.matched_only {
+                Some((Tier::Unmatched, mult, c))
             } else {
-                (Tier::Unmatched, mult, c)
+                None
             }
         })
         .collect();
@@ -736,6 +746,7 @@ mod tests {
             lead_with_seed: false,
             now: NOW,
             after_artist: None,
+            matched_only: false,
             tuning: &TUNING,
         }
     }

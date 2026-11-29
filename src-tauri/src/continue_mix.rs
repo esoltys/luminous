@@ -53,6 +53,7 @@ fn mix_options(now: i64, count: usize, after_artist: Option<&str>) -> MixOptions
         lead_with_seed: false,
         now,
         after_artist,
+        matched_only: false,
         tuning: &TUNING,
     }
 }
