@@ -59,7 +59,7 @@
 
   let totalDurationLabel = $derived.by(() => {
     const totalNs = songs.reduce((acc, s) => acc + (s.length_nanosec || 0), 0);
-    return formatHoursMinutes(totalNs);
+    return formatHoursMinutes(Math.round(totalNs / 1_000_000_000 / 60));
   });
 
   async function loadMix() {
