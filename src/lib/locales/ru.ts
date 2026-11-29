@@ -3653,6 +3653,7 @@ export const ru = {
     lessLikeThis: "Меньше похожего",
     notInterested: "Не интересно",
     openMusicBrainz: "Открыть на MusicBrainz",
+    officialLink: "Официальный сайт",
     refresh: "Обновить рекомендации",
     offlineCached: "Офлайн (показаны последние результаты)",
   },

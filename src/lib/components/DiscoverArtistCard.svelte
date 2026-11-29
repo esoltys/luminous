@@ -36,6 +36,10 @@
   });
 
   let musicbrainzUrl = $derived(musicbrainzArtistUrl(item));
+  let primaryUrl = $derived(item.official_url || musicbrainzUrl);
+  let primaryLabel = $derived(
+    item.official_url ? i18n.t("discover.officialLink", {}, "Official") : "MusicBrainz",
+  );
   let listenbrainzUrl = $derived(listenbrainzArtistUrl(item));
 </script>
 
@@ -102,10 +106,10 @@
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] min-w-0">
         <button
           type="button"
-          onclick={() => openExternalUrl(musicbrainzUrl)}
+          onclick={() => openExternalUrl(primaryUrl)}
           class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
         >
-          <span>MusicBrainz</span>
+          <span>{primaryLabel}</span>
           <ExternalLink class="w-3 h-3" />
         </button>
         {#if listenbrainzUrl}

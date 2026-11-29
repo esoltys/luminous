@@ -61,6 +61,7 @@
   let mixes = $state<MixSummary[]>([]);
   let discoverItems = $state<DiscoverRecommendation[]>([]);
   let discoverOnline = $state(true);
+  let discoverLoading = $state(false);
   let discoverRefreshing = $state(false);
   let discoverViewMode = $state<"cards" | "rows">(
     typeof localStorage !== "undefined" && localStorage.getItem("home_discover_view") === "rows"
@@ -131,30 +132,41 @@
   async function loadCuratedData() {
     isLoading = true;
     try {
-      const [top, added, featured, loadedMixes, loadedDiscover] = await Promise.all([
+      const [top, added, featured, loadedMixes] = await Promise.all([
         invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
         invoke<MixSummary[]>("get_mixes"),
-        prefs.discoverEnabled
-          ? invoke<DiscoverResponse>("get_discover_recommendations", { forceRefresh: false }).catch(
-              () => null,
-            )
-          : Promise.resolve(null),
       ]);
       topAlbums = top.map(toStatsTopItem);
       topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
       mixes = loadedMixes;
-      if (loadedDiscover && Array.isArray(loadedDiscover.items)) {
-        discoverItems = loadedDiscover.items;
-        discoverOnline = loadedDiscover.online_enabled;
-      }
     } catch (err) {
       console.error("Failed to load curated data:", err);
     } finally {
       isLoading = false;
+    }
+    void loadDiscover(false);
+  }
+
+  async function loadDiscover(forceRefresh: boolean) {
+    if (!prefs.discoverEnabled) {
+      discoverItems = [];
+      return;
+    }
+    discoverLoading = true;
+    try {
+      const res = await invoke<DiscoverResponse>("get_discover_recommendations", {
+        forceRefresh,
+      }).catch(() => null);
+      if (res && Array.isArray(res.items)) {
+        discoverItems = res.items;
+        discoverOnline = res.online_enabled;
+      }
+    } finally {
+      discoverLoading = false;
     }
   }
 
@@ -417,7 +429,7 @@
             </div>
           {/if}
 
-          {#if prefs.discoverEnabled && discoverItems.length > 0}
+          {#if prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading)}
             <CardSection
               title={i18n.t("discover.homeTitle", {}, "Discover Artists")}
               viewMode={discoverViewMode}
@@ -433,12 +445,14 @@
                   <button
                     type="button"
                     onclick={refreshDiscover}
-                    disabled={discoverRefreshing}
+                    disabled={discoverRefreshing || discoverLoading}
                     class="p-1.5 rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors disabled:opacity-50"
                     title={i18n.t("discover.refresh", {}, "Refresh recommendations")}
                     aria-label={i18n.t("discover.refresh", {}, "Refresh recommendations")}
                   >
-                    <RefreshCw class="w-4 h-4 {discoverRefreshing ? 'animate-spin' : ''}" />
+                    <RefreshCw
+                      class="w-4 h-4 {discoverRefreshing || discoverLoading ? 'animate-spin' : ''}"
+                    />
                   </button>
                 {:else}
                   <span class="text-xs text-brand-text-secondary">

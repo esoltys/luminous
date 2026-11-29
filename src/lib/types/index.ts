@@ -1626,6 +1626,7 @@ export interface DiscoverRecommendation {
   artist_key: string;
   artist_name: string;
   musicbrainz_artist_id: string | null;
+  official_url?: string | null;
   score: number;
   reasons: DiscoverReason[];
   matched_tags: string[];

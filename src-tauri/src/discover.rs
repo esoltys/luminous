@@ -72,6 +72,7 @@ pub struct DiscoverRecommendation {
     pub artist_key: String,
     pub artist_name: String,
     pub musicbrainz_artist_id: Option<String>,
+    pub official_url: Option<String>,
     pub score: f64,
     pub reasons: Vec<DiscoverReason>,
     pub matched_tags: Vec<String>,
@@ -369,6 +370,7 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
                     artist_key: acc.artist_key,
                     artist_name: acc.artist_name,
                     musicbrainz_artist_id: acc.mbid,
+                    official_url: None,
                     score,
                     reasons,
                     matched_tags: tag_keys.clone(),
@@ -768,7 +770,7 @@ fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation
     };
 
     if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist_key, artist_name, musicbrainz_artist_id, score, reasons_json, matched_tags_json, first_seen_at, updated_at
+        "SELECT artist_key, artist_name, musicbrainz_artist_id, official_url, score, reasons_json, matched_tags_json, first_seen_at, updated_at
          FROM discover_recommendations
          ORDER BY rank ASC",
     ) {
@@ -777,11 +779,12 @@ fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
                 row.get::<_, Option<String>>(2)?,
-                row.get::<_, f64>(3)?,
-                row.get::<_, String>(4)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, f64>(4)?,
                 row.get::<_, String>(5)?,
-                row.get::<_, i64>(6)?,
+                row.get::<_, String>(6)?,
                 row.get::<_, i64>(7)?,
+                row.get::<_, i64>(8)?,
             ))
         }) {
             for r in rows.flatten() {
@@ -789,18 +792,19 @@ fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation
                 if feedback_rows.get(&key) == Some(&FeedbackKind::NotInterested) {
                     continue;
                 }
-                let reasons: Vec<DiscoverReason> = serde_json::from_str(&r.4).unwrap_or_default();
-                let matched_tags: Vec<String> = serde_json::from_str(&r.5).unwrap_or_default();
-                latest_updated = Some(latest_updated.map_or(r.7, |cur| cur.max(r.7)));
+                let reasons: Vec<DiscoverReason> = serde_json::from_str(&r.5).unwrap_or_default();
+                let matched_tags: Vec<String> = serde_json::from_str(&r.6).unwrap_or_default();
+                latest_updated = Some(latest_updated.map_or(r.8, |cur| cur.max(r.8)));
                 items.push(DiscoverRecommendation {
                     artist_key: key.clone(),
                     artist_name: r.1,
                     musicbrainz_artist_id: r.2,
-                    score: r.3,
+                    official_url: r.3,
+                    score: r.4,
                     reasons,
                     matched_tags,
                     feedback: feedback_rows.get(&key).copied(),
-                    first_seen_at: r.6,
+                    first_seen_at: r.7,
                 });
             }
         }
@@ -823,12 +827,13 @@ fn persist_recommendations(
         let tags_json = serde_json::to_string(&item.matched_tags).unwrap_or_else(|_| "[]".into());
         tx.execute(
             "INSERT INTO discover_recommendations
-             (artist_key, artist_name, musicbrainz_artist_id, score, reasons_json, matched_tags_json, first_seen_at, updated_at, rank)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+             (artist_key, artist_name, musicbrainz_artist_id, official_url, score, reasons_json, matched_tags_json, first_seen_at, updated_at, rank)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 item.artist_key,
                 item.artist_name,
                 item.musicbrainz_artist_id,
+                item.official_url,
                 item.score,
                 reasons_json,
                 tags_json,
@@ -1034,7 +1039,7 @@ pub async fn get_or_refresh(
         }
     }
 
-    let final_items = if !second_hop_mbids.is_empty() {
+    let mut final_items = if !second_hop_mbids.is_empty() {
         let hop2_hits =
             resolve_labs_hits_for_mbids(db, second_hop_mbids, online_enabled, now).await;
         for seed in &second_hop_seeds {
@@ -1059,6 +1064,32 @@ pub async fn get_or_refresh(
     } else {
         hop1
     };
+
+    // Enrich top 8 recommendations with their official homepage from MusicBrainz
+    // (preserving any already-cached official_url).
+    let prior_urls: HashMap<String, Option<String>> = cached_items
+        .iter()
+        .map(|c| (c.artist_key.clone(), c.official_url.clone()))
+        .collect();
+    let ctx_client = crate::context::ContextManager::new();
+    for item in final_items.iter_mut().take(8) {
+        if let Some(Some(existing)) = prior_urls.get(&item.artist_key) {
+            item.official_url = Some(existing.clone());
+            continue;
+        }
+        let Some(ref mbid) = item.musicbrainz_artist_id else {
+            continue;
+        };
+        if let Ok(lookup) = ctx_client.fetch_musicbrainz_artist_relations(mbid).await {
+            if let Some((_, url)) = lookup
+                .url_relations
+                .into_iter()
+                .find(|(rel, _)| rel.eq_ignore_ascii_case("official homepage"))
+            {
+                item.official_url = Some(url);
+            }
+        }
+    }
 
     let items_to_store = final_items.clone();
     crate::db::run_blocking(db, move |conn| {

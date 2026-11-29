@@ -3642,6 +3642,7 @@ export const uk = {
     lessLikeThis: "Менше подібного",
     notInterested: "Не цікавить",
     openMusicBrainz: "Відкрити на MusicBrainz",
+    officialLink: "Офіційний сайт",
     refresh: "Оновити рекомендації",
     offlineCached: "Офлайн (показано останні результати)",
   },

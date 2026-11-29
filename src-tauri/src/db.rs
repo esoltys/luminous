@@ -3571,6 +3571,7 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
     artist_key            TEXT PRIMARY KEY COLLATE NOCASE,
     artist_name           TEXT NOT NULL,
     musicbrainz_artist_id TEXT,
+    official_url          TEXT,
     score                 REAL NOT NULL,
     reasons_json          TEXT NOT NULL,
     matched_tags_json     TEXT NOT NULL,

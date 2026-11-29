@@ -3365,6 +3365,7 @@ export const en = {
     lessLikeThis: "Less like this",
     notInterested: "Not interested",
     openMusicBrainz: "Open on MusicBrainz",
+    officialLink: "Official",
     refresh: "Refresh recommendations",
     offlineCached: "Offline (showing last results)",
   },

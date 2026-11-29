@@ -36,6 +36,16 @@ describe("DiscoverArtistCard.svelte", () => {
     expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
   });
 
+  it("renders Official link first when official_url is present", () => {
+    const onFeedback = vi.fn();
+    render(DiscoverArtistCard, {
+      props: { item: makeItem({ official_url: "https://cocteautwins.com" }), onFeedback },
+    });
+
+    expect(screen.getByText("Official")).toBeInTheDocument();
+    expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
+  });
+
   it("dispatches feedback toggles and not_interested", async () => {
     const onFeedback = vi.fn();
     const item = makeItem();
