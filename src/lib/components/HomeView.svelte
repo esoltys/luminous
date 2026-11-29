@@ -62,7 +62,6 @@
   let discoverItems = $state<DiscoverRecommendation[]>([]);
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
-  let discoverRefreshing = $state(false);
   let discoverViewMode = $state<"cards" | "rows">(
     typeof localStorage !== "undefined" && localStorage.getItem("home_discover_view") === "rows"
       ? "rows"
@@ -156,15 +155,18 @@
       discoverItems = [];
       return;
     }
+    if (discoverLoading) return;
     discoverLoading = true;
     try {
       const res = await invoke<DiscoverResponse>("get_discover_recommendations", {
         forceRefresh,
-      }).catch(() => null);
+      });
       if (res && Array.isArray(res.items)) {
         discoverItems = res.items;
         discoverOnline = res.online_enabled;
       }
+    } catch (err) {
+      console.error("Failed to load discover recommendations:", err);
     } finally {
       discoverLoading = false;
     }
@@ -198,24 +200,6 @@
     } catch (err) {
       console.error("Failed to save mix as playlist:", err);
       toastStore.show(String(err), "error");
-    }
-  }
-
-  async function refreshDiscover() {
-    if (discoverRefreshing) return;
-    discoverRefreshing = true;
-    try {
-      const res = await invoke<DiscoverResponse>("get_discover_recommendations", {
-        forceRefresh: true,
-      });
-      if (res && Array.isArray(res.items)) {
-        discoverItems = res.items;
-        discoverOnline = res.online_enabled;
-      }
-    } catch (err) {
-      console.error("Failed to refresh discover recommendations:", err);
-    } finally {
-      discoverRefreshing = false;
     }
   }
 
@@ -444,15 +428,13 @@
                 {#if discoverOnline}
                   <button
                     type="button"
-                    onclick={refreshDiscover}
-                    disabled={discoverRefreshing || discoverLoading}
+                    onclick={() => loadDiscover(true)}
+                    disabled={discoverLoading}
                     class="p-1.5 rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors disabled:opacity-50"
                     title={i18n.t("discover.refresh", {}, "Refresh recommendations")}
                     aria-label={i18n.t("discover.refresh", {}, "Refresh recommendations")}
                   >
-                    <RefreshCw
-                      class="w-4 h-4 {discoverRefreshing || discoverLoading ? 'animate-spin' : ''}"
-                    />
+                    <RefreshCw class="w-4 h-4 {discoverLoading ? 'animate-spin' : ''}" />
                   </button>
                 {:else}
                   <span class="text-xs text-brand-text-secondary">
