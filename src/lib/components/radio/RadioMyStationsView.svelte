@@ -18,7 +18,7 @@
   import TopTenList from "../TopTenList.svelte";
   import PlaylistCardContextMenu from "../PlaylistCardContextMenu.svelte";
   import RadioStationCard from "./RadioStationCard.svelte";
-  import PinnedStationRowCard from "./PinnedStationRowCard.svelte";
+  import RadioStationRowCard from "./RadioStationRowCard.svelte";
 
   // Borderless cards and hairline rows, as on Home (#2470).
   provideCardAppearance("plain");
@@ -169,7 +169,7 @@
                 : 'rounded-xl'} {draggedIndex === index ? 'opacity-40' : ''}"
             >
               {#if rows}
-                <PinnedStationRowCard
+                <RadioStationRowCard
                   {station}
                   playing={radioStore.isPlayingStation(station.stationuuid)}
                   onPlay={(s) => void radioStore.playStation(s)}
@@ -249,7 +249,7 @@
       {:else}
         <div class="flex-1 flex flex-col {rowListGap(appearance)}">
           {#each recentStations as station (station.stationuuid)}
-            <PinnedStationRowCard
+            <RadioStationRowCard
               {station}
               playing={radioStore.isPlayingStation(station.stationuuid)}
               onPlay={(st) => void radioStore.playStation(st)}

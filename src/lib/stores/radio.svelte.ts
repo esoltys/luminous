@@ -175,7 +175,8 @@ class RadioStore {
     codecs: [],
   });
 
-  // My stations state
+  // My stations state. The UI calls a saved station "pinned" (#2470); code,
+  // commands and the `radio_saved` table keep "saved".
   savedStations = $state<RadioDirectoryStation[]>([]);
   recentStations = $state<RadioDirectoryStation[]>([]);
   topStations = $state<TopStationsChart>({ periodStart: null, items: [] });

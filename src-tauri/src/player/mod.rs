@@ -1507,6 +1507,7 @@ impl Player {
 
     /// Credits `seconds` of audible playback to the current song if it is a
     /// live station, for the Top stations chart. Does nothing otherwise.
+    /// Must be called from within the async runtime.
     pub fn note_station_listening(&self, seconds: i64) {
         let Some(song) = self
             .current_song
@@ -1515,17 +1516,17 @@ impl Player {
         else {
             return;
         };
-        let recorded = self.db.pool.get().map_err(Into::into).and_then(|conn| {
-            crate::radio_listening::record_listening(
-                &conn,
-                song.id,
-                seconds,
-                crate::clock::unix_now(),
-            )
+        let (db, song_id, now) = (self.db.clone(), song.id, crate::clock::unix_now());
+        // Not awaited: the caller holds the player lock, which a write waiting
+        // on a busy database must not stall.
+        tokio::task::spawn_blocking(move || {
+            let recorded = db.pool.get().map_err(Into::into).and_then(|conn| {
+                crate::radio_listening::record_listening(&conn, song_id, seconds, now)
+            });
+            if let Err(e) = recorded {
+                log::warn!("Failed to record listening for station {song_id}: {e}");
+            }
         });
-        if let Err(e) = recorded {
-            log::warn!("Failed to record listening for station {}: {e}", song.id);
-        }
     }
 
     /// Update position and check scrobble point. When the scrobble point is

@@ -15,7 +15,7 @@
   import AlbumContextMenu from "./AlbumContextMenu.svelte";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import ArtistRowCard from "./ArtistRowCard.svelte";
-  import PinnedStationRowCard from "./radio/PinnedStationRowCard.svelte";
+  import RadioStationRowCard from "./radio/RadioStationRowCard.svelte";
   import { radioStore } from "../stores/radio.svelte";
   import { getArtistAlbums, getArtistSongs } from "../utils/artist";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
@@ -235,8 +235,8 @@
 
 {#snippet movementSnippet(item: StatsTopItem, rank: number, alignedColumn: boolean = false)}
   {@const label = movementLabel(item, rank)}
-  <!-- alignedColumn reserves one fixed width for every row, empty for steady albums, so the
-       years beside it line up whatever the message says. The width fits the longest message
+  <!-- alignedColumn reserves one fixed width for every row, empty for steady entries, so the
+       years or bitrates beside it line up whatever the message says. The width fits the longest message
        in any locale at this size; anything longer is cut short with an ellipsis. -->
   {#if label || alignedColumn}
     <span
@@ -353,7 +353,7 @@
             {#snippet stationMovement()}
               {@render movementSnippet(item, i + 1, true)}
             {/snippet}
-            <PinnedStationRowCard
+            <RadioStationRowCard
               station={item.station}
               playing={radioStore.isPlayingStation(item.station.stationuuid)}
               onPlay={(s) => void radioStore.playStation(s)}

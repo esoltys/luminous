@@ -47,7 +47,6 @@ pub(crate) fn scan_thread_count() -> usize {
 }
 
 mod query;
-pub(crate) use query::{chart_week, week_starts_sunday};
 pub(crate) mod reconcile;
 pub mod relocate;
 pub mod safeguard;

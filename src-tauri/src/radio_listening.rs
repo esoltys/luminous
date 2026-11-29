@@ -7,8 +7,8 @@
 //!
 //! The chart needs no snapshot table: every week is ranked from the raw hours.
 
-use crate::collection::{chart_week, week_starts_sunday};
 use crate::radio_directory::{find_station, RadioDirectoryStation};
+use crate::weekly_chart::{chart_movement, chart_week, week_starts_sunday};
 use anyhow::Result;
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -26,7 +26,7 @@ pub struct TopStation {
     pub previous_rank: Option<i32>,
     /// Weeks up to and including the charted one that this station charted.
     pub weeks_on_chart: i32,
-    /// "new" | "reentry" | "rising" | "falling" | "steady", as on the album chart.
+    /// As on the album chart; see `weekly_chart::chart_movement`.
     pub movement: String,
 }
 
@@ -63,6 +63,7 @@ pub fn record_listening(conn: &Connection, song_id: i64, seconds: i64, now: i64)
     Ok(())
 }
 
+/// Forgets all station listening, as part of clearing play history.
 pub fn clear_listening(conn: &Connection) -> Result<()> {
     conn.execute("DELETE FROM radio_listening", [])?;
     Ok(())
@@ -143,13 +144,7 @@ fn top_stations_at(
                 .get(&station.stationuuid)
                 .copied()
                 .unwrap_or(0);
-            let movement = match previous_rank {
-                None if earlier > 0 => "reentry",
-                None => "new",
-                Some(prev) if prev > position => "rising",
-                Some(prev) if prev < position => "falling",
-                Some(_) => "steady",
-            };
+            let movement = chart_movement(position, previous_rank, earlier > 0);
             TopStation {
                 station,
                 previous_rank,

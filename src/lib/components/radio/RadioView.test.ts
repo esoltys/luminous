@@ -711,12 +711,12 @@ describe("RadioView", () => {
     render(RadioView);
 
     expect(await screen.findAllByTestId("radio-station-card")).toHaveLength(2);
-    expect(screen.queryByTestId("pinned-station-row-card")).toBeNull();
+    expect(screen.queryByTestId("radio-station-row-card")).toBeNull();
 
     const rowsBtn = screen.getByRole("button", { name: "Row view" });
     await fireEvent.click(rowsBtn);
 
-    expect(await screen.findAllByTestId("pinned-station-row-card")).toHaveLength(2);
+    expect(await screen.findAllByTestId("radio-station-row-card")).toHaveLength(2);
     expect(screen.queryByTestId("radio-station-card")).toBeNull();
 
     await radioStore.reorderSavedStations(["uuid-2", "uuid-1"]);

@@ -55,7 +55,7 @@
 <div
   role="button"
   tabindex="0"
-  data-testid="pinned-station-row-card"
+  data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
   onclick={() => {
     if (station.playable) onPlay(station);

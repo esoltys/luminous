@@ -2878,7 +2878,7 @@ mod tests {
     }
 
     #[test]
-    fn station_pin_round_trip_survives_prune_and_gc_then_drops_when_gone() {
+    fn saved_station_survives_prune_and_gc_then_drops_when_gone() {
         let (_dir, db) = test_db();
         let mut conn = db.pool.get().unwrap();
         let station = |uuid: &str| RadioBrowserStation {

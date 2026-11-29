@@ -84,6 +84,7 @@ pub mod tray;
 pub mod waveform;
 pub mod webdav;
 pub mod webview_recovery;
+mod weekly_chart;
 
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
