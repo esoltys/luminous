@@ -172,7 +172,7 @@ impl CollectionScanner {
             .filter_map(|r| r.ok())
             .collect();
 
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Paginated library listing — every available local/collection song
@@ -527,7 +527,7 @@ impl CollectionScanner {
             .query_map(params![start, end, sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Songs whose BPM falls within `[min, max)` (an unbounded `max` means "or
@@ -565,7 +565,7 @@ impl CollectionScanner {
             .query_map(params![min, max.unwrap_or(0.0), sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Songs by artists having a given custom profile tag (e.g. "canadian")
@@ -626,7 +626,7 @@ impl CollectionScanner {
             .query_map(params.as_slice(), row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Songs by artists whose profile country is `country` (an ISO 3166-1
@@ -661,7 +661,7 @@ impl CollectionScanner {
             .query_map(params![code, sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Every country with at least one library song, with its song count,
@@ -720,7 +720,7 @@ impl CollectionScanner {
             .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Diagnostic query backing the "Missing MusicBrainz ID" auto-playlist.
@@ -750,7 +750,7 @@ impl CollectionScanner {
             .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// A random cross-section of the library — the fallback used by the

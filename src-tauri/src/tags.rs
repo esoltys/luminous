@@ -343,7 +343,7 @@ impl TagManager {
             .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(apply_mode_order(songs, mode, limit))
+        apply_mode_order(&conn, songs, mode, limit)
     }
 
     /// Songs whose genre list contains `tag_name` at any position
@@ -397,7 +397,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        Ok(apply_mode_order(filtered, mode, limit))
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// Returns summaries of all distinct languages present across library tracks,
@@ -506,7 +506,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        Ok(apply_mode_order(filtered, mode, limit))
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// Songs whose genre list contains `group_name` itself OR any tag
@@ -559,7 +559,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        Ok(apply_mode_order(filtered, mode, limit))
+        apply_mode_order(&conn, filtered, mode, limit)
     }
 
     /// `group_name` and its curated children, lowercased: the genre values

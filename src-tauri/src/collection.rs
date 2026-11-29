@@ -3064,8 +3064,50 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
 }
 
 // ---------------------------------------------------------------------------
-// Queue population mode (#120, #2291) — weighted-random selection
+// Queue population mode (#120, #2291, #2292) — weighted-random selection
 // ---------------------------------------------------------------------------
+
+/// Rolling window (90 days in seconds) for recent-listening emphasis in
+/// `Familiar` and `Discover` (#2292).
+const RECENT_PLAYS_WINDOW_SECS: i64 = 90 * 86_400;
+
+/// Per-song play counts aggregated from `play_history` across the recent
+/// 90-day window and all time.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PlayWindowCounts {
+    pub(crate) plays_90d: i64,
+    pub(crate) plays_all: i64,
+}
+
+/// Loads per-song `(plays_90d, plays_all)` counts from `play_history` in a
+/// single grouped query (covered by `idx_play_history_song_played_at`).
+fn load_play_window_counts(
+    conn: &rusqlite::Connection,
+    cutoff_90d: i64,
+) -> Result<HashMap<i64, PlayWindowCounts>> {
+    let mut stmt = conn.prepare(
+        "SELECT song_id,
+                COUNT(*) AS plays_all,
+                SUM(CASE WHEN played_at >= ?1 THEN 1 ELSE 0 END) AS plays_90d
+         FROM play_history
+         GROUP BY song_id",
+    )?;
+    let rows = stmt.query_map(params![cutoff_90d], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            PlayWindowCounts {
+                plays_all: row.get(1)?,
+                plays_90d: row.get(2)?,
+            },
+        ))
+    })?;
+    let mut counts = HashMap::new();
+    for row in rows {
+        let (song_id, entry) = row?;
+        counts.insert(song_id, entry);
+    }
+    Ok(counts)
+}
 
 /// SQL `WHERE`-clause fragment, optional `ORDER BY` clause, and SQL `LIMIT`
 /// for a `QueuePopulationMode` query. Spliced onto a base scope filter by
@@ -3096,13 +3138,19 @@ pub(crate) fn mode_query_sql(
     }
 }
 
-/// Damped weight for `Familiar` and `Discover` modes (#2291).
+/// Recency-blended damped weight for `Familiar` and `Discover` modes (#2291, #2292).
 ///
-/// `Familiar` uses `1 + ln(1 + playcount)` and `Discover` uses its reciprocal
-/// `1 / (1 + ln(1 + playcount))`, preventing extreme play counts from
-/// dominating either mode while keeping weights strictly positive and finite.
-pub(crate) fn weighted_mode_weight(playcount: i64, mode: QueuePopulationMode) -> f64 {
-    let damped = 1.0 + (1.0 + playcount.max(0) as f64).ln();
+/// `Familiar` uses `1 + 2·ln(1 + plays_90d) + ln(1 + plays_all)` and `Discover`
+/// uses its reciprocal `1 / (1 + 2·ln(1 + plays_90d) + ln(1 + plays_all))`, so
+/// current favourites lead without erasing older favourites, while keeping
+/// weights strictly positive and finite.
+pub(crate) fn weighted_mode_weight(
+    plays_90d: i64,
+    plays_all: i64,
+    mode: QueuePopulationMode,
+) -> f64 {
+    let damped =
+        1.0 + 2.0 * (1.0 + plays_90d.max(0) as f64).ln() + (1.0 + plays_all.max(0) as f64).ln();
     match mode {
         QueuePopulationMode::Familiar => damped,
         QueuePopulationMode::Discover => 1.0 / damped,
@@ -3116,13 +3164,18 @@ pub(crate) fn weighted_mode_weight(playcount: i64, mode: QueuePopulationMode) ->
 /// exact probability `w_i / sum(w_j)` of appearing first.
 pub(crate) fn sample_weighted_songs(
     songs: Vec<Song>,
+    counts: &HashMap<i64, PlayWindowCounts>,
     mode: QueuePopulationMode,
     rng: &mut impl rand::Rng,
 ) -> Vec<Song> {
     let mut keyed: Vec<(f64, Song)> = songs
         .into_iter()
         .map(|song| {
-            let w = weighted_mode_weight(song.playcount as i64, mode);
+            let entry = counts.get(&song.id).copied().unwrap_or_default();
+            // Fall back to `songs.playcount` when `play_history` has fewer/no rows
+            // (e.g. imported or pre-history play counts) so lifetime weight isn't lost.
+            let plays_all = (song.playcount as i64).max(entry.plays_all);
+            let w = weighted_mode_weight(entry.plays_90d, plays_all, mode);
             // `random` is in [0, 1), so `1.0 - random` is in (0, 1] and `ln` is finite.
             let u = 1.0 - rng.random::<f64>();
             (u.ln() / w, song)
@@ -3133,24 +3186,30 @@ pub(crate) fn sample_weighted_songs(
 }
 
 /// Finalizes ordering and `limit` for a query prepared with [`mode_query_sql`].
-/// For `Familiar` and `Discover`, performs exact weighted sampling in Rust.
-/// Always truncates to `limit` when `limit >= 0` (negative means no limit), so
-/// callers that don't apply `LIMIT` in SQL can rely on this unconditionally.
+/// For `Familiar` and `Discover`, loads per-song play-window counts once for the
+/// pass and performs exact weighted sampling in Rust. Always truncates to `limit`
+/// when `limit >= 0` (negative means no limit), so callers that don't apply
+/// `LIMIT` in SQL can rely on this unconditionally.
 pub(crate) fn apply_mode_order(
+    conn: &rusqlite::Connection,
     mut songs: Vec<Song>,
     mode: QueuePopulationMode,
     limit: i64,
-) -> Vec<Song> {
-    if matches!(
-        mode,
-        QueuePopulationMode::Familiar | QueuePopulationMode::Discover
-    ) {
-        songs = sample_weighted_songs(songs, mode, &mut rand::rng());
+) -> Result<Vec<Song>> {
+    if !songs.is_empty()
+        && matches!(
+            mode,
+            QueuePopulationMode::Familiar | QueuePopulationMode::Discover
+        )
+    {
+        let cutoff_90d = crate::clock::unix_now() - RECENT_PLAYS_WINDOW_SECS;
+        let counts = load_play_window_counts(conn, cutoff_90d)?;
+        songs = sample_weighted_songs(songs, &counts, mode, &mut rand::rng());
     }
     if limit >= 0 {
         songs.truncate(limit as usize);
     }
-    songs
+    Ok(songs)
 }
 
 // ---------------------------------------------------------------------------
@@ -4847,9 +4906,10 @@ mod tests {
         };
 
         // Verify log-damping keeps extreme playcounts bounded relative to
-        // moderate playcounts in both Familiar and Discover.
-        let w_fam_10 = weighted_mode_weight(10, QueuePopulationMode::Familiar);
-        let w_fam_1000 = weighted_mode_weight(1000, QueuePopulationMode::Familiar);
+        // moderate playcounts in both Familiar and Discover, and that recent
+        // 90-day plays carry double log weight over lifetime plays.
+        let w_fam_10 = weighted_mode_weight(0, 10, QueuePopulationMode::Familiar);
+        let w_fam_1000 = weighted_mode_weight(0, 1000, QueuePopulationMode::Familiar);
         assert!((w_fam_10 - (1.0 + 11.0_f64.ln())).abs() < 1e-12);
         assert!((w_fam_1000 - (1.0 + 1001.0_f64.ln())).abs() < 1e-12);
         assert!(
@@ -4858,14 +4918,49 @@ mod tests {
             w_fam_1000 / w_fam_10
         );
 
-        let w_disc_1 = weighted_mode_weight(1, QueuePopulationMode::Discover);
-        let w_disc_50 = weighted_mode_weight(50, QueuePopulationMode::Discover);
+        // A song played 20 times in the last 90 days must outweigh a song
+        // played 300 times long ago (0 recent plays) in Familiar, and have
+        // lower weight in Discover.
+        let w_recent_fam = weighted_mode_weight(20, 20, QueuePopulationMode::Familiar);
+        let w_stale_fam = weighted_mode_weight(0, 300, QueuePopulationMode::Familiar);
+        assert!(
+            w_recent_fam > w_stale_fam,
+            "20 recent plays ({w_recent_fam:.3}) should outweigh 300 stale plays ({w_stale_fam:.3})"
+        );
+        let w_recent_disc = weighted_mode_weight(20, 20, QueuePopulationMode::Discover);
+        let w_stale_disc = weighted_mode_weight(0, 300, QueuePopulationMode::Discover);
+        assert!(w_recent_disc < w_stale_disc);
+
+        let w_disc_1 = weighted_mode_weight(0, 1, QueuePopulationMode::Discover);
+        let w_disc_50 = weighted_mode_weight(0, 50, QueuePopulationMode::Discover);
         assert!((w_disc_1 - 1.0 / (1.0 + 2.0_f64.ln())).abs() < 1e-12);
         assert!((w_disc_50 - 1.0 / (1.0 + 51.0_f64.ln())).abs() < 1e-12);
         assert!(w_disc_1 > w_disc_50);
 
         // Over many seeded draws, how often a song comes first must track its
         // damped weight ratio w_i / sum(w_j) within tolerance.
+        let mut counts_map = HashMap::new();
+        counts_map.insert(
+            1,
+            PlayWindowCounts {
+                plays_90d: 0,
+                plays_all: 1,
+            },
+        );
+        counts_map.insert(
+            2,
+            PlayWindowCounts {
+                plays_90d: 5,
+                plays_all: 10,
+            },
+        );
+        counts_map.insert(
+            3,
+            PlayWindowCounts {
+                plays_90d: 25,
+                plays_all: 100,
+            },
+        );
         let draws = 10_000;
         for (mode, seed) in [
             (QueuePopulationMode::Familiar, 42_u64),
@@ -4875,13 +4970,16 @@ mod tests {
             let songs = vec![make_song(1, 1), make_song(2, 10), make_song(3, 100)];
             let weights: Vec<f64> = songs
                 .iter()
-                .map(|s| weighted_mode_weight(s.playcount as i64, mode))
+                .map(|s| {
+                    let c = counts_map[&s.id];
+                    weighted_mode_weight(c.plays_90d, c.plays_all, mode)
+                })
                 .collect();
             let total_w: f64 = weights.iter().sum();
 
             let mut first_counts = [0_usize; 3];
             for _ in 0..draws {
-                let ordered = sample_weighted_songs(songs.clone(), mode, &mut rng);
+                let ordered = sample_weighted_songs(songs.clone(), &counts_map, mode, &mut rng);
                 let idx = (ordered[0].id - 1) as usize;
                 first_counts[idx] += 1;
             }
@@ -4895,6 +4993,102 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn test_play_window_counts_and_lifetime_fallback() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_play_window_counts_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        let now = crate::clock::unix_now();
+        let recent_ts = now - 5 * 86_400; // 5 days ago (inside 90d window)
+        let stale_ts = now - 180 * 86_400; // 180 days ago (outside 90d window)
+
+        let insert_song = |path: &str, title: &str, playcount: i32| -> i64 {
+            upsert_song(
+                &conn,
+                &Song {
+                    path: Some(path.to_string()),
+                    title: Some(title.to_string()),
+                    year: Some(2005),
+                    source: SongSource::LocalFile,
+                    filetype: FileType::Mp3,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE songs SET playcount = ?1, lastplayed = ?2 WHERE path = ?3",
+                params![playcount, recent_ts, path],
+            )
+            .unwrap();
+            conn.query_row("SELECT id FROM songs WHERE path = ?1", params![path], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+
+        let recent_id = insert_song("/music/recent.mp3", "Recent", 20);
+        let stale_id = insert_song("/music/stale.mp3", "Stale", 300);
+        let legacy_id = insert_song("/music/legacy.mp3", "Legacy", 40);
+
+        for _ in 0..20 {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![recent_id, recent_ts],
+            )
+            .unwrap();
+        }
+        for _ in 0..300 {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![stale_id, stale_ts],
+            )
+            .unwrap();
+        }
+        // `legacy_id` intentionally has no `play_history` rows.
+
+        let counts = load_play_window_counts(&conn, now - RECENT_PLAYS_WINDOW_SECS).unwrap();
+        assert_eq!(counts[&recent_id].plays_90d, 20);
+        assert_eq!(counts[&recent_id].plays_all, 20);
+        assert_eq!(counts[&stale_id].plays_90d, 0);
+        assert_eq!(counts[&stale_id].plays_all, 300);
+        assert!(!counts.contains_key(&legacy_id));
+
+        // Verify apply_mode_order preserves all matching songs and respects limit.
+        let songs: Vec<Song> = [recent_id, stale_id, legacy_id]
+            .into_iter()
+            .map(|id| Song {
+                id,
+                playcount: if id == recent_id {
+                    20
+                } else if id == stale_id {
+                    300
+                } else {
+                    40
+                },
+                ..Default::default()
+            })
+            .collect();
+        let ordered = apply_mode_order(&conn, songs, QueuePopulationMode::Familiar, -1).unwrap();
+        assert_eq!(ordered.len(), 3);
+
+        // Verify the covering index exists in SQLite.
+        let has_index: bool = conn
+            .prepare(
+                "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_play_history_song_played_at'",
+            )
+            .unwrap()
+            .exists([])
+            .unwrap();
+        assert!(has_index);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
     }
 
     #[test]
