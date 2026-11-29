@@ -50,4 +50,4 @@ vite.config.ts.timestamp-*
 /static/assets/
 
 # Written by `bun run test:perf` (src/lib/components/CollectionView.benchmark.ts)
-/docs/BENCHMARK.md
+/docs/performance/BENCHMARK.md

@@ -51,7 +51,7 @@ before/after a change, instead of relying on "it feels heavier." See #706.
 ## Running it
 
 **Windows**: one command runs every scenario the same way every time and appends one row per
-scenario to `docs/performance-history.csv`:
+scenario to `docs/performance/performance-history.csv`:
 
 ```bash
 bun run tauri build --no-bundle
@@ -87,7 +87,7 @@ restores that file afterwards.
 take each reading with `measure-memory`, keeping the window on screen at a consistent size:
 
 ```bash
-bun run measure-memory -- --label idle --samples 5 --app-version 2.5.0 --tracks 99 --csv docs/performance-history.csv
+bun run measure-memory -- --label idle --samples 5 --app-version 2.5.0 --tracks 99 --csv docs/performance/performance-history.csv
 ```
 
 **Comparing versions**: `scripts/perf-chart.py` (needs `pip install matplotlib`) draws the chart
@@ -120,7 +120,7 @@ separate line, which isn't comparable with the scratch one.
 ## Baseline results
 
 Dates are UTC. Each figure is the newest row for that version/OS/scenario in
-`docs/performance-history.csv`, which also has every raw reading. The 2026-09-27 rows are the mean
+`docs/performance/performance-history.csv`, which also has every raw reading. The 2026-09-27 rows are the mean
 of two runs each, playing the baseline track.
 
 | Date | App version | OS | Library size | Window | Scenario | Working set (MB) | Private bytes (MB) |
@@ -340,7 +340,7 @@ Every point is a scratch-profile run, the mean of the newest two for that versio
 
 `bun run test:perf` runs the `src/**/*.benchmark.ts` files with `vite.perf.config.js`. Today that's
 `CollectionView.benchmark.ts`, which loads 100,000 mocked tracks and fails if filtering or sorting
-averages 500 ms or more. Results are written to `docs/BENCHMARK.md` (gitignored). CI doesn't run
+averages 500 ms or more. Results are written to `docs/performance/BENCHMARK.md` (gitignored). CI doesn't run
 it; run it by hand before and after a change to the collection view.
 
 ## Tokio scheduler diagnostics

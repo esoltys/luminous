@@ -330,7 +330,7 @@ export function defaultReleaseExe(repoRoot: string = REPO_ROOT): string {
 export function checkPreconditions(exe: string): void {
   if (process.platform !== "win32") {
     throw new Error(
-      "This runner is Windows-only (it needs WebView2's CDP port). See docs/PERFORMANCE.md for Linux steps.",
+      "This runner is Windows-only (it needs WebView2's CDP port). See docs/performance/README.md for Linux steps.",
     );
   }
   if (isRunning()) {

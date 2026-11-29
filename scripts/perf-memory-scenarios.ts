@@ -1,10 +1,10 @@
 #!/usr/bin/env bun
 /**
- * Runs the memory scenarios from docs/PERFORMANCE.md against a release build,
+ * Runs the memory scenarios from docs/performance/README.md against a release build,
  * identically every time, and appends one row per scenario to
- * docs/performance-history.csv. Windows only — it drives the app through
+ * docs/performance/performance-history.csv. Windows only — it drives the app through
  * WebView2's Chrome DevTools Protocol port, which WebKitGTK doesn't speak;
- * on Linux, follow the manual steps in docs/PERFORMANCE.md instead.
+ * on Linux, follow the manual steps in docs/performance/README.md instead.
  *
  * Every source is measured in its own throwaway profile: LUMINOUS_DATA_DIR
  * and WEBVIEW2_USER_DATA_FOLDER both point into a fresh temp folder, so the
@@ -60,13 +60,13 @@
  *
  * Options:
  *   --track <path>       the baseline track, as stored in your real library (required —
- *                        docs/PERFORMANCE.md names the one the recorded history uses)
+ *                        docs/performance/README.md names the one the recorded history uses)
  *   --sources <list>     comma-separated: local, webdav, subsonic (default: local)
  *   --library <dir>      a folder for the local source; repeat for more (default: the
  *                        watched folders of your real profile)
  *   --app-version <ver>  version recorded in the CSV (default: package.json's — pass the upcoming
  *                        release's version when measuring before the version bump)
- *   --csv <path>         default docs/performance-history.csv
+ *   --csv <path>         default docs/performance/performance-history.csv
  *   --window <WxH>       pinned outer window size in physical pixels (default 1400x900)
  *   --samples <n>        readings per scenario, median recorded (default 5)
  *   --interval <sec>     seconds between readings (default 5)
@@ -142,7 +142,9 @@ function parseArgs() {
   if (!width || !height) throw new Error(`--window must look like 1400x900, got "${window}"`);
   const track = get("--track");
   if (!track)
-    throw new Error("--track <path> is required — docs/PERFORMANCE.md names the baseline track.");
+    throw new Error(
+      "--track <path> is required — docs/performance/README.md names the baseline track.",
+    );
   const sources = (get("--sources") ?? "local").split(",").map((s) => s.trim());
   for (const s of sources) {
     if (!SOURCES.includes(s as Source))
@@ -154,7 +156,7 @@ function parseArgs() {
     sources: sources as Source[],
     libraries: getAll("--library"),
     appVersion: get("--app-version") ?? packageVersion(),
-    csv: get("--csv") ?? path.join(REPO_ROOT, "docs", "performance-history.csv"),
+    csv: get("--csv") ?? path.join(REPO_ROOT, "docs", "performance", "performance-history.csv"),
     window,
     width,
     height,

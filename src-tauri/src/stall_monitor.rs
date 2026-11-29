@@ -24,7 +24,7 @@
 //! Tauri runs inline on the main thread, freezing the UI while they run.
 //!
 //! It correlates a stall with nearby IPC commands rather than naming the
-//! exact task holding a worker (see docs/PERFORMANCE.md).
+//! exact task holding a worker (see docs/performance/README.md).
 
 mod cpu_pressure;
 

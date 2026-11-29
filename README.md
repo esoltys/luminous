@@ -191,7 +191,7 @@ cd verification/lean
 lake build --wfail
 ```
 
-More detail: [Testing](docs/TESTING.md), [Performance](docs/PERFORMANCE.md), [Troubleshooting](docs/TROUBLESHOOTING.md), [CI](docs/CI.md).
+More detail: [Testing](docs/TESTING.md), [Performance](docs/performance/README.md), [Troubleshooting](docs/TROUBLESHOOTING.md), [CI](docs/CI.md).
 
 ---
 

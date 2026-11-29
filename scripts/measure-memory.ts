@@ -2,7 +2,7 @@
 /**
  * Snapshots Luminous's total memory footprint (main process + all child
  * processes, e.g. WebView2 renderer/GPU processes on Windows) for the
- * baseline in docs/PERFORMANCE.md.
+ * baseline in docs/performance/README.md.
  *
  * For a release-to-release comparison on Windows, prefer
  * scripts/perf-memory-scenarios.ts, which drives every scenario the same way
@@ -11,7 +11,7 @@
  *
  * Usage:
  *   bun run scripts/measure-memory.ts --label idle
- *   bun run scripts/measure-memory.ts --label idle --samples 5 --csv docs/performance-history.csv
+ *   bun run scripts/measure-memory.ts --label idle --samples 5 --csv docs/performance/performance-history.csv
  *   bun run scripts/measure-memory.ts --watch --interval 5
  *
  * Options:

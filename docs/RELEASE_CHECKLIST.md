@@ -97,7 +97,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
   bun run perf:memory -- --app-version X.Y.Z
   bun run perf:chart -- --baseline <previous> --candidate X.Y.Z
   ```
-  Add the new rows, chart and delta table to [docs/PERFORMANCE.md](PERFORMANCE.md).
+  Add the new rows, chart and delta table to [docs/performance/README.md](performance/README.md).
   Look into any private-bytes change beyond ~3% (run-to-run noise) before cutting the
   release. Scan times drift with the drive and library state (3.2.0's first scan was 2.2 s
   one day and 116 s three weeks later), so re-run the previous release's baseline the SAME
