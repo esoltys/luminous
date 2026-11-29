@@ -3354,4 +3354,16 @@ export const en = {
     previous: "Previous visualizer: {name}",
     next: "Next visualizer: {name}",
   },
+  discover: {
+    homeTitle: "Discover Artists",
+    similarTitle: "Similar Outside Library",
+    becauseOne: "Because you like {artist}",
+    becauseMany: "Because you like {artists} and {last}",
+    moreLikeThis: "More like this",
+    lessLikeThis: "Less like this",
+    notInterested: "Not interested",
+    openMusicBrainz: "Open on MusicBrainz",
+    refresh: "Refresh recommendations",
+    offlineCached: "Offline (showing last results)",
+  },
 };

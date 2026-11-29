@@ -3426,4 +3426,16 @@ export const it = {
     previous: "Visualizzatore precedente: {name}",
     next: "Visualizzatore successivo: {name}",
   },
+  discover: {
+    homeTitle: "Scopri artisti",
+    similarTitle: "Simili fuori dalla libreria",
+    becauseOne: "Perché ti piace {artist}",
+    becauseMany: "Perché ti piacciono {artists} e {last}",
+    moreLikeThis: "Più simili a questo",
+    lessLikeThis: "Meno simili a questo",
+    notInterested: "Non interessa",
+    openMusicBrainz: "Apri su MusicBrainz",
+    refresh: "Aggiorna consigli",
+    offlineCached: "Offline (ultimi risultati mostrati)",
+  },
 };

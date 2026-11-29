@@ -3641,4 +3641,16 @@ export const ru = {
     previous: "Предыдущий визуализатор: {name}",
     next: "Следующий визуализатор: {name}",
   },
+  discover: {
+    homeTitle: "Открыть исполнителей",
+    similarTitle: "Похожие вне медиатеки",
+    becauseOne: "Потому что вам нравится {artist}",
+    becauseMany: "Потому что вам нравятся {artists} и {last}",
+    moreLikeThis: "Больше похожего",
+    lessLikeThis: "Меньше похожего",
+    notInterested: "Не интересно",
+    openMusicBrainz: "Открыть на MusicBrainz",
+    refresh: "Обновить рекомендации",
+    offlineCached: "Офлайн (показаны последние результаты)",
+  },
 };

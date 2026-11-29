@@ -3630,4 +3630,16 @@ export const uk = {
     previous: "Попередній візуалізатор: {name}",
     next: "Наступний візуалізатор: {name}",
   },
+  discover: {
+    homeTitle: "Відкрити виконавців",
+    similarTitle: "Схожі поза медіатекою",
+    becauseOne: "Тому що вам подобається {artist}",
+    becauseMany: "Тому що вам подобаються {artists} та {last}",
+    moreLikeThis: "Більше подібного",
+    lessLikeThis: "Менше подібного",
+    notInterested: "Не цікавить",
+    openMusicBrainz: "Відкрити на MusicBrainz",
+    refresh: "Оновити рекомендації",
+    offlineCached: "Офлайн (показано останні результати)",
+  },
 };

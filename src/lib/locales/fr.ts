@@ -3450,4 +3450,16 @@ export const fr: DeepStringRecord<typeof en> = {
     previous: "Visualiseur précédent : {name}",
     next: "Visualiseur suivant : {name}",
   },
+  discover: {
+    homeTitle: "Découvrir des artistes",
+    similarTitle: "Similaires hors bibliothèque",
+    becauseOne: "Parce que vous aimez {artist}",
+    becauseMany: "Parce que vous aimez {artists} et {last}",
+    moreLikeThis: "Plus dans ce style",
+    lessLikeThis: "Moins dans ce style",
+    notInterested: "Pas intéressé",
+    openMusicBrainz: "Ouvrir sur MusicBrainz",
+    refresh: "Actualiser les recommandations",
+    offlineCached: "Hors ligne (derniers résultats affichés)",
+  },
 };
