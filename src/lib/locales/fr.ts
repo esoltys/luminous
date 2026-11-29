@@ -508,7 +508,7 @@ export const fr: DeepStringRecord<typeof en> = {
   },
   welcome: {
     title: "Bienvenue dans Luminous",
-    subtitle: "Un espace performant pour la musique que vous possédez déjà.",
+    subtitle: "Votre foyer personnel pour la musique que vous possédez déjà.",
     getStarted: "Commencer",
     legalPrefix: "En continuant, vous acceptez nos",
     termsOfService: "Conditions d'utilisation",

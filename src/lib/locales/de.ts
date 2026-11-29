@@ -504,7 +504,7 @@ export const de = {
   },
   welcome: {
     title: "Willkommen bei Luminous",
-    subtitle: "Ein leistungsstarkes Zuhause für die Musik, die dir bereits gehört.",
+    subtitle: "Dein persönliches Zuhause für die Musik, die dir bereits gehört.",
     getStarted: "Los geht's",
     legalPrefix: "Mit dem Fortfahren stimmst du unseren",
     termsOfService: "Nutzungsbedingungen",

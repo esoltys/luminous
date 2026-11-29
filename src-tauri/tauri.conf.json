@@ -45,7 +45,7 @@
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "category": "Music",
-    "shortDescription": "A high-performance home for the music you already own",
+    "shortDescription": "Your personal home for the music you already own",
     "longDescription": "Luminous is a fast, local-first player for your own audio library — no streaming, no subscriptions, no cloud. Just your files, indexed, searchable, and beautifully played.",
     "icon": [
       "icons/32x32.png",

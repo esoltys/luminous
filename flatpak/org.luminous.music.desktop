@@ -2,7 +2,7 @@
 Type=Application
 Name=Luminous Music Player
 GenericName=Music Player
-Comment=A high-performance home for the music you already own
+Comment=Your personal home for the music you already own
 Exec=LuminousMusicPlayer %U
 Icon=org.luminous.music
 Terminal=false

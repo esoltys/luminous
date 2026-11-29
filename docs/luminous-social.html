@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- Source for luminous-social.png and luminous-social_sm.png. Edit the copy here, then run
+     `bun run social-card` to re-render both PNGs. Fonts and the mark come from the app itself. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../src/lib/fonts/expose/expose.css" />
+    <link rel="stylesheet" href="../src/lib/fonts/fira-sans/fira-sans.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: #08090c;
+      }
+      .card {
+        position: relative;
+        width: 1280px;
+        height: 640px;
+      }
+      .glow {
+        position: absolute;
+        inset: 0 0 100px 0;
+        background: radial-gradient(circle 450px at 640px 190px, #1d2147, #08090c);
+      }
+      .frame {
+        position: absolute;
+        inset: 40px;
+        border: 1px solid #2b2c2e;
+      }
+      .content {
+        position: absolute;
+        /* Centres the headline row (100px tall) a third of the way down the card. */
+        top: 163px;
+        left: 0;
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        height: 100px;
+      }
+      .brand img {
+        width: 100px;
+        height: 100px;
+      }
+      h1 {
+        margin: 0;
+        font-family: "Expose", "Fira Sans", sans-serif;
+        font-weight: 700;
+        font-size: 90px;
+        line-height: 1;
+        color: #f4f4f6;
+      }
+      .tagline {
+        margin: 48px 0 0;
+        font-family: "Fira Sans", sans-serif;
+        font-weight: 700;
+        font-size: 42px;
+        line-height: 1;
+        color: #ffffff;
+      }
+      .description {
+        margin: 30px 0 0;
+        font-family: "Fira Sans", sans-serif;
+        font-weight: 400;
+        font-size: 28px;
+        line-height: 39px;
+        color: #9aa0b4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="glow"></div>
+      <div class="frame"></div>
+      <div class="content">
+        <div class="brand">
+          <img src="../app-icon.svg" alt="" />
+          <h1>Luminous Music Player</h1>
+        </div>
+        <p class="tagline">Your personal home for the music you already own.</p>
+        <p class="description">
+          Built for anyone who wants the convenience of a modern<br />
+          streaming app without giving up ownership of their music.
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

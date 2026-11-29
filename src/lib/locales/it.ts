@@ -499,7 +499,7 @@ export const it = {
   },
   welcome: {
     title: "Benvenuto in Luminous",
-    subtitle: "Una casa ad alte prestazioni per la musica che già possiedi.",
+    subtitle: "La tua casa personale per la musica che già possiedi.",
     getStarted: "Inizia",
     legalPrefix: "Continuando, accetti i nostri",
     termsOfService: "Termini di servizio",

@@ -488,7 +488,7 @@ export const en = {
   },
   welcome: {
     title: "Welcome to Luminous",
-    subtitle: "A high-performance home for the music you already own.",
+    subtitle: "Your personal home for the music you already own.",
     getStarted: "Get Started",
     legalPrefix: "By continuing, you agree to our",
     termsOfService: "Terms of Service",
