@@ -82,8 +82,25 @@
   });
 </script>
 
+{#snippet discoverToolbar()}
+  <Button
+    onclick={() => {
+      showStationListModal = true;
+    }}
+    variant="primary"
+    title={i18n.t("radio.newStationList")}
+  >
+    <Plus class="w-4 h-4" />
+    <span>{i18n.t("radio.newStationList")}</span>
+  </Button>
+{/snippet}
+
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">
-  <CollectionHeader title={i18n.t("radio.title")} subtitle={headerSubtitle}>
+  <CollectionHeader
+    title={i18n.t("radio.title")}
+    subtitle={headerSubtitle}
+    toolbar={radioStore.subView === "discover" && !needsOptIn ? discoverToolbar : undefined}
+  >
     {#snippet actions()}
       <!-- Sub-view switcher -->
       <div
@@ -135,29 +152,23 @@
         <MoreIcon class="w-4 h-4" />
       </button>
     {/snippet}
-
-    {#snippet toolbar()}
-      {#if radioStore.subView === "discover" && !needsOptIn}
-        <Button
-          onclick={() => {
-            showStationListModal = true;
-          }}
-          variant="primary"
-          title={i18n.t("radio.newStationList")}
-        >
-          <Plus class="w-4 h-4" />
-          <span>{i18n.t("radio.newStationList")}</span>
-        </Button>
-      {/if}
-    {/snippet}
   </CollectionHeader>
 
-  <div class="flex-1 min-h-0 flex flex-col px-6 pt-2 pb-4 gap-3">
+  <!-- My stations takes Home's spacing, so its scroll area runs edge to edge and pads
+       itself; Discover keeps the collection views' inset. -->
+  <div
+    class="flex-1 min-h-0 flex flex-col gap-3 {radioStore.subView === 'my_stations'
+      ? ''
+      : 'px-6 pt-2 pb-4'}"
+  >
     {#if radioStore.syncError && !needsOptIn}
       <div
         data-testid="radio-offline-banner"
         role="alert"
-        class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-brand-border bg-brand-sidebar text-xs text-brand-text-primary shrink-0"
+        class="flex items-center justify-between gap-3 px-3 py-2 {radioStore.subView ===
+        'my_stations'
+          ? 'mx-6'
+          : ''} rounded-xl border border-brand-border bg-brand-sidebar text-xs text-brand-text-primary shrink-0"
       >
         <div class="flex items-center gap-2 min-w-0">
           <AlertCircle class="w-4 h-4 shrink-0 text-brand-text-secondary" />
