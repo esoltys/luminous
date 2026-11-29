@@ -11,6 +11,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use luminous_metadata::{cue, dr};
+use rand::RngExt;
 use rayon::prelude::*;
 
 use rusqlite::params;
@@ -3063,34 +3064,93 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
 }
 
 // ---------------------------------------------------------------------------
-// Queue population mode (#120) — weighted-random selection fragments
+// Queue population mode (#120, #2291) — weighted-random selection
 // ---------------------------------------------------------------------------
 
-/// Extra `WHERE`-clause fragment and `ORDER BY` expression implementing a
-/// `QueuePopulationMode`'s bias. Spliced onto a base scope filter (genre,
-/// decade, or a Smart Playlist's own filter query) by `TagManager`'s
-/// curated-tag matchers, `get_songs_by_decade`, and `search_songs_by_mode`.
-/// Binds no parameters of its own, so it's safe to splice into either
-/// positional (`?N`) SQL.
+/// SQL `WHERE`-clause fragment, optional `ORDER BY` clause, and SQL `LIMIT`
+/// for a `QueuePopulationMode` query. Spliced onto a base scope filter by
+/// `TagManager` and `CollectionScanner` query methods; binds no parameters of
+/// its own.
 ///
-/// Ordering uses `RANDOM()` (uniform shuffle) for unweighted modes, and an
-/// `RANDOM() * weight` key for `Familiar`/`Discover` — a lightweight, easy-
-/// to-audit approximation of weighted random sampling: good enough to bias
-/// selection without returning the same deterministic block every time.
-pub(crate) fn mode_query_fragments(mode: QueuePopulationMode) -> (&'static str, &'static str) {
+/// Unweighted modes (`All`, `Favourites`, `DeepCuts`) sort and limit directly in
+/// SQL via `ORDER BY RANDOM()`. `Familiar` and `Discover` return no `ORDER BY`
+/// and `-1` for the SQL limit; callers must pass the resulting rows through
+/// [`apply_mode_order`] to apply exact weighted sampling and `limit` in Rust.
+pub(crate) fn mode_query_sql(
+    mode: QueuePopulationMode,
+    limit: i64,
+) -> (&'static str, &'static str, i64) {
     match mode {
-        QueuePopulationMode::All => ("", "RANDOM()"),
-        QueuePopulationMode::Favourites => (" AND loved = 1", "RANDOM()"),
-        QueuePopulationMode::DeepCuts => (" AND (playcount = 0 OR lastplayed IS NULL)", "RANDOM()"),
-        QueuePopulationMode::Familiar => (
-            " AND playcount > 0",
-            "((ABS(RANDOM()) % 1000000) / 1000000.0) * (playcount + 1) DESC",
+        QueuePopulationMode::All => ("", "ORDER BY RANDOM()", limit),
+        QueuePopulationMode::Favourites => (" AND loved = 1", "ORDER BY RANDOM()", limit),
+        QueuePopulationMode::DeepCuts => (
+            " AND (playcount = 0 OR lastplayed IS NULL)",
+            "ORDER BY RANDOM()",
+            limit,
         ),
-        QueuePopulationMode::Discover => (
-            " AND playcount > 0",
-            "((ABS(RANDOM()) % 1000000) / 1000000.0) * (1.0 / playcount) DESC",
-        ),
+        // Bundled SQLite (libsqlite3-sys) disables SQLITE_ENABLE_MATH_FUNCTIONS
+        // so LN() is unavailable in SQL; sample and truncate in Rust instead.
+        QueuePopulationMode::Familiar | QueuePopulationMode::Discover => {
+            (" AND playcount > 0", "", -1)
+        }
     }
+}
+
+/// Damped weight for `Familiar` and `Discover` modes (#2291).
+///
+/// `Familiar` uses `1 + ln(1 + playcount)` and `Discover` uses its reciprocal
+/// `1 / (1 + ln(1 + playcount))`, preventing extreme play counts from
+/// dominating either mode while keeping weights strictly positive and finite.
+pub(crate) fn weighted_mode_weight(playcount: i64, mode: QueuePopulationMode) -> f64 {
+    let damped = 1.0 + (1.0 + playcount.max(0) as f64).ln();
+    match mode {
+        QueuePopulationMode::Familiar => damped,
+        QueuePopulationMode::Discover => 1.0 / damped,
+        _ => 1.0,
+    }
+}
+
+/// Orders `songs` by weighted random sampling without replacement
+/// (Efraimidis–Spirakis): each song draws key `ln(u) / w` with `u` uniform in
+/// `(0, 1]`, and the highest (least-negative) key comes first, giving each song
+/// exact probability `w_i / sum(w_j)` of appearing first.
+pub(crate) fn sample_weighted_songs(
+    songs: Vec<Song>,
+    mode: QueuePopulationMode,
+    rng: &mut impl rand::Rng,
+) -> Vec<Song> {
+    let mut keyed: Vec<(f64, Song)> = songs
+        .into_iter()
+        .map(|song| {
+            let w = weighted_mode_weight(song.playcount as i64, mode);
+            // `random` is in [0, 1), so `1.0 - random` is in (0, 1] and `ln` is finite.
+            let u = 1.0 - rng.random::<f64>();
+            (u.ln() / w, song)
+        })
+        .collect();
+    keyed.sort_by(|a, b| b.0.total_cmp(&a.0));
+    keyed.into_iter().map(|(_, song)| song).collect()
+}
+
+/// Finalizes ordering and `limit` for a query prepared with [`mode_query_sql`].
+/// For `Familiar` and `Discover`, performs exact weighted sampling in Rust.
+/// Always truncates to `limit` when `limit >= 0` (negative means no limit), so
+/// callers that don't apply `LIMIT` in SQL can rely on this unconditionally.
+pub(crate) fn apply_mode_order(
+    mut songs: Vec<Song>,
+    mode: QueuePopulationMode,
+    limit: i64,
+) -> Vec<Song> {
+    if matches!(
+        mode,
+        QueuePopulationMode::Familiar | QueuePopulationMode::Discover
+    ) {
+        songs = sample_weighted_songs(songs, mode, &mut rand::rng());
+    }
+    if limit >= 0 {
+        songs.truncate(limit as usize);
+    }
+    songs
 }
 
 // ---------------------------------------------------------------------------
@@ -4772,6 +4832,114 @@ mod tests {
             .get_songs_by_tag(genre, 10, QueuePopulationMode::DeepCuts)
             .unwrap();
         assert_eq!(titles(deep_cuts), vec!["DeepCut", "Fav"]);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_weighted_sampling_proportional_and_damped() {
+        use rand::{rngs::StdRng, SeedableRng};
+
+        let make_song = |id: i64, playcount: i32| Song {
+            id,
+            playcount,
+            ..Default::default()
+        };
+
+        // Verify log-damping keeps extreme playcounts bounded relative to
+        // moderate playcounts in both Familiar and Discover.
+        let w_fam_10 = weighted_mode_weight(10, QueuePopulationMode::Familiar);
+        let w_fam_1000 = weighted_mode_weight(1000, QueuePopulationMode::Familiar);
+        assert!((w_fam_10 - (1.0 + 11.0_f64.ln())).abs() < 1e-12);
+        assert!((w_fam_1000 - (1.0 + 1001.0_f64.ln())).abs() < 1e-12);
+        assert!(
+            w_fam_1000 / w_fam_10 < 3.0,
+            "100x more plays should yield <3x weight ratio under log damping, got {}",
+            w_fam_1000 / w_fam_10
+        );
+
+        let w_disc_1 = weighted_mode_weight(1, QueuePopulationMode::Discover);
+        let w_disc_50 = weighted_mode_weight(50, QueuePopulationMode::Discover);
+        assert!((w_disc_1 - 1.0 / (1.0 + 2.0_f64.ln())).abs() < 1e-12);
+        assert!((w_disc_50 - 1.0 / (1.0 + 51.0_f64.ln())).abs() < 1e-12);
+        assert!(w_disc_1 > w_disc_50);
+
+        // Over many seeded draws, how often a song comes first must track its
+        // damped weight ratio w_i / sum(w_j) within tolerance.
+        let draws = 10_000;
+        for (mode, seed) in [
+            (QueuePopulationMode::Familiar, 42_u64),
+            (QueuePopulationMode::Discover, 99_u64),
+        ] {
+            let mut rng = StdRng::seed_from_u64(seed);
+            let songs = vec![make_song(1, 1), make_song(2, 10), make_song(3, 100)];
+            let weights: Vec<f64> = songs
+                .iter()
+                .map(|s| weighted_mode_weight(s.playcount as i64, mode))
+                .collect();
+            let total_w: f64 = weights.iter().sum();
+
+            let mut first_counts = [0_usize; 3];
+            for _ in 0..draws {
+                let ordered = sample_weighted_songs(songs.clone(), mode, &mut rng);
+                let idx = (ordered[0].id - 1) as usize;
+                first_counts[idx] += 1;
+            }
+
+            for i in 0..3 {
+                let observed = first_counts[i] as f64 / draws as f64;
+                let expected = weights[i] / total_w;
+                assert!(
+                    (observed - expected).abs() < 0.02,
+                    "{mode:?} song {i}: observed {observed:.4} vs expected {expected:.4}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_mode_limit_honored_for_weighted_modes() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_mode_limit_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        for i in 1..=5 {
+            let path = format!("/music/track_{i}.mp3");
+            let song = Song {
+                path: Some(path.clone()),
+                title: Some(format!("Track {i}")),
+                artist: Some("Artist".to_string()),
+                year: Some(1995),
+                source: SongSource::LocalFile,
+                filetype: FileType::Mp3,
+                unavailable: false,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.execute(
+                "UPDATE songs SET playcount = ?1, lastplayed = 1700000000 WHERE path = ?2",
+                params![i * 10, path],
+            )
+            .unwrap();
+        }
+        drop(conn);
+
+        let scanner = CollectionScanner::new(db);
+        for mode in [QueuePopulationMode::Familiar, QueuePopulationMode::Discover] {
+            let limited = scanner.get_songs_by_decade("1990s", 2, mode).unwrap();
+            assert_eq!(limited.len(), 2, "{mode:?} should respect positive limit");
+
+            let unlimited = scanner.get_songs_by_decade("1990s", -1, mode).unwrap();
+            assert_eq!(
+                unlimited.len(),
+                5,
+                "{mode:?} should return all matching songs when limit is -1"
+            );
+        }
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

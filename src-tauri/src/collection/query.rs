@@ -5,8 +5,8 @@
 //! owns scanning/directory management.
 
 use super::{
-    mode_query_fragments, parse_decade_range, row_to_song, CollectionScanner, SONG_SELECT_COLS,
-    SONG_SELECT_COLS_QUALIFIED, SONG_SELECT_COL_COUNT,
+    apply_mode_order, mode_query_sql, parse_decade_range, row_to_song, CollectionScanner,
+    SONG_SELECT_COLS, SONG_SELECT_COLS_QUALIFIED, SONG_SELECT_COL_COUNT,
 };
 use crate::album_key::{album_display_sql, album_key};
 use crate::filter_parser::ParsedQuery;
@@ -143,7 +143,7 @@ impl CollectionScanner {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
 
         let parsed = crate::filter_parser::parse_query(query.trim());
 
@@ -155,13 +155,13 @@ impl CollectionScanner {
 
         push_query_clauses(&conn, parsed, &mut where_clauses, &mut query_params)?;
 
-        query_params.push(Box::new(limit));
+        query_params.push(Box::new(sql_limit));
         let limit_param_idx = query_params.len();
 
         let where_str = where_clauses.join(" AND ");
         let sql = format!(
-            "SELECT {} FROM songs WHERE {} ORDER BY {} LIMIT ?{}",
-            SONG_SELECT_COLS, where_str, order_by, limit_param_idx
+            "SELECT {} FROM songs WHERE {} {} LIMIT ?{}",
+            SONG_SELECT_COLS, where_str, order_clause, limit_param_idx
         );
 
         let params_refs: Vec<&dyn ToSql> = query_params.iter().map(|p| p.as_ref()).collect();
@@ -172,7 +172,7 @@ impl CollectionScanner {
             .filter_map(|r| r.ok())
             .collect();
 
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Paginated library listing — every available local/collection song
@@ -510,24 +510,24 @@ impl CollectionScanner {
             None => return Ok(Vec::new()),
         };
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE COALESCE(year, originalyear) >= ?1
                AND COALESCE(year, originalyear) <= ?2
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?3",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![start, end, limit], row_to_song)?
+            .query_map(params![start, end, sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Songs whose BPM falls within `[min, max)` (an unbounded `max` means "or
@@ -543,7 +543,7 @@ impl CollectionScanner {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let upper_bound = match max {
             Some(_) => "AND bpm < ?2",
             None => "",
@@ -555,17 +555,17 @@ impl CollectionScanner {
                {upper_bound}
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?3",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![min, max.unwrap_or(0.0), limit], row_to_song)?
+            .query_map(params![min, max.unwrap_or(0.0), sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Songs by artists having a given custom profile tag (e.g. "canadian")
@@ -578,7 +578,7 @@ impl CollectionScanner {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
 
         let group_id: Option<i64> = conn
             .query_row(
@@ -610,7 +610,7 @@ impl CollectionScanner {
              )
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?{}",
             SONG_SELECT_COLS,
             tags.len() + 1,
@@ -621,12 +621,12 @@ impl CollectionScanner {
         for t in &tags {
             params.push(t);
         }
-        params.push(&limit);
+        params.push(&sql_limit);
         let songs = stmt
             .query_map(params.as_slice(), row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Songs by artists whose profile country is `country` (an ISO 3166-1
@@ -643,7 +643,7 @@ impl CollectionScanner {
             return Ok(Vec::new());
         };
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE COALESCE(NULLIF(album_artist, ''), artist) IN (
@@ -651,17 +651,17 @@ impl CollectionScanner {
              )
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?2",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![code, limit], row_to_song)?
+            .query_map(params![code, sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Every country with at least one library song, with its song count,
@@ -703,13 +703,13 @@ impl CollectionScanner {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE {}
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?1",
             SONG_SELECT_COLS,
             MISSING_CORE_TAGS_SQL,
@@ -717,10 +717,10 @@ impl CollectionScanner {
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![limit], row_to_song)?
+            .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Diagnostic query backing the "Missing MusicBrainz ID" auto-playlist.
@@ -732,7 +732,7 @@ impl CollectionScanner {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE (
@@ -740,17 +740,17 @@ impl CollectionScanner {
              )
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?1",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![limit], row_to_song)?
+            .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// A random cross-section of the library — the fallback used by the
@@ -2964,7 +2964,7 @@ mod tests {
     /// selects the correct subset of songs. Ordering is randomized by
     /// design, so this only asserts set membership, not order. Exercised via
     /// `TagManager::get_songs_by_tag`, which splices in the same
-    /// `mode_query_fragments` this test targets.
+    /// `mode_query_sql` this test targets.
     #[test]
     fn test_get_recently_played_groups_by_play_context() {
         let temp_dir_guard = tempfile::Builder::new()
