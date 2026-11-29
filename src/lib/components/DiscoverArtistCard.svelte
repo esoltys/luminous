@@ -1,15 +1,12 @@
 <script lang="ts">
-  import {
-    ThumbsUpIcon as ThumbsUp,
-    ThumbsDownIcon as ThumbsDown,
-    ArrowSquareOutIcon as ExternalLink,
-    CompassIcon as Compass,
-  } from "phosphor-svelte";
+  import { ArrowSquareOutIcon as ExternalLink, CompassIcon as Compass } from "phosphor-svelte";
   import CloseIcon from "./XIcon.svelte";
+  import DiscoverFeedbackButtons from "./DiscoverFeedbackButtons.svelte";
   import type { DiscoverFeedbackKind, DiscoverRecommendation } from "../types";
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
+  import { musicbrainzArtistUrl, listenbrainzArtistUrl } from "../utils/discoverLinks";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   interface Props {
@@ -38,22 +35,8 @@
     );
   });
 
-  let musicbrainzUrl = $derived(
-    item.musicbrainz_artist_id
-      ? `https://musicbrainz.org/artist/${item.musicbrainz_artist_id}`
-      : `https://musicbrainz.org/search?query=${encodeURIComponent(item.artist_name)}&type=artist`,
-  );
-
-  let listenbrainzUrl = $derived(
-    item.musicbrainz_artist_id
-      ? `https://listenbrainz.org/artist/${item.musicbrainz_artist_id}/`
-      : null,
-  );
-
-  function toggleFeedback(kind: DiscoverFeedbackKind) {
-    const next = item.feedback === kind ? null : kind;
-    onFeedback(item, next);
-  }
+  let musicbrainzUrl = $derived(musicbrainzArtistUrl(item));
+  let listenbrainzUrl = $derived(listenbrainzArtistUrl(item));
 </script>
 
 {#if mode === "rows"}
@@ -80,41 +63,7 @@
         <p class="truncate text-xs text-brand-text-secondary">{reasonText}</p>
       {/if}
     </div>
-    <div class="flex items-center gap-1 shrink-0">
-      <button
-        type="button"
-        onclick={() => toggleFeedback("more_like_this")}
-        class="p-1.5 rounded-md transition-colors {item.feedback === 'more_like_this'
-          ? 'text-brand-accent bg-brand-accent/15'
-          : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
-        title={i18n.t("discover.moreLikeThis", {}, "More like this")}
-        aria-label={i18n.t("discover.moreLikeThis", {}, "More like this")}
-        aria-pressed={item.feedback === "more_like_this"}
-      >
-        <ThumbsUp class="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
-        onclick={() => toggleFeedback("less_like_this")}
-        class="p-1.5 rounded-md transition-colors {item.feedback === 'less_like_this'
-          ? 'text-brand-accent bg-brand-accent/15'
-          : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
-        title={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-        aria-label={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-        aria-pressed={item.feedback === "less_like_this"}
-      >
-        <ThumbsDown class="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
-        onclick={() => onFeedback(item, "not_interested")}
-        class="p-1.5 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors"
-        title={i18n.t("discover.notInterested", {}, "Not interested")}
-        aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
-      >
-        <CloseIcon class="w-3.5 h-3.5" />
-      </button>
-    </div>
+    <DiscoverFeedbackButtons {item} {onFeedback} />
   </div>
 {:else}
   <div
@@ -145,19 +94,12 @@
           {reasonText}
         </p>
       {/if}
-      {#if item.matched_tags.length > 0}
-        <div class="flex flex-wrap gap-1 pt-0.5">
-          {#each item.matched_tags.slice(0, 3) as tag (tag)}
-            <span class="px-1.5 py-0.5 rounded-full chip-neutral text-[10px] truncate max-w-28">
-              {tag}
-            </span>
-          {/each}
-        </div>
-      {/if}
     </div>
 
-    <div class="flex items-center justify-between gap-2 pt-2 border-t border-brand-border/40">
-      <div class="flex items-center gap-2 text-[11px]">
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-2 border-t border-brand-border/40"
+    >
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] min-w-0">
         <button
           type="button"
           onclick={() => openExternalUrl(musicbrainzUrl)}
@@ -178,32 +120,7 @@
         {/if}
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          onclick={() => toggleFeedback("more_like_this")}
-          class="p-1 rounded-md transition-colors {item.feedback === 'more_like_this'
-            ? 'text-brand-accent bg-brand-accent/15'
-            : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
-          title={i18n.t("discover.moreLikeThis", {}, "More like this")}
-          aria-label={i18n.t("discover.moreLikeThis", {}, "More like this")}
-          aria-pressed={item.feedback === "more_like_this"}
-        >
-          <ThumbsUp class="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          onclick={() => toggleFeedback("less_like_this")}
-          class="p-1 rounded-md transition-colors {item.feedback === 'less_like_this'
-            ? 'text-brand-accent bg-brand-accent/15'
-            : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
-          title={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-          aria-label={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-          aria-pressed={item.feedback === "less_like_this"}
-        >
-          <ThumbsDown class="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <DiscoverFeedbackButtons {item} {onFeedback} compact includeDismiss={false} />
     </div>
   </div>
 {/if}

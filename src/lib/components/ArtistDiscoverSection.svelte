@@ -4,14 +4,13 @@
     CompassIcon as Compass,
     CaretLeftIcon as CaretLeft,
     CaretRightIcon as CaretRight,
-    ThumbsUpIcon as ThumbsUp,
-    ThumbsDownIcon as ThumbsDown,
     ArrowSquareOutIcon as ExternalLink,
   } from "phosphor-svelte";
-  import CloseIcon from "./XIcon.svelte";
+  import DiscoverFeedbackButtons from "./DiscoverFeedbackButtons.svelte";
   import type { DiscoverFeedbackKind, DiscoverRecommendation, DiscoverResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
+  import { musicbrainzArtistUrl } from "../utils/discoverLinks";
 
   interface Props {
     artistName: string;
@@ -76,12 +75,6 @@
       // Ignore transient persistence failures in sidebar
     }
   }
-
-  function mbUrl(item: DiscoverRecommendation): string {
-    return item.musicbrainz_artist_id
-      ? `https://musicbrainz.org/artist/${item.musicbrainz_artist_id}`
-      : `https://musicbrainz.org/search?query=${encodeURIComponent(item.artist_name)}&type=artist`;
-  }
 </script>
 
 {#if !loading && items.length > 0}
@@ -124,7 +117,7 @@
           <div class="min-w-0 flex-1">
             <button
               type="button"
-              onclick={() => openExternalUrl(mbUrl(item))}
+              onclick={() => openExternalUrl(musicbrainzArtistUrl(item))}
               class="group inline-flex items-center gap-1 text-xs font-medium text-brand-text-primary hover:text-brand-accent transition-colors max-w-full cursor-pointer"
               title={i18n.t("discover.openMusicBrainz", {}, "Open on MusicBrainz")}
             >
@@ -140,41 +133,7 @@
             {/if}
           </div>
 
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              onclick={() =>
-                handleFeedback(item, item.feedback === "more_like_this" ? null : "more_like_this")}
-              class="p-1 rounded transition-colors {item.feedback === 'more_like_this'
-                ? 'text-brand-accent bg-brand-accent/15'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-              title={i18n.t("discover.moreLikeThis", {}, "More like this")}
-              aria-label={i18n.t("discover.moreLikeThis", {}, "More like this")}
-            >
-              <ThumbsUp class="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onclick={() =>
-                handleFeedback(item, item.feedback === "less_like_this" ? null : "less_like_this")}
-              class="p-1 rounded transition-colors {item.feedback === 'less_like_this'
-                ? 'text-brand-accent bg-brand-accent/15'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-              title={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-              aria-label={i18n.t("discover.lessLikeThis", {}, "Less like this")}
-            >
-              <ThumbsDown class="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onclick={() => handleFeedback(item, "not_interested")}
-              class="p-1 rounded text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              title={i18n.t("discover.notInterested", {}, "Not interested")}
-              aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
-            >
-              <CloseIcon class="w-3 h-3" />
-            </button>
-          </div>
+          <DiscoverFeedbackButtons {item} onFeedback={handleFeedback} compact />
         </div>
       {/each}
     </div>

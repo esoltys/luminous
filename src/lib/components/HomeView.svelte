@@ -447,7 +447,7 @@
                 {/if}
               {/snippet}
               {#snippet children(mode)}
-                {#each discoverItems as item (item.artist_key)}
+                {#each discoverItems.slice(0, 8) as item (item.artist_key)}
                   <DiscoverArtistCard {item} {mode} onFeedback={handleDiscoverFeedback} />
                 {/each}
               {/snippet}

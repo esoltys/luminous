@@ -198,21 +198,21 @@ describe("ArtistEventsSection", () => {
       },
     });
 
-    // Page 1: shows shows 1 to 5
+    // Page 1: shows shows 1 to 3
     expect(screen.getByText("Upcoming Tour Show 1")).toBeTruthy();
-    expect(screen.getByText("Upcoming Tour Show 5")).toBeTruthy();
-    expect(screen.queryByText("Upcoming Tour Show 6")).toBeNull();
-    expect(screen.getByText("1–5 of 7")).toBeTruthy();
+    expect(screen.getByText("Upcoming Tour Show 3")).toBeTruthy();
+    expect(screen.queryByText("Upcoming Tour Show 4")).toBeNull();
+    expect(screen.getByText("1–3 of 7")).toBeTruthy();
 
     // Click Next page
     const nextBtn = screen.getByRole("button", { name: "Next page" });
     await fireEvent.click(nextBtn);
 
-    // Page 2: shows shows 6 and 7
+    // Page 2: shows shows 4 to 6
     await waitFor(() => expect(screen.queryByText("Upcoming Tour Show 1")).toBeNull());
+    expect(screen.getByText("Upcoming Tour Show 4")).toBeTruthy();
     expect(screen.getByText("Upcoming Tour Show 6")).toBeTruthy();
-    expect(screen.getByText("Upcoming Tour Show 7")).toBeTruthy();
-    expect(screen.getByText("6–7 of 7")).toBeTruthy();
+    expect(screen.getByText("4–6 of 7")).toBeTruthy();
   });
 
   it("renders event type and cancelled badges with high-contrast accessible classes", () => {

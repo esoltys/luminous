@@ -967,7 +967,6 @@ pub async fn get_or_refresh(
             let seeds = collect_seeds(conn, now);
             let (lib_keys, lib_mbids) = collect_library_sets(conn);
             let feedback = load_active_feedback(conn, now);
-            let (_, _) = load_cached_recommendations(conn);
             let mut prior = HashMap::new();
             if let Ok(mut stmt) =
                 conn.prepare("SELECT artist_key, first_seen_at FROM discover_recommendations")

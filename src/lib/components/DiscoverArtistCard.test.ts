@@ -26,13 +26,12 @@ function makeItem(overrides: Partial<DiscoverRecommendation> = {}): DiscoverReco
 }
 
 describe("DiscoverArtistCard.svelte", () => {
-  it("renders artist name, reason, tags, and external links", () => {
+  it("renders artist name, reason, and external links", () => {
     const onFeedback = vi.fn();
     render(DiscoverArtistCard, { props: { item: makeItem(), onFeedback } });
 
     expect(screen.getByText("Cocteau Twins")).toBeInTheDocument();
     expect(screen.getByText("Because you like Slowdive and Beach House")).toBeInTheDocument();
-    expect(screen.getByText("shoegaze")).toBeInTheDocument();
     expect(screen.getByText("MusicBrainz")).toBeInTheDocument();
     expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
   });
