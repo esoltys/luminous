@@ -4,14 +4,24 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { navigationStore } from "../stores/navigation.svelte";
+  import {
+    ListPlusIcon as ListPlus,
+    PlayIcon as Play,
+    ShuffleIcon as Shuffle,
+  } from "phosphor-svelte";
   import type {
     DailyMixSummary,
     HomeItem,
+    Playlist,
+    Song,
     StatsTopItem,
     TopAlbumItem,
     ScanProgress,
   } from "../types";
   import type { AlbumStatsPayload } from "../utils/stats";
+  import { playerStore } from "../stores/player.svelte";
+  import { playlistsStore } from "../stores/playlists.svelte";
+  import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
   import TopTenList from "./TopTenList.svelte";
   import PinnedRow from "./PinnedRow.svelte";
@@ -19,6 +29,9 @@
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
   import CoverStack from "./CoverStack.svelte";
+  import ContextMenu from "./ContextMenu.svelte";
+  import ContextMenuItem from "./ContextMenuItem.svelte";
+  import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import DailyMixDetailView from "./DailyMixDetailView.svelte";
   import { songsToCoverStack } from "../utils/covers";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
@@ -38,6 +51,7 @@
   let recentlyAdded = $state<HomeItem[]>([]);
   let featuredAlbums = $state<HomeItem[]>([]);
   let dailyMixes = $state<DailyMixSummary[]>([]);
+  let dailyMixMenu = $state<{ x: number; y: number; mix: DailyMixSummary } | null>(null);
   let isLoading = $state(true);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
 
@@ -116,6 +130,43 @@
       console.error("Failed to load curated data:", err);
     } finally {
       isLoading = false;
+    }
+  }
+
+  async function playDailyMix(mixId: number, shuffle: boolean) {
+    try {
+      const songs = await invoke<Song[]>("get_daily_mix_songs", { mixId });
+      if (songs.length === 0) return;
+      const ids = songs.map((s) => s.id);
+      if (shuffle) {
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+      }
+      playerStore.playSongs(
+        ids,
+        0,
+        undefined,
+        undefined,
+        i18n.t("home.dailyMixName", { number: mixId }),
+      );
+    } catch (err) {
+      console.error("Failed to play daily mix:", err);
+    }
+  }
+
+  async function saveDailyMixAsPlaylist(mixId: number) {
+    try {
+      const created = await invoke<Playlist>("save_daily_mix_as_playlist", {
+        mixId,
+        name: i18n.t("home.dailyMixName", { number: mixId }),
+      });
+      await playlistsStore.refreshPlaylists();
+      toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
+    } catch (err) {
+      console.error("Failed to save daily mix as playlist:", err);
+      toastStore.show(String(err), "error");
     }
   }
 
@@ -199,6 +250,10 @@
                 {@const mixTheme = getPlaylistCardTheme("daypart")}
                 <PlaylistCardShell
                   onClick={() => navigationStore.viewDailyMix(mix.id)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    dailyMixMenu = { x: e.clientX, y: e.clientY, mix };
+                  }}
                   title={i18n.t("home.dailyMixName", { number: mix.id })}
                   subtitleLabel={mix.seedArtists.join(", ")}
                   updatedLabel=""
@@ -261,6 +316,50 @@
       </div>
     </div>
   </div>
+
+  {#if dailyMixMenu}
+    {@const menuMix = dailyMixMenu.mix}
+    {@const menuTitle = i18n.t("home.dailyMixName", { number: menuMix.id })}
+    <ContextMenu
+      x={dailyMixMenu.x}
+      y={dailyMixMenu.y}
+      onClose={() => {
+        dailyMixMenu = null;
+      }}
+    >
+      <div
+        class="px-3 py-1 text-[11px] font-bold text-brand-text-primary border-b border-brand-border/40 mb-1 truncate"
+      >
+        {menuTitle}
+      </div>
+      <ContextMenuItem
+        icon={Play}
+        accent
+        label={i18n.t("artistDetail.playAll")}
+        onclick={() => {
+          dailyMixMenu = null;
+          void playDailyMix(menuMix.id, false);
+        }}
+      />
+      <ContextMenuItem
+        icon={Shuffle}
+        label={i18n.t("home.dailyMixShuffle")}
+        onclick={() => {
+          dailyMixMenu = null;
+          void playDailyMix(menuMix.id, true);
+        }}
+      />
+      <ContextMenuDivider />
+      <ContextMenuItem
+        icon={ListPlus}
+        label={i18n.t("home.dailyMixSaveAsPlaylist")}
+        onclick={() => {
+          dailyMixMenu = null;
+          void saveDailyMixAsPlaylist(menuMix.id);
+        }}
+      />
+    </ContextMenu>
+  {/if}
 {/if}
 
 <style>

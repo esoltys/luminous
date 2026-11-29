@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 import HomeView from "./HomeView.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
@@ -299,6 +299,13 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("Daily Mixes")).toBeInTheDocument();
       expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
+    });
+
+    await fireEvent.contextMenu(screen.getByText("Daily Mix 1"));
+    await waitFor(() => {
+      expect(screen.getByText("Play")).toBeInTheDocument();
+      expect(screen.getByText("Shuffle")).toBeInTheDocument();
+      expect(screen.getByText("Save as playlist")).toBeInTheDocument();
     });
   });
 });
