@@ -4,6 +4,7 @@
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
     PlayIcon as Play,
+    ShareNetworkIcon as Share,
   } from "phosphor-svelte";
   import type { MixSummary, Playlist, Song } from "../types";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
@@ -22,7 +23,9 @@
   import Button from "./Button.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
+  import ShareModal from "./ShareModal.svelte";
   import SongContextMenu from "./SongContextMenu.svelte";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
@@ -32,6 +35,8 @@
   }
 
   let { mixKey }: Props = $props();
+
+  let showShareModal = $state(false);
 
   const MIX_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
     title: "2fr",
@@ -248,6 +253,16 @@
             <ListPlus class="w-4 h-4" />
             {i18n.t("home.dailyMixSaveAsPlaylist")}
           </Button>
+          <IconActionButton
+            onclick={() => {
+              showShareModal = true;
+            }}
+            title={i18n.t("shareModal.menuItem")}
+            class="shrink-0"
+            disabled={songs.length === 0}
+          >
+            {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
+          </IconActionButton>
         </div>
       </div>
 
@@ -320,6 +335,15 @@
     onAddToPlaylist={() => addSongsToActivePlaylist(Array.from(selectedKeys, Number))}
     onClear={() => {
       selectedKeys = new Set();
+    }}
+  />
+{/if}
+
+{#if showShareModal}
+  <ShareModal
+    entity={{ kind: "playlist", title: mixTitle, songs }}
+    onClose={() => {
+      showShareModal = false;
     }}
   />
 {/if}
