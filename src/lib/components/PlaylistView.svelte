@@ -877,13 +877,11 @@
               {#if capabilities.showsAutoContinue}
                 <Button
                   onclick={() => playerStore.setAutoContinue(!playerStore.autoContinue)}
-                  variant={playerStore.autoContinue ? "accent-soft" : "secondary"}
+                  variant="secondary"
                   pressed={playerStore.autoContinue}
                   title={`${i18n.t("playlists.autoContinue")}: ${playerStore.autoContinue ? i18n.t("common.on") : i18n.t("common.off")}`}
                   aria-label={i18n.t("playlists.autoContinue")}
-                  class="transition-all {playerStore.autoContinue
-                    ? ''
-                    : 'text-brand-text-secondary hover:text-brand-text-primary'}"
+                  class="transition-all"
                 >
                   <Infinity class="w-4 h-4 shrink-0" />
                   <span>{i18n.t("playlists.autoContinue")}</span>
@@ -943,7 +941,7 @@
                 bind:this={overflowButtonEl}
                 onclick={toggleOverflowMenu}
                 title={i18n.t("playlists.moreActionsTooltip")}
-                class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
+                class="flex items-center justify-center w-10 h-10 rounded-full bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary transition-colors shadow-xs shrink-0 cursor-pointer"
               >
                 <MoreIcon class="w-4 h-4" />
               </button>

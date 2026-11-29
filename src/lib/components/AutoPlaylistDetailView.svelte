@@ -893,7 +893,7 @@
               bind:this={overflowButtonEl}
               onclick={toggleOverflowMenu}
               title={i18n.t("playlists.moreActionsTooltip")}
-              class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
+              class="flex items-center justify-center w-10 h-10 rounded-full bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary transition-colors shadow-xs shrink-0 cursor-pointer"
             >
               <MoreIcon class="w-4 h-4" />
             </button>
