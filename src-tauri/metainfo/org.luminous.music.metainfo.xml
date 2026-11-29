@@ -4,7 +4,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>Luminous Music Player</name>
-  <summary>A high-performance home for the music you already own</summary>
+  <summary>Your personal home for the music you already own</summary>
   <description>
     <p>
       Luminous is a fast, local-first player for your own audio library — no streaming, no
@@ -17,7 +17,7 @@
   <launchable type="desktop-id">org.luminous.music.desktop</launchable>
   <screenshots>
     <screenshot type="default">
-      <caption>A high-performance home for the music you already own</caption>
+      <caption>Your personal home for the music you already own</caption>
       <image type="source">https://esoltys.dev/luminous/landing-assets/home-EN.png</image>
     </screenshot>
     <screenshot>

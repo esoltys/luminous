@@ -560,7 +560,7 @@ export const uk = {
   },
   welcome: {
     title: "Ласкаво просимо до Luminous",
-    subtitle: "Швидкий дім для музики, яка вже у вас є.",
+    subtitle: "Ваш особистий дім для музики, яка вже у вас є.",
     getStarted: "Почати",
     legalPrefix: "Продовжуючи, ви погоджуєтеся з нашими",
     termsOfService: "Умовами використання",
