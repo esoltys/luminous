@@ -849,21 +849,23 @@
             <Play class="w-4 h-4" weight="fill" />
             {i18n.t("artistDetail.playAll")}
           </Button>
-          <IconActionButton
-            onclick={() => pinnedStore.toggle("auto_playlist", pinRefKey)}
-            title={pinnedStore.isPinned("auto_playlist", pinRefKey)
-              ? i18n.t("playlists.contextMenuUnpinHome")
-              : i18n.t("playlists.contextMenuPinHome")}
-            class="shrink-0"
-          >
-            {#snippet icon()}
-              {#if pinnedStore.isPinned("auto_playlist", pinRefKey)}
-                <PinOff class="w-4 h-4" />
-              {:else}
-                <Pin class="w-4 h-4" />
-              {/if}
-            {/snippet}
-          </IconActionButton>
+          {#if kind !== "daypart"}
+            <IconActionButton
+              onclick={() => pinnedStore.toggle("auto_playlist", pinRefKey)}
+              title={pinnedStore.isPinned("auto_playlist", pinRefKey)
+                ? i18n.t("playlists.contextMenuUnpinHome")
+                : i18n.t("playlists.contextMenuPinHome")}
+              class="shrink-0"
+            >
+              {#snippet icon()}
+                {#if pinnedStore.isPinned("auto_playlist", pinRefKey)}
+                  <PinOff class="w-4 h-4" />
+                {:else}
+                  <Pin class="w-4 h-4" />
+                {/if}
+              {/snippet}
+            </IconActionButton>
+          {/if}
           <IconActionButton
             onclick={() => {
               showShareModal = true;

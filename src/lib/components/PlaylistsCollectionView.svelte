@@ -60,7 +60,6 @@
       | "artist_tag"
       | "missing_metadata"
       | "missing_musicbrainz"
-      | "daypart"
       | "language"
       | "country";
     selector?: string;
@@ -152,15 +151,6 @@
       (p) => isSystemAutoPlaylist(p) && p.dynamic_spec === "missingmbid",
     ),
   );
-  // Daypart Mix (#223) is also a singleton, but unlike missing-metadata its
-  // dynamic_spec changes content (bucket/date/genre) every time the daypart
-  // boundary crosses — matched by prefix, not exact spec, so the same row
-  // (and any Home pin keyed on its id) is found across every crossing.
-  let daypartMixPlaylist = $derived(
-    playlistsStore.playlists.find(
-      (p) => isSystemAutoPlaylist(p) && p.dynamic_spec?.startsWith("daypart:"),
-    ),
-  );
   let customPlaylists = $derived.by(() => {
     // Include non-dynamic custom playlists + user-created Smart playlists (exclude station lists).
     const list = playlistsStore.playlists.filter(
@@ -175,16 +165,6 @@
   // (e.g. a genre's tags got edited away, or no songs are rated 5 stars).
   let autoDefs = $derived.by((): AutoDef[] => {
     const defs: AutoDef[] = [];
-    if (daypartMixPlaylist && daypartMixPlaylist.track_count > 0) {
-      defs.push({
-        id: `auto:daypart:${daypartMixPlaylist.id}`,
-        kind: "daypart",
-        label: getPlaylistDisplayName(daypartMixPlaylist),
-        playlistId: daypartMixPlaylist.id,
-        updated: daypartMixPlaylist.updated,
-        trackCount: daypartMixPlaylist.track_count,
-      });
-    }
     if (playlistsStore.favouritesCount > 0) {
       defs.push({
         id: "auto:favourites",

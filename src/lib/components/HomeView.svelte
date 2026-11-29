@@ -11,6 +11,7 @@
     ArrowsClockwiseIcon as RefreshCw,
   } from "phosphor-svelte";
   import type {
+    AutoPlaylistItem,
     MixSummary,
     HomeItem,
     Playlist,
@@ -39,9 +40,13 @@
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import MixDetailView from "./MixDetailView.svelte";
   import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
+  import AutoPlaylistCard from "./AutoPlaylistCard.svelte";
+  import AutoPlaylistRowCard from "./AutoPlaylistRowCard.svelte";
+  import AutoPlaylistContextMenu from "./AutoPlaylistContextMenu.svelte";
   import { songsToCoverStack } from "../utils/covers";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
+  import { getPlaylistDisplayName, isSystemAutoPlaylist } from "../utils/playlist";
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -68,7 +73,20 @@
       : "cards",
   );
   let mixMenu = $state<{ x: number; y: number; mix: MixSummary } | null>(null);
+  let momentMixMenu = $state<{
+    x: number;
+    y: number;
+    autoPlaylist: AutoPlaylistItem;
+    label: string;
+  } | null>(null);
   let isLoading = $state(true);
+
+  let daypartMixPlaylist = $derived(
+    playlistsStore.playlists.find(
+      (p) => isSystemAutoPlaylist(p) && p.dynamic_spec?.startsWith("daypart:"),
+    ),
+  );
+  let hasMomentMix = $derived(!!daypartMixPlaylist && daypartMixPlaylist.track_count > 0);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
 
   let showEmptyWelcome = $derived(
@@ -297,13 +315,57 @@
         {:else}
           <PinnedRow />
 
-          {#if mixes.length > 0}
+          {#if hasMomentMix || mixes.length > 0}
             <CardSection
               title={i18n.t("home.mixes")}
               viewMode={prefs.mixesViewMode}
               onViewModeChange={(mode) => prefs.setMixesViewMode(mode)}
             >
               {#snippet children(mode)}
+                {#if hasMomentMix && daypartMixPlaylist}
+                  {@const momentLabel = getPlaylistDisplayName(daypartMixPlaylist)}
+                  {@const momentItem: AutoPlaylistItem = {
+                    kind: "daypart",
+                    playlistId: daypartMixPlaylist.id,
+                    updated: daypartMixPlaylist.updated,
+                    trackCount: daypartMixPlaylist.track_count,
+                  }}
+                  {@const openMomentMix = () =>
+                    navigationStore.viewAutoPlaylist({
+                      kind: "daypart",
+                      playlistId: daypartMixPlaylist.id,
+                    })}
+                  {@const openMomentMenu = (e: MouseEvent) => {
+                    e.preventDefault();
+                    momentMixMenu = {
+                      x: e.clientX,
+                      y: e.clientY,
+                      autoPlaylist: momentItem,
+                      label: momentLabel,
+                    };
+                  }}
+                  {#if mode === "rows"}
+                    <AutoPlaylistRowCard
+                      label={momentLabel}
+                      kind="daypart"
+                      playlistId={daypartMixPlaylist.id}
+                      updated={daypartMixPlaylist.updated}
+                      trackCount={daypartMixPlaylist.track_count}
+                      onClick={openMomentMix}
+                      oncontextmenu={openMomentMenu}
+                    />
+                  {:else}
+                    <AutoPlaylistCard
+                      label={momentLabel}
+                      kind="daypart"
+                      playlistId={daypartMixPlaylist.id}
+                      updated={daypartMixPlaylist.updated}
+                      trackCount={daypartMixPlaylist.track_count}
+                      onClick={openMomentMix}
+                      onContextMenu={openMomentMenu}
+                    />
+                  {/if}
+                {/if}
                 {#each mixes as mix (mix.key)}
                   {@const covers = songsToCoverStack(mix.coverSongs)}
                   {@const mixTheme = getPlaylistCardTheme("daypart")}
@@ -459,6 +521,18 @@
       </div>
     </div>
   </div>
+
+  {#if momentMixMenu}
+    <AutoPlaylistContextMenu
+      x={momentMixMenu.x}
+      y={momentMixMenu.y}
+      autoPlaylist={momentMixMenu.autoPlaylist}
+      label={momentMixMenu.label}
+      onClose={() => {
+        momentMixMenu = null;
+      }}
+    />
+  {/if}
 
   {#if mixMenu}
     {@const menuMix = mixMenu.mix}

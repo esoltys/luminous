@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 104;
+pub const CURRENT_SCHEMA_VERSION: i32 = 105;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1157,6 +1157,17 @@ const MIGRATIONS: &[Migration] = &[
                     "ALTER TABLE discover_recommendations ADD COLUMN official_url TEXT;",
                 )?;
             }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 105,
+        description: "unpin Moment Mix (daypart) since it is always shown in Mixes on Home (#2460)",
+        apply: |conn| {
+            conn.execute(
+                "DELETE FROM pinned_items WHERE item_type = 'auto_playlist' AND ref_key = 'daypart'",
+                [],
+            )?;
             Ok(())
         },
     },
