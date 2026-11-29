@@ -42,7 +42,8 @@
     view.subject?.kind === "artist" ? view.subject.name : (view.subject?.song?.artist ?? ""),
   );
   let countryCode = $derived(
-    profileArtist ? collectionStore.getArtistProfile(profileArtist)?.country : null,
+    (profileArtist ? collectionStore.getArtistProfile(profileArtist)?.country : null) ||
+      (song?.album_artist ? collectionStore.getArtistProfile(song.album_artist)?.country : null),
   );
   let isLive = $derived(song != null && isLiveSong(song));
   let canOpenPicard = $derived(song != null && !isRemoteSource(song) && !isLive);
@@ -82,7 +83,7 @@
         beginAreaName={section.context.artist_begin_area_name}
         beginAreaMbid={section.context.artist_begin_area_mbid}
         areaMbid={section.context.artist_area_mbid}
-        {countryCode}
+        countryCode={countryCode || section.context.artist_country}
       />
     {:else if section.id === "stationFacts"}
       <div class="space-y-2 text-xs">

@@ -68,6 +68,7 @@ export interface SongContextEnrichment {
   artist_begin_area_mbid?: string;
   artist_area_name?: string;
   artist_area_mbid?: string;
+  artist_country?: string | null;
   station_country?: string;
   station_language?: string;
   station_homepage?: string;
