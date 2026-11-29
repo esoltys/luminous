@@ -232,9 +232,6 @@
 
     <div class="flex items-start justify-between gap-6">
       <div class="min-w-0 flex-1 space-y-2">
-        <div class="label-small text-brand-text-secondary">
-          {i18n.t("home.dailyMixes")}
-        </div>
         <h1
           class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
           title={mixTitle}
