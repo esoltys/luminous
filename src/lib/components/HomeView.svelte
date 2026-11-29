@@ -4,11 +4,24 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { navigationStore } from "../stores/navigation.svelte";
-  import type { HomeItem, StatsTopItem, TopAlbumItem, ScanProgress } from "../types";
+  import type {
+    DailyMixSummary,
+    HomeItem,
+    StatsTopItem,
+    TopAlbumItem,
+    ScanProgress,
+  } from "../types";
   import type { AlbumStatsPayload } from "../utils/stats";
   import HomeRowList from "./HomeRowList.svelte";
   import TopTenList from "./TopTenList.svelte";
   import PinnedRow from "./PinnedRow.svelte";
+  import CardSection from "./CardSection.svelte";
+  import PlaylistCardShell from "./PlaylistCardShell.svelte";
+  import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
+  import CoverStack from "./CoverStack.svelte";
+  import DailyMixDetailView from "./DailyMixDetailView.svelte";
+  import { songsToCoverStack } from "../utils/covers";
+  import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -24,6 +37,7 @@
   let topAlbumsPeriodStart = $state<number | null>(null);
   let recentlyAdded = $state<HomeItem[]>([]);
   let featuredAlbums = $state<HomeItem[]>([]);
+  let dailyMixes = $state<DailyMixSummary[]>([]);
   let isLoading = $state(true);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
 
@@ -87,15 +101,17 @@
   async function loadCuratedData() {
     isLoading = true;
     try {
-      const [top, added, featured] = await Promise.all([
+      const [top, added, featured, mixes] = await Promise.all([
         invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
+        invoke<DailyMixSummary[]>("get_daily_mixes"),
       ]);
       topAlbums = top.map(toStatsTopItem);
       topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
+      dailyMixes = mixes;
     } catch (err) {
       console.error("Failed to load curated data:", err);
     } finally {
@@ -152,68 +168,99 @@
   });
 </script>
 
-<div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-  <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"home"}>
-    {#if !showEmptyWelcome}
-      <div class="px-6 pt-6">
-        <h1
-          class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug py-0.5"
-        >
-          {timeOfDayGreeting}
-        </h1>
-      </div>
-    {/if}
-
-    <div class="px-6 pt-4 space-y-12">
-      <LibraryFolderSuggestions />
-      {#if isLoading}
-        <div class="flex items-center justify-center h-64">
-          <div class="text-brand-text-secondary">{i18n.t("home.loading")}</div>
+{#if navigationStore.selectedDailyMixId !== null}
+  <DailyMixDetailView mixId={navigationStore.selectedDailyMixId} />
+{:else}
+  <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
+    <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"home"}>
+      {#if !showEmptyWelcome}
+        <div class="px-6 pt-6">
+          <h1
+            class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug py-0.5"
+          >
+            {timeOfDayGreeting}
+          </h1>
         </div>
-      {:else}
-        <PinnedRow />
-
-        {#if topAlbums.length > 0 || featuredAlbums.length > 0 || recentlyAdded.length > 0}
-          <div class="grid grid-cols-1 @5xl:grid-cols-2 gap-8">
-            {#if recentlyAdded.length > 0}
-              <HomeRowList
-                title={i18n.t("home.recentlyAdded")}
-                items={recentlyAdded}
-                variant="added"
-                onHeaderClick={() => navigationStore.viewAutoPlaylist({ kind: "recently_added" })}
-              />
-            {/if}
-            {#if topAlbums.length > 0}
-              <TopTenList
-                title={i18n.t("home.topAlbums")}
-                titleSuffix={topAlbumsRange}
-                items={topAlbums}
-                kind="album"
-                secondaryFallback={i18n.t("collection.variousArtists")}
-                showDuration={false}
-                onHeaderClick={() => {
-                  navigationStore.activeTab = "stats";
-                }}
-              />
-            {:else if featuredAlbums.length > 0}
-              <HomeRowList
-                title={i18n.t("home.exploreLibrary")}
-                items={featuredAlbums}
-                variant="added"
-              />
-            {/if}
-          </div>
-        {/if}
-
-        {#if showEmptyWelcome}
-          <div class="flex items-center justify-center min-h-[65vh] py-8">
-            <LibraryWelcome />
-          </div>
-        {/if}
       {/if}
+
+      <div class="px-6 pt-4 space-y-12">
+        <LibraryFolderSuggestions />
+        {#if isLoading}
+          <div class="flex items-center justify-center h-64">
+            <div class="text-brand-text-secondary">{i18n.t("home.loading")}</div>
+          </div>
+        {:else}
+          <PinnedRow />
+
+          {#if dailyMixes.length > 0}
+            <CardSection title={i18n.t("home.dailyMixes")}>
+              {#each dailyMixes as mix (mix.id)}
+                {@const covers = songsToCoverStack(mix.coverSongs)}
+                {@const mixTheme = getPlaylistCardTheme("daypart")}
+                <PlaylistCardShell
+                  onClick={() => navigationStore.viewDailyMix(mix.id)}
+                  title={i18n.t("home.dailyMixName", { number: mix.id })}
+                  subtitleLabel={mix.seedArtists.join(", ")}
+                  updatedLabel=""
+                  trackCount={mix.songCount}
+                >
+                  {#snippet cover()}
+                    <PlaylistCoverFrame gradientClass={mixTheme.gradientClass}>
+                      {#if covers.length > 0}
+                        <CoverStack {covers} hoverEffect sizeClass="w-[82%] h-[82%]" />
+                      {:else}
+                        {@const MixIcon = mixTheme.icon}
+                        <MixIcon class="w-10 h-10 {mixTheme.iconColorClass}" />
+                      {/if}
+                    </PlaylistCoverFrame>
+                  {/snippet}
+                </PlaylistCardShell>
+              {/each}
+            </CardSection>
+          {/if}
+
+          {#if topAlbums.length > 0 || featuredAlbums.length > 0 || recentlyAdded.length > 0}
+            <div class="grid grid-cols-1 @5xl:grid-cols-2 gap-8">
+              {#if recentlyAdded.length > 0}
+                <HomeRowList
+                  title={i18n.t("home.recentlyAdded")}
+                  items={recentlyAdded}
+                  variant="added"
+                  onHeaderClick={() => navigationStore.viewAutoPlaylist({ kind: "recently_added" })}
+                />
+              {/if}
+              {#if topAlbums.length > 0}
+                <TopTenList
+                  title={i18n.t("home.topAlbums")}
+                  titleSuffix={topAlbumsRange}
+                  items={topAlbums}
+                  kind="album"
+                  secondaryFallback={i18n.t("collection.variousArtists")}
+                  showDuration={false}
+                  onHeaderClick={() => {
+                    navigationStore.activeTab = "stats";
+                  }}
+                />
+              {:else if featuredAlbums.length > 0}
+                <HomeRowList
+                  title={i18n.t("home.exploreLibrary")}
+                  items={featuredAlbums}
+                  variant="added"
+                />
+              {/if}
+            </div>
+          {/if}
+
+          {#if showEmptyWelcome}
+            <div class="flex items-center justify-center min-h-[65vh] py-8">
+              <LibraryWelcome />
+            </div>
+          {/if}
+        {/if}
+      </div>
     </div>
   </div>
-</div>
+{/if}
 
 <style>
   :global(.home-view-scroll) {

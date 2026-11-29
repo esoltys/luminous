@@ -154,6 +154,7 @@
   <button
     data-walkthrough-target={opts.walkthroughTarget}
     onclick={() => {
+      if (tab === "home") navigationStore.selectedDailyMixId = null;
       navigationStore.activeTab = tab;
     }}
     class="relative flex items-center gap-3 transition-colors duration-150 {navigationStore.activeTab ===
