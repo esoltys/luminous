@@ -1600,3 +1600,11 @@ export interface RadioStationListTags {
   tags: RadioBrowserFacetEntry[];
   suggestedFromLibrary: RadioBrowserFacetEntry[];
 }
+
+/** Summary of a computed Daily Mix (#2295). */
+export interface DailyMixSummary {
+  id: number;
+  seedArtists: string[];
+  songCount: number;
+  coverSongs: Song[];
+}

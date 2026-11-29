@@ -1,12 +1,12 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 import HomeView from "./HomeView.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { HomeItem, AlbumItem, TopAlbumItem, ScanProgress } from "../types";
+import type { DailyMixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress } from "../types";
 
 function makeAlbum(overrides: Partial<AlbumItem> = {}): AlbumItem {
   return {
@@ -57,12 +57,14 @@ vi.mock("@tauri-apps/api/event", () => ({
 let mockTopAlbums: TopAlbumItem[] = [];
 let mockRecentlyAdded: HomeItem[] = [];
 let mockFeaturedAlbums: HomeItem[] = [];
+let mockDailyMixes: DailyMixSummary[] = [];
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn((cmd: string, args?: any) => {
     if (cmd === "get_top_albums") return Promise.resolve(mockTopAlbums);
     if (cmd === "get_recently_added") return Promise.resolve(mockRecentlyAdded);
     if (cmd === "get_featured_albums") return Promise.resolve(mockFeaturedAlbums);
+    if (cmd === "get_daily_mixes") return Promise.resolve(mockDailyMixes);
     // collectionStore initializes itself on module load and expects this shape.
     if (cmd === "get_library_snapshot")
       return Promise.resolve({ songs: [], albums: [], artists: [] });
@@ -78,6 +80,7 @@ describe("HomeView.svelte", () => {
     mockTopAlbums = [];
     mockRecentlyAdded = [];
     mockFeaturedAlbums = [];
+    mockDailyMixes = [];
     collectionStore.stats = {
       total_songs: 0,
       total_artists: 0,
@@ -274,5 +277,35 @@ describe("HomeView.svelte", () => {
     expect(greetingHeading).toBeInTheDocument();
     expect(greetingHeading?.parentElement).toHaveClass("pt-6");
     expect(greetingHeading?.parentElement).not.toHaveClass("pt-8");
+  });
+
+  it("renders Daily Mixes cards when mixes are returned and hides section when empty", async () => {
+    render(HomeView);
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("get_daily_mixes");
+    });
+    expect(screen.queryByText("Daily Mixes")).not.toBeInTheDocument();
+
+    mockDailyMixes = [
+      {
+        id: 1,
+        seedArtists: ["Artist One", "Artist Two"],
+        songCount: 25,
+        coverSongs: [],
+      },
+    ];
+    render(HomeView);
+    await waitFor(() => {
+      expect(screen.getByText("Daily Mixes")).toBeInTheDocument();
+      expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
+      expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
+    });
+
+    await fireEvent.contextMenu(screen.getByText("Daily Mix 1"));
+    await waitFor(() => {
+      expect(screen.getByText("Play")).toBeInTheDocument();
+      expect(screen.getByText("Shuffle")).toBeInTheDocument();
+      expect(screen.getByText("Save as playlist")).toBeInTheDocument();
+    });
   });
 });
