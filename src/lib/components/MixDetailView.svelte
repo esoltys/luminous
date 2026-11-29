@@ -1,7 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {
-    ArrowLeftIcon as ArrowLeft,
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
     PlayIcon as Play,
@@ -219,16 +218,7 @@
 {/snippet}
 
 <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-  <div class="px-6 pt-5 pb-4 border-b border-brand-border/60 shrink-0">
-    <button
-      type="button"
-      onclick={() => (navigationStore.selectedMixKey = null)}
-      class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text-secondary hover:text-brand-accent-text transition-colors mb-3 cursor-pointer"
-    >
-      <ArrowLeft class="w-3.5 h-3.5" />
-      {i18n.t("sidebar.home")}
-    </button>
-
+  <div class="px-6 pt-6 pb-4 border-b border-brand-border/60 shrink-0">
     <div class="flex items-start justify-between gap-6">
       <div class="min-w-0 flex-1 space-y-2">
         <h1
