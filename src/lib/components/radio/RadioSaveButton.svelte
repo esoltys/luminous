@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { BookmarkSimpleIcon as Bookmark } from "phosphor-svelte";
+  import { PushPinIcon as Pin } from "phosphor-svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import { i18n } from "../../stores/i18n.svelte";
 
@@ -44,7 +44,7 @@
       ? 'text-brand-text-secondary hover:bg-brand-text-primary/10 hover:text-brand-text-primary'
       : 'text-brand-text-secondary hover:text-brand-text-primary'}"
 >
-  <Bookmark class={size === "md" ? "w-5 h-5" : "w-4 h-4"} weight={saved ? "fill" : "regular"} />
+  <Pin class={size === "md" ? "w-5 h-5" : "w-4 h-4"} weight={saved ? "fill" : "regular"} />
   {#if showLabel}
     <span class="hidden @md:inline">
       {saved ? i18n.t("radio.saved") : i18n.t("radio.save")}

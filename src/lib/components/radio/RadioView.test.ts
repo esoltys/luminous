@@ -283,7 +283,7 @@ describe("RadioView", () => {
     });
 
     // Save and Play actions
-    const saveBtns = screen.getAllByRole("button", { name: "Save station" });
+    const saveBtns = screen.getAllByRole("button", { name: "Pin station" });
     await fireEvent.click(saveBtns[0]);
     expect(mockInvoke).toHaveBeenCalledWith("save_radio_station", { stationuuid: "uuid-1" });
 
@@ -332,7 +332,7 @@ describe("RadioView", () => {
     });
   });
 
-  it("opens StationListModal from My stations and creates a station list", async () => {
+  it("creates a station list from Discover and returns to My stations", async () => {
     const status: RadioDirectoryStatus = {
       optedIn: true,
       stationCount: 5,
@@ -376,10 +376,8 @@ describe("RadioView", () => {
     });
 
     render(RadioView);
-    const myTab = await screen.findByTestId("radio-tab-my-stations");
-    await fireEvent.click(myTab);
 
-    const newBtn = await screen.findByTestId("new-station-list-btn");
+    const newBtn = await screen.findByRole("button", { name: "New Station Playlist" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
@@ -406,9 +404,42 @@ describe("RadioView", () => {
         },
       });
     });
+    await waitFor(() => expect(radioStore.subView).toBe("my_stations"));
+    // The button and the directory's station count belong to Discover only.
+    expect(screen.queryByRole("button", { name: "New Station Playlist" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/5 stations/)).not.toBeInTheDocument();
   });
 
-  it("lists an imported station list as a plain playlist row that opens it (#2279)", async () => {
+  it("shows the Top stations chart with its week and movement", async () => {
+    const station = makeStation({ stationuuid: "uuid-top", name: "Chart FM" });
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_radio_directory_status") {
+        return { optedIn: true, stationCount: 5, playableStationCount: 5, lastError: null };
+      }
+      if (cmd === "get_top_radio_stations") {
+        return {
+          periodStart: Date.UTC(2026, 10, 15) / 1000,
+          items: [{ station, previousRank: null, weeksOnChart: 1, movement: "new" }],
+        };
+      }
+      if (cmd === "get_radio_directory_facets") return defaultFacets;
+      return [];
+    });
+    radioStore.subView = "my_stations";
+
+    render(RadioView);
+
+    const section = await screen.findByTestId("radio-top-stations-section");
+    expect(await within(section).findByText("Chart FM")).toBeInTheDocument();
+    expect(section).toHaveTextContent("Top stations this week");
+    expect(section).toHaveTextContent(/Nov 15\s*.\s*21/);
+    expect(section).toHaveTextContent("New this week");
+
+    await fireEvent.click(within(section).getByText("Chart FM"));
+    expect(mockInvoke).toHaveBeenCalledWith("play_radio_station", { stationuuid: "uuid-top" });
+  });
+
+  it("lists an imported station list as a playlist card that opens it (#2279)", async () => {
     const imported = {
       id: 4,
       name: "soma_fm",
@@ -449,9 +480,6 @@ describe("RadioView", () => {
       const section = await screen.findByTestId("radio-station-lists-section");
       const name = await within(section).findByText("soma_fm");
       expect(section).toHaveTextContent("43 stations");
-      // Like playlist rows elsewhere: no inline Play/Delete, open it to act on it.
-      expect(within(section).queryAllByRole("button")).toHaveLength(0);
-
       await fireEvent.click(name);
       expect(viewPlaylist).toHaveBeenCalledWith(4);
     } finally {
@@ -460,7 +488,7 @@ describe("RadioView", () => {
     }
   });
 
-  it("toggles play, pause, and resume when clicking a saved station card", async () => {
+  it("toggles play, pause, and resume when clicking a pinned station card", async () => {
     const saved = makeStation({ stationuuid: "uuid-saved", name: "CBC Music" });
     const status: RadioDirectoryStatus = {
       optedIn: true,
@@ -655,7 +683,7 @@ describe("RadioView", () => {
     modal.unmount();
   });
 
-  it("toggles Saved stations between cards and compact rows and reorders saved stations (#2209)", async () => {
+  it("toggles Pinned stations between cards and compact rows and reorders them (#2209)", async () => {
     const s1 = makeStation({ stationuuid: "uuid-1", name: "Alpha FM" });
     const s2 = makeStation({ stationuuid: "uuid-2", name: "Beta Radio" });
     const status: RadioDirectoryStatus = {
@@ -683,12 +711,12 @@ describe("RadioView", () => {
     render(RadioView);
 
     expect(await screen.findAllByTestId("radio-station-card")).toHaveLength(2);
-    expect(screen.queryByTestId("pinned-station-row-card")).toBeNull();
+    expect(screen.queryByTestId("radio-station-row-card")).toBeNull();
 
     const rowsBtn = screen.getByRole("button", { name: "Row view" });
     await fireEvent.click(rowsBtn);
 
-    expect(await screen.findAllByTestId("pinned-station-row-card")).toHaveLength(2);
+    expect(await screen.findAllByTestId("radio-station-row-card")).toHaveLength(2);
     expect(screen.queryByTestId("radio-station-card")).toBeNull();
 
     await radioStore.reorderSavedStations(["uuid-2", "uuid-1"]);

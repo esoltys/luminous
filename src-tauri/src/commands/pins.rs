@@ -1,6 +1,6 @@
 //! Commands backing the user-curated "Pinned" shelf on Home (#222). A pin is
 //! stored as a lightweight `(item_type, ref_key)` reference — `get_pinned_items`
-//! resolves each reference against the live song/album/artist/playlist/station tables
+//! resolves each reference against the live song/album/artist/playlist tables
 //! on every read, so a pinned item always reflects current data (artwork,
 //! rating, track count, ...) rather than a stale snapshot. A reference that no
 //! longer resolves (e.g. a pinned song was deleted) is silently omitted from
@@ -8,7 +8,8 @@
 //! is left in place and self-heals if the item reappears. The DB/query logic
 //! itself lives in `crate::pins`; this file is just the Tauri wiring.
 
-use crate::{collection::CollectionScanner, models::PinnedItem, pins, AppState};
+use crate::models::{PinnedItem, PlaylistKind};
+use crate::{collection::CollectionScanner, pins, AppState};
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
@@ -18,14 +19,9 @@ pub async fn pin_item(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    crate::db::run_blocking(&state.db, move |conn| {
-        if item_type == "station" {
-            crate::radio_directory::ensure_station_materialized(conn, &ref_key)?;
-        }
-        pins::pin(conn, &item_type, &ref_key)
-    })
-    .await
-    .map_err(|e| e.to_string())?;
+    crate::db::run_blocking(&state.db, move |conn| pins::pin(conn, &item_type, &ref_key))
+        .await
+        .map_err(|e| e.to_string())?;
     let _ = app.emit("pinned-items-changed", ());
     Ok(())
 }
@@ -146,7 +142,12 @@ pub async fn get_pinned_items(state: State<'_, AppState>) -> Result<Vec<PinnedIt
                         playlists_cache.as_ref().unwrap()
                     }
                 };
-                if let Some(playlist) = playlists.iter().find(|p| p.id == playlist_id) {
+                // Station lists live on Internet Radio, so an old pin of one
+                // isn't shown on Home or in the sidebar (#2470).
+                if let Some(playlist) = playlists
+                    .iter()
+                    .find(|p| p.id == playlist_id && p.kind != PlaylistKind::StationList)
+                {
                     items.push(PinnedItem::Playlist {
                         playlist: playlist.clone(),
                     });
@@ -179,18 +180,6 @@ pub async fn get_pinned_items(state: State<'_, AppState>) -> Result<Vec<PinnedIt
                     .map_err(|e| e.to_string())?
                 {
                     items.push(PinnedItem::AutoPlaylist { auto_playlist });
-                }
-            }
-            "station" => {
-                let station = crate::db::run_blocking(&state.db, move |conn| {
-                    crate::radio_directory::find_station(conn, &ref_key)
-                })
-                .await
-                .map_err(|e| e.to_string())?;
-                if let Some(station) = station {
-                    items.push(PinnedItem::Station {
-                        station: Box::new(station),
-                    });
                 }
             }
             _ => {}

@@ -109,4 +109,17 @@ describe("PlaylistCardContextMenu.svelte", () => {
     expect(queryByText("Pin to Home")).toBeNull();
     expect(queryByText("Unpin from Home")).toBeNull();
   });
+
+  it("offers no Pin to Home for a station list (#2470)", () => {
+    const { queryByText } = render(PlaylistCardContextMenu, {
+      props: {
+        x: 100,
+        y: 100,
+        playlist: { ...mockPlaylist, kind: "station_list" } as Playlist,
+        onClose: vi.fn(),
+      },
+    });
+
+    expect(queryByText("Pin to Home")).toBeNull();
+  });
 });

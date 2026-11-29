@@ -1505,6 +1505,30 @@ impl Player {
         )
     }
 
+    /// Credits `seconds` of audible playback to the current song if it is a
+    /// live station, for the Top stations chart. Does nothing otherwise.
+    /// Must be called from within the async runtime.
+    pub fn note_station_listening(&self, seconds: i64) {
+        let Some(song) = self
+            .current_song
+            .as_ref()
+            .filter(|s| PlaybackProfile::for_song(s).tracks_station_play)
+        else {
+            return;
+        };
+        let (db, song_id, now) = (self.db.clone(), song.id, crate::clock::unix_now());
+        // Not awaited: the caller holds the player lock, which a write waiting
+        // on a busy database must not stall.
+        tokio::task::spawn_blocking(move || {
+            let recorded = db.pool.get().map_err(Into::into).and_then(|conn| {
+                crate::radio_listening::record_listening(&conn, song_id, seconds, now)
+            });
+            if let Err(e) = recorded {
+                log::warn!("Failed to record listening for station {song_id}: {e}");
+            }
+        });
+    }
+
     /// Update position and check scrobble point. When the scrobble point is
     /// crossed, the listen is recorded (playcount/lastplayed) and the
     /// `song-stats-changed` payload is returned for the caller to emit.

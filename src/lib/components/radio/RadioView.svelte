@@ -21,11 +21,14 @@
   import RadioDiscoverView from "./RadioDiscoverView.svelte";
   import RadioMyStationsView from "./RadioMyStationsView.svelte";
   import AddStationModal from "./AddStationModal.svelte";
+  import StationListModal from "./StationListModal.svelte";
+  import Button from "../Button.svelte";
 
   let overflowButtonEl: HTMLButtonElement | null = $state(null);
   let showOverflowMenu = $state(false);
   let overflowMenuPos = $state({ x: 0, y: 0 });
   let showAddStationModal = $state(false);
+  let showStationListModal = $state(false);
 
   function toggleOverflowMenu() {
     if (showOverflowMenu) {
@@ -42,7 +45,7 @@
     try {
       const savePath = await save({
         title: i18n.t("radio.exportStationsTooltip"),
-        defaultPath: "saved-stations.pls",
+        defaultPath: "pinned-stations.pls",
         filters: [
           { name: "PLS Playlist (*.pls)", extensions: ["pls"] },
           { name: "M3U8 Playlist (*.m3u8)", extensions: ["m3u8"] },
@@ -65,7 +68,10 @@
   });
 
   const needsOptIn = $derived(!radioStore.status?.optedIn || radioStore.status.stationCount === 0);
+  const onMyStations = $derived(radioStore.subView === "my_stations");
+  // The station count and index age describe the directory, so only Discover shows them.
   const headerSubtitle = $derived.by(() => {
+    if (radioStore.subView !== "discover") return "";
     const count = radioStore.status?.playableStationCount ?? 0;
     const countText =
       count > 0 ? i18n.t("radio.stationCount", { count: count.toLocaleString() }) : "";
@@ -77,8 +83,25 @@
   });
 </script>
 
+{#snippet discoverToolbar()}
+  <Button
+    onclick={() => {
+      showStationListModal = true;
+    }}
+    variant="primary"
+    title={i18n.t("radio.newStationList")}
+  >
+    <Plus class="w-4 h-4" />
+    <span>{i18n.t("radio.newStationList")}</span>
+  </Button>
+{/snippet}
+
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">
-  <CollectionHeader title={i18n.t("radio.title")} subtitle={headerSubtitle}>
+  <CollectionHeader
+    title={i18n.t("radio.title")}
+    subtitle={headerSubtitle}
+    toolbar={radioStore.subView === "discover" && !needsOptIn ? discoverToolbar : undefined}
+  >
     {#snippet actions()}
       <!-- Sub-view switcher -->
       <div
@@ -132,12 +155,16 @@
     {/snippet}
   </CollectionHeader>
 
-  <div class="flex-1 min-h-0 flex flex-col px-6 pt-2 pb-4 gap-3">
+  <!-- My stations takes Home's spacing, so its scroll area runs edge to edge and pads
+       itself; Discover keeps the collection views' inset. -->
+  <div class="flex-1 min-h-0 flex flex-col gap-3 {onMyStations ? '' : 'px-6 pt-2 pb-4'}">
     {#if radioStore.syncError && !needsOptIn}
       <div
         data-testid="radio-offline-banner"
         role="alert"
-        class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-brand-border bg-brand-sidebar text-xs text-brand-text-primary shrink-0"
+        class="flex items-center justify-between gap-3 px-3 py-2 {onMyStations
+          ? 'mx-6'
+          : ''} rounded-xl border border-brand-border bg-brand-sidebar text-xs text-brand-text-primary shrink-0"
       >
         <div class="flex items-center gap-2 min-w-0">
           <AlertCircle class="w-4 h-4 shrink-0 text-brand-text-secondary" />
@@ -216,6 +243,18 @@
       />
     {/if}
   </ContextMenu>
+{/if}
+
+{#if showStationListModal}
+  <StationListModal
+    onClose={() => {
+      showStationListModal = false;
+    }}
+    onSaved={() => {
+      // The new playlist's card lives on My stations.
+      radioStore.subView = "my_stations";
+    }}
+  />
 {/if}
 
 {#if showAddStationModal}

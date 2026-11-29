@@ -839,6 +839,22 @@ export interface StatsTopItem {
   previous_rank?: number | null;
   peak_rank?: number;
   weeks_on_chart?: number;
+  /** The station behind a `kind="station"` Top list row (#2470). */
+  station?: RadioDirectoryStation;
+}
+
+/** One row of the weekly "Top stations" chart (`get_top_radio_stations`, #2470). */
+export interface TopStation {
+  station: RadioDirectoryStation;
+  previousRank: number | null;
+  weeksOnChart: number;
+  movement: NonNullable<StatsTopItem["movement"]>;
+}
+
+export interface TopStationsChart {
+  /** UTC midnight of the charted week's first date; null when the chart is empty. */
+  periodStart: number | null;
+  items: TopStation[];
 }
 
 /** Personal Stats summary for one range (#130). */
@@ -1169,7 +1185,7 @@ export type HomeItem =
 /** A user-pinned Home-shelf entry (#222) — a superset of {@link HomeItem} that
  * also allows Artist, since pins are explicitly user-curated across all four
  * browsable entity types. */
-export type PinnedItemType = "song" | "album" | "artist" | "playlist" | "auto_playlist" | "station";
+export type PinnedItemType = "song" | "album" | "artist" | "playlist" | "auto_playlist";
 
 export interface LanguageSummary {
   code: string;
@@ -1210,8 +1226,7 @@ export type PinnedItem =
   | { type: "album"; album: AlbumItem }
   | { type: "artist"; artist: ArtistItem }
   | { type: "playlist"; playlist: Playlist }
-  | { type: "auto_playlist"; autoPlaylist: AutoPlaylistItem }
-  | { type: "station"; station: RadioDirectoryStation };
+  | { type: "auto_playlist"; autoPlaylist: AutoPlaylistItem };
 
 /** The stable ref_key for a pinned auto-playlist: the bare kind for
  * Favourites/Recently Added/Most Played/History (no backing row to key on),
@@ -1234,7 +1249,7 @@ export function autoPlaylistRefKeyFor(ref: { kind: string; selector?: string }):
 }
 
 /** The `(item_type, ref_key)` identity Luminous stores for a pin — song/playlist
- * id as a string, bare album title, effective-artist name, or station uuid. Shared by the
+ * id as a string, bare album title, or effective-artist name. Shared by the
  * pinned store and every pin/unpin entry point so they agree on how to key
  * each item type. */
 export function pinnedRefKeyFor(item: PinnedItem): string {
@@ -1249,8 +1264,6 @@ export function pinnedRefKeyFor(item: PinnedItem): string {
       return String(item.playlist.id);
     case "auto_playlist":
       return autoPlaylistRefKeyFor(item.autoPlaylist);
-    case "station":
-      return item.station.stationuuid;
   }
 }
 
@@ -1258,13 +1271,6 @@ export function pinnedRefKeyFor(item: PinnedItem): string {
 export function stationUuidOf(song: { path?: string | null } | null | undefined): string | null {
   const uuid = song?.path?.startsWith("radio://") ? song.path.slice("radio://".length).trim() : "";
   return uuid || null;
-}
-
-/** The pin a song's "Pin to Home" toggles: a live station pins as the station
- * (by uuid, #2010) so it can't be pinned twice under two types. */
-export function pinRefForSong(song: Song): [PinnedItemType, string] {
-  const uuid = stationUuidOf(song);
-  return uuid ? ["station", uuid] : ["song", String(song.id)];
 }
 
 /** The station the player is on, as `playback.status()` reports it to scripts (#2010).

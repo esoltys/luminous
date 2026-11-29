@@ -7,6 +7,7 @@ use crate::radio_directory::{
     RadioDirectorySyncStats, RADIO_BROWSER_SCHEDULER_ID, RADIO_BROWSER_SYNC_INTERVAL_MINUTES,
     RADIO_BROWSER_USER_AGENT,
 };
+use crate::radio_listening::{self, TopStationsChart};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
 use crate::AppState;
 use luminous_remote::radiobrowser::{RadioBrowserClient, RadioBrowserFacetEntry};
@@ -233,6 +234,22 @@ pub async fn get_recent_radio_stations(
     let hide_unsupported = hide_unsupported.unwrap_or(true);
     crate::db::run_blocking(&state.db, move |conn| {
         radio_directory::list_recent_stations(conn, limit, hide_unsupported)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Returns the weekly "Top stations" chart, ranked by time listened (#2470).
+#[tauri::command]
+pub async fn get_top_radio_stations(
+    limit: Option<usize>,
+    hide_unsupported: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<TopStationsChart, String> {
+    let limit = limit.unwrap_or(10).clamp(1, 50);
+    let hide_unsupported = hide_unsupported.unwrap_or(true);
+    crate::db::run_blocking(&state.db, move |conn| {
+        radio_listening::top_stations(conn, limit, hide_unsupported)
     })
     .await
     .map_err(|e| e.to_string())

@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 106;
+pub const CURRENT_SCHEMA_VERSION: i32 = 107;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1175,6 +1175,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 106,
         description: "cached ListenBrainz fresh releases and dismissals (#2298)",
         apply: |conn| Ok(conn.execute_batch(MIGRATION_106)?),
+    },
+    Migration {
+        version: 107,
+        description: "radio listening time for Top stations; station pins become saved stations (#2470)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_107)?),
     },
 ];
 
@@ -3612,6 +3617,25 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
 );
 ";
 
+const MIGRATION_107: &str = "
+CREATE TABLE IF NOT EXISTS radio_listening (
+    stationuuid TEXT NOT NULL,
+    hour_start  INTEGER NOT NULL,
+    seconds     INTEGER NOT NULL,
+    PRIMARY KEY (stationuuid, hour_start)
+);
+CREATE INDEX IF NOT EXISTS idx_radio_listening_hour ON radio_listening(hour_start);
+
+-- Pinning a station is now the same as saving it, so station pins join the end
+-- of the saved list and leave Home.
+INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at, position)
+SELECT ref_key, pinned_at,
+       (SELECT COALESCE(MAX(position), -1) FROM radio_saved)
+           + ROW_NUMBER() OVER (ORDER BY position, ref_key)
+FROM pinned_items WHERE item_type = 'station';
+DELETE FROM pinned_items WHERE item_type = 'station';
+";
+
 const MIGRATION_106: &str = "
 CREATE TABLE IF NOT EXISTS fresh_releases_cache (
     release_group_mbid TEXT PRIMARY KEY,
@@ -3783,6 +3807,43 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_migration_107_turns_station_pins_into_saved_stations() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE radio_saved (stationuuid TEXT PRIMARY KEY, saved_at INTEGER NOT NULL,
+                                       position INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE pinned_items (item_type TEXT NOT NULL, ref_key TEXT NOT NULL,
+                                        position INTEGER NOT NULL DEFAULT 0,
+                                        pinned_at INTEGER NOT NULL,
+                                        PRIMARY KEY (item_type, ref_key));
+             INSERT INTO radio_saved VALUES ('saved', 1, 0), ('both', 1, 1);
+             INSERT INTO pinned_items VALUES
+                 ('station', 'second', 3, 9), ('station', 'both', 1, 9),
+                 ('station', 'first', 2, 9), ('album', 'Kept', 0, 9);",
+        )
+        .unwrap();
+
+        conn.execute_batch(MIGRATION_107).unwrap();
+
+        let saved: Vec<String> = conn
+            .prepare("SELECT stationuuid FROM radio_saved ORDER BY position")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(saved, vec!["saved", "both", "first", "second"]);
+        let pins: Vec<String> = conn
+            .prepare("SELECT item_type FROM pinned_items")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(pins, vec!["album"]);
     }
 
     #[test]

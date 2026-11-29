@@ -15,11 +15,31 @@
     station,
     playing = false,
     onPlay,
+    prefix,
+    note,
   }: {
     station: RadioDirectoryStation;
     playing?: boolean;
     onPlay: (station: RadioDirectoryStation) => void;
+    /** Leads the row (e.g. a chart rank), like AlbumRowCard's `prefix`. */
+    prefix?: import("svelte").Snippet;
+    /** Follows the bitrate on the title line, like AlbumRowCard's `yearNote`. */
+    note?: import("svelte").Snippet;
   } = $props();
+
+  /** The second line, where an album row names its artist. */
+  const subtitle = $derived(
+    [
+      station.country?.trim(),
+      ...(station.tags ?? "")
+        .split(/[,;]/)
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 2),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
 
   let artFailed = $state(false);
   let menu = $state<{ x: number; y: number } | null>(null);
@@ -35,7 +55,7 @@
 <div
   role="button"
   tabindex="0"
-  data-testid="pinned-station-row-card"
+  data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
   onclick={() => {
     if (station.playable) onPlay(station);
@@ -55,6 +75,8 @@
     ? 'cursor-pointer'
     : 'cursor-not-allowed opacity-60'}"
 >
+  {@render prefix?.()}
+
   <div
     class="relative shrink-0 w-11 h-11 bg-brand-main border border-brand-border/60 flex items-center justify-center overflow-hidden"
   >
@@ -87,19 +109,29 @@
     {/if}
   </div>
 
-  <div class="min-w-0 flex-1">
-    <p
-      class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors"
-    >
-      {station.name || i18n.t("radio.unnamedStation")}
+  <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <p
+        class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors min-w-0"
+      >
+        {station.name || i18n.t("radio.unnamedStation")}
+      </p>
+      {#if station.bitrate > 0 || note}
+        <span class="flex items-center gap-2 shrink-0">
+          {#if station.bitrate > 0}
+            <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
+              {station.bitrate} kbps
+            </span>
+          {/if}
+          {@render note?.()}
+        </span>
+      {/if}
+    </div>
+    <!-- Non-breaking space keeps rows one height when a station has neither. -->
+    <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
+      {subtitle || "\u00a0"}
     </p>
   </div>
-
-  {#if station.bitrate > 0}
-    <span class="shrink-0 text-xs text-brand-text-secondary font-medium tabular-nums">
-      {station.bitrate} kbps
-    </span>
-  {/if}
 </div>
 
 {#if menu}

@@ -1,28 +1,30 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { BroadcastIcon as Broadcast } from "phosphor-svelte";
-  import Plus from "../PlusIcon.svelte";
   import { formatUpdatedAgo, radioStore } from "../../stores/radio.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { prefs } from "../../stores/prefs.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { isStationList } from "../../utils/playlist";
-  import { rowListGap, useCardAppearance } from "../../utils/cardAppearance";
+  import { provideCardAppearance, rowListGap, useCardAppearance } from "../../utils/cardAppearance";
+  import { formatWeekRange } from "../../utils/date";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
-  import type { Playlist } from "../../types";
+  import type { Playlist, StatsTopItem, TopStation } from "../../types";
   import CardSection from "../CardSection.svelte";
   import DragGhost from "../DragGhost.svelte";
+  import PlaylistCard from "../PlaylistCard.svelte";
   import PlaylistRowCard from "../PlaylistRowCard.svelte";
+  import TopTenList from "../TopTenList.svelte";
   import PlaylistCardContextMenu from "../PlaylistCardContextMenu.svelte";
   import RadioStationCard from "./RadioStationCard.svelte";
-  import PinnedStationRowCard from "./PinnedStationRowCard.svelte";
-  import StationListModal from "./StationListModal.svelte";
+  import RadioStationRowCard from "./RadioStationRowCard.svelte";
 
+  // Borderless cards and hairline rows, as on Home (#2470).
+  provideCardAppearance("plain");
   const appearance = useCardAppearance();
 
   let scrollEl: HTMLElement | null = $state(null);
-  let showStationListModal = $state(false);
   let listMenu = $state<{ x: number; y: number; playlist: Playlist } | null>(null);
 
   let draggedIndex = $state<number | null>(null);
@@ -79,11 +81,37 @@
 
   const updatedAgoLabel = $derived(formatUpdatedAgo(radioStore.status?.lastSyncedAt ?? null));
 
-  function openNewStationList() {
-    showStationListModal = true;
+  function toTopListItem({
+    station,
+    previousRank,
+    weeksOnChart,
+    movement,
+  }: TopStation): StatsTopItem {
+    return {
+      key: station.stationuuid,
+      label: station.name,
+      secondary: null,
+      play_count: 0,
+      minutes: 0,
+      excluded: false,
+      album: null,
+      station,
+      movement,
+      previous_rank: previousRank,
+      weeks_on_chart: weeksOnChart,
+    };
   }
 
+  const topStationItems = $derived(radioStore.topStations.items.map(toTopListItem));
+  const topStationsRange = $derived(
+    radioStore.topStations.periodStart === null
+      ? undefined
+      : formatWeekRange(radioStore.topStations.periodStart, i18n.currentLocale),
+  );
+
   onMount(() => {
+    // Listening accrues while other views are open, so refresh on every visit.
+    void radioStore.loadTopStations();
     const savedScroll = radioStore.getScrollTop("my_stations");
     if (scrollEl && savedScroll > 0) {
       scrollEl.scrollTop = savedScroll;
@@ -95,7 +123,7 @@
   bind:this={scrollEl}
   onscroll={(e) => radioStore.setScrollTop("my_stations", e.currentTarget.scrollTop)}
   data-testid="radio-my-stations-view"
-  class="flex-1 min-h-0 overflow-y-auto pt-2 pb-dock space-y-12 pr-1"
+  class="flex-1 min-h-0 overflow-y-auto px-6 pb-dock space-y-12"
 >
   <!-- Saved stations -->
   <section class="space-y-4">
@@ -141,7 +169,7 @@
                 : 'rounded-xl'} {draggedIndex === index ? 'opacity-40' : ''}"
             >
               {#if rows}
-                <PinnedStationRowCard
+                <RadioStationRowCard
                   {station}
                   playing={radioStore.isPlayingStation(station.stationuuid)}
                   onPlay={(s) => void radioStore.playStation(s)}
@@ -167,7 +195,46 @@
     {/if}
   </section>
 
-  <!-- Recently played + Station lists side-by-side (matching HomeView Recently Added / Top Albums) -->
+  <!-- Station lists (auto-updating genre lists + manual radio playlists). They read
+       like playlists elsewhere: open one to play, refresh, edit or delete it, or
+       right-click it. -->
+  {#if stationLists.length > 0}
+    <section data-testid="radio-station-lists-section">
+      <CardSection
+        title={i18n.t("radio.stationListsTitle")}
+        viewMode={prefs.radioStationListsViewMode}
+        onViewModeChange={(m) => prefs.setRadioStationListsViewMode(m)}
+      >
+        {#snippet headerExtra()}
+          {#if updatedAgoLabel && hasDynamicStationLists}
+            <span
+              class="text-xs text-brand-text-secondary font-medium"
+              data-testid="station-lists-updated-ago"
+            >
+              {updatedAgoLabel}
+            </span>
+          {/if}
+        {/snippet}
+        {#snippet children(mode)}
+          {#each stationLists as pl (pl.id)}
+            {@const open = () => navigationStore.viewPlaylist(pl.id)}
+            {@const openMenu = (e: MouseEvent) => {
+              e.preventDefault();
+              listMenu = { x: e.clientX, y: e.clientY, playlist: pl };
+            }}
+            {#if mode === "rows"}
+              <PlaylistRowCard playlist={pl} onClick={open} oncontextmenu={openMenu} />
+            {:else}
+              <PlaylistCard playlist={pl} onClick={open} oncontextmenu={openMenu} />
+            {/if}
+          {/each}
+        {/snippet}
+      </CardSection>
+    </section>
+  {/if}
+
+  <!-- Recently played + Top stations side by side (matching Home's Recently Added /
+       Top albums) -->
   <div class="grid grid-cols-1 @5xl:grid-cols-2 gap-8">
     <!-- Recently played stations (10 items) -->
     <section class="h-full flex flex-col gap-4">
@@ -182,7 +249,7 @@
       {:else}
         <div class="flex-1 flex flex-col {rowListGap(appearance)}">
           {#each recentStations as station (station.stationuuid)}
-            <PinnedStationRowCard
+            <RadioStationRowCard
               {station}
               playing={radioStore.isPlayingStation(station.stationuuid)}
               onPlay={(st) => void radioStore.playStation(st)}
@@ -192,61 +259,15 @@
       {/if}
     </section>
 
-    <!-- Station lists (auto-updating genre lists + manual radio playlists) -->
-    <section class="h-full flex flex-col gap-4" data-testid="radio-station-lists-section">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-baseline gap-2 min-w-0">
-          <h2 class="text-xl font-semibold text-brand-text-primary truncate">
-            {i18n.t("radio.stationListsTitle")}
-          </h2>
-          {#if updatedAgoLabel && hasDynamicStationLists}
-            <span
-              class="text-xs text-brand-text-secondary font-medium shrink-0"
-              data-testid="station-lists-updated-ago"
-            >
-              {updatedAgoLabel}
-            </span>
-          {/if}
-        </div>
-        {#if radioStore.status?.optedIn}
-          <button
-            type="button"
-            data-testid="new-station-list-btn"
-            onclick={openNewStationList}
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-brand-accent/15 text-brand-accent-text text-xs font-medium hover:bg-brand-accent/25 shrink-0"
-          >
-            <Plus class="w-3.5 h-3.5" />
-            <span>{i18n.t("radio.newStationList")}</span>
-          </button>
-        {/if}
-      </div>
-
-      {#if stationLists.length === 0}
-        <div
-          class="p-5 rounded-xl border border-brand-border/40 bg-brand-sidebar/40 text-center space-y-1.5"
-        >
-          <p class="text-sm text-brand-text-secondary">
-            {i18n.t("radio.noStationLists")}
-          </p>
-        </div>
-      {:else}
-        <div class="flex-1 flex flex-col {rowListGap(appearance)}">
-          <!-- Station lists read like playlists elsewhere (PlaylistRowCard, no
-               inline controls): open one to play, refresh, edit or delete it,
-               or right-click it. Imported lists (#2279) count stations too. -->
-          {#each stationLists as pl (pl.id)}
-            <PlaylistRowCard
-              playlist={pl}
-              countLabel={i18n.t("radio.stationCount", { count: pl.track_count })}
-              onClick={() => navigationStore.viewPlaylist(pl.id)}
-              oncontextmenu={(e) => {
-                e.preventDefault();
-                listMenu = { x: e.clientX, y: e.clientY, playlist: pl };
-              }}
-            />
-          {/each}
-        </div>
-      {/if}
+    <section data-testid="radio-top-stations-section">
+      <TopTenList
+        title={i18n.t("radio.topStationsTitle")}
+        titleSuffix={topStationsRange}
+        items={topStationItems}
+        kind="station"
+        emptyText={i18n.t("radio.noTopStations")}
+        showDuration={false}
+      />
     </section>
   </div>
 </div>
@@ -262,14 +283,6 @@
     <Broadcast class="w-3.5 h-3.5 text-brand-accent shrink-0" />
     <span class="max-w-[180px] truncate">{dragged.name || i18n.t("radio.unnamedStation")}</span>
   </DragGhost>
-{/if}
-
-{#if showStationListModal}
-  <StationListModal
-    onClose={() => {
-      showStationListModal = false;
-    }}
-  />
 {/if}
 
 {#if listMenu}

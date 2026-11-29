@@ -15,6 +15,8 @@
   import AlbumContextMenu from "./AlbumContextMenu.svelte";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import ArtistRowCard from "./ArtistRowCard.svelte";
+  import RadioStationRowCard from "./radio/RadioStationRowCard.svelte";
+  import { radioStore } from "../stores/radio.svelte";
   import { getArtistAlbums, getArtistSongs } from "../utils/artist";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
@@ -29,7 +31,7 @@
     /** Quieter text after the title (e.g. the week's date range on Home). */
     titleSuffix?: string;
     items: StatsTopItem[];
-    kind: "album" | "song" | "artist" | "genre";
+    kind: "album" | "song" | "artist" | "genre" | "station";
     emptyText?: string;
     secondaryFallback?: string;
     /** Hides the plays/minutes trailing column, for compact contexts (e.g. Home). */
@@ -58,10 +60,10 @@
     onShareClick,
   }: Props = $props();
 
-  // Plain album rows carry the rank and the movement word inside the row, so the one
-  // hairline under each row spans the whole line, rank included. Every other layout keeps
-  // the rank beside the row.
-  const rankInsideRow = $derived(plain && kind === "album");
+  // Plain album and station rows carry the rank and the movement word inside the row, so
+  // the one hairline under each row spans the whole line, rank included. Every other layout
+  // keeps the rank beside the row.
+  const rankInsideRow = $derived(plain && (kind === "album" || kind === "station"));
 
   // Relative scaling for proportional accent bars (#1475)
   const barPercents = $derived(statsBarPercents(items));
@@ -233,8 +235,8 @@
 
 {#snippet movementSnippet(item: StatsTopItem, rank: number, alignedColumn: boolean = false)}
   {@const label = movementLabel(item, rank)}
-  <!-- alignedColumn reserves one fixed width for every row, empty for steady albums, so the
-       years beside it line up whatever the message says. The width fits the longest message
+  <!-- alignedColumn reserves one fixed width for every row, empty for steady entries, so the
+       years or bitrates beside it line up whatever the message says. The width fits the longest message
        in any locale at this size; anything longer is cut short with an ellipsis. -->
   {#if label || alignedColumn}
     <span
@@ -343,6 +345,20 @@
               onRate={(r) => {
                 item.rating = r;
               }}
+            />
+          {:else if kind === "station" && item.station}
+            {#snippet stationRank()}
+              {@render rankSnippet(i + 1)}
+            {/snippet}
+            {#snippet stationMovement()}
+              {@render movementSnippet(item, i + 1, true)}
+            {/snippet}
+            <RadioStationRowCard
+              station={item.station}
+              playing={radioStore.isPlayingStation(item.station.stationuuid)}
+              onPlay={(s) => void radioStore.playStation(s)}
+              prefix={rankInsideRow ? stationRank : undefined}
+              note={rankInsideRow ? stationMovement : undefined}
             />
           {:else if kind === "artist"}
             {@const artist = collectionStore.artists.find((a) => a.name === item.label) ?? {

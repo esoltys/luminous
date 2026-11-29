@@ -11,6 +11,7 @@
   import { pinnedStore } from "../stores/pinned.svelte";
   import type { Playlist, PlaylistItem, Song } from "../types";
   import {
+    getPlaylistCapabilities,
     getPlaylistDisplayName,
     queuePlaylistAsPlaylist,
     addPlaylistToQueue,
@@ -108,16 +109,18 @@
           handleShareCard();
         }}
       />
-      <ContextMenuItem
-        icon={pinnedStore.isPinned("playlist", String(playlist.id)) ? PinOff : Pin}
-        label={pinnedStore.isPinned("playlist", String(playlist.id))
-          ? i18n.t("playlists.contextMenuUnpinHome")
-          : i18n.t("playlists.contextMenuPinHome")}
-        onclick={() => {
-          pinnedStore.toggle("playlist", String(playlist.id));
-          onClose();
-        }}
-      />
+      {#if getPlaylistCapabilities(playlist).pinnableToHome}
+        <ContextMenuItem
+          icon={pinnedStore.isPinned("playlist", String(playlist.id)) ? PinOff : Pin}
+          label={pinnedStore.isPinned("playlist", String(playlist.id))
+            ? i18n.t("playlists.contextMenuUnpinHome")
+            : i18n.t("playlists.contextMenuPinHome")}
+          onclick={() => {
+            pinnedStore.toggle("playlist", String(playlist.id));
+            onClose();
+          }}
+        />
+      {/if}
     {/if}
   </ContextMenu>
 {/if}

@@ -16,6 +16,7 @@ use crate::models::{
     playable_library_song_where, AlbumItem, ArtistItem, CountrySummary, HomeItem, LibraryStats,
     Playlist, QueuePopulationMode, Song, Tag, TopAlbumItem, LISTENED_SOURCES_SQL,
 };
+use crate::weekly_chart::{chart_movement, chart_week, week_starts_sunday, ChartWeek};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 
@@ -1205,6 +1206,7 @@ impl CollectionScanner {
     pub fn clear_play_history(&self) -> Result<()> {
         let conn = self.db.pool.get()?;
         conn.execute("DELETE FROM play_history", [])?;
+        crate::radio_listening::clear_listening(&conn)?;
         Ok(())
     }
 
@@ -1362,14 +1364,7 @@ impl CollectionScanner {
         tz: &jiff::tz::TimeZone,
     ) -> Result<Vec<TopAlbumItem>> {
         let conn = self.db.pool.get()?;
-        let start_sunday: bool = conn
-            .query_row(
-                "SELECT value FROM app_state WHERE key = 'week_start'",
-                [],
-                |row| row.get::<_, String>(0),
-            )
-            .map(|v| v == "sunday")
-            .unwrap_or(true);
+        let start_sunday = week_starts_sunday(&conn);
         // The chart is last week's listening: the in-progress week only
         // appears once it has ended, so a new week starts out showing the
         // week that just finished, not an empty or half-built chart.
@@ -1451,16 +1446,7 @@ impl CollectionScanner {
                     |r| r.get(0),
                 )
                 .unwrap_or(1);
-            // Off last week's chart: "new" the first time, "reentry" when
-            // it charted in some earlier week and came back.
-            let movement = match previous_rank {
-                None if weeks_on_chart > 1 => "reentry",
-                None => "new",
-                Some(prev) if prev > rank => "rising",
-                Some(prev) if prev < rank => "falling",
-                _ => "steady",
-            }
-            .to_string();
+            let movement = chart_movement(rank, previous_rank, weeks_on_chart > 1).to_string();
 
             result.push(TopAlbumItem {
                 album,
@@ -1718,45 +1704,6 @@ fn rebuild_chart_history_if_stale(
     )?;
     tx.commit()?;
     Ok(())
-}
-
-/// The calendar week containing `now`, as seen in the user's time zone.
-struct ChartWeek {
-    /// The week's first calendar date, encoded as that date's UTC midnight.
-    /// A time-zone-independent key for `album_chart_history` (so the prior
-    /// week is always exactly seven days earlier, across DST) that
-    /// the frontend renders as a date with `timeZone: "UTC"`.
-    period_start: i64,
-    /// The instant the week began: local midnight on that first date. Plays
-    /// at or after this count toward the week.
-    starts_at: i64,
-}
-
-/// Round `now` down to the most recent Sunday or Monday (per `start_sunday`)
-/// on the local calendar of `tz`. Using the UTC calendar instead rolls the
-/// chart into next week early (or late) by the zone's UTC offset.
-fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) -> ChartWeek {
-    use jiff::{civil, Span, Timestamp};
-    // An unrepresentable `now` falls back to the epoch's calendar day.
-    let today = Timestamp::from_second(now)
-        .map(|ts| tz.to_datetime(ts).date())
-        .unwrap_or_else(|_| civil::date(1970, 1, 1));
-    let weekday = today.weekday();
-    let days_back = if start_sunday {
-        weekday.to_sunday_zero_offset()
-    } else {
-        weekday.to_monday_zero_offset()
-    };
-    let first_day = today
-        .checked_sub(Span::new().days(i64::from(days_back)))
-        .unwrap_or(today);
-    let period_start =
-        crate::clock::day_start_in_tz(first_day, &jiff::tz::TimeZone::UTC).unwrap_or(0);
-    let starts_at = crate::clock::day_start_in_tz(first_day, tz).unwrap_or(period_start);
-    ChartWeek {
-        period_start,
-        starts_at,
-    }
 }
 
 fn group_songs_into_home_items(
@@ -3583,68 +3530,6 @@ mod tests {
         assert_eq!(by_name.get("Synthwave"), Some(&1));
 
         let _ = std::fs::remove_dir_all(temp_dir);
-    }
-
-    fn week_of(now: i64, start_sunday: bool, offset_hours: i32) -> (i64, i64) {
-        let tz = jiff::tz::TimeZone::fixed(jiff::tz::offset(offset_hours as i8));
-        let w = chart_week(now, start_sunday, &tz);
-        (w.period_start, w.starts_at)
-    }
-
-    #[test]
-    fn test_chart_week_rounds_down_to_monday() {
-        // Wed 2024-01-10 12:00:00 UTC -> Mon 2024-01-08.
-        assert_eq!(
-            week_of(1_704_888_000, false, 0),
-            (1_704_672_000, 1_704_672_000)
-        );
-        // Exactly a Monday midnight is its own week start.
-        assert_eq!(
-            week_of(1_704_672_000, false, 0),
-            (1_704_672_000, 1_704_672_000)
-        );
-        // Sun 2024-01-14 23:59:59 UTC is still the same week as the above Monday.
-        assert_eq!(
-            week_of(1_705_276_799, false, 0),
-            (1_704_672_000, 1_704_672_000)
-        );
-    }
-
-    #[test]
-    fn test_chart_week_rounds_down_to_sunday() {
-        // Sun 2024-01-07 00:00:00 UTC is its own (Sunday-based) week start.
-        assert_eq!(
-            week_of(1_704_585_600, true, 0),
-            (1_704_585_600, 1_704_585_600)
-        );
-        // Wed 2024-01-10 12:00:00 UTC -> Sun 2024-01-07.
-        assert_eq!(
-            week_of(1_704_888_000, true, 0),
-            (1_704_585_600, 1_704_585_600)
-        );
-        // Sat 2024-01-13 23:59:59 UTC is still the same Sunday-based week.
-        assert_eq!(
-            week_of(1_705_190_399, true, 0),
-            (1_704_585_600, 1_704_585_600)
-        );
-    }
-
-    #[test]
-    fn test_chart_week_uses_local_calendar_west_of_utc() {
-        // Sat 2026-09-26 22:34 at UTC-7 is already Sun 2026-09-27 05:34 UTC,
-        // but the local week (Sunday-based) still began Sun 2026-09-20.
-        let now = 1_790_487_240; // 2026-09-27T05:34:00Z
-        let sep_20 = 1_789_862_400; // 2026-09-20T00:00:00Z
-        assert_eq!(week_of(now, true, -7), (sep_20, sep_20 + 7 * 3600));
-    }
-
-    #[test]
-    fn test_chart_week_uses_local_calendar_east_of_utc() {
-        // Sat 2026-09-26 15:00 UTC is already Sun 2026-09-27 01:00 at UTC+10,
-        // so a new Sunday-based week has begun locally.
-        let now = 1_790_434_800; // 2026-09-26T15:00:00Z
-        let sep_27 = 1_790_467_200; // 2026-09-27T00:00:00Z
-        assert_eq!(week_of(now, true, 10), (sep_27, sep_27 - 10 * 3600));
     }
 
     #[test]

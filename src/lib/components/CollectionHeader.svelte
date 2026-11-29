@@ -5,7 +5,7 @@
   interface Props {
     /** Localized collection title displayed in the Expose heading face. */
     title: string;
-    /** Pre-formatted count or filtered-count subtitle displayed beneath the title. */
+    /** Pre-formatted count or filtered-count subtitle displayed beneath the title; "" omits the line. */
     subtitle: string;
     /** Optional right-aligned view controls (sort select, view-mode toggle, etc.). */
     actions?: Snippet;
@@ -29,9 +29,11 @@
       >
         {title}
       </h1>
-      <p class="text-xs text-brand-text-secondary font-medium mt-0.5">
-        {subtitle}
-      </p>
+      {#if subtitle}
+        <p class="text-xs text-brand-text-secondary font-medium mt-0.5">
+          {subtitle}
+        </p>
+      {/if}
     </div>
 
     {#if actions}

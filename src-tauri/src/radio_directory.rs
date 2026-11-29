@@ -1341,9 +1341,6 @@ pub fn gc_unreferenced_stations(
            AND path NOT IN (
                SELECT ?3 || stationuuid FROM radio_saved
            )
-           AND path NOT IN (
-               SELECT ?3 || ref_key FROM pinned_items WHERE item_type = 'station'
-           )
            AND id NOT IN (
                SELECT id FROM songs
                WHERE source IN ({sources_sql})
@@ -1381,33 +1378,9 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
     Ok(())
 }
 
-/// Creates the fallback `songs` row for `stationuuid` when it has none, so a
-/// pinned station still resolves after an upstream directory prune (#2010).
-/// Leaves an existing row alone: re-materializing bumps its `mtime`, and
-/// pinning has no reason to rewrite a row that already resolves. (Recents
-/// follow `lastplayed`, not `mtime`, since #2279.)
-pub fn ensure_station_materialized(conn: &Connection, stationuuid: &str) -> Result<()> {
-    let uuid = stationuuid.trim();
-    if uuid.is_empty() {
-        return Ok(());
-    }
-    let exists = conn
-        .query_row(
-            "SELECT 1 FROM songs WHERE path = ?1 LIMIT 1",
-            params![station_uri(uuid)],
-            |_| Ok(()),
-        )
-        .optional()?
-        .is_some();
-    if !exists && get_station_by_uuid(conn, uuid)?.is_some() {
-        materialize_station(conn, uuid)?;
-    }
-    Ok(())
-}
-
 /// Resolves one station by uuid the way the saved list does: live
 /// `radio_directory` metadata first, else the materialized `songs` row, else
-/// `None` so a stale pin is dropped silently (#2010).
+/// `None` so a stale reference is dropped silently (#2010).
 pub fn find_station(conn: &Connection, stationuuid: &str) -> Result<Option<RadioDirectoryStation>> {
     let uuid = stationuuid.trim();
     if uuid.is_empty() {
@@ -2905,7 +2878,7 @@ mod tests {
     }
 
     #[test]
-    fn station_pin_round_trip_survives_prune_and_gc_then_drops_when_gone() {
+    fn saved_station_survives_prune_and_gc_then_drops_when_gone() {
         let (_dir, db) = test_db();
         let mut conn = db.pool.get().unwrap();
         let station = |uuid: &str| RadioBrowserStation {
@@ -2931,34 +2904,14 @@ mod tests {
         upsert_stations_tx(&tx, &[station("uuid-p")], 1000).unwrap();
         tx.commit().unwrap();
 
-        // Pinning materializes the fallback row once and leaves it alone after.
-        ensure_station_materialized(&conn, "uuid-p").unwrap();
-        crate::pins::pin(&conn, "station", "uuid-p").unwrap();
-        conn.execute(
-            "UPDATE songs SET mtime = 5 WHERE path = 'radio://uuid-p'",
-            [],
-        )
-        .unwrap();
-        ensure_station_materialized(&conn, "uuid-p").unwrap();
-        let mtime: i64 = conn
-            .query_row(
-                "SELECT mtime FROM songs WHERE path = 'radio://uuid-p'",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(mtime, 5, "re-pinning must not rewrite an existing row");
-        assert_eq!(
-            crate::pins::pinned_refs(&conn).unwrap(),
-            vec![("station".to_string(), "uuid-p".to_string())]
-        );
+        save_station(&conn, "uuid-p").unwrap();
 
         // Live directory metadata wins while the station is listed.
         let live = find_station(&conn, "uuid-p").unwrap().unwrap();
         assert_eq!(live.codec, "MP3");
         assert_eq!(live.countrycode, "CA");
 
-        // The pin keeps its fallback row out of GC, even with no tail to spare.
+        // Saving keeps its fallback row out of GC, even with no tail to spare.
         assert_eq!(gc_unreferenced_stations(&conn, 0, None).unwrap(), 0);
 
         // Pruned upstream: resolves from the materialized row instead.
@@ -2971,14 +2924,11 @@ mod tests {
         assert_eq!(fallback.name, "Station uuid-p");
         assert_eq!(fallback.url_resolved, "https://stream.example/uuid-p.mp3");
 
-        // Gone everywhere: the pin no longer resolves, without an error.
+        // Gone everywhere: it no longer resolves, without an error.
         conn.execute("DELETE FROM songs WHERE path = 'radio://uuid-p'", [])
             .unwrap();
         assert!(find_station(&conn, "uuid-p").unwrap().is_none());
         assert!(find_station(&conn, "  ").unwrap().is_none());
-
-        crate::pins::unpin(&conn, "station", "uuid-p").unwrap();
-        assert!(crate::pins::pinned_refs(&conn).unwrap().is_empty());
     }
 
     #[test]

@@ -2,12 +2,10 @@
   import {
     PlayIcon as Play,
     PauseIcon as Pause,
-    BookmarkSimpleIcon as Bookmark,
     WarningCircleIcon as AlertCircle,
     PushPinIcon as Pin,
   } from "phosphor-svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
-  import { pinnedStore } from "../../stores/pinned.svelte";
   import HelpTip from "../HelpTip.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
@@ -30,10 +28,6 @@
 
   let artFailed = $state(false);
   let menu = $state<{ x: number; y: number } | null>(null);
-  const pinned = $derived(pinnedStore.isPinned("station", station.stationuuid));
-  const pinLabel = $derived(
-    pinned ? i18n.t("playlists.contextMenuUnpinHome") : i18n.t("playlists.contextMenuPinHome"),
-  );
   const artworkUrl = $derived(resolveArtUrl(station.favicon));
 
   $effect(() => {
@@ -170,19 +164,6 @@
   <div class="flex items-center gap-1.5 shrink-0">
     <button
       type="button"
-      data-testid="radio-station-pin-btn"
-      onclick={() => void pinnedStore.toggle("station", station.stationuuid)}
-      aria-pressed={pinned}
-      aria-label={pinLabel}
-      title={pinLabel}
-      class="inline-flex items-center justify-center p-1.5 rounded-lg transition-colors duration-150 {pinned
-        ? 'text-brand-accent-text hover:opacity-80'
-        : 'text-brand-text-secondary hover:bg-brand-text-primary/10 hover:text-brand-text-primary'}"
-    >
-      <Pin class="w-4 h-4" weight={pinned ? "fill" : "regular"} />
-    </button>
-    <button
-      type="button"
       onclick={() => onToggleSave(station)}
       aria-pressed={saved}
       aria-label={saved ? i18n.t("radio.unsaveStation") : i18n.t("radio.saveStation")}
@@ -190,7 +171,7 @@
         ? 'bg-brand-accent/20 text-brand-accent-text hover:bg-brand-accent/30'
         : 'text-brand-text-secondary hover:bg-brand-text-primary/10 hover:text-brand-text-primary'}"
     >
-      <Bookmark class="w-4 h-4 shrink-0" weight={saved ? "fill" : "regular"} />
+      <Pin class="w-4 h-4 shrink-0" weight={saved ? "fill" : "regular"} />
       <span class="hidden @md:inline-grid items-center text-left">
         <span
           class="col-start-1 row-start-1 {saved ? 'invisible' : ''}"
