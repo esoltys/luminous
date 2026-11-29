@@ -2974,7 +2974,7 @@ export const fr: DeepStringRecord<typeof en> = {
   },
   celebrations: {
     firstLaunch: "Bienvenue dans Luminous v{version}!",
-    newVersion: "Mise à jour vers Luminous v{version}",
+    newVersion: "Luminous a été mis à jour!",
     milestone: {
       one: "{count} chanson dans votre bibliothèque!",
       other: "{count} chansons dans votre bibliothèque!",
