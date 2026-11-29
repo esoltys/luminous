@@ -13,7 +13,6 @@
 use crate::db::Database;
 use parking_lot::Mutex;
 use rusqlite::{params, Connection};
-use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
@@ -84,13 +83,6 @@ fn resolve_artist_mbid(
         .filter(|s| !s.is_empty())
 }
 
-#[derive(Debug, Deserialize)]
-struct SimilarArtistResponseItem {
-    pub artist_mbid: Option<String>,
-    pub name: Option<String>,
-    pub score: Option<f64>,
-}
-
 /// Fetches similar artists for one MBID from ListenBrainz Labs with a 2.5 s
 /// timeout. Fails silently to an empty map so callers proceed with local
 /// heuristics.
@@ -98,43 +90,26 @@ async fn fetch_listenbrainz_similar_artists(
     client: reqwest::Client,
     artist_mbid: String,
 ) -> HashMap<String, f64> {
-    let url = format!(
-        "https://labs.api.listenbrainz.org/similar-artists/json?artist_mbids={}&algorithm=session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30",
-        artist_mbid
-    );
-
-    let resp = match client.get(&url).send().await {
-        Ok(r) if r.status().is_success() => r,
-        _ => return HashMap::new(),
-    };
-
-    let items: Vec<SimilarArtistResponseItem> = match resp.json().await {
-        Ok(it) => it,
-        Err(_) => return HashMap::new(),
+    let Ok(hits) =
+        luminous_remote::listenbrainz_labs::fetch_similar_artists(&client, &artist_mbid).await
+    else {
+        return HashMap::new();
     };
 
     let mut map = HashMap::new();
-    let max_score = items.iter().filter_map(|i| i.score).fold(0.0f64, f64::max);
-    for item in items {
-        let norm = if max_score > 0.0 {
-            (item.score.unwrap_or(0.0).max(0.0) / max_score).clamp(0.0, 1.0)
-        } else {
-            0.5
-        };
-        if let Some(name) = item.name {
-            let n = name.trim().to_lowercase();
-            if !n.is_empty() {
-                map.entry(n)
-                    .and_modify(|v: &mut f64| *v = v.max(norm))
-                    .or_insert(norm);
-            }
+    for hit in hits {
+        let name = hit.name.trim().to_lowercase();
+        if !name.is_empty() {
+            map.entry(name)
+                .and_modify(|v: &mut f64| *v = v.max(hit.score))
+                .or_insert(hit.score);
         }
-        if let Some(mbid) = item.artist_mbid {
+        if let Some(mbid) = hit.artist_mbid {
             let m = mbid.trim().to_lowercase();
             if !m.is_empty() {
                 map.entry(m)
-                    .and_modify(|v: &mut f64| *v = v.max(norm))
-                    .or_insert(norm);
+                    .and_modify(|v: &mut f64| *v = v.max(hit.score))
+                    .or_insert(hit.score);
             }
         }
     }
