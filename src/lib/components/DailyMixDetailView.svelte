@@ -1,6 +1,5 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { onMount } from "svelte";
   import {
     ArrowLeftIcon as ArrowLeft,
     ListPlusIcon as ListPlus,
@@ -85,11 +84,6 @@
     sortField = "default";
     sortAsc = true;
     loadMix();
-  });
-
-  onMount(() => {
-    // Re-check if the user navigates back after library changes
-    return () => {};
   });
 
   function toggleSort(field: string) {
@@ -195,9 +189,10 @@
     song.rating = await invoke<number>("set_song_rating", { songId: song.id, rating });
   }
 
-  async function handleAddSongToPlaylist(songId: number) {
+  async function addSongsToActivePlaylist(songIds: number[]) {
+    if (songIds.length === 0) return;
     if (playlistsStore.activePlaylistId) {
-      await playlistsStore.addSongsToPlaylist(playlistsStore.activePlaylistId, [songId]);
+      await playlistsStore.addSongsToPlaylist(playlistsStore.activePlaylistId, songIds);
     } else {
       toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));
     }
@@ -216,7 +211,11 @@
       />
     </div>
   {:else}
-    <EmptyState icon={Music} title={i18n.t("home.dailyMixUnavailable")} />
+    <EmptyState
+      icon={Music}
+      title={i18n.t("home.dailyMixUnavailable")}
+      subtitle={i18n.t("home.dailyMixUnavailableHint")}
+    />
   {/if}
 {/snippet}
 
@@ -318,7 +317,7 @@
           if (row.song) contextMenuState = { x: event.clientX, y: event.clientY, song: row.song };
         }}
         onRate={rateSong}
-        onAddToPlaylist={(song) => handleAddSongToPlaylist(song.id)}
+        onAddToPlaylist={(song) => addSongsToActivePlaylist([song.id])}
         onEditTags={(song) => tagEditorStore.open(song, { onSaved: loadMix })}
       />
     </div>
@@ -340,7 +339,7 @@
       if (selectedKeys.size > 1) handlePlaySelected();
       else handlePlaySong(song);
     }}
-    onAddToPlaylist={() => handleAddSongToPlaylist(song.id)}
+    onAddToPlaylist={() => addSongsToActivePlaylist([song.id])}
     onGoToArtist={() => navigationStore.viewArtist(song.album_artist?.trim() || song.artist || "")}
     onGoToAlbum={() => navigationStore.viewAlbum(song.album || "")}
     onClose={() => {
@@ -353,16 +352,7 @@
   <SongSelectionToolbar
     count={selectedKeys.size}
     onPlaySelected={handlePlaySelected}
-    onAddToPlaylist={() => {
-      if (playlistsStore.activePlaylistId) {
-        playlistsStore.addSongsToPlaylist(
-          playlistsStore.activePlaylistId,
-          Array.from(selectedKeys, Number),
-        );
-      } else {
-        toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));
-      }
-    }}
+    onAddToPlaylist={() => addSongsToActivePlaylist(Array.from(selectedKeys, Number))}
     onClear={() => {
       selectedKeys = new Set();
     }}

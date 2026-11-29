@@ -942,6 +942,14 @@ pub fn run() {
 
             crate::collection::library_folders_changed(app.handle().clone(), &state);
 
+            {
+                use tauri::Listener;
+                let mixes_cache = Arc::clone(&state.daily_mixes);
+                app.listen("library-changed", move |_| {
+                    mixes_cache.invalidate();
+                });
+            }
+
             // Everything that reads library files in the background, on one
             // thread that waits for the library to settle and yields to scans
             // (#2160). Readers take turns in this order: loudness first, since

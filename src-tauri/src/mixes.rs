@@ -6,7 +6,7 @@
 //! `build_daily_mixes`) is unit-testable without SQLite; `DailyMixCache` and
 //! `load_or_generate` own the caching and DB/network edges.
 
-use crate::models::{playable_library_song_where, Song, LISTENED_SOURCES_SQL};
+use crate::models::{Song, LISTENED_SOURCES_SQL};
 use crate::similar_artists::{self, ArtistSeed, SimilarArtistsCache};
 use crate::song_mix::{self, MixOptions, Pool, Profile, Tuning};
 use anyhow::Result;
@@ -304,28 +304,13 @@ pub fn load_top_artists_90d(conn: &Connection, now: i64) -> Result<Vec<TopArtist
     Ok(rows)
 }
 
-fn load_artist_mbids(conn: &Connection, artist_keys: &[String]) -> HashMap<String, String> {
-    if artist_keys.is_empty() {
-        return HashMap::new();
-    }
-    let sql = format!(
-        "SELECT LOWER(COALESCE(NULLIF(album_artist, ''), artist, '')), musicbrainz_artist_id
-         FROM songs
-         WHERE {lib_where}
-           AND musicbrainz_artist_id IS NOT NULL AND musicbrainz_artist_id != ''",
-        lib_where = playable_library_song_where("")
-    );
-    let wanted: HashSet<&str> = artist_keys.iter().map(String::as_str).collect();
+/// Derives each artist's MusicBrainz artist ID from `pool.candidates` so we
+/// don't re-query `songs` separately for `similar_artists` seeds.
+fn artist_mbids_from_pool(pool: &Pool) -> HashMap<String, String> {
     let mut out = HashMap::new();
-    if let Ok(mut stmt) = conn.prepare(&sql) {
-        if let Ok(rows) =
-            stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        {
-            for row in rows.flatten() {
-                if wanted.contains(row.0.as_str()) {
-                    out.entry(row.0).or_insert(row.1);
-                }
-            }
+    for c in &pool.candidates {
+        if let (Some(key), Some(mbid)) = (&c.artist_key, &c.musicbrainz_artist_id) {
+            out.entry(key.clone()).or_insert_with(|| mbid.clone());
         }
     }
     out
@@ -344,12 +329,10 @@ pub async fn get_or_build_mixes(
     }
 
     let now = crate::clock::unix_now();
-    let (top_artists, pool, mbids) = crate::db::run_blocking(db, move |conn| {
+    let (top_artists, pool) = crate::db::run_blocking(db, move |conn| {
         let top = load_top_artists_90d(conn, now)?;
         let pool = Pool::load(conn)?;
-        let keys: Vec<String> = top.iter().take(6).map(|a| a.artist_key.clone()).collect();
-        let mbids = load_artist_mbids(conn, &keys);
-        Ok((top, pool, mbids))
+        Ok((top, pool))
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -359,6 +342,7 @@ pub async fn get_or_build_mixes(
         return Ok(Vec::new());
     }
 
+    let mbids = artist_mbids_from_pool(&pool);
     let seeds: Vec<ArtistSeed> = top_artists
         .iter()
         .take(similar_artists::MAX_SEED_ARTISTS)
