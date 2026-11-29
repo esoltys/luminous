@@ -805,4 +805,34 @@ describe("ArtistDetailView", () => {
     expect(before(alpha, zed)).toBe(true);
     expect(before(zed, rock)).toBe(true);
   });
+
+  it("limits Playlists featuring on artist pages to 8 playlists (#2460)", async () => {
+    const base = {
+      is_queue: false,
+      track_count: 3,
+      created: 1700000000,
+      updated: 1700000000,
+      dynamic_enabled: false,
+      kind: "custom" as const,
+    };
+    const rows = Array.from({ length: 10 }, (_, idx) => ({
+      ...base,
+      id: idx + 1,
+      name: `Playlist ${String(idx + 1).padStart(2, "0")}`,
+    }));
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_songs_by_artist") return Promise.resolve([SONG]);
+      if (cmd === "get_playlists_by_artist") return Promise.resolve(rows);
+      if (cmd === "get_playlist_tracks") return Promise.resolve([]);
+      if (cmd === "get_compilations_by_artist") return Promise.resolve([]);
+      if (cmd === "get_artist_profile") return Promise.resolve(null as any);
+      return Promise.resolve();
+    });
+
+    render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
+    expect(await screen.findByText("Playlist 01")).toBeTruthy();
+    expect(screen.getByText("Playlist 08")).toBeTruthy();
+    expect(screen.queryByText("Playlist 09")).toBeNull();
+    expect(screen.queryByText("Playlist 10")).toBeNull();
+  });
 });

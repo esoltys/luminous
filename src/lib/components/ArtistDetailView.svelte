@@ -485,9 +485,9 @@
       .then(([fetchedSongs, fetchedPlaylists, fetchedCompilations, fetchedProfile]) => {
         if (requested !== artistName) return;
         songs = Array.isArray(fetchedSongs) ? fetchedSongs : [];
-        // Same order as the Playlists view (own playlists first, then auto-playlists).
+        // Same order as the Playlists view (own playlists first, then auto-playlists), capped at 8.
         playlists = Array.isArray(fetchedPlaylists)
-          ? orderPlaylists(fetchedPlaylists.filter((p) => !p.is_queue))
+          ? orderPlaylists(fetchedPlaylists.filter((p) => !p.is_queue)).slice(0, 8)
           : [];
         compilations = Array.isArray(fetchedCompilations) ? fetchedCompilations : [];
         if (fetchedProfile?.artist_key) {
