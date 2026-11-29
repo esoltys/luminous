@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 103;
+pub const CURRENT_SCHEMA_VERSION: i32 = 104;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1144,6 +1144,21 @@ const MIGRATIONS: &[Migration] = &[
         version: 103,
         description: "cached artist discovery recommendations, feedback, and Labs similar-artist cache (#2297)",
         apply: |conn| Ok(conn.execute_batch(MIGRATION_103)?),
+    },
+    Migration {
+        version: 104,
+        description: "add official_url column to discover_recommendations (#2297)",
+        apply: |conn| {
+            let has_column: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('discover_recommendations') WHERE name = 'official_url'")?
+                .exists([])?;
+            if !has_column {
+                conn.execute_batch(
+                    "ALTER TABLE discover_recommendations ADD COLUMN official_url TEXT;",
+                )?;
+            }
+            Ok(())
+        },
     },
 ];
 
