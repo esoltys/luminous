@@ -10,7 +10,7 @@
 //! callers never write a song query of their own for mixing.
 
 use crate::genre_aliases::GenreAliases;
-use crate::models::{parse_multi_value, playable_library_song_where};
+use crate::models::{effective_artist_key, parse_multi_value, playable_library_song_where};
 use anyhow::Result;
 use rand::RngExt;
 use rusqlite::{params_from_iter, Connection};
@@ -614,7 +614,7 @@ fn row_to_candidate(row: &rusqlite::Row, aliases: &GenreAliases) -> rusqlite::Re
         .into_iter()
         .map(|a| a.to_lowercase())
         .collect();
-    let artist_key = lower_opt(album_artist).or_else(|| artists.first().cloned());
+    let artist_key = effective_artist_key(album_artist.as_deref(), artist.as_deref());
     Ok(Candidate {
         id: row.get(0)?,
         title: row.get(1)?,
