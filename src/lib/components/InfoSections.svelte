@@ -20,6 +20,7 @@
   import { isRemoteSource } from "../utils/remoteSource";
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
+  import ArtistDiscoverSection from "./ArtistDiscoverSection.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import SocialIcon from "./SocialIcon.svelte";
@@ -209,6 +210,10 @@
       {/if}
     {/if}
   {/each}
+
+  {#if profileArtist}
+    <ArtistDiscoverSection artistName={profileArtist} />
+  {/if}
 
   {#if view.loading}
     <div class="flex items-center gap-2 text-brand-text-secondary">
