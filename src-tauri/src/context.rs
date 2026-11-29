@@ -293,6 +293,89 @@ pub struct MusicBrainzArtistLookup {
     pub country: Option<String>,
 }
 
+const BLOCKED_LINK_DOMAINS: &[&str] = &["x.com", "twitter.com", "rateyourmusic.com"];
+
+pub(crate) fn is_blacklisted_link_url(url: &str) -> bool {
+    let host = match url.split("://").nth(1) {
+        Some(after_scheme) => after_scheme
+            .split('/')
+            .next()
+            .unwrap_or("")
+            .split(':')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches("www.")
+            .to_lowercase(),
+        None => url
+            .split('/')
+            .next()
+            .unwrap_or("")
+            .split(':')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches("www.")
+            .to_lowercase(),
+    };
+    BLOCKED_LINK_DOMAINS
+        .iter()
+        .any(|&domain| host == *domain || host.ends_with(&format!(".{domain}")))
+}
+
+/// Normalizes a URL for duplicate detection: lowercased, scheme stripped,
+/// `www.` stripped, trailing slash stripped (#1123).
+pub(crate) fn normalize_url_for_dedup(url: &str) -> String {
+    let mut s = url.trim().to_lowercase();
+    for prefix in ["https://", "http://"] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            s = rest.to_string();
+            break;
+        }
+    }
+    if let Some(rest) = s.strip_prefix("www.") {
+        s = rest.to_string();
+    }
+    while s.ends_with('/') {
+        s.pop();
+    }
+    s
+}
+
+/// Collects every `"official homepage"` relation's URL, deduped by
+/// `normalize_url_for_dedup` and dropping blacklisted domains (#1123).
+pub(crate) fn dedupe_official_homepages(relations: &[(String, String)]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    relations
+        .iter()
+        .filter(|(rel_type, _)| rel_type.eq_ignore_ascii_case("official homepage"))
+        .map(|(_, url)| url.clone())
+        .filter(|url| !is_blacklisted_link_url(url))
+        .filter(|url| seen.insert(normalize_url_for_dedup(url)))
+        .collect()
+}
+
+/// Resolves a set of candidate homepage URLs down to the ones worth keeping
+/// (#1123): drops `web.archive.org` snapshots once any live homepage is known,
+/// or keeps at most one archive snapshot otherwise.
+pub(crate) fn resolve_homepage_urls(mut urls: Vec<String>) -> Vec<String> {
+    urls.sort();
+    let mut seen = std::collections::HashSet::new();
+    urls.retain(|url| seen.insert(normalize_url_for_dedup(url)));
+    let has_live_homepage = urls.iter().any(|u| !u.contains("web.archive.org"));
+    if has_live_homepage {
+        urls.retain(|u| !u.contains("web.archive.org"));
+    } else {
+        urls.truncate(1);
+    }
+    urls
+}
+
+/// Picks the single best official homepage URL from MusicBrainz `url-rels`.
+pub(crate) fn resolve_primary_official_homepage(relations: &[(String, String)]) -> Option<String> {
+    resolve_homepage_urls(dedupe_official_homepages(relations))
+        .into_iter()
+        .next()
+}
+
 /// Structured biographical details fetched from MusicBrainz's artist lookup (#1128).
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
 pub struct MusicBrainzArtistDetails {
@@ -868,12 +951,19 @@ impl ContextManager {
         &self,
         artist_id: &str,
     ) -> Result<MusicBrainzArtistLookup> {
-        throttle_musicbrainz().await;
         let url = format!(
             "https://musicbrainz.org/ws/2/artist/{}?inc=url-rels&fmt=json",
             percent_encoding::utf8_percent_encode(artist_id, percent_encoding::NON_ALPHANUMERIC)
         );
-        let response = self.client.get(&url).send().await?;
+        throttle_musicbrainz().await;
+        let mut response = self.client.get(&url).send().await?;
+        if response.status() == reqwest::StatusCode::SERVICE_UNAVAILABLE {
+            // MusicBrainz returns HTTP 503 when temporarily busy; retry once
+            // after a short backoff while respecting the shared throttle.
+            tokio::time::sleep(Duration::from_millis(1200)).await;
+            throttle_musicbrainz().await;
+            response = self.client.get(&url).send().await?;
+        }
         if !response.status().is_success() {
             return Err(anyhow!(
                 "MusicBrainz artist relations lookup failed: HTTP {}",
@@ -2125,6 +2215,32 @@ mod tests {
         assert_eq!(
             links[3].handle_or_url,
             "https://www.youtube.com/channel/UC12345"
+        );
+    }
+
+    #[test]
+    fn resolve_primary_official_homepage_prefers_live_and_filters_blacklisted() {
+        let rels = vec![
+            (
+                "official homepage".to_string(),
+                "https://web.archive.org/web/2020/https://arianagrande.com".to_string(),
+            ),
+            (
+                "official homepage".to_string(),
+                "https://twitter.com/ArianaGrande".to_string(),
+            ),
+            (
+                "Official Homepage".to_string(),
+                "https://www.arianagrande.com/".to_string(),
+            ),
+            (
+                "social network".to_string(),
+                "https://instagram.com/arianagrande".to_string(),
+            ),
+        ];
+        assert_eq!(
+            resolve_primary_official_homepage(&rels).as_deref(),
+            Some("https://www.arianagrande.com/")
         );
     }
 }

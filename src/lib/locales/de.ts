@@ -3454,7 +3454,7 @@ export const de = {
     moreLikeThis: "Mehr davon",
     lessLikeThis: "Weniger davon",
     notInterested: "Nicht interessiert",
-    openMusicBrainz: "Auf MusicBrainz öffnen",
+    openListenBrainz: "Auf ListenBrainz öffnen",
     officialLink: "Offiziell",
     refresh: "Empfehlungen aktualisieren",
     offlineCached: "Offline (letzte Ergebnisse angezeigt)",

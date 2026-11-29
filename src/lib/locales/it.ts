@@ -3437,7 +3437,7 @@ export const it = {
     moreLikeThis: "Più simili a questo",
     lessLikeThis: "Meno simili a questo",
     notInterested: "Non interessa",
-    openMusicBrainz: "Apri su MusicBrainz",
+    openListenBrainz: "Apri su ListenBrainz",
     officialLink: "Sito ufficiale",
     refresh: "Aggiorna consigli",
     offlineCached: "Offline (ultimi risultati mostrati)",

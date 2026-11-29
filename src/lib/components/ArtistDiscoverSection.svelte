@@ -10,7 +10,7 @@
   import type { DiscoverFeedbackKind, DiscoverRecommendation, DiscoverResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { musicbrainzArtistUrl } from "../utils/discoverLinks";
+  import { discoverArtistPrimaryUrl } from "../utils/discoverLinks";
 
   interface Props {
     artistName: string;
@@ -117,9 +117,11 @@
           <div class="min-w-0 flex-1">
             <button
               type="button"
-              onclick={() => openExternalUrl(musicbrainzArtistUrl(item))}
+              onclick={() => openExternalUrl(discoverArtistPrimaryUrl(item))}
               class="group inline-flex items-center gap-1 text-xs font-medium text-brand-text-primary hover:text-brand-accent transition-colors max-w-full cursor-pointer"
-              title={i18n.t("discover.openMusicBrainz", {}, "Open on MusicBrainz")}
+              title={item.official_url
+                ? i18n.t("discover.officialLink", {}, "Official")
+                : i18n.t("discover.openListenBrainz", {}, "Open on ListenBrainz")}
             >
               <span class="truncate">{item.artist_name}</span>
               <ExternalLink
