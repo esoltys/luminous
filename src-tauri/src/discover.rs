@@ -214,7 +214,6 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
         similarity_sum: f64,
         best_match: f64,
         supporting_seeds: HashMap<String, DiscoverReason>,
-        inferred_tags: HashMap<String, f64>,
     }
 
     let mut candidates: HashMap<String, Accumulator> = HashMap::new();
@@ -247,7 +246,6 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
                     similarity_sum: 0.0,
                     best_match: 0.0,
                     supporting_seeds: HashMap::new(),
-                    inferred_tags: HashMap::new(),
                 });
 
             if entry.mbid.is_none() && hit.artist_mbid.is_some() {
@@ -271,13 +269,6 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
                     artist_name: seed.artist_name.clone(),
                     weight: contribution,
                 });
-
-            for tag in &seed.tags {
-                let norm_tag = tag.trim().to_lowercase();
-                if !norm_tag.is_empty() {
-                    *entry.inferred_tags.entry(norm_tag).or_insert(0.0) += contribution;
-                }
-            }
         }
     }
 
@@ -302,13 +293,9 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
                 0.0
             };
 
-            let mut matched_tags: Vec<(String, f64)> = acc
-                .inferred_tags
-                .keys()
-                .filter_map(|t| tag_profile.get(t).map(|w| (t.clone(), *w)))
-                .collect();
-            matched_tags.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-            matched_tags.truncate(5);
+            // Only match tags that actually belong to the candidate (never copy
+            // seed tags onto outside-library candidates).
+            let matched_tags: Vec<(String, f64)> = Vec::new();
 
             let matched_weight_sum: f64 = matched_tags.iter().map(|(_, w)| *w).sum();
             let matched_count = matched_tags.len() as f64;
