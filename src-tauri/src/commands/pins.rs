@@ -8,7 +8,8 @@
 //! is left in place and self-heals if the item reappears. The DB/query logic
 //! itself lives in `crate::pins`; this file is just the Tauri wiring.
 
-use crate::{collection::CollectionScanner, models::PinnedItem, pins, AppState};
+use crate::models::{PinnedItem, PlaylistKind};
+use crate::{collection::CollectionScanner, pins, AppState};
 use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
@@ -141,7 +142,12 @@ pub async fn get_pinned_items(state: State<'_, AppState>) -> Result<Vec<PinnedIt
                         playlists_cache.as_ref().unwrap()
                     }
                 };
-                if let Some(playlist) = playlists.iter().find(|p| p.id == playlist_id) {
+                // Station lists live on Internet Radio, so an old pin of one
+                // isn't shown on Home or in the sidebar (#2470).
+                if let Some(playlist) = playlists
+                    .iter()
+                    .find(|p| p.id == playlist_id && p.kind != PlaylistKind::StationList)
+                {
                     items.push(PinnedItem::Playlist {
                         playlist: playlist.clone(),
                     });

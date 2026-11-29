@@ -478,7 +478,8 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     isQueue: false,
     usesLocalSort: false,
     renamable: true,
-    pinnableToHome: true,
+    // Stations live on Internet Radio; Home is for the local library (#2470).
+    pinnableToHome: false,
     shareable: true,
     deletable: true,
     hasSizeLimit: true,
