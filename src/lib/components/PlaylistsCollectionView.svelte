@@ -534,7 +534,7 @@
             </Button>
             <Button
               onclick={() => collectionStore.openSmartBuilder()}
-              variant="accent-soft"
+              variant="secondary"
               title={i18n.t("playlists.newSmartPlaylistBtn")}
             >
               <Sparkles class="w-4 h-4" />
