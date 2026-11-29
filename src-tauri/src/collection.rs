@@ -5078,6 +5078,41 @@ mod tests {
         let ordered = apply_mode_order(&conn, songs, QueuePopulationMode::Familiar, -1).unwrap();
         assert_eq!(ordered.len(), 3);
 
+        // Verify the `songs.playcount` fallback when `play_history` has no rows:
+        // with an empty counts map, `playcount = 100` must still win first place
+        // significantly more often than `playcount = 1` under Familiar.
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        let empty_counts = HashMap::new();
+        let fallback_songs = vec![
+            Song {
+                id: 1001,
+                playcount: 1,
+                ..Default::default()
+            },
+            Song {
+                id: 1002,
+                playcount: 100,
+                ..Default::default()
+            },
+        ];
+        let mut high_first = 0_usize;
+        for _ in 0..1000 {
+            let res = sample_weighted_songs(
+                fallback_songs.clone(),
+                &empty_counts,
+                QueuePopulationMode::Familiar,
+                &mut rng,
+            );
+            if res[0].id == 1002 {
+                high_first += 1;
+            }
+        }
+        assert!(
+            high_first > 700,
+            "expected playcount=100 to lead >70% via lifetime fallback, got {high_first}/1000"
+        );
+
         // Verify the covering index exists in SQLite.
         let has_index: bool = conn
             .prepare(
