@@ -11,7 +11,7 @@
 //! song as a subgenre of it (see `get_genre_graph`).
 
 use crate::{
-    collection::{mode_query_fragments, row_to_song, SONG_SELECT_COLS},
+    collection::{apply_mode_order, mode_query_sql, row_to_song, SONG_SELECT_COLS},
     db::Database,
     genre_aliases::GenreAliases,
     language::canonical_language,
@@ -340,23 +340,23 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE (genre IS NULL OR genre = '')
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}
+             {order_clause}
              LIMIT ?1",
             SONG_SELECT_COLS,
             lib_where = library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
         let songs = stmt
-            .query_map(params![limit], row_to_song)?
+            .query_map(params![sql_limit], row_to_song)?
             .filter_map(|r| r.ok())
             .collect();
-        Ok(songs)
+        Ok(apply_mode_order(songs, mode, limit))
     }
 
     /// Songs whose genre list contains `tag_name` at any position
@@ -370,7 +370,7 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let members: Vec<String> = GenreAliases::load(&conn)?
             .members_of(tag_name)
             .into_iter()
@@ -387,7 +387,7 @@ impl TagManager {
              WHERE ({like_any})
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
@@ -397,7 +397,7 @@ impl TagManager {
             .filter_map(|r| r.ok())
             .collect();
 
-        let songs = candidates
+        let filtered: Vec<Song> = candidates
             .into_iter()
             .filter(|song| {
                 song.genre
@@ -409,6 +409,9 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
+            .collect();
+        let songs = apply_mode_order(filtered, mode, limit)
+            .into_iter()
             .take(take_limit(limit))
             .collect();
         Ok(songs)
@@ -489,14 +492,14 @@ impl TagManager {
         mode: QueuePopulationMode,
     ) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE language IS NOT NULL
                AND language != ''
                AND {lib_where}
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
@@ -507,7 +510,7 @@ impl TagManager {
             .collect();
 
         let target = canonical_language(language);
-        let songs = candidates
+        let filtered: Vec<Song> = candidates
             .into_iter()
             .filter(|song| {
                 song.language
@@ -519,6 +522,9 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
+            .collect();
+        let songs = apply_mode_order(filtered, mode, limit)
+            .into_iter()
             .take(take_limit(limit))
             .collect();
         Ok(songs)
@@ -548,19 +554,19 @@ impl TagManager {
         // contain `group_name` as a substring (e.g. group "Metal" with child
         // "Doom"). Mirrors songs_containing_any's full-scan-then-filter
         // shape instead.
-        let (extra_where, order_by) = mode_query_fragments(mode);
+        let (extra_where, order_clause, _) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
              WHERE {lib_where}
                AND genre IS NOT NULL
                AND genre != ''
                {extra_where}
-             ORDER BY {order_by}",
+             {order_clause}",
             SONG_SELECT_COLS,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
-        let songs = stmt
+        let filtered: Vec<Song> = stmt
             .query_map([], row_to_song)?
             .filter_map(|r| r.ok())
             .filter(|song: &Song| {
@@ -573,6 +579,9 @@ impl TagManager {
                     })
                     .unwrap_or(false)
             })
+            .collect();
+        let songs = apply_mode_order(filtered, mode, limit)
+            .into_iter()
             .take(take_limit(limit))
             .collect();
         Ok(songs)
