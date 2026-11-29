@@ -951,7 +951,7 @@ pub async fn get_or_refresh(
     force_refresh: bool,
 ) -> Result<DiscoverResponse, String> {
     let now = now_unix();
-    let (online_enabled, cached_items, cached_updated) = crate::db::run_blocking(db, |conn| {
+    let (online_enabled, mut cached_items, cached_updated) = crate::db::run_blocking(db, |conn| {
         let online = crate::commands::context::is_online_enabled(conn);
         let (items, updated) = load_cached_recommendations(conn);
         Ok((online, items, updated))
@@ -961,6 +961,28 @@ pub async fn get_or_refresh(
 
     let is_fresh = cached_updated.is_some_and(|ts| now - ts < DAILY_REFRESH_SECS);
     if !online_enabled || (!force_refresh && is_fresh && !cached_items.is_empty()) {
+        if online_enabled
+            && cached_items
+                .iter()
+                .any(|i| i.official_url.is_none() && i.musicbrainz_artist_id.is_some())
+        {
+            // Backfill missing official_url entries on cached recommendations
+            // (e.g. items ranked #9+ from older caches or prior transient 503s).
+            let newly_resolved = enrich_official_urls(&mut cached_items, &HashMap::new(), 12).await;
+            if !newly_resolved.is_empty() {
+                let _ = crate::db::run_blocking(db, move |conn| {
+                    if let Ok(mut stmt) = conn.prepare(
+                        "UPDATE discover_recommendations SET official_url = ?1 WHERE artist_key = ?2",
+                    ) {
+                        for (key, url) in newly_resolved {
+                            let _ = stmt.execute(params![url, key]);
+                        }
+                    }
+                    Ok(())
+                })
+                .await;
+            }
+        }
         return Ok(DiscoverResponse {
             items: cached_items,
             online_enabled,
@@ -1066,31 +1088,13 @@ pub async fn get_or_refresh(
         hop1
     };
 
-    // Enrich top 8 recommendations with their official homepage from MusicBrainz
+    // Enrich all recommendations with their official homepage from MusicBrainz
     // (preserving any already-cached official_url).
     let prior_urls: HashMap<String, Option<String>> = cached_items
         .iter()
         .map(|c| (c.artist_key.clone(), c.official_url.clone()))
         .collect();
-    let ctx_client = crate::context::ContextManager::new();
-    for item in final_items.iter_mut().take(8) {
-        if let Some(Some(existing)) = prior_urls.get(&item.artist_key) {
-            item.official_url = Some(existing.clone());
-            continue;
-        }
-        let Some(ref mbid) = item.musicbrainz_artist_id else {
-            continue;
-        };
-        if let Ok(lookup) = ctx_client.fetch_musicbrainz_artist_relations(mbid).await {
-            if let Some((_, url)) = lookup
-                .url_relations
-                .into_iter()
-                .find(|(rel, _)| rel.eq_ignore_ascii_case("official homepage"))
-            {
-                item.official_url = Some(url);
-            }
-        }
-    }
+    enrich_official_urls(&mut final_items, &prior_urls, MAX_RECOMMENDATIONS).await;
 
     let items_to_store = final_items.clone();
     crate::db::run_blocking(db, move |conn| {
@@ -1105,6 +1109,46 @@ pub async fn get_or_refresh(
         online_enabled,
         updated_at: Some(now),
     })
+}
+
+/// Enriches `items` (up to `max_lookups` MusicBrainz requests) with their
+/// primary official homepage URL, reusing `prior_urls` when available and
+/// returning `(artist_key, official_url)` pairs for newly resolved items.
+async fn enrich_official_urls(
+    items: &mut [DiscoverRecommendation],
+    prior_urls: &HashMap<String, Option<String>>,
+    max_lookups: usize,
+) -> Vec<(String, String)> {
+    let ctx_client = crate::context::ContextManager::new();
+    let mut newly_resolved = Vec::new();
+    let mut lookups = 0;
+
+    for item in items.iter_mut() {
+        if item.official_url.is_some() {
+            continue;
+        }
+        if let Some(Some(existing)) = prior_urls.get(&item.artist_key) {
+            item.official_url = Some(existing.clone());
+            continue;
+        }
+        if lookups >= max_lookups {
+            continue;
+        }
+        let Some(ref mbid) = item.musicbrainz_artist_id else {
+            continue;
+        };
+        lookups += 1;
+        if let Ok(lookup) = ctx_client.fetch_musicbrainz_artist_relations(mbid).await {
+            if let Some(url) =
+                crate::context::resolve_primary_official_homepage(&lookup.url_relations)
+            {
+                item.official_url = Some(url.clone());
+                newly_resolved.push((item.artist_key.clone(), url));
+            }
+        }
+    }
+
+    newly_resolved
 }
 
 /// Returns contextual outside-library recommendations for a single artist
@@ -1124,46 +1168,66 @@ pub async fn get_artist_discover(
     }
 
     let now = now_unix();
-    let (online_enabled, mbid, tags, library_artist_keys, library_mbids, feedback) =
-        crate::db::run_blocking(db, {
-            let trimmed = trimmed.clone();
-            move |conn| {
-                let online = crate::commands::context::is_online_enabled(conn);
-                let mbid: Option<String> = conn
-                    .query_row(
-                        "SELECT musicbrainz_artist_id FROM artist_profiles WHERE artist_key = ?1 COLLATE NOCASE",
+    let (
+        online_enabled,
+        mbid,
+        tags,
+        library_artist_keys,
+        library_mbids,
+        feedback,
+        cached_official_urls,
+    ) = crate::db::run_blocking(db, {
+        let trimmed = trimmed.clone();
+        move |conn| {
+            let online = crate::commands::context::is_online_enabled(conn);
+            let mbid: Option<String> = conn
+                .query_row(
+                    "SELECT musicbrainz_artist_id FROM artist_profiles WHERE artist_key = ?1 COLLATE NOCASE",
+                    params![&trimmed],
+                    |r| r.get(0),
+                )
+                .ok()
+                .flatten()
+                .or_else(|| {
+                    conn.query_row(
+                        "SELECT musicbrainz_artist_id FROM songs
+                         WHERE artist = ?1 COLLATE NOCASE AND musicbrainz_artist_id IS NOT NULL
+                         LIMIT 1",
                         params![&trimmed],
                         |r| r.get(0),
                     )
                     .ok()
                     .flatten()
-                    .or_else(|| {
-                        conn.query_row(
-                            "SELECT musicbrainz_artist_id FROM songs
-                             WHERE artist = ?1 COLLATE NOCASE AND musicbrainz_artist_id IS NOT NULL
-                             LIMIT 1",
-                            params![&trimmed],
-                            |r| r.get(0),
-                        )
-                        .ok()
-                        .flatten()
-                    })
-                    .map(|s: String| s.trim().to_lowercase())
-                    .filter(|s| !s.is_empty());
+                })
+                .map(|s: String| s.trim().to_lowercase())
+                .filter(|s| !s.is_empty());
 
-                let tags_map = load_artist_tags_map(conn);
-                let tags = tags_map
-                    .get(&normalize_artist_key(&trimmed))
-                    .cloned()
-                    .unwrap_or_default();
-                let (lib_keys, lib_mbids) = collect_library_sets(conn);
-                let feedback = load_active_feedback(conn, now);
+            let tags_map = load_artist_tags_map(conn);
+            let tags = tags_map
+                .get(&normalize_artist_key(&trimmed))
+                .cloned()
+                .unwrap_or_default();
+            let (lib_keys, lib_mbids) = collect_library_sets(conn);
+            let feedback = load_active_feedback(conn, now);
 
-                Ok((online, mbid, tags, lib_keys, lib_mbids, feedback))
+            let mut cached_urls: HashMap<String, Option<String>> = HashMap::new();
+            if let Ok(mut stmt) = conn.prepare(
+                "SELECT artist_key, official_url FROM discover_recommendations WHERE official_url IS NOT NULL",
+            ) {
+                if let Ok(rows) =
+                    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+                {
+                    for (k, v) in rows.flatten() {
+                        cached_urls.insert(normalize_artist_key(&k), Some(v));
+                    }
+                }
             }
-        })
-        .await
-        .map_err(|e| e.to_string())?;
+
+            Ok((online, mbid, tags, lib_keys, lib_mbids, feedback, cached_urls))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
 
     let Some(mbid) = mbid else {
         return Ok(DiscoverResponse {
@@ -1181,7 +1245,7 @@ pub async fn get_artist_discover(
         hits_by_seed.insert(seed_key.clone(), hits.clone());
     }
 
-    let items = compute_recommendations(&DiscoverInput {
+    let mut items = compute_recommendations(&DiscoverInput {
         now,
         seeds: vec![DiscoverSeed {
             artist_key: seed_key,
@@ -1199,6 +1263,16 @@ pub async fn get_artist_discover(
         prior_first_seen: HashMap::new(),
         max_results: MAX_CONTEXTUAL_RECOMMENDATIONS,
     });
+
+    if online_enabled {
+        enrich_official_urls(&mut items, &cached_official_urls, 5).await;
+    } else {
+        for item in &mut items {
+            if let Some(Some(url)) = cached_official_urls.get(&item.artist_key) {
+                item.official_url = Some(url.clone());
+            }
+        }
+    }
 
     Ok(DiscoverResponse {
         items,

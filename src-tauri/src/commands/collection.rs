@@ -1,7 +1,10 @@
 use crate::{
     biomanager,
     collection::{CollectionScanner, WatcherPauseGuard},
-    context::ContextManager,
+    context::{
+        dedupe_official_homepages, is_blacklisted_link_url, normalize_url_for_dedup,
+        resolve_homepage_urls, ContextManager,
+    },
     models::{
         AlbumItem, AlbumLink, AlbumProfile, ArtistItem, ArtistProfile, ArtistSocialLink, HomeItem,
         LibraryStats, MusicDirectory, PruneResult, Song, Tag, TopAlbumItem,
@@ -1232,34 +1235,6 @@ pub async fn read_album_bio_file(
 
 /// Shared domain blacklist for external links (artist social links, album release links).
 /// URLs matching these domains are filtered out during metadata retrieval.
-const BLOCKED_LINK_DOMAINS: &[&str] = &["x.com", "twitter.com", "rateyourmusic.com"];
-
-fn is_blacklisted_link_url(url: &str) -> bool {
-    let host = match url.split("://").nth(1) {
-        Some(after_scheme) => after_scheme
-            .split('/')
-            .next()
-            .unwrap_or("")
-            .split(':')
-            .next()
-            .unwrap_or("")
-            .trim_start_matches("www.")
-            .to_lowercase(),
-        None => url
-            .split('/')
-            .next()
-            .unwrap_or("")
-            .split(':')
-            .next()
-            .unwrap_or("")
-            .trim_start_matches("www.")
-            .to_lowercase(),
-    };
-    BLOCKED_LINK_DOMAINS
-        .iter()
-        .any(|&domain| host == *domain || host.ends_with(&format!(".{domain}")))
-}
-
 /// Maps a MusicBrainz release-group `url-rels` relation type to the album
 /// link platform id we render it under. Only the relation types the album
 /// details overflow menu's "Retrieve Album Details" action is scoped to
@@ -1280,31 +1255,6 @@ fn platform_for_release_group_rel_type(rel_type: &str, url: &str) -> Option<&'st
         "other databases" => Some("other_databases"),
         _ => None,
     }
-}
-
-/// Normalizes a URL for duplicate detection: lowercased, scheme stripped,
-/// `www.` stripped, trailing slash stripped. MusicBrainz relations for
-/// "the same" link often differ in exactly these superficial ways between
-/// sources (e.g. `https://www.shaniatwain.com` vs `https://shaniatwain.com`,
-/// or an Instagram URL with vs. without a trailing slash) — comparing raw
-/// strings let those through as separate "distinct" links (#1123). The
-/// original string is still what's stored; this is only used as the
-/// dedup key.
-fn normalize_url_for_dedup(url: &str) -> String {
-    let mut s = url.trim().to_lowercase();
-    for prefix in ["https://", "http://"] {
-        if let Some(rest) = s.strip_prefix(prefix) {
-            s = rest.to_string();
-            break;
-        }
-    }
-    if let Some(rest) = s.strip_prefix("www.") {
-        s = rest.to_string();
-    }
-    while s.ends_with('/') {
-        s.pop();
-    }
-    s
 }
 
 /// Drops any later link that's a same-platform, equivalent-URL (see
@@ -1552,48 +1502,6 @@ fn platform_for_social_network_url(url: &str) -> Option<&'static str> {
         "tiktok.com" => Some("tiktok"),
         _ => None,
     }
-}
-
-/// Collects every "official homepage" relation's URL, deduped by exact URL
-/// match (MB occasionally repeats the same relation) — used by
-/// `retrieve_artist_details` before deciding which one becomes the primary
-/// `ArtistProfile.website` and which (if any more) become additional
-/// "website" social links, since MusicBrainz can list more than one (#1123).
-/// URLs matching blacklisted domains are dropped.
-fn dedupe_official_homepages(relations: &[(String, String)]) -> Vec<String> {
-    let mut seen = std::collections::HashSet::new();
-    relations
-        .iter()
-        .filter(|(rel_type, _)| rel_type == "official homepage")
-        .map(|(_, url)| url.clone())
-        .filter(|url| !is_blacklisted_link_url(url))
-        .filter(|url| seen.insert(normalize_url_for_dedup(url)))
-        .collect()
-}
-
-/// Resolves a set of candidate homepage URLs down to the ones actually
-/// worth keeping (#1123): a web.archive.org snapshot is only ever a
-/// fallback reference for a site that's gone offline, so once *any* live
-/// homepage is known, every archive.org URL is dropped entirely rather than
-/// displayed alongside it — a defunct site's archived copy adds nothing once
-/// the current one is known, and keeping several would show `Internet
-/// Archive` multiple times over for what's practically the same reference.
-/// When every known homepage is an archive.org snapshot (no live site at
-/// all), only the first (sorted for determinism) is kept, for the same
-/// "don't show `Internet Archive` twice" reason. The output is sorted with
-/// any live homepage first, then alphabetically, so which URL lands in the
-/// primary `ArtistProfile.website` slot is stable across runs.
-fn resolve_homepage_urls(mut urls: Vec<String>) -> Vec<String> {
-    urls.sort();
-    let mut seen = std::collections::HashSet::new();
-    urls.retain(|url| seen.insert(normalize_url_for_dedup(url)));
-    let has_live_homepage = urls.iter().any(|u| !u.contains("web.archive.org"));
-    if has_live_homepage {
-        urls.retain(|u| !u.contains("web.archive.org"));
-    } else {
-        urls.truncate(1);
-    }
-    urls
 }
 
 /// Appends `fetched` links onto `existing`, skipping any that are already
