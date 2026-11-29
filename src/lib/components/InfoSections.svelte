@@ -151,6 +151,9 @@
         onOpenUrl={openExternalUrl}
       />
     {:else if section.id === "links"}
+      {#if prefs.discoverEnabled && profileArtist}
+        <ArtistDiscoverSection artistName={profileArtist} />
+      {/if}
       <div class="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-2.5">
         {#each section.items as item (item.key)}
           <button
@@ -212,7 +215,7 @@
     {/if}
   {/each}
 
-  {#if prefs.discoverEnabled && profileArtist}
+  {#if prefs.discoverEnabled && profileArtist && !sections.some((s) => s.id === "links")}
     <ArtistDiscoverSection artistName={profileArtist} />
   {/if}
 
