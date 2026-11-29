@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const LISTENBRAINZ_API_BASE: &str = "https://api.listenbrainz.org/1";
-pub const DEFAULT_FRESH_RELEASES_DAYS: u8 = 30;
+pub const DEFAULT_FRESH_RELEASES_DAYS: u8 = 90;
 
 /// One recent release returned by ListenBrainz's fresh-releases feed.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -66,7 +66,7 @@ pub async fn fetch_fresh_releases_from_base(
     url.query_pairs_mut()
         .append_pair("days", &clamped_days.to_string())
         .append_pair("past", "true")
-        .append_pair("future", "false")
+        .append_pair("future", "true")
         .append_pair("sort", "release_date");
 
     let resp = client
@@ -148,9 +148,9 @@ mod tests {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/explore/fresh-releases/"))
-            .and(query_param("days", "30"))
+            .and(query_param("days", "90"))
             .and(query_param("past", "true"))
-            .and(query_param("future", "false"))
+            .and(query_param("future", "true"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "payload": {
                     "releases": [
@@ -183,7 +183,7 @@ mod tests {
             .await;
 
         let client = reqwest::Client::new();
-        let hits = fetch_fresh_releases_from_base(&client, &server.uri(), 30)
+        let hits = fetch_fresh_releases_from_base(&client, &server.uri(), 90)
             .await
             .unwrap();
 
