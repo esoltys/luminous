@@ -298,7 +298,7 @@ describe("HomeView.svelte", () => {
     await waitFor(() => {
       expect(screen.getByText("Daily Mixes")).toBeInTheDocument();
       expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
-      expect(screen.getByText("Artist One, Artist Two, 25 songs")).toBeInTheDocument();
+      expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
   });
 });

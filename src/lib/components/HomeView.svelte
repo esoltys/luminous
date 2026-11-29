@@ -203,6 +203,7 @@
                   subtitleLabel={mix.seedArtists.join(", ")}
                   updatedLabel=""
                   trackCount={mix.songCount}
+                  countLabel=""
                 >
                   {#snippet cover()}
                     <PlaylistCoverFrame gradientClass={mixTheme.gradientClass}>
