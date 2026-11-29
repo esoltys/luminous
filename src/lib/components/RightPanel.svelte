@@ -4,6 +4,8 @@
   import { inspectorStore } from "../stores/inspector.svelte";
   import {
     MusicNotesIcon as Music,
+    DiscIcon as Disc,
+    UserIcon as User,
     ArrowUUpLeftIcon as Return,
     ClockIcon as Clock,
     ArrowSquareOutIcon as ExternalLink,
@@ -11,6 +13,7 @@
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
   } from "phosphor-svelte";
+  import { SIDEBAR_NAV_TEXT_CLASS } from "../utils/sidebarNav";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
@@ -245,8 +248,19 @@
   >
     {#if currentSong}
       <div class="flex items-center justify-between gap-3">
-        <h2 class="label-heading text-brand-text-secondary">
-          {headingLabel}
+        <h2
+          class="flex items-center gap-3 {SIDEBAR_NAV_TEXT_CLASS} text-brand-text-primary min-w-0"
+        >
+          <div class="w-7 h-7 flex items-center justify-center shrink-0 text-brand-text-secondary">
+            {#if subject?.kind === "album"}
+              <Disc class="w-4 h-4" />
+            {:else if subject?.kind === "artist"}
+              <User class="w-4 h-4" />
+            {:else}
+              <Music class="w-4 h-4" />
+            {/if}
+          </div>
+          <span class="truncate">{headingLabel}</span>
         </h2>
         <!-- The panel follows what you look at; the return arrow marks this as the way back to what is playing, not a title. -->
         {#if inspectorStore.otherViewedKind}
