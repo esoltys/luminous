@@ -28,6 +28,7 @@ pub mod default_apps;
 pub mod devices;
 pub mod diagnostics;
 pub mod discord;
+pub mod discover;
 pub mod eq_store;
 pub mod fade;
 pub mod files;
@@ -1253,6 +1254,9 @@ pub fn run() {
             commands::context::get_artist_events,
             commands::context::is_context_enrichment_enabled,
             commands::context::set_online_enabled,
+            commands::discover::get_discover_recommendations,
+            commands::discover::get_artist_discover_recommendations,
+            commands::discover::set_discover_feedback,
             // Tag Editor commands
             commands::tageditor::get_song_details,
             commands::tageditor::describe_musical_key,

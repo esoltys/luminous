@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 102;
+pub const CURRENT_SCHEMA_VERSION: i32 = 103;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1139,6 +1139,11 @@ const MIGRATIONS: &[Migration] = &[
             )?;
             Ok(())
         },
+    },
+    Migration {
+        version: 103,
+        description: "cached artist discovery recommendations, feedback, and Labs similar-artist cache (#2297)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_103)?),
     },
 ];
 
@@ -3543,6 +3548,35 @@ CREATE TABLE IF NOT EXISTS radio_station_context (
     wikipedia_lang     TEXT,
     social_links_json  TEXT,
     fetched_at         INTEGER NOT NULL
+);
+";
+
+const MIGRATION_103: &str = "
+CREATE TABLE IF NOT EXISTS discover_similar_cache (
+    seed_mbid    TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    fetched_at   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS discover_feedback (
+    artist_key            TEXT PRIMARY KEY COLLATE NOCASE,
+    artist_name           TEXT NOT NULL,
+    musicbrainz_artist_id TEXT,
+    kind                  TEXT NOT NULL,
+    created_at            INTEGER NOT NULL,
+    expires_at            INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS discover_recommendations (
+    artist_key            TEXT PRIMARY KEY COLLATE NOCASE,
+    artist_name           TEXT NOT NULL,
+    musicbrainz_artist_id TEXT,
+    score                 REAL NOT NULL,
+    reasons_json          TEXT NOT NULL,
+    matched_tags_json     TEXT NOT NULL,
+    first_seen_at         INTEGER NOT NULL,
+    updated_at            INTEGER NOT NULL,
+    rank                  INTEGER NOT NULL
 );
 ";
 
