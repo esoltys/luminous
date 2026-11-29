@@ -2964,7 +2964,7 @@ mod tests {
     /// selects the correct subset of songs. Ordering is randomized by
     /// design, so this only asserts set membership, not order. Exercised via
     /// `TagManager::get_songs_by_tag`, which splices in the same
-    /// `mode_query_fragments` this test targets.
+    /// `mode_query_sql` this test targets.
     #[test]
     fn test_get_recently_played_groups_by_play_context() {
         let temp_dir_guard = tempfile::Builder::new()

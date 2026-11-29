@@ -3072,13 +3072,10 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
 /// `TagManager` and `CollectionScanner` query methods; binds no parameters of
 /// its own.
 ///
-/// Unweighted modes (`All`, `Favourites`, `DeepCuts`) use SQLite's `ORDER BY
-/// RANDOM()` and honor `limit` directly in SQL. `Familiar` and `Discover`
-/// require exact weighted sampling with log-damped play counts (`ln(u) / w`),
-/// which bundled SQLite lacks `LN()` for (`SQLITE_ENABLE_MATH_FUNCTIONS` is
-/// disabled in `libsqlite3-sys`), so they return no `ORDER BY` and `-1` for
-/// the SQL limit; callers pass the resulting rows through
-/// [`apply_mode_order`] to sample and truncate in Rust.
+/// Unweighted modes (`All`, `Favourites`, `DeepCuts`) sort and limit directly in
+/// SQL via `ORDER BY RANDOM()`. `Familiar` and `Discover` return no `ORDER BY`
+/// and `-1` for the SQL limit; callers must pass the resulting rows through
+/// [`apply_mode_order`] to apply exact weighted sampling and `limit` in Rust.
 pub(crate) fn mode_query_sql(
     mode: QueuePopulationMode,
     limit: i64,
@@ -3091,6 +3088,8 @@ pub(crate) fn mode_query_sql(
             "ORDER BY RANDOM()",
             limit,
         ),
+        // Bundled SQLite (libsqlite3-sys) disables SQLITE_ENABLE_MATH_FUNCTIONS
+        // so LN() is unavailable in SQL; sample and truncate in Rust instead.
         QueuePopulationMode::Familiar | QueuePopulationMode::Discover => {
             (" AND playcount > 0", "", -1)
         }
@@ -3134,26 +3133,24 @@ pub(crate) fn sample_weighted_songs(
 }
 
 /// Finalizes ordering and `limit` for a query prepared with [`mode_query_sql`].
-/// For `Familiar` and `Discover`, performs exact weighted sampling in Rust and
-/// truncates to `limit` (negative `limit` means no limit). For unweighted modes,
-/// SQLite already ordered and limited the rows, so this is a no-op.
+/// For `Familiar` and `Discover`, performs exact weighted sampling in Rust.
+/// Always truncates to `limit` when `limit >= 0` (negative means no limit), so
+/// callers that don't apply `LIMIT` in SQL can rely on this unconditionally.
 pub(crate) fn apply_mode_order(
-    songs: Vec<Song>,
+    mut songs: Vec<Song>,
     mode: QueuePopulationMode,
     limit: i64,
 ) -> Vec<Song> {
-    match mode {
-        QueuePopulationMode::Familiar | QueuePopulationMode::Discover => {
-            let mut ordered = sample_weighted_songs(songs, mode, &mut rand::rng());
-            if limit >= 0 {
-                ordered.truncate(limit as usize);
-            }
-            ordered
-        }
-        QueuePopulationMode::All
-        | QueuePopulationMode::Favourites
-        | QueuePopulationMode::DeepCuts => songs,
+    if matches!(
+        mode,
+        QueuePopulationMode::Familiar | QueuePopulationMode::Discover
+    ) {
+        songs = sample_weighted_songs(songs, mode, &mut rand::rng());
     }
+    if limit >= 0 {
+        songs.truncate(limit as usize);
+    }
+    songs
 }
 
 // ---------------------------------------------------------------------------

@@ -33,19 +33,6 @@ use std::{
 /// values only matter to the frontend's swatch rendering.
 const PALETTE_SIZE: i32 = 10;
 
-/// Converts a caller-supplied `limit` into a `.take()` bound, honoring the
-/// same "negative means no limit" convention `playlist.rs`'s `NO_SONG_LIMIT`
-/// uses for SQL `LIMIT` clauses — `limit.max(0) as usize` would otherwise
-/// silently truncate a "no limit" (-1) call to zero results, since these
-/// component-match methods filter/take in Rust rather than in SQL.
-fn take_limit(limit: i64) -> usize {
-    if limit < 0 {
-        usize::MAX
-    } else {
-        limit as usize
-    }
-}
-
 /// What two artist-tag spellings must share to count as the same tag:
 /// the letters and digits, lowercased, with Latin accents folded. Spacing,
 /// hyphens and other punctuation are ignored, so "Award-Winning",
@@ -410,11 +397,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        let songs = apply_mode_order(filtered, mode, limit)
-            .into_iter()
-            .take(take_limit(limit))
-            .collect();
-        Ok(songs)
+        Ok(apply_mode_order(filtered, mode, limit))
     }
 
     /// Returns summaries of all distinct languages present across library tracks,
@@ -523,11 +506,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        let songs = apply_mode_order(filtered, mode, limit)
-            .into_iter()
-            .take(take_limit(limit))
-            .collect();
-        Ok(songs)
+        Ok(apply_mode_order(filtered, mode, limit))
     }
 
     /// Songs whose genre list contains `group_name` itself OR any tag
@@ -580,11 +559,7 @@ impl TagManager {
                     .unwrap_or(false)
             })
             .collect();
-        let songs = apply_mode_order(filtered, mode, limit)
-            .into_iter()
-            .take(take_limit(limit))
-            .collect();
-        Ok(songs)
+        Ok(apply_mode_order(filtered, mode, limit))
     }
 
     /// `group_name` and its curated children, lowercased: the genre values
