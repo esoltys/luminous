@@ -212,35 +212,38 @@ pub fn artist_genres_from_pool(pool: &Pool) -> HashMap<String, HashSet<String>> 
     map
 }
 
-/// Pure mix builder: clusters `top_artists` and picks up to 50 songs per mix
-/// using `song_mix::pick` with a deterministic `(day_number, mix_id)` RNG.
-/// Mixes with fewer than `MIN_MIX_SONGS` (10) are omitted.
-pub fn build_daily_mixes(
-    top_artists: &[TopArtist],
+/// Pure mix builder: picks up to 50 songs per cluster using `song_mix::pick`
+/// with a deterministic `(day_number, mix_id)` RNG. Each cluster uses only its
+/// own `similar` artists and its clustered genre (falling back to the seed
+/// artists' genres only for unclustered fallback mixes). Mixes with fewer than
+/// `MIN_MIX_SONGS` (10) are omitted.
+pub fn build_mixes_from_clusters(
+    clusters: &[MixCluster],
+    artist_genres: &HashMap<String, HashSet<String>>,
     pool: &Pool,
-    similar: &HashMap<String, f64>,
+    similar_per_cluster: &[HashMap<String, f64>],
     day_number: i64,
     now: i64,
 ) -> Vec<BuiltMix> {
-    let artist_genres = artist_genres_from_pool(pool);
-    let clusters = cluster_artists(top_artists, &artist_genres);
     let mut mixes = Vec::new();
 
-    for cluster in clusters {
+    for (idx, cluster) in clusters.iter().enumerate() {
         let next_id = (mixes.len() + 1) as u8;
         let mut profile = Profile::default();
         let mut seed_names = Vec::with_capacity(cluster.seed_artists.len());
         for seed in &cluster.seed_artists {
             profile.add_artist(&seed.artist_key, pool);
-            if let Some(gs) = artist_genres.get(&seed.artist_key) {
-                profile.add_genres(gs.iter().cloned());
+            if cluster.genre.is_none() {
+                if let Some(gs) = artist_genres.get(&seed.artist_key) {
+                    profile.add_genres(gs.iter().cloned());
+                }
             }
             seed_names.push(seed.display_name.clone());
         }
         if let Some(genre) = &cluster.genre {
             profile.add_genres(std::iter::once(genre.clone()));
         }
-        if !similar.is_empty() {
+        if let Some(similar) = similar_per_cluster.get(idx).filter(|s| !s.is_empty()) {
             profile.set_similar_artists(similar.clone());
         }
 
@@ -342,18 +345,33 @@ pub async fn get_or_build_mixes(
         return Ok(Vec::new());
     }
 
+    let artist_genres = artist_genres_from_pool(&pool);
+    let clusters = cluster_artists(&top_artists, &artist_genres);
     let mbids = artist_mbids_from_pool(&pool);
-    let seeds: Vec<ArtistSeed> = top_artists
-        .iter()
-        .take(similar_artists::MAX_SEED_ARTISTS)
-        .map(|a| ArtistSeed {
-            artist_key: a.artist_key.clone(),
-            musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
-        })
-        .collect();
-    let similar = similar_artists::resolve_for_seeds(db, similar_cache, seeds).await;
 
-    let built = build_daily_mixes(&top_artists, &pool, &similar, day_number, now);
+    let mut similar_per_cluster = Vec::with_capacity(clusters.len());
+    for cluster in &clusters {
+        let seeds: Vec<ArtistSeed> = cluster
+            .seed_artists
+            .iter()
+            .take(similar_artists::MAX_SEED_ARTISTS)
+            .map(|a| ArtistSeed {
+                artist_key: a.artist_key.clone(),
+                musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
+            })
+            .collect();
+        similar_per_cluster
+            .push(similar_artists::resolve_for_seeds(db, similar_cache, seeds).await);
+    }
+
+    let built = build_mixes_from_clusters(
+        &clusters,
+        &artist_genres,
+        &pool,
+        &similar_per_cluster,
+        day_number,
+        now,
+    );
     cache.set(day_number, built.clone());
     Ok(built)
 }
@@ -462,11 +480,15 @@ mod tests {
             candidates,
             ..Default::default()
         };
-        let similar = HashMap::new();
+        let artist_genres = artist_genres_from_pool(&pool);
+        let clusters = cluster_artists(&top, &artist_genres);
 
-        let day1_a = build_daily_mixes(&top, &pool, &similar, 100, 1_700_000_000);
-        let day1_b = build_daily_mixes(&top, &pool, &similar, 100, 1_700_000_000);
-        let day2 = build_daily_mixes(&top, &pool, &similar, 101, 1_700_086_400);
+        let day1_a =
+            build_mixes_from_clusters(&clusters, &artist_genres, &pool, &[], 100, 1_700_000_000);
+        let day1_b =
+            build_mixes_from_clusters(&clusters, &artist_genres, &pool, &[], 100, 1_700_000_000);
+        let day2 =
+            build_mixes_from_clusters(&clusters, &artist_genres, &pool, &[], 101, 1_700_086_400);
 
         assert_eq!(day1_a.len(), 1);
         assert_eq!(day1_a[0].id, 1);
