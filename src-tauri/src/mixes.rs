@@ -238,6 +238,45 @@ pub fn artist_genres_from_pool(pool: &Pool) -> HashMap<String, HashSet<String>> 
     map
 }
 
+/// Picks up to `MIX_SONG_LIMIT` songs for a single [`MixCluster`] using
+/// `song_mix::pick` with a deterministic `(day_number, mix_id)` RNG.
+pub fn build_cluster_song_ids(
+    cluster: &MixCluster,
+    artist_genres: &HashMap<String, HashSet<String>>,
+    pool: &Pool,
+    similar_artists: Option<&HashMap<String, f64>>,
+    day_number: i64,
+    mix_id: u8,
+    now: i64,
+) -> Vec<i64> {
+    let mut profile = Profile::default();
+    for seed in &cluster.seed_artists {
+        profile.add_artist(&seed.artist_key, pool);
+        if cluster.genre.is_none() {
+            if let Some(gs) = artist_genres.get(&seed.artist_key) {
+                profile.add_genres(gs.iter().cloned());
+            }
+        }
+    }
+    if let Some(genre) = &cluster.genre {
+        profile.add_genres(std::iter::once(genre.clone()));
+    }
+    if let Some(similar) = similar_artists.filter(|s| !s.is_empty()) {
+        profile.set_similar_artists(similar.clone());
+    }
+
+    let opts = MixOptions {
+        limit: MIX_SONG_LIMIT,
+        lead_with_seed: false,
+        now,
+        after_artist: None,
+        matched_only: true,
+        tuning: &TUNING,
+    };
+    let mut rng = StdRng::seed_from_u64(mix_rng_seed(day_number, mix_id));
+    song_mix::pick(&profile, pool, &opts, &mut rng)
+}
+
 /// Pure mix builder: picks up to 50 songs per cluster using `song_mix::pick`
 /// with a deterministic `(day_number, mix_id)` RNG. Each cluster uses only its
 /// own `similar` artists and its clustered genre (falling back to the seed
@@ -255,35 +294,21 @@ pub fn build_mixes_from_clusters(
 
     for (idx, cluster) in clusters.iter().enumerate() {
         let next_id = (mixes.len() + 1) as u8;
-        let mut profile = Profile::default();
-        let mut seed_names = Vec::with_capacity(cluster.seed_artists.len());
-        for seed in &cluster.seed_artists {
-            profile.add_artist(&seed.artist_key, pool);
-            if cluster.genre.is_none() {
-                if let Some(gs) = artist_genres.get(&seed.artist_key) {
-                    profile.add_genres(gs.iter().cloned());
-                }
-            }
-            seed_names.push(seed.display_name.clone());
-        }
-        if let Some(genre) = &cluster.genre {
-            profile.add_genres(std::iter::once(genre.clone()));
-        }
-        if let Some(similar) = similar_per_cluster.get(idx).filter(|s| !s.is_empty()) {
-            profile.set_similar_artists(similar.clone());
-        }
-
-        let opts = MixOptions {
-            limit: MIX_SONG_LIMIT,
-            lead_with_seed: false,
+        let song_ids = build_cluster_song_ids(
+            cluster,
+            artist_genres,
+            pool,
+            similar_per_cluster.get(idx),
+            day_number,
+            next_id,
             now,
-            after_artist: None,
-            matched_only: true,
-            tuning: &TUNING,
-        };
-        let mut rng = StdRng::seed_from_u64(mix_rng_seed(day_number, next_id));
-        let song_ids = song_mix::pick(&profile, pool, &opts, &mut rng);
+        );
         if song_ids.len() >= MIN_MIX_SONGS {
+            let seed_names = cluster
+                .seed_artists
+                .iter()
+                .map(|s| s.display_name.clone())
+                .collect();
             mixes.push(BuiltMix {
                 key: format!("daily:{next_id}"),
                 kind: MixKind::Daily { number: next_id },
@@ -332,6 +357,66 @@ pub fn load_top_artists_90d(conn: &Connection, now: i64) -> Result<Vec<TopArtist
         .filter_map(|r| r.ok())
         .collect();
     Ok(rows)
+}
+
+/// Loads the top 30 playable artists played during the given daypart `bucket`
+/// (`"morning"`, `"afternoon"`, `"evening"`, `"latenight"`) over the last 90 days,
+/// using `local_offset_secs` to map UTC `played_at` timestamps to local hours.
+pub fn load_top_artists_for_daypart(
+    conn: &Connection,
+    now: i64,
+    local_offset_secs: i64,
+    bucket: &str,
+) -> Result<Vec<TopArtist>> {
+    let cutoff = now - LOOKBACK_SECS;
+    let sql = format!(
+        "SELECT COALESCE(NULLIF(s.album_artist, ''), s.artist, '') AS effective_artist,
+                ph.played_at
+         FROM play_history ph
+         JOIN songs s ON s.id = ph.song_id
+         WHERE ph.played_at >= ?1
+           AND s.source IN ({lib})
+           AND s.unavailable = 0
+           AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
+           AND NOT EXISTS (
+               SELECT 1 FROM stats_exclusions se
+               WHERE se.entity_type = 'artist'
+                 AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
+           )",
+        lib = *LISTENED_SOURCES_SQL
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let mut counts: HashMap<String, (String, u32)> = HashMap::new();
+    let rows = stmt.query_map(params![cutoff], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+    })?;
+    for row in rows {
+        let (display_name, played_at) = row?;
+        let local_hour = ((played_at + local_offset_secs).rem_euclid(86_400) / 3600) as u32;
+        if crate::playlist::daypart_bucket_for_hour(local_hour).0 != bucket {
+            continue;
+        }
+        let artist_key = display_name.trim().to_lowercase();
+        counts
+            .entry(artist_key)
+            .and_modify(|(_, count)| *count += 1)
+            .or_insert((display_name, 1));
+    }
+
+    let mut ranked: Vec<(String, String, u32)> = counts
+        .into_iter()
+        .map(|(key, (display_name, count))| (key, display_name, count))
+        .collect();
+    ranked.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
+    ranked.truncate(TOP_ARTISTS_LIMIT);
+
+    Ok(ranked
+        .into_iter()
+        .map(|(artist_key, display_name, _)| TopArtist {
+            artist_key,
+            display_name,
+        })
+        .collect())
 }
 
 /// Derives each artist's MusicBrainz artist ID from `pool.candidates` so we
