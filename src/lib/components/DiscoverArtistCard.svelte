@@ -100,10 +100,8 @@
       {/if}
     </div>
 
-    <div
-      class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-2 border-t border-brand-border/40"
-    >
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] min-w-0">
+    <div class="flex flex-col gap-1.5 pt-2 border-t border-brand-border/40">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] min-w-0">
         <button
           type="button"
           onclick={() => openExternalUrl(primaryUrl)}
@@ -124,7 +122,9 @@
         {/if}
       </div>
 
-      <DiscoverFeedbackButtons {item} {onFeedback} compact includeDismiss={false} />
+      <div class="flex items-center justify-end">
+        <DiscoverFeedbackButtons {item} {onFeedback} compact includeDismiss={false} />
+      </div>
     </div>
   </div>
 {/if}
