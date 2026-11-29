@@ -175,7 +175,9 @@ impl Profile {
 
     /// Adds canonicalised lowercased genres to the profile.
     pub fn add_genres(&mut self, genres: impl IntoIterator<Item = String>) {
-        self.genres.extend(genres);
+        for g in genres {
+            *self.genres.entry(g).or_default() += 1.0;
+        }
     }
 
     /// Sets the ListenBrainz similar-artist map (lowercased name or MBID ->
