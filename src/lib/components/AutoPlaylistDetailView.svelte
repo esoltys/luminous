@@ -35,6 +35,7 @@
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
   import {
     PlayIcon as Play,
+    ListPlusIcon as ListPlus,
     FolderPlusIcon as FolderPlus,
     MusicNotesIcon as Music,
     ArrowsClockwiseIcon as RefreshCw,
@@ -849,21 +850,34 @@
             <Play class="w-4 h-4" weight="fill" />
             {i18n.t("artistDetail.playAll")}
           </Button>
-          <IconActionButton
-            onclick={() => pinnedStore.toggle("auto_playlist", pinRefKey)}
-            title={pinnedStore.isPinned("auto_playlist", pinRefKey)
-              ? i18n.t("playlists.contextMenuUnpinHome")
-              : i18n.t("playlists.contextMenuPinHome")}
-            class="shrink-0"
-          >
-            {#snippet icon()}
-              {#if pinnedStore.isPinned("auto_playlist", pinRefKey)}
-                <PinOff class="w-4 h-4" />
-              {:else}
-                <Pin class="w-4 h-4" />
-              {/if}
-            {/snippet}
-          </IconActionButton>
+          {#if kind !== "daypart"}
+            <IconActionButton
+              onclick={() => pinnedStore.toggle("auto_playlist", pinRefKey)}
+              title={pinnedStore.isPinned("auto_playlist", pinRefKey)
+                ? i18n.t("playlists.contextMenuUnpinHome")
+                : i18n.t("playlists.contextMenuPinHome")}
+              class="shrink-0"
+            >
+              {#snippet icon()}
+                {#if pinnedStore.isPinned("auto_playlist", pinRefKey)}
+                  <PinOff class="w-4 h-4" />
+                {:else}
+                  <Pin class="w-4 h-4" />
+                {/if}
+              {/snippet}
+            </IconActionButton>
+          {/if}
+          {#if kind === "daypart"}
+            <Button
+              onclick={handleSaveAsCustomPlaylist}
+              disabled={loading || songs.length === 0}
+              variant="secondary"
+              class="shrink-0"
+            >
+              <ListPlus class="w-4 h-4" />
+              {i18n.t("home.dailyMixSaveAsPlaylist")}
+            </Button>
+          {/if}
           <IconActionButton
             onclick={() => {
               showShareModal = true;
@@ -874,14 +888,16 @@
           >
             {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
           </IconActionButton>
-          <button
-            bind:this={overflowButtonEl}
-            onclick={toggleOverflowMenu}
-            title={i18n.t("playlists.moreActionsTooltip")}
-            class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
-          >
-            <MoreIcon class="w-4 h-4" />
-          </button>
+          {#if kind !== "daypart"}
+            <IconActionButton
+              bind:buttonEl={overflowButtonEl}
+              onclick={toggleOverflowMenu}
+              title={i18n.t("playlists.moreActionsTooltip")}
+              class="shrink-0"
+            >
+              {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+            </IconActionButton>
+          {/if}
         </div>
 
         {#if hasFillMode(kind) && playlistId !== undefined && !windowLayoutStore.isPinnedHeaderCollapsed}

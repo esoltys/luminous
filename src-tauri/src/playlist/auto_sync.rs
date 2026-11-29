@@ -24,7 +24,7 @@ pub(super) const MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST: i64 = 25;
 /// on "what part of the day is it" — if one changes, the other must too.
 /// Pure/hour-only so boundary edges (04:59 vs 05:00, etc.) are directly
 /// unit-testable without touching the wall clock.
-fn daypart_bucket_for_hour(hour: u32) -> (&'static str, &'static str) {
+pub fn daypart_bucket_for_hour(hour: u32) -> (&'static str, &'static str) {
     match hour {
         5..=11 => ("morning", "Morning Mix"),
         12..=16 => ("afternoon", "Afternoon Mix"),
@@ -853,14 +853,120 @@ impl PlaylistManager {
     /// is loaded/replayed. This is deliberate, not an oversight: hot-
     /// relabeling an in-progress queue's upcoming tracks was considered and
     /// rejected as unnecessary complexity for a rare edge case.
+    /// Picks a cohesive Moment Mix tracklist using the same taste-clustering
+    /// and `song_mix::pick` engine as Daily Mixes, preferring artists played
+    /// during the current daypart's local hours over the last 90 days (falling
+    /// back to overall 90-day top artists). Returns `None` when there is not
+    /// enough listening history or matching tracks so the caller can fall back
+    /// to a random genre grouping.
+    fn pick_daypart_song_mix(
+        &self,
+        local_now: &jiff::ZonedDateTime,
+        utc_now: i64,
+        bucket: &str,
+        force_reroll: bool,
+    ) -> Result<Option<(String, Vec<Song>)>> {
+        let conn = self.db.pool.get()?;
+        let offset_secs = local_now.offset().seconds() as i64;
+        let mut top_artists =
+            crate::mixes::load_top_artists_for_daypart(&conn, utc_now, offset_secs, bucket)?;
+        if top_artists.is_empty() {
+            top_artists = crate::mixes::load_top_artists_90d(&conn, utc_now)?;
+        }
+        if top_artists.is_empty() {
+            return Ok(None);
+        }
+
+        let pool = crate::song_mix::Pool::load(&conn)?;
+        drop(conn);
+
+        if pool.candidates.is_empty() {
+            return Ok(None);
+        }
+
+        let artist_genres = crate::mixes::artist_genres_from_pool(&pool);
+        let clusters = crate::mixes::cluster_artists(&top_artists, &artist_genres);
+        if clusters.is_empty() {
+            return Ok(None);
+        }
+
+        let day_number = crate::mixes::local_day_number(local_now);
+        let bucket_salt: u8 = match bucket {
+            "morning" => 101,
+            "afternoon" => 102,
+            "evening" => 103,
+            _ => 104,
+        };
+        let cluster_idx = if force_reroll {
+            use rand::RngExt;
+            rand::rng().random_range(0..clusters.len())
+        } else {
+            ((day_number as u64).wrapping_add(bucket_salt as u64) as usize) % clusters.len()
+        };
+        let cluster = &clusters[cluster_idx];
+        let mix_salt = if force_reroll {
+            use rand::RngExt;
+            bucket_salt.wrapping_add(rand::rng().random_range(1..=200))
+        } else {
+            bucket_salt
+        };
+
+        let song_ids = crate::mixes::build_cluster_song_ids(
+            cluster,
+            &artist_genres,
+            &pool,
+            None,
+            day_number,
+            mix_salt,
+            utc_now,
+        );
+        if song_ids.len() < MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST as usize {
+            return Ok(None);
+        }
+
+        let scanner = crate::collection::CollectionScanner::new(self.db.clone());
+        let songs = scanner.get_songs_by_ids(&song_ids)?;
+        if songs.len() < MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST as usize {
+            return Ok(None);
+        }
+
+        let label = cluster
+            .genre
+            .as_deref()
+            .map(to_title_case)
+            .unwrap_or_default();
+        Ok(Some((label, songs)))
+    }
+
     pub fn sync_daypart_auto_playlist(&self) -> Result<()> {
-        self.sync_daypart_auto_playlist_at(&crate::clock::local_now(), crate::clock::unix_now())
+        self.sync_daypart_auto_playlist_impl(
+            &crate::clock::local_now(),
+            crate::clock::unix_now(),
+            false,
+        )
+    }
+
+    pub(super) fn reroll_daypart_auto_playlist(&self) -> Result<()> {
+        self.sync_daypart_auto_playlist_impl(
+            &crate::clock::local_now(),
+            crate::clock::unix_now(),
+            true,
+        )
     }
 
     pub fn sync_daypart_auto_playlist_at(
         &self,
         local_now: &jiff::ZonedDateTime,
         utc_now: i64,
+    ) -> Result<()> {
+        self.sync_daypart_auto_playlist_impl(local_now, utc_now, false)
+    }
+
+    fn sync_daypart_auto_playlist_impl(
+        &self,
+        local_now: &jiff::ZonedDateTime,
+        utc_now: i64,
+        force_reroll: bool,
     ) -> Result<()> {
         if !self.family_enabled_or_prune(AutoFamily::Daypart)? {
             return Ok(());
@@ -897,15 +1003,17 @@ impl PlaylistManager {
         // connections; re-acquire for the writes instead of holding two.
         drop(conn);
 
-        if let Some((_, Some(spec), _, track_count)) = &existing_row {
-            let healthy_min = total_library_songs.min(MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST);
-            if *track_count >= healthy_min && (healthy_min == 0 || *track_count > 0) {
-                let mut parts = spec.strip_prefix(SPEC_PREFIX).unwrap_or("").splitn(3, ':');
-                let stored_bucket = parts.next().unwrap_or("");
-                let stored_date = parts.next().unwrap_or("");
-                if stored_bucket == bucket && stored_date == today {
-                    // Already correct for today's bucket and healthy — no reroll, no rewrite.
-                    return Ok(());
+        if !force_reroll {
+            if let Some((_, Some(spec), _, track_count)) = &existing_row {
+                let healthy_min = total_library_songs.min(MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST);
+                if *track_count >= healthy_min && (healthy_min == 0 || *track_count > 0) {
+                    let mut parts = spec.strip_prefix(SPEC_PREFIX).unwrap_or("").splitn(3, ':');
+                    let stored_bucket = parts.next().unwrap_or("");
+                    let stored_date = parts.next().unwrap_or("");
+                    if stored_bucket == bucket && stored_date == today {
+                        // Already correct for today's bucket and healthy — no reroll, no rewrite.
+                        return Ok(());
+                    }
                 }
             }
         }
@@ -915,20 +1023,30 @@ impl PlaylistManager {
             .map(|(_, _, m, _)| QueuePopulationMode::from(m.as_str()))
             .unwrap_or_default();
 
-        let resolved_name = self.pick_daypart_genre_grouping()?.unwrap_or_default();
-        let mut new_spec = format!("{SPEC_PREFIX}{bucket}:{today}:{resolved_name}");
-        let mut songs = self.songs_for_spec(&new_spec, true, mode)?;
+        let (new_spec, songs) = if let Some((resolved_name, mix_songs)) =
+            self.pick_daypart_song_mix(local_now, utc_now, bucket, force_reroll)?
+        {
+            (
+                format!("{SPEC_PREFIX}{bucket}:{today}:{resolved_name}"),
+                mix_songs,
+            )
+        } else {
+            let resolved_name = self.pick_daypart_genre_grouping()?.unwrap_or_default();
+            let mut spec = format!("{SPEC_PREFIX}{bucket}:{today}:{resolved_name}");
+            let mut fallback_list = self.songs_for_spec(&spec, true, mode)?;
 
-        // Fallback: if the picked genre didn't clear the minimum threshold,
-        // fall back to random fill across the library (#223).
-        if songs.len() < MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST as usize {
-            let fallback_spec = format!("{SPEC_PREFIX}{bucket}:{today}:");
-            let fallback_songs = self.songs_for_spec(&fallback_spec, true, mode)?;
-            if fallback_songs.len() >= songs.len() {
-                new_spec = fallback_spec;
-                songs = fallback_songs;
+            // Fallback: if the picked genre didn't clear the minimum threshold,
+            // fall back to random fill across the library (#223).
+            if fallback_list.len() < MIN_LIBRARY_SONGS_FOR_AUTO_PLAYLIST as usize {
+                let fallback_spec = format!("{SPEC_PREFIX}{bucket}:{today}:");
+                let random_songs = self.songs_for_spec(&fallback_spec, true, mode)?;
+                if random_songs.len() >= fallback_list.len() {
+                    spec = fallback_spec;
+                    fallback_list = random_songs;
+                }
             }
-        }
+            (spec, fallback_list)
+        };
 
         // Creation gate: only skip creating a brand-new row if this pass
         // didn't find enough songs (mirrors genre/decade/BPM's "need an
@@ -2513,6 +2631,85 @@ mod tests {
         // Calling sync_daypart_auto_playlist in the same bucket must heal the empty playlist
         manager.sync_daypart_auto_playlist_at(&dt, ts).unwrap();
         assert_eq!(manager.get_playlist_tracks(id).unwrap().len(), 30);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_sync_daypart_prefers_daypart_play_history_via_song_mix() {
+        let (db, temp_dir) = setup_test_db();
+        let db_arc = std::sync::Arc::new(db);
+        let (dt_morning, ts_morning) = fixed_daypart_test_time();
+        // 15 hours earlier in UTC (09:00 -> 18:00? No: 09:00 - 10h = 23:00 previous day = latenight)
+        let ts_night = ts_morning - 10 * 3600;
+        {
+            let conn = db_arc.pool.get().unwrap();
+            for i in 1..=15 {
+                conn.execute(
+                    "INSERT INTO songs (title, artist, album_artist, genre, source, unavailable) VALUES (?1, 'MorningA', 'MorningA', 'Indie', 1, 0)",
+                    params![format!("MA {i}")],
+                )
+                .unwrap();
+                let id1 = conn.last_insert_rowid();
+                conn.execute(
+                    "INSERT INTO songs (title, artist, album_artist, genre, source, unavailable) VALUES (?1, 'MorningB', 'MorningB', 'Indie', 1, 0)",
+                    params![format!("MB {i}")],
+                )
+                .unwrap();
+                let id2 = conn.last_insert_rowid();
+
+                // Record morning plays (within morning bucket 05..12)
+                conn.execute(
+                    "INSERT INTO play_history (song_id, played_at, context_type) VALUES (?1, ?2, 'collection'), (?3, ?2, 'collection')",
+                    params![id1, ts_morning - 3600, id2],
+                )
+                .unwrap();
+
+                conn.execute(
+                    "INSERT INTO songs (title, artist, album_artist, genre, source, unavailable) VALUES (?1, 'NightA', 'NightA', 'Ambient', 1, 0)",
+                    params![format!("NA {i}")],
+                )
+                .unwrap();
+                let nid1 = conn.last_insert_rowid();
+                conn.execute(
+                    "INSERT INTO songs (title, artist, album_artist, genre, source, unavailable) VALUES (?1, 'NightB', 'NightB', 'Ambient', 1, 0)",
+                    params![format!("NB {i}")],
+                )
+                .unwrap();
+                let nid2 = conn.last_insert_rowid();
+
+                // Even more plays at night (23:00 local) — should not dominate morning mix.
+                for k in 0..3 {
+                    conn.execute(
+                        "INSERT INTO play_history (song_id, played_at, context_type) VALUES (?1, ?2, 'collection'), (?3, ?2, 'collection')",
+                        params![nid1, ts_night - k * 60, nid2],
+                    )
+                    .unwrap();
+                }
+            }
+        }
+
+        let manager = PlaylistManager::new(db_arc.clone()).unwrap();
+        manager
+            .sync_daypart_auto_playlist_at(&dt_morning, ts_morning)
+            .unwrap();
+
+        let playlists = manager.get_playlists().unwrap();
+        let daypart_pl = playlists
+            .iter()
+            .find(|p| {
+                p.dynamic_spec
+                    .as_deref()
+                    .unwrap_or("")
+                    .starts_with("daypart:")
+            })
+            .unwrap();
+        assert_eq!(
+            daypart_pl.dynamic_spec.as_deref(),
+            Some("daypart:morning:2026-06-15:Indie")
+        );
+        let tracks = manager.get_playlist_tracks(daypart_pl.id).unwrap();
+        assert_eq!(tracks.len(), 30);
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

@@ -485,9 +485,9 @@
       .then(([fetchedSongs, fetchedPlaylists, fetchedCompilations, fetchedProfile]) => {
         if (requested !== artistName) return;
         songs = Array.isArray(fetchedSongs) ? fetchedSongs : [];
-        // Same order as the Playlists view (own playlists first, then auto-playlists).
+        // Same order as the Playlists view (own playlists first, then auto-playlists), capped at 8.
         playlists = Array.isArray(fetchedPlaylists)
-          ? orderPlaylists(fetchedPlaylists.filter((p) => !p.is_queue))
+          ? orderPlaylists(fetchedPlaylists.filter((p) => !p.is_queue)).slice(0, 8)
           : [];
         compilations = Array.isArray(fetchedCompilations) ? fetchedCompilations : [];
         if (fetchedProfile?.artist_key) {
@@ -798,13 +798,12 @@
           >
             {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
           </IconActionButton>
-          <button
+          <IconActionButton
             onclick={toggleOverflowMenu}
             title={i18n.t("playlists.moreActionsTooltip", {}, "More actions")}
-            class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs cursor-pointer"
           >
-            <MoreIcon class="w-4 h-4" />
-          </button>
+            {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+          </IconActionButton>
         </div>
       </div>
 

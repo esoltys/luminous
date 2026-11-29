@@ -126,7 +126,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     });
   });
 
-  it("places Moment Mix (daypart) at the front before Favourite Songs in auto grid", async () => {
+  it("omits Moment Mix (daypart) from the auto-playlists grid (#2460)", async () => {
     playlistsStore.favouritesCount = 10;
     playlistsStore.playlists = [
       {
@@ -142,15 +142,9 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
       },
     ];
 
-    const { getByText } = render(PlaylistsCollectionView);
-    const morningMixEl = getByText("Morning Mix");
-    const favSongsEl = getByText("Favourite Songs");
-
-    expect(morningMixEl).toBeInTheDocument();
-    expect(favSongsEl).toBeInTheDocument();
-    expect(
-      morningMixEl.compareDocumentPosition(favSongsEl) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const { getByText, queryByText } = render(PlaylistsCollectionView);
+    expect(queryByText("Morning Mix")).not.toBeInTheDocument();
+    expect(getByText("Favourite Songs")).toBeInTheDocument();
   });
 
   it("opens a pin-able context menu when an auto-playlist card is right-clicked", async () => {

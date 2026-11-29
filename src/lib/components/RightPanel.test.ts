@@ -11,7 +11,7 @@ import { picardStore } from "../stores/picard.svelte";
 import { tagEditorStore } from "../stores/tagEditor.svelte";
 import * as picardUtils from "../utils/picard";
 import { flushSync } from "svelte";
-import type { Song, AudioPipelineInfo } from "../types";
+import type { Song } from "../types";
 
 import { invoke } from "@tauri-apps/api/core";
 
@@ -66,32 +66,15 @@ describe("RightPanel.svelte", () => {
     contextStore.clearAll();
   });
 
-  // The panel opens on Information (#2039); these tests exercise the Technical tab.
-  function renderTechnical() {
-    const result = render(RightPanel);
-    result.getByRole("button", { name: /^technical$/i }).click();
-    flushSync();
-    return result;
-  }
-
-  it("opens on the Information tab when no tab choice was saved (#2039)", () => {
+  it("renders Information content only without tab bar or Released/Genre/Composer rows", () => {
     playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = mockAudioPipeline;
-    const { getByRole, queryByText } = render(RightPanel);
+    const { queryByRole, queryByText } = render(RightPanel);
 
-    expect(getByRole("button", { name: /^information$/i }).className).toContain("bg-brand-accent");
-    expect(queryByText("Bit-perfect")).not.toBeInTheDocument();
-  });
-
-  it("restores a saved Technical tab choice (#2039)", async () => {
-    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
-      cmd === "get_all_app_settings" ? { right_panel_active_tab: "technical" } : null,
-    );
-    playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = mockAudioPipeline;
-    const { findByText } = render(RightPanel);
-
-    expect(await findByText("Bit-perfect")).toBeInTheDocument();
+    expect(queryByRole("button", { name: /^information$/i })).not.toBeInTheDocument();
+    expect(queryByRole("button", { name: /^technical$/i })).not.toBeInTheDocument();
+    expect(queryByText("Released")).not.toBeInTheDocument();
+    expect(queryByText("Genre")).not.toBeInTheDocument();
+    expect(queryByText("Composer")).not.toBeInTheDocument();
   });
 
   it("renders an unpin button while pinned and a pin button while unpinned", async () => {
@@ -133,180 +116,19 @@ describe("RightPanel.svelte", () => {
     expect(getByText(/nothing playing/i)).toBeInTheDocument();
   });
 
-  const mockAudioPipeline: AudioPipelineInfo = {
-    quality_tier: "hq",
-    input_source: "local_file",
-    input_format: "FLAC",
-    input_codec: "flac",
-    input_bitrate_kbps: 320,
-    input_sample_rate: 44100,
-    input_bit_depth: 16,
-    input_channels: 2,
-    decoder_name: "Symphonia FLAC decoder",
-    headroom: "Direct passthrough (no DSP)",
-    loudness_source: "disabled",
-    eq_enabled: false,
-    eq_active_bands_count: 0,
-    limiter: "None",
-    output_sample_rate: 44100,
-    output_channels: 2,
-    output_format: "32-bit float",
-    output_device_name: "Default Output Device",
-    output_backend: "WASAPI",
-    output_hardware_volume: false,
-    output_bypasses_mixer: true,
-    output_fell_back: false,
-  };
-
-  it("renders audio pipeline stages on Technical tab when audioPipeline is set", () => {
-    playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = mockAudioPipeline;
-    const { getByText, getAllByText } = renderTechnical();
-
-    expect(getByText("Input")).toBeInTheDocument();
-    expect(getByText("Processing")).toBeInTheDocument();
-    expect(getByText("Output")).toBeInTheDocument();
-    expect(getAllByText("FLAC").length).toBeGreaterThan(0);
-    expect(getByText("320 kbps")).toBeInTheDocument();
-    expect(getByText("Bit-perfect")).toBeInTheDocument();
-  });
-
-  it("renders bitrate in pipeline", () => {
-    playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = { ...mockAudioPipeline, input_bitrate_kbps: 245 };
-    const { getByText } = renderTechnical();
-
-    expect(getByText("245 kbps")).toBeInTheDocument();
-  });
-
-  it("renders Mono channel info in pipeline when channels is 1", () => {
-    playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = { ...mockAudioPipeline, input_channels: 1 };
-    const { getByText } = renderTechnical();
-
-    expect(getByText("Mono (1 ch)")).toBeInTheDocument();
-  });
-
-  it("renders Stereo channel info in pipeline when channels is 2", () => {
-    playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = { ...mockAudioPipeline, input_channels: 2 };
-    const { getAllByText } = renderTechnical();
-
-    expect(getAllByText("Stereo (2 ch)").length).toBeGreaterThan(0);
-  });
-
-  it("hides the MusicBrainz section on the Technical tab when no MusicBrainz IDs are present", () => {
-    playerStore.currentSong = mockSong;
-    const { queryByAltText } = render(RightPanel);
-
-    expect(queryByAltText("MusicBrainz")).not.toBeInTheDocument();
-  });
-
-  it("shows only the MusicBrainz fields present on the song on the Technical tab", () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      album_artist: "Other Artist",
-      musicbrainz_artist_id: "artist-uuid",
-      musicbrainz_album_artist_id: "album-artist-uuid",
-    };
-    const { getByAltText, getByText, queryByText } = renderTechnical();
-
-    expect(getByAltText("MusicBrainz")).toBeInTheDocument();
-    expect(getByText("Test Artist")).toBeInTheDocument();
-    expect(getByText("Other Artist")).toBeInTheDocument();
-    expect(queryByText("artist-uuid")).not.toBeInTheDocument();
-    expect(queryByText("Release")).not.toBeInTheDocument();
-  });
-
-  it("hides Album Artist when it's the same MusicBrainz entity as Artist on the Technical tab", () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      musicbrainz_artist_id: "same-uuid",
-      musicbrainz_album_artist_id: "same-uuid",
-    };
-    const { getByText, queryByText } = renderTechnical();
-
-    expect(getByText("Artist")).toBeInTheDocument();
-    expect(queryByText("Album Artist")).not.toBeInTheDocument();
-  });
-
-  it("falls back to the raw ID when no matching name field is available on the Technical tab", () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      title: "",
-      musicbrainz_recording_id: "recording-uuid",
-    };
-    const { getByText } = renderTechnical();
-
-    expect(getByText("recording-uuid")).toBeInTheDocument();
-  });
-
-  it("opens the MusicBrainz entity page when a MusicBrainz row is clicked on the Technical tab", async () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      musicbrainz_recording_id: "recording-uuid",
-    };
-    const { getByText } = renderTechnical();
-
-    await fireEvent.click(getByText("Test Track Title"));
-
-    expect(openExternalUrlMock).toHaveBeenCalledWith(
-      "https://musicbrainz.org/recording/recording-uuid",
-    );
-  });
-
-  it("shows release type/barcode/catalog # as plain text on the Technical tab", () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      musicbrainz_release_type: "album",
-      barcode: "4988011329586",
-      catalog_number: "PHCR-1144",
-    };
-    const { getByAltText, getByText, queryByText } = renderTechnical();
-
-    expect(getByAltText("MusicBrainz")).toBeInTheDocument();
-    expect(getByText("Album")).toBeInTheDocument();
-    expect(getByText("4988011329586")).toBeInTheDocument();
-    expect(getByText("PHCR-1144")).toBeInTheDocument();
-    expect(queryByText("Country")).not.toBeInTheDocument();
-  });
-
-  it("shows the MusicBrainz section for release metadata alone, with no MusicBrainz IDs at all", () => {
-    playerStore.currentSong = {
-      ...mockSong,
-      barcode: "4988011329586",
-    };
-    const { getByAltText, getByText, queryByText } = renderTechnical();
-
-    expect(getByAltText("MusicBrainz")).toBeInTheDocument();
-    expect(getByText("Barcode")).toBeInTheDocument();
-    expect(queryByText("Artist")).not.toBeInTheDocument();
-  });
-
-  it("never shows the ListenBrainz section on the Information tab", async () => {
+  it("never shows the ListenBrainz section", () => {
     playerStore.currentSong = {
       ...mockSong,
       musicbrainz_artist_id: "artist-uuid",
       musicbrainz_release_group_id: "4e8a42f9-d1be-469e-9ac9-ad72d0aa8c39",
       musicbrainz_recording_id: "recording-uuid",
     };
-    const { getByText, queryByAltText } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { queryByAltText } = render(RightPanel);
 
     expect(queryByAltText("ListenBrainz")).not.toBeInTheDocument();
   });
 
-  it("does not show Format, Lyrics, or File Path rows on the Technical tab", () => {
-    playerStore.currentSong = mockSong;
-    const { queryByText, queryByTestId } = renderTechnical();
-
-    expect(queryByTestId("provenance-row")).toBeNull();
-    expect(queryByText("Lyrics")).toBeNull();
-    expect(queryByText("File Path:")).toBeNull();
-    expect(queryByText("/music/test.flac")).toBeNull();
-  });
-
-  it("renders the Wikipedia bio extract as a plain card on the Information tab", async () => {
+  it("renders the Wikipedia bio extract as a plain card", async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === "get_song_context") {
         return {
@@ -320,8 +142,7 @@ describe("RightPanel.svelte", () => {
     });
 
     playerStore.currentSong = mockSong;
-    const { getByText, findByText } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { findByText } = render(RightPanel);
 
     const bioText = await findByText("Test Wikipedia Bio Extract");
     expect(bioText).toBeInTheDocument();
@@ -329,11 +150,10 @@ describe("RightPanel.svelte", () => {
     expect(bioText.closest("details")).toBeNull();
   });
 
-  it("shows an offline notice on the Information tab and makes no online call (#1398)", async () => {
+  it("shows an offline notice and makes no online call (#1398)", async () => {
     prefs.onlineEnabled = false;
     playerStore.currentSong = mockSong;
-    const { getByText, findByText } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { findByText } = render(RightPanel);
 
     expect(await findByText(/Offline\. Turn Online on/)).toBeInTheDocument();
     expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "get_song_context")).toBe(false);
@@ -341,12 +161,11 @@ describe("RightPanel.svelte", () => {
 
   it("describes a selected song instead of the playing one, without the live pipeline (info sidebar context)", () => {
     playerStore.currentSong = mockSong;
-    playerStore.audioPipeline = mockAudioPipeline;
     inspectorStore.setSelection("album-view", { ...mockSong, id: 7, genre: "Jazz" });
     const { getByText, queryByText, queryByRole } = render(RightPanel);
 
     expect(getByText("Selected song")).toBeInTheDocument();
-    expect(getByText("Jazz")).toBeInTheDocument();
+    expect(queryByText("Jazz")).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "Now playing" })).not.toBeInTheDocument();
     expect(queryByText("Processing")).not.toBeInTheDocument();
   });
@@ -393,8 +212,7 @@ describe("RightPanel.svelte", () => {
     playerStore.currentSong = mockSong;
     const openHelpSpy = vi.spyOn(navigationStore, "openHelp");
 
-    const { getByText, findByText, findByRole } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { findByText, findByRole } = render(RightPanel);
 
     expect(await findByText("No details for this song yet")).toBeInTheDocument();
     expect(
@@ -427,8 +245,7 @@ describe("RightPanel.svelte", () => {
     playerStore.currentSong = mockSong;
     const openInPicardSpy = vi.spyOn(picardUtils, "openInPicard").mockResolvedValue();
 
-    const { getByText, findByRole, findByText } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { findByRole, findByText } = render(RightPanel);
 
     const picardBtn = await findByRole("button", { name: "Open folder in Picard" });
     expect(picardBtn).toBeInTheDocument();
@@ -447,8 +264,7 @@ describe("RightPanel.svelte", () => {
     });
 
     playerStore.currentSong = mockSong;
-    const { getByText, findByRole } = render(RightPanel);
-    await fireEvent.click(getByText("Information"));
+    const { findByRole } = render(RightPanel);
 
     const editTagsBtn = await findByRole("button", { name: "Edit tags" });
     await fireEvent.click(editTagsBtn);

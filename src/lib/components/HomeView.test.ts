@@ -321,7 +321,7 @@ describe("HomeView.svelte", () => {
     await fireEvent.contextMenu(screen.getByText("On Repeat"));
     await waitFor(() => {
       expect(screen.getByText("Play")).toBeInTheDocument();
-      expect(screen.getByText("Shuffle")).toBeInTheDocument();
+      expect(screen.queryByText("Shuffle")).not.toBeInTheDocument();
       expect(screen.getByText("Save as playlist")).toBeInTheDocument();
     });
 

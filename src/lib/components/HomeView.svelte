@@ -7,13 +7,14 @@
   import {
     ListPlusIcon as ListPlus,
     PlayIcon as Play,
-    ShuffleIcon as Shuffle,
     ArrowsClockwiseIcon as RefreshCw,
   } from "phosphor-svelte";
   import type {
+    AutoPlaylistItem,
     MixSummary,
     HomeItem,
     Playlist,
+    PlaylistItem,
     Song,
     StatsTopItem,
     TopAlbumItem,
@@ -36,12 +37,18 @@
   import CoverStack from "./CoverStack.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import MixDetailView from "./MixDetailView.svelte";
   import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
+  import AutoPlaylistCard from "./AutoPlaylistCard.svelte";
+  import AutoPlaylistRowCard from "./AutoPlaylistRowCard.svelte";
   import { songsToCoverStack } from "../utils/covers";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
+  import {
+    getPlaylistDisplayName,
+    isSystemAutoPlaylist,
+    queueAutoPlaylistAsPlaylist,
+  } from "../utils/playlist";
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -67,8 +74,21 @@
       ? "rows"
       : "cards",
   );
-  let mixMenu = $state<{ x: number; y: number; mix: MixSummary } | null>(null);
+  let mixMenu = $state<{
+    x: number;
+    y: number;
+    title: string;
+    onPlay: () => void;
+    onSave: () => void;
+  } | null>(null);
   let isLoading = $state(true);
+
+  let daypartMixPlaylist = $derived(
+    playlistsStore.playlists.find(
+      (p) => isSystemAutoPlaylist(p) && p.dynamic_spec?.startsWith("daypart:"),
+    ),
+  );
+  let hasMomentMix = $derived(!!daypartMixPlaylist && daypartMixPlaylist.track_count > 0);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
 
   let showEmptyWelcome = $derived(
@@ -172,20 +192,32 @@
     }
   }
 
-  async function playMix(mix: MixSummary, shuffle: boolean) {
+  async function playMix(mix: MixSummary) {
     try {
       const songs = await invoke<Song[]>("get_mix_songs", { mixKey: mix.key });
       if (songs.length === 0) return;
-      const ids = songs.map((s) => s.id);
-      if (shuffle) {
-        for (let i = ids.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [ids[i], ids[j]] = [ids[j], ids[i]];
-        }
-      }
-      playerStore.playSongs(ids, 0, undefined, undefined, getMixTitle(mix.kind));
+      playerStore.playSongs(
+        songs.map((s) => s.id),
+        0,
+        undefined,
+        undefined,
+        getMixTitle(mix.kind),
+      );
     } catch (err) {
       console.error("Failed to play mix:", err);
+    }
+  }
+
+  async function saveMomentMixAsPlaylist(playlistId: number, label: string) {
+    try {
+      const items = await invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId });
+      const songIds = items.filter((item) => !!item.song).map((item) => item.song!.id);
+      if (songIds.length === 0) return;
+      const created = await playlistsStore.createPlaylistWithSongs(label, songIds);
+      toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
+    } catch (err) {
+      console.error("Failed to save moment mix as playlist:", err);
+      toastStore.show(String(err), "error");
     }
   }
 
@@ -297,27 +329,80 @@
         {:else}
           <PinnedRow />
 
-          {#if mixes.length > 0}
+          {#if hasMomentMix || mixes.length > 0}
             <CardSection
               title={i18n.t("home.mixes")}
               viewMode={prefs.mixesViewMode}
               onViewModeChange={(mode) => prefs.setMixesViewMode(mode)}
             >
               {#snippet children(mode)}
+                {#if hasMomentMix && daypartMixPlaylist}
+                  {@const momentLabel = getPlaylistDisplayName(daypartMixPlaylist)}
+                  {@const momentItem: AutoPlaylistItem = {
+                    kind: "daypart",
+                    playlistId: daypartMixPlaylist.id,
+                    updated: daypartMixPlaylist.updated,
+                    trackCount: daypartMixPlaylist.track_count,
+                  }}
+                  {@const openMomentMix = () =>
+                    navigationStore.viewAutoPlaylist({
+                      kind: "daypart",
+                      playlistId: daypartMixPlaylist.id,
+                    })}
+                  {@const openMomentMenu = (e: MouseEvent) => {
+                    e.preventDefault();
+                    mixMenu = {
+                      x: e.clientX,
+                      y: e.clientY,
+                      title: momentLabel,
+                      onPlay: () => void queueAutoPlaylistAsPlaylist(momentItem, momentLabel),
+                      onSave: () =>
+                        void saveMomentMixAsPlaylist(daypartMixPlaylist.id, momentLabel),
+                    };
+                  }}
+                  {#if mode === "rows"}
+                    <AutoPlaylistRowCard
+                      label={momentLabel}
+                      kind="daypart"
+                      playlistId={daypartMixPlaylist.id}
+                      updated={daypartMixPlaylist.updated}
+                      trackCount={daypartMixPlaylist.track_count}
+                      onClick={openMomentMix}
+                      oncontextmenu={openMomentMenu}
+                    />
+                  {:else}
+                    <AutoPlaylistCard
+                      label={momentLabel}
+                      kind="daypart"
+                      playlistId={daypartMixPlaylist.id}
+                      updated={daypartMixPlaylist.updated}
+                      trackCount={daypartMixPlaylist.track_count}
+                      onClick={openMomentMix}
+                      onContextMenu={openMomentMenu}
+                    />
+                  {/if}
+                {/if}
                 {#each mixes as mix (mix.key)}
                   {@const covers = songsToCoverStack(mix.coverSongs)}
                   {@const mixTheme = getPlaylistCardTheme("daypart")}
                   {@const title = getMixTitle(mix.kind)}
                   {@const subtitle = getMixSubtitle(mix)}
+                  {@const openMixMenu = (e: MouseEvent) => {
+                    e.preventDefault();
+                    mixMenu = {
+                      x: e.clientX,
+                      y: e.clientY,
+                      title,
+                      onPlay: () => void playMix(mix),
+                      onSave: () => void saveMixAsPlaylist(mix),
+                    };
+                  }}
                   {#if mode === "rows"}
                     <!-- svelte-ignore a11y_no_static_element_interactions -->
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <div
                       onclick={() => navigationStore.viewMix(mix.key)}
-                      oncontextmenu={(e) => {
-                        e.preventDefault();
-                        mixMenu = { x: e.clientX, y: e.clientY, mix };
-                      }}
+                      oncontextmenu={openMixMenu}
                       class={rowClasses(appearance)}
                     >
                       <div
@@ -354,10 +439,7 @@
                   {:else}
                     <PlaylistCardShell
                       onClick={() => navigationStore.viewMix(mix.key)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        mixMenu = { x: e.clientX, y: e.clientY, mix };
-                      }}
+                      onContextMenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
                       updatedLabel=""
@@ -461,11 +543,10 @@
   </div>
 
   {#if mixMenu}
-    {@const menuMix = mixMenu.mix}
-    {@const menuTitle = getMixTitle(menuMix.kind)}
+    {@const menu = mixMenu}
     <ContextMenu
-      x={mixMenu.x}
-      y={mixMenu.y}
+      x={menu.x}
+      y={menu.y}
       onClose={() => {
         mixMenu = null;
       }}
@@ -473,7 +554,7 @@
       <div
         class="px-3 py-1 text-[11px] font-bold text-brand-text-primary border-b border-brand-border/40 mb-1 truncate"
       >
-        {menuTitle}
+        {menu.title}
       </div>
       <ContextMenuItem
         icon={Play}
@@ -481,24 +562,15 @@
         label={i18n.t("artistDetail.playAll")}
         onclick={() => {
           mixMenu = null;
-          void playMix(menuMix, false);
+          menu.onPlay();
         }}
       />
-      <ContextMenuItem
-        icon={Shuffle}
-        label={i18n.t("home.dailyMixShuffle")}
-        onclick={() => {
-          mixMenu = null;
-          void playMix(menuMix, true);
-        }}
-      />
-      <ContextMenuDivider />
       <ContextMenuItem
         icon={ListPlus}
         label={i18n.t("home.dailyMixSaveAsPlaylist")}
         onclick={() => {
           mixMenu = null;
-          void saveMixAsPlaylist(menuMix);
+          menu.onSave();
         }}
       />
     </ContextMenu>

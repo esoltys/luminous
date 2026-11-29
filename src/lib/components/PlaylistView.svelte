@@ -877,13 +877,11 @@
               {#if capabilities.showsAutoContinue}
                 <Button
                   onclick={() => playerStore.setAutoContinue(!playerStore.autoContinue)}
-                  variant={playerStore.autoContinue ? "accent-soft" : "secondary"}
+                  variant="secondary"
                   pressed={playerStore.autoContinue}
                   title={`${i18n.t("playlists.autoContinue")}: ${playerStore.autoContinue ? i18n.t("common.on") : i18n.t("common.off")}`}
                   aria-label={i18n.t("playlists.autoContinue")}
-                  class="transition-all {playerStore.autoContinue
-                    ? ''
-                    : 'text-brand-text-secondary hover:text-brand-text-primary'}"
+                  class="transition-all"
                 >
                   <Infinity class="w-4 h-4 shrink-0" />
                   <span>{i18n.t("playlists.autoContinue")}</span>
@@ -939,14 +937,14 @@
                   {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
                 </IconActionButton>
               {/if}
-              <button
-                bind:this={overflowButtonEl}
+              <IconActionButton
+                bind:buttonEl={overflowButtonEl}
                 onclick={toggleOverflowMenu}
                 title={i18n.t("playlists.moreActionsTooltip")}
-                class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
+                class="shrink-0"
               >
-                <MoreIcon class="w-4 h-4" />
-              </button>
+                {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+              </IconActionButton>
             </div>
 
             {#if capabilities.showsPopulationMode && activePlaylist && !windowLayoutStore.isPinnedHeaderCollapsed}
