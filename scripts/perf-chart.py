@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compares two versions' memory scenarios from docs/performance-history.csv.
+"""Compares two versions' memory scenarios from docs/performance/performance-history.csv.
 
-Draws the baseline-vs-candidate bar chart embedded in docs/PERFORMANCE.md and
+Draws the baseline-vs-candidate bar chart embedded in docs/performance/README.md and
 prints the matching Markdown delta table, so both are regenerated from the CSV
 rather than hand-edited.
 
@@ -380,8 +380,8 @@ def main():
     p.add_argument("--candidate")
     p.add_argument("--trend", action="store_true", help="chart every recorded version instead of comparing two")
     p.add_argument("--os", default="windows")
-    p.add_argument("--csv", default=REPO_ROOT / "docs" / "performance-history.csv", type=Path)
-    p.add_argument("--out", type=Path, help="default: docs/performance-<baseline>-vs-<candidate>.png")
+    p.add_argument("--csv", default=REPO_ROOT / "docs" / "performance" / "performance-history.csv", type=Path)
+    p.add_argument("--out", type=Path, help="default: docs/performance/performance-<baseline>-vs-<candidate>.png")
     p.add_argument("--runs", type=int, default=1, help="average the newest N runs per version (default 1)")
     p.add_argument("--include-real", action="store_true",
                    help="--trend: also draw the pre-#1197 real-profile history as its own line")
@@ -392,7 +392,7 @@ def main():
 
     rows = list(csv.DictReader(args.csv.open(encoding="utf8")))
     if args.trend:
-        out = args.out or REPO_ROOT / "docs" / "performance-trend.png"
+        out = args.out or REPO_ROOT / "docs" / "performance" / "performance-trend.png"
         series = trend_series(rows, args.os, args.runs, ("real", "scratch") if args.include_real else ("scratch",))
         trend_chart(series, args, out)
         print(f"Wrote {out}")
@@ -405,7 +405,7 @@ def main():
     base = latest_rows(rows, args.baseline, args.os, args.profile, args.runs)
     cand = latest_rows(rows, args.candidate, args.os, args.profile, args.runs)
 
-    out = args.out or REPO_ROOT / "docs" / f"performance-{args.baseline}-vs-{args.candidate}.png"
+    out = args.out or REPO_ROOT / "docs" / "performance" / f"performance-{args.baseline}-vs-{args.candidate}.png"
     chart(base, cand, args, out)
     print(f"Wrote {out}\n")
     print(markdown(base, cand))

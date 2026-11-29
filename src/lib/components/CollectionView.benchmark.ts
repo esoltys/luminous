@@ -198,9 +198,9 @@ This file contains automated performance results measuring the rendering and sor
 > The JSDOM rendering time measures initial mounting, layout scaffolding, and initial virtual chunk rendering. Actual browser paint performance under virtualized viewport updates runs consistently at 60 FPS because only visible rows (\`20\` items) are rendered in the DOM.
 `;
 
-    // Ensure docs directory exists
+    // Ensure docs/performance exists
     const dirname = fileURLToPath(import.meta.url);
-    const docsDir = path.resolve(path.dirname(dirname), "../../../docs");
+    const docsDir = path.resolve(path.dirname(dirname), "../../../docs/performance");
     if (!fs.existsSync(docsDir)) {
       fs.mkdirSync(docsDir, { recursive: true });
     }

@@ -47,7 +47,7 @@ needs updating to match. Work through it in order:
    upcoming version since the bump hasn't happened yet):
    `bun run tauri build --no-bundle`, `bun run perf:memory -- --app-version X.Y.Z`,
    `bun run perf:chart -- --baseline <previous> --candidate X.Y.Z`; add the rows, chart and
-   delta table to `docs/PERFORMANCE.md` and look into any private-bytes change beyond ~3%.
+   delta table to `docs/performance/README.md` and look into any private-bytes change beyond ~3%.
    Re-run the previous release's baseline the same day before reading a scan-time delta as a
    regression: scan times drift with the drive.
    Confirm the Security Audit and CodeQL workflows are green on `main`.
