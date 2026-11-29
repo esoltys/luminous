@@ -37,7 +37,7 @@
           <span class="truncate max-w-52">{release.release_name}</span>
           {#if release.release_date}
             <span class="text-brand-text-secondary font-normal shrink-0">
-              · {formatArtistDate(release.release_date, i18n.currentLocale)}
+              · {formatArtistDate(release.release_date, i18n.currentLocale, "short")}
             </span>
           {/if}
           <ExternalLink class="w-3 h-3 text-brand-text-secondary shrink-0" />

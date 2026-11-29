@@ -48,7 +48,7 @@ describe("NewReleasePill", () => {
 
     expect(getByText("New Release")).toBeTruthy();
     expect(getByText("Can We Please Have Fun")).toBeTruthy();
-    expect(getByText(/November 20, 2026/)).toBeTruthy();
+    expect(getByText(/Nov 20, 2026/)).toBeTruthy();
 
     await fireEvent.click(getByText("Can We Please Have Fun"));
     expect(mockOpenExternalUrl).toHaveBeenCalledWith("https://musicbrainz.org/release-group/rg-1");

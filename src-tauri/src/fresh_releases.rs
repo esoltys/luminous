@@ -400,7 +400,7 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
          LEFT JOIN fresh_releases_dismissed d
            ON d.release_group_mbid = c.release_group_mbid
          WHERE c.artist_key = ?1 AND d.release_group_mbid IS NULL
-         ORDER BY c.release_date DESC, c.release_name ASC",
+         ORDER BY c.release_date ASC, c.release_name ASC",
     ) else {
         return Vec::new();
     };
@@ -611,7 +611,7 @@ mod tests {
         persist_cache(&conn, &items, 1_700_000_000).unwrap();
         let loaded = read_cached_for_artist(&conn, "Kings of Leon");
         assert_eq!(loaded.len(), 2);
-        assert_eq!(loaded[0].release_group_mbid, "rg-2");
+        assert_eq!(loaded[0].release_group_mbid, "rg-1");
 
         conn.execute(
             "INSERT OR IGNORE INTO fresh_releases_dismissed (release_group_mbid, dismissed_at) VALUES ('rg-2', 1700000001)",

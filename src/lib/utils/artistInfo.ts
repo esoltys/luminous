@@ -4,7 +4,11 @@ import { i18n } from "../stores/i18n.svelte";
  * Parses a MusicBrainz date string (`YYYY-MM-DD`, `YYYY-MM`, or `YYYY`) and
  * formats it for display using the specified locale.
  */
-export function formatArtistDate(dateStr?: string | null, locale = "en"): string {
+export function formatArtistDate(
+  dateStr?: string | null,
+  locale = "en",
+  monthStyle: "long" | "short" = "long",
+): string {
   if (!dateStr || !dateStr.trim()) return "";
   const trimmed = dateStr.trim();
   const parts = trimmed.split("-");
@@ -19,7 +23,7 @@ export function formatArtistDate(dateStr?: string | null, locale = "en"): string
       const date = new Date(Date.UTC(year, month - 1, day));
       return new Intl.DateTimeFormat(locale, {
         year: "numeric",
-        month: "long",
+        month: monthStyle,
         day: "numeric",
         timeZone: "UTC",
       }).format(date);
@@ -30,7 +34,7 @@ export function formatArtistDate(dateStr?: string | null, locale = "en"): string
       const date = new Date(Date.UTC(year, month - 1, 1));
       return new Intl.DateTimeFormat(locale, {
         year: "numeric",
-        month: "long",
+        month: monthStyle,
         timeZone: "UTC",
       }).format(date);
     }
