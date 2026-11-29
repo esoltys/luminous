@@ -7,7 +7,8 @@
     PlayIcon as Play,
     ShuffleIcon as Shuffle,
   } from "phosphor-svelte";
-  import type { DailyMixSummary, Playlist, Song } from "../types";
+  import type { MixSummary, Playlist, Song } from "../types";
+  import { getMixFallbackTitle, getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -29,14 +30,12 @@
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
 
   interface Props {
-    mixId: number;
+    mixKey: string;
   }
 
-  let { mixId }: Props = $props();
+  let { mixKey }: Props = $props();
 
-  const DAILY_MIX_COL_DEFAULTS: Partial<
-    Record<keyof typeof collectionStore.visibleColumns, string>
-  > = {
+  const MIX_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
     title: "2fr",
     artist: "1.5fr",
     album: "1.5fr",
@@ -44,7 +43,7 @@
     year: "60px",
   };
 
-  let summary = $state<DailyMixSummary | null>(null);
+  let summary = $state<MixSummary | null>(null);
   let songs = $state<Song[]>([]);
   let loading = $state(true);
   let isSaving = $state(false);
@@ -53,8 +52,8 @@
   let sortAsc = $state(true);
   let contextMenuState = $state<{ x: number; y: number; song: Song } | null>(null);
 
-  let mixTitle = $derived(i18n.t("home.dailyMixName", { number: mixId }));
-  let seedSubtitle = $derived(summary?.seedArtists.join(", ") ?? "");
+  let mixTitle = $derived(summary ? getMixTitle(summary.kind) : getMixFallbackTitle(mixKey));
+  let mixSubtitle = $derived(summary ? getMixSubtitle(summary) : "");
   let coverStack = $derived(songsToCoverStack(songs));
 
   let totalDurationLabel = $derived.by(() => {
@@ -66,20 +65,20 @@
     loading = true;
     try {
       const [mixes, mixSongs] = await Promise.all([
-        invoke<DailyMixSummary[]>("get_daily_mixes"),
-        invoke<Song[]>("get_daily_mix_songs", { mixId }),
+        invoke<MixSummary[]>("get_mixes"),
+        invoke<Song[]>("get_mix_songs", { mixKey }),
       ]);
-      summary = mixes.find((m) => m.id === mixId) ?? null;
+      summary = mixes.find((m) => m.key === mixKey) ?? null;
       songs = mixSongs;
     } catch (err) {
-      console.error("Failed to load daily mix:", err);
+      console.error("Failed to load mix:", err);
     } finally {
       loading = false;
     }
   }
 
   $effect(() => {
-    void mixId;
+    void mixKey;
     selectedKeys = new Set();
     sortField = "default";
     sortAsc = true;
@@ -171,8 +170,8 @@
     if (isSaving || songs.length === 0) return;
     isSaving = true;
     try {
-      const created = await invoke<Playlist>("save_daily_mix_as_playlist", {
-        mixId,
+      const created = await invoke<Playlist>("save_mix_as_playlist", {
+        mixKey,
         name: mixTitle,
       });
       await playlistsStore.refreshPlaylists();
@@ -223,7 +222,7 @@
   <div class="px-6 pt-5 pb-4 border-b border-brand-border/60 shrink-0">
     <button
       type="button"
-      onclick={() => (navigationStore.selectedDailyMixId = null)}
+      onclick={() => (navigationStore.selectedMixKey = null)}
       class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text-secondary hover:text-brand-accent-text transition-colors mb-3 cursor-pointer"
     >
       <ArrowLeft class="w-3.5 h-3.5" />
@@ -238,9 +237,9 @@
         >
           {mixTitle}
         </h1>
-        {#if seedSubtitle}
-          <p class="text-sm text-brand-text-secondary truncate" title={seedSubtitle}>
-            {seedSubtitle}
+        {#if mixSubtitle}
+          <p class="text-sm text-brand-text-secondary truncate" title={mixSubtitle}>
+            {mixSubtitle}
           </p>
         {/if}
         <div
@@ -293,13 +292,13 @@
     <div
       data-testid="dailymix-song-scroll"
       class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto border border-brand-border/60 rounded-xl acrylic-chrome relative"
-      use:rememberScroll={`dailymix:${mixId}`}
+      use:rememberScroll={`mix:${mixKey}`}
     >
       <SongTable
         rows={tableRows}
         mode="position"
         leadingColumnWidth="56px"
-        colDefaults={DAILY_MIX_COL_DEFAULTS}
+        colDefaults={MIX_COL_DEFAULTS}
         {sortField}
         {sortAsc}
         onToggleSort={toggleSort}

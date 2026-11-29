@@ -6,7 +6,7 @@ import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { DailyMixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress } from "../types";
+import type { MixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress } from "../types";
 
 function makeAlbum(overrides: Partial<AlbumItem> = {}): AlbumItem {
   return {
@@ -57,14 +57,14 @@ vi.mock("@tauri-apps/api/event", () => ({
 let mockTopAlbums: TopAlbumItem[] = [];
 let mockRecentlyAdded: HomeItem[] = [];
 let mockFeaturedAlbums: HomeItem[] = [];
-let mockDailyMixes: DailyMixSummary[] = [];
+let mockMixes: MixSummary[] = [];
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn((cmd: string, args?: any) => {
     if (cmd === "get_top_albums") return Promise.resolve(mockTopAlbums);
     if (cmd === "get_recently_added") return Promise.resolve(mockRecentlyAdded);
     if (cmd === "get_featured_albums") return Promise.resolve(mockFeaturedAlbums);
-    if (cmd === "get_daily_mixes") return Promise.resolve(mockDailyMixes);
+    if (cmd === "get_mixes") return Promise.resolve(mockMixes);
     // collectionStore initializes itself on module load and expects this shape.
     if (cmd === "get_library_snapshot")
       return Promise.resolve({ songs: [], albums: [], artists: [] });
@@ -80,7 +80,7 @@ describe("HomeView.svelte", () => {
     mockTopAlbums = [];
     mockRecentlyAdded = [];
     mockFeaturedAlbums = [];
-    mockDailyMixes = [];
+    mockMixes = [];
     collectionStore.stats = {
       total_songs: 0,
       total_artists: 0,
@@ -279,16 +279,31 @@ describe("HomeView.svelte", () => {
     expect(greetingHeading?.parentElement).not.toHaveClass("pt-8");
   });
 
-  it("renders Daily Mixes cards when mixes are returned and hides section when empty", async () => {
+  it("renders Mixes cards (On Repeat, Rewind, Daily Mixes) when returned and hides section when empty", async () => {
     render(HomeView);
     await waitFor(() => {
-      expect(invoke).toHaveBeenCalledWith("get_daily_mixes");
+      expect(invoke).toHaveBeenCalledWith("get_mixes");
     });
-    expect(screen.queryByText("Daily Mixes")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mixes")).not.toBeInTheDocument();
 
-    mockDailyMixes = [
+    mockMixes = [
       {
-        id: 1,
+        key: "on_repeat",
+        kind: { type: "on_repeat" },
+        seedArtists: [],
+        songCount: 15,
+        coverSongs: [],
+      },
+      {
+        key: "rewind",
+        kind: { type: "rewind" },
+        seedArtists: [],
+        songCount: 20,
+        coverSongs: [],
+      },
+      {
+        key: "daily:1",
+        kind: { type: "daily", number: 1 },
         seedArtists: ["Artist One", "Artist Two"],
         songCount: 25,
         coverSongs: [],
@@ -296,12 +311,14 @@ describe("HomeView.svelte", () => {
     ];
     render(HomeView);
     await waitFor(() => {
-      expect(screen.getByText("Daily Mixes")).toBeInTheDocument();
+      expect(screen.getByText("Mixes")).toBeInTheDocument();
+      expect(screen.getByText("On Repeat")).toBeInTheDocument();
+      expect(screen.getByText("Rewind")).toBeInTheDocument();
       expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
 
-    await fireEvent.contextMenu(screen.getByText("Daily Mix 1"));
+    await fireEvent.contextMenu(screen.getByText("On Repeat"));
     await waitFor(() => {
       expect(screen.getByText("Play")).toBeInTheDocument();
       expect(screen.getByText("Shuffle")).toBeInTheDocument();

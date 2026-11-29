@@ -1,13 +1,13 @@
-//! IPC commands for Daily Mixes (#2295).
+//! IPC commands for computed mixes (#2295, #2296).
 
-use crate::mixes::{self, DailyMixSummary};
+use crate::mixes::{self, MixSummary};
 use crate::models::{Playlist, Song};
 use crate::AppState;
 use std::collections::HashSet;
 use tauri::State;
 
 /// Picks up to 4 cover songs with distinct albums where possible so `CoverStack`
-/// shows varied artwork on the Daily Mix card.
+/// shows varied artwork on the Mix card.
 fn pick_cover_songs(songs: Vec<Song>) -> Vec<Song> {
     let mut seen_albums: HashSet<String> = HashSet::new();
     let mut picked = Vec::with_capacity(4);
@@ -32,9 +32,10 @@ fn pick_cover_songs(songs: Vec<Song>) -> Vec<Song> {
     picked
 }
 
-/// Returns today's Daily Mixes (empty when insufficient listening history or songs).
+/// Returns today's computed mixes (On Repeat, Rewind, and Daily Mixes),
+/// omitting any mix without enough listening history or songs.
 #[tauri::command]
-pub async fn get_daily_mixes(state: State<'_, AppState>) -> Result<Vec<DailyMixSummary>, String> {
+pub async fn get_mixes(state: State<'_, AppState>) -> Result<Vec<MixSummary>, String> {
     let mixes =
         mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
     if mixes.is_empty() {
@@ -47,8 +48,9 @@ pub async fn get_daily_mixes(state: State<'_, AppState>) -> Result<Vec<DailyMixS
         for mix in mixes {
             let sample_ids: Vec<i64> = mix.song_ids.iter().take(12).copied().collect();
             let sample_songs = scanner.get_songs_by_ids(&sample_ids)?;
-            out.push(DailyMixSummary {
-                id: mix.id,
+            out.push(MixSummary {
+                key: mix.key,
+                kind: mix.kind,
                 seed_artists: mix.seed_artists,
                 song_count: mix.song_ids.len(),
                 cover_songs: pick_cover_songs(sample_songs),
@@ -62,15 +64,15 @@ pub async fn get_daily_mixes(state: State<'_, AppState>) -> Result<Vec<DailyMixS
     Ok(summaries)
 }
 
-/// Returns the ordered songs for one Daily Mix (`mix_id` 1..=6).
+/// Returns the ordered songs for one mix by `mix_key` (`"on_repeat"`, `"rewind"`, `"daily:1"`..).
 #[tauri::command]
-pub async fn get_daily_mix_songs(
-    mix_id: u8,
+pub async fn get_mix_songs(
+    mix_key: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<Song>, String> {
     let mixes =
         mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
-    let Some(mix) = mixes.into_iter().find(|m| m.id == mix_id) else {
+    let Some(mix) = mixes.into_iter().find(|m| m.key == mix_key) else {
         return Ok(Vec::new());
     };
     let song_ids = mix.song_ids;
@@ -81,10 +83,10 @@ pub async fn get_daily_mix_songs(
     .map_err(|e| e.to_string())
 }
 
-/// Saves a Daily Mix as a normal static playlist with `name`.
+/// Saves a computed mix as a normal static playlist with `name`.
 #[tauri::command]
-pub async fn save_daily_mix_as_playlist(
-    mix_id: u8,
+pub async fn save_mix_as_playlist(
+    mix_key: String,
     name: String,
     state: State<'_, AppState>,
 ) -> Result<Playlist, String> {
@@ -92,8 +94,8 @@ pub async fn save_daily_mix_as_playlist(
         mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
     let mix = mixes
         .into_iter()
-        .find(|m| m.id == mix_id)
-        .ok_or_else(|| format!("Daily Mix {mix_id} is no longer available"))?;
+        .find(|m| m.key == mix_key)
+        .ok_or_else(|| format!("Mix '{mix_key}' is no longer available"))?;
 
     let playlists = state.playlists.clone();
     tokio::task::spawn_blocking(move || {

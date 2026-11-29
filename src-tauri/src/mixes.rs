@@ -1,14 +1,17 @@
-//! Daily Mixes (#2295): genre-clustered mixes around the user's recent top
-//! artists, computed on demand and cached in memory for 30 minutes.
+//! Computed mixes (#2295, #2296): Daily Mixes (genre-clustered around recent
+//! top artists) plus On Repeat and Rewind (windowed play-count rankings),
+//! computed on demand and cached in memory for 30 minutes.
 //!
 //! Nothing is written to `playlists`, so dynamic-playlist invariants and the
 //! no-refill rule are unaffected. The pure core (`cluster_artists`,
-//! `build_daily_mixes`) is unit-testable without SQLite; `DailyMixCache` and
-//! `load_or_generate` own the caching and DB/network edges.
+//! `build_mixes_from_clusters`, `build_rotation_mixes`) is unit-testable
+//! without SQLite; `DailyMixCache` and `get_or_build_mixes` own caching and DB
+//! edges.
 
-use crate::models::{Song, LISTENED_SOURCES_SQL};
+use crate::models::{parse_multi_value, Song, LISTENED_SOURCES_SQL};
 use crate::similar_artists::{self, ArtistSeed, SimilarArtistsCache};
 use crate::song_mix::{self, MixOptions, Pool, Profile, Tuning};
+use crate::stats_summary::{excluded_keys, SONG_EXCLUSION_FILTER};
 use anyhow::Result;
 use parking_lot::Mutex;
 use rand::rngs::StdRng;
@@ -20,6 +23,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const LOOKBACK_SECS: i64 = 90 * 24 * 60 * 60;
+const ON_REPEAT_WINDOW_SECS: i64 = 30 * 24 * 60 * 60;
+const REWIND_WINDOW_SECS: i64 = 365 * 24 * 60 * 60;
+const MIN_ROTATION_PLAYS: u32 = 2;
 const TOP_ARTISTS_LIMIT: usize = 30;
 const MIN_CLUSTER_ARTISTS: usize = 2;
 const MAX_SEED_ARTISTS_PER_MIX: usize = 4;
@@ -28,6 +34,24 @@ const MIX_SONG_LIMIT: usize = 50;
 const MIN_MIX_SONGS: usize = 10;
 const CACHE_TTL: Duration = Duration::from_secs(30 * 60);
 const TUNING: Tuning = Tuning { bpm_window: 15.0 };
+
+/// Discriminator for computed mixes shown on Home.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case", tag = "type")]
+pub enum MixKind {
+    Daily { number: u8 },
+    OnRepeat,
+    Rewind,
+}
+
+/// Per-song play counts across the 30-day and 365-to-30-day windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SongWindowStats {
+    pub song_id: i64,
+    pub plays_30d: u32,
+    pub plays_365_to_30d: u32,
+    pub latest_played_at: i64,
+}
 
 /// A top artist from recent play history, ranked by play count.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,19 +67,21 @@ pub struct MixCluster {
     pub seed_artists: Vec<TopArtist>,
 }
 
-/// A generated Daily Mix held in memory.
+/// A generated mix held in memory.
 #[derive(Debug, Clone)]
 pub struct BuiltMix {
-    pub id: u8,
+    pub key: String,
+    pub kind: MixKind,
     pub seed_artists: Vec<String>,
     pub song_ids: Vec<i64>,
 }
 
-/// Summary returned to the frontend for the Daily Mixes cards.
+/// Summary returned to the frontend for the Mixes cards.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DailyMixSummary {
-    pub id: u8,
+pub struct MixSummary {
+    pub key: String,
+    pub kind: MixKind,
     pub seed_artists: Vec<String>,
     pub song_count: usize,
     pub cover_songs: Vec<Song>,
@@ -259,7 +285,8 @@ pub fn build_mixes_from_clusters(
         let song_ids = song_mix::pick(&profile, pool, &opts, &mut rng);
         if song_ids.len() >= MIN_MIX_SONGS {
             mixes.push(BuiltMix {
-                id: next_id,
+                key: format!("daily:{next_id}"),
+                kind: MixKind::Daily { number: next_id },
                 seed_artists: seed_names,
                 song_ids,
             });
@@ -319,7 +346,106 @@ fn artist_mbids_from_pool(pool: &Pool) -> HashMap<String, String> {
     out
 }
 
-/// Returns today's Daily Mixes from the 30-minute cache or computes them on demand.
+/// Ranks On Repeat and Rewind song IDs from per-song window stats.
+///
+/// - **On Repeat**: `plays_30d >= 2`, ordered by `plays_30d DESC`, `latest_played_at DESC`, `song_id ASC`.
+/// - **Rewind**: `plays_30d == 0 && plays_365_to_30d >= 2`, ordered by `plays_365_to_30d DESC`, `latest_played_at DESC`, `song_id ASC`.
+///
+/// Each mix is capped at `MIX_SONG_LIMIT` (50) and omitted (empty) below `MIN_MIX_SONGS` (10).
+pub fn build_rotation_mixes(stats: &[SongWindowStats]) -> (Vec<i64>, Vec<i64>) {
+    let mut on_repeat: Vec<&SongWindowStats> = stats
+        .iter()
+        .filter(|s| s.plays_30d >= MIN_ROTATION_PLAYS)
+        .collect();
+    on_repeat.sort_by(|a, b| {
+        b.plays_30d
+            .cmp(&a.plays_30d)
+            .then_with(|| b.latest_played_at.cmp(&a.latest_played_at))
+            .then_with(|| a.song_id.cmp(&b.song_id))
+    });
+    let on_repeat_ids: Vec<i64> = if on_repeat.len() >= MIN_MIX_SONGS {
+        on_repeat
+            .into_iter()
+            .take(MIX_SONG_LIMIT)
+            .map(|s| s.song_id)
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    let mut rewind: Vec<&SongWindowStats> = stats
+        .iter()
+        .filter(|s| s.plays_30d == 0 && s.plays_365_to_30d >= MIN_ROTATION_PLAYS)
+        .collect();
+    rewind.sort_by(|a, b| {
+        b.plays_365_to_30d
+            .cmp(&a.plays_365_to_30d)
+            .then_with(|| b.latest_played_at.cmp(&a.latest_played_at))
+            .then_with(|| a.song_id.cmp(&b.song_id))
+    });
+    let rewind_ids: Vec<i64> = if rewind.len() >= MIN_MIX_SONGS {
+        rewind
+            .into_iter()
+            .take(MIX_SONG_LIMIT)
+            .map(|s| s.song_id)
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    (on_repeat_ids, rewind_ids)
+}
+
+/// Loads per-song play counts for the last 30 days and the 365-to-30-day window
+/// in a single grouped `play_history` query, respecting `stats_exclusions`
+/// (`song`, `album`, `artist`, `genre`) and skipping unavailable/non-library songs.
+pub fn load_song_window_stats(conn: &Connection, now: i64) -> Result<Vec<SongWindowStats>> {
+    let cutoff_30d = now - ON_REPEAT_WINDOW_SECS;
+    let cutoff_365d = now - REWIND_WINDOW_SECS;
+    let excluded_genres = excluded_keys(conn, "genre")?;
+    let sql = format!(
+        "SELECT ph.song_id,
+                SUM(CASE WHEN ph.played_at >= ?1 THEN 1 ELSE 0 END) AS plays_30d,
+                SUM(CASE WHEN ph.played_at >= ?2 AND ph.played_at < ?1 THEN 1 ELSE 0 END) AS plays_365_to_30d,
+                MAX(ph.played_at) AS latest_played_at,
+                COALESCE(s.genre, '') AS genre
+         FROM play_history ph
+         JOIN songs s ON s.id = ph.song_id
+         WHERE ph.played_at >= ?2
+           AND s.source IN ({lib})
+           AND s.unavailable = 0
+           AND {excl}
+         GROUP BY ph.song_id",
+        lib = *LISTENED_SOURCES_SQL,
+        excl = SONG_EXCLUSION_FILTER,
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt
+        .query_map(params![cutoff_30d, cutoff_365d], |row| {
+            Ok((
+                SongWindowStats {
+                    song_id: row.get(0)?,
+                    plays_30d: row.get::<_, i64>(1)?.max(0) as u32,
+                    plays_365_to_30d: row.get::<_, i64>(2)?.max(0) as u32,
+                    latest_played_at: row.get(3)?,
+                },
+                row.get::<_, String>(4)?,
+            ))
+        })?
+        .filter_map(|r| r.ok())
+        .filter(|(_, genre)| {
+            excluded_genres.is_empty()
+                || !parse_multi_value(genre)
+                    .into_iter()
+                    .any(|g| excluded_genres.contains(&g.to_lowercase()))
+        })
+        .map(|(stats, _)| stats)
+        .collect();
+    Ok(rows)
+}
+
+/// Returns today's computed mixes (On Repeat, Rewind, and Daily Mixes) from the
+/// 30-minute cache or computes them on demand.
 pub async fn get_or_build_mixes(
     db: &Arc<crate::db::Database>,
     cache: &Arc<DailyMixCache>,
@@ -332,46 +458,65 @@ pub async fn get_or_build_mixes(
     }
 
     let now = crate::clock::unix_now();
-    let (top_artists, pool) = crate::db::run_blocking(db, move |conn| {
+    let (window_stats, top_artists, pool) = crate::db::run_blocking(db, move |conn| {
+        let stats = load_song_window_stats(conn, now)?;
         let top = load_top_artists_90d(conn, now)?;
         let pool = Pool::load(conn)?;
-        Ok((top, pool))
+        Ok((stats, top, pool))
     })
     .await
     .map_err(|e| e.to_string())?;
 
-    if top_artists.is_empty() {
-        cache.set(day_number, Vec::new());
-        return Ok(Vec::new());
+    let (on_repeat_ids, rewind_ids) = build_rotation_mixes(&window_stats);
+
+    let mut built = Vec::new();
+    if !on_repeat_ids.is_empty() {
+        built.push(BuiltMix {
+            key: "on_repeat".to_string(),
+            kind: MixKind::OnRepeat,
+            seed_artists: Vec::new(),
+            song_ids: on_repeat_ids,
+        });
+    }
+    if !rewind_ids.is_empty() {
+        built.push(BuiltMix {
+            key: "rewind".to_string(),
+            kind: MixKind::Rewind,
+            seed_artists: Vec::new(),
+            song_ids: rewind_ids,
+        });
     }
 
-    let artist_genres = artist_genres_from_pool(&pool);
-    let clusters = cluster_artists(&top_artists, &artist_genres);
-    let mbids = artist_mbids_from_pool(&pool);
+    if !top_artists.is_empty() {
+        let artist_genres = artist_genres_from_pool(&pool);
+        let clusters = cluster_artists(&top_artists, &artist_genres);
+        let mbids = artist_mbids_from_pool(&pool);
 
-    let mut similar_per_cluster = Vec::with_capacity(clusters.len());
-    for cluster in &clusters {
-        let seeds: Vec<ArtistSeed> = cluster
-            .seed_artists
-            .iter()
-            .take(similar_artists::MAX_SEED_ARTISTS)
-            .map(|a| ArtistSeed {
-                artist_key: a.artist_key.clone(),
-                musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
-            })
-            .collect();
-        similar_per_cluster
-            .push(similar_artists::resolve_for_seeds(db, similar_cache, seeds).await);
+        let mut similar_per_cluster = Vec::with_capacity(clusters.len());
+        for cluster in &clusters {
+            let seeds: Vec<ArtistSeed> = cluster
+                .seed_artists
+                .iter()
+                .take(similar_artists::MAX_SEED_ARTISTS)
+                .map(|a| ArtistSeed {
+                    artist_key: a.artist_key.clone(),
+                    musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
+                })
+                .collect();
+            similar_per_cluster
+                .push(similar_artists::resolve_for_seeds(db, similar_cache, seeds).await);
+        }
+
+        built.extend(build_mixes_from_clusters(
+            &clusters,
+            &artist_genres,
+            &pool,
+            &similar_per_cluster,
+            day_number,
+            now,
+        ));
     }
 
-    let built = build_mixes_from_clusters(
-        &clusters,
-        &artist_genres,
-        &pool,
-        &similar_per_cluster,
-        day_number,
-        now,
-    );
     cache.set(day_number, built.clone());
     Ok(built)
 }
@@ -491,7 +636,8 @@ mod tests {
             build_mixes_from_clusters(&clusters, &artist_genres, &pool, &[], 101, 1_700_086_400);
 
         assert_eq!(day1_a.len(), 1);
-        assert_eq!(day1_a[0].id, 1);
+        assert_eq!(day1_a[0].key, "daily:1");
+        assert_eq!(day1_a[0].kind, MixKind::Daily { number: 1 });
         assert_eq!(day1_a[0].song_ids, day1_b[0].song_ids);
         assert!(day1_a[0].song_ids.len() >= MIN_MIX_SONGS);
         assert_ne!(day1_a[0].song_ids, day2[0].song_ids);
@@ -505,5 +651,114 @@ mod tests {
         assert!(cache.get_valid(11).is_none());
         cache.invalidate();
         assert!(cache.get_valid(10).is_none());
+    }
+
+    #[test]
+    fn build_rotation_mixes_ranks_filters_and_caps() {
+        let mut stats = Vec::new();
+        // 12 songs with >=2 plays in 30d (should appear in On Repeat, not Rewind)
+        for i in 1..=12 {
+            stats.push(SongWindowStats {
+                song_id: i,
+                plays_30d: (i as u32) + 1, // 2..=13
+                plays_365_to_30d: 10,      // even with prior plays, 30d > 0 excludes from Rewind
+                latest_played_at: 1000 + i,
+            });
+        }
+        // Single-play in 30d -> excluded from both
+        stats.push(SongWindowStats {
+            song_id: 999,
+            plays_30d: 1,
+            plays_365_to_30d: 5,
+            latest_played_at: 2000,
+        });
+        // 55 songs with 0 plays in 30d and >=2 plays in 365-to-30d -> Rewind capped at 50
+        for i in 100..155 {
+            stats.push(SongWindowStats {
+                song_id: i,
+                plays_30d: 0,
+                plays_365_to_30d: (i as u32) - 98, // 2..=56
+                latest_played_at: 500 + i,
+            });
+        }
+
+        let (on_repeat, rewind) = build_rotation_mixes(&stats);
+        assert_eq!(on_repeat.len(), 12);
+        assert_eq!(on_repeat[0], 12); // highest plays_30d (13)
+        assert_eq!(on_repeat[11], 1); // lowest plays_30d (2)
+        assert!(!on_repeat.contains(&999));
+
+        assert_eq!(rewind.len(), MIX_SONG_LIMIT);
+        assert_eq!(rewind[0], 154); // highest plays_365_to_30d (56)
+        assert!(!rewind.contains(&1)); // played in last 30d
+    }
+
+    #[test]
+    fn build_rotation_mixes_omits_below_ten_songs() {
+        let stats: Vec<SongWindowStats> = (1..=9)
+            .map(|id| SongWindowStats {
+                song_id: id,
+                plays_30d: 3,
+                plays_365_to_30d: 0,
+                latest_played_at: 1000,
+            })
+            .collect();
+        let (on_repeat, rewind) = build_rotation_mixes(&stats);
+        assert!(on_repeat.is_empty());
+        assert!(rewind.is_empty());
+    }
+
+    #[test]
+    fn load_song_window_stats_respects_windows_exclusions_and_availability() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = crate::db::Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        let now = 1_800_000_000_i64;
+        let in_30d = now - 5 * 86_400;
+        let in_year = now - 60 * 86_400;
+        let too_old = now - 400 * 86_400;
+
+        for (id, artist, album, genre, unavail) in [
+            (1, "KeepArtist", "KeepAlbum", "Rock", 0),
+            (2, "ExclArtist", "KeepAlbum2", "Rock", 0),
+            (3, "KeepArtist3", "KeepAlbum3", "ExcludedGenre", 0),
+            (4, "KeepArtist4", "KeepAlbum4", "Rock", 1),
+        ] {
+            conn.execute(
+                "INSERT INTO songs (id, path, title, artist, album, album_key, genre, source, unavailable)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 1, ?8)",
+                params![id, format!("/music/{id}.flac"), format!("T{id}"), artist, album, album.to_lowercase(), genre, unavail],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO stats_exclusions (entity_type, entity_key) VALUES ('artist', 'exclartist'), ('genre', 'excludedgenre')",
+            [],
+        )
+        .unwrap();
+
+        // Song 1: 2 plays in 30d, 1 play in 365-to-30d, 1 play > 365d (ignored)
+        for ts in [in_30d, in_30d - 10, in_year, too_old] {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', 1, ?1)",
+                params![ts],
+            )
+            .unwrap();
+        }
+        // Songs 2, 3, 4: played in 30d, but excluded or unavailable
+        for id in [2_i64, 3, 4] {
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![id, in_30d],
+            )
+            .unwrap();
+        }
+
+        let rows = load_song_window_stats(&conn, now).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].song_id, 1);
+        assert_eq!(rows[0].plays_30d, 2);
+        assert_eq!(rows[0].plays_365_to_30d, 1);
+        assert_eq!(rows[0].latest_played_at, in_30d);
     }
 }

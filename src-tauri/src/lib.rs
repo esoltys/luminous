@@ -1197,10 +1197,10 @@ pub fn run() {
             commands::playlist::refresh_all_auto_playlists,
             commands::playlist::start_radio,
             commands::playlist::get_radio_songs,
-            // Daily Mixes commands
-            commands::mixes::get_daily_mixes,
-            commands::mixes::get_daily_mix_songs,
-            commands::mixes::save_daily_mix_as_playlist,
+            // Mixes commands
+            commands::mixes::get_mixes,
+            commands::mixes::get_mix_songs,
+            commands::mixes::save_mix_as_playlist,
             // Cover Art commands
             commands::cover::get_cover_art_uri,
             commands::cover::fetch_remote_cover,

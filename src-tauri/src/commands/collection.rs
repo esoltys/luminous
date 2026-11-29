@@ -566,11 +566,15 @@ pub async fn get_recently_played_songs(
 
 #[tauri::command]
 pub async fn clear_play_history(state: State<'_, AppState>) -> Result<(), String> {
-    crate::collection::with_collection_scanner(state.db.clone(), |scanner| {
+    let result = crate::collection::with_collection_scanner(state.db.clone(), |scanner| {
         scanner.clear_play_history()
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string());
+    if result.is_ok() {
+        state.daily_mixes.invalidate();
+    }
+    result
 }
 
 #[tauri::command]

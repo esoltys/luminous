@@ -1601,9 +1601,14 @@ export interface RadioStationListTags {
   suggestedFromLibrary: RadioBrowserFacetEntry[];
 }
 
-/** Summary of a computed Daily Mix (#2295). */
-export interface DailyMixSummary {
-  id: number;
+/** Discriminator for computed mixes shown on Home (#2295, #2296). */
+export type MixKind =
+  { type: "daily"; number: number } | { type: "on_repeat" } | { type: "rewind" };
+
+/** Summary of a computed mix (#2295, #2296). */
+export interface MixSummary {
+  key: string;
+  kind: MixKind;
   seedArtists: string[];
   songCount: number;
   coverSongs: Song[];

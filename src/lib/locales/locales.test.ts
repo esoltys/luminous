@@ -554,6 +554,7 @@ const IDENTICAL_OK_DE = new Set<string>([
   "auth.scrobbling",
   "tagEditor.historyActorLuminous",
   "tagEditor.historyFormat",
+  "home.mixes", // "Mixes" (same loanword used in "Mixes des Tages")
 ]);
 
 // Brands, acronyms, units, symbols and example URLs or paths that Ukrainian leaves as they are.
