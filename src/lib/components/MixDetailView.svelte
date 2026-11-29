@@ -1,11 +1,10 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {
-    ArrowLeftIcon as ArrowLeft,
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
     PlayIcon as Play,
-    ShuffleIcon as Shuffle,
+    ShareNetworkIcon as Share,
   } from "phosphor-svelte";
   import type { MixSummary, Playlist, Song } from "../types";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
@@ -24,7 +23,9 @@
   import Button from "./Button.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import EmptyState from "./EmptyState.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
+  import ShareModal from "./ShareModal.svelte";
   import SongContextMenu from "./SongContextMenu.svelte";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
@@ -34,6 +35,8 @@
   }
 
   let { mixKey }: Props = $props();
+
+  let showShareModal = $state(false);
 
   const MIX_COL_DEFAULTS: Partial<Record<keyof typeof collectionStore.visibleColumns, string>> = {
     title: "2fr",
@@ -132,16 +135,6 @@
     );
   }
 
-  function handleShufflePlay() {
-    if (sortedSongs.length === 0) return;
-    const ids = sortedSongs.map((s) => s.id);
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-    playerStore.playSongs(ids, 0, undefined, undefined, mixTitle);
-  }
-
   function handlePlaySong(song: Song) {
     const idx = sortedSongs.findIndex((s) => s.id === song.id);
     playerStore.playSongs(
@@ -219,16 +212,7 @@
 {/snippet}
 
 <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-  <div class="px-6 pt-5 pb-4 border-b border-brand-border/60 shrink-0">
-    <button
-      type="button"
-      onclick={() => (navigationStore.selectedMixKey = null)}
-      class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text-secondary hover:text-brand-accent-text transition-colors mb-3 cursor-pointer"
-    >
-      <ArrowLeft class="w-3.5 h-3.5" />
-      {i18n.t("sidebar.home")}
-    </button>
-
+  <div class="px-6 pt-6 pb-4 border-b border-brand-border/60 shrink-0">
     <div class="flex items-start justify-between gap-6">
       <div class="min-w-0 flex-1 space-y-2">
         <h1
@@ -262,14 +246,6 @@
             {i18n.t("artistDetail.playAll")}
           </Button>
           <Button
-            onclick={handleShufflePlay}
-            disabled={loading || sortedSongs.length === 0}
-            variant="secondary"
-          >
-            <Shuffle class="w-4 h-4" />
-            {i18n.t("home.dailyMixShuffle")}
-          </Button>
-          <Button
             onclick={handleSaveAsPlaylist}
             disabled={loading || isSaving || songs.length === 0}
             variant="secondary"
@@ -277,6 +253,16 @@
             <ListPlus class="w-4 h-4" />
             {i18n.t("home.dailyMixSaveAsPlaylist")}
           </Button>
+          <IconActionButton
+            onclick={() => {
+              showShareModal = true;
+            }}
+            title={i18n.t("shareModal.menuItem")}
+            class="shrink-0"
+            disabled={songs.length === 0}
+          >
+            {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
+          </IconActionButton>
         </div>
       </div>
 
@@ -349,6 +335,15 @@
     onAddToPlaylist={() => addSongsToActivePlaylist(Array.from(selectedKeys, Number))}
     onClear={() => {
       selectedKeys = new Set();
+    }}
+  />
+{/if}
+
+{#if showShareModal}
+  <ShareModal
+    entity={{ kind: "playlist", title: mixTitle, songs }}
+    onClose={() => {
+      showShareModal = false;
     }}
   />
 {/if}

@@ -70,16 +70,18 @@
     {onClose}
   />
 
-  <ContextMenuDivider />
+  {#if autoPlaylist.kind !== "daypart"}
+    <ContextMenuDivider />
 
-  <ContextMenuItem
-    icon={pinnedStore.isPinned("auto_playlist", refKey) ? PinOff : Pin}
-    label={pinnedStore.isPinned("auto_playlist", refKey)
-      ? i18n.t("playlists.contextMenuUnpinHome")
-      : i18n.t("playlists.contextMenuPinHome")}
-    onclick={() => {
-      pinnedStore.toggle("auto_playlist", refKey);
-      onClose();
-    }}
-  />
+    <ContextMenuItem
+      icon={pinnedStore.isPinned("auto_playlist", refKey) ? PinOff : Pin}
+      label={pinnedStore.isPinned("auto_playlist", refKey)
+        ? i18n.t("playlists.contextMenuUnpinHome")
+        : i18n.t("playlists.contextMenuPinHome")}
+      onclick={() => {
+        pinnedStore.toggle("auto_playlist", refKey);
+        onClose();
+      }}
+    />
+  {/if}
 </ContextMenu>

@@ -18,6 +18,7 @@ mod snapshot;
 mod sort;
 pub mod tempo_buckets;
 
+pub use auto_sync::daypart_bucket_for_hour;
 pub use dynamic::{
     reconcile_and_sync, reconcile_each_day, DynamicPlaylistDelta, RadioStationListSpec,
 };

@@ -86,14 +86,11 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
 
 pub const PINNED_DEFAULTS_APPLIED_KEY: &str = "pinned_defaults_applied";
 
-pub const DEFAULT_PINNED_ITEMS: [(&str, &str); 2] = [
-    ("auto_playlist", "daypart"),
-    ("auto_playlist", "favourites"),
-];
+pub const DEFAULT_PINNED_ITEMS: [(&str, &str); 1] = [("auto_playlist", "favourites")];
 
 /// Initializes default pins for new installs (#1149):
 /// If defaults have not yet been applied and the user has nothing pinned to Home,
-/// pins the Moment Mix ("daypart") and Favourite Songs ("favourites") once only.
+/// pins Favourite Songs ("favourites") once only.
 /// If the user already had pinned items or if this has already run, leaves existing
 /// pins intact and records that defaults were applied so unpinning everything
 /// does not re-add defaults on next launch.
@@ -742,10 +739,7 @@ mod tests {
         let refs = pinned_refs(&conn).unwrap();
         assert_eq!(
             refs,
-            vec![
-                ("auto_playlist".to_string(), "daypart".to_string()),
-                ("auto_playlist".to_string(), "favourites".to_string()),
-            ]
+            vec![("auto_playlist".to_string(), "favourites".to_string())]
         );
 
         let flag: String = conn
@@ -766,9 +760,8 @@ mod tests {
         let conn = db.pool.get().unwrap();
 
         init_default_pins(&conn).unwrap();
-        assert_eq!(pinned_refs(&conn).unwrap().len(), 2);
+        assert_eq!(pinned_refs(&conn).unwrap().len(), 1);
 
-        unpin(&conn, "auto_playlist", "daypart").unwrap();
         unpin(&conn, "auto_playlist", "favourites").unwrap();
         assert_eq!(pinned_refs(&conn).unwrap().len(), 0);
 
