@@ -934,6 +934,9 @@ export const fr: DeepStringRecord<typeof en> = {
     detectTempoKeyLabel: "Détecter le tempo et la tonalité",
     detectTempoKeyHint:
       "Complète les étiquettes BPM et tonalité manquantes en analysant vos chansons en arrière-plan. Chaque chanson est lue une fois, ce qui peut prendre du temps sur une grande bibliothèque ou un lecteur réseau.",
+    discoverEnabledLabel: "Découvrir des artistes",
+    discoverEnabledHint:
+      "Recommander des artistes absents de votre bibliothèque sur l’Accueil et dans le panneau d’information.",
     noFoldersTitle: "Aucun dossier surveillé",
     noFoldersText:
       "Cliquez sur « Ajouter un dossier » ci-dessus pour ajouter votre répertoire musical.",
@@ -3449,5 +3452,18 @@ export const fr: DeepStringRecord<typeof en> = {
     menuTitle: "Visualiseur",
     previous: "Visualiseur précédent : {name}",
     next: "Visualiseur suivant : {name}",
+  },
+  discover: {
+    homeTitle: "Découvrir des artistes",
+    similarTitle: "Similaires hors bibliothèque",
+    becauseOne: "Parce que vous aimez {artist}",
+    becauseMany: "Parce que vous aimez {artists} et {last}",
+    moreLikeThis: "Plus dans ce style",
+    lessLikeThis: "Moins dans ce style",
+    notInterested: "Pas intéressé",
+    openMusicBrainz: "Ouvrir sur MusicBrainz",
+    officialLink: "Site officiel",
+    refresh: "Actualiser les recommandations",
+    offlineCached: "Hors ligne (derniers résultats affichés)",
   },
 };

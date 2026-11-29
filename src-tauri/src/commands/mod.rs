@@ -5,6 +5,7 @@ pub mod cover;
 pub mod curation;
 pub mod devices;
 pub mod diagnostics;
+pub mod discover;
 pub mod equalizer;
 pub mod files;
 pub mod loudness;

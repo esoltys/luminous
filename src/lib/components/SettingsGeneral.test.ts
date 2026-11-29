@@ -58,9 +58,25 @@ describe("SettingsGeneral.svelte", () => {
         "Language",
         "Country",
         "Moment Mix",
+        "Discover Artists",
       ]);
       expect(getByRole("switch", { name: "Genre" })).toBeChecked();
       expect(getByRole("switch", { name: "Detect tempo and key" })).not.toBeChecked();
+      expect(getByRole("switch", { name: "Discover Artists" })).toBeChecked();
+    });
+
+    it("persists the Discover Artists toggle (#2297)", async () => {
+      prefs.discoverEnabled = true;
+      const { getByRole } = render(SettingsGeneral);
+      await fireEvent.click(getByRole("switch", { name: "Discover Artists" }));
+
+      expect(prefs.discoverEnabled).toBe(false);
+      expect(invoke).toHaveBeenCalledWith(
+        "set_ui_preferences",
+        expect.objectContaining({
+          prefs: expect.objectContaining({ discover_enabled: false }),
+        }),
+      );
     });
 
     it("persists a family toggle, then re-syncs the auto-playlists", async () => {

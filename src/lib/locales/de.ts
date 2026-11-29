@@ -928,6 +928,9 @@ export const de = {
     detectTempoKeyLabel: "Tempo und Tonart erkennen",
     detectTempoKeyHint:
       "Fehlende BPM- und Tonart-Tags durch eine Analyse der Titel im Hintergrund ergänzen. Jeder Titel wird einmal gelesen, das kann bei großen Bibliotheken oder Netzlaufwerken dauern.",
+    discoverEnabledLabel: "Künstler entdecken",
+    discoverEnabledHint:
+      "Interpreten außerhalb deiner Mediathek auf der Startseite und im Infofenster empfehlen.",
     noFoldersTitle: "Keine überwachten Ordner",
     noFoldersText: "Oben auf „Ordner hinzufügen“ klicken, um dein Musikverzeichnis hinzuzufügen.",
     dynamicThemes: "Dynamische Designs",
@@ -3442,5 +3445,18 @@ export const de = {
     menuTitle: "Visualisierung",
     previous: "Vorherige Visualisierung: {name}",
     next: "Nächste Visualisierung: {name}",
+  },
+  discover: {
+    homeTitle: "Künstler entdecken",
+    similarTitle: "Ähnliche außerhalb der Mediathek",
+    becauseOne: "Weil dir {artist} gefällt",
+    becauseMany: "Weil dir {artists} und {last} gefallen",
+    moreLikeThis: "Mehr davon",
+    lessLikeThis: "Weniger davon",
+    notInterested: "Nicht interessiert",
+    openMusicBrainz: "Auf MusicBrainz öffnen",
+    officialLink: "Offiziell",
+    refresh: "Empfehlungen aktualisieren",
+    offlineCached: "Offline (letzte Ergebnisse angezeigt)",
   },
 };

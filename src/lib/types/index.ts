@@ -68,6 +68,7 @@ export interface SongContextEnrichment {
   artist_begin_area_mbid?: string;
   artist_area_name?: string;
   artist_area_mbid?: string;
+  artist_country?: string | null;
   station_country?: string;
   station_language?: string;
   station_homepage?: string;
@@ -1612,4 +1613,29 @@ export interface MixSummary {
   seedArtists: string[];
   songCount: number;
   coverSongs: Song[];
+}
+
+export type DiscoverFeedbackKind = "more_like_this" | "less_like_this" | "not_interested";
+
+export interface DiscoverReason {
+  artist_name: string;
+  weight: number;
+}
+
+export interface DiscoverRecommendation {
+  artist_key: string;
+  artist_name: string;
+  musicbrainz_artist_id: string | null;
+  official_url?: string | null;
+  score: number;
+  reasons: DiscoverReason[];
+  matched_tags: string[];
+  feedback: DiscoverFeedbackKind | null;
+  first_seen_at: number;
+}
+
+export interface DiscoverResponse {
+  items: DiscoverRecommendation[];
+  online_enabled: boolean;
+  updated_at: number | null;
 }

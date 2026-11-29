@@ -18,8 +18,10 @@
   import { openInPicard } from "../utils/picard";
   import { isLiveSong } from "../types";
   import { isRemoteSource } from "../utils/remoteSource";
+  import { prefs } from "../stores/prefs.svelte";
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
+  import ArtistDiscoverSection from "./ArtistDiscoverSection.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import SocialIcon from "./SocialIcon.svelte";
@@ -40,7 +42,8 @@
     view.subject?.kind === "artist" ? view.subject.name : (view.subject?.song?.artist ?? ""),
   );
   let countryCode = $derived(
-    profileArtist ? collectionStore.getArtistProfile(profileArtist)?.country : null,
+    (profileArtist ? collectionStore.getArtistProfile(profileArtist)?.country : null) ||
+      (song?.album_artist ? collectionStore.getArtistProfile(song.album_artist)?.country : null),
   );
   let isLive = $derived(song != null && isLiveSong(song));
   let canOpenPicard = $derived(song != null && !isRemoteSource(song) && !isLive);
@@ -80,7 +83,7 @@
         beginAreaName={section.context.artist_begin_area_name}
         beginAreaMbid={section.context.artist_begin_area_mbid}
         areaMbid={section.context.artist_area_mbid}
-        {countryCode}
+        countryCode={countryCode || section.context.artist_country}
       />
     {:else if section.id === "stationFacts"}
       <div class="space-y-2 text-xs">
@@ -149,6 +152,9 @@
         onOpenUrl={openExternalUrl}
       />
     {:else if section.id === "links"}
+      {#if prefs.discoverEnabled && profileArtist}
+        <ArtistDiscoverSection artistName={profileArtist} />
+      {/if}
       <div class="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 gap-2.5">
         {#each section.items as item (item.key)}
           <button
@@ -209,6 +215,10 @@
       {/if}
     {/if}
   {/each}
+
+  {#if prefs.discoverEnabled && profileArtist && !sections.some((s) => s.id === "links")}
+    <ArtistDiscoverSection artistName={profileArtist} />
+  {/if}
 
   {#if view.loading}
     <div class="flex items-center gap-2 text-brand-text-secondary">

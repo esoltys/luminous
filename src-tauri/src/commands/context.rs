@@ -47,6 +47,7 @@ pub struct SongContextEnrichment {
     pub artist_begin_area_mbid: Option<String>,
     pub artist_area_name: Option<String>,
     pub artist_area_mbid: Option<String>,
+    pub artist_country: Option<String>,
     pub station_country: Option<String>,
     pub station_language: Option<String>,
     pub station_homepage: Option<String>,
@@ -472,6 +473,10 @@ pub async fn get_song_context(
             }
         }
 
+        result.artist_country = artist_country
+            .as_deref()
+            .filter(|c| !c.is_empty())
+            .map(str::to_string);
         backfill_artist_country(&app, artist_id, artist_country.as_deref()).await;
     }
 
@@ -822,6 +827,11 @@ fn apply_artist_cache(result: &mut SongContextEnrichment, cached: &ArtistCacheRo
     result.artist_begin_area_mbid = cached.begin_area_mbid.clone();
     result.artist_area_name = cached.area_name.clone();
     result.artist_area_mbid = cached.area_mbid.clone();
+    result.artist_country = cached
+        .country
+        .as_deref()
+        .filter(|c| !c.is_empty())
+        .map(str::to_string);
     result.fetched_at = Some(cached.fetched_at);
 }
 

@@ -8,6 +8,7 @@
     ListPlusIcon as ListPlus,
     PlayIcon as Play,
     ShuffleIcon as Shuffle,
+    ArrowsClockwiseIcon as RefreshCw,
   } from "phosphor-svelte";
   import type {
     MixSummary,
@@ -17,6 +18,9 @@
     StatsTopItem,
     TopAlbumItem,
     ScanProgress,
+    DiscoverFeedbackKind,
+    DiscoverRecommendation,
+    DiscoverResponse,
   } from "../types";
   import type { AlbumStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
@@ -34,6 +38,7 @@
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import MixDetailView from "./MixDetailView.svelte";
+  import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
   import { songsToCoverStack } from "../utils/covers";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
@@ -54,6 +59,14 @@
   let recentlyAdded = $state<HomeItem[]>([]);
   let featuredAlbums = $state<HomeItem[]>([]);
   let mixes = $state<MixSummary[]>([]);
+  let discoverItems = $state<DiscoverRecommendation[]>([]);
+  let discoverOnline = $state(true);
+  let discoverLoading = $state(false);
+  let discoverViewMode = $state<"cards" | "rows">(
+    typeof localStorage !== "undefined" && localStorage.getItem("home_discover_view") === "rows"
+      ? "rows"
+      : "cards",
+  );
   let mixMenu = $state<{ x: number; y: number; mix: MixSummary } | null>(null);
   let isLoading = $state(true);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
@@ -134,6 +147,29 @@
     } finally {
       isLoading = false;
     }
+    void loadDiscover(false);
+  }
+
+  async function loadDiscover(forceRefresh: boolean) {
+    if (!prefs.discoverEnabled) {
+      discoverItems = [];
+      return;
+    }
+    if (discoverLoading) return;
+    discoverLoading = true;
+    try {
+      const res = await invoke<DiscoverResponse>("get_discover_recommendations", {
+        forceRefresh,
+      });
+      if (res && Array.isArray(res.items)) {
+        discoverItems = res.items;
+        discoverOnline = res.online_enabled;
+      }
+    } catch (err) {
+      console.error("Failed to load discover recommendations:", err);
+    } finally {
+      discoverLoading = false;
+    }
   }
 
   async function playMix(mix: MixSummary, shuffle: boolean) {
@@ -164,6 +200,27 @@
     } catch (err) {
       console.error("Failed to save mix as playlist:", err);
       toastStore.show(String(err), "error");
+    }
+  }
+
+  async function handleDiscoverFeedback(
+    item: DiscoverRecommendation,
+    kind: DiscoverFeedbackKind | null,
+  ) {
+    try {
+      const res = await invoke<DiscoverResponse>("set_discover_feedback", {
+        feedback: {
+          artist_key: item.artist_key,
+          artist_name: item.artist_name,
+          musicbrainz_artist_id: item.musicbrainz_artist_id,
+          kind,
+        },
+      });
+      if (res && Array.isArray(res.items)) {
+        discoverItems = res.items;
+      }
+    } catch (err) {
+      console.error("Failed to save discover feedback:", err);
     }
   }
 
@@ -354,6 +411,43 @@
                 />
               {/if}
             </div>
+          {/if}
+
+          {#if prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading)}
+            <CardSection
+              title={i18n.t("discover.homeTitle", {}, "Discover Artists")}
+              viewMode={discoverViewMode}
+              onViewModeChange={(mode) => {
+                discoverViewMode = mode;
+                if (typeof localStorage !== "undefined") {
+                  localStorage.setItem("home_discover_view", mode);
+                }
+              }}
+            >
+              {#snippet headerExtra()}
+                {#if discoverOnline}
+                  <button
+                    type="button"
+                    onclick={() => loadDiscover(true)}
+                    disabled={discoverLoading}
+                    class="p-1.5 rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors disabled:opacity-50"
+                    title={i18n.t("discover.refresh", {}, "Refresh recommendations")}
+                    aria-label={i18n.t("discover.refresh", {}, "Refresh recommendations")}
+                  >
+                    <RefreshCw class="w-4 h-4 {discoverLoading ? 'animate-spin' : ''}" />
+                  </button>
+                {:else}
+                  <span class="text-xs text-brand-text-secondary">
+                    {i18n.t("discover.offlineCached", {}, "Offline (showing last results)")}
+                  </span>
+                {/if}
+              {/snippet}
+              {#snippet children(mode)}
+                {#each discoverItems.slice(0, 8) as item (item.artist_key)}
+                  <DiscoverArtistCard {item} {mode} onFeedback={handleDiscoverFeedback} />
+                {/each}
+              {/snippet}
+            </CardSection>
           {/if}
 
           {#if showEmptyWelcome}

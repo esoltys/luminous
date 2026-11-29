@@ -923,6 +923,9 @@ export const it = {
     detectTempoKeyLabel: "Rileva tempo e tonalità",
     detectTempoKeyHint:
       "Compila i tag BPM e tonalità mancanti analizzando i brani in background. Legge ogni brano una volta, e può richiedere tempo con raccolte grandi o unità di rete.",
+    discoverEnabledLabel: "Scopri artisti",
+    discoverEnabledHint:
+      "Consiglia artisti fuori dalla tua libreria nella Home e nel pannello informazioni.",
     noFoldersTitle: "Nessuna cartella monitorata",
     noFoldersText:
       "Fai clic su «Aggiungi cartella» qui sopra per aggiungere la tua cartella musicale.",
@@ -3425,5 +3428,18 @@ export const it = {
     menuTitle: "Visualizzatore",
     previous: "Visualizzatore precedente: {name}",
     next: "Visualizzatore successivo: {name}",
+  },
+  discover: {
+    homeTitle: "Scopri artisti",
+    similarTitle: "Simili fuori dalla libreria",
+    becauseOne: "Perché ti piace {artist}",
+    becauseMany: "Perché ti piacciono {artists} e {last}",
+    moreLikeThis: "Più simili a questo",
+    lessLikeThis: "Meno simili a questo",
+    notInterested: "Non interessa",
+    openMusicBrainz: "Apri su MusicBrainz",
+    officialLink: "Sito ufficiale",
+    refresh: "Aggiorna consigli",
+    offlineCached: "Offline (ultimi risultati mostrati)",
   },
 };

@@ -1,0 +1,63 @@
+import "@testing-library/jest-dom";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/svelte";
+import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
+import type { DiscoverRecommendation } from "../types";
+
+vi.mock("../utils/openExternalUrl", () => ({
+  openExternalUrl: vi.fn(),
+}));
+
+function makeItem(overrides: Partial<DiscoverRecommendation> = {}): DiscoverRecommendation {
+  return {
+    artist_key: "cocteau twins",
+    artist_name: "Cocteau Twins",
+    musicbrainz_artist_id: "mbid-cocteau",
+    score: 120,
+    reasons: [
+      { artist_name: "Slowdive", weight: 1.5 },
+      { artist_name: "Beach House", weight: 1.3 },
+    ],
+    matched_tags: ["shoegaze", "dream pop"],
+    feedback: null,
+    first_seen_at: 1_700_000_000,
+    ...overrides,
+  };
+}
+
+describe("DiscoverArtistCard.svelte", () => {
+  it("renders artist name, reason, and external links", () => {
+    const onFeedback = vi.fn();
+    render(DiscoverArtistCard, { props: { item: makeItem(), onFeedback } });
+
+    expect(screen.getByText("Cocteau Twins")).toBeInTheDocument();
+    expect(screen.getByText("Because you like Slowdive and Beach House")).toBeInTheDocument();
+    expect(screen.getByText("MusicBrainz")).toBeInTheDocument();
+    expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
+  });
+
+  it("renders Official link first when official_url is present", () => {
+    const onFeedback = vi.fn();
+    render(DiscoverArtistCard, {
+      props: { item: makeItem({ official_url: "https://cocteautwins.com" }), onFeedback },
+    });
+
+    expect(screen.getByText("Official")).toBeInTheDocument();
+    expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
+  });
+
+  it("dispatches feedback toggles and not_interested", async () => {
+    const onFeedback = vi.fn();
+    const item = makeItem();
+    render(DiscoverArtistCard, { props: { item, onFeedback } });
+
+    await fireEvent.click(screen.getByLabelText("More like this"));
+    expect(onFeedback).toHaveBeenCalledWith(item, "more_like_this");
+
+    await fireEvent.click(screen.getByLabelText("Less like this"));
+    expect(onFeedback).toHaveBeenCalledWith(item, "less_like_this");
+
+    await fireEvent.click(screen.getByLabelText("Not interested"));
+    expect(onFeedback).toHaveBeenCalledWith(item, "not_interested");
+  });
+});

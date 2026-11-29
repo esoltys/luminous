@@ -1007,6 +1007,9 @@ export const uk = {
     detectTempoKeyLabel: "Визначати темп і тональність",
     detectTempoKeyHint:
       "Заповнює відсутні теги BPM і тональності, аналізуючи пісні у фоновому режимі. Кожна пісня читається один раз, що може тривати довго у великих бібліотеках або на мережевих дисках.",
+    discoverEnabledLabel: "Відкрити виконавців",
+    discoverEnabledHint:
+      "Рекомендувати виконавців поза медіатекою на Головній та на панелі інформації.",
     noFoldersTitle: "Немає відстежуваних папок",
     noFoldersText: "Натисніть «Додати папку» вище, щоб додати каталог із музикою.",
     dynamicThemes: "Динамічні теми",
@@ -3629,5 +3632,18 @@ export const uk = {
     menuTitle: "Візуалізатор",
     previous: "Попередній візуалізатор: {name}",
     next: "Наступний візуалізатор: {name}",
+  },
+  discover: {
+    homeTitle: "Відкрити виконавців",
+    similarTitle: "Схожі поза медіатекою",
+    becauseOne: "Тому що вам подобається {artist}",
+    becauseMany: "Тому що вам подобаються {artists} та {last}",
+    moreLikeThis: "Більше подібного",
+    lessLikeThis: "Менше подібного",
+    notInterested: "Не цікавить",
+    openMusicBrainz: "Відкрити на MusicBrainz",
+    officialLink: "Офіційний сайт",
+    refresh: "Оновити рекомендації",
+    offlineCached: "Офлайн (показано останні результати)",
   },
 };

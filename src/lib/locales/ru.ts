@@ -1011,6 +1011,9 @@ export const ru = {
     detectTempoKeyLabel: "Определять темп и тональность",
     detectTempoKeyHint:
       "Заполняет отсутствующие теги BPM и тональности, анализируя песни в фоновом режиме. Каждая песня читается один раз, что может занять время в больших библиотеках или на сетевых дисках.",
+    discoverEnabledLabel: "Открыть исполнителей",
+    discoverEnabledHint:
+      "Рекомендовать исполнителей вне медиатеки на Главной и в панели информации.",
     noFoldersTitle: "Нет отслеживаемых папок",
     noFoldersText: "Нажмите «Добавить папку» выше, чтобы добавить папку с музыкой.",
     dynamicThemes: "Динамические темы",
@@ -3640,5 +3643,18 @@ export const ru = {
     menuTitle: "Визуализатор",
     previous: "Предыдущий визуализатор: {name}",
     next: "Следующий визуализатор: {name}",
+  },
+  discover: {
+    homeTitle: "Открыть исполнителей",
+    similarTitle: "Похожие вне медиатеки",
+    becauseOne: "Потому что вам нравится {artist}",
+    becauseMany: "Потому что вам нравятся {artists} и {last}",
+    moreLikeThis: "Больше похожего",
+    lessLikeThis: "Меньше похожего",
+    notInterested: "Не интересно",
+    openMusicBrainz: "Открыть на MusicBrainz",
+    officialLink: "Официальный сайт",
+    refresh: "Обновить рекомендации",
+    offlineCached: "Офлайн (показаны последние результаты)",
   },
 };
