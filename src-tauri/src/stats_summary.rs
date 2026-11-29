@@ -62,7 +62,7 @@ const TOP_N: i64 = 10;
 
 /// SQL fragment excluding plays of songs that are flagged directly, or whose
 /// album or artist is flagged in `stats_exclusions`.
-const SONG_EXCLUSION_FILTER: &str = "NOT EXISTS (
+pub(crate) const SONG_EXCLUSION_FILTER: &str = "NOT EXISTS (
     SELECT 1 FROM stats_exclusions se
     WHERE (se.entity_type = 'song' AND se.entity_key = CAST(s.id AS TEXT))
        OR (se.entity_type = 'album' AND s.album_key IS NOT NULL AND s.album_key != '' AND se.entity_key = s.album_key)
@@ -352,7 +352,7 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
         .collect())
 }
 
-fn excluded_keys(
+pub(crate) fn excluded_keys(
     conn: &Connection,
     entity_type: &str,
 ) -> Result<std::collections::HashSet<String>> {

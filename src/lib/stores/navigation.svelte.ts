@@ -84,7 +84,7 @@ interface NavigationView {
   selectedAlbumKey: string | null;
   selectedPlaylistId: number | null;
   selectedAutoPlaylist: AutoPlaylistRef | null;
-  selectedDailyMixId: number | null;
+  selectedMixKey: string | null;
   filesLocation: FilesLocation | null;
 }
 
@@ -179,17 +179,17 @@ class NavigationStore {
   private _selectedAlbumKey = $state<string | null>(null);
   private _selectedPlaylistId = $state<number | null>(null);
   private _selectedAutoPlaylist = $state<AutoPlaylistRef | null>(null);
-  private _selectedDailyMixId = $state<number | null>(null);
+  private _selectedMixKey = $state<string | null>(null);
 
-  /** Selected Daily Mix id (1..=6) for DailyMixDetailView (rendered inside HomeView). */
-  get selectedDailyMixId() {
-    return this._selectedDailyMixId;
+  /** Selected mix key ("on_repeat", "rewind", "daily:1"..) for MixDetailView (rendered inside HomeView). */
+  get selectedMixKey() {
+    return this._selectedMixKey;
   }
-  set selectedDailyMixId(val) {
-    this._selectedDailyMixId = val;
+  set selectedMixKey(val) {
+    this._selectedMixKey = val;
     if (typeof window !== "undefined") {
-      if (val !== null) localStorage.setItem("navigation_selectedDailyMixId", String(val));
-      else localStorage.removeItem("navigation_selectedDailyMixId");
+      if (val !== null) localStorage.setItem("navigation_selectedMixKey", val);
+      else localStorage.removeItem("navigation_selectedMixKey");
     }
     this.scheduleRecordHistory();
   }
@@ -360,7 +360,7 @@ class NavigationStore {
       selectedAlbumKey: this._selectedAlbumKey,
       selectedPlaylistId: this._selectedPlaylistId,
       selectedAutoPlaylist: this._selectedAutoPlaylist,
-      selectedDailyMixId: this._selectedDailyMixId,
+      selectedMixKey: this._selectedMixKey,
       filesLocation: this._filesLocation,
     };
   }
@@ -396,7 +396,7 @@ class NavigationStore {
     this.selectedAlbumName = snap.selectedAlbumName;
     this.selectedPlaylistId = snap.selectedPlaylistId;
     this.selectedAutoPlaylist = snap.selectedAutoPlaylist;
-    this.selectedDailyMixId = snap.selectedDailyMixId ?? null;
+    this.selectedMixKey = snap.selectedMixKey ?? null;
     this.filesLocation = snap.filesLocation;
     if (snap.selectedPlaylistId !== null) {
       playlistsStore.selectPlaylist(snap.selectedPlaylistId);
@@ -443,8 +443,8 @@ class NavigationStore {
       const savedPlaylistId = localStorage.getItem("navigation_selectedPlaylistId");
       if (savedPlaylistId) this._selectedPlaylistId = parseInt(savedPlaylistId, 10);
 
-      const savedDailyMixId = localStorage.getItem("navigation_selectedDailyMixId");
-      if (savedDailyMixId) this._selectedDailyMixId = parseInt(savedDailyMixId, 10);
+      const savedMixKey = localStorage.getItem("navigation_selectedMixKey");
+      if (savedMixKey) this._selectedMixKey = savedMixKey;
 
       const savedAutoPlaylist = localStorage.getItem("navigation_selectedAutoPlaylist");
       if (savedAutoPlaylist) {
@@ -561,12 +561,12 @@ class NavigationStore {
     });
   }
 
-  /** Opens a Daily Mix detail view inside Home (#2295). */
-  viewDailyMix(mixId: number) {
+  /** Opens a Mix detail view inside Home (#2295, #2296). */
+  viewMix(mixKey: string) {
     collectionStore.searchQuery = "";
     collectionStore.searchResults = [];
     this.activeTab = "home";
-    this.selectedDailyMixId = mixId;
+    this.selectedMixKey = mixKey;
   }
 
   /** Opens a genre tag's auto-playlist detail view. */

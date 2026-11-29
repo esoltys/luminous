@@ -40,6 +40,7 @@ interface UiPreferences {
   genre_view_mode: string;
   genre_cards_view_mode: CollectionViewMode;
   pinned_view_mode: CollectionViewMode;
+  mixes_view_mode: CollectionViewMode;
   radio_saved_view_mode: CollectionViewMode;
   artist_releases_view_mode: CollectionViewMode;
   genre_sort_field: GenreSortField;
@@ -85,6 +86,7 @@ class PrefsStore {
    * Genres tab (mirrors the Albums/Artists cards-vs-rows toggle). */
   genreCardsViewMode = $state<CollectionViewMode>("cards");
   pinnedViewMode = $state<CollectionViewMode>("cards");
+  mixesViewMode = $state<CollectionViewMode>("cards");
   radioSavedViewMode = $state<CollectionViewMode>("cards");
   /** Shared by every release and playlist section of the artist view. */
   artistReleasesViewMode = $state<CollectionViewMode>("cards");
@@ -138,6 +140,7 @@ class PrefsStore {
     this.playlistsCustomViewMode = prefs.playlists_custom_view_mode;
     this.genreCardsViewMode = prefs.genre_cards_view_mode;
     this.pinnedViewMode = prefs.pinned_view_mode;
+    this.mixesViewMode = prefs.mixes_view_mode ?? "cards";
     this.radioSavedViewMode = prefs.radio_saved_view_mode ?? "cards";
     this.artistReleasesViewMode = prefs.artist_releases_view_mode;
     this.genreSortField = prefs.genre_sort_field;
@@ -210,6 +213,7 @@ class PrefsStore {
       genre_view_mode: "genre",
       genre_cards_view_mode: this.genreCardsViewMode,
       pinned_view_mode: this.pinnedViewMode,
+      mixes_view_mode: this.mixesViewMode,
       radio_saved_view_mode: this.radioSavedViewMode,
       artist_releases_view_mode: this.artistReleasesViewMode,
       genre_sort_field: this.genreSortField,
@@ -313,6 +317,11 @@ class PrefsStore {
 
   setPinnedViewMode(mode: CollectionViewMode) {
     this.pinnedViewMode = mode;
+    this.save();
+  }
+
+  setMixesViewMode(mode: CollectionViewMode) {
+    this.mixesViewMode = mode;
     this.save();
   }
 

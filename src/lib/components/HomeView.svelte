@@ -10,7 +10,7 @@
     ShuffleIcon as Shuffle,
   } from "phosphor-svelte";
   import type {
-    DailyMixSummary,
+    MixSummary,
     HomeItem,
     Playlist,
     Song,
@@ -21,6 +21,7 @@
   import type { AlbumStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
+  import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
   import TopTenList from "./TopTenList.svelte";
@@ -32,8 +33,9 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import DailyMixDetailView from "./DailyMixDetailView.svelte";
+  import MixDetailView from "./MixDetailView.svelte";
   import { songsToCoverStack } from "../utils/covers";
+  import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
@@ -41,17 +43,18 @@
   import { rememberScroll } from "../utils/scrollMemory";
   import { getDaypartBucket } from "../utils/daypart";
   import { formatWeekRange } from "../utils/date";
-  import { provideCardAppearance } from "../utils/cardAppearance";
+  import { provideCardAppearance, rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   // Home drops the filled, bordered box from every tile and list row beneath it (#2044).
   provideCardAppearance("plain");
+  const appearance = useCardAppearance();
 
   let topAlbums = $state<StatsTopItem[]>([]);
   let topAlbumsPeriodStart = $state<number | null>(null);
   let recentlyAdded = $state<HomeItem[]>([]);
   let featuredAlbums = $state<HomeItem[]>([]);
-  let dailyMixes = $state<DailyMixSummary[]>([]);
-  let dailyMixMenu = $state<{ x: number; y: number; mix: DailyMixSummary } | null>(null);
+  let mixes = $state<MixSummary[]>([]);
+  let mixMenu = $state<{ x: number; y: number; mix: MixSummary } | null>(null);
   let isLoading = $state(true);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
 
@@ -115,17 +118,17 @@
   async function loadCuratedData() {
     isLoading = true;
     try {
-      const [top, added, featured, mixes] = await Promise.all([
+      const [top, added, featured, loadedMixes] = await Promise.all([
         invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
-        invoke<DailyMixSummary[]>("get_daily_mixes"),
+        invoke<MixSummary[]>("get_mixes"),
       ]);
       topAlbums = top.map(toStatsTopItem);
       topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
-      dailyMixes = mixes;
+      mixes = loadedMixes;
     } catch (err) {
       console.error("Failed to load curated data:", err);
     } finally {
@@ -133,9 +136,9 @@
     }
   }
 
-  async function playDailyMix(mixId: number, shuffle: boolean) {
+  async function playMix(mix: MixSummary, shuffle: boolean) {
     try {
-      const songs = await invoke<Song[]>("get_daily_mix_songs", { mixId });
+      const songs = await invoke<Song[]>("get_mix_songs", { mixKey: mix.key });
       if (songs.length === 0) return;
       const ids = songs.map((s) => s.id);
       if (shuffle) {
@@ -144,28 +147,22 @@
           [ids[i], ids[j]] = [ids[j], ids[i]];
         }
       }
-      playerStore.playSongs(
-        ids,
-        0,
-        undefined,
-        undefined,
-        i18n.t("home.dailyMixName", { number: mixId }),
-      );
+      playerStore.playSongs(ids, 0, undefined, undefined, getMixTitle(mix.kind));
     } catch (err) {
-      console.error("Failed to play daily mix:", err);
+      console.error("Failed to play mix:", err);
     }
   }
 
-  async function saveDailyMixAsPlaylist(mixId: number) {
+  async function saveMixAsPlaylist(mix: MixSummary) {
     try {
-      const created = await invoke<Playlist>("save_daily_mix_as_playlist", {
-        mixId,
-        name: i18n.t("home.dailyMixName", { number: mixId }),
+      const created = await invoke<Playlist>("save_mix_as_playlist", {
+        mixKey: mix.key,
+        name: getMixTitle(mix.kind),
       });
       await playlistsStore.refreshPlaylists();
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save daily mix as playlist:", err);
+      console.error("Failed to save mix as playlist:", err);
       toastStore.show(String(err), "error");
     }
   }
@@ -219,8 +216,8 @@
   });
 </script>
 
-{#if navigationStore.selectedDailyMixId !== null}
-  <DailyMixDetailView mixId={navigationStore.selectedDailyMixId} />
+{#if navigationStore.selectedMixKey !== null}
+  <MixDetailView mixKey={navigationStore.selectedMixKey} />
 {:else}
   <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
     <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"home"}>
@@ -243,35 +240,87 @@
         {:else}
           <PinnedRow />
 
-          {#if dailyMixes.length > 0}
-            <CardSection title={i18n.t("home.dailyMixes")}>
-              {#each dailyMixes as mix (mix.id)}
-                {@const covers = songsToCoverStack(mix.coverSongs)}
-                {@const mixTheme = getPlaylistCardTheme("daypart")}
-                <PlaylistCardShell
-                  onClick={() => navigationStore.viewDailyMix(mix.id)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    dailyMixMenu = { x: e.clientX, y: e.clientY, mix };
-                  }}
-                  title={i18n.t("home.dailyMixName", { number: mix.id })}
-                  subtitleLabel={mix.seedArtists.join(", ")}
-                  updatedLabel=""
-                  trackCount={mix.songCount}
-                  countLabel=""
-                >
-                  {#snippet cover()}
-                    <PlaylistCoverFrame gradientClass={mixTheme.gradientClass}>
-                      {#if covers.length > 0}
-                        <CoverStack {covers} hoverEffect sizeClass="w-[82%] h-[82%]" />
-                      {:else}
-                        {@const MixIcon = mixTheme.icon}
-                        <MixIcon class="w-10 h-10 {mixTheme.iconColorClass}" />
-                      {/if}
-                    </PlaylistCoverFrame>
-                  {/snippet}
-                </PlaylistCardShell>
-              {/each}
+          {#if mixes.length > 0}
+            <CardSection
+              title={i18n.t("home.mixes")}
+              viewMode={prefs.mixesViewMode}
+              onViewModeChange={(mode) => prefs.setMixesViewMode(mode)}
+            >
+              {#snippet children(mode)}
+                {#each mixes as mix (mix.key)}
+                  {@const covers = songsToCoverStack(mix.coverSongs)}
+                  {@const mixTheme = getPlaylistCardTheme("daypart")}
+                  {@const title = getMixTitle(mix.kind)}
+                  {@const subtitle = getMixSubtitle(mix)}
+                  {#if mode === "rows"}
+                    <!-- svelte-ignore a11y_no_static_element_interactions -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <div
+                      onclick={() => navigationStore.viewMix(mix.key)}
+                      oncontextmenu={(e) => {
+                        e.preventDefault();
+                        mixMenu = { x: e.clientX, y: e.clientY, mix };
+                      }}
+                      class={rowClasses(appearance)}
+                    >
+                      <div
+                        class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {mixTheme.tintClass}"
+                      >
+                        {#if covers.length > 0}
+                          <CoverStack {covers} sizeClass="w-full h-full" />
+                        {:else}
+                          {@const MixIcon = mixTheme.icon}
+                          <MixIcon class="w-5 h-5 {mixTheme.iconColorClass}" />
+                        {/if}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-brand-text-primary" {title}>
+                          {title}
+                        </p>
+                        {#if subtitle}
+                          <p
+                            class="truncate text-xs text-brand-text-secondary font-medium"
+                            title={subtitle}
+                          >
+                            {subtitle}
+                          </p>
+                        {/if}
+                      </div>
+                      <div class="shrink-0 max-w-40 text-right">
+                        <p
+                          class="text-xs text-brand-text-secondary font-medium tabular-nums truncate"
+                        >
+                          {i18n.plural("playlists.songsCount", mix.songCount)}
+                        </p>
+                      </div>
+                    </div>
+                  {:else}
+                    <PlaylistCardShell
+                      onClick={() => navigationStore.viewMix(mix.key)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        mixMenu = { x: e.clientX, y: e.clientY, mix };
+                      }}
+                      {title}
+                      subtitleLabel={subtitle}
+                      updatedLabel=""
+                      trackCount={mix.songCount}
+                      countLabel=""
+                    >
+                      {#snippet cover()}
+                        <PlaylistCoverFrame gradientClass={mixTheme.gradientClass}>
+                          {#if covers.length > 0}
+                            <CoverStack {covers} hoverEffect sizeClass="w-[82%] h-[82%]" />
+                          {:else}
+                            {@const MixIcon = mixTheme.icon}
+                            <MixIcon class="w-10 h-10 {mixTheme.iconColorClass}" />
+                          {/if}
+                        </PlaylistCoverFrame>
+                      {/snippet}
+                    </PlaylistCardShell>
+                  {/if}
+                {/each}
+              {/snippet}
             </CardSection>
           {/if}
 
@@ -317,14 +366,14 @@
     </div>
   </div>
 
-  {#if dailyMixMenu}
-    {@const menuMix = dailyMixMenu.mix}
-    {@const menuTitle = i18n.t("home.dailyMixName", { number: menuMix.id })}
+  {#if mixMenu}
+    {@const menuMix = mixMenu.mix}
+    {@const menuTitle = getMixTitle(menuMix.kind)}
     <ContextMenu
-      x={dailyMixMenu.x}
-      y={dailyMixMenu.y}
+      x={mixMenu.x}
+      y={mixMenu.y}
       onClose={() => {
-        dailyMixMenu = null;
+        mixMenu = null;
       }}
     >
       <div
@@ -337,16 +386,16 @@
         accent
         label={i18n.t("artistDetail.playAll")}
         onclick={() => {
-          dailyMixMenu = null;
-          void playDailyMix(menuMix.id, false);
+          mixMenu = null;
+          void playMix(menuMix, false);
         }}
       />
       <ContextMenuItem
         icon={Shuffle}
         label={i18n.t("home.dailyMixShuffle")}
         onclick={() => {
-          dailyMixMenu = null;
-          void playDailyMix(menuMix.id, true);
+          mixMenu = null;
+          void playMix(menuMix, true);
         }}
       />
       <ContextMenuDivider />
@@ -354,8 +403,8 @@
         icon={ListPlus}
         label={i18n.t("home.dailyMixSaveAsPlaylist")}
         onclick={() => {
-          dailyMixMenu = null;
-          void saveDailyMixAsPlaylist(menuMix.id);
+          mixMenu = null;
+          void saveMixAsPlaylist(menuMix);
         }}
       />
     </ContextMenu>
