@@ -21,6 +21,8 @@ use tokio::task::JoinSet;
 const MAX_SEEDS: usize = 50;
 const MAX_RECOMMENDATIONS: usize = 24;
 const MAX_CONTEXTUAL_RECOMMENDATIONS: usize = 15;
+const OFFICIAL_URL_CACHE_BACKFILL_CAP: usize = 12;
+const ARTIST_DISCOVER_OFFICIAL_URL_CAP: usize = 5;
 const MAX_REASONS_PER_CARD: usize = 4;
 const SECOND_HOP_SEED_CAP: usize = 5;
 const SECOND_HOP_WEIGHT_FACTOR: f64 = 0.55;
@@ -968,7 +970,12 @@ pub async fn get_or_refresh(
         {
             // Backfill missing official_url entries on cached recommendations
             // (e.g. items ranked #9+ from older caches or prior transient 503s).
-            let newly_resolved = enrich_official_urls(&mut cached_items, &HashMap::new(), 12).await;
+            let newly_resolved = enrich_official_urls(
+                &mut cached_items,
+                &HashMap::new(),
+                OFFICIAL_URL_CACHE_BACKFILL_CAP,
+            )
+            .await;
             if !newly_resolved.is_empty() {
                 let _ = crate::db::run_blocking(db, move |conn| {
                     if let Ok(mut stmt) = conn.prepare(
@@ -1264,15 +1271,12 @@ pub async fn get_artist_discover(
         max_results: MAX_CONTEXTUAL_RECOMMENDATIONS,
     });
 
-    if online_enabled {
-        enrich_official_urls(&mut items, &cached_official_urls, 5).await;
+    let official_url_cap = if online_enabled {
+        ARTIST_DISCOVER_OFFICIAL_URL_CAP
     } else {
-        for item in &mut items {
-            if let Some(Some(url)) = cached_official_urls.get(&item.artist_key) {
-                item.official_url = Some(url.clone());
-            }
-        }
-    }
+        0
+    };
+    enrich_official_urls(&mut items, &cached_official_urls, official_url_cap).await;
 
     Ok(DiscoverResponse {
         items,
