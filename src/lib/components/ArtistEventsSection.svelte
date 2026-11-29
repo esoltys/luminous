@@ -41,7 +41,7 @@
   let showPast = $state(false);
   let page = $state(0);
   let pageDirection = $state<1 | -1>(1);
-  const pageSize = 5;
+  const pageSize = 3;
 
   const isTest = typeof process !== "undefined" && process.env.NODE_ENV === "test";
   const enterDuration = isTest ? 0 : 260;
