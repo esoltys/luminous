@@ -3207,6 +3207,10 @@ fn sample_weighted_by(
         .into_iter()
         .map(|song| {
             let w = weight_fn(&song);
+            debug_assert!(
+                w > 0.0 && w.is_finite(),
+                "sampling weight must be positive and finite, got {w}"
+            );
             // `random` is in [0, 1), so `1.0 - random` is in (0, 1] and `ln` is finite.
             let u = 1.0 - rng.random::<f64>();
             (u.ln() / w, song)
