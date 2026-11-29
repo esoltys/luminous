@@ -35,6 +35,7 @@
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
   import {
     PlayIcon as Play,
+    ListPlusIcon as ListPlus,
     FolderPlusIcon as FolderPlus,
     MusicNotesIcon as Music,
     ArrowsClockwiseIcon as RefreshCw,
@@ -866,6 +867,17 @@
               {/snippet}
             </IconActionButton>
           {/if}
+          {#if kind === "daypart"}
+            <Button
+              onclick={handleSaveAsCustomPlaylist}
+              disabled={loading || songs.length === 0}
+              variant="secondary"
+              class="shrink-0"
+            >
+              <ListPlus class="w-4 h-4" />
+              {i18n.t("home.dailyMixSaveAsPlaylist")}
+            </Button>
+          {/if}
           <IconActionButton
             onclick={() => {
               showShareModal = true;
@@ -876,14 +888,16 @@
           >
             {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
           </IconActionButton>
-          <button
-            bind:this={overflowButtonEl}
-            onclick={toggleOverflowMenu}
-            title={i18n.t("playlists.moreActionsTooltip")}
-            class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
-          >
-            <MoreIcon class="w-4 h-4" />
-          </button>
+          {#if kind !== "daypart"}
+            <button
+              bind:this={overflowButtonEl}
+              onclick={toggleOverflowMenu}
+              title={i18n.t("playlists.moreActionsTooltip")}
+              class="flex items-center justify-center w-10 h-10 rounded-full border border-brand-border text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shadow-xs shrink-0 cursor-pointer"
+            >
+              <MoreIcon class="w-4 h-4" />
+            </button>
+          {/if}
         </div>
 
         {#if hasFillMode(kind) && playlistId !== undefined && !windowLayoutStore.isPinnedHeaderCollapsed}
