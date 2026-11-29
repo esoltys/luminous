@@ -136,9 +136,11 @@
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
         invoke<MixSummary[]>("get_mixes"),
-        invoke<DiscoverResponse>("get_discover_recommendations", { forceRefresh: false }).catch(
-          () => null,
-        ),
+        prefs.discoverEnabled
+          ? invoke<DiscoverResponse>("get_discover_recommendations", { forceRefresh: false }).catch(
+              () => null,
+            )
+          : Promise.resolve(null),
       ]);
       topAlbums = top.map(toStatsTopItem);
       topAlbumsPeriodStart = top[0]?.period_start ?? null;
@@ -415,7 +417,7 @@
             </div>
           {/if}
 
-          {#if discoverItems.length > 0}
+          {#if prefs.discoverEnabled && discoverItems.length > 0}
             <CardSection
               title={i18n.t("discover.homeTitle", {}, "Discover Artists")}
               viewMode={discoverViewMode}

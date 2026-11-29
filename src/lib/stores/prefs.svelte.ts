@@ -25,6 +25,7 @@ interface UiPreferences {
   fanart_fetch_disc_art: boolean;
   save_artwork_to_folders: boolean;
   detect_tempo_and_key: boolean;
+  discover_enabled: boolean;
   verify_audio_integrity_and_provenance: boolean;
   auto_playlists_genre: boolean;
   auto_playlists_decade: boolean;
@@ -66,6 +67,8 @@ class PrefsStore {
   saveArtworkToFolders = $state<boolean>(false);
   /** Estimate BPM and key for songs missing those tags by analysing audio in the background (#1943). Off by default. */
   detectTempoAndKey = $state<boolean>(false);
+  /** Show Discover Artists recommendations on Home and in the info sidebar (#2297). On by default. */
+  discoverEnabled = $state<boolean>(true);
   /** Verify audio file integrity and lossless provenance in the background (#2189). Off by default. */
   verifyAudioIntegrityAndProvenance = $state<boolean>(false);
   /** Which families of auto-playlists the library keeps; all on by default. */
@@ -124,6 +127,7 @@ class PrefsStore {
     this.fanartFetchDiscArt = prefs.fanart_fetch_disc_art;
     this.saveArtworkToFolders = prefs.save_artwork_to_folders;
     this.detectTempoAndKey = prefs.detect_tempo_and_key ?? false;
+    this.discoverEnabled = prefs.discover_enabled ?? true;
     this.verifyAudioIntegrityAndProvenance = prefs.verify_audio_integrity_and_provenance ?? false;
     this.autoPlaylists = {
       genre: prefs.auto_playlists_genre ?? true,
@@ -198,6 +202,7 @@ class PrefsStore {
       fanart_fetch_disc_art: this.fanartFetchDiscArt,
       save_artwork_to_folders: this.saveArtworkToFolders,
       detect_tempo_and_key: this.detectTempoAndKey,
+      discover_enabled: this.discoverEnabled,
       verify_audio_integrity_and_provenance: this.verifyAudioIntegrityAndProvenance,
       auto_playlists_genre: this.autoPlaylists.genre,
       auto_playlists_decade: this.autoPlaylists.decade,
@@ -265,6 +270,11 @@ class PrefsStore {
 
   setDetectTempoAndKey(enabled: boolean) {
     this.detectTempoAndKey = enabled;
+    this.save();
+  }
+
+  setDiscoverEnabled(enabled: boolean) {
+    this.discoverEnabled = enabled;
     this.save();
   }
 

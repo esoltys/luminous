@@ -18,6 +18,7 @@
   import { openInPicard } from "../utils/picard";
   import { isLiveSong } from "../types";
   import { isRemoteSource } from "../utils/remoteSource";
+  import { prefs } from "../stores/prefs.svelte";
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
   import ArtistDiscoverSection from "./ArtistDiscoverSection.svelte";
@@ -211,7 +212,7 @@
     {/if}
   {/each}
 
-  {#if profileArtist}
+  {#if prefs.discoverEnabled && profileArtist}
     <ArtistDiscoverSection artistName={profileArtist} />
   {/if}
 

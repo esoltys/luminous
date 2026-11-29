@@ -923,6 +923,9 @@ export const es = {
     detectTempoKeyLabel: "Detectar tempo y tonalidad",
     detectTempoKeyHint:
       "Completa las etiquetas de BPM y tonalidad que faltan analizando las canciones en segundo plano. Lee cada canción una vez, lo que puede tardar en bibliotecas grandes o unidades de red.",
+    discoverEnabledLabel: "Descubrir artistas",
+    discoverEnabledHint:
+      "Recomendar artistas fuera de tu biblioteca en Inicio y en el panel de información.",
     noFoldersTitle: "No hay carpetas supervisadas",
     noFoldersText: "Haz clic en «Agregar carpeta» para agregar tu directorio de música.",
     dynamicThemes: "Temas dinámicos",

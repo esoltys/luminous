@@ -934,6 +934,9 @@ export const fr: DeepStringRecord<typeof en> = {
     detectTempoKeyLabel: "Détecter le tempo et la tonalité",
     detectTempoKeyHint:
       "Complète les étiquettes BPM et tonalité manquantes en analysant vos chansons en arrière-plan. Chaque chanson est lue une fois, ce qui peut prendre du temps sur une grande bibliothèque ou un lecteur réseau.",
+    discoverEnabledLabel: "Découvrir des artistes",
+    discoverEnabledHint:
+      "Recommander des artistes absents de votre bibliothèque sur l’Accueil et dans le panneau d’information.",
     noFoldersTitle: "Aucun dossier surveillé",
     noFoldersText:
       "Cliquez sur « Ajouter un dossier » ci-dessus pour ajouter votre répertoire musical.",

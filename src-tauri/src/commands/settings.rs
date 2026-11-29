@@ -72,6 +72,8 @@ pub struct UiPreferences {
     /// background (#1943). Off by default: it reads every such song once, which is costly on
     /// large libraries and network drives.
     pub detect_tempo_and_key: bool,
+    /// Discover artists outside the library on Home and in the info sidebar (#2297).
+    pub discover_enabled: bool,
     /// Verify audio file integrity and lossless provenance in the background (#2189).
     /// Off by default: decoding every track once is costly on large or external libraries.
     /// Manual context-menu verification stays available regardless of this setting.
@@ -114,6 +116,7 @@ impl Default for UiPreferences {
             fanart_fetch_disc_art: true,
             save_artwork_to_folders: false,
             detect_tempo_and_key: false,
+            discover_enabled: true,
             verify_audio_integrity_and_provenance: false,
             auto_playlists_genre: true,
             auto_playlists_decade: true,
@@ -179,7 +182,7 @@ impl UiPreferences {
     /// Bool fields, persisted as a literal "true"/"false" string the same
     /// way the FadeSettings bools are — not part of `fields()` since they
     /// aren't domain-checked Strings.
-    fn bool_fields(&mut self) -> [(&'static str, &mut bool); 16] {
+    fn bool_fields(&mut self) -> [(&'static str, &mut bool); 17] {
         [
             ("genre_sort_asc", &mut self.genre_sort_asc),
             ("fanart_fetch_photo", &mut self.fanart_fetch_photo),
@@ -192,6 +195,7 @@ impl UiPreferences {
             ("fanart_fetch_disc_art", &mut self.fanart_fetch_disc_art),
             ("save_artwork_to_folders", &mut self.save_artwork_to_folders),
             ("detect_tempo_and_key", &mut self.detect_tempo_and_key),
+            ("discover_enabled", &mut self.discover_enabled),
             (
                 "verify_audio_integrity_and_provenance",
                 &mut self.verify_audio_integrity_and_provenance,

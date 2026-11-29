@@ -904,6 +904,8 @@ export const en = {
     detectTempoKeyLabel: "Detect tempo and key",
     detectTempoKeyHint:
       "Fill in missing BPM and key tags by analyzing your songs in the background. Reads each song once, which can take a while on large libraries or network drives.",
+    discoverEnabledLabel: "Discover Artists",
+    discoverEnabledHint: "Recommend artists outside your library on Home and in the info sidebar.",
     noFoldersTitle: "No Watched Folders",
     noFoldersText: 'Click "Add Folder" above to add your music directory.',
     dynamicThemes: "Dynamic themes",
