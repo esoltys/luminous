@@ -3446,7 +3446,7 @@ export const es = {
     moreLikeThis: "Más como este",
     lessLikeThis: "Menos como este",
     notInterested: "No me interesa",
-    openMusicBrainz: "Abrir en MusicBrainz",
+    openListenBrainz: "Abrir en ListenBrainz",
     officialLink: "Sitio oficial",
     refresh: "Actualizar recomendaciones",
     offlineCached: "Sin conexión (mostrando últimos resultados)",

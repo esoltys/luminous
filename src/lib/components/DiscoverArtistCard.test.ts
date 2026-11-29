@@ -26,17 +26,17 @@ function makeItem(overrides: Partial<DiscoverRecommendation> = {}): DiscoverReco
 }
 
 describe("DiscoverArtistCard.svelte", () => {
-  it("renders artist name, reason, and external links", () => {
+  it("renders artist name, reason, and ListenBrainz link without MusicBrainz", () => {
     const onFeedback = vi.fn();
     render(DiscoverArtistCard, { props: { item: makeItem(), onFeedback } });
 
     expect(screen.getByText("Cocteau Twins")).toBeInTheDocument();
     expect(screen.getByText("Because you like Slowdive and Beach House")).toBeInTheDocument();
-    expect(screen.getByText("MusicBrainz")).toBeInTheDocument();
+    expect(screen.queryByText("MusicBrainz")).not.toBeInTheDocument();
     expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
   });
 
-  it("renders Official link first when official_url is present", () => {
+  it("renders Official link first alongside ListenBrainz when official_url is present", () => {
     const onFeedback = vi.fn();
     render(DiscoverArtistCard, {
       props: { item: makeItem({ official_url: "https://cocteautwins.com" }), onFeedback },
@@ -44,6 +44,23 @@ describe("DiscoverArtistCard.svelte", () => {
 
     expect(screen.getByText("Official")).toBeInTheDocument();
     expect(screen.getByText("ListenBrainz")).toBeInTheDocument();
+    expect(screen.queryByText("MusicBrainz")).not.toBeInTheDocument();
+  });
+
+  it("uses Official or ListenBrainz link in rows mode", () => {
+    const onFeedback = vi.fn();
+    const { rerender } = render(DiscoverArtistCard, {
+      props: { item: makeItem(), mode: "rows", onFeedback },
+    });
+
+    expect(screen.getByLabelText("Open on ListenBrainz")).toBeInTheDocument();
+
+    rerender({
+      item: makeItem({ official_url: "https://cocteautwins.com" }),
+      mode: "rows",
+      onFeedback,
+    });
+    expect(screen.getByLabelText("Official")).toBeInTheDocument();
   });
 
   it("dispatches feedback toggles and not_interested", async () => {

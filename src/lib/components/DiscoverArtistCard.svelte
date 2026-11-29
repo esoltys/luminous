@@ -6,7 +6,7 @@
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { musicbrainzArtistUrl, listenbrainzArtistUrl } from "../utils/discoverLinks";
+  import { discoverArtistPrimaryUrl, listenbrainzArtistUrl } from "../utils/discoverLinks";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   interface Props {
@@ -35,12 +35,13 @@
     );
   });
 
-  let musicbrainzUrl = $derived(musicbrainzArtistUrl(item));
-  let primaryUrl = $derived(item.official_url || musicbrainzUrl);
-  let primaryLabel = $derived(
-    item.official_url ? i18n.t("discover.officialLink", {}, "Official") : "MusicBrainz",
-  );
   let listenbrainzUrl = $derived(listenbrainzArtistUrl(item));
+  let primaryUrl = $derived(discoverArtistPrimaryUrl(item));
+  let primaryTitle = $derived(
+    item.official_url
+      ? i18n.t("discover.officialLink", {}, "Official")
+      : i18n.t("discover.openListenBrainz", {}, "Open on ListenBrainz"),
+  );
 </script>
 
 {#if mode === "rows"}
@@ -55,10 +56,10 @@
         <p class="truncate text-sm font-semibold text-brand-text-primary">{item.artist_name}</p>
         <button
           type="button"
-          onclick={() => openExternalUrl(musicbrainzUrl)}
+          onclick={() => openExternalUrl(primaryUrl)}
           class="text-brand-text-secondary hover:text-brand-accent transition-colors shrink-0"
-          title={i18n.t("discover.openMusicBrainz", {}, "Open on MusicBrainz")}
-          aria-label={i18n.t("discover.openMusicBrainz", {}, "Open on MusicBrainz")}
+          title={primaryTitle}
+          aria-label={primaryTitle}
         >
           <ExternalLink class="w-3.5 h-3.5" />
         </button>
@@ -102,24 +103,24 @@
 
     <div class="flex flex-col gap-1.5 pt-2 border-t border-brand-border/40">
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] min-w-0">
-        <button
-          type="button"
-          onclick={() => openExternalUrl(primaryUrl)}
-          class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
-        >
-          <span>{primaryLabel}</span>
-          <ExternalLink class="w-3 h-3" />
-        </button>
-        {#if listenbrainzUrl}
+        {#if item.official_url}
           <button
             type="button"
-            onclick={() => openExternalUrl(listenbrainzUrl!)}
+            onclick={() => openExternalUrl(item.official_url!)}
             class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
           >
-            <span>ListenBrainz</span>
+            <span>{i18n.t("discover.officialLink", {}, "Official")}</span>
             <ExternalLink class="w-3 h-3" />
           </button>
         {/if}
+        <button
+          type="button"
+          onclick={() => openExternalUrl(listenbrainzUrl)}
+          class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
+        >
+          <span>ListenBrainz</span>
+          <ExternalLink class="w-3 h-3" />
+        </button>
       </div>
 
       <div class="flex items-center justify-end">

@@ -3461,7 +3461,7 @@ export const fr: DeepStringRecord<typeof en> = {
     moreLikeThis: "Plus dans ce style",
     lessLikeThis: "Moins dans ce style",
     notInterested: "Pas intéressé",
-    openMusicBrainz: "Ouvrir sur MusicBrainz",
+    openListenBrainz: "Ouvrir sur ListenBrainz",
     officialLink: "Site officiel",
     refresh: "Actualiser les recommandations",
     offlineCached: "Hors ligne (derniers résultats affichés)",

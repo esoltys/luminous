@@ -3641,7 +3641,7 @@ export const uk = {
     moreLikeThis: "Більше подібного",
     lessLikeThis: "Менше подібного",
     notInterested: "Не цікавить",
-    openMusicBrainz: "Відкрити на MusicBrainz",
+    openListenBrainz: "Відкрити на ListenBrainz",
     officialLink: "Офіційний сайт",
     refresh: "Оновити рекомендації",
     offlineCached: "Офлайн (показано останні результати)",
