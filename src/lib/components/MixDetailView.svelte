@@ -4,7 +4,6 @@
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
     PlayIcon as Play,
-    ShuffleIcon as Shuffle,
   } from "phosphor-svelte";
   import type { MixSummary, Playlist, Song } from "../types";
   import { getMixSubtitle, getMixTitle } from "../utils/mixes";
@@ -131,16 +130,6 @@
     );
   }
 
-  function handleShufflePlay() {
-    if (sortedSongs.length === 0) return;
-    const ids = sortedSongs.map((s) => s.id);
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-    playerStore.playSongs(ids, 0, undefined, undefined, mixTitle);
-  }
-
   function handlePlaySong(song: Song) {
     const idx = sortedSongs.findIndex((s) => s.id === song.id);
     playerStore.playSongs(
@@ -250,14 +239,6 @@
           >
             <Play class="w-4 h-4" weight="fill" />
             {i18n.t("artistDetail.playAll")}
-          </Button>
-          <Button
-            onclick={handleShufflePlay}
-            disabled={loading || sortedSongs.length === 0}
-            variant="secondary"
-          >
-            <Shuffle class="w-4 h-4" />
-            {i18n.t("home.dailyMixShuffle")}
           </Button>
           <Button
             onclick={handleSaveAsPlaylist}
