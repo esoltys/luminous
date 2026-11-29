@@ -2953,7 +2953,7 @@ export const it = {
   },
   celebrations: {
     firstLaunch: "Benvenuto in Luminous v{version}!",
-    newVersion: "Aggiornato a Luminous v{version}",
+    newVersion: "Luminous è stato aggiornato!",
     milestone: {
       one: "{count} brano nella tua libreria!",
       other: "{count} brani nella tua libreria!",

@@ -454,11 +454,7 @@ class CollectionStore {
                   { version: appVersion },
                   `Welcome to Luminous v${appVersion}!`,
                 )
-              : i18n.t(
-                  "celebrations.newVersion",
-                  { version: appVersion },
-                  `Updated to Luminous v${appVersion}`,
-                );
+              : i18n.t("celebrations.newVersion", {}, "Luminous has been updated!");
             const releaseUrl = isFirstEver
               ? undefined
               : "https://github.com/esoltys/luminous/releases";

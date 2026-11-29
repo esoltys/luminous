@@ -3137,7 +3137,7 @@ export const ru = {
   },
   celebrations: {
     firstLaunch: "Добро пожаловать в Luminous v{version}!",
-    newVersion: "Luminous обновлён до v{version}",
+    newVersion: "Luminous обновлён!",
     milestone: {
       one: "{count} песня в вашей библиотеке!",
       few: "{count} песни в вашей библиотеке!",

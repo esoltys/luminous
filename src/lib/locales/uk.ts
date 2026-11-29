@@ -3125,7 +3125,7 @@ export const uk = {
   },
   celebrations: {
     firstLaunch: "Ласкаво просимо до Luminous v{version}!",
-    newVersion: "Оновлено до Luminous v{version}",
+    newVersion: "Luminous оновлено!",
     milestone: {
       one: "{count} пісня у вашій бібліотеці!",
       few: "{count} пісні у вашій бібліотеці!",
