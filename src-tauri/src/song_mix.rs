@@ -23,9 +23,12 @@ const SEED_ARTIST_SCORE: f64 = 1.0;
 const SIMILAR_ARTIST_BASE: f64 = 0.35;
 const SIMILAR_ARTIST_SPAN: f64 = 0.60;
 /// Genre/tag-only artists score in `[0.15, 0.60]` (`BASE + SPAN * overlap`),
-/// scaled by the fraction of the profile's genres (or tags) that match.
+/// scaled by the weighted fraction of the profile's genres (or tags) that match.
 const GENRE_ONLY_BASE: f64 = 0.15;
 const GENRE_ONLY_SPAN: f64 = 0.45;
+/// Per-seed recency decay (`0.7^i`, most recent first): two earlier agreeing
+/// seeds (`0.7 + 0.49 = 1.19`) still outweigh a single most-recent outlier (`1.0`).
+const SEED_RECENCY_DECAY: f64 = 0.7;
 /// Song-level multipliers applied on top of a positive artist score.
 const DECADE_MULTIPLIER: f64 = 1.25;
 const BPM_MAX_BONUS: f64 = 0.25;
@@ -123,13 +126,14 @@ impl Pool {
     }
 }
 
-/// What the seeds have in common, scored against.
+/// What the seeds have in common, scored against. Genres and tags are weighted
+/// by seed recency so shared ground across seeds outranks a single outlier.
 #[derive(Debug, Default)]
 pub struct Profile {
     /// Seed songs, most recent first: id and artist key.
     seeds: Vec<(i64, Option<String>)>,
-    genres: HashSet<String>,
-    tags: HashSet<String>,
+    genres: HashMap<String, f64>,
+    tags: HashMap<String, f64>,
     artist_keys: HashSet<String>,
     decades: HashSet<i32>,
     bpms: Vec<f32>,
@@ -142,10 +146,16 @@ impl Profile {
     /// picked, except the first one when `MixOptions::lead_with_seed` is set.
     pub fn from_seeds(seeds: &[Candidate], pool: &Pool) -> Self {
         let mut p = Profile::default();
-        for s in seeds {
+        for (i, s) in seeds.iter().enumerate() {
+            let w = SEED_RECENCY_DECAY.powi(i as i32);
             p.seeds.push((s.id, s.artist_key.clone()));
-            p.genres.extend(s.genres.iter().cloned());
-            p.tags.extend(pool.tags_for(s).cloned());
+            // Dedup per seed so a repeated genre or tag on one song doesn't double-count.
+            for g in s.genres.iter().collect::<HashSet<_>>() {
+                *p.genres.entry(g.clone()).or_default() += w;
+            }
+            for t in pool.tags_for(s).collect::<HashSet<_>>() {
+                *p.tags.entry(t.clone()).or_default() += w;
+            }
             p.artist_keys.extend(s.artist_key.iter().cloned());
             p.decades.extend(s.decade);
             p.bpms.extend(s.bpm.filter(|b| *b > 0.0));
@@ -157,7 +167,9 @@ impl Profile {
     pub fn add_artist(&mut self, artist_key: &str, pool: &Pool) {
         self.artist_keys.insert(artist_key.to_string());
         if let Some(tags) = pool.artist_tags.get(artist_key) {
-            self.tags.extend(tags.iter().cloned());
+            for t in tags {
+                *self.tags.entry(t.clone()).or_default() += 1.0;
+            }
         }
     }
 
@@ -196,22 +208,14 @@ impl Profile {
             return SIMILAR_ARTIST_BASE + SIMILAR_ARTIST_SPAN * lb_match;
         }
 
-        let (shared, total) = if !c.genres.is_empty() && !self.genres.is_empty() {
-            (
-                c.genres.iter().filter(|g| self.genres.contains(*g)).count(),
-                self.genres.len(),
-            )
+        let ratio = if !c.genres.is_empty() && !self.genres.is_empty() {
+            weighted_overlap(&self.genres, c.genres.iter())
         } else if !self.tags.is_empty() {
-            let cand_tags: HashSet<&String> = pool.tags_for(c).collect();
-            (
-                cand_tags.iter().filter(|t| self.tags.contains(**t)).count(),
-                self.tags.len(),
-            )
+            weighted_overlap(&self.tags, pool.tags_for(c))
         } else {
-            (0, 0)
+            0.0
         };
-        if shared > 0 && total > 0 {
-            let ratio = (shared as f64 / total as f64).min(1.0);
+        if ratio > 0.0 {
             return GENRE_ONLY_BASE + GENRE_ONLY_SPAN * ratio;
         }
 
@@ -247,6 +251,23 @@ impl Profile {
         };
         base * decade_mult * bpm_mult
     }
+}
+
+/// Fraction of `profile_weights`'s total weight hit by `candidate_items`.
+fn weighted_overlap<'a>(
+    profile_weights: &HashMap<String, f64>,
+    candidate_items: impl Iterator<Item = &'a String>,
+) -> f64 {
+    let total: f64 = profile_weights.values().sum();
+    if total <= 0.0 {
+        return 0.0;
+    }
+    let unique: HashSet<&String> = candidate_items.collect();
+    let matched: f64 = unique
+        .into_iter()
+        .filter_map(|item| profile_weights.get(item))
+        .sum();
+    (matched / total).min(1.0)
 }
 
 /// Window for the steep recent-play penalty (24 hours).
@@ -778,8 +799,8 @@ mod tests {
     fn similar_artist_with_no_genre_overlap_outranks_same_genre_artist() {
         let p = pool(vec![]);
         let mut profile = Profile::default();
-        profile.genres.insert("rock".to_string());
-        profile.genres.insert("pop".to_string());
+        profile.genres.insert("rock".to_string(), 1.0);
+        profile.genres.insert("pop".to_string(), 1.0);
         profile.decades.insert(1980);
         profile.bpms.push(120.0);
         profile.set_similar_artists(HashMap::from([(
@@ -826,8 +847,8 @@ mod tests {
         };
         let mut profile = Profile::default();
         profile.artist_keys.insert("seed_artist".to_string());
-        profile.genres.insert("rock".to_string());
-        profile.tags.insert("prog".to_string());
+        profile.genres.insert("rock".to_string(), 1.0);
+        profile.tags.insert("prog".to_string(), 1.0);
         profile.set_similar_artists(HashMap::from([("sim_artist".to_string(), 0.8)]));
 
         // Seed & similar artists qualify even on songs with an unrelated genre.
@@ -849,7 +870,7 @@ mod tests {
     fn song_weight_applies_decade_and_bpm_multipliers_on_matches() {
         let p = Pool::default();
         let mut profile = Profile::default();
-        profile.genres.insert("prog-rock".to_string());
+        profile.genres.insert("prog-rock".to_string(), 1.0);
         profile.decades.insert(1980);
         profile.bpms.push(120.0);
 
@@ -913,7 +934,7 @@ mod tests {
         let p = Pool::default();
         let mut profile = Profile::default();
         profile.artist_keys.insert("seed".to_string());
-        profile.genres.insert("rock".to_string());
+        profile.genres.insert("rock".to_string(), 1.0);
         profile.set_similar_artists(HashMap::from([("sim".to_string(), 0.9)]));
 
         let seed_song = test_song(1, "seed", &["Rock"], None, None);
@@ -1393,5 +1414,83 @@ mod tests {
             .map(|seed| pick_with(&seeds, &p, &opts(3), seed))
             .collect();
         assert!(runs.len() > 1);
+    }
+
+    #[test]
+    fn majority_seeds_outrank_single_outlier_even_when_outlier_is_most_recent() {
+        // Two ambient seeds followed by one metal outlier (most recent first).
+        let seeds = [
+            song(1, "MetalSeed", &["Metal"], 2010, 120.0),
+            song(2, "AmbientSeed1", &["Ambient"], 2010, 120.0),
+            song(3, "AmbientSeed2", &["Ambient"], 2010, 120.0),
+        ];
+        let ambient = song(10, "AmbientCand", &["Ambient"], 2010, 120.0);
+        let metal = song(11, "MetalCand", &["Metal"], 2010, 120.0);
+        let p = pool(vec![ambient.clone(), metal.clone()]);
+        let profile = Profile::from_seeds(&seeds, &p);
+
+        assert!(
+            profile.artist_score(&ambient, &p) > profile.artist_score(&metal, &p),
+            "ambient ({}) should outscore metal outlier ({})",
+            profile.artist_score(&ambient, &p),
+            profile.artist_score(&metal, &p),
+        );
+
+        let counts = first_pick_counts(&seeds, vec![ambient, metal], 400);
+        assert!(counts[&10] > counts[&11], "{counts:?}");
+    }
+
+    #[test]
+    fn artist_tag_fallback_weights_majority_over_outlier() {
+        let seeds = [
+            song(1, "MetalSeed", &[], 2010, 0.0),
+            song(2, "AmbientSeed1", &[], 2010, 0.0),
+            song(3, "AmbientSeed2", &[], 2010, 0.0),
+        ];
+        let ambient = song(10, "AmbientCand", &[], 2010, 0.0);
+        let metal = song(11, "MetalCand", &[], 2010, 0.0);
+        let p = Pool {
+            candidates: vec![ambient.clone(), metal.clone()],
+            artist_tags: HashMap::from([
+                (
+                    "metalseed".to_string(),
+                    HashSet::from(["metal".to_string()]),
+                ),
+                (
+                    "ambientseed1".to_string(),
+                    HashSet::from(["ambient".to_string()]),
+                ),
+                (
+                    "ambientseed2".to_string(),
+                    HashSet::from(["ambient".to_string()]),
+                ),
+                (
+                    "ambientcand".to_string(),
+                    HashSet::from(["ambient".to_string()]),
+                ),
+                (
+                    "metalcand".to_string(),
+                    HashSet::from(["metal".to_string()]),
+                ),
+            ]),
+            ..Default::default()
+        };
+        let profile = Profile::from_seeds(&seeds, &p);
+        assert!(profile.artist_score(&ambient, &p) > profile.artist_score(&metal, &p));
+    }
+
+    #[test]
+    fn more_recent_seed_wins_equal_seed_count_tie() {
+        // Most recent seed is ambient; older seed is metal.
+        let seeds = [
+            song(1, "AmbientSeed", &["Ambient"], 2010, 120.0),
+            song(2, "MetalSeed", &["Metal"], 2010, 120.0),
+        ];
+        let ambient = song(10, "AmbientCand", &["Ambient"], 2010, 120.0);
+        let metal = song(11, "MetalCand", &["Metal"], 2010, 120.0);
+        let p = pool(vec![ambient.clone(), metal.clone()]);
+        let profile = Profile::from_seeds(&seeds, &p);
+
+        assert!(profile.artist_score(&ambient, &p) > profile.artist_score(&metal, &p));
     }
 }
