@@ -8,6 +8,7 @@ pub mod diagnostics;
 pub mod discover;
 pub mod equalizer;
 pub mod files;
+pub mod fresh_releases;
 pub mod loudness;
 pub mod lyrics;
 pub mod metadata_blocklist;

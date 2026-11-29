@@ -8,6 +8,7 @@
 //! SQLite persistence, sync reconciliation, and cover art caching remain in
 //! `src-tauri`.
 
+pub mod fresh_releases;
 pub mod lastfm;
 pub mod listenbrainz_labs;
 pub mod lyrics;
