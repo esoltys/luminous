@@ -324,5 +324,12 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("Shuffle")).toBeInTheDocument();
       expect(screen.getByText("Save as playlist")).toBeInTheDocument();
     });
+
+    // Compact/full view toggle on Mixes section
+    const rowsBtn = screen.getByTitle("Row view");
+    await fireEvent.click(rowsBtn);
+    await waitFor(() => {
+      expect(screen.getByTestId("card-section-grid")).toHaveClass("gap-2");
+    });
   });
 });

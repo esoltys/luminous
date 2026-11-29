@@ -146,8 +146,8 @@ pub struct AppState {
     pub active_eq_device: Arc<parking_lot::Mutex<String>>,
     /// Session cache for ListenBrainz similar-artist lookups (#2289).
     pub similar_artists: Arc<similar_artists::SimilarArtistsCache>,
-    /// In-memory 30-minute cache for Daily Mixes (#2295).
-    pub daily_mixes: Arc<mixes::DailyMixCache>,
+    /// In-memory 30-minute cache for computed mixes (#2295, #2296).
+    pub mixes: Arc<mixes::MixCache>,
 }
 
 /// Suppresses stock webview browser chrome — reload/find/print keybindings and
@@ -937,14 +937,14 @@ pub fn run() {
                 device_sync,
                 active_eq_device: Arc::new(parking_lot::Mutex::new(initial_eq_device)),
                 similar_artists: Arc::new(similar_artists::SimilarArtistsCache::new()),
-                daily_mixes: Arc::new(mixes::DailyMixCache::new()),
+                mixes: Arc::new(mixes::MixCache::new()),
             };
 
             crate::collection::library_folders_changed(app.handle().clone(), &state);
 
             {
                 use tauri::Listener;
-                let mixes_cache = Arc::clone(&state.daily_mixes);
+                let mixes_cache = Arc::clone(&state.mixes);
                 app.listen("library-changed", move |_| {
                     mixes_cache.invalidate();
                 });

@@ -572,7 +572,7 @@ pub async fn clear_play_history(state: State<'_, AppState>) -> Result<(), String
     .await
     .map_err(|e| e.to_string());
     if result.is_ok() {
-        state.daily_mixes.invalidate();
+        state.mixes.invalidate();
     }
     result
 }

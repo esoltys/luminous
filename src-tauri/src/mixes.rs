@@ -5,7 +5,7 @@
 //! Nothing is written to `playlists`, so dynamic-playlist invariants and the
 //! no-refill rule are unaffected. The pure core (`cluster_artists`,
 //! `build_mixes_from_clusters`, `build_rotation_mixes`) is unit-testable
-//! without SQLite; `DailyMixCache` and `get_or_build_mixes` own caching and DB
+//! without SQLite; `MixCache` and `get_or_build_mixes` own caching and DB
 //! edges.
 
 use crate::models::{parse_multi_value, Song, LISTENED_SOURCES_SQL};
@@ -87,24 +87,24 @@ pub struct MixSummary {
     pub cover_songs: Vec<Song>,
 }
 
-struct CachedDailyMixes {
+struct CachedMixes {
     day_number: i64,
     generated_at: Instant,
     mixes: Vec<BuiltMix>,
 }
 
-/// In-memory 30-minute cache for today's computed Daily Mixes.
+/// In-memory 30-minute cache for today's computed mixes.
 #[derive(Default)]
-pub struct DailyMixCache {
-    inner: Mutex<Option<CachedDailyMixes>>,
+pub struct MixCache {
+    inner: Mutex<Option<CachedMixes>>,
 }
 
-impl DailyMixCache {
+impl MixCache {
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Clears the cached mixes (e.g. after library scan or stats exclusion edits).
+    /// Clears the cached mixes (e.g. after library scan, play history clear, or stats exclusion edits).
     pub fn invalidate(&self) {
         *self.inner.lock() = None;
     }
@@ -120,7 +120,7 @@ impl DailyMixCache {
     }
 
     fn set(&self, day_number: i64, mixes: Vec<BuiltMix>) {
-        *self.inner.lock() = Some(CachedDailyMixes {
+        *self.inner.lock() = Some(CachedMixes {
             day_number,
             generated_at: Instant::now(),
             mixes,
@@ -346,6 +346,29 @@ fn artist_mbids_from_pool(pool: &Pool) -> HashMap<String, String> {
     out
 }
 
+fn rank_window<F>(stats: &[SongWindowStats], count_for: F) -> Vec<i64>
+where
+    F: Fn(&SongWindowStats) -> Option<u32>,
+{
+    let mut ranked: Vec<(u32, i64, i64)> = stats
+        .iter()
+        .filter_map(|s| count_for(s).map(|count| (count, s.latest_played_at, s.song_id)))
+        .collect();
+    if ranked.len() < MIN_MIX_SONGS {
+        return Vec::new();
+    }
+    ranked.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| a.2.cmp(&b.2))
+    });
+    ranked
+        .into_iter()
+        .take(MIX_SONG_LIMIT)
+        .map(|(_, _, song_id)| song_id)
+        .collect()
+}
+
 /// Ranks On Repeat and Rewind song IDs from per-song window stats.
 ///
 /// - **On Repeat**: `plays_30d >= 2`, ordered by `plays_30d DESC`, `latest_played_at DESC`, `song_id ASC`.
@@ -353,46 +376,12 @@ fn artist_mbids_from_pool(pool: &Pool) -> HashMap<String, String> {
 ///
 /// Each mix is capped at `MIX_SONG_LIMIT` (50) and omitted (empty) below `MIN_MIX_SONGS` (10).
 pub fn build_rotation_mixes(stats: &[SongWindowStats]) -> (Vec<i64>, Vec<i64>) {
-    let mut on_repeat: Vec<&SongWindowStats> = stats
-        .iter()
-        .filter(|s| s.plays_30d >= MIN_ROTATION_PLAYS)
-        .collect();
-    on_repeat.sort_by(|a, b| {
-        b.plays_30d
-            .cmp(&a.plays_30d)
-            .then_with(|| b.latest_played_at.cmp(&a.latest_played_at))
-            .then_with(|| a.song_id.cmp(&b.song_id))
+    let on_repeat_ids = rank_window(stats, |s| {
+        (s.plays_30d >= MIN_ROTATION_PLAYS).then_some(s.plays_30d)
     });
-    let on_repeat_ids: Vec<i64> = if on_repeat.len() >= MIN_MIX_SONGS {
-        on_repeat
-            .into_iter()
-            .take(MIX_SONG_LIMIT)
-            .map(|s| s.song_id)
-            .collect()
-    } else {
-        Vec::new()
-    };
-
-    let mut rewind: Vec<&SongWindowStats> = stats
-        .iter()
-        .filter(|s| s.plays_30d == 0 && s.plays_365_to_30d >= MIN_ROTATION_PLAYS)
-        .collect();
-    rewind.sort_by(|a, b| {
-        b.plays_365_to_30d
-            .cmp(&a.plays_365_to_30d)
-            .then_with(|| b.latest_played_at.cmp(&a.latest_played_at))
-            .then_with(|| a.song_id.cmp(&b.song_id))
+    let rewind_ids = rank_window(stats, |s| {
+        (s.plays_30d == 0 && s.plays_365_to_30d >= MIN_ROTATION_PLAYS).then_some(s.plays_365_to_30d)
     });
-    let rewind_ids: Vec<i64> = if rewind.len() >= MIN_MIX_SONGS {
-        rewind
-            .into_iter()
-            .take(MIX_SONG_LIMIT)
-            .map(|s| s.song_id)
-            .collect()
-    } else {
-        Vec::new()
-    };
-
     (on_repeat_ids, rewind_ids)
 }
 
@@ -448,7 +437,7 @@ pub fn load_song_window_stats(conn: &Connection, now: i64) -> Result<Vec<SongWin
 /// 30-minute cache or computes them on demand.
 pub async fn get_or_build_mixes(
     db: &Arc<crate::db::Database>,
-    cache: &Arc<DailyMixCache>,
+    cache: &Arc<MixCache>,
     similar_cache: &Arc<SimilarArtistsCache>,
 ) -> Result<Vec<BuiltMix>, String> {
     let local_now = crate::clock::local_now();
@@ -645,7 +634,7 @@ mod tests {
 
     #[test]
     fn cache_respects_day_and_invalidation() {
-        let cache = DailyMixCache::new();
+        let cache = MixCache::new();
         cache.set(10, vec![]);
         assert!(cache.get_valid(10).is_some());
         assert!(cache.get_valid(11).is_none());

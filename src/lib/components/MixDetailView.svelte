@@ -8,7 +8,7 @@
     ShuffleIcon as Shuffle,
   } from "phosphor-svelte";
   import type { MixSummary, Playlist, Song } from "../types";
-  import { getMixFallbackTitle, getMixSubtitle, getMixTitle } from "../utils/mixes";
+  import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -52,7 +52,7 @@
   let sortAsc = $state(true);
   let contextMenuState = $state<{ x: number; y: number; song: Song } | null>(null);
 
-  let mixTitle = $derived(summary ? getMixTitle(summary.kind) : getMixFallbackTitle(mixKey));
+  let mixTitle = $derived(summary ? getMixTitle(summary.kind) : "");
   let mixSubtitle = $derived(summary ? getMixSubtitle(summary) : "");
   let coverStack = $derived(songsToCoverStack(songs));
 
@@ -290,7 +290,7 @@
 
   <div class="flex-1 min-h-0 px-6 py-6 flex flex-col pb-dock">
     <div
-      data-testid="dailymix-song-scroll"
+      data-testid="mix-song-scroll"
       class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto border border-brand-border/60 rounded-xl acrylic-chrome relative"
       use:rememberScroll={`mix:${mixKey}`}
     >

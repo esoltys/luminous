@@ -36,8 +36,7 @@ fn pick_cover_songs(songs: Vec<Song>) -> Vec<Song> {
 /// omitting any mix without enough listening history or songs.
 #[tauri::command]
 pub async fn get_mixes(state: State<'_, AppState>) -> Result<Vec<MixSummary>, String> {
-    let mixes =
-        mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
+    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
     if mixes.is_empty() {
         return Ok(Vec::new());
     }
@@ -70,8 +69,7 @@ pub async fn get_mix_songs(
     mix_key: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<Song>, String> {
-    let mixes =
-        mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
+    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
     let Some(mix) = mixes.into_iter().find(|m| m.key == mix_key) else {
         return Ok(Vec::new());
     };
@@ -90,8 +88,7 @@ pub async fn save_mix_as_playlist(
     name: String,
     state: State<'_, AppState>,
 ) -> Result<Playlist, String> {
-    let mixes =
-        mixes::get_or_build_mixes(&state.db, &state.daily_mixes, &state.similar_artists).await?;
+    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
     let mix = mixes
         .into_iter()
         .find(|m| m.key == mix_key)
