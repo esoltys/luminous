@@ -3,6 +3,7 @@
   import CloseIcon from "./XIcon.svelte";
   import type { FreshReleaseItem } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { formatArtistDate } from "../utils/artistInfo";
   import { openExternalUrl } from "../utils/openExternalUrl";
 
   interface Props {
@@ -36,7 +37,7 @@
           <span class="truncate max-w-52">{release.release_name}</span>
           {#if release.release_date}
             <span class="text-brand-text-secondary font-normal shrink-0">
-              · {release.release_date}
+              · {formatArtistDate(release.release_date, i18n.currentLocale)}
             </span>
           {/if}
           <ExternalLink class="w-3 h-3 text-brand-text-secondary shrink-0" />
