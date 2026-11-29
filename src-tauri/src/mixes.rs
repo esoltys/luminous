@@ -321,52 +321,13 @@ pub fn build_mixes_from_clusters(
     mixes
 }
 
-/// Loads the top 30 playable artists by play count in the last 90 days,
-/// respecting `stats_exclusions` and `LISTENED_SOURCES_SQL`.
-pub fn load_top_artists_90d(conn: &Connection, now: i64) -> Result<Vec<TopArtist>> {
-    let cutoff = now - LOOKBACK_SECS;
-    let sql = format!(
-        "SELECT COALESCE(NULLIF(s.album_artist, ''), s.artist, '') AS effective_artist,
-                COUNT(*) AS play_count
-         FROM play_history ph
-         JOIN songs s ON s.id = ph.song_id
-         WHERE ph.played_at >= ?1
-           AND s.source IN ({lib})
-           AND s.unavailable = 0
-           AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
-           AND NOT EXISTS (
-               SELECT 1 FROM stats_exclusions se
-               WHERE se.entity_type = 'artist'
-                 AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
-           )
-         GROUP BY effective_artist COLLATE NOCASE
-         ORDER BY play_count DESC, effective_artist COLLATE NOCASE ASC
-         LIMIT ?2",
-        lib = *LISTENED_SOURCES_SQL
-    );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt
-        .query_map(params![cutoff, TOP_ARTISTS_LIMIT as i64], |row| {
-            let display_name: String = row.get(0)?;
-            let artist_key = display_name.trim().to_lowercase();
-            Ok(TopArtist {
-                artist_key,
-                display_name,
-            })
-        })?
-        .filter_map(|r| r.ok())
-        .collect();
-    Ok(rows)
-}
-
-/// Loads the top 30 playable artists played during the given daypart `bucket`
-/// (`"morning"`, `"afternoon"`, `"evening"`, `"latenight"`) over the last 90 days,
-/// using `local_offset_secs` to map UTC `played_at` timestamps to local hours.
-pub fn load_top_artists_for_daypart(
+/// Shared 90-day play-history query backing [`load_top_artists_90d`] and
+/// [`load_top_artists_for_daypart`], optionally restricted to plays whose local
+/// hour falls in `daypart_filter`'s `(local_offset_secs, bucket)`.
+fn load_top_artists_in_window(
     conn: &Connection,
     now: i64,
-    local_offset_secs: i64,
-    bucket: &str,
+    daypart_filter: Option<(i64, &str)>,
 ) -> Result<Vec<TopArtist>> {
     let cutoff = now - LOOKBACK_SECS;
     let sql = format!(
@@ -392,9 +353,11 @@ pub fn load_top_artists_for_daypart(
     })?;
     for row in rows {
         let (display_name, played_at) = row?;
-        let local_hour = ((played_at + local_offset_secs).rem_euclid(86_400) / 3600) as u32;
-        if crate::playlist::daypart_bucket_for_hour(local_hour).0 != bucket {
-            continue;
+        if let Some((local_offset_secs, bucket)) = daypart_filter {
+            let local_hour = ((played_at + local_offset_secs).rem_euclid(86_400) / 3600) as u32;
+            if crate::playlist::daypart_bucket_for_hour(local_hour).0 != bucket {
+                continue;
+            }
         }
         let artist_key = display_name.trim().to_lowercase();
         counts
@@ -417,6 +380,24 @@ pub fn load_top_artists_for_daypart(
             display_name,
         })
         .collect())
+}
+
+/// Loads the top 30 playable artists by play count in the last 90 days,
+/// respecting `stats_exclusions` and `LISTENED_SOURCES_SQL`.
+pub fn load_top_artists_90d(conn: &Connection, now: i64) -> Result<Vec<TopArtist>> {
+    load_top_artists_in_window(conn, now, None)
+}
+
+/// Loads the top 30 playable artists played during the given daypart `bucket`
+/// (`"morning"`, `"afternoon"`, `"evening"`, `"latenight"`) over the last 90 days,
+/// using `local_offset_secs` to map UTC `played_at` timestamps to local hours.
+pub fn load_top_artists_for_daypart(
+    conn: &Connection,
+    now: i64,
+    local_offset_secs: i64,
+    bucket: &str,
+) -> Result<Vec<TopArtist>> {
+    load_top_artists_in_window(conn, now, Some((local_offset_secs, bucket)))
 }
 
 /// Derives each artist's MusicBrainz artist ID from `pool.candidates` so we

@@ -759,13 +759,12 @@
           >
             {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
           </IconActionButton>
-          <button
+          <IconActionButton
             onclick={toggleOverflowMenu}
             title={i18n.t("playlists.moreActionsTooltip", {}, "More actions")}
-            class="flex items-center justify-center w-10 h-10 rounded-full bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary transition-colors shadow-xs cursor-pointer"
           >
-            <MoreIcon class="w-4 h-4" />
-          </button>
+            {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+          </IconActionButton>
         </div>
       </div>
 

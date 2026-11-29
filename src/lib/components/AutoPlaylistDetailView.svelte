@@ -889,14 +889,14 @@
             {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
           </IconActionButton>
           {#if kind !== "daypart"}
-            <button
-              bind:this={overflowButtonEl}
+            <IconActionButton
+              bind:buttonEl={overflowButtonEl}
               onclick={toggleOverflowMenu}
               title={i18n.t("playlists.moreActionsTooltip")}
-              class="flex items-center justify-center w-10 h-10 rounded-full bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary transition-colors shadow-xs shrink-0 cursor-pointer"
+              class="shrink-0"
             >
-              <MoreIcon class="w-4 h-4" />
-            </button>
+              {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+            </IconActionButton>
           {/if}
         </div>
 

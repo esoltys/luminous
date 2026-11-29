@@ -346,6 +346,9 @@ pub fn match_dynamic_playlists(db: &Arc<Database>) -> Result<Vec<DynamicPlaylist
     let targets = dynamic_playlist_specs(db)?;
     let mut matches = Vec::with_capacity(targets.len());
     for (playlist_id, spec, is_system, mode) in targets {
+        // Moment Mix is curated via `song_mix::pick` in `sync_daypart_auto_playlist`,
+        // not set-complete `tag:` matching; skip reconciliation so background syncs
+        // don't overwrite its curated tracklist.
         if spec.starts_with("daypart:") {
             continue;
         }
