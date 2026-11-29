@@ -78,6 +78,7 @@ pub fn filter_and_rank_releases(
     snapshot: &LibraryReleaseSnapshot,
 ) -> Vec<FreshReleaseItem> {
     let mut seen_rg_mbids = HashSet::new();
+    let mut seen_artist_titles = HashSet::new();
     let mut results = Vec::new();
 
     for hit in feed {
@@ -114,7 +115,8 @@ pub fn filter_and_rank_releases(
         if folded_title.is_empty()
             || snapshot
                 .owned_albums
-                .contains(&(artist_info.artist_key.clone(), folded_title))
+                .contains(&(artist_info.artist_key.clone(), folded_title.clone()))
+            || !seen_artist_titles.insert((artist_info.artist_key.clone(), folded_title))
         {
             continue;
         }
@@ -422,7 +424,10 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
         return Vec::new();
     };
 
-    rows.flatten().collect()
+    let mut seen_titles = HashSet::new();
+    rows.flatten()
+        .filter(|item| seen_titles.insert(fold_key(&item.release_name)))
+        .collect()
 }
 
 /// Returns undismissed, unowned recent releases for `artist_name`, refreshing
@@ -567,6 +572,7 @@ mod tests {
             hit("rg-kol-older", "KOL Older", "mbid-1", "2026-11-10"),
             hit("rg-kol-newer", "KOL Newer", "mbid-1", "2026-11-25"),
             hit("rg-kol-newer", "KOL Newer Dup", "mbid-1", "2026-11-25"),
+            hit("rg-kol-newer-alt-rg", "KOL Newer", "mbid-1", "2026-11-25"),
         ];
 
         let ranked = filter_and_rank_releases(&feed, &snapshot);
