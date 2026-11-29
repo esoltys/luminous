@@ -10,9 +10,8 @@ use tauri::State;
 pub async fn get_artist_fresh_releases(
     state: State<'_, AppState>,
     artist_name: String,
-    force_refresh: Option<bool>,
 ) -> Result<FreshReleaseResponse, String> {
-    fresh_releases::get_for_artist(&state.db, &artist_name, force_refresh.unwrap_or(false)).await
+    fresh_releases::get_for_artist(&state.db, &artist_name).await
 }
 
 /// Dismisses a fresh release by `release_group_mbid` so it no longer surfaces.

@@ -19,7 +19,6 @@ function makeRelease(overrides: Partial<FreshReleaseItem> = {}): FreshReleaseIte
     artist_mbid: "mbid-kol",
     release_date: "2026-11-20",
     primary_type: "Album",
-    caa_release_mbid: null,
     artist_plays_90d: 42,
     ...overrides,
   };

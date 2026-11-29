@@ -3622,7 +3622,6 @@ CREATE TABLE IF NOT EXISTS fresh_releases_cache (
     release_name       TEXT NOT NULL,
     release_date       TEXT NOT NULL,
     primary_type       TEXT,
-    caa_release_mbid   TEXT,
     artist_plays_90d   INTEGER NOT NULL DEFAULT 0,
     updated_at         INTEGER NOT NULL
 );

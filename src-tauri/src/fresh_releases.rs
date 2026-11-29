@@ -33,7 +33,6 @@ pub struct FreshReleaseItem {
     pub artist_mbid: String,
     pub release_date: String,
     pub primary_type: Option<String>,
-    pub caa_release_mbid: Option<String>,
     pub artist_plays_90d: u64,
 }
 
@@ -78,7 +77,6 @@ pub fn filter_and_rank_releases(
     snapshot: &LibraryReleaseSnapshot,
 ) -> Vec<FreshReleaseItem> {
     let mut seen_rg_mbids = HashSet::new();
-    let mut seen_artist_titles = HashSet::new();
     let mut results = Vec::new();
 
     for hit in feed {
@@ -115,8 +113,7 @@ pub fn filter_and_rank_releases(
         if folded_title.is_empty()
             || snapshot
                 .owned_albums
-                .contains(&(artist_info.artist_key.clone(), folded_title.clone()))
-            || !seen_artist_titles.insert((artist_info.artist_key.clone(), folded_title))
+                .contains(&(artist_info.artist_key.clone(), folded_title))
         {
             continue;
         }
@@ -130,16 +127,27 @@ pub fn filter_and_rank_releases(
             artist_mbid: matched_mbid,
             release_date: hit.release_date.clone(),
             primary_type: hit.primary_type.clone(),
-            caa_release_mbid: hit.caa_release_mbid.clone(),
             artist_plays_90d: artist_info.plays_90d,
         });
     }
 
+    // Deduplicate identical titles per artist deterministically, preferring
+    // Albums and earlier release dates.
     results.sort_by(|a, b| {
         b.artist_plays_90d
             .cmp(&a.artist_plays_90d)
-            .then_with(|| b.release_date.cmp(&a.release_date))
+            .then_with(|| a.release_date.cmp(&b.release_date))
+            .then_with(|| {
+                let a_album = a.primary_type.as_deref() == Some("Album");
+                let b_album = b.primary_type.as_deref() == Some("Album");
+                b_album.cmp(&a_album)
+            })
             .then_with(|| a.release_name.cmp(&b.release_name))
+    });
+
+    let mut seen_artist_titles = HashSet::new();
+    results.retain(|item| {
+        seen_artist_titles.insert((item.artist_key.clone(), fold_key(&item.release_name)))
     });
 
     results
@@ -170,15 +178,14 @@ fn load_library_snapshot(conn: &Connection, now: i64) -> LibraryReleaseSnapshot 
         }
     }
 
-    // 2. Artist MBIDs from songs (track artist and album artist).
+    // 2. Single-pass scan of available songs for artist MBIDs, owned release
+    // groups, and folded (artist, album) fallback pairs.
     if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, album_artist, musicbrainz_artist_id, musicbrainz_album_artist_id
+        "SELECT artist, album_artist, album,
+                musicbrainz_artist_id, musicbrainz_album_artist_id,
+                musicbrainz_release_group_id
          FROM songs
-         WHERE unavailable = 0
-           AND (
-             (musicbrainz_artist_id IS NOT NULL AND TRIM(musicbrainz_artist_id) != '')
-             OR (musicbrainz_album_artist_id IS NOT NULL AND TRIM(musicbrainz_album_artist_id) != '')
-           )",
+         WHERE unavailable = 0",
     ) {
         if let Ok(rows) = stmt.query_map([], |row| {
             Ok((
@@ -186,9 +193,11 @@ fn load_library_snapshot(conn: &Connection, now: i64) -> LibraryReleaseSnapshot 
                 row.get::<_, Option<String>>(1)?,
                 row.get::<_, Option<String>>(2)?,
                 row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, Option<String>>(5)?,
             ))
         }) {
-            for (artist, album_artist, mbid, album_mbid) in rows.flatten() {
+            for (artist, album_artist, album, mbid, album_mbid, rg_mbid) in rows.flatten() {
                 if let (Some(name), Some(id)) = (artist.as_deref(), mbid.as_deref()) {
                     insert_artist_mbid(&mut snapshot.artist_by_mbid, name, id, &plays_by_artist);
                 }
@@ -200,45 +209,7 @@ fn load_library_snapshot(conn: &Connection, now: i64) -> LibraryReleaseSnapshot 
                 if let (Some(name), Some(id)) = (eff_album_artist, album_mbid.as_deref()) {
                     insert_artist_mbid(&mut snapshot.artist_by_mbid, name, id, &plays_by_artist);
                 }
-            }
-        }
-    }
 
-    // 3. Artist MBIDs from artist_profiles (fills artists whose files lack MBID tags).
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist_key, musicbrainz_artist_id
-         FROM artist_profiles
-         WHERE musicbrainz_artist_id IS NOT NULL AND TRIM(musicbrainz_artist_id) != ''",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        }) {
-            for (artist_key, mbid) in rows.flatten() {
-                insert_artist_mbid(
-                    &mut snapshot.artist_by_mbid,
-                    &artist_key,
-                    &mbid,
-                    &plays_by_artist,
-                );
-            }
-        }
-    }
-
-    // 4. Owned release group MBIDs and folded (artist, album) pairs.
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, album_artist, album, musicbrainz_release_group_id
-         FROM songs
-         WHERE unavailable = 0",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, Option<String>>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-            ))
-        }) {
-            for (artist, album_artist, album, rg_mbid) in rows.flatten() {
                 if let Some(rg) = rg_mbid {
                     let norm = rg.trim().to_lowercase();
                     if !norm.is_empty() {
@@ -262,6 +233,26 @@ fn load_library_snapshot(conn: &Connection, now: i64) -> LibraryReleaseSnapshot 
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // 3. Artist MBIDs from artist_profiles (fills artists whose files lack MBID tags).
+    if let Ok(mut stmt) = conn.prepare(
+        "SELECT artist_key, musicbrainz_artist_id
+         FROM artist_profiles
+         WHERE musicbrainz_artist_id IS NOT NULL AND TRIM(musicbrainz_artist_id) != ''",
+    ) {
+        if let Ok(rows) = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        }) {
+            for (artist_key, mbid) in rows.flatten() {
+                insert_artist_mbid(
+                    &mut snapshot.artist_by_mbid,
+                    &artist_key,
+                    &mbid,
+                    &plays_by_artist,
+                );
             }
         }
     }
@@ -354,8 +345,8 @@ fn persist_cache(conn: &Connection, items: &[FreshReleaseItem], now: i64) -> Res
                 "INSERT INTO fresh_releases_cache (
                     release_group_mbid, artist_key, artist_name, artist_mbid,
                     release_mbid, release_name, release_date, primary_type,
-                    caa_release_mbid, artist_plays_90d, updated_at
-                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                    artist_plays_90d, updated_at
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             )
             .map_err(|e| format!("Failed to prepare fresh_releases insert: {e}"))?;
 
@@ -369,7 +360,6 @@ fn persist_cache(conn: &Connection, items: &[FreshReleaseItem], now: i64) -> Res
                 item.release_name,
                 item.release_date,
                 item.primary_type,
-                item.caa_release_mbid,
                 item.artist_plays_90d as i64,
                 now,
             ])
@@ -397,7 +387,7 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
     let Ok(mut stmt) = conn.prepare(
         "SELECT c.release_group_mbid, c.release_mbid, c.release_name,
                 c.artist_key, c.artist_name, c.artist_mbid,
-                c.release_date, c.primary_type, c.caa_release_mbid, c.artist_plays_90d
+                c.release_date, c.primary_type, c.artist_plays_90d
          FROM fresh_releases_cache c
          LEFT JOIN fresh_releases_dismissed d
            ON d.release_group_mbid = c.release_group_mbid
@@ -417,8 +407,7 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
             artist_mbid: row.get(5)?,
             release_date: row.get(6)?,
             primary_type: row.get(7)?,
-            caa_release_mbid: row.get(8)?,
-            artist_plays_90d: row.get::<_, i64>(9)?.max(0) as u64,
+            artist_plays_90d: row.get::<_, i64>(8)?.max(0) as u64,
         })
     }) else {
         return Vec::new();
@@ -435,7 +424,6 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
 pub async fn get_for_artist(
     db: &Arc<Database>,
     artist_name: &str,
-    force_refresh: bool,
 ) -> Result<FreshReleaseResponse, String> {
     let now = unix_now();
     let (online_enabled, updated_at, has_mbids) = crate::db::run_blocking(db, |conn| {
@@ -452,7 +440,7 @@ pub async fn get_for_artist(
         .map(|ts| now - ts >= DAILY_REFRESH_SECS)
         .unwrap_or(true);
 
-    if online_enabled && has_mbids && (force_refresh || is_stale) {
+    if online_enabled && has_mbids && is_stale {
         if let Ok(client) = reqwest::Client::builder()
             .user_agent(concat!("Luminous/", env!("CARGO_PKG_VERSION")))
             .timeout(FETCH_TIMEOUT)
@@ -577,8 +565,8 @@ mod tests {
 
         let ranked = filter_and_rank_releases(&feed, &snapshot);
         assert_eq!(ranked.len(), 3);
-        assert_eq!(ranked[0].release_group_mbid, "rg-kol-newer");
-        assert_eq!(ranked[1].release_group_mbid, "rg-kol-older");
+        assert_eq!(ranked[0].release_group_mbid, "rg-kol-older");
+        assert_eq!(ranked[1].release_group_mbid, "rg-kol-newer");
         assert_eq!(ranked[2].release_group_mbid, "rg-bh");
     }
 
@@ -596,7 +584,6 @@ mod tests {
                 artist_mbid: "mbid-1".to_string(),
                 release_date: "2026-11-20".to_string(),
                 primary_type: Some("Album".to_string()),
-                caa_release_mbid: None,
                 artist_plays_90d: 12,
             },
             FreshReleaseItem {
@@ -608,7 +595,6 @@ mod tests {
                 artist_mbid: "mbid-1".to_string(),
                 release_date: "2026-11-25".to_string(),
                 primary_type: Some("EP".to_string()),
-                caa_release_mbid: None,
                 artist_plays_90d: 12,
             },
         ];

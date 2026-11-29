@@ -1649,7 +1649,6 @@ export interface FreshReleaseItem {
   artist_mbid: string;
   release_date: string;
   primary_type: string | null;
-  caa_release_mbid: string | null;
   artist_plays_90d: number;
 }
 
