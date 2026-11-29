@@ -51,7 +51,7 @@ impl FeedbackKind {
         }
     }
 
-    pub fn from_str(raw: &str) -> Option<Self> {
+    pub fn parse(raw: &str) -> Option<Self> {
         match raw {
             "more_like_this" => Some(Self::MoreLikeThis),
             "less_like_this" => Some(Self::LessLikeThis),
@@ -504,7 +504,7 @@ fn load_active_feedback(conn: &Connection, now: i64) -> Vec<FeedbackEntry> {
             ))
         }) {
             for r in rows.flatten() {
-                if let Some(kind) = FeedbackKind::from_str(&r.2) {
+                if let Some(kind) = FeedbackKind::parse(&r.2) {
                     let key = normalize_artist_key(&r.0);
                     let tags = tags_map.get(&key).cloned().unwrap_or_default();
                     out.push(FeedbackEntry {
@@ -718,7 +718,8 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
     }
 
     // 3. Library sample for the remainder up to MAX_SEEDS.
-    let mut remaining_library: Vec<(String, (String, Option<String>, u64))> = artist_meta
+    type ArtistMetaEntry = (String, (String, Option<String>, u64));
+    let mut remaining_library: Vec<ArtistMetaEntry> = artist_meta
         .into_iter()
         .filter(|(k, (_, mbid, _))| mbid.is_some() && !chosen.contains_key(k))
         .collect();
