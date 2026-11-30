@@ -1,3 +1,5 @@
+import type { ImmersiveView } from "../stores/windowLayout.svelte";
+
 /**
  * Whether a window-level playback shortcut (Space, arrows) should leave this
  * keydown alone: a repeat, a key typed into an editable field, or a key a
@@ -32,4 +34,17 @@ export function visualizerStepForKey(event: KeyboardEvent): -1 | 0 | 1 {
   if (event.key === "[") return -1;
   if (event.key === "]") return 1;
   return 0;
+}
+
+/**
+ * The immersive view toggled by a Ctrl/Cmd+digit layout shortcut (`Ctrl+2` for
+ * album art cover, `Ctrl+4` for the visualizer), or `null` for any other key.
+ */
+export function immersiveViewForShortcut(event: KeyboardEvent): ImmersiveView | null {
+  if (!(event.ctrlKey || event.metaKey)) return null;
+  // AltGr arrives as Ctrl+Alt on Windows; never treat it as a Ctrl shortcut.
+  if (event.ctrlKey && event.altKey) return null;
+  if (event.key === "2") return "cover";
+  if (event.key === "4") return "visualizer";
+  return null;
 }

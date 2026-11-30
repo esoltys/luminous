@@ -8,7 +8,7 @@
   import { cubicOut } from "svelte/easing";
   import { collectionStore } from "../lib/stores/collection.svelte";
   import { navigationStore } from "../lib/stores/navigation.svelte";
-  import { isFallbackEscape } from "../lib/utils/globalShortcuts";
+  import { immersiveViewForShortcut, isFallbackEscape } from "../lib/utils/globalShortcuts";
   import { windowLayoutStore } from "../lib/stores/windowLayout.svelte";
   import { openerStore } from "../lib/stores/opener.svelte";
   import { immersiveDock } from "../lib/stores/immersiveDock.svelte";
@@ -254,6 +254,15 @@
       // and French layouts (the visualizer keys, #2245), so it is never a Ctrl shortcut here.
       if (e.ctrlKey && e.altKey) return;
 
+      const immersiveView = immersiveViewForShortcut(e);
+      if (immersiveView) {
+        e.preventDefault();
+        if (playerStore.currentSong && windowLayoutStore.canToggleImmersive) {
+          instantly(() => windowLayoutStore.toggleImmersiveMode(immersiveView));
+        }
+        return;
+      }
+
       switch (e.key.toLowerCase()) {
         case "f":
           if (!e.shiftKey) break;
@@ -286,10 +295,6 @@
         case "1":
           e.preventDefault();
           instantly(() => windowLayoutStore.toggleSidebarCompact());
-          break;
-        case "2":
-          e.preventDefault();
-          instantly(() => windowLayoutStore.toggleImmersiveMode());
           break;
         case "3":
         case "i":

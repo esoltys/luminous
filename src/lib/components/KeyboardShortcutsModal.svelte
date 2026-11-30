@@ -39,6 +39,7 @@
       entries: [
         { keys: ["Ctrl", "1"], label: i18n.t("shortcuts.toggleSidebar") },
         { keys: ["Ctrl", "2"], label: i18n.t("shortcuts.toggleImmersive") },
+        { keys: ["Ctrl", "4"], label: i18n.t("shortcuts.toggleImmersiveVisualizer") },
         { keys: ["Ctrl", "I"], label: i18n.t("shortcuts.toggleRightPanel") },
         { keys: ["Ctrl", "Shift", "M"], label: i18n.t("shortcuts.toggleMiniplayer") },
         { keys: ["Ctrl", "Shift", "F"], label: i18n.t("shortcuts.toggleFullscreen") },

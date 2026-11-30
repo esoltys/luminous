@@ -90,6 +90,7 @@ export const enGB: Messages = {
     waitingForBrowser: "Waiting for authorisation in browser…",
   },
   shortcuts: {
+    toggleImmersiveVisualizer: "Toggle immersive visualiser",
     previousVisualizer: "Previous visualiser",
     nextVisualizer: "Next visualiser",
   },

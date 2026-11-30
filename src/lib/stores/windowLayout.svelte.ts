@@ -12,7 +12,7 @@ import {
   HEIGHT_BREAKPOINT_PINNED_HEADER_PX,
 } from "../constants";
 
-type ImmersiveView = "cover" | "visualizer";
+export type ImmersiveView = "cover" | "visualizer";
 
 class WindowLayoutStore {
   // Layout panel states
