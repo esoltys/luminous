@@ -124,7 +124,7 @@ describe("HomeRowList.svelte", () => {
 
     expect(getByText("Road Trip")).toBeInTheDocument();
     expect(getByText("Playlist")).toBeInTheDocument();
-    expect(getByText("Custom")).toBeInTheDocument();
+    expect(getByText("Custom Playlist")).toBeInTheDocument();
     expect(getByText("5 songs")).toBeInTheDocument();
   });
 

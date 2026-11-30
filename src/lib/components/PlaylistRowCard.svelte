@@ -6,7 +6,7 @@
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     formatPlaylistItemCount,
-    getPlaylistAutoKindAndSubtitle,
+    getPlaylistSubtitle,
     getPlaylistDisplayName,
     getPlaylistThemeKind,
   } from "../utils/playlist";
@@ -29,10 +29,9 @@
 
   let cardTitle = $derived(getPlaylistDisplayName(playlist));
 
-  let dynamicMeta = $derived(getPlaylistAutoKindAndSubtitle(playlist));
   let themeKind = $derived(getPlaylistThemeKind(playlist));
 
-  let subtitleLabel = $derived(dynamicMeta?.subtitle ?? null);
+  let subtitleLabel = $derived(getPlaylistSubtitle(playlist));
 
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>

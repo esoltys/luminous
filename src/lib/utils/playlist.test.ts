@@ -8,6 +8,7 @@ import {
   getDaypartMixSourceLabel,
   getPlaylistAutoKindAndSubtitle,
   getPlaylistThemeKind,
+  getPlaylistSubtitle,
   getPlaylistCapabilities,
   getPlaylistDisplayName,
   getPopulationModeSuffix,
@@ -408,7 +409,7 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
     expect(autoPlaylistRefFromPlaylist(smart)).toBeNull();
     expect(getPlaylistAutoKindAndSubtitle(smart)).toEqual({
       kind: "smart",
-      subtitle: i18n.t("playlists.smartRulePlaylistLabel"),
+      subtitle: i18n.t("playlists.smartPlaylistLabel"),
     });
   });
 
@@ -418,7 +419,7 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
       expect(autoPlaylistRefFromPlaylist(smart), spec).toBeNull();
       expect(getPlaylistAutoKindAndSubtitle(smart), spec).toEqual({
         kind: "smart",
-        subtitle: i18n.t("playlists.smartRulePlaylistLabel"),
+        subtitle: i18n.t("playlists.smartPlaylistLabel"),
       });
     }
   });
@@ -436,6 +437,19 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
     expect(
       getPlaylistThemeKind(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
     ).toBe("manual");
+  });
+
+  it("labels user-made lists Custom Playlist, dynamic ones with their subtitle, and the Queue with none", () => {
+    expect(getPlaylistSubtitle(makePlaylist("Queue", undefined, false, "queue"))).toBeNull();
+    expect(getPlaylistSubtitle(makePlaylist("Mine", "genre:rock", true, "smart"))).toBe(
+      i18n.t("playlists.smartPlaylistLabel"),
+    );
+    expect(getPlaylistSubtitle(makePlaylist("Road Trip", undefined, false, "custom"))).toBe(
+      i18n.t("playlists.customPlaylistLabel"),
+    );
+    expect(
+      getPlaylistSubtitle(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
+    ).toBe(i18n.t("playlists.customPlaylistLabel"));
   });
 });
 

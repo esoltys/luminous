@@ -16,7 +16,7 @@
   import {
     autoPlaylistRefFromPlaylist,
     formatPlaylistItemCount,
-    getPlaylistAutoKindAndSubtitle,
+    getPlaylistSubtitle,
     getPlaylistDisplayName,
     queueAlbumAsPlaylist,
   } from "../utils/playlist";
@@ -56,7 +56,7 @@
   }
 
   function playlistCategoryFor(playlist: Playlist): string {
-    return getPlaylistAutoKindAndSubtitle(playlist)?.subtitle ?? i18n.t("sidebar.playlistsCustom");
+    return getPlaylistSubtitle(playlist) ?? i18n.t("sidebar.playlistsCustom");
   }
 
   function subtitleFor(item: HomeItem): string {

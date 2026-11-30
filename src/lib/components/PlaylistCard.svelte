@@ -20,7 +20,7 @@
 
   import {
     formatPlaylistItemCount,
-    getPlaylistAutoKindAndSubtitle,
+    getPlaylistSubtitle,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
     getPlaylistThemeKind,
@@ -62,9 +62,7 @@
 
   let topAlbums = $derived(songsToCoverStack(tracks.filter((t) => !!t.song).map((t) => t.song!)));
 
-  let dynamicMeta = $derived(getPlaylistAutoKindAndSubtitle(playlist));
-  let autoKind = $derived(dynamicMeta?.kind ?? null);
-  let subtitleLabel = $derived(dynamicMeta?.subtitle ?? null);
+  let subtitleLabel = $derived(getPlaylistSubtitle(playlist));
   let themeKind = $derived(getPlaylistThemeKind(playlist));
 
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
@@ -83,7 +81,7 @@
     {/if}
   </PlaylistCoverFrame>
 
-  {#if autoKind === "smart"}
+  {#if themeKind === "smart"}
     <CardBadge
       icon={Sparkles}
       label={i18n.t("playlists.smartBadgeLabel")}

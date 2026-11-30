@@ -688,7 +688,7 @@ export function getPlaylistAutoKindAndSubtitle(
 ): { kind: PlaylistCardThemeKind; subtitle: string } | null {
   if (!playlist.dynamic_enabled) return null;
   if (isSmartPlaylist(playlist) || isStationList(playlist)) {
-    return { kind: "smart", subtitle: i18n.t("playlists.smartRulePlaylistLabel") };
+    return { kind: "smart", subtitle: i18n.t("playlists.smartPlaylistLabel") };
   }
   const ref = autoPlaylistRefFromPlaylist(playlist);
   if (!ref) return null;
@@ -705,4 +705,15 @@ export function getPlaylistAutoKindAndSubtitle(
 export function getPlaylistThemeKind(playlist: Playlist): PlaylistCardThemeKind {
   if (playlist.is_queue) return "queue";
   return getPlaylistAutoKindAndSubtitle(playlist)?.kind ?? "manual";
+}
+
+/**
+ * The localized one-line description shown under a playlist's name: the Smart/auto subtitle of a
+ * dynamic playlist, "Custom Playlist" for user-made ones, and `null` for the Queue.
+ */
+export function getPlaylistSubtitle(playlist: Playlist): string | null {
+  if (playlist.is_queue) return null;
+  return (
+    getPlaylistAutoKindAndSubtitle(playlist)?.subtitle ?? i18n.t("playlists.customPlaylistLabel")
+  );
 }
