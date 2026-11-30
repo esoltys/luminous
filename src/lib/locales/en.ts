@@ -2090,7 +2090,6 @@ export const en = {
     tags: "Tags",
     addTag: "Add Tag",
     discography: "Discography",
-    setsFilter: "Sets ({count})",
     albumsFilter: "Albums ({count})",
     epsFilter: "EPs ({count})",
     singlesFilter: "Singles ({count})",

@@ -2285,7 +2285,6 @@ export const ru = {
     tags: "Теги",
     addTag: "Добавить тег",
     discography: "Дискография",
-    setsFilter: "Наборы ({count})",
     albumsFilter: "Альбомы ({count})",
     epsFilter: "EP ({count})",
     singlesFilter: "Синглы ({count})",

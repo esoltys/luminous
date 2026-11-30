@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { discStarts, getArtistAlbums, getArtistSongs } from "./artist";
+import { classifyRelease, discStarts, getArtistAlbums, getArtistSongs } from "./artist";
 import type { AlbumItem, Song } from "../types";
 
 describe("artist utils", () => {
@@ -56,5 +56,24 @@ describe("discStarts", () => {
     expect([...discStarts([{ disc: 1, disc_subtitle: "The Original Album" }]).values()]).toEqual([
       { disc: 1, subtitle: "The Original Album" },
     ]);
+  });
+});
+
+describe("classifyRelease", () => {
+  const MIN = 60 * 1_000_000_000;
+
+  it("classifies 1-track releases as singles", () => {
+    expect(classifyRelease(1, 5 * MIN)).toBe("single");
+    expect(classifyRelease(1, 35 * MIN)).toBe("single");
+  });
+
+  it("classifies multi-track releases under 30 minutes as EPs", () => {
+    expect(classifyRelease(4, 15 * MIN)).toBe("ep");
+    expect(classifyRelease(6, null)).toBe("ep");
+  });
+
+  it("classifies multi-track releases of 30+ minutes as albums", () => {
+    expect(classifyRelease(10, 30 * MIN)).toBe("album");
+    expect(classifyRelease(24, 90 * MIN)).toBe("album");
   });
 });

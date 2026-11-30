@@ -2259,7 +2259,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     tags: "Balises",
     addTag: "Ajouter une balise",
     discography: "Discographie",
-    setsFilter: "Coffrets ({count})",
     albumsFilter: "Albums ({count})",
     epsFilter: "EPs ({count})",
     singlesFilter: "Simples ({count})",

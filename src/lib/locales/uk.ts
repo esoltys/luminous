@@ -2277,7 +2277,6 @@ export const uk = {
     tags: "Теги",
     addTag: "Додати тег",
     discography: "Дискографія",
-    setsFilter: "Набори ({count})",
     albumsFilter: "Альбоми ({count})",
     epsFilter: "EP ({count})",
     singlesFilter: "Сингли ({count})",

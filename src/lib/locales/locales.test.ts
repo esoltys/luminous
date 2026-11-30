@@ -522,7 +522,6 @@ const IDENTICAL_OK_DE = new Set<string>([
   "themes.sabrina",
   "artistDetail.links",
   "artistDetail.tags",
-  "artistDetail.setsFilter",
   "artistDetail.epsFilter",
   "artistDetail.singlesFilter",
   "artistEvents.viewTickets",
