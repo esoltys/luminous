@@ -34,13 +34,8 @@ const SEED_RECENCY_DECAY: f64 = 0.7;
 const DECADE_MULTIPLIER: f64 = 1.25;
 const BPM_MAX_BONUS: f64 = 0.25;
 
-/// The scoring constants a caller tunes. How many songs one artist may have
-/// is not among them: `pick` derives that from `MixOptions::limit`.
-#[derive(Debug, Clone, Copy)]
-pub struct Tuning {
-    /// BPM difference at which the tempo multiplier drops to 1.0.
-    pub bpm_window: f32,
-}
+/// Default `MixOptions::bpm_window`.
+const DEFAULT_BPM_WINDOW: f32 = 15.0;
 
 /// A library song with the fields mixing looks at, normalised for comparison.
 #[derive(Debug, Clone, Default)]
@@ -224,7 +219,7 @@ impl Profile {
     /// Sampling weight for `c`: `artist_score * song_multipliers`, or `0.0`
     /// when `c` has no artist/genre/tag link to the profile. Decade and BPM
     /// multiply an existing match rather than qualifying a song on their own.
-    fn song_weight(&self, c: &Candidate, pool: &Pool, t: &Tuning) -> f64 {
+    fn song_weight(&self, c: &Candidate, pool: &Pool, bpm_window: f32) -> f64 {
         let base = self.artist_score(c, pool);
         if base <= 0.0 {
             return 0.0;
@@ -240,8 +235,8 @@ impl Profile {
                 .iter()
                 .map(|s| (s - bpm).abs())
                 .fold(f32::INFINITY, f32::min);
-            if closest < t.bpm_window {
-                1.0 + BPM_MAX_BONUS * (1.0 - closest / t.bpm_window) as f64
+            if closest < bpm_window {
+                1.0 + BPM_MAX_BONUS * (1.0 - closest / bpm_window) as f64
             } else {
                 1.0
             }
@@ -307,7 +302,8 @@ fn song_multipliers(c: &Candidate, loved_artists: &HashSet<&str>, now: i64) -> f
     recency * rating * artist
 }
 
-/// What a caller asks `pick` for.
+/// What a caller asks `pick` for. Start from [`MixOptions::new`] and set
+/// only what differs from its defaults.
 #[derive(Debug, Clone, Copy)]
 pub struct MixOptions<'a> {
     /// Maximum number of ids returned (the lead included).
@@ -321,10 +317,27 @@ pub struct MixOptions<'a> {
     /// `lead_with_seed`: the lead then sits directly before the rest and its
     /// artist counts instead.
     pub after_artist: Option<&'a str>,
-    /// When true, omit `Tier::Unmatched` filler so mixes only contain songs
-    /// that match the profile (seed artists, similar artists, or genres/tags).
+    /// When true, return only songs that match the profile (seed artists,
+    /// similar artists, or genres/tags), never unrelated filler, even if
+    /// that leaves the mix short.
     pub matched_only: bool,
-    pub tuning: &'a Tuning,
+    /// BPM difference at which the tempo bonus drops to nothing.
+    pub bpm_window: f32,
+}
+
+impl<'a> MixOptions<'a> {
+    /// Up to `limit` songs, no lead, no artist to avoid at the start,
+    /// unrelated filler allowed once matches run out, and a 15 BPM window.
+    pub fn new(limit: usize, now: i64) -> Self {
+        Self {
+            limit,
+            lead_with_seed: false,
+            now,
+            after_artist: None,
+            matched_only: false,
+            bpm_window: DEFAULT_BPM_WINDOW,
+        }
+    }
 }
 
 /// Picks up to `opts.limit` song ids from `pool` to fit `profile`.
@@ -388,7 +401,7 @@ pub fn pick(
         .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !is_excluded(&pool.exclusions, c))
         .filter_map(|c| {
             let mult = song_multipliers(c, &loved_artists, opts.now);
-            let w = profile.song_weight(c, pool, opts.tuning);
+            let w = profile.song_weight(c, pool, opts.bpm_window);
             if w > 0.0 {
                 Some((Tier::Match, w * mult, c))
             } else if !opts.matched_only {
@@ -578,24 +591,12 @@ enum Tier {
     Unmatched,
 }
 
-/// Orders `entries` by tier, and within a tier by weighted random sampling
-/// without replacement (Efraimidis–Spirakis): each entry draws the key
-/// `ln(u) / weight` with `u` uniform in (0, 1], and the highest key goes
-/// first. Any prefix of a tier is then an exact weighted sample of it: the
-/// next entry is chosen with probability proportional to its weight among
-/// those left. Equal weights give a uniform shuffle. Weights must be
-/// positive and finite.
+/// Orders `entries` by tier, and within a tier by `weighted_shuffle`, so any
+/// prefix of a tier is an exact weighted sample of it.
 fn sample_order<T>(entries: Vec<(Tier, f64, T)>, rng: &mut impl rand::Rng) -> Vec<T> {
-    let mut keyed: Vec<(Tier, f64, T)> = entries
-        .into_iter()
-        .map(|(tier, weight, item)| {
-            // `random` is in [0, 1), so this is in (0, 1] and `ln` is finite.
-            let u = 1.0 - rng.random::<f64>();
-            (tier, u.ln() / weight, item)
-        })
-        .collect();
-    keyed.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
-    keyed.into_iter().map(|(_, _, item)| item).collect()
+    let mut ordered = crate::weighted_shuffle::weighted_shuffle(entries, |e| e.1, rng);
+    ordered.sort_by_key(|e| e.0);
+    ordered.into_iter().map(|(_, _, item)| item).collect()
 }
 
 const CANDIDATE_COLS: &str =
@@ -716,8 +717,6 @@ mod tests {
 
     const NOW: i64 = 1_800_000_000;
 
-    const TUNING: Tuning = Tuning { bpm_window: 15.0 };
-
     fn song(id: i64, artist: &str, genres: &[&str], decade: i32, bpm: f32) -> Candidate {
         test_song(id, artist, genres, Some(decade), Some(bpm))
     }
@@ -730,14 +729,7 @@ mod tests {
     }
 
     fn opts(limit: usize) -> MixOptions<'static> {
-        MixOptions {
-            limit,
-            lead_with_seed: false,
-            now: NOW,
-            after_artist: None,
-            matched_only: false,
-            tuning: &TUNING,
-        }
+        MixOptions::new(limit, NOW)
     }
 
     fn pick_with(seeds: &[Candidate], pool: &Pool, opts: &MixOptions, seed: u64) -> Vec<i64> {
@@ -797,8 +789,8 @@ mod tests {
         // Shares 1 of 2 profile genres, same decade, and exact BPM.
         let genre_only = test_song(3, "Unknown Band", &["Rock"], Some(1980), Some(120.0));
         assert!(
-            profile.song_weight(&similar, &p, &TUNING)
-                > profile.song_weight(&genre_only, &p, &TUNING)
+            profile.song_weight(&similar, &p, DEFAULT_BPM_WINDOW)
+                > profile.song_weight(&genre_only, &p, DEFAULT_BPM_WINDOW)
         );
     }
 
@@ -857,10 +849,10 @@ mod tests {
         let base_only = test_song(2, "Rush", &["Prog-Rock"], Some(2010), Some(60.0));
         let unrelated = test_song(3, "Other", &["Classical"], Some(1980), Some(120.0));
         assert!(
-            profile.song_weight(&boosted, &p, &TUNING)
-                > profile.song_weight(&base_only, &p, &TUNING)
+            profile.song_weight(&boosted, &p, DEFAULT_BPM_WINDOW)
+                > profile.song_weight(&base_only, &p, DEFAULT_BPM_WINDOW)
         );
-        assert_eq!(profile.song_weight(&unrelated, &p, &TUNING), 0.0);
+        assert_eq!(profile.song_weight(&unrelated, &p, DEFAULT_BPM_WINDOW), 0.0);
     }
 
     /// How often each id is picked first, over `runs` seeds.

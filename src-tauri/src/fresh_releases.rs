@@ -17,7 +17,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 const DAILY_REFRESH_SECS: i64 = 24 * 60 * 60;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(8);
@@ -60,13 +60,6 @@ pub struct LibraryReleaseSnapshot {
     pub owned_albums: HashSet<(String, String)>,
     /// Lowercased `release_group_mbid`s dismissed by the user.
     pub dismissed_mbids: HashSet<String>,
-}
-
-fn unix_now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
 }
 
 /// Filters ListenBrainz fresh releases to unowned, undismissed releases by
@@ -425,7 +418,7 @@ pub async fn get_for_artist(
     db: &Arc<Database>,
     artist_name: &str,
 ) -> Result<FreshReleaseResponse, String> {
-    let now = unix_now();
+    let now = crate::clock::unix_now();
     let (online_enabled, updated_at, has_mbids) = crate::db::run_blocking(db, |conn| {
         Ok((
             crate::commands::context::is_online_enabled(conn),
@@ -483,7 +476,7 @@ pub async fn dismiss_release(db: &Arc<Database>, release_group_mbid: &str) -> Re
     if norm.is_empty() {
         return Ok(());
     }
-    let now = unix_now();
+    let now = crate::clock::unix_now();
     crate::db::run_blocking(db, move |conn| {
         conn.execute(
             "INSERT OR IGNORE INTO fresh_releases_dismissed (release_group_mbid, dismissed_at)

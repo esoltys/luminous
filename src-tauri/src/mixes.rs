@@ -11,7 +11,7 @@
 
 use crate::models::{Song, LISTENED_SOURCES_SQL};
 use crate::similar_artists::{self, ArtistSeed, SimilarArtistsCache};
-use crate::song_mix::{self, MixOptions, Pool, Profile, Tuning};
+use crate::song_mix::{self, MixOptions, Pool, Profile};
 use crate::stats::StatsExclusions;
 use crate::stats_summary::{ARTIST_EXCLUSION_FILTER, SONG_EXCLUSION_FILTER};
 use anyhow::Result;
@@ -35,7 +35,6 @@ const MAX_MIXES: usize = 5;
 const MIX_SONG_LIMIT: usize = 50;
 const MIN_MIX_SONGS: usize = 10;
 const CACHE_TTL: Duration = Duration::from_secs(30 * 60);
-const TUNING: Tuning = Tuning { bpm_window: 15.0 };
 /// `app_state` key holding the last built mixes as JSON.
 const SAVED_MIXES_KEY: &str = "computed_mixes";
 
@@ -387,12 +386,8 @@ pub fn build_cluster_song_ids(
     }
 
     let opts = MixOptions {
-        limit: MIX_SONG_LIMIT,
-        lead_with_seed: false,
-        now,
-        after_artist: None,
         matched_only: true,
-        tuning: &TUNING,
+        ..MixOptions::new(MIX_SONG_LIMIT, now)
     };
     let mut rng = StdRng::seed_from_u64(mix_rng_seed(day_number, mix_id));
     song_mix::pick(&profile, pool, &opts, &mut rng)

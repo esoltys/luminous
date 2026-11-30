@@ -11,7 +11,6 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use luminous_metadata::{cue, dr};
-use rand::RngExt;
 use rayon::prelude::*;
 
 use rusqlite::params;
@@ -3194,32 +3193,6 @@ pub(crate) fn weighted_mode_weight(
     }
 }
 
-/// Orders `songs` by weighted random sampling without replacement
-/// (Efraimidis–Spirakis): each song draws key `ln(u) / w` with `u` uniform in
-/// `(0, 1]`, and the highest (least-negative) key comes first, giving each song
-/// exact probability `w_i / sum(w_j)` of appearing first.
-fn sample_weighted_by(
-    songs: Vec<Song>,
-    mut weight_fn: impl FnMut(&Song) -> f64,
-    rng: &mut impl rand::Rng,
-) -> Vec<Song> {
-    let mut keyed: Vec<(f64, Song)> = songs
-        .into_iter()
-        .map(|song| {
-            let w = weight_fn(&song);
-            debug_assert!(
-                w > 0.0 && w.is_finite(),
-                "sampling weight must be positive and finite, got {w}"
-            );
-            // `random` is in [0, 1), so `1.0 - random` is in (0, 1] and `ln` is finite.
-            let u = 1.0 - rng.random::<f64>();
-            (u.ln() / w, song)
-        })
-        .collect();
-    keyed.sort_by(|a, b| b.0.total_cmp(&a.0));
-    keyed.into_iter().map(|(_, song)| song).collect()
-}
-
 /// Weighted sampling for `Familiar` and `Discover` using per-song play-window counts.
 pub(crate) fn sample_weighted_songs(
     songs: Vec<Song>,
@@ -3227,7 +3200,7 @@ pub(crate) fn sample_weighted_songs(
     mode: QueuePopulationMode,
     rng: &mut impl rand::Rng,
 ) -> Vec<Song> {
-    sample_weighted_by(
+    crate::weighted_shuffle::weighted_shuffle(
         songs,
         |song| {
             let entry = counts.get(&song.id).copied().unwrap_or_default();
@@ -3246,7 +3219,7 @@ pub(crate) fn sample_deep_cuts_songs(
     artist_plays: &HashMap<String, i64>,
     rng: &mut impl rand::Rng,
 ) -> Vec<Song> {
-    sample_weighted_by(
+    crate::weighted_shuffle::weighted_shuffle(
         songs,
         |song| {
             let plays_90d = crate::models::effective_artist_key(

@@ -16,7 +16,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tokio::task::JoinSet;
 
 const MAX_SEEDS: usize = 50;
@@ -158,13 +158,6 @@ pub struct DiscoverInput {
     /// Earlier persisted recommendations (`artist_key` -> `first_seen_at`) for turnover decay.
     pub prior_first_seen: HashMap<String, i64>,
     pub max_results: usize,
-}
-
-fn now_unix() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
 }
 
 pub fn normalize_artist_key(name: &str) -> String {
@@ -785,7 +778,7 @@ fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation
     let mut latest_updated: Option<i64> = None;
 
     let feedback_rows: HashMap<String, FeedbackKind> = {
-        let now = now_unix();
+        let now = crate::clock::unix_now();
         load_active_feedback(conn, now)
             .into_iter()
             .map(|f| (f.artist_key, f.kind))
@@ -972,7 +965,7 @@ pub async fn get_or_refresh(
     db: &Arc<Database>,
     force_refresh: bool,
 ) -> Result<DiscoverResponse, String> {
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let (online_enabled, mut cached_items, cached_updated) = crate::db::run_blocking(db, |conn| {
         let online = crate::commands::context::is_online_enabled(conn);
         let (items, updated) = load_cached_recommendations(conn);
@@ -1194,7 +1187,7 @@ pub async fn get_artist_discover(
         });
     }
 
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let (
         online_enabled,
         mbid,
@@ -1311,7 +1304,7 @@ pub async fn record_feedback(
     db: &Arc<Database>,
     input: DiscoverFeedbackInput,
 ) -> Result<DiscoverResponse, String> {
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let key = normalize_artist_key(&input.artist_key);
     if key.is_empty() {
         return Err("artist_key cannot be empty".into());
