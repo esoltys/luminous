@@ -2348,9 +2348,6 @@ export const it = {
       one: "Apri {count} immagine",
       other: "Apri {count} immagini",
     },
-    enableLogoPulse: "Fai clic per attivare la pulsazione del logo",
-    disableLogoPulse: "Fai clic per disattivare la pulsazione del logo",
-    toggleLogoPulsing: "Attiva/disattiva la pulsazione del logo di Luminous",
     on: "Attivato",
     off: "Disattivato",
     back: "Indietro",
@@ -3410,7 +3407,6 @@ export const it = {
   visualizers: {
     voxel: "Spettro a voxel",
     voxelIso: "Cascata a voxel",
-    voxelLogo: "Logo a voxel",
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
     vuMeter: "Indicatori VU",

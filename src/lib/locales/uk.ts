@@ -2485,9 +2485,6 @@ export const uk = {
       many: "Відкрити {count} зображень",
       other: "Відкрити {count} зображення",
     },
-    enableLogoPulse: "Натисніть, щоб увімкнути пульсацію логотипа",
-    disableLogoPulse: "Натисніть, щоб вимкнути пульсацію логотипа",
-    toggleLogoPulsing: "Перемкнути пульсацію логотипа Luminous",
     on: "Увімк.",
     off: "Вимк.",
     back: "Назад",
@@ -3614,7 +3611,6 @@ export const uk = {
   visualizers: {
     voxel: "Воксельний спектр",
     voxelIso: "Воксельний каскад",
-    voxelLogo: "Воксельний логотип",
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",
     vuMeter: "VU-метр",

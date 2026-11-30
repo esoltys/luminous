@@ -1903,7 +1903,7 @@ impl OutputRenderer {
             let channels_u = self.channels as usize;
             self.mono_scratch.clear();
             // When hardware volume is active, `output` remains bit-perfect at full scale,
-            // so scale the visualizer copy by `vol` so spectrum and reactive logo match listening level.
+            // so scale the visualizer copy by `vol` so spectrum-driven visuals match listening level.
             let vis_scale = if skip_software_volume { vol } else { 1.0 };
             for chunk in output[..played].chunks(channels_u) {
                 let sum: f32 = chunk.iter().sum();

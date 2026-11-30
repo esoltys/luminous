@@ -2357,9 +2357,6 @@ export const de = {
       one: "{count} Bild öffnen",
       other: "{count} Bilder öffnen",
     },
-    enableLogoPulse: "Klicken, um das Pulsieren des Logos zu aktivieren",
-    disableLogoPulse: "Klicken, um das Pulsieren des Logos zu deaktivieren",
-    toggleLogoPulsing: "Pulsieren des Luminous-Logos umschalten",
     on: "Ein",
     off: "Aus",
     back: "Zurück",
@@ -3427,7 +3424,6 @@ export const de = {
   visualizers: {
     voxel: "Voxel-Spektrum",
     voxelIso: "Voxel-Wasserfall",
-    voxelLogo: "Voxel-Logo",
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
     vuMeter: "VU-Meter",

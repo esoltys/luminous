@@ -2,9 +2,8 @@ import type { ThemeColors } from "../stores/theme.svelte";
 import { clampForContrast, hexToRgb, isLightColor, mixHex } from "../utils/colorUtils";
 
 // Shared building blocks for the LED-grid ("voxel") presets: square cells fitted to a canvas, a
-// painter that draws a fill per cell with as few `fillStyle` changes as possible, a cached layer
-// for cells that hold still, and the theme-derived fills every voxel preset shares, so their
-// housings and brightness steps match.
+// cached layer for cells that hold still, and the theme-derived fills every voxel preset shares,
+// so their housings and brightness steps match.
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -12,7 +11,7 @@ export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
  * Square cells laid out on a canvas, in CSS px: `cols`×`rows` cells at `pitch` px apart, each
  * `cell` px square (the rest of the pitch is the gap between LEDs), with the grid's top-left
  * cell at (`originX`, `originY`). Columns and rows outside [0, cols) / [0, rows) continue at the
- * same pitch, e.g. for housing around the grid.
+ * same pitch.
  */
 export class VoxelGrid {
   cols = 1;
@@ -63,65 +62,6 @@ export class VoxelGrid {
       this.cell,
       this.cell,
     );
-  }
-
-  /**
-   * The cells covering a whole `width`×`height` canvas, grid and beyond, as half-open ranges
-   * written to `out` as [firstCol, firstRow, endCol, endRow]; the firsts may be negative.
-   */
-  span(width: number, height: number, out: Int32Array): void {
-    out[0] = -Math.ceil(this.originX / this.pitch);
-    out[1] = -Math.ceil(this.originY / this.pitch);
-    out[2] = Math.ceil((width - this.originX) / this.pitch);
-    out[3] = Math.ceil((height - this.originY) / this.pitch);
-  }
-}
-
-/**
- * Paints a grid from a fill index per cell (row-major, 0 = draw nothing), setting each fill once
- * per frame rather than once per cell: a counting sort into buffers that grow only when a larger
- * grid or palette arrives, so painting the same grid again allocates nothing.
- */
-export class VoxelCellPainter {
-  private order = new Int32Array(0);
-  private starts = new Int32Array(0);
-  private next = new Int32Array(0);
-
-  paint(ctx: Ctx2D, grid: VoxelGrid, styles: Uint8Array, fills: readonly string[]): void {
-    const count = Math.min(grid.cols * grid.rows, styles.length);
-    const nFills = fills.length;
-    if (count === 0 || nFills === 0) return;
-    if (this.order.length < count) this.order = new Int32Array(count);
-    if (this.starts.length < nFills + 1) {
-      this.starts = new Int32Array(nFills + 1);
-      this.next = new Int32Array(nFills);
-    }
-    const starts = this.starts;
-    starts.fill(0, 0, nFills + 1);
-    for (let i = 0; i < count; i++) {
-      const s = styles[i];
-      if (s < nFills) starts[s + 1]++;
-    }
-    for (let s = 0; s < nFills; s++) starts[s + 1] += starts[s];
-    const next = this.next;
-    for (let s = 0; s < nFills; s++) next[s] = starts[s];
-    for (let i = 0; i < count; i++) {
-      const s = styles[i];
-      if (s < nFills) this.order[next[s]++] = i;
-    }
-
-    const cols = grid.cols;
-    for (let s = 1; s < nFills; s++) {
-      const from = starts[s];
-      const to = starts[s + 1];
-      if (from === to) continue;
-      ctx.fillStyle = fills[s];
-      for (let j = from; j < to; j++) {
-        const i = this.order[j];
-        const row = (i / cols) | 0;
-        grid.fillCell(ctx, i - row * cols, row);
-      }
-    }
   }
 }
 

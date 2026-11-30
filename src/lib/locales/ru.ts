@@ -2493,9 +2493,6 @@ export const ru = {
       many: "Открыть {count} изображений",
       other: "Открыть {count} изображения",
     },
-    enableLogoPulse: "Нажмите, чтобы включить пульсацию логотипа",
-    disableLogoPulse: "Нажмите, чтобы отключить пульсацию логотипа",
-    toggleLogoPulsing: "Включить или отключить пульсацию логотипа Luminous",
     on: "Вкл.",
     off: "Выкл.",
     back: "Назад",
@@ -3625,7 +3622,6 @@ export const ru = {
   visualizers: {
     voxel: "Воксельный спектр",
     voxelIso: "Воксельный каскад",
-    voxelLogo: "Воксельный логотип",
     vectorscope: "Векторскоп",
     salmonRun: "Ход лосося",
     vuMeter: "VU-метр",

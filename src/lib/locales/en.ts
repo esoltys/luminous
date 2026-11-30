@@ -2289,9 +2289,6 @@ export const en = {
       one: "Open {count} image",
       other: "Open {count} images",
     },
-    enableLogoPulse: "Click to enable logo pulsing",
-    disableLogoPulse: "Click to disable logo pulsing",
-    toggleLogoPulsing: "Toggle Luminous logo pulsing",
     on: "On",
     off: "Off",
     back: "Back",
@@ -3337,7 +3334,6 @@ export const en = {
   visualizers: {
     voxel: "Voxel spectrum",
     voxelIso: "Voxel waterfall",
-    voxelLogo: "Voxel logo",
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
     vuMeter: "VU meter",

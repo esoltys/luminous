@@ -2462,9 +2462,6 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "Ouvrir {count} image",
       other: "Ouvrir {count} images",
     },
-    enableLogoPulse: "Cliquez pour activer la pulsation du logo",
-    disableLogoPulse: "Cliquez pour désactiver la pulsation du logo",
-    toggleLogoPulsing: "Basculer la pulsation du logo Luminous",
     on: "Activé",
     off: "Désactivé",
     back: "Retour",
@@ -3434,7 +3431,6 @@ export const fr: DeepStringRecord<typeof en> = {
   visualizers: {
     voxel: "Spectre en voxels",
     voxelIso: "Cascade en voxels",
-    voxelLogo: "Logo en voxels",
     vectorscope: "Vectorscope",
     salmonRun: "Montaison des saumons",
     vuMeter: "Vumètre",

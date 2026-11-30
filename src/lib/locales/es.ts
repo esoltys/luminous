@@ -2347,9 +2347,6 @@ export const es = {
       one: "Abrir {count} imagen",
       other: "Abrir {count} imágenes",
     },
-    enableLogoPulse: "Haz clic para activar la pulsación del logotipo",
-    disableLogoPulse: "Haz clic para desactivar la pulsación del logotipo",
-    toggleLogoPulsing: "Alternar la pulsación del logotipo de Luminous",
     on: "Activado",
     off: "Desactivado",
     back: "Atrás",
@@ -3419,7 +3416,6 @@ export const es = {
   visualizers: {
     voxel: "Espectro de vóxeles",
     voxelIso: "Cascada de vóxeles",
-    voxelLogo: "Logotipo de vóxeles",
     vectorscope: "Vectorscopio",
     salmonRun: "Remonte del salmón",
     vuMeter: "Vúmetro",
