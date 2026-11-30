@@ -223,28 +223,46 @@ pub async fn relink_missing_playlist_items(
 /// and the new state broadcast; `get_playlist_tracks` serves that loaded
 /// copy for the playing playlist, so an edit that skipped this would be
 /// saved but not shown.
-async fn sync_playing_order(
+pub(crate) async fn sync_playing_order(
     playlist_id: i64,
     app: &tauri::AppHandle,
-    state: &State<'_, AppState>,
+    state: &AppState,
 ) -> Result<(), String> {
     use tauri::Emitter;
 
-    // Only a shortcut to skip the read below; the check that counts is the
-    // one under the player lock, since playback can switch in between.
-    if state.player.lock().await.current_playlist_id != Some(playlist_id) {
-        return Ok(());
-    }
-    // Read before taking the player lock: the playlists lock must not nest
-    // inside it.
-    let items = with_playlists(state, |pm| pm.get_playlist_tracks(playlist_id)).await?;
-    let mut player = state.player.lock().await;
-    if player.current_playlist_id == Some(playlist_id) {
-        player.follow_playlist(items);
-        let playback_state = player.get_state().await;
+    if let Some(playback_state) =
+        sync_playing_order_parts(playlist_id, &state.playlists, &state.player).await?
+    {
         let _ = app.emit("playback-state", playback_state);
     }
     Ok(())
+}
+
+/// Core of [`sync_playing_order`] without the Tauri `AppHandle` wrapper, so
+/// command modules and unit tests can sync `Player` against `PlaylistManager`
+/// and receive the updated `PlaybackState` when the playing playlist changed.
+pub(crate) async fn sync_playing_order_parts(
+    playlist_id: i64,
+    playlists: &std::sync::Arc<tokio::sync::Mutex<PlaylistManager>>,
+    player_lock: &tokio::sync::Mutex<crate::player::Player>,
+) -> Result<Option<crate::models::PlaybackState>, String> {
+    // Only a shortcut to skip the read below; the check that counts is the
+    // one under the player lock, since playback can switch in between.
+    if player_lock.lock().await.current_playlist_id != Some(playlist_id) {
+        return Ok(None);
+    }
+    // Read before taking the player lock: the playlists lock must not nest
+    // inside it.
+    let items =
+        crate::playlist::with_playlists(playlists, |pm| pm.get_playlist_tracks(playlist_id))
+            .await
+            .map_err(|e| e.to_string())?;
+    let mut player = player_lock.lock().await;
+    if player.current_playlist_id == Some(playlist_id) {
+        player.follow_playlist(items);
+        return Ok(Some(player.get_state().await));
+    }
+    Ok(None)
 }
 
 /// Sorts a playlist by a `Song` field, or returns it to manual order with
