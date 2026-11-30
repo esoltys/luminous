@@ -2,8 +2,8 @@
 //! item 18) — a second `impl PlaylistManager` block alongside the one in
 //! `playlist.rs` that owns top-level playlist CRUD. Mutating item operations
 //! (`add_songs_to_playlist`, `remove_from_playlist`, `clear_playlist`, the
-//! `reorder_*` methods) push a `PlaylistOp` onto `undo_stack` and clear
-//! `redo_stack`, so `undo`/`redo` can step through them.
+//! `reorder_*` methods) `record` a `PlaylistOp`, so `undo`/`redo` can step
+//! through each playlist's own history.
 
 use super::snapshot::TrackSnapshot;
 use super::{ClearedItem, PlaylistManager, PlaylistOp};
@@ -121,11 +121,10 @@ impl PlaylistManager {
         self.touch_updated(&tx, playlist_id)?;
         tx.commit()?;
 
-        self.undo_stack.push(PlaylistOp::Insert {
+        self.record(PlaylistOp::Insert {
             playlist_id,
             items: positions,
         });
-        self.redo_stack.clear();
 
         Ok(())
     }
@@ -206,11 +205,10 @@ impl PlaylistManager {
         self.renumber_positions(&conn, playlist_id)?;
         self.touch_updated(&conn, playlist_id)?;
 
-        self.undo_stack.push(PlaylistOp::Remove {
+        self.record(PlaylistOp::Remove {
             playlist_id,
             items: removed,
         });
-        self.redo_stack.clear();
 
         Ok(())
     }
@@ -310,12 +308,11 @@ impl PlaylistManager {
         let conn = self.db.pool.get()?;
         self.touch_updated(&conn, playlist_id)?;
 
-        self.undo_stack.push(PlaylistOp::Move {
+        self.record(PlaylistOp::Move {
             playlist_id,
             from,
             to,
         });
-        self.redo_stack.clear();
 
         Ok(())
     }
@@ -463,9 +460,7 @@ impl PlaylistManager {
         }
 
         self.touch_updated(&conn, playlist_id)?;
-        self.undo_stack
-            .push(PlaylistOp::BatchMove { playlist_id, moves });
-        self.redo_stack.clear();
+        self.record(PlaylistOp::BatchMove { playlist_id, moves });
 
         Ok(())
     }
@@ -510,12 +505,11 @@ impl PlaylistManager {
         }
         Self::write_arrangement(&conn, playlist_id, &after)?;
         self.touch_updated(&conn, playlist_id)?;
-        self.undo_stack.push(PlaylistOp::Rearrange {
+        self.record(PlaylistOp::Rearrange {
             playlist_id,
             before,
             after,
         });
-        self.redo_stack.clear();
         Ok(())
     }
 
@@ -584,23 +578,43 @@ impl PlaylistManager {
         )?;
         self.touch_updated(&conn, playlist_id)?;
 
-        self.undo_stack
-            .push(PlaylistOp::Clear { playlist_id, items });
-        self.redo_stack.clear();
+        self.record(PlaylistOp::Clear { playlist_id, items });
 
         Ok(())
     }
 
-    /// Pops and applies the most recent undo op, returning the playlist it
-    /// changed. Returns `Ok(None)` rather than erroring when the stack is
-    /// empty — the frontend calls this with no error handling, and "nothing
-    /// left to undo" is a routine state a user reaches by clicking one time
-    /// too many, not a failure.
-    pub fn undo(&mut self) -> Result<Option<i64>> {
-        let Some(op) = self.undo_stack.pop() else {
-            return Ok(None);
+    /// Records a just-applied op as the newest undo step of its playlist and
+    /// drops that playlist's redo steps. Other playlists' redo steps stay:
+    /// history is per playlist (see [`Self::undo`]).
+    fn record(&mut self, op: PlaylistOp) {
+        let playlist_id = op.playlist_id();
+        self.redo_stack.retain(|o| o.playlist_id() != playlist_id);
+        self.undo_stack.push(op);
+    }
+
+    /// Takes the newest op of `playlist_id` out of `stack`, leaving other
+    /// playlists' ops in place.
+    fn take_newest(stack: &mut Vec<PlaylistOp>, playlist_id: i64) -> Option<PlaylistOp> {
+        let index = stack
+            .iter()
+            .rposition(|op| op.playlist_id() == playlist_id)?;
+        Some(stack.remove(index))
+    }
+
+    /// Reverts the most recent change to `playlist_id`. History is per
+    /// playlist: Undo is offered from a playlist's own view, and changes
+    /// elsewhere — above all the Queue being replaced whenever something
+    /// starts playing — must not get in between. Ops of different playlists
+    /// touch disjoint rows, so taking one out of order is safe.
+    ///
+    /// Returns `Ok(false)` rather than erroring when the playlist has
+    /// nothing to undo — the frontend calls this with no error handling, and
+    /// "nothing left to undo" is a routine state a user reaches by clicking
+    /// one time too many, not a failure.
+    pub fn undo(&mut self, playlist_id: i64) -> Result<bool> {
+        let Some(op) = Self::take_newest(&mut self.undo_stack, playlist_id) else {
+            return Ok(false);
         };
-        let changed = op.playlist_id();
         match &op {
             PlaylistOp::Move {
                 playlist_id,
@@ -689,17 +703,16 @@ impl PlaylistManager {
         }
         self.nudge_writer();
         self.redo_stack.push(op);
-        Ok(Some(changed))
+        Ok(true)
     }
 
-    /// Pops and applies the most recent redo op, returning the playlist it
-    /// changed. See [`Self::undo`] for why an empty stack is `Ok(None)`
-    /// rather than an error.
-    pub fn redo(&mut self) -> Result<Option<i64>> {
-        let Some(op) = self.redo_stack.pop() else {
-            return Ok(None);
+    /// Reapplies the most recently undone change to `playlist_id`. See
+    /// [`Self::undo`] for the per-playlist history and why nothing to redo
+    /// is `Ok(false)` rather than an error.
+    pub fn redo(&mut self, playlist_id: i64) -> Result<bool> {
+        let Some(op) = Self::take_newest(&mut self.redo_stack, playlist_id) else {
+            return Ok(false);
         };
-        let changed = op.playlist_id();
         match &op {
             PlaylistOp::Move {
                 playlist_id,
@@ -755,7 +768,7 @@ impl PlaylistManager {
         }
         self.nudge_writer();
         self.undo_stack.push(op);
-        Ok(Some(changed))
+        Ok(true)
     }
 }
 
@@ -783,8 +796,8 @@ mod tests {
         // routine `Ok(false)`, not an error, since the frontend calls these
         // with no error handling and reaching the end of the stack is
         // something a user can trigger just by clicking one time too many.
-        assert!(manager.undo().unwrap().is_none());
-        assert!(manager.redo().unwrap().is_none());
+        assert!(!manager.undo(1).unwrap());
+        assert!(!manager.redo(1).unwrap());
     }
 
     #[test]
@@ -811,7 +824,7 @@ mod tests {
         let tracks_after_clear = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(tracks_after_clear.len(), 0);
 
-        manager.undo().unwrap();
+        manager.undo(pl.id).unwrap();
         let tracks_after_undo = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(tracks_after_undo.len(), 1);
         assert_eq!(
@@ -819,7 +832,7 @@ mod tests {
             Some("Test Song")
         );
 
-        manager.redo().unwrap();
+        manager.redo(pl.id).unwrap();
         let tracks_after_redo = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(tracks_after_redo.len(), 0);
     }
@@ -863,7 +876,7 @@ mod tests {
         assert_eq!(after_remove.len(), 4);
         assert!(after_remove.iter().all(|t| t.uuid != middle_uuid));
 
-        manager.undo().unwrap();
+        manager.undo(pl.id).unwrap();
         let after_undo = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(after_undo.len(), 5);
 
@@ -1055,6 +1068,28 @@ mod tests {
     }
 
     #[test]
+    fn a_station_list_cannot_be_limited() {
+        let (_dir, manager, id) = sortable_playlist();
+        {
+            let conn = manager.db.pool.get().unwrap();
+            conn.execute(
+                "UPDATE playlists SET dynamic_spec = ?1 WHERE id = ?2",
+                params![crate::models::MANUAL_RADIO_SPEC, id],
+            )
+            .unwrap();
+        }
+        manager.set_playlist_size_limit(id, Some(10), None).unwrap();
+        let playlist = manager
+            .get_playlists()
+            .unwrap()
+            .into_iter()
+            .find(|p| p.id == id)
+            .unwrap();
+        assert_eq!(playlist.kind, crate::models::PlaylistKind::StationList);
+        assert_eq!(playlist.size_limit_bytes, None);
+    }
+
+    #[test]
     fn moving_in_a_sorted_playlist_keeps_the_shown_order_as_manual_order() {
         let (_dir, mut manager, id) = sortable_playlist();
         manager.set_playlist_sort(id, Some("title"), true).unwrap();
@@ -1072,13 +1107,13 @@ mod tests {
         assert_eq!(pl.sort_field, None);
 
         // One undo restores both the old manual order and the sort.
-        assert!(manager.undo().unwrap().is_some());
+        assert!(manager.undo(pl.id).unwrap());
         assert_eq!(titles(&manager, id), ["A", "B", "C", "D"]);
         manager.set_playlist_sort(id, None, true).unwrap();
         assert_eq!(titles(&manager, id), ["D", "B", "C", "A"]);
         manager.set_playlist_sort(id, Some("title"), true).unwrap();
 
-        assert!(manager.redo().unwrap().is_some());
+        assert!(manager.redo(pl.id).unwrap());
         assert_eq!(titles(&manager, id), ["A", "D", "B", "C"]);
     }
 
@@ -1179,7 +1214,7 @@ mod tests {
             .collect();
         assert_eq!(titles, vec!["Song 3", "Song 4", "Song 1", "Song 2"]);
 
-        manager.undo().unwrap();
+        manager.undo(pl.id).unwrap();
         let tracks_undo = manager.get_playlist_tracks(pl.id).unwrap();
         let titles_undo: Vec<&str> = tracks_undo
             .iter()
@@ -1200,7 +1235,63 @@ mod tests {
         let tracks = manager.get_playlist_tracks(pl.id).unwrap();
         assert!(tracks.is_empty());
         // No-op operation does not pollute the undo stack
-        assert!(manager.undo().unwrap().is_none());
+        assert!(!manager.undo(pl.id).unwrap());
+    }
+
+    /// #2479: reordering a radio playlist and then starting a station (which
+    /// replaces the Queue) left Undo reverting the Queue instead.
+    #[test]
+    fn undo_and_redo_only_touch_the_given_playlists_history() {
+        let (_temp_dir, db) = setup_test_db();
+        let db_arc = std::sync::Arc::new(db);
+        {
+            let conn = db_arc.pool.get().unwrap();
+            for i in 1..=4 {
+                conn.execute(
+                    "INSERT INTO songs (id, title) VALUES (?1, ?2)",
+                    params![i, format!("Station {i}")],
+                )
+                .unwrap();
+            }
+        }
+        let mut manager = PlaylistManager::new(db_arc).unwrap();
+        let stations = manager.create_playlist("Stations").unwrap();
+        manager
+            .add_songs_to_playlist(stations.id, &[1, 2, 3])
+            .unwrap();
+        let order = |m: &PlaylistManager| -> Vec<String> {
+            m.get_playlist_tracks(stations.id)
+                .unwrap()
+                .into_iter()
+                .map(|t| t.song.unwrap().title.unwrap())
+                .collect()
+        };
+        let last = manager.get_playlist_tracks(stations.id).unwrap()[2]
+            .uuid
+            .clone();
+        let first = manager.get_playlist_tracks(stations.id).unwrap()[0]
+            .uuid
+            .clone();
+        manager
+            .move_playlist_items(stations.id, &[last], Some(&first))
+            .unwrap();
+        assert_eq!(order(&manager), ["Station 3", "Station 1", "Station 2"]);
+
+        let (queue_id, _) = manager.replace_queue(&[4]).unwrap();
+
+        assert!(manager.undo(stations.id).unwrap());
+        assert_eq!(order(&manager), ["Station 1", "Station 2", "Station 3"]);
+        assert_eq!(manager.get_playlist_tracks(queue_id).unwrap().len(), 1);
+
+        // A later edit elsewhere keeps this playlist's redo step.
+        manager.replace_queue(&[1]).unwrap();
+        assert!(manager.redo(stations.id).unwrap());
+        assert_eq!(order(&manager), ["Station 3", "Station 1", "Station 2"]);
+
+        // A new edit to the playlist itself does drop its redo step.
+        assert!(manager.undo(stations.id).unwrap());
+        manager.add_songs_to_playlist(stations.id, &[4]).unwrap();
+        assert!(!manager.redo(stations.id).unwrap());
     }
 
     #[test]
@@ -1249,11 +1340,11 @@ mod tests {
             assert_eq!(item.song.as_ref().map(|s| s.id), Some((idx + 1) as i64));
         }
 
-        assert!(manager.undo().unwrap().is_some());
+        assert!(manager.undo(pl.id).unwrap());
         let tracks_after_undo = manager.get_playlist_tracks(pl.id).unwrap();
         assert!(tracks_after_undo.is_empty());
 
-        assert!(manager.redo().unwrap().is_some());
+        assert!(manager.redo(pl.id).unwrap());
         let tracks_after_redo = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(tracks_after_redo.len(), 1000);
     }
@@ -1299,11 +1390,11 @@ mod tests {
 
             let result = (|| {
                 for expected in states.iter().rev().skip(1) {
-                    proptest::prop_assert!(manager.undo().unwrap().is_some());
+                    proptest::prop_assert!(manager.undo(pl.id).unwrap());
                     proptest::prop_assert_eq!(&uuids(&manager), expected);
                 }
                 for expected in states.iter().skip(1) {
-                    proptest::prop_assert!(manager.redo().unwrap().is_some());
+                    proptest::prop_assert!(manager.redo(pl.id).unwrap());
                     proptest::prop_assert_eq!(&uuids(&manager), expected);
                 }
                 Ok(())

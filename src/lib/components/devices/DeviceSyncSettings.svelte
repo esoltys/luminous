@@ -9,6 +9,7 @@
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize, STORAGE_GB } from "../../utils/formatters";
+  import { getPlaylistCapabilities } from "../../utils/playlist";
   import {
     conversionLabel,
     deviceName,
@@ -316,7 +317,11 @@
   );
   const playlistChoices = $derived(
     playlistsStore.playlists
-      .filter((p) => !p.is_queue && !listed.some((s) => s.kind === "playlist" && s.id === p.id))
+      .filter(
+        (p) =>
+          getPlaylistCapabilities(p).syncsToDevices &&
+          !listed.some((s) => s.kind === "playlist" && s.id === p.id),
+      )
       .sort((a, b) => collator.compare(a.name, b.name)),
   );
   const artistChoices = $derived.by(() => {

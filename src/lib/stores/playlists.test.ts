@@ -284,12 +284,12 @@ describe("PlaylistsStore", () => {
   it("handles undo and redo actions", async () => {
     playlistsStore.activePlaylistId = 101;
 
-    await playlistsStore.undo();
-    expect(invoke).toHaveBeenCalledWith("undo_playlist");
+    await playlistsStore.undo(101);
+    expect(invoke).toHaveBeenCalledWith("undo_playlist", { playlistId: 101 });
     expect(invoke).toHaveBeenCalledWith("get_playlist_tracks", { playlistId: 101 });
 
-    await playlistsStore.redo();
-    expect(invoke).toHaveBeenCalledWith("redo_playlist");
+    await playlistsStore.redo(101);
+    expect(invoke).toHaveBeenCalledWith("redo_playlist", { playlistId: 101 });
     expect(invoke).toHaveBeenCalledWith("get_playlist_tracks", { playlistId: 101 });
   });
 

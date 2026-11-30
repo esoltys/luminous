@@ -498,22 +498,25 @@ export class PlaylistsStore {
     await this.refreshPlaylists(); // update track counts
   }
 
-  async undo() {
-    const didUndo = await invoke<boolean>("undo_playlist");
-    if (!didUndo) return;
-    if (this.activePlaylistId !== null) {
-      await this.selectPlaylist(this.activePlaylistId);
-    }
-    await this.refreshPlaylists();
+  /** Reverts the most recent change to `playlistId`. History is per
+   * playlist (see `PlaylistManager::undo`), so a Queue replaced by starting
+   * playback never gets in between. */
+  async undo(playlistId: number) {
+    await this.stepHistory("undo_playlist", playlistId);
   }
 
-  async redo() {
-    const didRedo = await invoke<boolean>("redo_playlist");
-    if (!didRedo) return;
-    if (this.activePlaylistId !== null) {
-      await this.selectPlaylist(this.activePlaylistId);
-    }
+  /** Reapplies the most recently undone change to `playlistId`. */
+  async redo(playlistId: number) {
+    await this.stepHistory("redo_playlist", playlistId);
+  }
+
+  private async stepHistory(command: "undo_playlist" | "redo_playlist", playlistId: number) {
+    const changed = await invoke<boolean>(command, { playlistId });
+    if (!changed) return;
     await this.refreshPlaylists();
+    if (this.activePlaylistId === playlistId) {
+      await this.selectPlaylist(playlistId);
+    }
   }
 
   async importPlaylist(filePath: string) {

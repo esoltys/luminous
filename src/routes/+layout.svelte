@@ -378,11 +378,7 @@
   // of those tabs is active, its nav button vanishes — bounce back to Home
   // rather than stranding the user on a tab they can no longer reach.
   $effect(() => {
-    const tab = navigationStore.activeTab;
-    const stranded =
-      ((tab === "collection" || tab === "lyrics") && !navigationStore.libraryTabsAvailable) ||
-      (tab === "playlists" && !navigationStore.playlistsTabAvailable);
-    if (stranded) {
+    if (navigationStore.activeTabStranded) {
       navigationStore.activeTab = "home";
     }
   });

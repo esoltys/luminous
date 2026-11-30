@@ -139,21 +139,23 @@ impl PlaylistManager {
     /// Sets a playlist's size limit in bytes and the device (a
     /// `device_profiles` id) it's measured for, `None` for library files as
     /// they are. A limit of `None` or 0 removes both. Returns the device now
-    /// stored. A no-op for the Queue.
+    /// stored. A no-op for kinds that can't go on a device (the Queue,
+    /// station lists: `PlaylistKind::syncs_to_devices`).
     pub fn set_playlist_size_limit(
         &self,
         playlist_id: i64,
         limit_bytes: Option<u64>,
         device_id: Option<&str>,
     ) -> Result<Option<String>> {
-        if self.is_queue_id(playlist_id)? {
+        let conn = self.db.pool.get()?;
+        let syncs = Self::kind_from_conn(&conn, playlist_id)?.is_some_and(|k| k.syncs_to_devices());
+        if !syncs {
             return Ok(None);
         }
         let limit = limit_bytes
             .filter(|&b| b > 0)
             .map(|b| i64::try_from(b).unwrap_or(i64::MAX));
         let device = limit.and(device_id);
-        let conn = self.db.pool.get()?;
         conn.execute(
             "UPDATE playlists SET size_limit_bytes = ?1, size_limit_device = ?2 WHERE id = ?3",
             params![limit, device, playlist_id],

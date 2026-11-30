@@ -112,7 +112,7 @@ fn test_playlist_reordering_with_undo_and_redo() {
     );
 
     // Click "Undo"
-    fixture.manager.undo().expect("undo failed");
+    fixture.manager.undo(pl.id).expect("undo failed");
     assert_eq!(
         fixture.get_titles(pl.id),
         vec!["Song Alpha", "Song Beta", "Song Gamma"],
@@ -120,7 +120,7 @@ fn test_playlist_reordering_with_undo_and_redo() {
     );
 
     // Click "Redo"
-    fixture.manager.redo().expect("redo failed");
+    fixture.manager.redo(pl.id).expect("redo failed");
     assert_eq!(
         fixture.get_titles(pl.id),
         vec!["Song Gamma", "Song Alpha", "Song Beta"],

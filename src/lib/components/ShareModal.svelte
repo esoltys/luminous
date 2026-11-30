@@ -23,12 +23,14 @@
     getCoverArtUrl,
     isLiveSong,
     resolveArtUrl,
+    type PlaylistKind,
     type Song,
     type StatsSummary,
     type StatsRange,
     type StatsTopItem,
   } from "../types";
   import { getArtistAlbums, classifyRelease } from "../utils/artist";
+  import { formatPlaylistItemCount } from "../utils/playlist";
   import { statsBarPercents } from "../utils/statsBars";
   import {
     songsToCoverStack,
@@ -49,13 +51,15 @@
     type ShareAspectRatio,
     type ShareCardTheme,
     type ShareCardTrack,
+    type ShareCover,
     type StatsShareCardSection,
     type StatsShareCardClockBucket,
   } from "../utils/shareCard";
 
   export type ShareEntity =
     | { kind: "album"; albumName: string }
-    | { kind: "playlist"; title: string; songs: Song[] }
+    // `playlistKind` words the count ("6 stations" for a station list).
+    | { kind: "playlist"; title: string; songs: Song[]; playlistKind?: PlaylistKind }
     | { kind: "artist"; artistName: string }
     | { kind: "stats"; summary: StatsSummary; range: StatsRange; rangeLabel: string }
     // A single Top N category shared on its own (e.g. just "Top Songs"),
@@ -343,7 +347,11 @@
     if (entity.kind === "artist") {
       parts.push(i18n.plural("collection.albumsCount", artistFullAlbumCount));
     }
-    parts.push(i18n.plural("playlists.songsCount", songs.length));
+    parts.push(
+      entity.kind === "playlist"
+        ? formatPlaylistItemCount({ kind: entity.playlistKind ?? "custom" }, songs.length)
+        : i18n.plural("playlists.songsCount", songs.length),
+    );
     if (totalDurationLabel) parts.push(totalDurationLabel);
     return parts.join(" • ");
   });
@@ -423,8 +431,27 @@
     return urls.filter((u): u is string => !!u).slice(0, maxCovers);
   }
 
-  let coverUrl = $state<string | null>(null);
-  let coverStackUrls = $state<string[]>([]);
+  /** Resolves each cover's URL, keeping its fit; covers with no art are dropped. */
+  async function resolveCovers(items: CoverStackItem[]): Promise<ShareCover[]> {
+    const covers = await Promise.all(
+      items.map(async (item): Promise<ShareCover | null> => {
+        const uri = await resolveCoverUrl(item);
+        if (!uri) return null;
+        return item.contain ? { uri, contain: true } : { uri };
+      }),
+    );
+    return covers.filter((c): c is ShareCover => !!c);
+  }
+
+  async function coverToDataUri(cover: ShareCover): Promise<ShareCover | null> {
+    const uri = await toDataUri(cover.uri);
+    return uri ? { ...cover, uri } : null;
+  }
+
+  // URLs (later data URIs) with each cover's fit: a station logo keeps its
+  // `contain` from songsToCoverStack so the card letterboxes it (#2479).
+  let coverUrl = $state<ShareCover | null>(null);
+  let coverStackUrls = $state<ShareCover[]>([]);
 
   $effect(() => {
     let cancelled = false;
@@ -440,7 +467,7 @@
           artEmbedded: item?.art_embedded ?? songs.some((s) => s.art_embedded),
         });
         if (!cancelled) {
-          coverUrl = url;
+          coverUrl = url ? { uri: url } : null;
           coverStackUrls = [];
         }
       } else if (entity.kind === "artist") {
@@ -449,29 +476,27 @@
         // the mosaic quarter tiles (or the fanned stack behind it). When no
         // portrait exists, the album covers themselves form the stack/mosaic.
         const stackItems = getArtistCoverStack(artistAlbums, artistSongs, MOSAIC_FIT_MAX_COVERS);
-        const urls = (await Promise.all(stackItems.map(resolveCoverUrl))).filter(
-          (u): u is string => !!u,
-        );
+        const urls = await resolveCovers(stackItems);
         if (!cancelled) {
           if (artistPortraitUrl) {
-            coverUrl = artistPortraitUrl;
-            coverStackUrls = urls.length > 0 ? [artistPortraitUrl, ...urls] : [];
+            const portrait = { uri: artistPortraitUrl };
+            coverUrl = portrait;
+            coverStackUrls = urls.length > 0 ? [portrait, ...urls] : [];
           } else {
             coverUrl = urls[0] ?? null;
             coverStackUrls = urls;
           }
         }
       } else if (entity.kind === "playlist") {
-        const stackItems = songsToCoverStack(entity.songs, MOSAIC_FIT_MAX_COVERS);
-        const urls = (await Promise.all(stackItems.map(resolveCoverUrl))).filter(
-          (u): u is string => !!u,
-        );
+        const urls = await resolveCovers(songsToCoverStack(entity.songs, MOSAIC_FIT_MAX_COVERS));
         if (!cancelled) {
           coverUrl = urls[0] ?? null;
           coverStackUrls = urls;
         }
       } else if (entity.kind === "stats-section") {
-        const urls = await resolveTopItemsCoverUrls(entity.items, entity.sectionKind);
+        const urls = (await resolveTopItemsCoverUrls(entity.items, entity.sectionKind)).map(
+          (uri) => ({ uri }),
+        );
         if (!cancelled) {
           coverUrl = urls[0] ?? null;
           coverStackUrls = urls;
@@ -488,8 +513,8 @@
     };
   });
 
-  let coverDataUri = $state<string | null>(null);
-  let coverStackDataUris = $state<string[]>([]);
+  let coverDataUri = $state<ShareCover | null>(null);
+  let coverStackDataUris = $state<ShareCover[]>([]);
   let backgroundColors = $state<string[] | undefined>(undefined);
   let primaryColor = $state<string | undefined>(undefined);
 
@@ -527,16 +552,16 @@
     }
 
     Promise.all([
-      url ? toDataUri(url) : Promise.resolve(null),
-      Promise.all(stackUrls.map((u) => toDataUri(u))),
+      url ? coverToDataUri(url) : Promise.resolve(null),
+      Promise.all(stackUrls.map(coverToDataUri)),
     ]).then(async ([dataUri, stackDataUris]) => {
       if (cancelled) return;
       coverDataUri = dataUri;
-      coverStackDataUris = stackDataUris.filter((u): u is string => !!u);
+      coverStackDataUris = stackDataUris.filter((c): c is ShareCover => !!c);
 
       if (!matchesCurrent || !themeStore.artworkColors) {
         // Extract from dataUri first (guaranteed no CORS taint in canvas), fallback to url
-        const imageSource = dataUri ?? stackDataUris[0] ?? url ?? stackUrls[0];
+        const imageSource = (dataUri ?? stackDataUris[0] ?? url ?? stackUrls[0])?.uri;
         if (imageSource) {
           const colors = await extractColorsFromImage(imageSource);
           if (!cancelled) {

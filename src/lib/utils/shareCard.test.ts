@@ -594,6 +594,29 @@ describe("buildMosaicCoverHtml", () => {
     expect(buildMosaicCoverHtml(null, [], 100)).toBe("");
   });
 
+  it("letterboxes contain covers (station logos) and crops the rest (#2479)", () => {
+    const fitOf = (html: string, src: string) =>
+      new RegExp(`src="${src}" style="[^"]*object-fit:(\\w+)`).exec(html)?.[1];
+    const mosaic = buildMosaicCoverHtml(
+      null,
+      [{ uri: "data:logo", contain: true }, "data:album", { uri: "data:wide", contain: true }],
+      100,
+    );
+    expect(fitOf(mosaic, "data:logo")).toBe("contain");
+    expect(fitOf(mosaic, "data:album")).toBe("cover");
+    expect(fitOf(mosaic, "data:wide")).toBe("contain");
+
+    const single = buildMosaicCoverHtml({ uri: "data:logo", contain: true }, null, 100);
+    expect(fitOf(single, "data:logo")).toBe("contain");
+
+    const stacked = buildShareCardSvg({
+      ...baseOptions,
+      aspectRatio: "9:16",
+      coverStackDataUris: [{ uri: "data:logo", contain: true }, "data:album"],
+    }).svg;
+    expect(fitOf(stacked, "data:logo")).toBe("contain");
+  });
+
   it("falls back to a single image for 1 cover", () => {
     const html = buildMosaicCoverHtml("data:image/png;base64,ONE", null, 100);
     expect(html).toContain('src="data:image/png;base64,ONE"');

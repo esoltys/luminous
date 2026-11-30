@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import PlaylistCardContextMenu from "./PlaylistCardContextMenu.svelte";
 import { pinnedStore } from "../stores/pinned.svelte";
-import type { Playlist } from "../types";
+import { devicesStore } from "../stores/devices.svelte";
+import type { ConnectedDevice, Playlist } from "../types";
 
 describe("PlaylistCardContextMenu.svelte", () => {
   const mockPlaylist: Playlist = {
@@ -121,5 +122,21 @@ describe("PlaylistCardContextMenu.svelte", () => {
     });
 
     expect(queryByText("Pin to Home")).toBeNull();
+  });
+
+  it("offers no Add to device for a station list (#2479)", () => {
+    devicesStore.devices = [{ id: "dev1", defaultName: "Walkman", profile: {} } as ConnectedDevice];
+    vi.spyOn(devicesStore, "refreshSyncState").mockResolvedValue(null);
+    const props = { x: 100, y: 100, onClose: vi.fn() };
+    const custom = render(PlaylistCardContextMenu, { props: { ...props, playlist: mockPlaylist } });
+    expect(custom.queryByText(/Walkman/)).not.toBeNull();
+    custom.unmount();
+
+    const stations = render(PlaylistCardContextMenu, {
+      props: { ...props, playlist: { ...mockPlaylist, kind: "station_list" } as Playlist },
+    });
+    expect(stations.queryByText(/Walkman/)).toBeNull();
+    devicesStore.devices = [];
+    vi.restoreAllMocks();
   });
 });

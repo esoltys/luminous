@@ -2093,7 +2093,7 @@ mod tests {
         assert_eq!(player.current_song.as_ref().unwrap().id, 1);
 
         // Undoing it takes both out again.
-        assert_eq!(manager.undo().unwrap(), Some(playing.id));
+        assert!(manager.undo(playing.id).unwrap());
         let (live, saved) = follow(&mut player, &manager);
         assert_eq!(live, saved);
         assert_eq!(player.order.current_index(), Some(0));
@@ -2110,7 +2110,7 @@ mod tests {
         assert_eq!(player.order.current_index(), Some(0));
 
         // Undoing the removal brings the saved and loaded orders back together.
-        assert_eq!(manager.undo().unwrap(), Some(playing.id));
+        assert!(manager.undo(playing.id).unwrap());
         let (live, saved) = follow(&mut player, &manager);
         assert_eq!(live, saved);
         assert_eq!(

@@ -662,7 +662,7 @@
   }
 
   const sizeLimit = new PlaylistSizeLimit(() => ({
-    playlist: capabilities.hasSizeLimit ? activePlaylist : undefined,
+    playlist: capabilities.syncsToDevices ? activePlaylist : undefined,
     items: playlistsStore.activePlaylistTracks,
   }));
   let breakBefore = $derived(sizeLimit.breakBefore(sortedTracks.map((t) => t.uuid)));
@@ -1328,7 +1328,7 @@
       icon={RotateCcw}
       label={i18n.t("playlists.undoBtn")}
       onclick={() => {
-        playlistsStore.undo();
+        playlistsStore.undo(activePlaylist.id);
         showOverflowMenu = false;
       }}
     />
@@ -1336,7 +1336,7 @@
       icon={RotateCw}
       label={i18n.t("playlists.redoBtn")}
       onclick={() => {
-        playlistsStore.redo();
+        playlistsStore.redo(activePlaylist.id);
         showOverflowMenu = false;
       }}
     />
@@ -1371,7 +1371,7 @@
         />
       {/if}
     {/if}
-    {#if capabilities.hasSizeLimit}
+    {#if capabilities.syncsToDevices}
       {#if !capabilities.refreshable}<ContextMenuDivider />{/if}
       <ContextMenuItem
         icon={Usb}
@@ -1471,7 +1471,7 @@
   </ContextMenu>
 {/if}
 
-{#if activePlaylist && capabilities.hasSizeLimit}
+{#if activePlaylist && capabilities.syncsToDevices}
   <PlaylistSizeLimitPopover
     isOpen={showSizeLimitPopover}
     anchorEl={overflowButtonEl ?? null}
@@ -1486,7 +1486,12 @@
 
 {#if showShareModal && activePlaylist}
   <ShareModal
-    entity={{ kind: "playlist", title: displayTitle, songs: shareSongs }}
+    entity={{
+      kind: "playlist",
+      title: displayTitle,
+      songs: shareSongs,
+      playlistKind: activePlaylist.kind,
+    }}
     onClose={() => {
       showShareModal = false;
     }}

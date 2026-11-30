@@ -287,8 +287,9 @@ pub async fn move_playlist_items(
 
 /// Sets a playlist's size limit in bytes and the device it's measured for
 /// (`None`: library files as they are); a `None` limit removes both. A
-/// no-op for the Queue. The device's current profile is kept on this
-/// computer so the limit can still be measured once it's unplugged.
+/// no-op for playlists that can't go on a device. The device's current
+/// profile is kept on this computer so the limit can still be measured once
+/// it's unplugged.
 #[tauri::command]
 pub async fn set_playlist_size_limit(
     playlist_id: i64,
@@ -368,32 +369,42 @@ pub async fn clear_playlist(
     Ok(())
 }
 
-/// Returns whether an op was actually undone — `false` means the stack was
-/// already empty, a routine state rather than an error (see
-/// `PlaylistManager::undo`).
+/// Reverts the most recent change to `playlist_id` (history is per playlist,
+/// see `PlaylistManager::undo`) and keeps a playing playlist's live order in
+/// line. Returns whether a change was undone — `false` means the playlist
+/// had nothing to undo, a routine state rather than an error.
 #[tauri::command]
 pub async fn undo_playlist(
+    playlist_id: i64,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
-    let Some(playlist_id) = with_playlists(&state, |pm| pm.undo()).await? else {
-        return Ok(false);
-    };
-    sync_playing_order(playlist_id, &app, &state).await?;
-    Ok(true)
+    step_history(playlist_id, &app, &state, PlaylistManager::undo).await
 }
 
-/// See [`undo_playlist`] — same `false`-means-empty-stack contract.
+/// See [`undo_playlist`] — same per-playlist history and `false` contract.
 #[tauri::command]
 pub async fn redo_playlist(
+    playlist_id: i64,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
-    let Some(playlist_id) = with_playlists(&state, |pm| pm.redo()).await? else {
-        return Ok(false);
-    };
-    sync_playing_order(playlist_id, &app, &state).await?;
-    Ok(true)
+    step_history(playlist_id, &app, &state, PlaylistManager::redo).await
+}
+
+/// Applies one undo or redo step to `playlist_id`, then keeps a playing
+/// playlist's live order in line with it.
+async fn step_history(
+    playlist_id: i64,
+    app: &tauri::AppHandle,
+    state: &State<'_, AppState>,
+    step: fn(&mut PlaylistManager, i64) -> anyhow::Result<bool>,
+) -> Result<bool, String> {
+    let changed = with_playlists(state, |pm| step(pm, playlist_id)).await?;
+    if changed {
+        sync_playing_order(playlist_id, app, state).await?;
+    }
+    Ok(changed)
 }
 
 #[tauri::command]
