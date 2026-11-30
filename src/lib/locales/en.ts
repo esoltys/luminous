@@ -3201,7 +3201,7 @@ export const en = {
   radio: {
     title: "Internet Radio",
     stationCount: "{count} stations",
-    myStationsTab: "My stations",
+    myStationsTab: "My Radio",
     discoverTab: "Discover",
     optInTitle: "Browse live internet radio",
     optInDescription:
@@ -3271,9 +3271,9 @@ export const en = {
     },
     importStationListTitle: "Import radio stations?",
     importStationListMessage: {
-      one: "Found {count} streaming station in {files}.\n\nImport it as a radio playlist? It will appear under Internet Radio → My stations → Radio Playlists.",
+      one: "Found {count} streaming station in {files}.\n\nImport it as a radio playlist? It will appear under Internet Radio → My Radio → Radio Playlists.",
       other:
-        "Found {count} streaming stations in {files}.\n\nImport them as a radio playlist? It will appear under Internet Radio → My stations → Radio Playlists.",
+        "Found {count} streaming stations in {files}.\n\nImport them as a radio playlist? It will appear under Internet Radio → My Radio → Radio Playlists.",
     },
     importStationListConfirm: "Import",
     stationListImported: {
