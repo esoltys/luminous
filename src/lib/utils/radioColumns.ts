@@ -214,7 +214,8 @@ const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
     key: "codec",
     sortField: "codec",
     label: "radio.columnCodec",
-    defaultWidth: "82px",
+    // Fits the widest common cell, an "AAC+" chip beside an "HLS" badge (~89px).
+    defaultWidth: "96px",
     group: "station",
   },
   {
