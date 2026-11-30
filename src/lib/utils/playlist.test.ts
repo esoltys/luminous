@@ -483,6 +483,7 @@ describe("playlist kind predicates and capabilities", () => {
       editableDefinition: "smart",
     });
     expect(getPlaylistCapabilities("station_list")).toMatchObject({
+      syncsToDevices: false,
       showsStationUpdated: true,
       showsGenreHeader: false,
       artworkStyle: "mosaic",

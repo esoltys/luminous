@@ -389,7 +389,10 @@ export interface PlaylistCapabilities {
   pinnableToHome: boolean;
   shareable: boolean;
   deletable: boolean;
-  hasSizeLimit: boolean;
+  /** Can go on a device: offered in device sync and Add to device, and has
+   * a size limit (which only exists to fit a device). The backend enforces
+   * the same rule (`PlaylistKind::syncs_to_devices`). */
+  syncsToDevices: boolean;
   canMakeActive: boolean;
   showsAutoContinue: boolean;
   canSaveAsCustom: boolean;
@@ -409,7 +412,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     pinnableToHome: false,
     shareable: false,
     deletable: false,
-    hasSizeLimit: false,
+    syncsToDevices: false,
     canMakeActive: false,
     showsAutoContinue: true,
     canSaveAsCustom: true,
@@ -427,7 +430,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     pinnableToHome: true,
     shareable: true,
     deletable: true,
-    hasSizeLimit: true,
+    syncsToDevices: true,
     canMakeActive: true,
     showsAutoContinue: false,
     canSaveAsCustom: false,
@@ -445,7 +448,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     pinnableToHome: true,
     shareable: true,
     deletable: true,
-    hasSizeLimit: true,
+    syncsToDevices: true,
     canMakeActive: false,
     showsAutoContinue: false,
     canSaveAsCustom: false,
@@ -463,7 +466,7 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     pinnableToHome: true,
     shareable: true,
     deletable: true,
-    hasSizeLimit: true,
+    syncsToDevices: true,
     canMakeActive: false,
     showsAutoContinue: false,
     canSaveAsCustom: false,
@@ -482,7 +485,8 @@ const PLAYLIST_CAPABILITIES: Record<PlaylistKind, PlaylistCapabilities> = {
     pinnableToHome: false,
     shareable: true,
     deletable: true,
-    hasSizeLimit: true,
+    // Streams can't be copied to a device.
+    syncsToDevices: false,
     canMakeActive: false,
     showsAutoContinue: false,
     canSaveAsCustom: false,
@@ -502,7 +506,7 @@ const EMPTY_CAPABILITIES: PlaylistCapabilities = {
   pinnableToHome: false,
   shareable: false,
   deletable: false,
-  hasSizeLimit: false,
+  syncsToDevices: false,
   canMakeActive: false,
   showsAutoContinue: false,
   canSaveAsCustom: false,

@@ -961,13 +961,9 @@ mod tests {
         let deltas = manager.reconcile_dynamic_playlists().unwrap();
         assert!(deltas.is_empty());
 
-        // Maintenance must not pollute the user's undo stack: undo() should
-        // fail (nothing to undo beyond the initial spec population, which is
-        // also not an undoable op).
-        assert!(
-            manager.undo().is_err()
-                || manager.get_playlist_tracks(pl.id).unwrap().len() == after.len()
-        );
+        // Maintenance must not pollute the user's undo history: there is
+        // nothing to undo (the initial spec population isn't undoable either).
+        assert!(!manager.undo(pl.id).unwrap());
 
         let _ = std::fs::remove_dir_all(&temp_dir);
     }

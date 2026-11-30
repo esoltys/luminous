@@ -41,13 +41,13 @@ export interface ShareCardOptions {
   seed: string;
   backgroundColors?: string[];
   primaryColor?: string;
-  coverDataUri: string | null;
+  coverDataUri: ShareCoverImage | null;
   /** Up to 5 cover data URIs, front-to-back, rendered as a CoverMosaic
    * grid on horizontal cards (or a fanned stack of up to 4 on portrait cards)
    * instead of the single `coverDataUri` image — used for playlist and stats
    * cards, where a single cover would misrepresent a multi-artist/multi-album mix.
    * Ignored when it has fewer than 2 entries; falls back to `coverDataUri`. */
-  coverStackDataUris?: (string | null)[] | null;
+  coverStackDataUris?: (ShareCoverImage | null)[] | null;
   title: string;
   /** Base64 data URI of a logo drawn in place of the title text (e.g. an artist's
    * band logo). `title` stays the accessible name; omit to render the title as text. */
@@ -154,6 +154,29 @@ function trackListLayout(
 const COVER_SHADOW = "filter:drop-shadow(0 20px 25px rgba(0,0,0,0.4))";
 
 /**
+ * A cover image on a share card: a data URI, cropped to fill its square
+ * tile, or `{ uri, contain: true }` for art that must not be cropped (radio
+ * station logos come in any shape), letterboxed on a dark tile the way
+ * CoverArt's `contain` shows it in the app.
+ */
+export type ShareCoverImage = string | { uri: string; contain?: boolean };
+
+function coverSrc(cover: ShareCoverImage): string {
+  return typeof cover === "string" ? cover : cover.uri;
+}
+
+/** The `object-fit` (and, for a letterboxed cover, the tile behind it). */
+function coverFit(cover: ShareCoverImage): string {
+  return typeof cover !== "string" && cover.contain
+    ? "object-fit:contain;background:#16171c;"
+    : "object-fit:cover;";
+}
+
+function presentCovers(covers: (ShareCoverImage | null)[] | null | undefined): ShareCoverImage[] {
+  return (covers ?? []).filter((c): c is ShareCoverImage => !!c && !!coverSrc(c));
+}
+
+/**
  * Renders either a single cover image or, when `stackUris` has 2+ entries, a
  * fanned stack of up to 4 — same offset/rotation/scale/opacity progression as
  * CoverStack.svelte's directional transforms (`translate(i*7, i*-5)
@@ -167,30 +190,30 @@ const COVER_SHADOW = "filter:drop-shadow(0 20px 25px rgba(0,0,0,0.4))";
  * further right ran the back tiles under the title/metadata text.
  */
 function buildCoverHtml(
-  coverDataUri: string | null,
-  stackUris: (string | null)[] | null | undefined,
+  coverDataUri: ShareCoverImage | null,
+  stackUris: (ShareCoverImage | null)[] | null | undefined,
   size: number,
   fanLeft = false,
 ): string {
-  const stack = (stackUris ?? []).filter((u): u is string => !!u).slice(0, 4);
+  const stack = presentCovers(stackUris).slice(0, 4);
   if (stack.length >= 2) {
     const radius = Math.round(size * 0.06);
     const dxSign = fanLeft ? -1 : 1;
     const tiles = stack
-      .map((uri, i) => {
+      .map((cover, i) => {
         const dx = Math.round(i * size * 0.073 * dxSign);
         const dy = Math.round(i * size * -0.052);
         const rot = i * 5 * dxSign;
         const scale = 1 - i * 0.05;
         const opacity = 1 - i * 0.09;
-        return `<img decoding="sync" src="${uri}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:${radius}px;${COVER_SHADOW};opacity:${opacity};transform:translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${scale});" />`;
+        return `<img decoding="sync" src="${coverSrc(cover)}" style="position:absolute;inset:0;width:100%;height:100%;${coverFit(cover)}border-radius:${radius}px;${COVER_SHADOW};opacity:${opacity};transform:translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${scale});" />`;
       })
       .reverse();
     return `<div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;">${tiles.join("")}</div>`;
   }
   const single = coverDataUri ?? stack[0] ?? null;
   return single
-    ? `<img decoding="sync" src="${single}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:${Math.round(size * 0.06)}px;${COVER_SHADOW};flex-shrink:0;" />`
+    ? `<img decoding="sync" src="${coverSrc(single)}" style="width:${size}px;height:${size}px;${coverFit(single)}border-radius:${Math.round(size * 0.06)}px;${COVER_SHADOW};flex-shrink:0;" />`
     : "";
 }
 
@@ -210,19 +233,17 @@ function buildCoverHtml(
 export const MOSAIC_FIT_MAX_COVERS = 16;
 
 export function buildMosaicCoverHtml(
-  coverDataUri: string | null,
-  stackUris: (string | null)[] | null | undefined,
+  coverDataUri: ShareCoverImage | null,
+  stackUris: (ShareCoverImage | null)[] | null | undefined,
   size: number,
   fallbackSingleSize = size,
   fit?: { width: number; height: number; fillBox?: boolean },
 ): string {
-  const stack = (stackUris ?? [])
-    .filter((u): u is string => !!u)
-    .slice(0, fit ? MOSAIC_FIT_MAX_COVERS : 5);
+  const stack = presentCovers(stackUris).slice(0, fit ? MOSAIC_FIT_MAX_COVERS : 5);
   if (stack.length < 2) {
     const single = coverDataUri ?? stack[0] ?? null;
     return single
-      ? `<img decoding="sync" src="${single}" style="width:${fallbackSingleSize}px;height:${fallbackSingleSize}px;object-fit:cover;border-radius:${Math.round(fallbackSingleSize * 0.06)}px;${COVER_SHADOW};flex-shrink:0;" />`
+      ? `<img decoding="sync" src="${coverSrc(single)}" style="width:${fallbackSingleSize}px;height:${fallbackSingleSize}px;${coverFit(single)}border-radius:${Math.round(fallbackSingleSize * 0.06)}px;${COVER_SHADOW};flex-shrink:0;" />`
       : "";
   }
 
@@ -250,17 +271,18 @@ export function buildMosaicCoverHtml(
   // unequal, non-square rows.
   const unit = px(layout.unit);
   const big = px(layout.heroSpan * layout.unit + (layout.heroSpan - 1) * layout.gap);
-  const tile = (edge: number) => `width:${edge}px;height:${edge}px;object-fit:cover;display:block;`;
+  const tile = (cover: ShareCoverImage, edge: number) =>
+    `width:${edge}px;height:${edge}px;${coverFit(cover)}display:block;`;
 
   const quarterImages = quarterCovers
     .slice(0, layout.shown)
-    .map((uri) => `<img decoding="sync" src="${uri}" style="${tile(unit)}" />`)
+    .map((cover) => `<img decoding="sync" src="${coverSrc(cover)}" style="${tile(cover, unit)}" />`)
     .join("");
 
   return (
     `<div style="${COVER_SHADOW};flex-shrink:0;">` +
     `<div style="display:grid;grid-template-columns:repeat(${layout.cols}, ${unit}px);grid-template-rows:repeat(${layout.rows}, ${unit}px);gap:${layout.gap}px;width:${px(layout.width)}px;height:${px(layout.height)}px;border-radius:${radius}px;overflow:hidden;background:rgba(0,0,0,0.2);">` +
-    `<img decoding="sync" src="${bigCover}" style="${tile(big)}grid-column:1 / span ${layout.heroSpan};grid-row:1 / span ${layout.heroSpan};" />` +
+    `<img decoding="sync" src="${coverSrc(bigCover)}" style="${tile(bigCover, big)}grid-column:1 / span ${layout.heroSpan};grid-row:1 / span ${layout.heroSpan};" />` +
     quarterImages +
     `</div>` +
     `</div>`

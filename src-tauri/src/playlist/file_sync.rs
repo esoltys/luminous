@@ -1255,7 +1255,7 @@ mod tests {
         lib.pm.remove_from_playlist(id, &[first]).unwrap();
         lib.pm.write_edited_playlist_files().unwrap();
         assert_eq!(lines(&path).len(), 1);
-        lib.pm.undo().unwrap();
+        lib.pm.undo(id).unwrap();
         lib.pm.write_edited_playlist_files().unwrap();
         assert_eq!(lines(&path).len(), 2, "undo is an edit too");
 

@@ -308,7 +308,7 @@ pub async fn move_playlist_items(
 
 /// Sets a playlist's size limit in bytes and the device it's measured for
 /// (`None`: library files as they are); a `None` limit removes both. A
-/// no-op for the Queue. The device's current profile is kept on this
+/// no-op for playlists that can't go on a device. The device's current profile is kept on this
 /// computer so the limit can still be measured once it's unplugged.
 #[tauri::command]
 pub async fn set_playlist_size_limit(
@@ -389,18 +389,35 @@ pub async fn clear_playlist(
     Ok(())
 }
 
-/// Returns whether an op was actually undone — `false` means the stack was
-/// already empty, a routine state rather than an error (see
-/// `PlaylistManager::undo`).
+/// Reverts the most recent change to `playlist_id` (history is per playlist,
+/// see `PlaylistManager::undo`) and keeps a playing playlist's live order in
+/// line. Returns whether a change was undone — `false` means the playlist
+/// had nothing to undo, a routine state rather than an error.
 #[tauri::command]
-pub async fn undo_playlist(state: State<'_, AppState>) -> Result<bool, String> {
-    with_playlists(&state, |pm| pm.undo()).await
+pub async fn undo_playlist(
+    playlist_id: i64,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let undone = with_playlists(&state, |pm| pm.undo(playlist_id)).await?;
+    if undone {
+        sync_playing_order(playlist_id, &app, &state).await?;
+    }
+    Ok(undone)
 }
 
-/// See [`undo_playlist`] — same `false`-means-empty-stack contract.
+/// See [`undo_playlist`] — same per-playlist history and `false` contract.
 #[tauri::command]
-pub async fn redo_playlist(state: State<'_, AppState>) -> Result<bool, String> {
-    with_playlists(&state, |pm| pm.redo()).await
+pub async fn redo_playlist(
+    playlist_id: i64,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let redone = with_playlists(&state, |pm| pm.redo(playlist_id)).await?;
+    if redone {
+        sync_playing_order(playlist_id, &app, &state).await?;
+    }
+    Ok(redone)
 }
 
 #[tauri::command]

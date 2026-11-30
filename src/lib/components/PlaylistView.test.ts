@@ -507,13 +507,13 @@ describe("PlaylistView.svelte", () => {
 
     const undoBtn = getByText("Undo").closest("button")!;
     await fireEvent.click(undoBtn);
-    expect(undoSpy).toHaveBeenCalled();
+    expect(undoSpy).toHaveBeenCalledWith(playlistsStore.activePlaylistId);
 
     // Reopen overflow menu for redo
     await fireEvent.click(overflowBtn);
     const redoBtn = getByText("Redo").closest("button")!;
     await fireEvent.click(redoBtn);
-    expect(redoSpy).toHaveBeenCalled();
+    expect(redoSpy).toHaveBeenCalledWith(playlistsStore.activePlaylistId);
   });
 
   it("filters tracks using collectionStore.searchQuery and displays empty state when nothing matches", async () => {

@@ -191,11 +191,24 @@ enum PlaylistOp {
     },
 }
 
+impl PlaylistOp {
+    fn playlist_id(&self) -> i64 {
+        match self {
+            PlaylistOp::Insert { playlist_id, .. }
+            | PlaylistOp::Remove { playlist_id, .. }
+            | PlaylistOp::Clear { playlist_id, .. }
+            | PlaylistOp::Move { playlist_id, .. }
+            | PlaylistOp::BatchMove { playlist_id, .. }
+            | PlaylistOp::Rearrange { playlist_id, .. } => *playlist_id,
+        }
+    }
+}
+
 /// Playlist CRUD, item mutation, import/export, and auto-playlist sync, all
 /// backed by SQLite. Mutating item operations (`add_songs_to_playlist`,
-/// `remove_from_playlist`, `clear_playlist`, the `reorder_*` methods) push a
-/// `PlaylistOp` onto `undo_stack` and clear `redo_stack`, so `undo`/`redo`
-/// can step through them — this history is in-memory only (held for the
+/// `remove_from_playlist`, `clear_playlist`, the `reorder_*` methods) record a
+/// `PlaylistOp`, so `undo`/`redo` can step through each playlist's own
+/// history (see `PlaylistManager::undo`) — this history is in-memory only (held for the
 /// lifetime of the single long-lived `PlaylistManager` in app state), not
 /// persisted, so it resets on app restart.
 #[derive(Debug)]
@@ -504,6 +517,22 @@ impl PlaylistManager {
         Ok(playlists)
     }
 
+    /// The kind of playlist `id`, or `None` when it doesn't exist.
+    pub fn kind_from_conn(
+        conn: &rusqlite::Connection,
+        id: i64,
+    ) -> Result<Option<crate::models::PlaylistKind>> {
+        let cols = &*PLAYLIST_SELECT_COLS;
+        let playlist = conn
+            .query_row(
+                &format!("SELECT {cols}, 0 FROM playlists p WHERE p.id = ?1"),
+                params![id],
+                Playlist::from_row,
+            )
+            .optional()?;
+        Ok(playlist.map(|p| p.kind))
+    }
+
     /// Whether `id` is the built-in Queue playlist (`false` if it doesn't exist).
     fn is_queue_id(&self, id: i64) -> Result<bool> {
         let conn = self.db.pool.get()?;
@@ -627,8 +656,8 @@ mod tests {
 
         // The replacement went through the normal edit ops, so undoing the
         // add restores the pre-replace state step by step.
-        manager.undo().unwrap(); // undo add of [3]
-        manager.undo().unwrap(); // undo removal of [1, 2]
+        manager.undo(queue_id_2).unwrap(); // undo add of [3]
+        manager.undo(queue_id_2).unwrap(); // undo removal of [1, 2]
         let tracks = manager.get_playlist_tracks(queue_id).unwrap();
         assert_eq!(tracks.len(), 2);
     }

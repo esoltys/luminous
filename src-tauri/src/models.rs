@@ -834,6 +834,16 @@ pub enum PlaylistKind {
     StationList,
 }
 
+impl PlaylistKind {
+    /// Whether playlists of this kind can go on a device: be picked for
+    /// device sync and carry a size limit (which only exists to fit a
+    /// device). Not the Queue, and not station lists, whose streams can't be
+    /// copied. The frontend mirrors this as `syncsToDevices`.
+    pub fn syncs_to_devices(self) -> bool {
+        !matches!(self, PlaylistKind::Queue | PlaylistKind::StationList)
+    }
+}
+
 /// A named playlist.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Playlist {

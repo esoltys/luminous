@@ -321,12 +321,16 @@ struct PlaylistSongs {
 }
 
 /// What of playlist `id` goes on the device; `None` when it no longer
-/// exists.
+/// exists or is a kind that can't go on a device (a station list picked
+/// before that was ruled out simply contributes nothing).
 fn playlist_songs(
     conn: &rusqlite::Connection,
     id: i64,
     size_on_device: &mut impl FnMut(&Song) -> Option<u64>,
 ) -> Result<Option<PlaylistSongs>> {
+    if !PlaylistManager::kind_from_conn(conn, id)?.is_some_and(|k| k.syncs_to_devices()) {
+        return Ok(None);
+    }
     let row: Option<(String, Option<i64>)> = conn
         .query_row(
             "SELECT name, size_limit_bytes FROM playlists WHERE id = ?1",
@@ -578,5 +582,41 @@ mod tests {
         assert_eq!(selection.playlists[0].name, "My Faves");
         assert_eq!(selection.playlists[0].songs.len(), 1);
         assert_eq!(selection.songs.len(), 2);
+    }
+
+    /// #2479: a station list picked for sync before that was ruled out puts
+    /// no playlist on the device, rather than an empty one.
+    #[test]
+    fn a_station_list_in_the_selection_contributes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::db::Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute_batch(&format!(
+            "INSERT INTO songs (id, title, path, unavailable, not_included, source)
+             VALUES (1, 'Song One', '/music/1.flac', 0, 0, 1);
+             INSERT INTO playlists (id, name, dynamic_enabled, dynamic_spec, created)
+             VALUES (10, 'Mix', 0, NULL, 0), (11, 'Stations', 0, '{}', 0);
+             INSERT INTO playlist_items (playlist_id, song_id, position, uuid, type)
+             VALUES (10, 1, 0, 'a', 0);",
+            crate::models::MANUAL_RADIO_SPEC
+        ))
+        .unwrap();
+
+        let settings = SyncSettings {
+            storage_id: None,
+            sources: vec![
+                SyncSource::Playlist { id: 10 },
+                SyncSource::Playlist { id: 11 },
+            ],
+            unselected: UnselectedSongs::Remove,
+        };
+        let selection = resolve(&conn, &settings, |_| None).unwrap();
+        let names: Vec<&str> = selection
+            .playlists
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(names, ["Mix"]);
+        assert_eq!(selection.sources.len(), 1);
     }
 }

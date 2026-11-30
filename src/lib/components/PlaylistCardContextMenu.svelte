@@ -96,11 +96,13 @@
     />
 
     {#if !playlist.is_queue}
-      <AddToDeviceMenuItem
-        source={{ kind: "playlist", id: playlist.id }}
-        sourceName={title}
-        {onClose}
-      />
+      {#if getPlaylistCapabilities(playlist).syncsToDevices}
+        <AddToDeviceMenuItem
+          source={{ kind: "playlist", id: playlist.id }}
+          sourceName={title}
+          {onClose}
+        />
+      {/if}
       <ContextMenuDivider />
       <ContextMenuItem
         icon={Share}
@@ -127,7 +129,7 @@
 
 {#if showShareModal}
   <ShareModal
-    entity={{ kind: "playlist", title, songs: shareSongs }}
+    entity={{ kind: "playlist", title, songs: shareSongs, playlistKind: playlist.kind }}
     onClose={() => {
       showShareModal = false;
       onClose();

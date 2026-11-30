@@ -1079,22 +1079,24 @@
       overflowMenuPos = null;
     }}
   >
-    <ContextMenuItem
-      icon={RotateCcw}
-      label={i18n.t("playlists.undoBtn")}
-      onclick={() => {
-        playlistsStore.undo();
-        overflowMenuPos = null;
-      }}
-    />
-    <ContextMenuItem
-      icon={RotateCw}
-      label={i18n.t("playlists.redoBtn")}
-      onclick={() => {
-        playlistsStore.redo();
-        overflowMenuPos = null;
-      }}
-    />
+    {#if playlistId !== undefined}
+      <ContextMenuItem
+        icon={RotateCcw}
+        label={i18n.t("playlists.undoBtn")}
+        onclick={() => {
+          playlistsStore.undo(playlistId!);
+          overflowMenuPos = null;
+        }}
+      />
+      <ContextMenuItem
+        icon={RotateCw}
+        label={i18n.t("playlists.redoBtn")}
+        onclick={() => {
+          playlistsStore.redo(playlistId!);
+          overflowMenuPos = null;
+        }}
+      />
+    {/if}
     {#if listedPlaylist || (hasBackingRow(kind) && playlistId !== undefined)}
       <ContextMenuDivider />
       {#if hasBackingRow(kind) && playlistId !== undefined}
