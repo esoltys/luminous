@@ -464,7 +464,7 @@
                       onContextMenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
-                      updatedLabel={formatRelativeDate(mix.updated)}
+                      updatedLabel=""
                       trackCount={mix.songCount}
                       countLabel=""
                     >
