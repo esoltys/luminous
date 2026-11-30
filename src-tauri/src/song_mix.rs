@@ -11,6 +11,7 @@
 
 use crate::genre_aliases::GenreAliases;
 use crate::models::{effective_artist_key, parse_multi_value, playable_library_song_where};
+use crate::stats::StatsExclusions;
 use anyhow::Result;
 use rand::RngExt;
 use rusqlite::{params_from_iter, Connection};
@@ -50,7 +51,8 @@ pub struct Candidate {
     /// `album_artist`, falling back to the first artist — the same key
     /// `stats_exclusions` uses for artist exclusions.
     pub artist_key: Option<String>,
-    pub album: Option<String>,
+    /// `songs.album_key`: the composite album identity stats exclusions use.
+    pub album_key: Option<String>,
     pub genres: Vec<String>,
     pub decade: Option<i32>,
     pub bpm: Option<f32>,
@@ -61,25 +63,15 @@ pub struct Candidate {
     pub musicbrainz_artist_id: Option<String>,
 }
 
-/// Songs `pick` must never return, lowercased by entity type: the stats
-/// exclusions (#130) plus any song ids the caller adds.
-#[derive(Debug, Default)]
-pub struct Exclusions {
-    pub songs: HashSet<i64>,
-    pub albums: HashSet<String>,
-    pub artists: HashSet<String>,
-    pub genres: HashSet<String>,
-}
-
-impl Exclusions {
-    fn excludes(&self, c: &Candidate) -> bool {
-        self.songs.contains(&c.id)
-            || c.album.as_ref().is_some_and(|a| self.albums.contains(a))
-            || c.artist_key
-                .as_ref()
-                .is_some_and(|a| self.artists.contains(a))
-            || c.genres.iter().any(|g| self.genres.contains(g))
-    }
+/// True if `c` is excluded from Personal Stats (#130) by song, album, artist
+/// or genre, or is one of the songs the caller added with `exclude_songs`.
+fn is_excluded(ex: &StatsExclusions, c: &Candidate) -> bool {
+    ex.excludes_song(c.id)
+        || c.album_key.as_deref().is_some_and(|a| ex.excludes_album(a))
+        || c.artist_key
+            .as_deref()
+            .is_some_and(|a| ex.excludes_artist(a))
+        || c.genres.iter().any(|g| ex.excludes_genre(g))
 }
 
 /// Everything `pick` draws from: the playable library, artist tags keyed by
@@ -89,7 +81,7 @@ pub struct Pool {
     /// One entry per song: `pick` doesn't de-duplicate ids.
     pub candidates: Vec<Candidate>,
     pub artist_tags: HashMap<String, HashSet<String>>,
-    pub exclusions: Exclusions,
+    pub exclusions: StatsExclusions,
 }
 
 impl Pool {
@@ -108,13 +100,13 @@ impl Pool {
         Ok(Pool {
             candidates,
             artist_tags: load_artist_tags(conn)?,
-            exclusions: load_exclusions(conn, &aliases)?,
+            exclusions: StatsExclusions::load(conn, &aliases)?,
         })
     }
 
     /// Adds songs `pick` must not return (e.g. those already in the Queue).
     pub fn exclude_songs(&mut self, ids: impl IntoIterator<Item = i64>) {
-        self.exclusions.songs.extend(ids);
+        self.exclusions.add_songs(ids);
     }
 
     fn tags_for<'a>(&'a self, c: &'a Candidate) -> impl Iterator<Item = &'a String> + 'a {
@@ -393,7 +385,7 @@ pub fn pick(
     let mut entries: Vec<(Tier, f64, &Candidate)> = pool
         .candidates
         .iter()
-        .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !pool.exclusions.excludes(c))
+        .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !is_excluded(&pool.exclusions, c))
         .filter_map(|c| {
             let mult = song_multipliers(c, &loved_artists, opts.now);
             let w = profile.song_weight(c, pool, opts.tuning);
@@ -606,7 +598,8 @@ fn sample_order<T>(entries: Vec<(Tier, f64, T)>, rng: &mut impl rand::Rng) -> Ve
     keyed.into_iter().map(|(_, _, item)| item).collect()
 }
 
-const CANDIDATE_COLS: &str = "id, title, artist, album_artist, album, genre, year, originalyear, \
+const CANDIDATE_COLS: &str =
+    "id, title, artist, album_artist, album_key, genre, year, originalyear, \
      bpm, rating, loved, lastplayed, musicbrainz_artist_id";
 
 fn lower_opt(s: Option<String>) -> Option<String> {
@@ -632,7 +625,7 @@ fn row_to_candidate(row: &rusqlite::Row, aliases: &GenreAliases) -> rusqlite::Re
         title: row.get(1)?,
         artist_key,
         artists,
-        album: lower_opt(row.get(4)?),
+        album_key: row.get::<_, Option<String>>(4)?.filter(|k| !k.is_empty()),
         genres: aliases
             .canonical_genres(genre.as_deref().unwrap_or(""))
             .into_iter()
@@ -692,33 +685,6 @@ fn load_artist_tags(conn: &Connection) -> Result<HashMap<String, HashSet<String>
     Ok(map)
 }
 
-fn load_exclusions(conn: &Connection, aliases: &GenreAliases) -> Result<Exclusions> {
-    let mut ex = Exclusions::default();
-    for (kind, key) in crate::stats::get_stats_exclusions(conn)? {
-        let key_lc = key.trim().to_lowercase();
-        match kind.as_str() {
-            "song" => ex.songs.extend(key.parse::<i64>().ok()),
-            "album" => {
-                ex.albums.insert(key_lc);
-            }
-            "artist" => {
-                ex.artists.insert(key_lc);
-            }
-            "genre" => {
-                // A raw genre string may itself hold several values.
-                ex.genres.extend(
-                    parse_multi_value(&key)
-                        .into_iter()
-                        .map(|g| g.to_lowercase()),
-                );
-            }
-            _ => {}
-        }
-    }
-    ex.genres = aliases.expand(&ex.genres);
-    Ok(ex)
-}
-
 /// A normalised test song: lowercased artist as its key, its own album.
 #[cfg(test)]
 pub(crate) fn test_song(
@@ -733,7 +699,7 @@ pub(crate) fn test_song(
         title: Some(format!("Song {id}")),
         artists: vec![artist.to_lowercase()],
         artist_key: Some(artist.to_lowercase()),
-        album: Some(format!("album {id}")),
+        album_key: Some(format!("{}\u{1f}album {id}", artist.to_lowercase())),
         genres: genres.iter().map(|g| g.to_lowercase()).collect(),
         decade,
         bpm,
@@ -997,14 +963,19 @@ mod tests {
             song(11, "Y", &["Rock"], 1980, 120.0),        // excluded song
             song(12, "Z", &["Rock"], 1980, 120.0),        // excluded artist
             song(13, "W", &["Rock", "Emo"], 1980, 120.0), // excluded genre
+            song(15, "U", &["Rock"], 1980, 120.0),        // excluded album
             song(14, "V", &["Rock"], 1980, 120.0),
         ]);
-        p.exclusions = Exclusions {
-            songs: HashSet::from([11]),
-            artists: HashSet::from(["z".to_string()]),
-            genres: HashSet::from(["emo".to_string()]),
-            ..Default::default()
-        };
+        let row = |kind: &str, key: &str| (kind.to_string(), key.to_string());
+        p.exclusions = StatsExclusions::from_rows(
+            [
+                row("song", "11"),
+                row("artist", "Z"),
+                row("genre", "Emo"),
+                row("album", "u\u{1f}album 15"),
+            ],
+            &GenreAliases::default(),
+        );
         p.exclude_songs([10]);
         assert_eq!(pick_with(&seeds, &p, &opts(5), 7), vec![14]);
     }

@@ -69,6 +69,14 @@ pub(crate) const SONG_EXCLUSION_FILTER: &str = "NOT EXISTS (
        OR (se.entity_type = 'artist' AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != '' AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE)
 )";
 
+/// SQL fragment excluding songs whose effective artist (`album_artist`, else
+/// `artist`) is flagged in `stats_exclusions`.
+pub(crate) const ARTIST_EXCLUSION_FILTER: &str = "NOT EXISTS (
+    SELECT 1 FROM stats_exclusions se
+    WHERE se.entity_type = 'artist'
+      AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
+)";
+
 /// Build a full Personal Stats summary for `range`, excluding any song,
 /// album, artist, or genre flagged in `stats_exclusions`.
 pub fn get_summary(conn: &Connection, range: StatsRange) -> Result<StatsSummary> {
@@ -254,11 +262,7 @@ fn top_artists(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>>
          WHERE ph.played_at >= ?1
            AND s.source IN ({lib}) AND s.unavailable = 0
            AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
-           AND NOT EXISTS (
-               SELECT 1 FROM stats_exclusions se
-               WHERE se.entity_type = 'artist'
-                 AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
-           )
+           AND {ARTIST_EXCLUSION_FILTER}
          GROUP BY effective_artist COLLATE NOCASE
          ORDER BY total_secs DESC, play_count DESC, effective_artist COLLATE NOCASE ASC
          LIMIT ?2",
@@ -307,7 +311,7 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
         .collect();
 
     let aliases = crate::genre_aliases::GenreAliases::load(conn)?;
-    let excluded_genres = aliases.expand(&excluded_keys(conn, "genre")?);
+    let exclusions = crate::stats::StatsExclusions::load(conn, &aliases)?;
 
     #[derive(Default)]
     struct GenreAccumulator {
@@ -319,7 +323,7 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
         std::collections::HashMap::new();
     for (raw, duration_secs) in genre_rows {
         for genre in aliases.canonical_genres(&raw) {
-            if excluded_genres.contains(&genre.to_lowercase()) {
+            if exclusions.excludes_genre(&genre) {
                 continue;
             }
             let entry = counts.entry(genre).or_default();
@@ -350,20 +354,6 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
             )
         })
         .collect())
-}
-
-pub(crate) fn excluded_keys(
-    conn: &Connection,
-    entity_type: &str,
-) -> Result<std::collections::HashSet<String>> {
-    let mut stmt =
-        conn.prepare("SELECT entity_key FROM stats_exclusions WHERE entity_type = ?1")?;
-    let keys = stmt
-        .query_map(params![entity_type], |row| row.get::<_, String>(0))?
-        .filter_map(|r| r.ok())
-        .map(|k| k.to_lowercase())
-        .collect();
-    Ok(keys)
 }
 
 /// Raw `played_at` timestamps for every non-excluded, in-range play, for the

@@ -10,6 +10,7 @@
 //! (`get_or_refresh`, `get_artist_discover`, `record_feedback`).
 
 use crate::db::Database;
+use crate::stats_summary::SONG_EXCLUSION_FILTER;
 use luminous_remote::listenbrainz_labs::{self, SimilarArtistHit};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -528,7 +529,7 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
     // Map artist_key -> (display_name, mbid, total_plays)
     let mut artist_meta: HashMap<String, (String, Option<String>, u64)> = HashMap::new();
     if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, MAX(musicbrainz_artist_id), COALESCE(SUM(play_count), 0)
+        "SELECT artist, MAX(musicbrainz_artist_id), COALESCE(SUM(playcount), 0)
          FROM songs
          WHERE artist IS NOT NULL AND TRIM(artist) != ''
          GROUP BY artist COLLATE NOCASE",
@@ -578,6 +579,15 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
                     .or_insert_with(|| (r.0.trim().to_string(), Some(mbid), 0));
             }
         }
+    }
+
+    // Artists excluded from Personal Stats (#130) never seed Discover on
+    // their own; an explicit "more like this" below still can.
+    match crate::genre_aliases::GenreAliases::load(conn)
+        .and_then(|aliases| crate::stats::StatsExclusions::load(conn, &aliases))
+    {
+        Ok(exclusions) => artist_meta.retain(|key, _| !exclusions.excludes_artist(key)),
+        Err(e) => log::warn!("Discover: failed to load stats exclusions: {e}"),
     }
 
     let mut chosen: HashMap<String, DiscoverSeed> = HashMap::new();
@@ -633,15 +643,16 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
     let history_target = (remaining_after_feedback * 6) / 10;
     let ninety_days_ago = now - 90 * 86_400;
 
-    if let Ok(mut stmt) = conn.prepare(
+    if let Ok(mut stmt) = conn.prepare(&format!(
         "SELECT s.artist, COUNT(*) AS recent_plays
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1 AND s.artist IS NOT NULL AND TRIM(s.artist) != ''
+           AND {SONG_EXCLUSION_FILTER}
          GROUP BY s.artist COLLATE NOCASE
          ORDER BY recent_plays DESC
-         LIMIT 40",
-    ) {
+         LIMIT 40"
+    )) {
         if let Ok(rows) = stmt.query_map(params![ninety_days_ago], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
         }) {
@@ -678,15 +689,16 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
     }
 
     // Loved / highly rated artists (rating >= 4.0 or loved = 1).
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, MAX(loved) AS is_loved, MAX(rating) AS max_rating
-         FROM songs
-         WHERE artist IS NOT NULL AND TRIM(artist) != ''
-           AND (loved = 1 OR rating >= 4.0)
-         GROUP BY artist COLLATE NOCASE
+    if let Ok(mut stmt) = conn.prepare(&format!(
+        "SELECT s.artist, MAX(s.loved) AS is_loved, MAX(s.rating) AS max_rating
+         FROM songs s
+         WHERE s.artist IS NOT NULL AND TRIM(s.artist) != ''
+           AND (s.loved = 1 OR s.rating >= 4.0)
+           AND {SONG_EXCLUSION_FILTER}
+         GROUP BY s.artist COLLATE NOCASE
          ORDER BY is_loved DESC, max_rating DESC
-         LIMIT 40",
-    ) {
+         LIMIT 40"
+    )) {
         if let Ok(rows) = stmt.query_map([], |row| row.get::<_, String>(0)) {
             for artist in rows.flatten() {
                 if chosen.len() >= feedback_limit + history_target {
@@ -758,6 +770,14 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     seeds
+}
+
+/// Marks the saved recommendations out of date so the next request rebuilds
+/// them (e.g. after a stats exclusion changes which artists may seed them).
+/// They are kept, so first-seen dates and official links carry over.
+pub fn expire_cache(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute("UPDATE discover_recommendations SET updated_at = 0", [])?;
+    Ok(())
 }
 
 fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation>, Option<i64>) {
@@ -1365,6 +1385,37 @@ mod tests {
             name: name.to_string(),
             score,
         }
+    }
+
+    #[test]
+    fn collect_seeds_skips_stats_excluded_artists() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        let now = 1_800_000_000_i64;
+        for (id, artist) in [(1, "Kept Band"), (2, "Hidden Band")] {
+            conn.execute(
+                "INSERT INTO songs (id, path, title, artist, musicbrainz_artist_id, playcount, loved)
+                 VALUES (?1, ?2, 'T', ?3, ?4, 5, 1)",
+                params![id, format!("/m/{id}.flac"), artist, format!("mbid-{id}")],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![id, now - 86_400],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO stats_exclusions (entity_type, entity_key) VALUES ('artist', 'Hidden Band')",
+            [],
+        )
+        .unwrap();
+
+        let seeds = collect_seeds(&conn, now);
+        let keys: Vec<&str> = seeds.iter().map(|s| s.artist_key.as_str()).collect();
+        assert_eq!(keys, vec!["kept band"]);
+        assert_eq!(seeds[0].play_count, 5);
     }
 
     #[test]
