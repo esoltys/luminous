@@ -40,15 +40,17 @@
   import { toastStore } from "../stores/toast.svelte";
   import { isLiveSong, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
-  import type { PlaylistItem, QueuePopulationMode, Song } from "../types";
+  import type { PlaylistItem, QueuePopulationMode, RadioDirectoryStation, Song } from "../types";
   import {
     autoContinueRunStarts,
     formatPlaylistItemCount,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
+    isStationList,
   } from "../utils/playlist";
-  import { formatUpdatedAgo, radioStore } from "../stores/radio.svelte";
+  import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
   import StationListModal from "./radio/StationListModal.svelte";
+  import RadioTable, { type RadioTableRow } from "./radio/RadioTable.svelte";
   import { parseSearchRules } from "../utils/filterParser";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -465,6 +467,151 @@
   // behavior from before this table was consolidated.
   let rangeSelectionRows = $derived(playlistsStore.activePlaylistTracks.map(itemToRow));
 
+  // --- Station Playlist (RadioTable) state & enrichment (#2474) ---
+  let isStationPlaylist = $derived(activePlaylist ? isStationList(activePlaylist) : false);
+  let stationMetaByUuid = $state<Map<string, RadioDirectoryStation>>(new Map());
+  let stationSortField = $state<string>("position");
+  let stationSortAsc = $state(true);
+
+  $effect(() => {
+    if (!isStationPlaylist) return;
+    const uuids = playlistsStore.activePlaylistTracks
+      .map((t) => stationUuidFromPath(t.song?.path))
+      .filter((u): u is string => !!u && !stationMetaByUuid.has(u));
+    if (uuids.length === 0) return;
+    let cancelled = false;
+    void radioStore.getStationsByUuids(uuids).then((stations) => {
+      if (cancelled || stations.length === 0) return;
+      const next = new Map(stationMetaByUuid);
+      for (const s of stations) {
+        next.set(s.stationuuid.toLowerCase(), s);
+      }
+      stationMetaByUuid = next;
+    });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  function toggleStationSort(field: string) {
+    if (stationSortField === field) {
+      stationSortAsc = !stationSortAsc;
+    } else {
+      stationSortField = field;
+      stationSortAsc = field === "name" || field === "country" || field === "position";
+    }
+  }
+
+  function itemToRadioRow(item: PlaylistItem): RadioTableRow {
+    const song = item.song;
+    const uuid = stationUuidFromPath(song?.path)?.toLowerCase() ?? "";
+    const dir = uuid ? stationMetaByUuid.get(uuid) : undefined;
+    const fallbackStation: RadioDirectoryStation = {
+      stationuuid: uuid || item.uuid,
+      name: song?.title || item.url || "",
+      urlResolved: song?.stream_url || item.stream_url || item.url || "",
+      homepage: song?.url || "",
+      favicon: song?.art_manual || "",
+      tags: song?.genre ? song.genre.replace(/;/g, ", ") : "",
+      country: song?.artist || "",
+      countrycode: "",
+      language: song?.language || "",
+      codec: "",
+      bitrate: song?.bitrate ?? 0,
+      hls: false,
+      votes: 0,
+      clickcount: 0,
+      lastcheckok: !isItemUnavailable(item),
+      changeuuid: "",
+      updatedAt: song?.mtime ?? 0,
+      playable: !isItemUnavailable(item),
+      reducedQuality: false,
+    };
+    const station = dir
+      ? {
+          ...dir,
+          name: dir.name || fallbackStation.name,
+          favicon: dir.favicon || fallbackStation.favicon,
+        }
+      : fallbackStation;
+    const trueUnavailable = isItemUnavailable(item);
+    return {
+      key: item.uuid,
+      station,
+      song,
+      disabled: trueUnavailable,
+      disabledTooltip: trueUnavailable
+        ? i18n.t(
+            isItemMissingFromLibrary(item)
+              ? "playlists.notInLibraryTooltip"
+              : "playlists.fileNotFoundTooltip",
+          )
+        : undefined,
+      underlyingIndex: indexByUuid.get(item.uuid) ?? -1,
+    };
+  }
+
+  function compareRadioRows(
+    a: RadioTableRow,
+    b: RadioTableRow,
+    field: string,
+    asc: boolean,
+  ): number {
+    const dir = asc ? 1 : -1;
+    const sa = a.station;
+    const sb = b.station;
+    const cmpStr = (x: string, y: string) =>
+      x.localeCompare(y, undefined, { sensitivity: "base" }) * dir;
+    const cmpNum = (x: number, y: number) => (x - y) * dir;
+    switch (field) {
+      case "name":
+        return cmpStr(sa.name, sb.name);
+      case "country":
+        return cmpStr(sa.country, sb.country);
+      case "language":
+        return cmpStr(sa.language, sb.language);
+      case "tags":
+        return cmpStr(sa.tags, sb.tags);
+      case "codec":
+        return cmpStr(sa.codec, sb.codec);
+      case "bitrate":
+        return cmpNum(sa.bitrate, sb.bitrate);
+      case "clickcount":
+        return cmpNum(sa.clickcount, sb.clickcount);
+      case "votes":
+        return cmpNum(sa.votes, sb.votes);
+      case "homepage":
+        return cmpStr(sa.homepage, sb.homepage);
+      case "url":
+        return cmpStr(sa.urlResolved, sb.urlResolved);
+      case "status":
+        return cmpNum(sa.playable && sa.lastcheckok ? 1 : 0, sb.playable && sb.lastcheckok ? 1 : 0);
+      case "rating":
+        return cmpNum(a.song?.rating ?? 0, b.song?.rating ?? 0);
+      case "playcount":
+        return cmpNum(a.song?.playcount ?? 0, b.song?.playcount ?? 0);
+      case "lastplayed":
+        return cmpNum(a.song?.lastplayed ?? 0, b.song?.lastplayed ?? 0);
+      case "added":
+        return cmpNum(a.song?.added ?? 0, b.song?.added ?? 0);
+      default:
+        return 0;
+    }
+  }
+
+  let radioRangeSelectionRows = $derived(
+    isStationPlaylist ? playlistsStore.activePlaylistTracks.map(itemToRadioRow) : [],
+  );
+
+  let radioTableRows = $derived.by(() => {
+    if (!isStationPlaylist) return [];
+    const base = sortedTracks.map(itemToRadioRow);
+    if (stationSortField === "position") {
+      return stationSortAsc ? base : [...base].reverse();
+    }
+    return [...base].sort((a, b) => compareRadioRows(a, b, stationSortField, stationSortAsc));
+  });
+
   function removeDuplicates() {
     if (activePlaylist && duplicateCount > 0) {
       playlistsStore.deduplicatePlaylist(activePlaylist.id);
@@ -549,7 +696,7 @@
 
   let trackByUuid = $derived(new Map(playlistsStore.activePlaylistTracks.map((t) => [t.uuid, t])));
 
-  function handleRowContextMenu(event: MouseEvent, row: SongTableRow) {
+  function handleRowContextMenu(event: MouseEvent, row: { key: string }) {
     const item = trackByUuid.get(row.key);
     if (item) contextMenuState = { x: event.clientX, y: event.clientY, item };
   }
@@ -1062,35 +1209,62 @@
           class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto border border-brand-border/60 rounded-xl acrylic-chrome relative"
           use:rememberScroll={`playlist:${playlistsStore.activePlaylistId}`}
         >
-          <SongTable
-            bind:this={songTable}
-            rows={tableRows}
-            rangeSelectionOrder={rangeSelectionRows}
-            mode="position"
-            leadingColumnWidth="48px"
-            colDefaults={PLAYLIST_COL_DEFAULTS}
-            {sortField}
-            {sortAsc}
-            onToggleSort={toggleSort}
-            positionSortField="position"
-            bind:selectedKeys={selectedUuids}
-            emptyState={playlistEmptyState}
-            onRowDoubleClick={(row) =>
-              activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
-            onRowContextMenu={handleRowContextMenu}
-            onRate={rateSong}
-            onEditTags={(song) => openTagEditor(song)}
-            onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
-            onReorder={isSearching ? undefined : handleReorder}
-            dragSourcePlaylistId={activePlaylist?.id ?? null}
-            isRowPlaying={(row) =>
-              (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
-              (!!playerStore.currentSong &&
-                !!row.song &&
-                playerStore.currentSong.id === row.song.id)}
-            interactiveWhenDisabled
-            disabledPlaceholder
-          />
+          {#if isStationPlaylist}
+            <RadioTable
+              rows={radioTableRows}
+              rangeSelectionOrder={radioRangeSelectionRows}
+              mode="playlist"
+              leadingColumnWidth="48px"
+              sortField={stationSortField}
+              sortAsc={stationSortAsc}
+              onToggleSort={toggleStationSort}
+              positionSortField="position"
+              bind:selectedKeys={selectedUuids}
+              emptyState={playlistEmptyState}
+              onRowDoubleClick={(row) =>
+                activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
+              onRowContextMenu={handleRowContextMenu}
+              onRate={rateSong}
+              onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
+              onReorder={isSearching ? undefined : handleReorder}
+              isRowPlaying={(row) =>
+                (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
+                (!!playerStore.currentSong &&
+                  !!row.song &&
+                  playerStore.currentSong.id === row.song.id)}
+              interactiveWhenDisabled
+            />
+          {:else}
+            <SongTable
+              bind:this={songTable}
+              rows={tableRows}
+              rangeSelectionOrder={rangeSelectionRows}
+              mode="position"
+              leadingColumnWidth="48px"
+              colDefaults={PLAYLIST_COL_DEFAULTS}
+              {sortField}
+              {sortAsc}
+              onToggleSort={toggleSort}
+              positionSortField="position"
+              bind:selectedKeys={selectedUuids}
+              emptyState={playlistEmptyState}
+              onRowDoubleClick={(row) =>
+                activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
+              onRowContextMenu={handleRowContextMenu}
+              onRate={rateSong}
+              onEditTags={(song) => openTagEditor(song)}
+              onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
+              onReorder={isSearching ? undefined : handleReorder}
+              dragSourcePlaylistId={activePlaylist?.id ?? null}
+              isRowPlaying={(row) =>
+                (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
+                (!!playerStore.currentSong &&
+                  !!row.song &&
+                  playerStore.currentSong.id === row.song.id)}
+              interactiveWhenDisabled
+              disabledPlaceholder
+            />
+          {/if}
         </div>
       </div>
     </div>

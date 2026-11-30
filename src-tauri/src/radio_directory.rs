@@ -717,6 +717,38 @@ pub fn get_station_by_uuid(
         .optional()?)
 }
 
+/// Batch-looks up stations by `stationuuid` from the local mirror.
+pub fn get_stations_by_uuids(
+    conn: &Connection,
+    uuids: &[String],
+) -> Result<Vec<RadioDirectoryStation>> {
+    let mut seen = std::collections::HashSet::new();
+    let clean_uuids: Vec<String> = uuids
+        .iter()
+        .map(|u| u.trim().to_ascii_lowercase())
+        .filter(|u| !u.is_empty() && seen.insert(u.clone()))
+        .collect();
+    if clean_uuids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut results = Vec::new();
+    for chunk in clean_uuids.chunks(500) {
+        let placeholders = (1..=chunk.len())
+            .map(|i| format!("?{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!(
+            "SELECT {STATION_SELECT_COLS} FROM radio_directory WHERE stationuuid IN ({placeholders})"
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), row_to_station)?;
+        for row in rows {
+            results.push(row?);
+        }
+    }
+    Ok(results)
+}
+
 /// Builds SQL WHERE clauses and bind parameters for `query_stations` and
 /// `compute_filtered_facets`. When `include_facets` is false, `countrycode`,
 /// `language`, and `codec` are omitted so cross-linked facet counts can be

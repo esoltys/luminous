@@ -74,18 +74,18 @@ function hideMarker() {
   marker?.classList.remove("col-resize-marker-visible");
 }
 
-export interface ColumnResizeOptions {
+export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
   /** The column key — passed back to `onResize` and `onReset`. */
-  column: keyof VisibleColumns;
+  column: K;
   /**
    * Called when the user finishes dragging with the new pixel width.
    * Note: if the column was previously `fr`-based, the caller must read the
    * *rendered* width at drag start (passed as the initial width) and switch
    * to a `px` value from that point on.
    */
-  onResize: (column: keyof VisibleColumns, widthPx: number) => void;
+  onResize: (column: K, widthPx: number) => void;
   /** Called when the user double-clicks the handle to reset the column to its default width. */
-  onReset?: (column: keyof VisibleColumns) => void;
+  onReset?: (column: K) => void;
 }
 
 /**
@@ -102,10 +102,10 @@ export interface ColumnResizeOptions {
  * The header cell must have `position: relative` (or any non-static positioning)
  * for the absolutely-positioned handle overlay to work correctly.
  */
-export function columnResize(
+export function columnResize<K extends string = keyof VisibleColumns>(
   node: HTMLElement,
-  opts: ColumnResizeOptions,
-): { update: (newOpts: ColumnResizeOptions) => void; destroy: () => void } {
+  opts: ColumnResizeOptions<K>,
+): { update: (newOpts: ColumnResizeOptions<K>) => void; destroy: () => void } {
   ensureStyles();
 
   let currentOpts = opts;
@@ -181,7 +181,7 @@ export function columnResize(
   handle.addEventListener("dblclick", onDoubleClick);
 
   return {
-    update(newOpts: ColumnResizeOptions) {
+    update(newOpts: ColumnResizeOptions<K>) {
       currentOpts = newOpts;
     },
     destroy() {

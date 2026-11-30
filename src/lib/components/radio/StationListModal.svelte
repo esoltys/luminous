@@ -26,6 +26,7 @@
   const initialEditing = untrack(() => editing);
   let name = $state(initialEditing?.name ?? "");
   let nameTouched = $state(Boolean(initialEditing?.name));
+  let search = $state(initialEditing?.spec.search ?? "");
   let selectedTags = $state<string[]>(initialEditing?.spec.tags ?? []);
   let country = $state(initialEditing?.spec.country ?? "");
   let lang = $state(initialEditing?.spec.lang ?? "");
@@ -50,6 +51,9 @@
       if (selectedTags.length > 0) {
         const base = selectedTags.slice(0, 2).join(", ");
         name = country ? `${base} (${country})` : base;
+      } else if (search.trim()) {
+        const q = search.trim();
+        name = country ? `${q} (${country})` : q;
       } else {
         name = "";
       }
@@ -87,6 +91,7 @@
     saving = true;
     errorMsg = null;
     const spec: RadioStationListSpec = {
+      ...(search.trim() ? { search: search.trim() } : {}),
       tags: selectedTags,
       country: country.trim() ? country.trim().toUpperCase() : null,
       lang: lang.trim() ? lang.trim().toLowerCase() : null,
@@ -155,6 +160,22 @@
             nameTouched = true;
           }}
           placeholder={i18n.t("radio.stationListNamePlaceholder")}
+        />
+      </div>
+
+      <!-- Keyword Search -->
+      <div class="space-y-1.5">
+        <label
+          for="station-list-search"
+          class="block text-xs font-medium text-brand-text-secondary"
+        >
+          {i18n.t("radio.stationListSearchLabel")}
+        </label>
+        <Input
+          id="station-list-search"
+          class="w-full"
+          bind:value={search}
+          placeholder={i18n.t("radio.stationListSearchPlaceholder")}
         />
       </div>
 

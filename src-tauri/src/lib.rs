@@ -1417,6 +1417,7 @@ pub fn run() {
             commands::radio_directory::get_recent_radio_stations,
             commands::radio_directory::get_top_radio_stations,
             commands::radio_directory::get_radio_playlist_ids,
+            commands::radio_directory::get_radio_stations_by_uuids,
             commands::radio_directory::play_radio_station,
             commands::radio_directory::get_radio_station_list_tags,
             commands::radio_directory::create_radio_station_list,

@@ -1,24 +1,24 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { VirtualList } from "svelte-virtual-list-ts";
   import { MagnifyingGlassIcon as Search, BroadcastIcon as Broadcast } from "phosphor-svelte";
   import X from "../XIcon.svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import { i18n } from "../../stores/i18n.svelte";
-  import type { RadioDirectoryOrder, RadioDirectoryStation } from "../../types";
+  import type { RadioDirectoryOrder } from "../../types";
   import Select from "../Select.svelte";
-  import RadioStationRow from "./RadioStationRow.svelte";
+  import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
 
   const MIN_BITRATE_OPTIONS = [64, 128, 192, 256, 320];
+  const DISCOVER_SORTABLE_FIELDS = new Set(["name", "clickcount", "votes", "bitrate"]);
 
   let scrollContainerEl: HTMLElement | null = $state(null);
 
-  function unwrapRow(raw: unknown): RadioDirectoryStation {
-    if (raw && typeof raw === "object" && "item" in raw) {
-      return (raw as { item: RadioDirectoryStation }).item;
-    }
-    return raw as RadioDirectoryStation;
-  }
+  const tableRows = $derived<RadioTableRow[]>(
+    radioStore.discoverStations.map((station) => ({
+      key: station.stationuuid,
+      station,
+    })),
+  );
 
   const hasActiveFilters = $derived(
     Boolean(
@@ -155,48 +155,43 @@
   </div>
 
   <!-- Station results -->
+  {#snippet discoverEmpty()}
+    <div data-testid="radio-discover-empty" class="space-y-3 text-brand-text-secondary">
+      <Broadcast class="w-8 h-8 mx-auto opacity-50" />
+      <p class="text-sm">{i18n.t("radio.noStationsMatch")}</p>
+      {#if hasActiveFilters}
+        <button
+          type="button"
+          onclick={() => radioStore.clearFilters()}
+          class="px-3.5 py-1.5 rounded-lg bg-brand-accent/15 text-brand-accent-text text-xs font-medium hover:bg-brand-accent/25"
+        >
+          {i18n.t("radio.clearFilters")}
+        </button>
+      {/if}
+    </div>
+  {/snippet}
+
   <div
     bind:this={scrollContainerEl}
     onscroll={(e) => radioStore.setScrollTop("discover", e.currentTarget.scrollTop)}
-    class="flex-1 min-h-0 overflow-y-auto"
+    class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto border border-brand-border/60 rounded-xl acrylic-chrome relative"
   >
-    {#if radioStore.discoverLoading && radioStore.discoverStations.length === 0}
-      <div class="py-12 text-center text-sm text-brand-text-secondary">
-        {i18n.t("radio.loadingStations")}
-      </div>
-    {:else if radioStore.discoverStations.length === 0}
-      <div
-        data-testid="radio-discover-empty"
-        class="py-12 text-center space-y-3 text-brand-text-secondary"
-      >
-        <Broadcast class="w-8 h-8 mx-auto opacity-50" />
-        <p class="text-sm">{i18n.t("radio.noStationsMatch")}</p>
-        {#if hasActiveFilters}
-          <button
-            type="button"
-            onclick={() => radioStore.clearFilters()}
-            class="px-3.5 py-1.5 rounded-lg bg-brand-accent/15 text-brand-accent-text text-xs font-medium hover:bg-brand-accent/25"
-          >
-            {i18n.t("radio.clearFilters")}
-          </button>
-        {/if}
-      </div>
-    {:else}
-      <VirtualList items={radioStore.discoverStations} height="100%" itemHeight={68}>
-        {#snippet children(rawRow: unknown)}
-          {@const station = unwrapRow(rawRow)}
-          <div class="pb-1.5 pr-1">
-            <RadioStationRow
-              {station}
-              saved={radioStore.isSaved(station.stationuuid)}
-              playing={radioStore.isPlayingStation(station.stationuuid)}
-              onPlay={(s) => void radioStore.playStation(s)}
-              onToggleSave={(s) => void radioStore.toggleSaveStation(s)}
-              onTagClick={(tag) => radioStore.setSearchQuery(tag, true)}
-            />
-          </div>
-        {/snippet}
-      </VirtualList>
-    {/if}
+    <RadioTable
+      rows={tableRows}
+      mode="discover"
+      sortField={radioStore.orderBy}
+      sortAsc={radioStore.orderBy === "name"}
+      sortableColumns={DISCOVER_SORTABLE_FIELDS}
+      onToggleSort={(field) => {
+        if (DISCOVER_SORTABLE_FIELDS.has(field)) {
+          radioStore.orderBy = field as RadioDirectoryOrder;
+        }
+      }}
+      loading={radioStore.discoverLoading && radioStore.discoverStations.length === 0}
+      emptyState={discoverEmpty}
+      onRowDoubleClick={(row) => void radioStore.playStation(row.station)}
+      onToggleSave={(s) => void radioStore.toggleSaveStation(s)}
+      onTagClick={(tag) => radioStore.setSearchQuery(tag, true)}
+    />
   </div>
 </div>

@@ -263,6 +263,20 @@ pub async fn get_radio_playlist_ids(state: State<'_, AppState>) -> Result<Vec<i6
         .map_err(|e| e.to_string())
 }
 
+/// Batch-fetches directory station records by `stationuuid` for enriching
+/// radio playlist rows (#2474).
+#[tauri::command]
+pub async fn get_radio_stations_by_uuids(
+    uuids: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<RadioDirectoryStation>, String> {
+    crate::db::run_blocking(&state.db, move |conn| {
+        radio_directory::get_stations_by_uuids(conn, &uuids)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Materializes `stationuuid` as a `songs` row, replaces the Queue and starts
 /// playback, and dispatches click reporting asynchronously when online (#2005).
 #[tauri::command]
