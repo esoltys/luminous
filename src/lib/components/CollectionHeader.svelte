@@ -22,7 +22,7 @@
   bind:clientHeight={height}
   class="px-6 {windowLayoutStore.isDetailHeaderCollapsed ? 'py-3' : 'pt-6 pb-4'}"
 >
-  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+  <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
     <div class="min-w-0">
       <h1
         class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
@@ -37,7 +37,7 @@
     </div>
 
     {#if actions}
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2 shrink-0 pt-1.5">
         {@render actions()}
       </div>
     {/if}
