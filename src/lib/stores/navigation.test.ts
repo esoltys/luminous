@@ -356,6 +356,14 @@ describe("navigationStore - tab availability (#2279)", () => {
     name: "soma_fm",
     is_queue: false,
     dynamic_enabled: false,
+    kind: "station_list",
+  } as Playlist;
+  const custom = {
+    id: 5,
+    name: "Road Trip",
+    is_queue: false,
+    dynamic_enabled: false,
+    kind: "custom",
   } as Playlist;
   let savedPlaylists: Playlist[];
 
@@ -379,10 +387,20 @@ describe("navigationStore - tab availability (#2279)", () => {
   });
 
   it("makes Playlists available on an empty library once the user has a playlist", () => {
-    playlistsStore.playlists = [queue];
-    expect(navigationStore.playlistsTabAvailable).toBe(false);
     playlistsStore.playlists = [queue, stationList];
+    expect(navigationStore.playlistsTabAvailable).toBe(false);
+    playlistsStore.playlists = [queue, stationList, custom];
     expect(navigationStore.playlistsTabAvailable).toBe(true);
+  });
+
+  it("never strands a station list opened from My Radio on an empty library (#2479)", () => {
+    playlistsStore.playlists = [queue, stationList];
+    navigationStore.activeTab = "playlists";
+    navigationStore.selectedPlaylistId = stationList.id;
+    expect(navigationStore.activeTabStranded).toBe(false);
+    navigationStore.selectedPlaylistId = null;
+    expect(navigationStore.activeTabStranded).toBe(true);
+    navigationStore.activeTab = "home";
   });
 
   it("counts Playlists as available until playlists have loaded, so a restored tab isn't bounced", () => {

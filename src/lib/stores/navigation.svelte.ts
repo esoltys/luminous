@@ -3,7 +3,7 @@ import { playlistsStore } from "./playlists.svelte";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
 import { sameAlbum, albumKey as computeAlbumKey } from "$lib/utils/albumKey";
-import { isSystemAutoPlaylist } from "../utils/playlist";
+import { isStationList, isSystemAutoPlaylist } from "../utils/playlist";
 import type { FileNavigationTarget, FileSource } from "../types";
 
 export type ActiveTab =
@@ -360,17 +360,34 @@ class NavigationStore {
     return !collectionStore.statsLoaded || collectionStore.stats.total_songs > 0;
   }
 
-  /** Whether Playlists has anything to show: library songs, or a playlist
-   * of the user's own — such as an imported radio station list, which a
-   * radio-only user with no library still needs to open (#2279). Playlists
-   * not loaded yet (no Queue row) count as available, so a restored
-   * Playlists tab isn't bounced before they arrive. */
+  /** Whether the sidebar's Playlists section has anything to show: library
+   * songs, or a custom playlist. Station lists don't count — they live on
+   * My Radio. Playlists not loaded yet (no Queue row) count as available, so
+   * a restored Playlists tab isn't bounced before they arrive. */
   get playlistsTabAvailable(): boolean {
     return (
       this.libraryTabsAvailable ||
       playlistsStore.playlists.length === 0 ||
       playlistsStore.customPlaylists.length > 0
     );
+  }
+
+  /** Whether the active tab has nothing to show and no sidebar entry to
+   * reach it, so the layout bounces it back to Home. A station list open on
+   * the Playlists tab (from My Radio) is never stranded: a radio-only user
+   * with no library or playlists of their own still opens it (#2279, #2479). */
+  get activeTabStranded(): boolean {
+    switch (this.activeTab) {
+      case "collection":
+      case "lyrics":
+        return !this.libraryTabsAvailable;
+      case "playlists": {
+        const open = playlistsStore.playlists.find((p) => p.id === this.selectedPlaylistId);
+        return !this.playlistsTabAvailable && !(open && isStationList(open));
+      }
+      default:
+        return false;
+    }
   }
 
   get canGoBack(): boolean {
