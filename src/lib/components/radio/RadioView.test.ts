@@ -92,11 +92,11 @@ describe("RadioView", () => {
 
   it("shows opt-in card when not downloaded and triggers sync on click", async () => {
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -563,11 +563,11 @@ describe("RadioView", () => {
       tags: "indie",
     });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -584,7 +584,7 @@ describe("RadioView", () => {
     });
 
     render(RadioView);
-    radioStore.subView = "my_stations";
+    radioStore.subView = "discover";
 
     await fireEvent.click(await screen.findByTestId("radio-overflow-btn"));
     const addBtn = await screen.findByRole("menuitem", { name: "Add station" });
@@ -606,6 +606,7 @@ describe("RadioView", () => {
         tags: "indie",
       });
     });
+    radioStore.subView = "my_stations";
     expect(await screen.findByText("My Custom FM")).toBeInTheDocument();
   });
 
@@ -623,11 +624,11 @@ describe("RadioView", () => {
       tags: "jazz",
     });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -686,11 +687,11 @@ describe("RadioView", () => {
     const s1 = makeStation({ stationuuid: "uuid-1", name: "Alpha FM" });
     const s2 = makeStation({ stationuuid: "uuid-2", name: "Beta Radio" });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,

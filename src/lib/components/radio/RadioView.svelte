@@ -41,7 +41,7 @@
     }
     if (!overflowButtonEl) return;
     const rect = overflowButtonEl.getBoundingClientRect();
-    overflowMenuPos = { x: rect.right - CONTEXT_MENU_WIDTH_PX, y: rect.bottom + 8 };
+    overflowMenuPos = { x: Math.max(8, rect.left), y: rect.bottom + 8 };
     showOverflowMenu = true;
   }
 
@@ -150,6 +150,17 @@
     <FolderInput class="w-4 h-4 text-brand-accent-text" />
     <span>{i18n.t("radio.importStationListBtn")}</span>
   </Button>
+  <button
+    bind:this={overflowButtonEl}
+    type="button"
+    onclick={toggleOverflowMenu}
+    data-testid="radio-overflow-btn"
+    aria-label={i18n.t("playlists.moreActionsTooltip")}
+    title={i18n.t("playlists.moreActionsTooltip")}
+    class="flex items-center justify-center w-8 h-8 rounded-full border border-brand-border hover:border-brand-accent/60 bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
+  >
+    <MoreIcon class="w-4 h-4" />
+  </button>
 {/snippet}
 
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">
@@ -159,21 +170,7 @@
       : i18n.t("radio.myStationsTab")}
     subtitle={headerSubtitle}
     toolbar={radioStore.subView === "discover" && !needsOptIn ? discoverToolbar : undefined}
-  >
-    {#snippet actions()}
-      <button
-        bind:this={overflowButtonEl}
-        type="button"
-        onclick={toggleOverflowMenu}
-        data-testid="radio-overflow-btn"
-        aria-label={i18n.t("playlists.moreActionsTooltip")}
-        title={i18n.t("playlists.moreActionsTooltip")}
-        class="flex items-center justify-center w-8 h-8 rounded-full border border-brand-border hover:border-brand-accent/60 bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
-      >
-        <MoreIcon class="w-4 h-4" />
-      </button>
-    {/snippet}
-  </CollectionHeader>
+  />
 
   <!-- My stations takes Home's spacing, so its scroll area runs edge to edge and pads
        itself; Discover keeps the collection views' inset. -->
