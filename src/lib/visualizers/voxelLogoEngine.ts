@@ -263,6 +263,7 @@ export class LogoLevels {
       if (strength === 0) continue;
       const r = this.rippleRadius[i];
       if (Math.abs(d - r) > halfWidth) continue;
+      // Capped: the radius is a float32, which can round to just inside the ring it starts on.
       const b = strength * Math.min(1, 1 - (r - RING_OUTER) / (RIPPLE_END_R - RING_OUTER));
       if (b > brightest) brightest = b;
     }

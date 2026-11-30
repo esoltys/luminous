@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { LUMINOUS_DARK_COLORS, LUMINOUS_LIGHT_COLORS } from "../stores/theme.svelte";
 import { calculateContrastRatio, rgbToHex } from "../utils/colorUtils";
-import { DOT_X, DOT_Y } from "../utils/logoMark";
+import { DOT_X, DOT_Y, RING_R, RING_WIDTH } from "../utils/logoMark";
 import type { VisualizerFrame } from "./types";
 import { VOXEL_LOGO_PRESET } from "./voxelLogo";
 import {
@@ -166,7 +166,7 @@ describe("LogoLevels (#2252)", () => {
 });
 
 describe("LogoLevels beat ripples (#2270)", () => {
-  const RING_OUTER = 96;
+  const RING_OUTER = RING_R + RING_WIDTH / 2;
 
   it("sends a ripple outward from the ring on each beat, fading until it is gone", () => {
     const levels = new LogoLevels();
