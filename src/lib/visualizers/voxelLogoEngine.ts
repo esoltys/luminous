@@ -1,5 +1,19 @@
 import type { ThemeColors } from "../stores/theme.svelte";
 import { clampForContrast } from "../utils/colorUtils";
+import {
+  DISC_R,
+  DOT_R,
+  DOT_X,
+  DOT_Y,
+  HALO_R_RANGE,
+  MARK_CENTER,
+  MARK_COLORS,
+  RING_R,
+  RING_WIDTH,
+  RING_WIDTH_RANGE,
+  SWOOSH_SWELL,
+  swooshDistance,
+} from "../utils/logoMark";
 import type { VisualizerFrame } from "./types";
 import {
   VoxelCellPainter,
@@ -11,31 +25,21 @@ import {
   type Ctx2D,
 } from "./voxelGrid";
 
-// The brand mark (docs/luminous-mark.svg), in its own 200×200 units.
-const CENTER = 100;
-const DISC_R = 68;
-const RIM_R = 77;
-const RIM_HALF = 7;
-const RING_R = 92;
-const RING_HALF = 4;
+// The mark's geometry and audio ranges come from utils/logoMark.ts, shared with the reactive logo.
+const RING_HALF = RING_WIDTH / 2;
 const RING_OUTER = RING_R + RING_HALF;
-const BURST_X = 150.6;
-const BURST_Y = 59.6;
-const BURST_R = 17.4;
+/** How far, in cells, the swoosh reaches past its outline, so its tapering tail stays unbroken. */
+const SWOOSH_REACH = 0.4;
 
-// Audio-driven geometry, in the same ranges as ReactiveLogoBrand.svelte (half stroke widths).
-const RIM_HALF_MIN = 6;
-const RIM_HALF_RANGE = 6;
-const RING_HALF_MIN = 2.5;
-const RING_HALF_RANGE = 8;
-const HALO_R_MIN = 18;
-const HALO_R_RANGE = 26;
+const RING_HALF_MIN = RING_WIDTH_RANGE[0] / 2;
+const RING_HALF_RANGE = (RING_WIDTH_RANGE[1] - RING_WIDTH_RANGE[0]) / 2;
+const [HALO_R_MIN, HALO_R_MAX] = HALO_R_RANGE;
 const GLOW_R_MIN = RING_OUTER;
 const GLOW_R_RANGE = 34;
 /** Under reduced motion the geometry holds at mid-range sizes and only brightness follows the music. */
-const RIM_HALF_STILL = 9;
-const RING_HALF_STILL = 6.5;
-const HALO_R_STILL = 31;
+const SWOOSH_SWELL_STILL = SWOOSH_SWELL / 2;
+const RING_HALF_STILL = RING_HALF_MIN + RING_HALF_RANGE / 2;
+const HALO_R_STILL = (HALO_R_MIN + HALO_R_MAX) / 2;
 const GLOW_R_STILL = 112;
 /** The glow is a faint halo: its brightest cell is this fraction of full brightness. */
 const GLOW_PEAK = 0.45;
@@ -67,13 +71,14 @@ const LADDER = 10;
 const SHIMMER_SPEED = 4.2;
 
 /** Values of `LogoGrid.restLayer`: what a cell shows when no audio-driven layer reaches it. */
-export const LOGO_REST = { none: 0, disc: 1, rim: 2, ring: 3 } as const;
+export const LOGO_REST = { none: 0, disc: 1, swoosh: 2, ring: 3 } as const;
 
 /**
  * The mark rasterized onto a square grid of `size` cells covering `[min, max]` mark units on
- * both axes. Built once; each cell stores its distances from the mark's centre and the burst's
- * centre, and the layer it belongs to at rest: the mark's own strokes, widened to at least half
- * a cell either side so the rim, ring and disc each keep a closed loop of cells at any resolution.
+ * both axes. Built once; each cell stores its distances from the mark's centre, the dot's centre
+ * and the swoosh, and the layer it belongs to at rest: the ring and swoosh widened to at least half
+ * a cell either side, so the ring stays a closed loop and the swoosh keeps its shape on coarse
+ * grids. The dot is not a rest layer: the renderer paints it as the burst's core.
  */
 export class LogoGrid {
   readonly size: number;
@@ -81,6 +86,7 @@ export class LogoGrid {
   readonly cellUnits: number;
   readonly markDistance: Float32Array;
   readonly burstDistance: Float32Array;
+  readonly swooshDistance: Float32Array;
   readonly restLayer: Uint8Array;
   readonly cellAngle: Float32Array;
   /** Mark units at the grid's top-left corner, on both axes. */
@@ -93,28 +99,32 @@ export class LogoGrid {
     const n = this.size * this.size;
     this.markDistance = new Float32Array(n);
     this.burstDistance = new Float32Array(n);
+    this.swooshDistance = new Float32Array(n);
     this.restLayer = new Uint8Array(n);
     this.cellAngle = new Float32Array(n);
     const halfCell = this.cellUnits * 0.5;
-    const rimReach = Math.max(RIM_HALF, halfCell);
     const ringReach = Math.max(RING_HALF, halfCell);
+    const swooshReach = this.cellUnits * SWOOSH_REACH;
     for (let row = 0; row < this.size; row++) {
       const y = min + (row + 0.5) * this.cellUnits;
       for (let col = 0; col < this.size; col++) {
         const x = min + (col + 0.5) * this.cellUnits;
         const i = row * this.size + col;
-        const d = Math.hypot(x - CENTER, y - CENTER);
+        const d = Math.hypot(x - MARK_CENTER, y - MARK_CENTER);
         this.markDistance[i] = d;
-        this.burstDistance[i] = Math.hypot(x - BURST_X, y - BURST_Y);
-        this.cellAngle[i] = Math.atan2(y - CENTER, x - CENTER);
-        // The ring is painted over the rim, so it wins where the widened strokes overlap.
+        this.burstDistance[i] = Math.hypot(x - DOT_X, y - DOT_Y);
+        this.cellAngle[i] = Math.atan2(y - MARK_CENTER, x - MARK_CENTER);
+        const fromSwoosh = swooshDistance(x, y);
+        this.swooshDistance[i] = fromSwoosh;
+        // The ring wins where the widened shapes overlap, so it stays closed; the disc is
+        // underneath both.
         this.restLayer[i] =
-          d <= DISC_R
-            ? LOGO_REST.disc
-            : Math.abs(d - RING_R) <= ringReach
-              ? LOGO_REST.ring
-              : Math.abs(d - RIM_R) <= rimReach
-                ? LOGO_REST.rim
+          Math.abs(d - RING_R) <= ringReach
+            ? LOGO_REST.ring
+            : fromSwoosh <= swooshReach
+              ? LOGO_REST.swoosh
+              : d <= DISC_R
+                ? LOGO_REST.disc
                 : LOGO_REST.none;
       }
     }
@@ -127,7 +137,7 @@ export class LogoGrid {
   markDistanceAt(col: number, row: number): number {
     const x = this.min + (col + 0.5) * this.cellUnits;
     const y = this.min + (row + 0.5) * this.cellUnits;
-    return Math.hypot(x - CENTER, y - CENTER);
+    return Math.hypot(x - MARK_CENTER, y - MARK_CENTER);
   }
 }
 
@@ -138,7 +148,7 @@ function bandAverage(bands: readonly number[], from: number, to: number): number
 }
 
 /**
- * The logo's audio state: bass (burst), mids (rim and glow) and treble (ring), each in [0, 1],
+ * The logo's audio state: bass (burst), mids (swoosh and glow) and treble (ring), each in [0, 1],
  * plus the beat ripples in flight. `push` sets targets from a frame, using the band split and
  * gains of the reactive logo; a beat onset lifts the burst target, so it flares and then decays
  * with the bass smoothing, and sends a ripple outward from the ring. Ripples only move in `step`;
@@ -253,7 +263,7 @@ export class LogoLevels {
       if (strength === 0) continue;
       const r = this.rippleRadius[i];
       if (Math.abs(d - r) > halfWidth) continue;
-      const b = strength * (1 - (r - RING_OUTER) / (RIPPLE_END_R - RING_OUTER));
+      const b = strength * Math.min(1, 1 - (r - RING_OUTER) / (RIPPLE_END_R - RING_OUTER));
       if (b > brightest) brightest = b;
     }
     return brightest;
@@ -267,14 +277,14 @@ function approach(current: number, target: number, attack: number, decay: number
 
 /**
  * The layout of `VoxelLogoPalette.styles`. `none` (draw nothing), `housing` and `disc` are single
- * fills; `rim`, `ring`, `glow` and `burst` each start a brightness ladder of `ladder` fills, dimmest
+ * fills; `swoosh`, `ring`, `glow` and `burst` each start a brightness ladder of `ladder` fills, dimmest
  * first. `count` is the number of styles.
  */
 export const LOGO_STYLE = {
   none: 0,
   housing: 1,
   disc: 2,
-  rim: 3,
+  swoosh: 3,
   ring: 3 + LADDER,
   glow: 3 + 2 * LADDER,
   burst: 3 + 3 * LADDER,
@@ -289,9 +299,9 @@ export interface VoxelLogoPalette {
 
 /**
  * Builds the logo's fills against the surface it's drawn on (`bg-playerbar` for the playbar
- * slot, `bg-main` for the stage): rim and glow in the accent, ring in accent-hover (the colours
+ * slot, `bg-main` for the stage): swoosh and glow in the accent, ring in accent-hover (the colours
  * the reactive logo uses while playing), burst near white, each contrast-clamped, and the disc as
- * the mark's dark silhouette.
+ * the mark's black.
  */
 export function buildVoxelLogoPalette(
   colors: ThemeColors,
@@ -306,19 +316,19 @@ export function buildVoxelLogoPalette(
     3.0,
   );
   const hover = voxelTrackHighlight(baseHover, bg, trackAccent, 0.55);
-  const baseBurst = clampForContrast("#ffffff", bg, 3.0);
+  const baseBurst = clampForContrast(MARK_COLORS.dot, bg, 3.0);
   const burst = voxelTrackHighlight(baseBurst, bg, trackAccent, 0.25);
 
   const styles: string[] = new Array(LOGO_STYLE.count);
   styles[LOGO_STYLE.none] = "transparent";
   // Only the full view draws housing, on `bg-main`, matching the voxel spectrum's.
   styles[LOGO_STYLE.housing] = voxelUnlitCellColor(colors);
-  styles[LOGO_STYLE.disc] = "#0a0a0d";
+  styles[LOGO_STYLE.disc] = MARK_COLORS.disc;
   const ladder = (base: number, hex: string) => {
     const steps = voxelAlphaLadder(hex, LADDER);
     for (let k = 0; k < LADDER; k++) styles[base + k] = steps[k];
   };
-  ladder(LOGO_STYLE.rim, accent);
+  ladder(LOGO_STYLE.swoosh, accent);
   ladder(LOGO_STYLE.ring, hover);
   ladder(LOGO_STYLE.glow, accent);
   ladder(LOGO_STYLE.burst, burst);
@@ -472,14 +482,16 @@ export class VoxelLogoRenderer {
     const layoutChanged = cells.fit(width, height, n, n);
 
     // Geometry for this frame, in mark units. Reduced motion holds it still.
-    const rimHalf = reducedMotion ? RIM_HALF_STILL : RIM_HALF_MIN + RIM_HALF_RANGE * levels.mid;
+    const swell = reducedMotion ? SWOOSH_SWELL_STILL : SWOOSH_SWELL * levels.mid;
     const ringHalf = reducedMotion
       ? RING_HALF_STILL
       : RING_HALF_MIN + RING_HALF_RANGE * levels.treble;
-    const haloR = reducedMotion ? HALO_R_STILL : HALO_R_MIN + HALO_R_RANGE * levels.bass;
+    const haloR = reducedMotion
+      ? HALO_R_STILL
+      : HALO_R_MIN + (HALO_R_MAX - HALO_R_MIN) * levels.bass;
     const glowR = reducedMotion ? GLOW_R_STILL : GLOW_R_MIN + GLOW_R_RANGE * levels.mid;
-    const coreR = Math.max(BURST_R, grid.cellUnits * 0.5);
-    const rimStyle = LOGO_STYLE.rim + rung(0.7 + 0.3 * levels.mid);
+    const coreR = Math.max(DOT_R, grid.cellUnits * 0.5);
+    const swooshStyle = LOGO_STYLE.swoosh + rung(0.7 + 0.3 * levels.mid);
     const ringStyle = LOGO_STYLE.ring + rung(0.5 + 0.5 * levels.treble);
     const haloOpacity = 0.15 + 0.7 * levels.bass;
     const glowOpacity = (0.2 + 0.7 * levels.mid) * GLOW_PEAK;
@@ -498,12 +510,11 @@ export class VoxelLogoRenderer {
       if (db <= coreR) {
         style = LOGO_STYLE.burst + LADDER - 1;
       } else if (db <= haloR) {
-        const k = rung(haloOpacity * (1 - (db - BURST_R) / (haloR - BURST_R)));
+        const k = rung(haloOpacity * (1 - (db - DOT_R) / (haloR - DOT_R)));
         if (k > 0) style = LOGO_STYLE.burst + k;
       }
       if (style === LOGO_STYLE.none) {
-        if (rest === LOGO_REST.disc) style = LOGO_STYLE.disc;
-        else if (rest === LOGO_REST.ring || Math.abs(d - RING_R) <= ringHalf) {
+        if (rest === LOGO_REST.ring || Math.abs(d - RING_R) <= ringHalf) {
           style = shimmer
             ? LOGO_STYLE.ring +
               rung(
@@ -512,7 +523,9 @@ export class VoxelLogoRenderer {
                   0.22 * Math.sin(grid.cellAngle[i] * 6 + levels.shimmerPhase),
               )
             : ringStyle;
-        } else if (rest === LOGO_REST.rim || Math.abs(d - RIM_R) <= rimHalf) style = rimStyle;
+        } else if (rest === LOGO_REST.swoosh || grid.swooshDistance[i] <= swell) {
+          style = swooshStyle;
+        } else if (rest === LOGO_REST.disc) style = LOGO_STYLE.disc;
         // Ripples are drawn in the ring's colour, over the glow and housing.
         if (style === LOGO_STYLE.none && ripples) style = rippleStyle(levels, d, rippleHalf);
         if (style === LOGO_STYLE.none && this.glow && d <= glowR && glowR > RING_OUTER) {

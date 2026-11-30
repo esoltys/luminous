@@ -4,6 +4,20 @@
   import { i18n } from "../stores/i18n.svelte";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
   import { prefersReducedMotion } from "../utils/motion";
+  import {
+    DISC_R,
+    DOT_R,
+    DOT_X,
+    DOT_Y,
+    HALO_R_RANGE,
+    MARK_CENTER,
+    MARK_COLORS,
+    RING_R,
+    RING_WIDTH,
+    RING_WIDTH_RANGE,
+    SWOOSH_PATH,
+    SWOOSH_SWELL,
+  } from "../utils/logoMark";
 
   interface Props {
     size?: "sm" | "md" | "lg" | "xl" | "2xl";
@@ -120,25 +134,17 @@
     }
   }
 
-  // Authentic Luminous Brand Colors for resting state (matches docs/luminous-mark.svg and static/app-icon.svg)
-  const BRAND_INDIGO = "#626FE8";
-  const BRAND_GOLD = "#FFB648";
-  const BRAND_SILHOUETTE = "#0A0A0D";
-  const BRAND_BURST = "#FFFFFF";
-
   let isPlaying = $derived(playerStore.state === "playing");
   let isResting = $derived(!isPlaying || !isPulsingEnabled);
 
-  // In resting state (when playback is stopped/paused, or pulsing is disabled),
-  // the logo renders the authentic, crisp Luminous brand mark (docs/luminous-mark.svg)
-  // with no blur filters, authentic brand indigo (#626FE8) and gold (#FFB648),
-  // zero ambient glow, and sharp vector geometry.
+  // At rest (stopped, paused, or pulsing disabled) the logo is the crisp brand mark
+  // (docs/luminous-mark.svg): brand colours, no blur, no glow. Its geometry lives in
+  // utils/logoMark.ts.
   //
-  // When music is playing and pulsing is enabled, it transitions into the audio-reactive
-  // visualizer driven live by the current track's frequency bands:
-  // - Mid frequencies drive the ambient glow halo and inner rim (re-targeting to active theme accent)
-  // - Treble frequencies drive the outer eclipse ring (re-targeting to theme accent-hover)
-  // - Bass frequencies and kicks (bass onsets) drive the coronal burst flare halo
+  // While music plays it follows docs/luminous-mark-reactive.svg, re-targeted to the theme:
+  // - Mids drive the ambient glow (accent) and swell the swoosh (accent)
+  // - Treble drives the ring (accent-hover)
+  // - Bass and kicks (bass onsets) drive the burst halo around the dot
 
   // Rendering: each blurred element is its own layer whose SVG never changes
   // while playing — its blur is rasterized once — and the audio drives only
@@ -148,8 +154,8 @@
   // (up to ~60 times a second with the old 50ms transitions): ~45% of the
   // app's CPU while playing. Radius changes become a scale around the element's
   // center (drawn at a mid-range size so the blur stays close to the
-  // original at both extremes); stroke-width changes become a cross-fade
-  // between a thin and a thick copy.
+  // original at both extremes); stroke-width changes and the swoosh's swell
+  // become a cross-fade between a thin and a thick copy.
   const uid = $props.id();
 
   // Ambient glow (mid-driven): radius 95–130, drawn at GLOW_BASE_R
@@ -157,27 +163,29 @@
   let glowScale = $derived((95 + midIntensity * 35) / GLOW_BASE_R);
   let glowOpacity = $derived(0.2 + midIntensity * 0.7);
 
-  // Inner rim (mid-driven): stroke 12–24, as a thin/thick cross-fade
-  let innerRimOpacity = $derived(0.7 + midIntensity * 0.3);
+  // Swoosh (mid-driven): swells, as a plain/stroked cross-fade
+  let swooshOpacity = $derived(0.7 + midIntensity * 0.3);
 
-  // Eclipse ring (treble-driven): stroke 5–21, as a thin/thick cross-fade
+  // Ring (treble-driven): stroke width, as a thin/thick cross-fade
   let ringOpacity = $derived(0.5 + coronalIntensity * 0.5);
 
-  // Coronal burst halo (bass-driven, flared by kicks): radius 18–44, drawn at
-  // BURST_BASE_R. Under reduced motion a kick only brightens it, never grows it.
-  const BURST_BASE_R = 31;
+  // Burst halo (bass-driven, flared by kicks): radius across HALO_R_RANGE, drawn at
+  // its middle. Under reduced motion a kick only brightens it, never grows it.
+  const [HALO_R_MIN, HALO_R_MAX] = HALO_R_RANGE;
+  const BURST_BASE_R = (HALO_R_MIN + HALO_R_MAX) / 2;
   let burstSize = $derived(
     prefersReducedMotion() ? bassIntensity : Math.max(bassIntensity, kickIntensity),
   );
-  let burstScale = $derived((18 + burstSize * 26) / BURST_BASE_R);
+  let burstScale = $derived((HALO_R_MIN + burstSize * (HALO_R_MAX - HALO_R_MIN)) / BURST_BASE_R);
   let burstOpacity = $derived(0.15 + Math.max(bassIntensity, kickIntensity) * 0.7);
 
   let maxIntensity = $derived(Math.max(bassIntensity, midIntensity, coronalIntensity));
   let saturationVal = $derived(0.15 + maxIntensity * 2.35);
 
-  // The SVG viewBox is -40..240, so the mark's center (100,100) sits at 50%
-  // and the burst's (150.6,59.6) at these percentages of the layer box.
-  const BURST_ORIGIN = `${((150.6 + 40) / 280) * 100}% ${((59.6 + 40) / 280) * 100}%`;
+  const VIEW_BOX = "-40 -40 280 280";
+  // The viewBox is -40..240, so the mark's centre sits at 50% and the dot at these
+  // percentages of the layer box.
+  const BURST_ORIGIN = `${((DOT_X + 40) / 280) * 100}% ${((DOT_Y + 40) / 280) * 100}%`;
 </script>
 
 <button
@@ -188,34 +196,30 @@
   aria-label={i18n.t("common.toggleLogoPulsing")}
 >
   {#if isResting}
-    <!-- Resting: the crisp brand mark (docs/luminous-mark.svg) — no blur,
-         brand indigo/gold, no glow. -->
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="-40 -40 280 280"
+      viewBox={VIEW_BOX}
       class="{sizeMap[size]} {className} select-none"
       aria-hidden="true"
     >
       <circle
-        cx="100"
-        cy="100"
-        r="77"
-        stroke={BRAND_INDIGO}
-        stroke-width="14"
-        fill="none"
-        opacity="1"
+        data-part="disc"
+        cx={MARK_CENTER}
+        cy={MARK_CENTER}
+        r={DISC_R}
+        fill={MARK_COLORS.disc}
       />
       <circle
-        cx="100"
-        cy="100"
-        r="92"
-        stroke={BRAND_GOLD}
-        stroke-width="8"
+        data-part="ring"
+        cx={MARK_CENTER}
+        cy={MARK_CENTER}
+        r={RING_R}
+        stroke={MARK_COLORS.ring}
+        stroke-width={RING_WIDTH}
         fill="none"
-        opacity="1"
       />
-      <circle cx="100" cy="100" r="68" fill={BRAND_SILHOUETTE} />
-      <circle cx="150.6" cy="59.6" r="17.4" fill={BRAND_BURST} />
+      <path data-part="swoosh" d={SWOOSH_PATH} fill={MARK_COLORS.swoosh} />
+      <circle data-part="dot" cx={DOT_X} cy={DOT_Y} r={DOT_R} fill={MARK_COLORS.dot} />
     </svg>
   {:else}
     <!-- Playing: audio-reactive layers (see the rendering note above).
@@ -227,7 +231,7 @@
     >
       <svg
         class="layer"
-        viewBox="-40 -40 280 280"
+        viewBox={VIEW_BOX}
         style="transform: scale({glowScale}); opacity: {glowOpacity};"
       >
         <defs>
@@ -237,40 +241,20 @@
         </defs>
         <circle
           data-layer="glow"
-          cx="100"
-          cy="100"
+          cx={MARK_CENTER}
+          cy={MARK_CENTER}
           r={GLOW_BASE_R}
           fill="var(--color-accent)"
           filter="url(#glowBlurOuter-{uid})"
         />
       </svg>
 
-      {#each [{ width: 12, weight: 1 - midIntensity }, { width: 24, weight: midIntensity }] as rim (rim.width)}
-        <svg
-          class="layer"
-          viewBox="-40 -40 280 280"
-          style="opacity: {innerRimOpacity * rim.weight};"
-        >
-          <defs>
-            <filter id="rimBlur-{uid}-{rim.width}" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="3" />
-            </filter>
-          </defs>
-          <circle
-            data-layer="rim"
-            cx="100"
-            cy="100"
-            r="77"
-            stroke="var(--color-accent)"
-            stroke-width={rim.width}
-            fill="none"
-            filter="url(#rimBlur-{uid}-{rim.width})"
-          />
-        </svg>
-      {/each}
+      <svg class="layer" viewBox={VIEW_BOX}>
+        <circle cx={MARK_CENTER} cy={MARK_CENTER} r={DISC_R} fill={MARK_COLORS.disc} />
+      </svg>
 
-      {#each [{ width: 5, weight: 1 - coronalIntensity }, { width: 21, weight: coronalIntensity }] as ring (ring.width)}
-        <svg class="layer" viewBox="-40 -40 280 280" style="opacity: {ringOpacity * ring.weight};">
+      {#each [{ width: RING_WIDTH_RANGE[0], weight: 1 - coronalIntensity }, { width: RING_WIDTH_RANGE[1], weight: coronalIntensity }] as ring (ring.width)}
+        <svg class="layer" viewBox={VIEW_BOX} style="opacity: {ringOpacity * ring.weight};">
           <defs>
             <filter id="ringBlur-{uid}-{ring.width}" x="-15%" y="-15%" width="130%" height="130%">
               <feGaussianBlur stdDeviation="3" />
@@ -278,9 +262,9 @@
           </defs>
           <circle
             data-layer="ring"
-            cx="100"
-            cy="100"
-            r="92"
+            cx={MARK_CENTER}
+            cy={MARK_CENTER}
+            r={RING_R}
             stroke="var(--color-accent-hover)"
             stroke-width={ring.width}
             fill="none"
@@ -289,13 +273,36 @@
         </svg>
       {/each}
 
-      <svg class="layer" viewBox="-40 -40 280 280">
-        <circle cx="100" cy="100" r="68" fill={BRAND_SILHOUETTE} />
-      </svg>
+      <!-- A stroke straddles the outline, so twice the swell; round joins keep the
+           swoosh's sharp corners from spiking. -->
+      {#each [{ width: 0, weight: 1 - midIntensity }, { width: SWOOSH_SWELL * 2, weight: midIntensity }] as swoosh (swoosh.width)}
+        <svg class="layer" viewBox={VIEW_BOX} style="opacity: {swooshOpacity * swoosh.weight};">
+          <defs>
+            <filter
+              id="swooshBlur-{uid}-{swoosh.width}"
+              x="-15%"
+              y="-15%"
+              width="130%"
+              height="130%"
+            >
+              <feGaussianBlur stdDeviation="3" />
+            </filter>
+          </defs>
+          <path
+            data-layer="swoosh"
+            d={SWOOSH_PATH}
+            fill="var(--color-accent)"
+            stroke="var(--color-accent)"
+            stroke-width={swoosh.width}
+            stroke-linejoin="round"
+            filter="url(#swooshBlur-{uid}-{swoosh.width})"
+          />
+        </svg>
+      {/each}
 
       <svg
         class="layer"
-        viewBox="-40 -40 280 280"
+        viewBox={VIEW_BOX}
         style="transform-origin: {BURST_ORIGIN}; transform: scale({burstScale}); opacity: {burstOpacity};"
       >
         <defs>
@@ -305,16 +312,16 @@
         </defs>
         <circle
           data-layer="burst"
-          cx="150.6"
-          cy="59.6"
+          cx={DOT_X}
+          cy={DOT_Y}
           r={BURST_BASE_R}
-          fill={BRAND_BURST}
+          fill={MARK_COLORS.dot}
           filter="url(#burstBlur-{uid})"
         />
       </svg>
 
-      <svg class="layer" viewBox="-40 -40 280 280">
-        <circle cx="150.6" cy="59.6" r="17.4" fill={BRAND_BURST} />
+      <svg class="layer" viewBox={VIEW_BOX}>
+        <circle cx={DOT_X} cy={DOT_Y} r={DOT_R} fill={MARK_COLORS.dot} />
       </svg>
     </div>
   {/if}

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { LUMINOUS_DARK_COLORS, LUMINOUS_LIGHT_COLORS } from "../stores/theme.svelte";
 import { calculateContrastRatio, rgbToHex } from "../utils/colorUtils";
+import { DOT_X, DOT_Y } from "../utils/logoMark";
 import type { VisualizerFrame } from "./types";
 import { VOXEL_LOGO_PRESET } from "./voxelLogo";
 import {
@@ -53,7 +54,7 @@ function cellAt(grid: LogoGrid, min: number, x: number, y: number): number {
   return row * grid.size + col;
 }
 
-type Layer = "rim" | "ring" | "glow" | "burst";
+type Layer = "swoosh" | "ring" | "glow" | "burst";
 
 /** A palette whose fills are their own style indices, so a drawn cell says which layer it is. */
 const TAGGED: VoxelLogoPalette = {
@@ -76,33 +77,37 @@ describe("LogoGrid (#2252)", () => {
     [13, -4, 204],
     [11, -4, 204],
     [9, -4, 204],
-  ])("keeps the disc, rim and ring as closed shapes at %i cells", (size, min, max) => {
+  ])("keeps the swoosh open to the right inside a closed ring at %i cells", (size, min, max) => {
     const grid = new LogoGrid(size, min, max);
     expect(grid.restLayer[cellAt(grid, min, 100, 100)]).toBe(LOGO_REST.disc);
 
-    // Walking out from the centre along each axis crosses disc, then rim, then ring.
-    for (const [dx, dy] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
+    /** The mark's layers crossed walking from the centre along one axis, outwards. */
+    const walk = (dx: number, dy: number) => {
       const seen: number[] = [];
       for (let t = 0; t <= 100; t += grid.cellUnits / 4) {
         const layer = grid.restLayer[cellAt(grid, min, 100 + dx * t, 100 + dy * t)];
-        if (layer !== seen[seen.length - 1]) seen.push(layer);
+        if (layer !== LOGO_REST.none && layer !== seen[seen.length - 1]) seen.push(layer);
       }
-      expect(seen.filter((l) => l !== LOGO_REST.none)).toEqual([
-        LOGO_REST.disc,
-        LOGO_REST.rim,
-        LOGO_REST.ring,
-      ]);
+      return seen;
+    };
+
+    for (const [dx, dy] of [
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      const seen = walk(dx, dy);
+      expect(seen).toContain(LOGO_REST.swoosh);
+      expect(seen[seen.length - 1]).toBe(LOGO_REST.ring);
     }
+    const right = walk(1, 0);
+    expect(right).not.toContain(LOGO_REST.swoosh);
+    expect(right).toContain(LOGO_REST.ring);
   });
 
   it("stores each cell's distance from the burst's centre", () => {
     const grid = new LogoGrid(56, -40, 240);
-    const i = cellAt(grid, -40, 150.6, 59.6);
+    const i = cellAt(grid, -40, DOT_X, DOT_Y);
     expect(grid.burstDistance[i]).toBeLessThan(grid.cellUnits);
   });
 });
@@ -314,9 +319,9 @@ describe("VoxelLogoRenderer (#2252)", () => {
   it("holds the geometry still under reduced motion, changing only brightness", () => {
     const quiet = draw(0, true);
     const loud = draw(1, true);
-    // Rim and ring keep their cells; only the burst halo, painted on top, may brighten over some.
+    // Swoosh and ring keep their cells; only the burst halo, painted on top, may brighten over some.
     const loudHalo = cellsIn(loud, "burst");
-    for (const layer of ["rim", "ring"] as const) {
+    for (const layer of ["swoosh", "ring"] as const) {
       const before = [...cellsIn(quiet, layer)].filter((c) => !loudHalo.has(c));
       expect(new Set(before)).toEqual(cellsIn(loud, layer));
     }
@@ -324,7 +329,7 @@ describe("VoxelLogoRenderer (#2252)", () => {
     expect(cellsIn(loud, "burst").size).toBeLessThan(cellsIn(draw(1, false), "burst").size);
     const fills = (rects: Rect[], layer: Layer) =>
       new Set(rects.filter((r) => cellsIn([r], layer).size > 0).map((r) => r.style));
-    expect(fills(loud, "rim")).not.toEqual(fills(quiet, "rim"));
+    expect(fills(loud, "swoosh")).not.toEqual(fills(quiet, "swoosh"));
     expect(fills(loud, "ring")).not.toEqual(fills(quiet, "ring"));
   });
 
@@ -341,7 +346,7 @@ describe("VoxelLogoRenderer (#2252)", () => {
       return Math.hypot(mx - 100, my - 100);
     }
 
-    /** Levels with one strong ripple `ms` out (at 150 units/s from radius 96). */
+    /** Levels with one strong ripple `ms` out (at 150 units/s from radius 95.77). */
     function rippling(ms = 200): LogoLevels {
       const levels = new LogoLevels();
       levels.push(frame(bandsIn(0, 32, 0.5), 1));
@@ -380,12 +385,12 @@ describe("VoxelLogoRenderer (#2252)", () => {
       for (const { after } of lit) {
         expect(cellsIn([after], "ring").size).toBe(1);
         // The band is 3 units either side of the radius, measured at cell centres.
-        expect(Math.abs(markDistanceOf(after) - 126)).toBeLessThanOrEqual(3.01);
+        expect(Math.abs(markDistanceOf(after) - 125.77)).toBeLessThanOrEqual(3.01);
       }
     });
 
     it("carries on past the grid across a wide stage's housing, out to the left and right", () => {
-      // 700 ms out: radius 201, past the grid's sides (140 units from the centre).
+      // 700 ms out: radius 200.77, past the grid's sides (140 units from the centre).
       const levels = rippling(700);
       const width = 1120;
       const lit = changed(
@@ -397,7 +402,7 @@ describe("VoxelLogoRenderer (#2252)", () => {
       expect(outside.filter(({ after }) => after.x >= 840).length).toBeGreaterThan(10);
       for (const { after } of lit) {
         expect(cellsIn([after], "ring").size).toBe(1);
-        expect(Math.abs(markDistanceOf(after, width) - 201)).toBeLessThanOrEqual(3.01);
+        expect(Math.abs(markDistanceOf(after, width) - 200.77)).toBeLessThanOrEqual(3.01);
       }
     });
 

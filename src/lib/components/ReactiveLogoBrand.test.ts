@@ -5,6 +5,7 @@ import { tick } from "svelte";
 import { listen } from "@tauri-apps/api/event";
 import ReactiveLogoBrand from "./ReactiveLogoBrand.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { MARK_COLORS, SWOOSH_PATH } from "../utils/logoMark";
 import type { SpectrumFrame } from "../utils/spectrumEnable";
 
 let reducedMotion = false;
@@ -31,6 +32,19 @@ async function renderPlaying() {
     await tick();
   };
   return { emit, burstLayer };
+}
+
+/** The resting mark: the new icon's four parts, crisp, in brand colours. */
+function expectRestingMark(container: HTMLElement) {
+  const part = (name: string) => container.querySelector(`[data-part="${name}"]`);
+  expect(part("disc")?.getAttribute("fill")).toBe(MARK_COLORS.disc);
+  expect(part("ring")?.getAttribute("stroke")).toBe(MARK_COLORS.ring);
+  expect(part("swoosh")?.getAttribute("d")).toBe(SWOOSH_PATH);
+  expect(part("swoosh")?.getAttribute("fill")).toBe(MARK_COLORS.swoosh);
+  expect(part("dot")?.getAttribute("fill")).toBe(MARK_COLORS.dot);
+  // No glow, burst halo or blur filters at rest
+  expect(container.querySelector("[data-layer]")).toBeNull();
+  expect(container.querySelector("filter")).toBeNull();
 }
 
 describe("ReactiveLogoBrand.svelte", () => {
@@ -68,69 +82,25 @@ describe("ReactiveLogoBrand.svelte", () => {
     expect(Number(burstLayer().style.opacity)).toBeGreaterThan(restOpacity + 0.5);
   });
 
-  it("renders the crisp authentic Luminous brand mark in resting state when playback is stopped", () => {
-    playerStore.state = "stopped";
+  it.each(["stopped", "paused"] as const)("renders the resting brand mark when %s", (state) => {
+    playerStore.state = state;
     const { container } = render(ReactiveLogoBrand, { props: { size: "lg" } });
-
-    // Inner rim (r=77)
-    const innerRim = container.querySelector('circle[r="77"]');
-    expect(innerRim).not.toBeNull();
-    expect(innerRim?.getAttribute("stroke")).toBe("#626FE8");
-    expect(innerRim?.getAttribute("stroke-width")).toBe("14");
-    expect(innerRim?.getAttribute("opacity")).toBe("1");
-    expect(innerRim?.getAttribute("filter")).toBeNull();
-
-    // Eclipse ring (r=92)
-    const eclipseRing = container.querySelector('circle[r="92"]');
-    expect(eclipseRing).not.toBeNull();
-    expect(eclipseRing?.getAttribute("stroke")).toBe("#FFB648");
-    expect(eclipseRing?.getAttribute("stroke-width")).toBe("8");
-    expect(eclipseRing?.getAttribute("opacity")).toBe("1");
-    expect(eclipseRing?.getAttribute("filter")).toBeNull();
-
-    // Planet silhouette disc (r=68)
-    const disc = container.querySelector('circle[r="68"]');
-    expect(disc).not.toBeNull();
-    expect(disc?.getAttribute("fill")).toBe("#0A0A0D");
-
-    // Coronal burst core (cx=150.6, cy=59.6, r=17.4)
-    const burstCore = container.querySelector('circle[cx="150.6"][cy="59.6"][r="17.4"]');
-    expect(burstCore).not.toBeNull();
-    expect(burstCore?.getAttribute("fill")).toBe("#FFFFFF");
-
-    // No glow, burst halo or blur filters at rest
-    expect(container.querySelector("[data-layer]")).toBeNull();
-    expect(container.querySelector("filter")).toBeNull();
-  });
-
-  it("renders the crisp authentic brand logo in resting state when playback is paused", () => {
-    playerStore.state = "paused";
-    const { container } = render(ReactiveLogoBrand, { props: { size: "md" } });
-
-    const innerRim = container.querySelector('circle[r="77"]');
-    expect(innerRim?.getAttribute("stroke")).toBe("#626FE8");
-    expect(innerRim?.getAttribute("stroke-width")).toBe("14");
-    expect(innerRim?.getAttribute("filter")).toBeNull();
-
-    const eclipseRing = container.querySelector('circle[r="92"]');
-    expect(eclipseRing?.getAttribute("stroke")).toBe("#FFB648");
-    expect(eclipseRing?.getAttribute("stroke-width")).toBe("8");
-    expect(eclipseRing?.getAttribute("filter")).toBeNull();
+    expectRestingMark(container);
   });
 
   it("activates audio-reactive visualizer with theme accents and blur filters while playing", () => {
     playerStore.state = "playing";
     const { container } = render(ReactiveLogoBrand, { props: { size: "lg" } });
 
-    // Inner rim re-targets to the theme accent, as a blurred thin/thick pair
-    const rims = container.querySelectorAll('circle[data-layer="rim"]');
-    expect([...rims].map((c) => c.getAttribute("stroke-width"))).toEqual(["12", "24"]);
-    for (const rim of rims) {
-      expect(rim.getAttribute("stroke")).toBe("var(--color-accent)");
-      expect(rim.getAttribute("filter")).toMatch(/^url\(#rimBlur-/);
+    // The swoosh re-targets to the theme accent, as a blurred plain/swollen pair
+    const swooshes = container.querySelectorAll('path[data-layer="swoosh"]');
+    expect([...swooshes].map((p) => p.getAttribute("stroke-width"))).toEqual(["0", "8"]);
+    for (const swoosh of swooshes) {
+      expect(swoosh.getAttribute("fill")).toBe("var(--color-accent)");
+      expect(swoosh.getAttribute("filter")).toMatch(/^url\(#swooshBlur-/);
     }
 
-    // Eclipse ring re-targets to the theme accent-hover, same treatment
+    // The ring re-targets to the theme accent-hover, same treatment
     const rings = container.querySelectorAll('circle[data-layer="ring"]');
     expect([...rings].map((c) => c.getAttribute("stroke-width"))).toEqual(["5", "21"]);
     for (const ring of rings) {
@@ -158,35 +128,19 @@ describe("ReactiveLogoBrand.svelte", () => {
 
     // Blurred content is fixed-size; the audio reaches it only via layer style
     expect(container.querySelector('circle[data-layer="glow"]')?.getAttribute("r")).toBe("112");
-    expect(container.querySelector('circle[data-layer="burst"]')?.getAttribute("r")).toBe("31");
+    expect(container.querySelector('circle[data-layer="burst"]')?.getAttribute("r")).toBe("27.5");
     const glowLayer = container.querySelector('circle[data-layer="glow"]')
       ?.parentElement as unknown as SVGElement;
     expect(glowLayer.style.transform).toMatch(/^scale\(/);
   });
 
-  it("returns to resting crisp brand mark when clicking the button to disable pulsing", async () => {
+  it("returns to the resting mark when clicking the button to disable pulsing", async () => {
     playerStore.state = "playing";
     const { container, getByRole } = render(ReactiveLogoBrand, { props: { size: "lg" } });
+    expect(container.querySelector('[data-layer="swoosh"]')).not.toBeNull();
 
-    const button = getByRole("button");
-    // Initially playing: active visualizer
-    expect(container.querySelector('circle[data-layer="rim"]')?.getAttribute("stroke")).toBe(
-      "var(--color-accent)",
-    );
+    await fireEvent.click(getByRole("button"));
 
-    // Toggle pulsing off
-    await fireEvent.click(button);
-
-    // Should return to resting crisp brand mark
-    const innerRim = container.querySelector('circle[r="77"]');
-    expect(innerRim?.getAttribute("stroke")).toBe("#626FE8");
-    expect(innerRim?.getAttribute("stroke-width")).toBe("14");
-    expect(innerRim?.getAttribute("filter")).toBeNull();
-
-    const eclipseRing = container.querySelector('circle[r="92"]');
-    expect(eclipseRing?.getAttribute("stroke")).toBe("#FFB648");
-    expect(eclipseRing?.getAttribute("filter")).toBeNull();
-
-    expect(container.querySelector("[data-layer]")).toBeNull();
+    expectRestingMark(container);
   });
 });

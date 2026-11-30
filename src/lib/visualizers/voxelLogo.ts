@@ -49,7 +49,7 @@ const SIZES: Record<VisualizerSize, VoxelLogoSizeConfig> = {
   },
   // The playbar slot and menu thumbnail: just the mark with a little margin, on the finest of
   // three grids whose cells stay crisp at the slot's height. 9 cells is the coarsest grid that
-  // still gives the disc, rim and ring a cell each.
+  // still gives the disc, swoosh and ring cells of their own.
   mini: {
     grids: () => [13, 11, 9].map((size) => new LogoGrid(size, -4, 204)),
     housing: false,
@@ -115,7 +115,7 @@ class VoxelLogoInstance implements VisualizerInstance {
 }
 
 /**
- * The Luminous mark as an LED grid: mids light the rim, treble the ring, bass flares the burst,
+ * The Luminous mark as an LED grid: mids light the swoosh, treble the ring, bass flares the burst,
  * and in the full view each beat sends a ripple out from the ring.
  */
 export const VOXEL_LOGO_PRESET: VisualizerPreset = {
