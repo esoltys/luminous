@@ -269,6 +269,7 @@
   function handleRowPointerDown(e: PointerEvent, row: RadioTableRow) {
     if (!onReorder || row.underlyingIndex === undefined) return;
     const fromIndex = row.underlyingIndex;
+    const rowKey = row.key;
     rowDrag = startPointerDrag(e, {
       captureOn: "arm",
       onMove: (pos) => {
@@ -280,7 +281,8 @@
       },
       onDrop: () => {
         if (draggedIndex !== null && dragOverIndex !== null && draggedIndex !== dragOverIndex) {
-          onReorder(draggedIndex, dragOverIndex, [...selectedKeys]);
+          const keys = selectedKeys.has(rowKey) ? [...selectedKeys] : [rowKey];
+          onReorder(draggedIndex, dragOverIndex, keys);
         }
         resetRowDrag();
       },
@@ -739,7 +741,7 @@
     title={row.disabledTooltip}
     class="grid items-center border-b border-brand-border/40 hover:bg-brand-sidebar/40 group transition-colors py-2.5 px-4 text-sm
       {disabled ? 'opacity-50 cursor-not-allowed' : ''}
-      {!disabled && onReorder ? 'cursor-grab active:cursor-grabbing' : ''}
+      {!disabled && onReorder ? 'cursor-grab active:cursor-grabbing select-none' : ''}
       {selectedKeys.has(row.key)
       ? 'bg-brand-accent/20 border-l-2 border-brand-accent text-brand-accent-text-hover'
       : playing

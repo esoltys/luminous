@@ -1230,7 +1230,7 @@
               }}
               onRate={rateSong}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
-              onReorder={isSearching ? undefined : handleReorder}
+              onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}
               isRowPlaying={(row) =>
                 (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
                 (!!playerStore.currentSong &&
@@ -1258,7 +1258,7 @@
               onRate={rateSong}
               onEditTags={(song) => openTagEditor(song)}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
-              onReorder={isSearching ? undefined : handleReorder}
+              onReorder={isSearching || activePlaylist?.dynamic_enabled ? undefined : handleReorder}
               dragSourcePlaylistId={activePlaylist?.id ?? null}
               isRowPlaying={(row) =>
                 (!!playerStore.playlistItemUuid && playerStore.playlistItemUuid === row.key) ||
