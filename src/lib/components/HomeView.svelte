@@ -169,8 +169,8 @@
     void loadDiscover(false);
   }
 
-  /** The weekly chart charts the running week (#2480), so it is reloaded on
-   * its own as plays are recorded. Only the newest request's answer is kept. */
+  /** Top Albums follows the week in progress (#2480), so it is reloaded on its
+   * own as plays are recorded. Only the newest request's answer is kept. */
   let topAlbumsRequest = 0;
   async function loadTopAlbums() {
     const request = ++topAlbumsRequest;

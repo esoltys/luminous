@@ -1572,8 +1572,9 @@ fn rank_week_items(
 
 /// `app_state` key recording what the past weeks in `album_chart_history`
 /// were built under — the `week_start` setting plus the albums excluded from
-/// stats (see `chart_history_build_key`).
-const CHART_HISTORY_WEEK_START_KEY: &str = "album_chart_history_week_start";
+/// stats (see `chart_history_build_key`). The stored key name predates the
+/// exclusions and is kept so existing history isn't rebuilt needlessly.
+const CHART_HISTORY_BUILT_FOR_KEY: &str = "album_chart_history_week_start";
 
 /// `app_state` key holding the instant from which `album_chart_history` may
 /// be partial: the start of the running week when history was last brought
@@ -1661,12 +1662,9 @@ fn rank_albums_between(
 ///   dates, so one week counted as several in weeks-on-chart and peak rank.
 ///   Then every past week is rebuilt from play_history.
 /// - It was snapshotted while still running, so it holds the standings from
-///   the last time the chart was read that week. Each week from the
-///   `CHART_HISTORY_FINAL_UNTIL_KEY` mark up to the running week is
-///   re-ranked; usually that is only the week that last ended, which keeps
-///   this cheap on Home's first paint. Without a mark (history written
-///   before running weeks were charted), only last week is re-ranked:
-///   earlier weeks were snapshotted after they ended.
+///   the last time the chart was read that week. Only weeks that ended since
+///   the last call are re-ranked (usually one), which keeps this cheap on
+///   Home's first paint.
 ///
 /// The table is purely derived, so re-ranking loses nothing.
 fn bring_chart_history_up_to_date(
@@ -1689,7 +1687,7 @@ fn bring_chart_history_up_to_date(
     let final_until: Option<i64> =
         read_state(CHART_HISTORY_FINAL_UNTIL_KEY)?.and_then(|v| v.parse().ok());
     let rebuild_all =
-        read_state(CHART_HISTORY_WEEK_START_KEY)?.as_deref() != Some(build_key.as_str());
+        read_state(CHART_HISTORY_BUILT_FOR_KEY)?.as_deref() != Some(build_key.as_str());
     if !rebuild_all && final_until.is_some_and(|t| t >= current_starts_at) {
         return Ok(());
     }
@@ -1703,6 +1701,9 @@ fn bring_chart_history_up_to_date(
             |row| row.get(0),
         )?
     } else {
+        // Re-rank from the week the mark falls in. Without a mark (history
+        // written before running weeks were charted), only last week can be
+        // partial: earlier weeks were snapshotted after they ended.
         Some(final_until.unwrap_or(current_starts_at - 1))
     };
     if let Some(from) = from {
@@ -1730,7 +1731,7 @@ fn bring_chart_history_up_to_date(
         }
     }
     for (key, value) in [
-        (CHART_HISTORY_WEEK_START_KEY, build_key),
+        (CHART_HISTORY_BUILT_FOR_KEY, build_key),
         (CHART_HISTORY_FINAL_UNTIL_KEY, current_starts_at.to_string()),
     ] {
         tx.execute(
@@ -4053,7 +4054,7 @@ mod tests {
         record_plays(c, this_week + 3600, 1);
         conn.execute(
             "DELETE FROM app_state WHERE key = ?1",
-            params![CHART_HISTORY_WEEK_START_KEY],
+            params![CHART_HISTORY_BUILT_FOR_KEY],
         )
         .unwrap();
         let chart = scanner.get_top_albums_at(10, now, &tz).unwrap();
