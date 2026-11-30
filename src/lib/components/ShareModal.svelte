@@ -254,15 +254,13 @@
   let artistAlbums = $derived(
     entity.kind === "artist" ? getArtistAlbums(collectionStore.albums, entity.artistName) : [],
   );
-  // "Album count" means full albums/box-sets, matching ArtistDetailView's
-  // fullAlbums+sets split — EPs and singles are real releases but users
-  // reported the raw artistAlbums.length (which includes them) reading as
-  // an inflated, confusing "album count" on the card.
+  // "Album count" means full albums, matching ArtistDetailView's fullAlbums
+  // split — EPs and singles are real releases but users reported the raw
+  // artistAlbums.length (which includes them) reading as an inflated,
+  // confusing "album count" on the card.
   let artistFullAlbumCount = $derived(
-    artistAlbums.filter((a) => {
-      const category = classifyRelease(a.track_count, a.disc_count, a.total_duration_nanosec);
-      return category === "album" || category === "set";
-    }).length,
+    artistAlbums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "album")
+      .length,
   );
 
   // Songs backing the entity-card path (album/playlist/artist) — the stats

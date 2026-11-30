@@ -569,43 +569,29 @@
     return formatHoursMinutes(Math.round(totalNs / 1_000_000_000 / 60));
   });
 
-  // Shares classifyRelease() with the per-card badge everywhere else in the
-  // app, so the discography tabs agree with how a release is labeled
-  // elsewhere: multi-disc releases are "Sets" regardless of duration, then
-  // Albums/EPs by total duration (EP = under 30 minutes) and Singles by track count.
-  let sets = $derived(
-    albums.filter(
-      (a) => classifyRelease(a.track_count, a.disc_count, a.total_duration_nanosec) === "set",
-    ),
-  );
+  // Shares classifyRelease() with the rest of the app: Singles by track count
+  // (1 track), then EPs (< 30 minutes) and Albums (30+ minutes), including
+  // multi-disc releases.
   let fullAlbums = $derived(
-    albums.filter(
-      (a) => classifyRelease(a.track_count, a.disc_count, a.total_duration_nanosec) === "album",
-    ),
+    albums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "album"),
   );
   let eps = $derived(
-    albums.filter(
-      (a) => classifyRelease(a.track_count, a.disc_count, a.total_duration_nanosec) === "ep",
-    ),
+    albums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "ep"),
   );
   let singles = $derived(
-    albums.filter(
-      (a) => classifyRelease(a.track_count, a.disc_count, a.total_duration_nanosec) === "single",
-    ),
+    albums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "single"),
   );
 
   // One Cards/Rows toggle serves every release and playlist section; it sits
   // on the header of the top-most one that is showing.
   let viewModeSection = $derived(
-    sets.length > 0
-      ? "sets"
-      : fullAlbums.length > 0
-        ? "albums"
-        : eps.length > 0
-          ? "eps"
-          : compilations.length > 0
-            ? "compilations"
-            : "playlists",
+    fullAlbums.length > 0
+      ? "albums"
+      : eps.length > 0
+        ? "eps"
+        : compilations.length > 0
+          ? "compilations"
+          : "playlists",
   );
 
   function viewModeChangeFor(section: string) {
@@ -878,32 +864,6 @@
         {/if}
         <NewReleasePill releases={freshReleases} onDismiss={handleDismissFreshRelease} />
       </div>
-    {/if}
-
-    {#if sets.length > 0}
-      <CardSection
-        title={i18n.t("artistDetail.setsFilter", { count: sets.length })}
-        viewMode={prefs.artistReleasesViewMode}
-        onViewModeChange={viewModeChangeFor("sets")}
-      >
-        {#snippet children(mode)}
-          {#each sets as album (album.album)}
-            {#if mode === "rows"}
-              <AlbumRowCard
-                {album}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {:else}
-              <AlbumCard
-                {album}
-                onclick={() => openAlbum(album)}
-                oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
-              />
-            {/if}
-          {/each}
-        {/snippet}
-      </CardSection>
     {/if}
 
     {#if fullAlbums.length > 0}

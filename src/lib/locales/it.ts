@@ -2145,7 +2145,6 @@ export const it = {
     tags: "Tag",
     addTag: "Aggiungi tag",
     discography: "Discografia",
-    setsFilter: "Cofanetti ({count})",
     albumsFilter: "Album ({count})",
     epsFilter: "EP ({count})",
     singlesFilter: "Singoli ({count})",

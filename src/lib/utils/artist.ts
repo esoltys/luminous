@@ -79,22 +79,19 @@ export function discStarts(songs: Pick<Song, "disc" | "disc_subtitle">[]): Map<n
   return only && !only.subtitle ? new Map() : starts;
 }
 
-export type ReleaseCategory = "set" | "single" | "ep" | "album";
+export type ReleaseCategory = "single" | "ep" | "album";
 
 const EP_MAX_DURATION_NANOSEC = 30 * 60 * 1_000_000_000;
 
 /**
- * Canonical release category for an album: "set" whenever it spans more than
- * one disc (regardless of track count or duration), else "single" (1 track),
- * else "ep" (under 30 minutes) or "album" (30+ minutes) — EP/Album is a
- * duration split, not a track-count one.
+ * Canonical release category for an album: "single" (1 track), else "ep"
+ * (under 30 minutes) or "album" (30+ minutes) — EP/Album is a duration split,
+ * not a track-count or disc-count one.
  */
 export function classifyRelease(
   trackCount: number,
-  discCount: number | null | undefined,
   totalDurationNanosec: number | null | undefined,
 ): ReleaseCategory {
-  if ((discCount ?? 1) > 1) return "set";
   if (trackCount === 1) return "single";
   if ((totalDurationNanosec ?? 0) < EP_MAX_DURATION_NANOSEC) return "ep";
   return "album";

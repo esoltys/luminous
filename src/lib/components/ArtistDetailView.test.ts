@@ -756,6 +756,51 @@ describe("ArtistDetailView", () => {
         prefs.artistReleasesViewMode = "cards";
       }
     });
+
+    it("renders multi-disc albums in the Albums section with disc icons and no Sets section", async () => {
+      const release = {
+        artist: "Shania Twain",
+        year: 1997,
+        art_embedded: false,
+        art_automatic: null,
+        art_manual: null,
+        rating: -1,
+      };
+      collectionStore.albums = [
+        {
+          ...release,
+          album: "Up! (2-Disc)",
+          track_count: 38,
+          disc_count: 2,
+          total_duration_nanosec: 5_400_000_000_000,
+        },
+        {
+          ...release,
+          album: "Come On Over",
+          track_count: 16,
+          disc_count: 1,
+          total_duration_nanosec: 3_600_000_000_000,
+        },
+      ];
+      vi.mocked(invoke).mockImplementation((cmd: string) => {
+        if (cmd === "get_songs_by_artist") return Promise.resolve([SONG] as any);
+        if (cmd === "get_playlists_by_artist") return Promise.resolve([]);
+        if (cmd === "get_compilations_by_artist") return Promise.resolve([]);
+        if (cmd === "get_artist_profile")
+          return Promise.resolve(collectionStore.artistProfiles["shania twain"]);
+        return Promise.resolve();
+      });
+
+      const { findByText, queryByText, getByTestId } = render(ArtistDetailView, {
+        props: { artistName: "Shania Twain" },
+      });
+
+      await findByText("Albums (2)");
+      await findByText("Up! (2-Disc)");
+      await findByText("Come On Over");
+      expect(queryByText(/Sets \(/)).toBeNull();
+      expect(getByTestId("box-set-disc-icons")).toBeInTheDocument();
+    });
   });
 
   it("lets the artist title column expand into available header space without max-w-xl (#2121)", () => {

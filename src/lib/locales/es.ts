@@ -2145,7 +2145,6 @@ export const es = {
     tags: "Etiquetas",
     addTag: "Agregar etiqueta",
     discography: "Discografía",
-    setsFilter: "Colecciones ({count})",
     albumsFilter: "Álbumes ({count})",
     epsFilter: "EP ({count})",
     singlesFilter: "Sencillos ({count})",
