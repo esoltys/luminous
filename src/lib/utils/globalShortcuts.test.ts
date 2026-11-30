@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
+  immersiveViewForShortcut,
   isFallbackEscape,
   shouldSkipGlobalShortcut,
   visualizerStepForKey,
@@ -109,5 +110,34 @@ describe("isFallbackEscape", () => {
 
     const div = document.body.appendChild(document.createElement("div"));
     expect(checkEscape(div, {}, true)).toBe(false);
+  });
+});
+
+describe("immersiveViewForShortcut", () => {
+  const viewFor = (init: KeyboardEventInit) =>
+    immersiveViewForShortcut(new KeyboardEvent("keydown", init));
+
+  it("maps Ctrl+2 and Cmd+2 to cover", () => {
+    expect(viewFor({ key: "2", ctrlKey: true })).toBe("cover");
+    expect(viewFor({ key: "2", metaKey: true })).toBe("cover");
+  });
+
+  it("maps Ctrl+4 and Cmd+4 to visualizer", () => {
+    expect(viewFor({ key: "4", ctrlKey: true })).toBe("visualizer");
+    expect(viewFor({ key: "4", metaKey: true })).toBe("visualizer");
+  });
+
+  it("allows Shift with Ctrl+digit for layouts like AZERTY", () => {
+    expect(viewFor({ key: "2", ctrlKey: true, shiftKey: true })).toBe("cover");
+    expect(viewFor({ key: "4", ctrlKey: true, shiftKey: true })).toBe("visualizer");
+  });
+
+  it("ignores AltGr (Ctrl+Alt) and unmodified or unrelated keys", () => {
+    expect(viewFor({ key: "2", ctrlKey: true, altKey: true })).toBeNull();
+    expect(viewFor({ key: "4", ctrlKey: true, altKey: true })).toBeNull();
+    expect(viewFor({ key: "2" })).toBeNull();
+    expect(viewFor({ key: "4" })).toBeNull();
+    expect(viewFor({ key: "1", ctrlKey: true })).toBeNull();
+    expect(viewFor({ key: "3", ctrlKey: true })).toBeNull();
   });
 });
