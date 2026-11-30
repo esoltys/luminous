@@ -154,49 +154,13 @@
 
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">
   <CollectionHeader
-    title={i18n.t("radio.title")}
+    title={radioStore.subView === "discover"
+      ? i18n.t("radio.discoverTab")
+      : i18n.t("radio.myStationsTab")}
     subtitle={headerSubtitle}
     toolbar={radioStore.subView === "discover" && !needsOptIn ? discoverToolbar : undefined}
   >
     {#snippet actions()}
-      <!-- Sub-view switcher -->
-      <div
-        role="tablist"
-        aria-label={i18n.t("radio.title")}
-        class="inline-flex p-0.5 rounded-full bg-brand-sidebar border border-brand-border"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={radioStore.subView === "my_stations"}
-          data-testid="radio-tab-my-stations"
-          onclick={() => {
-            radioStore.subView = "my_stations";
-          }}
-          class="px-3.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 {radioStore.subView ===
-          'my_stations'
-            ? 'bg-brand-accent text-brand-accent-contrast'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("radio.myStationsTab")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={radioStore.subView === "discover"}
-          data-testid="radio-tab-discover"
-          onclick={() => {
-            radioStore.subView = "discover";
-          }}
-          class="px-3.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 {radioStore.subView ===
-          'discover'
-            ? 'bg-brand-accent text-brand-accent-contrast'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("radio.discoverTab")}
-        </button>
-      </div>
-
       <button
         bind:this={overflowButtonEl}
         type="button"

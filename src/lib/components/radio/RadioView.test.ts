@@ -318,8 +318,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const myTab = screen.getByTestId("radio-tab-my-stations");
-    await fireEvent.click(myTab);
+    radioStore.subView = "my_stations";
 
     const emptyBox = await screen.findByTestId("radio-saved-empty");
     expect(emptyBox).toBeInTheDocument();
@@ -475,7 +474,7 @@ describe("RadioView", () => {
     const viewPlaylist = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
     try {
       render(RadioView);
-      await fireEvent.click(await screen.findByTestId("radio-tab-my-stations"));
+      radioStore.subView = "my_stations";
 
       const section = await screen.findByTestId("radio-station-lists-section");
       const name = await within(section).findByText("soma_fm");
@@ -585,7 +584,7 @@ describe("RadioView", () => {
     });
 
     render(RadioView);
-    await fireEvent.click(screen.getByTestId("radio-tab-my-stations"));
+    radioStore.subView = "my_stations";
 
     await fireEvent.click(await screen.findByTestId("radio-overflow-btn"));
     const addBtn = await screen.findByRole("menuitem", { name: "Add station" });
