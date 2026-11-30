@@ -774,13 +774,13 @@ mod tests {
     }
 
     #[test]
-    fn test_undo_redo_on_empty_stack_returns_false() {
+    fn test_undo_redo_on_empty_stack_returns_none() {
         let (_temp_dir, db) = setup_test_db();
         let db_arc = std::sync::Arc::new(db);
         let mut manager = PlaylistManager::new(db_arc.clone()).unwrap();
 
         // A brand new manager has nothing to undo or redo — this must be a
-        // routine `Ok(false)`, not an error, since the frontend calls these
+        // routine `Ok(None)`, not an error, since the frontend calls these
         // with no error handling and reaching the end of the stack is
         // something a user can trigger just by clicking one time too many.
         assert_eq!(manager.undo().unwrap(), None);

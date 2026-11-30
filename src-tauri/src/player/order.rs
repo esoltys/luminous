@@ -648,15 +648,6 @@ impl PlayOrder {
         if self.shuffle_mode == ShuffleMode::Off {
             self.shuffle_order = (0..self.items.len()).collect();
             self.current_index = current_uuid.and_then(|u| new_uuid_to_real.get(u).copied());
-            self.played_indices.clear();
-            let mut seen_played = HashSet::new();
-            for u in &old_played_uuids {
-                if let Some(&idx) = new_uuid_to_real.get(u.as_str()) {
-                    if seen_played.insert(idx) {
-                        self.played_indices.push(idx);
-                    }
-                }
-            }
         } else {
             let mut new_shuffle_order = Vec::with_capacity(self.items.len());
             let mut seen = HashSet::new();
@@ -676,23 +667,25 @@ impl PlayOrder {
             self.current_index = current_uuid
                 .and_then(|u| new_uuid_to_real.get(u).copied())
                 .and_then(|real_idx| self.shuffle_order.iter().position(|&i| i == real_idx));
+        }
 
-            let real_to_virtual: HashMap<usize, usize> = self
-                .shuffle_order
-                .iter()
-                .enumerate()
-                .map(|(v_idx, &r_idx)| (r_idx, v_idx))
-                .collect();
-            self.played_indices.clear();
-            let mut seen_played = HashSet::new();
-            for u in &old_played_uuids {
-                if let Some(v_idx) = new_uuid_to_real
-                    .get(u.as_str())
-                    .and_then(|r_idx| real_to_virtual.get(r_idx).copied())
-                {
-                    if seen_played.insert(v_idx) {
-                        self.played_indices.push(v_idx);
-                    }
+        // Remap back-history through item UUIDs so virtual indices stay valid
+        // across combined removals, additions, and reorderings.
+        let real_to_virtual: HashMap<usize, usize> = self
+            .shuffle_order
+            .iter()
+            .enumerate()
+            .map(|(v_idx, &r_idx)| (r_idx, v_idx))
+            .collect();
+        self.played_indices.clear();
+        let mut seen_played = HashSet::new();
+        for u in &old_played_uuids {
+            if let Some(v_idx) = new_uuid_to_real
+                .get(u.as_str())
+                .and_then(|r_idx| real_to_virtual.get(r_idx).copied())
+            {
+                if seen_played.insert(v_idx) {
+                    self.played_indices.push(v_idx);
                 }
             }
         }
