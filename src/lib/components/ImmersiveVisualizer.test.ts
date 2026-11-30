@@ -126,7 +126,6 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     expect(getByTestId("immersive-visualizer-canvas")).toHaveAttribute("data-preset", "voxel");
   });
 
-  // Switching starts from the default voxel spectrum and moves along the built-in presets.
   describe("preset switching (#2245)", () => {
     afterEach(() => {
       visualizerStore.select("voxel");

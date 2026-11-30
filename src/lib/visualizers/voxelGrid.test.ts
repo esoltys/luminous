@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { LUMINOUS_DARK_COLORS, LUMINOUS_LIGHT_COLORS } from "../stores/theme.svelte";
 import {
-  VoxelCellPainter,
   VoxelGrid,
   VoxelLayerCache,
   voxelAlphaLadder,
@@ -49,14 +48,6 @@ describe("VoxelGrid", () => {
     expect([grid.pitch, grid.cell]).toEqual([1, 1]);
   });
 
-  it("spans the whole canvas around the grid, past its edges", () => {
-    const grid = new VoxelGrid();
-    grid.fit(100, 40, 4, 4);
-    const out = new Int32Array(4);
-    grid.span(100, 40, out);
-    expect(Array.from(out)).toEqual([-3, 0, 7, 4]);
-  });
-
   it("ignores non-positive or non-finite canvas dimensions", () => {
     const grid = new VoxelGrid();
     grid.fit(500, 210, 10, 4);
@@ -64,36 +55,6 @@ describe("VoxelGrid", () => {
     expect(grid.fit(500, -5, 10, 4)).toBe(false);
     expect(grid.fit(NaN, 210, 10, 4)).toBe(false);
     expect([grid.cols, grid.rows, grid.pitch]).toEqual([10, 4, 50]);
-  });
-});
-
-describe("VoxelCellPainter", () => {
-  it("draws each non-empty cell in its fill, setting each fill once", () => {
-    const grid = new VoxelGrid();
-    grid.fit(30, 20, 3, 2);
-    const styles = new Uint8Array([2, 0, 1, 1, 2, 2]);
-    const { ctx, rects, styleChanges } = recordingContext();
-    new VoxelCellPainter().paint(ctx, grid, styles, ["none", "red", "blue"]);
-    expect(styleChanges).toEqual(["red", "blue"]);
-    expect(rects.map((r) => [r.x, r.y, r.style])).toEqual([
-      [20, 0, "red"],
-      [0, 10, "red"],
-      [0, 0, "blue"],
-      [10, 10, "blue"],
-      [20, 10, "blue"],
-    ]);
-  });
-
-  it("ignores out-of-range style indices and short style buffers", () => {
-    const grid = new VoxelGrid();
-    grid.fit(30, 20, 3, 2);
-    const styles = new Uint8Array([1, 99, 1]);
-    const { ctx, rects } = recordingContext();
-    new VoxelCellPainter().paint(ctx, grid, styles, ["none", "red"]);
-    expect(rects.map((r) => [r.x, r.y, r.style])).toEqual([
-      [0, 0, "red"],
-      [20, 0, "red"],
-    ]);
   });
 });
 

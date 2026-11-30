@@ -1136,18 +1136,12 @@
     </button>
   </div>
 
-  <!-- overflow-hidden + isolate scoped to just this wrapper (not the header,
-       which needs overflow-visible for the search dropdown popover) so the
-       logo's SVG glow filter can never bleed into the sidebar/header layers.
-       Purely decorative, so it's the first thing to drop as the header
-       narrows (issue #413) — hidden from the medium breakpoint down. ml-auto
-       (moved here from the removed info-panel toggle button, see PlayerBar's
-       own info-panel toggle) keeps the logo pinned to the header's right
-       edge instead of drifting up against the search box. -->
-  <div
-    class="hidden lg:flex items-center justify-center flex-shrink-0 overflow-hidden isolate ml-auto"
-  >
-    <AppLogo size="lg" />
+  <!-- The logo links to About. It is the first thing to drop as the header narrows
+       (issue #413), hidden from the medium breakpoint down. ml-auto keeps it pinned to
+       the header's right edge instead of drifting up against the search box. No
+       overflow clipping here: it would cut off the button's focus ring. -->
+  <div class="hidden lg:flex flex-shrink-0 ml-auto">
+    <AppLogo />
   </div>
 </header>
 
