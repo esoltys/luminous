@@ -171,37 +171,16 @@ pub async fn get_playlist_tracks(
 pub async fn add_to_playlist(
     playlist_id: i64,
     song_ids: Vec<i64>,
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     with_playlists(&state, |pm| {
         pm.add_songs_to_playlist(playlist_id, &song_ids)
     })
-    .await
+    .await?;
+    sync_playing_order(playlist_id, &app, &state).await
 }
 
-/// Cascades a set of removed playlist-item uuids into the live playback
-/// queue and broadcasts the resulting state. The live-queue side is keyed
-/// by item UUID, which is never shared across playlists, so this is a safe
-/// no-op whenever none of `uuids` are currently loaded in the queue (or the
-/// list is empty).
-async fn sync_player_after_removal(
-    state: &State<'_, AppState>,
-    app: &tauri::AppHandle,
-    uuids: &[String],
-) {
-    use tauri::Emitter;
-    if uuids.is_empty() {
-        return;
-    }
-    let mut player = state.player.lock().await;
-    player.remove_songs_from_playlist_items(uuids);
-    let playback_state = player.get_state().await;
-    let _ = app.emit("playback-state", playback_state);
-}
-
-/// Removes rows from a playlist and mirrors the removal into the live play
-/// queue in one call — callers no longer need to separately pair this with
-/// a live-queue removal.
 #[tauri::command]
 pub async fn remove_from_playlist(
     playlist_id: i64,
@@ -210,15 +189,12 @@ pub async fn remove_from_playlist(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     with_playlists(&state, |pm| pm.remove_from_playlist(playlist_id, &uuids)).await?;
-
-    sync_player_after_removal(&state, &app, &uuids).await;
-    Ok(())
+    sync_playing_order(playlist_id, &app, &state).await
 }
 
 /// Removes duplicate items from a playlist (see
-/// `PlaylistManager::deduplicate_playlist` for the identity rule) and
-/// mirrors the removal into the live play queue in one call. Returns the
-/// removed uuids.
+/// `PlaylistManager::deduplicate_playlist` for the identity rule). Returns
+/// the removed uuids.
 #[tauri::command]
 pub async fn deduplicate_playlist(
     playlist_id: i64,
@@ -226,8 +202,7 @@ pub async fn deduplicate_playlist(
     state: State<'_, AppState>,
 ) -> Result<Vec<String>, String> {
     let removed_uuids = with_playlists(&state, |pm| pm.deduplicate_playlist(playlist_id)).await?;
-
-    sync_player_after_removal(&state, &app, &removed_uuids).await;
+    sync_playing_order(playlist_id, &app, &state).await?;
     Ok(removed_uuids)
 }
 
@@ -242,8 +217,12 @@ pub async fn relink_missing_playlist_items(
     with_playlists(&state, |pm| pm.relink_missing_items(playlist_id)).await
 }
 
-/// Brings the live player in line with `playlist_id`'s order after a sort or
-/// move, when it is the playlist being played, and broadcasts the new state.
+/// Every command that edits a playlist's items or order ends here. When
+/// `playlist_id` is the playlist being played, the player's loaded copy is
+/// brought in line with the saved playlist (see `Player::follow_playlist`)
+/// and the new state broadcast; `get_playlist_tracks` serves that loaded
+/// copy for the playing playlist, so an edit that skipped this would be
+/// saved but not shown.
 async fn sync_playing_order(
     playlist_id: i64,
     app: &tauri::AppHandle,
@@ -251,17 +230,17 @@ async fn sync_playing_order(
 ) -> Result<(), String> {
     use tauri::Emitter;
 
+    // Only a shortcut to skip the read below; the check that counts is the
+    // one under the player lock, since playback can switch in between.
     if state.player.lock().await.current_playlist_id != Some(playlist_id) {
         return Ok(());
     }
-    let order: Vec<String> = with_playlists(state, |pm| pm.get_playlist_tracks(playlist_id))
-        .await?
-        .into_iter()
-        .map(|i| i.uuid)
-        .collect();
+    // Read before taking the player lock: the playlists lock must not nest
+    // inside it.
+    let items = with_playlists(state, |pm| pm.get_playlist_tracks(playlist_id)).await?;
     let mut player = state.player.lock().await;
     if player.current_playlist_id == Some(playlist_id) {
-        player.apply_playlist_order(&order);
+        player.follow_playlist(items);
         let playback_state = player.get_state().await;
         let _ = app.emit("playback-state", playback_state);
     }
@@ -379,13 +358,13 @@ pub async fn clear_playlist(
     })
     .await?;
 
-    if is_queue {
-        let mut player = state.player.lock().await;
-        player.clear_playlist_items();
-        let playback_state = player.get_state().await;
-        let _ = app.emit("playback-state", playback_state);
+    if !is_queue {
+        return sync_playing_order(playlist_id, &app, &state).await;
     }
-
+    let mut player = state.player.lock().await;
+    player.clear_playlist_items();
+    let playback_state = player.get_state().await;
+    let _ = app.emit("playback-state", playback_state);
     Ok(())
 }
 
@@ -393,14 +372,28 @@ pub async fn clear_playlist(
 /// already empty, a routine state rather than an error (see
 /// `PlaylistManager::undo`).
 #[tauri::command]
-pub async fn undo_playlist(state: State<'_, AppState>) -> Result<bool, String> {
-    with_playlists(&state, |pm| pm.undo()).await
+pub async fn undo_playlist(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let Some(playlist_id) = with_playlists(&state, |pm| pm.undo()).await? else {
+        return Ok(false);
+    };
+    sync_playing_order(playlist_id, &app, &state).await?;
+    Ok(true)
 }
 
 /// See [`undo_playlist`] — same `false`-means-empty-stack contract.
 #[tauri::command]
-pub async fn redo_playlist(state: State<'_, AppState>) -> Result<bool, String> {
-    with_playlists(&state, |pm| pm.redo()).await
+pub async fn redo_playlist(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<bool, String> {
+    let Some(playlist_id) = with_playlists(&state, |pm| pm.redo()).await? else {
+        return Ok(false);
+    };
+    sync_playing_order(playlist_id, &app, &state).await?;
+    Ok(true)
 }
 
 #[tauri::command]
