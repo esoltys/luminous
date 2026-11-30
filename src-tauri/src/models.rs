@@ -427,22 +427,58 @@ impl FileType {
 /// Delimiter used to pack multiple values into `songs.genre`/`artist`/
 pub use luminous_metadata::values::{join_multi_value, parse_multi_value, MULTI_VALUE_DELIMITER};
 
-/// Canonical lowercased artist key for a track: `album_artist` (trimmed and
-/// lowercased) when non-empty, falling back to the first value of `artist`
-/// (parsed via [`parse_multi_value`]). Matches `stats_exclusions`, Auto
-/// Continue (`song_mix`), and `DeepCuts` artist-affinity weighting.
-pub(crate) fn effective_artist_key(
+/// The artist a track is counted under wherever music is ranked, seeded or
+/// excluded by artist: `album_artist` (trimmed) when non-empty, else the first
+/// value of `artist` (parsed via [`parse_multi_value`]). One rule for Stats'
+/// Top Artists, stats exclusions, the mixes, Radio, Auto Continue, Discover
+/// and `DeepCuts`; SQL reaches it through [`register_sql_functions`], and the
+/// frontend mirrors it in `src/lib/utils/multiValue.ts` (`effectiveArtist`).
+pub(crate) fn effective_artist_name(
     album_artist: Option<&str>,
     artist: Option<&str>,
 ) -> Option<String> {
     album_artist
-        .map(|s| s.trim().to_lowercase())
+        .map(str::trim)
         .filter(|s| !s.is_empty())
-        .or_else(|| {
-            artist
-                .and_then(|a| parse_multi_value(a).into_iter().next())
-                .map(|a| a.to_lowercase())
-        })
+        .map(str::to_string)
+        .or_else(|| artist.and_then(|a| parse_multi_value(a).into_iter().next()))
+}
+
+/// [`effective_artist_name`], lowercased: the key to compare and group by.
+pub(crate) fn effective_artist_key(
+    album_artist: Option<&str>,
+    artist: Option<&str>,
+) -> Option<String> {
+    effective_artist_name(album_artist, artist).map(|a| a.to_lowercase())
+}
+
+/// Registers `effective_artist_name(album_artist, artist)` and
+/// `effective_artist_key(album_artist, artist)` on `conn`, so SQL applies the
+/// same rule as Rust instead of a `COALESCE` copy of it. Both return NULL
+/// when the track has no artist. Every pooled connection gets them
+/// (`db::build_pool`); queries using them need a pooled connection.
+pub(crate) fn register_sql_functions(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    use rusqlite::functions::FunctionFlags;
+    let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
+    fn args(
+        ctx: &rusqlite::functions::Context,
+    ) -> rusqlite::Result<(Option<String>, Option<String>)> {
+        Ok((ctx.get(0)?, ctx.get(1)?))
+    }
+    conn.create_scalar_function("effective_artist_name", 2, flags, |ctx| {
+        let (album_artist, artist) = args(ctx)?;
+        Ok(effective_artist_name(
+            album_artist.as_deref(),
+            artist.as_deref(),
+        ))
+    })?;
+    conn.create_scalar_function("effective_artist_key", 2, flags, |ctx| {
+        let (album_artist, artist) = args(ctx)?;
+        Ok(effective_artist_key(
+            album_artist.as_deref(),
+            artist.as_deref(),
+        ))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -1961,6 +1997,43 @@ pub struct TagGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn effective_artist_prefers_album_artist_then_first_artist() {
+        assert_eq!(
+            effective_artist_name(Some("  Various Artists "), Some("A; B")).as_deref(),
+            Some("Various Artists")
+        );
+        assert_eq!(
+            effective_artist_name(Some(" "), Some(" ; AC/DC; B")).as_deref(),
+            Some("AC/DC")
+        );
+        assert_eq!(
+            effective_artist_key(None, Some("Ólafur; B")).as_deref(),
+            Some("ólafur")
+        );
+        assert_eq!(effective_artist_key(None, Some(" ; ")), None);
+        assert_eq!(effective_artist_key(None, None), None);
+    }
+
+    #[test]
+    fn sql_functions_apply_the_same_rule() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        register_sql_functions(&conn).unwrap();
+        let (name, key, none): (String, String, Option<String>) = conn
+            .query_row(
+                "SELECT effective_artist_name(NULL, 'Ólafur; B'),
+                        effective_artist_key('', 'Ólafur; B'),
+                        effective_artist_key(NULL, NULL)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (name.as_str(), key.as_str(), none),
+            ("Ólafur", "ólafur", None)
+        );
+    }
 
     #[test]
     fn loudness_settings_clamp_into_their_ranges() {

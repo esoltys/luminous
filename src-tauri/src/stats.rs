@@ -203,6 +203,24 @@ pub fn set_stats_excluded(
             "INSERT OR IGNORE INTO stats_exclusions (entity_type, entity_key) VALUES (?1, ?2)",
             params![entity_type, entity_key],
         )?;
+    } else if entity_type == "artist" {
+        // Clear every stored spelling that names this artist, including keys
+        // saved before the effective-artist rule ("A; B" for artist "A").
+        let target = artist_exclusion_key(&entity_key);
+        let mut stmt =
+            conn.prepare("SELECT entity_key FROM stats_exclusions WHERE entity_type = 'artist'")?;
+        let stored: Vec<String> = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for key in stored
+            .into_iter()
+            .filter(|k| artist_exclusion_key(k) == target)
+        {
+            conn.execute(
+                "DELETE FROM stats_exclusions WHERE entity_type = 'artist' AND entity_key = ?1",
+                params![key],
+            )?;
+        }
     } else {
         conn.execute(
             "DELETE FROM stats_exclusions WHERE entity_type = ?1 AND entity_key = ?2",
@@ -210,6 +228,12 @@ pub fn set_stats_excluded(
         )?;
     }
     Ok(())
+}
+
+/// The effective-artist key a stored artist exclusion names, read the way
+/// SQL reads it (`effective_artist_key(NULL, entity_key)`).
+fn artist_exclusion_key(key: &str) -> Option<String> {
+    crate::models::effective_artist_key(None, Some(key))
 }
 
 /// The Personal Stats exclusions (#130), normalised once so every reader that
@@ -222,7 +246,7 @@ pub struct StatsExclusions {
     /// Composite `album_key`s, plus title-only keys for albums excluded before
     /// any library song carried them (see `set_stats_excluded`).
     albums: std::collections::HashSet<String>,
-    /// Lowercased effective artists (`album_artist`, else `artist`).
+    /// Effective-artist keys (`models::effective_artist_key`).
     artists: std::collections::HashSet<String>,
     /// Lowercased genres with every alias spelling of each, so an excluded
     /// genre matches however a song spells it.
@@ -247,9 +271,7 @@ impl StatsExclusions {
                 "album" => {
                     ex.albums.insert(crate::album_key::fold_key(&key));
                 }
-                "artist" => {
-                    ex.artists.insert(key.trim().to_lowercase());
-                }
+                "artist" => ex.artists.extend(artist_exclusion_key(&key)),
                 // A stored genre key may itself hold several values.
                 "genre" => genres.extend(
                     crate::models::parse_multi_value(&key)
@@ -283,7 +305,8 @@ impl StatsExclusions {
         self.albums.contains(album_key) || self.albums.contains(title)
     }
 
-    /// `artist` is the song's effective artist, in any case.
+    /// `artist` is the song's effective artist (`models::effective_artist_key`),
+    /// in any case.
     pub fn excludes_artist(&self, artist: &str) -> bool {
         self.artists.contains(&artist.trim().to_lowercase())
     }
@@ -359,6 +382,22 @@ mod tests {
         assert!(!ex.excludes_album("other\u{1f}first album"));
         assert!(ex.excludes_album("anyone\u{1f}loose title"));
         assert!(!ex.excludes_album(""));
+    }
+
+    #[test]
+    fn removing_an_artist_exclusion_clears_older_spellings_of_it() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        for key in ["The Band; Guest", "THE BAND", "Other"] {
+            set_stats_excluded(&conn, "artist", key, true).unwrap();
+        }
+        set_stats_excluded(&conn, "artist", "the band", false).unwrap();
+        let left: Vec<String> = get_stats_exclusions(&conn)
+            .unwrap()
+            .into_iter()
+            .map(|(_, key)| key)
+            .collect();
+        assert_eq!(left, vec!["Other".to_string()]);
     }
 
     fn stats_row(conn: &Connection, id: i64) -> (i32, i32, Option<i64>, f32) {

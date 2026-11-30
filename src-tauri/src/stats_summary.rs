@@ -60,22 +60,35 @@ pub fn range_start_unix(range: StatsRange, now: i64) -> i64 {
 
 const TOP_N: i64 = 10;
 
+/// Condition on a `stats_exclusions se` row: it excludes song `s`'s artist.
+/// Both sides go through `effective_artist_key` (`models::register_sql_functions`),
+/// so a stored key from before that rule ("A; B") still matches its first artist.
+macro_rules! artist_excluded_sql {
+    () => {
+        "(se.entity_type = 'artist'
+          AND effective_artist_key(NULL, se.entity_key) = effective_artist_key(s.album_artist, s.artist))"
+    };
+}
+
 /// SQL fragment excluding plays of songs that are flagged directly, or whose
 /// album or artist is flagged in `stats_exclusions`.
-pub(crate) const SONG_EXCLUSION_FILTER: &str = "NOT EXISTS (
+pub(crate) const SONG_EXCLUSION_FILTER: &str = concat!(
+    "NOT EXISTS (
     SELECT 1 FROM stats_exclusions se
     WHERE (se.entity_type = 'song' AND se.entity_key = CAST(s.id AS TEXT))
        OR (se.entity_type = 'album' AND s.album_key IS NOT NULL AND s.album_key != '' AND se.entity_key = s.album_key)
-       OR (se.entity_type = 'artist' AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != '' AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE)
-)";
+       OR ",
+    artist_excluded_sql!(),
+    ")"
+);
 
-/// SQL fragment excluding songs whose effective artist (`album_artist`, else
-/// `artist`) is flagged in `stats_exclusions`.
-pub(crate) const ARTIST_EXCLUSION_FILTER: &str = "NOT EXISTS (
-    SELECT 1 FROM stats_exclusions se
-    WHERE se.entity_type = 'artist'
-      AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
-)";
+/// SQL fragment excluding songs whose effective artist
+/// (`models::effective_artist_key`) is flagged in `stats_exclusions`.
+pub(crate) const ARTIST_EXCLUSION_FILTER: &str = concat!(
+    "NOT EXISTS (SELECT 1 FROM stats_exclusions se WHERE ",
+    artist_excluded_sql!(),
+    ")"
+);
 
 /// Build a full Personal Stats summary for `range`, excluding any song,
 /// album, artist, or genre flagged in `stats_exclusions`.
@@ -210,13 +223,14 @@ pub fn top_albums_with_limit(
            AND NOT EXISTS (
                SELECT 1 FROM stats_exclusions se
                WHERE (se.entity_type = 'album' AND se.entity_key = s.album_key)
-                  OR (se.entity_type = 'artist' AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != '' AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE)
+                  OR {artist_excluded}
            )
          GROUP BY s.album_key
          ORDER BY total_secs DESC, play_count DESC, s.album_key ASC
          LIMIT ?2",
         lib = *LISTENED_SOURCES_SQL,
         display = crate::album_key::album_display_sql("s.album_key"),
+        artist_excluded = artist_excluded_sql!(),
     );
     let mut stmt = conn.prepare(&sql)?;
     let mut rows: Vec<StatsTopItem> = stmt
@@ -254,17 +268,18 @@ pub fn top_albums_with_limit(
 
 fn top_artists(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> {
     let sql = format!(
-        "SELECT COALESCE(NULLIF(s.album_artist, ''), s.artist, '') AS effective_artist,
+        "SELECT MIN(effective_artist_name(s.album_artist, s.artist)) AS display_name,
                 COUNT(*) AS play_count,
-                COALESCE(SUM(COALESCE(NULLIF(ph.duration_secs, 0), s.length_nanosec / 1000000000, 0)), 0) AS total_secs
+                COALESCE(SUM(COALESCE(NULLIF(ph.duration_secs, 0), s.length_nanosec / 1000000000, 0)), 0) AS total_secs,
+                effective_artist_key(s.album_artist, s.artist) AS artist_key
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1
            AND s.source IN ({lib}) AND s.unavailable = 0
-           AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
+           AND artist_key IS NOT NULL
            AND {ARTIST_EXCLUSION_FILTER}
-         GROUP BY effective_artist COLLATE NOCASE
-         ORDER BY total_secs DESC, play_count DESC, effective_artist COLLATE NOCASE ASC
+         GROUP BY artist_key
+         ORDER BY total_secs DESC, play_count DESC, artist_key ASC
          LIMIT ?2",
         lib = *LISTENED_SOURCES_SQL
     );
@@ -847,5 +862,52 @@ mod tests {
         let albums = top_albums(&conn, range_start).unwrap();
         assert_eq!(albums.len(), 1);
         assert_eq!(albums[0].label, "Normal Album");
+    }
+
+    #[test]
+    fn top_artists_count_a_multi_artist_song_under_its_first_artist() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let now = 1_700_000_000;
+        let range_start = range_start_unix(StatsRange::SevenDays, now);
+
+        let solo = insert_song(&conn, "/a.flac", "Solo", "Artist A", "One", "Rock");
+        let duet = insert_song(
+            &conn,
+            "/b.flac",
+            "Duet",
+            "artist a; Artist B",
+            "Two",
+            "Rock",
+        );
+        let other = insert_song(
+            &conn,
+            "/c.flac",
+            "Other",
+            "Artist C; Artist A",
+            "Three",
+            "Rock",
+        );
+        for id in [solo, duet, other] {
+            insert_play(&conn, id, range_start + 10);
+        }
+
+        let artists = top_artists(&conn, range_start).unwrap();
+        let ranked: Vec<(&str, i64)> = artists
+            .iter()
+            .map(|a| (a.label.as_str(), a.play_count))
+            .collect();
+        assert_eq!(ranked, vec![("Artist A", 2), ("Artist C", 1)]);
+
+        // An exclusion saved before this rule, as the whole field, still
+        // names the first artist.
+        conn.execute(
+            "INSERT INTO stats_exclusions (entity_type, entity_key) VALUES ('artist', 'Artist C; Artist A')",
+            [],
+        )
+        .unwrap();
+        let artists = top_artists(&conn, range_start).unwrap();
+        let labels: Vec<&str> = artists.iter().map(|a| a.label.as_str()).collect();
+        assert_eq!(labels, vec!["Artist A"]);
     }
 }

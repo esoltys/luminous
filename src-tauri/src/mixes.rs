@@ -448,14 +448,14 @@ fn load_top_artists_in_window(
 ) -> Result<Vec<TopArtist>> {
     let cutoff = now - LOOKBACK_SECS;
     let sql = format!(
-        "SELECT COALESCE(NULLIF(s.album_artist, ''), s.artist, '') AS effective_artist,
+        "SELECT effective_artist_name(s.album_artist, s.artist) AS effective_artist,
                 ph.played_at
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1
            AND s.source IN ({lib})
            AND s.unavailable = 0
-           AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
+           AND effective_artist IS NOT NULL
            AND {ARTIST_EXCLUSION_FILTER}",
         lib = *LISTENED_SOURCES_SQL
     );

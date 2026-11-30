@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { parseMultiValue, joinMultiValue, MULTI_VALUE_DELIMITER } from "./multiValue";
+import {
+  effectiveArtist,
+  parseMultiValue,
+  joinMultiValue,
+  MULTI_VALUE_DELIMITER,
+} from "./multiValue";
 
 describe("multiValue utils", () => {
   describe("parseMultiValue", () => {
@@ -41,5 +46,11 @@ describe("multiValue utils", () => {
   it("round-trips through join and parse", () => {
     const values = ["Rock", "Jazz Fusion"];
     expect(parseMultiValue(joinMultiValue(values))).toEqual(values);
+  });
+
+  it("effectiveArtist prefers the album artist, then the first track artist", () => {
+    expect(effectiveArtist("  Various Artists ", "A; B")).toBe("Various Artists");
+    expect(effectiveArtist(" ", " ; AC/DC; B")).toBe("AC/DC");
+    expect(effectiveArtist(null, undefined)).toBeNull();
   });
 });

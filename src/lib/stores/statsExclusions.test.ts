@@ -180,4 +180,22 @@ describe("StatsExclusionsStore", () => {
     expect(statsExclusionsStore.getSongExclusionReason(normalSong)).toBeNull();
     expect(statsExclusionsStore.isSongExcluded(normalSong)).toBe(false);
   });
+
+  it("matches artists by effective artist, including keys saved as a whole field", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_stats_exclusions") return [["artist", "Lead; Guest"]];
+      return undefined;
+    });
+    await statsExclusionsStore.refresh();
+
+    expect(statsExclusionsStore.isExcluded("artist", "lead")).toBe(true);
+    // Featured on someone else's song: counted under the first artist, not excluded.
+    const featured = { id: 1, album: "X", artist: "Someone; Lead" };
+    expect(statsExclusionsStore.isSongExcluded(featured)).toBe(false);
+    const own = { id: 2, album: "Y", artist: "Lead; Another" };
+    expect(statsExclusionsStore.getSongExclusionReason(own)).toBe("artist");
+    // The album artist wins over the track artists.
+    const compilation = { id: 3, album: "Z", artist: "Lead", album_artist: "Various Artists" };
+    expect(statsExclusionsStore.isSongExcluded(compilation)).toBe(false);
+  });
 });

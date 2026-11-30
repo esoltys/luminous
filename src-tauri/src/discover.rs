@@ -10,6 +10,7 @@
 //! (`get_or_refresh`, `get_artist_discover`, `record_feedback`).
 
 use crate::db::Database;
+use crate::models::parse_multi_value;
 use crate::stats_summary::SONG_EXCLUSION_FILTER;
 use luminous_remote::listenbrainz_labs::{self, SimilarArtistHit};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -429,15 +430,28 @@ fn collect_library_sets(conn: &Connection) -> rusqlite::Result<(HashSet<String>,
     let mut names = HashSet::new();
     let mut mbids = HashSet::new();
 
+    // Every artist credited anywhere in the library, each value of a
+    // multi-artist field on its own, so no one already owned is recommended.
     let mut stmt = conn.prepare(
-        "SELECT DISTINCT artist, musicbrainz_artist_id FROM songs WHERE artist IS NOT NULL AND TRIM(artist) != ''",
+        "SELECT DISTINCT artist, album_artist, musicbrainz_artist_id FROM songs
+         WHERE COALESCE(TRIM(artist), '') != '' OR COALESCE(TRIM(album_artist), '') != ''",
     )?;
     for item in stmt.query_map([], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        Ok((
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, Option<String>>(2)?,
+        ))
     })? {
-        let r = item?;
-        names.insert(normalize_artist_key(&r.0));
-        if let Some(m) = r.1 {
+        let (artist, album_artist, mbid) = item?;
+        for field in [artist, album_artist].into_iter().flatten() {
+            names.extend(
+                parse_multi_value(&field)
+                    .iter()
+                    .map(|a| normalize_artist_key(a)),
+            );
+        }
+        if let Some(m) = mbid {
             let norm = m.trim().to_lowercase();
             if !norm.is_empty() {
                 mbids.insert(norm);
@@ -511,13 +525,20 @@ fn load_active_feedback(conn: &Connection, now: i64) -> rusqlite::Result<Vec<Fee
 fn collect_seeds(conn: &Connection, now: i64) -> anyhow::Result<Vec<DiscoverSeed>> {
     let tags_map = load_artist_tags_map(conn)?;
 
-    // Map artist_key -> (display_name, mbid, total_plays)
+    // Seeds are keyed by the first credited track artist,
+    // `effective_artist_key(NULL, artist)`: the artist
+    // `songs.musicbrainz_artist_id` belongs to. The album artist (the key
+    // Stats and the mixes use) would seed "Various Artists" with whichever
+    // track artist's MBID came first.
+    //
+    // artist_key -> (display_name, mbid, total_plays)
     let mut artist_meta: HashMap<String, (String, Option<String>, u64)> = HashMap::new();
     let mut stmt = conn.prepare(
-        "SELECT artist, MAX(musicbrainz_artist_id), COALESCE(SUM(playcount), 0)
+        "SELECT MIN(effective_artist_name(NULL, artist)), MAX(musicbrainz_artist_id),
+                COALESCE(SUM(playcount), 0), effective_artist_key(NULL, artist) AS seed_key
          FROM songs
-         WHERE artist IS NOT NULL AND TRIM(artist) != ''
-         GROUP BY artist COLLATE NOCASE",
+         WHERE seed_key IS NOT NULL
+         GROUP BY seed_key",
     )?;
     for item in stmt.query_map([], |row| {
         Ok((
@@ -623,12 +644,12 @@ fn collect_seeds(conn: &Connection, now: i64) -> anyhow::Result<Vec<DiscoverSeed
     let ninety_days_ago = now - 90 * 86_400;
 
     let mut stmt = conn.prepare(&format!(
-        "SELECT s.artist, COUNT(*) AS recent_plays
+        "SELECT effective_artist_key(NULL, s.artist) AS seed_key, COUNT(*) AS recent_plays
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
-         WHERE ph.played_at >= ?1 AND s.artist IS NOT NULL AND TRIM(s.artist) != ''
+         WHERE ph.played_at >= ?1 AND seed_key IS NOT NULL
            AND {SONG_EXCLUSION_FILTER}
-         GROUP BY s.artist COLLATE NOCASE
+         GROUP BY seed_key
          ORDER BY recent_plays DESC
          LIMIT 40"
     ))?;
@@ -666,12 +687,13 @@ fn collect_seeds(conn: &Connection, now: i64) -> anyhow::Result<Vec<DiscoverSeed
 
     // Loved / highly rated artists (rating >= 4.0 or loved = 1).
     let mut stmt = conn.prepare(&format!(
-        "SELECT s.artist, MAX(s.loved) AS is_loved, MAX(s.rating) AS max_rating
+        "SELECT effective_artist_key(NULL, s.artist) AS seed_key,
+                MAX(s.loved) AS is_loved, MAX(s.rating) AS max_rating
          FROM songs s
-         WHERE s.artist IS NOT NULL AND TRIM(s.artist) != ''
+         WHERE seed_key IS NOT NULL
            AND (s.loved = 1 OR s.rating >= 4.0)
            AND {SONG_EXCLUSION_FILTER}
-         GROUP BY s.artist COLLATE NOCASE
+         GROUP BY seed_key
          ORDER BY is_loved DESC, max_rating DESC
          LIMIT 40"
     ))?;
@@ -1395,6 +1417,31 @@ mod tests {
         let keys: Vec<&str> = seeds.iter().map(|s| s.artist_key.as_str()).collect();
         assert_eq!(keys, vec!["kept band"]);
         assert_eq!(seeds[0].play_count, 5);
+    }
+
+    #[test]
+    fn multi_artist_songs_seed_their_first_artist_and_own_every_artist() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (id, path, title, artist, album_artist, musicbrainz_artist_id, playcount)
+             VALUES (1, '/1.flac', 'T', 'Lead; Guest', 'Various Artists', 'mbid-lead', 3)",
+            [],
+        )
+        .unwrap();
+
+        let seeds = collect_seeds(&conn, 1_800_000_000).unwrap();
+        let named: Vec<(&str, &str)> = seeds
+            .iter()
+            .map(|s| (s.artist_key.as_str(), s.artist_name.as_str()))
+            .collect();
+        assert_eq!(named, vec![("lead", "Lead")]);
+
+        let (names, _) = collect_library_sets(&conn).unwrap();
+        for artist in ["lead", "guest", "various artists"] {
+            assert!(names.contains(artist), "{artist} missing from {names:?}");
+        }
     }
 
     #[test]

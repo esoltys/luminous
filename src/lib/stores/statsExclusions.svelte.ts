@@ -3,14 +3,18 @@ import { createEventScope } from "../utils/eventScope";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
 import { albumKey } from "$lib/utils/albumKey";
+import { effectiveArtist } from "$lib/utils/multiValue";
 
 export type StatsEntityType = "song" | "album" | "artist" | "genre";
 
-/** How the backend keys an exclusion: songs by id, albums by `albumKey`,
- * artists and genres case-insensitively. */
+/** How the backend matches an exclusion: songs by id, albums by `albumKey`,
+ * artists by their effective artist (so an older "A; B" key names "A"), and
+ * genres case-insensitively. */
 function normalizeKey(entityType: string, entityKey: string): string {
   if (entityType === "song") return entityKey;
-  return entityType === "album" ? albumKey(entityKey) : entityKey.toLowerCase();
+  if (entityType === "album") return albumKey(entityKey);
+  if (entityType === "artist") return (effectiveArtist(null, entityKey) ?? "").toLowerCase();
+  return entityKey.toLowerCase();
 }
 
 /** Personal Stats exclusion set (#130) — preloaded once and kept in sync via
@@ -58,7 +62,7 @@ class StatsExclusionsStore {
     if (song.album && this.isExcluded("album", song.album)) {
       return "album";
     }
-    const artist = song.album_artist || song.artist;
+    const artist = effectiveArtist(song.album_artist, song.artist);
     if (artist && this.isExcluded("artist", artist)) {
       return "artist";
     }
