@@ -36,6 +36,7 @@
   import { playerStore } from "../stores/player.svelte";
   import { radioStore } from "../stores/radio.svelte";
   import { startSongRadio } from "../utils/playlist";
+  import { effectiveArtist } from "../utils/multiValue";
   import {
     isLosslessFileType,
     isOnlineLyricsSource,
@@ -252,7 +253,7 @@
     if (reason === "album" && song.album) {
       await statsExclusionsStore.toggleWithToast("album", song.album);
     } else if (reason === "artist") {
-      const artist = song.album_artist || song.artist;
+      const artist = effectiveArtist(song.album_artist, song.artist);
       if (artist) {
         await statsExclusionsStore.toggleWithToast("artist", artist);
       }

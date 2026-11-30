@@ -9,10 +9,11 @@
 //! without SQLite; `MixCache` and `get_or_build_mixes` own caching and DB
 //! edges.
 
-use crate::models::{parse_multi_value, Song, LISTENED_SOURCES_SQL};
+use crate::models::{Song, LISTENED_SOURCES_SQL};
 use crate::similar_artists::{self, ArtistSeed, SimilarArtistsCache};
-use crate::song_mix::{self, MixOptions, Pool, Profile, Tuning};
-use crate::stats_summary::{excluded_keys, SONG_EXCLUSION_FILTER};
+use crate::song_mix::{self, MixOptions, Pool, Profile};
+use crate::stats::StatsExclusions;
+use crate::stats_summary::{ARTIST_EXCLUSION_FILTER, SONG_EXCLUSION_FILTER};
 use anyhow::Result;
 use parking_lot::Mutex;
 use rand::rngs::StdRng;
@@ -34,7 +35,6 @@ const MAX_MIXES: usize = 5;
 const MIX_SONG_LIMIT: usize = 50;
 const MIN_MIX_SONGS: usize = 10;
 const CACHE_TTL: Duration = Duration::from_secs(30 * 60);
-const TUNING: Tuning = Tuning { bpm_window: 15.0 };
 /// `app_state` key holding the last built mixes as JSON.
 const SAVED_MIXES_KEY: &str = "computed_mixes";
 
@@ -386,12 +386,8 @@ pub fn build_cluster_song_ids(
     }
 
     let opts = MixOptions {
-        limit: MIX_SONG_LIMIT,
-        lead_with_seed: false,
-        now,
-        after_artist: None,
         matched_only: true,
-        tuning: &TUNING,
+        ..MixOptions::new(MIX_SONG_LIMIT, now)
     };
     let mut rng = StdRng::seed_from_u64(mix_rng_seed(day_number, mix_id));
     song_mix::pick(&profile, pool, &opts, &mut rng)
@@ -452,19 +448,15 @@ fn load_top_artists_in_window(
 ) -> Result<Vec<TopArtist>> {
     let cutoff = now - LOOKBACK_SECS;
     let sql = format!(
-        "SELECT COALESCE(NULLIF(s.album_artist, ''), s.artist, '') AS effective_artist,
+        "SELECT effective_artist_name(s.album_artist, s.artist) AS effective_artist,
                 ph.played_at
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1
            AND s.source IN ({lib})
            AND s.unavailable = 0
-           AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') != ''
-           AND NOT EXISTS (
-               SELECT 1 FROM stats_exclusions se
-               WHERE se.entity_type = 'artist'
-                 AND se.entity_key = COALESCE(NULLIF(s.album_artist, ''), s.artist, '') COLLATE NOCASE
-           )",
+           AND effective_artist IS NOT NULL
+           AND {ARTIST_EXCLUSION_FILTER}",
         lib = *LISTENED_SOURCES_SQL
     );
     let mut stmt = conn.prepare(&sql)?;
@@ -578,7 +570,7 @@ pub fn build_rotation_mixes(stats: &[SongWindowStats]) -> (Vec<i64>, Vec<i64>) {
 pub fn load_song_window_stats(conn: &Connection, now: i64) -> Result<Vec<SongWindowStats>> {
     let cutoff_30d = now - ON_REPEAT_WINDOW_SECS;
     let cutoff_365d = now - REWIND_WINDOW_SECS;
-    let excluded_genres = excluded_keys(conn, "genre")?;
+    let exclusions = StatsExclusions::load(conn, &crate::genre_aliases::GenreAliases::load(conn)?)?;
     let sql = format!(
         "SELECT ph.song_id,
                 SUM(CASE WHEN ph.played_at >= ?1 THEN 1 ELSE 0 END) AS plays_30d,
@@ -609,12 +601,7 @@ pub fn load_song_window_stats(conn: &Connection, now: i64) -> Result<Vec<SongWin
             ))
         })?
         .filter_map(|r| r.ok())
-        .filter(|(_, genre)| {
-            excluded_genres.is_empty()
-                || !parse_multi_value(genre)
-                    .into_iter()
-                    .any(|g| excluded_genres.contains(&g.to_lowercase()))
-        })
+        .filter(|(_, genre)| !exclusions.excludes_genre_field(genre))
         .map(|(stats, _)| stats)
         .collect();
     Ok(rows)
@@ -781,7 +768,7 @@ mod tests {
             title: Some(format!("Song {id}")),
             artists: vec![artist_name.to_lowercase()],
             artist_key: Some(artist_name.to_lowercase()),
-            album: Some(format!("Album {id}")),
+            album_key: Some(format!("{}\u{1f}album {id}", artist_name.to_lowercase())),
             genres: genres.iter().map(|g| g.to_lowercase()).collect(),
             decade: Some(2020),
             bpm: Some(120.0),
@@ -1101,6 +1088,8 @@ mod tests {
             (2, "ExclArtist", "KeepAlbum2", "Rock", 0),
             (3, "KeepArtist3", "KeepAlbum3", "ExcludedGenre", 0),
             (4, "KeepArtist4", "KeepAlbum4", "Rock", 1),
+            // An alias of the excluded genre, inside a multi-value field.
+            (5, "KeepArtist5", "KeepAlbum5", "Rock; Excluded Alias", 0),
         ] {
             conn.execute(
                 "INSERT INTO songs (id, path, title, artist, album, album_key, genre, source, unavailable)
@@ -1114,6 +1103,8 @@ mod tests {
             [],
         )
         .unwrap();
+        let mut conn = conn;
+        crate::genre_aliases::set_alias(&mut conn, "Excluded Alias", "ExcludedGenre").unwrap();
 
         // Song 1: 2 plays in 30d, 1 play in 365-to-30d, 1 play > 365d (ignored)
         for ts in [in_30d, in_30d - 10, in_year, too_old] {
@@ -1123,8 +1114,8 @@ mod tests {
             )
             .unwrap();
         }
-        // Songs 2, 3, 4: played in 30d, but excluded or unavailable
-        for id in [2_i64, 3, 4] {
+        // Songs 2-5: played in 30d, but excluded or unavailable
+        for id in [2_i64, 3, 4, 5] {
             conn.execute(
                 "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
                 params![id, in_30d],

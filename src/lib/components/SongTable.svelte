@@ -44,7 +44,7 @@
   import { formatDateAdded } from "../utils/date";
   import { formatTrackNumber } from "../utils/artist";
   import { parseMultiValue } from "../utils/multiValue";
-  import { SONG_TABLE_COLUMNS } from "../utils/songColumns";
+  import { SONG_COLUMN_GROUPS, SONG_TABLE_COLUMNS } from "../utils/songColumns";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
   import type { VisibleColumns } from "../stores/collection.svelte";
@@ -1051,7 +1051,13 @@
   </div>
 {/snippet}
 
-<ColumnSelector bind:this={columnSelector} hideTrigger />
+<ColumnSelector
+  bind:this={columnSelector}
+  columns={SONG_TABLE_COLUMNS}
+  groups={SONG_COLUMN_GROUPS}
+  visible={collectionStore.visibleColumns}
+  onToggle={(key) => collectionStore.toggleColumn(key)}
+/>
 <div
   class="label-heading sticky top-0 z-10 flex flex-col rounded-t-lg bg-brand-sidebar border-b border-brand-border text-brand-text-secondary select-none"
 >

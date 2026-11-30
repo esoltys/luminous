@@ -11,6 +11,7 @@
 
 use crate::genre_aliases::GenreAliases;
 use crate::models::{effective_artist_key, parse_multi_value, playable_library_song_where};
+use crate::stats::StatsExclusions;
 use anyhow::Result;
 use rand::RngExt;
 use rusqlite::{params_from_iter, Connection};
@@ -33,13 +34,8 @@ const SEED_RECENCY_DECAY: f64 = 0.7;
 const DECADE_MULTIPLIER: f64 = 1.25;
 const BPM_MAX_BONUS: f64 = 0.25;
 
-/// The scoring constants a caller tunes. How many songs one artist may have
-/// is not among them: `pick` derives that from `MixOptions::limit`.
-#[derive(Debug, Clone, Copy)]
-pub struct Tuning {
-    /// BPM difference at which the tempo multiplier drops to 1.0.
-    pub bpm_window: f32,
-}
+/// Default `MixOptions::bpm_window`.
+const DEFAULT_BPM_WINDOW: f32 = 15.0;
 
 /// A library song with the fields mixing looks at, normalised for comparison.
 #[derive(Debug, Clone, Default)]
@@ -50,7 +46,8 @@ pub struct Candidate {
     /// `album_artist`, falling back to the first artist — the same key
     /// `stats_exclusions` uses for artist exclusions.
     pub artist_key: Option<String>,
-    pub album: Option<String>,
+    /// `songs.album_key`: the composite album identity stats exclusions use.
+    pub album_key: Option<String>,
     pub genres: Vec<String>,
     pub decade: Option<i32>,
     pub bpm: Option<f32>,
@@ -61,25 +58,15 @@ pub struct Candidate {
     pub musicbrainz_artist_id: Option<String>,
 }
 
-/// Songs `pick` must never return, lowercased by entity type: the stats
-/// exclusions (#130) plus any song ids the caller adds.
-#[derive(Debug, Default)]
-pub struct Exclusions {
-    pub songs: HashSet<i64>,
-    pub albums: HashSet<String>,
-    pub artists: HashSet<String>,
-    pub genres: HashSet<String>,
-}
-
-impl Exclusions {
-    fn excludes(&self, c: &Candidate) -> bool {
-        self.songs.contains(&c.id)
-            || c.album.as_ref().is_some_and(|a| self.albums.contains(a))
-            || c.artist_key
-                .as_ref()
-                .is_some_and(|a| self.artists.contains(a))
-            || c.genres.iter().any(|g| self.genres.contains(g))
-    }
+/// True if `c` is excluded from Personal Stats (#130) by song, album, artist
+/// or genre, or is one of the songs the caller added with `exclude_songs`.
+fn is_excluded(ex: &StatsExclusions, c: &Candidate) -> bool {
+    ex.excludes_song(c.id)
+        || c.album_key.as_deref().is_some_and(|a| ex.excludes_album(a))
+        || c.artist_key
+            .as_deref()
+            .is_some_and(|a| ex.excludes_artist(a))
+        || c.genres.iter().any(|g| ex.excludes_genre(g))
 }
 
 /// Everything `pick` draws from: the playable library, artist tags keyed by
@@ -89,7 +76,7 @@ pub struct Pool {
     /// One entry per song: `pick` doesn't de-duplicate ids.
     pub candidates: Vec<Candidate>,
     pub artist_tags: HashMap<String, HashSet<String>>,
-    pub exclusions: Exclusions,
+    pub exclusions: StatsExclusions,
 }
 
 impl Pool {
@@ -108,13 +95,13 @@ impl Pool {
         Ok(Pool {
             candidates,
             artist_tags: load_artist_tags(conn)?,
-            exclusions: load_exclusions(conn, &aliases)?,
+            exclusions: StatsExclusions::load(conn, &aliases)?,
         })
     }
 
     /// Adds songs `pick` must not return (e.g. those already in the Queue).
     pub fn exclude_songs(&mut self, ids: impl IntoIterator<Item = i64>) {
-        self.exclusions.songs.extend(ids);
+        self.exclusions.add_songs(ids);
     }
 
     fn tags_for<'a>(&'a self, c: &'a Candidate) -> impl Iterator<Item = &'a String> + 'a {
@@ -232,7 +219,7 @@ impl Profile {
     /// Sampling weight for `c`: `artist_score * song_multipliers`, or `0.0`
     /// when `c` has no artist/genre/tag link to the profile. Decade and BPM
     /// multiply an existing match rather than qualifying a song on their own.
-    fn song_weight(&self, c: &Candidate, pool: &Pool, t: &Tuning) -> f64 {
+    fn song_weight(&self, c: &Candidate, pool: &Pool, bpm_window: f32) -> f64 {
         let base = self.artist_score(c, pool);
         if base <= 0.0 {
             return 0.0;
@@ -248,8 +235,8 @@ impl Profile {
                 .iter()
                 .map(|s| (s - bpm).abs())
                 .fold(f32::INFINITY, f32::min);
-            if closest < t.bpm_window {
-                1.0 + BPM_MAX_BONUS * (1.0 - closest / t.bpm_window) as f64
+            if closest < bpm_window {
+                1.0 + BPM_MAX_BONUS * (1.0 - closest / bpm_window) as f64
             } else {
                 1.0
             }
@@ -315,7 +302,8 @@ fn song_multipliers(c: &Candidate, loved_artists: &HashSet<&str>, now: i64) -> f
     recency * rating * artist
 }
 
-/// What a caller asks `pick` for.
+/// What a caller asks `pick` for. Start from [`MixOptions::new`] and set
+/// only what differs from its defaults.
 #[derive(Debug, Clone, Copy)]
 pub struct MixOptions<'a> {
     /// Maximum number of ids returned (the lead included).
@@ -329,10 +317,27 @@ pub struct MixOptions<'a> {
     /// `lead_with_seed`: the lead then sits directly before the rest and its
     /// artist counts instead.
     pub after_artist: Option<&'a str>,
-    /// When true, omit `Tier::Unmatched` filler so mixes only contain songs
-    /// that match the profile (seed artists, similar artists, or genres/tags).
+    /// When true, return only songs that match the profile (seed artists,
+    /// similar artists, or genres/tags), never unrelated filler, even if
+    /// that leaves the mix short.
     pub matched_only: bool,
-    pub tuning: &'a Tuning,
+    /// BPM difference at which the tempo bonus drops to nothing.
+    pub bpm_window: f32,
+}
+
+impl<'a> MixOptions<'a> {
+    /// Up to `limit` songs, no lead, no artist to avoid at the start,
+    /// unrelated filler allowed once matches run out, and a 15 BPM window.
+    pub fn new(limit: usize, now: i64) -> Self {
+        Self {
+            limit,
+            lead_with_seed: false,
+            now,
+            after_artist: None,
+            matched_only: false,
+            bpm_window: DEFAULT_BPM_WINDOW,
+        }
+    }
 }
 
 /// Picks up to `opts.limit` song ids from `pool` to fit `profile`.
@@ -393,10 +398,10 @@ pub fn pick(
     let mut entries: Vec<(Tier, f64, &Candidate)> = pool
         .candidates
         .iter()
-        .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !pool.exclusions.excludes(c))
+        .filter(|c| !seed_ids.contains(&c.id) && c.loved != -1 && !is_excluded(&pool.exclusions, c))
         .filter_map(|c| {
             let mult = song_multipliers(c, &loved_artists, opts.now);
-            let w = profile.song_weight(c, pool, opts.tuning);
+            let w = profile.song_weight(c, pool, opts.bpm_window);
             if w > 0.0 {
                 Some((Tier::Match, w * mult, c))
             } else if !opts.matched_only {
@@ -586,27 +591,16 @@ enum Tier {
     Unmatched,
 }
 
-/// Orders `entries` by tier, and within a tier by weighted random sampling
-/// without replacement (Efraimidis–Spirakis): each entry draws the key
-/// `ln(u) / weight` with `u` uniform in (0, 1], and the highest key goes
-/// first. Any prefix of a tier is then an exact weighted sample of it: the
-/// next entry is chosen with probability proportional to its weight among
-/// those left. Equal weights give a uniform shuffle. Weights must be
-/// positive and finite.
+/// Orders `entries` by tier, and within a tier by `weighted_shuffle`, so any
+/// prefix of a tier is an exact weighted sample of it.
 fn sample_order<T>(entries: Vec<(Tier, f64, T)>, rng: &mut impl rand::Rng) -> Vec<T> {
-    let mut keyed: Vec<(Tier, f64, T)> = entries
-        .into_iter()
-        .map(|(tier, weight, item)| {
-            // `random` is in [0, 1), so this is in (0, 1] and `ln` is finite.
-            let u = 1.0 - rng.random::<f64>();
-            (tier, u.ln() / weight, item)
-        })
-        .collect();
-    keyed.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
-    keyed.into_iter().map(|(_, _, item)| item).collect()
+    let mut ordered = crate::weighted_shuffle::weighted_shuffle(entries, |e| e.1, rng);
+    ordered.sort_by_key(|e| e.0);
+    ordered.into_iter().map(|(_, _, item)| item).collect()
 }
 
-const CANDIDATE_COLS: &str = "id, title, artist, album_artist, album, genre, year, originalyear, \
+const CANDIDATE_COLS: &str =
+    "id, title, artist, album_artist, album_key, genre, year, originalyear, \
      bpm, rating, loved, lastplayed, musicbrainz_artist_id";
 
 fn lower_opt(s: Option<String>) -> Option<String> {
@@ -632,7 +626,7 @@ fn row_to_candidate(row: &rusqlite::Row, aliases: &GenreAliases) -> rusqlite::Re
         title: row.get(1)?,
         artist_key,
         artists,
-        album: lower_opt(row.get(4)?),
+        album_key: row.get::<_, Option<String>>(4)?.filter(|k| !k.is_empty()),
         genres: aliases
             .canonical_genres(genre.as_deref().unwrap_or(""))
             .into_iter()
@@ -692,33 +686,6 @@ fn load_artist_tags(conn: &Connection) -> Result<HashMap<String, HashSet<String>
     Ok(map)
 }
 
-fn load_exclusions(conn: &Connection, aliases: &GenreAliases) -> Result<Exclusions> {
-    let mut ex = Exclusions::default();
-    for (kind, key) in crate::stats::get_stats_exclusions(conn)? {
-        let key_lc = key.trim().to_lowercase();
-        match kind.as_str() {
-            "song" => ex.songs.extend(key.parse::<i64>().ok()),
-            "album" => {
-                ex.albums.insert(key_lc);
-            }
-            "artist" => {
-                ex.artists.insert(key_lc);
-            }
-            "genre" => {
-                // A raw genre string may itself hold several values.
-                ex.genres.extend(
-                    parse_multi_value(&key)
-                        .into_iter()
-                        .map(|g| g.to_lowercase()),
-                );
-            }
-            _ => {}
-        }
-    }
-    ex.genres = aliases.expand(&ex.genres);
-    Ok(ex)
-}
-
 /// A normalised test song: lowercased artist as its key, its own album.
 #[cfg(test)]
 pub(crate) fn test_song(
@@ -733,7 +700,7 @@ pub(crate) fn test_song(
         title: Some(format!("Song {id}")),
         artists: vec![artist.to_lowercase()],
         artist_key: Some(artist.to_lowercase()),
-        album: Some(format!("album {id}")),
+        album_key: Some(format!("{}\u{1f}album {id}", artist.to_lowercase())),
         genres: genres.iter().map(|g| g.to_lowercase()).collect(),
         decade,
         bpm,
@@ -750,8 +717,6 @@ mod tests {
 
     const NOW: i64 = 1_800_000_000;
 
-    const TUNING: Tuning = Tuning { bpm_window: 15.0 };
-
     fn song(id: i64, artist: &str, genres: &[&str], decade: i32, bpm: f32) -> Candidate {
         test_song(id, artist, genres, Some(decade), Some(bpm))
     }
@@ -764,14 +729,7 @@ mod tests {
     }
 
     fn opts(limit: usize) -> MixOptions<'static> {
-        MixOptions {
-            limit,
-            lead_with_seed: false,
-            now: NOW,
-            after_artist: None,
-            matched_only: false,
-            tuning: &TUNING,
-        }
+        MixOptions::new(limit, NOW)
     }
 
     fn pick_with(seeds: &[Candidate], pool: &Pool, opts: &MixOptions, seed: u64) -> Vec<i64> {
@@ -831,8 +789,8 @@ mod tests {
         // Shares 1 of 2 profile genres, same decade, and exact BPM.
         let genre_only = test_song(3, "Unknown Band", &["Rock"], Some(1980), Some(120.0));
         assert!(
-            profile.song_weight(&similar, &p, &TUNING)
-                > profile.song_weight(&genre_only, &p, &TUNING)
+            profile.song_weight(&similar, &p, DEFAULT_BPM_WINDOW)
+                > profile.song_weight(&genre_only, &p, DEFAULT_BPM_WINDOW)
         );
     }
 
@@ -891,10 +849,10 @@ mod tests {
         let base_only = test_song(2, "Rush", &["Prog-Rock"], Some(2010), Some(60.0));
         let unrelated = test_song(3, "Other", &["Classical"], Some(1980), Some(120.0));
         assert!(
-            profile.song_weight(&boosted, &p, &TUNING)
-                > profile.song_weight(&base_only, &p, &TUNING)
+            profile.song_weight(&boosted, &p, DEFAULT_BPM_WINDOW)
+                > profile.song_weight(&base_only, &p, DEFAULT_BPM_WINDOW)
         );
-        assert_eq!(profile.song_weight(&unrelated, &p, &TUNING), 0.0);
+        assert_eq!(profile.song_weight(&unrelated, &p, DEFAULT_BPM_WINDOW), 0.0);
     }
 
     /// How often each id is picked first, over `runs` seeds.
@@ -997,14 +955,19 @@ mod tests {
             song(11, "Y", &["Rock"], 1980, 120.0),        // excluded song
             song(12, "Z", &["Rock"], 1980, 120.0),        // excluded artist
             song(13, "W", &["Rock", "Emo"], 1980, 120.0), // excluded genre
+            song(15, "U", &["Rock"], 1980, 120.0),        // excluded album
             song(14, "V", &["Rock"], 1980, 120.0),
         ]);
-        p.exclusions = Exclusions {
-            songs: HashSet::from([11]),
-            artists: HashSet::from(["z".to_string()]),
-            genres: HashSet::from(["emo".to_string()]),
-            ..Default::default()
-        };
+        let row = |kind: &str, key: &str| (kind.to_string(), key.to_string());
+        p.exclusions = StatsExclusions::from_rows(
+            [
+                row("song", "11"),
+                row("artist", "Z"),
+                row("genre", "Emo"),
+                row("album", "u\u{1f}album 15"),
+            ],
+            &GenreAliases::default(),
+        );
         p.exclude_songs([10]);
         assert_eq!(pick_with(&seeds, &p, &opts(5), 7), vec![14]);
     }

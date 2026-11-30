@@ -49,7 +49,9 @@ pub async fn set_stats_excluded(
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     crate::db::run_blocking(&state.db, move |conn| {
-        crate::stats::set_stats_excluded(conn, &entity_type, &entity_key, excluded)
+        crate::stats::set_stats_excluded(conn, &entity_type, &entity_key, excluded)?;
+        crate::discover::expire_cache(conn)?;
+        Ok(())
     })
     .await
     .map_err(|e| e.to_string())?;

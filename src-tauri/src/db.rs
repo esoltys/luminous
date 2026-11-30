@@ -1936,7 +1936,18 @@ fn build_pool(
         })
         .context("failed to switch database to WAL mode")?;
 
-    let manager = SqliteConnectionManager::file(db_path).with_init(|conn| {
+    builder
+        .max_size(POOL_SIZE)
+        .build(connection_manager(db_path))
+        .context("failed to create connection pool")
+}
+
+/// How every app connection is opened: its pragmas plus the app's SQL
+/// functions (`models::register_sql_functions`). A pool built by hand (a
+/// test's one-connection pool) must use this too, or queries calling those
+/// functions fail.
+pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionManager {
+    SqliteConnectionManager::file(db_path).with_init(|conn| {
         conn.execute_batch(
             "PRAGMA busy_timeout=5000;
                  PRAGMA journal_mode=WAL;
@@ -1944,12 +1955,9 @@ fn build_pool(
                  PRAGMA foreign_keys=ON;
                  PRAGMA cache_size=-32000;  -- 32 MB page cache
                  PRAGMA temp_store=MEMORY;",
-        )
-    });
-    builder
-        .max_size(POOL_SIZE)
-        .build(manager)
-        .context("failed to create connection pool")
+        )?;
+        crate::models::register_sql_functions(conn)
+    })
 }
 
 impl Database {

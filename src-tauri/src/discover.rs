@@ -10,12 +10,14 @@
 //! (`get_or_refresh`, `get_artist_discover`, `record_feedback`).
 
 use crate::db::Database;
+use crate::models::parse_multi_value;
+use crate::stats_summary::SONG_EXCLUSION_FILTER;
 use luminous_remote::listenbrainz_labs::{self, SimilarArtistHit};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tokio::task::JoinSet;
 
 const MAX_SEEDS: usize = 50;
@@ -157,13 +159,6 @@ pub struct DiscoverInput {
     /// Earlier persisted recommendations (`artist_key` -> `first_seen_at`) for turnover decay.
     pub prior_first_seen: HashMap<String, i64>,
     pub max_results: usize,
-}
-
-fn now_unix() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
 }
 
 pub fn normalize_artist_key(name: &str) -> String {
@@ -431,201 +426,216 @@ pub fn compute_recommendations(input: &DiscoverInput) -> Vec<DiscoverRecommendat
 // SQLite + Network Coordinator
 // ---------------------------------------------------------------------------
 
-fn collect_library_sets(conn: &Connection) -> (HashSet<String>, HashSet<String>) {
+fn collect_library_sets(conn: &Connection) -> rusqlite::Result<(HashSet<String>, HashSet<String>)> {
     let mut names = HashSet::new();
     let mut mbids = HashSet::new();
 
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT DISTINCT artist, musicbrainz_artist_id FROM songs WHERE artist IS NOT NULL AND TRIM(artist) != ''",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
-        }) {
-            for r in rows.flatten() {
-                names.insert(normalize_artist_key(&r.0));
-                if let Some(m) = r.1 {
-                    let norm = m.trim().to_lowercase();
-                    if !norm.is_empty() {
-                        mbids.insert(norm);
-                    }
-                }
+    // Every artist credited anywhere in the library, each value of a
+    // multi-artist field on its own, so no one already owned is recommended.
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT artist, album_artist, musicbrainz_artist_id FROM songs
+         WHERE COALESCE(TRIM(artist), '') != '' OR COALESCE(TRIM(album_artist), '') != ''",
+    )?;
+    for item in stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, Option<String>>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, Option<String>>(2)?,
+        ))
+    })? {
+        let (artist, album_artist, mbid) = item?;
+        for field in [artist, album_artist].into_iter().flatten() {
+            names.extend(
+                parse_multi_value(&field)
+                    .iter()
+                    .map(|a| normalize_artist_key(a)),
+            );
+        }
+        if let Some(m) = mbid {
+            let norm = m.trim().to_lowercase();
+            if !norm.is_empty() {
+                mbids.insert(norm);
             }
         }
     }
 
-    if let Ok(mut stmt) = conn.prepare(
+    let mut stmt = conn.prepare(
         "SELECT artist_key, musicbrainz_artist_id FROM artist_profiles WHERE musicbrainz_artist_id IS NOT NULL",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
-        }) {
-            for r in rows.flatten() {
-                if let Some(m) = r.1 {
-                    let norm = m.trim().to_lowercase();
-                    if !norm.is_empty() {
-                        mbids.insert(norm);
-                    }
-                }
+    )?;
+    for item in stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+    })? {
+        let r = item?;
+        if let Some(m) = r.1 {
+            let norm = m.trim().to_lowercase();
+            if !norm.is_empty() {
+                mbids.insert(norm);
             }
         }
     }
 
-    (names, mbids)
+    Ok((names, mbids))
 }
 
-fn load_artist_tags_map(conn: &Connection) -> HashMap<String, Vec<String>> {
+fn load_artist_tags_map(conn: &Connection) -> rusqlite::Result<HashMap<String, Vec<String>>> {
     let mut map: HashMap<String, Vec<String>> = HashMap::new();
-    if let Ok(mut stmt) = conn.prepare("SELECT artist_key, tags FROM artist_profiles") {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        }) {
-            for r in rows.flatten() {
-                let key = normalize_artist_key(&r.0);
-                if let Ok(tags) = serde_json::from_str::<Vec<String>>(&r.1) {
-                    if !tags.is_empty() {
-                        map.insert(key, tags);
-                    }
-                }
+    let mut stmt = conn.prepare("SELECT artist_key, tags FROM artist_profiles")?;
+    for item in stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })? {
+        let r = item?;
+        let key = normalize_artist_key(&r.0);
+        if let Ok(tags) = serde_json::from_str::<Vec<String>>(&r.1) {
+            if !tags.is_empty() {
+                map.insert(key, tags);
             }
         }
     }
-    map
+    Ok(map)
 }
 
-fn load_active_feedback(conn: &Connection, now: i64) -> Vec<FeedbackEntry> {
-    let tags_map = load_artist_tags_map(conn);
+fn load_active_feedback(conn: &Connection, now: i64) -> rusqlite::Result<Vec<FeedbackEntry>> {
+    let tags_map = load_artist_tags_map(conn)?;
     let mut out = Vec::new();
-    if let Ok(mut stmt) = conn.prepare(
+    let mut stmt = conn.prepare(
         "SELECT artist_key, artist_name, kind FROM discover_feedback WHERE expires_at IS NULL OR expires_at > ?1",
-    ) {
-        if let Ok(rows) = stmt.query_map(params![now], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-            ))
-        }) {
-            for r in rows.flatten() {
-                if let Some(kind) = FeedbackKind::parse(&r.2) {
-                    let key = normalize_artist_key(&r.0);
-                    let tags = tags_map.get(&key).cloned().unwrap_or_default();
-                    out.push(FeedbackEntry {
-                        artist_key: key,
-                        artist_name: r.1,
-                        kind,
-                        tags,
-                    });
-                }
-            }
+    )?;
+    for item in stmt.query_map(params![now], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+        ))
+    })? {
+        let r = item?;
+        if let Some(kind) = FeedbackKind::parse(&r.2) {
+            let key = normalize_artist_key(&r.0);
+            let tags = tags_map.get(&key).cloned().unwrap_or_default();
+            out.push(FeedbackEntry {
+                artist_key: key,
+                artist_name: r.1,
+                kind,
+                tags,
+            });
         }
     }
-    out
+    Ok(out)
 }
 
-fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
-    let tags_map = load_artist_tags_map(conn);
+fn collect_seeds(conn: &Connection, now: i64) -> anyhow::Result<Vec<DiscoverSeed>> {
+    let tags_map = load_artist_tags_map(conn)?;
 
-    // Map artist_key -> (display_name, mbid, total_plays)
+    // Seeds are keyed by the first credited track artist,
+    // `effective_artist_key(NULL, artist)`: the artist
+    // `songs.musicbrainz_artist_id` belongs to. The album artist (the key
+    // Stats and the mixes use) would seed "Various Artists" with whichever
+    // track artist's MBID came first.
+    //
+    // artist_key -> (display_name, mbid, total_plays)
     let mut artist_meta: HashMap<String, (String, Option<String>, u64)> = HashMap::new();
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, MAX(musicbrainz_artist_id), COALESCE(SUM(play_count), 0)
+    let mut stmt = conn.prepare(
+        "SELECT MIN(effective_artist_name(NULL, artist)), MAX(musicbrainz_artist_id),
+                COALESCE(SUM(playcount), 0), effective_artist_key(NULL, artist) AS seed_key
          FROM songs
-         WHERE artist IS NOT NULL AND TRIM(artist) != ''
-         GROUP BY artist COLLATE NOCASE",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, i64>(2)?,
-            ))
-        }) {
-            for r in rows.flatten() {
-                let key = normalize_artist_key(&r.0);
-                artist_meta.insert(
-                    key,
-                    (
-                        r.0.trim().to_string(),
-                        r.1.map(|s| s.trim().to_lowercase())
-                            .filter(|s| !s.is_empty()),
-                        r.2.max(0) as u64,
-                    ),
-                );
-            }
-        }
+         WHERE seed_key IS NOT NULL
+         GROUP BY seed_key",
+    )?;
+    for item in stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, Option<String>>(1)?,
+            row.get::<_, i64>(2)?,
+        ))
+    })? {
+        let r = item?;
+        let key = normalize_artist_key(&r.0);
+        artist_meta.insert(
+            key,
+            (
+                r.0.trim().to_string(),
+                r.1.map(|s| s.trim().to_lowercase())
+                    .filter(|s| !s.is_empty()),
+                r.2.max(0) as u64,
+            ),
+        );
     }
 
     // Fill missing MBIDs from artist_profiles.
-    if let Ok(mut stmt) = conn.prepare(
+    let mut stmt = conn.prepare(
         "SELECT artist_key, musicbrainz_artist_id FROM artist_profiles WHERE musicbrainz_artist_id IS NOT NULL",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        }) {
-            for r in rows.flatten() {
-                let key = normalize_artist_key(&r.0);
-                let mbid = r.1.trim().to_lowercase();
-                if mbid.is_empty() {
-                    continue;
-                }
-                artist_meta
-                    .entry(key)
-                    .and_modify(|m| {
-                        if m.1.is_none() {
-                            m.1 = Some(mbid.clone());
-                        }
-                    })
-                    .or_insert_with(|| (r.0.trim().to_string(), Some(mbid), 0));
-            }
+    )?;
+    for item in stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })? {
+        let r = item?;
+        let key = normalize_artist_key(&r.0);
+        let mbid = r.1.trim().to_lowercase();
+        if mbid.is_empty() {
+            continue;
         }
+        artist_meta
+            .entry(key)
+            .and_modify(|m| {
+                if m.1.is_none() {
+                    m.1 = Some(mbid.clone());
+                }
+            })
+            .or_insert_with(|| (r.0.trim().to_string(), Some(mbid), 0));
+    }
+
+    // Artists excluded from Personal Stats (#130) never seed Discover on
+    // their own; an explicit "more like this" below still can.
+    match crate::genre_aliases::GenreAliases::load(conn)
+        .and_then(|aliases| crate::stats::StatsExclusions::load(conn, &aliases))
+    {
+        Ok(exclusions) => artist_meta.retain(|key, _| !exclusions.excludes_artist(key)),
+        Err(e) => log::warn!("Discover: failed to load stats exclusions: {e}"),
     }
 
     let mut chosen: HashMap<String, DiscoverSeed> = HashMap::new();
 
     // 1. Feedback seeds ("more_like_this"), up to ~20% (10 slots).
     let feedback_limit = MAX_SEEDS / 5;
-    if let Ok(mut stmt) = conn.prepare(
+    let mut stmt = conn.prepare(
         "SELECT artist_key, artist_name, musicbrainz_artist_id
          FROM discover_feedback
          WHERE kind = 'more_like_this' AND (expires_at IS NULL OR expires_at > ?1)
          ORDER BY created_at DESC
          LIMIT ?2",
-    ) {
-        if let Ok(rows) = stmt.query_map(params![now, feedback_limit as i64], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-            ))
-        }) {
-            for r in rows.flatten() {
-                let key = normalize_artist_key(&r.0);
-                let (name, meta_mbid, plays) = artist_meta
-                    .get(&key)
-                    .cloned()
-                    .unwrap_or_else(|| (r.1.clone(), None, 0));
-                let mbid =
-                    r.2.map(|s| s.trim().to_lowercase())
-                        .filter(|s| !s.is_empty())
-                        .or(meta_mbid);
-                if mbid.is_none() {
-                    continue;
-                }
-                let weight = DiscoverSeed::compute_weight(SeedSource::Feedback, plays);
-                chosen.insert(
-                    key.clone(),
-                    DiscoverSeed {
-                        artist_key: key.clone(),
-                        artist_name: name,
-                        mbid,
-                        source: SeedSource::Feedback,
-                        play_count: plays,
-                        weight,
-                        tags: tags_map.get(&key).cloned().unwrap_or_default(),
-                    },
-                );
-            }
+    )?;
+    for item in stmt.query_map(params![now, feedback_limit as i64], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+        ))
+    })? {
+        let r = item?;
+        let key = normalize_artist_key(&r.0);
+        let (name, meta_mbid, plays) = artist_meta
+            .get(&key)
+            .cloned()
+            .unwrap_or_else(|| (r.1.clone(), None, 0));
+        let mbid =
+            r.2.map(|s| s.trim().to_lowercase())
+                .filter(|s| !s.is_empty())
+                .or(meta_mbid);
+        if mbid.is_none() {
+            continue;
         }
+        let weight = DiscoverSeed::compute_weight(SeedSource::Feedback, plays);
+        chosen.insert(
+            key.clone(),
+            DiscoverSeed {
+                artist_key: key.clone(),
+                artist_name: name,
+                mbid,
+                source: SeedSource::Feedback,
+                play_count: plays,
+                weight,
+                tags: tags_map.get(&key).cloned().unwrap_or_default(),
+            },
+        );
     }
 
     // 2. History (90 days + all-time) and loved/highly-rated (~60% of remaining).
@@ -633,90 +643,88 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
     let history_target = (remaining_after_feedback * 6) / 10;
     let ninety_days_ago = now - 90 * 86_400;
 
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT s.artist, COUNT(*) AS recent_plays
+    let mut stmt = conn.prepare(&format!(
+        "SELECT effective_artist_key(NULL, s.artist) AS seed_key, COUNT(*) AS recent_plays
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
-         WHERE ph.played_at >= ?1 AND s.artist IS NOT NULL AND TRIM(s.artist) != ''
-         GROUP BY s.artist COLLATE NOCASE
+         WHERE ph.played_at >= ?1 AND seed_key IS NOT NULL
+           AND {SONG_EXCLUSION_FILTER}
+         GROUP BY seed_key
          ORDER BY recent_plays DESC
-         LIMIT 40",
-    ) {
-        if let Ok(rows) = stmt.query_map(params![ninety_days_ago], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
-        }) {
-            for r in rows.flatten() {
-                if chosen.len() >= feedback_limit + history_target {
-                    break;
-                }
-                let key = normalize_artist_key(&r.0);
-                if chosen.contains_key(&key) {
-                    continue;
-                }
-                let Some((name, mbid, plays)) = artist_meta.get(&key).cloned() else {
-                    continue;
-                };
-                if mbid.is_none() {
-                    continue;
-                }
-                let weight =
-                    DiscoverSeed::compute_weight(SeedSource::LocalPlays, plays.max(r.1 as u64));
-                chosen.insert(
-                    key.clone(),
-                    DiscoverSeed {
-                        artist_key: key.clone(),
-                        artist_name: name,
-                        mbid,
-                        source: SeedSource::LocalPlays,
-                        play_count: plays,
-                        weight,
-                        tags: tags_map.get(&key).cloned().unwrap_or_default(),
-                    },
-                );
-            }
+         LIMIT 40"
+    ))?;
+    for item in stmt.query_map(params![ninety_days_ago], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+    })? {
+        let r = item?;
+        if chosen.len() >= feedback_limit + history_target {
+            break;
         }
+        let key = normalize_artist_key(&r.0);
+        if chosen.contains_key(&key) {
+            continue;
+        }
+        let Some((name, mbid, plays)) = artist_meta.get(&key).cloned() else {
+            continue;
+        };
+        if mbid.is_none() {
+            continue;
+        }
+        let weight = DiscoverSeed::compute_weight(SeedSource::LocalPlays, plays.max(r.1 as u64));
+        chosen.insert(
+            key.clone(),
+            DiscoverSeed {
+                artist_key: key.clone(),
+                artist_name: name,
+                mbid,
+                source: SeedSource::LocalPlays,
+                play_count: plays,
+                weight,
+                tags: tags_map.get(&key).cloned().unwrap_or_default(),
+            },
+        );
     }
 
     // Loved / highly rated artists (rating >= 4.0 or loved = 1).
-    if let Ok(mut stmt) = conn.prepare(
-        "SELECT artist, MAX(loved) AS is_loved, MAX(rating) AS max_rating
-         FROM songs
-         WHERE artist IS NOT NULL AND TRIM(artist) != ''
-           AND (loved = 1 OR rating >= 4.0)
-         GROUP BY artist COLLATE NOCASE
+    let mut stmt = conn.prepare(&format!(
+        "SELECT effective_artist_key(NULL, s.artist) AS seed_key,
+                MAX(s.loved) AS is_loved, MAX(s.rating) AS max_rating
+         FROM songs s
+         WHERE seed_key IS NOT NULL
+           AND (s.loved = 1 OR s.rating >= 4.0)
+           AND {SONG_EXCLUSION_FILTER}
+         GROUP BY seed_key
          ORDER BY is_loved DESC, max_rating DESC
-         LIMIT 40",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| row.get::<_, String>(0)) {
-            for artist in rows.flatten() {
-                if chosen.len() >= feedback_limit + history_target {
-                    break;
-                }
-                let key = normalize_artist_key(&artist);
-                if chosen.contains_key(&key) {
-                    continue;
-                }
-                let Some((name, mbid, plays)) = artist_meta.get(&key).cloned() else {
-                    continue;
-                };
-                if mbid.is_none() {
-                    continue;
-                }
-                let weight = DiscoverSeed::compute_weight(SeedSource::Loved, plays);
-                chosen.insert(
-                    key.clone(),
-                    DiscoverSeed {
-                        artist_key: key.clone(),
-                        artist_name: name,
-                        mbid,
-                        source: SeedSource::Loved,
-                        play_count: plays,
-                        weight,
-                        tags: tags_map.get(&key).cloned().unwrap_or_default(),
-                    },
-                );
-            }
+         LIMIT 40"
+    ))?;
+    for item in stmt.query_map([], |row| row.get::<_, String>(0))? {
+        let artist = item?;
+        if chosen.len() >= feedback_limit + history_target {
+            break;
         }
+        let key = normalize_artist_key(&artist);
+        if chosen.contains_key(&key) {
+            continue;
+        }
+        let Some((name, mbid, plays)) = artist_meta.get(&key).cloned() else {
+            continue;
+        };
+        if mbid.is_none() {
+            continue;
+        }
+        let weight = DiscoverSeed::compute_weight(SeedSource::Loved, plays);
+        chosen.insert(
+            key.clone(),
+            DiscoverSeed {
+                artist_key: key.clone(),
+                artist_name: name,
+                mbid,
+                source: SeedSource::Loved,
+                play_count: plays,
+                weight,
+                tags: tags_map.get(&key).cloned().unwrap_or_default(),
+            },
+        );
     }
 
     // 3. Library sample for the remainder up to MAX_SEEDS.
@@ -757,63 +765,71 @@ fn collect_seeds(conn: &Connection, now: i64) -> Vec<DiscoverSeed> {
             .partial_cmp(&a.weight)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    seeds
+    Ok(seeds)
 }
 
-fn load_cached_recommendations(conn: &Connection) -> (Vec<DiscoverRecommendation>, Option<i64>) {
+/// Marks the saved recommendations out of date so the next request rebuilds
+/// them (e.g. after a stats exclusion changes which artists may seed them).
+/// They are kept, so first-seen dates and official links carry over.
+pub fn expire_cache(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute("UPDATE discover_recommendations SET updated_at = 0", [])?;
+    Ok(())
+}
+
+fn load_cached_recommendations(
+    conn: &Connection,
+) -> rusqlite::Result<(Vec<DiscoverRecommendation>, Option<i64>)> {
     let mut items = Vec::new();
     let mut latest_updated: Option<i64> = None;
 
     let feedback_rows: HashMap<String, FeedbackKind> = {
-        let now = now_unix();
-        load_active_feedback(conn, now)
+        let now = crate::clock::unix_now();
+        load_active_feedback(conn, now)?
             .into_iter()
             .map(|f| (f.artist_key, f.kind))
             .collect()
     };
 
-    if let Ok(mut stmt) = conn.prepare(
+    let mut stmt = conn.prepare(
         "SELECT artist_key, artist_name, musicbrainz_artist_id, official_url, score, reasons_json, matched_tags_json, first_seen_at, updated_at
          FROM discover_recommendations
          ORDER BY rank ASC",
-    ) {
-        if let Ok(rows) = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, f64>(4)?,
-                row.get::<_, String>(5)?,
-                row.get::<_, String>(6)?,
-                row.get::<_, i64>(7)?,
-                row.get::<_, i64>(8)?,
-            ))
-        }) {
-            for r in rows.flatten() {
-                let key = normalize_artist_key(&r.0);
-                if feedback_rows.get(&key) == Some(&FeedbackKind::NotInterested) {
-                    continue;
-                }
-                let reasons: Vec<DiscoverReason> = serde_json::from_str(&r.5).unwrap_or_default();
-                let matched_tags: Vec<String> = serde_json::from_str(&r.6).unwrap_or_default();
-                latest_updated = Some(latest_updated.map_or(r.8, |cur| cur.max(r.8)));
-                items.push(DiscoverRecommendation {
-                    artist_key: key.clone(),
-                    artist_name: r.1,
-                    musicbrainz_artist_id: r.2,
-                    official_url: r.3,
-                    score: r.4,
-                    reasons,
-                    matched_tags,
-                    feedback: feedback_rows.get(&key).copied(),
-                    first_seen_at: r.7,
-                });
-            }
+    )?;
+    for item in stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, Option<String>>(3)?,
+            row.get::<_, f64>(4)?,
+            row.get::<_, String>(5)?,
+            row.get::<_, String>(6)?,
+            row.get::<_, i64>(7)?,
+            row.get::<_, i64>(8)?,
+        ))
+    })? {
+        let r = item?;
+        let key = normalize_artist_key(&r.0);
+        if feedback_rows.get(&key) == Some(&FeedbackKind::NotInterested) {
+            continue;
         }
+        let reasons: Vec<DiscoverReason> = serde_json::from_str(&r.5).unwrap_or_default();
+        let matched_tags: Vec<String> = serde_json::from_str(&r.6).unwrap_or_default();
+        latest_updated = Some(latest_updated.map_or(r.8, |cur| cur.max(r.8)));
+        items.push(DiscoverRecommendation {
+            artist_key: key.clone(),
+            artist_name: r.1,
+            musicbrainz_artist_id: r.2,
+            official_url: r.3,
+            score: r.4,
+            reasons,
+            matched_tags,
+            feedback: feedback_rows.get(&key).copied(),
+            first_seen_at: r.7,
+        });
     }
 
-    (items, latest_updated)
+    Ok((items, latest_updated))
 }
 
 fn persist_recommendations(
@@ -860,7 +876,7 @@ async fn resolve_labs_hits_for_mbids(
     let mut hits_by_mbid: HashMap<String, Vec<SimilarArtistHit>> = HashMap::new();
     let mut misses = Vec::new();
 
-    if let Ok(cached) = crate::db::run_blocking(db, {
+    let cached = crate::db::run_blocking(db, {
         let mbids = mbids.clone();
         move |conn| {
             let mut out = HashMap::new();
@@ -882,13 +898,16 @@ async fn resolve_labs_hits_for_mbids(
         }
     })
     .await
-    {
-        for mbid in mbids {
-            if let Some(hits) = cached.get(&mbid) {
-                hits_by_mbid.insert(mbid, hits.clone());
-            } else {
-                misses.push(mbid);
-            }
+    .unwrap_or_else(|e| {
+        // Fetch everything rather than recommend from nothing.
+        log::warn!("Discover: failed to read the similar-artist cache: {e}");
+        HashMap::new()
+    });
+    for mbid in mbids {
+        if let Some(hits) = cached.get(&mbid) {
+            hits_by_mbid.insert(mbid, hits.clone());
+        } else {
+            misses.push(mbid);
         }
     }
 
@@ -911,35 +930,42 @@ async fn resolve_labs_hits_for_mbids(
             let client = client.clone();
             let mbid = mbid.clone();
             join_set.spawn(async move {
-                let hits = listenbrainz_labs::fetch_similar_artists(&client, &mbid)
-                    .await
-                    .unwrap_or_default();
+                let hits = listenbrainz_labs::fetch_similar_artists(&client, &mbid).await;
                 (mbid, hits)
             });
         }
         while let Some(res) = join_set.join_next().await {
-            if let Ok((mbid, hits)) = res {
-                hits_by_mbid.insert(mbid.clone(), hits.clone());
-                fetched_to_cache.push((mbid, hits));
+            match res {
+                Ok((mbid, Ok(hits))) => {
+                    hits_by_mbid.insert(mbid.clone(), hits.clone());
+                    fetched_to_cache.push((mbid, hits));
+                }
+                // Not cached, so the next refresh asks again instead of
+                // treating a failed lookup as "no similar artists" for a week.
+                Ok((mbid, Err(e))) => {
+                    log::debug!("Discover: similar artists for {mbid} unavailable: {e}")
+                }
+                Err(e) => log::warn!("Discover: similar-artist lookup task failed: {e}"),
             }
         }
     }
 
     if !fetched_to_cache.is_empty() {
-        let _ = crate::db::run_blocking(db, move |conn| {
+        if let Err(e) = crate::db::run_blocking(db, move |conn| {
             let mut stmt = conn.prepare(
                 "INSERT INTO discover_similar_cache (seed_mbid, payload_json, fetched_at)
                  VALUES (?1, ?2, ?3)
                  ON CONFLICT(seed_mbid) DO UPDATE SET payload_json = excluded.payload_json, fetched_at = excluded.fetched_at",
             )?;
             for (mbid, hits) in fetched_to_cache {
-                if let Ok(json) = serde_json::to_string(&hits) {
-                    let _ = stmt.execute(params![mbid, json, now]);
-                }
+                stmt.execute(params![mbid, serde_json::to_string(&hits)?, now])?;
             }
             Ok(())
         })
-        .await;
+        .await
+        {
+            log::warn!("Discover: failed to cache similar artists: {e}");
+        }
     }
 
     hits_by_mbid
@@ -952,10 +978,10 @@ pub async fn get_or_refresh(
     db: &Arc<Database>,
     force_refresh: bool,
 ) -> Result<DiscoverResponse, String> {
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let (online_enabled, mut cached_items, cached_updated) = crate::db::run_blocking(db, |conn| {
         let online = crate::commands::context::is_online_enabled(conn);
-        let (items, updated) = load_cached_recommendations(conn);
+        let (items, updated) = load_cached_recommendations(conn)?;
         Ok((online, items, updated))
     })
     .await
@@ -977,17 +1003,20 @@ pub async fn get_or_refresh(
             )
             .await;
             if !newly_resolved.is_empty() {
-                let _ = crate::db::run_blocking(db, move |conn| {
-                    if let Ok(mut stmt) = conn.prepare(
+                // Best effort: the links are already on the items returned.
+                if let Err(e) = crate::db::run_blocking(db, move |conn| {
+                    let mut stmt = conn.prepare(
                         "UPDATE discover_recommendations SET official_url = ?1 WHERE artist_key = ?2",
-                    ) {
-                        for (key, url) in newly_resolved {
-                            let _ = stmt.execute(params![url, key]);
-                        }
+                    )?;
+                    for (key, url) in newly_resolved {
+                        stmt.execute(params![url, key])?;
                     }
                     Ok(())
                 })
-                .await;
+                .await
+                {
+                    log::warn!("Discover: failed to save official links: {e}");
+                }
             }
         }
         return Ok(DiscoverResponse {
@@ -999,20 +1028,15 @@ pub async fn get_or_refresh(
 
     let (seeds, library_artist_keys, library_mbids, feedback, prior_first_seen) =
         crate::db::run_blocking(db, move |conn| {
-            let seeds = collect_seeds(conn, now);
-            let (lib_keys, lib_mbids) = collect_library_sets(conn);
-            let feedback = load_active_feedback(conn, now);
+            let seeds = collect_seeds(conn, now)?;
+            let (lib_keys, lib_mbids) = collect_library_sets(conn)?;
+            let feedback = load_active_feedback(conn, now)?;
             let mut prior = HashMap::new();
-            if let Ok(mut stmt) =
-                conn.prepare("SELECT artist_key, first_seen_at FROM discover_recommendations")
-            {
-                if let Ok(rows) =
-                    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
-                {
-                    for r in rows.flatten() {
-                        prior.insert(normalize_artist_key(&r.0), r.1);
-                    }
-                }
+            let mut stmt =
+                conn.prepare("SELECT artist_key, first_seen_at FROM discover_recommendations")?;
+            for item in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+                let (key, first_seen) = item?;
+                prior.insert(normalize_artist_key(&key), first_seen);
             }
             Ok((seeds, lib_keys, lib_mbids, feedback, prior))
         })
@@ -1174,7 +1198,7 @@ pub async fn get_artist_discover(
         });
     }
 
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let (
         online_enabled,
         mbid,
@@ -1191,43 +1215,40 @@ pub async fn get_artist_discover(
                 .query_row(
                     "SELECT musicbrainz_artist_id FROM artist_profiles WHERE artist_key = ?1 COLLATE NOCASE",
                     params![&trimmed],
-                    |r| r.get(0),
+                    |r| r.get::<_, Option<String>>(0),
                 )
-                .ok()
-                .flatten()
-                .or_else(|| {
-                    conn.query_row(
+                .optional()?
+                .flatten();
+            let mbid = match mbid {
+                Some(m) => Some(m),
+                None => conn
+                    .query_row(
                         "SELECT musicbrainz_artist_id FROM songs
                          WHERE artist = ?1 COLLATE NOCASE AND musicbrainz_artist_id IS NOT NULL
                          LIMIT 1",
                         params![&trimmed],
-                        |r| r.get(0),
+                        |r| r.get::<_, String>(0),
                     )
-                    .ok()
-                    .flatten()
-                })
-                .map(|s: String| s.trim().to_lowercase())
+                    .optional()?,
+            }
+            .map(|s: String| s.trim().to_lowercase())
                 .filter(|s| !s.is_empty());
 
-            let tags_map = load_artist_tags_map(conn);
+            let tags_map = load_artist_tags_map(conn)?;
             let tags = tags_map
                 .get(&normalize_artist_key(&trimmed))
                 .cloned()
                 .unwrap_or_default();
-            let (lib_keys, lib_mbids) = collect_library_sets(conn);
-            let feedback = load_active_feedback(conn, now);
+            let (lib_keys, lib_mbids) = collect_library_sets(conn)?;
+            let feedback = load_active_feedback(conn, now)?;
 
             let mut cached_urls: HashMap<String, Option<String>> = HashMap::new();
-            if let Ok(mut stmt) = conn.prepare(
+            let mut stmt = conn.prepare(
                 "SELECT artist_key, official_url FROM discover_recommendations WHERE official_url IS NOT NULL",
-            ) {
-                if let Ok(rows) =
-                    stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-                {
-                    for (k, v) in rows.flatten() {
-                        cached_urls.insert(normalize_artist_key(&k), Some(v));
-                    }
-                }
+            )?;
+            for item in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+                let (k, v) = item?;
+                cached_urls.insert(normalize_artist_key(&k), Some(v));
             }
 
             Ok((online, mbid, tags, lib_keys, lib_mbids, feedback, cached_urls))
@@ -1291,7 +1312,7 @@ pub async fn record_feedback(
     db: &Arc<Database>,
     input: DiscoverFeedbackInput,
 ) -> Result<DiscoverResponse, String> {
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let key = normalize_artist_key(&input.artist_key);
     if key.is_empty() {
         return Err("artist_key cannot be empty".into());
@@ -1330,7 +1351,7 @@ pub async fn record_feedback(
         }
 
         let online = crate::commands::context::is_online_enabled(conn);
-        let (items, updated) = load_cached_recommendations(conn);
+        let (items, updated) = load_cached_recommendations(conn)?;
         Ok((online, items, updated))
     })
     .await
@@ -1364,6 +1385,62 @@ mod tests {
             artist_mbid: Some(format!("mbid-{}", normalize_artist_key(name))),
             name: name.to_string(),
             score,
+        }
+    }
+
+    #[test]
+    fn collect_seeds_skips_stats_excluded_artists() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        let now = 1_800_000_000_i64;
+        for (id, artist) in [(1, "Kept Band"), (2, "Hidden Band")] {
+            conn.execute(
+                "INSERT INTO songs (id, path, title, artist, musicbrainz_artist_id, playcount, loved)
+                 VALUES (?1, ?2, 'T', ?3, ?4, 5, 1)",
+                params![id, format!("/m/{id}.flac"), artist, format!("mbid-{id}")],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                params![id, now - 86_400],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO stats_exclusions (entity_type, entity_key) VALUES ('artist', 'Hidden Band')",
+            [],
+        )
+        .unwrap();
+
+        let seeds = collect_seeds(&conn, now).unwrap();
+        let keys: Vec<&str> = seeds.iter().map(|s| s.artist_key.as_str()).collect();
+        assert_eq!(keys, vec!["kept band"]);
+        assert_eq!(seeds[0].play_count, 5);
+    }
+
+    #[test]
+    fn multi_artist_songs_seed_their_first_artist_and_own_every_artist() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (id, path, title, artist, album_artist, musicbrainz_artist_id, playcount)
+             VALUES (1, '/1.flac', 'T', 'Lead; Guest', 'Various Artists', 'mbid-lead', 3)",
+            [],
+        )
+        .unwrap();
+
+        let seeds = collect_seeds(&conn, 1_800_000_000).unwrap();
+        let named: Vec<(&str, &str)> = seeds
+            .iter()
+            .map(|s| (s.artist_key.as_str(), s.artist_name.as_str()))
+            .collect();
+        assert_eq!(named, vec![("lead", "Lead")]);
+
+        let (names, _) = collect_library_sets(&conn).unwrap();
+        for artist in ["lead", "guest", "various artists"] {
+            assert!(names.contains(artist), "{artist} missing from {names:?}");
         }
     }
 

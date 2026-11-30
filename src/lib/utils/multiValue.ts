@@ -25,6 +25,20 @@ export function parseMultiValue(raw: string): string[] {
   return result;
 }
 
+/**
+ * The artist a song counts under for stats, exclusions and the mixes: the
+ * album artist when set, else the first value of `artist`. Mirrors
+ * `effective_artist_name` in `src-tauri/src/models.rs`, which owns the rule.
+ */
+export function effectiveArtist(
+  albumArtist: string | null | undefined,
+  artist: string | null | undefined,
+): string | null {
+  const album = albumArtist?.trim();
+  if (album) return album;
+  return parseMultiValue(artist ?? "")[0] ?? null;
+}
+
 /** Joins a value list back into the delimited form stored in `songs.genre`/`artist`/`album_artist`/`composer`. */
 export function joinMultiValue(values: string[]): string {
   return values.join(MULTI_VALUE_DELIMITER);

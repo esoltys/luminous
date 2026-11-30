@@ -8,7 +8,7 @@
 //! this module decides when to top up, what seeds it, and appends the batch.
 
 use crate::similar_artists::{self, ArtistSeed};
-use crate::song_mix::{self, MixOptions, Pool, Profile, Tuning};
+use crate::song_mix::{self, MixOptions, Pool, Profile};
 use crate::AppState;
 use anyhow::Result;
 use rusqlite::Connection;
@@ -28,8 +28,8 @@ pub const TOP_UP_THRESHOLD: usize = 1;
 /// view draws its "Auto Continue" divider before the first one.
 pub const MARKER_JSON: &str = r#"{"autoContinue":true}"#;
 
-/// Auto Continue's tuning: a tighter tempo window than Radio's.
-const TUNING: Tuning = Tuning { bpm_window: 12.0 };
+/// A tighter tempo window than the default, so a top-up keeps the pace.
+const BPM_WINDOW: f32 = 12.0;
 
 /// What a top-up is built from, captured under one `Player` lock by
 /// `Player::auto_continue_seed`.
@@ -49,12 +49,9 @@ pub struct AutoContinueSeed {
 
 fn mix_options(now: i64, count: usize, after_artist: Option<&str>) -> MixOptions<'_> {
     MixOptions {
-        limit: count,
-        lead_with_seed: false,
-        now,
         after_artist,
-        matched_only: false,
-        tuning: &TUNING,
+        bpm_window: BPM_WINDOW,
+        ..MixOptions::new(count, now)
     }
 }
 

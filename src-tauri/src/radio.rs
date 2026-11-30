@@ -8,7 +8,7 @@
 
 use crate::models::{playable_library_song_where, PlayContext, ShuffleMode};
 use crate::similar_artists::{self, ArtistSeed};
-use crate::song_mix::{self, Candidate, MixOptions, Pool, Profile, Tuning};
+use crate::song_mix::{self, Candidate, MixOptions, Pool, Profile};
 use crate::AppState;
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -17,17 +17,11 @@ use serde::{Deserialize, Serialize};
 /// Default target size of a generated radio queue.
 pub const DEFAULT_RADIO_LIMIT: usize = 40;
 
-/// Radio's tuning.
-const TUNING: Tuning = Tuning { bpm_window: 15.0 };
-
+/// Radio leads with its seed song.
 fn mix_options(limit: usize, now: i64) -> MixOptions<'static> {
     MixOptions {
-        limit,
         lead_with_seed: true,
-        now,
-        after_artist: None,
-        matched_only: false,
-        tuning: &TUNING,
+        ..MixOptions::new(limit, now)
     }
 }
 

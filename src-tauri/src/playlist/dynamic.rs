@@ -1283,9 +1283,7 @@ mod tests {
             pool: r2d2::Pool::builder()
                 .max_size(1)
                 .connection_timeout(std::time::Duration::from_secs(2))
-                .build(r2d2_sqlite::SqliteConnectionManager::file(
-                    temp_dir.join("luminous.db"),
-                ))
+                .build(crate::db::connection_manager(&temp_dir.join("luminous.db")))
                 .unwrap(),
             schema_version: db.schema_version,
             scan_gate: Default::default(),

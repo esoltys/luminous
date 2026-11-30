@@ -56,13 +56,6 @@ pub struct SongContextEnrichment {
     pub fetched_at: Option<i64>,
 }
 
-fn now_unix() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
-}
-
 /// Key of the Online/Offline master toggle (#1398) in the `app_state` KV table.
 /// The name predates the toggle: it began as the context-enrichment switch.
 pub const ONLINE_ENABLED_KEY: &str = "context_enrichment_enabled";
@@ -260,7 +253,7 @@ pub async fn get_song_context(
         return Ok(SongContextEnrichment::default());
     }
 
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let mut result = SongContextEnrichment::default();
     let context_manager = ContextManager::new();
     let db = state.db.clone();
@@ -558,7 +551,7 @@ async fn get_radio_station_context(
     result.station_language = non_empty(dir_language);
     result.station_homepage = non_empty(dir_homepage).or_else(|| non_empty(fallback_url));
 
-    let now = now_unix();
+    let now = crate::clock::unix_now();
     let cache_is_usable = cached.as_ref().is_some_and(|c| {
         if !online {
             return true;
@@ -1049,7 +1042,7 @@ pub async fn get_artist_events(
             };
 
             // Check cache
-            let now = now_unix();
+            let now = crate::clock::unix_now();
             let cache_row: Option<(String, i64)> = conn
                 .query_row(
                     "SELECT events_json, fetched_at FROM artist_events_cache WHERE artist_mbid = ?1",
@@ -1095,7 +1088,7 @@ pub async fn get_artist_events(
             // Write to cache
             let mbid_for_cache = artist_mbid.clone();
             let json_to_cache = serde_json::to_string(&events).unwrap_or_else(|_| "[]".to_string());
-            let fetched_at = now_unix();
+            let fetched_at = crate::clock::unix_now();
             let _ = crate::db::run_blocking(&state.db, move |conn| {
                 conn.execute(
                     "INSERT INTO artist_events_cache (artist_mbid, events_json, fetched_at) \

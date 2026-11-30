@@ -1,3 +1,4 @@
+import type { ColumnGroup } from "../components/ColumnSelector.svelte";
 import type { PlaylistItem, RadioDirectoryStation, Song } from "../types";
 
 export type PopularityTier = "veryHigh" | "high" | "average" | "low" | "veryLow";
@@ -167,7 +168,7 @@ export interface RadioTableColumnDef {
   label: string;
   /** Default grid track width when no user-resized width is saved. */
   defaultWidth: string;
-  /** Column category for grouping in RadioColumnSelector. */
+  /** Column category: the column selector section it is listed under. */
   group: "station" | "stats" | "luminous";
   /** True when the column only carries data for materialized playlist items. */
   playlistOnly?: boolean;
@@ -177,10 +178,10 @@ export interface RadioTableColumnDef {
 
 /**
  * Every toggleable column in RadioTable, in left-to-right table order.
- * Shared by RadioColumnSelector and RadioTable so visibility, order, and
+ * Shared by the column selector and RadioTable so visibility, order, and
  * sort fields never drift out of sync.
  */
-export const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
+const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
   {
     key: "name",
     sortField: "name",
@@ -313,6 +314,29 @@ export const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
     align: "center",
   },
 ];
+
+const RADIO_COLUMN_GROUP_LABELS: Record<RadioTableColumnDef["group"], string> = {
+  station: "radio.columnGroupStation",
+  stats: "radio.columnGroupDirectory",
+  luminous: "Luminous",
+};
+
+/** The columns a radio table in `mode` offers, in table order. */
+export function radioColumnsFor(mode: "discover" | "playlist" | string): RadioTableColumnDef[] {
+  return RADIO_TABLE_COLUMNS.filter((col) => mode === "playlist" || !col.playlistOnly);
+}
+
+/** `columns` split into the column selector's sections. */
+export function radioColumnGroups(
+  columns: readonly RadioTableColumnDef[],
+): ColumnGroup<RadioColumnKey>[] {
+  return (Object.keys(RADIO_COLUMN_GROUP_LABELS) as RadioTableColumnDef["group"][]).map(
+    (group) => ({
+      label: RADIO_COLUMN_GROUP_LABELS[group],
+      columns: columns.filter((col) => col.group === group),
+    }),
+  );
+}
 
 export const DEFAULT_RADIO_VISIBLE_COLUMNS: RadioVisibleColumns = {
   name: true,
