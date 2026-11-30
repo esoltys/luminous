@@ -159,7 +159,13 @@ const COVER_SHADOW = "filter:drop-shadow(0 20px 25px rgba(0,0,0,0.4))";
  * station logos come in any shape), letterboxed on a dark tile the way
  * CoverArt's `contain` shows it in the app.
  */
-export type ShareCoverImage = string | { uri: string; contain?: boolean };
+export type ShareCoverImage = string | ShareCover;
+
+/** The object form of a `ShareCoverImage`, carrying its fit. */
+export interface ShareCover {
+  uri: string;
+  contain?: boolean;
+}
 
 function coverSrc(cover: ShareCoverImage): string {
   return typeof cover === "string" ? cover : cover.uri;

@@ -1080,11 +1080,12 @@
     }}
   >
     {#if playlistId !== undefined}
+      {@const historyId = playlistId}
       <ContextMenuItem
         icon={RotateCcw}
         label={i18n.t("playlists.undoBtn")}
         onclick={() => {
-          playlistsStore.undo(playlistId!);
+          playlistsStore.undo(historyId);
           overflowMenuPos = null;
         }}
       />
@@ -1092,7 +1093,7 @@
         icon={RotateCw}
         label={i18n.t("playlists.redoBtn")}
         onclick={() => {
-          playlistsStore.redo(playlistId!);
+          playlistsStore.redo(historyId);
           overflowMenuPos = null;
         }}
       />

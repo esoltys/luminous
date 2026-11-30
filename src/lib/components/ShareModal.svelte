@@ -51,6 +51,7 @@
     type ShareAspectRatio,
     type ShareCardTheme,
     type ShareCardTrack,
+    type ShareCover,
     type StatsShareCardSection,
     type StatsShareCardClockBucket,
   } from "../utils/shareCard";
@@ -429,9 +430,6 @@
           );
     return urls.filter((u): u is string => !!u).slice(0, maxCovers);
   }
-
-  /** A cover on the card with its fit (see `ShareCoverImage`). */
-  type ShareCover = { uri: string; contain?: boolean };
 
   /** Resolves each cover's URL, keeping its fit; covers with no art are dropped. */
   async function resolveCovers(items: CoverStackItem[]): Promise<ShareCover[]> {
