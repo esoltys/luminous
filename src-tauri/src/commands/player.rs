@@ -307,8 +307,8 @@ pub(crate) fn resolve_songs_from_paths(
 }
 
 /// Shared tail of every "append these song ids to the Queue" command: appends
-/// the DB rows AND mirrors them into the live in-memory play order, so the
-/// two sides of that invariant can't drift.
+/// the DB rows and, when the Queue is the playlist currently playing, brings
+/// the live in-memory play order in line via `sync_playing_order`.
 async fn append_song_ids_to_queue(
     state: &State<'_, AppState>,
     song_ids: &[i64],
@@ -316,33 +316,33 @@ async fn append_song_ids_to_queue(
 ) -> Result<(), String> {
     use tauri::Emitter;
 
-    let sids = song_ids.to_vec();
-    let added = crate::playlist::with_playlists(&state.playlists, move |playlists| {
-        let queue = playlists.queue()?;
-        let before: std::collections::HashSet<String> = playlists
-            .get_playlist_tracks(queue.id)?
-            .into_iter()
-            .map(|i| i.uuid)
-            .collect();
-        playlists.add_songs_to_playlist(queue.id, &sids)?;
-        let added_items = playlists
-            .get_playlist_tracks(queue.id)?
-            .into_iter()
-            .filter(|i| !before.contains(&i.uuid))
-            .collect::<Vec<_>>();
-        Ok(added_items)
-    })
-    .await
-    .map_err(|e| e.to_string())?;
-
-    if !added.is_empty() {
-        let mut player = state.player.lock().await;
-        player.append_songs_to_playlist_items(added);
-        let playback_state = player.get_state().await;
+    if let Some(playback_state) =
+        append_song_ids_to_queue_parts(&state.playlists, &state.player, song_ids).await?
+    {
         let _ = app.emit("playback-state", playback_state);
     }
 
     Ok(())
+}
+
+async fn append_song_ids_to_queue_parts(
+    playlists: &std::sync::Arc<tokio::sync::Mutex<crate::playlist::PlaylistManager>>,
+    player_lock: &tokio::sync::Mutex<crate::player::Player>,
+    song_ids: &[i64],
+) -> Result<Option<PlaybackState>, String> {
+    if song_ids.is_empty() {
+        return Ok(None);
+    }
+    let sids = song_ids.to_vec();
+    let queue_id = crate::playlist::with_playlists(playlists, move |pm| {
+        let queue = pm.queue()?;
+        pm.add_songs_to_playlist(queue.id, &sids)?;
+        Ok(queue.id)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    crate::commands::playlist::sync_playing_order_parts(queue_id, playlists, player_lock).await
 }
 
 #[tauri::command]
@@ -832,10 +832,9 @@ pub fn get_supported_extensions() -> SupportedExtensions {
     }
 }
 
-/// Add songs to the built-in Queue: appends the DB rows AND mirrors them
-/// into the live in-memory play order, so "Add to Queue" is one call and the
-/// two sides of that invariant can't drift (previously the frontend had to
-/// remember to pair add_to_playlist with a live-queue append).
+/// Add songs to the built-in Queue: appends the DB rows and, when the Queue
+/// is the playlist currently playing, updates the live in-memory play order
+/// so the two stay in sync in one call.
 #[tauri::command]
 pub async fn add_songs_to_queue(
     song_ids: Vec<i64>,
@@ -1292,5 +1291,99 @@ mod tests {
         assert_eq!(exts.playlists, playlist::PlaylistFormat::EXTENSIONS);
         assert!(!exts.audio.is_empty());
         assert!(!exts.playlists.is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn append_song_ids_to_queue_leaves_other_playing_playlist_untouched() {
+        use std::sync::Arc;
+        use tokio::sync::Mutex;
+
+        let temp_dir = tempfile::Builder::new()
+            .prefix("luminous_cmd_player_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(crate::db::Database::new(temp_dir.path().to_path_buf()).unwrap());
+        {
+            let conn = db.pool.get().unwrap();
+            for id in 1..=4i64 {
+                conn.execute(
+                    "INSERT INTO songs (id, path, title, artist, album, length_nanosec) \
+                     VALUES (?1, ?2, ?3, 'Artist', 'Album', 180000000000)",
+                    rusqlite::params![id, format!("/fake/path{id}.mp3"), format!("Track {id}")],
+                )
+                .unwrap();
+            }
+        }
+
+        let mut manager = crate::playlist::PlaylistManager::new(db.clone()).unwrap();
+        let queue = manager.queue().unwrap();
+        let custom = manager.create_playlist("Custom").unwrap();
+        manager.add_songs_to_playlist(custom.id, &[1, 2]).unwrap();
+        let custom_items = manager.get_playlist_tracks(custom.id).unwrap();
+
+        let audio = Arc::new(Mutex::new(crate::audio::AudioEngine::new()));
+        let mut player = crate::player::Player::new(db.clone(), audio);
+        player
+            .play_playlist(custom_items, 0, custom.id, None)
+            .await
+            .unwrap();
+
+        let playlists = Arc::new(Mutex::new(manager));
+        let player_lock = Arc::new(Mutex::new(player));
+
+        // Appending to the Queue while a custom playlist plays must update the
+        // Queue in DB without touching the playing playlist's loaded order.
+        let emitted = append_song_ids_to_queue_parts(&playlists, &player_lock, &[3, 4])
+            .await
+            .unwrap();
+        assert!(emitted.is_none());
+
+        {
+            let player = player_lock.lock().await;
+            assert_eq!(player.current_playlist_id, Some(custom.id));
+            let live_ids: Vec<i64> = player
+                .get_playlist_tracks_in_playback_order()
+                .into_iter()
+                .map(|i| i.song.unwrap().id)
+                .collect();
+            assert_eq!(live_ids, vec![1, 2]);
+        }
+        {
+            let pm = playlists.lock().await;
+            let queue_ids: Vec<i64> = pm
+                .get_playlist_tracks(queue.id)
+                .unwrap()
+                .into_iter()
+                .map(|i| i.song.unwrap().id)
+                .collect();
+            assert_eq!(queue_ids, vec![3, 4]);
+        }
+
+        // When the Queue itself is playing, appending to it updates the live order.
+        let queue_items = playlists
+            .lock()
+            .await
+            .get_playlist_tracks(queue.id)
+            .unwrap();
+        player_lock
+            .lock()
+            .await
+            .play_playlist(queue_items, 0, queue.id, None)
+            .await
+            .unwrap();
+
+        let emitted = append_song_ids_to_queue_parts(&playlists, &player_lock, &[2])
+            .await
+            .unwrap();
+        assert!(emitted.is_some());
+
+        let live_ids: Vec<i64> = player_lock
+            .lock()
+            .await
+            .get_playlist_tracks_in_playback_order()
+            .into_iter()
+            .map(|i| i.song.unwrap().id)
+            .collect();
+        assert_eq!(live_ids, vec![3, 4, 2]);
     }
 }
