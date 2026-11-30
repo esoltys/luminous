@@ -191,6 +191,20 @@ enum PlaylistOp {
     },
 }
 
+impl PlaylistOp {
+    /// Returns the playlist affected by this operation.
+    fn playlist_id(&self) -> i64 {
+        match self {
+            Self::Insert { playlist_id, .. }
+            | Self::Remove { playlist_id, .. }
+            | Self::Clear { playlist_id, .. }
+            | Self::Move { playlist_id, .. }
+            | Self::BatchMove { playlist_id, .. }
+            | Self::Rearrange { playlist_id, .. } => *playlist_id,
+        }
+    }
+}
+
 /// Playlist CRUD, item mutation, import/export, and auto-playlist sync, all
 /// backed by SQLite. Mutating item operations (`add_songs_to_playlist`,
 /// `remove_from_playlist`, `clear_playlist`, the `reorder_*` methods) push a

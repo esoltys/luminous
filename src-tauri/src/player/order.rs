@@ -591,6 +591,113 @@ impl PlayOrder {
         });
     }
 
+    /// Reconciles the loaded items with `items` (the authoritative saved
+    /// playlist in its saved order) in one step: drops removed items, adds
+    /// new ones, and applies the saved order. If `current_uuid` was removed
+    /// from `items`, it stays in `self.items` right before the first
+    /// surviving item that followed it (or at the end if none) so it finishes
+    /// playing before continuing with what followed it.
+    pub(crate) fn follow_playlist(
+        &mut self,
+        mut items: Vec<PlaylistItem>,
+        current_uuid: Option<&str>,
+    ) {
+        if let Some(cu) = current_uuid {
+            let still_present = items.iter().any(|i| i.uuid == cu);
+            if !still_present {
+                if let Some(old_pos) = self.items.iter().position(|i| i.uuid == cu) {
+                    let current_item = self.items[old_pos].clone();
+                    let next_surviving_uuid = self.items[old_pos + 1..]
+                        .iter()
+                        .find(|after| items.iter().any(|i| i.uuid == after.uuid))
+                        .map(|after| after.uuid.as_str());
+                    let insert_at = next_surviving_uuid
+                        .and_then(|nu| items.iter().position(|i| i.uuid == nu))
+                        .unwrap_or(items.len());
+                    items.insert(insert_at, current_item);
+                }
+            }
+        }
+
+        let old_real_uuids: Vec<String> = self.items.iter().map(|i| i.uuid.clone()).collect();
+        let old_played_uuids: Vec<String> = self
+            .played_indices
+            .iter()
+            .filter_map(|&v_idx| {
+                self.shuffle_order
+                    .get(v_idx)
+                    .and_then(|&r_idx| old_real_uuids.get(r_idx))
+                    .cloned()
+            })
+            .collect();
+        let old_shuffle_uuids: Vec<String> = self
+            .shuffle_order
+            .iter()
+            .filter_map(|&r_idx| old_real_uuids.get(r_idx).cloned())
+            .collect();
+
+        self.items = items;
+
+        let new_uuid_to_real: HashMap<&str, usize> = self
+            .items
+            .iter()
+            .enumerate()
+            .map(|(idx, item)| (item.uuid.as_str(), idx))
+            .collect();
+
+        if self.shuffle_mode == ShuffleMode::Off {
+            self.shuffle_order = (0..self.items.len()).collect();
+            self.current_index = current_uuid.and_then(|u| new_uuid_to_real.get(u).copied());
+            self.played_indices.clear();
+            let mut seen_played = HashSet::new();
+            for u in &old_played_uuids {
+                if let Some(&idx) = new_uuid_to_real.get(u.as_str()) {
+                    if seen_played.insert(idx) {
+                        self.played_indices.push(idx);
+                    }
+                }
+            }
+        } else {
+            let mut new_shuffle_order = Vec::with_capacity(self.items.len());
+            let mut seen = HashSet::new();
+            for u in &old_shuffle_uuids {
+                if let Some(&new_real) = new_uuid_to_real.get(u.as_str()) {
+                    if seen.insert(new_real) {
+                        new_shuffle_order.push(new_real);
+                    }
+                }
+            }
+            for new_real in 0..self.items.len() {
+                if seen.insert(new_real) {
+                    new_shuffle_order.push(new_real);
+                }
+            }
+            self.shuffle_order = new_shuffle_order;
+            self.current_index = current_uuid
+                .and_then(|u| new_uuid_to_real.get(u).copied())
+                .and_then(|real_idx| self.shuffle_order.iter().position(|&i| i == real_idx));
+
+            let real_to_virtual: HashMap<usize, usize> = self
+                .shuffle_order
+                .iter()
+                .enumerate()
+                .map(|(v_idx, &r_idx)| (r_idx, v_idx))
+                .collect();
+            self.played_indices.clear();
+            let mut seen_played = HashSet::new();
+            for u in &old_played_uuids {
+                if let Some(v_idx) = new_uuid_to_real
+                    .get(u.as_str())
+                    .and_then(|r_idx| real_to_virtual.get(r_idx).copied())
+                {
+                    if seen_played.insert(v_idx) {
+                        self.played_indices.push(v_idx);
+                    }
+                }
+            }
+        }
+    }
+
     /// Re-indexes `current_index`, `shuffle_order`, and `played_indices` after
     /// `self.items` has been permuted via `remap(old_real_index) -> new_real_index`.
     fn remap_indices(&mut self, current_uuid: Option<&str>, remap: impl Fn(usize) -> usize) {
@@ -1106,5 +1213,100 @@ mod tests {
         items.push(PlaylistItem::new_song(0, 2, make_song(3, None, true)));
         let order = PlayOrder::new(items, Some(0), ShuffleMode::Off, RepeatMode::Off);
         assert_eq!(order.song_before_appended(99), 2);
+    }
+
+    #[test]
+    fn follow_playlist_adds_new_items_and_reorders_preserving_current() {
+        let items = make_items(vec![
+            make_song(1, None, false),
+            make_song(2, None, false),
+            make_song(3, None, false),
+        ]);
+        let current_uuid = items[1].uuid.clone();
+        let mut updated = vec![items[2].clone(), items[0].clone(), items[1].clone()];
+        let added = PlaylistItem::new_song(0, 3, make_song(4, None, false));
+        updated.push(added);
+
+        let mut order = PlayOrder::new(items, Some(1), ShuffleMode::Off, RepeatMode::Off);
+        order.follow_playlist(updated, Some(&current_uuid));
+
+        let ids: Vec<i64> = order
+            .items()
+            .iter()
+            .filter_map(|i| i.song.as_ref().map(|s| s.id))
+            .collect();
+        assert_eq!(ids, vec![3, 1, 2, 4]);
+        assert_eq!(order.current_index(), Some(2));
+        assert_eq!(advance_manual(&mut order), Some(4));
+    }
+
+    #[test]
+    fn follow_playlist_keeps_removed_playing_item_before_its_successor() {
+        let items = make_items(vec![
+            make_song(1, None, false),
+            make_song(2, None, false),
+            make_song(3, None, false),
+            make_song(4, None, false),
+        ]);
+        let playing_uuid = items[1].uuid.clone();
+        let saved_without_playing = vec![items[0].clone(), items[2].clone(), items[3].clone()];
+
+        let mut order = PlayOrder::new(items.clone(), Some(1), ShuffleMode::Off, RepeatMode::Off);
+        order.follow_playlist(saved_without_playing, Some(&playing_uuid));
+
+        let ids: Vec<i64> = order
+            .items()
+            .iter()
+            .filter_map(|i| i.song.as_ref().map(|s| s.id))
+            .collect();
+        assert_eq!(ids, vec![1, 2, 3, 4]);
+        assert_eq!(order.current_index(), Some(1));
+        assert_eq!(advance_manual(&mut order), Some(3));
+
+        // Removing the last item while it plays keeps it at the end and stops cleanly after.
+        let last_uuid = items[3].uuid.clone();
+        let saved_without_last = vec![items[0].clone(), items[2].clone()];
+        let mut order_last = PlayOrder::new(items, Some(3), ShuffleMode::Off, RepeatMode::Off);
+        order_last.follow_playlist(saved_without_last, Some(&last_uuid));
+        let ids_last: Vec<i64> = order_last
+            .items()
+            .iter()
+            .filter_map(|i| i.song.as_ref().map(|s| s.id))
+            .collect();
+        assert_eq!(ids_last, vec![1, 3, 4]);
+        assert_eq!(order_last.current_index(), Some(2));
+        assert_eq!(advance_manual(&mut order_last), None);
+    }
+
+    #[test]
+    fn follow_playlist_with_shuffle_on_appends_new_items_and_remaps_history() {
+        let items = make_items(vec![
+            make_song(1, None, false),
+            make_song(2, None, false),
+            make_song(3, None, false),
+        ]);
+        let playing_uuid = items[0].uuid.clone();
+        let mut order = PlayOrder::new(items.clone(), Some(0), ShuffleMode::All, RepeatMode::Off);
+        // Shuffle order: song 3 (idx 2), song 1 (idx 0, current), song 2 (idx 1).
+        order.set_shuffle_order(vec![2, 0, 1]);
+        order.set_current_index(Some(1));
+        order.played_indices.clear();
+        order.played_indices.extend([0, 1]);
+
+        // Remove song 2, reorder [3, 1], and add song 4.
+        let added = PlaylistItem::new_song(0, 2, make_song(4, None, false));
+        let saved = vec![items[2].clone(), items[0].clone(), added];
+        order.follow_playlist(saved, Some(&playing_uuid));
+
+        // Saved order is [3, 1, 4]; surviving shuffle order keeps [3, 1] then appends [4].
+        let shuffle_ids: Vec<i64> = order
+            .shuffle_order()
+            .iter()
+            .filter_map(|&idx| order.items()[idx].song.as_ref().map(|s| s.id))
+            .collect();
+        assert_eq!(shuffle_ids, vec![3, 1, 4]);
+        assert_eq!(order.current_index(), Some(1));
+        assert_eq!(order.played_indices(), &[0, 1]);
+        assert_eq!(advance_manual(&mut order), Some(4));
     }
 }

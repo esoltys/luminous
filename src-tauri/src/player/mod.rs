@@ -609,6 +609,14 @@ impl Player {
             .apply_order(order, self.current_item_uuid.as_deref());
     }
 
+    /// Reconciles the loaded play order with `items` (the authoritative saved
+    /// playlist), dropping removed items, adding new ones, and applying the
+    /// saved order while letting a removed currently-playing item finish.
+    pub fn follow_playlist(&mut self, items: Vec<PlaylistItem>) {
+        self.order
+            .follow_playlist(items, self.current_item_uuid.as_deref());
+    }
+
     /// Clear all in-memory playlist items and play-next state when the Queue is cleared.
     pub fn clear_playlist_items(&mut self) {
         self.order.clear();
