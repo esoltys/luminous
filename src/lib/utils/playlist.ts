@@ -687,7 +687,7 @@ export function getPlaylistAutoKindAndSubtitle(
   playlist: Playlist,
 ): { kind: PlaylistCardThemeKind; subtitle: string } | null {
   if (!playlist.dynamic_enabled) return null;
-  if (isSmartPlaylist(playlist)) {
+  if (isSmartPlaylist(playlist) || isStationList(playlist)) {
     return { kind: "smart", subtitle: i18n.t("playlists.smartRulePlaylistLabel") };
   }
   const ref = autoPlaylistRefFromPlaylist(playlist);

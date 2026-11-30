@@ -1595,6 +1595,7 @@ export interface SupportedExtensions {
 }
 
 export interface RadioStationListSpec {
+  search?: string | null;
   tags: string[];
   country?: string | null;
   lang?: string | null;

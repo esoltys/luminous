@@ -109,7 +109,7 @@
         title: i18n.t("radio.importStationFileTitle"),
         filters: [
           {
-            name: "Station playlists (*.pls, *.m3u, *.m3u8, *.xspf)",
+            name: "Radio playlists (*.pls, *.m3u, *.m3u8, *.xspf)",
             extensions: ["pls", "m3u", "m3u8", "xspf"],
           },
         ],

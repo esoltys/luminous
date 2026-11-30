@@ -263,6 +263,20 @@ pub async fn get_radio_playlist_ids(state: State<'_, AppState>) -> Result<Vec<i6
         .map_err(|e| e.to_string())
 }
 
+/// Batch-fetches directory station records by `stationuuid` for enriching
+/// radio playlist rows (#2474).
+#[tauri::command]
+pub async fn get_radio_stations_by_uuids(
+    uuids: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<RadioDirectoryStation>, String> {
+    crate::db::run_blocking(&state.db, move |conn| {
+        radio_directory::get_stations_by_uuids(conn, &uuids)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Materializes `stationuuid` as a `songs` row, replaces the Queue and starts
 /// playback, and dispatches click reporting asynchronously when online (#2005).
 #[tauri::command]
@@ -348,6 +362,31 @@ fn apply_radio_spec_and_fetch(
         .into_iter()
         .find(|p| p.id == playlist_id)
         .ok_or_else(|| anyhow::anyhow!("Station list {playlist_id} not found"))
+}
+
+/// Creates a new manual (non-dynamic) radio station playlist (#2474).
+#[tauri::command]
+pub async fn create_manual_station_list(
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<Playlist, String> {
+    let db = state.db.clone();
+    crate::playlist::with_playlists(&state.playlists, move |pm| {
+        let created = pm.create_playlist(&name)?;
+        {
+            let conn = db.pool.get()?;
+            conn.execute(
+                "UPDATE playlists SET dynamic_spec = ?1, dynamic_enabled = 0 WHERE id = ?2",
+                rusqlite::params![crate::models::MANUAL_RADIO_SPEC, created.id],
+            )?;
+        }
+        pm.get_playlists()?
+            .into_iter()
+            .find(|p| p.id == created.id)
+            .ok_or_else(|| anyhow::anyhow!("Station list {} not found", created.id))
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Creates a new dynamic radio station list and populates it from the directory (#2006).
@@ -470,19 +509,6 @@ pub async fn import_custom_radio_stations(
             anyhow::bail!("No http(s) stream URLs found in playlist file");
         }
         Ok(added)
-    })
-    .await
-    .map_err(|e| e.to_string())
-}
-
-/// Exports all saved stations (`radio_saved`) to an M3U, M3U8, or PLS file (#2009).
-#[tauri::command]
-pub async fn export_saved_radio_stations(
-    export_path: String,
-    state: State<'_, AppState>,
-) -> Result<usize, String> {
-    crate::db::run_blocking(&state.db, move |conn| {
-        radio_directory::export_saved_stations(conn, &export_path)
     })
     .await
     .map_err(|e| e.to_string())

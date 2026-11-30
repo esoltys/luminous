@@ -25,10 +25,12 @@ pub const DEFAULT_RADIO_LIST_LIMIT: usize = 100;
 const MAX_RADIO_LIST_LIMIT: usize = 500;
 
 /// Structured representation of a dynamic radio station list spec
-/// (`radio:tag=jazz,folk metal;country=CA;lang=english;minbitrate=96;order=clickcount;limit=100`).
+/// (`radio:search=jazz;tag=jazz,folk metal;country=CA;lang=english;minbitrate=96;order=clickcount;limit=100`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RadioStationListSpec {
+    #[serde(default)]
+    pub search: Option<String>,
     #[serde(default)]
     pub tags: Vec<String>,
     pub country: Option<String>,
@@ -47,6 +49,7 @@ fn default_radio_list_limit() -> usize {
 impl Default for RadioStationListSpec {
     fn default() -> Self {
         Self {
+            search: None,
             tags: Vec::new(),
             country: None,
             lang: None,
@@ -55,6 +58,14 @@ impl Default for RadioStationListSpec {
             limit: DEFAULT_RADIO_LIST_LIMIT,
         }
     }
+}
+
+fn encode_spec_value(value: &str) -> String {
+    value.replace('%', "%25").replace(';', "%3B")
+}
+
+fn decode_spec_value(value: &str) -> String {
+    value.replace("%3B", ";").replace("%25", "%")
 }
 
 impl RadioStationListSpec {
@@ -74,6 +85,11 @@ impl RadioStationListSpec {
             let key = raw_key.trim().to_ascii_lowercase();
             let val = raw_val.trim();
             match key.as_str() {
+                "search" | "q" | "query" => {
+                    let decoded = decode_spec_value(val);
+                    let clean = decoded.trim().to_string();
+                    parsed.search = (!clean.is_empty()).then_some(clean);
+                }
                 "tag" | "tags" => {
                     let mut seen = std::collections::HashSet::new();
                     parsed.tags = val
@@ -118,6 +134,12 @@ impl RadioStationListSpec {
     pub fn to_spec_string(&self) -> String {
         use crate::radio_directory::RadioDirectoryOrder;
         let mut parts = Vec::new();
+        if let Some(ref search) = self.search {
+            let clean = search.trim();
+            if !clean.is_empty() {
+                parts.push(format!("search={}", encode_spec_value(clean)));
+            }
+        }
         let mut seen = std::collections::HashSet::new();
         let clean_tags: Vec<&str> = self
             .tags
@@ -175,6 +197,12 @@ fn resolve_radio_spec(db: &Arc<Database>, spec: &RadioStationListSpec) -> Result
     }
 
     let query = crate::radio_directory::RadioDirectoryQuery {
+        search: spec
+            .search
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string),
         tags: expanded_tags,
         countrycode: spec.country.clone(),
         language: spec.lang.clone(),
@@ -1373,6 +1401,7 @@ mod tests {
     #[test]
     fn radio_station_list_spec_round_trip() {
         let spec = RadioStationListSpec {
+            search: Some("cbc; radio".to_string()),
             tags: vec!["Folk Metal".to_string(), "Jazz".to_string()],
             country: Some("CA".to_string()),
             lang: Some("english".to_string()),
@@ -1383,7 +1412,7 @@ mod tests {
         let encoded = spec.to_spec_string();
         assert_eq!(
             encoded,
-            "radio:tag=Folk Metal,Jazz;country=CA;lang=english;minbitrate=96;order=votes;limit=50"
+            "radio:search=cbc%3B radio;tag=Folk Metal,Jazz;country=CA;lang=english;minbitrate=96;order=votes;limit=50"
         );
         let decoded = RadioStationListSpec::parse(&encoded).expect("should parse radio: spec");
         assert_eq!(decoded, spec);

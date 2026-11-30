@@ -1,0 +1,172 @@
+import "@testing-library/jest-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
+import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
+import StationListModal from "./StationListModal.svelte";
+import { radioStore } from "../../stores/radio.svelte";
+import { DEFAULT_RADIO_VISIBLE_COLUMNS } from "../../utils/radioColumns";
+import type { RadioDirectoryStation } from "../../types";
+
+const mockInvoke = vi.hoisted(() => vi.fn().mockResolvedValue(null));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: unknown[]) => mockInvoke(...args),
+}));
+
+const sampleStation: RadioDirectoryStation = {
+  stationuuid: "uuid-1",
+  name: "Christmas FM Non-stop!",
+  urlResolved: "https://stream.example.com/xmas.aac",
+  homepage: "https://www.christmasfm.com",
+  favicon: "",
+  tags: "advent, canti natalizi, canzoni di natale",
+  country: "Finland",
+  countrycode: "FI",
+  language: "finnish",
+  codec: "AAC",
+  bitrate: 128,
+  hls: false,
+  votes: 42,
+  clickcount: 1500,
+  lastcheckok: true,
+  changeuuid: "c-1",
+  updatedAt: 1700000000,
+  playable: true,
+  reducedQuality: false,
+};
+
+const secondStation: RadioDirectoryStation = {
+  ...sampleStation,
+  stationuuid: "uuid-2",
+  name: "Radio Armisa",
+  country: "Italy",
+  countrycode: "IT",
+  language: "italian",
+  codec: "MP3",
+  bitrate: 320,
+  tags: "anni 80, anni 90",
+  clickcount: 900,
+};
+
+function makeRows(): RadioTableRow[] {
+  return [
+    { key: sampleStation.stationuuid, station: sampleStation, underlyingIndex: 0 },
+    { key: secondStation.stationuuid, station: secondStation, underlyingIndex: 1 },
+  ];
+}
+
+describe("RadioTable.svelte", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(radioStore.visibleColumns, DEFAULT_RADIO_VISIBLE_COLUMNS);
+  });
+
+  it("renders station columns (name, country, tags, codec, bitrate, popularity, pin)", () => {
+    const { getByText } = render(RadioTable, {
+      props: {
+        rows: makeRows(),
+        mode: "discover",
+        onRowDoubleClick: vi.fn(),
+      },
+    });
+
+    expect(getByText("Christmas FM Non-stop!")).toBeInTheDocument();
+    expect(getByText("Finland")).toBeInTheDocument();
+    expect(getByText("AAC")).toBeInTheDocument();
+    expect(getByText("128 kbps")).toBeInTheDocument();
+    expect(getByText("advent")).toBeInTheDocument();
+    expect(getByText("Very High")).toBeInTheDocument();
+    expect(getByText("Very Low")).toBeInTheDocument();
+  });
+
+  it("toggles columns independently via RadioColumnSelector on header right-click", async () => {
+    const { getByTestId, queryByText, getByText } = render(RadioTable, {
+      props: {
+        rows: makeRows(),
+        mode: "discover",
+        onRowDoubleClick: vi.fn(),
+      },
+    });
+
+    expect(queryByText("finnish")).not.toBeInTheDocument();
+
+    const header = getByTestId("radio-table-header").querySelector("[role='row']")!;
+    await fireEvent.contextMenu(header, { clientX: 100, clientY: 100 });
+    await tick();
+
+    const menu = getByTestId("radio-column-selector-menu");
+    expect(menu).toBeInTheDocument();
+
+    radioStore.toggleColumn("language");
+    await tick();
+
+    expect(getByText("finnish")).toBeInTheDocument();
+  });
+
+  it("supports row selection and double-click playback", async () => {
+    const onRowDoubleClick = vi.fn();
+    const { container } = render(RadioTable, {
+      props: {
+        rows: makeRows(),
+        mode: "discover",
+        onRowDoubleClick,
+      },
+    });
+
+    const rows = container.querySelectorAll("[data-radio-row]");
+    expect(rows).toHaveLength(2);
+
+    await fireEvent.click(rows[0]);
+    expect(rows[0]).toHaveClass("bg-brand-accent/20");
+
+    await fireEvent.dblClick(rows[1]);
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+    expect(onRowDoubleClick.mock.calls[0][0].station.stationuuid).toBe("uuid-2");
+  });
+});
+
+describe("StationListModal.svelte — keyword search (#2474)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockInvoke.mockImplementation((cmd: string) => {
+      if (cmd === "get_radio_station_list_tags") {
+        return Promise.resolve({ tags: [], suggestedFromLibrary: [] });
+      }
+      if (cmd === "create_radio_station_list") {
+        return Promise.resolve({
+          id: 99,
+          name: "Synthwave",
+          is_queue: false,
+          dynamic_enabled: true,
+          dynamic_spec: "radio:search=synthwave",
+          kind: "station_list",
+          population_mode: "all",
+          song_count: 0,
+        });
+      }
+      return Promise.resolve(null);
+    });
+  });
+
+  it("submits keyword search in RadioStationListSpec", async () => {
+    const onClose = vi.fn();
+    const { getByTestId, getByLabelText } = render(StationListModal, {
+      props: { onClose },
+    });
+
+    const searchInput = getByLabelText("Keyword search") as HTMLInputElement;
+    await fireEvent.input(searchInput, { target: { value: "synthwave" } });
+    await tick();
+
+    const form = getByTestId("station-list-modal");
+    await fireEvent.submit(form);
+    await tick();
+
+    expect(mockInvoke).toHaveBeenCalledWith("create_radio_station_list", {
+      name: "synthwave",
+      spec: expect.objectContaining({
+        search: "synthwave",
+      }),
+    });
+  });
+});

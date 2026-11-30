@@ -14,18 +14,34 @@
     onSelectPlaylist: (playlist: Playlist) => Promise<void> | void;
     onCreatePlaylist: (name: string) => Promise<void> | void;
     onClose: () => void;
+    /** Optional override list (e.g. manual radio playlists); defaults to `playlistsStore.customPlaylists`. */
+    playlists?: Playlist[];
+    label?: string;
+    emptyLabel?: string;
+    newPlaylistLabel?: string;
+    defaultNewName?: string;
+    showActive?: boolean;
   }
 
-  let { onSelectPlaylist, onCreatePlaylist, onClose }: Props = $props();
+  let {
+    onSelectPlaylist,
+    onCreatePlaylist,
+    onClose,
+    playlists,
+    label,
+    emptyLabel,
+    newPlaylistLabel,
+    defaultNewName,
+    showActive = true,
+  }: Props = $props();
 
   let showNewPlaylistModal = $state(false);
   let newPlaylistName = $state("");
 
-  const activeCustom = $derived(playlistsStore.activeCustomPlaylist);
+  const targetPlaylists = $derived(playlists ?? playlistsStore.customPlaylists);
+  const activeCustom = $derived(showActive ? playlistsStore.activeCustomPlaylist : null);
   const otherCustomPlaylists = $derived(
-    activeCustom
-      ? playlistsStore.customPlaylists.filter((p) => p.id !== activeCustom.id)
-      : playlistsStore.customPlaylists,
+    activeCustom ? targetPlaylists.filter((p) => p.id !== activeCustom.id) : targetPlaylists,
   );
 
   async function handleSelect(playlist: Playlist, closeSubmenu: () => void) {
@@ -44,7 +60,9 @@
     const trimmed = newPlaylistName.trim();
     showNewPlaylistModal = false;
     await onCreatePlaylist(
-      trimmed || i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist"),
+      trimmed ||
+        defaultNewName ||
+        i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist"),
     );
     onClose();
   }
@@ -56,12 +74,12 @@
 
 <ContextMenuSubmenu
   icon={ListPlus}
-  label={i18n.t("playlists.contextMenuAddToPlaylistGeneric", {}, "Add to Playlist")}
+  label={label ?? i18n.t("playlists.contextMenuAddToPlaylistGeneric", {}, "Add to Playlist")}
 >
   {#snippet children(close)}
-    {#if playlistsStore.customPlaylists.length === 0}
+    {#if targetPlaylists.length === 0}
       <div class="px-3 py-1.5 text-brand-text-secondary italic select-none">
-        {i18n.t("playlists.contextMenuNoCustomPlaylists", {}, "No custom playlists")}
+        {emptyLabel ?? i18n.t("playlists.contextMenuNoCustomPlaylists", {}, "No custom playlists")}
       </div>
     {:else}
       {#if activeCustom}
@@ -89,7 +107,7 @@
         {/if}
       {/if}
 
-      {#each activeCustom ? otherCustomPlaylists : playlistsStore.customPlaylists as pl (pl.id)}
+      {#each activeCustom ? otherCustomPlaylists : targetPlaylists as pl (pl.id)}
         <button
           type="button"
           onclick={() => handleSelect(pl, close)}
@@ -111,7 +129,9 @@
       role="menuitem"
     >
       <Plus class="w-3.5 h-3.5 shrink-0" />
-      <span>{i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}</span>
+      <span>
+        {newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}
+      </span>
     </button>
   {/snippet}
 </ContextMenuSubmenu>

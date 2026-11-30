@@ -717,6 +717,38 @@ pub fn get_station_by_uuid(
         .optional()?)
 }
 
+/// Batch-looks up stations by `stationuuid` from the local mirror.
+pub fn get_stations_by_uuids(
+    conn: &Connection,
+    uuids: &[String],
+) -> Result<Vec<RadioDirectoryStation>> {
+    let mut seen = std::collections::HashSet::new();
+    let clean_uuids: Vec<String> = uuids
+        .iter()
+        .map(|u| u.trim().to_ascii_lowercase())
+        .filter(|u| !u.is_empty() && seen.insert(u.clone()))
+        .collect();
+    if clean_uuids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut results = Vec::new();
+    for chunk in clean_uuids.chunks(500) {
+        let placeholders = (1..=chunk.len())
+            .map(|i| format!("?{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!(
+            "SELECT {STATION_SELECT_COLS} FROM radio_directory WHERE stationuuid IN ({placeholders})"
+        );
+        let mut stmt = conn.prepare(&sql)?;
+        let rows = stmt.query_map(rusqlite::params_from_iter(chunk.iter()), row_to_station)?;
+        for row in rows {
+            results.push(row?);
+        }
+    }
+    Ok(results)
+}
+
 /// Builds SQL WHERE clauses and bind parameters for `query_stations` and
 /// `compute_filtered_facets`. When `include_facets` is false, `countrycode`,
 /// `language`, and `codec` are omitted so cross-linked facet counts can be
@@ -2117,42 +2149,6 @@ async fn validate_hls_playlist(
     }
 }
 
-/// Exports all saved stations (`radio_saved`) to `export_path` in M3U, M3U8, or
-/// PLS format (#2009).
-pub fn export_saved_stations<P: AsRef<std::path::Path>>(
-    conn: &Connection,
-    export_path: P,
-) -> Result<usize> {
-    use luminous_metadata::playlist::{self, ExportTrack, PlaylistFormat};
-
-    let path = export_path.as_ref();
-    let format = PlaylistFormat::from_path(path).ok_or_else(|| {
-        anyhow::anyhow!(
-            "Unsupported playlist format for export path: {}",
-            path.display()
-        )
-    })?;
-    let stations = list_saved_stations(conn, false)?;
-    let tracks: Vec<ExportTrack> = stations
-        .iter()
-        .filter(|s| !s.url_resolved.trim().is_empty())
-        .map(|s| ExportTrack {
-            path: std::path::Path::new(s.url_resolved.trim()),
-            title: (!s.name.trim().is_empty()).then_some(s.name.trim()),
-            artist: None,
-            album: None,
-            duration_sec: None,
-        })
-        .collect();
-    let count = tracks.len();
-    let content = playlist::export_playlist("Saved Stations", &tracks, format, path, false)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, content)?;
-    Ok(count)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3388,7 +3384,7 @@ mod tests {
 
     #[test]
     fn add_custom_station_persists_separately_from_directory_sync_and_exports() {
-        let (dir, db) = test_db();
+        let (_dir, db) = test_db();
         let mut conn = db.pool.get().unwrap();
 
         let added = add_custom_station(
@@ -3425,18 +3421,6 @@ mod tests {
             saved[0].url_resolved,
             "https://custom.example.com/stream%201"
         );
-
-        let pls_out = dir.path().join("saved.pls");
-        let count = export_saved_stations(&conn, &pls_out).unwrap();
-        assert_eq!(count, 1);
-        let pls_text = std::fs::read_to_string(&pls_out).unwrap();
-        assert!(pls_text.contains("File1=https://custom.example.com/stream%201"));
-        assert!(pls_text.contains("Title1=My Custom FM"));
-
-        let m3u_out = dir.path().join("saved.m3u");
-        export_saved_stations(&conn, &m3u_out).unwrap();
-        let m3u_text = std::fs::read_to_string(&m3u_out).unwrap();
-        assert!(m3u_text.contains("https://custom.example.com/stream%201"));
 
         let updated = update_custom_station(
             &conn,

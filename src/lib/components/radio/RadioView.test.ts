@@ -92,11 +92,11 @@ describe("RadioView", () => {
 
   it("shows opt-in card when not downloaded and triggers sync on click", async () => {
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -318,8 +318,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const myTab = screen.getByTestId("radio-tab-my-stations");
-    await fireEvent.click(myTab);
+    radioStore.subView = "my_stations";
 
     const emptyBox = await screen.findByTestId("radio-saved-empty");
     expect(emptyBox).toBeInTheDocument();
@@ -377,7 +376,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const newBtn = await screen.findByRole("button", { name: "New Station Playlist" });
+    const newBtn = await screen.findByRole("button", { name: "New Smart Radio Playlist" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
@@ -406,7 +405,7 @@ describe("RadioView", () => {
     });
     await waitFor(() => expect(radioStore.subView).toBe("my_stations"));
     // The button and the directory's station count belong to Discover only.
-    expect(screen.queryByRole("button", { name: "New Station Playlist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Radio Playlist" })).not.toBeInTheDocument();
     expect(screen.queryByText(/5 stations/)).not.toBeInTheDocument();
   });
 
@@ -475,7 +474,7 @@ describe("RadioView", () => {
     const viewPlaylist = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
     try {
       render(RadioView);
-      await fireEvent.click(await screen.findByTestId("radio-tab-my-stations"));
+      radioStore.subView = "my_stations";
 
       const section = await screen.findByTestId("radio-station-lists-section");
       const name = await within(section).findByText("soma_fm");
@@ -564,11 +563,11 @@ describe("RadioView", () => {
       tags: "indie",
     });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -585,7 +584,7 @@ describe("RadioView", () => {
     });
 
     render(RadioView);
-    await fireEvent.click(screen.getByTestId("radio-tab-my-stations"));
+    radioStore.subView = "discover";
 
     await fireEvent.click(await screen.findByTestId("radio-overflow-btn"));
     const addBtn = await screen.findByRole("menuitem", { name: "Add station" });
@@ -607,6 +606,7 @@ describe("RadioView", () => {
         tags: "indie",
       });
     });
+    radioStore.subView = "my_stations";
     expect(await screen.findByText("My Custom FM")).toBeInTheDocument();
   });
 
@@ -624,11 +624,11 @@ describe("RadioView", () => {
       tags: "jazz",
     });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,
@@ -687,11 +687,11 @@ describe("RadioView", () => {
     const s1 = makeStation({ stationuuid: "uuid-1", name: "Alpha FM" });
     const s2 = makeStation({ stationuuid: "uuid-2", name: "Beta Radio" });
     const status: RadioDirectoryStatus = {
-      optedIn: false,
-      stationCount: 0,
-      playableStationCount: 0,
-      lastSyncedAt: null,
-      lastFullSyncAt: null,
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: Math.floor(Date.now() / 1000),
+      lastFullSyncAt: Math.floor(Date.now() / 1000),
       nextAutoSyncAt: null,
       syncInProgress: false,
       lastError: null,

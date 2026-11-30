@@ -148,6 +148,10 @@ const IDENTICAL_OK_FR = new Set([
   "equalizer.popPreset", // "Pop"
   "equalizer.qFactor", // "Q"
   "equalizer.rockPreset", // "Rock"
+  "radio.columnName", // "Station"
+  "radio.columnCodec", // "Codec"
+  "radio.columnVotes", // "Votes"
+  "radio.columnGroupStation", // "Station"
   "loudness.modeAlbum", // "Album"
   "lyrics.instrumentalBadge", // "Instrumental"
   "organizer.placeholders", // "Variables"
@@ -243,6 +247,9 @@ const IDENTICAL_OK_IT = new Set<string>([
   "collection.albumPlaylistName", // "Album: {name}"
   "collection.columnBitrate", // "Bitrate"
   "radio.sortBitrate", // "Bitrate"
+  "radio.columnCodec", // "Codec"
+  "radio.columnBitrate", // "Bitrate"
+  "radio.columnGroupDirectory", // "Directory"
   "collection.columnBpm", // "BPM"
   "collection.booleanNo", // "No"
   "collection.columnAlbum", // "Album"
@@ -435,6 +442,10 @@ const IDENTICAL_OK_DE = new Set<string>([
   "radio.genresLabel", // "Genres"
   "radio.sortName", // "Name"
   "radio.sortBitrate", // "Bitrate"
+  "radio.columnTags", // "Tags"
+  "radio.columnCodec", // "Codec"
+  "radio.columnBitrate", // "Bitrate"
+  "radio.columnStatus", // "Status"
   "sidebar.scanningPhaseLabel",
   "collection.tableHeaderTrack",
   "collection.tableHeaderAlbum",

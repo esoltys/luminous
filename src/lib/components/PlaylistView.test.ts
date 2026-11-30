@@ -858,7 +858,7 @@ describe("PlaylistView.svelte", () => {
       const { getByRole, getByDisplayValue, queryByRole } = render(PlaylistView);
       expect(queryByRole("tablist")).toBeNull();
       await fireEvent.click(getByRole("button", { name: "More actions" }));
-      await fireEvent.click(getByRole("menuitem", { name: "Edit Station Playlist" }));
+      await fireEvent.click(getByRole("menuitem", { name: "Edit Radio Playlist" }));
       expect(getByRole("dialog")).toBeInTheDocument();
       expect(getByDisplayValue("Jazz Radio")).toBeInTheDocument();
     });

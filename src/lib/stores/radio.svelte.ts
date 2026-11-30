@@ -23,6 +23,12 @@ import { tasksStore } from "./tasks.svelte";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
 import { TOAST_DURATION_MS } from "../constants";
+import {
+  DEFAULT_RADIO_VISIBLE_COLUMNS,
+  type RadioColumnKey,
+  type RadioColumnWidths,
+  type RadioVisibleColumns,
+} from "../utils/radioColumns";
 
 const RADIO_SYNC_TASK_ID = "radio-directory-sync";
 
@@ -51,6 +57,30 @@ const STORAGE_SCROLL_MY = "radio_scrollTop_my_stations";
 const STORAGE_SCROLL_DISCOVER = "radio_scrollTop_discover";
 const STORAGE_ORDER_BY = "radio_orderBy";
 const STORAGE_DISCOVER_FILTERS = "radio_discoverFilters";
+const STORAGE_VISIBLE_COLUMNS = "luminous_radio_visible_columns";
+const STORAGE_COLUMN_WIDTHS = "luminous_radio_column_widths";
+
+function readRadioVisibleColumns(): RadioVisibleColumns {
+  const raw = readStorage(STORAGE_VISIBLE_COLUMNS);
+  if (!raw) return { ...DEFAULT_RADIO_VISIBLE_COLUMNS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<RadioVisibleColumns>;
+    return { ...DEFAULT_RADIO_VISIBLE_COLUMNS, ...parsed };
+  } catch {
+    return { ...DEFAULT_RADIO_VISIBLE_COLUMNS };
+  }
+}
+
+function readRadioColumnWidths(): RadioColumnWidths {
+  const raw = readStorage(STORAGE_COLUMN_WIDTHS);
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as RadioColumnWidths;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 /** Discover search and filters, persisted so the tab reopens as the user left it. */
 interface DiscoverFilters {
@@ -763,12 +793,6 @@ class RadioStore {
     }
   }
 
-  async exportSavedStations(exportPath: string): Promise<number> {
-    const count = await invoke<number>("export_saved_radio_stations", { exportPath });
-    toastStore.show(i18n.plural("radio.stationsExported", count), "success");
-    return count;
-  }
-
   private refreshDiscoverAndFacets() {
     this.persistFilters();
     void Promise.all([this.loadDiscover(), this.loadFacets()]);
@@ -843,6 +867,12 @@ class RadioStore {
     }
   }
 
+  async createManualStationList(name: string): Promise<Playlist> {
+    const playlist = await invoke<Playlist>("create_manual_station_list", { name });
+    await Promise.all([playlistsStore.refreshPlaylists(), this.loadMyStations()]);
+    return playlist;
+  }
+
   async createStationList(name: string, spec: RadioStationListSpec): Promise<Playlist> {
     const playlist = await invoke<Playlist>("create_radio_station_list", { name, spec });
     await Promise.all([playlistsStore.refreshPlaylists(), this.loadMyStations()]);
@@ -866,6 +896,35 @@ class RadioStore {
   async deleteStationList(playlistId: number): Promise<void> {
     await playlistsStore.deletePlaylist(playlistId);
     await this.loadMyStations();
+  }
+
+  /** Batch-fetches directory station metadata for `radio://` playlist items. */
+  async getStationsByUuids(uuids: string[]): Promise<RadioDirectoryStation[]> {
+    if (uuids.length === 0) return [];
+    try {
+      return await invoke<RadioDirectoryStation[]>("get_radio_stations_by_uuids", { uuids });
+    } catch (err) {
+      console.error("Failed to fetch radio stations by UUID:", err);
+      return [];
+    }
+  }
+
+  visibleColumns = $state<RadioVisibleColumns>(readRadioVisibleColumns());
+  columnWidths = $state<RadioColumnWidths>(readRadioColumnWidths());
+
+  toggleColumn(column: RadioColumnKey) {
+    this.visibleColumns[column] = !this.visibleColumns[column];
+    writeStorage(STORAGE_VISIBLE_COLUMNS, JSON.stringify(this.visibleColumns));
+  }
+
+  setColumnWidth(column: RadioColumnKey, widthPx: number) {
+    this.columnWidths[column] = widthPx;
+    writeStorage(STORAGE_COLUMN_WIDTHS, JSON.stringify(this.columnWidths));
+  }
+
+  resetColumnWidth(column: RadioColumnKey) {
+    delete this.columnWidths[column];
+    writeStorage(STORAGE_COLUMN_WIDTHS, JSON.stringify(this.columnWidths));
   }
 }
 

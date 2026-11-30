@@ -4,11 +4,17 @@
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     PencilSimpleIcon as Pencil,
+    TrashIcon as Trash2,
   } from "phosphor-svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import { playlistsStore } from "../../stores/playlists.svelte";
   import { radioStore } from "../../stores/radio.svelte";
-  import type { RadioDirectoryStation } from "../../types";
+  import { toastStore } from "../../stores/toast.svelte";
+  import { isStationList } from "../../utils/playlist";
+  import type { RadioDirectoryStation, Song } from "../../types";
+  import AddToPlaylistSubmenu from "../AddToPlaylistSubmenu.svelte";
   import ContextMenu from "../ContextMenu.svelte";
   import ContextMenuItem from "../ContextMenuItem.svelte";
   import ContextMenuDivider from "../ContextMenuDivider.svelte";
@@ -18,11 +24,42 @@
     y: number;
     station: RadioDirectoryStation;
     onClose: () => void;
+    /** Optional playback override (e.g. playing within a Radio Playlist). */
+    onPlay?: () => void;
+    /** Optional remove callback shown when viewing a manual Radio Playlist. */
+    onRemove?: () => void;
   }
 
-  let { x, y, station, onClose }: Props = $props();
+  let { x, y, station, onClose, onPlay, onRemove }: Props = $props();
 
   const saved = $derived(radioStore.isSaved(station.stationuuid));
+  const manualStationLists = $derived(
+    playlistsStore.playlists.filter((p) => isStationList(p) && !p.dynamic_enabled),
+  );
+
+  async function addToStationPlaylist(playlistId: number, playlistName: string) {
+    try {
+      const song = await invoke<Song>("materialize_radio_station", {
+        stationuuid: station.stationuuid,
+      });
+      await playlistsStore.addSongsToPlaylist(playlistId, [song.id]);
+      toastStore.show(
+        i18n.t("playlists.addedToPlaylistSuccess", { name: playlistName }),
+        "success",
+      );
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
+
+  async function createAndAddToStationPlaylist(name: string) {
+    try {
+      const pl = await radioStore.createManualStationList(name);
+      await addToStationPlaylist(pl.id, pl.name);
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
 
   onMount(() => {
     void radioStore.ensureSavedLoaded();
@@ -42,7 +79,11 @@
       accent
       label={i18n.t("radio.playStationMenu")}
       onclick={() => {
-        void radioStore.playStation(station);
+        if (onPlay) {
+          onPlay();
+        } else {
+          void radioStore.playStation(station);
+        }
         onClose();
       }}
     />
@@ -65,4 +106,27 @@
       onClose();
     }}
   />
+  <ContextMenuDivider />
+  <AddToPlaylistSubmenu
+    playlists={manualStationLists}
+    showActive={false}
+    label={i18n.t("radio.addToStationList")}
+    emptyLabel={i18n.t("radio.noManualStationLists")}
+    newPlaylistLabel={i18n.t("radio.newRadioPlaylistEllipsis")}
+    defaultNewName={i18n.t("radio.untitledStationListName")}
+    onSelectPlaylist={(pl) => addToStationPlaylist(pl.id, pl.name)}
+    onCreatePlaylist={(name) => createAndAddToStationPlaylist(name)}
+    {onClose}
+  />
+  {#if onRemove}
+    <ContextMenuDivider />
+    <ContextMenuItem
+      icon={Trash2}
+      label={i18n.t("playlists.removeFromPlaylist")}
+      onclick={() => {
+        onRemove();
+        onClose();
+      }}
+    />
+  {/if}
 </ContextMenu>

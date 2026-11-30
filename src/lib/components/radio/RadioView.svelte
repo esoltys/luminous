@@ -1,14 +1,17 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { open } from "@tauri-apps/plugin-dialog";
   import {
     ArrowClockwiseIcon as RefreshCw,
     WarningCircleIcon as AlertCircle,
-    ExportIcon as Export,
+    SparkleIcon as Sparkles,
+    FolderOpenIcon as FolderInput,
   } from "phosphor-svelte";
   import { fade } from "../../utils/motion";
   import { CONTEXT_MENU_WIDTH_PX } from "../../constants";
   import { formatUpdatedAgo, radioStore } from "../../stores/radio.svelte";
+  import { playlistsStore } from "../../stores/playlists.svelte";
+  import { navigationStore } from "../../stores/navigation.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import CollectionHeader from "../CollectionHeader.svelte";
@@ -37,27 +40,8 @@
     }
     if (!overflowButtonEl) return;
     const rect = overflowButtonEl.getBoundingClientRect();
-    overflowMenuPos = { x: rect.right - CONTEXT_MENU_WIDTH_PX, y: rect.bottom + 8 };
+    overflowMenuPos = { x: Math.max(8, rect.left), y: rect.bottom + 8 };
     showOverflowMenu = true;
-  }
-
-  async function handleExportSavedStations() {
-    try {
-      const savePath = await save({
-        title: i18n.t("radio.exportStationsTooltip"),
-        defaultPath: "pinned-stations.pls",
-        filters: [
-          { name: "PLS Playlist (*.pls)", extensions: ["pls"] },
-          { name: "M3U8 Playlist (*.m3u8)", extensions: ["m3u8"] },
-          { name: "M3U Playlist (*.m3u)", extensions: ["m3u"] },
-        ],
-      });
-      if (savePath && typeof savePath === "string") {
-        await radioStore.exportSavedStations(savePath);
-      }
-    } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
-    }
   }
 
   onMount(() => {
@@ -66,6 +50,42 @@
       radioStore.dispose();
     };
   });
+
+  async function handleCreateManualStationList() {
+    try {
+      const playlist = await radioStore.createManualStationList(
+        i18n.t("radio.untitledStationListName"),
+      );
+      if (playlist) {
+        navigationStore.viewPlaylist(playlist.id);
+      }
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
+
+  async function handleImportStationList() {
+    try {
+      const selected = await open({
+        multiple: false,
+        title: i18n.t("radio.importStationListBtn"),
+        filters: [
+          {
+            name: "Playlists (*.m3u, *.m3u8, *.pls, *.xspf)",
+            extensions: ["m3u", "m3u8", "pls", "xspf"],
+          },
+        ],
+      });
+      if (selected && typeof selected === "string") {
+        await playlistsStore.importPlaylist(selected);
+        if (playlistsStore.activePlaylistId !== null) {
+          navigationStore.viewPlaylist(playlistsStore.activePlaylistId);
+        }
+      }
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
 
   const needsOptIn = $derived(!radioStore.status?.optedIn || radioStore.status.stationCount === 0);
   const onMyStations = $derived(radioStore.subView === "my_stations");
@@ -85,75 +105,52 @@
 
 {#snippet discoverToolbar()}
   <Button
-    onclick={() => {
-      showStationListModal = true;
-    }}
+    onclick={handleCreateManualStationList}
     variant="primary"
     title={i18n.t("radio.newStationList")}
   >
     <Plus class="w-4 h-4" />
     <span>{i18n.t("radio.newStationList")}</span>
   </Button>
+  <Button
+    onclick={() => {
+      showStationListModal = true;
+    }}
+    variant="secondary"
+    title={i18n.t("radio.newSmartStationList")}
+  >
+    <Sparkles class="w-4 h-4" />
+    <span>{i18n.t("radio.newSmartStationList")}</span>
+  </Button>
+  <Button
+    onclick={handleImportStationList}
+    variant="secondary"
+    title={i18n.t("radio.importStationListBtn")}
+  >
+    <FolderInput class="w-4 h-4 text-brand-accent-text" />
+    <span>{i18n.t("radio.importStationListBtn")}</span>
+  </Button>
+  <button
+    bind:this={overflowButtonEl}
+    type="button"
+    onclick={toggleOverflowMenu}
+    data-testid="radio-overflow-btn"
+    aria-label={i18n.t("playlists.moreActionsTooltip")}
+    title={i18n.t("playlists.moreActionsTooltip")}
+    class="flex items-center justify-center w-8 h-8 rounded-full border border-brand-border hover:border-brand-accent/60 bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
+  >
+    <MoreIcon class="w-4 h-4" />
+  </button>
 {/snippet}
 
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">
   <CollectionHeader
-    title={i18n.t("radio.title")}
+    title={radioStore.subView === "discover"
+      ? i18n.t("radio.discoverTab")
+      : i18n.t("radio.myStationsTab")}
     subtitle={headerSubtitle}
     toolbar={radioStore.subView === "discover" && !needsOptIn ? discoverToolbar : undefined}
-  >
-    {#snippet actions()}
-      <!-- Sub-view switcher -->
-      <div
-        role="tablist"
-        aria-label={i18n.t("radio.title")}
-        class="inline-flex p-0.5 rounded-full bg-brand-sidebar border border-brand-border"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={radioStore.subView === "my_stations"}
-          data-testid="radio-tab-my-stations"
-          onclick={() => {
-            radioStore.subView = "my_stations";
-          }}
-          class="px-3.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 {radioStore.subView ===
-          'my_stations'
-            ? 'bg-brand-accent text-brand-accent-contrast'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("radio.myStationsTab")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={radioStore.subView === "discover"}
-          data-testid="radio-tab-discover"
-          onclick={() => {
-            radioStore.subView = "discover";
-          }}
-          class="px-3.5 py-1 rounded-full text-xs font-medium transition-colors duration-150 {radioStore.subView ===
-          'discover'
-            ? 'bg-brand-accent text-brand-accent-contrast'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("radio.discoverTab")}
-        </button>
-      </div>
-
-      <button
-        bind:this={overflowButtonEl}
-        type="button"
-        onclick={toggleOverflowMenu}
-        data-testid="radio-overflow-btn"
-        aria-label={i18n.t("playlists.moreActionsTooltip")}
-        title={i18n.t("playlists.moreActionsTooltip")}
-        class="flex items-center justify-center w-8 h-8 rounded-full border border-brand-border hover:border-brand-accent/60 bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
-      >
-        <MoreIcon class="w-4 h-4" />
-      </button>
-    {/snippet}
-  </CollectionHeader>
+  />
 
   <!-- My stations takes Home's spacing, so its scroll area runs edge to edge and pads
        itself; Discover keeps the collection views' inset. -->
@@ -220,16 +217,6 @@
         showAddStationModal = true;
       }}
     />
-    {#if radioStore.savedStations.length > 0}
-      <ContextMenuItem
-        icon={Export}
-        label={i18n.t("radio.exportStationsBtn")}
-        onclick={() => {
-          showOverflowMenu = false;
-          void handleExportSavedStations();
-        }}
-      />
-    {/if}
     {#if radioStore.status?.optedIn}
       <ContextMenuDivider />
       <ContextMenuItem

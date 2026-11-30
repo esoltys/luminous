@@ -875,6 +875,9 @@ pub static PLAYLIST_SELECT_COLS: LazyLock<String> = LazyLock::new(|| {
     )
 });
 
+pub const RADIO_SPEC_PREFIX: &str = "radio:";
+pub const MANUAL_RADIO_SPEC: &str = "radio:manual";
+
 impl Playlist {
     /// The single definition of what makes a row "the Queue".
     pub fn is_queue_row(name: &str, dynamic_enabled: bool) -> bool {
@@ -897,14 +900,16 @@ impl Playlist {
         if Self::is_queue_row(name, dynamic_enabled) {
             PlaylistKind::Queue
         } else if !dynamic_enabled {
-            if has_radio_stations {
+            if has_radio_stations
+                || dynamic_spec.is_some_and(|s| s.trim().starts_with(RADIO_SPEC_PREFIX))
+            {
                 PlaylistKind::StationList
             } else {
                 PlaylistKind::Custom
             }
         } else if is_system {
             PlaylistKind::SystemAuto
-        } else if dynamic_spec.is_some_and(|s| s.trim().starts_with("radio:")) {
+        } else if dynamic_spec.is_some_and(|s| s.trim().starts_with(RADIO_SPEC_PREFIX)) {
             PlaylistKind::StationList
         } else {
             PlaylistKind::Smart
@@ -926,7 +931,7 @@ impl Playlist {
             has_radio_stations,
         );
         let is_queue = kind == PlaylistKind::Queue;
-        let station_list_spec = if kind == PlaylistKind::StationList {
+        let station_list_spec = if kind == PlaylistKind::StationList && dynamic_enabled {
             dynamic_spec
                 .as_deref()
                 .and_then(crate::playlist::RadioStationListSpec::parse)

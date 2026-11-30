@@ -3,6 +3,7 @@
   import { navigationStore, type ActiveTab } from "../stores/navigation.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { playerStore } from "../stores/player.svelte";
+  import { radioStore } from "../stores/radio.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { updaterStore } from "../stores/updater.svelte";
@@ -24,7 +25,8 @@
     ChartBarIcon as BarChart2,
     BroomIcon as Broom,
     HouseIcon as Home,
-    BroadcastIcon as Radio,
+    RadioIcon as Radio,
+    BroadcastIcon as Broadcast,
     MicrophoneStageIcon as Mic2,
     DiscIcon as DiscAlbum,
     MusicNotesIcon as Music,
@@ -111,6 +113,11 @@
     navigationStore.playlistsSubTab = subTab;
     navigationStore.selectedPlaylistId = null;
     navigationStore.selectedAutoPlaylist = null;
+  }
+
+  function openRadioSubView(subView: "my_stations" | "discover") {
+    navigationStore.activeTab = "radio";
+    radioStore.subView = subView;
   }
 
   let customExpandTimer: ReturnType<typeof setTimeout> | undefined;
@@ -427,7 +434,56 @@
     <SidebarFilesSection collapsed={layoutCollapsed} showSubItems={subItemsVisible} />
 
     <!-- Internet Radio works without a local music library too (#2005). -->
-    {@render navButton("radio", i18n.t("sidebar.radio"), Radio)}
+    <div class="w-full flex flex-col {layoutCollapsed ? 'items-center' : ''}">
+      {#if layoutCollapsed}
+        <button
+          onclick={() => (navigationStore.activeTab = "radio")}
+          class="flex items-center justify-center w-10 h-10 rounded-xl p-0 transition-colors duration-150 {navigationStore.activeTab ===
+          'radio'
+            ? 'bg-brand-accent text-brand-accent-contrast shadow-lg shadow-brand-accent/20'
+            : 'text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover'}"
+          title={i18n.t("sidebar.radio")}
+        >
+          {#if navigationStore.activeTab === "radio" && radioStore.subView === "discover"}
+            <Broadcast class="w-5 h-5" />
+          {:else}
+            <Radio class="w-5 h-5" />
+          {/if}
+        </button>
+      {:else}
+        {@render sectionLabel(i18n.t("sidebar.radio"))}
+      {/if}
+
+      {#if subItemsVisible}
+        <div class={SIDEBAR_SUB_TREE_CLASS}>
+          <button
+            data-testid="radio-nav-my-stations"
+            onclick={() => openRadioSubView("my_stations")}
+            class={sidebarSubItemClass(
+              navigationStore.activeTab === "radio" && radioStore.subView === "my_stations",
+            )}
+          >
+            <div class="flex items-center gap-2 truncate">
+              <Radio class="w-3.5 h-3.5" />
+              <span class="truncate">{i18n.t("radio.myStationsTab")}</span>
+            </div>
+          </button>
+
+          <button
+            data-testid="radio-nav-discover"
+            onclick={() => openRadioSubView("discover")}
+            class={sidebarSubItemClass(
+              navigationStore.activeTab === "radio" && radioStore.subView === "discover",
+            )}
+          >
+            <div class="flex items-center gap-2 truncate">
+              <Broadcast class="w-3.5 h-3.5" />
+              <span class="truncate">{i18n.t("radio.discoverTab")}</span>
+            </div>
+          </button>
+        </div>
+      {/if}
+    </div>
 
     {#if navigationStore.libraryTabsAvailable || walkthroughStore.isActive}
       {@render navButton("organize", i18n.t("sidebar.organize"), Broom)}
