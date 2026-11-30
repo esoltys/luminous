@@ -7,6 +7,7 @@ import {
   getDaypartMixLabel,
   getDaypartMixSourceLabel,
   getPlaylistAutoKindAndSubtitle,
+  getPlaylistThemeKind,
   getPlaylistCapabilities,
   getPlaylistDisplayName,
   getPopulationModeSuffix,
@@ -420,6 +421,21 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
         subtitle: i18n.t("playlists.smartRulePlaylistLabel"),
       });
     }
+  });
+
+  it("gives every playlist a theme kind, with user-made lists falling back to manual", () => {
+    expect(getPlaylistThemeKind(makePlaylist("Queue", undefined, false, "queue"))).toBe("queue");
+    expect(getPlaylistThemeKind(makePlaylist("1980s", "decade:1980s"))).toBe("decade");
+    expect(getPlaylistThemeKind(makePlaylist("Mine", "genre:rock", true, "smart"))).toBe("smart");
+    expect(getPlaylistThemeKind(makePlaylist("Soma", "tag:ambient", true, "station_list"))).toBe(
+      "smart",
+    );
+    expect(getPlaylistThemeKind(makePlaylist("Road Trip", undefined, false, "custom"))).toBe(
+      "manual",
+    );
+    expect(
+      getPlaylistThemeKind(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
+    ).toBe("manual");
   });
 });
 

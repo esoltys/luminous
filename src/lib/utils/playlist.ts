@@ -696,3 +696,13 @@ export function getPlaylistAutoKindAndSubtitle(
   const kind: PlaylistCardThemeKind = ref.kind === "no_genre" ? "genre" : ref.kind;
   return { kind, subtitle: getAutoPlaylistSubtitle(ref) };
 }
+
+/**
+ * The card theme kind for any `Playlist` row, so every playlist gets a frame colour: the Queue,
+ * then the Smart/auto kind of a dynamic playlist, and `manual` for everything else (user-made
+ * music playlists and radio station lists, including file-backed ones).
+ */
+export function getPlaylistThemeKind(playlist: Playlist): PlaylistCardThemeKind {
+  if (playlist.is_queue) return "queue";
+  return getPlaylistAutoKindAndSubtitle(playlist)?.kind ?? "manual";
+}

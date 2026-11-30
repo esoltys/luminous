@@ -6,6 +6,7 @@ import {
   GaugeIcon,
   HeartIcon,
   HourglassIcon,
+  PlaylistIcon,
   SparkleIcon,
   StackIcon,
   SunHorizonIcon,
@@ -21,6 +22,8 @@ export type PlaylistCardThemeKind =
   | "genre"
   | "decade"
   | "smart"
+  /** A user-made playlist or radio station list (not dynamic), including file-backed ones. */
+  | "manual"
   | "file"
   | "bpm"
   | "artist_tag"
@@ -82,6 +85,14 @@ const THEMES: Record<PlaylistCardThemeKind, PlaylistCardTheme> = {
       "from-[#7E22CE]/25 to-[#A855F7]/15 border-[#A855F7]/30 shadow-[0_0_20px_2px_rgba(168,85,247,0.35)]",
     iconColorClass: "text-[#A855F7]",
     badgeColorClass: "bg-[#7E22CE] text-white",
+  },
+  manual: {
+    icon: PlaylistIcon,
+    tintClass: "bg-[#C4B5FD]/15 border-[#C4B5FD]/30",
+    gradientClass:
+      "from-[#7C3AED]/25 to-[#C4B5FD]/15 border-[#C4B5FD]/30 shadow-[0_0_20px_2px_rgba(196,181,253,0.35)]",
+    iconColorClass: "text-[#C4B5FD]",
+    badgeColorClass: "bg-[#7C3AED] text-white",
   },
   file: {
     icon: FileAudioIcon,
