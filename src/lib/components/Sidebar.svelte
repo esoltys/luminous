@@ -247,88 +247,90 @@
           <SidebarSectionHeader section="library" label={i18n.t("sidebar.collection")} />
         {/if}
 
-        {#if subItemsVisible && navigationStore.isSectionExpanded("library")}
-          <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
-            <button
-              onclick={() => {
-                navigationStore.activeTab = "collection";
-                navigationStore.activeSubTab = "artists";
-                navigationStore.selectedArtistName = null;
-                navigationStore.selectedAlbumName = null;
-              }}
-              class={sidebarSubItemClass(
-                navigationStore.activeTab === "collection" &&
-                  navigationStore.activeSubTab === "artists" &&
-                  !navigationStore.selectedArtistName &&
-                  !navigationStore.selectedAlbumName,
-              )}
-            >
-              <div class="flex items-center gap-2 truncate">
-                <Mic2 class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.artists")}</span>
-              </div>
-            </button>
+        {#if subItemsVisible}
+          {#if navigationStore.isSectionExpanded("library")}
+            <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
+              <button
+                onclick={() => {
+                  navigationStore.activeTab = "collection";
+                  navigationStore.activeSubTab = "artists";
+                  navigationStore.selectedArtistName = null;
+                  navigationStore.selectedAlbumName = null;
+                }}
+                class={sidebarSubItemClass(
+                  navigationStore.activeTab === "collection" &&
+                    navigationStore.activeSubTab === "artists" &&
+                    !navigationStore.selectedArtistName &&
+                    !navigationStore.selectedAlbumName,
+                )}
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <Mic2 class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.artists")}</span>
+                </div>
+              </button>
 
-            <button
-              onclick={() => {
-                navigationStore.activeTab = "collection";
-                navigationStore.activeSubTab = "albums";
-                navigationStore.selectedArtistName = null;
-                navigationStore.selectedAlbumName = null;
-              }}
-              class={sidebarSubItemClass(
-                navigationStore.activeTab === "collection" &&
-                  navigationStore.activeSubTab === "albums" &&
-                  !navigationStore.selectedArtistName &&
-                  !navigationStore.selectedAlbumName,
-              )}
-            >
-              <div class="flex items-center gap-2 truncate">
-                <DiscAlbum class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.albums")}</span>
-              </div>
-            </button>
+              <button
+                onclick={() => {
+                  navigationStore.activeTab = "collection";
+                  navigationStore.activeSubTab = "albums";
+                  navigationStore.selectedArtistName = null;
+                  navigationStore.selectedAlbumName = null;
+                }}
+                class={sidebarSubItemClass(
+                  navigationStore.activeTab === "collection" &&
+                    navigationStore.activeSubTab === "albums" &&
+                    !navigationStore.selectedArtistName &&
+                    !navigationStore.selectedAlbumName,
+                )}
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <DiscAlbum class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.albums")}</span>
+                </div>
+              </button>
 
-            <button
-              onclick={() => {
-                navigationStore.activeTab = "collection";
-                navigationStore.activeSubTab = "songs";
-                navigationStore.selectedArtistName = null;
-                navigationStore.selectedAlbumName = null;
-              }}
-              class={sidebarSubItemClass(
-                navigationStore.activeTab === "collection" &&
-                  navigationStore.activeSubTab === "songs" &&
-                  !navigationStore.selectedArtistName &&
-                  !navigationStore.selectedAlbumName,
-              )}
-            >
-              <div class="flex items-center gap-2 truncate">
-                <Music class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.songs")}</span>
-              </div>
-            </button>
+              <button
+                onclick={() => {
+                  navigationStore.activeTab = "collection";
+                  navigationStore.activeSubTab = "songs";
+                  navigationStore.selectedArtistName = null;
+                  navigationStore.selectedAlbumName = null;
+                }}
+                class={sidebarSubItemClass(
+                  navigationStore.activeTab === "collection" &&
+                    navigationStore.activeSubTab === "songs" &&
+                    !navigationStore.selectedArtistName &&
+                    !navigationStore.selectedAlbumName,
+                )}
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <Music class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.songs")}</span>
+                </div>
+              </button>
 
-            <button
-              onclick={() => {
-                navigationStore.activeTab = "collection";
-                navigationStore.activeSubTab = "genres";
-                navigationStore.selectedArtistName = null;
-                navigationStore.selectedAlbumName = null;
-              }}
-              class={sidebarSubItemClass(
-                navigationStore.activeTab === "collection" &&
-                  navigationStore.activeSubTab === "genres" &&
-                  !navigationStore.selectedArtistName &&
-                  !navigationStore.selectedAlbumName,
-              )}
-            >
-              <div class="flex items-center gap-2 truncate">
-                <Tag class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.genres")}</span>
-              </div>
-            </button>
-          </div>
+              <button
+                onclick={() => {
+                  navigationStore.activeTab = "collection";
+                  navigationStore.activeSubTab = "genres";
+                  navigationStore.selectedArtistName = null;
+                  navigationStore.selectedAlbumName = null;
+                }}
+                class={sidebarSubItemClass(
+                  navigationStore.activeTab === "collection" &&
+                    navigationStore.activeSubTab === "genres" &&
+                    !navigationStore.selectedArtistName &&
+                    !navigationStore.selectedAlbumName,
+                )}
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <Tag class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.genres")}</span>
+                </div>
+              </button>
+            </div>
+          {/if}
         {/if}
       </div>
     {/if}
@@ -356,70 +358,72 @@
           <SidebarSectionHeader section="playlists" label={i18n.t("sidebar.playlists")} />
         {/if}
 
-        {#if subItemsVisible && navigationStore.isSectionExpanded("playlists")}
-          <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
-            <button
-              onclick={() => openPlaylistsSubTab("auto")}
-              class={sidebarSubItemClass(
-                navigationStore.activeTab === "playlists" &&
-                  navigationStore.playlistsSubTab === "auto" &&
-                  !navigationStore.selectedPlaylistId &&
-                  !navigationStore.selectedAutoPlaylist,
-              )}
-            >
-              <div class="flex items-center gap-2 truncate">
-                <Sparkles class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.playlistsAuto")}</span>
-              </div>
-            </button>
-
-            <button
-              onclick={() => openPlaylistsSubTab("custom")}
-              data-drop-target={playlistsStore.customPlaylists.length > 0
-                ? "custom-category"
-                : undefined}
-              class="{sidebarSubItemClass(
-                navigationStore.activeTab === 'playlists' &&
-                  navigationStore.playlistsSubTab === 'custom' &&
-                  !navigationStore.selectedPlaylistId &&
-                  !navigationStore.selectedAutoPlaylist,
-              )} {dragExpandedCustom ||
-              (songDrag.isDragging && songDrag.dropTarget?.kind === 'custom-category')
-                ? 'ring-2 ring-brand-accent/60 bg-brand-accent/20 text-brand-text-primary'
-                : ''}"
-            >
-              <div class="flex items-center gap-2 truncate">
-                <ListMusic class="w-3.5 h-3.5" />
-                <span class="truncate">{i18n.t("sidebar.playlistsCustom")}</span>
-              </div>
-            </button>
-
-            <!-- Drop targets only: smart playlists are left out, since their rules decide what they hold
-               and the backend's rule sync removes anything added by hand. -->
-            {#if dragExpandedCustom && playlistsStore.customPlaylists.length > 0}
-              <div
-                class="pl-4 pr-1 py-0.5 space-y-0.5 border-l border-brand-accent/30 my-0.5"
-                transition:slide={{ duration: 150 }}
+        {#if subItemsVisible}
+          {#if navigationStore.isSectionExpanded("playlists")}
+            <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
+              <button
+                onclick={() => openPlaylistsSubTab("auto")}
+                class={sidebarSubItemClass(
+                  navigationStore.activeTab === "playlists" &&
+                    navigationStore.playlistsSubTab === "auto" &&
+                    !navigationStore.selectedPlaylistId &&
+                    !navigationStore.selectedAutoPlaylist,
+                )}
               >
-                {#each playlistsStore.customPlaylists as pl (pl.id)}
-                  <button
-                    type="button"
-                    data-drop-target="playlist"
-                    data-playlist-id={pl.id}
-                    data-playlist-name={pl.name}
-                    class="w-full flex items-center justify-between px-2 py-1 rounded-md {SIDEBAR_CAPTION_TEXT_CLASS} truncate transition-colors {songDrag.isDragging &&
-                    songDrag.dropTarget?.kind === 'playlist' &&
-                    songDrag.dropTarget.id === pl.id
-                      ? 'bg-brand-accent/30 text-brand-text-primary ring-2 ring-brand-accent'
-                      : 'text-brand-text-secondary hover:bg-brand-accent/15'}"
-                    onclick={() => navigationStore.viewPlaylist(pl.id)}
-                  >
-                    <span class="truncate">{pl.name}</span>
-                  </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
+                <div class="flex items-center gap-2 truncate">
+                  <Sparkles class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.playlistsAuto")}</span>
+                </div>
+              </button>
+
+              <button
+                onclick={() => openPlaylistsSubTab("custom")}
+                data-drop-target={playlistsStore.customPlaylists.length > 0
+                  ? "custom-category"
+                  : undefined}
+                class="{sidebarSubItemClass(
+                  navigationStore.activeTab === 'playlists' &&
+                    navigationStore.playlistsSubTab === 'custom' &&
+                    !navigationStore.selectedPlaylistId &&
+                    !navigationStore.selectedAutoPlaylist,
+                )} {dragExpandedCustom ||
+                (songDrag.isDragging && songDrag.dropTarget?.kind === 'custom-category')
+                  ? 'ring-2 ring-brand-accent/60 bg-brand-accent/20 text-brand-text-primary'
+                  : ''}"
+              >
+                <div class="flex items-center gap-2 truncate">
+                  <ListMusic class="w-3.5 h-3.5" />
+                  <span class="truncate">{i18n.t("sidebar.playlistsCustom")}</span>
+                </div>
+              </button>
+
+              <!-- Drop targets only: smart playlists are left out, since their rules decide what they hold
+               and the backend's rule sync removes anything added by hand. -->
+              {#if dragExpandedCustom && playlistsStore.customPlaylists.length > 0}
+                <div
+                  class="pl-4 pr-1 py-0.5 space-y-0.5 border-l border-brand-accent/30 my-0.5"
+                  transition:slide={{ duration: 150 }}
+                >
+                  {#each playlistsStore.customPlaylists as pl (pl.id)}
+                    <button
+                      type="button"
+                      data-drop-target="playlist"
+                      data-playlist-id={pl.id}
+                      data-playlist-name={pl.name}
+                      class="w-full flex items-center justify-between px-2 py-1 rounded-md {SIDEBAR_CAPTION_TEXT_CLASS} truncate transition-colors {songDrag.isDragging &&
+                      songDrag.dropTarget?.kind === 'playlist' &&
+                      songDrag.dropTarget.id === pl.id
+                        ? 'bg-brand-accent/30 text-brand-text-primary ring-2 ring-brand-accent'
+                        : 'text-brand-text-secondary hover:bg-brand-accent/15'}"
+                      onclick={() => navigationStore.viewPlaylist(pl.id)}
+                    >
+                      <span class="truncate">{pl.name}</span>
+                    </button>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          {/if}
         {/if}
       </div>
     {/if}
@@ -448,34 +452,36 @@
         <SidebarSectionHeader section="radio" label={i18n.t("sidebar.radio")} />
       {/if}
 
-      {#if subItemsVisible && navigationStore.isSectionExpanded("radio")}
-        <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
-          <button
-            data-testid="radio-nav-my-stations"
-            onclick={() => openRadioSubView("my_stations")}
-            class={sidebarSubItemClass(
-              navigationStore.activeTab === "radio" && radioStore.subView === "my_stations",
-            )}
-          >
-            <div class="flex items-center gap-2 truncate">
-              <Radio class="w-3.5 h-3.5" />
-              <span class="truncate">{i18n.t("radio.myStationsTab")}</span>
-            </div>
-          </button>
+      {#if subItemsVisible}
+        {#if navigationStore.isSectionExpanded("radio")}
+          <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
+            <button
+              data-testid="radio-nav-my-stations"
+              onclick={() => openRadioSubView("my_stations")}
+              class={sidebarSubItemClass(
+                navigationStore.activeTab === "radio" && radioStore.subView === "my_stations",
+              )}
+            >
+              <div class="flex items-center gap-2 truncate">
+                <Radio class="w-3.5 h-3.5" />
+                <span class="truncate">{i18n.t("radio.myStationsTab")}</span>
+              </div>
+            </button>
 
-          <button
-            data-testid="radio-nav-discover"
-            onclick={() => openRadioSubView("discover")}
-            class={sidebarSubItemClass(
-              navigationStore.activeTab === "radio" && radioStore.subView === "discover",
-            )}
-          >
-            <div class="flex items-center gap-2 truncate">
-              <Broadcast class="w-3.5 h-3.5" />
-              <span class="truncate">{i18n.t("radio.discoverTab")}</span>
-            </div>
-          </button>
-        </div>
+            <button
+              data-testid="radio-nav-discover"
+              onclick={() => openRadioSubView("discover")}
+              class={sidebarSubItemClass(
+                navigationStore.activeTab === "radio" && radioStore.subView === "discover",
+              )}
+            >
+              <div class="flex items-center gap-2 truncate">
+                <Broadcast class="w-3.5 h-3.5" />
+                <span class="truncate">{i18n.t("radio.discoverTab")}</span>
+              </div>
+            </button>
+          </div>
+        {/if}
       {/if}
     </div>
 
