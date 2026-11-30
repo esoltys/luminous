@@ -3629,6 +3629,10 @@ export const uk = {
     popularityAverage: "Середня",
     popularityLow: "Низька",
     popularityVeryLow: "Дуже низька",
+    newSmartStationList: "Новий розумний список станцій",
+    importStationListBtn: "Імпортувати список станцій",
+    untitledStationListName: "Список станцій без назви",
+    addToStationList: "Додати до списку станцій",
   },
   visualizers: {
     voxel: "Воксельний спектр",

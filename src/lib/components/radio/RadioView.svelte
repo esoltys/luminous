@@ -1,14 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { save } from "@tauri-apps/plugin-dialog";
+  import { open, save } from "@tauri-apps/plugin-dialog";
   import {
     ArrowClockwiseIcon as RefreshCw,
     WarningCircleIcon as AlertCircle,
     ExportIcon as Export,
+    SparkleIcon as Sparkles,
+    FolderOpenIcon as FolderInput,
   } from "phosphor-svelte";
   import { fade } from "../../utils/motion";
   import { CONTEXT_MENU_WIDTH_PX } from "../../constants";
   import { formatUpdatedAgo, radioStore } from "../../stores/radio.svelte";
+  import { playlistsStore } from "../../stores/playlists.svelte";
+  import { navigationStore } from "../../stores/navigation.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import CollectionHeader from "../CollectionHeader.svelte";
@@ -67,6 +71,42 @@
     };
   });
 
+  async function handleCreateManualStationList() {
+    try {
+      const playlist = await radioStore.createManualStationList(
+        i18n.t("radio.untitledStationListName"),
+      );
+      if (playlist) {
+        navigationStore.viewPlaylist(playlist.id);
+      }
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
+
+  async function handleImportStationList() {
+    try {
+      const selected = await open({
+        multiple: false,
+        title: i18n.t("radio.importStationListBtn"),
+        filters: [
+          {
+            name: "Playlists (*.m3u, *.m3u8, *.pls, *.xspf)",
+            extensions: ["m3u", "m3u8", "pls", "xspf"],
+          },
+        ],
+      });
+      if (selected && typeof selected === "string") {
+        await playlistsStore.importPlaylist(selected);
+        if (playlistsStore.activePlaylistId !== null) {
+          navigationStore.viewPlaylist(playlistsStore.activePlaylistId);
+        }
+      }
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
+
   const needsOptIn = $derived(!radioStore.status?.optedIn || radioStore.status.stationCount === 0);
   const onMyStations = $derived(radioStore.subView === "my_stations");
   // The station count and index age describe the directory, so only Discover shows them.
@@ -85,14 +125,30 @@
 
 {#snippet discoverToolbar()}
   <Button
-    onclick={() => {
-      showStationListModal = true;
-    }}
+    onclick={handleCreateManualStationList}
     variant="primary"
     title={i18n.t("radio.newStationList")}
   >
     <Plus class="w-4 h-4" />
     <span>{i18n.t("radio.newStationList")}</span>
+  </Button>
+  <Button
+    onclick={() => {
+      showStationListModal = true;
+    }}
+    variant="secondary"
+    title={i18n.t("radio.newSmartStationList")}
+  >
+    <Sparkles class="w-4 h-4" />
+    <span>{i18n.t("radio.newSmartStationList")}</span>
+  </Button>
+  <Button
+    onclick={handleImportStationList}
+    variant="secondary"
+    title={i18n.t("radio.importStationListBtn")}
+  >
+    <FolderInput class="w-4 h-4 text-brand-accent-text" />
+    <span>{i18n.t("radio.importStationListBtn")}</span>
   </Button>
 {/snippet}
 

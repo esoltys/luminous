@@ -3425,6 +3425,10 @@ export const it = {
     popularityAverage: "Media",
     popularityLow: "Bassa",
     popularityVeryLow: "Molto bassa",
+    newSmartStationList: "Nuova playlist intelligente di stazioni",
+    importStationListBtn: "Importa playlist di stazioni",
+    untitledStationListName: "Playlist di stazioni senza titolo",
+    addToStationList: "Aggiungi alla playlist di stazioni",
   },
   visualizers: {
     voxel: "Spettro a voxel",

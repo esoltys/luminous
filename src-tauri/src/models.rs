@@ -897,7 +897,7 @@ impl Playlist {
         if Self::is_queue_row(name, dynamic_enabled) {
             PlaylistKind::Queue
         } else if !dynamic_enabled {
-            if has_radio_stations {
+            if has_radio_stations || dynamic_spec.is_some_and(|s| s.trim().starts_with("radio:")) {
                 PlaylistKind::StationList
             } else {
                 PlaylistKind::Custom
@@ -926,7 +926,7 @@ impl Playlist {
             has_radio_stations,
         );
         let is_queue = kind == PlaylistKind::Queue;
-        let station_list_spec = if kind == PlaylistKind::StationList {
+        let station_list_spec = if kind == PlaylistKind::StationList && dynamic_enabled {
             dynamic_spec
                 .as_deref()
                 .and_then(crate::playlist::RadioStationListSpec::parse)

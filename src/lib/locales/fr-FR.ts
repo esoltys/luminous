@@ -3449,6 +3449,10 @@ export const frFR: DeepStringRecord<typeof en> = {
     popularityAverage: "Moyenne",
     popularityLow: "Faible",
     popularityVeryLow: "Très faible",
+    newSmartStationList: "Nouvelle liste radio intelligente",
+    importStationListBtn: "Importer une liste radio",
+    untitledStationListName: "Liste radio sans titre",
+    addToStationList: "Ajouter à la liste radio",
   },
   visualizers: {
     voxel: "Spectre en voxels",

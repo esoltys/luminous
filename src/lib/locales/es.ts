@@ -3434,6 +3434,10 @@ export const es = {
     popularityAverage: "Media",
     popularityLow: "Baja",
     popularityVeryLow: "Muy baja",
+    newSmartStationList: "Nueva lista inteligente de emisoras",
+    importStationListBtn: "Importar lista de emisoras",
+    untitledStationListName: "Lista de emisoras sin título",
+    addToStationList: "Añadir a lista de emisoras",
   },
   visualizers: {
     voxel: "Espectro de vóxeles",

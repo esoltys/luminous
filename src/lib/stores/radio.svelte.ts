@@ -873,6 +873,12 @@ class RadioStore {
     }
   }
 
+  async createManualStationList(name: string): Promise<Playlist> {
+    const playlist = await invoke<Playlist>("create_manual_station_list", { name });
+    await Promise.all([playlistsStore.refreshPlaylists(), this.loadMyStations()]);
+    return playlist;
+  }
+
   async createStationList(name: string, spec: RadioStationListSpec): Promise<Playlist> {
     const playlist = await invoke<Playlist>("create_radio_station_list", { name, spec });
     await Promise.all([playlistsStore.refreshPlaylists(), this.loadMyStations()]);

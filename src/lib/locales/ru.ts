@@ -3640,6 +3640,10 @@ export const ru = {
     popularityAverage: "Средняя",
     popularityLow: "Низкая",
     popularityVeryLow: "Очень низкая",
+    newSmartStationList: "Новый умный плейлист станций",
+    importStationListBtn: "Импорт плейлиста станций",
+    untitledStationListName: "Безымянный плейлист станций",
+    addToStationList: "Добавить в плейлист станций",
   },
   visualizers: {
     voxel: "Воксельный спектр",

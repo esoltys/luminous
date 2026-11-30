@@ -3442,6 +3442,10 @@ export const de = {
     popularityAverage: "Durchschnittlich",
     popularityLow: "Niedrig",
     popularityVeryLow: "Sehr niedrig",
+    newSmartStationList: "Neue intelligente Sender-Wiedergabeliste",
+    importStationListBtn: "Sender-Wiedergabeliste importieren",
+    untitledStationListName: "Unbenannte Sender-Wiedergabeliste",
+    addToStationList: "Zu Sender-Wiedergabeliste hinzufügen",
   },
   visualizers: {
     voxel: "Voxel-Spektrum",

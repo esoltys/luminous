@@ -3352,6 +3352,10 @@ export const en = {
     popularityAverage: "Average",
     popularityLow: "Low",
     popularityVeryLow: "Very Low",
+    newSmartStationList: "New Smart Station Playlist",
+    importStationListBtn: "Import Station Playlist",
+    untitledStationListName: "Untitled Station Playlist",
+    addToStationList: "Add to Station Playlist",
   },
   visualizers: {
     voxel: "Voxel spectrum",

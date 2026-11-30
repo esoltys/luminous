@@ -364,6 +364,31 @@ fn apply_radio_spec_and_fetch(
         .ok_or_else(|| anyhow::anyhow!("Station list {playlist_id} not found"))
 }
 
+/// Creates a new manual (non-dynamic) radio station playlist (#2474).
+#[tauri::command]
+pub async fn create_manual_station_list(
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<Playlist, String> {
+    let db = state.db.clone();
+    crate::playlist::with_playlists(&state.playlists, move |pm| {
+        let created = pm.create_playlist(&name)?;
+        {
+            let conn = db.pool.get()?;
+            conn.execute(
+                "UPDATE playlists SET dynamic_spec = 'radio:manual', dynamic_enabled = 0 WHERE id = ?1",
+                rusqlite::params![created.id],
+            )?;
+        }
+        pm.get_playlists()?
+            .into_iter()
+            .find(|p| p.id == created.id)
+            .ok_or_else(|| anyhow::anyhow!("Station list {} not found", created.id))
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Creates a new dynamic radio station list and populates it from the directory (#2006).
 #[tauri::command]
 pub async fn create_radio_station_list(

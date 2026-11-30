@@ -377,7 +377,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const newBtn = await screen.findByRole("button", { name: "New Station Playlist" });
+    const newBtn = await screen.findByRole("button", { name: "New Smart Station Playlist" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
