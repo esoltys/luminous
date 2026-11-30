@@ -3624,6 +3624,11 @@ export const uk = {
     columnGroupStation: "Станція",
     columnGroupDirectory: "Каталог",
     statusPlayable: "Доступна",
+    popularityVeryHigh: "Дуже висока",
+    popularityHigh: "Висока",
+    popularityAverage: "Середня",
+    popularityLow: "Низька",
+    popularityVeryLow: "Дуже низька",
   },
   visualizers: {
     voxel: "Воксельний спектр",

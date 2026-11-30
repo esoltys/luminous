@@ -3437,6 +3437,11 @@ export const de = {
     columnGroupStation: "Sender",
     columnGroupDirectory: "Verzeichnis",
     statusPlayable: "Abspielbar",
+    popularityVeryHigh: "Sehr hoch",
+    popularityHigh: "Hoch",
+    popularityAverage: "Durchschnittlich",
+    popularityLow: "Niedrig",
+    popularityVeryLow: "Sehr niedrig",
   },
   visualizers: {
     voxel: "Voxel-Spektrum",

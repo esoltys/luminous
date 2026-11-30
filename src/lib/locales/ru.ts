@@ -3635,6 +3635,11 @@ export const ru = {
     columnGroupStation: "Станция",
     columnGroupDirectory: "Каталог",
     statusPlayable: "Доступна",
+    popularityVeryHigh: "Очень высокая",
+    popularityHigh: "Высокая",
+    popularityAverage: "Средняя",
+    popularityLow: "Низкая",
+    popularityVeryLow: "Очень низкая",
   },
   visualizers: {
     voxel: "Воксельный спектр",

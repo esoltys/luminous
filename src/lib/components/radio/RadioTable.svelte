@@ -362,6 +362,58 @@
     return n.toLocaleString();
   }
 
+  type PopularityTier = "veryHigh" | "high" | "average" | "low" | "veryLow";
+
+  const POPULARITY_LABELS: Record<PopularityTier, { key: string; className: string }> = {
+    veryHigh: { key: "radio.popularityVeryHigh", className: "text-brand-accent-text font-medium" },
+    high: { key: "radio.popularityHigh", className: "text-brand-text-primary" },
+    average: { key: "radio.popularityAverage", className: "text-brand-text-primary" },
+    low: { key: "radio.popularityLow", className: "text-brand-text-secondary" },
+    veryLow: { key: "radio.popularityVeryLow", className: "text-brand-text-secondary" },
+  };
+
+  /** Maps each station's clickcount to a quintile tier across the current rows, keeping ties together. */
+  let popularityTierByKey = $derived.by(() => {
+    const map = new Map<string, PopularityTier>();
+    if (rows.length === 0) return map;
+    const sorted = rows.map((r) => r.station.clickcount).sort((a, b) => a - b);
+    const min = sorted[0];
+    const max = sorted[sorted.length - 1];
+    if (min === max) {
+      const tier: PopularityTier = max > 0 ? "average" : "veryLow";
+      for (const r of rows) map.set(r.key, tier);
+      return map;
+    }
+    const span = sorted.length - 1;
+    const tierByVal = new Map<number, PopularityTier>();
+    for (let i = 0; i < sorted.length;) {
+      const val = sorted[i];
+      let j = i;
+      while (j + 1 < sorted.length && sorted[j + 1] === val) j++;
+      if (val <= 0) {
+        tierByVal.set(val, "veryLow");
+      } else {
+        const pct = (i + j) / 2 / span;
+        const tier: PopularityTier =
+          pct >= 0.8
+            ? "veryHigh"
+            : pct >= 0.6
+              ? "high"
+              : pct >= 0.4
+                ? "average"
+                : pct >= 0.2
+                  ? "low"
+                  : "veryLow";
+        tierByVal.set(val, tier);
+      }
+      i = j + 1;
+    }
+    for (const r of rows) {
+      map.set(r.key, tierByVal.get(r.station.clickcount) ?? "veryLow");
+    }
+    return map;
+  });
+
   function formatHomepageLabel(url: string): string {
     try {
       return new URL(url).hostname.replace(/^www\./, "");
@@ -496,8 +548,10 @@
       {station.bitrate > 0 ? `${station.bitrate} kbps` : "—"}
     </div>
   {:else if col.key === "clickcount"}
-    <div class="text-right pr-3 text-brand-text-primary tabular-nums">
-      {formatCount(station.clickcount)}
+    {@const tier = popularityTierByKey.get(row.key) ?? "veryLow"}
+    {@const meta = POPULARITY_LABELS[tier]}
+    <div class="truncate pr-3 text-xs {meta.className}" title={formatCount(station.clickcount)}>
+      {i18n.t(meta.key)}
     </div>
   {:else if col.key === "votes"}
     <div class="text-right pr-3 text-brand-text-primary tabular-nums">

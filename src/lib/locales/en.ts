@@ -3347,6 +3347,11 @@ export const en = {
     columnGroupStation: "Station",
     columnGroupDirectory: "Directory",
     statusPlayable: "Playable",
+    popularityVeryHigh: "Very High",
+    popularityHigh: "High",
+    popularityAverage: "Average",
+    popularityLow: "Low",
+    popularityVeryLow: "Very Low",
   },
   visualizers: {
     voxel: "Voxel spectrum",

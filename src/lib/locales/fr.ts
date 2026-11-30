@@ -3444,6 +3444,11 @@ export const fr: DeepStringRecord<typeof en> = {
     columnGroupStation: "Station",
     columnGroupDirectory: "Répertoire",
     statusPlayable: "Lisible",
+    popularityVeryHigh: "Très élevée",
+    popularityHigh: "Élevée",
+    popularityAverage: "Moyenne",
+    popularityLow: "Faible",
+    popularityVeryLow: "Très faible",
   },
   visualizers: {
     voxel: "Spectre en voxels",

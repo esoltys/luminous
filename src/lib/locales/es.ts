@@ -3429,6 +3429,11 @@ export const es = {
     columnGroupStation: "Emisora",
     columnGroupDirectory: "Directorio",
     statusPlayable: "Reproducible",
+    popularityVeryHigh: "Muy alta",
+    popularityHigh: "Alta",
+    popularityAverage: "Media",
+    popularityLow: "Baja",
+    popularityVeryLow: "Muy baja",
   },
   visualizers: {
     voxel: "Espectro de vóxeles",

@@ -3420,6 +3420,11 @@ export const it = {
     columnGroupStation: "Stazione",
     columnGroupDirectory: "Directory",
     statusPlayable: "Riproducibile",
+    popularityVeryHigh: "Molto alta",
+    popularityHigh: "Alta",
+    popularityAverage: "Media",
+    popularityLow: "Bassa",
+    popularityVeryLow: "Molto bassa",
   },
   visualizers: {
     voxel: "Spettro a voxel",

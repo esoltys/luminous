@@ -88,9 +88,9 @@ export const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
     key: "clickcount",
     sortField: "clickcount",
     label: "radio.columnPopularity",
-    defaultWidth: "90px",
+    defaultWidth: "100px",
     group: "stats",
-    align: "right",
+    align: "left",
   },
   {
     key: "votes",
