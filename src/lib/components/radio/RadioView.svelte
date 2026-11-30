@@ -1,10 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { open } from "@tauri-apps/plugin-dialog";
   import {
     ArrowClockwiseIcon as RefreshCw,
     WarningCircleIcon as AlertCircle,
-    ExportIcon as Export,
     SparkleIcon as Sparkles,
     FolderOpenIcon as FolderInput,
   } from "phosphor-svelte";
@@ -43,25 +42,6 @@
     const rect = overflowButtonEl.getBoundingClientRect();
     overflowMenuPos = { x: Math.max(8, rect.left), y: rect.bottom + 8 };
     showOverflowMenu = true;
-  }
-
-  async function handleExportSavedStations() {
-    try {
-      const savePath = await save({
-        title: i18n.t("radio.exportStationsTooltip"),
-        defaultPath: "pinned-stations.pls",
-        filters: [
-          { name: "PLS Playlist (*.pls)", extensions: ["pls"] },
-          { name: "M3U8 Playlist (*.m3u8)", extensions: ["m3u8"] },
-          { name: "M3U Playlist (*.m3u)", extensions: ["m3u"] },
-        ],
-      });
-      if (savePath && typeof savePath === "string") {
-        await radioStore.exportSavedStations(savePath);
-      }
-    } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
-    }
   }
 
   onMount(() => {
@@ -237,16 +217,6 @@
         showAddStationModal = true;
       }}
     />
-    {#if radioStore.savedStations.length > 0}
-      <ContextMenuItem
-        icon={Export}
-        label={i18n.t("radio.exportStationsBtn")}
-        onclick={() => {
-          showOverflowMenu = false;
-          void handleExportSavedStations();
-        }}
-      />
-    {/if}
     {#if radioStore.status?.optedIn}
       <ContextMenuDivider />
       <ContextMenuItem

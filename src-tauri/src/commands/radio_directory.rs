@@ -514,19 +514,6 @@ pub async fn import_custom_radio_stations(
     .map_err(|e| e.to_string())
 }
 
-/// Exports all saved stations (`radio_saved`) to an M3U, M3U8, or PLS file (#2009).
-#[tauri::command]
-pub async fn export_saved_radio_stations(
-    export_path: String,
-    state: State<'_, AppState>,
-) -> Result<usize, String> {
-    crate::db::run_blocking(&state.db, move |conn| {
-        radio_directory::export_saved_stations(conn, &export_path)
-    })
-    .await
-    .map_err(|e| e.to_string())
-}
-
 /// Probes a radio station stream or playlist URL and returns connection status
 /// and stream headers without downloading the stream body (#2393).
 #[tauri::command]

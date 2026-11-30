@@ -1411,7 +1411,6 @@ pub fn run() {
             commands::radio_directory::update_custom_radio_station,
             commands::radio_directory::test_radio_station_url,
             commands::radio_directory::import_custom_radio_stations,
-            commands::radio_directory::export_saved_radio_stations,
             commands::radio_directory::get_saved_radio_stations,
             commands::radio_directory::reorder_saved_stations,
             commands::radio_directory::get_recent_radio_stations,

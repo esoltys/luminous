@@ -793,12 +793,6 @@ class RadioStore {
     }
   }
 
-  async exportSavedStations(exportPath: string): Promise<number> {
-    const count = await invoke<number>("export_saved_radio_stations", { exportPath });
-    toastStore.show(i18n.plural("radio.stationsExported", count), "success");
-    return count;
-  }
-
   private refreshDiscoverAndFacets() {
     this.persistFilters();
     void Promise.all([this.loadDiscover(), this.loadFacets()]);
