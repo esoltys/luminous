@@ -87,9 +87,16 @@ impl PlaylistManager {
     /// batched transaction to ensure immediate responsiveness even when adding
     /// tens of thousands of tracks. An undo op is recorded on success. If
     /// `song_ids` is empty, this is a no-op.
-    pub fn add_songs_to_playlist(&mut self, playlist_id: i64, song_ids: &[i64]) -> Result<()> {
+    ///
+    /// Returns the uuids of the new items in insertion order, so a caller can
+    /// mirror them into the live player when this playlist is playing.
+    pub fn add_songs_to_playlist(
+        &mut self,
+        playlist_id: i64,
+        song_ids: &[i64],
+    ) -> Result<Vec<String>> {
         if song_ids.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
 
         let conn = self.db.pool.get()?;
@@ -104,6 +111,7 @@ impl PlaylistManager {
             .unwrap_or(-1);
 
         let mut positions = Vec::with_capacity(song_ids.len());
+        let mut uuids = Vec::with_capacity(song_ids.len());
         // Scope the cached prepared statement so its borrow on `tx` ends
         // before touching the updated timestamp and committing.
         {
@@ -116,6 +124,7 @@ impl PlaylistManager {
                 let uuid = Uuid::new_v4().to_string();
                 stmt.execute(params![playlist_id, song_id, pos, uuid])?;
                 positions.push((pos, song_id));
+                uuids.push(uuid);
             }
         }
         self.touch_updated(&tx, playlist_id)?;
@@ -127,7 +136,7 @@ impl PlaylistManager {
         });
         self.redo_stack.clear();
 
-        Ok(())
+        Ok(uuids)
     }
 
     /// Appends Auto Continue (#1235) picks to the end of `playlist_id`,

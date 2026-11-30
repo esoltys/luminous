@@ -579,6 +579,33 @@ impl Player {
         self.order.append(items);
     }
 
+    /// Mirrors items just added to `playlist_id` into the live play order
+    /// when that playlist is the one playing, so `get_playlist_tracks` (which
+    /// serves the live order for the playing playlist) shows them. `items` is
+    /// the playlist's full order after the add and `added` the new item
+    /// uuids; a sorted playlist's new items land at their sorted place.
+    /// Returns false, changing nothing, when another playlist is playing.
+    pub fn sync_added_playlist_items(
+        &mut self,
+        playlist_id: i64,
+        items: Vec<PlaylistItem>,
+        added: &[String],
+    ) -> bool {
+        if self.current_playlist_id != Some(playlist_id) || added.is_empty() {
+            return false;
+        }
+        let added: std::collections::HashSet<&str> = added.iter().map(String::as_str).collect();
+        let order: Vec<String> = items.iter().map(|i| i.uuid.clone()).collect();
+        let new_items: Vec<PlaylistItem> = items
+            .into_iter()
+            .filter(|i| added.contains(i.uuid.as_str()))
+            .collect();
+        self.order.append(new_items);
+        self.order
+            .apply_order(&order, self.current_item_uuid.as_deref());
+        true
+    }
+
     /// Remove items from the in-memory `PlayOrder` by uuid, so the live
     /// player stops treating them as up-next after they're deleted from the
     /// backing DB playlist (mirrors `append_songs_to_playlist_items` for the
@@ -2004,6 +2031,61 @@ mod tests {
             "previous should move to the prior playlist track, not replay the current one"
         );
         assert_eq!(player.order.current_index(), Some(1));
+    }
+
+    /// Adding to the playlist that is playing must reach the live play order,
+    /// which `get_playlist_tracks` serves for that playlist — otherwise the
+    /// add is saved but the view never shows it.
+    #[tokio::test]
+    async fn test_items_added_to_playing_playlist_join_live_order() {
+        let (_temp_dir, db) = setup_test_db();
+        let db_arc = Arc::new(db);
+        {
+            let conn = db_arc.pool.get().unwrap();
+            for id in 1..=3i64 {
+                conn.execute(
+                    &format!(
+                        "INSERT INTO songs (id, path, title, artist, album, length_nanosec) VALUES ({id}, '/fake/path{id}.mp3', 'Track {id}', 'Artist', 'Album', 180000000000)"
+                    ),
+                    [],
+                )
+                .unwrap();
+            }
+        }
+        let mut manager = crate::playlist::PlaylistManager::new(db_arc.clone()).unwrap();
+        let playing = manager.create_playlist("Playing").unwrap();
+        let other = manager.create_playlist("Other").unwrap();
+        manager.add_songs_to_playlist(playing.id, &[1, 2]).unwrap();
+        manager.add_songs_to_playlist(other.id, &[1]).unwrap();
+
+        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let mut player = Player::new(db_arc.clone(), audio.clone());
+        let items = manager.get_playlist_tracks(playing.id).unwrap();
+        player
+            .play_playlist(items, 0, playing.id, None)
+            .await
+            .unwrap();
+
+        // Another playlist's add leaves the live order alone.
+        let added = manager.add_songs_to_playlist(other.id, &[2]).unwrap();
+        let other_items = manager.get_playlist_tracks(other.id).unwrap();
+        assert!(!player.sync_added_playlist_items(other.id, other_items, &added));
+        assert_eq!(player.get_playlist_tracks_in_playback_order().len(), 2);
+
+        // The playing playlist's add joins it, the current song unchanged.
+        let added = manager.add_songs_to_playlist(playing.id, &[3, 3]).unwrap();
+        assert_eq!(added.len(), 2);
+        let items = manager.get_playlist_tracks(playing.id).unwrap();
+        assert!(player.sync_added_playlist_items(playing.id, items.clone(), &added));
+        let live: Vec<String> = player
+            .get_playlist_tracks_in_playback_order()
+            .into_iter()
+            .map(|i| i.uuid)
+            .collect();
+        let saved: Vec<String> = items.into_iter().map(|i| i.uuid).collect();
+        assert_eq!(live, saved, "duplicates are distinct items and both appear");
+        assert_eq!(player.current_song.as_ref().unwrap().id, 1);
+        assert_eq!(player.order.current_index(), Some(0));
     }
 
     #[tokio::test]

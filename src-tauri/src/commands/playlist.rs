@@ -167,16 +167,34 @@ pub async fn get_playlist_tracks(
     with_playlists(&state, |pm| pm.get_playlist_tracks(playlist_id)).await
 }
 
+/// Appends songs to a playlist and, when it is the playlist being played,
+/// mirrors the new items into the live play order in the same call, since
+/// `get_playlist_tracks` serves that live order for the playing playlist.
 #[tauri::command]
 pub async fn add_to_playlist(
     playlist_id: i64,
     song_ids: Vec<i64>,
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    with_playlists(&state, |pm| {
+    use tauri::Emitter;
+
+    let added = with_playlists(&state, |pm| {
         pm.add_songs_to_playlist(playlist_id, &song_ids)
     })
-    .await
+    .await?;
+    if added.is_empty() || state.player.lock().await.current_playlist_id != Some(playlist_id) {
+        return Ok(());
+    }
+    // Read the new order before taking the player lock: the playlists lock
+    // must not nest inside it.
+    let items = with_playlists(&state, |pm| pm.get_playlist_tracks(playlist_id)).await?;
+    let mut player = state.player.lock().await;
+    if player.sync_added_playlist_items(playlist_id, items, &added) {
+        let playback_state = player.get_state().await;
+        let _ = app.emit("playback-state", playback_state);
+    }
+    Ok(())
 }
 
 /// Cascades a set of removed playlist-item uuids into the live playback
