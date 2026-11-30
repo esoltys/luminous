@@ -6,9 +6,8 @@
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     formatPlaylistItemCount,
-    getPlaylistSubtitle,
     getPlaylistDisplayName,
-    getPlaylistThemeKind,
+    getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
@@ -29,9 +28,9 @@
 
   let cardTitle = $derived(getPlaylistDisplayName(playlist));
 
-  let themeKind = $derived(getPlaylistThemeKind(playlist));
-
-  let subtitleLabel = $derived(getPlaylistSubtitle(playlist));
+  let presentation = $derived(getPlaylistKindAndSubtitle(playlist));
+  let themeKind = $derived(presentation.kind);
+  let subtitleLabel = $derived(presentation.subtitle);
 
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>

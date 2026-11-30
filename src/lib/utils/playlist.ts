@@ -679,41 +679,29 @@ export function getAutoPlaylistSubtitle(ref: Pick<AutoPlaylistRef, "kind" | "sel
 }
 
 /**
- * Returns the card theme kind and localized subtitle for a dynamic `Playlist`
- * row (both Smart Playlists and system auto-playlists), or `null` for plain
- * custom playlists.
+ * How any `Playlist` row presents itself: its card theme kind (frame colour and icon) and the
+ * localized one-line description shown under its name.
+ * - The Queue: kind `queue`, no subtitle.
+ * - Smart Playlists and smart radio station lists: kind `smart`, "Smart Playlist".
+ * - System auto-playlists: their own kind and subtitle (e.g. "115–130 BPM").
+ * - Everything else (user-made music playlists and radio station lists, including file-backed
+ *   ones): kind `manual`, "Custom Playlist".
  */
-export function getPlaylistAutoKindAndSubtitle(
-  playlist: Playlist,
-): { kind: PlaylistCardThemeKind; subtitle: string } | null {
-  if (!playlist.dynamic_enabled) return null;
-  if (isSmartPlaylist(playlist) || isStationList(playlist)) {
-    return { kind: "smart", subtitle: i18n.t("playlists.smartPlaylistLabel") };
+export function getPlaylistKindAndSubtitle(playlist: Playlist): {
+  kind: PlaylistCardThemeKind;
+  subtitle: string | null;
+} {
+  if (playlist.is_queue) return { kind: "queue", subtitle: null };
+  if (playlist.dynamic_enabled) {
+    if (isSmartPlaylist(playlist) || isStationList(playlist)) {
+      return { kind: "smart", subtitle: i18n.t("playlists.smartPlaylistLabel") };
+    }
+    const ref = autoPlaylistRefFromPlaylist(playlist);
+    if (ref) {
+      // `no_genre` has no materialized playlist row and no dedicated card theme.
+      const kind: PlaylistCardThemeKind = ref.kind === "no_genre" ? "genre" : ref.kind;
+      return { kind, subtitle: getAutoPlaylistSubtitle(ref) };
+    }
   }
-  const ref = autoPlaylistRefFromPlaylist(playlist);
-  if (!ref) return null;
-  // `no_genre` has no materialized playlist row and no dedicated card theme.
-  const kind: PlaylistCardThemeKind = ref.kind === "no_genre" ? "genre" : ref.kind;
-  return { kind, subtitle: getAutoPlaylistSubtitle(ref) };
-}
-
-/**
- * The card theme kind for any `Playlist` row, so every playlist gets a frame colour: the Queue,
- * then the Smart/auto kind of a dynamic playlist, and `manual` for everything else (user-made
- * music playlists and radio station lists, including file-backed ones).
- */
-export function getPlaylistThemeKind(playlist: Playlist): PlaylistCardThemeKind {
-  if (playlist.is_queue) return "queue";
-  return getPlaylistAutoKindAndSubtitle(playlist)?.kind ?? "manual";
-}
-
-/**
- * The localized one-line description shown under a playlist's name: the Smart/auto subtitle of a
- * dynamic playlist, "Custom Playlist" for user-made ones, and `null` for the Queue.
- */
-export function getPlaylistSubtitle(playlist: Playlist): string | null {
-  if (playlist.is_queue) return null;
-  return (
-    getPlaylistAutoKindAndSubtitle(playlist)?.subtitle ?? i18n.t("playlists.customPlaylistLabel")
-  );
+  return { kind: "manual", subtitle: i18n.t("playlists.customPlaylistLabel") };
 }

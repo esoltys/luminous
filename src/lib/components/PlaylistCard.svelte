@@ -20,10 +20,9 @@
 
   import {
     formatPlaylistItemCount,
-    getPlaylistSubtitle,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
-    getPlaylistThemeKind,
+    getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
 
   let {
@@ -62,8 +61,9 @@
 
   let topAlbums = $derived(songsToCoverStack(tracks.filter((t) => !!t.song).map((t) => t.song!)));
 
-  let subtitleLabel = $derived(getPlaylistSubtitle(playlist));
-  let themeKind = $derived(getPlaylistThemeKind(playlist));
+  let presentation = $derived(getPlaylistKindAndSubtitle(playlist));
+  let themeKind = $derived(presentation.kind);
+  let subtitleLabel = $derived(presentation.subtitle);
 
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
 
@@ -71,10 +71,10 @@
 </script>
 
 {#snippet cover()}
-  <!-- Every playlist sits in its kind's tinted frame; user-made ones use the `manual` kind. The
-       Queue always shows its icon, since its contents change constantly. -->
+  <!-- Every playlist sits in its kind's tinted frame (user-made ones use `manual`). The Queue
+       always shows its icon rather than cover art. -->
   <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
-    {#if topAlbums.length > 0 && !playlist.is_queue}
+    {#if topAlbums.length > 0 && themeKind !== "queue"}
       <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]" />
     {:else}
       <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />

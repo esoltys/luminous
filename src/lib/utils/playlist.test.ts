@@ -6,9 +6,7 @@ import {
   hasFillMode,
   getDaypartMixLabel,
   getDaypartMixSourceLabel,
-  getPlaylistAutoKindAndSubtitle,
-  getPlaylistThemeKind,
-  getPlaylistSubtitle,
+  getPlaylistKindAndSubtitle,
   getPlaylistCapabilities,
   getPlaylistDisplayName,
   getPopulationModeSuffix,
@@ -325,7 +323,7 @@ describe("getPlaylistDisplayName for the built-in Queue", () => {
   });
 });
 
-describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
+describe("autoPlaylistRefFromPlaylist & getPlaylistKindAndSubtitle", () => {
   const makePlaylist = (
     name: string,
     dynamic_spec?: string,
@@ -351,7 +349,7 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
       playlistId: 42,
       updated: 200,
     });
-    expect(getPlaylistAutoKindAndSubtitle(pl)).toEqual({
+    expect(getPlaylistKindAndSubtitle(pl)).toEqual({
       kind: "bpm",
       subtitle: "115–130 BPM",
     });
@@ -400,14 +398,14 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
     });
   });
 
-  it("returns null ref for plain custom playlists and smart playlists, while keeping smart card metadata", () => {
+  it("returns null ref for plain custom playlists and smart playlists, while keeping their card metadata", () => {
     const custom = makePlaylist("Road Trip", undefined, false, "custom");
     expect(autoPlaylistRefFromPlaylist(custom)).toBeNull();
-    expect(getPlaylistAutoKindAndSubtitle(custom)).toBeNull();
+    expect(getPlaylistKindAndSubtitle(custom).kind).toBe("manual");
 
     const smart = makePlaylist("High Rated Rock", "genre:rock rating:>=4", true, "smart");
     expect(autoPlaylistRefFromPlaylist(smart)).toBeNull();
-    expect(getPlaylistAutoKindAndSubtitle(smart)).toEqual({
+    expect(getPlaylistKindAndSubtitle(smart)).toEqual({
       kind: "smart",
       subtitle: i18n.t("playlists.smartPlaylistLabel"),
     });
@@ -417,39 +415,33 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistAutoKindAndSubtitle", () => {
     for (const spec of ["language:ja", "decade:1980s", "tag:canadian", "tag:Rock; rating:>=4"]) {
       const smart: Playlist = makePlaylist("User Smart", spec, true, "smart");
       expect(autoPlaylistRefFromPlaylist(smart), spec).toBeNull();
-      expect(getPlaylistAutoKindAndSubtitle(smart), spec).toEqual({
+      expect(getPlaylistKindAndSubtitle(smart), spec).toEqual({
         kind: "smart",
         subtitle: i18n.t("playlists.smartPlaylistLabel"),
       });
     }
   });
 
-  it("gives every playlist a theme kind, with user-made lists falling back to manual", () => {
-    expect(getPlaylistThemeKind(makePlaylist("Queue", undefined, false, "queue"))).toBe("queue");
-    expect(getPlaylistThemeKind(makePlaylist("1980s", "decade:1980s"))).toBe("decade");
-    expect(getPlaylistThemeKind(makePlaylist("Mine", "genre:rock", true, "smart"))).toBe("smart");
-    expect(getPlaylistThemeKind(makePlaylist("Soma", "tag:ambient", true, "station_list"))).toBe(
-      "smart",
-    );
-    expect(getPlaylistThemeKind(makePlaylist("Road Trip", undefined, false, "custom"))).toBe(
-      "manual",
-    );
-    expect(
-      getPlaylistThemeKind(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
-    ).toBe("manual");
-  });
-
-  it("labels user-made lists Custom Playlist, dynamic ones with their subtitle, and the Queue with none", () => {
-    expect(getPlaylistSubtitle(makePlaylist("Queue", undefined, false, "queue"))).toBeNull();
-    expect(getPlaylistSubtitle(makePlaylist("Mine", "genre:rock", true, "smart"))).toBe(
-      i18n.t("playlists.smartPlaylistLabel"),
-    );
-    expect(getPlaylistSubtitle(makePlaylist("Road Trip", undefined, false, "custom"))).toBe(
-      i18n.t("playlists.customPlaylistLabel"),
+  it("gives every playlist a kind and subtitle, with user-made lists as manual Custom Playlists", () => {
+    const smart = { kind: "smart", subtitle: i18n.t("playlists.smartPlaylistLabel") };
+    const manual = { kind: "manual", subtitle: i18n.t("playlists.customPlaylistLabel") };
+    expect(getPlaylistKindAndSubtitle(makePlaylist("Queue", undefined, false, "queue"))).toEqual({
+      kind: "queue",
+      subtitle: null,
+    });
+    expect(getPlaylistKindAndSubtitle(makePlaylist("1980s", "decade:1980s")).kind).toBe("decade");
+    expect(getPlaylistKindAndSubtitle(makePlaylist("Mine", "genre:rock", true, "smart"))).toEqual(
+      smart,
     );
     expect(
-      getPlaylistSubtitle(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
-    ).toBe(i18n.t("playlists.customPlaylistLabel"));
+      getPlaylistKindAndSubtitle(makePlaylist("Soma", "tag:ambient", true, "station_list")),
+    ).toEqual(smart);
+    expect(
+      getPlaylistKindAndSubtitle(makePlaylist("Road Trip", undefined, false, "custom")),
+    ).toEqual(manual);
+    expect(
+      getPlaylistKindAndSubtitle(makePlaylist("Kootenay Radio", undefined, false, "station_list")),
+    ).toEqual(manual);
   });
 });
 
