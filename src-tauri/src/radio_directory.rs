@@ -3384,7 +3384,7 @@ mod tests {
 
     #[test]
     fn add_custom_station_persists_separately_from_directory_sync_and_exports() {
-        let (dir, db) = test_db();
+        let (_dir, db) = test_db();
         let mut conn = db.pool.get().unwrap();
 
         let added = add_custom_station(

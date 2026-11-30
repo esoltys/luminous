@@ -52,6 +52,7 @@
   import StationListModal from "./radio/StationListModal.svelte";
   import RadioStationContextMenu from "./radio/RadioStationContextMenu.svelte";
   import RadioTable, { type RadioTableRow } from "./radio/RadioTable.svelte";
+  import { compareRadioRows, stationForPlaylistItem } from "../utils/radioColumns";
   import { parseSearchRules } from "../utils/filterParser";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -507,36 +508,13 @@
   function itemToRadioRow(item: PlaylistItem): RadioTableRow {
     const song = item.song;
     const uuid = stationUuidFromPath(song?.path)?.toLowerCase() ?? "";
-    const dir = uuid ? stationMetaByUuid.get(uuid) : undefined;
-    const fallbackStation: RadioDirectoryStation = {
-      stationuuid: uuid || item.uuid,
-      name: song?.title || item.url || "",
-      urlResolved: song?.stream_url || item.stream_url || item.url || "",
-      homepage: song?.url || "",
-      favicon: song?.art_manual || "",
-      tags: song?.genre ? song.genre.replace(/;/g, ", ") : "",
-      country: song?.artist || "",
-      countrycode: "",
-      language: song?.language || "",
-      codec: "",
-      bitrate: song?.bitrate ?? 0,
-      hls: false,
-      votes: 0,
-      clickcount: 0,
-      lastcheckok: !isItemUnavailable(item),
-      changeuuid: "",
-      updatedAt: song?.mtime ?? 0,
-      playable: !isItemUnavailable(item),
-      reducedQuality: false,
-    };
-    const station = dir
-      ? {
-          ...dir,
-          name: dir.name || fallbackStation.name,
-          favicon: dir.favicon || fallbackStation.favicon,
-        }
-      : fallbackStation;
     const trueUnavailable = isItemUnavailable(item);
+    const station = stationForPlaylistItem(
+      item,
+      uuid,
+      uuid ? stationMetaByUuid.get(uuid) : undefined,
+      trueUnavailable,
+    );
     return {
       key: item.uuid,
       station,
@@ -551,54 +529,6 @@
         : undefined,
       underlyingIndex: indexByUuid.get(item.uuid) ?? -1,
     };
-  }
-
-  function compareRadioRows(
-    a: RadioTableRow,
-    b: RadioTableRow,
-    field: string,
-    asc: boolean,
-  ): number {
-    const dir = asc ? 1 : -1;
-    const sa = a.station;
-    const sb = b.station;
-    const cmpStr = (x: string, y: string) =>
-      x.localeCompare(y, undefined, { sensitivity: "base" }) * dir;
-    const cmpNum = (x: number, y: number) => (x - y) * dir;
-    switch (field) {
-      case "name":
-        return cmpStr(sa.name, sb.name);
-      case "country":
-        return cmpStr(sa.country, sb.country);
-      case "language":
-        return cmpStr(sa.language, sb.language);
-      case "tags":
-        return cmpStr(sa.tags, sb.tags);
-      case "codec":
-        return cmpStr(sa.codec, sb.codec);
-      case "bitrate":
-        return cmpNum(sa.bitrate, sb.bitrate);
-      case "clickcount":
-        return cmpNum(sa.clickcount, sb.clickcount);
-      case "votes":
-        return cmpNum(sa.votes, sb.votes);
-      case "homepage":
-        return cmpStr(sa.homepage, sb.homepage);
-      case "url":
-        return cmpStr(sa.urlResolved, sb.urlResolved);
-      case "status":
-        return cmpNum(sa.playable && sa.lastcheckok ? 1 : 0, sb.playable && sb.lastcheckok ? 1 : 0);
-      case "rating":
-        return cmpNum(a.song?.rating ?? 0, b.song?.rating ?? 0);
-      case "playcount":
-        return cmpNum(a.song?.playcount ?? 0, b.song?.playcount ?? 0);
-      case "lastplayed":
-        return cmpNum(a.song?.lastplayed ?? 0, b.song?.lastplayed ?? 0);
-      case "added":
-        return cmpNum(a.song?.added ?? 0, b.song?.added ?? 0);
-      default:
-        return 0;
-    }
   }
 
   let radioRangeSelectionRows = $derived(

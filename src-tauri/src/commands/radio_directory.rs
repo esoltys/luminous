@@ -376,8 +376,8 @@ pub async fn create_manual_station_list(
         {
             let conn = db.pool.get()?;
             conn.execute(
-                "UPDATE playlists SET dynamic_spec = 'radio:manual', dynamic_enabled = 0 WHERE id = ?1",
-                rusqlite::params![created.id],
+                "UPDATE playlists SET dynamic_spec = ?1, dynamic_enabled = 0 WHERE id = ?2",
+                rusqlite::params![crate::models::MANUAL_RADIO_SPEC, created.id],
             )?;
         }
         pm.get_playlists()?

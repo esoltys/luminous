@@ -90,6 +90,23 @@
   }
 </script>
 
+{#snippet columnCheckbox(col: (typeof RADIO_TABLE_COLUMNS)[number], dimUnchecked: boolean)}
+  <label
+    class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs cursor-pointer {!dimUnchecked ||
+    isChecked(col.key)
+      ? 'text-brand-text-primary'
+      : 'text-brand-text-secondary'}"
+  >
+    <input
+      type="checkbox"
+      checked={isChecked(col.key)}
+      onchange={() => radioStore.toggleColumn(col.key)}
+      class="rounded accent-brand-accent"
+    />
+    {i18n.t(col.label)}
+  </label>
+{/snippet}
+
 <svelte:window onclick={handleWindowClick} onresize={() => showMenu && updateMenuPosition()} />
 
 <div class="relative radio-column-selector-container shrink-0 z-40">
@@ -126,17 +143,7 @@
         </div>
       {:else}
         {#each visibleInOrder as col (col.key)}
-          <label
-            class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs text-brand-text-primary cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={isChecked(col.key)}
-              onchange={() => radioStore.toggleColumn(col.key)}
-              class="rounded accent-brand-accent"
-            />
-            {i18n.t(col.label)}
-          </label>
+          {@render columnCheckbox(col, false)}
         {/each}
       {/if}
 
@@ -146,21 +153,7 @@
         {i18n.t("radio.columnGroupStation")}
       </div>
       {#each stationCols as col (col.key)}
-        <label
-          class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs cursor-pointer {isChecked(
-            col.key,
-          )
-            ? 'text-brand-text-primary'
-            : 'text-brand-text-secondary'}"
-        >
-          <input
-            type="checkbox"
-            checked={isChecked(col.key)}
-            onchange={() => radioStore.toggleColumn(col.key)}
-            class="rounded accent-brand-accent"
-          />
-          {i18n.t(col.label)}
-        </label>
+        {@render columnCheckbox(col, true)}
       {/each}
 
       <div
@@ -169,21 +162,7 @@
         {i18n.t("radio.columnGroupDirectory")}
       </div>
       {#each statsCols as col (col.key)}
-        <label
-          class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs cursor-pointer {isChecked(
-            col.key,
-          )
-            ? 'text-brand-text-primary'
-            : 'text-brand-text-secondary'}"
-        >
-          <input
-            type="checkbox"
-            checked={isChecked(col.key)}
-            onchange={() => radioStore.toggleColumn(col.key)}
-            class="rounded accent-brand-accent"
-          />
-          {i18n.t(col.label)}
-        </label>
+        {@render columnCheckbox(col, true)}
       {/each}
 
       <div
@@ -192,21 +171,7 @@
         Luminous
       </div>
       {#each luminousCols as col (col.key)}
-        <label
-          class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs cursor-pointer {isChecked(
-            col.key,
-          )
-            ? 'text-brand-text-primary'
-            : 'text-brand-text-secondary'}"
-        >
-          <input
-            type="checkbox"
-            checked={isChecked(col.key)}
-            onchange={() => radioStore.toggleColumn(col.key)}
-            class="rounded accent-brand-accent"
-          />
-          {i18n.t(col.label)}
-        </label>
+        {@render columnCheckbox(col, true)}
       {/each}
     </div>
   {/if}

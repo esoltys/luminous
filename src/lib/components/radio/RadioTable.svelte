@@ -38,6 +38,8 @@
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
   import {
     RADIO_TABLE_COLUMNS,
+    computePopularityTiers,
+    type PopularityTier,
     type RadioColumnKey,
     type RadioTableColumnDef,
   } from "../../utils/radioColumns";
@@ -364,8 +366,6 @@
     return n.toLocaleString();
   }
 
-  type PopularityTier = "veryHigh" | "high" | "average" | "low" | "veryLow";
-
   const POPULARITY_LABELS: Record<PopularityTier, { key: string; className: string }> = {
     veryHigh: { key: "radio.popularityVeryHigh", className: "text-brand-accent-text font-medium" },
     high: { key: "radio.popularityHigh", className: "text-brand-text-primary" },
@@ -374,47 +374,7 @@
     veryLow: { key: "radio.popularityVeryLow", className: "text-brand-text-secondary" },
   };
 
-  /** Maps each station's clickcount to a quintile tier across the current rows, keeping ties together. */
-  let popularityTierByKey = $derived.by(() => {
-    const map = new Map<string, PopularityTier>();
-    if (rows.length === 0) return map;
-    const sorted = rows.map((r) => r.station.clickcount).sort((a, b) => a - b);
-    const min = sorted[0];
-    const max = sorted[sorted.length - 1];
-    if (min === max) {
-      const tier: PopularityTier = max > 0 ? "average" : "veryLow";
-      for (const r of rows) map.set(r.key, tier);
-      return map;
-    }
-    const span = sorted.length - 1;
-    const tierByVal = new Map<number, PopularityTier>();
-    for (let i = 0; i < sorted.length;) {
-      const val = sorted[i];
-      let j = i;
-      while (j + 1 < sorted.length && sorted[j + 1] === val) j++;
-      if (val <= 0) {
-        tierByVal.set(val, "veryLow");
-      } else {
-        const pct = (i + j) / 2 / span;
-        const tier: PopularityTier =
-          pct >= 0.8
-            ? "veryHigh"
-            : pct >= 0.6
-              ? "high"
-              : pct >= 0.4
-                ? "average"
-                : pct >= 0.2
-                  ? "low"
-                  : "veryLow";
-        tierByVal.set(val, tier);
-      }
-      i = j + 1;
-    }
-    for (const r of rows) {
-      map.set(r.key, tierByVal.get(r.station.clickcount) ?? "veryLow");
-    }
-    return map;
-  });
+  let popularityTierByKey = $derived(computePopularityTiers(rows));
 
   function formatHomepageLabel(url: string): string {
     try {
