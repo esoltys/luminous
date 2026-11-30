@@ -9,9 +9,13 @@ export const SIDEBAR_NAV_TEXT_CLASS = "text-sm font-medium";
 /** Secondary caption text style for subtitles, device storage/sync status, and drag-expanded lists. */
 export const SIDEBAR_CAPTION_TEXT_CLASS = "text-xs font-normal";
 
-/** A quiet, non-interactive section heading ("Pinned", "Library", "Playlists", "Files"). */
+/** A quiet, non-interactive section heading (e.g. "Pinned"). */
 export const SIDEBAR_SECTION_LABEL_CLASS =
   "w-full px-3 pt-2.5 pb-0.5 text-xs font-medium text-brand-text-secondary truncate";
+
+/** Interactive collapsible section heading button ("Library", "Playlists", "Files", "Internet Radio"). */
+export const SIDEBAR_SECTION_BUTTON_CLASS =
+  "w-full flex items-center justify-between gap-2 px-3 pt-2.5 pb-0.5 text-xs font-medium text-brand-text-secondary hover:text-brand-text-primary transition-colors rounded-md cursor-pointer";
 
 /** Selected/unselected colours of a sub-item row; the selected one matches the main nav buttons. */
 export const SIDEBAR_ROW_SELECTED_CLASS =

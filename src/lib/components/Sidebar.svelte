@@ -13,6 +13,7 @@
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import MusicBrainzProfilePopover from "./MusicBrainzProfilePopover.svelte";
   import PinnedNavList from "./PinnedNavList.svelte";
+  import SidebarSectionHeader from "./SidebarSectionHeader.svelte";
   import SidebarFilesSection from "./files/SidebarFilesSection.svelte";
   import { untrack, onMount, type Component } from "svelte";
   import { fade, slide } from "../utils/motion";
@@ -39,7 +40,6 @@
   import { SIDEBAR_MIN_WIDTH_PX } from "../constants";
   import {
     SIDEBAR_CAPTION_TEXT_CLASS,
-    SIDEBAR_SECTION_LABEL_CLASS,
     SIDEBAR_SUB_TREE_CLASS,
     sidebarSubItemClass,
     sidebarTopItemLayoutClass,
@@ -199,12 +199,6 @@
   </button>
 {/snippet}
 
-<!-- Quiet section heading for the expanded sidebar: sentence case, not a button. The collapsed
-     sidebar has no room for text and keeps one icon button per section instead. -->
-{#snippet sectionLabel(text: string)}
-  <div class={SIDEBAR_SECTION_LABEL_CLASS}>{text}</div>
-{/snippet}
-
 <aside
   style="width: {width}px;"
   class="bg-brand-sidebar flex flex-col h-full text-brand-text-secondary select-none flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out {themeStore.isGlassTheme
@@ -250,11 +244,11 @@
             {/if}
           </button>
         {:else}
-          {@render sectionLabel(i18n.t("sidebar.collection"))}
+          <SidebarSectionHeader section="library" label={i18n.t("sidebar.collection")} />
         {/if}
 
-        {#if subItemsVisible}
-          <div class={SIDEBAR_SUB_TREE_CLASS}>
+        {#if subItemsVisible && navigationStore.isSectionExpanded("library")}
+          <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
             <button
               onclick={() => {
                 navigationStore.activeTab = "collection";
@@ -359,11 +353,11 @@
             {/if}
           </button>
         {:else}
-          {@render sectionLabel(i18n.t("sidebar.playlists"))}
+          <SidebarSectionHeader section="playlists" label={i18n.t("sidebar.playlists")} />
         {/if}
 
-        {#if subItemsVisible}
-          <div class={SIDEBAR_SUB_TREE_CLASS}>
+        {#if subItemsVisible && navigationStore.isSectionExpanded("playlists")}
+          <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
             <button
               onclick={() => openPlaylistsSubTab("auto")}
               class={sidebarSubItemClass(
@@ -451,11 +445,11 @@
           {/if}
         </button>
       {:else}
-        {@render sectionLabel(i18n.t("sidebar.radio"))}
+        <SidebarSectionHeader section="radio" label={i18n.t("sidebar.radio")} />
       {/if}
 
-      {#if subItemsVisible}
-        <div class={SIDEBAR_SUB_TREE_CLASS}>
+      {#if subItemsVisible && navigationStore.isSectionExpanded("radio")}
+        <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
           <button
             data-testid="radio-nav-my-stations"
             onclick={() => openRadioSubView("my_stations")}

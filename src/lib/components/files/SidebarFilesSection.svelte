@@ -2,6 +2,8 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { EjectIcon, FoldersIcon, StopIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
+  import SidebarSectionHeader from "../SidebarSectionHeader.svelte";
+  import { slide } from "../../utils/motion";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { filesStore, sameSource, sourceKey } from "../../stores/files.svelte";
   import { deviceIcon, sourceIcon } from "./sourceIcon";
@@ -17,7 +19,6 @@
     SIDEBAR_NAV_TEXT_CLASS,
     SIDEBAR_ROW_IDLE_CLASS,
     SIDEBAR_ROW_SELECTED_CLASS,
-    SIDEBAR_SECTION_LABEL_CLASS,
     SIDEBAR_SUB_TREE_CLASS,
     sidebarSubItemClass,
   } from "../../utils/sidebarNav";
@@ -103,14 +104,11 @@
       </span>
     </button>
   {:else}
-    <!-- A quiet section label like Library and Playlists. -->
-    <div class={SIDEBAR_SECTION_LABEL_CLASS}>
-      {i18n.t("sidebar.files")}
-    </div>
+    <SidebarSectionHeader section="files" label={i18n.t("sidebar.files")} />
   {/if}
 
-  {#if showSubItems}
-    <div class={SIDEBAR_SUB_TREE_CLASS}>
+  {#if showSubItems && navigationStore.isSectionExpanded("files")}
+    <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
       {#if filesStore.loaded && filesStore.sources.length === 0}
         <button
           onclick={addMusicFolder}
