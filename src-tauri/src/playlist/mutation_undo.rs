@@ -87,16 +87,9 @@ impl PlaylistManager {
     /// batched transaction to ensure immediate responsiveness even when adding
     /// tens of thousands of tracks. An undo op is recorded on success. If
     /// `song_ids` is empty, this is a no-op.
-    ///
-    /// Returns the uuids of the new items in insertion order, so a caller can
-    /// mirror them into the live player when this playlist is playing.
-    pub fn add_songs_to_playlist(
-        &mut self,
-        playlist_id: i64,
-        song_ids: &[i64],
-    ) -> Result<Vec<String>> {
+    pub fn add_songs_to_playlist(&mut self, playlist_id: i64, song_ids: &[i64]) -> Result<()> {
         if song_ids.is_empty() {
-            return Ok(Vec::new());
+            return Ok(());
         }
 
         let conn = self.db.pool.get()?;
@@ -111,7 +104,6 @@ impl PlaylistManager {
             .unwrap_or(-1);
 
         let mut positions = Vec::with_capacity(song_ids.len());
-        let mut uuids = Vec::with_capacity(song_ids.len());
         // Scope the cached prepared statement so its borrow on `tx` ends
         // before touching the updated timestamp and committing.
         {
@@ -124,7 +116,6 @@ impl PlaylistManager {
                 let uuid = Uuid::new_v4().to_string();
                 stmt.execute(params![playlist_id, song_id, pos, uuid])?;
                 positions.push((pos, song_id));
-                uuids.push(uuid);
             }
         }
         self.touch_updated(&tx, playlist_id)?;
@@ -136,7 +127,7 @@ impl PlaylistManager {
         });
         self.redo_stack.clear();
 
-        Ok(uuids)
+        Ok(())
     }
 
     /// Appends Auto Continue (#1235) picks to the end of `playlist_id`,
@@ -600,14 +591,16 @@ impl PlaylistManager {
         Ok(())
     }
 
-    /// Pops and applies the most recent undo op. Returns `Ok(false)` rather
-    /// than erroring when the stack is empty — the frontend calls this with
-    /// no error handling, and "nothing left to undo" is a routine state a
-    /// user reaches by clicking one time too many, not a failure.
-    pub fn undo(&mut self) -> Result<bool> {
+    /// Pops and applies the most recent undo op, returning the playlist it
+    /// changed. Returns `Ok(None)` rather than erroring when the stack is
+    /// empty — the frontend calls this with no error handling, and "nothing
+    /// left to undo" is a routine state a user reaches by clicking one time
+    /// too many, not a failure.
+    pub fn undo(&mut self) -> Result<Option<i64>> {
         let Some(op) = self.undo_stack.pop() else {
-            return Ok(false);
+            return Ok(None);
         };
+        let changed = op.playlist_id();
         match &op {
             PlaylistOp::Move {
                 playlist_id,
@@ -696,15 +689,17 @@ impl PlaylistManager {
         }
         self.nudge_writer();
         self.redo_stack.push(op);
-        Ok(true)
+        Ok(Some(changed))
     }
 
-    /// Pops and applies the most recent redo op. See [`Self::undo`] for why
-    /// an empty stack is `Ok(false)` rather than an error.
-    pub fn redo(&mut self) -> Result<bool> {
+    /// Pops and applies the most recent redo op, returning the playlist it
+    /// changed. See [`Self::undo`] for why an empty stack is `Ok(None)`
+    /// rather than an error.
+    pub fn redo(&mut self) -> Result<Option<i64>> {
         let Some(op) = self.redo_stack.pop() else {
-            return Ok(false);
+            return Ok(None);
         };
+        let changed = op.playlist_id();
         match &op {
             PlaylistOp::Move {
                 playlist_id,
@@ -760,7 +755,7 @@ impl PlaylistManager {
         }
         self.nudge_writer();
         self.undo_stack.push(op);
-        Ok(true)
+        Ok(Some(changed))
     }
 }
 
@@ -788,8 +783,8 @@ mod tests {
         // routine `Ok(false)`, not an error, since the frontend calls these
         // with no error handling and reaching the end of the stack is
         // something a user can trigger just by clicking one time too many.
-        assert!(!manager.undo().unwrap());
-        assert!(!manager.redo().unwrap());
+        assert!(manager.undo().unwrap().is_none());
+        assert!(manager.redo().unwrap().is_none());
     }
 
     #[test]
@@ -1077,13 +1072,13 @@ mod tests {
         assert_eq!(pl.sort_field, None);
 
         // One undo restores both the old manual order and the sort.
-        assert!(manager.undo().unwrap());
+        assert!(manager.undo().unwrap().is_some());
         assert_eq!(titles(&manager, id), ["A", "B", "C", "D"]);
         manager.set_playlist_sort(id, None, true).unwrap();
         assert_eq!(titles(&manager, id), ["D", "B", "C", "A"]);
         manager.set_playlist_sort(id, Some("title"), true).unwrap();
 
-        assert!(manager.redo().unwrap());
+        assert!(manager.redo().unwrap().is_some());
         assert_eq!(titles(&manager, id), ["A", "D", "B", "C"]);
     }
 
@@ -1205,7 +1200,7 @@ mod tests {
         let tracks = manager.get_playlist_tracks(pl.id).unwrap();
         assert!(tracks.is_empty());
         // No-op operation does not pollute the undo stack
-        assert!(!manager.undo().unwrap());
+        assert!(manager.undo().unwrap().is_none());
     }
 
     #[test]
@@ -1254,11 +1249,11 @@ mod tests {
             assert_eq!(item.song.as_ref().map(|s| s.id), Some((idx + 1) as i64));
         }
 
-        assert!(manager.undo().unwrap());
+        assert!(manager.undo().unwrap().is_some());
         let tracks_after_undo = manager.get_playlist_tracks(pl.id).unwrap();
         assert!(tracks_after_undo.is_empty());
 
-        assert!(manager.redo().unwrap());
+        assert!(manager.redo().unwrap().is_some());
         let tracks_after_redo = manager.get_playlist_tracks(pl.id).unwrap();
         assert_eq!(tracks_after_redo.len(), 1000);
     }
@@ -1304,11 +1299,11 @@ mod tests {
 
             let result = (|| {
                 for expected in states.iter().rev().skip(1) {
-                    proptest::prop_assert!(manager.undo().unwrap());
+                    proptest::prop_assert!(manager.undo().unwrap().is_some());
                     proptest::prop_assert_eq!(&uuids(&manager), expected);
                 }
                 for expected in states.iter().skip(1) {
-                    proptest::prop_assert!(manager.redo().unwrap());
+                    proptest::prop_assert!(manager.redo().unwrap().is_some());
                     proptest::prop_assert_eq!(&uuids(&manager), expected);
                 }
                 Ok(())

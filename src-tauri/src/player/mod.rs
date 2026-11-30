@@ -579,31 +579,51 @@ impl Player {
         self.order.append(items);
     }
 
-    /// Mirrors items just added to `playlist_id` into the live play order
-    /// when that playlist is the one playing, so `get_playlist_tracks` (which
-    /// serves the live order for the playing playlist) shows them. `items` is
-    /// the playlist's full order after the add and `added` the new item
-    /// uuids; a sorted playlist's new items land at their sorted place.
-    /// Returns false, changing nothing, when another playlist is playing.
-    pub fn sync_added_playlist_items(
-        &mut self,
-        playlist_id: i64,
-        items: Vec<PlaylistItem>,
-        added: &[String],
-    ) -> bool {
-        if self.current_playlist_id != Some(playlist_id) || added.is_empty() {
-            return false;
+    /// Makes the loaded items match `items`, the playing playlist's contents
+    /// in its order, after any edit to it: items no longer in it are
+    /// dropped, new ones are added, and the rest are rearranged, with the
+    /// same bookkeeping as `reorder_playlist_items` (the playing item stays
+    /// current; history follows its items with shuffle off, or keeps its
+    /// play-order slots with shuffle on). A playing item that was removed
+    /// keeps playing to the end, then playback continues with the item that
+    /// followed it.
+    pub fn follow_playlist(&mut self, items: Vec<PlaylistItem>) {
+        use std::collections::HashSet;
+
+        let current = self.current_item_uuid.clone();
+        let mut order: Vec<String> = items.iter().map(|i| i.uuid.clone()).collect();
+        let wanted: HashSet<String> = order.iter().cloned().collect();
+        let held = self.order.items();
+        let held_uuids: HashSet<String> = held.iter().map(|i| i.uuid.clone()).collect();
+        let gone: Vec<String> = held
+            .iter()
+            .filter(|i| !wanted.contains(&i.uuid))
+            .map(|i| i.uuid.clone())
+            .collect();
+
+        // Removing never drops the playing item (see
+        // `remove_songs_from_playlist_items`), so give it a place in the new
+        // order: just before the first surviving item that followed it.
+        if let Some(cur) = current.as_deref().filter(|c| !wanted.contains(*c)) {
+            if let Some(pos) = held.iter().position(|i| i.uuid == cur) {
+                let at = held[pos + 1..]
+                    .iter()
+                    .find(|i| wanted.contains(&i.uuid))
+                    .and_then(|next| order.iter().position(|u| *u == next.uuid))
+                    .unwrap_or(order.len());
+                order.insert(at, cur.to_string());
+            }
         }
-        let added: std::collections::HashSet<&str> = added.iter().map(String::as_str).collect();
-        let order: Vec<String> = items.iter().map(|i| i.uuid.clone()).collect();
+
         let new_items: Vec<PlaylistItem> = items
             .into_iter()
-            .filter(|i| added.contains(i.uuid.as_str()))
+            .filter(|i| !held_uuids.contains(&i.uuid))
             .collect();
+        if !gone.is_empty() {
+            self.order.remove_by_uuids(&gone, current.as_deref());
+        }
         self.order.append(new_items);
-        self.order
-            .apply_order(&order, self.current_item_uuid.as_deref());
-        true
+        self.order.apply_order(&order, current.as_deref());
     }
 
     /// Remove items from the in-memory `PlayOrder` by uuid, so the live
@@ -623,17 +643,6 @@ impl Player {
     pub fn reorder_playlist_items(&mut self, from: usize, to: usize) {
         self.order
             .reorder(from, to, self.current_item_uuid.as_deref());
-    }
-
-    /// Rearranges the loaded playlist items into `order` (item uuids) after
-    /// a sort or move — the general permutation behind
-    /// `reorder_playlist_items`, with the same bookkeeping: the playing item
-    /// stays current, and history follows its items (shuffle off) or keeps
-    /// its play-order slots (shuffle on). Items missing from `order` keep
-    /// their relative order after the listed ones; unknown uuids are ignored.
-    pub fn apply_playlist_order(&mut self, order: &[String]) {
-        self.order
-            .apply_order(order, self.current_item_uuid.as_deref());
     }
 
     /// Clear all in-memory playlist items and play-next state when the Queue is cleared.
@@ -2033,11 +2042,11 @@ mod tests {
         assert_eq!(player.order.current_index(), Some(1));
     }
 
-    /// Adding to the playlist that is playing must reach the live play order,
+    /// Every edit to the playing playlist must reach the loaded play order,
     /// which `get_playlist_tracks` serves for that playlist — otherwise the
-    /// add is saved but the view never shows it.
+    /// edit is saved but the view never shows it.
     #[tokio::test]
-    async fn test_items_added_to_playing_playlist_join_live_order() {
+    async fn test_follow_playlist_tracks_adds_removals_and_undo() {
         let (_temp_dir, db) = setup_test_db();
         let db_arc = Arc::new(db);
         {
@@ -2054,9 +2063,7 @@ mod tests {
         }
         let mut manager = crate::playlist::PlaylistManager::new(db_arc.clone()).unwrap();
         let playing = manager.create_playlist("Playing").unwrap();
-        let other = manager.create_playlist("Other").unwrap();
         manager.add_songs_to_playlist(playing.id, &[1, 2]).unwrap();
-        manager.add_songs_to_playlist(other.id, &[1]).unwrap();
 
         let audio = Arc::new(Mutex::new(AudioEngine::new()));
         let mut player = Player::new(db_arc.clone(), audio.clone());
@@ -2066,26 +2073,50 @@ mod tests {
             .await
             .unwrap();
 
-        // Another playlist's add leaves the live order alone.
-        let added = manager.add_songs_to_playlist(other.id, &[2]).unwrap();
-        let other_items = manager.get_playlist_tracks(other.id).unwrap();
-        assert!(!player.sync_added_playlist_items(other.id, other_items, &added));
-        assert_eq!(player.get_playlist_tracks_in_playback_order().len(), 2);
+        let uuids = |items: Vec<PlaylistItem>| -> Vec<String> {
+            items.into_iter().map(|i| i.uuid).collect()
+        };
+        let follow = |player: &mut Player, manager: &crate::playlist::PlaylistManager| {
+            let saved = manager.get_playlist_tracks(playing.id).unwrap();
+            player.follow_playlist(saved.clone());
+            (
+                uuids(player.get_playlist_tracks_in_playback_order()),
+                uuids(saved),
+            )
+        };
 
-        // The playing playlist's add joins it, the current song unchanged.
-        let added = manager.add_songs_to_playlist(playing.id, &[3, 3]).unwrap();
-        assert_eq!(added.len(), 2);
-        let items = manager.get_playlist_tracks(playing.id).unwrap();
-        assert!(player.sync_added_playlist_items(playing.id, items.clone(), &added));
-        let live: Vec<String> = player
-            .get_playlist_tracks_in_playback_order()
-            .into_iter()
-            .map(|i| i.uuid)
-            .collect();
-        let saved: Vec<String> = items.into_iter().map(|i| i.uuid).collect();
-        assert_eq!(live, saved, "duplicates are distinct items and both appear");
+        // An add joins the loaded order; a duplicate is its own item.
+        manager.add_songs_to_playlist(playing.id, &[3, 3]).unwrap();
+        let (live, saved) = follow(&mut player, &manager);
+        assert_eq!(live.len(), 4);
+        assert_eq!(live, saved);
         assert_eq!(player.current_song.as_ref().unwrap().id, 1);
+
+        // Undoing it takes both out again.
+        assert_eq!(manager.undo().unwrap(), Some(playing.id));
+        let (live, saved) = follow(&mut player, &manager);
+        assert_eq!(live, saved);
         assert_eq!(player.order.current_index(), Some(0));
+
+        // Removing the playing item keeps it current, in its old slot, so
+        // playback carries on with the item that followed it.
+        let playing_uuid = player.current_item_uuid.clone().unwrap();
+        manager
+            .remove_from_playlist(playing.id, std::slice::from_ref(&playing_uuid))
+            .unwrap();
+        let (live, saved) = follow(&mut player, &manager);
+        assert_eq!(saved.len(), 1);
+        assert_eq!(live, vec![playing_uuid.clone(), saved[0].clone()]);
+        assert_eq!(player.order.current_index(), Some(0));
+
+        // Undoing the removal brings the saved and loaded orders back together.
+        assert_eq!(manager.undo().unwrap(), Some(playing.id));
+        let (live, saved) = follow(&mut player, &manager);
+        assert_eq!(live, saved);
+        assert_eq!(
+            player.current_item_uuid.as_deref(),
+            Some(playing_uuid.as_str())
+        );
     }
 
     #[tokio::test]
