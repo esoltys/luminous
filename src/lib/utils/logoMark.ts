@@ -31,7 +31,7 @@ export const SWOOSH_PATH =
 export const RING_WIDTH_RANGE = [5, 21] as const;
 /** How far the swoosh swells beyond its outline on every side. */
 export const SWOOSH_SWELL = 4;
-/** Radius of the burst halo around the dot. */
+/** Radius of the reactive logo's burst halo around the dot; the voxel logo uses a tighter one. */
 export const HALO_R_RANGE = [16, 39] as const;
 
 /** Straight segments per curve: the longest curve is under 10 units, so error stays invisible. */

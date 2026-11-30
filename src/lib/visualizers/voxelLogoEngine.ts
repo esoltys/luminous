@@ -5,7 +5,6 @@ import {
   DOT_R,
   DOT_X,
   DOT_Y,
-  HALO_R_RANGE,
   MARK_CENTER,
   MARK_COLORS,
   RING_R,
@@ -33,7 +32,12 @@ const SWOOSH_REACH = 0.4;
 
 const RING_HALF_MIN = RING_WIDTH_RANGE[0] / 2;
 const RING_HALF_RANGE = (RING_WIDTH_RANGE[1] - RING_WIDTH_RANGE[0]) / 2;
-const [HALO_R_MIN, HALO_R_MAX] = HALO_R_RANGE;
+/**
+ * Radius of the burst halo around the dot. Tighter than the reactive logo's: its blur fades out
+ * softly, but lit cells read as part of one solid white ball and cover the swoosh.
+ */
+const HALO_R_MIN = 16;
+const HALO_R_MAX = 26;
 const GLOW_R_MIN = RING_OUTER;
 const GLOW_R_RANGE = 34;
 /** Under reduced motion the geometry holds at mid-range sizes and only brightness follows the music. */
