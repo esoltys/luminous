@@ -59,9 +59,10 @@ export interface ExtractedColors {
 }
 
 /**
- * Indigo, the Luminous UI accent (badges, buttons, sliders, active states). The fixed Indigo/Gold brand colors in app-icon.svg belong to
- * the app mark, not the theme. Against the dark canvas it clears WCAG 1.4.11's 3:1 non-text threshold; accent-colored
- * *text* is lifted to 4.5:1 separately via clampForContrast().
+ * Indigo, the Luminous UI accent (badges, buttons, sliders, active states). The fixed
+ * Indigo/Gold brand colors in app-icon.svg belong to the app mark, not the theme. Against the
+ * dark canvas it clears WCAG 1.4.11's 3:1 non-text threshold; accent-colored *text* is lifted
+ * to 4.5:1 separately via clampForContrast().
  */
 const LUMINOUS_ACCENT = "#4f5bd5";
 
