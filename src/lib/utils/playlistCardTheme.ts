@@ -91,7 +91,8 @@ const THEMES: Record<PlaylistCardThemeKind, PlaylistCardTheme> = {
     tintClass: "bg-[#C4B5FD]/15 border-[#C4B5FD]/30",
     gradientClass:
       "from-[#7C3AED]/25 to-[#C4B5FD]/15 border-[#C4B5FD]/30 shadow-[0_0_20px_2px_rgba(196,181,253,0.35)]",
-    iconColorClass: "text-[#C4B5FD]",
+    // Deeper than the lavender frame so the glyph stays legible on light themes.
+    iconColorClass: "text-[#8B5CF6]",
     badgeColorClass: "bg-[#7C3AED] text-white",
   },
   file: {
