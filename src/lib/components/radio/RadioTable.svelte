@@ -37,8 +37,9 @@
   import { formatDateAdded } from "../../utils/date";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
   import {
-    RADIO_TABLE_COLUMNS,
     computePopularityTiers,
+    radioColumnGroups,
+    radioColumnsFor,
     type PopularityTier,
     type RadioColumnKey,
     type RadioTableColumnDef,
@@ -48,7 +49,7 @@
   import NowPlayingBars from "../NowPlayingBars.svelte";
   import SongRating from "../SongRating.svelte";
   import SortableHeader from "../SortableHeader.svelte";
-  import RadioColumnSelector from "./RadioColumnSelector.svelte";
+  import ColumnSelector from "../ColumnSelector.svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
 
   interface Props {
@@ -102,7 +103,9 @@
     interactiveWhenDisabled = false,
   }: Props = $props();
 
-  let columnSelector = $state<ReturnType<typeof RadioColumnSelector> | undefined>(undefined);
+  let columnSelector = $state<ReturnType<typeof ColumnSelector<RadioColumnKey>> | undefined>(
+    undefined,
+  );
   let defaultContextMenu = $state<{
     x: number;
     y: number;
@@ -248,7 +251,7 @@
     if (!target) return;
     if (
       target.closest(
-        "[data-radio-row], [data-floating-toolbar], [data-context-menu], [role='menu'], [role='dialog'], .column-selector-menu, .radio-column-selector-menu",
+        "[data-radio-row], [data-floating-toolbar], [data-context-menu], [role='menu'], [role='dialog'], .column-selector-menu",
       )
     ) {
       return;
@@ -317,11 +320,8 @@
   }
 
   // --- Visible columns & grid template ---
-  let activeColumns = $derived(
-    RADIO_TABLE_COLUMNS.filter(
-      (col) => (mode === "playlist" || !col.playlistOnly) && radioStore.visibleColumns[col.key],
-    ),
-  );
+  let offeredColumns = $derived(radioColumnsFor(mode));
+  let activeColumns = $derived(offeredColumns.filter((col) => radioStore.visibleColumns[col.key]));
 
   let gridColsStyle = $derived.by(() => {
     const cw = radioStore.columnWidths;
@@ -716,10 +716,12 @@
   </div>
 {/snippet}
 
-<RadioColumnSelector
+<ColumnSelector
   bind:this={columnSelector}
-  hideTrigger
-  showPlaylistColumns={mode === "playlist"}
+  columns={offeredColumns}
+  groups={radioColumnGroups(offeredColumns)}
+  visible={radioStore.visibleColumns}
+  onToggle={(key) => radioStore.toggleColumn(key)}
 />
 
 <div

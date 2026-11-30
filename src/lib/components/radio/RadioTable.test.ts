@@ -79,7 +79,7 @@ describe("RadioTable.svelte", () => {
     expect(getByText("Very Low")).toBeInTheDocument();
   });
 
-  it("toggles columns independently via RadioColumnSelector on header right-click", async () => {
+  it("toggles columns independently via the column selector on header right-click", async () => {
     const { getByTestId, queryByText, getByText } = render(RadioTable, {
       props: {
         rows: makeRows(),
@@ -94,7 +94,7 @@ describe("RadioTable.svelte", () => {
     await fireEvent.contextMenu(header, { clientX: 100, clientY: 100 });
     await tick();
 
-    const menu = getByTestId("radio-column-selector-menu");
+    const menu = getByTestId("column-selector-menu");
     expect(menu).toBeInTheDocument();
 
     radioStore.toggleColumn("language");
