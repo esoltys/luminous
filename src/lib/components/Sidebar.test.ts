@@ -23,9 +23,20 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),
 }));
 
+vi.mock("../utils/motion", () => ({
+  fade: () => ({ duration: 0 }),
+  slide: () => ({ duration: 0 }),
+}));
+
 describe("Sidebar.svelte", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
+    for (const section of ["library", "playlists", "files", "radio"] as const) {
+      if (!navigationStore.isSectionExpanded(section)) {
+        navigationStore.toggleSection(section);
+      }
+    }
     i18n.currentLocale = "en-CA";
     navigationStore.activeTab = "collection";
     navigationStore.activeSubTab = "songs";
@@ -71,13 +82,39 @@ describe("Sidebar.svelte", () => {
     expect(queryByRole("button", { name: /albums/i })).not.toBeNull();
   });
 
-  it("labels the Library and Playlists sections as plain text, not buttons, when expanded", () => {
-    const { getByText, queryByRole, queryByTitle } = render(Sidebar, { props: { width: 256 } });
-    expect(getByText("Library")).toBeInTheDocument();
-    expect(getByText("Playlists")).toBeInTheDocument();
-    expect(queryByRole("button", { name: "Library" })).toBeNull();
-    expect(queryByRole("button", { name: "Playlists" })).toBeNull();
+  it("renders Library, Playlists, Files, and Internet Radio headings as collapsible buttons when expanded", () => {
+    const { getByRole, queryByTitle } = render(Sidebar, { props: { width: 256 } });
+    for (const name of ["Library", "Playlists", "Files", "Internet Radio"]) {
+      expect(getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
+    }
     expect(queryByTitle("Library")).toBeNull();
+  });
+
+  it("toggles Library, Playlists, Files, and Internet Radio sections when their headings are clicked", async () => {
+    filesStore.loaded = true;
+    filesStore.sources = [];
+    const { getByTestId, queryByText } = render(Sidebar, { props: { width: 256 } });
+
+    const cases = [
+      { testId: "sidebar-section-library", childText: i18n.t("sidebar.artists") },
+      { testId: "sidebar-section-playlists", childText: i18n.t("sidebar.playlistsAuto") },
+      { testId: "sidebar-section-files", childText: i18n.t("files.addMusicFolder") },
+      { testId: "sidebar-section-radio", childText: i18n.t("radio.myStationsTab") },
+    ] as const;
+
+    for (const { testId, childText } of cases) {
+      const heading = getByTestId(testId);
+      expect(heading).toHaveAttribute("aria-expanded", "true");
+      expect(queryByText(childText)).toBeInTheDocument();
+
+      await fireEvent.click(heading);
+      expect(heading).toHaveAttribute("aria-expanded", "false");
+      expect(queryByText(childText)).not.toBeInTheDocument();
+
+      await fireEvent.click(heading);
+      expect(heading).toHaveAttribute("aria-expanded", "true");
+      expect(queryByText(childText)).toBeInTheDocument();
+    }
   });
 
   it("keeps one icon button per section and no text labels when collapsed (width < 180)", () => {
@@ -286,7 +323,7 @@ describe("Sidebar.svelte - Files section", () => {
     const { getByRole, getByText, queryByRole } = render(Sidebar, { props: { width: 256 } });
 
     expect(getByText("Files")).toBeInTheDocument();
-    expect(queryByRole("button", { name: "Files" })).toBeNull();
+    expect(getByRole("button", { name: "Files" })).toHaveAttribute("aria-expanded", "true");
     expect(getByRole("button", { name: /add a music folder/i })).toBeInTheDocument();
     expect(queryByRole("button", { name: /artists/i })).toBeNull();
   });
@@ -442,9 +479,9 @@ describe("Sidebar.svelte - File Drag & Drop (#1888)", () => {
       expect(btn).toHaveClass("text-sm", "font-medium");
       expect(btn).not.toHaveClass("text-xs", "font-semibold");
     }
-    for (const heading of ["Library", "Playlists", "Files"]) {
-      const label = getByText(heading);
-      expect(label).toHaveClass("text-xs", "font-medium");
+    for (const heading of ["Library", "Playlists", "Files", "Internet Radio"]) {
+      const btn = getByRole("button", { name: heading });
+      expect(btn).toHaveClass("text-xs", "font-medium");
     }
   });
 

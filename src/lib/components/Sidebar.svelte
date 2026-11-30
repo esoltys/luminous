@@ -13,6 +13,7 @@
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import MusicBrainzProfilePopover from "./MusicBrainzProfilePopover.svelte";
   import PinnedNavList from "./PinnedNavList.svelte";
+  import SidebarSection from "./SidebarSection.svelte";
   import SidebarFilesSection from "./files/SidebarFilesSection.svelte";
   import { untrack, onMount, type Component } from "svelte";
   import { fade, slide } from "../utils/motion";
@@ -39,8 +40,6 @@
   import { SIDEBAR_MIN_WIDTH_PX } from "../constants";
   import {
     SIDEBAR_CAPTION_TEXT_CLASS,
-    SIDEBAR_SECTION_LABEL_CLASS,
-    SIDEBAR_SUB_TREE_CLASS,
     sidebarSubItemClass,
     sidebarTopItemLayoutClass,
   } from "../utils/sidebarNav";
@@ -199,12 +198,6 @@
   </button>
 {/snippet}
 
-<!-- Quiet section heading for the expanded sidebar: sentence case, not a button. The collapsed
-     sidebar has no room for text and keeps one icon button per section instead. -->
-{#snippet sectionLabel(text: string)}
-  <div class={SIDEBAR_SECTION_LABEL_CLASS}>{text}</div>
-{/snippet}
-
 <aside
   style="width: {width}px;"
   class="bg-brand-sidebar flex flex-col h-full text-brand-text-secondary select-none flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out {themeStore.isGlassTheme
@@ -250,11 +243,11 @@
             {/if}
           </button>
         {:else}
-          {@render sectionLabel(i18n.t("sidebar.collection"))}
-        {/if}
-
-        {#if subItemsVisible}
-          <div class={SIDEBAR_SUB_TREE_CLASS}>
+          <SidebarSection
+            section="library"
+            label={i18n.t("sidebar.collection")}
+            showSubItems={subItemsVisible}
+          >
             <button
               onclick={() => {
                 navigationStore.activeTab = "collection";
@@ -334,7 +327,7 @@
                 <span class="truncate">{i18n.t("sidebar.genres")}</span>
               </div>
             </button>
-          </div>
+          </SidebarSection>
         {/if}
       </div>
     {/if}
@@ -359,11 +352,11 @@
             {/if}
           </button>
         {:else}
-          {@render sectionLabel(i18n.t("sidebar.playlists"))}
-        {/if}
-
-        {#if subItemsVisible}
-          <div class={SIDEBAR_SUB_TREE_CLASS}>
+          <SidebarSection
+            section="playlists"
+            label={i18n.t("sidebar.playlists")}
+            showSubItems={subItemsVisible}
+          >
             <button
               onclick={() => openPlaylistsSubTab("auto")}
               class={sidebarSubItemClass(
@@ -425,7 +418,7 @@
                 {/each}
               </div>
             {/if}
-          </div>
+          </SidebarSection>
         {/if}
       </div>
     {/if}
@@ -451,11 +444,11 @@
           {/if}
         </button>
       {:else}
-        {@render sectionLabel(i18n.t("sidebar.radio"))}
-      {/if}
-
-      {#if subItemsVisible}
-        <div class={SIDEBAR_SUB_TREE_CLASS}>
+        <SidebarSection
+          section="radio"
+          label={i18n.t("sidebar.radio")}
+          showSubItems={subItemsVisible}
+        >
           <button
             data-testid="radio-nav-my-stations"
             onclick={() => openRadioSubView("my_stations")}
@@ -481,7 +474,7 @@
               <span class="truncate">{i18n.t("radio.discoverTab")}</span>
             </div>
           </button>
-        </div>
+        </SidebarSection>
       {/if}
     </div>
 

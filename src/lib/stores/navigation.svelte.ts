@@ -74,6 +74,11 @@ interface FilesLocation {
 
 export type DeviceTab = "files" | "sync";
 
+export type SidebarSection = "library" | "playlists" | "files" | "radio";
+
+const SIDEBAR_SECTIONS: readonly SidebarSection[] = ["library", "playlists", "files", "radio"];
+const COLLAPSED_SECTIONS_KEY = "navigation_collapsedSections";
+
 /** A snapshot of "where the user is" for Back/Forward navigation history. */
 interface NavigationView {
   activeTab: ActiveTab;
@@ -94,6 +99,31 @@ class NavigationStore {
   private _activeTab = $state<ActiveTab>("collection");
   private _activeSubTab = $state<ActiveSubTab>("songs");
   private _playlistsSubTab = $state<PlaylistsSubTab>("custom");
+  private _collapsedSections = $state<Partial<Record<SidebarSection, boolean>>>({});
+
+  /** Whether an expandable sidebar section is currently expanded (all sections default to true). */
+  isSectionExpanded(section: SidebarSection): boolean {
+    return !this._collapsedSections[section];
+  }
+
+  /** Toggles an expandable sidebar section and persists the state across sessions. */
+  toggleSection(section: SidebarSection): void {
+    const next = { ...this._collapsedSections };
+    if (next[section]) {
+      delete next[section];
+    } else {
+      next[section] = true;
+    }
+    this._collapsedSections = next;
+    if (typeof window !== "undefined") {
+      const collapsed = SIDEBAR_SECTIONS.filter((s) => next[s]);
+      if (collapsed.length > 0) {
+        localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify(collapsed));
+      } else {
+        localStorage.removeItem(COLLAPSED_SECTIONS_KEY);
+      }
+    }
+  }
 
   get activeTab() {
     return this._activeTab;
@@ -482,6 +512,24 @@ class NavigationStore {
           this._filesLocation = JSON.parse(savedFilesLocation) as FilesLocation;
         } catch (e) {
           console.error("Failed to parse saved filesLocation:", e);
+        }
+      }
+
+      const savedCollapsedSections = localStorage.getItem(COLLAPSED_SECTIONS_KEY);
+      if (savedCollapsedSections) {
+        try {
+          const parsed = JSON.parse(savedCollapsedSections);
+          if (Array.isArray(parsed)) {
+            const restored: Partial<Record<SidebarSection, boolean>> = {};
+            for (const item of parsed) {
+              if ((SIDEBAR_SECTIONS as readonly string[]).includes(item)) {
+                restored[item as SidebarSection] = true;
+              }
+            }
+            this._collapsedSections = restored;
+          }
+        } catch (e) {
+          console.error("Failed to parse saved collapsedSections:", e);
         }
       }
     }
