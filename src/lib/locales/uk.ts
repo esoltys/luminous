@@ -3625,6 +3625,8 @@ export const uk = {
     importStationListBtn: "Імпортувати список станцій",
     untitledStationListName: "Список станцій без назви",
     addToStationList: "Додати до списку станцій",
+    noManualStationLists: "Немає ручних списків станцій",
+    newRadioPlaylistEllipsis: "Новий список станцій...",
   },
   visualizers: {
     voxel: "Воксельний спектр",

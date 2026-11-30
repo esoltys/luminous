@@ -3350,6 +3350,8 @@ export const en = {
     importStationListBtn: "Import Radio Playlist",
     untitledStationListName: "Untitled Radio Playlist",
     addToStationList: "Add to Radio Playlist",
+    noManualStationLists: "No manual radio playlists",
+    newRadioPlaylistEllipsis: "New Radio Playlist...",
   },
   visualizers: {
     voxel: "Voxel spectrum",

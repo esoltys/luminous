@@ -4,7 +4,6 @@
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     PencilSimpleIcon as Pencil,
-    PlaylistIcon as ListMusic,
   } from "phosphor-svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
@@ -14,6 +13,7 @@
   import { toastStore } from "../../stores/toast.svelte";
   import { isStationList } from "../../utils/playlist";
   import type { RadioDirectoryStation, Song } from "../../types";
+  import AddToPlaylistSubmenu from "../AddToPlaylistSubmenu.svelte";
   import ContextMenu from "../ContextMenu.svelte";
   import ContextMenuItem from "../ContextMenuItem.svelte";
   import ContextMenuDivider from "../ContextMenuDivider.svelte";
@@ -45,7 +45,15 @@
     } catch (err) {
       toastStore.show(err instanceof Error ? err.message : String(err), "error");
     }
-    onClose();
+  }
+
+  async function createAndAddToStationPlaylist(name: string) {
+    try {
+      const pl = await radioStore.createManualStationList(name);
+      await addToStationPlaylist(pl.id, pl.name);
+    } catch (err) {
+      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+    }
   }
 
   onMount(() => {
@@ -89,17 +97,16 @@
       onClose();
     }}
   />
-  {#if manualStationLists.length > 0}
-    <ContextMenuDivider />
-    <div class="px-3 py-1 text-[10px] font-semibold text-brand-text-secondary">
-      {i18n.t("radio.addToStationList")}
-    </div>
-    {#each manualStationLists as pl (pl.id)}
-      <ContextMenuItem
-        icon={ListMusic}
-        label={pl.name}
-        onclick={() => void addToStationPlaylist(pl.id, pl.name)}
-      />
-    {/each}
-  {/if}
+  <ContextMenuDivider />
+  <AddToPlaylistSubmenu
+    playlists={manualStationLists}
+    showActive={false}
+    label={i18n.t("radio.addToStationList")}
+    emptyLabel={i18n.t("radio.noManualStationLists")}
+    newPlaylistLabel={i18n.t("radio.newRadioPlaylistEllipsis")}
+    defaultNewName={i18n.t("radio.untitledStationListName")}
+    onSelectPlaylist={(pl) => addToStationPlaylist(pl.id, pl.name)}
+    onCreatePlaylist={(name) => createAndAddToStationPlaylist(name)}
+    {onClose}
+  />
 </ContextMenu>

@@ -3440,6 +3440,8 @@ export const de = {
     importStationListBtn: "Sender-Wiedergabeliste importieren",
     untitledStationListName: "Unbenannte Sender-Wiedergabeliste",
     addToStationList: "Zu Sender-Wiedergabeliste hinzufügen",
+    noManualStationLists: "Keine manuellen Sender-Wiedergabelisten",
+    newRadioPlaylistEllipsis: "Neue Sender-Wiedergabeliste...",
   },
   visualizers: {
     voxel: "Voxel-Spektrum",

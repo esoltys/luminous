@@ -3636,6 +3636,8 @@ export const ru = {
     importStationListBtn: "Импорт плейлиста станций",
     untitledStationListName: "Безымянный плейлист станций",
     addToStationList: "Добавить в плейлист станций",
+    noManualStationLists: "Нет ручных плейлистов станций",
+    newRadioPlaylistEllipsis: "Новый плейлист станций...",
   },
   visualizers: {
     voxel: "Воксельный спектр",

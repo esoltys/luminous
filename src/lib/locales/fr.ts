@@ -3447,6 +3447,8 @@ export const fr: DeepStringRecord<typeof en> = {
     importStationListBtn: "Importer une liste radio",
     untitledStationListName: "Liste radio sans titre",
     addToStationList: "Ajouter à la liste radio",
+    noManualStationLists: "Aucune liste radio manuelle",
+    newRadioPlaylistEllipsis: "Nouvelle liste radio...",
   },
   visualizers: {
     voxel: "Spectre en voxels",

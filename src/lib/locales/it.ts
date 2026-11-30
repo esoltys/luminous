@@ -3423,6 +3423,8 @@ export const it = {
     importStationListBtn: "Importa playlist di stazioni",
     untitledStationListName: "Playlist di stazioni senza titolo",
     addToStationList: "Aggiungi alla playlist di stazioni",
+    noManualStationLists: "Nessuna playlist di stazioni manuale",
+    newRadioPlaylistEllipsis: "Nuova playlist di stazioni...",
   },
   visualizers: {
     voxel: "Spettro a voxel",

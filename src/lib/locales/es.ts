@@ -3432,6 +3432,8 @@ export const es = {
     importStationListBtn: "Importar lista de emisoras",
     untitledStationListName: "Lista de emisoras sin título",
     addToStationList: "Añadir a lista de emisoras",
+    noManualStationLists: "No hay listas de emisoras manuales",
+    newRadioPlaylistEllipsis: "Nueva lista de emisoras...",
   },
   visualizers: {
     voxel: "Espectro de vóxeles",
