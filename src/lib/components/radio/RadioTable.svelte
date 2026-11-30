@@ -426,10 +426,10 @@
 {#snippet headerCell(col: RadioTableColumnDef)}
   {@const alignClass =
     col.align === "right"
-      ? "justify-end text-right"
+      ? "justify-end text-right pr-3"
       : col.align === "center"
-        ? "justify-center text-center"
-        : "text-left"}
+        ? "justify-center text-center px-1"
+        : "text-left pr-3"}
   <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
     {#if isColumnSortable(col)}
       <SortableHeader
