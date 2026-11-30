@@ -25,8 +25,8 @@
     ChartBarIcon as BarChart2,
     BroomIcon as Broom,
     HouseIcon as Home,
-    BroadcastIcon as Radio,
-    CompassIcon as Compass,
+    RadioIcon as Radio,
+    BroadcastIcon as Broadcast,
     MicrophoneStageIcon as Mic2,
     DiscIcon as DiscAlbum,
     MusicNotesIcon as Music,
@@ -445,7 +445,7 @@
           title={i18n.t("sidebar.radio")}
         >
           {#if navigationStore.activeTab === "radio" && radioStore.subView === "discover"}
-            <Compass class="w-5 h-5" />
+            <Broadcast class="w-5 h-5" />
           {:else}
             <Radio class="w-5 h-5" />
           {/if}
@@ -477,7 +477,7 @@
             )}
           >
             <div class="flex items-center gap-2 truncate">
-              <Compass class="w-3.5 h-3.5" />
+              <Broadcast class="w-3.5 h-3.5" />
               <span class="truncate">{i18n.t("radio.discoverTab")}</span>
             </div>
           </button>
