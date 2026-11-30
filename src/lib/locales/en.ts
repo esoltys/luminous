@@ -3334,7 +3334,6 @@ export const en = {
   visualizers: {
     voxel: "Voxel spectrum",
     voxelIso: "Voxel waterfall",
-    voxelLogo: "Voxel logo",
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
     vuMeter: "VU meter",

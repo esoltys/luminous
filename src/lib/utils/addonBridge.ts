@@ -56,8 +56,7 @@ function average(bins: number[], from: number, to: number): number {
 
 /**
  * Collapse the backend's 32 spectrum bins into bass/mid/treble plus the raw
- * bars, using the same bin ranges as the voxel logo, and pass
- * the onset through.
+ * bars, and pass the onset through.
  */
 export function spectrumMessage({ bands: bins, onset }: SpectrumFrame): OverlayMessage {
   return {

@@ -40,7 +40,7 @@ Luminous doesn't accept PRs as this is a hobby project that I enjoy working on i
 - **Files & portable devices**: column-based Files view for browsing local folders, media servers and devices side by side; sync albums, artists or playlists to USB players, SD cards and MTP/Android devices with format conversion and size-fit markers
 - **Playback**: gapless MP3, FLAC, Opus, WAV and more; bit-perfect output (WASAPI exclusive on Windows, direct ALSA on Linux, ASIO on Windows) with native sample-rate switching; playback speed control; 10-band graphic and 20-band parametric EQ with AutoEq headphone profiles remembered per device
 - **Internet radio**: built-in Radio Browser directory and search, custom stations by URL, HLS and HE-AAC streams, live now-playing metadata, auto-updating genre station lists, and stations currently playing your track
-- **Visualizers**: immersive visualizer and playbar mini-view with Voxel Spectrum & Waterfall, Voxel Logo, Stereo Vectorscope (correlation, loudness and true-peak meters), VU Meter, and Salmon Run presets
+- **Visualizers**: immersive visualizer and playbar mini-view with Voxel Spectrum & Waterfall, Stereo Vectorscope (correlation, loudness and true-peak meters), VU Meter, and Salmon Run presets
 - **Remote sources**: OpenSubsonic servers (Navidrome, Gonic, …) and WebDAV, synced into the same library
 - **Playlists**: smart, auto (decades, genres, BPM, country, language) and two-way synced File playlists, Song and Artist Radio built from your own library, custom genre hierarchies and genre aliases
 - **Artist and album pages**: filled in from MusicBrainz and fanart.tv, with an info sidebar for whatever you're viewing

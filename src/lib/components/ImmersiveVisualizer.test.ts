@@ -126,7 +126,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     expect(getByTestId("immersive-visualizer-canvas")).toHaveAttribute("data-preset", "voxel");
   });
 
-  // The built-in voxel spectrum and voxel logo (#2252) are the two presets to switch between.
+  // Switching starts from the default voxel spectrum and moves along the built-in presets.
   describe("preset switching (#2245)", () => {
     afterEach(() => {
       visualizerStore.select("voxel");
@@ -217,7 +217,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     it("opens the preset menu on right-click of the stage", async () => {
       const { getByTestId, getAllByRole } = render(ImmersiveVisualizer, { active: true });
       await fireEvent.contextMenu(getByTestId("immersive-visualizer-canvas"));
-      expect(getAllByRole("menuitemradio")).toHaveLength(6);
+      expect(getAllByRole("menuitemradio")).toHaveLength(5);
     });
   });
 });

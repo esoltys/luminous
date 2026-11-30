@@ -4,7 +4,6 @@ import { VECTORSCOPE_PRESET } from "./vectorscope";
 import { VOXEL_PRESET } from "./voxel";
 import { VU_METER_PRESET } from "./vuMeter";
 import { VOXEL_ISO_PRESET } from "./voxelIso";
-import { VOXEL_LOGO_PRESET } from "./voxelLogo";
 
 /** The preset shown when nothing (or something no longer registered) was saved. */
 export const DEFAULT_PRESET: VisualizerPreset = VOXEL_PRESET;
@@ -15,7 +14,6 @@ export const DEFAULT_PRESET: VisualizerPreset = VOXEL_PRESET;
 let presets = $state.raw<readonly VisualizerPreset[]>([
   VOXEL_PRESET,
   VOXEL_ISO_PRESET,
-  VOXEL_LOGO_PRESET,
   VECTORSCOPE_PRESET,
   VU_METER_PRESET,
   SALMON_RUN_PRESET,
