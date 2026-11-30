@@ -50,6 +50,7 @@
   } from "../utils/playlist";
   import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
   import StationListModal from "./radio/StationListModal.svelte";
+  import RadioStationContextMenu from "./radio/RadioStationContextMenu.svelte";
   import RadioTable, { type RadioTableRow } from "./radio/RadioTable.svelte";
   import { parseSearchRules } from "../utils/filterParser";
   import { rememberScroll } from "../utils/scrollMemory";
@@ -469,6 +470,7 @@
 
   // --- Station Playlist (RadioTable) state & enrichment (#2474) ---
   let isStationPlaylist = $derived(activePlaylist ? isStationList(activePlaylist) : false);
+  let stationContextMenu = $state<{ x: number; y: number; row: RadioTableRow } | null>(null);
   let stationMetaByUuid = $state<Map<string, RadioDirectoryStation>>(new Map());
   let stationSortField = $state<string>("position");
   let stationSortAsc = $state(true);
@@ -1223,7 +1225,9 @@
               emptyState={playlistEmptyState}
               onRowDoubleClick={(row) =>
                 activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
-              onRowContextMenu={handleRowContextMenu}
+              onRowContextMenu={(e, row) => {
+                stationContextMenu = { x: e.clientX, y: e.clientY, row };
+              }}
               onRate={rateSong}
               onRemoveFromPlaylist={(row) => handleRemoveItem(row.key)}
               onReorder={isSearching ? undefined : handleReorder}
@@ -1313,6 +1317,24 @@
     </div>
   {/if}
 </div>
+
+{#if stationContextMenu}
+  {@const row = stationContextMenu.row}
+  <RadioStationContextMenu
+    x={stationContextMenu.x}
+    y={stationContextMenu.y}
+    station={row.station}
+    onPlay={activePlaylist
+      ? () => playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)
+      : undefined}
+    onRemove={activePlaylist && !activePlaylist.dynamic_enabled
+      ? () => handleRemoveItem(row.key)
+      : undefined}
+    onClose={() => {
+      stationContextMenu = null;
+    }}
+  />
+{/if}
 
 {#if contextMenuState}
   {@const singleItem = contextMenuState.item}

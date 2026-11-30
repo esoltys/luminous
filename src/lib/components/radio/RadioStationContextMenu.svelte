@@ -4,6 +4,7 @@
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     PencilSimpleIcon as Pencil,
+    TrashIcon as Trash2,
   } from "phosphor-svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
@@ -23,9 +24,13 @@
     y: number;
     station: RadioDirectoryStation;
     onClose: () => void;
+    /** Optional playback override (e.g. playing within a Radio Playlist). */
+    onPlay?: () => void;
+    /** Optional remove callback shown when viewing a manual Radio Playlist. */
+    onRemove?: () => void;
   }
 
-  let { x, y, station, onClose }: Props = $props();
+  let { x, y, station, onClose, onPlay, onRemove }: Props = $props();
 
   const saved = $derived(radioStore.isSaved(station.stationuuid));
   const manualStationLists = $derived(
@@ -74,7 +79,11 @@
       accent
       label={i18n.t("radio.playStationMenu")}
       onclick={() => {
-        void radioStore.playStation(station);
+        if (onPlay) {
+          onPlay();
+        } else {
+          void radioStore.playStation(station);
+        }
         onClose();
       }}
     />
@@ -109,4 +118,15 @@
     onCreatePlaylist={(name) => createAndAddToStationPlaylist(name)}
     {onClose}
   />
+  {#if onRemove}
+    <ContextMenuDivider />
+    <ContextMenuItem
+      icon={Trash2}
+      label={i18n.t("playlists.removeFromPlaylist")}
+      onclick={() => {
+        onRemove();
+        onClose();
+      }}
+    />
+  {/if}
 </ContextMenu>
