@@ -2,8 +2,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { EjectIcon, FoldersIcon, StopIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
-  import SidebarSectionHeader from "../SidebarSectionHeader.svelte";
-  import { slide } from "../../utils/motion";
+  import SidebarSection from "../SidebarSection.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { filesStore, sameSource, sourceKey } from "../../stores/files.svelte";
   import { deviceIcon, sourceIcon } from "./sourceIcon";
@@ -19,7 +18,6 @@
     SIDEBAR_NAV_TEXT_CLASS,
     SIDEBAR_ROW_IDLE_CLASS,
     SIDEBAR_ROW_SELECTED_CLASS,
-    SIDEBAR_SUB_TREE_CLASS,
     sidebarSubItemClass,
   } from "../../utils/sidebarNav";
   import type { ConnectedDevice, FileSource } from "../../types";
@@ -104,113 +102,105 @@
       </span>
     </button>
   {:else}
-    <SidebarSectionHeader section="files" label={i18n.t("sidebar.files")} />
-  {/if}
-
-  {#if showSubItems}
-    {#if navigationStore.isSectionExpanded("files")}
-      <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
-        {#if filesStore.loaded && filesStore.sources.length === 0}
-          <button
-            onclick={addMusicFolder}
-            class="w-full flex items-center gap-2 px-2.5 py-1 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
-          >
-            <PlusIcon class="w-3.5 h-3.5" />
-            <span class="truncate">{i18n.t("files.addMusicFolder")}</span>
-          </button>
-        {/if}
-        {#each filesStore.sources as entry (sourceKey(entry.source))}
-          {@const Icon = sourceIcon(entry.source)}
-          <button
-            onclick={() => navigationStore.viewFiles(entry.source)}
-            class="{sidebarSubItemClass(isOpen(entry.source))} {entry.available
-              ? ''
-              : 'opacity-60'}"
-          >
-            <div class="flex items-center gap-2 truncate">
-              <Icon class="w-3.5 h-3.5 shrink-0" />
-              <span class="truncate">{entry.name}</span>
-            </div>
-          </button>
-        {/each}
-        {#if filesStore.devices.length > 0}
-          <div class="mx-2.5 my-1.5 border-t border-brand-border/40" role="separator"></div>
-        {/if}
-        {#each filesStore.devices as device (device.id)}
-          {@const Icon = deviceIcon(device)}
-          {@const fraction = syncFraction(device.id)}
-          {@const space = syncSpace(device)}
-          {@const open = isOpen({ kind: "device", id: device.id })}
-          {@const name = deviceName(device)}
-          <div class="flex items-center gap-1" data-testid="sidebar-device">
-            <button
-              onclick={() => {
-                navigationStore.viewDevice(device.id, navigationStore.filesLocation?.deviceTab);
-                // A running sync's progress comes back with its device.
-                if (fraction !== null) devicesStore.showProgress();
-              }}
-              data-drop-target="device"
-              data-device-id={device.id}
-              data-device-name={name}
-              class="flex-1 min-w-0 flex items-start gap-2 px-2.5 py-1.5 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-left transition-colors {open
-                ? SIDEBAR_ROW_SELECTED_CLASS
-                : SIDEBAR_ROW_IDLE_CLASS} {songDrag.isDragging &&
-              songDrag.dropTarget?.kind === 'device' &&
-              songDrag.dropTarget.id === device.id
-                ? 'bg-brand-accent/30 ring-2 ring-brand-accent text-brand-text-primary'
-                : ''}"
-            >
-              <Icon class="w-3.5 h-3.5 shrink-0 mt-px" />
-              <span class="flex-1 min-w-0 flex flex-col gap-1">
-                <span class="truncate">{name}</span>
-                <span
-                  class="h-[3px] rounded-full overflow-hidden {open
-                    ? 'bg-brand-accent-contrast/30'
-                    : 'bg-brand-border/50'}"
-                  aria-hidden="true"
-                >
-                  <span
-                    class="block h-full rounded-full {open
-                      ? 'bg-brand-accent-contrast'
-                      : fraction === null
-                        ? 'bg-brand-text-secondary/70'
-                        : 'bg-brand-accent-text'}"
-                    style:width="{Math.round((fraction ?? space.used) * 100)}%"
-                  ></span>
-                </span>
-                <span
-                  class="{SIDEBAR_CAPTION_TEXT_CLASS} truncate {open
-                    ? 'text-brand-accent-contrast/80'
-                    : fraction === null
-                      ? 'text-brand-text-secondary'
-                      : 'text-brand-accent-text'}"
-                >
-                  {fraction === null ? space.free : syncingText(device.id)}
-                </span>
-              </span>
-            </button>
-            {#if fraction === null}
-              <button
-                onclick={() => devicesStore.eject(device.id)}
-                class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
-                title={i18n.t("devices.ejectNamed", { device: name })}
-                aria-label={i18n.t("devices.ejectNamed", { device: name })}
-              >
-                <EjectIcon class="w-3.5 h-3.5" />
-              </button>
-            {:else}
-              <button
-                onclick={() => devicesStore.stopSync(device.id)}
-                class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
-                title={i18n.t("devices.stopSyncNamed", { device: name })}
-                aria-label={i18n.t("devices.stopSyncNamed", { device: name })}
-              >
-                <StopIcon weight="fill" class="w-3.5 h-3.5" />
-              </button>
-            {/if}
+    <SidebarSection section="files" label={i18n.t("sidebar.files")} {showSubItems}>
+      {#if filesStore.loaded && filesStore.sources.length === 0}
+        <button
+          onclick={addMusicFolder}
+          class="w-full flex items-center gap-2 px-2.5 py-1 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
+        >
+          <PlusIcon class="w-3.5 h-3.5" />
+          <span class="truncate">{i18n.t("files.addMusicFolder")}</span>
+        </button>
+      {/if}
+      {#each filesStore.sources as entry (sourceKey(entry.source))}
+        {@const Icon = sourceIcon(entry.source)}
+        <button
+          onclick={() => navigationStore.viewFiles(entry.source)}
+          class="{sidebarSubItemClass(isOpen(entry.source))} {entry.available ? '' : 'opacity-60'}"
+        >
+          <div class="flex items-center gap-2 truncate">
+            <Icon class="w-3.5 h-3.5 shrink-0" />
+            <span class="truncate">{entry.name}</span>
           </div>
-        {/each}
-      </div>
-    {/if}
+        </button>
+      {/each}
+      {#if filesStore.devices.length > 0}
+        <div class="mx-2.5 my-1.5 border-t border-brand-border/40" role="separator"></div>
+      {/if}
+      {#each filesStore.devices as device (device.id)}
+        {@const Icon = deviceIcon(device)}
+        {@const fraction = syncFraction(device.id)}
+        {@const space = syncSpace(device)}
+        {@const open = isOpen({ kind: "device", id: device.id })}
+        {@const name = deviceName(device)}
+        <div class="flex items-center gap-1" data-testid="sidebar-device">
+          <button
+            onclick={() => {
+              navigationStore.viewDevice(device.id, navigationStore.filesLocation?.deviceTab);
+              // A running sync's progress comes back with its device.
+              if (fraction !== null) devicesStore.showProgress();
+            }}
+            data-drop-target="device"
+            data-device-id={device.id}
+            data-device-name={name}
+            class="flex-1 min-w-0 flex items-start gap-2 px-2.5 py-1.5 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-left transition-colors {open
+              ? SIDEBAR_ROW_SELECTED_CLASS
+              : SIDEBAR_ROW_IDLE_CLASS} {songDrag.isDragging &&
+            songDrag.dropTarget?.kind === 'device' &&
+            songDrag.dropTarget.id === device.id
+              ? 'bg-brand-accent/30 ring-2 ring-brand-accent text-brand-text-primary'
+              : ''}"
+          >
+            <Icon class="w-3.5 h-3.5 shrink-0 mt-px" />
+            <span class="flex-1 min-w-0 flex flex-col gap-1">
+              <span class="truncate">{name}</span>
+              <span
+                class="h-[3px] rounded-full overflow-hidden {open
+                  ? 'bg-brand-accent-contrast/30'
+                  : 'bg-brand-border/50'}"
+                aria-hidden="true"
+              >
+                <span
+                  class="block h-full rounded-full {open
+                    ? 'bg-brand-accent-contrast'
+                    : fraction === null
+                      ? 'bg-brand-text-secondary/70'
+                      : 'bg-brand-accent-text'}"
+                  style:width="{Math.round((fraction ?? space.used) * 100)}%"
+                ></span>
+              </span>
+              <span
+                class="{SIDEBAR_CAPTION_TEXT_CLASS} truncate {open
+                  ? 'text-brand-accent-contrast/80'
+                  : fraction === null
+                    ? 'text-brand-text-secondary'
+                    : 'text-brand-accent-text'}"
+              >
+                {fraction === null ? space.free : syncingText(device.id)}
+              </span>
+            </span>
+          </button>
+          {#if fraction === null}
+            <button
+              onclick={() => devicesStore.eject(device.id)}
+              class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
+              title={i18n.t("devices.ejectNamed", { device: name })}
+              aria-label={i18n.t("devices.ejectNamed", { device: name })}
+            >
+              <EjectIcon class="w-3.5 h-3.5" />
+            </button>
+          {:else}
+            <button
+              onclick={() => devicesStore.stopSync(device.id)}
+              class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
+              title={i18n.t("devices.stopSyncNamed", { device: name })}
+              aria-label={i18n.t("devices.stopSyncNamed", { device: name })}
+            >
+              <StopIcon weight="fill" class="w-3.5 h-3.5" />
+            </button>
+          {/if}
+        </div>
+      {/each}
+    </SidebarSection>
   {/if}
 </div>

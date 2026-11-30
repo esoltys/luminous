@@ -106,7 +106,7 @@ class NavigationStore {
     return !this._collapsedSections[section];
   }
 
-  /** Toggles an expandable sidebar section and persists the collapsed set to localStorage. */
+  /** Toggles an expandable sidebar section and persists the state across sessions. */
   toggleSection(section: SidebarSection): void {
     const next = { ...this._collapsedSections };
     if (next[section]) {

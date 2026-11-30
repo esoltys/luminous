@@ -1,14 +1,20 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { CaretDownIcon } from "phosphor-svelte";
   import { navigationStore, type SidebarSection } from "../stores/navigation.svelte";
-  import { SIDEBAR_SECTION_BUTTON_CLASS } from "../utils/sidebarNav";
+  import { slide } from "../utils/motion";
+  import { SIDEBAR_SECTION_BUTTON_CLASS, SIDEBAR_SUB_TREE_CLASS } from "../utils/sidebarNav";
 
   let {
     section,
     label,
+    showSubItems,
+    children,
   }: {
     section: SidebarSection;
     label: string;
+    showSubItems: boolean;
+    children: Snippet;
   } = $props();
 
   const expanded = $derived(navigationStore.isSectionExpanded(section));
@@ -26,3 +32,14 @@
     class="w-3 h-3 shrink-0 transition-transform duration-150 {expanded ? '' : '-rotate-90'}"
   />
 </button>
+
+<!-- Keep showSubItems and expanded in separate {#if} blocks: local transition:slide
+     plays only when the inner block toggles (clicking the heading), while toggling
+     showSubItems (collapsing/expanding the whole sidebar rail) stays an instant pop. -->
+{#if showSubItems}
+  {#if expanded}
+    <div class={SIDEBAR_SUB_TREE_CLASS} transition:slide={{ duration: 150 }}>
+      {@render children()}
+    </div>
+  {/if}
+{/if}
