@@ -90,6 +90,7 @@
   );
   let hasMomentMix = $derived(!!daypartMixPlaylist && daypartMixPlaylist.track_count > 0);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
+  let songStatsDebounce: ReturnType<typeof setTimeout> | undefined;
 
   let showEmptyWelcome = $derived(
     !isLoading && topAlbums.length === 0 && recentlyAdded.length === 0,
@@ -153,13 +154,11 @@
   async function loadCuratedData() {
     void loadMixes();
     try {
-      const [top, added, featured] = await Promise.all([
-        invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
+      const [, added, featured] = await Promise.all([
+        loadTopAlbums(),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
       ]);
-      topAlbums = top.map(toStatsTopItem);
-      topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
     } catch (err) {
@@ -168,6 +167,17 @@
       isLoading = false;
     }
     void loadDiscover(false);
+  }
+
+  /** Top Albums follows the week in progress (#2480), so it is reloaded on its
+   * own as plays are recorded. Only the newest request's answer is kept. */
+  let topAlbumsRequest = 0;
+  async function loadTopAlbums() {
+    const request = ++topAlbumsRequest;
+    const top = await invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 });
+    if (request !== topAlbumsRequest) return;
+    topAlbums = top.map(toStatsTopItem);
+    topAlbumsPeriodStart = top[0]?.period_start ?? null;
   }
 
   /** With no saved mixes the first build asks ListenBrainz for similar
@@ -286,6 +296,17 @@
     // Top Albums leaves out albums excluded from stats.
     const unlistenExclusions = listen("stats-exclusions-changed", () => loadCuratedData());
 
+    // A counted play can move this week's chart. The event can't tell a play
+    // from a rating or love (every payload carries all the counts, and some
+    // carry none), so any change reloads the chart, debounced like
+    // library-changed so a burst of them costs one reload.
+    const unlistenSongStats = listen("song-stats-changed", () => {
+      clearTimeout(songStatsDebounce);
+      songStatsDebounce = setTimeout(() => {
+        loadTopAlbums().catch((err) => console.error("Failed to load top albums:", err));
+      }, 500);
+    });
+
     const unlistenAlbumStats = listen<AlbumStatsPayload>("album-stats-changed", (event) => {
       if (typeof event.payload.rating !== "number") return;
       for (const item of topAlbums) {
@@ -314,12 +335,14 @@
 
     return () => {
       clearTimeout(libraryChangedDebounce);
+      clearTimeout(songStatsDebounce);
       clearInterval(daypartPollTimer);
       unlistenScan.then((fn) => fn());
       unlistenLibrary.then((fn) => fn());
       unlistenMixes.then((fn) => fn());
       unlistenExclusions.then((fn) => fn());
       unlistenAlbumStats.then((fn) => fn());
+      unlistenSongStats.then((fn) => fn());
     };
   });
 </script>

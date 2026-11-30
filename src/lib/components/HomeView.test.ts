@@ -270,6 +270,45 @@ describe("HomeView.svelte", () => {
     });
   });
 
+  it("reloads only Top Albums, once, after a burst of song-stats-changed events", async () => {
+    vi.useFakeTimers();
+    try {
+      render(HomeView);
+
+      await vi.waitFor(() => {
+        expect(listenCallbacks["song-stats-changed"]).toBeDefined();
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      vi.mocked(invoke).mockClear();
+
+      // The shapes the backend sends: a full stats payload (plays, skips,
+      // ratings, loves) and a bare event from duplicate resolution.
+      const stats = {
+        song_id: 1,
+        playcount: 3,
+        skipcount: 0,
+        lastplayed: 1_700_000_000,
+        rating: 80,
+        loved: 0,
+      };
+      mockTopAlbums = [makeTopAlbum({}, { album: "Now Playing" })];
+      listenCallbacks["song-stats-changed"]({ payload: stats });
+      listenCallbacks["song-stats-changed"]({ payload: null });
+      listenCallbacks["song-stats-changed"]({ payload: { ...stats, playcount: 4 } });
+      expect(invoke).not.toHaveBeenCalledWith("get_top_albums", expect.anything());
+
+      await vi.advanceTimersByTimeAsync(500);
+
+      const commands = vi.mocked(invoke).mock.calls.map(([cmd]) => cmd);
+      expect(commands.filter((cmd) => cmd === "get_top_albums")).toHaveLength(1);
+      expect(commands).not.toContain("get_recently_added");
+      expect(commands).not.toContain("get_featured_albums");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText("Now Playing")).toBeInTheDocument();
+  });
+
   it("debounces rapid library-changed events into a single refresh", async () => {
     vi.useFakeTimers();
     try {
