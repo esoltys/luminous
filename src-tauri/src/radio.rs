@@ -121,7 +121,8 @@ pub async fn generate_radio_songs(
             musicbrainz_artist_id: candidate_mbid,
         }],
     )
-    .await;
+    .await
+    .unwrap_or_default();
 
     let result_ids = crate::db::run_blocking(&db, move |conn| {
         let pool = Pool::load(conn)?;

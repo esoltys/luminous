@@ -952,7 +952,7 @@ pub fn run() {
                 use tauri::Listener;
                 let mixes_cache = Arc::clone(&state.mixes);
                 app.listen("library-changed", move |_| {
-                    mixes_cache.invalidate();
+                    mixes_cache.expire();
                 });
             }
 

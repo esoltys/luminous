@@ -1,10 +1,10 @@
 //! IPC commands for computed mixes (#2295, #2296).
 
-use crate::mixes::{self, MixSummary};
+use crate::mixes::{self, BuiltMix, MixSummary};
 use crate::models::{Playlist, Song};
 use crate::AppState;
 use std::collections::HashSet;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 /// Picks up to 4 cover songs with distinct albums where possible so `CoverStack`
 /// shows varied artwork on the Mix card.
@@ -32,11 +32,22 @@ fn pick_cover_songs(songs: Vec<Song>) -> Vec<Song> {
     picked
 }
 
-/// Returns today's computed mixes (On Repeat, Rewind, and Daily Mixes),
+/// The mixes on hand; emits `mixes-changed` when a background build replaces them.
+async fn current_mixes(state: &AppState, app: AppHandle) -> Result<Vec<BuiltMix>, String> {
+    mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists, move || {
+        let _ = app.emit("mixes-changed", ());
+    })
+    .await
+}
+
+/// Returns the current computed mixes (On Repeat, Rewind, and Daily Mixes),
 /// omitting any mix without enough listening history or songs.
 #[tauri::command]
-pub async fn get_mixes(state: State<'_, AppState>) -> Result<Vec<MixSummary>, String> {
-    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
+pub async fn get_mixes(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<MixSummary>, String> {
+    let mixes = current_mixes(&state, app).await?;
     if mixes.is_empty() {
         return Ok(Vec::new());
     }
@@ -53,6 +64,7 @@ pub async fn get_mixes(state: State<'_, AppState>) -> Result<Vec<MixSummary>, St
                 seed_artists: mix.seed_artists,
                 song_count: mix.song_ids.len(),
                 cover_songs: pick_cover_songs(sample_songs),
+                updated: mix.updated,
             });
         }
         Ok(out)
@@ -67,9 +79,10 @@ pub async fn get_mixes(state: State<'_, AppState>) -> Result<Vec<MixSummary>, St
 #[tauri::command]
 pub async fn get_mix_songs(
     mix_key: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Vec<Song>, String> {
-    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
+    let mixes = current_mixes(&state, app).await?;
     let Some(mix) = mixes.into_iter().find(|m| m.key == mix_key) else {
         return Ok(Vec::new());
     };
@@ -86,9 +99,10 @@ pub async fn get_mix_songs(
 pub async fn save_mix_as_playlist(
     mix_key: String,
     name: String,
+    app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Playlist, String> {
-    let mixes = mixes::get_or_build_mixes(&state.db, &state.mixes, &state.similar_artists).await?;
+    let mixes = current_mixes(&state, app).await?;
     let mix = mixes
         .into_iter()
         .find(|m| m.key == mix_key)

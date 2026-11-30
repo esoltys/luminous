@@ -1,6 +1,7 @@
 //! Computed mixes (#2295, #2296): Daily Mixes (genre-clustered around recent
 //! top artists) plus On Repeat and Rewind (windowed play-count rankings),
-//! computed on demand and cached in memory for 30 minutes.
+//! computed on demand and fresh for 30 minutes. The last build is saved so it
+//! can be shown at once while a newer one is made.
 //!
 //! Nothing is written to `playlists`, so dynamic-playlist invariants and the
 //! no-refill rule are unaffected. The pure core (`cluster_artists`,
@@ -16,8 +17,8 @@ use anyhow::Result;
 use parking_lot::Mutex;
 use rand::rngs::StdRng;
 use rand::SeedableRng;
-use rusqlite::{params, Connection};
-use serde::Serialize;
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -34,9 +35,11 @@ const MIX_SONG_LIMIT: usize = 50;
 const MIN_MIX_SONGS: usize = 10;
 const CACHE_TTL: Duration = Duration::from_secs(30 * 60);
 const TUNING: Tuning = Tuning { bpm_window: 15.0 };
+/// `app_state` key holding the last built mixes as JSON.
+const SAVED_MIXES_KEY: &str = "computed_mixes";
 
 /// Discriminator for computed mixes shown on Home.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "type")]
 pub enum MixKind {
     Daily { number: u8 },
@@ -67,13 +70,15 @@ pub struct MixCluster {
     pub seed_artists: Vec<TopArtist>,
 }
 
-/// A generated mix held in memory.
-#[derive(Debug, Clone)]
+/// A generated mix.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuiltMix {
     pub key: String,
     pub kind: MixKind,
     pub seed_artists: Vec<String>,
     pub song_ids: Vec<i64>,
+    /// Unix seconds when this mix's songs last changed.
+    pub updated: i64,
 }
 
 /// Summary returned to the frontend for the Mixes cards.
@@ -85,18 +90,38 @@ pub struct MixSummary {
     pub seed_artists: Vec<String>,
     pub song_count: usize,
     pub cover_songs: Vec<Song>,
+    pub updated: i64,
 }
 
-struct CachedMixes {
-    day_number: i64,
-    generated_at: Instant,
+struct HeldMixes {
+    /// Local day number and time of the build, while it still counts as
+    /// current. `None` (saved by an earlier run, expired, or degraded) is
+    /// never fresh.
+    built: Option<(i64, Instant)>,
     mixes: Vec<BuiltMix>,
 }
 
-/// In-memory 30-minute cache for today's computed mixes.
+/// What had happened to the cache when a build started.
+#[derive(Debug, Default, Clone, Copy)]
+struct Ticket {
+    /// Bumped by `invalidate`: the build must not bring back what was dropped.
+    dropped: u64,
+    /// Bumped by `expire`: the build is kept but is already out of date.
+    expired: u64,
+}
+
+#[derive(Default)]
+struct CacheState {
+    ticket: Ticket,
+    held: Option<HeldMixes>,
+}
+
+/// The current mixes: in memory, backed by a saved copy in `app_state`.
 #[derive(Default)]
 pub struct MixCache {
-    inner: Mutex<Option<CachedMixes>>,
+    state: Mutex<CacheState>,
+    /// Held while building, so only one build runs at a time.
+    building: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl MixCache {
@@ -104,27 +129,122 @@ impl MixCache {
         Self::default()
     }
 
-    /// Clears the cached mixes (e.g. after library scan, play history clear, or stats exclusion edits).
-    pub fn invalidate(&self) {
-        *self.inner.lock() = None;
+    /// The mixes on hand and whether they are still fresh. Stale ones are
+    /// still worth showing while a newer build runs.
+    fn held(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now: Instant,
+    ) -> Result<Option<(Vec<BuiltMix>, bool)>> {
+        let mut state = self.state.lock();
+        if state.held.is_none() {
+            let saved: Option<String> = conn
+                .query_row(
+                    "SELECT value FROM app_state WHERE key = ?1",
+                    params![SAVED_MIXES_KEY],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            state.held = saved
+                .and_then(|json| serde_json::from_str(&json).ok())
+                .map(|mixes| HeldMixes { built: None, mixes });
+        }
+        Ok(state.held.as_ref().map(|held| {
+            let fresh = held
+                .built
+                .is_some_and(|(day, at)| day == day_number && now.duration_since(at) < CACHE_TTL);
+            (held.mixes.clone(), fresh)
+        }))
     }
 
-    fn get_valid(&self, day_number: i64) -> Option<Vec<BuiltMix>> {
-        let guard = self.inner.lock();
-        let entry = guard.as_ref()?;
-        if entry.day_number == day_number && entry.generated_at.elapsed() < CACHE_TTL {
-            Some(entry.mixes.clone())
-        } else {
-            None
+    fn ticket(&self) -> Ticket {
+        self.state.lock().ticket
+    }
+
+    /// Marks the mixes out of date without dropping them (library changes):
+    /// they stay on screen until the next build replaces them.
+    pub fn expire(&self) {
+        let mut state = self.state.lock();
+        state.ticket.expired += 1;
+        if let Some(held) = &mut state.held {
+            held.built = None;
         }
     }
 
-    fn set(&self, day_number: i64, mixes: Vec<BuiltMix>) {
-        *self.inner.lock() = Some(CachedMixes {
-            day_number,
-            generated_at: Instant::now(),
-            mixes,
+    /// Holds and saves a finished build, unless `invalidate` ran since
+    /// `ticket` was taken. A `degraded` build (similar-artist lookups failed)
+    /// keeps the Daily Mixes already held and stays stale, so a later call
+    /// tries again. Returns the mixes now current and whether they changed.
+    /// A failure to save is logged: the build is still usable this run.
+    fn store(
+        &self,
+        conn: &Connection,
+        ticket: Ticket,
+        day_number: i64,
+        now: Instant,
+        mut mixes: Vec<BuiltMix>,
+        degraded: bool,
+    ) -> (Vec<BuiltMix>, bool) {
+        let mut state = self.state.lock();
+        if state.ticket.dropped != ticket.dropped {
+            return (mixes, false);
+        }
+        if let Some(held) = &state.held {
+            let is_daily = |m: &BuiltMix| matches!(m.kind, MixKind::Daily { .. });
+            if degraded && held.mixes.iter().any(is_daily) {
+                mixes.retain(|m| !is_daily(m));
+                mixes.extend(held.mixes.iter().filter(|m| is_daily(m)).cloned());
+            }
+            for mix in &mut mixes {
+                if let Some(old) = held.mixes.iter().find(|old| {
+                    old.key == mix.key
+                        && old.song_ids == mix.song_ids
+                        && old.seed_artists == mix.seed_artists
+                }) {
+                    mix.updated = old.updated;
+                }
+            }
+        }
+        let changed = state.held.as_ref().is_none_or(|h| h.mixes != mixes);
+        let fresh = !degraded && state.ticket.expired == ticket.expired;
+        state.held = Some(HeldMixes {
+            built: fresh.then_some((day_number, now)),
+            mixes: mixes.clone(),
         });
+        let saved = serde_json::to_string(&mixes)
+            .map_err(anyhow::Error::from)
+            .and_then(|json| {
+                conn.execute(
+                    "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                    params![SAVED_MIXES_KEY, json],
+                )?;
+                Ok(())
+            });
+        if let Err(e) = saved {
+            log::warn!("Failed to save mixes: {e}");
+        }
+        (mixes, changed)
+    }
+
+    fn drop_all(&self, conn: &Connection) -> Result<()> {
+        let mut state = self.state.lock();
+        state.ticket.dropped += 1;
+        state.held = None;
+        conn.execute(
+            "DELETE FROM app_state WHERE key = ?1",
+            params![SAVED_MIXES_KEY],
+        )?;
+        Ok(())
+    }
+
+    /// Drops the held and saved mixes, for edits that must not linger on
+    /// screen (play history clear, stats exclusions). Failures are logged.
+    pub async fn invalidate(self: &Arc<Self>, db: &Arc<crate::db::Database>) {
+        let cache = Arc::clone(self);
+        if let Err(e) = crate::db::run_blocking(db, move |conn| cache.drop_all(conn)).await {
+            log::warn!("Failed to drop saved mixes: {e}");
+        }
     }
 }
 
@@ -314,6 +434,7 @@ pub fn build_mixes_from_clusters(
                 kind: MixKind::Daily { number: next_id },
                 seed_artists: seed_names,
                 song_ids,
+                updated: now,
             });
         }
     }
@@ -499,19 +620,64 @@ pub fn load_song_window_stats(conn: &Connection, now: i64) -> Result<Vec<SongWin
     Ok(rows)
 }
 
-/// Returns today's computed mixes (On Repeat, Rewind, and Daily Mixes) from the
-/// 30-minute cache or computes them on demand.
+/// Returns the current mixes (On Repeat, Rewind, and Daily Mixes) without
+/// waiting whenever any are on hand: stale ones are returned as they are while
+/// one background build replaces them, calling `on_replaced` if they changed.
+/// Only waits for a build when there is nothing to show.
 pub async fn get_or_build_mixes(
     db: &Arc<crate::db::Database>,
     cache: &Arc<MixCache>,
     similar_cache: &Arc<SimilarArtistsCache>,
+    on_replaced: impl FnOnce() + Send + 'static,
 ) -> Result<Vec<BuiltMix>, String> {
-    let local_now = crate::clock::local_now();
-    let day_number = local_day_number(&local_now);
-    if let Some(cached) = cache.get_valid(day_number) {
-        return Ok(cached);
+    let day_number = local_day_number(&crate::clock::local_now());
+    if let Some((mixes, fresh)) = held_mixes(db, cache, day_number).await? {
+        if !fresh {
+            if let Ok(building) = Arc::clone(&cache.building).try_lock_owned() {
+                let (db, cache) = (Arc::clone(db), Arc::clone(cache));
+                let similar_cache = Arc::clone(similar_cache);
+                tokio::spawn(async move {
+                    let _building = building;
+                    match build_and_store(&db, &cache, &similar_cache, day_number).await {
+                        Ok((_, true)) => on_replaced(),
+                        Ok(_) => {}
+                        Err(e) => log::warn!("Failed to refresh mixes: {e}"),
+                    }
+                });
+            }
+        }
+        return Ok(mixes);
     }
 
+    let _building = cache.building.lock().await;
+    // Another caller may have built them while this one waited.
+    if let Some((mixes, _)) = held_mixes(db, cache, day_number).await? {
+        return Ok(mixes);
+    }
+    let (mixes, _) = build_and_store(db, cache, similar_cache, day_number).await?;
+    Ok(mixes)
+}
+
+async fn held_mixes(
+    db: &Arc<crate::db::Database>,
+    cache: &Arc<MixCache>,
+    day_number: i64,
+) -> Result<Option<(Vec<BuiltMix>, bool)>, String> {
+    let cache = Arc::clone(cache);
+    crate::db::run_blocking(db, move |conn| cache.held(conn, day_number, Instant::now()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Builds today's mixes and stores them. Returns what is now current and
+/// whether it differs from the mixes held before.
+async fn build_and_store(
+    db: &Arc<crate::db::Database>,
+    cache: &Arc<MixCache>,
+    similar_cache: &Arc<SimilarArtistsCache>,
+    day_number: i64,
+) -> Result<(Vec<BuiltMix>, bool), String> {
+    let ticket = cache.ticket();
     let now = crate::clock::unix_now();
     let (window_stats, top_artists, pool) = crate::db::run_blocking(db, move |conn| {
         let stats = load_song_window_stats(conn, now)?;
@@ -525,12 +691,14 @@ pub async fn get_or_build_mixes(
     let (on_repeat_ids, rewind_ids) = build_rotation_mixes(&window_stats);
 
     let mut built = Vec::new();
+    let mut degraded = false;
     if !on_repeat_ids.is_empty() {
         built.push(BuiltMix {
             key: "on_repeat".to_string(),
             kind: MixKind::OnRepeat,
             seed_artists: Vec::new(),
             song_ids: on_repeat_ids,
+            updated: now,
         });
     }
     if !rewind_ids.is_empty() {
@@ -539,6 +707,7 @@ pub async fn get_or_build_mixes(
             kind: MixKind::Rewind,
             seed_artists: Vec::new(),
             song_ids: rewind_ids,
+            updated: now,
         });
     }
 
@@ -547,19 +716,33 @@ pub async fn get_or_build_mixes(
         let clusters = cluster_artists(&top_artists, &artist_genres);
         let mbids = artist_mbids_from_pool(&pool);
 
-        let mut similar_per_cluster = Vec::with_capacity(clusters.len());
-        for cluster in &clusters {
-            let seeds: Vec<ArtistSeed> = cluster
-                .seed_artists
-                .iter()
-                .take(similar_artists::MAX_SEED_ARTISTS)
-                .map(|a| ArtistSeed {
-                    artist_key: a.artist_key.clone(),
-                    musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
-                })
-                .collect();
-            similar_per_cluster
-                .push(similar_artists::resolve_for_seeds(db, similar_cache, seeds).await);
+        // One task per cluster so the network round trips overlap. Clusters
+        // never share a seed artist, so no lookup is fetched twice.
+        let lookups: Vec<_> = clusters
+            .iter()
+            .map(|cluster| {
+                let seeds: Vec<ArtistSeed> = cluster
+                    .seed_artists
+                    .iter()
+                    .take(similar_artists::MAX_SEED_ARTISTS)
+                    .map(|a| ArtistSeed {
+                        artist_key: a.artist_key.clone(),
+                        musicbrainz_artist_id: mbids.get(&a.artist_key).cloned(),
+                    })
+                    .collect();
+                let db = Arc::clone(db);
+                let cache = Arc::clone(similar_cache);
+                tokio::spawn(
+                    async move { similar_artists::resolve_for_seeds(&db, &cache, seeds).await },
+                )
+            })
+            .collect();
+        // Awaited in cluster order: `build_mixes_from_clusters` matches by index.
+        let mut similar_per_cluster = Vec::with_capacity(lookups.len());
+        for lookup in lookups {
+            let similar = lookup.await.ok().flatten();
+            degraded |= similar.is_none();
+            similar_per_cluster.push(similar.unwrap_or_default());
         }
 
         built.extend(build_mixes_from_clusters(
@@ -572,8 +755,12 @@ pub async fn get_or_build_mixes(
         ));
     }
 
-    cache.set(day_number, built.clone());
-    Ok(built)
+    let cache = Arc::clone(cache);
+    crate::db::run_blocking(db, move |conn| {
+        Ok(cache.store(conn, ticket, day_number, Instant::now(), built, degraded))
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -698,14 +885,150 @@ mod tests {
         assert_ne!(day1_a[0].song_ids, day2[0].song_ids);
     }
 
+    fn built(key: &str) -> BuiltMix {
+        BuiltMix {
+            key: key.to_string(),
+            kind: MixKind::OnRepeat,
+            seed_artists: Vec::new(),
+            song_ids: vec![1, 2, 3],
+            updated: 100,
+        }
+    }
+
+    fn temp_db() -> (tempfile::TempDir, Arc<crate::db::Database>) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(crate::db::Database::new(dir.path().to_path_buf()).unwrap());
+        (dir, db)
+    }
+
     #[test]
-    fn cache_respects_day_and_invalidation() {
+    fn mixes_go_stale_by_age_and_day_and_a_restart_keeps_them_stale() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
         let cache = MixCache::new();
-        cache.set(10, vec![]);
-        assert!(cache.get_valid(10).is_some());
-        assert!(cache.get_valid(11).is_none());
-        cache.invalidate();
-        assert!(cache.get_valid(10).is_none());
+        let start = Instant::now();
+        let mixes = vec![built("on_repeat")];
+        assert!(cache.held(&conn, 10, start).unwrap().is_none());
+        let store = || {
+            cache
+                .store(&conn, Ticket::default(), 10, start, mixes.clone(), false)
+                .1
+        };
+        assert!(store());
+        assert!(!store());
+
+        let fresh = |day, now| cache.held(&conn, day, now).unwrap().unwrap().1;
+        assert!(fresh(10, start));
+        assert!(!fresh(10, start + CACHE_TTL));
+        assert!(!fresh(11, start));
+
+        let restarted = MixCache::new();
+        assert_eq!(
+            restarted.held(&conn, 10, start).unwrap(),
+            Some((mixes, false))
+        );
+    }
+
+    #[test]
+    fn invalidation_drops_the_saved_copy_and_rejects_builds_already_running() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        let mixes = vec![built("on_repeat")];
+        cache.store(&conn, Ticket::default(), 10, now, mixes.clone(), false);
+        let ticket = cache.ticket();
+
+        cache.drop_all(&conn).unwrap();
+        assert!(!cache.store(&conn, ticket, 10, now, mixes.clone(), false).1);
+
+        assert!(cache.held(&conn, 10, now).unwrap().is_none());
+        assert!(MixCache::new().held(&conn, 10, now).unwrap().is_none());
+    }
+
+    #[test]
+    fn expiry_keeps_the_mixes_but_marks_them_and_running_builds_stale() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        let mixes = vec![built("on_repeat")];
+        let ticket = cache.ticket();
+        cache.store(&conn, ticket, 10, now, mixes.clone(), false);
+
+        cache.expire();
+        let held = cache.held(&conn, 10, now).unwrap();
+        assert_eq!(held, Some((mixes.clone(), false)));
+
+        cache.store(&conn, ticket, 10, now, mixes.clone(), false);
+        assert_eq!(cache.held(&conn, 10, now).unwrap(), Some((mixes, false)));
+    }
+
+    #[test]
+    fn a_degraded_build_keeps_the_saved_daily_mixes_until_one_succeeds() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        let daily = |songs: Vec<i64>, updated| BuiltMix {
+            key: "daily:1".to_string(),
+            kind: MixKind::Daily { number: 1 },
+            seed_artists: Vec::new(),
+            song_ids: songs,
+            updated,
+        };
+        let store =
+            |mixes, degraded| cache.store(&conn, Ticket::default(), 10, now, mixes, degraded);
+        let rotation = built("on_repeat");
+        store(vec![rotation.clone(), daily(vec![1], 100)], false);
+
+        let newer_rotation = BuiltMix {
+            song_ids: vec![9],
+            updated: 200,
+            ..rotation
+        };
+        let (mixes, changed) = store(vec![newer_rotation.clone(), daily(vec![2], 200)], true);
+        assert!(changed);
+        assert_eq!(mixes, [newer_rotation.clone(), daily(vec![1], 100)]);
+        assert!(!cache.held(&conn, 10, now).unwrap().unwrap().1);
+
+        // Unchanged songs keep the time they last changed.
+        let rebuilt = BuiltMix {
+            updated: 300,
+            ..newer_rotation.clone()
+        };
+        let (mixes, _) = store(vec![rebuilt, daily(vec![2], 300)], false);
+        assert_eq!(mixes, [newer_rotation, daily(vec![2], 300)]);
+    }
+
+    #[tokio::test]
+    async fn saved_mixes_are_returned_at_once_then_replaced() {
+        let (_dir, db) = temp_db();
+        let saved = vec![built("on_repeat")];
+        MixCache::new().store(
+            &db.pool.get().unwrap(),
+            Ticket::default(),
+            10,
+            Instant::now(),
+            saved.clone(),
+            false,
+        );
+        let cache = Arc::new(MixCache::new());
+        let similar = Arc::new(SimilarArtistsCache::new());
+        let (tx, rx) = tokio::sync::oneshot::channel();
+
+        let first = get_or_build_mixes(&db, &cache, &similar, move || {
+            let _ = tx.send(());
+        })
+        .await
+        .unwrap();
+        assert_eq!(first, saved);
+
+        rx.await.expect("the empty library's build replaces them");
+        let next = get_or_build_mixes(&db, &cache, &similar, || {})
+            .await
+            .unwrap();
+        assert!(next.is_empty());
     }
 
     #[test]
