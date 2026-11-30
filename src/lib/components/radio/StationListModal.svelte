@@ -132,7 +132,7 @@
       <div class="flex items-center gap-2.5">
         <Radio class="w-5 h-5 text-brand-accent-text" />
         <h2 id="station-list-modal-title" class="text-base font-semibold text-brand-text-primary">
-          {editing ? i18n.t("radio.editStationList") : i18n.t("radio.newStationList")}
+          {editing ? i18n.t("radio.editStationList") : i18n.t("radio.newSmartStationList")}
         </h2>
       </div>
       <button

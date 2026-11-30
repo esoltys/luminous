@@ -376,7 +376,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const newBtn = await screen.findByRole("button", { name: "New Smart Station Playlist" });
+    const newBtn = await screen.findByRole("button", { name: "New Smart Radio Playlist" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
@@ -405,7 +405,7 @@ describe("RadioView", () => {
     });
     await waitFor(() => expect(radioStore.subView).toBe("my_stations"));
     // The button and the directory's station count belong to Discover only.
-    expect(screen.queryByRole("button", { name: "New Station Playlist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New Radio Playlist" })).not.toBeInTheDocument();
     expect(screen.queryByText(/5 stations/)).not.toBeInTheDocument();
   });
 
