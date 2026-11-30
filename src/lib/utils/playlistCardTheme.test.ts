@@ -6,6 +6,8 @@ const KINDS: PlaylistCardThemeKind[] = [
   "genre",
   "decade",
   "smart",
+  "manual",
+  "file",
   "bpm",
   "artist_tag",
   "favourites",
@@ -16,6 +18,7 @@ const KINDS: PlaylistCardThemeKind[] = [
   "missing_musicbrainz",
   "daypart",
   "language",
+  "country",
 ];
 
 describe("playlistCardTheme", () => {

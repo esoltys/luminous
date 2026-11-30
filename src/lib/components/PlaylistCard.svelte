@@ -1,7 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {
-    PlaylistIcon as ListMusic,
     BroadcastIcon as Radio,
     SparkleIcon as Sparkles,
     FileAudioIcon,
@@ -21,9 +20,9 @@
 
   import {
     formatPlaylistItemCount,
-    getPlaylistAutoKindAndSubtitle,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
+    getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
 
   let {
@@ -40,7 +39,6 @@
     onContextMenu?: (e: MouseEvent) => void;
   } = $props();
 
-  const queueTheme = getPlaylistCardTheme("queue");
   const smartTheme = getPlaylistCardTheme("smart");
   const fileTheme = getPlaylistCardTheme("file");
 
@@ -63,41 +61,27 @@
 
   let topAlbums = $derived(songsToCoverStack(tracks.filter((t) => !!t.song).map((t) => t.song!)));
 
-  let dynamicMeta = $derived(getPlaylistAutoKindAndSubtitle(playlist));
-  let autoKind = $derived(dynamicMeta?.kind ?? null);
-  let subtitleLabel = $derived(dynamicMeta?.subtitle ?? null);
+  let presentation = $derived(getPlaylistKindAndSubtitle(playlist));
+  let themeKind = $derived(presentation.kind);
+  let subtitleLabel = $derived(presentation.subtitle);
 
-  let isQueue = $derived(playlist.is_queue);
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
 
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>
 
 {#snippet cover()}
-  {#if isQueue}
-    <PlaylistCoverFrame gradientClass={queueTheme.gradientClass}>
-      <PlaylistKindIcon kind="queue" sizeClass="w-10 h-10" />
-    </PlaylistCoverFrame>
-  {:else if topAlbums.length > 0 && autoKind}
-    {@const t = getPlaylistCardTheme(autoKind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
+  <!-- Every playlist sits in its kind's tinted frame (user-made ones use `manual`). The Queue
+       always shows its icon rather than cover art. -->
+  <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
+    {#if topAlbums.length > 0 && themeKind !== "queue"}
       <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]" />
-    </PlaylistCoverFrame>
-  {:else if topAlbums.length > 0}
-    <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]" />
-  {:else if autoKind}
-    {@const t = getPlaylistCardTheme(autoKind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
-      <PlaylistKindIcon kind={autoKind} sizeClass="w-10 h-10" />
-    </PlaylistCoverFrame>
-  {:else}
-    <!-- Custom (user-made) playlist with no art yet: flat, no gradient —
-         gradient/frame treatment is reserved for app-generated playlists
-         (see Luminous Playlist Card System). -->
-    <ListMusic class="w-10 h-10 text-brand-text-secondary" />
-  {/if}
+    {:else}
+      <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
+    {/if}
+  </PlaylistCoverFrame>
 
-  {#if autoKind === "smart"}
+  {#if themeKind === "smart"}
     <CardBadge
       icon={Sparkles}
       label={i18n.t("playlists.smartBadgeLabel")}

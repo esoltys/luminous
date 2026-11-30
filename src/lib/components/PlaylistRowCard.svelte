@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { PlaylistIcon as ListMusic } from "phosphor-svelte";
   import type { Playlist } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
@@ -7,8 +6,8 @@
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     formatPlaylistItemCount,
-    getPlaylistAutoKindAndSubtitle,
     getPlaylistDisplayName,
+    getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
@@ -29,12 +28,9 @@
 
   let cardTitle = $derived(getPlaylistDisplayName(playlist));
 
-  let dynamicMeta = $derived(getPlaylistAutoKindAndSubtitle(playlist));
-  let autoKind = $derived(dynamicMeta?.kind ?? null);
-
-  let isQueue = $derived(playlist.is_queue);
-
-  let subtitleLabel = $derived(dynamicMeta?.subtitle ?? null);
+  let presentation = $derived(getPlaylistKindAndSubtitle(playlist));
+  let themeKind = $derived(presentation.kind);
+  let subtitleLabel = $derived(presentation.subtitle);
 
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>
@@ -43,19 +39,11 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div onclick={onClick} {oncontextmenu} class={rowClasses(appearance)}>
   <div
-    class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {isQueue
-      ? getPlaylistCardTheme('queue').tintClass
-      : autoKind
-        ? getPlaylistCardTheme(autoKind).tintClass
-        : 'bg-brand-main border-brand-border/60'}"
+    class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {getPlaylistCardTheme(
+      themeKind,
+    ).tintClass}"
   >
-    {#if isQueue}
-      <PlaylistKindIcon kind="queue" sizeClass="w-5 h-5" />
-    {:else if autoKind}
-      <PlaylistKindIcon kind={autoKind} sizeClass="w-5 h-5" />
-    {:else}
-      <ListMusic class="w-5 h-5 text-brand-text-secondary" />
-    {/if}
+    <PlaylistKindIcon kind={themeKind} sizeClass="w-5 h-5" />
   </div>
 
   <div class="min-w-0 flex-1">
