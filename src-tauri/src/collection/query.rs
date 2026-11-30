@@ -3623,8 +3623,9 @@ mod tests {
 
         // The chart shows the running week, so "now" sits inside the week
         // being charted.
-        // Week 1 (Monday 2024-01-01 00:00:00 UTC): everything is "new".
-        let week1_now = 1_704_153_600 + 3600; // an hour into week 1
+        // Week 1 (from Monday 2024-01-01; plays on Tuesday 2024-01-02 00:00
+        // UTC): everything is "new".
+        let week1_now = 1_704_153_600 + 3600; // Tuesday 01:00, in week 1
         for _ in 0..1 {
             record_play(rising_id, 1_704_153_600 + 10);
         }
@@ -4399,7 +4400,7 @@ mod tests {
             )
             .unwrap();
         };
-        let week1 = 1_704_153_600; // Monday 2024-01-01 00:00 UTC
+        let week1 = 1_704_067_200; // Monday 2024-01-01 00:00 UTC
         let week2 = week1 + 7 * 86_400;
         record_play(majority_a, week1 + 10);
         record_play(minority, week1 + 20);

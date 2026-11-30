@@ -23,7 +23,7 @@
     DiscoverRecommendation,
     DiscoverResponse,
   } from "../types";
-  import type { AlbumStatsPayload, SongStatsPayload } from "../utils/stats";
+  import type { AlbumStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -90,6 +90,7 @@
   );
   let hasMomentMix = $derived(!!daypartMixPlaylist && daypartMixPlaylist.track_count > 0);
   let libraryChangedDebounce: ReturnType<typeof setTimeout> | undefined;
+  let songStatsDebounce: ReturnType<typeof setTimeout> | undefined;
 
   let showEmptyWelcome = $derived(
     !isLoading && topAlbums.length === 0 && recentlyAdded.length === 0,
@@ -295,10 +296,15 @@
     // Top Albums leaves out albums excluded from stats.
     const unlistenExclusions = listen("stats-exclusions-changed", () => loadCuratedData());
 
-    // A counted play can move this week's chart; loves and ratings can't.
-    const unlistenPlays = listen<SongStatsPayload>("song-stats-changed", (event) => {
-      if (typeof event.payload.playcount !== "number") return;
-      loadTopAlbums().catch((err) => console.error("Failed to load top albums:", err));
+    // A counted play can move this week's chart. The event can't tell a play
+    // from a rating or love (every payload carries all the counts, and some
+    // carry none), so any change reloads the chart, debounced like
+    // library-changed so a burst of them costs one reload.
+    const unlistenSongStats = listen("song-stats-changed", () => {
+      clearTimeout(songStatsDebounce);
+      songStatsDebounce = setTimeout(() => {
+        loadTopAlbums().catch((err) => console.error("Failed to load top albums:", err));
+      }, 500);
     });
 
     const unlistenAlbumStats = listen<AlbumStatsPayload>("album-stats-changed", (event) => {
@@ -329,13 +335,14 @@
 
     return () => {
       clearTimeout(libraryChangedDebounce);
+      clearTimeout(songStatsDebounce);
       clearInterval(daypartPollTimer);
       unlistenScan.then((fn) => fn());
       unlistenLibrary.then((fn) => fn());
       unlistenMixes.then((fn) => fn());
       unlistenExclusions.then((fn) => fn());
       unlistenAlbumStats.then((fn) => fn());
-      unlistenPlays.then((fn) => fn());
+      unlistenSongStats.then((fn) => fn());
     };
   });
 </script>
