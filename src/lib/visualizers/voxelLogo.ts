@@ -60,7 +60,7 @@ const SIZES: Record<VisualizerSize, VoxelLogoSizeConfig> = {
   },
 };
 
-/** Still-preview levels: a calm mark with a little burst halo, so it reads as the reactive logo. */
+/** Still-preview levels: a calm mark with a little burst halo, so it reads as the Luminous mark. */
 const PREVIEW_LEVELS = LogoLevels.fixed(0.55, 0.45, 0.4);
 
 class VoxelLogoInstance implements VisualizerInstance {

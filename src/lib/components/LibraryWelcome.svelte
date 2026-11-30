@@ -12,7 +12,7 @@
   import { walkthroughStore } from "../stores/walkthrough.svelte";
   import Button from "./Button.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
-  import ReactiveLogoBrand from "./ReactiveLogoBrand.svelte";
+  import AppLogo from "./AppLogo.svelte";
 
   // A database last opened by a newer Luminous build looks identical to a
   // genuinely empty library (song queries naming a since-changed column just
@@ -63,7 +63,7 @@
          while playing files or a folder directly without a library stays
          one click away as secondary actions (#2047). -->
     <div class="anim-welcome-mark mb-5">
-      <ReactiveLogoBrand size="2xl" />
+      <AppLogo size="2xl" />
     </div>
 
     <h2

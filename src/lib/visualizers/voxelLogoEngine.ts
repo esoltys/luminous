@@ -9,8 +9,6 @@ import {
   MARK_COLORS,
   RING_R,
   RING_WIDTH,
-  RING_WIDTH_RANGE,
-  SWOOSH_SWELL,
   swooshDistance,
 } from "../utils/logoMark";
 import type { VisualizerFrame } from "./types";
@@ -24,17 +22,19 @@ import {
   type Ctx2D,
 } from "./voxelGrid";
 
-// The mark's geometry and audio ranges come from utils/logoMark.ts, shared with the reactive logo.
+// The mark's geometry comes from utils/logoMark.ts; how far the music moves it is set here.
 const RING_HALF = RING_WIDTH / 2;
 const RING_OUTER = RING_R + RING_HALF;
 /** How far, in cells, the swoosh reaches past its outline, so its tapering tail stays unbroken. */
 const SWOOSH_REACH = 0.4;
 
-const RING_HALF_MIN = RING_WIDTH_RANGE[0] / 2;
-const RING_HALF_RANGE = (RING_WIDTH_RANGE[1] - RING_WIDTH_RANGE[0]) / 2;
+const RING_HALF_MIN = 2.5;
+const RING_HALF_RANGE = 8;
+/** How far the swoosh swells beyond its outline on every side. */
+const SWOOSH_SWELL = 4;
 /**
- * Radius of the burst halo around the dot. Tighter than the reactive logo's: its blur fades out
- * softly, but lit cells read as part of one solid white ball and cover the swoosh.
+ * Radius of the burst halo around the dot. Kept tight: lit cells read as part of one solid
+ * white ball and cover the swoosh.
  */
 const HALO_R_MIN = 16;
 const HALO_R_MAX = 26;
@@ -154,7 +154,7 @@ function bandAverage(bands: readonly number[], from: number, to: number): number
 /**
  * The logo's audio state: bass (burst), mids (swoosh and glow) and treble (ring), each in [0, 1],
  * plus the beat ripples in flight. `push` sets targets from a frame, using the band split and
- * gains of the reactive logo; a beat onset lifts the burst target, so it flares and then decays
+ * its own gains; a beat onset lifts the burst target, so it flares and then decays
  * with the bass smoothing, and sends a ripple outward from the ring. Ripples only move in `step`;
  * `settle` and reduced motion drop them, since a ripple is pure motion with no resting state.
  */
@@ -305,7 +305,7 @@ export interface VoxelLogoPalette {
 /**
  * Builds the logo's fills against the surface it's drawn on (`bg-playerbar` for the playbar
  * slot, `bg-main` for the stage): swoosh and glow in the accent, ring in accent-hover (the colours
- * the reactive logo uses while playing), burst near white, each contrast-clamped, and the disc as
+ * that follow the theme), burst near white, each contrast-clamped, and the disc as
  * the mark's black.
  */
 export function buildVoxelLogoPalette(

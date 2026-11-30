@@ -17,7 +17,7 @@ export function listenSpectrum(handler: (frame: SpectrumFrame) => void): Promise
   return listen<SpectrumFrame>("spectrum-data", (event) => handler(event.payload));
 }
 
-// Shared by every consumer of "spectrum-data": ReactiveLogoBrand, AddonOverlay and
+// Shared by every consumer of "spectrum-data": AddonOverlay and
 // VisualizerCanvas. See `createFeedToggle` for why it's reference-counted and debounced.
 const spectrum = createFeedToggle("set_spectrum_enabled");
 

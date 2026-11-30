@@ -381,7 +381,7 @@
    over already-blurred cover art (BlurredCover) and host portaled
    menus that overlap their bottom edge, so dropping
    backdrop-filter avoids overlapping backdrop-filter layers flickering in
-   WebView2 during reactive logo / spectrum frames (#2089). */
+   WebView2 during spectrum frames (#2089). */
 .acrylic-chrome,
 .acrylic-chrome-tint {
   background-color: color-mix(

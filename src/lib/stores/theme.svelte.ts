@@ -60,10 +60,9 @@ export interface ExtractedColors {
 
 /**
  * Indigo, the Luminous UI accent (badges, buttons, sliders, active states).
- * Per the Luminous Logo System (docs/Luminous Logo System.dc.html), the
- * in-app reactive logo's glow/ring re-target to this same active-theme
- * accent/accent-hover pair — the fixed Indigo/Gold brand colors in
- * app-icon.svg are reserved for the static "at rest" mark only. Against the
+ * Per the Luminous Logo System (docs/Luminous Logo System.dc.html), audio-reactive
+ * views of the mark use this same active-theme accent/accent-hover pair; the fixed
+ * Indigo/Gold brand colors in app-icon.svg are for the static mark only. Against the
  * dark canvas it clears WCAG 1.4.11's 3:1 non-text threshold; accent-colored
  * *text* is lifted to 4.5:1 separately via clampForContrast().
  */
@@ -215,7 +214,7 @@ export const CHROME_SATURATION = 1.8;
  * over the chrome recipe's saturation of bg-main. Painting that as a solid color keeps
  * the look while dropping backdrop-filter from those panels, which was
  * re-rasterized whenever anything nearby repainted (main-view hover
- * effects, the reactive logo, the playbar spectrum) and showed up as
+ * effects, the playbar spectrum) and showed up as
  * banding/pulsing in the sidebar.
  */
 export function flatGlassColor(

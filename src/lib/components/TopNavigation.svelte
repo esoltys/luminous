@@ -40,7 +40,7 @@
   import CoverArt from "./CoverArt.svelte";
   import StationFavicon from "./radio/StationFavicon.svelte";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
-  import ReactiveLogoBrand from "./ReactiveLogoBrand.svelte";
+  import AppLogo from "./AppLogo.svelte";
   import { fade } from "../utils/motion";
   import { MAX_SEARCH_SUGGESTIONS_PER_CATEGORY } from "../constants";
 
@@ -1147,7 +1147,7 @@
   <div
     class="hidden lg:flex items-center justify-center flex-shrink-0 overflow-hidden isolate ml-auto"
   >
-    <ReactiveLogoBrand size="lg" />
+    <AppLogo size="lg" />
   </div>
 </header>
 
@@ -1164,10 +1164,10 @@
     box-shadow: var(--glass-highlight, none);
   }
 
-  /* The drop shadow lives here, not on the header: the reactive logo repaints
-     the header every frame, and a shadow re-rasterized with it flickered against
-     the song tables' separately composited backdrop-blur layers. will-change
-     gives it a layer the logo can't invalidate. z-index -1 keeps it above the
+  /* The drop shadow lives here, not on the header: anything that repaints the
+     header every frame would re-rasterize the shadow with it, which flickers against
+     the song tables' separately composited backdrop-blur layers (#1655). will-change
+     gives it a layer header repaints can't invalidate. z-index -1 keeps it above the
      header background but behind its content; the shadow only shows outside the
      border box, i.e. below the header. */
   .header-shadow {

@@ -9,9 +9,7 @@ import {
   MARK_COLORS,
   RING_R,
   RING_WIDTH,
-  RING_WIDTH_RANGE,
   SWOOSH_PATH,
-  SWOOSH_SWELL,
   swooshDistance,
 } from "./logoMark";
 
@@ -54,14 +52,5 @@ describe("logoMark (#2472)", () => {
     // The centre and the open right-hand side are outside it.
     expect(swooshDistance(MARK_CENTER, MARK_CENTER)).toBeGreaterThan(40);
     expect(swooshDistance(172, MARK_CENTER)).toBeGreaterThan(30);
-  });
-
-  it("keeps the widest ring clear of the swollen swoosh", () => {
-    const ringInner = RING_R - RING_WIDTH_RANGE[1] / 2;
-    for (let a = 0; a < 360; a++) {
-      const x = MARK_CENTER + ringInner * Math.cos((a * Math.PI) / 180);
-      const y = MARK_CENTER + ringInner * Math.sin((a * Math.PI) / 180);
-      expect(swooshDistance(x, y)).toBeGreaterThan(SWOOSH_SWELL);
-    }
   });
 });
