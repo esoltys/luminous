@@ -16,7 +16,7 @@ use rusqlite::{params, Connection};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::task::JoinSet;
 
 /// Maximum number of distinct seed artists queried per mix generation.
@@ -31,12 +31,24 @@ pub struct ArtistSeed {
     pub musicbrainz_artist_id: Option<String>,
 }
 
+/// How long a failed lookup is remembered before ListenBrainz is asked again.
+const FAILED_LOOKUP_RETRY: Duration = Duration::from_secs(5 * 60);
+
+#[derive(Debug)]
+struct CachedLookup {
+    /// `None` for a failed lookup.
+    answer: Option<HashMap<String, f64>>,
+    at: Instant,
+}
+
 /// Session cache for ListenBrainz similar-artist lookups, keyed by lowercased
-/// artist MBID. Empty responses are cached too so artists without ListenBrainz
-/// data are not re-queried on every Auto Continue top-up.
+/// artist MBID. Empty answers are kept so artists without ListenBrainz data
+/// are not re-queried on every Auto Continue top-up. Failures are kept only
+/// for [`FAILED_LOOKUP_RETRY`], so an outage neither stalls every lookup nor
+/// outlasts itself.
 #[derive(Debug, Default)]
 pub struct SimilarArtistsCache {
-    entries: Mutex<HashMap<String, HashMap<String, f64>>>,
+    entries: Mutex<HashMap<String, CachedLookup>>,
 }
 
 impl SimilarArtistsCache {
@@ -44,12 +56,22 @@ impl SimilarArtistsCache {
         Self::default()
     }
 
-    fn get(&self, mbid: &str) -> Option<HashMap<String, f64>> {
-        self.entries.lock().get(mbid).cloned()
+    /// `None` means ask ListenBrainz; `Some(None)` is a failure too recent to
+    /// retry.
+    fn get(&self, mbid: &str, now: Instant) -> Option<Option<HashMap<String, f64>>> {
+        let entries = self.entries.lock();
+        let entry = entries.get(mbid)?;
+        if entry.answer.is_none() && now >= entry.at + FAILED_LOOKUP_RETRY {
+            return None;
+        }
+        Some(entry.answer.clone())
     }
 
-    fn insert(&self, mbid: String, map: HashMap<String, f64>) {
-        self.entries.lock().insert(mbid, map);
+    /// `answer` is `None` when the lookup failed.
+    fn insert(&self, mbid: String, answer: Option<HashMap<String, f64>>, now: Instant) {
+        self.entries
+            .lock()
+            .insert(mbid, CachedLookup { answer, at: now });
     }
 }
 
@@ -84,16 +106,23 @@ fn resolve_artist_mbid(
 }
 
 /// Fetches similar artists for one MBID from ListenBrainz Labs with a 2.5 s
-/// timeout. Fails silently to an empty map so callers proceed with local
+/// timeout. `None` means the lookup failed; callers proceed with local
 /// heuristics.
 async fn fetch_listenbrainz_similar_artists(
     client: reqwest::Client,
     artist_mbid: String,
-) -> HashMap<String, f64> {
-    let Ok(hits) =
-        luminous_remote::listenbrainz_labs::fetch_similar_artists(&client, &artist_mbid).await
-    else {
-        return HashMap::new();
+) -> Option<HashMap<String, f64>> {
+    let hits = match luminous_remote::listenbrainz_labs::fetch_similar_artists(
+        &client,
+        &artist_mbid,
+    )
+    .await
+    {
+        Ok(hits) => hits,
+        Err(e) => {
+            log::warn!("Similar artists lookup for {artist_mbid}: {e}");
+            return None;
+        }
     };
 
     let mut map = HashMap::new();
@@ -113,7 +142,7 @@ async fn fetch_listenbrainz_similar_artists(
             }
         }
     }
-    map
+    Some(map)
 }
 
 /// Merges per-seed similar-artist maps, keeping the highest `match` score for
@@ -139,11 +168,12 @@ fn merge_similar_artists(
 async fn resolve_for_mbids_with<F, Fut>(
     cache: &SimilarArtistsCache,
     mbids: Vec<String>,
+    now: Instant,
     fetch: F,
-) -> HashMap<String, f64>
+) -> Option<HashMap<String, f64>>
 where
     F: Fn(String) -> Fut + Send + Sync + 'static,
-    Fut: Future<Output = HashMap<String, f64>> + Send + 'static,
+    Fut: Future<Output = Option<HashMap<String, f64>>> + Send + 'static,
 {
     let mut seen = HashSet::new();
     let mut unique_mbids = Vec::with_capacity(MAX_SEED_ARTISTS);
@@ -159,14 +189,14 @@ where
     }
 
     if unique_mbids.is_empty() {
-        return HashMap::new();
+        return Some(HashMap::new());
     }
 
     let mut maps = Vec::with_capacity(unique_mbids.len());
     let mut misses = Vec::new();
     for mbid in unique_mbids {
-        if let Some(cached) = cache.get(&mbid) {
-            maps.push(cached);
+        if let Some(cached) = cache.get(&mbid, now) {
+            maps.extend(cached);
         } else {
             misses.push(mbid);
         }
@@ -178,33 +208,34 @@ where
         for mbid in misses {
             let fetch = Arc::clone(&fetch);
             join_set.spawn(async move {
-                let map = fetch(mbid.clone()).await;
-                (mbid, map)
+                let answer = fetch(mbid.clone()).await;
+                (mbid, answer)
             });
         }
         while let Some(res) = join_set.join_next().await {
-            if let Ok((mbid, map)) = res {
-                cache.insert(mbid, map.clone());
-                maps.push(map);
+            if let Ok((mbid, answer)) = res {
+                cache.insert(mbid, answer.clone(), now);
+                maps.extend(answer);
             }
         }
     }
 
-    merge_similar_artists(maps)
+    (!maps.is_empty()).then(|| merge_similar_artists(maps))
 }
 
 /// Resolves up to [`MAX_SEED_ARTISTS`] unique seed artists' MBIDs, fetches
 /// ListenBrainz similar artists in parallel for cache misses, and merges
 /// results by keeping the highest `match` score per similar artist.
 ///
-/// Returns an empty map when offline or when no MBIDs or matches are available.
+/// Returns an empty map when offline or when no MBIDs or matches are available,
+/// and `None` when every lookup failed.
 pub async fn resolve_for_seeds(
     db: &Arc<Database>,
     cache: &SimilarArtistsCache,
     seeds: Vec<ArtistSeed>,
-) -> HashMap<String, f64> {
+) -> Option<HashMap<String, f64>> {
     if seeds.is_empty() {
-        return HashMap::new();
+        return Some(HashMap::new());
     }
 
     let mbids = match crate::db::run_blocking(db, move |conn| {
@@ -237,11 +268,11 @@ pub async fn resolve_for_seeds(
     .await
     {
         Ok(m) => m,
-        Err(_) => return HashMap::new(),
+        Err(_) => return None,
     };
 
     if mbids.is_empty() {
-        return HashMap::new();
+        return Some(HashMap::new());
     }
 
     let client = match reqwest::Client::builder()
@@ -250,10 +281,10 @@ pub async fn resolve_for_seeds(
         .build()
     {
         Ok(c) => c,
-        Err(_) => return HashMap::new(),
+        Err(_) => return None,
     };
 
-    resolve_for_mbids_with(cache, mbids, move |mbid| {
+    resolve_for_mbids_with(cache, mbids, Instant::now(), move |mbid| {
         fetch_listenbrainz_similar_artists(client.clone(), mbid)
     })
     .await
@@ -282,6 +313,7 @@ mod tests {
         let fetch_count = Arc::new(AtomicUsize::new(0));
 
         let count_ref = Arc::clone(&fetch_count);
+        let now = Instant::now();
         let first = resolve_for_mbids_with(
             &cache,
             vec![
@@ -291,22 +323,24 @@ mod tests {
                 "mbid-3".into(),
                 "mbid-4".into(), // 4th unique seed: must be capped out
             ],
+            now,
             move |mbid| {
                 let count = Arc::clone(&count_ref);
                 async move {
                     count.fetch_add(1, Ordering::SeqCst);
-                    match mbid.as_str() {
+                    Some(match mbid.as_str() {
                         "mbid-1" => HashMap::from([("sim".into(), 0.4)]),
                         "mbid-2" => HashMap::from([("sim".into(), 0.85)]),
                         "mbid-3" => HashMap::from([("other".into(), 0.6)]),
                         "mbid-4" => HashMap::from([("capped".into(), 1.0)]),
                         _ => HashMap::new(),
-                    }
+                    })
                 }
             },
         )
         .await;
 
+        let first = first.expect("lookups answered");
         assert_eq!(fetch_count.load(Ordering::SeqCst), 3);
         assert_eq!(first.get("sim"), Some(&0.85));
         assert_eq!(first.get("other"), Some(&0.6));
@@ -317,11 +351,12 @@ mod tests {
         let second = resolve_for_mbids_with(
             &cache,
             vec!["mbid-1".into(), "mbid-2".into()],
+            now + FAILED_LOOKUP_RETRY * 2,
             move |_mbid| {
                 let count = Arc::clone(&count_ref2);
                 async move {
                     count.fetch_add(1, Ordering::SeqCst);
-                    HashMap::new()
+                    Some(HashMap::new())
                 }
             },
         )
@@ -332,6 +367,33 @@ mod tests {
             3,
             "second lookup must hit cache without fetching"
         );
-        assert_eq!(second.get("sim"), Some(&0.85));
+        assert_eq!(second.unwrap().get("sim"), Some(&0.85));
+    }
+
+    #[tokio::test]
+    async fn failed_lookup_is_retried_only_after_the_back_off() {
+        let cache = SimilarArtistsCache::new();
+        let start = Instant::now();
+        let fetch_count = Arc::new(AtomicUsize::new(0));
+        let lookup = |now: Instant, answer: Option<f64>| {
+            let count = Arc::clone(&fetch_count);
+            resolve_for_mbids_with(&cache, vec!["mbid-1".into()], now, move |_| {
+                let count = Arc::clone(&count);
+                async move {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    answer.map(|score| HashMap::from([("sim".to_string(), score)]))
+                }
+            })
+        };
+
+        assert!(lookup(start, None).await.is_none());
+        let during = start + FAILED_LOOKUP_RETRY - Duration::from_secs(1);
+        assert!(lookup(during, Some(0.5)).await.is_none());
+        assert_eq!(fetch_count.load(Ordering::SeqCst), 1);
+
+        let after = start + FAILED_LOOKUP_RETRY;
+        let answered = lookup(after, Some(0.5)).await.unwrap();
+        assert_eq!(answered.get("sim"), Some(&0.5));
+        assert_eq!(fetch_count.load(Ordering::SeqCst), 2);
     }
 }

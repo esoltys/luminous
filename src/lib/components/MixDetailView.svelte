@@ -1,5 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { onMount } from "svelte";
   import {
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
@@ -64,24 +66,36 @@
     return formatHoursMinutes(Math.round(totalNs / 1_000_000_000 / 60));
   });
 
+  // Only the newest request's answer is kept.
+  let mixRequest = 0;
   async function loadMix() {
-    loading = true;
+    const request = ++mixRequest;
     try {
       const [mixes, mixSongs] = await Promise.all([
         invoke<MixSummary[]>("get_mixes"),
         invoke<Song[]>("get_mix_songs", { mixKey }),
       ]);
+      if (request !== mixRequest) return;
       summary = mixes.find((m) => m.key === mixKey) ?? null;
       songs = mixSongs;
     } catch (err) {
       console.error("Failed to load mix:", err);
     } finally {
-      loading = false;
+      if (request === mixRequest) loading = false;
     }
   }
 
+  // Play and Save act on the backend's mixes, so show the replacement.
+  onMount(() => {
+    const unlisten = listen("mixes-changed", () => loadMix());
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  });
+
   $effect(() => {
     void mixKey;
+    loading = true;
     selectedKeys = new Set();
     sortField = "default";
     sortAsc = true;
@@ -233,6 +247,14 @@
           {#if totalDurationLabel}
             <span>•</span>
             <span>{totalDurationLabel}</span>
+          {/if}
+          {#if summary}
+            <span>•</span>
+            <span>
+              {i18n.t("playlists.updatedOn", {
+                date: new Date(summary.updated * 1000).toLocaleDateString(),
+              })}
+            </span>
           {/if}
         </div>
 

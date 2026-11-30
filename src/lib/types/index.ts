@@ -1620,6 +1620,8 @@ export interface MixSummary {
   seedArtists: string[];
   songCount: number;
   coverSongs: Song[];
+  /** Unix seconds when this mix's songs last changed. */
+  updated: number;
 }
 
 export type DiscoverFeedbackKind = "more_like_this" | "less_like_this" | "not_interested";

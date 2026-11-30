@@ -154,7 +154,9 @@ async fn extend(app: &tauri::AppHandle) -> Result<()> {
         .await?
     };
     let similar_artists =
-        similar_artists::resolve_for_seeds(&state.db, &state.similar_artists, seed_artists).await;
+        similar_artists::resolve_for_seeds(&state.db, &state.similar_artists, seed_artists)
+            .await
+            .unwrap_or_default();
 
     let db = state.db.clone();
     let now = crate::clock::unix_now();

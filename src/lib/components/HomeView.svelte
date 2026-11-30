@@ -54,7 +54,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { rememberScroll } from "../utils/scrollMemory";
   import { getDaypartBucket } from "../utils/daypart";
-  import { formatWeekRange } from "../utils/date";
+  import { formatRelativeDate, formatWeekRange } from "../utils/date";
   import { provideCardAppearance, rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   // Home drops the filled, bordered box from every tile and list row beneath it (#2044).
@@ -148,26 +148,40 @@
     };
   }
 
+  /** Local library queries only: this gates Home's first paint, so nothing that
+   * can wait on the network belongs in it. Reloads swap data in place. */
   async function loadCuratedData() {
-    isLoading = true;
+    void loadMixes();
     try {
-      const [top, added, featured, loadedMixes] = await Promise.all([
+      const [top, added, featured] = await Promise.all([
         invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
-        invoke<MixSummary[]>("get_mixes"),
       ]);
       topAlbums = top.map(toStatsTopItem);
       topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
-      mixes = loadedMixes;
     } catch (err) {
       console.error("Failed to load curated data:", err);
     } finally {
       isLoading = false;
     }
     void loadDiscover(false);
+  }
+
+  /** With no saved mixes the first build asks ListenBrainz for similar
+   * artists, so Mixes fills in on its own. Only the newest request's answer is
+   * kept. */
+  let mixesRequest = 0;
+  async function loadMixes() {
+    const request = ++mixesRequest;
+    try {
+      const loaded = await invoke<MixSummary[]>("get_mixes");
+      if (request === mixesRequest) mixes = loaded;
+    } catch (err) {
+      console.error("Failed to load mixes:", err);
+    }
   }
 
   async function loadDiscover(forceRefresh: boolean) {
@@ -257,8 +271,6 @@
   }
 
   onMount(() => {
-    loadCuratedData();
-
     const unlistenScan = listen<ScanProgress>("scan-progress", (event) => {
       if (event.payload.phase === "done") loadCuratedData();
     });
@@ -267,6 +279,9 @@
       clearTimeout(libraryChangedDebounce);
       libraryChangedDebounce = setTimeout(loadCuratedData, 500);
     });
+
+    // A background build replaced the saved or expired mixes.
+    const unlistenMixes = listen("mixes-changed", () => loadMixes());
 
     // Top Albums leaves out albums excluded from stats.
     const unlistenExclusions = listen("stats-exclusions-changed", () => loadCuratedData());
@@ -290,6 +305,9 @@
       }
     });
 
+    // After the listeners, so a refresh finishing at once isn't missed.
+    loadCuratedData();
+
     daypartPollTimer = setInterval(() => {
       daypartBucket = getDaypartBucket();
     }, 60_000);
@@ -299,6 +317,7 @@
       clearInterval(daypartPollTimer);
       unlistenScan.then((fn) => fn());
       unlistenLibrary.then((fn) => fn());
+      unlistenMixes.then((fn) => fn());
       unlistenExclusions.then((fn) => fn());
       unlistenAlbumStats.then((fn) => fn());
     };
@@ -434,6 +453,9 @@
                         >
                           {i18n.plural("playlists.songsCount", mix.songCount)}
                         </p>
+                        <p class="text-xs text-brand-text-secondary truncate">
+                          {formatRelativeDate(mix.updated)}
+                        </p>
                       </div>
                     </div>
                   {:else}
@@ -442,7 +464,7 @@
                       onContextMenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
-                      updatedLabel=""
+                      updatedLabel={formatRelativeDate(mix.updated)}
                       trackCount={mix.songCount}
                       countLabel=""
                     >

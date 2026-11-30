@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
 import HomeView from "./HomeView.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
@@ -104,6 +105,31 @@ describe("HomeView.svelte", () => {
       expect(invoke).toHaveBeenCalledWith("get_recently_added", { limit: 10 });
       expect(invoke).toHaveBeenCalledWith("get_featured_albums", { limit: 5 });
     });
+  });
+
+  it("renders the library sections while mixes are still being built", async () => {
+    mockRecentlyAdded = [{ type: "album", album: makeAlbum() }];
+    // Never settles, like a ListenBrainz lookup that hasn't answered yet.
+    mockMixes = new Promise<MixSummary[]>(() => {}) as unknown as MixSummary[];
+
+    render(HomeView);
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Full Moon Fever").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("keeps the current content on screen while a library change reloads it", async () => {
+    mockRecentlyAdded = [{ type: "album", album: makeAlbum() }];
+    render(HomeView);
+    await waitFor(() => {
+      expect(screen.getAllByText("Full Moon Fever").length).toBeGreaterThan(0);
+    });
+
+    listenCallbacks["scan-progress"]({ payload: { phase: "done" } });
+    await tick();
+
+    expect(screen.getAllByText("Full Moon Fever").length).toBeGreaterThan(0);
   });
 
   it("shows LibraryWelcome and hides the time-of-day greeting when the library is genuinely empty", async () => {
@@ -293,6 +319,7 @@ describe("HomeView.svelte", () => {
         seedArtists: [],
         songCount: 15,
         coverSongs: [],
+        updated: 1_700_000_000,
       },
       {
         key: "rewind",
@@ -300,6 +327,7 @@ describe("HomeView.svelte", () => {
         seedArtists: [],
         songCount: 20,
         coverSongs: [],
+        updated: 1_700_000_000,
       },
       {
         key: "daily:1",
@@ -307,6 +335,7 @@ describe("HomeView.svelte", () => {
         seedArtists: ["Artist One", "Artist Two"],
         songCount: 25,
         coverSongs: [],
+        updated: 1_700_000_000,
       },
     ];
     render(HomeView);
