@@ -8,7 +8,7 @@
 //! The chart needs no snapshot table: every week is ranked from the raw hours.
 
 use crate::radio_directory::{find_station, RadioDirectoryStation};
-use crate::weekly_chart::{chart_movement, chart_week, week_starts_sunday};
+use crate::weekly_chart::{chart_movement, chart_week, charted_week, week_starts_sunday};
 use anyhow::Result;
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -69,10 +69,9 @@ pub fn clear_listening(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// The last completed week's most listened stations (per the `week_start`
-/// setting). While that week has nothing to show, charts the running week
-/// instead, so the list isn't empty until a first week has ended. Stations
-/// that no longer resolve are left out.
+/// The most listened stations of the week `weekly_chart::charted_week` picks
+/// (the running week, per the `week_start` setting). Stations that no longer
+/// resolve are left out.
 pub fn top_stations(
     conn: &Connection,
     limit: usize,
@@ -100,13 +99,7 @@ fn top_stations_at(
         rank_between(conn, from, to, limit, hide_unsupported, &mut stations)
     };
 
-    let current = chart_week(now, start_sunday, tz);
-    let mut week = chart_week(current.starts_at - 1, start_sunday, tz);
-    let mut ranked = rank(week.starts_at, current.starts_at)?;
-    if ranked.is_empty() {
-        ranked = rank(current.starts_at, i64::MAX)?;
-        week = current;
-    }
+    let (week, ranked) = charted_week(now, start_sunday, tz, &mut rank)?;
     if ranked.is_empty() {
         return Ok(TopStationsChart::default());
     }
@@ -245,29 +238,34 @@ mod tests {
     }
 
     #[test]
-    fn ranks_the_last_completed_week_by_time_listened() {
+    fn ranks_the_running_week_by_time_listened() {
         let (_dir, db) = test_db();
         let conn = db.pool.get().unwrap();
-        let (short, long, now_only) = (
+        let (short, long, next) = (
             station(&conn, "Short"),
             station(&conn, "Long"),
-            station(&conn, "Now"),
+            station(&conn, "Next"),
         );
         record_listening(&conn, short, 90, MONDAY).unwrap();
         // Accumulates across calls, within an hour and across hours.
         record_listening(&conn, long, 60, MONDAY + 10).unwrap();
         record_listening(&conn, long, 30, MONDAY + 20).unwrap();
         record_listening(&conn, long, 30, MONDAY + DAY).unwrap();
-        record_listening(&conn, now_only, 500, MONDAY + 7 * DAY).unwrap();
 
-        let top = chart(&conn, MONDAY + 8 * DAY);
+        let top = chart(&conn, MONDAY + 2 * DAY);
         assert_eq!(top.period_start, Some(MONDAY));
         assert_eq!(names(&top), vec!["Long", "Short"]);
         assert_eq!(top.items[0].movement, "new");
+
+        // Once the next week has listening, it is the chart.
+        record_listening(&conn, next, 500, MONDAY + 7 * DAY).unwrap();
+        let top = chart(&conn, MONDAY + 7 * DAY + 3_600);
+        assert_eq!(top.period_start, Some(MONDAY + 7 * DAY));
+        assert_eq!(names(&top), vec!["Next"]);
     }
 
     #[test]
-    fn shows_the_running_week_until_a_week_has_something() {
+    fn shows_last_week_until_the_running_week_has_something() {
         let (_dir, db) = test_db();
         let conn = db.pool.get().unwrap();
         let id = station(&conn, "Groove");
@@ -276,6 +274,11 @@ mod tests {
 
         record_listening(&conn, id, 1, MONDAY + 5).unwrap();
         let top = chart(&conn, MONDAY + DAY);
+        assert_eq!(top.period_start, Some(MONDAY));
+        assert_eq!(names(&top), vec!["Groove"]);
+
+        // A new week with no listening yet still shows the week that ended.
+        let top = chart(&conn, MONDAY + 7 * DAY + 3_600);
         assert_eq!(top.period_start, Some(MONDAY));
         assert_eq!(names(&top), vec!["Groove"]);
     }
@@ -297,7 +300,7 @@ mod tests {
         record_listening(&conn, a, 200, MONDAY + 14 * DAY).unwrap();
         record_listening(&conn, c, 100, MONDAY + 14 * DAY).unwrap();
 
-        let top = chart(&conn, MONDAY + 21 * DAY);
+        let top = chart(&conn, MONDAY + 15 * DAY);
         let rows: Vec<_> = top
             .items
             .iter()

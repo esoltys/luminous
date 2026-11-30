@@ -16,7 +16,9 @@ use crate::models::{
     playable_library_song_where, AlbumItem, ArtistItem, CountrySummary, HomeItem, LibraryStats,
     Playlist, QueuePopulationMode, Song, Tag, TopAlbumItem, LISTENED_SOURCES_SQL,
 };
-use crate::weekly_chart::{chart_movement, chart_week, week_starts_sunday, ChartWeek};
+use crate::weekly_chart::{
+    chart_movement, chart_week, charted_week, week_starts_sunday, ChartWeek,
+};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
 
@@ -1342,15 +1344,14 @@ impl CollectionScanner {
 
     /// Weekly "Top Albums" chart (#662): albums ranked by minutes played
     /// (then play count), matching the Stats view's Top Albums (including
-    /// its "Don't include in stats" album exclusions), within the most
-    /// recent *completed* local calendar week (starting local midnight on the
-    /// user's chosen Sunday or Monday), with movement (new/rising/falling/steady) against the
-    /// week before it, peak rank, and weeks-on-chart. The running week is not
-    /// charted until it ends. Backed by a snapshot table
+    /// its "Don't include in stats" album exclusions), within the week
+    /// `weekly_chart::charted_week` picks: the running local calendar week
+    /// (starting local midnight on the user's chosen Sunday or Monday), with
+    /// movement (new/rising/falling/steady) against the week before it, peak
+    /// rank, and weeks-on-chart. Backed by a snapshot table
     /// (`album_chart_history`, migration 22) written lazily on each call —
-    /// there's no scheduler in this codebase. Past weeks are rebuilt from
-    /// play_history whenever they weren't built under the current
-    /// `week_start` setting.
+    /// there's no scheduler in this codebase; see
+    /// `bring_chart_history_up_to_date` for how past weeks stay correct.
     pub fn get_top_albums(&self, limit: i64) -> Result<Vec<TopAlbumItem>> {
         self.get_top_albums_at(limit, crate::clock::unix_now(), &crate::clock::local_tz())
     }
@@ -1365,28 +1366,30 @@ impl CollectionScanner {
     ) -> Result<Vec<TopAlbumItem>> {
         let conn = self.db.pool.get()?;
         let start_sunday = week_starts_sunday(&conn);
-        // The chart is last week's listening: the in-progress week only
-        // appears once it has ended, so a new week starts out showing the
-        // week that just finished, not an empty or half-built chart.
         let current = chart_week(now, start_sunday, tz);
-        rebuild_chart_history_if_stale(&conn, start_sunday, current.starts_at, limit, tz)?;
-        let ChartWeek {
-            period_start,
-            starts_at,
-        } = chart_week(current.starts_at - 1, start_sunday, tz);
-        let ranked = rank_week_items(
-            &conn,
-            starts_at,
-            current.starts_at,
-            limit,
-            &mut std::collections::HashSet::new(),
-        )?;
+        bring_chart_history_up_to_date(&conn, start_sunday, current.starts_at, limit, tz)?;
+        let (
+            ChartWeek {
+                period_start,
+                starts_at,
+            },
+            ranked,
+        ) = charted_week(now, start_sunday, tz, |from, to| {
+            rank_week_items(
+                &conn,
+                from,
+                to,
+                limit,
+                &mut std::collections::HashSet::new(),
+            )
+        })?;
 
-        // Replace the shown week's snapshot (plus any row an earlier version
-        // filed for the still-running week) before reading history, so a
-        // "new" entry's own row already counts toward its weeks-on-chart and
-        // peak rank below. Replace rather than upsert: an album that has
-        // since dropped out of the top `limit` must not keep its old rank.
+        // Replace the shown week's snapshot (and anything after it) before
+        // reading history, so a "new" entry's own row already counts toward
+        // its weeks-on-chart and peak rank below. Replace rather than upsert:
+        // an album that has since dropped out of the top `limit` must not keep
+        // its old rank. While the running week is shown this snapshot is
+        // partial; `bring_chart_history_up_to_date` re-ranks it once it ends.
         {
             let tx = conn.unchecked_transaction()?;
             tx.execute(
@@ -1572,6 +1575,11 @@ fn rank_week_items(
 /// stats (see `chart_history_build_key`).
 const CHART_HISTORY_WEEK_START_KEY: &str = "album_chart_history_week_start";
 
+/// `app_state` key holding the instant from which `album_chart_history` may
+/// be partial: the start of the running week when history was last brought
+/// up to date. Weeks from there on were snapshotted while still running.
+const CHART_HISTORY_FINAL_UNTIL_KEY: &str = "album_chart_history_final_until";
+
 /// Subquery matching a "Don't include in stats" album exclusion for
 /// `album_col` — the same test Stats' Top Albums applies, so the Home chart
 /// and Stats agree on which albums can chart.
@@ -1644,47 +1652,70 @@ fn rank_albums_between(
     Ok(rows)
 }
 
-/// Rebuild every past week of `album_chart_history` from play_history unless
-/// it was already built under the current `week_start` setting and album
-/// exclusions. Snapshots
-/// written under the other setting — or by the old UTC week boundaries,
-/// which could file tonight's plays under next week — key the same week
-/// under several dates, so one week on the chart counted as several in
-/// weeks-on-chart and peak rank. The table is purely derived, so rebuilding
-/// loses nothing; the current week is replaced on every call anyway.
-fn rebuild_chart_history_if_stale(
+/// Make every completed week in `album_chart_history` hold that whole week's
+/// ranks, leaving the running week (starting `current_starts_at`) to the
+/// caller. Two things can leave a past week wrong:
+///
+/// - It was built under another `week_start` setting or album exclusions
+///   (or the old UTC week boundaries), which key the same week under several
+///   dates, so one week counted as several in weeks-on-chart and peak rank.
+///   Then every past week is rebuilt from play_history.
+/// - It was snapshotted while still running, so it holds the standings from
+///   the last time the chart was read that week. Each week from the
+///   `CHART_HISTORY_FINAL_UNTIL_KEY` mark up to the running week is
+///   re-ranked; usually that is only the week that last ended, which keeps
+///   this cheap on Home's first paint. Without a mark (history written
+///   before running weeks were charted), only last week is re-ranked:
+///   earlier weeks were snapshotted after they ended.
+///
+/// The table is purely derived, so re-ranking loses nothing.
+fn bring_chart_history_up_to_date(
     conn: &rusqlite::Connection,
     start_sunday: bool,
     current_starts_at: i64,
     limit: i64,
     tz: &jiff::tz::TimeZone,
 ) -> Result<()> {
+    let read_state = |key: &str| -> Result<Option<String>> {
+        Ok(conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = ?1",
+                params![key],
+                |row| row.get(0),
+            )
+            .optional()?)
+    };
     let build_key = chart_history_build_key(conn, start_sunday)?;
-    let built_for: Option<String> = conn
-        .query_row(
-            "SELECT value FROM app_state WHERE key = ?1",
-            params![CHART_HISTORY_WEEK_START_KEY],
-            |row| row.get(0),
-        )
-        .optional()?;
-    if built_for.as_deref() == Some(build_key.as_str()) {
+    let final_until: Option<i64> =
+        read_state(CHART_HISTORY_FINAL_UNTIL_KEY)?.and_then(|v| v.parse().ok());
+    let rebuild_all =
+        read_state(CHART_HISTORY_WEEK_START_KEY)?.as_deref() != Some(build_key.as_str());
+    if !rebuild_all && final_until.is_some_and(|t| t >= current_starts_at) {
         return Ok(());
     }
 
     let tx = conn.unchecked_transaction()?;
-    tx.execute("DELETE FROM album_chart_history", [])?;
-    let first_play: Option<i64> = tx.query_row(
-        "SELECT MIN(played_at) FROM play_history WHERE played_at < ?1",
-        params![current_starts_at],
-        |row| row.get(0),
-    )?;
-    if let Some(first_play) = first_play {
-        let mut week = chart_week(first_play, start_sunday, tz);
+    let from: Option<i64> = if rebuild_all {
+        tx.execute("DELETE FROM album_chart_history", [])?;
+        tx.query_row(
+            "SELECT MIN(played_at) FROM play_history WHERE played_at < ?1",
+            params![current_starts_at],
+            |row| row.get(0),
+        )?
+    } else {
+        Some(final_until.unwrap_or(current_starts_at - 1))
+    };
+    if let Some(from) = from {
+        let mut week = chart_week(from, start_sunday, tz);
         while week.starts_at < current_starts_at {
             // Seven days plus a few hours lands inside the next week even
             // when a DST change makes this one 167 or 169 hours long.
             let next = chart_week(week.starts_at + 7 * 86_400 + 4 * 3_600, start_sunday, tz);
             let ends_at = next.starts_at.min(current_starts_at);
+            tx.execute(
+                "DELETE FROM album_chart_history WHERE period_start = ?1",
+                params![week.period_start],
+            )?;
             for (i, (album, plays)) in rank_albums_between(&tx, week.starts_at, ends_at, limit)?
                 .into_iter()
                 .enumerate()
@@ -1698,10 +1729,15 @@ fn rebuild_chart_history_if_stale(
             week = next;
         }
     }
-    tx.execute(
-        "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-        params![CHART_HISTORY_WEEK_START_KEY, build_key],
-    )?;
+    for (key, value) in [
+        (CHART_HISTORY_WEEK_START_KEY, build_key),
+        (CHART_HISTORY_FINAL_UNTIL_KEY, current_starts_at.to_string()),
+    ] {
+        tx.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+            params![key, value],
+        )?;
+    }
     tx.commit()?;
     Ok(())
 }
@@ -3585,10 +3621,10 @@ mod tests {
 
         let scanner = CollectionScanner::new(db.clone());
 
-        // The chart shows the last completed week, so "now" sits a bit into
-        // the week after the one being charted.
+        // The chart shows the running week, so "now" sits inside the week
+        // being charted.
         // Week 1 (Monday 2024-01-01 00:00:00 UTC): everything is "new".
-        let week1_now = 1_704_672_000 + 3600; // a bit into week 2
+        let week1_now = 1_704_153_600 + 3600; // an hour into week 1
         for _ in 0..1 {
             record_play(rising_id, 1_704_153_600 + 10);
         }
@@ -3616,7 +3652,7 @@ mod tests {
         // Week 2 (Monday 2024-01-08): rising overtakes falling, steady stays
         // put, and a brand-new album enters the chart.
         let week2_base = 1_704_672_000;
-        let week2_now = week2_base + 7 * 86_400 + 3600; // a bit into week 3
+        let week2_now = week2_base + 3600; // an hour into week 2
         for _ in 0..10 {
             record_play(rising_id, week2_base + 10);
         }
@@ -3655,6 +3691,89 @@ mod tests {
         assert_eq!(brand_new.previous_rank, None);
         assert_eq!(brand_new.movement, "new");
         assert_eq!(brand_new.weeks_on_chart, 1);
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    /// A week charted while running is snapshotted with partial standings;
+    /// once it ends it is re-ranked from all its plays, even though Home
+    /// wasn't opened again that week, so peak rank and weeks-on-chart count
+    /// the whole week.
+    #[test]
+    fn test_get_top_albums_finalizes_a_week_snapshotted_while_running() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_top_albums_finalize_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES ('week_start', 'monday')",
+            [],
+        )
+        .unwrap();
+        let seed = |path: &str, album: &str| -> i64 {
+            upsert_song(
+                &conn,
+                &Song {
+                    artist: Some("Some Artist".to_string()),
+                    album: Some(album.to_string()),
+                    title: Some(path.to_string()),
+                    source: SongSource::LocalFile,
+                    path: Some(path.to_string()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            conn.query_row(
+                "SELECT id FROM songs WHERE path = ?1",
+                params![path],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        let record_plays = |song_id: i64, played_at: i64, n: usize| {
+            for _ in 0..n {
+                conn.execute(
+                    "INSERT INTO play_history (context_type, song_id, played_at) VALUES ('song', ?1, ?2)",
+                    params![song_id, played_at],
+                )
+                .unwrap();
+            }
+        };
+        let early = seed(r"C:\Music\early.mp3", "Early Album");
+        let late = seed(r"C:\Music\late.mp3", "Late Album");
+        let scanner = CollectionScanner::new(db.clone());
+        let utc = jiff::tz::TimeZone::UTC;
+        let week1 = 1_704_067_200; // Monday 2024-01-01 00:00 UTC
+        let week2 = week1 + 7 * 86_400;
+
+        // Monday: only Early has plays, and the chart is this week's.
+        record_plays(early, week1 + 60, 3);
+        let chart = scanner.get_top_albums_at(10, week1 + 3_600, &utc).unwrap();
+        assert_eq!(chart.len(), 1);
+        assert_eq!(chart[0].period_start, week1);
+        assert_eq!(chart[0].movement, "new");
+
+        // Later that week Late overtakes it, but Home isn't opened again.
+        record_plays(late, week1 + 3 * 86_400, 5);
+
+        // In week 2 both chart again, Early ahead.
+        record_plays(early, week2 + 60, 3);
+        record_plays(late, week2 + 60, 1);
+        let chart = scanner.get_top_albums_at(10, week2 + 3_600, &utc).unwrap();
+        assert_eq!(chart[0].period_start, week2);
+        let late_item = chart
+            .iter()
+            .find(|i| i.album.album.as_deref() == Some("Late Album"))
+            .unwrap();
+        assert_eq!(late_item.rank, 2);
+        assert_eq!(late_item.previous_rank, Some(1));
+        assert_eq!(late_item.movement, "falling");
+        // From week 1's final ranks, not the Monday snapshot without Late.
+        assert_eq!(late_item.peak_rank, 1);
+        assert_eq!(late_item.weeks_on_chart, 2);
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

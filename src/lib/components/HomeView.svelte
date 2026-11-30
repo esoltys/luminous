@@ -23,7 +23,7 @@
     DiscoverRecommendation,
     DiscoverResponse,
   } from "../types";
-  import type { AlbumStatsPayload } from "../utils/stats";
+  import type { AlbumStatsPayload, SongStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -153,13 +153,11 @@
   async function loadCuratedData() {
     void loadMixes();
     try {
-      const [top, added, featured] = await Promise.all([
-        invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 }),
+      const [, added, featured] = await Promise.all([
+        loadTopAlbums(),
         invoke<HomeItem[]>("get_recently_added", { limit: 10 }),
         invoke<HomeItem[]>("get_featured_albums", { limit: 5 }),
       ]);
-      topAlbums = top.map(toStatsTopItem);
-      topAlbumsPeriodStart = top[0]?.period_start ?? null;
       recentlyAdded = added;
       featuredAlbums = featured;
     } catch (err) {
@@ -168,6 +166,17 @@
       isLoading = false;
     }
     void loadDiscover(false);
+  }
+
+  /** The weekly chart charts the running week (#2480), so it is reloaded on
+   * its own as plays are recorded. Only the newest request's answer is kept. */
+  let topAlbumsRequest = 0;
+  async function loadTopAlbums() {
+    const request = ++topAlbumsRequest;
+    const top = await invoke<TopAlbumItem[]>("get_top_albums", { limit: 10 });
+    if (request !== topAlbumsRequest) return;
+    topAlbums = top.map(toStatsTopItem);
+    topAlbumsPeriodStart = top[0]?.period_start ?? null;
   }
 
   /** With no saved mixes the first build asks ListenBrainz for similar
@@ -286,6 +295,12 @@
     // Top Albums leaves out albums excluded from stats.
     const unlistenExclusions = listen("stats-exclusions-changed", () => loadCuratedData());
 
+    // A counted play can move this week's chart; loves and ratings can't.
+    const unlistenPlays = listen<SongStatsPayload>("song-stats-changed", (event) => {
+      if (typeof event.payload.playcount !== "number") return;
+      loadTopAlbums().catch((err) => console.error("Failed to load top albums:", err));
+    });
+
     const unlistenAlbumStats = listen<AlbumStatsPayload>("album-stats-changed", (event) => {
       if (typeof event.payload.rating !== "number") return;
       for (const item of topAlbums) {
@@ -320,6 +335,7 @@
       unlistenMixes.then((fn) => fn());
       unlistenExclusions.then((fn) => fn());
       unlistenAlbumStats.then((fn) => fn());
+      unlistenPlays.then((fn) => fn());
     };
   });
 </script>

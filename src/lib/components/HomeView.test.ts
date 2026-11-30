@@ -270,6 +270,28 @@ describe("HomeView.svelte", () => {
     });
   });
 
+  it("reloads only Top Albums when a play is counted, not on loves or ratings", async () => {
+    render(HomeView);
+
+    await waitFor(() => {
+      expect(listenCallbacks["song-stats-changed"]).toBeDefined();
+    });
+    vi.mocked(invoke).mockClear();
+
+    listenCallbacks["song-stats-changed"]({ payload: { song_id: 1, loved: 1 } });
+    listenCallbacks["song-stats-changed"]({ payload: { song_id: 1, rating: 80 } });
+    expect(invoke).not.toHaveBeenCalled();
+
+    mockTopAlbums = [makeTopAlbum({}, { album: "Now Playing" })];
+    listenCallbacks["song-stats-changed"]({ payload: { song_id: 1, playcount: 3 } });
+
+    expect(await screen.findByText("Now Playing")).toBeInTheDocument();
+    const commands = vi.mocked(invoke).mock.calls.map(([cmd]) => cmd);
+    expect(commands.filter((cmd) => cmd === "get_top_albums")).toHaveLength(1);
+    expect(commands).not.toContain("get_recently_added");
+    expect(commands).not.toContain("get_featured_albums");
+  });
+
   it("debounces rapid library-changed events into a single refresh", async () => {
     vi.useFakeTimers();
     try {

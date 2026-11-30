@@ -1,5 +1,5 @@
 //! Rules shared by the weekly charts (Top albums, Top stations): where a week
-//! begins and how an entry's movement is named.
+//! begins, which week a chart shows, and how an entry's movement is named.
 
 /// Whether the user's `week_start` setting begins weeks on Sunday (the default).
 pub(crate) fn week_starts_sunday(conn: &rusqlite::Connection) -> bool {
@@ -13,6 +13,7 @@ pub(crate) fn week_starts_sunday(conn: &rusqlite::Connection) -> bool {
 }
 
 /// The calendar week containing `now`, as seen in the user's time zone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ChartWeek {
     /// The week's first calendar date, encoded as that date's UTC midnight.
     /// A time-zone-independent key for `album_chart_history` (so the prior
@@ -49,6 +50,28 @@ pub(crate) fn chart_week(now: i64, start_sunday: bool, tz: &jiff::tz::TimeZone) 
         period_start,
         starts_at,
     }
+}
+
+/// The week a chart shows, with its entries as ranked by `rank(from, to)`
+/// over plays in `[from, to)`: the running week (#2480), so the chart follows
+/// what's playing now. While the running week has nothing to chart, as early
+/// on its first day, it shows the last completed week instead, so a new week
+/// doesn't start with an empty chart. When neither has entries, the result is
+/// last week with none.
+pub(crate) fn charted_week<T, E>(
+    now: i64,
+    start_sunday: bool,
+    tz: &jiff::tz::TimeZone,
+    mut rank: impl FnMut(i64, i64) -> Result<Vec<T>, E>,
+) -> Result<(ChartWeek, Vec<T>), E> {
+    let current = chart_week(now, start_sunday, tz);
+    let ranked = rank(current.starts_at, i64::MAX)?;
+    if !ranked.is_empty() {
+        return Ok((current, ranked));
+    }
+    let last = chart_week(current.starts_at - 1, start_sunday, tz);
+    let ranked = rank(last.starts_at, current.starts_at)?;
+    Ok((last, ranked))
 }
 
 /// How a chart entry at `rank` moved since the week before: "new", "reentry"
@@ -123,6 +146,30 @@ mod tests {
         let now = 1_790_487_240; // 2026-09-27T05:34:00Z
         let sep_20 = 1_789_862_400; // 2026-09-20T00:00:00Z
         assert_eq!(week_of(now, true, -7), (sep_20, sep_20 + 7 * 3600));
+    }
+
+    #[test]
+    fn test_charted_week_prefers_the_running_week() {
+        let utc = jiff::tz::TimeZone::UTC;
+        let monday = 1_704_672_000; // Mon 2024-01-08 00:00 UTC
+        let last_monday = monday - 7 * 86_400;
+        let now = monday + 3_600;
+        let ranked_in = |weeks: &[i64]| {
+            let weeks = weeks.to_vec();
+            move |from: i64, _to: i64| -> Result<Vec<i64>, ()> {
+                Ok(weeks.iter().copied().filter(|w| *w == from).collect())
+            }
+        };
+
+        let (week, items) =
+            charted_week(now, false, &utc, ranked_in(&[last_monday, monday])).unwrap();
+        assert_eq!((week.starts_at, items), (monday, vec![monday]));
+
+        // An empty running week falls back to last week, even if that's empty.
+        let (week, items) = charted_week(now, false, &utc, ranked_in(&[last_monday])).unwrap();
+        assert_eq!((week.starts_at, items), (last_monday, vec![last_monday]));
+        let (week, items) = charted_week(now, false, &utc, ranked_in(&[])).unwrap();
+        assert_eq!((week.starts_at, items), (last_monday, vec![]));
     }
 
     #[test]
