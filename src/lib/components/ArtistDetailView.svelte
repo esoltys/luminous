@@ -65,8 +65,7 @@
   } from "../types";
   import { getArtistAlbums, classifyRelease } from "../utils/artist";
   import {
-    albumToCoverItem,
-    songsToCoverStack,
+    getArtistCoverStack,
     resolveArtistPortraitUrl,
     resolveArtistLogoUrl,
     resolveArtistBackgroundUrl,
@@ -479,9 +478,7 @@
   let albums = $derived(getArtistAlbums(collectionStore.albums, artistName));
   // Artists with no proper album releases (loose singles only) have nothing
   // in `albums` to draw covers from — fall back to the songs' own art.
-  let headerCovers = $derived(
-    albums.length > 0 ? albums.map(albumToCoverItem) : songsToCoverStack(songs),
-  );
+  let headerCovers = $derived(getArtistCoverStack(albums, songs, 16));
 
   $effect(() => {
     const requested = artistName;
