@@ -154,4 +154,17 @@ describe("AlphabetScrubber.svelte (#1973)", () => {
     const enyePos = letters.indexOf("Ñ");
     expect(enyePos).toBe(nPos + 1);
   });
+
+  it("does not render when all items fall into a single bucket despite meeting minItems (#2521)", () => {
+    const numberedTracks = Array.from({ length: 19 }, (_, i) =>
+      i < 10 ? `1-0${i + 1} Track.flac` : `2-0${i - 9} Track.flac`,
+    );
+    const { queryByTestId } = render(AlphabetScrubber, {
+      items: numberedTracks,
+      getKey: (x: unknown) => String(x),
+      minItems: 15,
+      onjump: vi.fn(),
+    });
+    expect(queryByTestId("alphabet-scrubber")).toBeNull();
+  });
 });

@@ -36,10 +36,14 @@
   });
 
   let activeLocale = $derived(locale ?? i18n.currentLocale);
-  let indexData = $derived(buildAlphabetIndex(items, getKey, ascending, activeLocale));
+  // Skip O(N) indexing below minItems; rendering also requires > 1 section so single-bucket
+  // lists (e.g. 15+ numbered tracks all under '#') don't show a non-navigable scrubber.
+  let indexData = $derived(
+    items.length >= minItems ? buildAlphabetIndex(items, getKey, ascending, activeLocale) : null,
+  );
 
   function updateFromPointer(clientY: number) {
-    if (!scrubberEl || indexData.sections.length === 0) return;
+    if (!scrubberEl || !indexData || indexData.sections.length === 0) return;
     const rect = scrubberEl.getBoundingClientRect();
     const clampedY = Math.max(0, Math.min(clientY - rect.top, rect.height - 1));
     const secIndex = Math.min(
@@ -88,6 +92,7 @@
   }
 
   function handleLetterClick(letter: string, secIndex: number) {
+    if (!indexData) return;
     if (dismissTimer) clearTimeout(dismissTimer);
     activeLetter = letter;
     if (scrubberEl) {
@@ -104,7 +109,7 @@
   }
 </script>
 
-{#if items.length >= minItems}
+{#if indexData && indexData.sections.length > 1}
   <div
     class="relative h-full flex flex-col items-center select-none {className}"
     data-testid="alphabet-scrubber-container"
