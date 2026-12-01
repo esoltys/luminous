@@ -342,7 +342,8 @@ impl CollectionScanner {
                 COALESCE(
                     MIN(CASE WHEN art_manual IS NOT NULL OR art_automatic IS NOT NULL OR art_embedded != 0 THEN id END),
                     MIN(id)
-                ) AS sample_song_id
+                ) AS sample_song_id,
+                MIN(originalyear) AS originalyear
              FROM songs
              WHERE {lib_main} AND album_key IS NOT NULL AND album_key != ''
                AND album_key IN (
@@ -477,16 +478,21 @@ impl CollectionScanner {
 
     /// Distinct decades present in the library (e.g. "1980s", "1990s"), used to build one
     /// auto-playlist per decade.
+    /// Effective release year for decade grouping: prefers `originalyear` over `year`,
+    /// treating `0` as unset. Shared by `get_library_decades` and `get_songs_by_decade`
+    /// so discovery and playback queries never diverge.
+    const EFFECTIVE_SONG_YEAR_SQL: &str = "COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0))";
+
     pub fn get_library_decades(&self) -> Result<Vec<String>> {
         let conn = self.db.pool.get()?;
         let sql = format!(
-            "SELECT DISTINCT (COALESCE(year, originalyear) / 10 * 10) AS decade_start
+            "SELECT DISTINCT ({eff_year} / 10 * 10) AS decade_start
              FROM songs
              WHERE {lib_where}
-               AND COALESCE(year, originalyear) IS NOT NULL
-               AND COALESCE(year, originalyear) >= 1000
-               AND COALESCE(year, originalyear) <= 9999
+               AND {eff_year} >= 1000
+               AND {eff_year} <= 9999
              ORDER BY decade_start ASC",
+            eff_year = Self::EFFECTIVE_SONG_YEAR_SQL,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
@@ -516,13 +522,14 @@ impl CollectionScanner {
         let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
-             WHERE COALESCE(year, originalyear) >= ?1
-               AND COALESCE(year, originalyear) <= ?2
+             WHERE {eff_year} >= ?1
+               AND {eff_year} <= ?2
                AND {lib_where}
                {extra_where}
              {order_clause}
              LIMIT ?3",
             SONG_SELECT_COLS,
+            eff_year = Self::EFFECTIVE_SONG_YEAR_SQL,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
@@ -880,7 +887,8 @@ impl CollectionScanner {
                     MIN(CASE WHEN songs.art_manual IS NOT NULL OR songs.art_automatic IS NOT NULL OR songs.art_embedded != 0 THEN songs.id END),
                     MIN(songs.id)
                 ) AS sample_song_id,
-                songs.album_key
+                songs.album_key,
+                MIN(songs.originalyear) AS originalyear
              FROM songs
              LEFT JOIN top_album_genres tag ON songs.album_key = tag.album_key
              LEFT JOIN album_ratings ar ON songs.album_key = ar.album_key
@@ -1551,6 +1559,7 @@ fn rank_week_items(
                 album: Some(album_name),
                 album_key: Some(key),
                 year: song.year,
+                originalyear: song.originalyear,
                 track_count: album_track_count as i32,
                 disc_count: album_disc_count as i32,
                 art_embedded: song.art_embedded,
@@ -1771,6 +1780,7 @@ fn group_songs_into_home_items(
                             album: Some(album_name.clone()),
                             album_key: Some(key),
                             year: song.year,
+                            originalyear: song.originalyear,
                             track_count: album_track_count as i32,
                             disc_count: album_disc_count as i32,
                             art_embedded: song.art_embedded,
@@ -1901,6 +1911,7 @@ fn home_item_for_context(
                     album: song.album.clone(),
                     album_key: Some(song_album_key(&song)),
                     year: song.year,
+                    originalyear: song.originalyear,
                     track_count: album_track_count as i32,
                     disc_count: album_disc_count as i32,
                     art_embedded: song.art_embedded,
@@ -2928,12 +2939,39 @@ mod tests {
             path: Some("/music/90s.mp3".to_string()),
             ..Default::default()
         };
+        let s3 = Song {
+            title: Some("70s Reissue".to_string()),
+            year: Some(2011),
+            originalyear: Some(1973),
+            source: SongSource::LocalFile,
+            path: Some("/music/70s_reissue.mp3".to_string()),
+            ..Default::default()
+        };
         upsert_song(&conn, &s1).unwrap();
         upsert_song(&conn, &s2).unwrap();
+        upsert_song(&conn, &s3).unwrap();
 
         let scanner = CollectionScanner::new(db);
         let decades = scanner.get_library_decades().unwrap();
-        assert_eq!(decades, vec!["1980s".to_string(), "1990s".to_string()]);
+        assert_eq!(
+            decades,
+            vec![
+                "1970s".to_string(),
+                "1980s".to_string(),
+                "1990s".to_string()
+            ]
+        );
+
+        let songs_70s = scanner
+            .get_songs_by_decade("1970s", 10, QueuePopulationMode::All)
+            .unwrap();
+        assert_eq!(songs_70s.len(), 1);
+        assert_eq!(songs_70s[0].title.as_deref(), Some("70s Reissue"));
+
+        let songs_2010s = scanner
+            .get_songs_by_decade("2010s", 10, QueuePopulationMode::All)
+            .unwrap();
+        assert!(songs_2010s.is_empty());
 
         let songs_80s = scanner
             .get_songs_by_decade("1980s", 10, QueuePopulationMode::All)
@@ -4516,6 +4554,46 @@ mod tests {
         assert_eq!(comps[0].sample_song_id, Some(31));
     }
 
+    #[test]
+    fn test_get_albums_and_compilations_include_originalyear() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_albums_originalyear_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(Database::new(temp_dir_guard.path().to_path_buf()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        conn.execute(
+            "INSERT INTO songs (id, path, title, artist, album_artist, album, album_key, disc, track, year, originalyear, source, compilation, unavailable)
+             VALUES
+                (10, 'webdav://1/a1.flac', 'A1', 'Artist A', 'Artist A', 'Reissue Album', 'reissue album', 1, 1, 2011, 1973, 11, 0, 0),
+                (11, 'webdav://1/a2.flac', 'A2', 'Artist A', 'Artist A', 'Regular Album', 'regular album', 1, 1, 2020, NULL, 11, 0, 0),
+                (20, 'webdav://1/c1.flac', 'C1', 'Artist A', 'Various Artists', 'Reissue Comp', 'reissue comp', 1, 1, 2018, 1985, 11, 1, 0)",
+            [],
+        )
+        .unwrap();
+
+        let scanner = CollectionScanner::new(db);
+        let albums = scanner.get_albums().unwrap();
+        let reissue = albums
+            .iter()
+            .find(|a| a.album.as_deref() == Some("Reissue Album"))
+            .unwrap();
+        let regular = albums
+            .iter()
+            .find(|a| a.album.as_deref() == Some("Regular Album"))
+            .unwrap();
+        assert_eq!(reissue.year, Some(2011));
+        assert_eq!(reissue.originalyear, Some(1973));
+        assert_eq!(regular.year, Some(2020));
+        assert_eq!(regular.originalyear, None);
+
+        let comps = scanner.get_compilations_by_artist("Artist A").unwrap();
+        assert_eq!(comps.len(), 1);
+        assert_eq!(comps[0].year, Some(2018));
+        assert_eq!(comps[0].originalyear, Some(1985));
+    }
+
     /// #1932: albums with the exact same title released by different artists
     /// ("Golden Hour" by Kacey Musgraves and "Golden Hour" by Balcony Sunrise)
     /// must not be conflated: they produce distinct cards in get_albums,
@@ -4770,6 +4848,7 @@ mod tests {
             "artist_sort",
             "disc_count",
             "genre",
+            "originalyear",
             "rating",
             "sample_song_id",
             "total_duration_nanosec",

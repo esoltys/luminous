@@ -24,6 +24,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
   import { getArtistGradient } from "../utils/artist";
+  import { compareAlbumsByYear } from "../utils/albumYear";
   import ArtistDetailView from "./ArtistDetailView.svelte";
   import AlbumDetailView from "./AlbumDetailView.svelte";
   import GenreBrowseView from "./GenreBrowseView.svelte";
@@ -111,7 +112,7 @@
       list.push(a);
     }
     for (const list of map.values()) {
-      list.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+      list.sort((a, b) => compareAlbumsByYear(a, b, false));
     }
     return map;
   });
@@ -306,6 +307,10 @@
     const asc = albumSortAsc;
 
     return list.sort((a, b) => {
+      if (field === "year") {
+        return compareAlbumsByYear(a, b, asc);
+      }
+
       let valA: unknown = a[field];
       let valB: unknown = b[field];
 

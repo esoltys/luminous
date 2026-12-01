@@ -9,6 +9,7 @@
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
   import BoxSetDiscIcons from "./BoxSetDiscIcons.svelte";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../utils/cardAppearance";
+  import { formatAlbumYear } from "../utils/albumYear";
 
   const plain = useCardAppearance() === "plain";
 
@@ -128,7 +129,9 @@
       {:else}
         <span></span>
       {/if}
-      <span class="text-xs text-brand-text-secondary font-medium shrink-0">{album.year || ""}</span>
+      <span class="text-xs text-brand-text-secondary font-medium shrink-0">
+        {formatAlbumYear(album)}
+      </span>
     </div>
   </div>
   {#if !plain}

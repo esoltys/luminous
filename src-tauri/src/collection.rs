@@ -4585,8 +4585,8 @@ mod tests {
     #[test]
     fn test_read_tags_originalyear_from_original_release_date() {
         // Regression test for #433's second fix: songs.originalyear is read
-        // by decade auto-playlists as a fallback (COALESCE(year,
-        // originalyear)), but read_tags() never assigned it before this fix
+        // by decade auto-playlists (COALESCE(NULLIF(originalyear, 0),
+        // NULLIF(year, 0))), but read_tags() never assigned it before this fix
         // — it was permanently NULL for every scanned song regardless of
         // what the file actually had tagged. ID3v2's TDOR frame surfaces
         // through lofty as ItemKey::OriginalReleaseDate; write it directly

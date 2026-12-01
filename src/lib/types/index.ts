@@ -779,6 +779,7 @@ export interface AlbumItem {
   album: string | null;
   albumsort?: string | null;
   year: number | null;
+  originalyear?: number | null;
   track_count: number;
   disc_count: number;
   art_embedded: boolean;
@@ -1364,6 +1365,7 @@ export interface CurationAlbumItem {
   album: string;
   artist?: string | null;
   year?: number | null;
+  originalyear?: number | null;
   track_count: number;
   disc_count: number;
   art_embedded: boolean;

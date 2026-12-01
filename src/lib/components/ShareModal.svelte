@@ -15,6 +15,7 @@
   import Toggle from "./Toggle.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { formatHoursMinutes } from "../utils/formatters";
+  import { formatAlbumYear } from "../utils/albumYear";
   import { toastStore } from "../stores/toast.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { extractColorsFromImage, themeStore } from "../stores/theme.svelte";
@@ -341,7 +342,10 @@
     if (entity.kind === "stats-section") return entity.rangeLabel;
     if ((entity.kind === "artist" || entity.kind === "playlist") && !includeLibraryInfo) return "";
     const parts: string[] = [];
-    if (entity.kind === "album" && albumItem?.year) parts.push(String(albumItem.year));
+    if (entity.kind === "album" && albumItem) {
+      const yearText = formatAlbumYear(albumItem);
+      if (yearText) parts.push(yearText);
+    }
     if (entity.kind === "artist") {
       parts.push(i18n.plural("collection.albumsCount", artistFullAlbumCount));
     }

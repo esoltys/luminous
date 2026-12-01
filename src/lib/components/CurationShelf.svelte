@@ -151,6 +151,7 @@
       album: album.album,
       artist: album.artist ?? null,
       year: album.year ?? null,
+      originalyear: album.originalyear ?? null,
       track_count: album.track_count,
       disc_count: album.disc_count,
       art_embedded: album.art_embedded,

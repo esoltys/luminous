@@ -28,6 +28,8 @@ pub struct CurationAlbumItem {
     pub album: String,
     pub artist: Option<String>,
     pub year: Option<i32>,
+    #[serde(default)]
+    pub originalyear: Option<i32>,
     pub track_count: i32,
     pub disc_count: i32,
     pub art_embedded: bool,
@@ -147,7 +149,8 @@ fn curation_album_select_cols() -> String {
             MIN(CASE WHEN songs.art_manual IS NOT NULL OR songs.art_automatic IS NOT NULL OR songs.art_embedded != 0 THEN songs.id END),
             MIN(songs.id)
         ) AS sample_song_id,
-        GROUP_CONCAT(songs.id) AS song_ids",
+        GROUP_CONCAT(songs.id) AS song_ids,
+        MIN(songs.originalyear) AS originalyear",
         display = crate::album_key::album_display_sql("songs.album_key"),
     )
 }
@@ -182,6 +185,7 @@ fn row_to_curation_album_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Curat
         rating: row.get::<_, f64>(10)? as f32,
         sample_song_id: row.get(11)?,
         song_ids,
+        originalyear: row.get(13)?,
     })
 }
 
@@ -295,8 +299,8 @@ pub(crate) fn query_incomplete_albums(
     let albums = stmt
         .query_map([ignored], |row| {
             let album = row_to_curation_album_item(row)?;
-            let unnumbered_count: i32 = row.get(13)?;
-            let duplicate_track_number_count: i32 = row.get(14)?;
+            let unnumbered_count: i32 = row.get("unnumbered_count")?;
+            let duplicate_track_number_count: i32 = row.get("duplicate_track_number_count")?;
             Ok(IncompleteAlbumItem {
                 album,
                 unnumbered_count,
