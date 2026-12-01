@@ -1,7 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {
-    ArrowsClockwiseIcon,
     CaretUpIcon,
     CheckIcon,
     EjectIcon,
@@ -22,7 +21,6 @@
   import Button from "../Button.svelte";
   import ConfirmDialog from "../ConfirmDialog.svelte";
   import FileBrowser from "../files/FileBrowser.svelte";
-  import { deviceIcon } from "../files/sourceIcon";
   import { shownName } from "../files/shownName";
   import { filesStore } from "../../stores/files.svelte";
   import DeviceStorageGauge from "./DeviceStorageGauge.svelte";
@@ -41,9 +39,8 @@
   let { device }: { device: ConnectedDevice } = $props();
 
   const location = $derived(navigationStore.filesLocation!);
-  const tab = $derived<DeviceTab>(location.deviceTab ?? "files");
+  const tab = $derived<DeviceTab>(location.deviceTab ?? "sync");
   const name = $derived(deviceName(device));
-  const Icon = $derived(deviceIcon(device));
   const syncState = $derived(devicesStore.syncStates[device.id]);
   const syncing = $derived(devicesStore.isSyncing(device.id));
   /** The storage browsed and measured: the one picked here, else the first. */
@@ -227,7 +224,7 @@
 </script>
 
 <!-- Right padding belongs to each part, so scrollable ones scroll at the window edge. -->
-<div class="flex-1 min-h-0 flex flex-col pl-6 pt-4 gap-4 pb-dock" data-testid="device-view">
+<div class="flex-1 min-h-0 flex flex-col pl-6 pt-6 gap-4 pb-dock" data-testid="device-view">
   {#if preview}
     <DeviceSyncPreview
       {device}
@@ -237,66 +234,59 @@
       onstarted={() => (preview = null)}
     />
   {:else}
-    <header class="mr-6 flex items-start justify-between gap-4 flex-wrap">
-      <div class="flex items-center gap-4 min-w-0">
-        <div
-          class="w-14 h-14 shrink-0 flex items-center justify-center rounded-xl border border-brand-border/50 bg-brand-sidebar/60"
-        >
-          <Icon class="w-7 h-7 text-brand-accent-text" />
-        </div>
-        <div class="min-w-0">
-          {#if renaming}
-            <div class="flex items-center gap-2">
-              <input
-                bind:value={newName}
-                onkeydown={(e) => {
-                  if (e.key === "Enter") saveRename();
-                  else if (e.key === "Escape") renaming = false;
-                }}
-                placeholder={device.defaultName}
-                aria-label={i18n.t("devices.rename")}
-                class="min-w-0 bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
-                use:focusAndSelect
-              />
-              <button
-                onclick={saveRename}
-                class="p-1.5 text-brand-accent-text hover:text-brand-accent"
-                title={i18n.t("common.save")}
-                aria-label={i18n.t("common.save")}
-              >
-                <CheckIcon class="w-5 h-5" />
-              </button>
-              <button
-                onclick={() => (renaming = false)}
-                class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary"
-                title={i18n.t("common.cancel")}
-                aria-label={i18n.t("common.cancel")}
-              >
-                <XIcon class="w-5 h-5" />
-              </button>
-            </div>
-          {:else}
-            <div class="flex items-center gap-3 min-w-0 group/title">
-              <h1
-                class="text-3xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5 hover:text-brand-accent-text transition-colors"
-                ondblclick={startRename}
-              >
-                {name}
-              </h1>
-              <button
-                onclick={startRename}
-                class="shrink-0 p-1 text-brand-text-secondary hover:text-brand-text-primary opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 transition-opacity"
-                title={i18n.t("devices.rename")}
-                aria-label={i18n.t("devices.rename")}
-              >
-                <PencilSimpleIcon class="w-4 h-4" />
-              </button>
-            </div>
-          {/if}
-          <p class="text-sm text-brand-text-secondary truncate">{subtitle}</p>
-        </div>
+    <header class="mr-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div class="min-w-0 flex-1">
+        {#if renaming}
+          <div class="flex items-center gap-2">
+            <input
+              bind:value={newName}
+              onkeydown={(e) => {
+                if (e.key === "Enter") saveRename();
+                else if (e.key === "Escape") renaming = false;
+              }}
+              placeholder={device.defaultName}
+              aria-label={i18n.t("devices.rename")}
+              class="min-w-0 bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
+              use:focusAndSelect
+            />
+            <button
+              onclick={saveRename}
+              class="p-1.5 text-brand-accent-text hover:text-brand-accent"
+              title={i18n.t("common.save")}
+              aria-label={i18n.t("common.save")}
+            >
+              <CheckIcon class="w-5 h-5" />
+            </button>
+            <button
+              onclick={() => (renaming = false)}
+              class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary"
+              title={i18n.t("common.cancel")}
+              aria-label={i18n.t("common.cancel")}
+            >
+              <XIcon class="w-5 h-5" />
+            </button>
+          </div>
+        {:else}
+          <div class="flex items-center gap-3 min-w-0 group/title">
+            <h1
+              class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5 hover:text-brand-accent-text transition-colors"
+              ondblclick={startRename}
+            >
+              {name}
+            </h1>
+            <button
+              onclick={startRename}
+              class="shrink-0 p-1 text-brand-text-secondary hover:text-brand-text-primary opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 transition-opacity"
+              title={i18n.t("devices.rename")}
+              aria-label={i18n.t("devices.rename")}
+            >
+              <PencilSimpleIcon class="w-4 h-4" />
+            </button>
+          </div>
+        {/if}
+        <p class="text-xs text-brand-text-secondary font-medium mt-0.5 truncate">{subtitle}</p>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2 shrink-0 pt-1.5">
         {#if syncing && devicesStore.drawerHidden}
           <Button onclick={() => devicesStore.showProgress()}>
             <CaretUpIcon class="w-4 h-4" />
@@ -308,13 +298,12 @@
             <StopIcon weight="fill" class="w-4 h-4" />
             {i18n.t("devices.stopSync")}
           </Button>
-        {:else if tab === "files"}
-          <Button variant="primary" onclick={syncNow} disabled={opening}>
-            <ArrowsClockwiseIcon class="w-4 h-4" />
-            {i18n.t("devices.syncNow")}
-          </Button>
         {:else}
-          <Button variant="primary" onclick={syncNow} disabled={opening || !syncPlan}>
+          <Button
+            variant="primary"
+            onclick={syncNow}
+            disabled={opening || (tab === "sync" && !syncPlan)}
+          >
             {i18n.t("devices.previewChanges")}
           </Button>
         {/if}
@@ -365,7 +354,7 @@
     {/if}
 
     <div class="mr-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
-      {#each ["files", "sync"] as const as t (t)}
+      {#each ["sync", "files"] as const as t (t)}
         <button
           class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
             ? 'border-brand-accent-text text-brand-text-primary'

@@ -334,7 +334,7 @@ class NavigationStore {
   }
 
   /** Opens a device's view at `tab`, keeping the storage and folder it was last at. */
-  viewDevice(id: string, tab: DeviceTab = "files") {
+  viewDevice(id: string, tab: DeviceTab = "sync") {
     const here = this._filesLocation;
     const same = here?.source.kind === "device" && here.source.id === id;
     this.activeTab = "files";

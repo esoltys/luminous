@@ -168,7 +168,6 @@ export const fr: DeepStringRecord<typeof en> = {
   devices: {
     tabFiles: "Fichiers",
     tabSync: "Synchronisation",
-    syncNow: "Synchroniser",
     eject: "Éjecter",
     rename: "Renommer l'appareil",
     ejectNamed: "Éjecter {device}",
@@ -221,8 +220,6 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     deleteFailed: "Impossible de supprimer ces fichiers de {device}.",
     deleteWhileSyncing: "Attendez la fin de la synchronisation vers {device}, puis supprimez.",
-    whatGoesOn: "Ce qui va sur {device}",
-    sizeAfterConverting: "Taille sur l'appareil après conversion",
     nothingSelected:
       "Rien ne va encore sur cet appareil. Ajoutez des listes de lecture, des artistes ou un dossier.",
     groupPlaylists: "Listes de lecture",
@@ -264,7 +261,6 @@ export const fr: DeepStringRecord<typeof en> = {
       other: "{count} chansons ont été retirées de la synchronisation de {device}.",
     },
     inSync: "Synchronisé",
-    how: "Comment",
     syncToStorage: "Synchroniser vers",
     songsYouUnselect: "Chansons décochées",
     removeFromDevice: "Retirer de l'appareil",
@@ -308,8 +304,6 @@ export const fr: DeepStringRecord<typeof en> = {
       "Ça ne tient pas : {over} de trop. Décochez quelque chose ou choisissez Retirer de l'appareil.",
     previewChanges: "Voir les changements",
     previewFailed: "Impossible de planifier la synchronisation vers {device}.",
-    backToSettings: "Retour aux paramètres de synchronisation de {device}",
-    reviewTitle: "Vérifier la synchronisation vers {device}",
     verdictFits: "Ça tient, avec {free} de marge",
     verdictTooBig: "{over} de trop pour {device}",
     summaryCopy: {

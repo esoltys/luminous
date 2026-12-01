@@ -53,7 +53,7 @@ class FilesStore {
   get isFilteringFolder(): boolean {
     const loc = navigationStore.filesLocation;
     if (navigationStore.activeTab !== "files" || !loc) return false;
-    if (loc.source.kind === "device" && loc.deviceTab === "sync") return false;
+    if (loc.source.kind === "device" && (loc.deviceTab ?? "sync") === "sync") return false;
     return true;
   }
 

@@ -394,14 +394,6 @@
       <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-8 pb-2">
         <!-- What -->
         <section class="min-w-0 flex flex-col gap-3">
-          <div class="flex items-baseline justify-between gap-3">
-            <h2 class="text-base font-bold text-brand-text-primary">
-              {i18n.t("devices.whatGoesOn", { device: name })}
-            </h2>
-            <span class="text-xs text-brand-text-secondary">
-              {i18n.t("devices.sizeAfterConverting")}
-            </span>
-          </div>
           {#if listed.length === 0}
             <p class="text-sm text-brand-text-secondary">{i18n.t("devices.nothingSelected")}</p>
           {/if}
@@ -539,8 +531,6 @@
         <section
           class="min-w-0 flex flex-col gap-4 @3xl:border-l @3xl:border-brand-border/40 @3xl:pl-8"
         >
-          <h2 class="text-base font-bold text-brand-text-primary">{i18n.t("devices.how")}</h2>
-
           {#if device.storages.length > 1}
             <div class="flex flex-col gap-1.5">
               <label for="sync-storage" class="text-sm font-semibold text-brand-text-primary">

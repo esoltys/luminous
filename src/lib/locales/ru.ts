@@ -185,7 +185,6 @@ export const ru = {
   devices: {
     tabFiles: "Файлы",
     tabSync: "Синхронизация",
-    syncNow: "Синхронизировать",
     eject: "Извлечь",
     rename: "Переименовать устройство",
     ejectNamed: "Извлечь «{device}»",
@@ -245,8 +244,6 @@ export const ru = {
     },
     deleteFailed: "Не удалось удалить эти файлы с «{device}».",
     deleteWhileSyncing: "Дождитесь окончания синхронизации с «{device}», затем удалите.",
-    whatGoesOn: "Что записать на «{device}»",
-    sizeAfterConverting: "Размер на устройстве после преобразования",
     nothingSelected:
       "Для этого устройства пока ничего не выбрано. Добавьте списки воспроизведения, исполнителей или папку.",
     groupPlaylists: "Списки воспроизведения",
@@ -294,7 +291,6 @@ export const ru = {
       other: "Из синхронизации с «{device}» удалено {count} песен.",
     },
     inSync: "Синхронизируется",
-    how: "Как",
     syncToStorage: "Куда синхронизировать",
     songsYouUnselect: "Снятые с выбора песни",
     removeFromDevice: "Удалить с устройства",
@@ -337,8 +333,6 @@ export const ru = {
       "Не помещается: лишние {over}. Снимите что-нибудь с выбора или выберите «Удалить с устройства».",
     previewChanges: "Просмотреть изменения",
     previewFailed: "Не удалось спланировать синхронизацию с «{device}».",
-    backToSettings: "Назад к параметрам синхронизации «{device}»",
-    reviewTitle: "Проверка синхронизации с «{device}»",
     verdictFits: "Помещается, запас {free}",
     verdictTooBig: "Для «{device}» лишние {over}",
     summaryCopy: {
