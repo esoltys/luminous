@@ -2,6 +2,9 @@ import type { Messages } from "./index";
 
 /** American spelling (color, favorite, canceled) over the Canadian English base. Sparse: only the strings that differ; everything else falls back to `en-CA`. */
 export const enUS: Messages = {
+  home: {
+    rewindSubtitle: "Favorites from this year you haven't played lately",
+  },
   settings: {
     ratingStyleHeart: "Heart (favorite)",
     ratingStyleHint:
@@ -31,5 +34,12 @@ export const enUS: Messages = {
   },
   listenbrainz: {
     ratingsHint: "Submit favorite tracks as loved tracks",
+  },
+  lastfm: {
+    lovedTracksHint: "Sync favorite songs with Last.fm loved tracks",
+  },
+  curation: {
+    favouriteLabel: "Favorite",
+    reassuranceLoved: "Favorite heart will carry over",
   },
 };

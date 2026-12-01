@@ -773,6 +773,21 @@ describe.each([
   });
 });
 
+describe("English (US) spelling completeness", () => {
+  it("overrides every Canadian/British spelling (favour*, colour*, cancelled) from en.ts", () => {
+    const flatEn = flatten(en);
+    const flatUs = flatten(enUS);
+    const canadianPattern = /\b(favour\w*|colour\w*|cancelled)\b/i;
+
+    const unoverridden = Object.entries(flatEn)
+      .filter(([, value]) => canadianPattern.test(value))
+      .map(([key]) => ({ key, resolved: flatUs[key] ?? flatEn[key] }))
+      .filter(({ resolved }) => canadianPattern.test(resolved));
+
+    expect(unoverridden).toEqual([]);
+  });
+});
+
 describe.each([{ name: "English", tag: "en-CA", file: "en.ts", messages: en }, ...CATALOGS])(
   "Plural forms: $name",
   ({ tag, file, messages }) => {
