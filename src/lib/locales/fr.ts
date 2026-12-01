@@ -1478,8 +1478,8 @@ export const fr: DeepStringRecord<typeof en> = {
     contextMenuEditTags: "Modifier les étiquettes",
     contextMenuPinHome: "Épingler à l'accueil",
     contextMenuUnpinHome: "Détacher de l'accueil",
-    contextMenuMarkNotIncluded: "Marquer comme non inclus",
-    contextMenuIncludeInPlaylists: "Inclure dans les listes de lecture",
+    contextMenuMarkNotIncluded: "Ne pas inclure dans les listes automatiques",
+    contextMenuIncludeInPlaylists: "Inclure dans les listes automatiques",
     markedNotIncluded: "{name} marqué(e) comme non inclus(e)",
     unmarkedNotIncluded: "{name} de nouveau inclus(e) dans les listes de lecture",
     notIncludedBadgeTooltip:
@@ -1555,7 +1555,7 @@ export const fr: DeepStringRecord<typeof en> = {
     sourceManualTip: "Paroles personnalisées enregistrées localement",
     sourceCached: "En cache",
     sourceCachedTip: "Enregistrées dans la base de données de la bibliothèque locale",
-    rejectMatch: "Rejeter la correspondance",
+    rejectMatch: "Rejeter les paroles en ligne",
     rejectMatchTooltip: "Rejeter ces paroles en ligne incorrectes et bloquer cette correspondance",
     rejectMatchSuccess: "Correspondance rejetée et bloquée",
     rejectMatchConfirm:

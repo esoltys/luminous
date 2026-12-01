@@ -1011,4 +1011,36 @@ describe("PlayerBar.svelte", () => {
     expect(options[3]).toHaveTextContent("VU meter");
     expect(options[4]).toHaveTextContent("Salmon run");
   });
+
+  it("orders trailing song menu items into Track & Audio and Window & View groups", async () => {
+    playerStore.currentSong = mockSong;
+    playerStore.state = "playing";
+    const { getByTitle } = render(PlayerBar);
+    await fireEvent.click(getByTitle("Song menu"));
+
+    const menu = screen.getByRole("menu");
+    const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    const indexOf = (text: string) => items.findIndex((l) => l?.includes(text));
+
+    expect(indexOf("Song info")).toBeLessThan(indexOf("Lyrics"));
+    expect(indexOf("Lyrics")).toBeLessThan(indexOf("Equalizer"));
+    expect(indexOf("Equalizer")).toBeLessThan(indexOf("Playback speed"));
+    expect(indexOf("Playback speed")).toBeLessThan(indexOf("Mini-player"));
+    expect(indexOf("Mini-player")).toBeLessThan(indexOf("Fullscreen"));
+
+    // Verify a separator sits between Playback speed and Mini-player inside the trailing container
+    const miniPlayerItem = screen.getByText("Mini-player").closest('[role="menuitem"]')!;
+    const trailingContainer = miniPlayerItem.parentElement!;
+    const trailingChildren = Array.from(trailingContainer.children);
+    const speedIdx = trailingChildren.findIndex((el) => el.textContent?.includes("Playback speed"));
+    const miniPlayerIdx = trailingChildren.indexOf(miniPlayerItem);
+    expect(speedIdx).toBeGreaterThanOrEqual(0);
+    expect(
+      trailingChildren
+        .slice(speedIdx + 1, miniPlayerIdx)
+        .some((el) => el.classList.contains("border-t")),
+    ).toBe(true);
+  });
 });

@@ -279,7 +279,7 @@ describe("LyricsView.svelte", () => {
     });
   });
 
-  it("renders Reject Match button for online lyrics and invokes reject_song_lyrics", async () => {
+  it("renders Reject Online Lyrics button for online lyrics and invokes reject_song_lyrics", async () => {
     getLyricsResult = { text: SYNCED_LYRICS, source: "lrclib" };
     playerStore.currentSong = mockSong;
     prefs.onlineEnabled = true;
@@ -287,10 +287,10 @@ describe("LyricsView.svelte", () => {
     const { getByText, queryByText } = render(LyricsView);
 
     await waitFor(() => {
-      expect(getByText("Reject Match")).toBeInTheDocument();
+      expect(getByText("Reject Online Lyrics")).toBeInTheDocument();
     });
 
-    await fireEvent.click(getByText("Reject Match"));
+    await fireEvent.click(getByText("Reject Online Lyrics"));
 
     expect(invoke).toHaveBeenCalledWith("reject_song_lyrics", { songId: mockSong.id });
   });

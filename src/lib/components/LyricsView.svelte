@@ -470,7 +470,7 @@
                 )}
               >
                 <Prohibit class="w-3.5 h-3.5" />
-                {i18n.t("lyrics.rejectMatch", {}, "Reject Match")}
+                {i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
               </Button>
             {/if}
           {/if}

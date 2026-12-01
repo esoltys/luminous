@@ -1464,8 +1464,8 @@ export const es = {
     contextMenuEditTags: "Editar etiquetas",
     contextMenuPinHome: "Anclar a Inicio",
     contextMenuUnpinHome: "Desanclar de Inicio",
-    contextMenuMarkNotIncluded: "Marcar como no incluida",
-    contextMenuIncludeInPlaylists: "Incluir en las listas de reproducción",
+    contextMenuMarkNotIncluded: "No incluir en listas automáticas",
+    contextMenuIncludeInPlaylists: "Incluir en listas automáticas",
     markedNotIncluded: "Se marcó {name} como no incluida",
     unmarkedNotIncluded: "Se volvió a incluir {name} en las listas de reproducción",
     notIncludedBadgeTooltip:
@@ -1541,7 +1541,7 @@ export const es = {
     sourceManualTip: "Letra personalizada guardada localmente",
     sourceCached: "En caché",
     sourceCachedTip: "Almacenada en la base de datos de la biblioteca local",
-    rejectMatch: "Rechazar coincidencia",
+    rejectMatch: "Rechazar letra en línea",
     rejectMatchTooltip:
       "Rechazar letras en línea incorrectas y evitar esta coincidencia en el futuro",
     rejectMatchSuccess: "Coincidencia de letra rechazada y bloqueada",

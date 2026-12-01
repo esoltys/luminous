@@ -241,6 +241,26 @@
   );
   const allSelectedRemote = $derived(picardSelection.every(isRemoteSource));
 
+  // Guard conditional section dividers so multi-select, remote tracks, or minimal callers
+  // never produce adjacent or trailing dividers.
+  const hasNavigationGroup = $derived(
+    selectedCount === 1 &&
+      (Boolean(onGoToArtist && song.artist) ||
+        Boolean(onGoToAlbum && song.album) ||
+        showViewInFiles ||
+        Boolean(song.artist)),
+  );
+  const hasTagFileGroup = $derived(
+    Boolean(
+      (selectedCount === 1 && onEditTags) ||
+      (selectedCount > 1 && onEditBatchTags) ||
+      onOrganizeFiles ||
+      onOpenInPicard ||
+      hasLosslessSelected ||
+      (selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)),
+    ),
+  );
+
   let showShareModal = $state(false);
   // See AlbumContextMenu.svelte for why the menu must be hidden (not left
   // mounted) the instant Share is clicked: ContextMenu's outside-click
@@ -403,16 +423,7 @@
       />
     {/if}
 
-    <ContextMenuItem
-      icon={song.not_included ? Eye : EyeSlash}
-      label={song.not_included
-        ? i18n.t("playlists.contextMenuIncludeInPlaylists")
-        : i18n.t("playlists.contextMenuMarkNotIncluded")}
-      onclick={() => {
-        handleToggleNotIncluded();
-        onClose();
-      }}
-    />
+    <ContextMenuDivider />
 
     {#if selectedCount === 1}
       <ContextMenuItem
@@ -435,6 +446,44 @@
         }}
       />
 
+      {#if stationUuid}
+        <!-- A station is pinned to Internet Radio, never to Home (#2470). -->
+        <ContextMenuItem
+          icon={radioStore.isSaved(stationUuid) ? PinOff : Pin}
+          label={radioStore.isSaved(stationUuid)
+            ? i18n.t("radio.unsaveStation")
+            : i18n.t("radio.saveStation")}
+          onclick={() => {
+            void radioStore.toggleSaveByUuid(stationUuid);
+            onClose();
+          }}
+        />
+      {:else}
+        <ContextMenuItem
+          icon={pinnedStore.isPinned("song", String(song.id)) ? PinOff : Pin}
+          label={pinnedStore.isPinned("song", String(song.id))
+            ? i18n.t("playlists.contextMenuUnpinHome")
+            : i18n.t("playlists.contextMenuPinHome")}
+          onclick={() => {
+            pinnedStore.toggle("song", String(song.id));
+            onClose();
+          }}
+        />
+      {/if}
+    {/if}
+
+    <ContextMenuItem
+      icon={song.not_included ? Eye : EyeSlash}
+      label={song.not_included
+        ? i18n.t("playlists.contextMenuIncludeInPlaylists", {}, "Include in Auto-Playlists")
+        : i18n.t("playlists.contextMenuMarkNotIncluded", {}, "Don't Include in Auto-Playlists")}
+      onclick={() => {
+        handleToggleNotIncluded();
+        onClose();
+      }}
+    />
+
+    {#if selectedCount === 1}
       <ContextMenuItem
         icon={BarChart2}
         label={statsExclusionsStore.isSongExcluded(song)
@@ -445,7 +494,9 @@
           onClose();
         }}
       />
+    {/if}
 
+    {#if hasNavigationGroup}
       <ContextMenuDivider />
 
       {#if onGoToArtist && song.artist}
@@ -484,114 +535,93 @@
           }}
         />
       {/if}
+    {/if}
 
-      {#if stationUuid}
-        <!-- A station is pinned to Internet Radio, never to Home (#2470). -->
+    {#if hasTagFileGroup}
+      <ContextMenuDivider />
+
+      {#if (selectedCount === 1 && onEditTags) || (selectedCount > 1 && onEditBatchTags)}
         <ContextMenuItem
-          icon={radioStore.isSaved(stationUuid) ? PinOff : Pin}
-          label={radioStore.isSaved(stationUuid)
-            ? i18n.t("radio.unsaveStation")
-            : i18n.t("radio.saveStation")}
+          icon={Edit3}
+          label={i18n.t("collection.editTagsTooltip")}
           onclick={() => {
-            void radioStore.toggleSaveByUuid(stationUuid);
-            onClose();
-          }}
-        />
-      {:else}
-        <ContextMenuItem
-          icon={pinnedStore.isPinned("song", String(song.id)) ? PinOff : Pin}
-          label={pinnedStore.isPinned("song", String(song.id))
-            ? i18n.t("playlists.contextMenuUnpinHome")
-            : i18n.t("playlists.contextMenuPinHome")}
-          onclick={() => {
-            pinnedStore.toggle("song", String(song.id));
+            if (selectedCount === 1) onEditTags?.();
+            else onEditBatchTags?.();
             onClose();
           }}
         />
       {/if}
-    {/if}
 
-    <ContextMenuDivider />
+      {#if onOrganizeFiles}
+        <ContextMenuItem
+          icon={Folder}
+          label={i18n.t("organizer.title")}
+          onclick={() => {
+            onOrganizeFiles?.();
+            onClose();
+          }}
+        />
+      {/if}
 
-    {#if hasLosslessSelected}
-      <ContextMenuItem
-        icon={ShieldCheck}
-        label={selectedCount > 1
-          ? i18n.t(
-              "collection.verifyAuthenticityCount",
-              { count: selectedCount },
-              `Verify Audio Authenticity (${selectedCount})`,
-            )
-          : i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
-        onclick={() => {
-          handleVerifyLossless();
-          onClose();
-        }}
-      />
-    {/if}
+      {#if onOpenInPicard}
+        <ContextMenuItem
+          icon={OpenInPicard}
+          label={i18n.t("picard.openInPicard")}
+          onclick={() => {
+            onOpenInPicard?.();
+            onClose();
+          }}
+          disabled={!picardStore.available || allSelectedRemote}
+          title={!picardStore.available
+            ? i18n.t("picard.notFoundTooltip")
+            : allSelectedRemote
+              ? i18n.t("picard.remoteNotSupportedTooltip")
+              : undefined}
+        />
+      {/if}
 
-    {#if onOrganizeFiles}
-      <ContextMenuItem
-        icon={Folder}
-        label={i18n.t("organizer.title")}
-        onclick={() => {
-          onOrganizeFiles?.();
-          onClose();
-        }}
-      />
-    {/if}
+      {#if hasLosslessSelected}
+        <ContextMenuItem
+          icon={ShieldCheck}
+          label={selectedCount > 1
+            ? i18n.t(
+                "collection.verifyAuthenticityCount",
+                { count: selectedCount },
+                `Verify Audio Authenticity (${selectedCount})`,
+              )
+            : i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+          onclick={() => {
+            handleVerifyLossless();
+            onClose();
+          }}
+        />
+      {/if}
 
-    {#if (selectedCount === 1 && onEditTags) || (selectedCount > 1 && onEditBatchTags)}
-      <ContextMenuItem
-        icon={Edit3}
-        label={i18n.t("collection.editTagsTooltip")}
-        onclick={() => {
-          if (selectedCount === 1) onEditTags?.();
-          else onEditBatchTags?.();
-          onClose();
-        }}
-      />
-    {/if}
-
-    {#if selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)}
-      <ContextMenuItem
-        icon={Prohibit}
-        label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
-        onclick={async () => {
-          const songId = song.id;
-          onClose();
-          try {
-            const nextLyrics = await invoke<LyricsPayload | null>("reject_song_lyrics", { songId });
-            if (playerStore.currentSong && playerStore.currentSong.id === songId) {
-              playerStore.currentSong.lyrics = nextLyrics?.text;
-              playerStore.currentSong.lyrics_source = nextLyrics?.source;
+      {#if selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)}
+        <ContextMenuItem
+          icon={Prohibit}
+          label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
+          onclick={async () => {
+            const songId = song.id;
+            onClose();
+            try {
+              const nextLyrics = await invoke<LyricsPayload | null>("reject_song_lyrics", {
+                songId,
+              });
+              if (playerStore.currentSong && playerStore.currentSong.id === songId) {
+                playerStore.currentSong.lyrics = nextLyrics?.text;
+                playerStore.currentSong.lyrics_source = nextLyrics?.source;
+              }
+              toastStore.show(
+                i18n.t("lyrics.rejectMatchSuccess", {}, "Lyrics match rejected and blocklisted"),
+                "success",
+              );
+            } catch (e: any) {
+              toastStore.show(e.toString(), "error");
             }
-            toastStore.show(
-              i18n.t("lyrics.rejectMatchSuccess", {}, "Lyrics match rejected and blocklisted"),
-              "success",
-            );
-          } catch (e: any) {
-            toastStore.show(e.toString(), "error");
-          }
-        }}
-      />
-    {/if}
-
-    {#if onOpenInPicard}
-      <ContextMenuItem
-        icon={OpenInPicard}
-        label={i18n.t("picard.openInPicard")}
-        onclick={() => {
-          onOpenInPicard?.();
-          onClose();
-        }}
-        disabled={!picardStore.available || allSelectedRemote}
-        title={!picardStore.available
-          ? i18n.t("picard.notFoundTooltip")
-          : allSelectedRemote
-            ? i18n.t("picard.remoteNotSupportedTooltip")
-            : undefined}
-      />
+          }}
+        />
+      {/if}
     {/if}
 
     {#if trailing}

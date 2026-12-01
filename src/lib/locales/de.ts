@@ -1467,8 +1467,8 @@ export const de = {
     contextMenuEditTags: "Tags bearbeiten",
     contextMenuPinHome: "An Start anheften",
     contextMenuUnpinHome: "Von Start lösen",
-    contextMenuMarkNotIncluded: "Als ausgeschlossen markieren",
-    contextMenuIncludeInPlaylists: "In Wiedergabelisten einbeziehen",
+    contextMenuMarkNotIncluded: "Nicht in Auto-Playlists einbeziehen",
+    contextMenuIncludeInPlaylists: "In Auto-Playlists einbeziehen",
     markedNotIncluded: "{name} als ausgeschlossen markiert",
     unmarkedNotIncluded: "{name} wieder in Wiedergabelisten einbezogen",
     notIncludedBadgeTooltip:
@@ -1545,7 +1545,7 @@ export const de = {
     sourceManualTip: "Lokal gespeicherter benutzerdefinierter Songtext",
     sourceCached: "Zwischengespeichert",
     sourceCachedTip: "In der lokalen Bibliotheksdatenbank gespeichert",
-    rejectMatch: "Treffer ablehnen",
+    rejectMatch: "Online-Songtext ablehnen",
     rejectMatchTooltip: "Falsche Online-Songtexte ablehnen und diesen Treffer künftig verhindern",
     rejectMatchSuccess: "Songtext-Treffer abgelehnt und blockiert",
     rejectMatchConfirm:
