@@ -1843,6 +1843,8 @@ export const uk = {
     contextEmptyTitle: "Для цієї пісні поки немає відомостей",
     contextEmptyTitleEntity: "Відомостей поки не знайдено",
     contextEmptyDesc: "Luminous показує дані з тегів пісні. Заповніть їх, і вони з'являться тут.",
+    contextEmptyDescWithMbid:
+      "Для цієї пісні поки не знайдено біографію, відомості чи посилання виконавця.",
     contextEditTags: "Редагувати теги",
     contextOpenFolderInPicard: "Відкрити папку в Picard",
     contextGetPicard: "Отримати MusicBrainz Picard",

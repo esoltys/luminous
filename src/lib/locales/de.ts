@@ -1729,6 +1729,8 @@ export const de = {
     contextEmptyTitleEntity: "Bisher keine Details gefunden",
     contextEmptyDesc:
       "Luminous zeigt an, was in den Tags des Liedes gespeichert ist. Füll sie aus, dann erscheinen sie hier.",
+    contextEmptyDescWithMbid:
+      "Für dieses Lied wurden bisher keine Künstlerbiografie, Fakten oder Links gefunden.",
     contextEditTags: "Tags bearbeiten",
     contextOpenFolderInPicard: "Ordner in Picard öffnen",
     contextGetPicard: "MusicBrainz Picard herunterladen",

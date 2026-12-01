@@ -1740,6 +1740,8 @@ export const fr: DeepStringRecord<typeof en> = {
     contextEmptyTitleEntity: "Aucun détail trouvé pour l'instant",
     contextEmptyDesc:
       "Luminous affiche ce qui est enregistré dans les étiquettes de la chanson. Remplissez-les et ils apparaîtront ici.",
+    contextEmptyDescWithMbid:
+      "Aucune biographie, donnée ou lien d'artiste n'a encore été trouvé pour cette chanson.",
     contextEditTags: "Modifier les étiquettes",
     contextOpenFolderInPicard: "Ouvrir le dossier dans Picard",
     contextGetPicard: "Obtenir MusicBrainz Picard",

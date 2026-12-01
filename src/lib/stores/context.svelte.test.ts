@@ -363,6 +363,51 @@ describe("contextStore", () => {
       "Wikidata",
     ]);
   });
+
+  it("surfaces artist bio, country-only facts, and MBID links for song subjects (#2509)", async () => {
+    context = ctx({ artist_country: "CA" });
+    collectionStore.artistProfiles = {
+      "pink floyd": {
+        artist_key: "Pink Floyd",
+        bio: "Saved artist bio",
+        website: "https://pinkfloyd.com",
+        social_links: [],
+        tags: [],
+      },
+    } as never;
+    const songSubject: ContextSubject = {
+      kind: "song",
+      key: "song:1",
+      name: "Pink Floyd",
+      song: song(1, { musicbrainz_artist_id: MBID }),
+    };
+    const view = await mount(() => songSubject);
+    expect(view.sections.map((s) => s.id)).toEqual(["facts", "bio", "links"]);
+    expect(view.sections.find((s) => s.id === "bio")).toMatchObject({
+      text: "Saved artist bio",
+      source: "profile",
+    });
+    const linksSection = view.sections.find((s) => s.id === "links");
+    expect(linksSection?.id === "links" && linksSection.items.map((i) => i.platform)).toEqual([
+      "website",
+      "fanart_tv",
+      "musicbrainz",
+    ]);
+  });
+
+  it("falls back to a MusicBrainz release-group link for a song with only a release-group MBID", async () => {
+    const songSubject: ContextSubject = {
+      kind: "song",
+      key: "song:2",
+      name: "Pink Floyd",
+      song: song(2, { musicbrainz_release_group_id: MBID }),
+    };
+    const view = await mount(() => songSubject);
+    const linksSection = view.sections.find((s) => s.id === "links");
+    expect(linksSection?.id === "links" && linksSection.items.map((i) => i.url)).toEqual([
+      `https://musicbrainz.org/release-group/${MBID}`,
+    ]);
+  });
 });
 
 describe("entitySubject", () => {

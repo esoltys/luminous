@@ -47,6 +47,15 @@
   let isLive = $derived(song != null && isLiveSong(song));
   let canOpenPicard = $derived(song != null && !isRemoteSource(song) && !isLive);
   let canEditTags = $derived(song != null && !isLive);
+  let hasSongMbid = $derived(
+    song != null &&
+      [
+        song.musicbrainz_artist_id,
+        song.musicbrainz_album_artist_id,
+        song.musicbrainz_release_group_id,
+        song.musicbrainz_track_id,
+      ].some((id) => !!id?.trim()),
+  );
 
   let folderPath = $derived(
     song?.path ? getAlbumFolderPath([song.path]) || getParentFolder(song.path) : "",
@@ -218,11 +227,17 @@
             : i18n.t("playerBar.contextEmptyTitle", {}, "No details for this song yet")}
         </h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
-          {i18n.t(
-            "playerBar.contextEmptyDesc",
-            {},
-            "Luminous shows what is saved in the song's tags. Fill them in and they appear here.",
-          )}
+          {hasSongMbid
+            ? i18n.t(
+                "playerBar.contextEmptyDescWithMbid",
+                {},
+                "No artist bio, facts, or links were found for this song yet.",
+              )
+            : i18n.t(
+                "playerBar.contextEmptyDesc",
+                {},
+                "Luminous shows what is saved in the song's tags. Fill them in and they appear here.",
+              )}
         </p>
       </div>
 
