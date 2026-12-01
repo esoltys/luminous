@@ -250,6 +250,42 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     expect(invoke).toHaveBeenCalledWith("open_in_picard", { songIds: [1, 2] });
   });
 
+  it("shows Verify Audio Authenticity only when the album has a local lossless track", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_songs_by_album") {
+        return [
+          { ...mockSongs[0], filetype: "MP3", source: "local_file" },
+          { ...mockSongs[1], filetype: "FLAC", source: "web_dav" },
+        ];
+      }
+      return [];
+    });
+
+    const { getByTitle, queryByText, unmount } = render(AlbumDetailView, {
+      props: { albumName: mockAlbumName },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    await fireEvent.click(getByTitle("More actions"));
+    expect(queryByText("Verify Audio Authenticity")).toBeNull();
+    unmount();
+
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_songs_by_album") {
+        return [{ ...mockSongs[0], filetype: "FLAC", source: "collection" }];
+      }
+      return [];
+    });
+
+    const second = render(AlbumDetailView, {
+      props: { albumName: mockAlbumName },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    await fireEvent.click(second.getByTitle("More actions"));
+    expect(second.getByText("Verify Audio Authenticity")).toBeInTheDocument();
+  });
+
   it("opens the album's CritiqueBrainz release group page from the overflow menu (#1387)", async () => {
     // The test hands the component its songs and awaits the same promise: the
     // component's own `.then` was registered first, so it has run by the time

@@ -556,15 +556,18 @@
     openInPicard(songs.map((s) => s.id));
   }
 
-  async function handleVerifyAlbum() {
-    const lossless = songs.filter(
+  const localLosslessSongs = $derived(
+    songs.filter(
       (s) =>
         isLosslessFileType(s.filetype) && (s.source === "local_file" || s.source === "collection"),
-    );
-    if (lossless.length > 0) {
+    ),
+  );
+
+  async function handleVerifyAlbum() {
+    if (localLosslessSongs.length > 0) {
       try {
         await provenanceStore.verifySongs(
-          lossless.map((s) => s.id),
+          localLosslessSongs.map((s) => s.id),
           albumName,
         );
       } catch (err) {
@@ -995,15 +998,17 @@
           ? i18n.t("picard.remoteNotSupportedTooltip")
           : undefined}
     />
-    <ContextMenuItem
-      icon={ShieldCheck}
-      label={i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
-      onclick={() => {
-        handleVerifyAlbum();
-        overflowMenuPos = null;
-      }}
-      disabled={loading || songs.length === 0}
-    />
+    {#if localLosslessSongs.length > 0}
+      <ContextMenuItem
+        icon={ShieldCheck}
+        label={i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+        onclick={() => {
+          handleVerifyAlbum();
+          overflowMenuPos = null;
+        }}
+        disabled={loading}
+      />
+    {/if}
     <ViewInFilesItem
       album={albumName}
       onClose={() => {
