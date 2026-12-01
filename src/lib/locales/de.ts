@@ -3445,6 +3445,7 @@ export const de = {
     voxelIso: "Voxel-Wasserfall",
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
+    salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
     vuMeter: "VU-Meter",
     vu: {
       left: "LINKS",

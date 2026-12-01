@@ -7,7 +7,9 @@ import {
   MAX_NOTCHES,
   MAX_POOLS,
   MAX_RIPPLES,
+  MAX_SCORE_POPUPS,
   RIVER_WIDTH,
+  SCORE_POPUP_RISE,
   WATER_DEPTH,
 } from "./fishLadderEngine";
 import { FACE_ALL, FACE_LEFT, FACE_RIGHT, FACE_TOP, IsoView, type IsoFaces } from "./isoVoxel";
@@ -136,8 +138,8 @@ const FROG_CUBES = FROG_U.length;
 
 /** Edge of the sitting top-pool bear's cubes, in terrain units. */
 const TOP_BEAR_CUBE = 0.62;
-/** Vertical headroom above the top pool surface for trees and leaping salmon. */
-const SCENE_HEADROOM = 6;
+/** Vertical headroom above the top pool surface for trees and leaping salmon (integer for cell grid). */
+const SCENE_HEADROOM = 5;
 // Sitting chubby bear facing downstream (+u):
 // part 0 body/paws, 1 snout, 2 dark (eyes/nose), 3 head/ears, 4 shoulders.
 const TOP_BEAR_U = [
@@ -168,6 +170,14 @@ const TOP_BEAR_PART = [
 const TOP_BEAR_CUBES = TOP_BEAR_U.length;
 
 const MAX_MODEL_CUBES = Math.max(FISH_CUBES, BEAR_CUBES, FROG_CUBES, TOP_BEAR_CUBES);
+
+const PINE_CUBE = 0.66;
+// Conical evergreen pine tree in fine cubes, centered on (0, 0) in (u, v), w up from bank top:
+// trunk (0..1), 3x3 base (2), + bough (3), 2x2 mid (4), 1x1 spire (5..6, plus 7 on tall trees).
+const PINE_U = [0, 0, -1, -1, -1, 0, 0, 0, 1, 1, 1, -1, 0, 0, 0, 1, -0.5, -0.5, 0.5, 0.5, 0, 0, 0];
+const PINE_V = [0, 0, -1, 0, 1, -1, 0, 1, -1, 0, 1, 0, -1, 0, 1, 0, -0.5, 0.5, -0.5, 0.5, 0, 0, 0];
+const PINE_W = [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 6, 7];
+const PINE_TRUNK_COUNT = 2;
 
 /** The ladder's terrain, a cell kind per cube, painted onto a cached layer. */
 class LadderTerrain {
@@ -232,11 +242,6 @@ class LadderTerrain {
               this.set(x, y, top + 1, T.shrub);
             } else if (plant === BankPlant.AUTUMN_BUSH) {
               this.set(x, y, top + 1, T.autumnBush);
-            } else if (plant === BankPlant.PINE) {
-              this.set(x, y, top + 1, T.trunk);
-              this.set(x, y, top + 2, T.pine);
-              this.set(x, y, top + 3, T.pine);
-              if (x % 2 === 0) this.set(x, y, top + 4, T.pine);
             }
             continue;
           }
@@ -277,8 +282,36 @@ class LadderTerrain {
           if (this.at(x, iy + 1, z) === T.empty) mask |= FACE_LEFT;
           if (this.at(x + 1, iy, z) === T.empty) mask |= FACE_RIGHT;
           if (mask) this.view.cube(ctx, x, iy - BANK_WIDTH, z, 1, this.faces[kind]!, mask);
+          if (
+            kind === T.bankTop &&
+            iy < BANK_WIDTH &&
+            this.ladder.bankPlant[x * BANK_WIDTH + iy] === BankPlant.PINE
+          ) {
+            this.paintPine(ctx, x, iy - BANK_WIDTH, z + 1, x % 2 === 0);
+          }
         }
       }
+    }
+  }
+
+  /** Draws a fine-voxel conical pine tree centered on cell `(x, y)` starting at `baseZ`. */
+  private paintPine(ctx: Ctx2D, x: number, y: number, baseZ: number, tall: boolean): void {
+    const trunk = this.faces[T.trunk]!;
+    const pine = this.faces[T.pine]!;
+    const h = PINE_CUBE;
+    const cx = x + 0.5;
+    const cy = y + 0.5;
+    const count = tall ? PINE_U.length : PINE_U.length - 1;
+    for (let i = 0; i < count; i++) {
+      this.view.cube(
+        ctx,
+        cx + PINE_U[i] * h - h / 2,
+        cy + PINE_V[i] * h - h / 2,
+        baseZ + PINE_W[i] * h,
+        h,
+        i < PINE_TRUNK_COUNT ? trunk : pine,
+        FACE_ALL,
+      );
     }
   }
 }
@@ -294,6 +327,7 @@ export class FishLadderRenderer {
   private fitVersion = -1;
   private fitWidth = 0;
   private fitHeight = 0;
+  private scoreFont = "700 12px system-ui, sans-serif";
 
   // Depth-sorted drawables, and a salmon's cubes, in buffers sized once.
   private drawCount = 0;
@@ -327,7 +361,12 @@ export class FishLadderRenderer {
     this.terrain.setFaces(faces);
   }
 
-  render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  render(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    reducedMotion = false,
+  ): void {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
     const ladder = this.ladder;
     const view = this.view;
@@ -351,6 +390,7 @@ export class FishLadderRenderer {
       this.fitVersion = ladder.layoutVersion;
       this.fitWidth = width;
       this.fitHeight = height;
+      this.scoreFont = `700 ${Math.max(11, Math.round(view.unit * 0.95))}px system-ui, sans-serif`;
     }
     ctx.clearRect(0, 0, width, height);
     this.terrain.draw(ctx, width, height, viewChanged);
@@ -395,6 +435,40 @@ export class FishLadderRenderer {
           this.drawLeaf(ctx);
       }
     }
+    this.drawScorePopups(ctx, reducedMotion);
+  }
+
+  /** Floating "+1" popups rising above scoring salmon and bears. */
+  private drawScorePopups(ctx: Ctx2D, reducedMotion: boolean): void {
+    const ladder = this.ladder;
+    const p = this.palette;
+    let styled = false;
+    for (let i = 0; i < MAX_SCORE_POPUPS; i++) {
+      const life = ladder.scorePopupLife[i];
+      if (life <= 0) continue;
+      if (!styled) {
+        ctx.save();
+        ctx.font = this.scoreFont;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = p.scoreOutline;
+        styled = true;
+      }
+      const u = 1 - life;
+      const rise = reducedMotion ? 0 : SCORE_POPUP_RISE * (1 - (1 - u) * (1 - u));
+      const x = ladder.scorePopupX[i];
+      const y = ladder.scorePopupY[i];
+      const z = ladder.scorePopupZ[i] + rise;
+      const px = this.view.screenX(x, y);
+      const py = this.view.screenY(x, y, z);
+      ctx.globalAlpha = life < 0.35 ? life / 0.35 : 1;
+      ctx.strokeText("+1", px, py);
+      ctx.fillStyle = ladder.scorePopupScorer[i] === 0 ? p.scoreSalmon : p.scoreBear;
+      ctx.fillText("+1", px, py);
+    }
+    if (styled) ctx.restore();
   }
 
   /** `FOAM_STEPS` rung for brightness `b` in [0, 1], or -1 when too faint to show. */
@@ -524,8 +598,12 @@ export class FishLadderRenderer {
     const n0 = ladder.notchY[slot];
     const nw = ladder.notchW[slot];
     for (let y = n0; y < n0 + nw; y++) {
+      // Match the weir-notch top square to the animated fall water spilling out of it.
+      const lipBand = (((-phase + y * 0.7) % 3) + 3) % 3 < 1 ? 0.25 : 0;
+      const lipR = Math.max(0, this.rung(Math.min(1, base + lipBand)));
+      this.view.cube(ctx, x - 1, y, high - 1, 1, p.foam[lipR], FACE_TOP);
       for (let z = low; z < high; z++) {
-        const band = (((high - z + phase + y * 0.7) % 3) + 3) % 3 < 1 ? 0.25 : 0;
+        const band = (((high - z - phase + y * 0.7) % 3) + 3) % 3 < 1 ? 0.25 : 0;
         const r = Math.max(0, this.rung(Math.min(1, base + band)));
         this.view.cube(ctx, x, y, z, 1, p.foam[r], FACE_ALL);
       }

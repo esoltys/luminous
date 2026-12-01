@@ -1,10 +1,12 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
+  import { salmonRunScore } from "../stores/salmonRunScore.svelte";
   import { visualizerStore } from "../stores/visualizer.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { isLiveSong } from "../types";
   import CoverArt from "./CoverArt.svelte";
+  import SalmonRunWinner from "./SalmonRunWinner.svelte";
   import VisualizerCanvas from "./VisualizerCanvas.svelte";
   import VisualizerPresetMenu from "./VisualizerPresetMenu.svelte";
 
@@ -85,7 +87,7 @@
   <div
     oncontextmenu={openPresetMenu}
     role="presentation"
-    class="flex-1 min-h-[220px] w-full rounded-2xl border border-brand-border/40 bg-brand-sidebar/65 p-4 @3xl:p-6 flex items-center justify-center shadow-[0_25px_50px_-12px_rgba(0,0,0,0.45)]"
+    class="relative flex-1 min-h-[220px] w-full rounded-2xl border border-brand-border/40 bg-brand-sidebar/65 p-4 @3xl:p-6 flex items-center justify-center shadow-[0_25px_50px_-12px_rgba(0,0,0,0.45)]"
   >
     <VisualizerCanvas
       preset={visualizerStore.preset}
@@ -94,6 +96,25 @@
       testId="immersive-visualizer-canvas"
       class="w-full h-full block"
     />
+    {#if visualizerStore.preset.id === "salmon-run"}
+      <div
+        class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center"
+      >
+        {#if salmonRunScore.winner}
+          <SalmonRunWinner winner={salmonRunScore.winner} />
+        {/if}
+        <div
+          data-testid="salmon-run-scoreboard"
+          class="rounded-full border border-brand-border/40 bg-brand-sidebar/85 px-3 py-1 text-xs font-medium text-brand-text-secondary tabular-nums shadow-sm backdrop-blur-sm whitespace-nowrap"
+        >
+          {i18n.t(
+            "visualizers.salmonRunScoreboard",
+            { salmon: salmonRunScore.salmon, bears: salmonRunScore.bears },
+            "Salmon {salmon} • Bears {bears}",
+          )}
+        </div>
+      </div>
+    {/if}
   </div>
 </div>
 

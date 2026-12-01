@@ -3428,6 +3428,7 @@ export const it = {
     voxelIso: "Cascata a voxel",
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
+    salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
     vuMeter: "Indicatori VU",
     vu: {
       left: "SINISTRO",

@@ -7,7 +7,10 @@ import {
   MAX_POOLS,
   PATIENCE_S,
   MAX_RIPPLES,
+  MAX_SCORE_POPUPS,
   RIVER_WIDTH,
+  TOP_BEAR_EAT_RADIUS,
+  type FishLadderScorer,
 } from "./fishLadderEngine";
 import type { VisualizerFrame } from "./types";
 
@@ -412,5 +415,83 @@ describe("FishLadder top-pool sitting bear", () => {
     // Finishes the chomp nod cleanly.
     run(ladder, 0.4);
     expect(ladder.topBearNod).toBe(0);
+  });
+});
+
+describe("FishLadder scoreboard", () => {
+  it("counts salmon that swim safely out of the top pool", () => {
+    const events: FishLadderScorer[] = [];
+    const ladder = new FishLadder({ onScore: (s) => events.push(s) });
+    ladder.setTrack("score-salmon");
+    run(ladder, 0.5);
+
+    // Place salmon 0 past the top-pool exit, well clear of the stationary bear.
+    ladder.fishPool[0] = 0;
+    ladder.fishLeapS[0] = 0;
+    ladder.fishX[0] = -1.6;
+    ladder.fishY[0] = 1;
+    ladder.fishZ[0] = ladder.poolSurface[0];
+
+    ladder.push(frame(QUIET));
+    ladder.step(FRAME_MS, false);
+    expect(ladder.salmonScore).toBe(1);
+    expect(ladder.bearScore).toBe(0);
+    expect(events).toEqual(["salmon"]);
+    expect(ladder.fishPool[0]).toBe(ladder.poolCount - 1);
+    // Spawns a "+1" popup that keeps step() active until it finishes fading.
+    let activePopups = 0;
+    for (let p = 0; p < MAX_SCORE_POPUPS; p++) if (ladder.scorePopupLife[p] > 0) activePopups++;
+    expect(activePopups).toBe(1);
+    run(ladder, 1.2);
+    for (let p = 0; p < MAX_SCORE_POPUPS; p++) expect(ladder.scorePopupLife[p]).toBe(0);
+  });
+
+  it("eats salmon within reach of the stationary bear and counts them for bears", () => {
+    const events: FishLadderScorer[] = [];
+    const ladder = new FishLadder({ onScore: (s) => events.push(s) });
+    ladder.setTrack("score-top-bear");
+    run(ladder, 0.5);
+
+    // Within TOP_BEAR_EAT_RADIUS (2.2).
+    ladder.fishPool[0] = 0;
+    ladder.fishLeapS[0] = 0;
+    ladder.fishX[0] = ladder.topBearX + 1.8;
+    ladder.fishY[0] = ladder.topBearY + 1.8;
+    ladder.fishZ[0] = ladder.poolSurface[0];
+
+    // Outside TOP_BEAR_EAT_RADIUS should not be eaten.
+    ladder.fishPool[1] = 0;
+    ladder.fishLeapS[1] = 0;
+    ladder.fishX[1] = ladder.topBearX + TOP_BEAR_EAT_RADIUS + 0.3;
+    ladder.fishY[1] = ladder.topBearY;
+    ladder.fishZ[1] = ladder.poolSurface[0];
+
+    ladder.push(frame(QUIET));
+    ladder.step(FRAME_MS, false);
+    expect(ladder.bearScore).toBe(1);
+    expect(ladder.salmonScore).toBe(0);
+    expect(events).toEqual(["bear"]);
+    expect(ladder.fishPool[0]).toBe(ladder.poolCount - 1);
+    expect(ladder.fishPool[1]).toBe(0);
+  });
+
+  it("counts salmon caught by the pop-up weir bear for bears", () => {
+    const events: FishLadderScorer[] = [];
+    const ladder = new FishLadder({ onScore: (s) => events.push(s) });
+    ladder.setTrack("a");
+    ladder.push(frame(QUIET));
+    run(ladder, LEAP_S + 1.1);
+    const i = waiting(ladder);
+    expect(i).toBeGreaterThanOrEqual(0);
+    const upperPool = ladder.fishPool[i] - 1;
+    ladder.push(frame(LOUD_TREBLE));
+    ladder.step(FRAME_MS, false);
+    ladder.spawnBear(i, upperPool);
+
+    for (let t = 0; t < LEAP_S * 60 && ladder.bearJaw === 1; t++) {
+      ladder.step(FRAME_MS, false);
+    }
+    expect(ladder.bearScore).toBe(1);
+    expect(events).toEqual(["bear"]);
   });
 });

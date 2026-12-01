@@ -3630,6 +3630,7 @@ export const uk = {
     voxelIso: "Воксельний каскад",
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",
+    salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",
     vuMeter: "VU-метр",
     vu: {
       left: "ЛІВИЙ",

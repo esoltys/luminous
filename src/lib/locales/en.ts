@@ -3354,6 +3354,7 @@ export const en = {
     voxelIso: "Voxel waterfall",
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
+    salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
     vuMeter: "VU meter",
     vu: {
       left: "LEFT",

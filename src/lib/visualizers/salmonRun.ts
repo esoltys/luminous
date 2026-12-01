@@ -1,4 +1,5 @@
 import type { ThemeColors } from "../stores/theme.svelte";
+import { salmonRunScore } from "../stores/salmonRunScore.svelte";
 import { clampForContrast, isLightColor, mixHex } from "../utils/colorUtils";
 import { FishLadder } from "./fishLadderEngine";
 import { FOAM_STEPS, FishLadderRenderer, LIGHT_STEPS } from "./fishLadderRenderer";
@@ -9,6 +10,7 @@ import type {
   VisualizerFrame,
   VisualizerInstance,
   VisualizerPreset,
+  VisualizerRenderOptions,
   VisualizerSize,
   VisualizerTrack,
 } from "./types";
@@ -62,18 +64,30 @@ export interface SalmonRunPalette {
   readonly leaf: string;
   /** The leaf's midrib and stem, a step down from `leaf`. */
   readonly leafVein: string;
+  /** Floating "+1" score popups: salmon colour, bear colour, and surface-matched outline. */
+  readonly scoreSalmon: string;
+  readonly scoreBear: string;
+  readonly scoreOutline: string;
 }
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 /** Fixed recognizable colours for the salmon (spawning crimson + olive head) and bear. */
-const SALMON_BODY = "#c8281c";
-const SALMON_HEAD = "#6f8322";
-const BEAR_FUR = "#7a4b2a";
-const BEAR_SNOUT = "#c99a6b";
-const BEAR_DARK = "#1c140e";
+export const SALMON_RUN_SPRITE_COLORS = {
+  salmonBody: "#c8281c",
+  salmonHead: "#6f8322",
+  bearFur: "#7a4b2a",
+  bearSnout: "#c99a6b",
+  bearDark: "#1c140e",
+  eyeDark: "#182214",
+} as const;
+const SALMON_BODY = SALMON_RUN_SPRITE_COLORS.salmonBody;
+const SALMON_HEAD = SALMON_RUN_SPRITE_COLORS.salmonHead;
+const BEAR_FUR = SALMON_RUN_SPRITE_COLORS.bearFur;
+const BEAR_SNOUT = SALMON_RUN_SPRITE_COLORS.bearSnout;
+const BEAR_DARK = SALMON_RUN_SPRITE_COLORS.bearDark;
 const FROG_BODY = "#4ea843";
-const FROG_EYE = "#182214";
+const FROG_EYE = SALMON_RUN_SPRITE_COLORS.eyeDark;
 const VEG_TRUNK = "#5c4028";
 const VEG_PINE = "#2f5d3a";
 const VEG_SHRUB = "#557a36";
@@ -145,6 +159,9 @@ export function buildSalmonRunPalette(
     autumnBush: isoFaces(clampForContrast(VEG_AUTUMN, bg, 2.2)),
     leaf: clampForContrast(MAPLE_LEAF, bg, 4.5),
     leafVein: clampForContrast(MAPLE_VEIN, bg, 3.0),
+    scoreSalmon: clampForContrast(hover, bg, 4.5),
+    scoreBear: clampForContrast(text, bg, 4.5),
+    scoreOutline: bg,
   };
 }
 
@@ -300,10 +317,13 @@ function fishPart(u: number, av: number, len: number, minHalf: number): number {
 
 /** The immersive stage: the fish ladder. */
 class FishLadderInstance implements VisualizerInstance {
-  private readonly ladder = new FishLadder();
+  private readonly ladder = new FishLadder({
+    onScore: (scorer) => salmonRunScore.record(scorer),
+  });
   private readonly renderer = new FishLadderRenderer(this.ladder);
   private colors!: ThemeColors;
   private trackAccent: string | null = null;
+  private hasTrack = false;
 
   setTheme(colors: ThemeColors): void {
     this.colors = colors;
@@ -312,7 +332,13 @@ class FishLadderInstance implements VisualizerInstance {
 
   setTrack(track: VisualizerTrack | null): void {
     // With nothing loaded the ladder stays as it was; the next track still brings a leaf.
-    if (track) this.ladder.setTrack(track.key);
+    if (track) {
+      this.ladder.setTrack(track.key);
+      // Only celebrate a winner on a live song transition while Salmon Run is active, not when
+      // mounting later on a different track.
+      salmonRunScore.syncTrack(track.key, this.hasTrack);
+      this.hasTrack = true;
+    }
     const nextAccent = track?.accent ?? null;
     if (nextAccent !== this.trackAccent) {
       this.trackAccent = nextAccent;
@@ -340,8 +366,13 @@ class FishLadderInstance implements VisualizerInstance {
   }
 
   // The stage is never a still preview (that's the playbar slot), so there's no preview case.
-  render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-    this.renderer.render(ctx, width, height);
+  render(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    options: VisualizerRenderOptions,
+  ): void {
+    this.renderer.render(ctx, width, height, options.reducedMotion);
   }
 }
 
