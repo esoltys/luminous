@@ -3293,7 +3293,7 @@ export const fr: DeepStringRecord<typeof en> = {
   radio: {
     title: "Radio Internet",
     stationCount: "{count} stations",
-    myStationsTab: "Mes stations",
+    myStationsTab: "Ma radio",
     discoverTab: "Découvrir",
     optInTitle: "Parcourir la radio Internet en direct",
     optInDescription:
@@ -3363,9 +3363,9 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     importStationListTitle: "Importer des stations de radio?",
     importStationListMessage: {
-      one: "{count} station en diffusion en continu trouvée dans {files}.\n\nL'importer comme liste de lecture radio? Elle apparaîtra dans Radio Internet → Mes stations → Listes de lecture radio.",
+      one: "{count} station en diffusion en continu trouvée dans {files}.\n\nL'importer comme liste de lecture radio? Elle apparaîtra dans Radio Internet → Ma radio → Listes de lecture radio.",
       other:
-        "{count} stations en diffusion en continu trouvées dans {files}.\n\nLes importer comme liste de lecture radio? Elle apparaîtra dans Radio Internet → Mes stations → Listes de lecture radio.",
+        "{count} stations en diffusion en continu trouvées dans {files}.\n\nLes importer comme liste de lecture radio? Elle apparaîtra dans Radio Internet → Ma radio → Listes de lecture radio.",
     },
     importStationListConfirm: "Importer",
     stationListImported: {
