@@ -139,7 +139,7 @@ const FROG_CUBES = FROG_U.length;
 /** Edge of the sitting top-pool bear's cubes, in terrain units. */
 const TOP_BEAR_CUBE = 0.62;
 /** Vertical headroom above the top pool surface for trees and leaping salmon. */
-const SCENE_HEADROOM = 6;
+const SCENE_HEADROOM = 8;
 // Sitting chubby bear facing downstream (+u):
 // part 0 body/paws, 1 snout, 2 dark (eyes/nose), 3 head/ears, 4 shoulders.
 const TOP_BEAR_U = [
@@ -171,7 +171,7 @@ const TOP_BEAR_CUBES = TOP_BEAR_U.length;
 
 const MAX_MODEL_CUBES = Math.max(FISH_CUBES, BEAR_CUBES, FROG_CUBES, TOP_BEAR_CUBES);
 
-const PINE_CUBE = 0.52;
+const PINE_CUBE = 0.66;
 // Conical evergreen pine tree in fine cubes, centered on (0, 0) in (u, v), w up from bank top:
 // trunk (0..1), 3x3 base (2), + bough (3), 2x2 mid (4), 1x1 spire (5..6, plus 7 on tall trees).
 const PINE_U = [0, 0, -1, -1, -1, 0, 0, 0, 1, 1, 1, -1, 0, 0, 0, 1, -0.5, -0.5, 0.5, 0.5, 0, 0, 0];
