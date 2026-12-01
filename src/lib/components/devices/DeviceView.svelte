@@ -9,7 +9,11 @@
     StopIcon,
   } from "phosphor-svelte";
   import XIcon from "../XIcon.svelte";
-  import { navigationStore, type DeviceTab } from "../../stores/navigation.svelte";
+  import {
+    DEFAULT_DEVICE_TAB,
+    navigationStore,
+    type DeviceTab,
+  } from "../../stores/navigation.svelte";
   import { devicesStore } from "../../stores/devices.svelte";
   import { playerStore } from "../../stores/player.svelte";
   import { toastStore } from "../../stores/toast.svelte";
@@ -39,7 +43,7 @@
   let { device }: { device: ConnectedDevice } = $props();
 
   const location = $derived(navigationStore.filesLocation!);
-  const tab = $derived<DeviceTab>(location.deviceTab ?? "sync");
+  const tab = $derived<DeviceTab>(location.deviceTab ?? DEFAULT_DEVICE_TAB);
   const name = $derived(deviceName(device));
   const syncState = $derived(devicesStore.syncStates[device.id]);
   const syncing = $derived(devicesStore.isSyncing(device.id));
@@ -119,7 +123,7 @@
    * Previews the selection (as edited on the Sync tab, else as saved) and
    * opens the preview; nothing is written before Start sync.
    */
-  async function syncNow() {
+  async function openPreview() {
     opening = true;
     // Switch first: the switch closes any preview, so it must not land after this one opens.
     if (tab !== "sync") setTab("sync");
@@ -301,7 +305,7 @@
         {:else}
           <Button
             variant="primary"
-            onclick={syncNow}
+            onclick={openPreview}
             disabled={opening || (tab === "sync" && !syncPlan)}
           >
             {i18n.t("devices.previewChanges")}
