@@ -72,9 +72,9 @@
   <button
     type="button"
     {onclick}
-    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-brand-border text-xs font-medium text-brand-text-secondary hover:text-brand-text-primary hover:border-brand-accent/40 transition-colors cursor-pointer"
+    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-brand-border bg-brand-text-primary/5 text-xs font-medium whitespace-nowrap text-brand-text-secondary hover:text-brand-text-primary hover:border-brand-accent/40 hover:bg-brand-text-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 transition-colors cursor-pointer"
   >
-    <Return class="w-3 h-3" />
+    <Return class="w-3 h-3 shrink-0" />
     <span>{label}</span>
   </button>
 {/snippet}
@@ -110,7 +110,9 @@
       : ''}"
   >
     {#if currentSong}
-      <div class="flex items-center justify-between gap-3">
+      {@const showViewedPill = Boolean(inspectorStore.otherViewedKind)}
+      {@const showPlayingPill = !isPlayingSubject && Boolean(playerStore.currentSong)}
+      <div class="space-y-2.5">
         <h2
           class="flex items-center gap-3 {SIDEBAR_NAV_TEXT_CLASS} text-brand-text-primary min-w-0"
         >
@@ -125,20 +127,24 @@
           </div>
           <span class="truncate">{headingLabel}</span>
         </h2>
-        <!-- The panel follows what you look at; the return arrow marks this as the way back to what is playing, not a title. -->
-        {#if inspectorStore.otherViewedKind}
-          {@render returnPill(
-            () => inspectorStore.showViewed(),
-            inspectorStore.otherViewedKind === "album"
-              ? i18n.t("albumDetail.albumInfo", {}, "Album Info")
-              : i18n.t("artistDetail.artistInfo", {}, "Artist Info"),
-          )}
-        {/if}
-        {#if !isPlayingSubject && playerStore.currentSong}
-          {@render returnPill(
-            () => inspectorStore.showPlaying(),
-            i18n.t("playerBar.nowPlayingHeading", {}, "Now playing"),
-          )}
+        <!-- The panel follows what you look at; the return arrow marks these as ways back to the viewed entity or what is playing, not titles. -->
+        {#if showViewedPill || showPlayingPill}
+          <div class="flex flex-wrap items-center gap-1.5">
+            {#if showViewedPill}
+              {@render returnPill(
+                () => inspectorStore.showViewed(),
+                inspectorStore.otherViewedKind === "album"
+                  ? i18n.t("albumDetail.albumInfo", {}, "Album Info")
+                  : i18n.t("artistDetail.artistInfo", {}, "Artist Info"),
+              )}
+            {/if}
+            {#if showPlayingPill}
+              {@render returnPill(
+                () => inspectorStore.showPlaying(),
+                i18n.t("playerBar.nowPlayingHeading", {}, "Now playing"),
+              )}
+            {/if}
+          </div>
         {/if}
       </div>
 
