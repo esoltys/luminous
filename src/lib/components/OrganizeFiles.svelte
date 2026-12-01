@@ -14,7 +14,6 @@
     computeOrganizeConsequences,
     type OrganizeConsequences,
   } from "../stores/organizer.svelte";
-  import { navigationStore } from "../stores/navigation.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import { TOAST_DURATION_MS } from "../constants";
   import { portal } from "../utils/portal";
@@ -521,20 +520,6 @@
       duplicateSongIds = new Set(groups.flatMap((g) => g.candidates.map((c) => c.song.id)));
     } catch {
       duplicateSongIds = new Set();
-    }
-  }
-
-  async function locateInFiles(songId: number) {
-    try {
-      const target = await invoke<import("../types").FileNavigationTarget | null>(
-        "locate_song_in_files",
-        { songId },
-      );
-      if (target) {
-        navigationStore.openInFiles(target);
-      }
-    } catch (e) {
-      console.error("Failed to locate song in Files view:", e);
     }
   }
 
@@ -1236,7 +1221,7 @@
       {:else}
         <div class="flex-1 min-h-0 overflow-x-auto overflow-y-hidden">
           <div
-            style="min-width: {48 + 224 + fromColWidth + 24 + toColWidth + 140}px;"
+            style="min-width: {48 + 224 + fromColWidth + 24 + toColWidth + 24}px;"
             class="h-full flex flex-col"
           >
             <div
@@ -1385,67 +1370,6 @@
                         </span>
                       {:else}
                         {@html highlightPathHtml(displayTo)}
-                      {/if}
-                    </div>
-
-                    <!-- Hover quick actions -->
-                    <div
-                      class="ml-auto shrink-0 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity pl-2"
-                    >
-                      {#if st === "duplicate"}
-                        {#if duplicateSongIds.has(item.song_id)}
-                          <button
-                            type="button"
-                            onclick={(e) => {
-                              e.stopPropagation();
-                              handleReviewDuplicate(item.song_id);
-                            }}
-                            class="px-2 py-1 rounded bg-brand-sidebar hover:bg-brand-main text-brand-text-primary text-[10px] font-semibold border border-brand-border/60 transition-colors flex items-center gap-1 shadow-sm"
-                            title={i18n.t("curation.compareDuplicatesBtn")}
-                          >
-                            <Duplicate class="w-3 h-3" />
-                            <span>{i18n.t("curation.compareDuplicatesBtn")}</span>
-                          </button>
-                        {:else}
-                          <button
-                            type="button"
-                            onclick={(e) => {
-                              e.stopPropagation();
-                              locateInFiles(item.song_id);
-                            }}
-                            class="px-2 py-1 rounded bg-brand-sidebar hover:bg-brand-main text-brand-text-primary text-[10px] font-semibold border border-brand-border/60 transition-colors flex items-center gap-1 shadow-sm"
-                            title={i18n.t("curation.viewInFiles")}
-                          >
-                            <Folder class="w-3 h-3" />
-                            <span>{i18n.t("curation.viewInFiles")}</span>
-                          </button>
-                        {/if}
-                      {/if}
-                      <button
-                        type="button"
-                        onclick={(e) => {
-                          e.stopPropagation();
-                          tagEditorStore.open(item.song_id);
-                        }}
-                        class="px-2 py-1 rounded bg-brand-sidebar hover:bg-brand-accent hover:text-brand-accent-contrast text-brand-text-secondary text-[10px] font-medium border border-brand-border/60 transition-colors flex items-center gap-1 shadow-sm"
-                        title={i18n.t("organizer.editTags")}
-                      >
-                        <Edit3 class="w-3 h-3" />
-                        <span>{i18n.t("organizer.editTags")}</span>
-                      </button>
-                      {#if picardStore.available}
-                        <button
-                          type="button"
-                          onclick={(e) => {
-                            e.stopPropagation();
-                            handleOpenInPicard(item.song_id);
-                          }}
-                          class="px-2 py-1 rounded bg-brand-sidebar hover:bg-brand-accent hover:text-brand-accent-contrast text-brand-text-secondary text-[10px] font-medium border border-brand-border/60 transition-colors flex items-center gap-1 shadow-sm"
-                          title={i18n.t("picard.openInPicard")}
-                        >
-                          <OpenInPicard class="w-3 h-3" />
-                          <span>{i18n.t("picard.openInPicard")}</span>
-                        </button>
                       {/if}
                     </div>
                   </div>

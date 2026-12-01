@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/svelte";
+import { render, waitFor, fireEvent } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { organizeStore } from "../stores/organizer.svelte";
 import OrganizeView from "./OrganizeView.svelte";
@@ -78,6 +78,9 @@ describe("OrganizeView header status", () => {
       if (cmd === "preview_organize") {
         return Promise.resolve([]);
       }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
+      }
       return defaultInvokeHandler(cmd);
     });
 
@@ -102,6 +105,9 @@ describe("OrganizeView header status", () => {
             missing_fields: ["title"],
           },
         ]);
+      }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -140,6 +146,9 @@ describe("OrganizeView header status", () => {
             missing_fields: ["title"],
           },
         ]);
+      }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -180,6 +189,9 @@ describe("OrganizeView header status", () => {
           suspected_provenance_songs: [],
           duplicate_groups: [],
         });
+      }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -235,6 +247,9 @@ describe("OrganizeView header status", () => {
           integrity_warnings: [],
         });
       }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
+      }
       return defaultInvokeHandler(cmd);
     });
 
@@ -271,6 +286,9 @@ describe("OrganizeView header status", () => {
           duplicate_groups: [],
         });
       }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
+      }
       return defaultInvokeHandler(cmd);
     });
 
@@ -279,5 +297,39 @@ describe("OrganizeView header status", () => {
     await waitFor(async () => {
       expect(await findByText("3 songs waiting on tags or review")).toBeInTheDocument();
     });
+  });
+
+  it("exposes row actions via right-click context menu instead of inline row buttons", async () => {
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "preview_organize") {
+        return Promise.resolve([
+          {
+            song_id: 42,
+            from_path: "/music/Artist/Track.mp3",
+            to_path: "/music/Artist/Album/01 Track.mp3",
+            status: "ok",
+            error_message: null,
+            title: "Track",
+            artist: "Artist",
+            album: "Album",
+            missing_fields: [],
+          },
+        ]);
+      }
+      if (cmd === "locate_song_in_files") {
+        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
+      }
+      return defaultInvokeHandler(cmd);
+    });
+
+    const { findByRole, queryByRole, findByText } = render(OrganizeView);
+    const row = await findByRole("row");
+
+    expect(queryByRole("button", { name: "Edit Tags" })).toBeNull();
+
+    await fireEvent.contextMenu(row);
+
+    expect(await findByText("Edit Tags")).toBeInTheDocument();
+    expect(await findByText("View in Files")).toBeInTheDocument();
   });
 });
