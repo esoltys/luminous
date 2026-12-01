@@ -478,16 +478,21 @@ impl CollectionScanner {
 
     /// Distinct decades present in the library (e.g. "1980s", "1990s"), used to build one
     /// auto-playlist per decade.
+    /// Effective release year for decade grouping: prefers `originalyear` over `year`,
+    /// treating `0` as unset. Shared by `get_library_decades` and `get_songs_by_decade`
+    /// so discovery and playback queries never diverge.
+    const EFFECTIVE_SONG_YEAR_SQL: &str = "COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0))";
+
     pub fn get_library_decades(&self) -> Result<Vec<String>> {
         let conn = self.db.pool.get()?;
         let sql = format!(
-            "SELECT DISTINCT (COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) / 10 * 10) AS decade_start
+            "SELECT DISTINCT ({eff_year} / 10 * 10) AS decade_start
              FROM songs
              WHERE {lib_where}
-               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) IS NOT NULL
-               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) >= 1000
-               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) <= 9999
+               AND {eff_year} >= 1000
+               AND {eff_year} <= 9999
              ORDER BY decade_start ASC",
+            eff_year = Self::EFFECTIVE_SONG_YEAR_SQL,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
@@ -517,13 +522,14 @@ impl CollectionScanner {
         let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
-             WHERE COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) >= ?1
-               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) <= ?2
+             WHERE {eff_year} >= ?1
+               AND {eff_year} <= ?2
                AND {lib_where}
                {extra_where}
              {order_clause}
              LIMIT ?3",
             SONG_SELECT_COLS,
+            eff_year = Self::EFFECTIVE_SONG_YEAR_SQL,
             lib_where = playable_library_song_where("")
         );
         let mut stmt = conn.prepare(&sql)?;
