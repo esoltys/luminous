@@ -474,6 +474,7 @@ mod tests {
             album: Some(album.to_string()),
             album_key: album_key.map(str::to_string),
             year: None,
+            originalyear: None,
             track_count: 10,
             disc_count: 1,
             art_embedded: false,

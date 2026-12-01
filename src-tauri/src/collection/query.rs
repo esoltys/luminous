@@ -342,7 +342,8 @@ impl CollectionScanner {
                 COALESCE(
                     MIN(CASE WHEN art_manual IS NOT NULL OR art_automatic IS NOT NULL OR art_embedded != 0 THEN id END),
                     MIN(id)
-                ) AS sample_song_id
+                ) AS sample_song_id,
+                MIN(originalyear) AS originalyear
              FROM songs
              WHERE {lib_main} AND album_key IS NOT NULL AND album_key != ''
                AND album_key IN (
@@ -880,7 +881,8 @@ impl CollectionScanner {
                     MIN(CASE WHEN songs.art_manual IS NOT NULL OR songs.art_automatic IS NOT NULL OR songs.art_embedded != 0 THEN songs.id END),
                     MIN(songs.id)
                 ) AS sample_song_id,
-                songs.album_key
+                songs.album_key,
+                MIN(songs.originalyear) AS originalyear
              FROM songs
              LEFT JOIN top_album_genres tag ON songs.album_key = tag.album_key
              LEFT JOIN album_ratings ar ON songs.album_key = ar.album_key
@@ -1551,6 +1553,7 @@ fn rank_week_items(
                 album: Some(album_name),
                 album_key: Some(key),
                 year: song.year,
+                originalyear: song.originalyear,
                 track_count: album_track_count as i32,
                 disc_count: album_disc_count as i32,
                 art_embedded: song.art_embedded,
@@ -1771,6 +1774,7 @@ fn group_songs_into_home_items(
                             album: Some(album_name.clone()),
                             album_key: Some(key),
                             year: song.year,
+                            originalyear: song.originalyear,
                             track_count: album_track_count as i32,
                             disc_count: album_disc_count as i32,
                             art_embedded: song.art_embedded,
@@ -1901,6 +1905,7 @@ fn home_item_for_context(
                     album: song.album.clone(),
                     album_key: Some(song_album_key(&song)),
                     year: song.year,
+                    originalyear: song.originalyear,
                     track_count: album_track_count as i32,
                     disc_count: album_disc_count as i32,
                     art_embedded: song.art_embedded,
@@ -4516,6 +4521,46 @@ mod tests {
         assert_eq!(comps[0].sample_song_id, Some(31));
     }
 
+    #[test]
+    fn test_get_albums_and_compilations_include_originalyear() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_albums_originalyear_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(Database::new(temp_dir_guard.path().to_path_buf()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        conn.execute(
+            "INSERT INTO songs (id, path, title, artist, album_artist, album, album_key, disc, track, year, originalyear, source, compilation, unavailable)
+             VALUES
+                (10, 'webdav://1/a1.flac', 'A1', 'Artist A', 'Artist A', 'Reissue Album', 'reissue album', 1, 1, 2011, 1973, 11, 0, 0),
+                (11, 'webdav://1/a2.flac', 'A2', 'Artist A', 'Artist A', 'Regular Album', 'regular album', 1, 1, 2020, NULL, 11, 0, 0),
+                (20, 'webdav://1/c1.flac', 'C1', 'Artist A', 'Various Artists', 'Reissue Comp', 'reissue comp', 1, 1, 2018, 1985, 11, 1, 0)",
+            [],
+        )
+        .unwrap();
+
+        let scanner = CollectionScanner::new(db);
+        let albums = scanner.get_albums().unwrap();
+        let reissue = albums
+            .iter()
+            .find(|a| a.album.as_deref() == Some("Reissue Album"))
+            .unwrap();
+        let regular = albums
+            .iter()
+            .find(|a| a.album.as_deref() == Some("Regular Album"))
+            .unwrap();
+        assert_eq!(reissue.year, Some(2011));
+        assert_eq!(reissue.originalyear, Some(1973));
+        assert_eq!(regular.year, Some(2020));
+        assert_eq!(regular.originalyear, None);
+
+        let comps = scanner.get_compilations_by_artist("Artist A").unwrap();
+        assert_eq!(comps.len(), 1);
+        assert_eq!(comps[0].year, Some(2018));
+        assert_eq!(comps[0].originalyear, Some(1985));
+    }
+
     /// #1932: albums with the exact same title released by different artists
     /// ("Golden Hour" by Kacey Musgraves and "Golden Hour" by Balcony Sunrise)
     /// must not be conflated: they produce distinct cards in get_albums,
@@ -4770,6 +4815,7 @@ mod tests {
             "artist_sort",
             "disc_count",
             "genre",
+            "originalyear",
             "rating",
             "sample_song_id",
             "total_duration_nanosec",

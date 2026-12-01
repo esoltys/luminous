@@ -1524,6 +1524,8 @@ pub struct AlbumItem {
     #[serde(default)]
     pub album_key: Option<String>,
     pub year: Option<i32>,
+    #[serde(default)]
+    pub originalyear: Option<i32>,
     pub track_count: i32,
     pub disc_count: i32,
     pub art_embedded: bool,
@@ -1549,7 +1551,7 @@ pub struct AlbumItem {
 }
 
 impl AlbumItem {
-    /// Maps a row from `CollectionScanner::get_albums()` (16 columns).
+    /// Maps a row from `CollectionScanner::get_albums()` (17 columns).
     pub fn from_album_row(row: &rusqlite::Row) -> rusqlite::Result<Self> {
         Ok(Self {
             artist: row.get(0)?,
@@ -1568,10 +1570,11 @@ impl AlbumItem {
             albumsort: row.get(13)?,
             sample_song_id: row.get(14)?,
             album_key: row.get(15)?,
+            originalyear: row.get(16)?,
         })
     }
 
-    /// Maps a row from `CollectionScanner::get_compilations_by_artist()` (12 columns).
+    /// Maps a row from `CollectionScanner::get_compilations_by_artist()` (13 columns).
     pub fn from_compilation_row(row: &rusqlite::Row) -> rusqlite::Result<Self> {
         Ok(Self {
             artist: Some("Various Artists".to_string()),
@@ -1590,6 +1593,7 @@ impl AlbumItem {
             album_key: None,
             artist_sort: None,
             albumsort: None,
+            originalyear: row.get(12)?,
         })
     }
 }
