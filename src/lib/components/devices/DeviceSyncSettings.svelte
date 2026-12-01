@@ -9,7 +9,7 @@
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize, STORAGE_GB } from "../../utils/formatters";
-  import { getPlaylistCapabilities } from "../../utils/playlist";
+  import { getPlaylistCapabilities, getPlaylistDisplayName } from "../../utils/playlist";
   import {
     conversionLabel,
     deviceName,
@@ -225,15 +225,18 @@
     });
   }
 
+  function findPlaylist(id: number) {
+    return playlistsStore.playlists.find((p) => p.id === id);
+  }
+
   function title(source: SyncSource): string {
     switch (source.kind) {
       case "library":
         return i18n.t("devices.wholeLibrary");
-      case "playlist":
-        return (
-          playlistsStore.playlists.find((p) => p.id === source.id)?.name ??
-          i18n.t("devices.deletedPlaylist")
-        );
+      case "playlist": {
+        const playlist = findPlaylist(source.id);
+        return playlist ? getPlaylistDisplayName(playlist) : i18n.t("devices.deletedPlaylist");
+      }
       case "autoPlaylist":
         return source.name ?? source.autoType;
       case "artist":
@@ -267,10 +270,7 @@
     if (source.kind === "autoPlaylist") {
       return i18n.t("devices.autoPlaylistSongs", { songs });
     }
-    if (
-      source.kind === "playlist" &&
-      playlistsStore.playlists.find((p) => p.id === source.id)?.dynamic_enabled
-    ) {
+    if (source.kind === "playlist" && findPlaylist(source.id)?.dynamic_enabled) {
       return i18n.t("devices.autoPlaylistSongs", { songs });
     }
     if (source.kind === "song") {
@@ -322,7 +322,7 @@
           getPlaylistCapabilities(p).syncsToDevices &&
           !listed.some((s) => s.kind === "playlist" && s.id === p.id),
       )
-      .sort((a, b) => collator.compare(a.name, b.name)),
+      .sort((a, b) => collator.compare(getPlaylistDisplayName(a), getPlaylistDisplayName(b))),
   );
   const artistChoices = $derived.by(() => {
     const q = artistQuery.trim().toLowerCase();
@@ -503,7 +503,7 @@
                         class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
                         onclick={() => add({ kind: "playlist", id: p.id })}
                       >
-                        {p.name}
+                        {getPlaylistDisplayName(p)}
                       </button>
                     {/each}
                   {:else if picker === "artists"}
