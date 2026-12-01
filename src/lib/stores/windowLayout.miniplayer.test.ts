@@ -228,4 +228,67 @@ describe("CollectionStore - miniplayer geometry and window-geometry IPC races", 
       vi.useRealTimers();
     }
   });
+
+  it("keeps isMiniplayer true until exit_miniplayer_mode and the restored viewport resize settle (#2517)", async () => {
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    const setViewport = (w: number, h: number) => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: h });
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    try {
+      windowLayoutStore.exitImmersiveMode();
+      windowLayoutStore.setImmersiveView("visualizer");
+      await windowLayoutStore.enterMiniplayerMode();
+      setViewport(300, 360);
+      expect(windowLayoutStore.isMiniplayer).toBe(true);
+      expect(windowLayoutStore.effectiveImmersiveMode).toBe(true);
+
+      let resolveExit: (value: unknown) => void = () => {};
+      const pendingExit = new Promise((resolve) => {
+        resolveExit = resolve;
+      });
+      vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+        if (cmd === "geometry_capture_supported") return false;
+        if (cmd === "exit_miniplayer_mode") return pendingExit;
+        return null;
+      });
+
+      const exitPromise = windowLayoutStore.exitMiniplayerMode();
+      // While the native resize is in flight, isMiniplayer must stay true so the
+      // full-player layout does not mount at 300px with forced immersive/visualizer.
+      expect(windowLayoutStore.isMiniplayer).toBe(true);
+
+      // Even after exit_miniplayer_mode resolves, if the DOM resize hasn't landed
+      // yet, isMiniplayer stays true until the restored viewport arrives.
+      resolveExit(undefined);
+      await Promise.resolve();
+      expect(windowLayoutStore.isMiniplayer).toBe(true);
+
+      setViewport(1280, 800);
+      await exitPromise;
+
+      expect(windowLayoutStore.isMiniplayer).toBe(false);
+      expect(windowLayoutStore.viewportWidth).toBe(1280);
+      expect(windowLayoutStore.isImmersiveForced).toBe(false);
+      expect(windowLayoutStore.effectiveImmersiveMode).toBe(false);
+    } finally {
+      setViewport(originalInnerWidth, originalInnerHeight);
+    }
+  });
+
+  it("still clears isMiniplayer if exit_miniplayer_mode rejects", async () => {
+    await windowLayoutStore.enterMiniplayerMode();
+    expect(windowLayoutStore.isMiniplayer).toBe(true);
+
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "exit_miniplayer_mode") throw new Error("window error");
+      return null;
+    });
+
+    await windowLayoutStore.exitMiniplayerMode();
+    expect(windowLayoutStore.isMiniplayer).toBe(false);
+  });
 });
