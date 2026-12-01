@@ -575,14 +575,27 @@ describe("FileBrowser.svelte", () => {
     });
   });
 
-  it("renders AlphabetScrubber when a folder has >= 15 items sorted by name (#1973)", async () => {
+  it("renders AlphabetScrubber when a folder has >= 15 items across multiple letters (#1973)", async () => {
     const manyEntries: FileEntry[] = Array.from({ length: 20 }, (_, i) =>
-      entry(`Track ${String.fromCharCode(65 + (i % 26))}${i}.flac`, false, "inLibrary", i + 100),
+      entry(`${String.fromCharCode(65 + (i % 26))} Track ${i}.flac`, false, "inLibrary", i + 100),
     );
     tree["ManyTracks"] = manyEntries;
 
     const { findByTestId } = setup(["ManyTracks"]);
     const scrubber = await findByTestId("alphabet-scrubber");
     expect(scrubber).toBeInTheDocument();
+  });
+
+  it("hides AlphabetScrubber when a folder has >= 15 numbered tracks in a single '#' bucket (#2521)", async () => {
+    const multiDiscEntries: FileEntry[] = Array.from({ length: 19 }, (_, i) => {
+      const disc = i < 10 ? 1 : 2;
+      const track = String((i % 10) + 1).padStart(2, "0");
+      return entry(`${disc}-${track} Song.flac`, false, "inLibrary", i + 100);
+    });
+    tree["MultiDiscAlbum"] = multiDiscEntries;
+
+    const { findByText, queryByTestId } = setup(["MultiDiscAlbum"]);
+    await findByText("1-01 Song.flac");
+    expect(queryByTestId("alphabet-scrubber")).toBeNull();
   });
 });

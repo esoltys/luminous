@@ -326,7 +326,7 @@ describe("CollectionView.svelte", () => {
   it("renders the alphabet scrubber in Artists view when >= 15 artists are sorted by name (#1973)", () => {
     navigationStore.activeSubTab = "artists";
     const manyArtists: ArtistItem[] = Array.from({ length: 20 }, (_, i) => ({
-      name: `Artist ${String.fromCharCode(65 + (i % 26))}${i}`,
+      name: `${String.fromCharCode(65 + (i % 26))} Artist ${i}`,
       album_count: 1,
       song_count: 1,
       genre: "Rock",
@@ -340,7 +340,7 @@ describe("CollectionView.svelte", () => {
   it("hides the alphabet scrubber in Artists view when sorted by non-alphabetical popularity (#1973)", async () => {
     navigationStore.activeSubTab = "artists";
     const manyArtists: ArtistItem[] = Array.from({ length: 20 }, (_, i) => ({
-      name: `Artist ${String.fromCharCode(65 + (i % 26))}${i}`,
+      name: `${String.fromCharCode(65 + (i % 26))} Artist ${i}`,
       album_count: 1,
       song_count: 1,
       genre: "Rock",
@@ -362,7 +362,7 @@ describe("CollectionView.svelte", () => {
       localStorage.setItem("sort_artist_field", "name");
       navigationStore.activeSubTab = "artists";
       collectionStore.artists = Array.from({ length: 20 }, (_, i) => ({
-        name: `Artist ${String.fromCharCode(65 + (i % 26))}${i}`,
+        name: `${String.fromCharCode(65 + (i % 26))} Artist ${i}`,
         album_count: 1,
         song_count: 1,
         genre: "Rock",
