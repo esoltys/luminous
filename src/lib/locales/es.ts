@@ -3395,6 +3395,8 @@ export const es = {
     anyCountry: "Cualquier país",
     languageFilter: "Idioma",
     anyLanguage: "Cualquier idioma",
+    codecFilter: "Códec",
+    anyCodec: "Cualquier códec",
     minBitrateFilter: "Tasa de bits mínima",
     sortOrder: "Orden",
     stationLimit: "Máx. emisoras",

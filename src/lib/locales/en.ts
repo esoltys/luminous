@@ -3312,6 +3312,8 @@ export const en = {
     anyCountry: "Any country",
     languageFilter: "Language",
     anyLanguage: "Any language",
+    codecFilter: "Codec",
+    anyCodec: "Any codec",
     minBitrateFilter: "Minimum bitrate",
     sortOrder: "Sort order",
     stationLimit: "Max stations",

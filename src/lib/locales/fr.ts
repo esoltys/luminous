@@ -3410,6 +3410,8 @@ export const fr: DeepStringRecord<typeof en> = {
     anyCountry: "Tous les pays",
     languageFilter: "Langue",
     anyLanguage: "Toutes les langues",
+    codecFilter: "Codec",
+    anyCodec: "Tous les codecs",
     minBitrateFilter: "Débit minimal",
     sortOrder: "Ordre de tri",
     stationLimit: "Nombre maximal de stations",

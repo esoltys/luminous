@@ -1601,6 +1601,7 @@ export interface RadioStationListSpec {
   tags: string[];
   country?: string | null;
   lang?: string | null;
+  codec?: string | null;
   minBitrate?: number | null;
   order: RadioDirectoryOrder;
   limit: number;

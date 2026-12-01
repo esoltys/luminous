@@ -122,14 +122,6 @@
     <Sparkles class="w-4 h-4" />
     <span>{i18n.t("radio.newSmartStationList")}</span>
   </Button>
-  <Button
-    onclick={handleImportStationList}
-    variant="secondary"
-    title={i18n.t("radio.importStationListBtn")}
-  >
-    <FolderInput class="w-4 h-4 text-brand-accent-text" />
-    <span>{i18n.t("radio.importStationListBtn")}</span>
-  </Button>
   <button
     bind:this={overflowButtonEl}
     type="button"
@@ -215,6 +207,14 @@
       onclick={() => {
         showOverflowMenu = false;
         showAddStationModal = true;
+      }}
+    />
+    <ContextMenuItem
+      icon={FolderInput}
+      label={i18n.t("radio.importStationListBtn")}
+      onclick={() => {
+        showOverflowMenu = false;
+        void handleImportStationList();
       }}
     />
     {#if radioStore.status?.optedIn}
