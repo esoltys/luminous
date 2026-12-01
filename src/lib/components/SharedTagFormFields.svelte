@@ -6,7 +6,7 @@
   import FormField from "./FormField.svelte";
   import Input from "./Input.svelte";
   import ChipInput from "./ChipInput.svelte";
-  import DiscFields from "./DiscFields.svelte";
+  import type { MixedField } from "../utils/mixedField.svelte";
   import type { SharedTagFields } from "../utils/sharedTagFields.svelte";
 
   /** Shared embedded-tag form grid used by both AlbumTagEditor and
@@ -45,6 +45,11 @@
   /** A field's placeholder: "Mixed" while the tracks disagree. */
   function mixedOr(showsMixed: boolean, fallback?: string): string | undefined {
     return showsMixed ? i18n.t("albumTagEditor.mixedValues") : fallback;
+  }
+
+  function setIntField(field: MixedField<number>, raw: string) {
+    const val = parseInt(raw, 10);
+    field.set(isNaN(val) ? null : val);
   }
 </script>
 
@@ -134,10 +139,7 @@
       value={fields.year.value ?? ""}
       {disabled}
       placeholder={mixedOr(fields.year.showsMixed)}
-      oninput={(e) => {
-        const val = parseInt(e.currentTarget.value, 10);
-        fields.year.set(isNaN(val) ? null : val);
-      }}
+      oninput={(e) => setIntField(fields.year, e.currentTarget.value)}
       size="sm"
       class="w-full"
     />
@@ -154,10 +156,7 @@
       value={fields.originalyear.value ?? ""}
       {disabled}
       placeholder={mixedOr(fields.originalyear.showsMixed)}
-      oninput={(e) => {
-        const val = parseInt(e.currentTarget.value, 10);
-        fields.originalyear.set(isNaN(val) ? null : val);
-      }}
+      oninput={(e) => setIntField(fields.originalyear, e.currentTarget.value)}
       size="sm"
       class="w-full"
     />
@@ -198,7 +197,33 @@
     />
   </FormField>
 
-  <DiscFields disc={fields.disc} subtitle={fields.discSubtitle} {disabled} />
+  <FormField label={i18n.t("albumTagEditor.discField")} for="album-tag-disc">
+    <Input
+      id="album-tag-disc"
+      type="number"
+      value={fields.disc.value ?? ""}
+      {disabled}
+      placeholder={mixedOr(fields.disc.showsMixed)}
+      oninput={(e) => setIntField(fields.disc, e.currentTarget.value)}
+      size="sm"
+      class="w-full"
+    />
+  </FormField>
+
+  <FormField label={i18n.t("tagEditor.discSubtitleField")} for="album-tag-disc-subtitle" span2>
+    <Input
+      id="album-tag-disc-subtitle"
+      value={fields.discSubtitle.value ?? ""}
+      {disabled}
+      placeholder={mixedOr(
+        fields.discSubtitle.showsMixed,
+        i18n.t("tagEditor.discSubtitlePlaceholder"),
+      )}
+      oninput={(e) => fields.discSubtitle.set(e.currentTarget.value)}
+      size="sm"
+      class="w-full"
+    />
+  </FormField>
 
   <!-- Sort Overrides ("Sort As") -->
   <details

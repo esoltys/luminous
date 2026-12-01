@@ -356,7 +356,7 @@
           {/if}
         </div>
 
-        <!-- Album / Artist / Composer / Genre / Year / Original Year / Language / Grouping / Disc (embedded file tags) -->
+        <!-- Embedded file tags -->
         <SharedTagFormFields {fields} disabled={isSaving} />
       {/if}
 
