@@ -156,7 +156,6 @@ export const en = {
   devices: {
     tabFiles: "Files",
     tabSync: "Sync",
-    syncNow: "Sync now",
     eject: "Eject",
     rename: "Rename device",
     ejectNamed: "Eject {device}",
@@ -207,8 +206,6 @@ export const en = {
     },
     deleteFailed: "Couldn't delete these files from {device}.",
     deleteWhileSyncing: "Wait for the sync to {device} to finish, then delete.",
-    whatGoesOn: "What goes on {device}",
-    sizeAfterConverting: "Size on the device after converting",
     nothingSelected: "Nothing goes on this device yet. Add playlists, artists or a folder.",
     groupPlaylists: "Playlists",
     groupArtists: "Artists and albums",
@@ -249,7 +246,6 @@ export const en = {
       other: "Removed {count} songs from {device}'s sync.",
     },
     inSync: "In sync",
-    how: "How",
     syncToStorage: "Sync to",
     songsYouUnselect: "Songs you unselect",
     removeFromDevice: "Remove from device",
@@ -290,8 +286,6 @@ export const en = {
       "Doesn't fit: {over} too much. Unselect something, or switch to Remove from device.",
     previewChanges: "Preview changes",
     previewFailed: "Couldn't plan the sync to {device}.",
-    backToSettings: "Back to {device} sync settings",
-    reviewTitle: "Review sync to {device}",
     verdictFits: "Fits, with {free} to spare",
     verdictTooBig: "{over} too much for {device}",
     summaryCopy: {

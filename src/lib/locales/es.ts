@@ -161,7 +161,6 @@ export const es = {
   devices: {
     tabFiles: "Archivos",
     tabSync: "Sincronización",
-    syncNow: "Sincronizar ahora",
     eject: "Expulsar",
     rename: "Cambiar el nombre del dispositivo",
     ejectNamed: "Expulsar {device}",
@@ -214,8 +213,6 @@ export const es = {
     },
     deleteFailed: "No se pudieron eliminar estos archivos de {device}.",
     deleteWhileSyncing: "Espera a que termine la sincronización con {device} y luego elimina.",
-    whatGoesOn: "Qué va en {device}",
-    sizeAfterConverting: "Tamaño en el dispositivo tras convertir",
     nothingSelected:
       "Todavía no va nada en este dispositivo. Añade listas de reproducción, artistas o una carpeta.",
     groupPlaylists: "Listas de reproducción",
@@ -257,7 +254,6 @@ export const es = {
       other: "Se quitaron {count} canciones de la sincronización de {device}.",
     },
     inSync: "Sincronizado",
-    how: "Cómo",
     syncToStorage: "Sincronizar con",
     songsYouUnselect: "Canciones que desmarques",
     removeFromDevice: "Quitar del dispositivo",
@@ -300,8 +296,6 @@ export const es = {
       "No cabe: sobran {over}. Desmarca algo o cambia a Quitar del dispositivo.",
     previewChanges: "Ver los cambios",
     previewFailed: "No se pudo planificar la sincronización con {device}.",
-    backToSettings: "Volver a la configuración de sincronización de {device}",
-    reviewTitle: "Revisar la sincronización con {device}",
     verdictFits: "Cabe, con {free} de margen",
     verdictTooBig: "Sobran {over} para {device}",
     summaryCopy: {

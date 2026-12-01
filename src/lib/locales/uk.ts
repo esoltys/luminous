@@ -183,7 +183,6 @@ export const uk = {
   devices: {
     tabFiles: "Файли",
     tabSync: "Синхронізація",
-    syncNow: "Синхронізувати",
     eject: "Вийняти",
     rename: "Перейменувати пристрій",
     ejectNamed: "Вийняти «{device}»",
@@ -243,8 +242,6 @@ export const uk = {
     },
     deleteFailed: "Не вдалося видалити ці файли з «{device}».",
     deleteWhileSyncing: "Дочекайтеся завершення синхронізації з «{device}», потім видаліть.",
-    whatGoesOn: "Що записати на «{device}»",
-    sizeAfterConverting: "Розмір на пристрої після перетворення",
     nothingSelected:
       "Для цього пристрою ще нічого не вибрано. Додайте списки відтворення, виконавців або папку.",
     groupPlaylists: "Списки відтворення",
@@ -292,7 +289,6 @@ export const uk = {
       other: "Із синхронізації з «{device}» видалено {count} пісні.",
     },
     inSync: "Синхронізується",
-    how: "Як",
     syncToStorage: "Куди синхронізувати",
     songsYouUnselect: "Пісні, з яких знято вибір",
     removeFromDevice: "Видалити з пристрою",
@@ -335,8 +331,6 @@ export const uk = {
       "Не вміщується: зайві {over}. Зніміть вибір із чогось або виберіть «Видалити з пристрою».",
     previewChanges: "Переглянути зміни",
     previewFailed: "Не вдалося спланувати синхронізацію з «{device}».",
-    backToSettings: "Назад до налаштувань синхронізації «{device}»",
-    reviewTitle: "Перевірка синхронізації з «{device}»",
     verdictFits: "Вміщується, запас {free}",
     verdictTooBig: "Для «{device}» зайві {over}",
     summaryCopy: {

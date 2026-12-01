@@ -68,11 +68,12 @@ interface FilesLocation {
   /** The entry selected on arriving at `path`, by listed name (View in Files,
    * #1883). Dropped by any move to another folder; later clicks don't update it. */
   selectedName?: string;
-  /** On a device: its Files or Sync tab (#839). Files when absent. */
+  /** On a device: its Files or Sync tab (#839). Sync when absent. */
   deviceTab?: DeviceTab;
 }
 
 export type DeviceTab = "files" | "sync";
+export const DEFAULT_DEVICE_TAB: DeviceTab = "sync";
 
 export type SidebarSection = "library" | "playlists" | "files" | "radio";
 
@@ -334,7 +335,7 @@ class NavigationStore {
   }
 
   /** Opens a device's view at `tab`, keeping the storage and folder it was last at. */
-  viewDevice(id: string, tab: DeviceTab = "files") {
+  viewDevice(id: string, tab: DeviceTab = DEFAULT_DEVICE_TAB) {
     const here = this._filesLocation;
     const same = here?.source.kind === "device" && here.source.id === id;
     this.activeTab = "files";

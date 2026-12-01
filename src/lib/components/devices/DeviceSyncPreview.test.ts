@@ -110,9 +110,9 @@ describe("DeviceSyncPreview.svelte", () => {
   });
 
   it("starts the previewed plan when it fits", async () => {
-    const { getByTestId, getByRole, onstarted } = setup(plan());
+    const { queryByTestId, getByRole, onstarted } = setup(plan());
 
-    expect(getByTestId("sync-verdict")).toHaveTextContent("Fits, with");
+    expect(queryByTestId("sync-verdict")).not.toBeInTheDocument();
     await fireEvent.click(getByRole("button", { name: "Start sync" }));
 
     expect(invoke).toHaveBeenCalledWith("start_device_sync", { planId: "plan-1" });

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { CaretLeftIcon } from "phosphor-svelte";
   import { devicesStore } from "../../stores/devices.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
@@ -253,29 +252,44 @@
   }
 </script>
 
-<div class="flex-1 min-h-0 flex flex-col gap-5" data-testid="device-sync-preview">
-  <div class="flex-1 min-h-0 overflow-y-auto pr-6 flex flex-col gap-5">
-    <header>
-      <button
-        class="flex items-center gap-1 text-sm text-brand-accent-text hover:text-brand-accent-text-hover"
-        onclick={onback}
+<div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-preview">
+  <header class="mr-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 shrink-0">
+    <div class="min-w-0 flex-1">
+      <h1
+        class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
       >
-        <CaretLeftIcon class="w-3.5 h-3.5" />{i18n.t("devices.backToSettings", { device: name })}
-      </button>
-      <h1 class="text-3xl font-heading font-bold text-brand-text-primary leading-snug">
-        {i18n.t("devices.reviewTitle", { device: name })}
+        {name}
       </h1>
-    </header>
+      {#if summary}
+        <p class="text-xs text-brand-text-secondary font-medium mt-0.5">{summary}</p>
+      {/if}
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0 pt-1.5">
+      {#if storage.fits}
+        <Button onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
+        <Button variant="primary" onclick={start} disabled={busy}>
+          {i18n.t("devices.startSync")}
+        </Button>
+      {:else}
+        {#if plan.shortfall?.convertAllSavingBytes && target}
+          <Button onclick={convertEverything} disabled={busy}>
+            {i18n.t("devices.convertEverything", { target })}
+          </Button>
+        {/if}
+        <Button variant="primary" onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
+      {/if}
+    </div>
+  </header>
 
-    <div>
+  <div class="flex-1 min-h-0 overflow-y-auto pr-6 flex flex-col gap-5">
+    {#if !storage.fits}
       <p
         class="text-4xl font-heading font-bold leading-tight text-brand-text-primary"
         data-testid="sync-verdict"
       >
         {headline}
       </p>
-      {#if summary}<p class="mt-2 text-sm text-brand-text-secondary">{summary}</p>{/if}
-    </div>
+    {/if}
 
     <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
       <span class="text-xs font-semibold text-brand-text-secondary">{i18n.t("devices.now")}</span>
@@ -359,22 +373,4 @@
       </div>
     </div>
   </div>
-
-  <footer
-    class="mr-6 shrink-0 flex items-center justify-end gap-2 border-t border-brand-border/40 pt-4"
-  >
-    {#if storage.fits}
-      <Button onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
-      <Button variant="primary" onclick={start} disabled={busy}>
-        {i18n.t("devices.startSync")}
-      </Button>
-    {:else}
-      {#if plan.shortfall?.convertAllSavingBytes && target}
-        <Button onclick={convertEverything} disabled={busy}>
-          {i18n.t("devices.convertEverything", { target })}
-        </Button>
-      {/if}
-      <Button variant="primary" onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
-    {/if}
-  </footer>
 </div>
