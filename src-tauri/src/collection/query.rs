@@ -481,12 +481,12 @@ impl CollectionScanner {
     pub fn get_library_decades(&self) -> Result<Vec<String>> {
         let conn = self.db.pool.get()?;
         let sql = format!(
-            "SELECT DISTINCT (COALESCE(year, originalyear) / 10 * 10) AS decade_start
+            "SELECT DISTINCT (COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) / 10 * 10) AS decade_start
              FROM songs
              WHERE {lib_where}
-               AND COALESCE(year, originalyear) IS NOT NULL
-               AND COALESCE(year, originalyear) >= 1000
-               AND COALESCE(year, originalyear) <= 9999
+               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) IS NOT NULL
+               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) >= 1000
+               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) <= 9999
              ORDER BY decade_start ASC",
             lib_where = playable_library_song_where("")
         );
@@ -517,8 +517,8 @@ impl CollectionScanner {
         let (extra_where, order_clause, sql_limit) = mode_query_sql(mode, limit);
         let sql = format!(
             "SELECT {} FROM songs
-             WHERE COALESCE(year, originalyear) >= ?1
-               AND COALESCE(year, originalyear) <= ?2
+             WHERE COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) >= ?1
+               AND COALESCE(NULLIF(originalyear, 0), NULLIF(year, 0)) <= ?2
                AND {lib_where}
                {extra_where}
              {order_clause}
@@ -2933,12 +2933,39 @@ mod tests {
             path: Some("/music/90s.mp3".to_string()),
             ..Default::default()
         };
+        let s3 = Song {
+            title: Some("70s Reissue".to_string()),
+            year: Some(2011),
+            originalyear: Some(1973),
+            source: SongSource::LocalFile,
+            path: Some("/music/70s_reissue.mp3".to_string()),
+            ..Default::default()
+        };
         upsert_song(&conn, &s1).unwrap();
         upsert_song(&conn, &s2).unwrap();
+        upsert_song(&conn, &s3).unwrap();
 
         let scanner = CollectionScanner::new(db);
         let decades = scanner.get_library_decades().unwrap();
-        assert_eq!(decades, vec!["1980s".to_string(), "1990s".to_string()]);
+        assert_eq!(
+            decades,
+            vec![
+                "1970s".to_string(),
+                "1980s".to_string(),
+                "1990s".to_string()
+            ]
+        );
+
+        let songs_70s = scanner
+            .get_songs_by_decade("1970s", 10, QueuePopulationMode::All)
+            .unwrap();
+        assert_eq!(songs_70s.len(), 1);
+        assert_eq!(songs_70s[0].title.as_deref(), Some("70s Reissue"));
+
+        let songs_2010s = scanner
+            .get_songs_by_decade("2010s", 10, QueuePopulationMode::All)
+            .unwrap();
+        assert!(songs_2010s.is_empty());
 
         let songs_80s = scanner
             .get_songs_by_decade("1980s", 10, QueuePopulationMode::All)
