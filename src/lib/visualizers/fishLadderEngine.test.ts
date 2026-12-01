@@ -439,17 +439,17 @@ describe("FishLadder scoreboard", () => {
     expect(ladder.fishPool[0]).toBe(ladder.poolCount - 1);
   });
 
-  it("eats salmon within 2 squares around the stationary bear and counts them for bears", () => {
+  it("eats salmon within reach of the stationary bear and counts them for bears", () => {
     const events: FishLadderScorer[] = [];
     const ladder = new FishLadder({ onScore: (s) => events.push(s) });
     ladder.setTrack("score-top-bear");
     run(ladder, 0.5);
 
-    // Within TOP_BEAR_EAT_RADIUS (3.2) but beyond the old 2.2 reach.
+    // Within TOP_BEAR_EAT_RADIUS (2.2).
     ladder.fishPool[0] = 0;
     ladder.fishLeapS[0] = 0;
-    ladder.fishX[0] = ladder.topBearX + 2.8;
-    ladder.fishY[0] = ladder.topBearY + 2.8;
+    ladder.fishX[0] = ladder.topBearX + 1.8;
+    ladder.fishY[0] = ladder.topBearY + 1.8;
     ladder.fishZ[0] = ladder.poolSurface[0];
 
     // Outside TOP_BEAR_EAT_RADIUS should not be eaten.

@@ -76,9 +76,9 @@ const BEAR_HOLD_S = 0.45;
 const BEAR_SINK_S = 0.35;
 /** Duration of one smooth down-and-up bear chomp nod when eating a salmon. */
 const TOP_BEAR_NOD_S = 0.32;
-/** Half-width of the square around the sitting top bear within which it eats salmon (~2 squares beyond its body). */
-export const TOP_BEAR_EAT_RADIUS = 3.2;
-const TOP_BEAR_SPAWN_CLEARANCE = 3.5;
+/** Half-width of the square around the sitting top bear within which it eats salmon. */
+export const TOP_BEAR_EAT_RADIUS = 2.2;
+const TOP_BEAR_SPAWN_CLEARANCE = 2.5;
 
 export type FishLadderScorer = "salmon" | "bear";
 
