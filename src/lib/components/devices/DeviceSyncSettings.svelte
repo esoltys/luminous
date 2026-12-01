@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import { CaretDownIcon, WarningIcon } from "phosphor-svelte";
@@ -47,6 +47,7 @@
     settings = $bindable(null),
     plan = $bindable(null),
     previewError = $bindable(false),
+    tablist,
   }: {
     device: ConnectedDevice;
     /** The selection as edited here; null until the saved one loads. */
@@ -54,6 +55,8 @@
     /** The newest preview of `settings`. */
     plan?: SyncPlan | null;
     previewError?: boolean;
+    /** Tab bar rendered below the add-source buttons and above the settings columns. */
+    tablist?: Snippet;
   } = $props();
 
   const PREVIEW_DEBOUNCE_MS = 250;
@@ -386,7 +389,96 @@
   const target = $derived(syncStorage(device, settings ?? undefined));
 </script>
 
-<div class="flex-1 min-h-0 flex flex-col gap-3" data-testid="device-sync-settings">
+<div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-settings">
+  {#if settings}
+    <div class="mr-6 flex flex-wrap gap-2 relative">
+      <Button size="sm" onclick={() => (picker = picker === "playlists" ? null : "playlists")}>
+        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addPlaylists")}
+      </Button>
+      <Button size="sm" onclick={() => (picker = picker === "artists" ? null : "artists")}>
+        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addArtists")}
+      </Button>
+      <Button size="sm" onclick={() => (picker = picker === "albums" ? null : "albums")}>
+        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addAlbums")}
+      </Button>
+      <Button size="sm" onclick={addFolder}>
+        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addFolder")}
+      </Button>
+      {#if picker}
+        <div
+          class="absolute left-0 top-full mt-1 z-20 w-72 max-h-72 flex flex-col rounded-lg border border-brand-border/60 bg-brand-sidebar shadow-xl p-1"
+          role="listbox"
+        >
+          {#if picker === "artists"}
+            <input
+              type="search"
+              bind:value={artistQuery}
+              placeholder={i18n.t("devices.searchArtists")}
+              class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
+            />
+          {:else if picker === "albums"}
+            <input
+              type="search"
+              bind:value={albumQuery}
+              placeholder={i18n.t("devices.searchAlbums")}
+              class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
+            />
+          {/if}
+          <div class="overflow-y-auto">
+            {#if picker === "playlists"}
+              {#if !listed.some((s) => s.kind === "library")}
+                <button
+                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10"
+                  onclick={() => add({ kind: "library" })}
+                >
+                  {i18n.t("devices.wholeLibrary")}
+                </button>
+              {/if}
+              {#each virtualAutoPlaylists as ap (ap.autoType)}
+                <button
+                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate font-medium text-brand-accent-text"
+                  onclick={() =>
+                    add({ kind: "autoPlaylist", autoType: ap.autoType, name: ap.name })}
+                >
+                  {ap.name}
+                </button>
+              {/each}
+              {#each playlistChoices as p (p.id)}
+                <button
+                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  onclick={() => add({ kind: "playlist", id: p.id })}
+                >
+                  {getPlaylistDisplayName(p)}
+                </button>
+              {/each}
+            {:else if picker === "artists"}
+              {#each artistChoices as a (a.name)}
+                <button
+                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  onclick={() => add({ kind: "artist", name: a.name })}
+                >
+                  {a.name}
+                </button>
+              {/each}
+            {:else if picker === "albums"}
+              {#each albumChoices as a (a.album)}
+                <button
+                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  onclick={() => add({ kind: "album", album: a.album, artist: a.artist ?? "" })}
+                >
+                  {i18n.t("devices.albumBy", {
+                    album: a.album,
+                    artist: a.artist || i18n.t("collection.unknownArtist"),
+                  })}
+                </button>
+              {/each}
+            {/if}
+          </div>
+        </div>
+      {/if}
+    </div>
+  {/if}
+  {@render tablist?.()}
   {#if !settings}
     <p class="mr-6 text-sm text-brand-text-secondary">{i18n.t("common.loading")}</p>
   {:else}
@@ -435,96 +527,6 @@
               {/each}
             </div>
           {/each}
-          <div class="flex flex-wrap gap-2 relative">
-            <Button
-              size="sm"
-              onclick={() => (picker = picker === "playlists" ? null : "playlists")}
-            >
-              <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addPlaylists")}
-            </Button>
-            <Button size="sm" onclick={() => (picker = picker === "artists" ? null : "artists")}>
-              <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addArtists")}
-            </Button>
-            <Button size="sm" onclick={() => (picker = picker === "albums" ? null : "albums")}>
-              <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addAlbums")}
-            </Button>
-            <Button size="sm" onclick={addFolder}>
-              <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addFolder")}
-            </Button>
-            {#if picker}
-              <div
-                class="absolute left-0 top-full mt-1 z-20 w-72 max-h-72 flex flex-col rounded-lg border border-brand-border/60 bg-brand-sidebar shadow-xl p-1"
-                role="listbox"
-              >
-                {#if picker === "artists"}
-                  <input
-                    type="search"
-                    bind:value={artistQuery}
-                    placeholder={i18n.t("devices.searchArtists")}
-                    class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
-                  />
-                {:else if picker === "albums"}
-                  <input
-                    type="search"
-                    bind:value={albumQuery}
-                    placeholder={i18n.t("devices.searchAlbums")}
-                    class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
-                  />
-                {/if}
-                <div class="overflow-y-auto">
-                  {#if picker === "playlists"}
-                    {#if !listed.some((s) => s.kind === "library")}
-                      <button
-                        class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10"
-                        onclick={() => add({ kind: "library" })}
-                      >
-                        {i18n.t("devices.wholeLibrary")}
-                      </button>
-                    {/if}
-                    {#each virtualAutoPlaylists as ap (ap.autoType)}
-                      <button
-                        class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate font-medium text-brand-accent-text"
-                        onclick={() =>
-                          add({ kind: "autoPlaylist", autoType: ap.autoType, name: ap.name })}
-                      >
-                        {ap.name}
-                      </button>
-                    {/each}
-                    {#each playlistChoices as p (p.id)}
-                      <button
-                        class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
-                        onclick={() => add({ kind: "playlist", id: p.id })}
-                      >
-                        {getPlaylistDisplayName(p)}
-                      </button>
-                    {/each}
-                  {:else if picker === "artists"}
-                    {#each artistChoices as a (a.name)}
-                      <button
-                        class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
-                        onclick={() => add({ kind: "artist", name: a.name })}
-                      >
-                        {a.name}
-                      </button>
-                    {/each}
-                  {:else if picker === "albums"}
-                    {#each albumChoices as a (a.album)}
-                      <button
-                        class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
-                        onclick={() =>
-                          add({ kind: "album", album: a.album, artist: a.artist ?? "" })}
-                      >
-                        {i18n.t("devices.albumBy", {
-                          album: a.album,
-                          artist: a.artist || i18n.t("collection.unknownArtist"),
-                        })}
-                      </button>
-                    {/each}
-                  {/if}
-                </div>
-              </div>
-            {/if}
-          </div>
         </section>
 
         <!-- How -->

@@ -357,22 +357,25 @@
       </section>
     {/if}
 
-    <div class="mr-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
-      {#each ["sync", "files"] as const as t (t)}
-        <button
-          class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
-            ? 'border-brand-accent-text text-brand-text-primary'
-            : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}"
-          role="tab"
-          aria-selected={tab === t}
-          onclick={() => setTab(t)}
-        >
-          {i18n.t(t === "files" ? "devices.tabFiles" : "devices.tabSync")}
-        </button>
-      {/each}
-    </div>
+    {#snippet tablist()}
+      <div class="mr-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
+        {#each ["sync", "files"] as const as t (t)}
+          <button
+            class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
+              ? 'border-brand-accent-text text-brand-text-primary'
+              : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}"
+            role="tab"
+            aria-selected={tab === t}
+            onclick={() => setTab(t)}
+          >
+            {i18n.t(t === "files" ? "devices.tabFiles" : "devices.tabSync")}
+          </button>
+        {/each}
+      </div>
+    {/snippet}
 
     {#if tab === "files"}
+      {@render tablist()}
       <div class="flex-1 min-h-0 flex mr-6">
         <FileBrowser
           source={browsed}
@@ -437,6 +440,7 @@
         bind:settings={syncSettings}
         bind:plan={syncPlan}
         bind:previewError={syncPlanFailed}
+        {tablist}
       />
     {/if}
   {/if}
