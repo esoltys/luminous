@@ -15,29 +15,22 @@ export function getAlbumSortYear(album: AlbumYearFields): number | null {
   return normalizeYear(album.originalyear) ?? normalizeYear(album.year);
 }
 
+function compareNullableNumbers(a: number | null, b: number | null, asc: boolean): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return asc ? a - b : b - a;
+}
+
 /**
  * Compares two albums by effective chronological year (`originalyear ?? year`),
  * placing undated albums last regardless of direction and breaking ties on
  * the release `year`.
  */
 export function compareAlbumsByYear(a: AlbumYearFields, b: AlbumYearFields, asc = true): number {
-  const yearA = getAlbumSortYear(a);
-  const yearB = getAlbumSortYear(b);
-
-  if (yearA === null && yearB === null) return 0;
-  if (yearA === null) return 1;
-  if (yearB === null) return -1;
-
-  if (yearA !== yearB) {
-    return asc ? yearA - yearB : yearB - yearA;
-  }
-
-  const relA = normalizeYear(a.year);
-  const relB = normalizeYear(b.year);
-  if (relA === null && relB === null) return 0;
-  if (relA === null) return 1;
-  if (relB === null) return -1;
-  return asc ? relA - relB : relB - relA;
+  const primary = compareNullableNumbers(getAlbumSortYear(a), getAlbumSortYear(b), asc);
+  if (primary !== 0) return primary;
+  return compareNullableNumbers(normalizeYear(a.year), normalizeYear(b.year), asc);
 }
 
 /**

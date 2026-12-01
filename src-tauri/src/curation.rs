@@ -299,8 +299,8 @@ pub(crate) fn query_incomplete_albums(
     let albums = stmt
         .query_map([ignored], |row| {
             let album = row_to_curation_album_item(row)?;
-            let unnumbered_count: i32 = row.get(14)?;
-            let duplicate_track_number_count: i32 = row.get(15)?;
+            let unnumbered_count: i32 = row.get("unnumbered_count")?;
+            let duplicate_track_number_count: i32 = row.get("duplicate_track_number_count")?;
             Ok(IncompleteAlbumItem {
                 album,
                 unnumbered_count,

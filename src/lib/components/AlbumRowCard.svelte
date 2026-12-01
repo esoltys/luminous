@@ -39,6 +39,8 @@
     progressPercent,
   }: Props = $props();
 
+  let yearText = $derived(formatAlbumYear(album));
+
   // svelte-ignore state_referenced_locally
   let currentRating = $state(album.rating);
 
@@ -123,11 +125,11 @@
       <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
         {album.album || i18n.t("collection.unknownAlbum")}
       </p>
-      {#if formatAlbumYear(album) || yearNote}
+      {#if yearText || yearNote}
         <span class="flex items-center gap-2 shrink-0">
-          {#if formatAlbumYear(album)}
+          {#if yearText}
             <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
-              {formatAlbumYear(album)}
+              {yearText}
             </span>
           {/if}
           {@render yearNote?.()}
