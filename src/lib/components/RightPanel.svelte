@@ -90,7 +90,7 @@
       onclick={onTogglePin}
       aria-label={pinLabel}
       title={pinLabel}
-      class="absolute top-1.5 left-1.5 z-10 p-1 rounded-md transition-colors {pinned
+      class="absolute top-1.5 left-0.5 z-10 p-1 rounded-md transition-colors {pinned
         ? 'text-brand-accent-text'
         : 'text-brand-text-secondary hover:text-brand-text-primary'} hover:bg-brand-text-primary/10"
     >
