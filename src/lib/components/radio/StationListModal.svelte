@@ -14,6 +14,7 @@
   import Input from "../Input.svelte";
   import Modal from "../Modal.svelte";
   import Select from "../Select.svelte";
+  import { radioCountryName, radioLanguageName } from "../../utils/radioNames";
 
   interface Props {
     editing?: { id: number; name: string; spec: RadioStationListSpec } | null;
@@ -293,7 +294,9 @@
           >
             <option value="">{i18n.t("radio.anyCountry")}</option>
             {#each radioStore.facets.countries as c (c.code ?? c.name)}
-              <option value={c.code ?? c.name}>{c.name} ({c.stationcount})</option>
+              <option value={c.code ?? c.name}>
+                {radioCountryName(c.code, c.name, i18n.currentLocale)} ({c.stationcount})
+              </option>
             {/each}
           </Select>
         </div>
@@ -313,7 +316,9 @@
           >
             <option value="">{i18n.t("radio.anyLanguage")}</option>
             {#each radioStore.facets.languages as l (l.name)}
-              <option value={l.name}>{l.name} ({l.stationcount})</option>
+              <option value={l.name}>
+                {radioLanguageName(l.name, i18n.currentLocale)} ({l.stationcount})
+              </option>
             {/each}
           </Select>
         </div>

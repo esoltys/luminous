@@ -7,6 +7,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { rowClasses, useCardAppearance } from "../../utils/cardAppearance";
+  import { radioCountryName } from "../../utils/radioNames";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
 
   const appearance = useCardAppearance();
@@ -30,7 +31,7 @@
   /** The second line, where an album row names its artist. */
   const subtitle = $derived(
     [
-      station.country?.trim(),
+      radioCountryName(station.countrycode, station.country, i18n.currentLocale),
       ...(station.tags ?? "")
         .split(/[,;]/)
         .map((t) => t.trim())

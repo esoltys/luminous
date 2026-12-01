@@ -88,7 +88,7 @@ describe("RadioTable.svelte", () => {
       },
     });
 
-    expect(queryByText("finnish")).not.toBeInTheDocument();
+    expect(queryByText("Finnish")).not.toBeInTheDocument();
 
     const header = getByTestId("radio-table-header").querySelector("[role='row']")!;
     await fireEvent.contextMenu(header, { clientX: 100, clientY: 100 });
@@ -100,7 +100,7 @@ describe("RadioTable.svelte", () => {
     radioStore.toggleColumn("language");
     await tick();
 
-    expect(getByText("finnish")).toBeInTheDocument();
+    expect(getByText("Finnish")).toBeInTheDocument();
   });
 
   it("supports row selection and double-click playback", async () => {
