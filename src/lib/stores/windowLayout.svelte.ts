@@ -52,6 +52,9 @@ class WindowLayoutStore {
   // toggle's own programmatic resize/reposition never gets captured as "the
   // user changed it" for the wrong mode.
   private static readonly GEOMETRY_CAPTURE_DEBOUNCE_MS = 400;
+  // Bounded wait for the WebView's DOM `resize` event after exit_miniplayer_mode
+  // resolves, in case the OS constrains the window narrower or skips the event.
+  private static readonly VIEWPORT_RESTORE_TIMEOUT_MS = 150;
   private geometryCaptureTimer: ReturnType<typeof setTimeout> | null = null;
   savedWindowWidth = $state<number>(1280);
   savedWindowHeight = $state<number>(800);
@@ -280,10 +283,6 @@ class WindowLayoutStore {
   async exitMiniplayerMode(force = false) {
     if ((!this.isMiniplayer && !force) || this.miniplayerTransitionInFlight) return;
     this.miniplayerTransitionInFlight = true;
-    this.isMiniplayer = false;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_isMiniplayer", "false");
-    }
     try {
       const payload: { width?: number; height?: number; x?: number; y?: number } = {};
       if (await this.isGeometryCaptureSupported()) {
@@ -293,9 +292,20 @@ class WindowLayoutStore {
         if (this.savedWindowY !== null) payload.y = this.savedWindowY;
       }
       await invoke("exit_miniplayer_mode", payload);
+      await this.waitForRestoredViewport();
     } catch (e) {
       console.warn("Failed to exit miniplayer backend window mode:", e);
     } finally {
+      // Sync viewport and clear isMiniplayer only after the native window has
+      // resized back to full-player dimensions; clearing isMiniplayer earlier
+      // mounts the full layout at miniplayer width, which triggers
+      // isImmersiveForced and flashes the visualizer/cover view before flipping
+      // back to the full view (#2517).
+      this.syncViewport();
+      this.isMiniplayer = false;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("layout_isMiniplayer", "false");
+      }
       this.miniplayerTransitionInFlight = false;
     }
   }
@@ -333,12 +343,38 @@ class WindowLayoutStore {
   // OS geometry across restarts via IPC; this one is a synchronous, in-memory
   // reflection of the CSS viewport with no persistence, so layout can react
   // to every resize immediately.
+  private syncViewport() {
+    if (typeof window === "undefined") return;
+    this.viewportWidth = window.innerWidth;
+    this.viewportHeight = window.innerHeight;
+  }
+
+  private waitForRestoredViewport(): Promise<void> {
+    if (typeof window === "undefined" || window.innerWidth >= BREAKPOINT_MEDIUM_PX) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener("resize", onResize);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onResize = () => {
+        if (window.innerWidth >= BREAKPOINT_MEDIUM_PX) {
+          finish();
+        }
+      };
+      const timer = setTimeout(finish, WindowLayoutStore.VIEWPORT_RESTORE_TIMEOUT_MS);
+      window.addEventListener("resize", onResize);
+    });
+  }
+
   private initViewportTracking() {
     if (typeof window === "undefined") return;
-    const update = () => {
-      this.viewportWidth = window.innerWidth;
-      this.viewportHeight = window.innerHeight;
-    };
+    const update = () => this.syncViewport();
     update();
     window.addEventListener("resize", update);
   }
