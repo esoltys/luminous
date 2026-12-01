@@ -151,8 +151,8 @@ export function buildSalmonRunPalette(
     autumnBush: isoFaces(clampForContrast(VEG_AUTUMN, bg, 2.2)),
     leaf: clampForContrast(MAPLE_LEAF, bg, 4.5),
     leafVein: clampForContrast(MAPLE_VEIN, bg, 3.0),
-    scoreSalmon: fishBody,
-    scoreBear: clampForContrast(BEAR_SNOUT, bg, 4.5),
+    scoreSalmon: clampForContrast(hover, bg, 4.5),
+    scoreBear: clampForContrast(text, bg, 4.5),
     scoreOutline: bg,
   };
 }
