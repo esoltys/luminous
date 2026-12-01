@@ -96,16 +96,20 @@
       class="w-full h-full block"
     />
     {#if visualizerStore.preset.id === "salmon-run"}
-      <div
+      <button
+        type="button"
         data-testid="salmon-run-scoreboard"
-        class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-brand-border/40 bg-brand-sidebar/85 px-3 py-1 text-xs font-medium text-brand-text-secondary tabular-nums shadow-sm backdrop-blur-sm whitespace-nowrap"
+        onclick={() => salmonRunScore.reset()}
+        title={i18n.t("visualizers.salmonRunScoreboardReset", {}, "Reset score")}
+        aria-label={i18n.t("visualizers.salmonRunScoreboardReset", {}, "Reset score")}
+        class="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-brand-border/40 bg-brand-sidebar/85 px-3 py-1 text-xs font-medium text-brand-text-secondary tabular-nums shadow-sm backdrop-blur-sm whitespace-nowrap cursor-pointer hover:text-brand-text-primary hover:border-brand-border/70 active:scale-95 transition-[color,border-color,transform] duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-accent"
       >
         {i18n.t(
           "visualizers.salmonRunScoreboard",
           { salmon: salmonRunScore.salmon, bears: salmonRunScore.bears },
           "Salmon {salmon} • Bears {bears}",
         )}
-      </div>
+      </button>
     {/if}
   </div>
 </div>

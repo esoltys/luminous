@@ -242,6 +242,9 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
       visualizerStore.select("salmon-run");
       await tick();
       expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
+
+      await fireEvent.click(getByTestId("salmon-run-scoreboard"));
+      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
       salmonRunScore.reset();
     });
   });
