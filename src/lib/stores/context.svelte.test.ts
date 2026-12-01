@@ -221,11 +221,11 @@ describe("contextStore", () => {
     context = ctx({ critiquebrainz_rating: 4.2, critiquebrainz_review_count: 7 });
     const withRg = song(1, { musicbrainz_release_group_id: MBID });
     const artistView = await mount(() => artist(withRg));
-    expect(artistView.sections.every((s) => s.id !== "links" || s.items.length > 0)).toBe(true);
+    expect(artistView.sections).toEqual([]);
     expect(artistView.communityRating).toMatchObject({ rating: 4.2, source: "critiquebrainz" });
     const albumView = await mount(() => album(withRg));
     expect(albumView.communityRating).toMatchObject({ rating: 4.2, source: "critiquebrainz" });
-    expect(albumView.sections.map((s) => s.id)).not.toContain("external");
+    expect(albumView.sections.map((s) => s.id)).toEqual(["links"]);
   });
 
   it("omits the events section when no events are returned even if MBIDs or links exist", async () => {
