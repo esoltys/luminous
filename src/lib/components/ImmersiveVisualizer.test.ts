@@ -263,6 +263,19 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
         playerStore.currentSong = { ...mockSong, id: 44 };
         await tick();
         expect(getByTestId("salmon-run-winner")).toHaveAttribute("data-winner", "salmon");
+
+        // Switching away before a track change and returning on a new song resets without stale celebration.
+        vi.advanceTimersByTime(2500);
+        await tick();
+        salmonRunScore.record("bear");
+        visualizerStore.select("voxel");
+        await tick();
+        playerStore.currentSong = { ...mockSong, id: 45 };
+        await tick();
+        visualizerStore.select("salmon-run");
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+        expect(queryByTestId("salmon-run-winner")).toBeNull();
       } finally {
         playerStore.currentSong = mockSong;
         salmonRunScore.reset();

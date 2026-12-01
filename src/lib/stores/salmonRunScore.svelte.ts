@@ -2,7 +2,7 @@ import type { FishLadderScorer } from "../visualizers/fishLadderEngine";
 
 export type SalmonRunWinner = "salmon" | "bears";
 
-const WINNER_CELEBRATION_MS = 2400;
+export const WINNER_CELEBRATION_MS = 2400;
 
 /**
  * In-memory song-scoped scoreboard for the Salmon Run visualizer.
@@ -18,11 +18,19 @@ class SalmonRunScoreStore {
   private trackKey: string | null = null;
   private winnerTimer: ReturnType<typeof setTimeout> | null = null;
 
-  syncTrack(key: string): void {
+  /**
+   * Syncs the active track key. Resets scores when `key` differs from the tracked song;
+   * only celebrates the previous song's winner when `celebrate` is true (a live track change).
+   */
+  syncTrack(key: string, celebrate = true): void {
     if (key === this.trackKey) return;
     if (this.trackKey !== null) {
       const winner: SalmonRunWinner | null =
-        this.salmon > this.bears ? "salmon" : this.bears > this.salmon ? "bears" : null;
+        celebrate && this.salmon !== this.bears
+          ? this.salmon > this.bears
+            ? "salmon"
+            : "bears"
+          : null;
       this.salmon = 0;
       this.bears = 0;
       this.showWinner(winner);

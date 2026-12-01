@@ -73,13 +73,21 @@ export interface SalmonRunPalette {
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 /** Fixed recognizable colours for the salmon (spawning crimson + olive head) and bear. */
-const SALMON_BODY = "#c8281c";
-const SALMON_HEAD = "#6f8322";
-const BEAR_FUR = "#7a4b2a";
-const BEAR_SNOUT = "#c99a6b";
-const BEAR_DARK = "#1c140e";
+export const SALMON_RUN_SPRITE_COLORS = {
+  salmonBody: "#c8281c",
+  salmonHead: "#6f8322",
+  bearFur: "#7a4b2a",
+  bearSnout: "#c99a6b",
+  bearDark: "#1c140e",
+  eyeDark: "#182214",
+} as const;
+const SALMON_BODY = SALMON_RUN_SPRITE_COLORS.salmonBody;
+const SALMON_HEAD = SALMON_RUN_SPRITE_COLORS.salmonHead;
+const BEAR_FUR = SALMON_RUN_SPRITE_COLORS.bearFur;
+const BEAR_SNOUT = SALMON_RUN_SPRITE_COLORS.bearSnout;
+const BEAR_DARK = SALMON_RUN_SPRITE_COLORS.bearDark;
 const FROG_BODY = "#4ea843";
-const FROG_EYE = "#182214";
+const FROG_EYE = SALMON_RUN_SPRITE_COLORS.eyeDark;
 const VEG_TRUNK = "#5c4028";
 const VEG_PINE = "#2f5d3a";
 const VEG_SHRUB = "#557a36";
@@ -315,6 +323,7 @@ class FishLadderInstance implements VisualizerInstance {
   private readonly renderer = new FishLadderRenderer(this.ladder);
   private colors!: ThemeColors;
   private trackAccent: string | null = null;
+  private hasTrack = false;
 
   setTheme(colors: ThemeColors): void {
     this.colors = colors;
@@ -325,7 +334,10 @@ class FishLadderInstance implements VisualizerInstance {
     // With nothing loaded the ladder stays as it was; the next track still brings a leaf.
     if (track) {
       this.ladder.setTrack(track.key);
-      salmonRunScore.syncTrack(track.key);
+      // Only celebrate a winner on a live song transition while Salmon Run is active, not when
+      // mounting later on a different track.
+      salmonRunScore.syncTrack(track.key, this.hasTrack);
+      this.hasTrack = true;
     }
     const nextAccent = track?.accent ?? null;
     if (nextAccent !== this.trackAccent) {
