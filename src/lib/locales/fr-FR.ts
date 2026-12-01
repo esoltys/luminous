@@ -355,6 +355,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     reasonUnchecked: {
       library: "Décoché",
       playlist: "Liste de lecture décochée",
+      autoPlaylist: "Liste automatique décochée",
+      song: "Chanson décochée",
       artist: "Artiste décoché",
       album: "Album décoché",
       folder: "Dossier décoché",

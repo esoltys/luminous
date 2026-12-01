@@ -398,6 +398,8 @@ export const ru = {
     reasonUnchecked: {
       library: "Снят выбор",
       playlist: "Снят выбор списка",
+      autoPlaylist: "Снят выбор автосписка",
+      song: "Снят выбор песни",
       artist: "Снят выбор исполнителя",
       album: "Снят выбор альбома",
       folder: "Снят выбор папки",

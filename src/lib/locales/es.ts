@@ -347,6 +347,8 @@ export const es = {
     reasonUnchecked: {
       library: "Desmarcado",
       playlist: "Lista desmarcada",
+      autoPlaylist: "Lista automática desmarcada",
+      song: "Canción desmarcada",
       artist: "Artista desmarcado",
       album: "Álbum desmarcado",
       folder: "Carpeta desmarcada",

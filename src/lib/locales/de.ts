@@ -350,6 +350,8 @@ export const de = {
     reasonUnchecked: {
       library: "Abgewählt",
       playlist: "Playlist abgewählt",
+      autoPlaylist: "Automatische Playlist abgewählt",
+      song: "Titel abgewählt",
       artist: "Interpret abgewählt",
       album: "Album abgewählt",
       folder: "Ordner abgewählt",

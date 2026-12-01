@@ -337,6 +337,8 @@ export const en = {
     reasonUnchecked: {
       library: "Unchecked",
       playlist: "Unchecked playlist",
+      autoPlaylist: "Unchecked auto playlist",
+      song: "Unchecked song",
       artist: "Unchecked artist",
       album: "Unchecked album",
       folder: "Unchecked folder",

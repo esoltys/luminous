@@ -346,6 +346,8 @@ export const it = {
     reasonUnchecked: {
       library: "Deselezionato",
       playlist: "Playlist deselezionata",
+      autoPlaylist: "Playlist automatica deselezionata",
+      song: "Brano deselezionato",
       artist: "Artista deselezionato",
       album: "Album deselezionato",
       folder: "Cartella deselezionata",

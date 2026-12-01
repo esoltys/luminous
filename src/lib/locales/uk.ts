@@ -396,6 +396,8 @@ export const uk = {
     reasonUnchecked: {
       library: "Знято вибір",
       playlist: "Знято вибір списку",
+      autoPlaylist: "Знято вибір автосписку",
+      song: "Знято вибір пісні",
       artist: "Знято вибір виконавця",
       album: "Знято вибір альбому",
       folder: "Знято вибір папки",
