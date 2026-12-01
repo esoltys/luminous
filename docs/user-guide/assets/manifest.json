@@ -39,7 +39,7 @@
           "src": "assets/de/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 618
+          "height": 655
         },
         {
           "src": "assets/de/screenshots/dark/genres.webp",
@@ -111,7 +111,7 @@
           "src": "assets/de/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/de/screenshots/dark/playback-speed.webp",
@@ -279,7 +279,7 @@
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 554
+          "height": 607
         },
         {
           "src": "assets/en-CA/screenshots/dark/genres.webp",
@@ -351,7 +351,7 @@
           "src": "assets/en-CA/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/en-CA/screenshots/dark/playback-speed.webp",
@@ -519,7 +519,7 @@
           "src": "assets/es/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 586
+          "height": 639
         },
         {
           "src": "assets/es/screenshots/dark/genres.webp",
@@ -591,7 +591,7 @@
           "src": "assets/es/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/es/screenshots/dark/playback-speed.webp",
@@ -759,7 +759,7 @@
           "src": "assets/fr-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 618
+          "height": 671
         },
         {
           "src": "assets/fr-CA/screenshots/dark/genres.webp",
@@ -831,7 +831,7 @@
           "src": "assets/fr-CA/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/fr-CA/screenshots/dark/playback-speed.webp",
@@ -999,7 +999,7 @@
           "src": "assets/it/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 570
+          "height": 623
         },
         {
           "src": "assets/it/screenshots/dark/genres.webp",
@@ -1071,7 +1071,7 @@
           "src": "assets/it/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/it/screenshots/dark/playback-speed.webp",
@@ -1239,7 +1239,7 @@
           "src": "assets/ru/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 586
+          "height": 639
         },
         {
           "src": "assets/ru/screenshots/dark/genres.webp",
@@ -1311,7 +1311,7 @@
           "src": "assets/ru/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/ru/screenshots/dark/playback-speed.webp",
@@ -1479,7 +1479,7 @@
           "src": "assets/uk/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 602
+          "height": 655
         },
         {
           "src": "assets/uk/screenshots/dark/genres.webp",
@@ -1551,7 +1551,7 @@
           "src": "assets/uk/screenshots/dark/visualizer-menu.webp",
           "name": "visualizer-menu",
           "width": 336,
-          "height": 301
+          "height": 269
         },
         {
           "src": "assets/uk/screenshots/dark/playback-speed.webp",
