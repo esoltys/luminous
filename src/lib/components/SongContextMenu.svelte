@@ -241,24 +241,24 @@
   );
   const allSelectedRemote = $derived(picardSelection.every(isRemoteSource));
 
-  // Guard conditional section dividers so multi-select, remote tracks, or minimal callers
-  // never produce adjacent or trailing dividers.
-  const hasNavigationGroup = $derived(
-    selectedCount === 1 &&
-      (Boolean(onGoToArtist && song.artist) ||
-        Boolean(onGoToAlbum && song.album) ||
-        showViewInFiles ||
-        Boolean(song.artist)),
+  // Single source of truth for conditional item visibility so section dividers never drift
+  // out of sync with their items (e.g. multi-select, remote tracks, or minimal callers).
+  const canGoToArtist = $derived(selectedCount === 1 && Boolean(onGoToArtist && song.artist));
+  const canGoToAlbum = $derived(selectedCount === 1 && Boolean(onGoToAlbum && song.album));
+  const canViewInFiles = $derived(selectedCount === 1 && showViewInFiles);
+  const canShare = $derived(selectedCount === 1 && Boolean(song.artist));
+  const hasNavigationGroup = $derived(canGoToArtist || canGoToAlbum || canViewInFiles || canShare);
+
+  const canEditTags = $derived(
+    (selectedCount === 1 && Boolean(onEditTags)) || (selectedCount > 1 && Boolean(onEditBatchTags)),
   );
+  const canRejectLyrics = $derived(selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source));
   const hasTagFileGroup = $derived(
-    Boolean(
-      (selectedCount === 1 && onEditTags) ||
-      (selectedCount > 1 && onEditBatchTags) ||
-      onOrganizeFiles ||
-      onOpenInPicard ||
+    canEditTags ||
+      Boolean(onOrganizeFiles) ||
+      Boolean(onOpenInPicard) ||
       hasLosslessSelected ||
-      (selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)),
-    ),
+      canRejectLyrics,
   );
 
   let showShareModal = $state(false);
@@ -499,7 +499,7 @@
     {#if hasNavigationGroup}
       <ContextMenuDivider />
 
-      {#if onGoToArtist && song.artist}
+      {#if canGoToArtist}
         <ContextMenuItem
           icon={Mic2}
           label={i18n.t("playlists.contextMenuGoArtist")}
@@ -510,7 +510,7 @@
         />
       {/if}
 
-      {#if onGoToAlbum && song.album}
+      {#if canGoToAlbum}
         <ContextMenuItem
           icon={DiscAlbum}
           label={i18n.t("playlists.contextMenuGoAlbum")}
@@ -521,11 +521,11 @@
         />
       {/if}
 
-      {#if showViewInFiles}
+      {#if canViewInFiles}
         <ViewInFilesItem songId={song.id} {onClose} />
       {/if}
 
-      {#if song.artist}
+      {#if canShare}
         <ContextMenuItem
           icon={Share}
           label={i18n.t("shareModal.menuItem")}
@@ -540,7 +540,7 @@
     {#if hasTagFileGroup}
       <ContextMenuDivider />
 
-      {#if (selectedCount === 1 && onEditTags) || (selectedCount > 1 && onEditBatchTags)}
+      {#if canEditTags}
         <ContextMenuItem
           icon={Edit3}
           label={i18n.t("collection.editTagsTooltip")}
@@ -597,7 +597,7 @@
         />
       {/if}
 
-      {#if selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)}
+      {#if canRejectLyrics}
         <ContextMenuItem
           icon={Prohibit}
           label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
