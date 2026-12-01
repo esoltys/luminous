@@ -2,7 +2,7 @@ The MIT License in LICENSE covers the source code of this repository and does no
 grant any trademark rights.
 
 The "Luminous" and "Luminous Music Player" names, wordmarks, and official brand
-assets (including app-icon.png, app-icon.svg, static/app-icon.svg,
+assets (including app-icon.png, app-icon.svg, app-icon-linux.svg, static/app-icon.svg,
 static/favicon.png, static/luminous-mark.svg, static/signature.svg, and the
 assets under src-tauri/icons/) are excluded from the MIT License. All rights in
 them are reserved, and their use is governed by TRADEMARKS.md.
