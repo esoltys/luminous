@@ -1,4 +1,5 @@
 import type { ThemeColors } from "../stores/theme.svelte";
+import { salmonRunScore } from "../stores/salmonRunScore.svelte";
 import { clampForContrast, isLightColor, mixHex } from "../utils/colorUtils";
 import { FishLadder } from "./fishLadderEngine";
 import { FOAM_STEPS, FishLadderRenderer, LIGHT_STEPS } from "./fishLadderRenderer";
@@ -300,7 +301,9 @@ function fishPart(u: number, av: number, len: number, minHalf: number): number {
 
 /** The immersive stage: the fish ladder. */
 class FishLadderInstance implements VisualizerInstance {
-  private readonly ladder = new FishLadder();
+  private readonly ladder = new FishLadder({
+    onScore: (scorer) => salmonRunScore.record(scorer),
+  });
   private readonly renderer = new FishLadderRenderer(this.ladder);
   private colors!: ThemeColors;
   private trackAccent: string | null = null;

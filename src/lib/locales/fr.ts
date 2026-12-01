@@ -3450,6 +3450,7 @@ export const fr: DeepStringRecord<typeof en> = {
     voxelIso: "Cascade en voxels",
     vectorscope: "Vectorscope",
     salmonRun: "Montaison des saumons",
+    salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
     vuMeter: "Vumètre",
     vu: {
       left: "GAUCHE",

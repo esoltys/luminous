@@ -13,6 +13,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 
 import ImmersiveVisualizer from "./ImmersiveVisualizer.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { salmonRunScore } from "../stores/salmonRunScore.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { visualizerStore } from "../stores/visualizer.svelte";
 import { registerPreset } from "../visualizers/registry.svelte";
@@ -217,6 +218,31 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
       const { getByTestId, getAllByRole } = render(ImmersiveVisualizer, { active: true });
       await fireEvent.contextMenu(getByTestId("immersive-visualizer-canvas"));
       expect(getAllByRole("menuitemradio")).toHaveLength(5);
+    });
+
+    it("shows the Salmon Run scoreboard at bottom center and keeps the session score across preset switches", async () => {
+      salmonRunScore.reset();
+      const { queryByTestId, getByTestId } = render(ImmersiveVisualizer, { active: true });
+      expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
+
+      visualizerStore.select("salmon-run");
+      await tick();
+      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+
+      salmonRunScore.record("salmon");
+      salmonRunScore.record("bear");
+      salmonRunScore.record("bear");
+      await tick();
+      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
+
+      visualizerStore.select("voxel");
+      await tick();
+      expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
+
+      visualizerStore.select("salmon-run");
+      await tick();
+      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
+      salmonRunScore.reset();
     });
   });
 });
