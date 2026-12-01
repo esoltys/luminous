@@ -1,0 +1,11 @@
+{
+  "bundle": {
+    "icon": [
+      "icons/linux/512x512.png",
+      "icons/linux/256x256.png",
+      "icons/linux/128x128.png",
+      "icons/linux/64x64.png",
+      "icons/linux/32x32.png"
+    ]
+  }
+}

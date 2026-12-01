@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-11.11 -11.11 222.22 222.22">
+  <!-- Same art as app-icon.svg at 90%: the wider viewBox gives the margin GNOME/Flathub icons expect. -->
+  <circle cx="100" cy="100" r="92" fill="#0E1020"/>
+  <circle cx="100" cy="100" r="89" fill="none" stroke="#FFB648" stroke-width="13.54"/>
+  <path fill="#626FE8" d="M136,162.35 A72,72 0 1 1 156.27,55.08 L132.51,74.05 C127.25,64.75 117.85,57.05 106.36,53.77 C94.87,50.48 81.42,51.72 69.79,58.01 C58.16,64.29 48.52,75.62 44.19,89.45 C39.86,103.29 40.94,119.49 48.04,133.57 C55.13,147.66 68.2,159.44 84.3,165.07 C100.39,170.69 119.35,170.02 136,162.35 Z"/>
+  <circle cx="144.39" cy="64.56" r="18" fill="#fff" stroke="#0E1020" stroke-width="5" paint-order="stroke"/>
+</svg>

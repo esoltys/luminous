@@ -26,7 +26,7 @@
     "lint:state-colours": "bun run scripts/lint-state-colours.ts",
     "lint:text-alpha": "bun run scripts/lint-text-alpha.ts",
     "tauri": "bun scripts/tauri.ts",
-    "icon": "tauri icon app-icon.png && bun run scripts/generate-msix-assets.ts",
+    "icon": "tauri icon app-icon.png && tauri icon app-icon-linux.svg -o src-tauri/icons/linux -p 32,64,128,256,512 && bun run scripts/generate-msix-assets.ts",
     "generate:msix-assets": "bun run scripts/generate-msix-assets.ts",
     "test": "vitest",
     "test:run": "vitest run",

@@ -11,7 +11,7 @@ This policy exists to safeguard community trust, prevent user confusion about wh
 "Marks" refers to all trademarks, service marks, trade names, logos, icons, and visual branding owned by Eric James Soltys for Luminous, including without limitation:
 
 * **Word marks:** "Luminous", "Luminous Music Player", `LuminousMusicPlayer`, and the official application identifiers (`org.luminous.music` on Linux/desktop and `39231EricJamesSoltys.LuminousMusicPlayer` on Microsoft Store / Windows).
-* **Visual marks & iconography:** `app-icon.png`, `app-icon.svg`, `static/app-icon.svg`, `static/favicon.png`, `static/luminous-mark.svg`, `static/signature.svg`, all icon assets under `src-tauri/icons/`, and official store or promotional artwork.
+* **Visual marks & iconography:** `app-icon.png`, `app-icon.svg`, `app-icon-linux.svg`, `static/app-icon.svg`, `static/favicon.png`, `static/luminous-mark.svg`, `static/signature.svg`, all icon assets under `src-tauri/icons/`, and official store or promotional artwork.
 
 As noted in [NOTICE](NOTICE), official iconography and visual branding assets are excluded from the MIT License and are All Rights Reserved.
 
@@ -47,7 +47,7 @@ Without prior written permission from the trademark owner, you may **not**:
 If you distribute compiled binaries, a modified version, or a fork publicly or commercially, you **must** rebrand it before distribution:
 
 1. **Change app identity:** Update `productName`, `mainBinaryName`, and `identifier` in `src-tauri/tauri.conf.json` and `src-tauri/tauri.windows.conf.json` (along with corresponding package/manifest metadata in `package.json`, `Cargo.toml`, `flatpak/`, etc.).
-2. **Replace all official iconography and branding:** Remove and replace `app-icon.png`, `app-icon.svg`, `static/app-icon.svg`, `static/favicon.png`, `static/luminous-mark.svg`, `static/signature.svg`, and the assets under `src-tauri/icons/`.
+2. **Replace all official iconography and branding:** Remove and replace `app-icon.png`, `app-icon.svg`, `app-icon-linux.svg`, `static/app-icon.svg`, `static/favicon.png`, `static/luminous-mark.svg`, `static/signature.svg`, and the assets under `src-tauri/icons/`.
 3. **Preserve attribution:** Retain the MIT copyright notice in [LICENSE](LICENSE) and the exclusions in [NOTICE](NOTICE) as required by the license.
 
 ---
