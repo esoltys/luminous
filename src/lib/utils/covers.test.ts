@@ -6,6 +6,7 @@ import {
   resolveArtistLogoUrl,
   resolveArtistBackgroundUrl,
   coverRequestUrl,
+  type CoverSource,
 } from "./covers";
 import { prefs } from "../stores/prefs.svelte";
 
@@ -58,10 +59,13 @@ describe("getArtistCoverStack", () => {
       ],
     );
 
-    expect(result).toEqual([
-      { songId: 42, artEmbedded: false, artAutomatic: null, artManual: null },
-      { songId: 43, artEmbedded: false, artAutomatic: null, artManual: null },
-    ]);
+    expect(result).toHaveLength(2);
+    expect(result).toEqual(
+      expect.arrayContaining([
+        { songId: 42, artEmbedded: false, artAutomatic: null, artManual: null },
+        { songId: 43, artEmbedded: false, artAutomatic: null, artManual: null },
+      ]),
+    );
   });
 
   it("deduplicates coverless WebDAV songs by album in songsToCoverStack (#1823)", () => {
@@ -79,10 +83,10 @@ describe("getArtistCoverStack", () => {
       },
     ]);
 
-    expect(result).toEqual([
-      { songId: 1, artEmbedded: false, artAutomatic: null, artManual: null },
-      { songId: 3, artEmbedded: false, artAutomatic: null, artManual: null },
-    ]);
+    expect(result).toHaveLength(2);
+    expect(result.some((r) => r.songId === 1 || r.songId === 2)).toBe(true);
+    expect(result.some((r) => r.songId === 3)).toBe(true);
+    expect(result.some((r) => r.songId === 4)).toBe(false);
   });
 
   it("skips coverless live radio stations in songsToCoverStack so mosaics only use station artwork", () => {
@@ -125,6 +129,62 @@ describe("getArtistCoverStack", () => {
         contain: true,
       },
     ]);
+  });
+
+  it("randomizes songsToCoverStack across seeds while staying stable within a session (#2530)", () => {
+    const songs = Array.from({ length: 20 }, (_, i) => ({
+      id: i + 1,
+      album: `Album ${i + 1}`,
+      art_manual: `covers/${i + 1}.jpg`,
+      art_automatic: null,
+      art_embedded: false,
+    }));
+
+    // Stable across repeated calls without explicit seed (same session)
+    expect(songsToCoverStack(songs)).toEqual(songsToCoverStack(songs));
+
+    // Different seeds produce different front covers
+    const frontCovers = new Set(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => songsToCoverStack(songs, 6, seed)[0].artManual),
+    );
+    expect(frontCovers.size).toBeGreaterThan(1);
+  });
+
+  it("finds known-art covers even when sparse in a large list beyond the probe limit (#2530)", () => {
+    const songs: CoverSource[] = Array.from({ length: 300 }, (_, i) => ({
+      id: i + 1,
+      album: "Coverless Album",
+      art_manual: null,
+      art_automatic: null,
+      art_embedded: false,
+    }));
+    songs[250] = {
+      id: 251,
+      album: "Rare Art Album",
+      art_manual: "covers/rare.jpg",
+      art_automatic: null,
+      art_embedded: false,
+    };
+
+    const result = songsToCoverStack(songs, 6, 42);
+    expect(result).toHaveLength(2);
+    expect(result[0].artManual).toBe("covers/rare.jpg");
+  });
+
+  it("randomizes getArtistCoverStack across seeds and keeps max=1 aligned with max=6 (#2530)", () => {
+    const albums = Array.from({ length: 10 }, (_, i) => ({
+      sample_song_id: i + 1,
+      art_manual: `covers/album-${i + 1}.jpg`,
+      art_automatic: null,
+      art_embedded: false,
+    }));
+
+    expect(getArtistCoverStack(albums, [], 1)[0]).toEqual(getArtistCoverStack(albums, [], 6)[0]);
+
+    const frontCovers = new Set(
+      [10, 20, 30, 40, 50].map((seed) => getArtistCoverStack(albums, [], 6, seed)[0].artManual),
+    );
+    expect(frontCovers.size).toBeGreaterThan(1);
   });
 });
 

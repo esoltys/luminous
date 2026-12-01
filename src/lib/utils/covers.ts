@@ -133,12 +133,76 @@ export function albumToCoverItem(album: AlbumCoverSource): CoverStackItem {
   };
 }
 
-/** Picks up to `max` visually-distinct covers (deduped by art source, falling back to distinct albums/songs by id) from a song list, for CoverStack. */
-export function songsToCoverStack(songs: CoverSource[], max = 6): CoverStackItem[] {
+/**
+ * Per-session random seed generated once on module load so cover stacks and
+ * mosaics randomize across app launches without reshuffling on every reactive
+ * `$derived` update or disagreeing across matching views.
+ */
+const SESSION_COVER_SEED = Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
+
+/** Fast deterministic 32-bit PRNG (Mulberry32). */
+function createPrng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Visits up to `limit` distinct indices in `[0, n)` in uniform random order via
+ * sparse virtual Fisher-Yates swaps (avoiding $O(N)$ allocations). Stops early if
+ * `visit` returns `true`, and returns the visited indices in order.
+ */
+function visitRandomIndices(
+  n: number,
+  limit: number,
+  rand: () => number,
+  visit: (idx: number) => boolean | void,
+): number[] {
+  const count = Math.min(n, limit);
+  const swaps = new Map<number, number>();
+  const visited: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const r = k + Math.floor(rand() * (n - k));
+    const idx = swaps.get(r) ?? r;
+    const kVal = swaps.get(k) ?? k;
+    swaps.set(r, kVal);
+    visited.push(idx);
+    if (visit(idx)) break;
+  }
+  return visited;
+}
+
+/**
+ * Samples up to `count` items from `items` in uniform random order without
+ * copying the full input array.
+ */
+function sampleRandomItems<T>(items: readonly T[], count: number, seed: number): T[] {
+  if (items.length === 0 || count <= 0) return [];
+  const out: T[] = [];
+  visitRandomIndices(items.length, count, createPrng(seed), (idx) => {
+    out.push(items[idx]);
+  });
+  return out;
+}
+
+/** Picks up to `max` visually-distinct covers (deduped by art source, falling back to distinct albums/songs by id) from a song list in randomized order, for CoverStack and CoverMosaic. */
+export function songsToCoverStack(
+  songs: CoverSource[],
+  max = 6,
+  seed = SESSION_COVER_SEED,
+): CoverStackItem[] {
+  const n = songs.length;
+  if (n === 0 || max <= 0) return [];
+
   const seen = new Set<string>();
   const seenAlbums = new Set<string>();
   const list: CoverStackItem[] = [];
-  for (const s of songs) {
+
+  const tryAddKnownArt = (s: CoverSource): void => {
     const resolvedManual = resolveArtUrl(s.art_manual);
     const resolvedAutomatic = resolveArtUrl(s.art_automatic);
     const key = resolvedManual || resolvedAutomatic || (s.art_embedded ? `embed-${s.id}` : null);
@@ -152,17 +216,17 @@ export function songsToCoverStack(songs: CoverSource[], max = 6): CoverStackItem
         artManual: s.art_manual,
         ...(isLiveSong(s) ? { contain: true } : {}),
       });
-      if (list.length >= max) return list;
     }
-  }
-  for (const s of songs) {
-    if (s.art_unset) continue;
-    if (resolveArtUrl(s.art_manual) || resolveArtUrl(s.art_automatic) || s.art_embedded) continue;
+  };
+
+  const tryAddFallback = (s: CoverSource): void => {
+    if (s.art_unset) return;
+    if (resolveArtUrl(s.art_manual) || resolveArtUrl(s.art_automatic) || s.art_embedded) return;
     // Live radio stations have no local/embedded/remote library cover lookup;
     // adding one here would render the generic musical-note placeholder in a mosaic.
-    if (isLiveSong(s)) continue;
+    if (isLiveSong(s)) return;
     const normAlbum = s.album ? albumKey(s.album) : "";
-    if (normAlbum && seenAlbums.has(normAlbum)) continue;
+    if (normAlbum && seenAlbums.has(normAlbum)) return;
     const fallbackKey = normAlbum ? `album:${normAlbum}` : `song:${s.id}`;
     if (!seen.has(fallbackKey)) {
       seen.add(fallbackKey);
@@ -173,6 +237,39 @@ export function songsToCoverStack(songs: CoverSource[], max = 6): CoverStackItem
         artAutomatic: s.art_automatic,
         artManual: s.art_manual,
       });
+    }
+  };
+
+  // Bounded sparse Fisher-Yates probing: finds `max` distinct covers in O(max)
+  // in the common case without copying or shuffling large song arrays.
+  const rand = createPrng(seed);
+  const probeLimit = Math.min(n, max * 8);
+  const probedIndices = visitRandomIndices(n, probeLimit, rand, (idx) => {
+    tryAddKnownArt(songs[idx]);
+    return list.length >= max;
+  });
+  if (list.length >= max) return list;
+
+  // If probing didn't fill `max` (e.g., many coverless tracks or few distinct
+  // albums), scan remaining tracks from a random offset for known art first.
+  const scanStart = Math.floor(rand() * n);
+  if (probeLimit < n) {
+    for (let i = 0; i < n; i++) {
+      tryAddKnownArt(songs[(scanStart + i) % n]);
+      if (list.length >= max) return list;
+    }
+  }
+
+  // Fallback pass for coverless albums/songs: reuse the full Fisher-Yates order
+  // when all items were probed, or scan from the random offset otherwise.
+  if (probeLimit === n) {
+    for (const idx of probedIndices) {
+      tryAddFallback(songs[idx]);
+      if (list.length >= max) break;
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      tryAddFallback(songs[(scanStart + i) % n]);
       if (list.length >= max) break;
     }
   }
@@ -180,40 +277,42 @@ export function songsToCoverStack(songs: CoverSource[], max = 6): CoverStackItem
 }
 
 /**
- * An artist's covers for CoverStack, front-to-back: real per-album art first
- * (so the front tile matches the artist's actual releases), falling back to
- * covers pulled from their songs when no album has art of its own, and finally
- * to albums/songs carrying a representative `songId` so `<CoverArt>` can
- * resolve or fetch remote art (#1823). Shared by ArtistCard (the full stack)
- * and the compact row view (just the front tile, i.e. index 0) so both always
- * agree on which cover represents the artist.
+ * An artist's covers for CoverStack and CoverMosaic, in randomized order: real
+ * per-album art first, falling back to covers pulled from their songs when no
+ * album has art of its own, and finally to albums/songs carrying a
+ * representative `songId` so `<CoverArt>` can resolve or fetch remote art
+ * (#1823). Shared by ArtistCard (the full stack) and the compact row view
+ * (just the front tile, i.e. index 0) so both always agree on which cover
+ * represents the artist.
  */
 export function getArtistCoverStack(
   artistAlbums: AlbumCoverSource[],
   artistSongs: CoverSource[],
   max = 6,
+  seed = SESSION_COVER_SEED,
 ): CoverStackItem[] {
+  if (max <= 0) return [];
   const mappedAlbums = artistAlbums.map(albumToCoverItem);
 
   const albumCovers = mappedAlbums.filter((c) => c.artManual || c.artAutomatic || c.artEmbedded);
   if (albumCovers.length > 0) {
-    return albumCovers.slice(0, max);
+    return sampleRandomItems(albumCovers, max, seed);
   }
 
   const songsWithKnownArt = artistSongs.filter(
     (s) => s.art_manual || s.art_automatic || s.art_embedded,
   );
   if (songsWithKnownArt.length > 0) {
-    return songsToCoverStack(songsWithKnownArt, max);
+    return songsToCoverStack(songsWithKnownArt, max, seed);
   }
 
   const fallbackAlbumCovers = mappedAlbums.filter((c) => c.songId !== undefined);
   if (fallbackAlbumCovers.length > 0) {
-    return fallbackAlbumCovers.slice(0, max);
+    return sampleRandomItems(fallbackAlbumCovers, max, seed);
   }
 
   if (artistSongs.length > 0) {
-    return songsToCoverStack(artistSongs, max);
+    return songsToCoverStack(artistSongs, max, seed);
   }
 
   return [];
