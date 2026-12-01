@@ -7,6 +7,7 @@ import { i18n } from "../../stores/i18n.svelte";
 import { playlistsStore } from "../../stores/playlists.svelte";
 import { openerStore } from "../../stores/opener.svelte";
 import { toastStore } from "../../stores/toast.svelte";
+import { revealLabel } from "../../utils/reveal";
 import type { FileEntry, FileSource, Song } from "../../types";
 
 const folderSource: FileSource = { kind: "folder", id: 1 };
@@ -375,5 +376,39 @@ describe("FileContextMenu.svelte", () => {
     await fireEvent.click(screen.getByText("New playlist from folder"));
     expect(createPlaylistSpy).toHaveBeenCalledWith("Live");
     expect(addSongsSpy).toHaveBeenCalledWith(99, [7, 8]);
+  });
+
+  it("omits Show in File Explorer for WebDAV header and row menus while keeping Copy path", async () => {
+    const webdavSource: FileSource = { kind: "webdav", id: 2 };
+    const onFolderSettings = vi.fn();
+
+    open([], {
+      source: webdavSource,
+      fromHeader: true,
+      folderLocation: "https://webdav.example.com/Music/",
+      scannable: false,
+      onFolderSettings,
+    });
+
+    expect(screen.queryByText(revealLabel())).not.toBeInTheDocument();
+    expect(screen.getByText("Copy path")).toBeInTheDocument();
+    expect(screen.getByText("Folder settings")).toBeInTheDocument();
+
+    open(
+      [
+        entry("track.flac", {
+          location: "https://webdav.example.com/Music/track.flac",
+          status: "inLibrary",
+          songId: 7,
+        }),
+      ],
+      {
+        source: webdavSource,
+        scannable: false,
+      },
+    );
+
+    await waitFor(() => expect(screen.getByText("Copy path")).toBeInTheDocument());
+    expect(screen.queryByText(revealLabel())).not.toBeInTheDocument();
   });
 });

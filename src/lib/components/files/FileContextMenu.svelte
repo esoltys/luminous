@@ -45,10 +45,10 @@
    * Play folder button); library songs get the song menu, acting on the library
    * songs and saying how many other files it left out; other files get what can
    * be done without the library, led by Open for a sidecar (#1885), which is what
-   * Enter does on its row. File actions (Show in File Explorer, Copy path) close
-   * every menu, where the files have a local path. A folder in a folder column is
-   * there to move around with, so its menu has the file actions only. A menu with
-   * nothing to offer doesn't open.
+   * Enter does on its row. File actions (Show in File Explorer for local
+   * sources, Copy path where a path or URL exists) close every menu. A folder in
+   * a folder column is there to move around with, so its menu has the file
+   * actions only. A menu with nothing to offer doesn't open.
    */
   let {
     x,
@@ -117,7 +117,11 @@
     unscanned.flatMap((e) => (e.location !== null ? [e.location] : [])),
   );
   const single = $derived(fromHeader ? null : entries.length === 1 ? entries[0] : null);
-  const revealLocation = $derived(fromHeader ? targetLocation : (single?.location ?? null));
+  // Only local paths can be revealed in the OS file manager; WebDAV URLs still
+  // keep "Copy path" via `locations`.
+  const revealLocation = $derived(
+    isLocal ? (fromHeader ? targetLocation : (single?.location ?? null)) : null,
+  );
 
   /** What the song menu adds to its toasts when files were left out. */
   const skippedNotice = $derived(
