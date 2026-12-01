@@ -7,22 +7,17 @@
     FloppyDiskIcon as Save,
     CircleNotchIcon as LoaderCircle,
     StackIcon as Layers,
-    LockIcon as Lock,
     ImageBrokenIcon as ImageOff,
     CloudIcon,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
   import { ALBUM_TAG_SAVE_TASK_ID, collectionStore } from "../stores/collection.svelte";
-  import { tagsStore } from "../stores/tags.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
-  import FormField from "./FormField.svelte";
   import Modal from "./Modal.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import Button from "./Button.svelte";
-  import Input from "./Input.svelte";
-  import ChipInput from "./ChipInput.svelte";
   import CoverArt from "./CoverArt.svelte";
   import type { FileSource, Song } from "../types";
   import { filesStore } from "../stores/files.svelte";
@@ -32,7 +27,7 @@
     librarySongs,
     type SharedTagValues,
   } from "../utils/sharedTagFields.svelte";
-  import DiscFields from "./DiscFields.svelte";
+  import SharedTagFormFields from "./SharedTagFormFields.svelte";
 
   interface Props {
     songIds?: number[];
@@ -90,9 +85,6 @@
   });
 
   onMount(async () => {
-    // Best-effort preload for the genre field's autocomplete — a failure
-    // here shouldn't block or break the editor itself.
-    if (!tagsStore.loaded) tagsStore.load().catch(() => {});
     if (initialTracks.length > 0) return;
     try {
       const tracks: (SharedTagValues & Pick<Song, "artist" | "art_embedded">)[] =
@@ -115,29 +107,6 @@
       console.error("Failed to preload file metadata for batch tag editing:", err);
     }
   });
-
-  const VARIOUS_ARTISTS = "Various Artists";
-  // Puts back whatever was in Album Artist before the Compilation toggle
-  // overwrote it, so unchecking restores it instead of leaving "Various
-  // Artists" behind.
-  let restoreAlbumArtist: (() => void) | null = null;
-
-  function handleCompilationToggle(e: Event) {
-    const next = (e.currentTarget as HTMLInputElement).checked;
-    if (next) {
-      restoreAlbumArtist = fields.albumArtist.snapshot();
-      fields.albumArtist.set(VARIOUS_ARTISTS);
-    } else if (restoreAlbumArtist) {
-      restoreAlbumArtist();
-      restoreAlbumArtist = null;
-    }
-    fields.compilation.set(next);
-  }
-
-  /** A field's placeholder: "Mixed" while the tracks disagree. */
-  function mixedOr(showsMixed: boolean, fallback?: string): string | undefined {
-    return showsMixed ? i18n.t("albumTagEditor.mixedValues") : fallback;
-  }
 
   let isClearingArt = $state(false);
   let showClearArtConfirm = $state(false);
@@ -294,164 +263,7 @@
         {/if}
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <FormField label={i18n.t("albumTagEditor.albumField")} for="album-tag-album" span2>
-          <Input
-            id="album-tag-album"
-            bind:value={() => fields.album.value ?? "", (v) => fields.album.set(v)}
-            placeholder={mixedOr(fields.album.showsMixed)}
-            size="sm"
-            class="w-full"
-          />
-        </FormField>
-
-        <FormField
-          label={i18n.t("albumTagEditor.albumArtistField")}
-          for="album-tag-albumartist"
-          span2
-        >
-          {#if fields.compilation.value === true && fields.albumArtist.value === VARIOUS_ARTISTS}
-            <div class="flex items-center h-9">
-              <span
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-brand-border bg-brand-main text-xs font-semibold text-brand-text-primary"
-              >
-                {VARIOUS_ARTISTS}
-                <Lock class="w-3 h-3 text-brand-text-secondary shrink-0" />
-              </span>
-            </div>
-          {:else}
-            <ChipInput
-              id="album-tag-albumartist"
-              bind:value={() => fields.albumArtist.value ?? "", (v) => fields.albumArtist.set(v)}
-              placeholder={mixedOr(
-                fields.albumArtist.showsMixed,
-                i18n.t("albumTagEditor.albumArtistPlaceholder"),
-              )}
-              class="w-full"
-            />
-          {/if}
-        </FormField>
-
-        <label
-          class="flex items-center gap-2 col-span-2 text-xs text-brand-text-primary select-none"
-        >
-          <input
-            type="checkbox"
-            id="album-tag-compilation"
-            checked={fields.compilation.value === true}
-            indeterminate={fields.compilation.showsMixed}
-            onchange={handleCompilationToggle}
-            class="rounded accent-brand-accent"
-          />
-          {i18n.t("albumTagEditor.compilationField")}
-        </label>
-
-        <FormField
-          label={i18n.t("albumTagEditor.genreField")}
-          for="album-tag-genre"
-          span2
-          tooltip={i18n.t(
-            "albumTagEditor.genreTooltip",
-            {},
-            "Drag chips to reorder — the first value is treated as the main genre in the Genres tab, the rest as subgenres of it.",
-          )}
-        >
-          <ChipInput
-            id="album-tag-genre"
-            bind:value={() => fields.genre.value ?? "", (v) => fields.genre.set(v)}
-            placeholder={mixedOr(
-              fields.genre.showsMixed,
-              i18n.t("albumTagEditor.genrePlaceholder"),
-            )}
-            suggestions={tagsStore.allTags.map((t) => t.name)}
-            class="w-full"
-          />
-        </FormField>
-
-        <FormField label={i18n.t("albumTagEditor.yearField")} for="album-tag-year">
-          <Input
-            id="album-tag-year"
-            type="number"
-            value={fields.year.value ?? ""}
-            placeholder={mixedOr(fields.year.showsMixed)}
-            oninput={(e) => {
-              const val = parseInt(e.currentTarget.value, 10);
-              fields.year.set(isNaN(val) ? null : val);
-            }}
-            size="sm"
-            class="w-full"
-          />
-        </FormField>
-
-        <FormField
-          label={i18n.t("albumTagEditor.languageField")}
-          for="album-tag-language"
-          tooltip={i18n.t("albumTagEditor.languageTooltip")}
-        >
-          <Input
-            id="album-tag-language"
-            value={fields.language.value ?? ""}
-            placeholder={mixedOr(
-              fields.language.showsMixed,
-              i18n.t("albumTagEditor.languagePlaceholder"),
-            )}
-            oninput={(e) => fields.language.set(e.currentTarget.value)}
-            size="sm"
-            class="w-full"
-          />
-        </FormField>
-
-        <DiscFields disc={fields.disc} subtitle={fields.discSubtitle} />
-
-        <!-- Sort Overrides ("Sort As") -->
-        <details
-          class="col-span-2 group border border-brand-border rounded-lg bg-brand-sidebar/40 overflow-hidden"
-        >
-          <summary
-            class="flex items-center justify-between px-3 py-2 text-xs font-semibold text-brand-text-secondary cursor-pointer select-none hover:text-brand-text-primary transition-colors"
-          >
-            <span>{i18n.t("sortOverrides.heading")}</span>
-            <span
-              class="text-[10px] text-brand-text-secondary group-open:rotate-180 transition-transform"
-            >
-              ▼
-            </span>
-          </summary>
-          <div class="p-3 pt-2 grid grid-cols-2 gap-3 border-t border-brand-border/60">
-            <FormField label={i18n.t("sortOverrides.album")} for="album-tag-albumsort">
-              <Input
-                id="album-tag-albumsort"
-                bind:value={() => fields.albumsort.value ?? "", (v) => fields.albumsort.set(v)}
-                placeholder={mixedOr(fields.albumsort.showsMixed)}
-                size="sm"
-                class="w-full"
-              />
-            </FormField>
-
-            <FormField label={i18n.t("sortOverrides.albumArtist")} for="album-tag-albumartistsort">
-              <Input
-                id="album-tag-albumartistsort"
-                bind:value={
-                  () => fields.albumArtistSort.value ?? "", (v) => fields.albumArtistSort.set(v)
-                }
-                placeholder={mixedOr(fields.albumArtistSort.showsMixed)}
-                size="sm"
-                class="w-full"
-              />
-            </FormField>
-
-            <FormField label={i18n.t("sortOverrides.genre")} for="album-tag-genresort" span2>
-              <Input
-                id="album-tag-genresort"
-                bind:value={() => fields.genresort.value ?? "", (v) => fields.genresort.set(v)}
-                placeholder={mixedOr(fields.genresort.showsMixed)}
-                size="sm"
-                class="w-full"
-              />
-            </FormField>
-          </div>
-        </details>
-      </div>
+      <SharedTagFormFields {fields} />
     </div>
   </div>
 

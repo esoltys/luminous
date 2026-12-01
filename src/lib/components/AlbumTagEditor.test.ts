@@ -21,11 +21,15 @@ function track(overrides: Partial<Song> = {}): Song {
     albumsort: null,
     album_artist: "Test Artist",
     album_artist_sort: null,
+    composer: null,
+    composersort: null,
     artist: "Test Artist",
     genre: "Pop",
     genresort: null,
     language: null,
     year: 2024,
+    originalyear: null,
+    grouping: null,
     disc: 1,
     disc_subtitle: null,
     compilation: false,
@@ -242,10 +246,14 @@ describe("AlbumTagEditor.svelte", () => {
       albumsort: KEEP,
       albumArtist: KEEP,
       albumArtistSort: KEEP,
+      composer: KEEP,
+      composersort: KEEP,
       genre: KEEP,
       genresort: KEEP,
       language: KEEP,
       year: KEEP,
+      originalyear: KEEP,
+      grouping: KEEP,
       disc: KEEP,
       discSubtitle: set("Remixes"),
       compilation: KEEP,
@@ -554,6 +562,51 @@ describe("AlbumTagEditor.svelte", () => {
       expect(yearInput.value).toBe("2020");
       const discInput = getByLabelText("Disc #") as HTMLInputElement;
       expect(discInput.value).toBe("1");
+    });
+  });
+
+  it("edits Original Year, Grouping, Composer, and Composer Sort and shows mixed placeholders", async () => {
+    const onClose = vi.fn();
+    const { getByLabelText, getByRole } = render(AlbumTagEditor, {
+      songIds: [101, 102],
+      initialTracks: [
+        track({ originalyear: 1991, grouping: "Box Set A", composer: "Bach" }),
+        track({ originalyear: 1995, grouping: "Box Set B", composer: "Bach" }),
+      ],
+      onClose,
+    });
+
+    const originalYearInput = getByLabelText("Original Year") as HTMLInputElement;
+    const groupingInput = getByLabelText("Grouping") as HTMLInputElement;
+    expect(originalYearInput.value).toBe("");
+    expect(originalYearInput.placeholder).toBe("Mixed");
+    expect(groupingInput.value).toBe("");
+    expect(groupingInput.placeholder).toBe("Mixed");
+
+    await fireEvent.input(originalYearInput, { target: { value: "1990" } });
+    await fireEvent.input(groupingInput, { target: { value: "Complete Works" } });
+
+    const composerInput = getByLabelText("Composer") as HTMLInputElement;
+    await fireEvent.input(composerInput, { target: { value: "Mozart" } });
+    await fireEvent.keyDown(composerInput, { key: "Enter" });
+
+    const composerSortInput = getByLabelText("Composer Sort As") as HTMLInputElement;
+    await fireEvent.input(composerSortInput, {
+      target: { value: "Bach, Johann Sebastian; Mozart, Wolfgang Amadeus" },
+    });
+
+    await fireEvent.click(getByRole("button", { name: /save tags/i }));
+
+    await waitFor(() => {
+      expect(savedEdit()).toEqual(
+        expect.objectContaining({
+          originalyear: set(1990),
+          grouping: set("Complete Works"),
+          composer: set("Bach; Mozart"),
+          composersort: set("Bach, Johann Sebastian; Mozart, Wolfgang Amadeus"),
+          year: KEEP,
+        }),
+      );
     });
   });
 });

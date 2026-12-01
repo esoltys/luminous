@@ -66,9 +66,13 @@ struct SharedTags {
     albumsort: Option<String>,
     album_artist: String,
     album_artist_sort: Option<String>,
+    composer: String,
+    composersort: Option<String>,
     genre: String,
     genresort: Option<String>,
     year: Option<u32>,
+    originalyear: Option<u32>,
+    grouping: String,
     disc: Option<u32>,
     disc_subtitle: Option<String>,
     compilation: bool,
@@ -82,9 +86,13 @@ impl SharedTags {
             albumsort: song.albumsort.clone(),
             album_artist: song.album_artist.clone().unwrap_or_default(),
             album_artist_sort: song.album_artist_sort.clone(),
+            composer: song.composer.clone().unwrap_or_default(),
+            composersort: song.composersort.clone(),
             genre: song.genre.clone().unwrap_or_default(),
             genresort: song.genresort.clone(),
             year: song.year.map(|y| y as u32),
+            originalyear: song.originalyear.map(|y| y as u32),
+            grouping: song.grouping.clone().unwrap_or_default(),
             disc: song.disc.map(|d| d as u32),
             disc_subtitle: song.disc_subtitle.clone(),
             compilation: song.compilation,
@@ -103,9 +111,13 @@ pub struct SharedTagEdit {
     pub albumsort: FieldEdit<String>,
     pub album_artist: FieldEdit<String>,
     pub album_artist_sort: FieldEdit<String>,
+    pub composer: FieldEdit<String>,
+    pub composersort: FieldEdit<String>,
     pub genre: FieldEdit<String>,
     pub genresort: FieldEdit<String>,
     pub year: FieldEdit<u32>,
+    pub originalyear: FieldEdit<u32>,
+    pub grouping: FieldEdit<String>,
     pub disc: FieldEdit<u32>,
     pub disc_subtitle: FieldEdit<String>,
     pub compilation: FieldEdit<bool>,
@@ -115,7 +127,7 @@ pub struct SharedTagEdit {
 impl SharedTagEdit {
     /// One track's tags after the edit. Set values are stored the way the
     /// single-track editor stores them: text trimmed with blank meaning none,
-    /// multi-value fields (album artist, genre) in their canonical `; ` form.
+    /// multi-value fields (album artist, composer, genre) in their canonical `; ` form.
     fn apply(&self, current: SharedTags) -> SharedTags {
         let text = |edit: &FieldEdit<String>, now: Option<String>| {
             edit.clone().map(non_blank).resolve(now)
@@ -134,9 +146,13 @@ impl SharedTagEdit {
             albumsort: text(&self.albumsort, current.albumsort),
             album_artist: multi(&self.album_artist, current.album_artist),
             album_artist_sort: text(&self.album_artist_sort, current.album_artist_sort),
+            composer: multi(&self.composer, current.composer),
+            composersort: text(&self.composersort, current.composersort),
             genre: multi(&self.genre, current.genre),
             genresort: text(&self.genresort, current.genresort),
             year: self.year.resolve(current.year),
+            originalyear: self.originalyear.resolve(current.originalyear),
+            grouping: text(&self.grouping, Some(current.grouping)).unwrap_or_default(),
             disc: self.disc.resolve(current.disc),
             disc_subtitle: text(&self.disc_subtitle, current.disc_subtitle),
             compilation: self
@@ -862,9 +878,13 @@ pub async fn save_album_tags(
                 albumsort = ?2,
                 album_artist = ?3,
                 album_artist_sort = ?4,
+                composer = ?14,
+                composersort = ?15,
                 genre = ?5,
                 genresort = ?6,
                 year = ?7,
+                originalyear = ?16,
+                grouping = ?17,
                 disc = ?8,
                 compilation = ?9,
                 album_key = ?11,
@@ -885,6 +905,10 @@ pub async fn save_album_tags(
                 key,
                 tags.disc_subtitle,
                 tags.language,
+                tags.composer,
+                tags.composersort,
+                tags.originalyear,
+                tags.grouping,
             ],
         )
         .map_err(|e| e.to_string())?;
@@ -1004,12 +1028,17 @@ pub async fn save_batch_file_tags(
                     albumsort = ?2,
                     album_artist = ?3,
                     album_artist_sort = ?4,
+                    composer = ?12,
+                    composersort = ?13,
                     genre = ?5,
                     genresort = ?6,
                     year = ?7,
+                    originalyear = ?14,
+                    grouping = ?15,
                     disc = ?8,
                     compilation = ?9,
-                    disc_subtitle = ?11
+                    disc_subtitle = ?11,
+                    language = ?16
                  WHERE path = ?10",
                 rusqlite::params![
                     tags.album,
@@ -1023,6 +1052,11 @@ pub async fn save_batch_file_tags(
                     tags.compilation,
                     path_str,
                     tags.disc_subtitle,
+                    tags.composer,
+                    tags.composersort,
+                    tags.originalyear,
+                    tags.grouping,
+                    tags.language,
                 ],
             );
 
@@ -1070,15 +1104,15 @@ fn write_shared_tags(
             albumsort: tags.albumsort.as_deref(),
             album_artist: &tags.album_artist,
             album_artist_sort: tags.album_artist_sort.as_deref(),
-            composer: song.composer.as_deref().unwrap_or_default(),
-            composersort: song.composersort.as_deref(),
+            composer: &tags.composer,
+            composersort: tags.composersort.as_deref(),
             genre: &tags.genre,
             track: song.track.map(|t| t as u32),
             disc: tags.disc,
             disc_subtitle: tags.disc_subtitle.as_deref(),
             year: tags.year,
-            originalyear: song.originalyear.map(|y| y as u32),
-            grouping: song.grouping.as_deref().unwrap_or_default(),
+            originalyear: tags.originalyear,
+            grouping: &tags.grouping,
             bpm: song.bpm,
             initial_key: song.initial_key.as_deref().unwrap_or_default(),
             compilation: tags.compilation,
@@ -1369,6 +1403,33 @@ mod tests {
         let cleared: SharedTagEdit =
             serde_json::from_str(r#"{ "albumArtist": { "mode": "set", "value": "  " } }"#).unwrap();
         assert_eq!(cleared.apply(track).album_artist, "");
+    }
+
+    #[test]
+    fn test_shared_tag_edit_handles_originalyear_grouping_and_composer() {
+        let edit: SharedTagEdit = serde_json::from_str(
+            r#"{
+                "originalyear": { "mode": "set", "value": 1979 },
+                "grouping": { "mode": "set", "value": "  Studio Albums " },
+                "composer": { "mode": "set", "value": " Gilmour ; Waters; " },
+                "composersort": { "mode": "set", "value": "Gilmour, David" }
+            }"#,
+        )
+        .unwrap();
+        let track = SharedTags {
+            album: "The Wall".into(),
+            originalyear: Some(2011),
+            grouping: "Old".into(),
+            composer: "Waters".into(),
+            ..SharedTags::default()
+        };
+
+        let saved = edit.apply(track.clone());
+        assert_eq!(saved.originalyear, Some(1979));
+        assert_eq!(saved.grouping, "Studio Albums");
+        assert_eq!(saved.composer, "Gilmour; Waters");
+        assert_eq!(saved.composersort.as_deref(), Some("Gilmour, David"));
+        assert_eq!(saved.album, "The Wall");
     }
 
     #[test]

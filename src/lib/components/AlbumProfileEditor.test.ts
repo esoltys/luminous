@@ -138,7 +138,7 @@ describe("AlbumProfileEditor.svelte", () => {
       return null;
     });
 
-    const { getByLabelText, getByTitle, getByRole, queryByText } = render(AlbumProfileEditor, {
+    const { getByLabelText, getByRole, queryByText } = render(AlbumProfileEditor, {
       albumName: "Album",
       artistName: "Artist",
       songIds: [1],
@@ -147,7 +147,7 @@ describe("AlbumProfileEditor.svelte", () => {
     });
 
     await waitFor(() => expect(queryByText("Rock")).toBeInTheDocument());
-    await fireEvent.click(getByTitle("Remove Rock"));
+    await fireEvent.click(getByRole("button", { name: "Remove Rock" }));
     const genreInput = getByLabelText("Genre") as HTMLInputElement;
     await fireEvent.input(genreInput, { target: { value: "Folk Metal" } });
     await fireEvent.keyDown(genreInput, { key: "Enter" });
