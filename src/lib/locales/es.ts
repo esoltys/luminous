@@ -347,6 +347,8 @@ export const es = {
     reasonUnchecked: {
       library: "Desmarcado",
       playlist: "Lista desmarcada",
+      autoPlaylist: "Lista automática desmarcada",
+      song: "Canción desmarcada",
       artist: "Artista desmarcado",
       album: "Álbum desmarcado",
       folder: "Carpeta desmarcada",
@@ -3277,7 +3279,7 @@ export const es = {
   radio: {
     title: "Radio por internet",
     stationCount: "{count} emisoras",
-    myStationsTab: "Mis emisoras",
+    myStationsTab: "Mi radio",
     discoverTab: "Descubrir",
     optInTitle: "Explorar radio por internet en directo",
     optInDescription:
@@ -3347,9 +3349,9 @@ export const es = {
     },
     importStationListTitle: "¿Importar emisoras de radio?",
     importStationListMessage: {
-      one: "Se encontró {count} emisora en streaming en {files}.\n\n¿Importarla como lista de reproducción de emisoras? Aparecerá en Radio por internet → Mis emisoras → Listas de reproducción de emisoras.",
+      one: "Se encontró {count} emisora en streaming en {files}.\n\n¿Importarla como lista de reproducción de emisoras? Aparecerá en Radio por internet → Mi radio → Listas de reproducción de emisoras.",
       other:
-        "Se encontraron {count} emisoras en streaming en {files}.\n\n¿Importarlas como lista de reproducción de emisoras? Aparecerá en Radio por internet → Mis emisoras → Listas de reproducción de emisoras.",
+        "Se encontraron {count} emisoras en streaming en {files}.\n\n¿Importarlas como lista de reproducción de emisoras? Aparecerá en Radio por internet → Mi radio → Listas de reproducción de emisoras.",
     },
     importStationListConfirm: "Importar",
     stationListImported: {

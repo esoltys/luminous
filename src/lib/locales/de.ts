@@ -350,6 +350,8 @@ export const de = {
     reasonUnchecked: {
       library: "Abgewählt",
       playlist: "Playlist abgewählt",
+      autoPlaylist: "Automatische Playlist abgewählt",
+      song: "Titel abgewählt",
       artist: "Interpret abgewählt",
       album: "Album abgewählt",
       folder: "Ordner abgewählt",
@@ -3285,7 +3287,7 @@ export const de = {
   radio: {
     title: "Internetradio",
     stationCount: "{count} Sender",
-    myStationsTab: "Meine Sender",
+    myStationsTab: "Mein Radio",
     discoverTab: "Entdecken",
     optInTitle: "Live-Internetradio durchsuchen",
     optInDescription:
@@ -3355,9 +3357,9 @@ export const de = {
     },
     importStationListTitle: "Radiosender importieren?",
     importStationListMessage: {
-      one: "{count} Streaming-Sender in {files} gefunden.\n\nAls Sender-Wiedergabeliste importieren? Sie erscheint unter Internetradio → Meine Sender → Sender-Wiedergabelisten.",
+      one: "{count} Streaming-Sender in {files} gefunden.\n\nAls Sender-Wiedergabeliste importieren? Sie erscheint unter Internetradio → Mein Radio → Sender-Wiedergabelisten.",
       other:
-        "{count} Streaming-Sender in {files} gefunden.\n\nAls Sender-Wiedergabeliste importieren? Sie erscheint unter Internetradio → Meine Sender → Sender-Wiedergabelisten.",
+        "{count} Streaming-Sender in {files} gefunden.\n\nAls Sender-Wiedergabeliste importieren? Sie erscheint unter Internetradio → Mein Radio → Sender-Wiedergabelisten.",
     },
     importStationListConfirm: "Importieren",
     stationListImported: {

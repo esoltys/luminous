@@ -1,6 +1,23 @@
 import { listen } from "@tauri-apps/api/event";
 import { i18n } from "../stores/i18n.svelte";
-import type { ConnectedDevice, DeviceStorage, SyncSettings, TargetFormat } from "../types";
+import type {
+  ConnectedDevice,
+  DeviceStorage,
+  SyncSettings,
+  SyncSourceRef,
+  TargetFormat,
+} from "../types";
+
+/** The preview's "Unchecked …" reason for each source kind. A Record, so a new kind fails the type check until it has a key (#2536). */
+export const UNCHECKED_REASON_KEYS: Record<SyncSourceRef["kind"], string> = {
+  library: "devices.reasonUnchecked.library",
+  playlist: "devices.reasonUnchecked.playlist",
+  autoPlaylist: "devices.reasonUnchecked.autoPlaylist",
+  song: "devices.reasonUnchecked.song",
+  artist: "devices.reasonUnchecked.artist",
+  album: "devices.reasonUnchecked.album",
+  folder: "devices.reasonUnchecked.folder",
+};
 
 /** The name a connected device is shown by: its nickname, else the name it reports. */
 export function deviceName(device: ConnectedDevice): string {

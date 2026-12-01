@@ -320,6 +320,32 @@ Measured on 2026-11-26 in scratch profiles over the same 4,064-track library, on
 
 **Speed.** Settled CPU is near zero across idle, scan, and grid scenarios (down from 1.3–2.2% in 4.0.0) and playback CPU dropped from 2.6% to 0.8%, reflecting opt-in background integrity/provenance checks (#2189). Forced full rescan dropped from 118.0s in 4.0.0 to 2.5s in 4.1.0, and startup improved from 1.0s to 0.6s. Binary size grew from 54.6 MB to 60.5 MB. Zero stall warnings in any scenario.
 
+### 2026.12.0 vs. 4.1 (Windows)
+
+![Memory: 2026.12.0 vs. 4.1.0](performance-4.1.0-vs-2026.12.0.png)
+
+| Scenario | Private bytes Δ | Working set Δ | Peak private bytes Δ | Peak working set Δ |
+| --- | --- | --- | --- | --- |
+| Idle | −34.4 MB (−7.1%) | +16.3 MB (+3.3%) | +21.1 MB (+3.2%) | +22.2 MB (+4.2%) |
+| After full scan | −16.8 MB (−4.2%) | −4.3 MB (−0.8%) | −172.0 MB (−26.7%) | −27.8 MB (−4.7%) |
+| During playback (EQ + analyzer on) | −11.1 MB (−2.2%) | −5.2 MB (−0.9%) | −14.4 MB (−2.8%) | −4.2 MB (−0.8%) |
+| First scan (with artwork) | +137.9 MB (+32.4%) | +92.8 MB (+17.8%) | +59.7 MB (+9.2%) | +90.2 MB (+16.7%) |
+| Albums grid scrolled (thumbnails) | +4.6 MB (+0.6%) | +0.4 MB (+0.1%) | +4.9 MB (+0.6%) | −9.1 MB (−1.5%) |
+
+Measured on 2026-12-01 in scratch profiles over the same 4,250-track library, playing the baseline track. 4.1.0 is the `v4.1.0` tag built in its own worktree; 2026.12.0 is the release branch at `76b86f58`. 2026.12.0 was run twice: the first run, against a cold drive cache, took 222.8s for the first scan; the warm rerun, which the table and chart use, took 2.3s against 4.1.0's 2.7s.
+
+**Memory.** Idle (−7.1%), after-full-scan (−4.2%) and playback (−2.2%) private bytes are lower, and the Albums grid is flat. The first-scan row is not a settled reading: with the scan now taking about two seconds, the 20s settle ends while 2026.12.0 is still building Home's new mixes (Daily Mixes, On Repeat, Rewind) and Discover suggestions, which cost a transient +40 MB about 30s after the scan. A diagnostic run with 15 samples instead of 5 (not in the history CSV) showed private bytes settling at 456 MB against 4.1.0's 425 MB, +7%; after a relaunch the same profile is 7% below 4.1.0, so the difference is that session's work rather than a leak.
+
+| Scenario | CPU, settled (% of machine) | CPU used by the work (CPU-seconds) | Time |
+| --- | --- | --- | --- |
+| Idle | 0.0 → 0.0 | | startup 0.5s → 0.6s |
+| After full scan | 0.1 → 0.0 | 21.4 → 18.0 | forced scan 2.6s → 2.4s |
+| Playback (EQ + analyzer on) | 0.7 → 0.8 | | |
+| First scan (with artwork) | 0.1 → 0.3 | 21.8 → 19.2 | 2.7s → 2.3s |
+| Albums grid scrolled | 0.1 → 0.1 | 14.6 → 17.2 | |
+
+**Speed.** Scans are slightly faster and use less CPU; the Albums grid scroll uses 2.6 more CPU-seconds. Binary size grew from 60.5 MB to 63.1 MB. Zero stall warnings in any scenario.
+
 ### Trend across versions (Windows)
 
 ![Memory by version](performance-trend.png)

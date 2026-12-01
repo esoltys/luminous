@@ -4,7 +4,13 @@
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize } from "../../utils/formatters";
-  import { conversionLabel, deviceName, deviceStorage, storageName } from "../../utils/devices";
+  import {
+    UNCHECKED_REASON_KEYS,
+    conversionLabel,
+    deviceName,
+    deviceStorage,
+    storageName,
+  } from "../../utils/devices";
   import type {
     ConnectedDevice,
     SyncChangeList,
@@ -127,9 +133,7 @@
       case "leftSource":
         return i18n.t("devices.reasonLeft", { source: sourceName(r.source) });
       case "unselected":
-        return r.source
-          ? i18n.t(`devices.reasonUnchecked.${r.source.kind}`)
-          : i18n.t("devices.reasonUnchecked.library");
+        return i18n.t(UNCHECKED_REASON_KEYS[r.source?.kind ?? "library"]);
       case "deletedFromLibrary":
         return i18n.t("devices.reasonDeleted");
       case "tagsChanged":

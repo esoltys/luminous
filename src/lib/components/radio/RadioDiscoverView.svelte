@@ -6,6 +6,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioDirectoryOrder } from "../../types";
   import Select from "../Select.svelte";
+  import { radioCountryName, radioLanguageName } from "../../utils/radioNames";
   import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
 
   const MIN_BITRATE_OPTIONS = [64, 128, 192, 256, 320];
@@ -88,7 +89,7 @@
       <option value="">{i18n.t("radio.allCountries")}</option>
       {#each radioStore.facets.countries as c (c.code ?? c.name)}
         <option value={c.code ?? c.name}>
-          {c.name} ({c.stationcount})
+          {radioCountryName(c.code, c.name, i18n.currentLocale)} ({c.stationcount})
         </option>
       {/each}
     </Select>
@@ -102,7 +103,7 @@
       <option value="">{i18n.t("radio.allLanguages")}</option>
       {#each radioStore.facets.languages as lang (lang.name)}
         <option value={lang.name}>
-          {lang.name} ({lang.stationcount})
+          {radioLanguageName(lang.name, i18n.currentLocale)} ({lang.stationcount})
         </option>
       {/each}
     </Select>

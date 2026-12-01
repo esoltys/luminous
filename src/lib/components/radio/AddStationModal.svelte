@@ -12,6 +12,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioConnectionTestResult, RadioDirectoryStation } from "../../types";
   import Modal from "../Modal.svelte";
+  import { radioCountryName } from "../../utils/radioNames";
 
   interface Props {
     station?: RadioDirectoryStation | null;
@@ -255,7 +256,7 @@
     {#if isReadOnly && station && (station.country || station.codec || station.bitrate > 0)}
       <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-text-secondary">
         {#if station.country}
-          <span>{station.country}</span>
+          <span>{radioCountryName(station.countrycode, station.country, i18n.currentLocale)}</span>
         {/if}
         {#if station.codec}
           <span>{station.codec}</span>

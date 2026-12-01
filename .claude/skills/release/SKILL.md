@@ -26,7 +26,7 @@ needs updating to match. Work through it in order:
 3. **Content**: update the user manual (`docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK}.html`) for
    any user-facing changes, editing every guide in the same change. Regenerate screenshots for
    changed views with your own Luminous closed by launching Capture Studio in `esoltys/luminous-store` (`bun run studio`)
-   and executing the guide recipes targeting `docs/user-guide/assets/`. Read the resulting PNGs — at least en-CA, en-US and
+   and executing the guide recipes targeting `docs/user-guide/assets/`. Read the resulting PNGs — at least en-CA and
    ru or uk. Write `docs/release-notes/vX.Y.Z.md` (chores do not need to be listed). Prepare the
    Store listing in `esoltys/luminous-store` as its own PR: compose Store screenshots with Capture Studio,
    update `ReleaseNotes` and captions in every `listing.csv` column, then run a dry run.

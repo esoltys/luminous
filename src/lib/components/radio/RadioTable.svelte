@@ -44,6 +44,7 @@
     type RadioColumnKey,
     type RadioTableColumnDef,
   } from "../../utils/radioColumns";
+  import { radioCountryName, radioLanguageList } from "../../utils/radioNames";
   import { rowTops, visibleRows } from "../../utils/rowWindow";
   import EmptyState from "../EmptyState.svelte";
   import NowPlayingBars from "../NowPlayingBars.svelte";
@@ -460,11 +461,11 @@
     </div>
   {:else if col.key === "country"}
     <div class="truncate pr-3 text-brand-text-primary">
-      {station.country || "—"}
+      {radioCountryName(station.countrycode, station.country, i18n.currentLocale) || "—"}
     </div>
   {:else if col.key === "language"}
-    <div class="truncate pr-3 text-brand-text-primary capitalize">
-      {station.language || "—"}
+    <div class="truncate pr-3 text-brand-text-primary">
+      {radioLanguageList(station.language, i18n.currentLocale) || "—"}
     </div>
   {:else if col.key === "tags"}
     {@const tagList = parseTags(station.tags)}

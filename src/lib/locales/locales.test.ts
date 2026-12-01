@@ -20,6 +20,7 @@ import {
   localePickerGroups,
   manualLanguageForLocale,
 } from "./index";
+import { UNCHECKED_REASON_KEYS } from "../utils/devices";
 
 const PLURAL_CATEGORIES = new Set(["zero", "one", "two", "few", "many", "other"]);
 
@@ -979,5 +980,13 @@ describe("Inline-fallback keys", () => {
       missing,
       `Keys used with an inline fallback but missing from en.ts:\n${missing.join("\n")}`,
     ).toEqual([]);
+  });
+});
+
+describe("Device sync preview reasons", () => {
+  it("every sync source kind has an English unchecked reason (#2536)", () => {
+    const flatEn = flatten(en);
+    const missing = Object.values(UNCHECKED_REASON_KEYS).filter((key) => !flatEn[key]);
+    expect(missing).toEqual([]);
   });
 });
