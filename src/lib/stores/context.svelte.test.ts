@@ -217,18 +217,15 @@ describe("contextStore", () => {
     ]);
   });
 
-  it("hides CritiqueBrainz for an artist but exposes the rating for an album", async () => {
+  it("exposes the CritiqueBrainz rating via communityRating without adding a sidebar section", async () => {
     context = ctx({ critiquebrainz_rating: 4.2, critiquebrainz_review_count: 7 });
     const withRg = song(1, { musicbrainz_release_group_id: MBID });
     const artistView = await mount(() => artist(withRg));
-    const external = artistView.sections.find((s) => s.id === "external");
-    expect(external).toBeUndefined();
+    expect(artistView.sections.every((s) => s.id !== "links" || s.items.length > 0)).toBe(true);
     expect(artistView.communityRating).toMatchObject({ rating: 4.2, source: "critiquebrainz" });
     const albumView = await mount(() => album(withRg));
-    const albumExternal = albumView.sections.find((s) => s.id === "external");
-    expect(
-      albumExternal && albumExternal.id === "external" && albumExternal.critiquebrainz,
-    ).toMatchObject({ rating: 4.2 });
+    expect(albumView.communityRating).toMatchObject({ rating: 4.2, source: "critiquebrainz" });
+    expect(albumView.sections.map((s) => s.id)).not.toContain("external");
   });
 
   it("omits the events section when no events are returned even if MBIDs or links exist", async () => {

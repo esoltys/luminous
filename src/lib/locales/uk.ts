@@ -1833,8 +1833,6 @@ export const uk = {
       many: "({count} голосів)",
       other: "({count} голосу)",
     },
-    critiquebrainzSectionLabel: "CritiqueBrainz",
-    critiquebrainzRatingLabel: "Оцінка спільноти",
     listenbrainzSectionLabel: "ListenBrainz",
     listenbrainzArtistLabel: "Виконавець",
     listenbrainzAlbumArtistLabel: "Виконавець альбому",

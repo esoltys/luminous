@@ -57,11 +57,7 @@ export type InfoSection =
       bandsintownUrl: string | null;
       musicbrainzUrl: string | null;
     }
-  | { id: "links"; items: LinkItem[] }
-  | {
-      id: "external";
-      critiquebrainz: { rating: number; count?: number; releaseGroupMbid?: string };
-    };
+  | { id: "links"; items: LinkItem[] };
 
 export interface CommunityRatingInfo {
   rating: number;
@@ -375,16 +371,6 @@ export class ContextView {
       ]);
       if (items.length > 0) sections.push({ id: "links", items });
     }
-
-    const cb =
-      subject.kind !== "artist" && ctx?.critiquebrainz_rating != null
-        ? {
-            rating: ctx.critiquebrainz_rating,
-            count: ctx.critiquebrainz_review_count,
-            releaseGroupMbid: subject.song.musicbrainz_release_group_id ?? undefined,
-          }
-        : null;
-    if (cb) sections.push({ id: "external", critiquebrainz: cb });
 
     return sections;
   }

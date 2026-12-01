@@ -1841,8 +1841,6 @@ export const ru = {
       many: "({count} голосов)",
       other: "({count} голоса)",
     },
-    critiquebrainzSectionLabel: "CritiqueBrainz",
-    critiquebrainzRatingLabel: "Оценка сообщества",
     listenbrainzSectionLabel: "ListenBrainz",
     listenbrainzArtistLabel: "Исполнитель",
     listenbrainzAlbumArtistLabel: "Исполнитель альбома",

@@ -1729,8 +1729,6 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "({count} vote)",
       other: "({count} votes)",
     },
-    critiquebrainzSectionLabel: "CritiqueBrainz",
-    critiquebrainzRatingLabel: "Note de la communauté",
     listenbrainzSectionLabel: "ListenBrainz",
     listenbrainzArtistLabel: "Artiste",
     listenbrainzAlbumArtistLabel: "Artiste de l'album",

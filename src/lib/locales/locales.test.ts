@@ -161,7 +161,6 @@ const IDENTICAL_OK_FR = new Set([
   "picard.integrationTitle", // "MusicBrainz Picard"
   "playerBar.albumLabel", // "Album"
   "playerBar.channelsMono", // "Mono"
-  "playerBar.critiquebrainzSectionLabel", // "CritiqueBrainz"
   "playerBar.dynamicRangeRms", // "RMS {value} dB"
   "playerBar.formatLabel", // "Format"
   "playerBar.genreLabel", // "Genre"
@@ -287,7 +286,6 @@ const IDENTICAL_OK_IT = new Set<string>([
   "playerBar.dynamicRangeRms", // "RMS {value} dB"
   "playerBar.musicbrainzSectionLabel", // "MusicBrainz"
   "playerBar.wikipediaSectionLabel", // "Wikipedia"
-  "playerBar.critiquebrainzSectionLabel", // "CritiqueBrainz"
   "playerBar.listenbrainzSectionLabel", // "ListenBrainz"
   "playerBar.listenbrainzAlbumLabel", // "Album"
   "miniplayer.title", // "Miniplayer"
@@ -377,7 +375,6 @@ const IDENTICAL_OK_ES = new Set<string>([
   "playerBar.dynamicRangeRms", // "RMS {value} dB"
   "playerBar.musicbrainzSectionLabel", // "MusicBrainz"
   "playerBar.wikipediaSectionLabel", // "Wikipedia"
-  "playerBar.critiquebrainzSectionLabel", // "CritiqueBrainz"
   "playerBar.listenbrainzSectionLabel", // "ListenBrainz"
   "tagEditor.bpmField", // "BPM"
   "tagEditor.camelotHint", // "Camelot {code}"
@@ -498,7 +495,6 @@ const IDENTICAL_OK_DE = new Set<string>([
   "playerBar.musicbrainzSectionLabel",
   "playerBar.barcodeLabel",
   "playerBar.wikipediaSectionLabel",
-  "playerBar.critiquebrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
   "playerBar.listenbrainzAlbumLabel",
   "miniplayer.title",
@@ -585,7 +581,6 @@ const IDENTICAL_OK_UK = new Set<string>([
   "playlists.bpmAutoPlaylist", // BPM
   "settings.autoPlaylistsBpm", // BPM
   "playerBar.musicbrainzSectionLabel", // MusicBrainz
-  "playerBar.critiquebrainzSectionLabel", // CritiqueBrainz
   "playerBar.listenbrainzSectionLabel", // ListenBrainz
   "tagEditor.bpmField", // BPM
   "tagEditor.camelotHint", // "Camelot {code}"
@@ -630,7 +625,6 @@ const IDENTICAL_OK_RU = new Set<string>([
   "playlists.bpmAutoPlaylist", // BPM
   "settings.autoPlaylistsBpm", // BPM
   "playerBar.musicbrainzSectionLabel", // MusicBrainz
-  "playerBar.critiquebrainzSectionLabel", // CritiqueBrainz
   "playerBar.listenbrainzSectionLabel", // ListenBrainz
   "tagEditor.bpmField", // BPM
   "tagEditor.camelotHint", // "Camelot {code}"

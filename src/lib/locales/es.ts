@@ -1715,8 +1715,6 @@ export const es = {
       one: "({count} voto)",
       other: "({count} votos)",
     },
-    critiquebrainzSectionLabel: "CritiqueBrainz",
-    critiquebrainzRatingLabel: "Valoración de la comunidad",
     listenbrainzSectionLabel: "ListenBrainz",
     listenbrainzArtistLabel: "Artista",
     listenbrainzAlbumArtistLabel: "Artista del álbum",
