@@ -3444,7 +3444,6 @@ export const de = {
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
-    salmonRunScoreboardReset: "Punktestand zurücksetzen",
     vuMeter: "VU-Meter",
     vu: {
       left: "LINKS",

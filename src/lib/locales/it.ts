@@ -3427,7 +3427,6 @@ export const it = {
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
-    salmonRunScoreboardReset: "Azzera punteggio",
     vuMeter: "Indicatori VU",
     vu: {
       left: "SINISTRO",

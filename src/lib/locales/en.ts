@@ -3353,7 +3353,6 @@ export const en = {
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
     salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
-    salmonRunScoreboardReset: "Reset score",
     vuMeter: "VU meter",
     vu: {
       left: "LEFT",

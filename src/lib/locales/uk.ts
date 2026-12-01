@@ -3629,7 +3629,6 @@ export const uk = {
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",
     salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",
-    salmonRunScoreboardReset: "Скинути рахунок",
     vuMeter: "VU-метр",
     vu: {
       left: "ЛІВИЙ",

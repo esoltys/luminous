@@ -263,11 +263,6 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
         playerStore.currentSong = { ...mockSong, id: 44 };
         await tick();
         expect(getByTestId("salmon-run-winner")).toHaveAttribute("data-winner", "salmon");
-
-        await fireEvent.click(getByTestId("salmon-run-scoreboard"));
-        await tick();
-        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
-        expect(queryByTestId("salmon-run-winner")).toBeNull();
       } finally {
         playerStore.currentSong = mockSong;
         salmonRunScore.reset();

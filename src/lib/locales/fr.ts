@@ -3451,7 +3451,6 @@ export const fr: DeepStringRecord<typeof en> = {
     vectorscope: "Vectorscope",
     salmonRun: "Montaison des saumons",
     salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
-    salmonRunScoreboardReset: "Réinitialiser le score",
     vuMeter: "Vumètre",
     vu: {
       left: "GAUCHE",

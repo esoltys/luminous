@@ -3640,7 +3640,6 @@ export const ru = {
     vectorscope: "Векторскоп",
     salmonRun: "Ход лосося",
     salmonRunScoreboard: "Лососи {salmon} • Медведи {bears}",
-    salmonRunScoreboardReset: "Сбросить счёт",
     vuMeter: "VU-метр",
     vu: {
       left: "ЛЕВЫЙ",
