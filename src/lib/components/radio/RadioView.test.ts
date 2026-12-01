@@ -397,6 +397,7 @@ describe("RadioView", () => {
           tags: ["Folk Metal"],
           country: null,
           lang: null,
+          codec: null,
           minBitrate: null,
           order: "clickcount",
           limit: 100,
@@ -829,5 +830,37 @@ describe("RadioView", () => {
       expect(failed?.status).toBe("failed");
       expect(failed?.error).toContain("Network timeout");
     });
+  });
+
+  it("places Import Radio Playlist in the overflow menu instead of the toolbar (#2527)", async () => {
+    const status: RadioDirectoryStatus = {
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: 1700000000,
+      lastFullSyncAt: 1700000000,
+      nextAutoSyncAt: null,
+      syncInProgress: false,
+      lastError: null,
+      attributionUrl: "https://www.radio-browser.info",
+    };
+
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_radio_directory_status") return status;
+      if (cmd === "get_saved_radio_stations") return [];
+      if (cmd === "get_recent_radio_stations") return [];
+      if (cmd === "get_radio_playlist_ids") return [];
+      if (cmd === "get_radio_directory_facets") return defaultFacets;
+      if (cmd === "query_radio_directory") return [makeStation()];
+      return null;
+    });
+
+    render(RadioView);
+
+    const overflowBtn = await screen.findByTestId("radio-overflow-btn");
+    expect(screen.queryByText("Import Radio Playlist")).not.toBeInTheDocument();
+
+    await fireEvent.click(overflowBtn);
+    expect(await screen.findByText("Import Radio Playlist")).toBeInTheDocument();
   });
 });

@@ -3403,6 +3403,8 @@ export const de = {
     anyCountry: "Beliebiges Land",
     languageFilter: "Sprache",
     anyLanguage: "Beliebige Sprache",
+    codecFilter: "Codec",
+    anyCodec: "Beliebiger Codec",
     minBitrateFilter: "Mindestbitrate",
     sortOrder: "Sortierung",
     stationLimit: "Max. Sender",

@@ -3386,6 +3386,8 @@ export const it = {
     anyCountry: "Qualsiasi paese",
     languageFilter: "Lingua",
     anyLanguage: "Qualsiasi lingua",
+    codecFilter: "Codec",
+    anyCodec: "Qualsiasi codec",
     minBitrateFilter: "Bitrate minimo",
     sortOrder: "Ordine",
     stationLimit: "Stazioni massime",

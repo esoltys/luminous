@@ -3599,6 +3599,8 @@ export const ru = {
     anyCountry: "Любая страна",
     languageFilter: "Язык",
     anyLanguage: "Любой язык",
+    codecFilter: "Кодек",
+    anyCodec: "Любой кодек",
     minBitrateFilter: "Мин. битрейт",
     sortOrder: "Сортировка",
     stationLimit: "Макс. станций",

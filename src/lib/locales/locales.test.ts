@@ -150,6 +150,7 @@ const IDENTICAL_OK_FR = new Set([
   "equalizer.rockPreset", // "Rock"
   "radio.columnName", // "Station"
   "radio.columnCodec", // "Codec"
+  "radio.codecFilter", // "Codec"
   "radio.columnVotes", // "Votes"
   "radio.columnGroupStation", // "Station"
   "loudness.modeAlbum", // "Album"
@@ -247,6 +248,7 @@ const IDENTICAL_OK_IT = new Set<string>([
   "collection.columnBitrate", // "Bitrate"
   "radio.sortBitrate", // "Bitrate"
   "radio.columnCodec", // "Codec"
+  "radio.codecFilter", // "Codec"
   "radio.columnBitrate", // "Bitrate"
   "radio.columnGroupDirectory", // "Directory"
   "collection.columnBpm", // "BPM"
@@ -441,6 +443,7 @@ const IDENTICAL_OK_DE = new Set<string>([
   "radio.sortBitrate", // "Bitrate"
   "radio.columnTags", // "Tags"
   "radio.columnCodec", // "Codec"
+  "radio.codecFilter", // "Codec"
   "radio.columnBitrate", // "Bitrate"
   "radio.columnStatus", // "Status"
   "sidebar.scanningPhaseLabel",

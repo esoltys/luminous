@@ -406,21 +406,25 @@ pub async fn create_radio_station_list(
 }
 
 /// Updates an existing dynamic radio station list's name and filters, and
-/// repopulates it immediately (#2006).
+/// repopulates it immediately, announcing `playlists-changed` so open views
+/// reload the updated stations (#2006, #2527).
 #[tauri::command]
 pub async fn update_radio_station_list(
     playlist_id: i64,
     name: String,
     spec: RadioStationListSpec,
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<Playlist, String> {
     let spec_str = spec.to_spec_string();
-    crate::playlist::with_playlists(&state.playlists, move |pm| {
+    let updated = crate::playlist::with_playlists(&state.playlists, move |pm| {
         pm.rename_playlist(playlist_id, &name)?;
         apply_radio_spec_and_fetch(pm, playlist_id, &spec_str)
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+    let _ = tauri::Emitter::emit(&app, "playlists-changed", vec![playlist_id]);
+    Ok(updated)
 }
 
 async fn resolve_station_inputs(

@@ -3588,6 +3588,8 @@ export const uk = {
     anyCountry: "Будь-яка країна",
     languageFilter: "Мова",
     anyLanguage: "Будь-яка мова",
+    codecFilter: "Кодек",
+    anyCodec: "Будь-який кодек",
     minBitrateFilter: "Мін. бітрейт",
     sortOrder: "Сортування",
     stationLimit: "Макс. станцій",

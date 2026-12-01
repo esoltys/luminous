@@ -30,6 +30,7 @@
   let selectedTags = $state<string[]>(initialEditing?.spec.tags ?? []);
   let country = $state(initialEditing?.spec.country ?? "");
   let lang = $state(initialEditing?.spec.lang ?? "");
+  let codec = $state(initialEditing?.spec.codec ?? "");
   let minBitrate = $state(
     initialEditing?.spec.minBitrate ? String(initialEditing.spec.minBitrate) : "",
   );
@@ -41,7 +42,11 @@
 
   onMount(() => {
     void radioStore.loadStationListTags();
-    if (radioStore.facets.countries.length === 0 || radioStore.facets.languages.length === 0) {
+    if (
+      radioStore.facets.countries.length === 0 ||
+      radioStore.facets.languages.length === 0 ||
+      radioStore.facets.codecs.length === 0
+    ) {
       void radioStore.loadFacets();
     }
   });
@@ -95,6 +100,7 @@
       tags: selectedTags,
       country: country.trim() ? country.trim().toUpperCase() : null,
       lang: lang.trim() ? lang.trim().toLowerCase() : null,
+      codec: codec.trim() ? codec.trim().toUpperCase() : null,
       minBitrate: minBitrate ? Number.parseInt(minBitrate, 10) : null,
       order,
       limit: Number.parseInt(limit, 10) || 100,
@@ -314,6 +320,26 @@
 
         <div class="space-y-1">
           <label
+            for="station-list-codec"
+            class="block text-xs font-medium text-brand-text-secondary"
+          >
+            {i18n.t("radio.codecFilter")}
+          </label>
+          <Select
+            id="station-list-codec"
+            class={selectClass}
+            value={codec}
+            onchange={(e) => (codec = e.currentTarget.value)}
+          >
+            <option value="">{i18n.t("radio.anyCodec")}</option>
+            {#each radioStore.facets.codecs as c (c.name)}
+              <option value={c.name}>{c.name} ({c.stationcount})</option>
+            {/each}
+          </Select>
+        </div>
+
+        <div class="space-y-1">
+          <label
             for="station-list-bitrate"
             class="block text-xs font-medium text-brand-text-secondary"
           >
@@ -353,24 +379,27 @@
             <option value="name">{i18n.t("radio.sortName")}</option>
           </Select>
         </div>
-      </div>
 
-      <div class="space-y-1">
-        <label for="station-list-limit" class="block text-xs font-medium text-brand-text-secondary">
-          {i18n.t("radio.stationLimit")}
-        </label>
-        <Select
-          id="station-list-limit"
-          class={selectClass}
-          value={limit}
-          onchange={(e) => (limit = e.currentTarget.value)}
-        >
-          <option value="25">25</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-          <option value="200">200</option>
-          <option value="500">500</option>
-        </Select>
+        <div class="space-y-1">
+          <label
+            for="station-list-limit"
+            class="block text-xs font-medium text-brand-text-secondary"
+          >
+            {i18n.t("radio.stationLimit")}
+          </label>
+          <Select
+            id="station-list-limit"
+            class={selectClass}
+            value={limit}
+            onchange={(e) => (limit = e.currentTarget.value)}
+          >
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </Select>
+        </div>
       </div>
 
       {#if errorMsg}

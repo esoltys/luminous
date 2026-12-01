@@ -169,4 +169,50 @@ describe("StationListModal.svelte — keyword search (#2474)", () => {
       }),
     });
   });
+
+  it("submits selected codec in RadioStationListSpec and pre-populates codec when editing", async () => {
+    radioStore.facets = {
+      tags: [],
+      countries: [],
+      languages: [],
+      codecs: [
+        { name: "MP3", stationcount: 100 },
+        { name: "FLAC", stationcount: 12 },
+      ],
+    };
+
+    const onClose = vi.fn();
+    const { getByTestId, getByLabelText } = render(StationListModal, {
+      props: {
+        editing: {
+          id: 7,
+          name: "Lossless Radio",
+          spec: {
+            tags: [],
+            codec: "FLAC",
+            order: "clickcount",
+            limit: 100,
+          },
+        },
+        onClose,
+      },
+    });
+
+    const codecSelect = getByLabelText("Codec") as HTMLSelectElement;
+    expect(codecSelect.value).toBe("FLAC");
+
+    await fireEvent.change(codecSelect, { target: { value: "MP3" } });
+    await tick();
+
+    await fireEvent.submit(getByTestId("station-list-modal"));
+    await tick();
+
+    expect(mockInvoke).toHaveBeenCalledWith("update_radio_station_list", {
+      playlistId: 7,
+      name: "Lossless Radio",
+      spec: expect.objectContaining({
+        codec: "MP3",
+      }),
+    });
+  });
 });

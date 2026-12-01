@@ -25,7 +25,7 @@ pub const DEFAULT_RADIO_LIST_LIMIT: usize = 100;
 const MAX_RADIO_LIST_LIMIT: usize = 500;
 
 /// Structured representation of a dynamic radio station list spec
-/// (`radio:search=jazz;tag=jazz,folk metal;country=CA;lang=english;minbitrate=96;order=clickcount;limit=100`).
+/// (`radio:search=jazz;tag=jazz,folk metal;country=CA;lang=english;codec=MP3;minbitrate=96;order=clickcount;limit=100`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RadioStationListSpec {
@@ -35,6 +35,8 @@ pub struct RadioStationListSpec {
     pub tags: Vec<String>,
     pub country: Option<String>,
     pub lang: Option<String>,
+    #[serde(default)]
+    pub codec: Option<String>,
     pub min_bitrate: Option<i32>,
     #[serde(default)]
     pub order: crate::radio_directory::RadioDirectoryOrder,
@@ -53,6 +55,7 @@ impl Default for RadioStationListSpec {
             tags: Vec::new(),
             country: None,
             lang: None,
+            codec: None,
             min_bitrate: None,
             order: crate::radio_directory::RadioDirectoryOrder::Clickcount,
             limit: DEFAULT_RADIO_LIST_LIMIT,
@@ -106,6 +109,10 @@ impl RadioStationListSpec {
                 "lang" | "language" => {
                     let lower = val.to_lowercase();
                     parsed.lang = (!lower.is_empty()).then_some(lower);
+                }
+                "codec" => {
+                    let upper = val.to_ascii_uppercase();
+                    parsed.codec = (!upper.is_empty()).then_some(upper);
                 }
                 "minbitrate" | "min_bitrate" => {
                     parsed.min_bitrate = val.parse::<i32>().ok().filter(|&b| b > 0);
@@ -162,6 +169,12 @@ impl RadioStationListSpec {
                 parts.push(format!("lang={clean}"));
             }
         }
+        if let Some(ref codec) = self.codec {
+            let clean = codec.trim().to_ascii_uppercase();
+            if !clean.is_empty() {
+                parts.push(format!("codec={clean}"));
+            }
+        }
         if let Some(br) = self.min_bitrate.filter(|&b| b > 0) {
             parts.push(format!("minbitrate={br}"));
         }
@@ -206,6 +219,7 @@ fn resolve_radio_spec(db: &Arc<Database>, spec: &RadioStationListSpec) -> Result
         tags: expanded_tags,
         countrycode: spec.country.clone(),
         language: spec.lang.clone(),
+        codec: spec.codec.clone(),
         min_bitrate: spec.min_bitrate,
         hide_unsupported: true,
         order_by: spec.order,
@@ -1399,6 +1413,7 @@ mod tests {
             tags: vec!["Folk Metal".to_string(), "Jazz".to_string()],
             country: Some("CA".to_string()),
             lang: Some("english".to_string()),
+            codec: Some("MP3".to_string()),
             min_bitrate: Some(96),
             order: crate::radio_directory::RadioDirectoryOrder::Votes,
             limit: 50,
@@ -1406,7 +1421,7 @@ mod tests {
         let encoded = spec.to_spec_string();
         assert_eq!(
             encoded,
-            "radio:search=cbc%3B radio;tag=Folk Metal,Jazz;country=CA;lang=english;minbitrate=96;order=votes;limit=50"
+            "radio:search=cbc%3B radio;tag=Folk Metal,Jazz;country=CA;lang=english;codec=MP3;minbitrate=96;order=votes;limit=50"
         );
         let decoded = RadioStationListSpec::parse(&encoded).expect("should parse radio: spec");
         assert_eq!(decoded, spec);
@@ -1490,6 +1505,39 @@ mod tests {
         assert_eq!(
             updated_tracks[1].song.as_ref().unwrap().path.as_deref(),
             Some("radio://uuid-3")
+        );
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn radio_station_list_filters_by_codec() {
+        let (db, temp_dir) = setup_test_db();
+        let db_arc = std::sync::Arc::new(db);
+        {
+            let conn = db_arc.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO radio_directory
+                 (stationuuid, name, url_resolved, tags, country, countrycode, language, codec, bitrate, hls, votes, clickcount, lastcheckok, updated_at)
+                 VALUES
+                 ('uuid-mp3', 'MP3 Station', 'http://stream.test/mp3', 'jazz', 'Canada', 'CA', 'english', 'MP3', 128, 0, 10, 500, 1, 1000),
+                 ('uuid-flac', 'FLAC Station', 'http://stream.test/flac', 'jazz', 'Canada', 'CA', 'english', 'FLAC', 960, 0, 10, 500, 1, 1000)",
+                [],
+            )
+            .unwrap();
+        }
+
+        let mut manager = PlaylistManager::new(db_arc).unwrap();
+        let pl = manager.create_playlist("FLAC Jazz").unwrap();
+        manager
+            .set_playlist_dynamic_spec(pl.id, "radio:tag=jazz;codec=FLAC")
+            .unwrap();
+
+        let tracks = manager.get_playlist_tracks(pl.id).unwrap();
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(
+            tracks[0].song.as_ref().unwrap().path.as_deref(),
+            Some("radio://uuid-flac")
         );
 
         let _ = std::fs::remove_dir_all(temp_dir);
