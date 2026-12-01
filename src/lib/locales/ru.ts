@@ -1442,7 +1442,7 @@ export const ru = {
     populationModeFavourites: "Избранное",
     populationModeFamiliar: "Основное",
     populationModeDiscover: "Открытия",
-    populationModeDeepCuts: "Редкое",
+    populationModeDeepCuts: "Редкие песни",
     populationModeTooltipAll: "Каждый раз перемешивать всю библиотеку",
     populationModeTooltipFavourites: "Песни с самыми высокими оценками",
     populationModeTooltipFamiliar: "Предпочитать самые прослушиваемые песни",
@@ -1456,7 +1456,7 @@ export const ru = {
     populationModeEmptyDiscover:
       "Все открытия прослушаны! Смените режим заполнения или нажмите «Обновить», чтобы получить новую подборку.",
     populationModeEmptyDeepCuts:
-      "Всё редкое прослушано! Смените режим заполнения или нажмите «Обновить», чтобы послушать ещё.",
+      "Все редкие песни прослушаны! Смените режим заполнения или нажмите «Обновить», чтобы послушать ещё.",
     genreAutoPlaylist: "Жанр",
     artistTagAutoPlaylist: "Тег исполнителя",
     decadeAutoPlaylist: "Десятилетие",
