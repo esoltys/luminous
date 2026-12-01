@@ -567,6 +567,10 @@ export class FishLadderRenderer {
     const n0 = ladder.notchY[slot];
     const nw = ladder.notchW[slot];
     for (let y = n0; y < n0 + nw; y++) {
+      // Match the weir-notch top square to the animated fall water spilling out of it.
+      const lipBand = (((1 + phase + y * 0.7) % 3) + 3) % 3 < 1 ? 0.25 : 0;
+      const lipR = Math.max(0, this.rung(Math.min(1, base + lipBand)));
+      this.view.cube(ctx, x - 1, y, high - 1, 1, p.foam[lipR], FACE_TOP);
       for (let z = low; z < high; z++) {
         const band = (((high - z + phase + y * 0.7) % 3) + 3) % 3 < 1 ? 0.25 : 0;
         const r = Math.max(0, this.rung(Math.min(1, base + band)));
