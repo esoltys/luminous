@@ -83,7 +83,7 @@
   >
     <div class="flex items-center justify-between px-3 py-2">
       <div class="flex items-center gap-1.5 text-xs font-semibold text-brand-text-secondary">
-        <Compass class="w-3.5 h-3.5 shrink-0" />
+        <Compass class="w-3.5 h-3.5 text-brand-accent shrink-0" />
         <h3>{i18n.t("discover.similarTitle", {}, "Similar Outside Library")}</h3>
       </div>
       {#if totalPages > 1}
