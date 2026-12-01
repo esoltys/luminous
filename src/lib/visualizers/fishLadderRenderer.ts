@@ -138,8 +138,8 @@ const FROG_CUBES = FROG_U.length;
 
 /** Edge of the sitting top-pool bear's cubes, in terrain units. */
 const TOP_BEAR_CUBE = 0.62;
-/** Vertical headroom above the top pool surface for trees and leaping salmon. */
-const SCENE_HEADROOM = 8;
+/** Vertical headroom above the top pool surface for trees and leaping salmon (integer for cell grid). */
+const SCENE_HEADROOM = 5;
 // Sitting chubby bear facing downstream (+u):
 // part 0 body/paws, 1 snout, 2 dark (eyes/nose), 3 head/ears, 4 shoulders.
 const TOP_BEAR_U = [
