@@ -31,6 +31,10 @@ const MAX_GLINTS = MAX_POOLS * GLINTS_PER_POOL;
 export const MAX_RIPPLES = 12;
 const RIPPLE_LIFE_S = 1.4;
 const RIPPLE_GROWTH = 1.7;
+/** Floating "+1" score popups active at once; a new one replaces the oldest beyond this. */
+export const MAX_SCORE_POPUPS = 8;
+const SCORE_POPUP_LIFE_S = 1.1;
+export const SCORE_POPUP_RISE = 2.6;
 
 /** Seconds a leap lasts, and how high its arc bows above the straight line from take-off. */
 export const LEAP_S = 0.9;
@@ -240,6 +244,13 @@ export class FishLadder {
   /** Running counts for this ladder instance: safe top-pool exits vs. salmon eaten by bears. */
   salmonScore = 0;
   bearScore = 0;
+  /** Floating "+1" score popups in scene units; `scorePopupLife` in (0, 1] when active, 0 when done. */
+  readonly scorePopupX = new Float32Array(MAX_SCORE_POPUPS);
+  readonly scorePopupY = new Float32Array(MAX_SCORE_POPUPS);
+  readonly scorePopupZ = new Float32Array(MAX_SCORE_POPUPS);
+  readonly scorePopupLife = new Float32Array(MAX_SCORE_POPUPS);
+  readonly scorePopupScorer = new Uint8Array(MAX_SCORE_POPUPS);
+  private scorePopupHead = 0;
 
   private key: string | null = null;
   private readonly rng = new SeededRandom(0);
@@ -330,6 +341,7 @@ export class FishLadder {
     this.stepBear(dt, reducedMotion);
     this.moveGlints(flow * dt);
     const rippling = this.moveRipples(dt, reducedMotion);
+    const popping = this.moveScorePopups(dt);
     this.moveLeaf(dt, reducedMotion);
 
     let leaping = false;
@@ -337,6 +349,7 @@ export class FishLadder {
     return (
       audio.stirring ||
       rippling ||
+      popping ||
       leaping ||
       this.leafActive ||
       this.bearActive ||
@@ -551,11 +564,13 @@ export class FishLadder {
         this.topBearNodT = Math.max(this.topBearNodT, dt);
         this.topBearNod = Math.sin(Math.PI * Math.min(1, this.topBearNodT / TOP_BEAR_NOD_S));
         this.recordScore("bear");
+        this.spawnScorePopup("bear", this.topBearX, this.topBearY, this.poolSurface[0] + 2.6);
         this.resetFishToBottom(i);
         continue;
       }
       if (k === 0 && x < -1.5) {
         this.recordScore("salmon");
+        this.spawnScorePopup("salmon", Math.max(-1.0, x), this.fishY[i], this.poolSurface[0] + 0.8);
         this.resetFishToBottom(i);
         continue;
       }
@@ -760,6 +775,7 @@ export class FishLadder {
           this.bearTimer = 0;
           // Salmon is caught and rejoins the run below the bottom pool.
           this.recordScore("bear");
+          this.spawnScorePopup("bear", this.bearX, this.bearY, this.bearZ + 2.2);
           this.resetFishToBottom(i);
           this.spawnRipple(this.bearX + 0.5, this.bearY, this.bearZ, 1);
         }
@@ -970,5 +986,28 @@ export class FishLadder {
     this.bearJaw = 0;
     this.bearCooldown = 3;
     for (let i = 0; i < MAX_RIPPLES; i++) this.rippleStrength[i] = 0;
+    this.scorePopupLife.fill(0);
+  }
+
+  private spawnScorePopup(scorer: FishLadderScorer, x: number, y: number, z: number): void {
+    const slot = this.scorePopupHead;
+    this.scorePopupHead = (slot + 1) % MAX_SCORE_POPUPS;
+    this.scorePopupX[slot] = x;
+    this.scorePopupY[slot] = y;
+    this.scorePopupZ[slot] = z;
+    this.scorePopupLife[slot] = 1;
+    this.scorePopupScorer[slot] = scorer === "salmon" ? 0 : 1;
+  }
+
+  private moveScorePopups(dt: number): boolean {
+    let any = false;
+    const step = dt / SCORE_POPUP_LIFE_S;
+    for (let i = 0; i < MAX_SCORE_POPUPS; i++) {
+      if (this.scorePopupLife[i] <= 0) continue;
+      const next = Math.max(0, this.scorePopupLife[i] - step);
+      this.scorePopupLife[i] = next;
+      if (next > 0) any = true;
+    }
+    return any;
   }
 }

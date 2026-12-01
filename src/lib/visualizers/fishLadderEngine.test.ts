@@ -7,6 +7,7 @@ import {
   MAX_POOLS,
   PATIENCE_S,
   MAX_RIPPLES,
+  MAX_SCORE_POPUPS,
   RIVER_WIDTH,
   TOP_BEAR_EAT_RADIUS,
   type FishLadderScorer,
@@ -437,6 +438,12 @@ describe("FishLadder scoreboard", () => {
     expect(ladder.bearScore).toBe(0);
     expect(events).toEqual(["salmon"]);
     expect(ladder.fishPool[0]).toBe(ladder.poolCount - 1);
+    // Spawns a "+1" popup that keeps step() active until it finishes fading.
+    let activePopups = 0;
+    for (let p = 0; p < MAX_SCORE_POPUPS; p++) if (ladder.scorePopupLife[p] > 0) activePopups++;
+    expect(activePopups).toBe(1);
+    run(ladder, 1.2);
+    for (let p = 0; p < MAX_SCORE_POPUPS; p++) expect(ladder.scorePopupLife[p]).toBe(0);
   });
 
   it("eats salmon within reach of the stationary bear and counts them for bears", () => {

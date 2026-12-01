@@ -7,7 +7,9 @@ import {
   MAX_NOTCHES,
   MAX_POOLS,
   MAX_RIPPLES,
+  MAX_SCORE_POPUPS,
   RIVER_WIDTH,
+  SCORE_POPUP_RISE,
   WATER_DEPTH,
 } from "./fishLadderEngine";
 import { FACE_ALL, FACE_LEFT, FACE_RIGHT, FACE_TOP, IsoView, type IsoFaces } from "./isoVoxel";
@@ -294,6 +296,7 @@ export class FishLadderRenderer {
   private fitVersion = -1;
   private fitWidth = 0;
   private fitHeight = 0;
+  private scoreFont = "700 12px system-ui, sans-serif";
 
   // Depth-sorted drawables, and a salmon's cubes, in buffers sized once.
   private drawCount = 0;
@@ -327,7 +330,12 @@ export class FishLadderRenderer {
     this.terrain.setFaces(faces);
   }
 
-  render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  render(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    reducedMotion = false,
+  ): void {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return;
     const ladder = this.ladder;
     const view = this.view;
@@ -351,6 +359,7 @@ export class FishLadderRenderer {
       this.fitVersion = ladder.layoutVersion;
       this.fitWidth = width;
       this.fitHeight = height;
+      this.scoreFont = `700 ${Math.max(11, Math.round(view.unit * 0.95))}px system-ui, sans-serif`;
     }
     ctx.clearRect(0, 0, width, height);
     this.terrain.draw(ctx, width, height, viewChanged);
@@ -395,6 +404,40 @@ export class FishLadderRenderer {
           this.drawLeaf(ctx);
       }
     }
+    this.drawScorePopups(ctx, reducedMotion);
+  }
+
+  /** Floating "+1" popups rising above scoring salmon and bears. */
+  private drawScorePopups(ctx: Ctx2D, reducedMotion: boolean): void {
+    const ladder = this.ladder;
+    const p = this.palette;
+    let styled = false;
+    for (let i = 0; i < MAX_SCORE_POPUPS; i++) {
+      const life = ladder.scorePopupLife[i];
+      if (life <= 0) continue;
+      if (!styled) {
+        ctx.save();
+        ctx.font = this.scoreFont;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = p.scoreOutline;
+        styled = true;
+      }
+      const u = 1 - life;
+      const rise = reducedMotion ? 0 : SCORE_POPUP_RISE * (1 - (1 - u) * (1 - u));
+      const x = ladder.scorePopupX[i];
+      const y = ladder.scorePopupY[i];
+      const z = ladder.scorePopupZ[i] + rise;
+      const px = this.view.screenX(x, y);
+      const py = this.view.screenY(x, y, z);
+      ctx.globalAlpha = life < 0.35 ? life / 0.35 : 1;
+      ctx.strokeText("+1", px, py);
+      ctx.fillStyle = ladder.scorePopupScorer[i] === 0 ? p.scoreSalmon : p.scoreBear;
+      ctx.fillText("+1", px, py);
+    }
+    if (styled) ctx.restore();
   }
 
   /** `FOAM_STEPS` rung for brightness `b` in [0, 1], or -1 when too faint to show. */

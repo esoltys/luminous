@@ -10,6 +10,7 @@ import type {
   VisualizerFrame,
   VisualizerInstance,
   VisualizerPreset,
+  VisualizerRenderOptions,
   VisualizerSize,
   VisualizerTrack,
 } from "./types";
@@ -63,6 +64,10 @@ export interface SalmonRunPalette {
   readonly leaf: string;
   /** The leaf's midrib and stem, a step down from `leaf`. */
   readonly leafVein: string;
+  /** Floating "+1" score popups: salmon colour, bear colour, and surface-matched outline. */
+  readonly scoreSalmon: string;
+  readonly scoreBear: string;
+  readonly scoreOutline: string;
 }
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
@@ -146,6 +151,9 @@ export function buildSalmonRunPalette(
     autumnBush: isoFaces(clampForContrast(VEG_AUTUMN, bg, 2.2)),
     leaf: clampForContrast(MAPLE_LEAF, bg, 4.5),
     leafVein: clampForContrast(MAPLE_VEIN, bg, 3.0),
+    scoreSalmon: fishBody,
+    scoreBear: clampForContrast(BEAR_SNOUT, bg, 4.5),
+    scoreOutline: bg,
   };
 }
 
@@ -343,8 +351,13 @@ class FishLadderInstance implements VisualizerInstance {
   }
 
   // The stage is never a still preview (that's the playbar slot), so there's no preview case.
-  render(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-    this.renderer.render(ctx, width, height);
+  render(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    options: VisualizerRenderOptions,
+  ): void {
+    this.renderer.render(ctx, width, height, options.reducedMotion);
   }
 }
 
