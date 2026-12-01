@@ -323,7 +323,10 @@ class FishLadderInstance implements VisualizerInstance {
 
   setTrack(track: VisualizerTrack | null): void {
     // With nothing loaded the ladder stays as it was; the next track still brings a leaf.
-    if (track) this.ladder.setTrack(track.key);
+    if (track) {
+      this.ladder.setTrack(track.key);
+      salmonRunScore.syncTrack(track.key);
+    }
     const nextAccent = track?.accent ?? null;
     if (nextAccent !== this.trackAccent) {
       this.trackAccent = nextAccent;

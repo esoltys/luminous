@@ -220,32 +220,59 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
       expect(getAllByRole("menuitemradio")).toHaveLength(5);
     });
 
-    it("shows the Salmon Run scoreboard at bottom center and keeps the session score across preset switches", async () => {
-      salmonRunScore.reset();
-      const { queryByTestId, getByTestId } = render(ImmersiveVisualizer, { active: true });
-      expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
+    it("shows the Salmon Run scoreboard at bottom center, keeps score within a song, and resets + celebrates winner on next track", async () => {
+      vi.useFakeTimers();
+      try {
+        salmonRunScore.reset();
+        const { queryByTestId, getByTestId } = render(ImmersiveVisualizer, { active: true });
+        expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
 
-      visualizerStore.select("salmon-run");
-      await tick();
-      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+        visualizerStore.select("salmon-run");
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+        expect(queryByTestId("salmon-run-winner")).toBeNull();
 
-      salmonRunScore.record("salmon");
-      salmonRunScore.record("bear");
-      salmonRunScore.record("bear");
-      await tick();
-      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
+        salmonRunScore.record("salmon");
+        salmonRunScore.record("bear");
+        salmonRunScore.record("bear");
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
 
-      visualizerStore.select("voxel");
-      await tick();
-      expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
+        // Switching presets and back during the same song preserves the score.
+        visualizerStore.select("voxel");
+        await tick();
+        expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
 
-      visualizerStore.select("salmon-run");
-      await tick();
-      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
+        visualizerStore.select("salmon-run");
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 1 • Bears 2");
 
-      await fireEvent.click(getByTestId("salmon-run-scoreboard"));
-      expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
-      salmonRunScore.reset();
+        // Advancing to the next track resets the score and celebrates the winner ("bears").
+        playerStore.currentSong = { ...mockSong, id: 43 };
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+        expect(getByTestId("salmon-run-winner")).toHaveAttribute("data-winner", "bears");
+
+        vi.advanceTimersByTime(2500);
+        await tick();
+        expect(queryByTestId("salmon-run-winner")).toBeNull();
+
+        // Salmon ahead on the new song celebrates "salmon" on the next track change.
+        salmonRunScore.record("salmon");
+        await tick();
+        playerStore.currentSong = { ...mockSong, id: 44 };
+        await tick();
+        expect(getByTestId("salmon-run-winner")).toHaveAttribute("data-winner", "salmon");
+
+        await fireEvent.click(getByTestId("salmon-run-scoreboard"));
+        await tick();
+        expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
+        expect(queryByTestId("salmon-run-winner")).toBeNull();
+      } finally {
+        playerStore.currentSong = mockSong;
+        salmonRunScore.reset();
+        vi.useRealTimers();
+      }
     });
   });
 });
