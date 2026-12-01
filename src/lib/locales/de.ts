@@ -1718,8 +1718,6 @@ export const de = {
       one: "({count} Stimme)",
       other: "({count} Stimmen)",
     },
-    critiquebrainzSectionLabel: "CritiqueBrainz",
-    critiquebrainzRatingLabel: "Community-Bewertung",
     listenbrainzSectionLabel: "ListenBrainz",
     listenbrainzArtistLabel: "Interpret",
     listenbrainzAlbumArtistLabel: "Albuminterpret",

@@ -22,7 +22,6 @@
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
   import ArtistDiscoverSection from "./ArtistDiscoverSection.svelte";
-  import CommunityRating from "./CommunityRating.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import SocialIcon from "./SocialIcon.svelte";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
@@ -181,38 +180,6 @@
           </button>
         {/each}
       </div>
-    {:else if section.id === "external"}
-      {#if section.critiquebrainz}
-        {@const cb = section.critiquebrainz}
-        <div class="space-y-1.5">
-          {#if cb.releaseGroupMbid}
-            <button
-              type="button"
-              onclick={() =>
-                openExternalUrl(`https://critiquebrainz.org/release-group/${cb.releaseGroupMbid}`)}
-              class="group relative inline-flex items-center gap-1 cursor-pointer"
-            >
-              <img
-                src="/critiquebrainz-logo.svg"
-                alt={i18n.t("playerBar.critiquebrainzSectionLabel", {}, "CritiqueBrainz")}
-                class="h-5 w-auto opacity-80 group-hover:opacity-100 transition-opacity"
-              />
-              <ExternalLink
-                class="w-3 h-3 text-brand-text-secondary opacity-0 group-hover:opacity-100 transition-opacity"
-              />
-            </button>
-          {:else}
-            <img
-              src="/critiquebrainz-logo.svg"
-              alt={i18n.t("playerBar.critiquebrainzSectionLabel", {}, "CritiqueBrainz")}
-              class="h-5 w-auto opacity-80"
-            />
-          {/if}
-          <div class="text-brand-text-secondary">
-            <CommunityRating rating={cb.rating} count={cb.count} />
-          </div>
-        </div>
-      {/if}
     {/if}
   {/each}
 
