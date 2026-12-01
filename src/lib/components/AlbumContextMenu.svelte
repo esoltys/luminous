@@ -24,7 +24,7 @@
   import { openInPicard } from "../utils/picard";
   import { rateAlbum } from "../utils/stats";
   import { invoke } from "@tauri-apps/api/core";
-  import { isLosslessFileType, type Song, type Playlist } from "../types";
+  import { isLocalLosslessSong, type Song, type Playlist } from "../types";
   import { TOAST_DURATION_MS } from "../constants";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
@@ -124,11 +124,7 @@
   async function handleVerifyAlbum() {
     try {
       const songs = await invoke<Song[]>("get_songs_by_album", { album: albumName || "" });
-      const lossless = songs.filter(
-        (s) =>
-          isLosslessFileType(s.filetype) &&
-          (s.source === "local_file" || s.source === "collection"),
-      );
+      const lossless = songs.filter(isLocalLosslessSong);
       if (lossless.length > 0) {
         await provenanceStore.verifySongs(
           lossless.map((s) => s.id),

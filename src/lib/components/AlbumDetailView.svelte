@@ -61,7 +61,7 @@
   import AlbumProfileEditor from "./AlbumProfileEditor.svelte";
   import { contextStore, entitySubject } from "../stores/context.svelte";
   import type { Song, AlbumItem, PlayContext } from "../types";
-  import { getCoverArtUrl, resolveArtUrl, isLosslessFileType } from "../types";
+  import { getCoverArtUrl, resolveArtUrl, isLocalLosslessSong } from "../types";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { formatHoursMinutes } from "../utils/formatters";
   import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
@@ -556,29 +556,17 @@
     openInPicard(songs.map((s) => s.id));
   }
 
-  const localLosslessSongs = $derived(
-    songs.filter(
-      (s) =>
-        isLosslessFileType(s.filetype) && (s.source === "local_file" || s.source === "collection"),
-    ),
-  );
+  const localLosslessSongs = $derived(songs.filter(isLocalLosslessSong));
 
   async function handleVerifyAlbum() {
-    if (localLosslessSongs.length > 0) {
-      try {
-        await provenanceStore.verifySongs(
-          localLosslessSongs.map((s) => s.id),
-          albumName,
-        );
-      } catch (err) {
-        console.error("Failed to verify album provenance:", err);
-      }
-    } else {
-      toastStore.show(
-        i18n.t("collection.noLosslessTracks", {}, "No local lossless tracks in this album"),
-        "info",
-        TOAST_DURATION_MS,
+    if (localLosslessSongs.length === 0) return;
+    try {
+      await provenanceStore.verifySongs(
+        localLosslessSongs.map((s) => s.id),
+        albumName,
       );
+    } catch (err) {
+      console.error("Failed to verify album provenance:", err);
     }
   }
 

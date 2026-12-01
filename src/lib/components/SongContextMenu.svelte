@@ -38,7 +38,7 @@
   import { startSongRadio } from "../utils/playlist";
   import { effectiveArtist } from "../utils/multiValue";
   import {
-    isLosslessFileType,
+    isLocalLosslessSong,
     isOnlineLyricsSource,
     stationUuidOf,
     type Song,
@@ -182,36 +182,15 @@
     onClose();
   }
 
-  const hasLosslessSelected = $derived.by(() => {
-    if (selectedSongs && selectedSongs.length > 0) {
-      return selectedSongs.some(
-        (s) =>
-          isLosslessFileType(s.filetype) &&
-          (s.source === "local_file" || s.source === "collection"),
-      );
-    }
-    return (
-      isLosslessFileType(song.filetype) &&
-      (song.source === "local_file" || song.source === "collection")
-    );
-  });
+  const hasLosslessSelected = $derived(
+    selectedSongs && selectedSongs.length > 0
+      ? selectedSongs.some(isLocalLosslessSong)
+      : isLocalLosslessSong(song),
+  );
 
   async function handleVerifyLossless() {
-    let idsToVerify: number[] = [];
-    if (selectedSongs && selectedSongs.length > 0) {
-      idsToVerify = selectedSongs
-        .filter(
-          (s) =>
-            isLosslessFileType(s.filetype) &&
-            (s.source === "local_file" || s.source === "collection"),
-        )
-        .map((s) => s.id);
-    } else if (
-      isLosslessFileType(song.filetype) &&
-      (song.source === "local_file" || song.source === "collection")
-    ) {
-      idsToVerify = [song.id];
-    }
+    const candidates = selectedSongs && selectedSongs.length > 0 ? selectedSongs : [song];
+    const idsToVerify = candidates.filter(isLocalLosslessSong).map((s) => s.id);
     if (idsToVerify.length === 0) return;
 
     try {

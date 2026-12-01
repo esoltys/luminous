@@ -30,6 +30,14 @@ export function isLosslessFileType(filetype: FileType): boolean {
   );
 }
 
+/** Whether `song` is a local lossless file eligible for provenance verification. */
+export function isLocalLosslessSong(song: { filetype: FileType; source: SongSource }): boolean {
+  return (
+    isLosslessFileType(song.filetype) &&
+    (song.source === "local_file" || song.source === "collection")
+  );
+}
+
 export type ProvenanceVerdict =
   "authentic" | "authentic_hires" | "suspected_lossy" | "suspected_upsampled" | "padded_bit_depth";
 

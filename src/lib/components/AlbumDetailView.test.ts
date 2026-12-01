@@ -251,36 +251,36 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
   });
 
   it("shows Verify Audio Authenticity only when the album has a local lossless track", async () => {
-    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
-      if (cmd === "get_songs_by_album") {
-        return [
-          { ...mockSongs[0], filetype: "MP3", source: "local_file" },
-          { ...mockSongs[1], filetype: "FLAC", source: "web_dav" },
-        ];
-      }
-      return [];
-    });
+    const firstSongs = Promise.resolve([
+      { ...mockSongs[0], filetype: "MP3", source: "local_file" },
+      { ...mockSongs[1], filetype: "FLAC", source: "web_dav" },
+    ]);
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_songs_by_album" ? firstSongs : [],
+    );
 
     const { getByTitle, queryByText, unmount } = render(AlbumDetailView, {
       props: { albumName: mockAlbumName },
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await firstSongs;
+    await tick();
 
     await fireEvent.click(getByTitle("More actions"));
     expect(queryByText("Verify Audio Authenticity")).toBeNull();
     unmount();
 
-    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
-      if (cmd === "get_songs_by_album") {
-        return [{ ...mockSongs[0], filetype: "FLAC", source: "collection" }];
-      }
-      return [];
-    });
+    const secondSongs = Promise.resolve([
+      { ...mockSongs[0], filetype: "FLAC", source: "collection" },
+    ]);
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_songs_by_album" ? secondSongs : [],
+    );
 
     const second = render(AlbumDetailView, {
       props: { albumName: mockAlbumName },
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await secondSongs;
+    await tick();
 
     await fireEvent.click(second.getByTitle("More actions"));
     expect(second.getByText("Verify Audio Authenticity")).toBeInTheDocument();
