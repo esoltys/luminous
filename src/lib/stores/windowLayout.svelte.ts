@@ -52,6 +52,9 @@ class WindowLayoutStore {
   // toggle's own programmatic resize/reposition never gets captured as "the
   // user changed it" for the wrong mode.
   private static readonly GEOMETRY_CAPTURE_DEBOUNCE_MS = 400;
+  // Bounded wait for the WebView's DOM `resize` event after exit_miniplayer_mode
+  // resolves, in case the OS constrains the window narrower or skips the event.
+  private static readonly VIEWPORT_RESTORE_TIMEOUT_MS = 150;
   private geometryCaptureTimer: ReturnType<typeof setTimeout> | null = null;
   savedWindowWidth = $state<number>(1280);
   savedWindowHeight = $state<number>(800);
@@ -364,7 +367,7 @@ class WindowLayoutStore {
           finish();
         }
       };
-      const timer = setTimeout(finish, 150);
+      const timer = setTimeout(finish, WindowLayoutStore.VIEWPORT_RESTORE_TIMEOUT_MS);
       window.addEventListener("resize", onResize);
     });
   }
