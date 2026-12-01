@@ -71,6 +71,7 @@
   import { provenanceStore } from "../stores/provenance.svelte";
   import { TOAST_DURATION_MS } from "../constants";
   import { compareSongs } from "../utils/songSort";
+  import { formatAlbumYear } from "../utils/albumYear";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { openExternalUrl } from "../utils/openExternalUrl";
@@ -297,9 +298,12 @@
   let genreLabel = $derived(rawGenre || i18n.t("albumDetail.unknownGenre"));
 
   let yearLabel = $derived.by(() => {
-    if (albumItem?.year) return albumItem.year;
-    if (songs.length > 0 && songs[0].year) return songs[0].year;
-    return null;
+    if (albumItem) {
+      const formatted = formatAlbumYear(albumItem);
+      if (formatted) return formatted;
+    }
+    if (songs.length > 0) return formatAlbumYear(songs[0]);
+    return "";
   });
 
   let totalDurationLabel = $derived.by(() => {

@@ -40,6 +40,23 @@ describe("AlbumCard.svelte", () => {
     expect(queryByTestId("album-card-genre-row")).toBeNull();
   });
 
+  it("renders '{originalyear} ({year})' when originalyear differs from year", () => {
+    const { getByText } = render(AlbumCard, {
+      props: { album: { ...mockAlbum, originalyear: 1993, year: 2017 } },
+    });
+
+    expect(getByText("1993 (2017)")).toBeInTheDocument();
+  });
+
+  it("renders a single year when originalyear equals year", () => {
+    const { getByText, queryByText } = render(AlbumCard, {
+      props: { album: { ...mockAlbum, originalyear: 2017, year: 2017 } },
+    });
+
+    expect(getByText("2017")).toBeInTheDocument();
+    expect(queryByText("2017 (2017)")).not.toBeInTheDocument();
+  });
+
   it("navigates to album when album title is clicked", async () => {
     const viewAlbumSpy = vi.spyOn(navigationStore, "viewAlbum");
     const { getByText } = render(AlbumCard, { props: { album: mockAlbum } });

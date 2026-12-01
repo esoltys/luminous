@@ -22,6 +22,7 @@
   } from "../utils/playlist";
   import { CaretRightIcon as ChevronRight } from "phosphor-svelte";
   import { rowClasses, rowListGap, useCardAppearance } from "../utils/cardAppearance";
+  import { formatAlbumYear } from "../utils/albumYear";
 
   const appearance = useCardAppearance();
 
@@ -67,7 +68,7 @@
 
   function yearFor(item: HomeItem): string {
     if (item.type === "song") return item.song.year ? String(item.song.year) : "";
-    if (item.type === "album") return item.album.year ? String(item.album.year) : "";
+    if (item.type === "album") return formatAlbumYear(item.album);
     return "";
   }
 

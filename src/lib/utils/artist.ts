@@ -1,4 +1,5 @@
 import type { AlbumItem, Song } from "../types";
+import { compareAlbumsByYear } from "./albumYear";
 
 /**
  * Matched case-insensitively: tag casing can drift across files/albums for the
@@ -15,7 +16,7 @@ export function getArtistAlbums(albums: AlbumItem[], name: string | null): Album
   if (!name) return [];
   return albums
     .filter((a) => a.artist && sameArtist(a.artist, name))
-    .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+    .sort((a, b) => compareAlbumsByYear(a, b, false));
 }
 
 /** An artist's songs, matched by either album_artist or (per-track) artist. */

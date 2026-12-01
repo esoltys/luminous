@@ -9,6 +9,7 @@
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
+  import { formatAlbumYear } from "../utils/albumYear";
 
   const appearance = useCardAppearance();
 
@@ -122,11 +123,11 @@
       <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
         {album.album || i18n.t("collection.unknownAlbum")}
       </p>
-      {#if album.year || yearNote}
+      {#if formatAlbumYear(album) || yearNote}
         <span class="flex items-center gap-2 shrink-0">
-          {#if album.year}
+          {#if formatAlbumYear(album)}
             <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
-              {album.year}
+              {formatAlbumYear(album)}
             </span>
           {/if}
           {@render yearNote?.()}
