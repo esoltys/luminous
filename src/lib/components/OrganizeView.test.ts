@@ -78,9 +78,6 @@ describe("OrganizeView header status", () => {
       if (cmd === "preview_organize") {
         return Promise.resolve([]);
       }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
-      }
       return defaultInvokeHandler(cmd);
     });
 
@@ -105,9 +102,6 @@ describe("OrganizeView header status", () => {
             missing_fields: ["title"],
           },
         ]);
-      }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -146,9 +140,6 @@ describe("OrganizeView header status", () => {
             missing_fields: ["title"],
           },
         ]);
-      }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -189,9 +180,6 @@ describe("OrganizeView header status", () => {
           suspected_provenance_songs: [],
           duplicate_groups: [],
         });
-      }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
@@ -247,9 +235,6 @@ describe("OrganizeView header status", () => {
           integrity_warnings: [],
         });
       }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
-      }
       return defaultInvokeHandler(cmd);
     });
 
@@ -285,9 +270,6 @@ describe("OrganizeView header status", () => {
           suspected_provenance_songs: [],
           duplicate_groups: [],
         });
-      }
-      if (cmd === "locate_song_in_files") {
-        return Promise.resolve({ root: "/music", path: "/music/Artist/Track.mp3" });
       }
       return defaultInvokeHandler(cmd);
     });
