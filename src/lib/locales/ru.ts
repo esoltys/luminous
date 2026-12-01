@@ -1852,6 +1852,8 @@ export const ru = {
     contextEmptyTitleEntity: "Сведения пока не найдены",
     contextEmptyDesc:
       "Luminous показывает данные из тегов песни. Заполните их, и они появятся здесь.",
+    contextEmptyDescWithMbid:
+      "Для этой песни пока не найдены биография, сведения или ссылки об исполнителе.",
     contextEditTags: "Изменить теги",
     contextOpenFolderInPicard: "Открыть папку в Picard",
     contextGetPicard: "Получить MusicBrainz Picard",

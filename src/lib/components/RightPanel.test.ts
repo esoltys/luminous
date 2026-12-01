@@ -290,4 +290,27 @@ describe("RightPanel.svelte", () => {
 
     expect(scrollEl.scrollTop).toBe(0);
   });
+
+  it("uses MBID-aware empty-state copy when a song has an MBID but no context sections (#2509)", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd) => {
+      if (cmd === "get_song_context") return null;
+      return null;
+    });
+
+    playerStore.currentSong = {
+      ...mockSong,
+      musicbrainz_track_id: "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+    };
+
+    const { findByText, queryByText } = render(RightPanel);
+    expect(await findByText("No details for this song yet")).toBeInTheDocument();
+    expect(
+      await findByText("No artist bio, facts, or links were found for this song yet."),
+    ).toBeInTheDocument();
+    expect(
+      queryByText(
+        "Luminous shows what is saved in the song's tags. Fill them in and they appear here.",
+      ),
+    ).not.toBeInTheDocument();
+  });
 });

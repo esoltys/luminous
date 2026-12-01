@@ -1686,6 +1686,7 @@ export const en = {
     contextEmptyTitleEntity: "No details found yet",
     contextEmptyDesc:
       "Luminous shows what is saved in the song's tags. Fill them in and they appear here.",
+    contextEmptyDescWithMbid: "No artist bio, facts, or links were found for this song yet.",
     contextEditTags: "Edit tags",
     contextOpenFolderInPicard: "Open folder in Picard",
     contextGetPicard: "Get MusicBrainz Picard",

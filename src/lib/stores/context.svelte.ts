@@ -271,7 +271,9 @@ export class ContextView {
       (ctx.artist_begin_date ||
         ctx.artist_end_date ||
         ctx.artist_begin_area_name ||
-        ctx.artist_area_name)
+        ctx.artist_area_name ||
+        ctx.artist_country ||
+        artistProfile?.country?.trim())
     ) {
       sections.push({ id: "facts", context: ctx });
     }
@@ -281,7 +283,7 @@ export class ContextView {
       const description = albumProfile?.description?.trim();
       if (description) sections.push({ id: "bio", text: description, source: "profile" });
     } else {
-      const own = subject.kind === "artist" ? artistProfile?.bio?.trim() : "";
+      const own = artistProfile?.bio?.trim();
       if (own) {
         sections.push({ id: "bio", text: own, source: "profile" });
       } else if (ctx?.wikipedia_extract) {
@@ -333,10 +335,15 @@ export class ContextView {
         : [];
       const items = linkItems(homepage, ctx?.station_social_links, extra);
       if (items.length > 0) sections.push({ id: "links", items });
-    } else if (subject.kind === "artist") {
-      const musicbrainz = deriveMusicbrainzArtistUrl(artistMbid);
+    } else if (subject.kind === "artist" || subject.kind === "song") {
+      const musicbrainz =
+        deriveMusicbrainzArtistUrl(artistMbid) ??
+        (subject.kind === "song"
+          ? deriveMusicbrainzReleaseGroupUrl(subject.song.musicbrainz_release_group_id)
+          : null);
       const fanart = deriveFanartTvUrlFromMbid(artistMbid);
-      // MusicBrainz stays here: an artist has no Technical tab, which is where its block lives for a song.
+      // MusicBrainz stays here: an artist has no Technical tab, and a song's
+      // sidebar surfaces artist/release-group links whenever MBIDs or profile links exist.
       const items = linkItems(artistProfile?.website, artistProfile?.social_links, [
         ...(musicbrainz
           ? [
