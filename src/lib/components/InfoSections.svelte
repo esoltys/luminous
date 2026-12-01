@@ -227,7 +227,7 @@
             : i18n.t("playerBar.contextEmptyTitle", {}, "No details for this song yet")}
         </h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
-          {hasSongMbid
+          {!isEntity && hasSongMbid
             ? i18n.t(
                 "playerBar.contextEmptyDescWithMbid",
                 {},
