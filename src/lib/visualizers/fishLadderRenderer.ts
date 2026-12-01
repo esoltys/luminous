@@ -171,6 +171,14 @@ const TOP_BEAR_CUBES = TOP_BEAR_U.length;
 
 const MAX_MODEL_CUBES = Math.max(FISH_CUBES, BEAR_CUBES, FROG_CUBES, TOP_BEAR_CUBES);
 
+const PINE_CUBE = 0.52;
+// Conical evergreen pine tree in fine cubes, centered on (0, 0) in (u, v), w up from bank top:
+// trunk (0..1), 3x3 base (2), + bough (3), 2x2 mid (4), 1x1 spire (5..6, plus 7 on tall trees).
+const PINE_U = [0, 0, -1, -1, -1, 0, 0, 0, 1, 1, 1, -1, 0, 0, 0, 1, -0.5, -0.5, 0.5, 0.5, 0, 0, 0];
+const PINE_V = [0, 0, -1, 0, 1, -1, 0, 1, -1, 0, 1, 0, -1, 0, 1, 0, -0.5, 0.5, -0.5, 0.5, 0, 0, 0];
+const PINE_W = [0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 5, 6, 7];
+const PINE_TRUNK_COUNT = 2;
+
 /** The ladder's terrain, a cell kind per cube, painted onto a cached layer. */
 class LadderTerrain {
   private cells = new Uint8Array(0);
@@ -234,11 +242,6 @@ class LadderTerrain {
               this.set(x, y, top + 1, T.shrub);
             } else if (plant === BankPlant.AUTUMN_BUSH) {
               this.set(x, y, top + 1, T.autumnBush);
-            } else if (plant === BankPlant.PINE) {
-              this.set(x, y, top + 1, T.trunk);
-              this.set(x, y, top + 2, T.pine);
-              this.set(x, y, top + 3, T.pine);
-              if (x % 2 === 0) this.set(x, y, top + 4, T.pine);
             }
             continue;
           }
@@ -279,8 +282,36 @@ class LadderTerrain {
           if (this.at(x, iy + 1, z) === T.empty) mask |= FACE_LEFT;
           if (this.at(x + 1, iy, z) === T.empty) mask |= FACE_RIGHT;
           if (mask) this.view.cube(ctx, x, iy - BANK_WIDTH, z, 1, this.faces[kind]!, mask);
+          if (
+            kind === T.bankTop &&
+            iy < BANK_WIDTH &&
+            this.ladder.bankPlant[x * BANK_WIDTH + iy] === BankPlant.PINE
+          ) {
+            this.paintPine(ctx, x, iy - BANK_WIDTH, z + 1, x % 2 === 0);
+          }
         }
       }
+    }
+  }
+
+  /** Draws a fine-voxel conical pine tree centered on cell `(x, y)` starting at `baseZ`. */
+  private paintPine(ctx: Ctx2D, x: number, y: number, baseZ: number, tall: boolean): void {
+    const trunk = this.faces[T.trunk]!;
+    const pine = this.faces[T.pine]!;
+    const h = PINE_CUBE;
+    const cx = x + 0.5;
+    const cy = y + 0.5;
+    const count = tall ? PINE_U.length : PINE_U.length - 1;
+    for (let i = 0; i < count; i++) {
+      this.view.cube(
+        ctx,
+        cx + PINE_U[i] * h - h / 2,
+        cy + PINE_V[i] * h - h / 2,
+        baseZ + PINE_W[i] * h,
+        h,
+        i < PINE_TRUNK_COUNT ? trunk : pine,
+        FACE_ALL,
+      );
     }
   }
 }
