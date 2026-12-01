@@ -152,23 +152,40 @@ function createPrng(seed: number): () => number {
 }
 
 /**
- * Samples up to `count` items from `items` in uniform random order using sparse
- * virtual Fisher-Yates swaps, avoiding $O(N)$ array copies.
+ * Visits up to `limit` distinct indices in `[0, n)` in uniform random order via
+ * sparse virtual Fisher-Yates swaps (avoiding $O(N)$ allocations). Stops early if
+ * `visit` returns `true`, and returns the visited indices in order.
  */
-function sampleRandomItems<T>(items: readonly T[], count: number, seed: number): T[] {
-  const n = items.length;
-  const target = Math.min(n, count);
-  if (target <= 0) return [];
-  const rand = createPrng(seed);
+function visitRandomIndices(
+  n: number,
+  limit: number,
+  rand: () => number,
+  visit: (idx: number) => boolean | void,
+): number[] {
+  const count = Math.min(n, limit);
   const swaps = new Map<number, number>();
-  const out: T[] = [];
-  for (let k = 0; k < target; k++) {
+  const visited: number[] = [];
+  for (let k = 0; k < count; k++) {
     const r = k + Math.floor(rand() * (n - k));
     const idx = swaps.get(r) ?? r;
     const kVal = swaps.get(k) ?? k;
     swaps.set(r, kVal);
-    out.push(items[idx]);
+    visited.push(idx);
+    if (visit(idx)) break;
   }
+  return visited;
+}
+
+/**
+ * Samples up to `count` items from `items` in uniform random order without
+ * copying the full input array.
+ */
+function sampleRandomItems<T>(items: readonly T[], count: number, seed: number): T[] {
+  if (items.length === 0 || count <= 0) return [];
+  const out: T[] = [];
+  visitRandomIndices(items.length, count, createPrng(seed), (idx) => {
+    out.push(items[idx]);
+  });
   return out;
 }
 
@@ -185,7 +202,7 @@ export function songsToCoverStack(
   const seenAlbums = new Set<string>();
   const list: CoverStackItem[] = [];
 
-  const tryAddKnownArt = (s: CoverSource): boolean => {
+  const tryAddKnownArt = (s: CoverSource): void => {
     const resolvedManual = resolveArtUrl(s.art_manual);
     const resolvedAutomatic = resolveArtUrl(s.art_automatic);
     const key = resolvedManual || resolvedAutomatic || (s.art_embedded ? `embed-${s.id}` : null);
@@ -199,9 +216,7 @@ export function songsToCoverStack(
         artManual: s.art_manual,
         ...(isLiveSong(s) ? { contain: true } : {}),
       });
-      return true;
     }
-    return false;
   };
 
   const tryAddFallback = (s: CoverSource): void => {
@@ -229,18 +244,11 @@ export function songsToCoverStack(
   // in the common case without copying or shuffling large song arrays.
   const rand = createPrng(seed);
   const probeLimit = Math.min(n, max * 8);
-  const swaps = new Map<number, number>();
-  const probedIndices: number[] = [];
-
-  for (let k = 0; k < probeLimit; k++) {
-    const r = k + Math.floor(rand() * (n - k));
-    const idx = swaps.get(r) ?? r;
-    const kVal = swaps.get(k) ?? k;
-    swaps.set(r, kVal);
-    probedIndices.push(idx);
+  const probedIndices = visitRandomIndices(n, probeLimit, rand, (idx) => {
     tryAddKnownArt(songs[idx]);
-    if (list.length >= max) return list;
-  }
+    return list.length >= max;
+  });
+  if (list.length >= max) return list;
 
   // If probing didn't fill `max` (e.g., many coverless tracks or few distinct
   // albums), scan remaining tracks from a random offset for known art first.
