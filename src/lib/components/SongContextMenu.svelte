@@ -220,6 +220,26 @@
   );
   const allSelectedRemote = $derived(picardSelection.every(isRemoteSource));
 
+  // Single source of truth for conditional item visibility so section dividers never drift
+  // out of sync with their items (e.g. multi-select, remote tracks, or minimal callers).
+  const canGoToArtist = $derived(selectedCount === 1 && Boolean(onGoToArtist && song.artist));
+  const canGoToAlbum = $derived(selectedCount === 1 && Boolean(onGoToAlbum && song.album));
+  const canViewInFiles = $derived(selectedCount === 1 && showViewInFiles);
+  const canShare = $derived(selectedCount === 1 && Boolean(song.artist));
+  const hasNavigationGroup = $derived(canGoToArtist || canGoToAlbum || canViewInFiles || canShare);
+
+  const canEditTags = $derived(
+    (selectedCount === 1 && Boolean(onEditTags)) || (selectedCount > 1 && Boolean(onEditBatchTags)),
+  );
+  const canRejectLyrics = $derived(selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source));
+  const hasTagFileGroup = $derived(
+    canEditTags ||
+      Boolean(onOrganizeFiles) ||
+      Boolean(onOpenInPicard) ||
+      hasLosslessSelected ||
+      canRejectLyrics,
+  );
+
   let showShareModal = $state(false);
   // See AlbumContextMenu.svelte for why the menu must be hidden (not left
   // mounted) the instant Share is clicked: ContextMenu's outside-click
@@ -382,16 +402,7 @@
       />
     {/if}
 
-    <ContextMenuItem
-      icon={song.not_included ? Eye : EyeSlash}
-      label={song.not_included
-        ? i18n.t("playlists.contextMenuIncludeInPlaylists")
-        : i18n.t("playlists.contextMenuMarkNotIncluded")}
-      onclick={() => {
-        handleToggleNotIncluded();
-        onClose();
-      }}
-    />
+    <ContextMenuDivider />
 
     {#if selectedCount === 1}
       <ContextMenuItem
@@ -413,56 +424,6 @@
           onClose();
         }}
       />
-
-      <ContextMenuItem
-        icon={BarChart2}
-        label={statsExclusionsStore.isSongExcluded(song)
-          ? i18n.t("stats.includeInStats")
-          : i18n.t("stats.excludeFromStats")}
-        onclick={() => {
-          handleToggleStatsExcluded();
-          onClose();
-        }}
-      />
-
-      <ContextMenuDivider />
-
-      {#if onGoToArtist && song.artist}
-        <ContextMenuItem
-          icon={Mic2}
-          label={i18n.t("playlists.contextMenuGoArtist")}
-          onclick={() => {
-            onGoToArtist?.();
-            onClose();
-          }}
-        />
-      {/if}
-
-      {#if onGoToAlbum && song.album}
-        <ContextMenuItem
-          icon={DiscAlbum}
-          label={i18n.t("playlists.contextMenuGoAlbum")}
-          onclick={() => {
-            onGoToAlbum?.();
-            onClose();
-          }}
-        />
-      {/if}
-
-      {#if showViewInFiles}
-        <ViewInFilesItem songId={song.id} {onClose} />
-      {/if}
-
-      {#if song.artist}
-        <ContextMenuItem
-          icon={Share}
-          label={i18n.t("shareModal.menuItem")}
-          onclick={() => {
-            menuVisible = false;
-            showShareModal = true;
-          }}
-        />
-      {/if}
 
       {#if stationUuid}
         <!-- A station is pinned to Internet Radio, never to Home (#2470). -->
@@ -490,87 +451,156 @@
       {/if}
     {/if}
 
-    <ContextMenuDivider />
+    <ContextMenuItem
+      icon={song.not_included ? Eye : EyeSlash}
+      label={song.not_included
+        ? i18n.t("playlists.contextMenuIncludeInPlaylists", {}, "Include in Auto-Playlists")
+        : i18n.t("playlists.contextMenuMarkNotIncluded", {}, "Don't Include in Auto-Playlists")}
+      onclick={() => {
+        handleToggleNotIncluded();
+        onClose();
+      }}
+    />
 
-    {#if hasLosslessSelected}
+    {#if selectedCount === 1}
       <ContextMenuItem
-        icon={ShieldCheck}
-        label={selectedCount > 1
-          ? i18n.t(
-              "collection.verifyAuthenticityCount",
-              { count: selectedCount },
-              `Verify Audio Authenticity (${selectedCount})`,
-            )
-          : i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+        icon={BarChart2}
+        label={statsExclusionsStore.isSongExcluded(song)
+          ? i18n.t("stats.includeInStats")
+          : i18n.t("stats.excludeFromStats")}
         onclick={() => {
-          handleVerifyLossless();
+          handleToggleStatsExcluded();
           onClose();
         }}
       />
     {/if}
 
-    {#if onOrganizeFiles}
-      <ContextMenuItem
-        icon={Folder}
-        label={i18n.t("organizer.title")}
-        onclick={() => {
-          onOrganizeFiles?.();
-          onClose();
-        }}
-      />
+    {#if hasNavigationGroup}
+      <ContextMenuDivider />
+
+      {#if canGoToArtist}
+        <ContextMenuItem
+          icon={Mic2}
+          label={i18n.t("playlists.contextMenuGoArtist")}
+          onclick={() => {
+            onGoToArtist?.();
+            onClose();
+          }}
+        />
+      {/if}
+
+      {#if canGoToAlbum}
+        <ContextMenuItem
+          icon={DiscAlbum}
+          label={i18n.t("playlists.contextMenuGoAlbum")}
+          onclick={() => {
+            onGoToAlbum?.();
+            onClose();
+          }}
+        />
+      {/if}
+
+      {#if canViewInFiles}
+        <ViewInFilesItem songId={song.id} {onClose} />
+      {/if}
+
+      {#if canShare}
+        <ContextMenuItem
+          icon={Share}
+          label={i18n.t("shareModal.menuItem")}
+          onclick={() => {
+            menuVisible = false;
+            showShareModal = true;
+          }}
+        />
+      {/if}
     {/if}
 
-    {#if (selectedCount === 1 && onEditTags) || (selectedCount > 1 && onEditBatchTags)}
-      <ContextMenuItem
-        icon={Edit3}
-        label={i18n.t("collection.editTagsTooltip")}
-        onclick={() => {
-          if (selectedCount === 1) onEditTags?.();
-          else onEditBatchTags?.();
-          onClose();
-        }}
-      />
-    {/if}
+    {#if hasTagFileGroup}
+      <ContextMenuDivider />
 
-    {#if selectedCount === 1 && isOnlineLyricsSource(song.lyrics_source)}
-      <ContextMenuItem
-        icon={Prohibit}
-        label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
-        onclick={async () => {
-          const songId = song.id;
-          onClose();
-          try {
-            const nextLyrics = await invoke<LyricsPayload | null>("reject_song_lyrics", { songId });
-            if (playerStore.currentSong && playerStore.currentSong.id === songId) {
-              playerStore.currentSong.lyrics = nextLyrics?.text;
-              playerStore.currentSong.lyrics_source = nextLyrics?.source;
+      {#if canEditTags}
+        <ContextMenuItem
+          icon={Edit3}
+          label={i18n.t("collection.editTagsTooltip")}
+          onclick={() => {
+            if (selectedCount === 1) onEditTags?.();
+            else onEditBatchTags?.();
+            onClose();
+          }}
+        />
+      {/if}
+
+      {#if onOrganizeFiles}
+        <ContextMenuItem
+          icon={Folder}
+          label={i18n.t("organizer.title")}
+          onclick={() => {
+            onOrganizeFiles?.();
+            onClose();
+          }}
+        />
+      {/if}
+
+      {#if onOpenInPicard}
+        <ContextMenuItem
+          icon={OpenInPicard}
+          label={i18n.t("picard.openInPicard")}
+          onclick={() => {
+            onOpenInPicard?.();
+            onClose();
+          }}
+          disabled={!picardStore.available || allSelectedRemote}
+          title={!picardStore.available
+            ? i18n.t("picard.notFoundTooltip")
+            : allSelectedRemote
+              ? i18n.t("picard.remoteNotSupportedTooltip")
+              : undefined}
+        />
+      {/if}
+
+      {#if hasLosslessSelected}
+        <ContextMenuItem
+          icon={ShieldCheck}
+          label={selectedCount > 1
+            ? i18n.t(
+                "collection.verifyAuthenticityCount",
+                { count: selectedCount },
+                `Verify Audio Authenticity (${selectedCount})`,
+              )
+            : i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+          onclick={() => {
+            handleVerifyLossless();
+            onClose();
+          }}
+        />
+      {/if}
+
+      {#if canRejectLyrics}
+        <ContextMenuItem
+          icon={Prohibit}
+          label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
+          onclick={async () => {
+            const songId = song.id;
+            onClose();
+            try {
+              const nextLyrics = await invoke<LyricsPayload | null>("reject_song_lyrics", {
+                songId,
+              });
+              if (playerStore.currentSong && playerStore.currentSong.id === songId) {
+                playerStore.currentSong.lyrics = nextLyrics?.text;
+                playerStore.currentSong.lyrics_source = nextLyrics?.source;
+              }
+              toastStore.show(
+                i18n.t("lyrics.rejectMatchSuccess", {}, "Lyrics match rejected and blocklisted"),
+                "success",
+              );
+            } catch (e: any) {
+              toastStore.show(e.toString(), "error");
             }
-            toastStore.show(
-              i18n.t("lyrics.rejectMatchSuccess", {}, "Lyrics match rejected and blocklisted"),
-              "success",
-            );
-          } catch (e: any) {
-            toastStore.show(e.toString(), "error");
-          }
-        }}
-      />
-    {/if}
-
-    {#if onOpenInPicard}
-      <ContextMenuItem
-        icon={OpenInPicard}
-        label={i18n.t("picard.openInPicard")}
-        onclick={() => {
-          onOpenInPicard?.();
-          onClose();
-        }}
-        disabled={!picardStore.available || allSelectedRemote}
-        title={!picardStore.available
-          ? i18n.t("picard.notFoundTooltip")
-          : allSelectedRemote
-            ? i18n.t("picard.remoteNotSupportedTooltip")
-            : undefined}
-      />
+          }}
+        />
+      {/if}
     {/if}
 
     {#if trailing}

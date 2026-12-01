@@ -729,7 +729,7 @@ describe("SongContextMenu.svelte", () => {
     expect(onEditBatchTags).toHaveBeenCalled();
   });
 
-  it("renders Reject Match when song has online lyrics source and invokes reject_song_lyrics", async () => {
+  it("renders Reject Online Lyrics when song has online lyrics source and invokes reject_song_lyrics", async () => {
     const songWithOnlineLyrics = { ...localSong, lyrics_source: "lrclib" as const };
     const onClose = vi.fn();
     render(SongContextMenu, {
@@ -741,10 +741,82 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const item = await screen.findByText("Reject Match");
+    const item = await screen.findByText("Reject Online Lyrics");
     await fireEvent.click(item);
 
     expect(invoke).toHaveBeenCalledWith("reject_song_lyrics", { songId: songWithOnlineLyrics.id });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("orders menu items into Playback, Rating & Curation, Navigation & Sharing, and Tags & Files groups", () => {
+    const songWithOnlineLyrics = { ...localSong, lyrics_source: "lrclib" as const };
+    render(SongContextMenu, {
+      x: 0,
+      y: 0,
+      song: songWithOnlineLyrics,
+      selectedCount: 1,
+      onPlay: () => {},
+      onGoToArtist: () => {},
+      onGoToAlbum: () => {},
+      onEditTags: () => {},
+      onOpenInPicard: () => {},
+      onClose: () => {},
+    });
+
+    const menu = screen.getByRole("menu");
+    const labels = Array.from(menu.querySelectorAll('[role="menuitem"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+    const indexOf = (text: string) => {
+      const idx = labels.findIndex((l) => l?.includes(text));
+      expect(idx, `Expected menu item "${text}"`).toBeGreaterThanOrEqual(0);
+      return idx;
+    };
+
+    // Group 1 (Playback & Destinations) before Group 2 (Rating & Curation)
+    expect(indexOf("Start Song Radio")).toBeLessThan(indexOf("Add to favourites"));
+    expect(indexOf("Add to Playlist")).toBeLessThan(indexOf("Pin to Home"));
+    expect(indexOf("Pin to Home")).toBeLessThan(indexOf("Don't Include in Auto-Playlists"));
+    expect(indexOf("Don't Include in Auto-Playlists")).toBeLessThan(
+      indexOf("Don't Include in Stats"),
+    );
+
+    // Group 2 before Group 3 (Navigation & Sharing)
+    expect(indexOf("Don't Include in Stats")).toBeLessThan(indexOf("Go to Artist"));
+    expect(indexOf("Go to Artist")).toBeLessThan(indexOf("Go to Album"));
+    expect(indexOf("Go to Album")).toBeLessThan(indexOf("Share Card"));
+
+    // Group 3 before Group 4 (Tags, Files & Verification)
+    expect(indexOf("Share Card")).toBeLessThan(indexOf("Edit tags"));
+    expect(indexOf("Edit tags")).toBeLessThan(indexOf("Open in Picard"));
+    expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Verify Audio Authenticity"));
+    expect(indexOf("Verify Audio Authenticity")).toBeLessThan(indexOf("Reject Online Lyrics"));
+  });
+
+  it("omits empty-group dividers when navigation and tag/file sections are hidden", () => {
+    const remoteSong: Song = {
+      ...webdavSong,
+      filetype: "MP3",
+      artist: "",
+      album: "",
+    };
+    render(SongContextMenu, {
+      x: 0,
+      y: 0,
+      song: remoteSong,
+      selectedCount: 2,
+      onPlay: () => {},
+      showViewInFiles: false,
+      onClose: () => {},
+    });
+
+    const menu = screen.getByRole("menu");
+    const children = Array.from(menu.children);
+    // Only the divider between Playback & Destinations and Rating & Curation should exist;
+    // no trailing or adjacent dividers.
+    const isDivider = (el: Element) => el.classList.contains("border-t");
+    const dividers = children.filter(isDivider);
+    expect(dividers).toHaveLength(1);
+    expect(isDivider(children.at(-1)!)).toBe(false);
   });
 });

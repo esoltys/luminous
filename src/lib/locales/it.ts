@@ -1463,8 +1463,8 @@ export const it = {
     contextMenuEditTags: "Modifica tag",
     contextMenuPinHome: "Fissa nella Home",
     contextMenuUnpinHome: "Rimuovi dalla Home",
-    contextMenuMarkNotIncluded: "Escludi",
-    contextMenuIncludeInPlaylists: "Includi nelle playlist",
+    contextMenuMarkNotIncluded: "Non includere nelle playlist automatiche",
+    contextMenuIncludeInPlaylists: "Includi nelle playlist automatiche",
     markedNotIncluded: "{name} escluso",
     unmarkedNotIncluded: "{name} incluso di nuovo nelle playlist",
     notIncludedBadgeTooltip:
@@ -1540,7 +1540,7 @@ export const it = {
     sourceManualTip: "Testo personalizzato salvato in locale",
     sourceCached: "In cache",
     sourceCachedTip: "Memorizzato nel database della libreria locale",
-    rejectMatch: "Rifiuta corrispondenza",
+    rejectMatch: "Rifiuta testo online",
     rejectMatchTooltip:
       "Rifiuta il testo online non corretto e impedisci questa corrispondenza in futuro",
     rejectMatchSuccess: "Corrispondenza testo rifiutata e bloccata",

@@ -27,6 +27,7 @@
   import SongContextMenu from "./SongContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
+  import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import PlaybackSpeedPanel from "./PlaybackSpeedPanel.svelte";
   import { PLAYBACK_SPEED_NORMAL, formatPlaybackSpeed } from "../playbackSpeed";
   import {
@@ -789,6 +790,12 @@
            leaves out what the window can't show. -->
       {#if !windowLayoutStore.isRightPanelAutoHidden && !windowLayoutStore.isPlaybarOnlyMode}
         <ContextMenuItem
+          icon={Info}
+          label={i18n.t("playerBar.menuSongInfo", {}, "Song info")}
+          shortcut={`${ctrlKey}+I`}
+          onclick={() => chooseMenuItem(handleInfoClick)}
+        />
+        <ContextMenuItem
           icon={Lyrics}
           label={i18n.t("sidebar.lyrics")}
           onclick={() =>
@@ -796,12 +803,6 @@
               windowLayoutStore.exitImmersiveMode();
               navigationStore.activeTab = "lyrics";
             })}
-        />
-        <ContextMenuItem
-          icon={Info}
-          label={i18n.t("playerBar.menuSongInfo", {}, "Song info")}
-          shortcut={`${ctrlKey}+I`}
-          onclick={() => chooseMenuItem(handleInfoClick)}
         />
       {/if}
       {#if !windowLayoutStore.isPlaybarOnlyMode}
@@ -827,6 +828,9 @@
           <PlaybackSpeedPanel />
         {/snippet}
       </ContextMenuSubmenu>
+
+      <ContextMenuDivider />
+
       <ContextMenuItem
         icon={PictureInPicture}
         label={i18n.t("playerBar.menuMiniplayer", {}, "Mini-player")}
