@@ -90,11 +90,13 @@ impl<S: ChunkSource> ChunkedPrefetchReader<S> {
     }
 
     /// Returns the `expected_start` of any in-flight prefetch, for testing.
+    #[doc(hidden)]
     pub fn prefetch_expected_start(&self) -> Option<u64> {
         self.prefetch.lock().as_ref().map(|w| w.expected_start)
     }
 
     /// Updates `chunk_size` and re-primes the buffer from offset 0, for testing.
+    #[doc(hidden)]
     pub fn reprime_with_chunk_size(&mut self, chunk_size: usize) -> Result<(), String> {
         self.chunk_size = chunk_size.max(1);
         self.position = 0;
@@ -282,10 +284,9 @@ impl<S: ChunkSource> MediaSource for ChunkedPrefetchReader<S> {
 
 /// [`ChunkSource`] backed by a [`std::fs::File`] for local and mapped network
 /// drives.
-///
-/// Holds the file under a [`Mutex`] so background prefetching and synchronous
-/// seeks never race on the OS file cursor.
 pub struct FileChunkSource {
+    // Guarded by a Mutex so background prefetching and synchronous seeks never
+    // race on the OS file cursor.
     file: Mutex<std::fs::File>,
     label: String,
     length: u64,

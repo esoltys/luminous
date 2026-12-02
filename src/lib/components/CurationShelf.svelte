@@ -151,12 +151,21 @@
     return [...seen].sort((a, b) => a.localeCompare(b));
   });
 
+  let effectiveWarningTypeFilter = $derived(
+    warningTypeFilter === "all" || warningTypeOptions.includes(warningTypeFilter)
+      ? warningTypeFilter
+      : "all",
+  );
+
   let filteredSortedWarnings = $derived.by(() => {
     const warnings = overview?.integrity_warnings ?? [];
     const q = warningQuery.trim().toLowerCase();
-    const filtered = warnings.filter((w) => {
-      const label = describeIntegrityIssue(w.error_detail, true).label;
-      if (warningTypeFilter !== "all" && label !== warningTypeFilter) {
+    const withLabels = warnings.map((song) => ({
+      song,
+      label: describeIntegrityIssue(song.error_detail, true).label,
+    }));
+    const filtered = withLabels.filter(({ song: w, label }) => {
+      if (effectiveWarningTypeFilter !== "all" && label !== effectiveWarningTypeFilter) {
         return false;
       }
       if (!q) return true;
@@ -169,22 +178,24 @@
       );
     });
 
-    if (warningSort === "recent") return filtered;
+    if (warningSort === "recent") return filtered.map((entry) => entry.song);
 
-    return [...filtered].sort((a, b) => {
-      if (warningSort === "title") {
-        return (a.title ?? "").localeCompare(b.title ?? "");
-      }
-      if (warningSort === "artist") {
+    return [...filtered]
+      .sort((a, b) => {
+        if (warningSort === "title") {
+          return (a.song.title ?? "").localeCompare(b.song.title ?? "");
+        }
+        if (warningSort === "artist") {
+          return (
+            (a.song.artist ?? "").localeCompare(b.song.artist ?? "") ||
+            (a.song.title ?? "").localeCompare(b.song.title ?? "")
+          );
+        }
         return (
-          (a.artist ?? "").localeCompare(b.artist ?? "") ||
-          (a.title ?? "").localeCompare(b.title ?? "")
+          a.label.localeCompare(b.label) || (a.song.title ?? "").localeCompare(b.song.title ?? "")
         );
-      }
-      const labelA = describeIntegrityIssue(a.error_detail, true).label;
-      const labelB = describeIntegrityIssue(b.error_detail, true).label;
-      return labelA.localeCompare(labelB) || (a.title ?? "").localeCompare(b.title ?? "");
-    });
+      })
+      .map((entry) => entry.song);
   });
 
   let displayedWarnings = $derived(
