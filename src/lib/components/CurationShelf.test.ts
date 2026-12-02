@@ -2,10 +2,12 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import CurationShelf from "./CurationShelf.svelte";
+import { audioHealthStore } from "../stores/audioHealth.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { picardStore } from "../stores/picard.svelte";
-import type { CurationOverview } from "../types";
+import type { AudioIssueItem, CurationOverview, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -24,10 +26,12 @@ describe("CurationShelf.svelte", () => {
     duplicate_groups: [],
     corrupt_songs: [],
     integrity_warnings: [],
+    audio_issues: [],
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    audioHealthStore.reset();
     picardStore.path = null;
   });
 
@@ -86,8 +90,7 @@ describe("CurationShelf.svelte", () => {
     expect(queryByTestId("curation-incomplete-section")).toBeNull();
     expect(queryByTestId("curation-missing-core-section")).toBeNull();
     expect(queryByTestId("curation-duplicates-section")).toBeNull();
-    expect(queryByTestId("curation-provenance-section")).toBeNull();
-    expect(queryByTestId("curation-corrupt-section")).toBeNull();
+    expect(queryByTestId("curation-audio-health-section")).toBeNull();
   });
 
   it("renders incomplete albums with unnumbered badge and triggers navigation & picard handoff", async () => {
@@ -220,33 +223,97 @@ describe("CurationShelf.svelte", () => {
     expect(await findByText("Compare Duplicate Pressings")).toBeInTheDocument();
   });
 
-  it("renders audio provenance warnings and clicking View in Files calls locate_song_in_files", async () => {
+  function makeSong(overrides: Partial<Song> = {}): Song {
+    return {
+      id: 55,
+      path: "/music/track.flac",
+      title: "Track",
+      artist: "Artist",
+      album: "Album",
+      album_artist: null,
+      composer: null,
+      genre: null,
+      year: 2024,
+      originalyear: null,
+      track: 1,
+      disc: 1,
+      length_nanosec: 180_000_000_000,
+      bitrate: 900,
+      samplerate: 44100,
+      bitdepth: 16,
+      channels: 2,
+      filesize: 25_000_000,
+      filetype: "FLAC",
+      mtime: 1000,
+      added: 1700000000,
+      rating: 0,
+      playcount: 0,
+      skipcount: 0,
+      lastplayed: null,
+      art_embedded: false,
+      art_automatic: null,
+      art_manual: null,
+      comment: null,
+      lyrics: null,
+      compilation: false,
+      bpm: null,
+      initial_key: null,
+      grouping: null,
+      loved: 0,
+      ...overrides,
+    } as Song;
+  }
+
+  function makeAudioIssue(overrides: Partial<AudioIssueItem> = {}): AudioIssueItem {
+    return {
+      song: makeSong(),
+      category: "integrity",
+      severity: "high",
+      issue_code: "empty_file",
+      error_detail: "Empty audio file (0 bytes)",
+      cutoff_hz: null,
+      effective_bit_depth: null,
+      effective_sample_rate: null,
+      fixable: false,
+      checked_at: 1700000100,
+      ...overrides,
+    };
+  }
+
+  it("renders unified Audio Health & Provenance table and listens to song-provenance-changed", async () => {
     const openInFilesSpy = vi.spyOn(navigationStore, "openInFiles").mockImplementation(() => {});
 
-    const overviewProvenance: CurationOverview = {
+    const overviewAudio: CurationOverview = {
       ...emptyOverview,
-      suspected_provenance_songs: [
-        {
-          id: 55,
-          title: "Paranoid Android",
-          artist: "Radiohead",
-          album: "OK Computer",
-          provenance: "suspected_lossy_transcode",
-        } as any,
+      audio_issues: [
+        makeAudioIssue({
+          song: makeSong({ id: 77, title: "Broken Track", artist: "Corrupt Artist", filesize: 0 }),
+          category: "integrity",
+          severity: "high",
+          issue_code: "empty_file",
+        }),
+        makeAudioIssue({
+          song: makeSong({ id: 55, title: "Paranoid Android", artist: "Radiohead" }),
+          category: "provenance",
+          severity: "medium",
+          issue_code: "suspected_lossy",
+          cutoff_hz: 16000,
+          error_detail: null,
+        }),
       ],
     };
 
     const mockTarget = {
       source: { type: "folder", id: "source-1", name: "Music" } as any,
-      path: ["Radiohead", "OK Computer"],
-      filename: "02 - Paranoid Android.flac",
+      path: ["Corrupt Artist"],
+      filename: "Broken Track.flac",
     };
 
     vi.mocked(invoke).mockImplementation((cmd: string, args: any) => {
       if (cmd === "get_curation_overview") {
-        return Promise.resolve(overviewProvenance);
+        return Promise.resolve(overviewAudio);
       }
-      if (cmd === "locate_song_in_files" && args?.songId === 55) {
+      if (cmd === "locate_song_in_files" && args?.songId === 77) {
         return Promise.resolve(mockTarget);
       }
       return Promise.resolve(null);
@@ -254,9 +321,12 @@ describe("CurationShelf.svelte", () => {
 
     const { findByTestId, findByText } = render(CurationShelf);
 
-    expect(await findByTestId("curation-provenance-section")).toBeInTheDocument();
-    expect(await findByText("Paranoid Android")).toBeInTheDocument();
-    expect(await findByText("Suspected Transcode")).toBeInTheDocument();
+    expect(await findByTestId("curation-audio-health-section")).toBeInTheDocument();
+    expect(await findByText("Broken Track")).toBeInTheDocument();
+    expect(await findByText("Empty file")).toBeInTheDocument();
+    expect(await findByText("Suspected Lossy")).toBeInTheDocument();
+
+    expect(vi.mocked(listen)).toHaveBeenCalledWith("song-provenance-changed", expect.any(Function));
 
     const viewFilesBtn = await findByText("View in Files");
     await fireEvent.click(viewFilesBtn);
@@ -313,149 +383,48 @@ describe("CurationShelf.svelte", () => {
     expect(queryByText("Album 7")).toBeNull();
   });
 
-  it("renders corrupt audio tracks and triggers view in files handoff", async () => {
-    const openInFilesSpy = vi.spyOn(navigationStore, "openInFiles").mockImplementation(() => {});
-    const mockTarget = { folder_id: 1, relative_path: "Broken Track.flac" };
-
-    const overviewCorrupt: CurationOverview = {
+  it("filters Audio Health & Provenance by severity, category, and search query", async () => {
+    const overviewMixed: CurationOverview = {
       ...emptyOverview,
-      corrupt_songs: [
-        {
-          id: 77,
-          title: "Broken Track",
-          artist: "Corrupt Artist",
-          album: "Glitchy Album",
-          path: "/music/Corrupt Artist/Glitchy Album/Broken Track.flac",
-          format: "FLAC",
-          error_detail: "FLAC stream checksum mismatch (corrupted audio frame)",
-          verified_at: 1700000000,
-        },
-      ],
-    };
-
-    vi.mocked(invoke).mockImplementation((cmd: string, args: any) => {
-      if (cmd === "get_curation_overview") {
-        return Promise.resolve(overviewCorrupt);
-      }
-      if (cmd === "locate_song_in_files" && args?.songId === 77) {
-        return Promise.resolve(mockTarget);
-      }
-      return Promise.resolve(null);
-    });
-
-    const { findByTestId, findByText } = render(CurationShelf);
-
-    expect(await findByTestId("curation-corrupt-section")).toBeInTheDocument();
-    expect(await findByText("Broken Track")).toBeInTheDocument();
-    expect(
-      await findByText("FLAC stream checksum mismatch (corrupted audio frame)"),
-    ).toBeInTheDocument();
-
-    const viewFilesBtn = await findByText("View in Files");
-    await fireEvent.click(viewFilesBtn);
-
-    await waitFor(() => {
-      expect(openInFilesSpy).toHaveBeenCalledWith(mockTarget);
-    });
-  });
-
-  it("renders integrity warnings collapsed by default and expands on toggle", async () => {
-    const overviewWarnings: CurationOverview = {
-      ...emptyOverview,
-      integrity_warnings: [
-        {
-          id: 88,
-          title: "Playable Track",
-          artist: "Some Artist",
-          album: "Some Album",
-          path: "/music/Some Artist/Some Album/Playable Track.flac",
-          format: "FLAC",
-          error_detail: "FLAC MD5 checksum mismatch",
-          verified_at: 1700000000,
-        },
+      audio_issues: [
+        makeAudioIssue({
+          song: makeSong({ id: 1, title: "Empty Song", artist: "Alpha", filesize: 0 }),
+          category: "integrity",
+          severity: "high",
+          issue_code: "empty_file",
+        }),
+        makeAudioIssue({
+          song: makeSong({ id: 2, title: "Lossy Song", artist: "Beta" }),
+          category: "provenance",
+          severity: "medium",
+          issue_code: "suspected_lossy",
+          cutoff_hz: 16000,
+          error_detail: null,
+        }),
       ],
     };
 
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_curation_overview") {
-        return Promise.resolve(overviewWarnings);
+        return Promise.resolve(overviewMixed);
       }
       return Promise.resolve(null);
     });
 
-    const { findByTestId, queryByTestId, findByText, queryByText } = render(CurationShelf);
+    const { findByTestId, findByText, queryByText } = render(CurationShelf);
+    expect(await findByText("Empty Song")).toBeInTheDocument();
 
-    expect(await findByTestId("curation-integrity-warnings-section")).toBeInTheDocument();
-    expect(queryByTestId("curation-corrupt-section")).toBeNull();
-    expect(queryByText("Playable Track")).toBeNull();
+    await fireEvent.click(await findByTestId("audio-health-category-provenance"));
+    expect(queryByText("Empty Song")).toBeNull();
+    expect(await findByText("Suspected Lossy")).toBeInTheDocument();
 
-    const toggleBtn = await findByText("Show warnings");
-    await fireEvent.click(toggleBtn);
+    await fireEvent.click(await findByTestId("audio-health-category-all"));
+    await fireEvent.click(await findByTestId("audio-health-severity-high"));
+    expect(await findByText("Empty Song")).toBeInTheDocument();
+    expect(queryByText("Suspected Lossy")).toBeNull();
 
-    expect(await findByText("Playable Track")).toBeInTheDocument();
-    expect(await findByText("Checksum mismatch")).toBeInTheDocument();
-    expect(
-      await findByText(
-        "The file's saved audio fingerprint doesn't match what's inside—usually from an older encoder or tagger. It plays fine; you can ignore this or re-save the FLAC header to clear it.",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("filters and sorts integrity warnings by query, type, and sort order", async () => {
-    const overviewWarnings: CurationOverview = {
-      ...emptyOverview,
-      integrity_warnings: [
-        {
-          id: 1,
-          title: "Zebra Song",
-          artist: "Beta Artist",
-          album: "Album A",
-          path: "/music/zebra.flac",
-          format: "FLAC",
-          error_detail: "FLAC MD5 checksum mismatch",
-          verified_at: 1700000001,
-        },
-        {
-          id: 2,
-          title: "Alpha Song",
-          artist: "Alpha Artist",
-          album: "Album B",
-          path: "/music/alpha.flac",
-          format: "FLAC",
-          error_detail: "Truncated FLAC audio stream: premature end-of-file",
-          verified_at: 1700000002,
-        },
-      ],
-    };
-
-    vi.mocked(invoke).mockImplementation((cmd: string) => {
-      if (cmd === "get_curation_overview") {
-        return Promise.resolve(overviewWarnings);
-      }
-      return Promise.resolve(null);
-    });
-
-    const { findByText, findByTestId, queryByText } = render(CurationShelf);
-    await fireEvent.click(await findByText("Show warnings"));
-
-    expect(await findByText("Zebra Song")).toBeInTheDocument();
-    expect(await findByText("Alpha Song")).toBeInTheDocument();
-
-    // Sort by title -> Alpha Song appears before Zebra Song
-    const sortSelect = (await findByTestId("integrity-warnings-sort")) as HTMLSelectElement;
-    await fireEvent.change(sortSelect, { target: { value: "title" } });
-    const rows = (await findByTestId("curation-integrity-warnings-section")).textContent ?? "";
-    expect(rows.indexOf("Alpha Song")).toBeLessThan(rows.indexOf("Zebra Song"));
-
-    // Filter by type -> only Checksum mismatch
-    const typeSelect = (await findByTestId("integrity-warnings-type-filter")) as HTMLSelectElement;
-    await fireEvent.change(typeSelect, { target: { value: "Checksum mismatch" } });
-    expect(await findByText("Zebra Song")).toBeInTheDocument();
-    expect(queryByText("Alpha Song")).toBeNull();
-
-    // Search query that matches nothing shows empty state
-    const searchInput = (await findByTestId("integrity-warnings-search")) as HTMLInputElement;
+    const searchInput = (await findByTestId("audio-health-search")) as HTMLInputElement;
     await fireEvent.input(searchInput, { target: { value: "nonexistent" } });
-    expect(await findByTestId("integrity-warnings-empty")).toBeInTheDocument();
+    expect(await findByTestId("audio-issue-table-empty")).toBeInTheDocument();
   });
 });
