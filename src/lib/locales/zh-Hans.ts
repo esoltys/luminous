@@ -416,6 +416,7 @@ export const zhHans = {
     dailyMixShuffle: "随机播放",
     dailyMixSaveAsPlaylist: "保存为播放列表",
     dailyMixSaved: "已将“{name}”保存为播放列表",
+    removeFromMix: "从精选合辑中移除",
     dailyMixUnavailable: "此精选合辑暂不可用",
     dailyMixUnavailableHint: "多听些音乐，或等待媒体库扫描完成后再查看。",
     pinned: "已固定",

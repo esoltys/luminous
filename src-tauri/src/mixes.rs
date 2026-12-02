@@ -81,6 +81,12 @@ pub struct BuiltMix {
     pub updated: i64,
 }
 
+impl BuiltMix {
+    fn is_daily(&self) -> bool {
+        matches!(self.kind, MixKind::Daily { .. })
+    }
+}
+
 /// Summary returned to the frontend for the Mixes cards.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,12 +99,79 @@ pub struct MixSummary {
     pub updated: i64,
 }
 
+/// User curation applied to one Daily Mix for the current local day.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct DailyMixEdit {
+    #[serde(default)]
+    removed_ids: HashSet<i64>,
+    #[serde(default)]
+    custom_order: Option<Vec<i64>>,
+}
+
+/// Persisted snapshot under `SAVED_MIXES_KEY` (`"computed_mixes"`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct SavedMixes {
+    day_number: i64,
+    mixes: Vec<BuiltMix>,
+    #[serde(default)]
+    edits: HashMap<String, DailyMixEdit>,
+}
+
+/// Accepts both the current `SavedMixes` envelope and the legacy bare
+/// `Vec<BuiltMix>` array stored by earlier builds.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredMixes {
+    Current(SavedMixes),
+    Legacy(Vec<BuiltMix>),
+}
+
 struct HeldMixes {
     /// Local day number and time of the build, while it still counts as
     /// current. `None` (saved by an earlier run, expired, or degraded) is
     /// never fresh.
     built: Option<(i64, Instant)>,
+    /// Local day number that `edits` belong to; edits from earlier days are
+    /// discarded automatically so tomorrow's mixes build fresh.
+    edits_day: i64,
     mixes: Vec<BuiltMix>,
+    edits: HashMap<String, DailyMixEdit>,
+}
+
+fn apply_edit(mix: &mut BuiltMix, edit: &DailyMixEdit) {
+    if !edit.removed_ids.is_empty() {
+        mix.song_ids.retain(|id| !edit.removed_ids.contains(id));
+    }
+    if let Some(order) = &edit.custom_order {
+        let mut surviving: HashSet<i64> = mix.song_ids.iter().copied().collect();
+        let mut reordered = Vec::with_capacity(mix.song_ids.len());
+        for &id in order {
+            if surviving.remove(&id) {
+                reordered.push(id);
+            }
+        }
+        // Append any newly surfaced library tracks not present when the user reordered.
+        for &id in &mix.song_ids {
+            if surviving.remove(&id) {
+                reordered.push(id);
+            }
+        }
+        mix.song_ids = reordered;
+    }
+}
+
+fn write_saved(conn: &Connection, held: &HeldMixes) -> Result<()> {
+    let payload = SavedMixes {
+        day_number: held.edits_day,
+        mixes: held.mixes.clone(),
+        edits: held.edits.clone(),
+    };
+    let json = serde_json::to_string(&payload)?;
+    conn.execute(
+        "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+        params![SAVED_MIXES_KEY, json],
+    )?;
+    Ok(())
 }
 
 /// What had happened to the cache when a build started.
@@ -129,15 +202,13 @@ impl MixCache {
         Self::default()
     }
 
-    /// The mixes on hand and whether they are still fresh. Stale ones are
-    /// still worth showing while a newer build runs.
-    fn held(
-        &self,
+    /// Loads `app_state` into `state.held` on first access and discards any
+    /// curation edits from an earlier local day.
+    fn ensure_loaded<'a>(
+        state: &'a mut CacheState,
         conn: &Connection,
         day_number: i64,
-        now: Instant,
-    ) -> Result<Option<(Vec<BuiltMix>, bool)>> {
-        let mut state = self.state.lock();
+    ) -> Result<Option<&'a mut HeldMixes>> {
         if state.held.is_none() {
             let saved: Option<String> = conn
                 .query_row(
@@ -147,15 +218,54 @@ impl MixCache {
                 )
                 .optional()?;
             state.held = saved
-                .and_then(|json| serde_json::from_str(&json).ok())
-                .map(|mixes| HeldMixes { built: None, mixes });
+                .and_then(|json| serde_json::from_str::<StoredMixes>(&json).ok())
+                .map(|stored| match stored {
+                    StoredMixes::Current(s) => {
+                        let edits = if s.day_number == day_number {
+                            s.edits
+                        } else {
+                            HashMap::new()
+                        };
+                        HeldMixes {
+                            built: None,
+                            edits_day: day_number,
+                            mixes: s.mixes,
+                            edits,
+                        }
+                    }
+                    StoredMixes::Legacy(mixes) => HeldMixes {
+                        built: None,
+                        edits_day: day_number,
+                        mixes,
+                        edits: HashMap::new(),
+                    },
+                });
         }
-        Ok(state.held.as_ref().map(|held| {
-            let fresh = held
-                .built
-                .is_some_and(|(day, at)| day == day_number && now.duration_since(at) < CACHE_TTL);
-            (held.mixes.clone(), fresh)
-        }))
+        if let Some(held) = &mut state.held {
+            if held.edits_day != day_number {
+                held.edits.clear();
+                held.edits_day = day_number;
+            }
+        }
+        Ok(state.held.as_mut())
+    }
+
+    /// The mixes on hand and whether they are still fresh. Stale ones are
+    /// still worth showing while a newer build runs.
+    fn held(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now: Instant,
+    ) -> Result<Option<(Vec<BuiltMix>, bool)>> {
+        let mut state = self.state.lock();
+        let Some(held) = Self::ensure_loaded(&mut state, conn, day_number)? else {
+            return Ok(None);
+        };
+        let fresh = held
+            .built
+            .is_some_and(|(day, at)| day == day_number && now.duration_since(at) < CACHE_TTL);
+        Ok(Some((held.mixes.clone(), fresh)))
     }
 
     fn ticket(&self) -> Ticket {
@@ -175,8 +285,10 @@ impl MixCache {
     /// Holds and saves a finished build, unless `invalidate` ran since
     /// `ticket` was taken. A `degraded` build (similar-artist lookups failed)
     /// keeps the Daily Mixes already held and stays stale, so a later call
-    /// tries again. Returns the mixes now current and whether they changed.
-    /// A failure to save is logged: the build is still usable this run.
+    /// tries again. Same-day user curation edits (removed songs and custom
+    /// order) are preserved across rebuilds. Returns the mixes now current and
+    /// whether they changed. A failure to save is logged: the build is still
+    /// usable this run.
     fn store(
         &self,
         conn: &Connection,
@@ -190,11 +302,27 @@ impl MixCache {
         if state.ticket.dropped != ticket.dropped {
             return (mixes, false);
         }
+        let edits = state
+            .held
+            .as_ref()
+            .filter(|h| h.edits_day == day_number)
+            .map(|h| h.edits.clone())
+            .unwrap_or_default();
+
+        if !degraded && !edits.is_empty() {
+            for mix in &mut mixes {
+                if mix.is_daily() {
+                    if let Some(edit) = edits.get(&mix.key) {
+                        apply_edit(mix, edit);
+                    }
+                }
+            }
+        }
+
         if let Some(held) = &state.held {
-            let is_daily = |m: &BuiltMix| matches!(m.kind, MixKind::Daily { .. });
-            if degraded && held.mixes.iter().any(is_daily) {
-                mixes.retain(|m| !is_daily(m));
-                mixes.extend(held.mixes.iter().filter(|m| is_daily(m)).cloned());
+            if degraded && held.mixes.iter().any(BuiltMix::is_daily) {
+                mixes.retain(|m| !m.is_daily());
+                mixes.extend(held.mixes.iter().filter(|m| m.is_daily()).cloned());
             }
             for mix in &mut mixes {
                 if let Some(old) = held.mixes.iter().find(|old| {
@@ -208,23 +336,118 @@ impl MixCache {
         }
         let changed = state.held.as_ref().is_none_or(|h| h.mixes != mixes);
         let fresh = !degraded && state.ticket.expired == ticket.expired;
-        state.held = Some(HeldMixes {
+        let held = HeldMixes {
             built: fresh.then_some((day_number, now)),
+            edits_day: day_number,
             mixes: mixes.clone(),
-        });
-        let saved = serde_json::to_string(&mixes)
-            .map_err(anyhow::Error::from)
-            .and_then(|json| {
-                conn.execute(
-                    "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-                    params![SAVED_MIXES_KEY, json],
-                )?;
-                Ok(())
-            });
-        if let Err(e) = saved {
+            edits,
+        };
+        if let Err(e) = write_saved(conn, &held) {
             log::warn!("Failed to save mixes: {e}");
         }
+        state.held = Some(held);
         (mixes, changed)
+    }
+
+    fn mutate_daily_mix<F>(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now_unix: i64,
+        mix_key: &str,
+        mutate: F,
+    ) -> Result<bool>
+    where
+        F: FnOnce(&mut BuiltMix, &mut DailyMixEdit) -> bool,
+    {
+        let mut state = self.state.lock();
+        let Some(held) = Self::ensure_loaded(&mut state, conn, day_number)? else {
+            return Ok(false);
+        };
+        let Some(mix) = held
+            .mixes
+            .iter_mut()
+            .find(|m| m.key == mix_key && m.is_daily())
+        else {
+            return Ok(false);
+        };
+        let mut edit = held.edits.get(mix_key).cloned().unwrap_or_default();
+        if !mutate(mix, &mut edit) {
+            return Ok(false);
+        }
+        mix.updated = now_unix;
+        held.edits.insert(mix_key.to_string(), edit);
+        write_saved(conn, held)?;
+        Ok(true)
+    }
+
+    /// Removes `song_ids` from a Daily Mix for the current local day and
+    /// persists the edit so same-day rebuilds do not restore them. Unknown or
+    /// non-daily mix keys and absent song IDs are idempotent no-ops returning
+    /// `Ok(false)`.
+    pub fn remove_songs(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now_unix: i64,
+        mix_key: &str,
+        song_ids: &[i64],
+    ) -> Result<bool> {
+        if song_ids.is_empty() {
+            return Ok(false);
+        }
+        let remove_set: HashSet<i64> = song_ids.iter().copied().collect();
+        self.mutate_daily_mix(conn, day_number, now_unix, mix_key, |mix, edit| {
+            let before = mix.song_ids.len();
+            mix.song_ids.retain(|id| !remove_set.contains(id));
+            if mix.song_ids.len() == before {
+                return false;
+            }
+            edit.removed_ids.extend(&remove_set);
+            if let Some(order) = &mut edit.custom_order {
+                order.retain(|id| !edit.removed_ids.contains(id));
+            }
+            true
+        })
+    }
+
+    /// Moves `song_ids` (in their current relative order) to immediately before
+    /// `before_song_id` (or to the end when `None` or not found among remaining
+    /// songs) in a Daily Mix, persisting the order across same-day rebuilds.
+    /// Unknown or non-daily mix keys and no-op moves return `Ok(false)`.
+    pub fn reorder_songs(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now_unix: i64,
+        mix_key: &str,
+        song_ids: &[i64],
+        before_song_id: Option<i64>,
+    ) -> Result<bool> {
+        if song_ids.is_empty() {
+            return Ok(false);
+        }
+        let moving: HashSet<i64> = song_ids.iter().copied().collect();
+        self.mutate_daily_mix(conn, day_number, now_unix, mix_key, |mix, edit| {
+            let (moved, mut rest): (Vec<i64>, Vec<i64>) = mix
+                .song_ids
+                .iter()
+                .copied()
+                .partition(|id| moving.contains(id));
+            if moved.is_empty() {
+                return false;
+            }
+            let insert_at = before_song_id
+                .and_then(|b| rest.iter().position(|&id| id == b))
+                .unwrap_or(rest.len());
+            rest.splice(insert_at..insert_at, moved);
+            if rest == mix.song_ids {
+                return false;
+            }
+            mix.song_ids = rest.clone();
+            edit.custom_order = Some(rest);
+            true
+        })
     }
 
     fn drop_all(&self, conn: &Connection) -> Result<()> {
@@ -1129,5 +1352,184 @@ mod tests {
         assert_eq!(rows[0].plays_30d, 2);
         assert_eq!(rows[0].plays_365_to_30d, 1);
         assert_eq!(rows[0].latest_played_at, in_30d);
+    }
+
+    fn daily_mix(number: u8, song_ids: Vec<i64>, updated: i64) -> BuiltMix {
+        BuiltMix {
+            key: format!("daily:{number}"),
+            kind: MixKind::Daily { number },
+            seed_artists: vec!["Artist".to_string()],
+            song_ids,
+            updated,
+        }
+    }
+
+    #[test]
+    fn removing_songs_from_daily_mix_persists_across_rebuilds_until_next_day() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        cache.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4], 100)],
+            false,
+        );
+
+        assert!(cache
+            .remove_songs(&conn, 10, 200, "daily:1", &[2, 4])
+            .unwrap());
+        assert!(!cache.remove_songs(&conn, 10, 201, "daily:1", &[2]).unwrap());
+
+        let (held, _) = cache.held(&conn, 10, now).unwrap().unwrap();
+        assert_eq!(held[0].song_ids, vec![1, 3]);
+        assert_eq!(held[0].updated, 200);
+
+        // Restarting on the same day preserves the removal.
+        let restarted = MixCache::new();
+        let (reloaded, fresh) = restarted.held(&conn, 10, now).unwrap().unwrap();
+        assert!(!fresh);
+        assert_eq!(reloaded[0].song_ids, vec![1, 3]);
+
+        // Same-day rebuild keeps 2 and 4 out while allowing new candidates.
+        let (rebuilt, _) = restarted.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4, 5], 300)],
+            false,
+        );
+        assert_eq!(rebuilt[0].song_ids, vec![1, 3, 5]);
+
+        // Next local day clears yesterday's edits so the fresh mix stands.
+        let (next_day, _) = restarted.store(
+            &conn,
+            Ticket::default(),
+            11,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4], 400)],
+            false,
+        );
+        assert_eq!(next_day[0].song_ids, vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn reordering_daily_mix_persists_across_rebuilds_and_resets_on_invalidate() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        cache.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4], 100)],
+            false,
+        );
+
+        // Move 3 before 1 -> [3, 1, 2, 4]
+        assert!(cache
+            .reorder_songs(&conn, 10, 200, "daily:1", &[3], Some(1))
+            .unwrap());
+        // Move [3, 2] to the end -> [1, 4, 3, 2]
+        assert!(cache
+            .reorder_songs(&conn, 10, 210, "daily:1", &[3, 2], None)
+            .unwrap());
+
+        let restarted = MixCache::new();
+        let (reloaded, _) = restarted.held(&conn, 10, now).unwrap().unwrap();
+        assert_eq!(reloaded[0].song_ids, vec![1, 4, 3, 2]);
+
+        // Same-day rebuild keeps custom order and appends new song 5 at the end.
+        let (rebuilt, _) = restarted.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4, 5], 300)],
+            false,
+        );
+        assert_eq!(rebuilt[0].song_ids, vec![1, 4, 3, 2, 5]);
+
+        // drop_all (invalidate) clears mixes and edits cleanly.
+        restarted.drop_all(&conn).unwrap();
+        let (fresh_after_invalidate, _) = restarted.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![daily_mix(1, vec![1, 2, 3, 4], 400)],
+            false,
+        );
+        assert_eq!(fresh_after_invalidate[0].song_ids, vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn daily_mix_edits_ignore_non_daily_mixes_missing_keys_and_noops() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let cache = MixCache::new();
+        let now = Instant::now();
+        cache.store(
+            &conn,
+            Ticket::default(),
+            10,
+            now,
+            vec![built("on_repeat"), daily_mix(1, vec![10, 20, 30], 100)],
+            false,
+        );
+
+        assert!(!cache
+            .remove_songs(&conn, 10, 200, "on_repeat", &[1, 2])
+            .unwrap());
+        assert!(!cache
+            .reorder_songs(&conn, 10, 200, "on_repeat", &[3], Some(1))
+            .unwrap());
+        assert!(!cache
+            .remove_songs(&conn, 10, 200, "daily:99", &[10])
+            .unwrap());
+        assert!(!cache.remove_songs(&conn, 10, 200, "daily:1", &[]).unwrap());
+        assert!(!cache
+            .reorder_songs(&conn, 10, 200, "daily:1", &[10], Some(20))
+            .unwrap());
+
+        let (held, _) = cache.held(&conn, 10, now).unwrap().unwrap();
+        assert_eq!(held[0].song_ids, vec![1, 2, 3]);
+        assert_eq!(held[1].song_ids, vec![10, 20, 30]);
+        assert_eq!(held[1].updated, 100);
+    }
+
+    #[test]
+    fn legacy_computed_mixes_array_loads_and_supports_edits() {
+        let (_dir, db) = temp_db();
+        let conn = db.pool.get().unwrap();
+        let legacy = vec![daily_mix(1, vec![10, 20, 30], 100)];
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+            params![SAVED_MIXES_KEY, serde_json::to_string(&legacy).unwrap()],
+        )
+        .unwrap();
+
+        let cache = MixCache::new();
+        let (loaded, fresh) = cache.held(&conn, 10, Instant::now()).unwrap().unwrap();
+        assert!(!fresh);
+        assert_eq!(loaded, legacy);
+
+        assert!(cache
+            .remove_songs(&conn, 10, 200, "daily:1", &[20])
+            .unwrap());
+        assert!(cache
+            .reorder_songs(&conn, 10, 210, "daily:1", &[30], Some(10))
+            .unwrap());
+        let (reloaded, _) = MixCache::new()
+            .held(&conn, 10, Instant::now())
+            .unwrap()
+            .unwrap();
+        assert_eq!(reloaded[0].song_ids, vec![30, 10]);
     }
 }

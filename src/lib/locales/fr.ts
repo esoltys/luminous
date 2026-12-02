@@ -461,6 +461,7 @@ export const fr: DeepStringRecord<typeof en> = {
     dailyMixShuffle: "Aléatoire",
     dailyMixSaveAsPlaylist: "Enregistrer comme liste de lecture",
     dailyMixSaved: "« {name} » enregistré comme liste de lecture",
+    removeFromMix: "Retirer du mix",
     dailyMixUnavailable: "Ce mix n'est pas disponible pour le moment",
     dailyMixUnavailableHint:
       "Écoutez plus de musique ou revenez après l'analyse de votre bibliothèque.",

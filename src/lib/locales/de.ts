@@ -456,6 +456,7 @@ export const de = {
     dailyMixShuffle: "Zufallswiedergabe",
     dailyMixSaveAsPlaylist: "Als Wiedergabeliste speichern",
     dailyMixSaved: "„{name}“ als Wiedergabeliste gespeichert",
+    removeFromMix: "Aus Mix entfernen",
     dailyMixUnavailable: "Dieser Mix ist derzeit nicht verfügbar",
     dailyMixUnavailableHint:
       "Hören Sie mehr Musik oder schauen Sie nach dem Mediathek-Scan wieder vorbei.",

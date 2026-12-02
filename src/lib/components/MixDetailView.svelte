@@ -59,6 +59,9 @@
 
   let mixTitle = $derived(summary ? getMixTitle(summary.kind) : "");
   let mixSubtitle = $derived(summary ? getMixSubtitle(summary) : "");
+  let isDailyMix = $derived(summary?.kind.type === "daily");
+  let isSearching = $derived(collectionStore.searchQuery.trim().length > 0);
+  let canReorder = $derived(isDailyMix && !isSearching && sortField === "default" && sortAsc);
   let coverStack = $derived(songsToCoverStack(songs));
 
   let totalDurationLabel = $derived.by(() => {
@@ -125,18 +128,21 @@
     return [...list].sort((a, b) => compareSongs(a, b, field, sortAsc));
   });
 
-  let tableRows = $derived<SongTableRow[]>(
-    sortedSongs.map((song) => {
-      const disconnected =
-        !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
-      return {
-        key: String(song.id),
-        song,
-        disabled: song.unavailable || disconnected,
-        disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
-      };
-    }),
-  );
+  let indexById = $derived(new Map(songs.map((s, i) => [s.id, i])));
+
+  function songToRow(song: Song): SongTableRow {
+    const disconnected = !song.unavailable && collectionStore.isPathOnDisconnectedDrive(song.path);
+    return {
+      key: String(song.id),
+      song,
+      disabled: song.unavailable || disconnected,
+      disabledTooltip: disconnected ? i18n.t("collection.driveDisconnectedTooltip") : undefined,
+      underlyingIndex: indexById.get(song.id),
+    };
+  }
+
+  let tableRows = $derived<SongTableRow[]>(sortedSongs.map(songToRow));
+  let rangeSelectionRows = $derived<SongTableRow[]>(songs.map(songToRow));
 
   function handlePlayAll() {
     if (sortedSongs.length === 0) return;
@@ -203,7 +209,70 @@
       toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));
     }
   }
+
+  async function commitMixEdit(failureMessage: string, run: () => Promise<unknown>) {
+    try {
+      await run();
+    } catch (err) {
+      console.error(failureMessage, err);
+      toastStore.show(String(err), "error");
+      await loadMix();
+    }
+  }
+
+  async function handleRemoveSongs(songIds: number[]) {
+    if (!isDailyMix || songIds.length === 0) return;
+    const removeSet = new Set(songIds);
+    const nextSongs = songs.filter((s) => !removeSet.has(s.id));
+    if (nextSongs.length === songs.length) return;
+    songs = nextSongs;
+    selectedKeys = new Set(Array.from(selectedKeys).filter((k) => !removeSet.has(Number(k))));
+    await commitMixEdit("Failed to remove songs from daily mix:", () =>
+      invoke("remove_mix_songs", { mixKey, songIds }),
+    );
+  }
+
+  /** Dropping on a row below the dragged song puts it after that row; on a
+   * row above, before it. */
+  async function handleReorder(fromIndex: number, toIndex: number, selectedRowKeys: string[]) {
+    if (!canReorder) return;
+    const target = songs[toIndex];
+    const moving = new Set(selectedRowKeys.map(Number).filter((id) => !Number.isNaN(id)));
+    if (!target || moving.size === 0 || moving.has(target.id)) return;
+    const beforeSongId =
+      fromIndex < toIndex
+        ? (songs.slice(toIndex + 1).find((s) => !moving.has(s.id))?.id ?? null)
+        : target.id;
+
+    const moved = songs.filter((s) => moving.has(s.id));
+    const rest = songs.filter((s) => !moving.has(s.id));
+    const insertAt =
+      beforeSongId === null ? rest.length : rest.findIndex((s) => s.id === beforeSongId);
+    rest.splice(insertAt === -1 ? rest.length : insertAt, 0, ...moved);
+    songs = rest;
+
+    await commitMixEdit("Failed to reorder daily mix:", () =>
+      invoke("reorder_mix_songs", {
+        mixKey,
+        songIds: moved.map((s) => s.id),
+        beforeSongId,
+      }),
+    );
+  }
+
+  function handleDeleteKey(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      if (isDailyMix && selectedKeys.size > 0) {
+        event.preventDefault();
+        void handleRemoveSongs(Array.from(selectedKeys, Number));
+      }
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleDeleteKey} />
 
 {#snippet mixEmptyState()}
   {#if collectionStore.searchQuery.trim()}
@@ -304,6 +373,7 @@
     >
       <SongTable
         rows={tableRows}
+        rangeSelectionOrder={rangeSelectionRows}
         mode="position"
         leadingColumnWidth="56px"
         colDefaults={MIX_COL_DEFAULTS}
@@ -320,6 +390,12 @@
         }}
         onRate={rateSong}
         onAddToPlaylist={(song) => addSongsToActivePlaylist([song.id])}
+        onRemoveFromPlaylist={isDailyMix
+          ? (row) => row.song && handleRemoveSongs([row.song.id])
+          : undefined}
+        removeTitle={i18n.t("home.removeFromMix")}
+        onReorder={canReorder ? handleReorder : undefined}
+        interactiveWhenDisabled={isDailyMix}
         onEditTags={(song) => tagEditorStore.open(song, { onSaved: loadMix })}
       />
     </div>
@@ -344,6 +420,15 @@
     onAddToPlaylist={() => addSongsToActivePlaylist([song.id])}
     onGoToArtist={() => navigationStore.viewArtist(song.album_artist?.trim() || song.artist || "")}
     onGoToAlbum={() => navigationStore.viewAlbum(song.album || "")}
+    onRemove={isDailyMix
+      ? () => {
+          const ids = selectedKeys.size > 1 ? Array.from(selectedKeys, Number) : [song.id];
+          void handleRemoveSongs(ids);
+        }
+      : undefined}
+    removeLabel={selectedKeys.size > 1
+      ? i18n.t("playlists.removeSelected")
+      : i18n.t("home.removeFromMix")}
     onClose={() => {
       contextMenuState = null;
     }}
@@ -355,6 +440,9 @@
     count={selectedKeys.size}
     onPlaySelected={handlePlaySelected}
     onAddToPlaylist={() => addSongsToActivePlaylist(Array.from(selectedKeys, Number))}
+    onRemoveSelected={isDailyMix
+      ? () => void handleRemoveSongs(Array.from(selectedKeys, Number))
+      : undefined}
     onClear={() => {
       selectedKeys = new Set();
     }}

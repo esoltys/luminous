@@ -463,6 +463,7 @@ export const ptBR = {
     dailyMixShuffle: "Aleatório",
     dailyMixSaveAsPlaylist: "Salvar como playlist",
     dailyMixSaved: "“{name}” salvo como playlist",
+    removeFromMix: "Remover do mix",
     dailyMixUnavailable: "Este mix não está disponível no momento",
     dailyMixUnavailableHint:
       "Ouça mais músicas ou volte depois que a verificação da sua biblioteca terminar.",
