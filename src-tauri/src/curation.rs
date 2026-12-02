@@ -1520,17 +1520,19 @@ pub(crate) fn undismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey])
     Ok(count)
 }
 
-/// Re-runs integrity verification (and provenance analysis for lossless local tracks) for the
-/// given `song_ids`, emitting update events as appropriate (#2560).
-pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -> Result<usize> {
-    use std::collections::HashSet;
-
-    let mut seen = HashSet::new();
-    let unique_ids: Vec<i64> = song_ids
+fn dedup_song_ids(song_ids: &[i64]) -> Vec<i64> {
+    let mut seen = std::collections::HashSet::new();
+    song_ids
         .iter()
         .copied()
         .filter(|id| seen.insert(*id))
-        .collect();
+        .collect()
+}
+
+/// Re-runs integrity verification (and provenance analysis for lossless local tracks) for the
+/// given `song_ids`, emitting update events as appropriate (#2560).
+pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -> Result<usize> {
+    let unique_ids = dedup_song_ids(song_ids);
 
     let mut verified_count = 0;
     for song_id in unique_ids {
@@ -1619,15 +1621,9 @@ pub(crate) fn fix_audio_issues_in_db(
     song_ids: &[i64],
     mut on_integrity_issue: impl FnMut(&CorruptSongItem),
 ) -> Result<FixAudioIssuesReport> {
-    use std::collections::HashSet;
     use std::time::UNIX_EPOCH;
 
-    let mut seen = HashSet::new();
-    let unique_ids: Vec<i64> = song_ids
-        .iter()
-        .copied()
-        .filter(|id| seen.insert(*id))
-        .collect();
+    let unique_ids = dedup_song_ids(song_ids);
 
     let mut report = FixAudioIssuesReport::default();
     for song_id in unique_ids {
@@ -1727,14 +1723,7 @@ fn trash_audio_issue_files_with<F>(
 where
     F: FnMut(&std::path::Path) -> Result<()>,
 {
-    use std::collections::HashSet;
-
-    let mut seen = HashSet::new();
-    let unique_ids: Vec<i64> = song_ids
-        .iter()
-        .copied()
-        .filter(|id| seen.insert(*id))
-        .collect();
+    let unique_ids = dedup_song_ids(song_ids);
 
     let mut result = TrashAudioIssuesResult::default();
     if unique_ids.is_empty() {

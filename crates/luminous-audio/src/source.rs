@@ -329,10 +329,9 @@ impl OfflineDecoder {
         self.decode_flac_stream(|_| {}).into_integrity_check()
     }
 
-    /// Decodes every frame of a FLAC stream, verifying there are zero decode/packet errors,
-    /// zero premature EOFs, at least one decoded frame, and `decoded_frames == expected_frames`
-    /// when `STREAMINFO` specifies a non-zero sample count. Returns the 128-bit MD5 of the
-    /// interleaved little-endian signed PCM stream.
+    /// Decodes every frame of a FLAC stream, checking for frame/packet errors, premature EOF,
+    /// and sample-count mismatches against `STREAMINFO`, while streaming decoded buffers to
+    /// `on_decoded`.
     fn decode_flac_stream(
         &mut self,
         mut on_decoded: impl FnMut(&GenericAudioBufferRef<'_>),
@@ -557,6 +556,8 @@ enum FlacStreamOutcome {
 impl FlacStreamOutcome {
     fn into_integrity_check(self) -> IntegrityCheck {
         match self {
+            // Minor sample-count differences without an MD5 failure are tolerated for playback
+            // verification, whereas `compute_verified_flac_md5` rejects any mismatch before patching.
             Self::Valid | Self::SampleCountMismatch { .. } => IntegrityCheck::Valid,
             Self::Md5Mismatch => IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string()),
             Self::PrematureEofAfterAudio => IntegrityCheck::Warning(

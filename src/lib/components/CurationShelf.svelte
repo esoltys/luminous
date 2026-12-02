@@ -724,9 +724,13 @@
           }}
         >
           {#snippet groupActions(group)}
-            {@const fixableSongs = group.items
-              .filter((entry) => entry.fixable)
-              .map((entry) => entry.song)}
+            {@const fixableSongs = [
+              ...new Map(
+                group.items
+                  .filter((entry) => entry.fixable)
+                  .map((entry) => [entry.song.id, entry.song]),
+              ).values(),
+            ]}
             {#if fixableSongs.length > 0}
               <Button
                 variant="primary"
