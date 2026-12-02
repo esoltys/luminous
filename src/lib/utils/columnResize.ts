@@ -90,7 +90,7 @@ export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
 }
 
 /**
- * Svelte action that attaches a drag handle to the right edge of a header cell.
+ * Svelte action that attaches a drag handle to the inline-end edge of a header cell.
  *
  * Usage:
  * ```svelte

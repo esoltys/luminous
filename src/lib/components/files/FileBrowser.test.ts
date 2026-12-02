@@ -164,6 +164,23 @@ describe("FileBrowser.svelte", () => {
     );
   });
 
+  it("flips folder ArrowLeft/ArrowRight navigation in RTL locales", async () => {
+    i18n.currentLocale = "ar";
+    const { getAllByRole, findByText, onnavigate } = setup(["Rock"]);
+    await findByText("Live");
+
+    const [rootColumn, currentColumn] = getAllByRole("listbox");
+    await fireEvent.keyDown(currentColumn, { key: "ArrowDown" });
+    await fireEvent.keyDown(currentColumn, { key: "ArrowLeft" });
+    expect(onnavigate).toHaveBeenCalledWith(["Rock", "Live"]);
+
+    await fireEvent.keyDown(currentColumn, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rootColumn);
+
+    await fireEvent.keyDown(rootColumn, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(currentColumn);
+  });
+
   it("adds files to the selection with Ctrl and selects a run with Shift", async () => {
     const { getByRole, findByText } = setup(["Rock", "Live"]);
     await findByText("01 Opening.flac");

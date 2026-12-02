@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { inlineResizeDelta, isElementRtl } from "./rtl";
+import { inlineArrowResizeStep, inlineResizeDelta, isElementRtl } from "./rtl";
 
 describe("rtl helpers", () => {
   it("computes signed resize delta for start- and end-anchored panels in LTR and RTL", () => {
@@ -14,6 +14,14 @@ describe("rtl helpers", () => {
     expect(inlineResizeDelta(-25, "start", true)).toBe(25);
     expect(inlineResizeDelta(-25, "end", false)).toBe(25);
     expect(inlineResizeDelta(-25, "end", true)).toBe(-25);
+  });
+
+  it("maps ArrowLeft/ArrowRight to signed resize steps and ignores other keys", () => {
+    expect(inlineArrowResizeStep("ArrowRight", 10, "start", false)).toBe(10);
+    expect(inlineArrowResizeStep("ArrowRight", 10, "start", true)).toBe(-10);
+    expect(inlineArrowResizeStep("ArrowLeft", 10, "end", false)).toBe(10);
+    expect(inlineArrowResizeStep("ArrowLeft", 10, "end", true)).toBe(-10);
+    expect(inlineArrowResizeStep("ArrowUp", 10, "start", false)).toBe(0);
   });
 
   it("detects element direction via computed style", () => {

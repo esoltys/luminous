@@ -46,7 +46,7 @@
   import { formatWindowTitle } from "../lib/utils/formatters";
   import { publishScrollbarWidth } from "../lib/utils/scrollbarWidth";
   import { FrontendErrorReporter } from "../lib/utils/frontendError";
-  import { inlineResizeDelta } from "../lib/utils/rtl";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../lib/utils/rtl";
   import TagEditor from "../lib/components/TagEditor.svelte";
   import { tagEditorStore } from "../lib/stores/tagEditor.svelte";
   import AddStationModal from "../lib/components/radio/AddStationModal.svelte";
@@ -415,11 +415,10 @@
 
   // Accessible keyboard resizing for Sidebar
   function handleSidebarKeyDown(e: KeyboardEvent) {
-    const arrowX = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (arrowX === 0) return;
+    const step = inlineArrowResizeStep(e.key, PANEL_RESIZE_STEP_PX, "start", i18n.isRtl);
+    if (step === 0) return;
     e.preventDefault();
     e.stopPropagation();
-    const step = inlineResizeDelta(arrowX * PANEL_RESIZE_STEP_PX, "start", i18n.isRtl);
     const currentWidth = windowLayoutStore.sidebarWidth;
     if (step < 0) {
       if (currentWidth === SIDEBAR_MIN_WIDTH_PX) {

@@ -30,3 +30,17 @@ export function inlineResizeDelta(
   const growsRight = anchor === "start" ? !rtl : rtl;
   return growsRight ? clientDeltaX : -clientDeltaX;
 }
+
+/**
+ * Signed width step (in px) for a horizontal `ArrowLeft`/`ArrowRight` key press, or `0`
+ * for any other key. Keeps keyboard resize handlers aligned with `inlineResizeDelta`.
+ */
+export function inlineArrowResizeStep(
+  key: string,
+  stepPx: number,
+  anchor: "start" | "end",
+  rtl: boolean,
+): number {
+  const arrowX = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+  return arrowX === 0 ? 0 : inlineResizeDelta(arrowX * stepPx, anchor, rtl);
+}

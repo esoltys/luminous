@@ -6,7 +6,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { themeStore } from "../stores/theme.svelte";
-  import { inlineResizeDelta } from "../utils/rtl";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../utils/rtl";
   import {
     RIGHT_PANEL_MIN_WIDTH_PX,
     RIGHT_PANEL_MAX_WIDTH_PX,
@@ -152,11 +152,10 @@
   }
 
   function handleResizeKeyDown(e: KeyboardEvent) {
-    const arrowX = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (arrowX === 0) return;
+    const step = inlineArrowResizeStep(e.key, PANEL_RESIZE_STEP_PX, "end", i18n.isRtl);
+    if (step === 0) return;
     e.preventDefault();
     e.stopPropagation();
-    const step = inlineResizeDelta(arrowX * PANEL_RESIZE_STEP_PX, "end", i18n.isRtl);
     layout.setRightPanelWidth(
       Math.max(
         RIGHT_PANEL_MIN_WIDTH_PX,

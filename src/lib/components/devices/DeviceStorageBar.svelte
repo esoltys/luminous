@@ -12,8 +12,8 @@
   import "./storageTones.css";
 
   /**
-   * One storage drawn to scale (#839): `slices` from the left, the reserve
-   * kept free for the device at the right end of the capacity, and anything
+   * One storage drawn to scale (#839): `slices` from the inline-start edge, the
+   * reserve kept free for the device at the inline-end of the capacity, and anything
    * past the capacity in the warning colour. Values are the backend's; this
    * only lays them out. Never animated: it changes on every checkbox click.
    */

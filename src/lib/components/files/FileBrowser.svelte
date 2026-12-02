@@ -6,7 +6,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import { formatFileSize } from "../../utils/formatters";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
-  import { inlineResizeDelta } from "../../utils/rtl";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../../utils/rtl";
   import type {
     DirListing,
     FileEntry,
@@ -160,10 +160,10 @@
   }
 
   function columnResizeKey(event: KeyboardEvent) {
-    const arrowX = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (arrowX === 0) return;
+    const step = inlineArrowResizeStep(event.key, COLUMN_STEP_PX, "start", i18n.isRtl);
+    if (step === 0) return;
     event.preventDefault();
-    setColumnWidth(columnWidth + inlineResizeDelta(arrowX * COLUMN_STEP_PX, "start", i18n.isRtl));
+    setColumnWidth(columnWidth + step);
   }
 
   type Loaded =
