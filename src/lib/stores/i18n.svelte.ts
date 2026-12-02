@@ -106,7 +106,7 @@ class I18nStore {
   private syncDocumentLocale() {
     if (typeof document !== "undefined") {
       document.documentElement.lang = this.currentLocale;
-      document.documentElement.dir = localeDir(this.currentLocale);
+      document.documentElement.dir = this.dir;
     }
   }
 

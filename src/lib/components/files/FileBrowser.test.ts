@@ -78,14 +78,14 @@ function setup(path: string[]) {
 }
 
 describe("FileBrowser.svelte", () => {
-  beforeEach(() => {
-    i18n.currentLocale = "en-CA";
+  beforeEach(async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string, args?: any) => {
       if (cmd !== "list_source_dir") return null;
       const entries = tree[args.path.join("/")];
       if (!entries) throw "source-not-found";
       return listing(entries);
     });
+    await i18n.setLocale("en-CA");
   });
 
   it("shows the folders above the current one, then the current folder with each file's status", async () => {
@@ -165,7 +165,7 @@ describe("FileBrowser.svelte", () => {
   });
 
   it("flips folder ArrowLeft/ArrowRight navigation in RTL locales", async () => {
-    i18n.currentLocale = "ar";
+    await i18n.setLocale("ar");
     const { getAllByRole, findByText, onnavigate } = setup(["Rock"]);
     await findByText("Live");
 
