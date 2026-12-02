@@ -3352,6 +3352,49 @@ export const fr: DeepStringRecord<typeof en> = {
     hintSourceCheck: "Vérifiez la source ou remplacez par une copie sans perte authentique.",
     hintPaddedOptional:
       "Aucune perte audio ; vous pouvez réencoder à la résolution native pour gagner de l'espace.",
+    reverifyAction: "Vérifier à nouveau",
+    fixFileAction: "Réparer le fichier",
+    fixFilePendingTooltip: "La réparation automatique sera offerte dans une prochaine mise à jour",
+    fixFileUnsupportedTooltip: "Ce problème ne peut pas être réparé automatiquement",
+    ignoreWarningAction: "Ignorer l'avertissement",
+    ignoreWarningsAction: "Ignorer les avertissements",
+    restoreWarningAction: "Restaurer l'avertissement",
+    restoreWarningsAction: "Restaurer les avertissements",
+    moveToTrashAction: "Mettre à la corbeille...",
+    ignoredChipLabel: "Ignorés ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Les avertissements ignorés restent masqués tant que le fichier ne change pas sur le disque. Faites un clic droit sur une ligne pour la restaurer.",
+    reverifiedCount: {
+      one: "{count} piste vérifiée à nouveau",
+      other: "{count} pistes vérifiées à nouveau",
+    },
+    reverifyError: "Échec de la nouvelle vérification des pistes sélectionnées",
+    ignoredCount: {
+      one: "{count} avertissement ignoré",
+      other: "{count} avertissements ignorés",
+    },
+    ignoreError: "Échec de l'ajout à la liste d'ignorés",
+    restoredCount: {
+      one: "{count} avertissement restauré",
+      other: "{count} avertissements restaurés",
+    },
+    restoreError: "Échec de la restauration de l'avertissement",
+    confirmTrashTitle: "Mettre les fichiers à la corbeille ?",
+    confirmTrashSingleMessage:
+      "Mettre « {title} » à la corbeille et le retirer de votre bibliothèque Luminous ?",
+    confirmTrashMultipleMessage: {
+      one: "Mettre {count} fichier signalé à la corbeille et le retirer de votre bibliothèque Luminous ?",
+      other:
+        "Mettre {count} fichiers signalés à la corbeille et les retirer de votre bibliothèque Luminous ?",
+    },
+    confirmTrashBtn: "Mettre à la corbeille",
+    trashedCount: {
+      one: "{count} fichier mis à la corbeille",
+      other: "{count} fichiers mis à la corbeille",
+    },
+    trashPartialError:
+      "{trashed} fichier(s) mis à la corbeille ; {failed} n'ont pas pu être déplacés",
+    trashError: "Échec de la mise à la corbeille des fichiers",
   },
   radio: {
     title: "Radio Internet",

@@ -3342,6 +3342,49 @@ export const de = {
     hintSourceCheck: "Quelle prüfen oder durch eine echte verlustfreie Kopie ersetzen.",
     hintPaddedOptional:
       "Kein Audioverlust; optional in nativer Bittiefe neu kodieren, um Platz zu sparen.",
+    reverifyAction: "Erneut prüfen",
+    fixFileAction: "Datei reparieren",
+    fixFilePendingTooltip: "Automatische Reparatur wird in einem zukünftigen Update verfügbar sein",
+    fixFileUnsupportedTooltip: "Dieses Problem kann nicht automatisch behoben werden",
+    ignoreWarningAction: "Warnung ignorieren",
+    ignoreWarningsAction: "Warnungen ignorieren",
+    restoreWarningAction: "Warnung wiederherstellen",
+    restoreWarningsAction: "Warnungen wiederherstellen",
+    moveToTrashAction: "In den Papierkorb...",
+    ignoredChipLabel: "Ignoriert ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Ignorierte Warnungen bleiben ausgeblendet, bis sich die Datei auf der Festplatte ändert. Rechtsklick auf eine Zeile zum Wiederherstellen.",
+    reverifiedCount: {
+      one: "{count} Titel erneut geprüft",
+      other: "{count} Titel erneut geprüft",
+    },
+    reverifyError: "Ausgewählte Titel konnten nicht erneut geprüft werden",
+    ignoredCount: {
+      one: "{count} Warnung ignoriert",
+      other: "{count} Warnungen ignoriert",
+    },
+    ignoreError: "Warnung konnte nicht ignoriert werden",
+    restoredCount: {
+      one: "{count} Warnung wiederhergestellt",
+      other: "{count} Warnungen wiederhergestellt",
+    },
+    restoreError: "Warnung konnte nicht wiederhergestellt werden",
+    confirmTrashTitle: "Dateien in den Papierkorb verschieben?",
+    confirmTrashSingleMessage:
+      "„{title}“ in den Papierkorb verschieben und aus deiner Luminous-Bibliothek entfernen?",
+    confirmTrashMultipleMessage: {
+      one: "{count} markierte Datei in den Papierkorb verschieben und aus deiner Luminous-Bibliothek entfernen?",
+      other:
+        "{count} markierte Dateien in den Papierkorb verschieben und aus deiner Luminous-Bibliothek entfernen?",
+    },
+    confirmTrashBtn: "In den Papierkorb",
+    trashedCount: {
+      one: "{count} Datei in den Papierkorb verschoben",
+      other: "{count} Dateien in den Papierkorb verschoben",
+    },
+    trashPartialError:
+      "{trashed} Datei(en) in den Papierkorb verschoben; {failed} konnten nicht verschoben werden",
+    trashError: "Dateien konnten nicht in den Papierkorb verschoben werden",
   },
   radio: {
     title: "Internetradio",

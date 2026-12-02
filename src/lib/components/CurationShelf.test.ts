@@ -409,4 +409,76 @@ describe("CurationShelf.svelte", () => {
     await fireEvent.input(searchInput, { target: { value: "nonexistent" } });
     expect(await findByTestId("audio-issue-table-empty")).toBeInTheDocument();
   });
+
+  it("supports group Re-verify, Ignored toggle/restore, and Trash confirmation modal", async () => {
+    const activeIssue = makeAudioIssue({
+      song: makeSong({ id: 1, title: "Empty Song", filesize: 0 }),
+      category: "integrity",
+      severity: "high",
+      issue_code: "empty_file",
+    });
+    const ignoredIssue = makeAudioIssue({
+      song: makeSong({ id: 2, title: "Ignored Track" }),
+      category: "integrity",
+      severity: "high",
+      issue_code: "checksum_mismatch",
+    });
+
+    const overviewWithIgnored: CurationOverview = {
+      ...emptyOverview,
+      audio_issues: [activeIssue],
+      dismissed_audio_issues: [ignoredIssue],
+    };
+
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_curation_overview") return Promise.resolve(overviewWithIgnored);
+      if (cmd === "reverify_audio_issues") return Promise.resolve(1);
+      if (cmd === "undismiss_audio_issues") return Promise.resolve(1);
+      if (cmd === "trash_audio_issue_files") {
+        return Promise.resolve({ trashed_count: 1, failed: [] });
+      }
+      return Promise.resolve(null);
+    });
+
+    const { container, findByTestId, findByText, getByText } = render(CurationShelf);
+    expect(await findByText("Empty Song")).toBeInTheDocument();
+
+    // Group header Re-verify button
+    const groupHeader = container.querySelector('[data-audio-issue-group="empty_file"]')!;
+    const reverifyBtn = groupHeader.querySelector(
+      "button:not([aria-expanded])",
+    ) as HTMLButtonElement;
+    await fireEvent.click(reverifyBtn);
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("reverify_audio_issues", { songIds: [1] });
+    });
+
+    // Ignored toggle chip switches to dismissed items and allows Restore
+    const ignoredChip = await findByTestId("audio-health-ignored-toggle");
+    expect(ignoredChip).toHaveTextContent("Ignored (1)");
+    await fireEvent.click(ignoredChip);
+    expect(await findByText("Ignored Track")).toBeInTheDocument();
+
+    const ignoredRow = container.querySelector("[data-audio-issue-row]")!;
+    await fireEvent.contextMenu(ignoredRow, { clientX: 20, clientY: 20 });
+    await fireEvent.click(getByText("Restore Warning"));
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("undismiss_audio_issues", {
+        items: [{ song_id: 2, issue_code: "checksum_mismatch" }],
+      });
+    });
+
+    // Switch back to active and test Move to Trash... confirmation modal
+    await fireEvent.click(await findByTestId("audio-health-ignored-toggle"));
+    const activeRow = container.querySelector("[data-audio-issue-row]")!;
+    await fireEvent.contextMenu(activeRow, { clientX: 20, clientY: 20 });
+    await fireEvent.click(getByText("Move to Trash..."));
+
+    expect(await findByText("Move Files to Trash?")).toBeInTheDocument();
+    await fireEvent.click(getByText("Move to Trash"));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("trash_audio_issue_files", { songIds: [1] });
+    });
+  });
 });

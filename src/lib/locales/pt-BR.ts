@@ -3311,6 +3311,49 @@ export const ptBR = {
     hintSourceCheck: "Verifique a fonte ou substitua por uma cópia sem perdas autêntica.",
     hintPaddedOptional:
       "Sem perda de áudio; opcionalmente recodifique na profundidade nativa para economizar espaço.",
+    reverifyAction: "Verificar novamente",
+    fixFileAction: "Corrigir arquivo",
+    fixFilePendingTooltip: "O reparo automático estará disponível em uma atualização futura",
+    fixFileUnsupportedTooltip: "Este problema não pode ser corrigido automaticamente",
+    ignoreWarningAction: "Ignorar aviso",
+    ignoreWarningsAction: "Ignorar avisos",
+    restoreWarningAction: "Restaurar aviso",
+    restoreWarningsAction: "Restaurar avisos",
+    moveToTrashAction: "Mover para a Lixeira...",
+    ignoredChipLabel: "Ignorados ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Os avisos ignorados ficam ocultos a menos que o arquivo mude no disco. Clique com o botão direito em qualquer linha para restaurar.",
+    reverifiedCount: {
+      one: "{count} faixa verificada novamente",
+      other: "{count} faixas verificadas novamente",
+    },
+    reverifyError: "Falha ao verificar novamente as faixas selecionadas",
+    ignoredCount: {
+      one: "{count} aviso ignorado",
+      other: "{count} avisos ignorados",
+    },
+    ignoreError: "Falha ao ignorar o aviso",
+    restoredCount: {
+      one: "{count} aviso restaurado",
+      other: "{count} avisos restaurados",
+    },
+    restoreError: "Falha ao restaurar o aviso",
+    confirmTrashTitle: "Mover arquivos para a Lixeira?",
+    confirmTrashSingleMessage:
+      'Mover "{title}" para a Lixeira e removê-lo da sua biblioteca Luminous?',
+    confirmTrashMultipleMessage: {
+      one: "Mover {count} arquivo sinalizado para a Lixeira e removê-lo da sua biblioteca Luminous?",
+      other:
+        "Mover {count} arquivos sinalizados para a Lixeira e removê-los da sua biblioteca Luminous?",
+    },
+    confirmTrashBtn: "Mover para a Lixeira",
+    trashedCount: {
+      one: "{count} arquivo movido para a Lixeira",
+      other: "{count} arquivos movidos para a Lixeira",
+    },
+    trashPartialError:
+      "{trashed} arquivo(s) movido(s) para a Lixeira; {failed} não puderam ser movidos",
+    trashError: "Falha ao mover os arquivos para a Lixeira",
   },
   radio: {
     title: "Rádio na internet",

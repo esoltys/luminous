@@ -3252,6 +3252,47 @@ export const en = {
     hintResaveFlac: "Plays normally; ignore or re-save the FLAC header to clear.",
     hintSourceCheck: "Verify the source release or replace with an authentic lossless copy.",
     hintPaddedOptional: "No audio loss; optionally re-encode to native bit depth to save space.",
+    reverifyAction: "Re-verify",
+    fixFileAction: "Fix File",
+    fixFilePendingTooltip: "Automatic repair will be available in a future update",
+    fixFileUnsupportedTooltip: "This issue cannot be repaired automatically",
+    ignoreWarningAction: "Ignore Warning",
+    ignoreWarningsAction: "Ignore Warnings",
+    restoreWarningAction: "Restore Warning",
+    restoreWarningsAction: "Restore Warnings",
+    moveToTrashAction: "Move to Trash...",
+    ignoredChipLabel: "Ignored ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Ignored warnings stay hidden unless the file changes on disk. Right-click any row to restore it.",
+    reverifiedCount: {
+      one: "Re-verified {count} track",
+      other: "Re-verified {count} tracks",
+    },
+    reverifyError: "Failed to re-verify selected tracks",
+    ignoredCount: {
+      one: "Ignored {count} warning",
+      other: "Ignored {count} warnings",
+    },
+    ignoreError: "Failed to ignore warning",
+    restoredCount: {
+      one: "Restored {count} warning",
+      other: "Restored {count} warnings",
+    },
+    restoreError: "Failed to restore warning",
+    confirmTrashTitle: "Move Files to Trash?",
+    confirmTrashSingleMessage:
+      'Move "{title}" to the Trash and remove it from your Luminous library?',
+    confirmTrashMultipleMessage: {
+      one: "Move {count} flagged file to the Trash and remove it from your Luminous library?",
+      other: "Move {count} flagged files to the Trash and remove them from your Luminous library?",
+    },
+    confirmTrashBtn: "Move to Trash",
+    trashedCount: {
+      one: "Moved {count} file to Trash",
+      other: "Moved {count} files to Trash",
+    },
+    trashPartialError: "Moved {trashed} file(s) to Trash; {failed} could not be moved",
+    trashError: "Failed to move files to Trash",
   },
   radio: {
     title: "Internet Radio",

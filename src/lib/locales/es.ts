@@ -3334,6 +3334,50 @@ export const es = {
     hintSourceCheck: "Verifica el origen o reemplaza con una copia sin pérdida auténtica.",
     hintPaddedOptional:
       "Sin pérdida de audio; opcionalmente recodifica a la profundidad nativa para ahorrar espacio.",
+    reverifyAction: "Volver a verificar",
+    fixFileAction: "Reparar archivo",
+    fixFilePendingTooltip:
+      "La reparación automática estará disponible en una próxima actualización",
+    fixFileUnsupportedTooltip: "Este problema no se puede reparar automáticamente",
+    ignoreWarningAction: "Ignorar advertencia",
+    ignoreWarningsAction: "Ignorar advertencias",
+    restoreWarningAction: "Restaurar advertencia",
+    restoreWarningsAction: "Restaurar advertencias",
+    moveToTrashAction: "Mover a la papelera...",
+    ignoredChipLabel: "Ignorados ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Las advertencias ignoradas permanecen ocultas salvo que el archivo cambie en el disco. Haz clic derecho en cualquier fila para restaurarla.",
+    reverifiedCount: {
+      one: "Se volvió a verificar {count} pista",
+      other: "Se volvieron a verificar {count} pistas",
+    },
+    reverifyError: "No se pudieron volver a verificar las pistas seleccionadas",
+    ignoredCount: {
+      one: "Se ignoró {count} advertencia",
+      other: "Se ignoraron {count} advertencias",
+    },
+    ignoreError: "No se pudo ignorar la advertencia",
+    restoredCount: {
+      one: "Se restauró {count} advertencia",
+      other: "Se restauraron {count} advertencias",
+    },
+    restoreError: "No se pudo restaurar la advertencia",
+    confirmTrashTitle: "¿Mover archivos a la papelera?",
+    confirmTrashSingleMessage:
+      '¿Mover "{title}" a la papelera y eliminarlo de tu biblioteca de Luminous?',
+    confirmTrashMultipleMessage: {
+      one: "¿Mover {count} archivo marcado a la papelera y eliminarlo de tu biblioteca de Luminous?",
+      other:
+        "¿Mover {count} archivos marcados a la papelera y eliminarlos de tu biblioteca de Luminous?",
+    },
+    confirmTrashBtn: "Mover a la papelera",
+    trashedCount: {
+      one: "Se movió {count} archivo a la papelera",
+      other: "Se movieron {count} archivos a la papelera",
+    },
+    trashPartialError:
+      "Se movieron {trashed} archivo(s) a la papelera; {failed} no se pudieron mover",
+    trashError: "No se pudieron mover los archivos a la papelera",
   },
   radio: {
     title: "Radio por internet",
