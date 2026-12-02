@@ -25,6 +25,7 @@ parking_lot.workspace = true
 log.workspace = true
 anyhow.workspace = true
 serde = { workspace = true, features = ["derive"] }
+md-5 = "0.11"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Direct hardware output (#1727); the same `alsa` version cpal uses.

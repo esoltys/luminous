@@ -136,6 +136,14 @@ pub struct TrashAudioIssuesResult {
     pub failed: Vec<String>,
 }
 
+/// Outcome of repairing fixable audio integrity issues in a batch (#2562).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FixAudioIssuesReport {
+    pub fixed_ids: Vec<i64>,
+    pub skipped: usize,
+    pub errors: Vec<String>,
+}
+
 /// Comprehensive overview of collection health and curation candidates across local library tracks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CurationOverview {
@@ -1567,6 +1575,137 @@ pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -
         let _ = app.emit("library-changed", ());
     }
     Ok(verified_count)
+}
+
+/// Safely repairs a FLAC file's `STREAMINFO` MD5 checksum in place without re-encoding or
+/// altering audio samples (#2562).
+///
+/// Decodes every frame of the FLAC stream first; if any frame corruption, stream error, or
+/// truncation is detected, aborts without modifying the file on disk.
+pub fn fix_flac_checksum(path: &Path) -> Result<()> {
+    let md5 =
+        luminous_audio::compute_verified_flac_md5(path).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .with_context(|| format!("failed to open '{}' for MD5 repair", path.display()))?;
+    luminous_metadata::patch_flac_md5(&mut file, md5)
+        .with_context(|| format!("failed to patch STREAMINFO MD5 in '{}'", path.display()))?;
+    Ok(())
+}
+
+/// Repairs fixable audio integrity issues (currently local FLAC `checksum_mismatch`) for the
+/// given `song_ids`, updates file metadata and `song_integrity`, and emits update events (#2562).
+pub fn fix_audio_issues(
+    app: &AppHandle,
+    db: &Database,
+    song_ids: &[i64],
+) -> Result<FixAudioIssuesReport> {
+    let mut any_integrity_emitted = false;
+    let report = fix_audio_issues_in_db(db, song_ids, |item| {
+        any_integrity_emitted = true;
+        let _ = app.emit("song-integrity-changed", item);
+    })?;
+
+    if !report.fixed_ids.is_empty() || any_integrity_emitted {
+        let _ = app.emit("library-changed", ());
+    }
+    Ok(report)
+}
+
+pub(crate) fn fix_audio_issues_in_db(
+    db: &Database,
+    song_ids: &[i64],
+    mut on_integrity_issue: impl FnMut(&CorruptSongItem),
+) -> Result<FixAudioIssuesReport> {
+    use std::collections::HashSet;
+    use std::time::UNIX_EPOCH;
+
+    let mut seen = HashSet::new();
+    let unique_ids: Vec<i64> = song_ids
+        .iter()
+        .copied()
+        .filter(|id| seen.insert(*id))
+        .collect();
+
+    let mut report = FixAudioIssuesReport::default();
+    for song_id in unique_ids {
+        let info: Option<(Option<String>, i64, i64, Option<String>, Option<String>)> = {
+            let conn = db.pool.get().context("failed to get db connection")?;
+            conn.query_row(
+                "SELECT s.path, s.source, s.filetype, si.status, si.error_detail
+                 FROM songs s
+                 LEFT JOIN song_integrity si ON si.song_id = s.id
+                 WHERE s.id = ?1",
+                params![song_id],
+                |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                    ))
+                },
+            )
+            .optional()?
+        };
+
+        let Some((Some(path_str), source_raw, filetype_raw, Some(status), error_detail)) = info
+        else {
+            report.skipped += 1;
+            continue;
+        };
+
+        let is_local_flac = SongSource::from(source_raw).is_local()
+            && crate::models::FileType::from(filetype_raw) == crate::models::FileType::Flac;
+        let (_, issue_code, fixable) =
+            classify_integrity_issue(&status, error_detail.as_deref(), is_local_flac);
+        if !fixable || issue_code != "checksum_mismatch" {
+            report.skipped += 1;
+            continue;
+        }
+
+        let path = Path::new(&path_str);
+        match fix_flac_checksum(path) {
+            Ok(()) => {
+                if let Ok(meta) = std::fs::metadata(path) {
+                    let mtime = meta
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs() as i64);
+                    let filesize = meta.len() as i64;
+                    let conn = db.pool.get().context("failed to get db connection")?;
+                    conn.execute(
+                        "UPDATE songs SET mtime = COALESCE(?1, mtime), filesize = ?2 WHERE id = ?3",
+                        params![mtime, filesize, song_id],
+                    )?;
+                }
+                match verify_song_integrity(db, song_id) {
+                    Ok(None) => report.fixed_ids.push(song_id),
+                    Ok(Some(item)) => {
+                        on_integrity_issue(&item);
+                        report
+                            .errors
+                            .push(format!("{path_str}: {}", item.error_detail));
+                    }
+                    Err(e) => report.errors.push(format!("{path_str}: {e}")),
+                }
+            }
+            Err(err) => {
+                // Re-verify so if a corrupt/truncated frame was caught during repair, the
+                // database updates from checksum_mismatch to the true Corrupt/Warning verdict.
+                if let Ok(Some(item)) = verify_song_integrity(db, song_id) {
+                    on_integrity_issue(&item);
+                }
+                report.errors.push(format!("{path_str}: {err}"));
+            }
+        }
+    }
+
+    Ok(report)
 }
 
 /// Moves unshared local audio files for `song_ids` to the OS Trash and removes their `songs` rows
@@ -3044,5 +3183,172 @@ mod tests {
         assert_eq!(res2.trashed_count, 1);
         assert!(res2.failed.is_empty());
         assert_eq!(trashed_paths, vec![shared_path]);
+    }
+
+    #[test]
+    fn fix_flac_checksum_repairs_md5_mismatch_and_preserves_id3v2_prefix() {
+        let temp_dir = tempfile::Builder::new()
+            .prefix("luminous_fix_flac_test_")
+            .tempdir()
+            .unwrap();
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/audio/song_gamma.flac");
+        let orig_bytes = std::fs::read(&fixture).unwrap();
+        assert_eq!(&orig_bytes[0..4], b"fLaC");
+
+        // Prepend a minimal 20-byte ID3v2.3 tag (10-byte header + 10-byte body) and corrupt MD5.
+        let mut flac_bytes = orig_bytes.clone();
+        flac_bytes[4 + 4 + 18] ^= 0xff;
+        let mut id3_prefixed = vec![b'I', b'D', b'3', 3, 0, 0, 0, 0, 0, 10];
+        id3_prefixed.extend_from_slice(&[0u8; 10]);
+        id3_prefixed.extend_from_slice(&flac_bytes);
+
+        let target = temp_dir.path().join("id3_bad_md5.flac");
+        std::fs::write(&target, &id3_prefixed).unwrap();
+
+        // Confirm Symphonia/integrity check sees the mismatch before repair.
+        let before = luminous_analysis::verify_audio_file(&target);
+        assert!(before.is_warning(), "expected Warning, got {before:?}");
+
+        fix_flac_checksum(&target).unwrap();
+
+        // After repair: ID3v2 prefix is untouched, STREAMINFO MD5 matches original, and integrity is Valid.
+        let after_bytes = std::fs::read(&target).unwrap();
+        assert_eq!(&after_bytes[..20], &id3_prefixed[..20]);
+        assert_eq!(&after_bytes[20..], &orig_bytes[..]);
+        assert_eq!(
+            luminous_analysis::verify_audio_file(&target),
+            luminous_analysis::IntegrityVerdict::Valid
+        );
+    }
+
+    #[test]
+    fn fix_flac_checksum_refuses_corrupt_frames_without_modifying_file() {
+        let temp_dir = tempfile::Builder::new()
+            .prefix("luminous_fix_flac_corrupt_")
+            .tempdir()
+            .unwrap();
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/audio/song_gamma.flac");
+        let mut bytes = std::fs::read(&fixture).unwrap();
+        let mid = bytes.len() / 2;
+        for b in &mut bytes[mid..mid + 64] {
+            *b ^= 0xA5;
+        }
+        let target = temp_dir.path().join("corrupt.flac");
+        std::fs::write(&target, &bytes).unwrap();
+
+        let err = fix_flac_checksum(&target).unwrap_err();
+        assert!(
+            err.to_string().contains("Corrupt") || err.to_string().contains("FLAC"),
+            "unexpected error: {err}"
+        );
+        // File bytes on disk must remain completely untouched.
+        assert_eq!(std::fs::read(&target).unwrap(), bytes);
+    }
+
+    #[test]
+    fn fix_audio_issues_in_db_repairs_fixable_skips_others_and_records_corrupt_refusal() {
+        let (temp_dir, db) = setup_test_db();
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/audio/song_gamma.flac");
+        let orig_bytes = std::fs::read(&fixture).unwrap();
+
+        let mut bad_md5_bytes = orig_bytes.clone();
+        bad_md5_bytes[4 + 4 + 18] ^= 0x55;
+        let fixable_path = temp_dir.path().join("fixable.flac");
+        std::fs::write(&fixable_path, &bad_md5_bytes).unwrap();
+
+        let mut corrupt_bytes = orig_bytes.clone();
+        let mid = corrupt_bytes.len() / 2;
+        for b in &mut corrupt_bytes[mid..mid + 64] {
+            *b ^= 0xA5;
+        }
+        let corrupt_path = temp_dir.path().join("actually_corrupt.flac");
+        std::fs::write(&corrupt_path, &corrupt_bytes).unwrap();
+
+        let mp3_path = temp_dir.path().join("not_flac.mp3");
+        std::fs::write(&mp3_path, b"not-a-flac").unwrap();
+
+        let conn = db.pool.get().unwrap();
+        let insert_song = |path: &std::path::Path,
+                           filetype: FileType,
+                           status: &str,
+                           detail: &str|
+         -> i64 {
+            let path_str = path.to_string_lossy().into_owned();
+            let mut s = Song::default();
+            s.title = Some(path.file_name().unwrap().to_string_lossy().into_owned());
+            s.path = Some(path_str.clone());
+            s.source = SongSource::LocalFile;
+            s.filetype = filetype;
+            s.filesize = Some(std::fs::metadata(path).unwrap().len() as i64);
+            upsert_song(&conn, &s).unwrap();
+            let id: i64 = conn
+                .query_row(
+                    "SELECT id FROM songs WHERE path = ?1",
+                    params![path_str],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            conn.execute(
+                "INSERT INTO song_integrity (song_id, mtime, filesize, status, error_detail, verified_at)
+                 VALUES (?1, 0, ?2, ?3, ?4, 1000)",
+                params![id, s.filesize, status, detail],
+            )
+            .unwrap();
+            id
+        };
+
+        let fixable_id = insert_song(
+            &fixable_path,
+            FileType::Flac,
+            "warning",
+            "FLAC MD5 checksum mismatch",
+        );
+        let corrupt_id = insert_song(
+            &corrupt_path,
+            FileType::Flac,
+            "warning",
+            "FLAC MD5 checksum mismatch",
+        );
+        let mp3_id = insert_song(&mp3_path, FileType::Mp3, "corrupt", "Corrupt audio frame");
+        drop(conn);
+
+        let mut emitted = Vec::new();
+        let report = fix_audio_issues_in_db(
+            &db,
+            &[fixable_id, fixable_id, corrupt_id, mp3_id, 999_999],
+            |item| emitted.push(item.clone()),
+        )
+        .unwrap();
+
+        assert_eq!(report.fixed_ids, vec![fixable_id]);
+        // mp3_id + missing 999_999 = 2 skipped (duplicate fixable_id was deduplicated)
+        assert_eq!(report.skipped, 2);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].contains("actually_corrupt.flac"));
+
+        // fixable_id is now 'valid' in song_integrity, corrupt_id updated to 'corrupt'
+        let conn = db.pool.get().unwrap();
+        let fixable_status: String = conn
+            .query_row(
+                "SELECT status FROM song_integrity WHERE song_id = ?1",
+                params![fixable_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(fixable_status, "valid");
+
+        let corrupt_status: String = conn
+            .query_row(
+                "SELECT status FROM song_integrity WHERE song_id = ?1",
+                params![corrupt_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(corrupt_status, "corrupt");
+        assert_eq!(emitted.len(), 1);
+        assert_eq!(emitted[0].id, corrupt_id);
     }
 }

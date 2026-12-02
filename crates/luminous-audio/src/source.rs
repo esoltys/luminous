@@ -2,8 +2,10 @@
 //! construction, shared by playback and offline analysis.
 
 use crate::codecs::CODEC_REGISTRY;
+use md5::{Digest, Md5};
 use std::ops::ControlFlow;
 use symphonia::core::{
+    audio::GenericAudioBufferRef,
     codecs::audio::{AudioDecoder, AudioDecoderOptions},
     errors::Error as SymphoniaError,
     formats::{probe::Hint, FormatOptions, FormatReader, TrackType},
@@ -324,6 +326,17 @@ impl OfflineDecoder {
     }
 
     fn verify_flac_integrity(&mut self) -> IntegrityCheck {
+        self.decode_flac_stream(|_| {}).into_integrity_check()
+    }
+
+    /// Decodes every frame of a FLAC stream, verifying there are zero decode/packet errors,
+    /// zero premature EOFs, at least one decoded frame, and `decoded_frames == expected_frames`
+    /// when `STREAMINFO` specifies a non-zero sample count. Returns the 128-bit MD5 of the
+    /// interleaved little-endian signed PCM stream.
+    fn decode_flac_stream(
+        &mut self,
+        mut on_decoded: impl FnMut(&GenericAudioBufferRef<'_>),
+    ) -> FlacStreamOutcome {
         let track_id = self.track.track_id;
         let expected_frames = self
             .track
@@ -346,14 +359,15 @@ impl OfflineDecoder {
                         Ok(decoded) => {
                             any_decoded = true;
                             decoded_frames += decoded.frames() as u64;
+                            on_decoded(&decoded);
                         }
                         Err(SymphoniaError::DecodeError(e)) => {
-                            return IntegrityCheck::Corrupt(format!(
+                            return FlacStreamOutcome::Corrupt(format!(
                                 "Corrupt FLAC audio frame: {e}"
                             ));
                         }
                         Err(e) => {
-                            return IntegrityCheck::Corrupt(format!(
+                            return FlacStreamOutcome::Corrupt(format!(
                                 "FLAC frame decode error: {e}"
                             ));
                         }
@@ -370,47 +384,51 @@ impl OfflineDecoder {
                         eof_after_audio = true;
                         break;
                     }
-                    return IntegrityCheck::Corrupt(
+                    return FlacStreamOutcome::Corrupt(
                         "Truncated FLAC audio stream: premature end-of-file".to_string(),
                     );
                 }
                 Err(e) => {
-                    return IntegrityCheck::Corrupt(format!("FLAC stream packet error: {e}"));
+                    return FlacStreamOutcome::Corrupt(format!("FLAC stream packet error: {e}"));
                 }
             }
         }
 
         if !any_decoded {
-            return IntegrityCheck::Corrupt(
+            return FlacStreamOutcome::Corrupt(
                 "Zero audio frames decoded from FLAC stream".to_string(),
             );
         }
 
         let finalize_res = self.track.decoder.finalize();
         if eof_after_audio {
-            return IntegrityCheck::Warning(
-                "Truncated FLAC audio stream: premature end-of-file".to_string(),
-            );
+            return FlacStreamOutcome::PrematureEofAfterAudio;
         }
         // Symphonia's FLAC demuxer drops corrupted frames during resync and
         // still reaches normal EOF, so check decoded vs. expected sample count
         // before treating an MD5 mismatch as a harmless metadata warning.
         if let Some(exp) = expected_frames.filter(|&e| e > 0) {
             if decoded_frames < exp && finalize_res.verify_ok == Some(false) {
-                return IntegrityCheck::Corrupt(format!(
+                return FlacStreamOutcome::Corrupt(format!(
                     "Corrupt FLAC audio frame: decoded {decoded_frames} of {exp} expected samples"
                 ));
             }
             if decoded_frames.saturating_mul(100) < exp.saturating_mul(95) {
-                return IntegrityCheck::Corrupt(
+                return FlacStreamOutcome::Corrupt(
                     "Truncated FLAC audio stream: premature end-of-file".to_string(),
                 );
             }
+            if decoded_frames != exp {
+                return FlacStreamOutcome::SampleCountMismatch {
+                    decoded: decoded_frames,
+                    expected: exp,
+                };
+            }
         }
         if let Some(false) = finalize_res.verify_ok {
-            return IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string());
+            return FlacStreamOutcome::Md5Mismatch;
         }
-        IntegrityCheck::Valid
+        FlacStreamOutcome::Valid
     }
 
     fn verify_stream_integrity(&mut self) -> IntegrityCheck {
@@ -526,6 +544,91 @@ impl OfflineDecoder {
 
         IntegrityCheck::Valid
     }
+}
+
+enum FlacStreamOutcome {
+    Valid,
+    Md5Mismatch,
+    PrematureEofAfterAudio,
+    SampleCountMismatch { decoded: u64, expected: u64 },
+    Corrupt(String),
+}
+
+impl FlacStreamOutcome {
+    fn into_integrity_check(self) -> IntegrityCheck {
+        match self {
+            Self::Valid | Self::SampleCountMismatch { .. } => IntegrityCheck::Valid,
+            Self::Md5Mismatch => IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string()),
+            Self::PrematureEofAfterAudio => IntegrityCheck::Warning(
+                "Truncated FLAC audio stream: premature end-of-file".to_string(),
+            ),
+            Self::Corrupt(reason) => IntegrityCheck::Corrupt(reason),
+        }
+    }
+}
+
+/// Decodes every frame of a FLAC file, verifies there are zero decode/packet errors, zero
+/// premature EOFs, and exact `decoded_frames == expected_frames` when `STREAMINFO` specifies a
+/// non-zero sample count, and returns the 128-bit MD5 of the interleaved little-endian signed
+/// PCM stream.
+pub fn compute_verified_flac_md5(path: &std::path::Path) -> Result<[u8; 16], String> {
+    let mut decoder = OfflineDecoder::open_file(path)?;
+    if decoder.codec_id() != symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC {
+        return Err("Not a FLAC audio stream".to_string());
+    }
+    let bits_per_sample = decoder
+        .bits_per_sample()
+        .ok_or_else(|| "FLAC stream is missing bits_per_sample".to_string())?;
+    if !(1..=32).contains(&bits_per_sample) {
+        return Err(format!(
+            "Unsupported FLAC bits_per_sample: {bits_per_sample}"
+        ));
+    }
+    let bytes_per_sample = bits_per_sample.div_ceil(8) as usize;
+    let mut hasher = Md5::new();
+    let mut pcm_i32: Vec<i32> = Vec::new();
+    let mut pcm_bytes: Vec<u8> = Vec::new();
+    let outcome = decoder.decode_flac_stream(|decoded| {
+        hash_decoded_pcm(
+            decoded,
+            bits_per_sample,
+            bytes_per_sample,
+            &mut hasher,
+            &mut pcm_i32,
+            &mut pcm_bytes,
+        );
+    });
+    match outcome {
+        FlacStreamOutcome::Valid | FlacStreamOutcome::Md5Mismatch => Ok(hasher.finalize().into()),
+        FlacStreamOutcome::PrematureEofAfterAudio => {
+            Err("Truncated FLAC audio stream: premature end-of-file".to_string())
+        }
+        FlacStreamOutcome::SampleCountMismatch { decoded, expected } => Err(format!(
+            "Corrupt FLAC audio frame: decoded {decoded} of {expected} expected samples"
+        )),
+        FlacStreamOutcome::Corrupt(reason) => Err(reason),
+    }
+}
+
+fn hash_decoded_pcm(
+    decoded: &GenericAudioBufferRef<'_>,
+    bits_per_sample: u32,
+    bytes_per_sample: usize,
+    hasher: &mut Md5,
+    pcm_i32: &mut Vec<i32>,
+    pcm_bytes: &mut Vec<u8>,
+) {
+    pcm_i32.clear();
+    decoded.copy_to_vec_interleaved(pcm_i32);
+    pcm_bytes.clear();
+    pcm_bytes.reserve(pcm_i32.len() * bytes_per_sample);
+
+    let shift = 32u32.saturating_sub(bits_per_sample);
+    for &sample in pcm_i32.iter() {
+        let shifted = sample >> shift;
+        pcm_bytes.extend_from_slice(&shifted.to_le_bytes()[..bytes_per_sample]);
+    }
+    hasher.update(pcm_bytes);
 }
 
 #[cfg(test)]
@@ -661,5 +764,16 @@ mod tests {
             }
             other => panic!("expected Corrupt for FLAC with dropped frames, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn compute_verified_flac_md5_matches_streaminfo() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../src-tauri/tests/fixtures/audio/song_gamma.flac");
+        let bytes = std::fs::read(&path).expect("read song_gamma.flac");
+        assert_eq!(&bytes[0..4], b"fLaC");
+        let expected_md5: [u8; 16] = bytes[4 + 4 + 18..4 + 4 + 34].try_into().unwrap();
+        let computed = compute_verified_flac_md5(&path).expect("compute md5");
+        assert_eq!(computed, expected_md5);
     }
 }

@@ -1,6 +1,6 @@
 use crate::curation::{
     compute_curation_overview, AudioIssueKey, CorruptSongItem, CurationOverview,
-    DuplicateTrackGroup, SongIntegrityIssue, TrashAudioIssuesResult,
+    DuplicateTrackGroup, FixAudioIssuesReport, SongIntegrityIssue, TrashAudioIssuesResult,
 };
 use crate::AppState;
 use tauri::{AppHandle, Emitter, State};
@@ -140,6 +140,24 @@ pub async fn reverify_audio_issues(
     let db = state.db.clone();
     tokio::task::spawn_blocking(move || {
         crate::curation::reverify_audio_issues(&app_handle, &db, &song_ids)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())
+}
+
+/// Safely repairs fixable audio integrity issues (local FLAC `checksum_mismatch`) in place
+/// without re-encoding or altering audio samples (#2562).
+#[tauri::command]
+pub async fn fix_audio_issues(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    song_ids: Vec<i64>,
+) -> Result<FixAudioIssuesReport, String> {
+    let app_handle = app.clone();
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        crate::curation::fix_audio_issues(&app_handle, &db, &song_ids)
     })
     .await
     .map_err(|e| e.to_string())?
