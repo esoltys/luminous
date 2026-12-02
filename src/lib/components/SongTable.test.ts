@@ -577,7 +577,7 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     expect(icon).not.toBeNull();
   });
 
-  it("omits ShieldCheck icon for suspected lossy songs", () => {
+  it("marks suspected lossy songs with a labelled warning instead of the authentic shield", () => {
     collectionStore.visibleColumns.format = true;
     provenanceStore.verdicts = new Map([[42, "suspected_lossy"]]);
 
@@ -587,11 +587,11 @@ describe("SongTable.svelte — Format column and verification icon", () => {
       filetype: "FLAC",
     };
 
-    const { getByText, container } = renderTable([{ key: "42", song: flacSong }]);
+    const { getByText, getByRole, container } = renderTable([{ key: "42", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    const icon = container.querySelector('span[title="Authentic Lossless"] svg');
-    expect(icon).toBeNull();
+    expect(container.querySelector('span[title="Authentic Lossless"]')).toBeNull();
+    expect(getByRole("img", { name: "Suspected Lossy" })).toBeInTheDocument();
   });
 
   it("omits ShieldCheck icon for unverified FLAC songs", () => {
@@ -607,7 +607,6 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     const { getByText, container } = renderTable([{ key: "99", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    const icon = container.querySelector('span[title="Authentic Lossless"] svg');
-    expect(icon).toBeNull();
+    expect(container.querySelector('[data-testid="format-verdict"]')).toBeNull();
   });
 });

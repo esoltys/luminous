@@ -1811,6 +1811,14 @@ export const ru = {
     provenanceUnverified: "Не проверено",
     provenanceVerifying: "Анализ...",
     provenanceStale: "устарело",
+    provenanceVerify: "Проверить",
+    provenanceDetailAuthentic: "Полный частотный диапазон, точность {bits} бит.",
+    provenanceDetailAuthenticHiRes: "Настоящие {rate} кГц, {bits} бит.",
+    provenanceDetailSuspectedLossy:
+      "Высокие частоты срезаны — признак того, что файл сделан из формата с потерями, например MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Вероятно, передискретизирован из {rate} кГц. Дополнительное разрешение не добавляет деталей.",
+    provenanceDetailPaddedBitDepth: "Звук содержат только {bits} бит, остальное — заполнение.",
     lyricsStatusLabel: "Текст",
     lyricsSynced: "Синхронизированный (LRC)",
     lyricsPlain: "Простой текст",

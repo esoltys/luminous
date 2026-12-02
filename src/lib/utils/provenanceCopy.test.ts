@@ -1,0 +1,67 @@
+import { describe, it, expect } from "vitest";
+import { describeProvenance, isSuspectVerdict, provenanceVerdictLabel } from "./provenanceCopy";
+import type { SongProvenance } from "../types";
+
+function result(overrides: Partial<SongProvenance>): SongProvenance {
+  return {
+    song_id: 1,
+    verdict: "authentic",
+    description: "English backend text",
+    is_stale: false,
+    analyzed_at: 0,
+    ...overrides,
+  };
+}
+
+describe("describeProvenance", () => {
+  it("adds the cutoff to authentic and suspected-lossy labels", () => {
+    expect(describeProvenance(result({ cutoff_hz: 21_000, effective_bit_depth: 16 })).label).toBe(
+      "Authentic Lossless (~21.0 kHz)",
+    );
+    const lossy = describeProvenance(result({ verdict: "suspected_lossy", cutoff_hz: 16_000 }));
+    expect(lossy.label).toBe("Suspected Lossy (~16.0 kHz)");
+    expect(lossy.suspect).toBe(true);
+    expect(lossy.detail).toContain("lossy file");
+  });
+
+  it("builds the detail from structured fields, never the backend description", () => {
+    const hires = describeProvenance(
+      result({
+        verdict: "authentic_hires",
+        effective_sample_rate: 96_000,
+        effective_bit_depth: 24,
+      }),
+    );
+    expect(hires.label).toBe("Authentic Hi-Res");
+    expect(hires.detail).toBe("Real 96.0 kHz, 24-bit content.");
+    expect(hires.detail).not.toContain("English backend text");
+
+    expect(
+      describeProvenance(result({ verdict: "padded_bit_depth", effective_bit_depth: 16 })).detail,
+    ).toBe("Only 16 bits carry audio; the rest is padding.");
+    expect(
+      describeProvenance(
+        result({
+          verdict: "suspected_upsampled",
+          cutoff_hz: 22_000,
+          effective_sample_rate: 44_100,
+        }),
+      ),
+    ).toMatchObject({ label: "Suspected Upsample", suspect: true });
+  });
+
+  it("leaves the detail empty when the numbers it needs are missing", () => {
+    expect(describeProvenance(result({})).detail).toBe("");
+    expect(describeProvenance(result({ verdict: "authentic_hires" })).detail).toBe("");
+  });
+});
+
+describe("verdict helpers", () => {
+  it("flags only the suspect verdicts and labels unknown ones as authentic", () => {
+    expect(isSuspectVerdict("suspected_lossy")).toBe(true);
+    expect(isSuspectVerdict("padded_bit_depth")).toBe(true);
+    expect(isSuspectVerdict("authentic_hires")).toBe(false);
+    expect(isSuspectVerdict(undefined)).toBe(false);
+    expect(provenanceVerdictLabel("something_new")).toBe("Authentic Lossless");
+  });
+});

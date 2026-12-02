@@ -12,6 +12,7 @@
   import { SIDEBAR_NAV_TEXT_CLASS } from "../utils/sidebarNav";
   import { i18n } from "../stores/i18n.svelte";
   import InfoSections from "./InfoSections.svelte";
+  import ProvenanceRow from "./ProvenanceRow.svelte";
   import { contextStore } from "../stores/context.svelte";
 
   interface Props {
@@ -159,6 +160,10 @@
             {np.artist ? `${np.artist} — ${np.title}` : np.title}
           </span>
         </div>
+      {/if}
+
+      {#if !isEntitySubject}
+        <ProvenanceRow song={currentSong} />
       {/if}
 
       <InfoSections view={info} isEntity={isEntitySubject} />
