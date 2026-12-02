@@ -56,7 +56,7 @@ export const AUDIO_ISSUE_COLUMNS: readonly AudioIssueColumnDef[] = [
     field: "detail",
     label: "curation.columnDetail",
     headerLabel: "curation.tableHeaderDetail",
-    defaultWidth: "minmax(150px, 1.4fr)",
+    defaultWidth: "minmax(200px, 1.6fr)",
   },
   {
     key: "severity",
@@ -241,24 +241,7 @@ function categoryLabel(category: AudioIssueCategory): string {
     : i18n.t("curation.categoryProvenance", {}, "Provenance");
 }
 
-const REMEDIATION_HINT_KEYS: Record<string, [key: string, fallback: string]> = {
-  empty_file: ["curation.hintReplaceOrRemove", "Remove or replace from a clean backup."],
-  unrecognized_format: [
-    "curation.hintCheckOrReplace",
-    "Check the file extension or replace from a clean copy.",
-  ],
-  no_playable_audio: ["curation.hintReplaceClean", "Replace from a clean copy."],
-  incomplete_file: ["curation.hintRedownload", "Re-download or replace from a clean backup."],
-  damaged_audio_data: ["curation.hintReplaceClean", "Replace from a clean copy."],
-  unreadable_stream: ["curation.hintReplaceClean", "Replace from a clean copy."],
-  minor_truncation: [
-    "curation.hintCheckEnding",
-    "Listen to the ending and replace only if audio cuts off.",
-  ],
-  checksum_mismatch: [
-    "curation.hintResaveFlac",
-    "Plays normally; ignore or re-save the FLAC header to clear.",
-  ],
+const PROVENANCE_HINT_KEYS: Record<string, [key: string, fallback: string]> = {
   suspected_lossy: [
     "curation.hintSourceCheck",
     "Verify the source release or replace with an authentic lossless copy.",
@@ -281,7 +264,8 @@ function describeAudioIssueGroup(
     item.category === "provenance"
       ? describeProvenanceCode(item.issue_code)
       : describeIntegrityCode(item.issue_code, item.error_detail);
-  const hintEntry = REMEDIATION_HINT_KEYS[item.issue_code];
+  const hintEntry =
+    item.category === "provenance" ? PROVENANCE_HINT_KEYS[item.issue_code] : undefined;
   const hint = hintEntry ? i18n.t(hintEntry[0], {}, hintEntry[1]) : "";
   return { ...base, hint };
 }

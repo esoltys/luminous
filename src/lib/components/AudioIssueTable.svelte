@@ -40,8 +40,31 @@
   let { items, filter, groupActions, selectedKeys = $bindable(new Set()) }: Props = $props();
 
   const ROW_HEIGHT_PX = 49;
-  const GROUP_HEADER_HEIGHT_PX = 76;
+  const DEFAULT_GROUP_HEADER_HEIGHT_PX = 82;
   const OVERSCAN_ROWS = 10;
+
+  let groupHeights = $state<Record<string, number>>({});
+
+  function measureGroupHeight(node: HTMLElement, issueCode: string) {
+    const update = () => {
+      const h = node.offsetHeight;
+      if (h > 0 && groupHeights[issueCode] !== h) {
+        groupHeights = { ...groupHeights, [issueCode]: h };
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(node);
+    return {
+      update(nextCode: string) {
+        issueCode = nextCode;
+        update();
+      },
+      destroy() {
+        ro.disconnect();
+      },
+    };
+  }
 
   let projected = $derived(
     buildAudioIssueRows(
@@ -76,7 +99,13 @@
 
   // --- Virtualized row windowing ---
   let tops = $derived(
-    rowTops(rows.map((r) => (r.kind === "group" ? GROUP_HEADER_HEIGHT_PX : ROW_HEIGHT_PX))),
+    rowTops(
+      rows.map((r) =>
+        r.kind === "group"
+          ? (groupHeights[r.group.issueCode] ?? DEFAULT_GROUP_HEADER_HEIGHT_PX)
+          : ROW_HEIGHT_PX,
+      ),
+    ),
   );
   let viewTop = $state(0);
   let viewBottom = $state(0);
@@ -287,153 +316,155 @@
 
 <div
   bind:this={tableContainer}
-  class="border border-brand-border/60 rounded-lg overflow-x-auto bg-brand-main/40"
+  class="border border-brand-border/60 rounded-lg max-h-[62vh] overflow-auto bg-brand-main/40"
 >
-  <!-- Sticky table header -->
-  <div
-    role="row"
-    tabindex="-1"
-    oncontextmenu={handleHeaderContextMenu}
-    style={gridColsStyle}
-    class="grid items-center px-4 py-2 border-b border-brand-border/70 bg-brand-sidebar/70 label-heading text-brand-text-secondary select-none sticky top-0 z-10"
-  >
-    <div class="text-center">#</div>
-    {#each visibleCols as col (col.key)}
-      {@render headerCell(col)}
-    {/each}
-  </div>
-
-  <!-- Virtualized body -->
-  {#if rows.length === 0}
-    <p
-      class="text-xs text-brand-text-secondary px-4 py-6 text-center"
-      data-testid="audio-issue-table-empty"
-    >
-      {i18n.t("curation.noMatchingAudioIssues", {}, "No audio issues match the current filter.")}
-    </p>
-  {:else}
+  <div class="min-w-full w-max">
+    <!-- Sticky table header -->
     <div
-      bind:this={bodyContainer}
-      class="relative w-full"
-      style:height="{tops[rows.length]}px"
-      data-testid="audio-issue-table-body"
+      role="row"
+      tabindex="-1"
+      oncontextmenu={handleHeaderContextMenu}
+      style={gridColsStyle}
+      class="grid items-center px-4 py-2 border-b border-brand-border/70 bg-brand-sidebar label-heading text-brand-text-secondary select-none sticky top-0 z-10"
     >
-      <div class="absolute inset-x-0 top-0" style:transform="translateY({tops[windowStart]}px)">
-        {#each windowRows as row (row.key)}
-          {#if row.kind === "group"}
-            {@const group = row.group}
-            <div
-              data-audio-issue-group={group.issueCode}
-              style:height="{GROUP_HEADER_HEIGHT_PX}px"
-              class="flex items-center justify-between gap-3 px-4 py-2 border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
-            >
-              <button
-                type="button"
-                onclick={() => audioHealthStore.toggleGroup(group.issueCode, group.severity)}
-                aria-expanded={!group.collapsed}
-                class="flex items-start gap-2.5 min-w-0 flex-1 text-start cursor-pointer group/hdr"
+      <div class="text-center">#</div>
+      {#each visibleCols as col (col.key)}
+        {@render headerCell(col)}
+      {/each}
+    </div>
+
+    <!-- Virtualized body -->
+    {#if rows.length === 0}
+      <p
+        class="text-xs text-brand-text-secondary px-4 py-6 text-center"
+        data-testid="audio-issue-table-empty"
+      >
+        {i18n.t("curation.noMatchingAudioIssues", {}, "No audio issues match the current filter.")}
+      </p>
+    {:else}
+      <div
+        bind:this={bodyContainer}
+        class="relative w-full"
+        style:height="{tops[rows.length]}px"
+        data-testid="audio-issue-table-body"
+      >
+        <div class="absolute inset-x-0 top-0" style:transform="translateY({tops[windowStart]}px)">
+          {#each windowRows as row (row.key)}
+            {#if row.kind === "group"}
+              {@const group = row.group}
+              {@const groupCopy = [group.description, group.hint].filter(Boolean).join(" ")}
+              <div
+                use:measureGroupHeight={group.issueCode}
+                data-audio-issue-group={group.issueCode}
+                class="flex items-start justify-between gap-3 px-4 py-2.5 border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
               >
-                <span
-                  class="mt-0.5 text-brand-text-secondary group-hover/hdr:text-brand-text-primary shrink-0"
-                >
-                  {#if group.collapsed}
-                    <CaretRightIcon class="w-4 h-4" />
-                  {:else}
-                    <CaretDownIcon class="w-4 h-4" />
-                  {/if}
-                </span>
-                <div class="min-w-0 flex-1 space-y-0.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span
-                      class="text-[11px] px-2 py-0.5 rounded-full border font-semibold shrink-0 {severityBadgeClass(
-                        group.severity,
-                      )}"
-                    >
-                      {severityLabel(group.severity)}
-                    </span>
-                    <span class="text-sm font-semibold text-brand-text-primary truncate">
-                      {group.label}
-                    </span>
-                    <span
-                      class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold shrink-0"
-                    >
-                      {group.items.length}
-                    </span>
-                  </div>
-                  {#if group.description || group.hint}
-                    <p
-                      class="text-xs text-brand-text-secondary truncate"
-                      title={[group.description, group.hint].filter(Boolean).join(" ")}
-                    >
-                      {[group.description, group.hint].filter(Boolean).join(" ")}
-                    </p>
-                  {/if}
-                </div>
-              </button>
-              {#if groupActions}
-                <div class="shrink-0 flex items-center gap-2">
-                  {@render groupActions(group)}
-                </div>
-              {/if}
-            </div>
-          {:else}
-            {@const item = row.item}
-            {@const playing = isPlayingItem(item)}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-              data-audio-issue-row="true"
-              data-key={row.key}
-              data-issue-code={item.issue_code}
-              role="row"
-              tabindex="0"
-              onclick={(e) => handleRowClick(e, row)}
-              ondblclick={() => playerStore.playSong(item.song.id)}
-              onkeydown={(e) => {
-                if (e.key === "Enter") playerStore.playSong(item.song.id);
-              }}
-              style={gridColsStyle}
-              style:height="{ROW_HEIGHT_PX}px"
-              class="grid items-center border-b border-brand-border/40 hover:bg-brand-sidebar/40 group transition-colors px-4 text-sm cursor-pointer
-                {selectedKeys.has(row.key)
-                ? 'bg-brand-accent/20 border-s-2 border-brand-accent text-brand-accent-text-hover'
-                : playing
-                  ? 'bg-brand-accent/10'
-                  : ''}"
-            >
-              <div class="relative flex items-center justify-center w-6 h-6 mx-auto">
-                {#if playing}
-                  <span
-                    class="w-2 h-2 rounded-full bg-brand-accent group-hover:opacity-0 transition-opacity"
-                    aria-hidden="true"
-                  ></span>
-                {:else}
-                  <span
-                    class="text-xs font-medium text-brand-text-secondary group-hover:opacity-0 transition-opacity"
-                  >
-                    {row.groupIndex + 1}
-                  </span>
-                {/if}
                 <button
                   type="button"
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    playerStore.playSong(item.song.id);
-                  }}
-                  class="absolute flex items-center justify-center opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover transition-opacity"
-                  title={i18n.t("collection.playSong")}
+                  onclick={() => audioHealthStore.toggleGroup(group.issueCode, group.severity)}
+                  aria-expanded={!group.collapsed}
+                  class="sticky inset-s-4 flex items-start gap-2.5 min-w-0 max-w-3xl text-start cursor-pointer group/hdr"
                 >
-                  <PlayIcon class="w-3.5 h-3.5 fill-current" />
+                  <span
+                    class="mt-0.5 text-brand-text-secondary group-hover/hdr:text-brand-text-primary shrink-0"
+                  >
+                    {#if group.collapsed}
+                      <CaretRightIcon class="w-4 h-4" />
+                    {:else}
+                      <CaretDownIcon class="w-4 h-4" />
+                    {/if}
+                  </span>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span
+                        class="text-[11px] px-2 py-0.5 rounded-full border font-semibold shrink-0 {severityBadgeClass(
+                          group.severity,
+                        )}"
+                      >
+                        {severityLabel(group.severity)}
+                      </span>
+                      <span class="text-sm font-semibold text-brand-text-primary">
+                        {group.label}
+                      </span>
+                      <span
+                        class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold shrink-0"
+                      >
+                        {group.items.length}
+                      </span>
+                    </div>
+                    {#if groupCopy}
+                      <p
+                        class="text-xs text-brand-text-secondary leading-relaxed whitespace-normal"
+                      >
+                        {groupCopy}
+                      </p>
+                    {/if}
+                  </div>
                 </button>
+                {#if groupActions}
+                  <div class="shrink-0 flex items-center gap-2">
+                    {@render groupActions(group)}
+                  </div>
+                {/if}
               </div>
-              {#each visibleCols as col (col.key)}
-                {@render bodyCell(col, item)}
-              {/each}
-            </div>
-          {/if}
-        {/each}
+            {:else}
+              {@const item = row.item}
+              {@const playing = isPlayingItem(item)}
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div
+                data-audio-issue-row="true"
+                data-key={row.key}
+                data-issue-code={item.issue_code}
+                role="row"
+                tabindex="0"
+                onclick={(e) => handleRowClick(e, row)}
+                ondblclick={() => playerStore.playSong(item.song.id)}
+                onkeydown={(e) => {
+                  if (e.key === "Enter") playerStore.playSong(item.song.id);
+                }}
+                style={gridColsStyle}
+                style:height="{ROW_HEIGHT_PX}px"
+                class="grid items-center border-b border-brand-border/40 hover:bg-brand-sidebar/40 group transition-colors px-4 text-sm cursor-pointer
+                  {selectedKeys.has(row.key)
+                  ? 'bg-brand-accent/20 border-s-2 border-brand-accent text-brand-accent-text-hover'
+                  : playing
+                    ? 'bg-brand-accent/10'
+                    : ''}"
+              >
+                <div class="relative flex items-center justify-center w-6 h-6 mx-auto">
+                  {#if playing}
+                    <span
+                      class="w-2 h-2 rounded-full bg-brand-accent group-hover:opacity-0 transition-opacity"
+                      aria-hidden="true"
+                    ></span>
+                  {:else}
+                    <span
+                      class="text-xs font-medium text-brand-text-secondary group-hover:opacity-0 transition-opacity"
+                    >
+                      {row.groupIndex + 1}
+                    </span>
+                  {/if}
+                  <button
+                    type="button"
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      playerStore.playSong(item.song.id);
+                    }}
+                    class="absolute flex items-center justify-center opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover transition-opacity"
+                    title={i18n.t("collection.playSong")}
+                  >
+                    <PlayIcon class="w-3.5 h-3.5 fill-current" />
+                  </button>
+                </div>
+                {#each visibleCols as col (col.key)}
+                  {@render bodyCell(col, item)}
+                {/each}
+              </div>
+            {/if}
+          {/each}
+        </div>
       </div>
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>
 
 <ColumnSelector
