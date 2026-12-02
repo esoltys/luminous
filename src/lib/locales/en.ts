@@ -2265,6 +2265,7 @@ export const en = {
     libraryToggle: "Library Info",
     logoToggle: "Use logo",
     barsToggle: "Bars",
+    timeOfDayToggle: "Time of day",
     copyButton: "Copy Image",
     saveButton: "Save Image",
     copySuccess: "Share card copied to clipboard",

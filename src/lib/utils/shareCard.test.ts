@@ -406,12 +406,13 @@ describe("buildStatsShareCardSvg", () => {
     expect(titleFontSize(landscape.svg)).toBe(titleFontSize(square.svg));
   });
 
-  it("includes each section's title and items", () => {
+  it("includes each section's title and items, anchoring each text frame top-left", () => {
     const { svg } = buildStatsShareCardSvg({ ...baseStatsOptions, aspectRatio: "1:1" });
     expect(svg).toContain("Top Artists");
     expect(svg).toContain("Artist A");
     expect(svg).toContain("Song A");
     expect(svg).toContain("Rock");
+    expect(svg).toContain("min-width:0;flex:1;align-self:flex-start;");
   });
 
   it("puts a stats row's artist on its own second line; rows without one stay single-line", () => {
@@ -620,6 +621,20 @@ describe("buildStatsShareCardSvg", () => {
       expect(g[2]).toBe("5");
       expect(g[3]).toBe(g[4]);
     }
+  });
+
+  it("omits the Time of Day bars when clockBuckets is empty", () => {
+    const withClock = buildStatsShareCardSvg({ ...baseStatsOptions, aspectRatio: "4:3" });
+    expect(withClock.svg).toContain("Morning");
+    expect(withClock.svg).toContain("Late Night");
+
+    const withoutClock = buildStatsShareCardSvg({
+      ...baseStatsOptions,
+      aspectRatio: "4:3",
+      clockBuckets: [],
+    });
+    expect(withoutClock.svg).not.toContain("Morning");
+    expect(withoutClock.svg).not.toContain("Late Night");
   });
 });
 

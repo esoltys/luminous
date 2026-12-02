@@ -2325,6 +2325,7 @@ export const it = {
     libraryToggle: "Info sulla libreria",
     logoToggle: "Usa il logo",
     barsToggle: "Barre",
+    timeOfDayToggle: "Ora del giorno",
     copyButton: "Copia immagine",
     saveButton: "Salva immagine",
     copySuccess: "Scheda da condividere copiata negli appunti",

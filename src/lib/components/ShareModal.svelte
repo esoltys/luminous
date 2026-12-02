@@ -84,6 +84,7 @@
   const SETTING_INCLUDE_TRACK_LIST = "share_card_include_track_list";
   const SETTING_INCLUDE_LIBRARY_INFO = "share_card_include_library_info";
   const SETTING_INCLUDE_BARS = "share_card_include_bars";
+  const SETTING_INCLUDE_TIME_OF_DAY = "share_card_include_time_of_day";
   const SETTING_USE_LOGO = "share_card_use_logo";
 
   let aspectRatio = $state<ShareAspectRatio>("1:1");
@@ -91,6 +92,7 @@
   let includeTrackList = $state(true);
   let includeLibraryInfo = $state(true);
   let includeBars = $state(true);
+  let includeTimeOfDay = $state(true);
   let useLogo = $state(true);
   let settingsLoaded = $state(false);
   let previewUrl = $state<string | null>(null);
@@ -120,6 +122,10 @@
       const savedBars = settings[SETTING_INCLUDE_BARS];
       if (savedBars === "true" || savedBars === "false") {
         includeBars = savedBars === "true";
+      }
+      const savedTimeOfDay = settings[SETTING_INCLUDE_TIME_OF_DAY];
+      if (savedTimeOfDay === "true" || savedTimeOfDay === "false") {
+        includeTimeOfDay = savedTimeOfDay === "true";
       }
       if (settings[SETTING_USE_LOGO] === "true" || settings[SETTING_USE_LOGO] === "false") {
         useLogo = settings[SETTING_USE_LOGO] === "true";
@@ -164,6 +170,14 @@
 
   $effect(() => {
     if (!settingsLoaded) return;
+    void invoke("set_app_setting", {
+      key: SETTING_INCLUDE_TIME_OF_DAY,
+      value: String(includeTimeOfDay),
+    });
+  });
+
+  $effect(() => {
+    if (!settingsLoaded) return;
     void invoke("set_app_setting", { key: SETTING_USE_LOGO, value: String(useLogo) });
   });
 
@@ -181,6 +195,7 @@
   let showLibraryToggle = $derived(entity.kind === "artist" || entity.kind === "playlist");
   // Only the ranked stats cards have proportional bars to hide (#1475).
   let showBarsToggle = $derived(entity.kind === "stats" || entity.kind === "stats-section");
+  let showTimeOfDayToggle = $derived(entity.kind === "stats");
 
   let albumItem = $derived(
     entity.kind === "album"
@@ -711,7 +726,7 @@
           rangeLabel: entity.rangeLabel,
           totalMinutesLabel: statsTotalMinutesLabel,
           sections: statsSections,
-          clockBuckets: statsClockBuckets,
+          clockBuckets: includeTimeOfDay ? statsClockBuckets : [],
         },
         scale,
       );
@@ -754,6 +769,7 @@
     void cardMetadataLine;
     void statsSections;
     void statsClockBuckets;
+    void includeTimeOfDay;
     void statsTotalMinutesLabel;
 
     let cancelled = false;
@@ -933,6 +949,19 @@
               checked={includeBars}
               onchange={(v) => (includeBars = v)}
               label={i18n.t("shareModal.barsToggle")}
+              showOnOffLabel={false}
+            />
+          </div>
+        {/if}
+        {#if showTimeOfDayToggle}
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
+              {i18n.t("shareModal.timeOfDayToggle")}
+            </span>
+            <Toggle
+              checked={includeTimeOfDay}
+              onchange={(v) => (includeTimeOfDay = v)}
+              label={i18n.t("shareModal.timeOfDayToggle")}
               showOnOffLabel={false}
             />
           </div>

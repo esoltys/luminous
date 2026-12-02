@@ -2324,6 +2324,7 @@ export const es = {
     libraryToggle: "Información de la biblioteca",
     logoToggle: "Usar logo",
     barsToggle: "Barras",
+    timeOfDayToggle: "Hora del día",
     copyButton: "Copiar imagen",
     saveButton: "Guardar imagen",
     copySuccess: "Tarjeta para compartir copiada al portapapeles",

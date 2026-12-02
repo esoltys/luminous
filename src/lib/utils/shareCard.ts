@@ -590,7 +590,7 @@ export interface StatsShareCardOptions {
   totalMinutesLabel: string;
   /** Top Artists/Albums/Songs/Genres, in that order, laid out as a 2x2 grid. */
   sections: StatsShareCardSection[];
-  /** Morning/Afternoon/Evening/Late Night, in that order. */
+  /** Morning/Afternoon/Evening/Late Night, in that order; empty omits the Time of Day bars. */
   clockBuckets: StatsShareCardClockBucket[];
   exposeFontDataUri?: string | null;
 }
@@ -661,6 +661,7 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
   const sectionItemsHeight = (sec: StatsShareCardSection, font: number, vPad: number) =>
     sec.items.reduce((h, item) => h + rowHeight(font, !!item.secondary, vPad), 0);
 
+  const hasClock = options.clockBuckets.length > 0;
   const estimateContentHeight = (s: number) => {
     const m = statsMetrics(s, textBoost);
     const sectionHeights = options.sections.map(
@@ -675,15 +676,15 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
         m.gridGap * Math.max(0, sectionHeights.length - 1)
       : Math.max(0, ...sectionHeights.slice(0, 2)) +
         (sectionHeights.length > 2 ? m.gridGap + Math.max(0, ...sectionHeights.slice(2)) : 0);
+    const clockHeight = hasClock
+      ? m.clockTop + m.clockBar + m.clockLabelGap + m.clockLabel * ROW_LINE_HEIGHT
+      : 0;
     return (
       (m.title + m.subtitle) * ROW_LINE_HEIGHT +
       m.subtitleTop +
       m.subtitleBottom +
       gridHeight +
-      m.clockTop +
-      m.clockBar +
-      m.clockLabelGap +
-      m.clockLabel * ROW_LINE_HEIGHT
+      clockHeight
     );
   };
   // Symmetric padding
@@ -740,8 +741,11 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
             `</div>`,
         )
         .join("");
+      // Anchor the text column to the top-left of each card so section headings
+      // align across a row even when one section has single-line rows and its
+      // neighbor has two-line rows, while the mosaic stays vertically centered.
       const textBlock =
-        `<div style="min-width:0;flex:1;">` +
+        `<div style="min-width:0;flex:1;align-self:flex-start;">` +
         `<div style="font-size:${sectionTitleSize}px;font-weight:800;color:${textPrimary};margin-bottom:${Math.round(metrics.sectionTitleBottom)}px;">${escapeHtml(section.title)}</div>` +
         rows +
         `</div>`;
@@ -772,9 +776,10 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
     })
     .join("");
 
-  const maxClockCount = Math.max(1, ...options.clockBuckets.map((b) => b.count));
+  const maxClockCount = hasClock ? Math.max(1, ...options.clockBuckets.map((b) => b.count)) : 1;
   const clockBarMaxHeight = Math.round(metrics.clockBar);
-  const clockHtml = `
+  const clockHtml = hasClock
+    ? `
     <div style="display:flex;align-items:flex-end;justify-content:center;gap:${Math.round(scaleBasis * 0.04)}px;margin-top:${Math.round(metrics.clockTop)}px;">
       ${options.clockBuckets
         .map((bucket) => {
@@ -793,7 +798,8 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
         })
         .join("")}
     </div>
-  `;
+  `
+    : "";
 
   const contentHtml = `
     <div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${pad}px;box-sizing:border-box;font-family:'Fira Sans','Inter','Segoe UI',system-ui,sans-serif;">
