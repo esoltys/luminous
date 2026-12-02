@@ -275,8 +275,8 @@ describe("Auto Continue rows (#1235)", () => {
 });
 
 describe("Moment Mix label", () => {
-  it("localizes the bucket name from dynamic_spec, not the stored English name", () => {
-    i18n.currentLocale = "it";
+  it("localizes the bucket name from dynamic_spec, not the stored English name", async () => {
+    await i18n.setLocale("it");
     try {
       expect(getDaypartMixLabel("daypart:afternoon:2026-10-05:Deep Cuts", "Afternoon Mix")).toBe(
         "Mix del pomeriggio",
@@ -315,8 +315,8 @@ describe("getDaypartMixSourceLabel", () => {
 });
 
 describe("getPlaylistDisplayName for the built-in Queue", () => {
-  it("localizes the Queue and leaves user playlists as named", () => {
-    i18n.currentLocale = "ru";
+  it("localizes the Queue and leaves user playlists as named", async () => {
+    await i18n.setLocale("ru");
     expect(getPlaylistDisplayName({ name: "Queue", is_queue: true })).toBe("Очередь");
     expect(getPlaylistDisplayName({ name: "Queue", is_queue: false })).toBe("Queue");
     i18n.currentLocale = "en-CA";

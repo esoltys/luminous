@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { i18n, formatNumber } from "./i18n.svelte";
+import * as locales from "../locales";
 import { invoke } from "@tauri-apps/api/core";
 
 // Mock Tauri invoke for settings
@@ -95,16 +96,16 @@ describe("I18nStore", () => {
     });
   });
 
-  it("should translate keys with correct locale", () => {
-    i18n.currentLocale = "en-CA";
+  it("should translate keys with correct locale", async () => {
+    await i18n.setLocale("en-CA");
     expect(i18n.t("collection.noSongsTitle")).toBe("No songs found");
 
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     expect(i18n.t("collection.noSongsTitle")).toBe("Aucune chanson trouvée");
   });
 
-  it("should support different translations", () => {
-    i18n.currentLocale = "en-CA";
+  it("should support different translations", async () => {
+    await i18n.setLocale("en-CA");
     expect(i18n.t("settings.tabGeneral")).toBe("General");
     expect(i18n.t("lyrics.fetching")).toBe("Fetching lyrics...");
     expect(i18n.t("lyrics.plainTextNotice")).toBe(
@@ -113,7 +114,7 @@ describe("I18nStore", () => {
     expect(i18n.t("playerBar.songLabel")).toBe("Song");
     expect(i18n.t("playerBar.bitrateLabel")).toBe("Bitrate");
 
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     expect(i18n.t("settings.tabGeneral")).toBe("Général");
     expect(i18n.t("lyrics.fetching")).toBe("Récupération des paroles...");
     expect(i18n.t("lyrics.plainTextNotice")).toBe(
@@ -123,8 +124,8 @@ describe("I18nStore", () => {
     expect(i18n.t("playerBar.bitrateLabel")).toBe("Débit");
   });
 
-  it("should fallback to English for missing keys in target locale", () => {
-    i18n.currentLocale = "fr-CA";
+  it("should fallback to English for missing keys in target locale", async () => {
+    await i18n.setLocale("fr-CA");
     // If a key is missing in French catalog but present in English
     // Let's assert on fallback to English catalog
     expect(i18n.t("sidebar.nonexistent")).toBe("sidebar.nonexistent");
@@ -135,11 +136,11 @@ describe("I18nStore", () => {
     expect(i18n.t("nonexistent.key", {}, "My Fallback")).toBe("My Fallback");
   });
 
-  it("should interpolate variables correctly", () => {
-    i18n.currentLocale = "en-CA";
+  it("should interpolate variables correctly", async () => {
+    await i18n.setLocale("en-CA");
     expect(i18n.t("collection.songs", { count: 42 })).toBe("Songs (42)");
 
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     expect(i18n.t("collection.songs", { count: 42 })).toBe("Chansons (42)");
   });
 
@@ -156,8 +157,8 @@ describe("I18nStore", () => {
       expect(i18n.plural("playlists.songsCount", 2)).toBe("2 songs");
     });
 
-    it("follows the locale's own rules: French treats 0 as singular", () => {
-      i18n.currentLocale = "fr-CA";
+    it("follows the locale's own rules: French treats 0 as singular", async () => {
+      await i18n.setLocale("fr-CA");
       expect(i18n.plural("playlists.songsCount", 0)).toBe("0 chanson");
       expect(i18n.plural("playlists.songsCount", 1)).toBe("1 chanson");
       expect(i18n.plural("playlists.songsCount", 2)).toBe("2 chansons");
@@ -380,5 +381,65 @@ describe("first launch language", () => {
     mockSettings({ welcome_seen: "true" });
     await i18n.init();
     expect(i18n.currentLocale).toBe("en-CA");
+  });
+});
+
+describe("concurrent locale switching", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    i18n.currentLocale = "en-CA";
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ignores an older slow setLocale that resolves after a newer selection", async () => {
+    let resolveSlow!: () => void;
+    const slowPromise = new Promise<void>((resolve) => {
+      resolveSlow = resolve;
+    });
+    const realEnsure = locales.ensureLocaleCatalogs;
+    const ensureSpy = vi
+      .spyOn(locales, "ensureLocaleCatalogs")
+      .mockImplementation((tag: string) => {
+        if (tag === "it") return slowPromise;
+        return realEnsure(tag);
+      });
+
+    const first = i18n.setLocale("it");
+    const second = i18n.setLocale("es");
+    await second;
+    expect(ensureSpy).toHaveBeenCalledWith("it");
+    expect(ensureSpy).toHaveBeenCalledWith("es");
+    expect(i18n.currentLocale).toBe("es");
+
+    vi.mocked(invoke).mockClear();
+    resolveSlow();
+    await first;
+
+    expect(i18n.currentLocale).toBe("es");
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("does not let init() overwrite a setLocale() call made while settings are loading", async () => {
+    let resolveSettings!: (val: Record<string, string>) => void;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_all_app_settings") {
+        return new Promise<Record<string, string>>((resolve) => {
+          resolveSettings = resolve;
+        });
+      }
+      return null;
+    });
+
+    const initPromise = i18n.init();
+    await i18n.setLocale("es");
+    expect(i18n.currentLocale).toBe("es");
+
+    resolveSettings({ language: "de", language_tags: "1" });
+    await initPromise;
+
+    expect(i18n.currentLocale).toBe("es");
   });
 });
