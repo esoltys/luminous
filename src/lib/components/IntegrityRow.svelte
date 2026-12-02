@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { ShieldWarningIcon as ShieldWarning } from "phosphor-svelte";
+  import { WarningIcon as AlertTriangle } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { createEventScope } from "../utils/eventScope";
   import { describeIntegrityIssue } from "../utils/integrityReason";
@@ -75,7 +75,7 @@
           class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium chip-neutral"
           data-testid="integrity-status"
         >
-          <ShieldWarning class="w-3 h-3 shrink-0" aria-hidden="true" />
+          <AlertTriangle class="w-3 h-3 shrink-0" aria-hidden="true" />
           {copy.label}
         </span>
       </div>
