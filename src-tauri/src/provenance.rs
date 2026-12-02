@@ -333,6 +333,23 @@ fn verify_song_provenance_inner(db: &Database, song_id: i64) -> Result<VerifyAtt
 mod tests {
     use super::*;
 
+    /// The IPC/event payload and the stored column must agree, or the frontend
+    /// sees two spellings of one verdict (#2535: hi-res arrived as `authentic_hi_res`).
+    #[test]
+    fn verdict_json_matches_stored_string() {
+        for v in [
+            ProvenanceVerdict::Authentic,
+            ProvenanceVerdict::AuthenticHiRes,
+            ProvenanceVerdict::SuspectedLossy,
+            ProvenanceVerdict::SuspectedUpsampled,
+            ProvenanceVerdict::PaddedBitDepth,
+        ] {
+            let json = serde_json::to_value(v).unwrap();
+            assert_eq!(json.as_str(), Some(verdict_to_str(v)));
+            assert_eq!(parse_verdict_str(verdict_to_str(v)), Some(v));
+        }
+    }
+
     fn setup_test_db(prefix: &str, enable_bg: bool) -> (tempfile::TempDir, Database) {
         let temp_dir_guard = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
         let db = Database::new(temp_dir_guard.path().to_path_buf()).unwrap();

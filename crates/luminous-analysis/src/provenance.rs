@@ -19,6 +19,9 @@ pub enum ProvenanceVerdict {
     /// Authentic lossless audio (CD quality or standard sample rate).
     Authentic,
     /// Authentic high-resolution lossless audio with ultrasonic harmonic content.
+    /// Serialized as `authentic_hires`, the spelling the database and frontend use
+    /// (plain snake_case would give `authentic_hi_res`).
+    #[serde(rename = "authentic_hires")]
     AuthenticHiRes,
     /// Suspected lossy transcode with a detected low-pass cutoff shelf.
     SuspectedLossy,
