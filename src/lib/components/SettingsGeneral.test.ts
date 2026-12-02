@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/svelte";
+import { render, fireEvent, waitFor } from "@testing-library/svelte";
 import SettingsGeneral from "./SettingsGeneral.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { i18n } from "../stores/i18n.svelte";
@@ -41,7 +41,9 @@ describe("SettingsGeneral.svelte", () => {
 
     await fireEvent.change(select, { target: { value: "fr-CA" } });
 
-    expect(invoke).toHaveBeenCalledWith("set_app_setting", { key: "language", value: "fr-CA" });
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("set_app_setting", { key: "language", value: "fr-CA" });
+    });
   });
 
   it("has no separate manual language picker", async () => {

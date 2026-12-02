@@ -1,24 +1,14 @@
-import { ar } from "./ar";
-import { de } from "./de";
 import { en } from "./en";
-import { enGB } from "./en-GB";
-import { enUS } from "./en-US";
-import { es } from "./es";
-import { fr } from "./fr";
-import { frFR } from "./fr-FR";
-import { hi } from "./hi";
-import { it } from "./it";
-import { ptBR } from "./pt-BR";
-import { ru } from "./ru";
-import { uk } from "./uk";
-import { zhHans } from "./zh-Hans";
 
 export type Messages = { [key: string]: string | Messages };
 
 export interface LocaleDef {
   /** BCP 47 tag; passed straight to Intl and `<html lang>`. */
   tag: string;
-  messages: Messages;
+  /** Synchronous catalog for the eagerly bundled base locale. */
+  messages?: Messages;
+  /** Dynamic catalog loader for non-base locales so each ships in its own chunk. */
+  load?: () => Promise<Messages>;
   /** Tried for a key this locale lacks, before the base locale. */
   fallback?: string;
   /** Text direction for `<html dir>`; defaults to `"ltr"`. */
@@ -32,25 +22,28 @@ export const BASE_LOCALE = "en-CA";
  * Every shipped UI locale. A new language is one catalog file plus one entry here;
  * `Locale`, the Settings list, and the saved-setting check all derive from it.
  *
+ * Only `BASE_LOCALE` is imported statically so startup never parses ~2 MB of unused
+ * translation catalogs; all other locales load on demand via dynamic `import()`.
+ *
  * Ordering matters when a language has multiple regional variants: the first entry for
  * a base language is the default for bare-tag fallback in `resolveLocale` and for primary
  * guide assets (`en-CA` before `en-GB`/`en-US`, `fr-CA` before `fr`).
  */
 export const LOCALES = [
-  { tag: "ar", messages: ar, dir: "rtl" },
-  { tag: "de", messages: de },
+  { tag: "ar", load: () => import("./ar").then((m) => m.ar), dir: "rtl" },
+  { tag: "de", load: () => import("./de").then((m) => m.de) },
   { tag: "en-CA", messages: en },
-  { tag: "en-GB", messages: enGB, fallback: "en-CA" },
-  { tag: "en-US", messages: enUS, fallback: "en-CA" },
-  { tag: "es", messages: es },
-  { tag: "fr-CA", messages: fr },
-  { tag: "fr", messages: frFR },
-  { tag: "hi", messages: hi },
-  { tag: "it", messages: it },
-  { tag: "pt-BR", messages: ptBR },
-  { tag: "ru", messages: ru },
-  { tag: "uk", messages: uk },
-  { tag: "zh-Hans", messages: zhHans },
+  { tag: "en-GB", load: () => import("./en-GB").then((m) => m.enGB), fallback: "en-CA" },
+  { tag: "en-US", load: () => import("./en-US").then((m) => m.enUS), fallback: "en-CA" },
+  { tag: "es", load: () => import("./es").then((m) => m.es) },
+  { tag: "fr-CA", load: () => import("./fr").then((m) => m.fr) },
+  { tag: "fr", load: () => import("./fr-FR").then((m) => m.frFR) },
+  { tag: "hi", load: () => import("./hi").then((m) => m.hi) },
+  { tag: "it", load: () => import("./it").then((m) => m.it) },
+  { tag: "pt-BR", load: () => import("./pt-BR").then((m) => m.ptBR) },
+  { tag: "ru", load: () => import("./ru").then((m) => m.ru) },
+  { tag: "uk", load: () => import("./uk").then((m) => m.uk) },
+  { tag: "zh-Hans", load: () => import("./zh-Hans").then((m) => m.zhHans) },
 ] as const satisfies readonly LocaleDef[];
 
 export type Locale = (typeof LOCALES)[number]["tag"];
@@ -59,6 +52,8 @@ export type Locale = (typeof LOCALES)[number]["tag"];
 const LEGACY_LANGUAGE_ALIASES: Record<string, Locale> = { en: "en-CA", fr: "fr-CA" };
 
 const byTag = new Map<string, LocaleDef>(LOCALES.map((def) => [def.tag, def]));
+const loadedCatalogs = new Map<string, Messages>([[BASE_LOCALE, en]]);
+const pendingLoads = new Map<string, Promise<Messages>>();
 
 export function isLocale(tag: unknown): tag is Locale {
   return typeof tag === "string" && byTag.has(tag);
@@ -74,19 +69,73 @@ export function legacyLanguageToLocale(saved: string): Locale | null {
   return LEGACY_LANGUAGE_ALIASES[saved] ?? null;
 }
 
-/** Catalogs to search for a key, most specific first, always ending at the base locale. */
-export function catalogChain(tag: string): Messages[] {
-  const chain: Messages[] = [];
+/** Ordered list of registered tags to walk for `tag`, always ending with `BASE_LOCALE`. */
+function chainTags(tag: string): string[] {
+  const tags: string[] = [];
   const seen = new Set<string>();
   let next: string | undefined = tag;
   while (next && !seen.has(next)) {
     seen.add(next);
     const def = byTag.get(next);
     if (!def) break;
-    chain.push(def.messages);
+    tags.push(def.tag);
     next = def.fallback;
   }
-  if (!seen.has(BASE_LOCALE)) chain.push(byTag.get(BASE_LOCALE)!.messages);
+  if (!seen.has(BASE_LOCALE)) tags.push(BASE_LOCALE);
+  return tags;
+}
+
+async function loadSingleCatalog(tag: string): Promise<Messages | undefined> {
+  const cached = loadedCatalogs.get(tag);
+  if (cached) return cached;
+
+  const def = byTag.get(tag);
+  if (!def) return undefined;
+  if (def.messages) {
+    loadedCatalogs.set(tag, def.messages);
+    return def.messages;
+  }
+  if (!def.load) return undefined;
+
+  let pending = pendingLoads.get(tag);
+  if (!pending) {
+    pending = def.load().then(
+      (messages) => {
+        loadedCatalogs.set(tag, messages);
+        pendingLoads.delete(tag);
+        return messages;
+      },
+      (err) => {
+        pendingLoads.delete(tag);
+        throw err;
+      },
+    );
+    pendingLoads.set(tag, pending);
+  }
+  return pending;
+}
+
+/**
+ * Ensures the catalog for `tag` and every catalog in its fallback chain are loaded into memory.
+ * Concurrent calls for the same locale share a single in-flight import.
+ */
+export async function ensureLocaleCatalogs(tag: string): Promise<void> {
+  const missing = chainTags(tag).filter((t) => !loadedCatalogs.has(t));
+  if (missing.length === 0) return;
+  await Promise.all(missing.map((t) => loadSingleCatalog(t)));
+}
+
+/**
+ * Loaded catalogs to search for a key, most specific first, always ending at the base locale.
+ * Unloaded catalogs are skipped until `ensureLocaleCatalogs(tag)` finishes, so callers always
+ * fall back cleanly to `BASE_LOCALE`.
+ */
+export function catalogChain(tag: string): Messages[] {
+  const chain: Messages[] = [];
+  for (const t of chainTags(tag)) {
+    const messages = loadedCatalogs.get(t);
+    if (messages) chain.push(messages);
+  }
   return chain;
 }
 

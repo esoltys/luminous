@@ -63,8 +63,8 @@ describe("ParametricBandStrip.svelte", () => {
     expect(getByLabelText(/^Q.* 1$/)).toHaveValue("0.71");
   });
 
-  it("shows f32 values localized in French with commas", () => {
-    i18n.currentLocale = "fr-CA";
+  it("shows f32 values localized in French with commas", async () => {
+    await i18n.setLocale("fr-CA");
     const { getByLabelText } = setup([
       { kind: "low_shelf", freq: 31.25, gain_db: -0.800000011920929, q: 0.70710677, enabled: true },
     ]);
@@ -74,7 +74,7 @@ describe("ParametricBandStrip.svelte", () => {
   });
 
   it("accepts comma as decimal separator when committing in French", async () => {
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     const { getByLabelText, props } = setup([peak(60, 0), peak(1000)]);
     const gain = getByLabelText("Gain 1") as HTMLInputElement;
     gain.value = "2,5";
