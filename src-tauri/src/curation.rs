@@ -371,6 +371,9 @@ pub(crate) fn query_missing_core_tags_song_ids(conn: &Connection) -> Result<Vec<
     Ok(ids)
 }
 
+const SUSPECTED_PROVENANCE_VERDICTS_SQL: &str =
+    "'suspected_lossy', 'suspected_upsampled', 'padded_bit_depth'";
+
 /// Returns local lossless tracks flagged with suspected lossy transcode, upsampling,
 /// or padded bit-depth warnings from `song_provenance` (#1373, #2560).
 pub(crate) fn query_suspected_provenance_songs(conn: &Connection) -> Result<Vec<Song>> {
@@ -381,12 +384,13 @@ pub(crate) fn query_suspected_provenance_songs(conn: &Connection) -> Result<Vec<
          WHERE {local_where}
            AND s.filetype IN ({lossless})
            AND {fresh}
-           AND p.verdict IN ('suspected_lossy', 'suspected_upsampled', 'padded_bit_depth')
+           AND p.verdict IN ({verdicts})
          ORDER BY COALESCE(s.album_artist_sort, s.album_artist), COALESCE(s.albumsort, s.album), s.disc, s.track",
         cols = crate::collection::SONG_SELECT_COLS_QUALIFIED,
         local_where = playable_local_song_where("s"),
         lossless = crate::provenance::LOSSLESS_FILETYPES_SQL,
         fresh = crate::db::sql_stamp_fresh("p"),
+        verdicts = SUSPECTED_PROVENANCE_VERDICTS_SQL,
     );
 
     let mut stmt = conn.prepare(&sql)?;
@@ -1226,11 +1230,9 @@ pub(crate) fn classify_provenance_verdict(
     }
 }
 
-/// Queries active (non-dismissed) audio integrity and provenance issues with full `Song` metadata,
-/// sorted by severity (`high` -> `medium` -> `low`), `issue_code`, and `added DESC` (#2560).
-pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem>> {
-    use std::collections::HashSet;
-
+fn query_dismissed_audio_issue_keys(
+    conn: &Connection,
+) -> Result<std::collections::HashSet<(i64, String)>> {
     let dismissed_sql = format!(
         "SELECT d.song_id, d.issue_code
          FROM dismissed_audio_issues d
@@ -1239,16 +1241,20 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
         fresh = crate::db::sql_stamp_fresh("d")
     );
     let mut dismissed_stmt = conn.prepare(&dismissed_sql)?;
-    let dismissed: HashSet<(i64, String)> = dismissed_stmt
+    let keys = dismissed_stmt
         .query_map([], |row| {
             Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
         })?
         .filter_map(|r| r.ok())
         .collect();
+    Ok(keys)
+}
 
-    let mut items = Vec::new();
-
-    // 1. Integrity issues (corrupt & warning)
+fn append_integrity_audio_issues(
+    conn: &Connection,
+    dismissed: &std::collections::HashSet<(i64, String)>,
+    items: &mut Vec<AudioIssueItem>,
+) -> Result<()> {
     let integrity_sql = format!(
         "SELECT i.status, i.error_detail, i.verified_at, {cols}
          FROM song_integrity i
@@ -1290,8 +1296,14 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
             checked_at: verified_at,
         });
     }
+    Ok(())
+}
 
-    // 2. Provenance issues (suspected_lossy, suspected_upsampled, padded_bit_depth)
+fn append_provenance_audio_issues(
+    conn: &Connection,
+    dismissed: &std::collections::HashSet<(i64, String)>,
+    items: &mut Vec<AudioIssueItem>,
+) -> Result<()> {
     let provenance_sql = format!(
         "SELECT p.verdict, p.cutoff_hz, p.effective_bit_depth, p.effective_sample_rate, p.details, p.analyzed_at, {cols}
          FROM song_provenance p
@@ -1299,11 +1311,12 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
          WHERE {local_where}
            AND s.filetype IN ({lossless})
            AND {fresh}
-           AND p.verdict IN ('suspected_lossy', 'suspected_upsampled', 'padded_bit_depth')",
+           AND p.verdict IN ({verdicts})",
         cols = crate::collection::SONG_SELECT_COLS_QUALIFIED,
         local_where = playable_local_song_where("s"),
         lossless = crate::provenance::LOSSLESS_FILETYPES_SQL,
         fresh = crate::db::sql_stamp_fresh("p"),
+        verdicts = SUSPECTED_PROVENANCE_VERDICTS_SQL,
     );
     let mut provenance_stmt = conn.prepare(&provenance_sql)?;
     let provenance_rows = provenance_stmt.query_map([], |row| {
@@ -1353,6 +1366,16 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
             checked_at: analyzed_at,
         });
     }
+    Ok(())
+}
+
+/// Queries active (non-dismissed) audio integrity and provenance issues with full `Song` metadata,
+/// sorted by severity (`high` -> `medium` -> `low`), `issue_code`, and `added DESC` (#2560).
+pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem>> {
+    let dismissed = query_dismissed_audio_issue_keys(conn)?;
+    let mut items = Vec::new();
+    append_integrity_audio_issues(conn, &dismissed, &mut items)?;
+    append_provenance_audio_issues(conn, &dismissed, &mut items)?;
 
     items.sort_by(|a, b| {
         a.severity
@@ -1369,34 +1392,44 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
 /// `filesize`. Missing song IDs are ignored idempotently (#2560).
 pub(crate) fn dismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey]) -> Result<usize> {
     let now = crate::clock::unix_now();
-    let mut select_stamp = conn.prepare("SELECT mtime, filesize FROM songs WHERE id = ?1")?;
-    let mut upsert = conn.prepare(
-        "INSERT OR REPLACE INTO dismissed_audio_issues (song_id, issue_code, mtime, filesize, dismissed_at)
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-    )?;
+    let tx = conn.unchecked_transaction()?;
+    let count = {
+        let mut select_stamp = tx.prepare("SELECT mtime, filesize FROM songs WHERE id = ?1")?;
+        let mut upsert = tx.prepare(
+            "INSERT OR REPLACE INTO dismissed_audio_issues (song_id, issue_code, mtime, filesize, dismissed_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
 
-    let mut count = 0;
-    for item in items {
-        let stamp: Option<(Option<i64>, Option<i64>)> = select_stamp
-            .query_row(params![item.song_id], |row| Ok((row.get(0)?, row.get(1)?)))
-            .optional()?;
-        let Some((mtime, filesize)) = stamp else {
-            continue;
-        };
-        upsert.execute(params![item.song_id, item.issue_code, mtime, filesize, now])?;
-        count += 1;
-    }
+        let mut count = 0;
+        for item in items {
+            let stamp: Option<(Option<i64>, Option<i64>)> = select_stamp
+                .query_row(params![item.song_id], |row| Ok((row.get(0)?, row.get(1)?)))
+                .optional()?;
+            let Some((mtime, filesize)) = stamp else {
+                continue;
+            };
+            upsert.execute(params![item.song_id, item.issue_code, mtime, filesize, now])?;
+            count += 1;
+        }
+        count
+    };
+    tx.commit()?;
     Ok(count)
 }
 
 /// Removes persisted dismissals for `(song_id, issue_code)` idempotently (#2560).
 pub(crate) fn undismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey]) -> Result<usize> {
-    let mut del =
-        conn.prepare("DELETE FROM dismissed_audio_issues WHERE song_id = ?1 AND issue_code = ?2")?;
-    let mut count = 0;
-    for item in items {
-        count += del.execute(params![item.song_id, item.issue_code])?;
-    }
+    let tx = conn.unchecked_transaction()?;
+    let count = {
+        let mut del = tx
+            .prepare("DELETE FROM dismissed_audio_issues WHERE song_id = ?1 AND issue_code = ?2")?;
+        let mut count = 0;
+        for item in items {
+            count += del.execute(params![item.song_id, item.issue_code])?;
+        }
+        count
+    };
+    tx.commit()?;
     Ok(count)
 }
 
@@ -1410,11 +1443,6 @@ pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -
         .iter()
         .copied()
         .filter(|id| seen.insert(*id))
-        .collect();
-
-    let lossless_types: HashSet<i64> = crate::provenance::LOSSLESS_FILETYPES_SQL
-        .split(',')
-        .filter_map(|s| s.trim().parse::<i64>().ok())
         .collect();
 
     let mut verified_count = 0;
@@ -1435,6 +1463,7 @@ pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -
             continue;
         }
 
+        // Unreachable files (e.g. asleep drive) return Err so one missing track doesn't abort the batch.
         let mut did_verify = false;
         if let Ok(maybe_item) = verify_song_integrity(db, song_id) {
             did_verify = true;
@@ -1443,7 +1472,7 @@ pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -
             }
         }
 
-        if lossless_types.contains(&filetype_raw) {
+        if crate::models::FileType::from(filetype_raw).is_lossless() {
             if let Ok(prov) = crate::provenance::verify_song_provenance(db, song_id) {
                 did_verify = true;
                 let _ = app.emit("song-provenance-changed", &prov);
