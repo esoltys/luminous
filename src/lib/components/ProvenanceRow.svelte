@@ -88,7 +88,7 @@
       </div>
     </div>
     {#if copy?.detail}
-      <p class="text-brand-text-secondary text-end" data-testid="provenance-detail">
+      <p class="text-brand-text-secondary text-start" data-testid="provenance-detail">
         {copy.detail}
       </p>
     {/if}

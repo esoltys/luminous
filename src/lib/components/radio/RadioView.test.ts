@@ -863,4 +863,37 @@ describe("RadioView", () => {
     await fireEvent.click(overflowBtn);
     expect(await screen.findByText("Import Radio Playlist")).toBeInTheDocument();
   });
+
+  it("reserves pb-dock bottom clearance around Discover so the table clears the playbar", async () => {
+    const status: RadioDirectoryStatus = {
+      optedIn: true,
+      stationCount: 1,
+      playableStationCount: 1,
+      lastSyncedAt: 1700000000,
+      lastFullSyncAt: 1700000000,
+      nextAutoSyncAt: null,
+      syncInProgress: false,
+      lastError: null,
+      attributionUrl: "https://www.radio-browser.info",
+    };
+
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_radio_directory_status") return status;
+      if (cmd === "get_saved_radio_stations") return [];
+      if (cmd === "get_recent_radio_stations") return [];
+      if (cmd === "get_radio_playlist_ids") return [];
+      if (cmd === "get_radio_directory_facets") return defaultFacets;
+      if (cmd === "query_radio_directory") return [makeStation()];
+      return null;
+    });
+
+    render(RadioView);
+
+    const discoverView = await screen.findByTestId("radio-discover-view");
+    const radioView = screen.getByTestId("radio-view");
+    const discoverBody = radioView.children[1] as HTMLElement;
+    expect(discoverBody).toContainElement(discoverView);
+    expect(discoverBody).toHaveClass("pb-dock");
+    expect(discoverBody).not.toHaveClass("pb-4");
+  });
 });
