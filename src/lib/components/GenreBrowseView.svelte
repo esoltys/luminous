@@ -139,26 +139,6 @@
     subtitle={i18n.plural("collection.genreCount", tagsStore.allTags.length)}
   >
     {#snippet actions()}
-      {#if totalArtistTagCount > 0}
-        <Button
-          onclick={() => {
-            showNewGroupDialog = true;
-          }}
-          variant="primary"
-          title={i18n.t("songTags.newArtistGroup", {}, "New Group")}
-        >
-          <Plus class="w-4 h-4" />
-          <span>{i18n.t("songTags.newArtistGroup", {}, "New Group")}</span>
-        </Button>
-      {/if}
-      <Button
-        onclick={() => tagsStore.openAliasDialog()}
-        variant="secondary"
-        title={i18n.t("songTags.manageAliases", {}, "Manage Aliases")}
-      >
-        <GitMerge class="w-4 h-4" />
-        <span>{i18n.t("songTags.manageAliases", {}, "Manage Aliases")}</span>
-      </Button>
       <!-- Cards / rows toggle -->
       <ViewModeToggle
         mode={prefs.genreCardsViewMode}
@@ -183,6 +163,28 @@
           </option>
         </Select>
       </div>
+    {/snippet}
+
+    {#snippet toolbar()}
+      {#if totalArtistTagCount > 0}
+        <Button
+          onclick={() => {
+            showNewGroupDialog = true;
+          }}
+          variant="primary"
+          title={i18n.t("songTags.newArtistGroup", {}, "New Group")}
+        >
+          <Plus class="w-4 h-4" />
+          <span>{i18n.t("songTags.newArtistGroup", {}, "New Group")}</span>
+        </Button>
+      {/if}
+      <Button
+        onclick={() => tagsStore.openAliasDialog()}
+        variant="secondary"
+        title={i18n.t("songTags.manageAliases", {}, "Manage Aliases")}
+      >
+        <span>{i18n.t("songTags.manageAliases", {}, "Manage Aliases")}</span>
+      </Button>
     {/snippet}
   </CollectionHeader>
 

@@ -68,6 +68,8 @@ describe("ProvenanceRow", () => {
     expect(getByTestId("provenance-detail")).toHaveTextContent(
       "Full frequency range with 16-bit precision.",
     );
+    expect(getByTestId("provenance-detail")).toHaveClass("text-start");
+    expect(getByTestId("provenance-detail")).not.toHaveClass("text-end");
   });
 
   it("marks a stale result", () => {

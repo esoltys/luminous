@@ -146,7 +146,7 @@
 
   <!-- My stations takes Home's spacing, so its scroll area runs edge to edge and pads
        itself; Discover keeps the collection views' inset. -->
-  <div class="flex-1 min-h-0 flex flex-col gap-3 {onMyStations ? '' : 'px-6 pt-2 pb-4'}">
+  <div class="flex-1 min-h-0 flex flex-col gap-3 {onMyStations ? '' : 'px-6 pt-2 pb-dock'}">
     {#if radioStore.syncError && !needsOptIn}
       <div
         data-testid="radio-offline-banner"
