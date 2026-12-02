@@ -149,14 +149,6 @@
     return counts;
   });
 
-  let categoryCounts = $derived.by(() => {
-    const counts = { all: audioIssues.length, integrity: 0, provenance: 0 };
-    for (const issue of audioIssues) {
-      counts[issue.category]++;
-    }
-    return counts;
-  });
-
   function toAlbumItem(album: CurationAlbumItem): AlbumItem {
     return {
       album_key: album.album_key,
@@ -456,47 +448,67 @@
             class="flex-1 min-w-[200px] px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
           />
 
-          <div
-            class="flex items-center gap-1"
-            role="group"
-            aria-label={i18n.t("curation.filterBySeverity", {}, "Filter by severity")}
-          >
-            {#each [{ id: "all", label: i18n.t("curation.filterAll", {}, "All"), count: severityCounts.all }, { id: "high", label: i18n.t("curation.severityHigh", {}, "High"), count: severityCounts.high }, { id: "medium", label: i18n.t("curation.severityMedium", {}, "Medium"), count: severityCounts.medium }, { id: "low", label: i18n.t("curation.severityLow", {}, "Low"), count: severityCounts.low }] as pill (pill.id)}
-              <button
-                type="button"
-                data-testid="audio-health-severity-{pill.id}"
-                aria-pressed={audioIssueSeverity === pill.id}
-                onclick={() => (audioIssueSeverity = pill.id as "all" | AudioIssueSeverity)}
-                class="px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer {audioIssueSeverity ===
-                pill.id
-                  ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text font-semibold'
-                  : 'bg-brand-main border-brand-border text-brand-text-secondary hover:text-brand-text-primary'}"
-              >
-                {pill.label} ({pill.count})
-              </button>
-            {/each}
-          </div>
+          {#snippet filterPillGroup(
+            ariaLabel: string,
+            testIdPrefix: string,
+            current: string,
+            pills: readonly { id: string; label: string }[],
+            onSelect: (id: string) => void,
+          )}
+            <div class="flex items-center gap-1" role="group" aria-label={ariaLabel}>
+              {#each pills as pill (pill.id)}
+                <button
+                  type="button"
+                  data-testid="{testIdPrefix}-{pill.id}"
+                  aria-pressed={current === pill.id}
+                  onclick={() => onSelect(pill.id)}
+                  class="px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer {current ===
+                  pill.id
+                    ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text font-semibold'
+                    : 'bg-brand-main border-brand-border text-brand-text-secondary hover:text-brand-text-primary'}"
+                >
+                  {pill.label}
+                </button>
+              {/each}
+            </div>
+          {/snippet}
 
-          <div
-            class="flex items-center gap-1"
-            role="group"
-            aria-label={i18n.t("curation.filterByCategory", {}, "Filter by category")}
-          >
-            {#each [{ id: "all", label: i18n.t("curation.filterAll", {}, "All"), count: categoryCounts.all }, { id: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity"), count: categoryCounts.integrity }, { id: "provenance", label: i18n.t("curation.categoryProvenance", {}, "Provenance"), count: categoryCounts.provenance }] as pill (pill.id)}
-              <button
-                type="button"
-                data-testid="audio-health-category-{pill.id}"
-                aria-pressed={audioIssueCategory === pill.id}
-                onclick={() => (audioIssueCategory = pill.id as "all" | AudioIssueCategory)}
-                class="px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer {audioIssueCategory ===
-                pill.id
-                  ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text font-semibold'
-                  : 'bg-brand-main border-brand-border text-brand-text-secondary hover:text-brand-text-primary'}"
-              >
-                {pill.label}
-              </button>
-            {/each}
-          </div>
+          {@render filterPillGroup(
+            i18n.t("curation.filterBySeverity", {}, "Filter by severity"),
+            "audio-health-severity",
+            audioIssueSeverity,
+            [
+              {
+                id: "all",
+                label: `${i18n.t("curation.filterAll", {}, "All")} (${severityCounts.all})`,
+              },
+              {
+                id: "high",
+                label: `${i18n.t("curation.severityHigh", {}, "High")} (${severityCounts.high})`,
+              },
+              {
+                id: "medium",
+                label: `${i18n.t("curation.severityMedium", {}, "Medium")} (${severityCounts.medium})`,
+              },
+              {
+                id: "low",
+                label: `${i18n.t("curation.severityLow", {}, "Low")} (${severityCounts.low})`,
+              },
+            ],
+            (id) => (audioIssueSeverity = id as "all" | AudioIssueSeverity),
+          )}
+
+          {@render filterPillGroup(
+            i18n.t("curation.filterByCategory", {}, "Filter by category"),
+            "audio-health-category",
+            audioIssueCategory,
+            [
+              { id: "all", label: i18n.t("curation.filterAll", {}, "All") },
+              { id: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity") },
+              { id: "provenance", label: i18n.t("curation.categoryProvenance", {}, "Provenance") },
+            ],
+            (id) => (audioIssueCategory = id as "all" | AudioIssueCategory),
+          )}
         </div>
 
         <AudioIssueTable

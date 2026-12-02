@@ -77,6 +77,7 @@
   $effect(() => () => inspectorStore.setSelection(inspectorViewId, null));
 
   let lastSelectedKey = $state<string | null>(null);
+  let tableContainer = $state<HTMLDivElement | undefined>(undefined);
   let bodyContainer = $state<HTMLDivElement | undefined>(undefined);
   let columnSelector = $state<ReturnType<typeof ColumnSelector<AudioIssueColumnKey>> | undefined>(
     undefined,
@@ -190,6 +191,7 @@
 
   function handleKeydown(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+      if (!tableContainer?.contains(document.activeElement)) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       e.preventDefault();
@@ -310,7 +312,10 @@
   {/if}
 {/snippet}
 
-<div class="border border-brand-border/60 rounded-lg overflow-x-auto bg-brand-main/40">
+<div
+  bind:this={tableContainer}
+  class="border border-brand-border/60 rounded-lg overflow-x-auto bg-brand-main/40"
+>
   <!-- Sticky table header -->
   <div
     role="row"
