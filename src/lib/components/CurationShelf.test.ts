@@ -400,4 +400,62 @@ describe("CurationShelf.svelte", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("filters and sorts integrity warnings by query, type, and sort order", async () => {
+    const overviewWarnings: CurationOverview = {
+      ...emptyOverview,
+      integrity_warnings: [
+        {
+          id: 1,
+          title: "Zebra Song",
+          artist: "Beta Artist",
+          album: "Album A",
+          path: "/music/zebra.flac",
+          format: "FLAC",
+          error_detail: "FLAC MD5 checksum mismatch",
+          verified_at: 1700000001,
+        },
+        {
+          id: 2,
+          title: "Alpha Song",
+          artist: "Alpha Artist",
+          album: "Album B",
+          path: "/music/alpha.flac",
+          format: "FLAC",
+          error_detail: "Truncated FLAC audio stream: premature end-of-file",
+          verified_at: 1700000002,
+        },
+      ],
+    };
+
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_curation_overview") {
+        return Promise.resolve(overviewWarnings);
+      }
+      return Promise.resolve(null);
+    });
+
+    const { findByText, findByTestId, queryByText } = render(CurationShelf);
+    await fireEvent.click(await findByText("Show warnings"));
+
+    expect(await findByText("Zebra Song")).toBeInTheDocument();
+    expect(await findByText("Alpha Song")).toBeInTheDocument();
+
+    // Sort by title -> Alpha Song appears before Zebra Song
+    const sortSelect = (await findByTestId("integrity-warnings-sort")) as HTMLSelectElement;
+    await fireEvent.change(sortSelect, { target: { value: "title" } });
+    const rows = (await findByTestId("curation-integrity-warnings-section")).textContent ?? "";
+    expect(rows.indexOf("Alpha Song")).toBeLessThan(rows.indexOf("Zebra Song"));
+
+    // Filter by type -> only Checksum mismatch
+    const typeSelect = (await findByTestId("integrity-warnings-type-filter")) as HTMLSelectElement;
+    await fireEvent.change(typeSelect, { target: { value: "Checksum mismatch" } });
+    expect(await findByText("Zebra Song")).toBeInTheDocument();
+    expect(queryByText("Alpha Song")).toBeNull();
+
+    // Search query that matches nothing shows empty state
+    const searchInput = (await findByTestId("integrity-warnings-search")) as HTMLInputElement;
+    await fireEvent.input(searchInput, { target: { value: "nonexistent" } });
+    expect(await findByTestId("integrity-warnings-empty")).toBeInTheDocument();
+  });
 });
