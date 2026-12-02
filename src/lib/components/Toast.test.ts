@@ -96,7 +96,7 @@ describe("Toast.svelte", () => {
   });
 
   it("renders localized labels in French", async () => {
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     toastStore.show("Échec de l'enregistrement", "error");
 
     render(Toast);

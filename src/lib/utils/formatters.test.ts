@@ -109,8 +109,8 @@ describe("formatWindowTitle", () => {
     );
   });
 
-  it("respects French locale for fallback title", () => {
-    i18n.currentLocale = "fr-CA";
+  it("respects French locale for fallback title", async () => {
+    await i18n.setLocale("fr-CA");
     expect(formatWindowTitle({ title: "", artist: "Daft Punk" }, "playing")).toBe(
       "Chanson inconnue - Daft Punk - Luminous",
     );
@@ -131,15 +131,15 @@ describe("formatHoursMinutes", () => {
     expect(formatHoursMinutes(0)).toBe("0min");
   });
 
-  it("takes the unit words from the locale instead of English letters", () => {
-    i18n.currentLocale = "ru";
+  it("takes the unit words from the locale instead of English letters", async () => {
+    await i18n.setLocale("ru");
     expect(formatHoursMinutes(65)).not.toMatch(/\dh|\dmin/);
     expect(formatHoursMinutes(65)).toMatch(/[ч]/);
   });
 
-  it("localizes the kHz unit in sample rates", () => {
+  it("localizes the kHz unit in sample rates", async () => {
     expect(formatSampleRate(44100)).toBe("44.1 kHz");
-    i18n.currentLocale = "ru";
+    await i18n.setLocale("ru");
     expect(formatSampleRate(44100)).toBe("44,1 кГц");
   });
 });

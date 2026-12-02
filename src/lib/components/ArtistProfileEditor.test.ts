@@ -10,10 +10,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 describe("ArtistProfileEditor", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     collectionStore.artistProfiles = {};
-    i18n.currentLocale = "en-US";
+    await i18n.setLocale("en-US");
   });
 
   it("does not render when isOpen is false", () => {
@@ -216,8 +216,8 @@ describe("ArtistProfileEditor", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 
-  it("renders localized text when locale is French", () => {
-    i18n.currentLocale = "fr-CA";
+  it("renders localized text when locale is French", async () => {
+    await i18n.setLocale("fr-CA");
 
     render(ArtistProfileEditor, {
       props: {

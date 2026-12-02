@@ -1,6 +1,7 @@
 import {
   BASE_LOCALE,
   catalogChain,
+  ensureLocaleCatalogs,
   isLocale,
   legacyLanguageToLocale,
   localeDir,
@@ -8,6 +9,7 @@ import {
   resolveLocale,
   type Locale,
   type ManualLanguage,
+  type Messages,
 } from "../locales";
 import { invoke } from "@tauri-apps/api/core";
 import { SEEN_SETTING_KEY } from "./welcome.svelte";
@@ -31,6 +33,12 @@ const UPDATE_NOTIFICATION_KEY = "update_notification_template";
 
 class I18nStore {
   currentLocale = $state<Locale>(BASE_LOCALE);
+  // Bumped whenever a dynamically imported locale catalog finishes loading so reactive
+  // `t()` / `plural()` readers re-evaluate even if `currentLocale` was already set.
+  private catalogRevision = $state(0);
+  // Monotonic guard preventing an older in-flight `init()` or `setLocale()` from
+  // overwriting a newer locale choice after its async catalog load resolves.
+  private localeEpoch = 0;
 
   /** Text direction (`"rtl"` or `"ltr"`) of the active UI locale. */
   get dir(): "ltr" | "rtl" {
@@ -48,29 +56,50 @@ class I18nStore {
   }
 
   async init() {
+    const epoch = ++this.localeEpoch;
+    let targetLocale: Locale | null = null;
+    let templateReady = false;
     try {
       const settings = await invoke<Record<string, string>>("get_all_app_settings");
+      if (epoch !== this.localeEpoch) return;
       const saved = settings?.language;
       const migrating = settings?.[LANGUAGE_TAGS_KEY] !== "1";
       const locale = saved
         ? ((migrating ? legacyLanguageToLocale(saved) : null) ?? (isLocale(saved) ? saved : null))
         : null;
-      if (locale) this.currentLocale = locale;
-      else if (!saved && settings?.[SEEN_SETTING_KEY] !== "true") this.adoptSystemLocale();
-      if (migrating) {
-        if (locale)
-          void invoke("set_app_setting", { key: "language", value: locale }).catch(() => {});
-        void invoke("set_app_setting", { key: LANGUAGE_TAGS_KEY, value: "1" }).catch(() => {});
+      if (locale) {
+        targetLocale = locale;
+      } else if (!saved && settings?.[SEEN_SETTING_KEY] !== "true") {
+        targetLocale = this.resolveSystemLocale();
+        fireAndForgetInvoke("set_app_setting", { key: "language", value: targetLocale });
       }
-      // Only once the saved locale is known: a failed load must not replace a good
-      // cached template with the default language's.
-      this.cacheUpdateNotificationTemplate();
+      if (migrating) {
+        if (locale) fireAndForgetInvoke("set_app_setting", { key: "language", value: locale });
+        fireAndForgetInvoke("set_app_setting", { key: LANGUAGE_TAGS_KEY, value: "1" });
+      }
+      if (targetLocale) {
+        await ensureLocaleCatalogs(targetLocale);
+        if (epoch !== this.localeEpoch) return;
+        this.currentLocale = targetLocale;
+        this.catalogRevision++;
+      }
+      // Only once the saved locale (and its catalog) is known: a failed load must not replace a
+      // good cached template with the default language's.
+      templateReady = true;
     } catch (e) {
       console.error("Failed to load language settings:", e);
     } finally {
-      this.syncDocumentLocale();
-      this.pushNativeLabels();
+      if (epoch === this.localeEpoch) {
+        this.publishLocale(templateReady);
+      }
     }
+  }
+
+  /** Publishes the active locale to `<html lang/dir>`, the native tray/window, and optionally the update toast template. */
+  private publishLocale(includeUpdateTemplate = true) {
+    this.syncDocumentLocale();
+    this.pushNativeLabels();
+    if (includeUpdateTemplate) this.cacheUpdateNotificationTemplate();
   }
 
   /** Keep `<html lang>` and `<html dir>` moving together whenever the locale is resolved or changed. */
@@ -82,37 +111,43 @@ class I18nStore {
   }
 
   /**
-   * First launch only (nothing saved, welcome screen not yet seen): use the OS language and
-   * persist it, so the welcome screen opens in the user's language and the choice sticks.
-   * Never runs for returning users, so an upgrade cannot switch the language they already have.
+   * First launch only (nothing saved, welcome screen not yet seen): picks the OS language so
+   * the welcome screen opens in the user's language. Never called for returning users, so an
+   * upgrade cannot switch the language they already have.
    */
-  private adoptSystemLocale() {
+  private resolveSystemLocale(): Locale {
     const preferred =
       typeof navigator === "undefined"
         ? []
         : navigator.languages?.length
           ? navigator.languages
           : [navigator.language ?? ""];
-    this.currentLocale = resolveLocale(preferred);
-    void invoke("set_app_setting", { key: "language", value: this.currentLocale }).catch(() => {});
+    return resolveLocale(preferred);
   }
 
   async setLocale(locale: Locale) {
+    const epoch = ++this.localeEpoch;
+    try {
+      await ensureLocaleCatalogs(locale);
+    } catch (e) {
+      console.error(`Failed to load locale catalog for "${locale}":`, e);
+      return;
+    }
+    if (epoch !== this.localeEpoch) return;
     this.currentLocale = locale;
-    this.syncDocumentLocale();
-    this.pushNativeLabels();
+    this.catalogRevision++;
+    this.publishLocale();
     try {
       await invoke("set_app_setting", { key: "language", value: locale });
     } catch (e) {
       console.error("Failed to save language settings:", e);
     }
-    this.cacheUpdateNotificationTemplate();
   }
 
   /** Fire-and-forget: the backend falls back to English when no template is cached. */
   private cacheUpdateNotificationTemplate() {
     const value = this.t("osNotification.appUpdated", { version: "{version}" });
-    void invoke("set_app_setting", { key: UPDATE_NOTIFICATION_KEY, value }).catch(() => {});
+    fireAndForgetInvoke("set_app_setting", { key: UPDATE_NOTIFICATION_KEY, value });
   }
 
   /** Text the backend shows in the tray menu, taskbar buttons, and window title; fire-and-forget (see `native_labels.rs`). */
@@ -128,7 +163,7 @@ class I18nStore {
       quit: this.t("tray.quit"),
       unknownSong: this.t("collection.unknownSong", {}, "Unknown Song"),
     };
-    void invoke("set_native_labels", { labels }).catch(() => {});
+    fireAndForgetInvoke("set_native_labels", { labels });
   }
 
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
@@ -136,21 +171,14 @@ class I18nStore {
   }
 
   t(key: string, vars: Record<string, any> = {}, fallback?: string): string {
+    void this.catalogRevision;
     const keys = key.split(".");
-    let value: any;
     for (const catalog of catalogChain(this.currentLocale)) {
-      value = catalog;
-      for (const k of keys) {
-        value = value && typeof value === "object" ? value[k] : undefined;
-      }
-      if (typeof value === "string") break;
+      const value = lookupKey(catalog, keys);
+      if (typeof value === "string") return interpolate(value, vars);
     }
 
-    if (typeof value !== "string") {
-      return fallback !== undefined ? fallback : key;
-    }
-
-    return interpolate(value, vars);
+    return fallback !== undefined ? fallback : key;
   }
 
   /**
@@ -161,20 +189,35 @@ class I18nStore {
    * `count` unless `vars` supplies its own.
    */
   plural(key: string, count: number, vars: Record<string, any> = {}, fallback?: string): string {
+    void this.catalogRevision;
     const category = pluralCategory(this.currentLocale, count);
     const keys = key.split(".");
     for (const catalog of catalogChain(this.currentLocale)) {
-      let value: any = catalog;
-      for (const k of keys) {
-        value = value && typeof value === "object" ? value[k] : undefined;
-      }
+      const value = lookupKey(catalog, keys);
       const form =
-        value && typeof value === "object" ? (value[category] ?? value.other) : undefined;
+        value && typeof value === "object"
+          ? ((value as Record<string, unknown>)[category] ??
+            (value as Record<string, unknown>).other)
+          : undefined;
       if (typeof form === "string")
         return interpolate(form, { count: formatNumber(count), ...vars });
     }
     return fallback !== undefined ? fallback : key;
   }
+}
+
+function fireAndForgetInvoke(cmd: string, args: Record<string, unknown>): void {
+  // Promise.resolve tolerates test mocks whose `invoke` returns `undefined` instead of a Promise.
+  void Promise.resolve(invoke(cmd, args)).catch(() => {});
+}
+
+function lookupKey(catalog: Messages, keys: string[]): unknown {
+  let value: unknown = catalog;
+  for (const k of keys) {
+    if (!value || typeof value !== "object") return undefined;
+    value = (value as Record<string, unknown>)[k];
+  }
+  return value;
 }
 
 function interpolate(template: string, vars: Record<string, any>): string {

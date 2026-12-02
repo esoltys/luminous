@@ -198,7 +198,7 @@ describe("LyricsView.svelte", () => {
   });
 
   it("formats the offset controls for the French locale", async () => {
-    i18n.currentLocale = "fr-CA";
+    await i18n.setLocale("fr-CA");
     try {
       getOffsetResult = 1500;
       playerStore.currentSong = mockSong;

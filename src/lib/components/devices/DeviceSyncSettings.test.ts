@@ -64,9 +64,9 @@ function makePlaylist(overrides: Partial<Playlist> & { id: number; name: string 
 }
 
 describe("DeviceSyncSettings", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
-    i18n.setLocale("en-US");
+    await i18n.setLocale("en-US");
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === "get_transcode_capabilities") {
         return { formats: [] };

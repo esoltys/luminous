@@ -46,8 +46,8 @@ describe("SettingsAbout.svelte", () => {
     expect(openExternalUrl).toHaveBeenCalledWith("https://ko-fi.com/K3K711LEE");
   });
 
-  it("localizes the Ko-fi button and support text", () => {
-    i18n.currentLocale = "fr-CA";
+  it("localizes the Ko-fi button and support text", async () => {
+    await i18n.setLocale("fr-CA");
     const { getByRole, getByText } = render(SettingsAbout);
 
     expect(

@@ -18,6 +18,7 @@ import {
   LOCALES,
   MANUAL_LANGUAGES,
   catalogChain,
+  ensureLocaleCatalogs,
   isLocale,
   legacyLanguageToLocale,
   localeDir,
@@ -1151,12 +1152,23 @@ describe("Locale registry", () => {
     expect(legacyLanguageToLocale("de")).toBeNull();
   });
 
-  it("catalogChain ends at the base catalog and tolerates unknown tags", () => {
-    expect(catalogChain("fr-CA")).toEqual([fr, en]);
+  it("catalogChain falls back to base before load, loads on demand, and tolerates unknown tags", async () => {
     expect(catalogChain("en-CA")).toEqual([en]);
+    expect(catalogChain("zz")).toEqual([en]);
+    // Before dynamic load completes, a non-base locale degrades gracefully to [en].
+    expect(catalogChain("fr-CA")).toEqual([en]);
+
+    await Promise.all(["fr-CA", "en-US", "en-GB", "zz"].map((tag) => ensureLocaleCatalogs(tag)));
+
+    expect(catalogChain("fr-CA")).toEqual([fr, en]);
     expect(catalogChain("en-US")).toEqual([enUS, en]);
     expect(catalogChain("en-GB")).toEqual([enGB, en]);
     expect(catalogChain("zz")).toEqual([en]);
+  });
+
+  it("ensureLocaleCatalogs deduplicates concurrent loads for the same locale", async () => {
+    await Promise.all([ensureLocaleCatalogs("uk"), ensureLocaleCatalogs("uk")]);
+    expect(catalogChain("uk")).toEqual([uk, en]);
   });
 
   it("labels locales in their own language", () => {

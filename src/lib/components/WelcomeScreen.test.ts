@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/svelte";
+import { render, screen, fireEvent, waitFor } from "@testing-library/svelte";
 import WelcomeScreen from "./WelcomeScreen.svelte";
 import { i18n } from "../stores/i18n.svelte";
 
@@ -53,7 +53,9 @@ describe("WelcomeScreen.svelte", () => {
       target: { value: "de" },
     });
 
-    expect(i18n.currentLocale).toBe("de");
+    await waitFor(() => {
+      expect(i18n.currentLocale).toBe("de");
+    });
     await fireEvent.click(screen.getByRole("button", { name: i18n.t("welcome.privacyPolicy") }));
     expect(openExternalUrl).toHaveBeenLastCalledWith(
       "https://github.com/esoltys/luminous/blob/main/PRIVACY.md#deutsch",
