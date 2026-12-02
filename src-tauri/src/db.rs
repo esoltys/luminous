@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 107;
+pub const CURRENT_SCHEMA_VERSION: i32 = 108;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1180,6 +1180,19 @@ const MIGRATIONS: &[Migration] = &[
         version: 107,
         description: "radio listening time for Top stations; station pins become saved stations (#2470)",
         apply: |conn| Ok(conn.execute_batch(MIGRATION_107)?),
+    },
+    Migration {
+        version: 108,
+        description: "clear cached FLAC MD5 warnings so tracks with dropped frames are re-checked",
+        apply: |conn| {
+            conn.execute(
+                "DELETE FROM song_integrity
+                 WHERE status = 'warning'
+                   AND error_detail = 'FLAC MD5 checksum mismatch'",
+                [],
+            )?;
+            Ok(())
+        },
     },
 ];
 

@@ -392,6 +392,21 @@ impl OfflineDecoder {
                 "Truncated FLAC audio stream: premature end-of-file".to_string(),
             );
         }
+        // Symphonia's FLAC demuxer drops corrupted frames during resync and
+        // still reaches normal EOF, so check decoded vs. expected sample count
+        // before treating an MD5 mismatch as a harmless metadata warning.
+        if let Some(exp) = expected_frames.filter(|&e| e > 0) {
+            if decoded_frames < exp && finalize_res.verify_ok == Some(false) {
+                return IntegrityCheck::Corrupt(format!(
+                    "Corrupt FLAC audio frame: decoded {decoded_frames} of {exp} expected samples"
+                ));
+            }
+            if decoded_frames.saturating_mul(100) < exp.saturating_mul(95) {
+                return IntegrityCheck::Corrupt(
+                    "Truncated FLAC audio stream: premature end-of-file".to_string(),
+                );
+            }
+        }
         if let Some(false) = finalize_res.verify_ok {
             return IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string());
         }
@@ -625,5 +640,26 @@ mod tests {
             Some("application/ogg")
         );
         assert_eq!(normalize_probe_mime("   "), None);
+    }
+
+    #[test]
+    fn flac_with_dropped_frames_reports_corrupt_not_md5_warning() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../src-tauri/tests/fixtures/audio/song_gamma.flac");
+        let mut bytes = std::fs::read(&path).expect("read song_gamma.flac");
+        // Corrupt a slice in the middle of the audio frames so the demuxer drops
+        // frames and reaches EOF with fewer decoded samples than STREAMINFO expects.
+        let mid = bytes.len() / 2;
+        for b in &mut bytes[mid..mid + 64] {
+            *b ^= 0xA5;
+        }
+        let decoder = OfflineDecoder::open_verified(Box::new(Cursor::new(bytes)), Some("flac"))
+            .expect("open corrupted flac");
+        match decoder.verify_integrity() {
+            IntegrityCheck::Corrupt(reason) => {
+                assert!(reason.starts_with("Corrupt FLAC audio frame"), "{reason}");
+            }
+            other => panic!("expected Corrupt for FLAC with dropped frames, got {other:?}"),
+        }
     }
 }

@@ -52,9 +52,7 @@
         <span class="font-semibold code-caps text-brand-text-primary">{song.filetype}</span>
         {#if copy}
           <span
-            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium {copy.suspect
-              ? 'chip-neutral'
-              : 'bg-brand-accent/15 text-brand-accent-text border border-brand-accent/30'}"
+            class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium chip-neutral"
             data-testid="provenance-verdict"
           >
             {#if copy.suspect}

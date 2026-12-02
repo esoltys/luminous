@@ -82,6 +82,14 @@ pub struct CorruptSongItem {
     pub verified_at: i64,
 }
 
+/// Fresh integrity warning or corruption record for a single local track.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SongIntegrityIssue {
+    pub status: String,
+    pub error_detail: String,
+    pub verified_at: i64,
+}
+
 /// Comprehensive overview of collection health and curation candidates across local library tracks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CurationOverview {
@@ -946,6 +954,47 @@ pub(crate) fn query_corrupt_songs(conn: &Connection) -> Result<Vec<CorruptSongIt
 /// Safely queries SQLite for playable tracks with non-fatal integrity warnings (#2197).
 pub(crate) fn query_integrity_warning_songs(conn: &Connection) -> Result<Vec<CorruptSongItem>> {
     query_songs_by_integrity_status(conn, "warning")
+}
+
+/// Returns a fresh `'corrupt'` or `'warning'` integrity record for `song_id`,
+/// or `None` when the track is healthy, unverified, stale, or non-local.
+pub(crate) fn query_song_integrity(
+    conn: &Connection,
+    song_id: i64,
+) -> Result<Option<SongIntegrityIssue>> {
+    let has_table: bool = conn
+        .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'song_integrity'")?
+        .exists([])?;
+    if !has_table {
+        return Ok(None);
+    }
+
+    let sql = format!(
+        "SELECT i.status, i.error_detail, i.verified_at
+         FROM song_integrity i
+         JOIN songs s ON s.id = i.song_id
+         WHERE s.id = ?1
+           AND {local_where}
+           AND i.status IN ('corrupt', 'warning')
+           AND {fresh}
+         LIMIT 1",
+        local_where = local_song_where("s"),
+        fresh = crate::db::sql_stamp_fresh("i")
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let mut rows = stmt.query_map(params![song_id], |row| {
+        Ok(SongIntegrityIssue {
+            status: row.get(0)?,
+            error_detail: row
+                .get::<_, Option<String>>(1)?
+                .unwrap_or_else(|| "Corrupted file".to_string()),
+            verified_at: row.get(2)?,
+        })
+    })?;
+    match rows.next() {
+        Some(row) => Ok(Some(row?)),
+        None => Ok(None),
+    }
 }
 
 /// Verify a single song's file integrity, saving the result to `song_integrity`.
@@ -2154,6 +2203,23 @@ mod tests {
         assert_eq!(overview.corrupt_songs[0].id, empty_id);
         assert_eq!(overview.integrity_warnings.len(), 1);
         assert_eq!(overview.integrity_warnings[0].id, md5_bad_id);
+
+        assert_eq!(query_song_integrity(&conn, healthy_id).unwrap(), None);
+        assert_eq!(
+            query_song_integrity(&conn, empty_id)
+                .unwrap()
+                .map(|i| i.status),
+            Some("corrupt".to_string())
+        );
+        assert_eq!(
+            query_song_integrity(&conn, md5_bad_id)
+                .unwrap()
+                .map(|i| (i.status, i.error_detail)),
+            Some((
+                "warning".to_string(),
+                "FLAC MD5 checksum mismatch".to_string()
+            ))
+        );
     }
 
     /// A drive that's asleep or unplugged must not get healthy files listed

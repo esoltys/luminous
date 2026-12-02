@@ -13,6 +13,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import InfoSections from "./InfoSections.svelte";
   import ProvenanceRow from "./ProvenanceRow.svelte";
+  import IntegrityRow from "./IntegrityRow.svelte";
   import { contextStore } from "../stores/context.svelte";
 
   interface Props {
@@ -164,6 +165,7 @@
 
       {#if !isEntitySubject}
         <ProvenanceRow song={currentSong} />
+        <IntegrityRow song={currentSong} />
       {/if}
 
       <InfoSections view={info} isEntity={isEntitySubject} />

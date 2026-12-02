@@ -56,6 +56,11 @@
   let showIntegrityWarnings = $state(false);
   let showAllWarnings = $state(false);
 
+  // Audio integrity warnings filter & sort state
+  let warningQuery = $state("");
+  let warningTypeFilter = $state("all");
+  let warningSort = $state<"recent" | "title" | "artist" | "type">("recent");
+
   const INITIAL_VISIBLE_COUNT = 6;
 
   const events = createEventScope();
@@ -137,12 +142,66 @@
       : [],
   );
 
+  let warningTypeOptions = $derived.by(() => {
+    const warnings = overview?.integrity_warnings ?? [];
+    const seen = new Set<string>();
+    for (const w of warnings) {
+      seen.add(describeIntegrityIssue(w.error_detail, true).label);
+    }
+    return [...seen].sort((a, b) => a.localeCompare(b));
+  });
+
+  let effectiveWarningTypeFilter = $derived(
+    warningTypeFilter === "all" || warningTypeOptions.includes(warningTypeFilter)
+      ? warningTypeFilter
+      : "all",
+  );
+
+  let filteredSortedWarnings = $derived.by(() => {
+    const warnings = overview?.integrity_warnings ?? [];
+    const q = warningQuery.trim().toLowerCase();
+    const withLabels = warnings.map((song) => ({
+      song,
+      label: describeIntegrityIssue(song.error_detail, true).label,
+    }));
+    const filtered = withLabels.filter(({ song: w, label }) => {
+      if (effectiveWarningTypeFilter !== "all" && label !== effectiveWarningTypeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (w.title ?? "").toLowerCase().includes(q) ||
+        (w.artist ?? "").toLowerCase().includes(q) ||
+        (w.album ?? "").toLowerCase().includes(q) ||
+        w.path.toLowerCase().includes(q) ||
+        label.toLowerCase().includes(q)
+      );
+    });
+
+    if (warningSort === "recent") return filtered.map((entry) => entry.song);
+
+    return [...filtered]
+      .sort((a, b) => {
+        if (warningSort === "title") {
+          return (a.song.title ?? "").localeCompare(b.song.title ?? "");
+        }
+        if (warningSort === "artist") {
+          return (
+            (a.song.artist ?? "").localeCompare(b.song.artist ?? "") ||
+            (a.song.title ?? "").localeCompare(b.song.title ?? "")
+          );
+        }
+        return (
+          a.label.localeCompare(b.label) || (a.song.title ?? "").localeCompare(b.song.title ?? "")
+        );
+      })
+      .map((entry) => entry.song);
+  });
+
   let displayedWarnings = $derived(
-    overview?.integrity_warnings
-      ? showAllWarnings
-        ? overview.integrity_warnings
-        : overview.integrity_warnings.slice(0, INITIAL_VISIBLE_COUNT)
-      : [],
+    showAllWarnings
+      ? filteredSortedWarnings
+      : filteredSortedWarnings.slice(0, INITIAL_VISIBLE_COUNT),
   );
 
   function toAlbumItem(album: CurationAlbumItem): AlbumItem {
@@ -540,9 +599,71 @@
         </div>
 
         {#if showIntegrityWarnings}
-          {@render integritySongRows(displayedWarnings, true)}
+          <div class="flex flex-wrap items-center gap-2" data-testid="integrity-warnings-controls">
+            <input
+              type="search"
+              bind:value={warningQuery}
+              placeholder={i18n.t(
+                "curation.filterWarningsPlaceholder",
+                {},
+                "Filter by title, artist, album, or path...",
+              )}
+              aria-label={i18n.t(
+                "curation.filterWarningsLabel",
+                {},
+                "Filter audio integrity warnings",
+              )}
+              data-testid="integrity-warnings-search"
+              class="flex-1 min-w-[180px] px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
+            />
+            {#if warningTypeOptions.length > 1}
+              <select
+                bind:value={warningTypeFilter}
+                aria-label={i18n.t("curation.filterWarningTypeLabel", {}, "Filter by warning type")}
+                data-testid="integrity-warnings-type-filter"
+                class="px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary focus:outline-none focus:border-brand-accent"
+              >
+                <option value="all">
+                  {i18n.t("curation.allWarningTypes", {}, "All types")}
+                </option>
+                {#each warningTypeOptions as option (option)}
+                  <option value={option}>{option}</option>
+                {/each}
+              </select>
+            {/if}
+            <select
+              bind:value={warningSort}
+              aria-label={i18n.t("curation.sortWarningsLabel", {}, "Sort warnings")}
+              data-testid="integrity-warnings-sort"
+              class="px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary focus:outline-none focus:border-brand-accent"
+            >
+              <option value="recent">
+                {i18n.t("curation.sortRecent", {}, "Sort: Recently added")}
+              </option>
+              <option value="title">
+                {i18n.t("curation.sortTitle", {}, "Sort: Title")}
+              </option>
+              <option value="artist">
+                {i18n.t("curation.sortArtist", {}, "Sort: Artist")}
+              </option>
+              <option value="type">
+                {i18n.t("curation.sortType", {}, "Sort: Issue type")}
+              </option>
+            </select>
+          </div>
 
-          {#if overview.integrity_warnings.length > INITIAL_VISIBLE_COUNT}
+          {#if displayedWarnings.length > 0}
+            {@render integritySongRows(displayedWarnings, true)}
+          {:else}
+            <p
+              class="text-xs text-brand-text-secondary py-2"
+              data-testid="integrity-warnings-empty"
+            >
+              {i18n.t("curation.noMatchingWarnings", {}, "No warnings match the current filter.")}
+            </p>
+          {/if}
+
+          {#if filteredSortedWarnings.length > INITIAL_VISIBLE_COUNT}
             <button
               type="button"
               class="text-xs font-medium text-brand-accent-text hover:underline cursor-pointer"
@@ -551,7 +672,7 @@
               {showAllWarnings
                 ? i18n.t("curation.showLess")
                 : i18n.t("curation.showAllWithCount", {
-                    count: overview.integrity_warnings.length,
+                    count: filteredSortedWarnings.length,
                   })}
             </button>
           {/if}
