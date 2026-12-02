@@ -47,7 +47,12 @@
 
   function openMenu(toastId: number, type: NotificationType, event: MouseEvent) {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { toastId, type, x: rect.right - MENU_WIDTH_PX, y: rect.bottom + 4 };
+    menu = {
+      toastId,
+      type,
+      x: i18n.isRtl ? rect.left : rect.right - MENU_WIDTH_PX,
+      y: rect.bottom + 4,
+    };
   }
 
   function runMenuAction(action: (type: NotificationType) => void) {
@@ -109,23 +114,23 @@
   });
 </script>
 
-<!-- Anchored inside the 80px (h-20) TopNavigation header, just left of the w-16
+<!-- Anchored inside the 80px (h-20) TopNavigation header, just before the w-16
      logo (lg and up, where the logo shows), and allowed to overlap the search
      box on narrower windows. The first grid row is at least the header's
      height with the first toast self-centered in it, so a short toast lines up
      vertically with the header controls, and a taller one grows the row
      downward instead of spilling above the window's top edge; any further
      toasts stack below in auto rows. The px-6 matches the header's
-     own px-6 (and lg:right-22 = the w-16 logo + the header's gap-6), so the
-     toast's right edge lines up with the search box's when they overlap. -->
+     own px-6 (and lg:end-22 = the w-16 logo + the header's gap-6), so the
+     toast's end edge lines up with the search box's when they overlap. -->
 <div
   use:portal
-  class="fixed top-0 right-0 lg:right-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
+  class="fixed top-0 end-0 lg:end-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
 >
   <!-- Nothing paints until saved notification preferences are applied (see loadPreferences). -->
   {#each toastStore.preferencesLoaded ? toastStore.messages : [] as toast (toast.id)}
     <div
-      in:fly={{ x: 24, duration: 200 }}
+      in:fly={{ x: i18n.isRtl ? -24 : 24, duration: 200 }}
       out:fade={{ duration: 150 }}
       class="pointer-events-auto flex items-start gap-2.5 px-4 py-2.5 rounded-lg border shadow-2xl text-sm font-semibold max-w-md
         {toast.variant === 'error'
@@ -245,7 +250,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl(toast.url!)}
-          class="flex-1 min-w-0 wrap-anywhere text-left underline decoration-dotted underline-offset-2 hover:decoration-solid text-pretty"
+          class="flex-1 min-w-0 wrap-anywhere text-start underline decoration-dotted underline-offset-2 hover:decoration-solid text-pretty"
         >
           {toast.text}
         </button>

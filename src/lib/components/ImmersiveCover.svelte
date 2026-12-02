@@ -52,7 +52,7 @@
 
   <div
     data-testid="immersive-cover-details"
-    class="hidden md:flex flex-col text-center md:text-left w-full {sizes.details}"
+    class="hidden md:flex flex-col text-center md:text-start w-full {sizes.details}"
   >
     <span
       class="label-heading self-start px-3 py-1 bg-brand-accent/15 text-brand-accent-text border border-brand-border rounded-full select-none {sizes.pill}"

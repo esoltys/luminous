@@ -520,7 +520,7 @@
                   <button
                     type="button"
                     onclick={() => handleLocateDirectory(dir.path)}
-                    class="ml-1.5 font-medium text-brand-accent-text hover:underline"
+                    class="ms-1.5 font-medium text-brand-accent-text hover:underline"
                   >
                     {i18n.t("settings.folderLocate")}
                   </button>
@@ -533,7 +533,7 @@
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0 ml-3">
+        <div class="flex items-center gap-1.5 shrink-0 ms-3">
           <button
             onclick={() => collectionStore.startScan(false)}
             disabled={collectionStore.isScanning}
@@ -588,7 +588,7 @@
           id="default-library-select"
           value={hierarchySidecarStore.path ?? ""}
           onchange={(e) => handleDefaultLibraryChange(e.currentTarget)}
-          class="shrink-0 max-w-[45%] truncate bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+          class="shrink-0 max-w-[45%] truncate bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
         >
           <option value="">{i18n.t("settings.defaultLibraryNone")}</option>
           {#each collectionStore.directories as dir (dir.path)}
@@ -659,7 +659,7 @@
         onclick={() => {
           syncFeedback = null;
         }}
-        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ml-2"
+        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ms-2"
       >
         ✕
       </button>
@@ -716,7 +716,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0 ml-3">
+        <div class="flex items-center gap-1.5 shrink-0 ms-3">
           <button
             onclick={() => handleSyncWebdavServer(server)}
             disabled={isServerSyncing(server.id)}
@@ -817,7 +817,7 @@
         onclick={() => {
           subsonicSyncFeedback = null;
         }}
-        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ml-2"
+        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ms-2"
       >
         ✕
       </button>
@@ -875,7 +875,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0 ml-3">
+        <div class="flex items-center gap-1.5 shrink-0 ms-3">
           <button
             onclick={() => handleSyncSubsonicServer(server)}
             disabled={isSubsonicSyncing(server)}
@@ -1157,7 +1157,7 @@
         label={`${i18n.t("settings.statsSize")}: ${diskSizeLabel}`}
         class="w-full bg-brand-main/40 border border-brand-border rounded-lg"
       >
-        <div class="w-full p-3 text-left">
+        <div class="w-full p-3 text-start">
           <span class="label-heading text-brand-text-secondary">
             {i18n.t("settings.statsSize")}
           </span>

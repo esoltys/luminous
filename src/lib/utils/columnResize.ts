@@ -1,4 +1,5 @@
 import type { VisibleColumns } from "../stores/collection.svelte";
+import { inlineResizeDelta, isElementRtl } from "./rtl";
 
 /** Minimum column width in pixels — users can intentionally squeeze columns very small. */
 const MIN_WIDTH_PX = 40;
@@ -13,17 +14,17 @@ function ensureStyles() {
     .col-resize-handle {
       position: absolute;
       top: 0;
-      right: -3px;
+      inset-inline-end: -3px;
       width: 6px;
       height: 100%;
       cursor: col-resize;
       z-index: 20;
-      border-right: 2px solid transparent;
+      border-inline-end: 2px solid transparent;
       transition: border-color 120ms ease;
     }
     .col-resize-handle:hover,
     .col-resize-handle.col-resize-dragging {
-      border-right-color: var(--color-brand-accent, #6366f1);
+      border-inline-end-color: var(--color-brand-accent, #6366f1);
     }
 
     /* Full-height vertical drag marker — appended to <body> during a drag */
@@ -89,7 +90,7 @@ export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
 }
 
 /**
- * Svelte action that attaches a drag handle to the right edge of a header cell.
+ * Svelte action that attaches a drag handle to the inline-end edge of a header cell.
  *
  * Usage:
  * ```svelte
@@ -120,11 +121,12 @@ export function columnResize<K extends string = keyof VisibleColumns>(
   let dragging = false;
   let startX = 0;
   let startWidth = 0;
+  let rtl = false;
 
   function markerXForWidth(width: number): number {
-    // Place the marker at the right edge of the column as it would be after resize
-    const nodeLeft = node.getBoundingClientRect().left;
-    return nodeLeft + width - 1; // -1 so the 2px line is centred on the border
+    // Place the marker at the inline-end edge of the column as it would be after resize.
+    const rect = node.getBoundingClientRect();
+    return rtl ? rect.right - width - 1 : rect.left + width - 1; // -1 so the 2px line is centred on the border
   }
 
   function onPointerDown(e: PointerEvent) {
@@ -135,6 +137,7 @@ export function columnResize<K extends string = keyof VisibleColumns>(
 
     dragging = true;
     startX = e.clientX;
+    rtl = isElementRtl(node);
     // Measure the current rendered width of the header cell (works for both px and fr columns)
     startWidth = node.getBoundingClientRect().width;
 
@@ -146,7 +149,7 @@ export function columnResize<K extends string = keyof VisibleColumns>(
 
   function onPointerMove(e: PointerEvent) {
     if (!dragging) return;
-    const delta = e.clientX - startX;
+    const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
     const newWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
     // Live-update the node width so the user sees feedback immediately;
     // the actual grid column value is updated only on pointerup to avoid
@@ -161,7 +164,7 @@ export function columnResize<K extends string = keyof VisibleColumns>(
     handle.classList.remove("col-resize-dragging");
     hideMarker();
 
-    const delta = e.clientX - startX;
+    const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
     const finalWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
     // Clear the inline width — the grid will now take over with the stored px value
     node.style.width = "";

@@ -282,7 +282,7 @@ describe("Sidebar.svelte", () => {
       const { getByRole } = render(Sidebar, { props: { width: 256 } });
       for (const name of [/artists/i, /auto/i, "Music"]) {
         const tree = getByRole("button", { name }).parentElement!;
-        expect(tree).toHaveClass("border-l-2");
+        expect(tree).toHaveClass("border-s-2");
       }
     });
 

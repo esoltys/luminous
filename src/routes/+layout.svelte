@@ -46,6 +46,7 @@
   import { formatWindowTitle } from "../lib/utils/formatters";
   import { publishScrollbarWidth } from "../lib/utils/scrollbarWidth";
   import { FrontendErrorReporter } from "../lib/utils/frontendError";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../lib/utils/rtl";
   import TagEditor from "../lib/components/TagEditor.svelte";
   import { tagEditorStore } from "../lib/stores/tagEditor.svelte";
   import AddStationModal from "../lib/components/radio/AddStationModal.svelte";
@@ -383,16 +384,17 @@
     }
   });
 
-  // Pointer drag resizing for Sidebar (left-to-right increase)
+  // Pointer drag resizing for Sidebar (start-to-end increase)
   function startResizeSidebar(e: PointerEvent) {
     e.preventDefault();
     isResizingSidebar = true;
     const startX = e.clientX;
     const startWidth = windowLayoutStore.sidebarWidth;
+    const rtl = i18n.isRtl;
 
     function onPointerMove(moveEvent: PointerEvent) {
-      const deltaX = moveEvent.clientX - startX;
-      let newWidth = startWidth + deltaX;
+      const delta = inlineResizeDelta(moveEvent.clientX - startX, "start", rtl);
+      let newWidth = startWidth + delta;
       if (newWidth < 120) {
         newWidth = SIDEBAR_COLLAPSED_WIDTH_PX;
       } else {
@@ -413,27 +415,22 @@
 
   // Accessible keyboard resizing for Sidebar
   function handleSidebarKeyDown(e: KeyboardEvent) {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      e.stopPropagation();
-      const currentWidth = windowLayoutStore.sidebarWidth;
+    const step = inlineArrowResizeStep(e.key, PANEL_RESIZE_STEP_PX, "start", i18n.isRtl);
+    if (step === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const currentWidth = windowLayoutStore.sidebarWidth;
+    if (step < 0) {
       if (currentWidth === SIDEBAR_MIN_WIDTH_PX) {
         windowLayoutStore.setSidebarWidth(SIDEBAR_COLLAPSED_WIDTH_PX);
       } else if (currentWidth > SIDEBAR_MIN_WIDTH_PX) {
-        windowLayoutStore.setSidebarWidth(
-          Math.max(SIDEBAR_MIN_WIDTH_PX, currentWidth - PANEL_RESIZE_STEP_PX),
-        );
+        windowLayoutStore.setSidebarWidth(Math.max(SIDEBAR_MIN_WIDTH_PX, currentWidth + step));
       }
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      e.stopPropagation();
-      const currentWidth = windowLayoutStore.sidebarWidth;
+    } else {
       if (currentWidth === SIDEBAR_COLLAPSED_WIDTH_PX) {
         windowLayoutStore.setSidebarWidth(SIDEBAR_MIN_WIDTH_PX);
       } else {
-        windowLayoutStore.setSidebarWidth(
-          Math.min(SIDEBAR_MAX_WIDTH_PX, currentWidth + PANEL_RESIZE_STEP_PX),
-        );
+        windowLayoutStore.setSidebarWidth(Math.min(SIDEBAR_MAX_WIDTH_PX, currentWidth + step));
       }
     }
   }
@@ -513,7 +510,7 @@
                       onkeydown={handleSidebarKeyDown}
                     >
                       <!-- Expanded hover/touch area wrapper -->
-                      <div class="absolute left-0 -right-2 top-0 bottom-0 cursor-col-resize"></div>
+                      <div class="absolute start-0 -end-2 top-0 bottom-0 cursor-col-resize"></div>
                     </div>
                   {/if}
                 </div>

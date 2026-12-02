@@ -100,7 +100,7 @@
             <span class="text-brand-text-secondary shrink-0">
               {i18n.t("artistInfo.country", {}, "Country")}
             </span>
-            <span class="text-brand-text-primary text-right break-words min-w-0">
+            <span class="text-brand-text-primary text-end break-words min-w-0">
               {section.country}
             </span>
           </div>
@@ -110,7 +110,7 @@
             <span class="text-brand-text-secondary shrink-0">
               {i18n.t("radio.languageFilter", {}, "Language")}
             </span>
-            <span class="text-brand-text-primary text-right break-words min-w-0 capitalize">
+            <span class="text-brand-text-primary text-end break-words min-w-0 capitalize">
               {section.language}
             </span>
           </div>
@@ -130,7 +130,7 @@
               <button
                 type="button"
                 onclick={() => openExternalUrl(url)}
-                class="inline-flex items-center text-brand-text-secondary hover:text-brand-accent transition-colors ml-0.5 p-0.5"
+                class="inline-flex items-center text-brand-text-secondary hover:text-brand-accent transition-colors ms-0.5 p-0.5"
                 title={i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia")}
               >
                 <ExternalLink class="w-3 h-3" />
@@ -169,7 +169,7 @@
             type="button"
             onclick={() => openExternalUrl(item.url)}
             title={item.url}
-            class="flex items-center gap-2.5 group/link text-left transition-colors cursor-pointer min-w-0"
+            class="flex items-center gap-2.5 group/link text-start transition-colors cursor-pointer min-w-0"
           >
             <div
               class="w-7 h-7 rounded-full bg-brand-main/60 {item.isOfficial
@@ -306,7 +306,7 @@
         <button
           type="button"
           onclick={() => navigationStore.openHelp("metadata-enrichment")}
-          class="inline-flex items-center gap-1.5 text-xs text-brand-accent hover:underline cursor-pointer font-medium text-left"
+          class="inline-flex items-center gap-1.5 text-xs text-brand-accent hover:underline cursor-pointer font-medium text-start"
         >
           <HelpCircle class="w-4 h-4 shrink-0" />
           <span>

@@ -572,7 +572,7 @@
                     rule.value = "1";
                   }
                 }}
-                class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
               >
                 {#each availableFields as f}
                   <option value={f.key}>{f.label}</option>
@@ -588,7 +588,7 @@
                       applyDateOpChoice(e.currentTarget.value as DateOpChoice, rule),
                     );
                   }}
-                  class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                  class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                 >
                   {#each DATE_OP_CHOICES as choice}
                     <option value={choice}>{dateOpLabels[choice]()}</option>
@@ -600,7 +600,7 @@
                   onchange={(e) => {
                     rule.op = e.currentTarget.value;
                   }}
-                  class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                  class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                 >
                   {#each getOperatorsForField(rule.field) as opItem}
                     <option value={opItem.op}>{opItem.label}</option>
@@ -639,7 +639,7 @@
                           String(relative.count),
                           e.currentTarget.value as RelativeUnit,
                         )}
-                      class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                      class="bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                     >
                       {#each RELATIVE_UNITS as unit}
                         <option value={unit}>{relativeUnitLabels[unit]()}</option>
@@ -662,7 +662,7 @@
                     rule.value = e.currentTarget.value;
                     if (!userHasEditedName) playlistName = generateSuggestedName(rules);
                   }}
-                  class="flex-1 min-w-44 bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                  class="flex-1 min-w-44 bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                 >
                   {#each TEMPO_BUCKET_OPTIONS as bucket (bucket.token)}
                     <option value={bucket.token}>{i18n.t(bucket.labelKey)}</option>

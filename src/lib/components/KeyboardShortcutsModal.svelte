@@ -95,7 +95,7 @@
                   </kbd>
                 {/each}
               </div>
-              <span class="text-sm text-brand-text-secondary text-right">{entry.label}</span>
+              <span class="text-sm text-brand-text-secondary text-end">{entry.label}</span>
             </div>
           {/each}
         </div>

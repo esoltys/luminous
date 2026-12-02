@@ -117,10 +117,10 @@
     if (e.key === "Escape") {
       e.preventDefault();
       walkthroughStore.skip();
-    } else if (e.key === "ArrowRight" || e.key === "Enter") {
+    } else if (e.key === "Enter" || e.key === (i18n.isRtl ? "ArrowLeft" : "ArrowRight")) {
       e.preventDefault();
       walkthroughStore.next();
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === (i18n.isRtl ? "ArrowRight" : "ArrowLeft")) {
       e.preventDefault();
       walkthroughStore.prev();
     }
@@ -213,7 +213,7 @@
               onclick={() => walkthroughStore.prev()}
               class="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main/80 transition-colors"
             >
-              <ChevronLeft class="w-3.5 h-3.5" />
+              <ChevronLeft class="w-3.5 h-3.5 rtl:rotate-180" />
               {i18n.t("walkthrough.back", {}, "Back")}
             </button>
           {/if}
@@ -225,7 +225,7 @@
               ? i18n.t("walkthrough.finish", {}, "Finish")
               : i18n.t("walkthrough.next", {}, "Next")}
             {#if walkthroughStore.currentAvailableIndex < walkthroughStore.availableSteps.length - 1}
-              <ChevronRight class="w-3.5 h-3.5" />
+              <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
             {/if}
           </button>
         </div>

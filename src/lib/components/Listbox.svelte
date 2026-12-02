@@ -212,7 +212,7 @@
     aria-label={ariaLabel}
     onclick={toggleDropdown}
     onkeydown={handleKeyDown}
-    class="bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded pl-3.5 pr-2 py-1 outline-none focus:border-brand-accent font-medium flex items-center justify-between gap-2.5 cursor-pointer hover:border-brand-accent/50 transition-colors select-none min-w-[9.5rem] {buttonClass}"
+    class="bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded ps-3.5 pe-2 py-1 outline-none focus:border-brand-accent font-medium flex items-center justify-between gap-2.5 cursor-pointer hover:border-brand-accent/50 transition-colors select-none min-w-[9.5rem] {buttonClass}"
   >
     <div class="flex items-center gap-2 min-w-0">
       {#if trigger}
@@ -232,7 +232,7 @@
 
   {#if isOpen}
     <div
-      class="absolute left-0 top-full mt-1.5 z-50 min-w-[13.5rem] max-h-72 overflow-y-auto bg-brand-sidebar border border-brand-border rounded-xl shadow-2xl py-1.5 focus:outline-none {dropdownClass}"
+      class="absolute start-0 top-full mt-1.5 z-50 min-w-[13.5rem] max-h-72 overflow-y-auto bg-brand-sidebar border border-brand-border rounded-xl shadow-2xl py-1.5 focus:outline-none {dropdownClass}"
     >
       <ul
         bind:this={listboxEl}

@@ -257,7 +257,7 @@
 </script>
 
 <div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-preview">
-  <header class="mr-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 shrink-0">
+  <header class="me-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 shrink-0">
     <div class="min-w-0 flex-1">
       <h1
         class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
@@ -285,7 +285,7 @@
     </div>
   </header>
 
-  <div class="flex-1 min-h-0 overflow-y-auto pr-6 flex flex-col gap-5">
+  <div class="flex-1 min-h-0 overflow-y-auto pe-6 flex flex-col gap-5">
     {#if !storage.fits}
       <p
         class="text-4xl font-heading font-bold leading-tight text-brand-text-primary"
@@ -319,8 +319,8 @@
       <span></span>
       <div class="relative h-4 text-[11px] font-semibold text-brand-text-primary">
         <span
-          class="absolute top-0 -translate-x-full whitespace-nowrap"
-          style:left="{(storage.capacityBytes / Math.max(1, scale)) * 100}%"
+          class="absolute top-0 -translate-x-full rtl:translate-x-full whitespace-nowrap"
+          style:inset-inline-start="{(storage.capacityBytes / Math.max(1, scale)) * 100}%"
         >
           {storageLabel}
         </span>

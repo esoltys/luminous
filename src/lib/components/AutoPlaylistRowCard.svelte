@@ -79,7 +79,7 @@
     <p class="truncate text-xs text-brand-text-secondary font-medium">{subtitleLabel}</p>
   </div>
 
-  <div class="shrink-0 max-w-40 text-right">
+  <div class="shrink-0 max-w-40 text-end">
     <p class="text-xs text-brand-text-secondary font-medium tabular-nums truncate">
       {i18n.plural("playlists.songsCount", trackCount)}
     </p>

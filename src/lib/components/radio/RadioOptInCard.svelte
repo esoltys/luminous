@@ -44,7 +44,7 @@
     <div
       data-testid="radio-sync-error"
       role="alert"
-      class="flex items-start gap-2.5 text-left p-3 rounded-xl border border-brand-border bg-brand-main text-sm text-brand-text-primary"
+      class="flex items-start gap-2.5 text-start p-3 rounded-xl border border-brand-border bg-brand-main text-sm text-brand-text-primary"
     >
       <AlertCircle class="w-4 h-4 mt-0.5 shrink-0 text-brand-text-secondary" />
       <div class="flex-1 min-w-0">

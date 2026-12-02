@@ -103,7 +103,7 @@
       type="button"
       disabled={!station.playable}
       onclick={() => onPlay(station)}
-      class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-left min-w-0"
+      class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0"
     >
       {station.name || i18n.t("radio.unnamedStation")}
     </button>

@@ -40,6 +40,16 @@ class I18nStore {
   // overwriting a newer locale choice after its async catalog load resolves.
   private localeEpoch = 0;
 
+  /** Text direction (`"rtl"` or `"ltr"`) of the active UI locale. */
+  get dir(): "ltr" | "rtl" {
+    return localeDir(this.currentLocale);
+  }
+
+  /** Whether the active UI locale lays out right-to-left. */
+  get isRtl(): boolean {
+    return this.dir === "rtl";
+  }
+
   /** Language of the user guide the Help view loads. */
   get manualLanguage(): ManualLanguage {
     return manualLanguageForLocale(this.currentLocale);
@@ -96,7 +106,7 @@ class I18nStore {
   private syncDocumentLocale() {
     if (typeof document !== "undefined") {
       document.documentElement.lang = this.currentLocale;
-      document.documentElement.dir = localeDir(this.currentLocale);
+      document.documentElement.dir = this.dir;
     }
   }
 

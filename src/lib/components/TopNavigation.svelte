@@ -422,7 +422,7 @@
         class="p-2 rounded-lg text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         title={i18n.t("topNav.goBack")}
       >
-        <ChevronLeft class="w-5 h-5" />
+        <ChevronLeft class="w-5 h-5 rtl:rotate-180" />
       </button>
       <button
         onclick={() => navigationStore.goForward()}
@@ -430,7 +430,7 @@
         class="p-2 rounded-lg text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         title={i18n.t("topNav.goForward")}
       >
-        <ChevronRight class="w-5 h-5" />
+        <ChevronRight class="w-5 h-5 rtl:rotate-180" />
       </button>
     </div>
   </div>
@@ -587,7 +587,7 @@
                   collectionStore.openSmartBuilder(rules);
                   isSearchFocused = false;
                 }}
-                class="w-full flex items-center justify-between p-2.5 mb-2.5 rounded-xl bg-brand-accent/10 border border-brand-accent/40 hover:bg-brand-accent/20 transition-all text-left group"
+                class="w-full flex items-center justify-between p-2.5 mb-2.5 rounded-xl bg-brand-accent/10 border border-brand-accent/40 hover:bg-brand-accent/20 transition-all text-start group"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="p-1.5 rounded-lg bg-brand-accent text-brand-accent-contrast">
@@ -1137,10 +1137,10 @@
   </div>
 
   <!-- The logo links to About. It is the first thing to drop as the header narrows
-       (issue #413), hidden from the medium breakpoint down. ml-auto keeps it pinned to
-       the header's right edge instead of drifting up against the search box. No
+       (issue #413), hidden from the medium breakpoint down. ms-auto keeps it pinned to
+       the header's inline-end edge instead of drifting up against the search box. No
        overflow clipping here: it would cut off the button's focus ring. -->
-  <div class="hidden lg:flex flex-shrink-0 ml-auto">
+  <div class="hidden lg:flex flex-shrink-0 ms-auto">
     <AppLogo />
   </div>
 </header>

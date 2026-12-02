@@ -60,11 +60,11 @@
 </script>
 
 {#if open && device}
-  <!-- Insets match the views' px-6 content padding; the right one also clears the page scroller's
+  <!-- Insets match the views' px-6 content padding; the inline-end one also clears the page scroller's
        scrollbar (--scrollbar-width, see publishScrollbarWidth), which sits inside <main> so the
        content ends that much earlier. -->
   <div
-    class="absolute left-6 right-[calc(1.5rem+var(--scrollbar-width,0px))] z-30 rounded-2xl border border-brand-border float-surface shadow-2xl px-4 py-3 flex flex-col gap-2 {playerStore.currentSong
+    class="absolute start-6 end-[calc(1.5rem+var(--scrollbar-width,0px))] z-30 rounded-2xl border border-brand-border float-surface shadow-2xl px-4 py-3 flex flex-col gap-2 {playerStore.currentSong
       ? 'bottom-[6.5rem]'
       : 'bottom-4'}"
     transition:fly={{ y: 16, duration: DRAWER_MS, easing: cubicOut }}
@@ -77,7 +77,7 @@
           {i18n.t("devices.syncingTo", { storage: name })}
         </span>
         {#if progress}
-          <span class="ml-2 text-brand-text-secondary">
+          <span class="ms-2 text-brand-text-secondary">
             {i18n.t("devices.songsOf", {
               done: formatNumber(progress.songsDone),
               total: formatNumber(progress.songsTotal),

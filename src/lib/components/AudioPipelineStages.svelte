@@ -200,7 +200,7 @@
           <span class="text-brand-text-secondary font-medium">
             {i18n.t("audioPipeline.equalizer", {}, "Equalizer & DSP")}
           </span>
-          <span class="font-semibold text-right text-brand-text-primary">
+          <span class="font-semibold text-end text-brand-text-primary">
             {#if pipeline.eq_enabled}
               {@const eqMode = eqModeLabel(pipeline.eq_mode)}
               {i18n.t(
@@ -219,7 +219,7 @@
           <span class="text-brand-text-secondary font-medium">
             {i18n.t("audioPipeline.volumeNormalization", {}, "Volume Normalization")}
           </span>
-          <span class="font-semibold text-right text-brand-text-primary">
+          <span class="font-semibold text-end text-brand-text-primary">
             {#if pipeline.loudness_source !== "disabled"}
               {@const gain = pipeline.loudness_gain_db ?? 0}
               {@const formattedGain = `${gain >= 0 ? "+" : ""}${formatNumber(gain, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`}
@@ -241,7 +241,7 @@
             <span class="text-brand-text-secondary font-medium">
               {i18n.t("playerBar.menuPlaybackSpeed")}
             </span>
-            <span class="font-semibold text-right text-brand-text-primary">
+            <span class="font-semibold text-end text-brand-text-primary">
               {formatPlaybackSpeed(playerStore.playbackSpeed)}
             </span>
           </div>
@@ -252,7 +252,7 @@
           <span class="text-brand-text-secondary font-medium">
             {i18n.t("audioPipeline.headroom", {}, "Processing Mode")}
           </span>
-          <span class="font-semibold text-right text-brand-text-primary">{pipeline.headroom}</span>
+          <span class="font-semibold text-end text-brand-text-primary">{pipeline.headroom}</span>
         </div>
       </div>
     </div>

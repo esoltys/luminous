@@ -152,7 +152,7 @@
         data-chip-index={i}
         onpointerdown={(e) => handleChipPointerDown(e, i)}
         title={i18n.t("chipInput.dragToReorder", {}, "Drag to reorder")}
-        class="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {disabled
+        class="inline-flex items-center gap-1 ps-2 pe-1 py-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {disabled
           ? ''
           : 'cursor-grab active:cursor-grabbing'} {draggedIndex === i
           ? 'opacity-40'
@@ -204,7 +204,7 @@
             e.preventDefault();
             pickSuggestion(name);
           }}
-          class="w-full text-left px-3 py-1.5 text-xs text-brand-text-primary hover:bg-brand-accent/15 transition-colors"
+          class="w-full text-start px-3 py-1.5 text-xs text-brand-text-primary hover:bg-brand-accent/15 transition-colors"
         >
           {name}
         </button>

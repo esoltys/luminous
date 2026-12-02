@@ -78,14 +78,14 @@ function setup(path: string[]) {
 }
 
 describe("FileBrowser.svelte", () => {
-  beforeEach(() => {
-    i18n.currentLocale = "en-CA";
+  beforeEach(async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string, args?: any) => {
       if (cmd !== "list_source_dir") return null;
       const entries = tree[args.path.join("/")];
       if (!entries) throw "source-not-found";
       return listing(entries);
     });
+    await i18n.setLocale("en-CA");
   });
 
   it("shows the folders above the current one, then the current folder with each file's status", async () => {
@@ -162,6 +162,23 @@ describe("FileBrowser.svelte", () => {
     await waitFor(() =>
       expect(getByRole("option", { name: /Rock/ })).toHaveAttribute("aria-selected", "true"),
     );
+  });
+
+  it("flips folder ArrowLeft/ArrowRight navigation in RTL locales", async () => {
+    await i18n.setLocale("ar");
+    const { getAllByRole, findByText, onnavigate } = setup(["Rock"]);
+    await findByText("Live");
+
+    const [rootColumn, currentColumn] = getAllByRole("listbox");
+    await fireEvent.keyDown(currentColumn, { key: "ArrowDown" });
+    await fireEvent.keyDown(currentColumn, { key: "ArrowLeft" });
+    expect(onnavigate).toHaveBeenCalledWith(["Rock", "Live"]);
+
+    await fireEvent.keyDown(currentColumn, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(rootColumn);
+
+    await fireEvent.keyDown(rootColumn, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(currentColumn);
   });
 
   it("adds files to the selection with Ctrl and selects a run with Shift", async () => {

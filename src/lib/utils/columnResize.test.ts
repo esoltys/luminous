@@ -1,0 +1,70 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { columnResize } from "./columnResize";
+
+describe("columnResize action", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  it("expands width when dragging right in LTR and when dragging left in RTL", () => {
+    const onResize = vi.fn();
+
+    const ltrCell = document.createElement("div");
+    ltrCell.style.direction = "ltr";
+    vi.spyOn(ltrCell, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      right: 250,
+      width: 150,
+      top: 0,
+      bottom: 32,
+      height: 32,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(ltrCell);
+
+    const ltrAction = columnResize(ltrCell, { column: "title", onResize });
+    const ltrHandle = ltrCell.querySelector<HTMLElement>(".col-resize-handle")!;
+    ltrHandle.setPointerCapture = vi.fn();
+
+    ltrHandle.dispatchEvent(
+      new PointerEvent("pointerdown", { button: 0, clientX: 250, pointerId: 1 }),
+    );
+    ltrHandle.dispatchEvent(new PointerEvent("pointermove", { clientX: 280, pointerId: 1 }));
+    expect(ltrCell.style.width).toBe("180px");
+    ltrHandle.dispatchEvent(new PointerEvent("pointerup", { clientX: 280, pointerId: 1 }));
+    expect(onResize).toHaveBeenLastCalledWith("title", 180);
+    ltrAction.destroy();
+
+    const rtlCell = document.createElement("div");
+    rtlCell.style.direction = "rtl";
+    vi.spyOn(rtlCell, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      right: 250,
+      width: 150,
+      top: 0,
+      bottom: 32,
+      height: 32,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    document.body.appendChild(rtlCell);
+
+    const rtlAction = columnResize(rtlCell, { column: "artist", onResize });
+    const rtlHandle = rtlCell.querySelector<HTMLElement>(".col-resize-handle")!;
+    rtlHandle.setPointerCapture = vi.fn();
+
+    // Dragging left (-30px) in RTL increases the column width.
+    rtlHandle.dispatchEvent(
+      new PointerEvent("pointerdown", { button: 0, clientX: 100, pointerId: 2 }),
+    );
+    rtlHandle.dispatchEvent(new PointerEvent("pointermove", { clientX: 70, pointerId: 2 }));
+    expect(rtlCell.style.width).toBe("180px");
+    rtlHandle.dispatchEvent(new PointerEvent("pointerup", { clientX: 70, pointerId: 2 }));
+    expect(onResize).toHaveBeenLastCalledWith("artist", 180);
+    rtlAction.destroy();
+  });
+});

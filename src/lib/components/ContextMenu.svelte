@@ -29,9 +29,12 @@
   // Keep menu inside viewport boundaries
   let adjustedX = $derived.by(() => {
     if (typeof window === "undefined") return x;
-    return Math.min(
-      x,
-      window.innerWidth - (widthPx ?? CONTEXT_MENU_WIDTH_PX) - VIEWPORT_EDGE_PADDING_PX,
+    return Math.max(
+      VIEWPORT_EDGE_PADDING_PX,
+      Math.min(
+        x,
+        window.innerWidth - (widthPx ?? CONTEXT_MENU_WIDTH_PX) - VIEWPORT_EDGE_PADDING_PX,
+      ),
     );
   });
 

@@ -213,7 +213,7 @@
             onclick={() => themeStore.setTheme(theme.id)}
             role="button"
             tabindex="0"
-            class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-3 text-left transition-colors duration-200 group hover:border-brand-accent/40 w-full relative {themeStore.activeThemeId ===
+            class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full relative {themeStore.activeThemeId ===
             theme.id
               ? 'border-brand-accent shadow-md shadow-brand-accent/5'
               : 'border-brand-border/60'}"
@@ -322,7 +322,7 @@
           {@const previewColors = getPreviewColors(theme)}
           <button
             onclick={() => themeStore.setTheme(theme.id)}
-            class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col items-start gap-3 text-left transition-colors duration-200 group hover:border-brand-accent/40 w-full overflow-hidden relative {themeStore.activeThemeId ===
+            class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full overflow-hidden relative {themeStore.activeThemeId ===
             theme.id
               ? 'border-brand-accent shadow-md shadow-brand-accent/5'
               : 'border-brand-border/60'}"
@@ -393,7 +393,7 @@
               onclick={() => themeStore.setTheme(theme.id)}
               role="button"
               tabindex="0"
-              class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col gap-3 text-left transition-colors w-full overflow-hidden {themeStore.activeThemeId ===
+              class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col gap-3 text-start transition-colors w-full overflow-hidden {themeStore.activeThemeId ===
               theme.id
                 ? 'border-brand-accent shadow-md shadow-brand-accent/5'
                 : 'border-brand-border/60 hover:border-brand-border'}"

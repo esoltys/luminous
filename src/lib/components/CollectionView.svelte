@@ -562,7 +562,7 @@
                   sortField = field as keyof Song;
                   sortAsc = asc === "true";
                 }}
-                class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+                class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
               >
                 {#each sortableColumns as col (col.key)}
                   <option value="{col.field}-true">▲ {i18n.t(col.label)}</option>
@@ -575,9 +575,9 @@
       </div>
 
       <div
-        class="flex-1 pl-6 {windowLayoutStore.hasRightNotch && isSongSortAlphabetical
-          ? 'pr-16'
-          : 'pr-6'} overflow-hidden flex flex-col pb-dock"
+        class="flex-1 ps-6 {windowLayoutStore.hasRightNotch && isSongSortAlphabetical
+          ? 'pe-16'
+          : 'pe-6'} overflow-hidden flex flex-col pb-dock"
       >
         <div class="relative flex-1 min-h-0 flex">
           <div
@@ -603,10 +603,10 @@
             />
           </div>
           {#if isSongSortAlphabetical}
-            <!-- In the right gutter just right of the table (not over its rows), spanning the
+            <!-- In the inline-end gutter just outside the table (not over its rows), spanning the
                  table's full height; the parent's playbar padding already bounds the bottom. -->
             <div
-              class="absolute left-full ml-0.5 top-0 bottom-0 pointer-events-auto z-20"
+              class="absolute start-full ms-0.5 top-0 bottom-0 pointer-events-auto z-20"
               data-testid="alphabet-scrubber-bounds"
             >
               <AlphabetScrubber
@@ -663,7 +663,7 @@
                         albumSortField = field as "album" | "artist" | "year" | "rating" | "added";
                         albumSortAsc = asc === "true";
                       }}
-                      class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+                      class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
                     >
                       <option value="album-true">▲ {i18n.t("collection.tableHeaderAlbum")}</option>
                       <option value="album-false">▼ {i18n.t("collection.tableHeaderAlbum")}</option>
@@ -699,7 +699,7 @@
                           "name" | "genre" | "song_count" | "total_playcount";
                         artistSortAsc = asc === "true";
                       }}
-                      class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+                      class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
                     >
                       <option value="name-true">▲ {i18n.t("collection.tableHeaderArtist")}</option>
                       <option value="name-false">▼ {i18n.t("collection.tableHeaderArtist")}</option>
@@ -765,9 +765,9 @@
               {/if}
             {/snippet}
 
-            <!-- pr-16 / right-10 clears the 34px right-edge info notch (RightPanelHost) when unpinned. -->
+            <!-- pe-16 / end-10 clears the 34px inline-end info notch (RightPanelHost) when unpinned. -->
             <div
-              class="pl-6 {windowLayoutStore.hasRightNotch && showGridScrubber ? 'pr-16' : 'pr-8'}"
+              class="ps-6 {windowLayoutStore.hasRightNotch && showGridScrubber ? 'pe-16' : 'pe-8'}"
             >
               {#if navigationStore.activeSubTab === "albums"}
                 {#if activeViewMode === "rows"}
@@ -867,8 +867,8 @@
                  and collapses) and stops where the floating playbar begins. -->
             <div
               class="absolute {windowLayoutStore.hasRightNotch
-                ? 'right-10'
-                : 'right-2.5'} pointer-events-auto z-20 bottom-dock"
+                ? 'end-10'
+                : 'end-2.5'} pointer-events-auto z-20 bottom-dock"
               style:top="{gridHeaderHeight}px"
               data-testid="alphabet-scrubber-bounds"
             >

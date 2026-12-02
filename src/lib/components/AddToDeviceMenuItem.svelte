@@ -73,7 +73,7 @@
         <button
           type="button"
           onclick={() => handleToggleDevice(dev, close)}
-          class="w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
+          class="w-full text-start px-3 py-1.5 flex items-center justify-between gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
           role="menuitem"
         >
           <div class="flex items-center gap-2 truncate">

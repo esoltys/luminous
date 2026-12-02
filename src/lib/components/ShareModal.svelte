@@ -858,7 +858,7 @@
 
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold text-brand-text-secondary mr-1">
+        <span class="text-xs font-semibold text-brand-text-secondary me-1">
           {i18n.t("shareModal.aspectRatioLabel")}
         </span>
         {#each SHARE_ASPECT_RATIOS as ratio (ratio.id)}
@@ -876,7 +876,7 @@
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold text-brand-text-secondary mr-1">
+          <span class="text-xs font-semibold text-brand-text-secondary me-1">
             {i18n.t("shareModal.themeLabel")}
           </span>
           <button
@@ -903,9 +903,7 @@
 
         {#if showTrackListToggle}
           <div class="flex items-center gap-2">
-            <span
-              class="text-xs font-medium text-brand-text-secondary text-right whitespace-nowrap"
-            >
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
               {i18n.t("shareModal.trackListToggle")}
             </span>
             <Toggle
@@ -918,9 +916,7 @@
         {/if}
         {#if showBarsToggle}
           <div class="flex items-center gap-2">
-            <span
-              class="text-xs font-medium text-brand-text-secondary text-right whitespace-nowrap"
-            >
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
               {i18n.t("shareModal.barsToggle")}
             </span>
             <Toggle
@@ -933,9 +929,7 @@
         {/if}
         {#if showLogoToggle}
           <div class="flex items-center gap-2">
-            <span
-              class="text-xs font-medium text-brand-text-secondary text-right whitespace-nowrap"
-            >
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
               {i18n.t("shareModal.logoToggle")}
             </span>
             <Toggle
@@ -948,9 +942,7 @@
         {/if}
         {#if showLibraryToggle}
           <div class="flex items-center gap-2">
-            <span
-              class="text-xs font-medium text-brand-text-secondary text-right whitespace-nowrap"
-            >
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
               {i18n.t("shareModal.libraryToggle")}
             </span>
             <Toggle

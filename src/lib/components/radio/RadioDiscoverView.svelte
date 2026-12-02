@@ -44,7 +44,7 @@
   <div class="flex flex-wrap items-center gap-2 shrink-0">
     <div class="relative flex-1 min-w-[12rem]">
       <Search
-        class="w-4 h-4 text-brand-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        class="w-4 h-4 text-brand-text-secondary absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
       />
       <input
         type="text"
@@ -52,14 +52,14 @@
         value={radioStore.searchQuery}
         oninput={(e) => radioStore.setSearchQuery(e.currentTarget.value)}
         placeholder={i18n.t("radio.searchPlaceholder")}
-        class="w-full pl-9 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border/60 text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
+        class="w-full ps-9 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border/60 text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
       />
       {#if radioStore.searchQuery}
         <button
           type="button"
           onclick={() => radioStore.setSearchQuery("", true)}
           aria-label={i18n.t("radio.clearSearch")}
-          class="absolute right-2 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary"
+          class="absolute end-2 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary"
         >
           <X class="w-3.5 h-3.5" />
         </button>
@@ -72,7 +72,7 @@
       onchange={(e) => {
         radioStore.orderBy = e.currentTarget.value as RadioDirectoryOrder;
       }}
-      class="px-2.5 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary focus:outline-none focus:border-brand-accent"
+      class="ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary focus:outline-none focus:border-brand-accent"
     >
       <option value="clickcount">{i18n.t("radio.sortPopularity")}</option>
       <option value="votes">{i18n.t("radio.sortVotes")}</option>
@@ -84,7 +84,7 @@
       ariaLabel={i18n.t("radio.filterCountry")}
       value={radioStore.selectedCountry ?? ""}
       onchange={(e) => radioStore.setFilter("country", e.currentTarget.value || null)}
-      class="px-2.5 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[11rem] focus:outline-none focus:border-brand-accent"
+      class="ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[11rem] focus:outline-none focus:border-brand-accent"
     >
       <option value="">{i18n.t("radio.allCountries")}</option>
       {#each radioStore.facets.countries as c (c.code ?? c.name)}
@@ -98,7 +98,7 @@
       ariaLabel={i18n.t("radio.filterLanguage")}
       value={radioStore.selectedLanguage ?? ""}
       onchange={(e) => radioStore.setFilter("language", e.currentTarget.value || null)}
-      class="hidden @md:block px-2.5 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[10rem] focus:outline-none focus:border-brand-accent"
+      class="hidden @md:block ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[10rem] focus:outline-none focus:border-brand-accent"
     >
       <option value="">{i18n.t("radio.allLanguages")}</option>
       {#each radioStore.facets.languages as lang (lang.name)}
@@ -121,7 +121,7 @@
           radioStore.setCodecFilter(val, radioStore.hideUnsupported);
         }
       }}
-      class="px-2.5 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[12rem] focus:outline-none focus:border-brand-accent"
+      class="ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[12rem] focus:outline-none focus:border-brand-accent"
     >
       <option value="">{i18n.t("radio.allCodecs")}</option>
       <option value="__all__">{i18n.t("radio.includeUnsupportedCodecs")}</option>
@@ -136,7 +136,7 @@
       ariaLabel={i18n.t("radio.filterMinBitrate")}
       value={String(radioStore.selectedMinBitrate ?? "")}
       onchange={(e) => radioStore.setMinBitrate(Number(e.currentTarget.value) || null)}
-      class="hidden @lg:block px-2.5 pr-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[10rem] focus:outline-none focus:border-brand-accent"
+      class="hidden @lg:block ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[10rem] focus:outline-none focus:border-brand-accent"
     >
       <option value="">{i18n.t("radio.anyBitrate")}</option>
       {#each MIN_BITRATE_OPTIONS as kbps (kbps)}

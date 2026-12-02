@@ -23,7 +23,7 @@
   } from "../stores/toast.svelte";
 
   const SELECT_CLASS =
-    "shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium disabled:opacity-50 disabled:hover:border-brand-border";
+    "shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium disabled:opacity-50 disabled:hover:border-brand-border";
 
   // Label and hint keys are spelled out, not built from a suffix, so they stay greppable.
   const AUTO_PLAYLIST_FAMILIES: { family: AutoPlaylistFamily; label: string; hint: string }[] = [
@@ -93,7 +93,7 @@
     </div>
     <LanguageSelect
       id="language-select"
-      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
     />
   </div>
 
@@ -108,7 +108,7 @@
       id="week-start-select"
       value={prefs.weekStart}
       onchange={(e) => prefs.setWeekStart(e.currentTarget.value as WeekStart)}
-      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
     >
       <option value="sunday">{i18n.t("settings.weekStartSunday")}</option>
       <option value="monday">{i18n.t("settings.weekStartMonday")}</option>
@@ -126,7 +126,7 @@
       id="rating-style-select"
       value={prefs.ratingStyle}
       onchange={(e) => prefs.setRatingStyle(e.currentTarget.value as RatingStyle)}
-      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+      class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
     >
       <option value="heart">{i18n.t("settings.ratingStyleHeart")}</option>
       <option value="stars">{i18n.t("settings.ratingStyleStars")}</option>
@@ -163,7 +163,7 @@
           {notificationTypeHint(type)}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+      <div class="flex flex-wrap items-center gap-2 shrink-0 ms-auto">
         {#if BATCHABLE_TYPES.includes(type)}
           <Select
             id="notification-batch-wait-{type}"
@@ -230,7 +230,7 @@
 
     {#if family === "bpm"}
       <div
-        class="flex items-center justify-between gap-4 py-4 ml-6 pl-4 border-l border-brand-border"
+        class="flex items-center justify-between gap-4 py-4 ms-6 ps-4 border-s border-brand-border"
       >
         <div class="flex flex-col gap-0.5 min-w-0">
           <span class="text-sm font-medium text-brand-text-primary">

@@ -216,7 +216,7 @@
       </div>
       <button
         onclick={copyVersion}
-        class="min-w-0 text-left group"
+        class="min-w-0 text-start group"
         title={i18n.t("settings.copyVersionHint")}
       >
         <h3 class="font-bold text-sm text-brand-text-primary truncate">
@@ -309,7 +309,7 @@
         </div>
         <button
           onclick={copyVersion}
-          class="min-w-0 text-left group"
+          class="min-w-0 text-start group"
           title={i18n.t("settings.copyVersionHint")}
         >
           <h3 class="font-bold text-sm text-brand-text-primary truncate">{updateHeaderTitle}</h3>
@@ -356,7 +356,7 @@
               <Check class="w-5 h-5 stroke-[2.5]" />
             {:else}
               <span
-                class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-accent anim-badge-glow"
+                class="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-brand-accent anim-badge-glow"
               ></span>
               <ArrowUp class="w-5 h-5 stroke-[2.5]" />
             {/if}
@@ -472,7 +472,7 @@
             aria-checked={isSelected}
             disabled={isDisabled}
             onclick={() => updaterStore.setUpdatePolicy(policy.id)}
-            class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-1 text-left transition-colors duration-200 w-full disabled:opacity-40 disabled:cursor-not-allowed {isSelected
+            class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-1 text-start transition-colors duration-200 w-full disabled:opacity-40 disabled:cursor-not-allowed {isSelected
               ? 'border-brand-accent shadow-md shadow-brand-accent/5'
               : 'border-brand-border/60 hover:border-brand-accent/40'}"
           >

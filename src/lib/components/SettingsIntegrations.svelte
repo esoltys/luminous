@@ -244,12 +244,12 @@
               value={scrobblerStore.token}
               oninput={(e) => scrobblerStore.setToken((e.target as HTMLInputElement).value)}
               placeholder={i18n.t("listenbrainz.userTokenPlaceholder")}
-              class="w-full pr-10"
+              class="w-full pe-10"
             />
             <button
               type="button"
               onclick={() => (showListenBrainzToken = !showListenBrainzToken)}
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+              class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
               title={showListenBrainzToken
                 ? i18n.t("settings.hideToken")
                 : i18n.t("settings.showToken")}
@@ -301,7 +301,7 @@
       {#if scrobblerStore.enabled}
         <!-- Offline cache surface directly under Enable scrobbling -->
         <div
-          class="ml-2 pl-3 border-l-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
+          class="ms-2 ps-3 border-s-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
         >
           <div class="flex flex-col gap-0.5 min-w-0">
             <div class="flex items-center gap-2">
@@ -354,7 +354,7 @@
           </div>
 
           {#if scrobblerStore.ratingsEnabled}
-            <div class="ml-2 pl-3 border-l-2 border-brand-accent/30 flex flex-col gap-3 py-1">
+            <div class="ms-2 ps-3 border-s-2 border-brand-accent/30 flex flex-col gap-3 py-1">
               <div class="flex flex-col gap-1">
                 <label
                   for="critiquebrainz-user-input"
@@ -534,12 +534,12 @@
               type={showLastfmSecret ? "text" : "password"}
               bind:value={lastfmSecretInput}
               surface="sidebar"
-              class="w-full pr-10"
+              class="w-full pe-10"
             />
             <button
               type="button"
               onclick={() => (showLastfmSecret = !showLastfmSecret)}
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+              class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
               title={showLastfmSecret ? i18n.t("settings.hideToken") : i18n.t("settings.showToken")}
             >
               {#if showLastfmSecret}
@@ -627,7 +627,7 @@
       {#if scrobblerStore.lastfmEnabled}
         <!-- Offline cache surface directly under Enable scrobbling -->
         <div
-          class="ml-2 pl-3 border-l-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
+          class="ms-2 ps-3 border-s-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
         >
           <div class="flex flex-col gap-0.5 min-w-0">
             <div class="flex items-center gap-2">
@@ -679,7 +679,7 @@
 
           {#if scrobblerStore.ratingsEnabled}
             <div
-              class="ml-2 pl-3 border-l-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
+              class="ms-2 ps-3 border-s-2 border-brand-accent/30 flex flex-wrap items-center justify-between gap-3 py-1"
             >
               <div class="flex flex-col gap-0.5 min-w-0">
                 <span class="text-xs font-semibold text-brand-text-primary">
@@ -848,12 +848,12 @@
               fanartValidationError = null;
             }}
             placeholder={i18n.t("settings.fanartPlaceholder")}
-            class="w-full pr-10"
+            class="w-full pe-10"
           />
           <button
             type="button"
             onclick={() => (showFanartKey = !showFanartKey)}
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+            class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
             title={showFanartKey ? i18n.t("settings.hideKey") : i18n.t("settings.showKey")}
           >
             {#if showFanartKey}
@@ -982,7 +982,7 @@
     </div>
 
     {#if scrobblerStore.discordEnabled}
-      <div class="ml-2 pl-3 border-l-2 border-brand-accent/30 flex flex-col gap-3 py-1">
+      <div class="ms-2 ps-3 border-s-2 border-brand-accent/30 flex flex-col gap-3 py-1">
         <div class="flex items-center justify-between gap-4 py-1">
           <div class="flex flex-col gap-0.5 min-w-0">
             <span class="text-sm font-medium text-brand-text-primary">
@@ -1087,7 +1087,7 @@
       <button
         onclick={handleRecheckPicard}
         disabled={isRecheckingPicard}
-        class="ml-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors disabled:opacity-50"
+        class="ms-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors disabled:opacity-50"
         title={i18n.t("picard.recheckTooltip")}
       >
         <RefreshCw class="w-3.5 h-3.5 {isRecheckingPicard ? 'animate-spin' : ''}" />

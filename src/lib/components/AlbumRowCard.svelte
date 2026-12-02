@@ -95,7 +95,7 @@
 >
   {#if typeof progressPercent === "number" && progressPercent > 0}
     <div
-      class="accent-bar absolute inset-y-0 left-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
+      class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
       style="width: {Math.min(100, Math.max(0, progressPercent))}%;"
       data-testid="stats-accent-bar"
     ></div>
@@ -147,7 +147,7 @@
   </div>
 
   {#if suffix}
-    <div class="relative z-10 shrink-0 ml-auto flex items-center">
+    <div class="relative z-10 shrink-0 ms-auto flex items-center">
       {@render suffix()}
     </div>
   {/if}

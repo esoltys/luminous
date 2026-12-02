@@ -37,7 +37,7 @@
   {onmouseenter}
   {disabled}
   {title}
-  class="w-full text-left px-3 py-1.5 flex items-center gap-2.5 transition-colors {disabled
+  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors {disabled
     ? 'opacity-40 cursor-not-allowed text-brand-text-secondary'
     : destructive
       ? 'hover:bg-brand-text-primary/15 hover:text-brand-text-primary text-brand-text-primary'
@@ -57,10 +57,10 @@
   />
   <span class:font-semibold={isDefault}>{label}</span>
   {#if isDefault}
-    <kbd class="ml-auto pl-4 font-sans text-[11px] text-brand-text-secondary" aria-hidden="true">
+    <kbd class="ms-auto ps-4 font-sans text-[11px] text-brand-text-secondary" aria-hidden="true">
       ↵
     </kbd>
   {:else if shortcut}
-    <kbd class="ml-auto pl-4 font-sans text-[11px] text-brand-text-secondary">{shortcut}</kbd>
+    <kbd class="ms-auto ps-4 font-sans text-[11px] text-brand-text-secondary">{shortcut}</kbd>
   {/if}
 </button>

@@ -334,7 +334,7 @@
         id="audio-backend-select"
         value={prefs.audioOutputConfig.backend}
         onchange={(e) => handleBackendChange(e.currentTarget.value as AudioBackendKind)}
-        class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+        class="shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
       >
         {#each audioBackends as backend}
           <option value={backend}>{i18n.t(AUDIO_BACKEND_LABEL_KEYS[backend])}</option>
@@ -361,7 +361,7 @@
         id="audio-device-select"
         value={selectedDeviceId}
         onchange={(e) => handleDeviceChange(e.currentTarget.value || null)}
-        class="shrink-0 max-w-[280px] bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium truncate"
+        class="shrink-0 max-w-[280px] bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium truncate"
       >
         {#if !directHardware}
           <option value="">{i18n.t("settings.audioDeviceDefault")}</option>
@@ -433,7 +433,7 @@
             onchange={commitCeiling}
             class="w-32 accent-brand-accent"
           />
-          <span class="w-10 text-right text-xs font-medium tabular-nums text-brand-text-primary">
+          <span class="w-10 text-end text-xs font-medium tabular-nums text-brand-text-primary">
             {Math.round(ceilingShown * 100)}%
           </span>
         </div>

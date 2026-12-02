@@ -347,7 +347,7 @@
             <button
               type="button"
               onclick={() => handleAddToCustomPlaylist(activeCustom)}
-              class="w-full text-left px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
+              class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
               role="menuitem"
             >
               <Radio class="w-3.5 h-3.5 shrink-0 text-brand-accent-text" />
@@ -372,7 +372,7 @@
             <button
               type="button"
               onclick={() => handleAddToCustomPlaylist(pl)}
-              class="w-full text-left px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
+              class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
               role="menuitem"
             >
               <PlaylistIcon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
@@ -386,7 +386,7 @@
         <button
           type="button"
           onclick={handleOpenNewPlaylistModal}
-          class="w-full text-left px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-accent/15 hover:text-brand-accent-text text-brand-accent-text font-medium"
+          class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-accent/15 hover:text-brand-accent-text text-brand-accent-text font-medium"
           role="menuitem"
         >
           <Plus class="w-3.5 h-3.5 shrink-0" />

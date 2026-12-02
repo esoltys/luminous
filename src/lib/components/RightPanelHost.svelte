@@ -6,6 +6,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { themeStore } from "../stores/theme.svelte";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../utils/rtl";
   import {
     RIGHT_PANEL_MIN_WIDTH_PX,
     RIGHT_PANEL_MAX_WIDTH_PX,
@@ -15,10 +16,10 @@
 
   /**
    * Where the info sidebar lives. Pinned, it is docked beside the content. Unpinned, it
-   * leaves the layout: a compact notch stays centered at the right edge (between the top bar
-   * and the player dock when `dockVisible`), and the sidebar is an overlay that opens when
-   * the pointer rests on the notch and closes shortly after the pointer leaves it, or on
-   * Escape or a click outside.
+   * leaves the layout: a compact notch stays centered at the inline-end edge (right in LTR,
+   * left in RTL, between the top bar and the player dock when `dockVisible`), and the sidebar
+   * is an overlay that opens when the pointer rests on the notch and closes shortly after
+   * the pointer leaves it, or on Escape or a click outside.
    *
    * The host paints the panel's surface in both places, so RightPanel itself is only content.
    *
@@ -33,11 +34,15 @@
   const OPEN_DELAY_MS = 120;
   const CLOSE_DELAY_MS = 250;
 
-  // Continuous S-curve silhouette for the 34x88 right-edge notch: 17px circular-arc
+  // Continuous S-curve silhouette for the 34x88 end-edge notch: 17px circular-arc
   // concave flares into the window edge, inflecting seamlessly into 17px convex corners.
-  const NOTCH_EDGE_PATH =
+  const NOTCH_EDGE_PATH_LTR =
     "M 34 0 C 34 9.4 26.4 17 17 17 C 7.6 17 0 24.6 0 34 L 0 54 C 0 63.4 7.6 71 17 71 C 26.4 71 34 78.6 34 88";
-  const NOTCH_SILHOUETTE_PATH = `${NOTCH_EDGE_PATH} Z`;
+  const NOTCH_EDGE_PATH_RTL =
+    "M 0 0 C 0 9.4 7.6 17 17 17 C 26.4 17 34 24.6 34 34 L 34 54 C 34 63.4 26.4 71 17 71 C 7.6 71 0 78.6 0 88";
+
+  let notchEdgePath = $derived(i18n.isRtl ? NOTCH_EDGE_PATH_RTL : NOTCH_EDGE_PATH_LTR);
+  let notchSilhouettePath = $derived(`${notchEdgePath} Z`);
 
   let overlayEl = $state<HTMLElement | null>(null);
   let notchEl = $state<HTMLElement | null>(null);
@@ -119,17 +124,18 @@
     };
   });
 
-  // Pointer drag resizing (right-to-left increase): both modes anchor the panel to the right edge.
+  // Pointer drag resizing (toward start increases): both modes anchor the panel to the inline-end edge.
   function startResize(e: PointerEvent) {
     e.preventDefault();
     const startX = e.clientX;
     const startWidth = layout.rightPanelWidth;
+    const rtl = i18n.isRtl;
     resizing = true;
 
     function onPointerMove(moveEvent: PointerEvent) {
-      const deltaX = moveEvent.clientX - startX;
+      const delta = inlineResizeDelta(moveEvent.clientX - startX, "end", rtl);
       layout.setRightPanelWidth(
-        Math.max(RIGHT_PANEL_MIN_WIDTH_PX, Math.min(RIGHT_PANEL_MAX_WIDTH_PX, startWidth - deltaX)),
+        Math.max(RIGHT_PANEL_MIN_WIDTH_PX, Math.min(RIGHT_PANEL_MAX_WIDTH_PX, startWidth + delta)),
       );
     }
 
@@ -146,19 +152,16 @@
   }
 
   function handleResizeKeyDown(e: KeyboardEvent) {
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      e.stopPropagation();
-      layout.setRightPanelWidth(
-        Math.min(RIGHT_PANEL_MAX_WIDTH_PX, layout.rightPanelWidth + PANEL_RESIZE_STEP_PX),
-      );
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      e.stopPropagation();
-      layout.setRightPanelWidth(
-        Math.max(RIGHT_PANEL_MIN_WIDTH_PX, layout.rightPanelWidth - PANEL_RESIZE_STEP_PX),
-      );
-    }
+    const step = inlineArrowResizeStep(e.key, PANEL_RESIZE_STEP_PX, "end", i18n.isRtl);
+    if (step === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    layout.setRightPanelWidth(
+      Math.max(
+        RIGHT_PANEL_MIN_WIDTH_PX,
+        Math.min(RIGHT_PANEL_MAX_WIDTH_PX, layout.rightPanelWidth + step),
+      ),
+    );
   }
 </script>
 
@@ -177,7 +180,7 @@
     onkeydown={handleResizeKeyDown}
   >
     <!-- Expanded hover/touch area wrapper -->
-    <div class="absolute left-0 -right-2 top-0 bottom-0 cursor-col-resize"></div>
+    <div class="absolute start-0 -end-2 top-0 bottom-0 cursor-col-resize"></div>
   </div>
 {/snippet}
 
@@ -199,7 +202,7 @@
 {/if}
 
 {#if showNotch}
-  <!-- A compact floating notch at the right edge, vertically centered between the top bar and
+  <!-- A compact floating notch at the inline-end edge, vertically centered between the top bar and
        the player dock (when visible), so the content keeps full horizontal width and its
        scrollbar stays clear of the trigger. -->
   <div
@@ -207,8 +210,8 @@
     role="group"
     aria-label={i18n.t("topNav.rightPanelRail", {}, "Info sidebar")}
     style:top={dockVisible ? `calc(50% - ${PLAYER_DOCK_CLEARANCE_PX / 2}px)` : "50%"}
-    style:clip-path={`path('${NOTCH_SILHOUETTE_PATH}')`}
-    class="notch-surface absolute right-0 -translate-y-1/2 z-30 h-[88px] w-[34px] flex items-center justify-center bg-brand-sidebar {themeStore.isGlassTheme
+    style:clip-path={`path('${notchSilhouettePath}')`}
+    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[88px] w-[34px] flex items-center justify-center bg-brand-sidebar {themeStore.isGlassTheme
       ? 'glass-surface'
       : ''}"
     onpointerenter={onNotchEnter}
@@ -220,7 +223,7 @@
       class="pointer-events-none absolute inset-0 w-full h-full"
       aria-hidden="true"
     >
-      <path d={NOTCH_EDGE_PATH} fill="none" stroke="var(--color-border)" stroke-width="2" />
+      <path d={notchEdgePath} fill="none" stroke="var(--color-border)" stroke-width="2" />
     </svg>
     <button
       type="button"
@@ -239,12 +242,12 @@
   <div
     bind:this={overlayEl}
     transition:fly={{
-      x: layout.rightPanelWidth,
+      x: i18n.isRtl ? -layout.rightPanelWidth : layout.rightPanelWidth,
       duration: instant ? 0 : OVERLAY_SLIDE_MS,
       easing: cubicOut,
     }}
     role="presentation"
-    class="absolute right-0 top-0 bottom-0 z-40 flex shadow-2xl float-surface"
+    class="absolute end-0 top-0 bottom-0 z-40 flex shadow-2xl float-surface"
     onpointerenter={cancelTimer}
     onpointerleave={onOverlayLeave}
   >

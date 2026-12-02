@@ -114,7 +114,7 @@
           class="w-full bg-brand-sidebar border border-brand-border focus:border-brand-accent rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none transition-colors"
         />
       </div>
-      <ArrowRight class="w-4 h-4 mb-2.5 shrink-0 text-brand-text-secondary" />
+      <ArrowRight class="w-4 h-4 mb-2.5 shrink-0 text-brand-text-secondary rtl:rotate-180" />
       <div class="flex flex-col gap-1.5 flex-1 min-w-0">
         <label for="genre-alias-canonical" class="text-xs font-medium text-brand-text-secondary">
           {i18n.t("songTags.canonicalLabel", {}, "Treat as")}
@@ -147,11 +147,11 @@
         {i18n.t("songTags.aliasesEmpty", {}, "No aliases yet.")}
       </p>
     {:else}
-      <ul class="flex flex-col divide-y divide-brand-border/40 max-h-64 overflow-y-auto pr-6">
+      <ul class="flex flex-col divide-y divide-brand-border/40 max-h-64 overflow-y-auto pe-6">
         {#each tagsStore.genreAliases as entry (entry.alias)}
           <li class="flex items-center gap-2 py-2 text-sm">
             <span class="truncate text-brand-text-primary">{entry.alias}</span>
-            <ArrowRight class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
+            <ArrowRight class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary rtl:rotate-180" />
             <span class="truncate text-brand-text-primary flex-1">{entry.canonical}</span>
             <span class="text-xs text-brand-text-secondary shrink-0">
               {i18n.plural("songTags.aliasSongCount", entry.song_count)}

@@ -213,7 +213,7 @@
       <div
         class="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-brand-border bg-brand-sidebar/80 shrink-0"
       >
-        <div class="flex items-center gap-2.5 min-w-0 mr-2">
+        <div class="flex items-center gap-2.5 min-w-0 me-2">
           <Mic class="w-5 h-5 text-brand-accent shrink-0" />
           <h2
             id="artist-editor-title"
@@ -437,7 +437,7 @@
                   <div class="relative sm:w-40 shrink-0">
                     <select
                       bind:value={link.platform}
-                      class="w-full appearance-none pl-8 pr-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
+                      class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
                     >
                       {#each SOCIAL_PLATFORMS as p (p.id)}
                         <option value={p.id}>
@@ -450,7 +450,7 @@
                       {/each}
                     </select>
                     <div
-                      class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
+                      class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
                     >
                       <SocialIcon platform={link.platform} size={14} />
                     </div>

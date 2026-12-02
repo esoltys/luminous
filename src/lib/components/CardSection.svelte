@@ -42,7 +42,9 @@
           class="group flex items-center gap-1 text-xl font-semibold text-brand-text-primary hover:text-brand-accent-text transition-colors"
         >
           {title}
-          <ChevronRight class="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <ChevronRight
+            class="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180"
+          />
         </button>
       {:else if title}
         <h2 class="text-xl font-semibold text-brand-text-primary">{title}</h2>
@@ -51,7 +53,7 @@
         {@render headerExtra()}
       {/if}
       {#if onViewModeChange}
-        <div class="ml-auto">
+        <div class="ms-auto">
           <ViewModeToggle mode={viewMode} onChange={onViewModeChange} />
         </div>
       {/if}

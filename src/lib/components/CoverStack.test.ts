@@ -112,7 +112,7 @@ describe("CoverStack.svelte", () => {
       });
 
       const badge = await waitFor(() => getByText("3"));
-      expect(badge.closest("div")).toHaveClass("top-1", "left-1");
+      expect(badge.closest("div")).toHaveClass("top-1", "start-1");
       expect(badge.closest("div")).not.toHaveClass("right-1");
     });
 

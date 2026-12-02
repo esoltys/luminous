@@ -453,7 +453,7 @@
                 <div class="relative sm:w-40 shrink-0">
                   <select
                     bind:value={link.platform}
-                    class="w-full appearance-none pl-8 pr-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
+                    class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
                   >
                     {#each ALBUM_LINK_PLATFORMS as p (p.id)}
                       <option value={p.id}>
@@ -466,7 +466,7 @@
                     {/each}
                   </select>
                   <div
-                    class="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
+                    class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
                   >
                     <SocialIcon platform={link.platform} size={14} />
                   </div>

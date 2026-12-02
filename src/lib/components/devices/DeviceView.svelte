@@ -227,8 +227,8 @@
   }
 </script>
 
-<!-- Right padding belongs to each part, so scrollable ones scroll at the window edge. -->
-<div class="flex-1 min-h-0 flex flex-col pl-6 pt-6 gap-4 pb-dock" data-testid="device-view">
+<!-- Inline-end padding belongs to each part, so scrollable ones scroll at the window edge. -->
+<div class="flex-1 min-h-0 flex flex-col ps-6 pt-6 gap-4 pb-dock" data-testid="device-view">
   {#if preview}
     <DeviceSyncPreview
       {device}
@@ -238,7 +238,7 @@
       onstarted={() => (preview = null)}
     />
   {:else}
-    <header class="mr-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+    <header class="me-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="min-w-0 flex-1">
         {#if renaming}
           <div class="flex items-center gap-2">
@@ -319,7 +319,7 @@
     </header>
 
     {#if tab === "sync"}
-      <section class="mr-6 rounded-xl border border-brand-border/40 bg-brand-sidebar/40 px-4 py-3">
+      <section class="me-6 rounded-xl border border-brand-border/40 bg-brand-sidebar/40 px-4 py-3">
         <DeviceSyncProjection
           {device}
           plan={syncPlan}
@@ -328,7 +328,7 @@
         />
       </section>
     {:else if storage}
-      <section class="mr-6 rounded-xl border border-brand-border/40 bg-brand-sidebar/40 px-4 py-3">
+      <section class="me-6 rounded-xl border border-brand-border/40 bg-brand-sidebar/40 px-4 py-3">
         <DeviceStorageGauge {device} {storage}>
           {#snippet switcher()}
             {#if device.storages.length > 1}
@@ -358,7 +358,7 @@
     {/if}
 
     {#snippet tablist()}
-      <div class="mr-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
+      <div class="me-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
         {#each ["sync", "files"] as const as t (t)}
           <button
             class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
@@ -376,7 +376,7 @@
 
     {#if tab === "files"}
       {@render tablist()}
-      <div class="flex-1 min-h-0 flex mr-6">
+      <div class="flex-1 min-h-0 flex me-6">
         <FileBrowser
           source={browsed}
           path={location.path}

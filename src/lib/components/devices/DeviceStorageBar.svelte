@@ -12,8 +12,8 @@
   import "./storageTones.css";
 
   /**
-   * One storage drawn to scale (#839): `slices` from the left, the reserve
-   * kept free for the device at the right end of the capacity, and anything
+   * One storage drawn to scale (#839): `slices` from the inline-start edge, the
+   * reserve kept free for the device at the inline-end of the capacity, and anything
    * past the capacity in the warning colour. Values are the backend's; this
    * only lays them out. Never animated: it changes on every checkbox click.
    */
@@ -43,7 +43,7 @@
 
 <div class="relative w-full min-w-0 {height}" role="img" aria-label={label}>
   <div
-    class="absolute inset-y-0 left-0 rounded-[3px] bg-brand-border/25 border border-brand-border/40"
+    class="absolute inset-y-0 start-0 rounded-[3px] bg-brand-border/25 border border-brand-border/40"
     style:width={pct(capacityBytes)}
   ></div>
   <div class="absolute inset-0 flex overflow-hidden rounded-[3px]" aria-hidden="true">
@@ -57,23 +57,23 @@
   {#if reserveBytes > 0 && capacityBytes > 0}
     <span
       class="absolute inset-y-0 storage-tone-reserve"
-      style:left={pct(capacityBytes - reserveBytes)}
+      style:inset-inline-start={pct(capacityBytes - reserveBytes)}
       style:width={pct(reserveBytes)}
       aria-hidden="true"
     ></span>
   {/if}
   {#if overBytes > 0}
     <span
-      class="absolute inset-y-0 rounded-r-[3px] storage-tone-over"
-      style:left={pct(capacityBytes)}
+      class="absolute inset-y-0 rounded-e-[3px] storage-tone-over"
+      style:inset-inline-start={pct(capacityBytes)}
       style:width={pct(overBytes)}
       aria-hidden="true"
     ></span>
   {/if}
   {#if scale > capacityBytes || scaleBytes !== undefined}
     <span
-      class="absolute -inset-y-1 w-0.5 -translate-x-full bg-brand-text-primary/80"
-      style:left={pct(capacityBytes)}
+      class="absolute -inset-y-1 w-0.5 -translate-x-full rtl:translate-x-full bg-brand-text-primary/80"
+      style:inset-inline-start={pct(capacityBytes)}
       aria-hidden="true"
     ></span>
   {/if}

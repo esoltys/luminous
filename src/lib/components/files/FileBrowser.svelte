@@ -6,6 +6,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import { formatFileSize } from "../../utils/formatters";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
+  import { inlineArrowResizeStep, inlineResizeDelta } from "../../utils/rtl";
   import type {
     DirListing,
     FileEntry,
@@ -144,8 +145,10 @@
     const handle = event.currentTarget as HTMLElement;
     const startX = event.clientX;
     const startWidth = columnWidth;
+    const rtl = i18n.isRtl;
     handle.setPointerCapture(event.pointerId);
-    const move = (e: PointerEvent) => setColumnWidth(startWidth + e.clientX - startX);
+    const move = (e: PointerEvent) =>
+      setColumnWidth(startWidth + inlineResizeDelta(e.clientX - startX, "start", rtl));
     const end = () => {
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", end);
@@ -157,8 +160,7 @@
   }
 
   function columnResizeKey(event: KeyboardEvent) {
-    const step =
-      event.key === "ArrowLeft" ? -COLUMN_STEP_PX : event.key === "ArrowRight" ? COLUMN_STEP_PX : 0;
+    const step = inlineArrowResizeStep(event.key, COLUMN_STEP_PX, "start", i18n.isRtl);
     if (step === 0) return;
     event.preventDefault();
     setColumnWidth(columnWidth + step);
@@ -317,11 +319,11 @@
         }
         break;
       }
-      case "ArrowRight":
+      case i18n.isRtl ? "ArrowLeft" : "ArrowRight":
       case "Enter":
         focusColumn(column + 1);
         break;
-      case "ArrowLeft":
+      case i18n.isRtl ? "ArrowRight" : "ArrowLeft":
         if (column > 0 && isShown(column - 1)) focusColumn(column - 1);
         else if (dir.length > 0) onnavigate(dir);
         break;
@@ -375,14 +377,14 @@
         }
         break;
       }
-      case "ArrowRight":
+      case i18n.isRtl ? "ArrowLeft" : "ArrowRight":
         if (entry?.isDir) openFolder(path, entry.name);
         break;
       case "Enter":
         if (entry?.isDir) openFolder(path, entry.name);
         else if (entry) onactivate(entry);
         break;
-      case "ArrowLeft":
+      case i18n.isRtl ? "ArrowRight" : "ArrowLeft":
         if (column > 0 && isShown(column - 1)) focusColumn(column - 1);
         else if (path.length > 0) onnavigate(path.slice(0, -1));
         break;
@@ -577,7 +579,7 @@
       <div
         bind:this={columnEls[column]}
         style:width="{columnWidth}px"
-        class="shrink-0 min-h-0 {visibility} flex-col border-r border-brand-border/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent/50"
+        class="shrink-0 min-h-0 {visibility} flex-col border-e border-brand-border/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent/50"
         role="listbox"
         tabindex="0"
         aria-label={columnLabel(dir)}
@@ -595,7 +597,7 @@
             {#snippet children({ item: entry }: { item: FileEntry })}
               {@const selected = path[dir.length] === entry.name}
               <button
-                class="w-full h-[31px] flex items-center gap-2 px-2.5 rounded-md text-[13px] text-left transition-colors {selected
+                class="w-full h-[31px] flex items-center gap-2 px-2.5 rounded-md text-[13px] text-start transition-colors {selected
                   ? 'bg-brand-accent/20 text-brand-text-primary font-semibold'
                   : 'text-brand-text-primary hover:bg-brand-accent/10'} {MUTED.includes(
                   entry.status,
@@ -615,7 +617,9 @@
                     {statusLabel(entry)}
                   </span>
                 {:else}
-                  <CaretRightIcon class="w-3 h-3 shrink-0 text-brand-text-secondary" />
+                  <CaretRightIcon
+                    class="w-3 h-3 shrink-0 text-brand-text-secondary rtl:rotate-180"
+                  />
                 {/if}
               </button>
             {/snippet}
@@ -629,7 +633,7 @@
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div
-        class="{visibility} relative z-10 w-2 -ml-2 shrink-0 cursor-col-resize touch-none justify-end outline-none group/resize focus-visible:bg-brand-accent/20"
+        class="{visibility} relative z-10 w-2 -ms-2 shrink-0 cursor-col-resize touch-none justify-end outline-none group/resize focus-visible:bg-brand-accent/20"
         role="separator"
         aria-orientation="vertical"
         aria-label={i18n.t("files.resizeFolders")}
@@ -653,7 +657,7 @@
           <button
             type="button"
             onclick={() => toggleSort("name")}
-            class="flex-1 min-w-0 pl-6 text-left hover:text-brand-text-primary transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:text-brand-accent-text"
+            class="flex-1 min-w-0 ps-6 text-start hover:text-brand-text-primary transition-colors flex items-center gap-1 focus-visible:outline-none focus-visible:text-brand-accent-text"
             aria-label={i18n.t("files.columnName")}
           >
             <span class="truncate">{i18n.t("files.columnName")}</span>
@@ -664,7 +668,7 @@
           <button
             type="button"
             onclick={() => toggleSort("fileType")}
-            class="w-12 shrink-0 hidden @lg:flex items-center gap-1 text-left hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
+            class="w-12 shrink-0 hidden @lg:flex items-center gap-1 text-start hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
             aria-label={i18n.t("files.columnType")}
           >
             <span class="truncate">{i18n.t("files.columnType")}</span>
@@ -675,7 +679,7 @@
           <button
             type="button"
             onclick={() => toggleSort("size")}
-            class="w-16 shrink-0 hidden @lg:flex items-center justify-end gap-1 text-right hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
+            class="w-16 shrink-0 hidden @lg:flex items-center justify-end gap-1 text-end hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
             aria-label={i18n.t("files.columnSize")}
           >
             <span class="truncate">{i18n.t("files.columnSize")}</span>
@@ -686,7 +690,7 @@
           <button
             type="button"
             onclick={() => toggleSort("status")}
-            class="w-40 shrink-0 hidden @md:flex items-center gap-1 text-left hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
+            class="w-40 shrink-0 hidden @md:flex items-center gap-1 text-start hover:text-brand-text-primary transition-colors focus-visible:outline-none focus-visible:text-brand-accent-text"
             aria-label={i18n.t("files.columnInLibrary")}
           >
             <span class="truncate">{i18n.t("files.columnInLibrary")}</span>
@@ -730,11 +734,11 @@
           </div>
         {:else}
           <div class="relative flex-1 min-h-0 flex">
-            <!-- pr-16 / right-10 clears the 34px right-edge info notch (RightPanelHost) when unpinned. -->
+            <!-- pe-16 / end-10 clears the 34px inline-end info notch (RightPanelHost) when unpinned. -->
             <div
               bind:this={columnEls[column]}
               class="flex-1 min-h-0 p-1.5 {windowLayoutStore.hasRightNotch && sortColumn === 'name'
-                ? 'pr-16'
+                ? 'pe-16'
                 : ''} outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent/50"
               role="listbox"
               tabindex="0"
@@ -810,7 +814,7 @@
                       {entry.fileType ?? ""}
                     </span>
                     <span
-                      class="w-16 shrink-0 text-right text-[11px] tabular-nums text-brand-text-secondary hidden @lg:block"
+                      class="w-16 shrink-0 text-end text-[11px] tabular-nums text-brand-text-secondary hidden @lg:block"
                     >
                       {entry.isDir || entry.size === null ? "" : formatFileSize(entry.size)}
                     </span>
@@ -831,8 +835,8 @@
             {#if sortColumn === "name"}
               <div
                 class="absolute {windowLayoutStore.hasRightNotch
-                  ? 'right-10'
-                  : 'right-2'} top-2 bottom-2 pointer-events-auto z-20"
+                  ? 'end-10'
+                  : 'end-2'} top-2 bottom-2 pointer-events-auto z-20"
               >
                 <AlphabetScrubber
                   items={sortedEntries}

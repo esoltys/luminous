@@ -132,7 +132,7 @@
           value={band.kind}
           onchange={(e) =>
             onchange(idx, { ...band, kind: e.currentTarget.value as ParametricKind })}
-          class="w-full bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded pl-2 pr-6 py-1 outline-none focus:border-brand-accent"
+          class="w-full bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded ps-2 pe-6 py-1 outline-none focus:border-brand-accent"
           chevronPosition="0.375rem"
         >
           {#each KINDS as k}

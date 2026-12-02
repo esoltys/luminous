@@ -466,7 +466,7 @@
   // Column-header button layouts; HEADER_META picks one per column. Weight and size come from the
   // header row's `label-heading`, so the buttons only carry layout and hover.
   const HEADER_BTN_LEFT =
-    "text-left hover:text-brand-text-primary transition-colors flex items-center gap-1 min-w-0 w-full";
+    "text-start hover:text-brand-text-primary transition-colors flex items-center gap-1 min-w-0 w-full";
   const HEADER_BTN_CENTER_TEXT =
     "text-center hover:text-brand-text-primary transition-colors flex items-center justify-center gap-1 min-w-0 w-full";
   const HEADER_BTN_CENTER_ICON =
@@ -664,7 +664,7 @@
 
 {#snippet bodyCell(col: (typeof SONG_TABLE_COLUMNS)[number], song: Song, row: SongTableRow)}
   {#if col.key === "track"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatTrackNumber(
         song.track,
         song.disc,
@@ -673,7 +673,7 @@
       )}
     </div>
   {:else if col.key === "title"}
-    <div class="font-medium truncate pr-4 flex items-center gap-2 min-w-0">
+    <div class="font-medium truncate pe-4 flex items-center gap-2 min-w-0">
       <!-- Live stations have no embedded/folder/album art to query by songId. -->
       <CoverArt
         songId={isLiveSong(song) ? undefined : song.id}
@@ -707,7 +707,7 @@
       </span>
     </div>
   {:else if col.key === "artist"}
-    <div class="{secondaryColor(song)} truncate pr-4 flex items-center min-w-0">
+    <div class="{secondaryColor(song)} truncate pe-4 flex items-center min-w-0">
       {#if isLiveSong(song)}
         <span class="{secondaryColor(song)} truncate min-w-0">—</span>
       {:else if disabledPlaceholder && rowDisabled(row)}
@@ -735,7 +735,7 @@
       {/if}
     </div>
   {:else if col.key === "album"}
-    <div class="{secondaryColor(song)} truncate pr-4 flex items-center min-w-0">
+    <div class="{secondaryColor(song)} truncate pe-4 flex items-center min-w-0">
       {#if disabledPlaceholder && rowDisabled(row)}
         <span class="text-brand-text-secondary italic text-xs truncate min-w-0">
           {song.album ?? ""}
@@ -757,14 +757,14 @@
     </div>
   {:else if col.key === "composer"}
     <div
-      class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium"
+      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.composer}
     >
       {song.composer || "—"}
     </div>
   {:else if col.key === "album_artist"}
     <div
-      class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium"
+      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.album_artist}
     >
       {song.album_artist || "—"}
@@ -773,7 +773,7 @@
     {@const artistKey = song.album_artist || song.artist || ""}
     {@const profile = collectionStore.getArtistProfile(artistKey)}
     {@const tags = profile?.tags ?? []}
-    <div class="truncate pr-2 min-w-0" title={tags.join("; ")}>
+    <div class="truncate pe-2 min-w-0" title={tags.join("; ")}>
       {#if tags.length > 0}
         <ArtistTagChips {tags} />
       {:else}
@@ -785,7 +785,7 @@
     <div
       class="{secondaryColor(
         song,
-      )} truncate pr-2 min-w-0 text-xs font-semibold code-caps flex items-center gap-1"
+      )} truncate pe-2 min-w-0 text-xs font-semibold code-caps flex items-center gap-1"
     >
       <span>{song.filetype ? song.filetype.toUpperCase() : "—"}</span>
       <!-- Verdict at a glance; the info sidebar's Format row carries the details (#2535). -->
@@ -808,15 +808,15 @@
       {/if}
     </div>
   {:else if col.key === "year"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {song.year || "—"}
     </div>
   {:else if col.key === "originalyear"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {song.originalyear || "—"}
     </div>
   {:else if col.key === "genre"}
-    <div class="truncate pr-2 min-w-0" title={song.genre}>
+    <div class="truncate pe-2 min-w-0" title={song.genre}>
       {#if song.genre}
         <GenreChips genre={song.genre} />
       {:else}
@@ -825,17 +825,17 @@
     </div>
   {:else if col.key === "grouping"}
     <div
-      class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium"
+      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.grouping}
     >
       {song.grouping || "—"}
     </div>
   {:else if col.key === "bpm"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatBpm(song.bpm) ?? "—"}
     </div>
   {:else if col.key === "initial_key"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {song.initial_key || "—"}
     </div>
   {:else if col.key === "musicbrainz_id"}
@@ -849,23 +849,23 @@
       {/if}
     </div>
   {:else if col.key === "bitrate"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {song.bitrate ? `${song.bitrate}k` : "—"}
     </div>
   {:else if col.key === "samplerate"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatSampleRate(song.samplerate)}
     </div>
   {:else if col.key === "bitdepth"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatBitDepth(song.bitdepth)}
     </div>
   {:else if col.key === "channels"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatChannels(song.channels)}
     </div>
   {:else if col.key === "filesize"}
-    <div class="{secondaryColor(song)} truncate pr-2 min-w-0 text-xs font-medium">
+    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
       {formatFileSize(song.filesize)}
     </div>
   {:else if col.key === "rating"}
@@ -900,12 +900,12 @@
         : formatDuration(song.length_nanosec)}
     </div>
   {:else if col.key === "path"}
-    <div class="{secondaryColor(song)} truncate pr-4 min-w-0 text-xs font-medium" title={song.path}>
+    <div class="{secondaryColor(song)} truncate pe-4 min-w-0 text-xs font-medium" title={song.path}>
       {song.path || "—"}
     </div>
   {:else if col.key === "library"}
     {@const dir = collectionStore.getDirectoryForPath(song.path)}
-    <div class="truncate pr-2 min-w-0 flex items-center">
+    <div class="truncate pe-2 min-w-0 flex items-center">
       {#if dir}
         <LibraryBadge directory={dir} size="xs" />
       {:else if song.source === "opened_file"}
@@ -1046,7 +1046,7 @@
       {disabled ? 'opacity-50 cursor-not-allowed' : ''}
       {song && !disabled ? 'cursor-grab active:cursor-grabbing' : ''}
       {selectedKeys.has(row.key)
-      ? 'bg-brand-accent/20 border-l-2 border-brand-accent text-brand-accent-text-hover'
+      ? 'bg-brand-accent/20 border-s-2 border-brand-accent text-brand-accent-text-hover'
       : song && rowIsPlaying(row)
         ? 'bg-brand-accent/10'
         : ''}

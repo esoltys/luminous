@@ -51,7 +51,7 @@
 />
 
 <div class="flex flex-wrap items-center gap-1.5 pt-1">
-  <span class="text-[11px] text-brand-text-secondary mr-1">
+  <span class="text-[11px] text-brand-text-secondary me-1">
     {i18n.t("organizer.placeholders")}:
   </span>
   {#each VARIABLE_CHIPS as chip}

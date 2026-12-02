@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import type { Component, Snippet } from "svelte";
   import { CaretRightIcon as CaretRight } from "phosphor-svelte";
+  import { i18n } from "../stores/i18n.svelte";
   import { viewportBottomLimitPx } from "../utils/viewport";
   import { portal } from "../utils/portal";
   import {
@@ -35,11 +36,16 @@
   const maxHeight = $derived(Math.max(0, bottomLimit - VIEWPORT_EDGE_PADDING_PX));
   const left = $derived.by(() => {
     if (!triggerRect || typeof window === "undefined") return 0;
-    const opensLeft = triggerRect.right + width + VIEWPORT_EDGE_PADDING_PX > window.innerWidth;
+    const fitsRight = triggerRect.right + width + VIEWPORT_EDGE_PADDING_PX <= window.innerWidth;
+    const fitsLeft = triggerRect.left - width - VIEWPORT_EDGE_PADDING_PX >= 0;
+    const opensLeft = i18n.isRtl ? fitsLeft || !fitsRight : !fitsRight && fitsLeft;
     // Overlap the trigger by 2px so the pointer never crosses a gap that
     // would fire mouseleave before it reaches the flyout.
     const x = opensLeft ? triggerRect.left + 2 - width : triggerRect.right - 2;
-    return Math.max(VIEWPORT_EDGE_PADDING_PX, x);
+    return Math.max(
+      VIEWPORT_EDGE_PADDING_PX,
+      Math.min(x, window.innerWidth - width - VIEWPORT_EDGE_PADDING_PX),
+    );
   });
   const top = $derived(
     triggerRect
@@ -84,7 +90,7 @@
 <div bind:this={triggerEl} onmouseenter={open} onmouseleave={scheduleClose}>
   <button
     type="button"
-    class="w-full text-left px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary {isOpen
+    class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary {isOpen
       ? 'bg-brand-main text-brand-text-primary'
       : 'text-brand-text-primary'}"
     role="menuitem"
@@ -92,7 +98,8 @@
     aria-expanded={isOpen}
     onclick={() => (isOpen ? close() : open())}
     onkeydown={(e) => {
-      if (e.key === "ArrowRight" || e.key === "Enter") {
+      const openKey = i18n.isRtl ? "ArrowLeft" : "ArrowRight";
+      if (e.key === openKey || e.key === "Enter") {
         e.preventDefault();
         open();
       }
@@ -101,7 +108,9 @@
     <Icon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
     <span class="flex-1">{label}</span>
     <CaretRight
-      class="w-3 h-3 shrink-0 text-brand-text-secondary {isOpen ? 'text-brand-text-primary' : ''}"
+      class="w-3 h-3 shrink-0 text-brand-text-secondary rtl:rotate-180 {isOpen
+        ? 'text-brand-text-primary'
+        : ''}"
     />
   </button>
 </div>
@@ -118,7 +127,8 @@
     onmouseenter={open}
     onmouseleave={scheduleClose}
     onkeydown={(e) => {
-      if (e.key === "ArrowLeft" || e.key === "Escape") {
+      const closeKey = i18n.isRtl ? "ArrowRight" : "ArrowLeft";
+      if (e.key === closeKey || e.key === "Escape") {
         e.preventDefault();
         close();
       }
