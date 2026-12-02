@@ -148,6 +148,7 @@
     window.addEventListener("resize", measure);
     const observer = new ResizeObserver(measure);
     observer.observe(body);
+    if (tableContainer) observer.observe(tableContainer);
     return () => {
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", measure);
