@@ -82,6 +82,45 @@ pub struct CorruptSongItem {
     pub verified_at: i64,
 }
 
+/// Category of an audio health or provenance issue (#2560).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AudioIssueCategory {
+    Integrity,
+    Provenance,
+}
+
+/// Severity level of an audio issue (#2560).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AudioIssueSeverity {
+    High = 0,
+    Medium = 1,
+    Low = 2,
+}
+
+/// Key identifying a dismissible audio issue on a specific track (#2560).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AudioIssueKey {
+    pub song_id: i64,
+    pub issue_code: String,
+}
+
+/// Unified audio integrity or provenance issue with full track metadata (#2560).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AudioIssueItem {
+    pub song: Song,
+    pub category: AudioIssueCategory,
+    pub severity: AudioIssueSeverity,
+    pub issue_code: String,
+    pub error_detail: Option<String>,
+    pub cutoff_hz: Option<u32>,
+    pub effective_bit_depth: Option<u32>,
+    pub effective_sample_rate: Option<u32>,
+    pub fixable: bool,
+    pub checked_at: i64,
+}
+
 /// Fresh integrity warning or corruption record for a single local track.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SongIntegrityIssue {
@@ -102,6 +141,7 @@ pub struct CurationOverview {
     pub duplicate_groups: Vec<DuplicateTrackGroup>,
     pub corrupt_songs: Vec<CorruptSongItem>,
     pub integrity_warnings: Vec<CorruptSongItem>,
+    pub audio_issues: Vec<AudioIssueItem>,
 }
 
 /// Common CTEs computing top genres per album and pre-ordering tracks for album aggregation.
@@ -339,26 +379,26 @@ pub(crate) fn query_missing_core_tags_song_ids(conn: &Connection) -> Result<Vec<
     Ok(ids)
 }
 
-/// Returns local lossless tracks flagged with suspected lossy transcode or upsampling warnings.
-///
-/// Safely probes SQLite table metadata for the `provenance` column (#1373). If the column is
-/// not present in the current database schema, returns an empty vector without raising an error.
-pub(crate) fn query_suspected_provenance_songs(conn: &Connection) -> Result<Vec<Song>> {
-    let mut pragma_stmt =
-        conn.prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'provenance' LIMIT 1")?;
-    let mut rows = pragma_stmt.query([])?;
-    if rows.next()?.is_none() {
-        return Ok(Vec::new());
-    }
+const SUSPECTED_PROVENANCE_VERDICTS_SQL: &str =
+    "'suspected_lossy', 'suspected_upsampled', 'padded_bit_depth'";
 
+/// Returns local lossless tracks flagged with suspected lossy transcode, upsampling,
+/// or padded bit-depth warnings from `song_provenance` (#1373, #2560).
+pub(crate) fn query_suspected_provenance_songs(conn: &Connection) -> Result<Vec<Song>> {
     let sql = format!(
-        "SELECT {} FROM songs
+        "SELECT {cols}
+         FROM song_provenance p
+         JOIN songs s ON s.id = p.song_id
          WHERE {local_where}
-           AND filetype IN (1, 6)
-           AND provenance IS NOT NULL AND TRIM(provenance) != '' AND provenance != 'authentic'
-         ORDER BY COALESCE(album_artist_sort, album_artist), COALESCE(albumsort, album), disc, track",
-        crate::collection::SONG_SELECT_COLS,
-        local_where = playable_local_song_where("")
+           AND s.filetype IN ({lossless})
+           AND {fresh}
+           AND p.verdict IN ({verdicts})
+         ORDER BY COALESCE(s.album_artist_sort, s.album_artist), COALESCE(s.albumsort, s.album), s.disc, s.track",
+        cols = crate::collection::SONG_SELECT_COLS_QUALIFIED,
+        local_where = playable_local_song_where("s"),
+        lossless = crate::provenance::LOSSLESS_FILETYPES_SQL,
+        fresh = crate::db::sql_stamp_fresh("p"),
+        verdicts = SUSPECTED_PROVENANCE_VERDICTS_SQL,
     );
 
     let mut stmt = conn.prepare(&sql)?;
@@ -1192,6 +1232,313 @@ fn extra_duplicate_copies(groups: &[DuplicateTrackGroup]) -> Vec<i64> {
         .collect()
 }
 
+/// Maps a `song_integrity` row's status and detail string to `(severity, issue_code, fixable)`.
+pub(crate) fn classify_integrity_issue(
+    status: &str,
+    error_detail: Option<&str>,
+    is_local_flac: bool,
+) -> (AudioIssueSeverity, &'static str, bool) {
+    let detail = error_detail.unwrap_or("");
+    if detail.contains("MD5 checksum mismatch") {
+        return (AudioIssueSeverity::Low, "checksum_mismatch", is_local_flac);
+    }
+    if detail.starts_with("Empty audio file") {
+        return (AudioIssueSeverity::High, "empty_file", false);
+    }
+    if detail.starts_with("Container or format probe failed") {
+        return (AudioIssueSeverity::High, "unrecognized_format", false);
+    }
+    if detail.starts_with("Zero audio frames decoded") {
+        return (AudioIssueSeverity::High, "no_playable_audio", false);
+    }
+    if detail.contains("premature end-of-file") || detail.starts_with("Truncated") {
+        return if status == "warning" {
+            (AudioIssueSeverity::Medium, "minor_truncation", false)
+        } else {
+            (AudioIssueSeverity::High, "incomplete_file", false)
+        };
+    }
+    if detail.starts_with("Corrupt ") {
+        return (AudioIssueSeverity::High, "damaged_audio_data", false);
+    }
+    if status == "warning" {
+        return (AudioIssueSeverity::Medium, "minor_truncation", false);
+    }
+    (AudioIssueSeverity::High, "unreadable_stream", false)
+}
+
+/// Maps a `song_provenance` verdict string to `(severity, issue_code)`.
+pub(crate) fn classify_provenance_verdict(
+    verdict: &str,
+) -> Option<(AudioIssueSeverity, &'static str)> {
+    match verdict {
+        "suspected_lossy" => Some((AudioIssueSeverity::Medium, "suspected_lossy")),
+        "suspected_upsampled" => Some((AudioIssueSeverity::Low, "suspected_upsampled")),
+        "padded_bit_depth" => Some((AudioIssueSeverity::Low, "padded_bit_depth")),
+        _ => None,
+    }
+}
+
+fn query_dismissed_audio_issue_keys(
+    conn: &Connection,
+) -> Result<std::collections::HashSet<(i64, String)>> {
+    let dismissed_sql = format!(
+        "SELECT d.song_id, d.issue_code
+         FROM dismissed_audio_issues d
+         JOIN songs s ON s.id = d.song_id
+         WHERE {fresh}",
+        fresh = crate::db::sql_stamp_fresh("d")
+    );
+    let mut dismissed_stmt = conn.prepare(&dismissed_sql)?;
+    let keys = dismissed_stmt
+        .query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })?
+        .filter_map(|r| r.ok())
+        .collect();
+    Ok(keys)
+}
+
+fn append_integrity_audio_issues(
+    conn: &Connection,
+    dismissed: &std::collections::HashSet<(i64, String)>,
+    items: &mut Vec<AudioIssueItem>,
+) -> Result<()> {
+    let integrity_sql = format!(
+        "SELECT i.status, i.error_detail, i.verified_at, {cols}
+         FROM song_integrity i
+         JOIN songs s ON s.id = i.song_id
+         WHERE {local_where}
+           AND i.status IN ('corrupt', 'warning')
+           AND {fresh}",
+        cols = crate::collection::SONG_SELECT_COLS_QUALIFIED,
+        local_where = local_song_where("s"),
+        fresh = crate::db::sql_stamp_fresh("i"),
+    );
+    let mut integrity_stmt = conn.prepare(&integrity_sql)?;
+    let integrity_rows = integrity_stmt.query_map([], |row| {
+        let status: String = row.get(0)?;
+        let error_detail: Option<String> = row.get(1)?;
+        let verified_at: i64 = row.get(2)?;
+        let song = crate::collection::row_to_song_at(row, 3)?;
+        Ok((status, error_detail, verified_at, song))
+    })?;
+    for row in integrity_rows {
+        let (status, error_detail, verified_at, song) = row?;
+        let is_local_flac =
+            song.filetype == crate::models::FileType::Flac && song.source.is_local();
+        let (severity, issue_code, fixable) =
+            classify_integrity_issue(&status, error_detail.as_deref(), is_local_flac);
+        if dismissed.contains(&(song.id, issue_code.to_string())) {
+            continue;
+        }
+        items.push(AudioIssueItem {
+            song,
+            category: AudioIssueCategory::Integrity,
+            severity,
+            issue_code: issue_code.to_string(),
+            error_detail: Some(error_detail.unwrap_or_else(|| "Corrupted file".to_string())),
+            cutoff_hz: None,
+            effective_bit_depth: None,
+            effective_sample_rate: None,
+            fixable,
+            checked_at: verified_at,
+        });
+    }
+    Ok(())
+}
+
+fn append_provenance_audio_issues(
+    conn: &Connection,
+    dismissed: &std::collections::HashSet<(i64, String)>,
+    items: &mut Vec<AudioIssueItem>,
+) -> Result<()> {
+    let provenance_sql = format!(
+        "SELECT p.verdict, p.cutoff_hz, p.effective_bit_depth, p.effective_sample_rate, p.details, p.analyzed_at, {cols}
+         FROM song_provenance p
+         JOIN songs s ON s.id = p.song_id
+         WHERE {local_where}
+           AND s.filetype IN ({lossless})
+           AND {fresh}
+           AND p.verdict IN ({verdicts})",
+        cols = crate::collection::SONG_SELECT_COLS_QUALIFIED,
+        local_where = playable_local_song_where("s"),
+        lossless = crate::provenance::LOSSLESS_FILETYPES_SQL,
+        fresh = crate::db::sql_stamp_fresh("p"),
+        verdicts = SUSPECTED_PROVENANCE_VERDICTS_SQL,
+    );
+    let mut provenance_stmt = conn.prepare(&provenance_sql)?;
+    let provenance_rows = provenance_stmt.query_map([], |row| {
+        let verdict: String = row.get(0)?;
+        let cutoff_hz: Option<u32> = row.get(1)?;
+        let effective_bit_depth: Option<u32> = row.get(2)?;
+        let effective_sample_rate: Option<u32> = row.get(3)?;
+        let details: Option<String> = row.get(4)?;
+        let analyzed_at: i64 = row.get(5)?;
+        let song = crate::collection::row_to_song_at(row, 6)?;
+        Ok((
+            verdict,
+            cutoff_hz,
+            effective_bit_depth,
+            effective_sample_rate,
+            details,
+            analyzed_at,
+            song,
+        ))
+    })?;
+    for row in provenance_rows {
+        let (
+            verdict,
+            cutoff_hz,
+            effective_bit_depth,
+            effective_sample_rate,
+            details,
+            analyzed_at,
+            song,
+        ) = row?;
+        let Some((severity, issue_code)) = classify_provenance_verdict(&verdict) else {
+            continue;
+        };
+        if dismissed.contains(&(song.id, issue_code.to_string())) {
+            continue;
+        }
+        items.push(AudioIssueItem {
+            song,
+            category: AudioIssueCategory::Provenance,
+            severity,
+            issue_code: issue_code.to_string(),
+            error_detail: details,
+            cutoff_hz,
+            effective_bit_depth,
+            effective_sample_rate,
+            fixable: false,
+            checked_at: analyzed_at,
+        });
+    }
+    Ok(())
+}
+
+/// Queries active (non-dismissed) audio integrity and provenance issues with full `Song` metadata,
+/// sorted by severity (`high` -> `medium` -> `low`), `issue_code`, and `added DESC` (#2560).
+pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem>> {
+    let dismissed = query_dismissed_audio_issue_keys(conn)?;
+    let mut items = Vec::new();
+    append_integrity_audio_issues(conn, &dismissed, &mut items)?;
+    append_provenance_audio_issues(conn, &dismissed, &mut items)?;
+
+    items.sort_by(|a, b| {
+        a.severity
+            .cmp(&b.severity)
+            .then_with(|| a.issue_code.cmp(&b.issue_code))
+            .then_with(|| b.song.added.cmp(&a.song.added))
+            .then_with(|| b.song.id.cmp(&a.song.id))
+    });
+
+    Ok(items)
+}
+
+/// Persists dismissals for `(song_id, issue_code)` keyed on the track's current `mtime` and
+/// `filesize`. Missing song IDs are ignored idempotently (#2560).
+pub(crate) fn dismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey]) -> Result<usize> {
+    let now = crate::clock::unix_now();
+    let tx = conn.unchecked_transaction()?;
+    let count = {
+        let mut select_stamp = tx.prepare("SELECT mtime, filesize FROM songs WHERE id = ?1")?;
+        let mut upsert = tx.prepare(
+            "INSERT OR REPLACE INTO dismissed_audio_issues (song_id, issue_code, mtime, filesize, dismissed_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
+
+        let mut count = 0;
+        for item in items {
+            let stamp: Option<(Option<i64>, Option<i64>)> = select_stamp
+                .query_row(params![item.song_id], |row| Ok((row.get(0)?, row.get(1)?)))
+                .optional()?;
+            let Some((mtime, filesize)) = stamp else {
+                continue;
+            };
+            upsert.execute(params![item.song_id, item.issue_code, mtime, filesize, now])?;
+            count += 1;
+        }
+        count
+    };
+    tx.commit()?;
+    Ok(count)
+}
+
+/// Removes persisted dismissals for `(song_id, issue_code)` idempotently (#2560).
+pub(crate) fn undismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey]) -> Result<usize> {
+    let tx = conn.unchecked_transaction()?;
+    let count = {
+        let mut del = tx
+            .prepare("DELETE FROM dismissed_audio_issues WHERE song_id = ?1 AND issue_code = ?2")?;
+        let mut count = 0;
+        for item in items {
+            count += del.execute(params![item.song_id, item.issue_code])?;
+        }
+        count
+    };
+    tx.commit()?;
+    Ok(count)
+}
+
+/// Re-runs integrity verification (and provenance analysis for lossless local tracks) for the
+/// given `song_ids`, emitting update events as appropriate (#2560).
+pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -> Result<usize> {
+    use std::collections::HashSet;
+
+    let mut seen = HashSet::new();
+    let unique_ids: Vec<i64> = song_ids
+        .iter()
+        .copied()
+        .filter(|id| seen.insert(*id))
+        .collect();
+
+    let mut verified_count = 0;
+    for song_id in unique_ids {
+        let info: Option<(i64, i64)> = {
+            let conn = db.pool.get().context("failed to get db connection")?;
+            conn.query_row(
+                "SELECT source, filetype FROM songs WHERE id = ?1",
+                params![song_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?
+        };
+        let Some((source_raw, filetype_raw)) = info else {
+            continue;
+        };
+        if !SongSource::from(source_raw).is_local() {
+            continue;
+        }
+
+        // Unreachable files (e.g. asleep drive) return Err so one missing track doesn't abort the batch.
+        let mut did_verify = false;
+        if let Ok(maybe_item) = verify_song_integrity(db, song_id) {
+            did_verify = true;
+            if let Some(item) = maybe_item {
+                let _ = app.emit("song-integrity-changed", &item);
+            }
+        }
+
+        if crate::models::FileType::from(filetype_raw).is_lossless() {
+            if let Ok(prov) = crate::provenance::verify_song_provenance(db, song_id) {
+                did_verify = true;
+                let _ = app.emit("song-provenance-changed", &prov);
+            }
+        }
+
+        if did_verify {
+            verified_count += 1;
+        }
+    }
+
+    if verified_count > 0 {
+        let _ = app.emit("library-changed", ());
+    }
+    Ok(verified_count)
+}
+
 pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> {
     crate::album_key::repair_album_keys(conn)?;
 
@@ -1203,6 +1550,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
     let suspected_provenance_songs = query_suspected_provenance_songs(conn)?;
     let corrupt_songs = query_corrupt_songs(conn)?;
     let integrity_warnings = query_integrity_warning_songs(conn)?;
+    let audio_issues = query_audio_issues(conn)?;
 
     Ok(CurationOverview {
         unillustrated_albums,
@@ -1212,6 +1560,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
         duplicate_groups,
         corrupt_songs,
         integrity_warnings,
+        audio_issues,
     })
 }
 
@@ -1687,97 +2036,75 @@ mod tests {
     }
 
     #[test]
-    fn test_suspected_provenance_query_absent_vs_present() {
+    fn test_suspected_provenance_query_joins_song_provenance() {
         let (_temp, db) = setup_test_db();
         let conn = db.pool.get().unwrap();
 
-        // 1. When provenance column is absent: returns empty list without error
+        // 1. Empty song_provenance returns empty list
         let songs = query_suspected_provenance_songs(&conn).unwrap();
         assert!(songs.is_empty());
 
-        // 2. Add provenance column dynamically
-        conn.execute("ALTER TABLE songs ADD COLUMN provenance TEXT", [])
+        let insert_track = |path: &str, title: &str, filetype: FileType, mtime: i64| -> i64 {
+            let song = Song {
+                path: Some(path.to_string()),
+                title: Some(title.to_string()),
+                artist: Some("Artist".to_string()),
+                album: Some("Album".to_string()),
+                source: SongSource::LocalFile,
+                filetype,
+                mtime: Some(mtime),
+                filesize: Some(4096),
+                unavailable: false,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.query_row("SELECT id FROM songs WHERE path = ?1", params![path], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+
+        let authentic_id =
+            insert_track("path/authentic.flac", "Authentic FLAC", FileType::Flac, 100);
+        let lossy_id = insert_track("path/lossy.flac", "Suspected Lossy", FileType::Flac, 100);
+        let upsampled_id = insert_track(
+            "path/upsampled.alac",
+            "Suspected Upsampled",
+            FileType::Alac,
+            100,
+        );
+        let padded_id = insert_track("path/padded.wav", "Padded Bit Depth", FileType::Wav, 100);
+        let stale_id = insert_track("path/stale.flac", "Stale Provenance", FileType::Flac, 200);
+        let mp3_id = insert_track("path/mp3.mp3", "MP3 Ignored", FileType::Mp3, 100);
+
+        for (id, mtime, verdict) in [
+            (authentic_id, 100, "authentic"),
+            (lossy_id, 100, "suspected_lossy"),
+            (upsampled_id, 100, "suspected_upsampled"),
+            (padded_id, 100, "padded_bit_depth"),
+            (stale_id, 100, "suspected_lossy"), // mtime 100 != song mtime 200 -> stale
+            (mp3_id, 100, "suspected_lossy"),   // non-lossless filetype -> excluded
+        ] {
+            conn.execute(
+                "INSERT INTO song_provenance (song_id, mtime, filesize, verdict)
+                 VALUES (?1, ?2, 4096, ?3)",
+                params![id, mtime, verdict],
+            )
             .unwrap();
-
-        let song_authentic = Song {
-            path: Some("path/authentic.flac".to_string()),
-            title: Some("Authentic FLAC".to_string()),
-            artist: Some("Artist".to_string()),
-            album: Some("Album".to_string()),
-            source: SongSource::LocalFile,
-            filetype: FileType::Mp3, // filetype = 1
-            unavailable: false,
-            ..Default::default()
-        };
-        upsert_song(&conn, &song_authentic).unwrap();
-        conn.execute(
-            "UPDATE songs SET provenance = 'authentic' WHERE path = 'path/authentic.flac'",
-            [],
-        )
-        .unwrap();
-
-        let song_suspected = Song {
-            path: Some("path/suspected.flac".to_string()),
-            title: Some("Suspected Transcode".to_string()),
-            artist: Some("Artist".to_string()),
-            album: Some("Album".to_string()),
-            source: SongSource::LocalFile,
-            filetype: FileType::Mp3, // filetype = 1
-            unavailable: false,
-            ..Default::default()
-        };
-        upsert_song(&conn, &song_suspected).unwrap();
-        conn.execute(
-            "UPDATE songs SET provenance = 'suspected_lossy_transcode' WHERE path = 'path/suspected.flac'",
-            [],
-        )
-        .unwrap();
-
-        let song_speex_suspected = Song {
-            path: Some("path/speex_suspected.flac".to_string()),
-            title: Some("Speex Suspected".to_string()),
-            artist: Some("Artist".to_string()),
-            album: Some("Album".to_string()),
-            source: SongSource::LocalFile,
-            filetype: FileType::OggSpeex, // filetype = 6
-            unavailable: false,
-            ..Default::default()
-        };
-        upsert_song(&conn, &song_speex_suspected).unwrap();
-        conn.execute(
-            "UPDATE songs SET provenance = 'upsampled_cutoff' WHERE path = 'path/speex_suspected.flac'",
-            [],
-        )
-        .unwrap();
-
-        // Different filetype (e.g. 2 / Flac) should NOT match `filetype IN (1, 6)`
-        let song_flac = Song {
-            path: Some("path/flac_suspected.flac".to_string()),
-            title: Some("FLAC Suspected".to_string()),
-            artist: Some("Artist".to_string()),
-            album: Some("Album".to_string()),
-            source: SongSource::LocalFile,
-            filetype: FileType::Flac, // filetype = 2
-            unavailable: false,
-            ..Default::default()
-        };
-        upsert_song(&conn, &song_flac).unwrap();
-        conn.execute(
-            "UPDATE songs SET provenance = 'suspected_lossy_transcode' WHERE path = 'path/flac_suspected.flac'",
-            [],
-        )
-        .unwrap();
+        }
 
         let suspected_songs = query_suspected_provenance_songs(&conn).unwrap();
-        assert_eq!(suspected_songs.len(), 2);
         let titles: Vec<&str> = suspected_songs
             .iter()
             .map(|s| s.title.as_deref().unwrap())
             .collect();
-        assert!(titles.contains(&"Suspected Transcode"));
-        assert!(titles.contains(&"Speex Suspected"));
+        assert_eq!(titles.len(), 3);
+        assert!(titles.contains(&"Suspected Lossy"));
+        assert!(titles.contains(&"Suspected Upsampled"));
+        assert!(titles.contains(&"Padded Bit Depth"));
         assert!(!titles.contains(&"Authentic FLAC"));
-        assert!(!titles.contains(&"FLAC Suspected"));
+        assert!(!titles.contains(&"Stale Provenance"));
+        assert!(!titles.contains(&"MP3 Ignored"));
     }
 
     #[test]
@@ -2307,5 +2634,204 @@ mod tests {
             Some((song_id, track.to_string_lossy().into_owned()))
         );
         assert!(query_corrupt_songs(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn audio_issue_classification_covers_all_variants() {
+        assert_eq!(
+            classify_integrity_issue("corrupt", Some("Empty audio file (0 bytes)"), true),
+            (AudioIssueSeverity::High, "empty_file", false)
+        );
+        assert_eq!(
+            classify_integrity_issue(
+                "corrupt",
+                Some("Container or format probe failed: bad"),
+                false
+            ),
+            (AudioIssueSeverity::High, "unrecognized_format", false)
+        );
+        assert_eq!(
+            classify_integrity_issue(
+                "corrupt",
+                Some("Zero audio frames decoded from FLAC stream"),
+                true
+            ),
+            (AudioIssueSeverity::High, "no_playable_audio", false)
+        );
+        assert_eq!(
+            classify_integrity_issue(
+                "corrupt",
+                Some("Truncated FLAC audio stream: premature end-of-file"),
+                true
+            ),
+            (AudioIssueSeverity::High, "incomplete_file", false)
+        );
+        assert_eq!(
+            classify_integrity_issue(
+                "warning",
+                Some("Truncated FLAC audio stream: premature end-of-file"),
+                true
+            ),
+            (AudioIssueSeverity::Medium, "minor_truncation", false)
+        );
+        assert_eq!(
+            classify_integrity_issue("corrupt", Some("Corrupt FLAC audio frame: crc"), true),
+            (AudioIssueSeverity::High, "damaged_audio_data", false)
+        );
+        assert_eq!(
+            classify_integrity_issue("corrupt", Some("Audio decode error: invalid"), false),
+            (AudioIssueSeverity::High, "unreadable_stream", false)
+        );
+        assert_eq!(
+            classify_integrity_issue("warning", Some("FLAC MD5 checksum mismatch"), true),
+            (AudioIssueSeverity::Low, "checksum_mismatch", true)
+        );
+        assert_eq!(
+            classify_integrity_issue("warning", Some("FLAC MD5 checksum mismatch"), false),
+            (AudioIssueSeverity::Low, "checksum_mismatch", false)
+        );
+        assert_eq!(
+            classify_provenance_verdict("suspected_lossy"),
+            Some((AudioIssueSeverity::Medium, "suspected_lossy"))
+        );
+        assert_eq!(
+            classify_provenance_verdict("suspected_upsampled"),
+            Some((AudioIssueSeverity::Low, "suspected_upsampled"))
+        );
+        assert_eq!(
+            classify_provenance_verdict("padded_bit_depth"),
+            Some((AudioIssueSeverity::Low, "padded_bit_depth"))
+        );
+        assert_eq!(classify_provenance_verdict("authentic"), None);
+    }
+
+    #[test]
+    fn audio_issues_unified_query_sorting_and_dismissal() {
+        let (_temp, db) = setup_test_db();
+        let conn = db.pool.get().unwrap();
+
+        let insert_track = |path: &str,
+                            title: &str,
+                            filetype: FileType,
+                            mtime: i64,
+                            filesize: i64,
+                            added: i64|
+         -> i64 {
+            let song = Song {
+                path: Some(path.to_string()),
+                title: Some(title.to_string()),
+                artist: Some("Artist".to_string()),
+                album: Some("Album".to_string()),
+                source: SongSource::LocalFile,
+                filetype,
+                bitrate: Some(950),
+                samplerate: Some(44100),
+                bitdepth: Some(16),
+                mtime: Some(mtime),
+                filesize: Some(filesize),
+                added: Some(added),
+                unavailable: false,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.query_row("SELECT id FROM songs WHERE path = ?1", params![path], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+
+        let corrupt_id = insert_track(
+            "path/corrupt.mp3",
+            "Corrupt Track",
+            FileType::Mp3,
+            100,
+            1024,
+            10,
+        );
+        let md5_id = insert_track(
+            "path/md5.flac",
+            "MD5 Warning",
+            FileType::Flac,
+            100,
+            2048,
+            20,
+        );
+        let lossy_id = insert_track(
+            "path/lossy.flac",
+            "Lossy Transcode",
+            FileType::Flac,
+            100,
+            3072,
+            30,
+        );
+
+        conn.execute(
+            "INSERT INTO song_integrity (song_id, mtime, filesize, status, error_detail, verified_at)
+             VALUES (?1, 100, 1024, 'corrupt', 'Empty audio file (0 bytes)', 1000)",
+            params![corrupt_id],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO song_integrity (song_id, mtime, filesize, status, error_detail, verified_at)
+             VALUES (?1, 100, 2048, 'warning', 'FLAC MD5 checksum mismatch', 1001)",
+            params![md5_id],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO song_provenance (song_id, mtime, filesize, verdict, cutoff_hz, details, analyzed_at)
+             VALUES (?1, 100, 3072, 'suspected_lossy', 16000, 'Cutoff at 16 kHz', 1002)",
+            params![lossy_id],
+        )
+        .unwrap();
+
+        let overview = compute_curation_overview(&conn).unwrap();
+        assert_eq!(overview.audio_issues.len(), 3);
+        // Sorted high -> medium -> low
+        assert_eq!(overview.audio_issues[0].issue_code, "empty_file");
+        assert_eq!(overview.audio_issues[0].severity, AudioIssueSeverity::High);
+        assert_eq!(overview.audio_issues[0].song.bitrate, Some(950));
+        assert_eq!(overview.audio_issues[1].issue_code, "suspected_lossy");
+        assert_eq!(
+            overview.audio_issues[1].severity,
+            AudioIssueSeverity::Medium
+        );
+        assert_eq!(overview.audio_issues[1].cutoff_hz, Some(16000));
+        assert_eq!(overview.audio_issues[2].issue_code, "checksum_mismatch");
+        assert_eq!(overview.audio_issues[2].severity, AudioIssueSeverity::Low);
+        assert!(overview.audio_issues[2].fixable);
+
+        // Dismiss checksum_mismatch -> hidden while mtime/filesize match
+        let key = AudioIssueKey {
+            song_id: md5_id,
+            issue_code: "checksum_mismatch".to_string(),
+        };
+        assert_eq!(
+            dismiss_audio_issues(&conn, std::slice::from_ref(&key)).unwrap(),
+            1
+        );
+        let after_dismiss = query_audio_issues(&conn).unwrap();
+        assert_eq!(after_dismiss.len(), 2);
+        assert!(!after_dismiss.iter().any(|i| i.song.id == md5_id));
+
+        // File modified on disk (mtime changes) -> re-surfaces automatically once integrity is re-stamped
+        conn.execute(
+            "UPDATE songs SET mtime = 200 WHERE id = ?1",
+            params![md5_id],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE song_integrity SET mtime = 200 WHERE song_id = ?1",
+            params![md5_id],
+        )
+        .unwrap();
+        let after_mtime = query_audio_issues(&conn).unwrap();
+        assert_eq!(after_mtime.len(), 3);
+        assert!(after_mtime.iter().any(|i| i.song.id == md5_id));
+
+        // Re-dismiss, then explicitly undismiss
+        dismiss_audio_issues(&conn, std::slice::from_ref(&key)).unwrap();
+        assert_eq!(query_audio_issues(&conn).unwrap().len(), 2);
+        assert_eq!(undismiss_audio_issues(&conn, &[key]).unwrap(), 1);
+        assert_eq!(query_audio_issues(&conn).unwrap().len(), 3);
     }
 }

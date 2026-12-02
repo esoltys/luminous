@@ -1126,13 +1126,16 @@ pub fn run() {
             commands::collection::set_songs_not_included,
             commands::collection::get_songs_missing_musicbrainz_id,
             commands::collection::get_songs_missing_metadata,
-            // Curation commands (#1586, #1678, #1938)
+            // Curation commands (#1586, #1678, #1938, #2560)
             commands::curation::get_curation_overview,
             commands::curation::get_duplicate_track_groups,
             commands::curation::resolve_duplicate_group,
             commands::curation::get_corrupt_tracks,
             commands::curation::get_song_integrity,
             commands::curation::verify_library_integrity,
+            commands::curation::dismiss_audio_issues,
+            commands::curation::undismiss_audio_issues,
+            commands::curation::reverify_audio_issues,
             // Playback commands
             commands::player::play_song,
             commands::player::play_songs,

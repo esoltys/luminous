@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 108;
+pub const CURRENT_SCHEMA_VERSION: i32 = 109;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1193,6 +1193,11 @@ const MIGRATIONS: &[Migration] = &[
             )?;
             Ok(())
         },
+    },
+    Migration {
+        version: 109,
+        description: "dismissed_audio_issues: per-issue dismissal persistence keyed on file stamp (#2560)",
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_109)?),
     },
 ];
 
@@ -3635,6 +3640,17 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
     first_seen_at         INTEGER NOT NULL,
     updated_at            INTEGER NOT NULL,
     rank                  INTEGER NOT NULL
+);
+";
+
+const MIGRATION_109: &str = "
+CREATE TABLE IF NOT EXISTS dismissed_audio_issues (
+    song_id      INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    issue_code   TEXT NOT NULL,
+    mtime        INTEGER,
+    filesize     INTEGER,
+    dismissed_at INTEGER NOT NULL,
+    PRIMARY KEY (song_id, issue_code)
 );
 ";
 
