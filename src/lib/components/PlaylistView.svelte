@@ -972,7 +972,7 @@
                   >
                     <span
                       class="pointer-events-none inline-block h-3 w-3 rounded-full bg-white shadow-xs transition-transform duration-200 ease-out {playerStore.autoContinue
-                        ? 'translate-x-3'
+                        ? 'translate-x-3 rtl:-translate-x-3'
                         : 'translate-x-0'}"
                     ></span>
                   </span>

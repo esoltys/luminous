@@ -1,6 +1,6 @@
-# Terms of Service / Conditions d'utilisation / Nutzungsbedingungen / Condiciones del servicio / Termini di servizio / Условия использования / Умови використання
+# Terms of Service / Conditions d'utilisation / Nutzungsbedingungen / Condiciones del servicio / Termini di servizio / Условия использования / Умови використання / Termos de Serviço / सेवा की शर्तें / 服务条款 / شروط الخدمة
 
-[English](#english) • [Français](#français) • [Deutsch](#deutsch) • [Español](#español) • [Italiano](#italiano) • [Русский](#русский) • [Українська](#українська)
+[English](#english) • [Français](#français) • [Deutsch](#deutsch) • [Español](#español) • [Italiano](#italiano) • [Русский](#русский) • [Українська](#українська) • [Português](#português) • [हिन्दी](#हिन्दी) • [简体中文](#简体中文) • [العربية](#العربية)
 
 ---
 
@@ -281,3 +281,163 @@ LUMINOUS НАДАЄТЬСЯ «ЯК Є», БЕЗ БУДЬ-ЯКИХ ГАРАНТІ
 
 #### 8. Контакти
 З питань щодо цих Умов відкрийте запит (issue) або обговорення в офіційному репозиторії GitHub: [https://github.com/esoltys/luminous](https://github.com/esoltys/luminous).
+
+---
+
+## Português
+
+### Termos de Serviço
+
+**Última atualização:** 5 de outubro de 2026
+
+Bem-vindo ao **Luminous Music Player** ("Luminous", "nós" ou "nosso"). Ao baixar, instalar ou utilizar o Luminous Music Player ou conectar quaisquer integrações (incluindo o aplicativo Luminous no Discord), você concorda em vincular-se a estes Termos de Serviço.
+
+#### 1. Descrição do Software
+O Luminous é um reprodutor de áudio para desktop de código aberto e arquitetura local-first, projetado para reproduzir, gerenciar e organizar sua biblioteca pessoal de áudio. O software principal é licenciado sob a Licença MIT. Temas complementares opcionais, como o Mothman, são distintos do software principal: são distribuídos pela Microsoft Store, não são cobertos pela Licença MIT e todos os direitos sobre eles são reservados.
+
+#### 2. Uso Pessoal e Lícito
+O Luminous é fornecido para seu uso pessoal, a fim de gerenciar e reproduzir arquivos de áudio dos quais você é proprietário ou aos quais possui direito lícito de acesso. Você concorda em não utilizar o Luminous ou suas integrações em violação de quaisquer leis locais, nacionais ou internacionais aplicáveis, nem em violação de quaisquer direitos de propriedade intelectual de terceiros.
+
+#### 3. Serviços e Integrações de Terceiros
+O Luminous oferece integrações opcionais com plataformas de terceiros, incluindo:
+- **Discord Rich Presence**: Exibe sua atividade atual de reprodução (título da música, artista, álbum e duração) no seu perfil do Discord por meio de IPC local no desktop.
+- **Serviços de Scrobbler** (Last.fm, ListenBrainz, Maloja): Envia o histórico de reprodução para suas contas pessoais.
+- **Serviços de Metadados e Letras** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): Obtém letras, capas e metadados.
+- **Integração com Conta MusicBrainz**: Permite vincular sua conta do MusicBrainz para identificar seu perfil e auxiliar no scrobbling para o ListenBrainz.
+
+Esses serviços de terceiros são operados por provedores independentes e regidos por seus respectivos termos de serviço e políticas de privacidade. Não nos responsabilizamos pela disponibilidade, pelas políticas ou pelas práticas de plataformas de terceiros.
+
+#### 4. Sem Telemetria; Hospedagem Limitada
+O Luminous não mantém um banco de dados de usuários nem coleta telemetria. Todo o histórico de reprodução, os índices da biblioteca e as preferências do usuário permanecem armazenados localmente no seu dispositivo. A única infraestrutura operada pelo Luminous é um pequeno serviço de chaves e um servidor de arquivos usado para entregar temas complementares opcionais (consulte a Política de Privacidade). As compras são processadas pela Microsoft sob seus próprios termos.
+
+#### 5. Isenção de Garantias
+O LUMINOUS É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIA DE QUALQUER TIPO, EXPRESSA OU IMPLÍCITA, INCLUINDO, ENTRE OUTRAS, AS GARANTIAS DE COMERCIALIZAÇÃO, ADEQUAÇÃO A UM DETERMINADO FIM E NÃO VIOLAÇÃO. EM NENHUMA HIPÓTESE OS AUTORES OU DETENTORES DOS DIREITOS AUTORAIS SERÃO RESPONSÁVEIS POR QUALQUER REIVINDICAÇÃO, DANO OU OUTRA RESPONSABILIDADE, SEJA EM AÇÃO CONTRATUAL, ATO ILÍCITO OU DE OUTRA NATUREZA, DECORRENTE DE, ORIUNDA DE OU RELACIONADA AO SOFTWARE OU AO USO OU OUTRAS NEGOCIAÇÕES NO SOFTWARE.
+
+#### 6. Limitação de Responsabilidade
+Em nenhuma hipótese os desenvolvedores ou colaboradores do Luminous serão responsáveis por quaisquer danos diretos, indiretos, incidentais, especiais, consequenciais ou exemplares, incluindo, entre outros, perda de dados, arquivos de áudio ou interrupções de software.
+
+#### 7. Alterações nos Termos
+Reservamo-nos o direito de modificar estes Termos a qualquer momento. As alterações serão publicadas neste repositório com uma data de revisão atualizada.
+
+#### 8. Contato
+Em caso de dúvidas sobre estes Termos, abra uma issue ou discussão no repositório oficial no GitHub em [https://github.com/esoltys/luminous](https://github.com/esoltys/luminous).
+
+---
+
+## हिन्दी
+
+### सेवा की शर्तें
+
+**अंतिम अद्यतन:** 5 अक्तूबर 2026
+
+**Luminous Music Player** ("Luminous", "हम", "हमें", या "हमारा") में आपका स्वागत है। Luminous Music Player को डाउनलोड, इंस्टॉल या उपयोग करके अथवा किसी भी एकीकरण (जिसमें Luminous Discord Application शामिल है) को कनेक्ट करके, आप इन सेवा की शर्तों से बाध्य होने के लिए सहमत होते हैं।
+
+#### 1. सॉफ़्टवेयर का विवरण
+Luminous एक स्थानीय-प्रथम (local-first), ओपन-सोर्स डेस्कटॉप ऑडियो प्लेयर है जिसे आपकी व्यक्तिगत ऑडियो लाइब्रेरी को चलाने, प्रबंधित करने और व्यवस्थित करने के लिए डिज़ाइन किया गया है। मुख्य सॉफ़्टवेयर MIT लाइसेंस के अंतर्गत लाइसेंस प्राप्त है। वैकल्पिक ऐड-ऑन थीम, जैसे Mothman, मुख्य सॉफ़्टवेयर से अलग हैं: वे Microsoft Store के माध्यम से वितरित किए जाते हैं, MIT लाइसेंस के अंतर्गत नहीं आते हैं, और उनमें सभी अधिकार सुरक्षित हैं।
+
+#### 2. व्यक्तिगत और वैध उपयोग
+Luminous आपके व्यक्तिगत उपयोग के लिए प्रदान किया जाता है ताकि आप उन ऑडियो फ़ाइलों को प्रबंधित और चला सकें जिनका स्वामित्व आपके पास है या जिन्हें एक्सेस करने का आपको वैध अधिकार है। आप सहमत हैं कि आप Luminous या इसके एकीकरणों का उपयोग किसी भी लागू स्थानीय, राष्ट्रीय या अंतर्राष्ट्रीय कानून के उल्लंघन में, या किसी तृतीय पक्ष के बौद्धिक संपदा अधिकारों के उल्लंघन में नहीं करेंगे।
+
+#### 3. तृतीय-पक्ष सेवाएँ और एकीकरण
+Luminous तृतीय-पक्ष प्लेटफ़ॉर्म के साथ वैकल्पिक एकीकरण प्रदान करता है, जिनमें शामिल हैं:
+- **Discord Rich Presence**: स्थानीय डेस्कटॉप IPC के माध्यम से आपकी Discord प्रोफ़ाइल पर आपकी वर्तमान प्लेबैक गतिविधि (गीत का शीर्षक, कलाकार, एल्बम और अवधि) प्रदर्शित करता है।
+- **स्क्रॉबलर सेवाएँ** (Last.fm, ListenBrainz, Maloja): आपके व्यक्तिगत खातों में प्लेबैक इतिहास सबमिट करती हैं।
+- **मेटाडेटा और बोल सेवाएँ** (LRCLIB, Lyrics.ovh, iTunes Search API, MusicBrainz): गीत के बोल, आर्टवर्क और मेटाडेटा प्राप्त करती हैं।
+- **MusicBrainz खाता एकीकरण**: आपकी प्रोफ़ाइल की पहचान करने और ListenBrainz स्क्रॉबलिंग में सहायता के लिए आपके MusicBrainz खाते को लिंक करने की अनुमति देता है।
+
+ये तृतीय-पक्ष सेवाएँ स्वतंत्र प्रदाताओं द्वारा संचालित की जाती हैं और उनकी संबंधित सेवा की शर्तों व गोपनीयता नीतियों द्वारा शासित होती हैं। हम तृतीय-पक्ष प्लेटफ़ॉर्म की उपलब्धता, नीतियों या प्रथाओं के लिए उत्तरदायी नहीं हैं।
+
+#### 4. कोई टेलीमेट्री नहीं; सीमित होस्टिंग
+Luminous कोई उपयोगकर्ता डेटाबेस नहीं चलाता और न ही टेलीमेट्री एकत्र करता है। सभी प्लेबैक, लाइब्रेरी अनुक्रमणिकाएँ और उपयोगकर्ता प्राथमिकताएँ आपके डिवाइस पर स्थानीय रूप से संग्रहीत रहती हैं। Luminous द्वारा संचालित एकमात्र अवसंरचना एक छोटी कुंजी सेवा और एक फ़ाइल होस्ट है, जिसका उपयोग वैकल्पिक ऐड-ऑन थीम प्रदान करने के लिए किया जाता है (गोपनीयता नीति देखें)। खरीदारी Microsoft द्वारा उसकी अपनी शर्तों के अंतर्गत संसाधित की जाती है।
+
+#### 5. वारंटी का अस्वीकरण
+LUMINOUS को "जैसा है" के आधार पर, किसी भी प्रकार की स्पष्ट या निहित वारंटी के बिना प्रदान किया जाता है, जिसमें व्यापारिकता, किसी विशिष्ट उद्देश्य के लिए उपयुक्तता और गैर-उल्लंघन की निहित वारंटियाँ शामिल हैं, किंतु इन्हीं तक सीमित नहीं हैं। किसी भी स्थिति में लेखक या कॉपीराइट धारक किसी भी दावे, क्षति या अन्य दायित्व के लिए उत्तरदायी नहीं होंगे, चाहे वह अनुबंध, अपकृत्य या किसी अन्य कार्रवाई में हो, जो सॉफ़्टवेयर या सॉफ़्टवेयर के उपयोग अथवा अन्य व्यवहारों से उत्पन्न हो या उससे संबंधित हो।
+
+#### 6. दायित्व की सीमा
+किसी भी स्थिति में Luminous के डेवलपर या योगदानकर्ता किसी भी प्रत्यक्ष, अप्रत्यक्ष, आकस्मिक, विशेष, परिणामी या अनुकरणीय क्षति के लिए उत्तरदायी नहीं होंगे, जिसमें डेटा की हानि, ऑडियो फ़ाइलों की हानि या सॉफ़्टवेयर व्यवधान शामिल हैं, किंतु इन्हीं तक सीमित नहीं हैं।
+
+#### 7. शर्तों में परिवर्तन
+हम किसी भी समय इन शर्तों में संशोधन करने का अधिकार सुरक्षित रखते हैं। परिवर्तन अद्यतन संशोधन तिथि के साथ इस रिपॉज़िटरी में प्रकाशित किए जाएँगे।
+
+#### 8. संपर्क
+इन शर्तों से संबंधित प्रश्नों के लिए, कृपया आधिकारिक GitHub रिपॉज़िटरी [https://github.com/esoltys/luminous](https://github.com/esoltys/luminous) पर एक इश्यू या चर्चा खोलें।
+
+---
+
+## 简体中文
+
+### 服务条款
+
+**最后更新日期：** 2026年10月5日
+
+欢迎使用 **Luminous Music Player**（以下简称“Luminous”或“我们”）。下载、安装或使用 Luminous Music Player 或连接任何集成服务（包括 Luminous Discord 应用程序），即表示您同意受本服务条款的约束。
+
+#### 1. 软件说明
+Luminous 是一款本地优先的开源桌面音频播放器，专为播放、管理和整理您的个人音频媒体库而设计。核心软件依据 MIT 许可证授权。诸如 Mothman 等可选附加主题独立于核心软件之外：它们通过 Microsoft Store 分发，不受 MIT 许可证约束，并保留所有相关权利。
+
+#### 2. 个人与合法使用
+Luminous 仅供您个人用于管理和播放您拥有或有权合法访问的音频文件。您同意不得以违反任何适用的地方、国家或国际法律法规的方式，或以侵犯任何第三方知识产权的方式使用 Luminous 或其集成服务。
+
+#### 3. 第三方服务与集成
+Luminous 提供与第三方平台的可选集成功能，包括：
+- **Discord Rich Presence**：通过本地桌面进程间通信 (IPC) 在您的 Discord 个人资料中显示当前播放活动（歌曲标题、艺术家、专辑和时长）。
+- **Scrobble 服务**（Last.fm、ListenBrainz、Maloja）：向您的个人账号提交播放历史记录。
+- **元数据与歌词服务**（LRCLIB、Lyrics.ovh、iTunes Search API、MusicBrainz）：获取歌词、封面图像和元数据。
+- **MusicBrainz 账号集成**：允许关联您的 MusicBrainz 账号以识别您的个人资料并协助完成 ListenBrainz Scrobble 同步。
+
+上述第三方服务由独立提供方运营，受其各自服务条款和隐私政策的约束。我们对第三方平台的可用性、政策或做法概不负责。
+
+#### 4. 无遥测；有限托管服务
+Luminous 不运行用户数据库，也不收集遥测数据。所有播放记录、媒体库索引及用户偏好设置均保留在您的本地设备上。Luminous 仅运营一套用于交付可选附加主题的小型密钥服务与文件托管服务（详见《隐私政策》）。购买交易由 Microsoft 依据其自身条款处理。
+
+#### 5. 免责声明
+Luminous 按“现状”提供，不附带任何明示或暗示的担保，包括但不限于适销性、特定用途适用性及不侵权的担保。在任何情况下，作者或版权持有人均不对因本软件或使用本软件及其他交易而引起或与之相关的任何索赔、损害赔偿或其他责任承担责任。
+
+#### 6. 责任限制
+在任何情况下，Luminous 的开发者或贡献者均不对任何直接、间接、附带、特殊、后果性或惩罚性损害赔偿承担责任，包括但不限于数据丢失、音频文件损坏或软件中断。
+
+#### 7. 条款变更
+我们保留随时修改本条款的权利。变更内容将连同更新后的修订日期一并发布于本代码仓库中。
+
+#### 8. 联系方式
+如对本服务条款有任何疑问，请在官方 GitHub 仓库 [https://github.com/esoltys/luminous](https://github.com/esoltys/luminous) 提交 Issue 或发起 Discussion。
+
+---
+
+## العربية
+
+### شروط الخدمة
+
+**آخر تحديث:** 5 أكتوبر 2026
+
+مرحبًا بكم في **Luminous Music Player** («Luminous» أو «نحن» أو «لنا»). من خلال تنزيل Luminous Music Player أو تثبيته أو استخدامه أو ربط أي تكاملات (بما في ذلك تطبيق Luminous على Discord)، فإنكم توافقون على الالتزام بشروط الخدمة هذه.
+
+#### 1. وصف البرنامج
+Luminous هو مشغل صوتيات مفتوح المصدر لسطح المكتب يعتمد على التخزين المحلي أولًا، ومصمم لتشغيل مكتبتكم الصوتية الشخصية وإدارتها وتنظيمها. البرنامج الأساسي مرخّص بموجب رخصة MIT. أما سمات الإضافات الاختيارية، مثل Mothman، فهي منفصلة عن البرنامج الأساسي: إذ تُوزَّع عبر Microsoft Store، ولا تشملها رخصة MIT، وتظل جميع الحقوق المتعلقة بها محفوظة.
+
+#### 2. الاستخدام الشخصي والمشروع
+يُقدَّم Luminous لاستخدامكم الشخصي بغرض إدارة وتشغيل الملفات الصوتية التي تملكونها أو تملكون الحق القانوني في الوصول إليها. وتوافقون على عدم استخدام Luminous أو تكاملاته بما يخالف أي قوانين محلية أو وطنية أو دولية سارية، أو بما ينتهك حقوق الملكية الفكرية لأي طرف ثالث.
+
+#### 3. خدمات وتكاملات الأطراف الثالثة
+يوفّر Luminous تكاملات اختيارية مع منصات أطراف ثالثة، تشمل:
+- **Discord Rich Presence**: يعرض نشاط التشغيل الحالي (عنوان الأغنية والفنان والألبوم والمدة) على ملفكم الشخصي في Discord عبر الاتصال المحلي بين العمليات على سطح المكتب (IPC).
+- **خدمات تسجيل الاستماع (Scrobbler)** (Last.fm وListenBrainz وMaloja): ترسل سجل التشغيل إلى حساباتكم الشخصية.
+- **خدمات البيانات الوصفية وكلمات الأغاني** (LRCLIB وLyrics.ovh وiTunes Search API وMusicBrainz): تجلب كلمات الأغاني وصور الأغلفة والبيانات الوصفية.
+- **تكامل حساب MusicBrainz**: يتيح ربط حسابكم في MusicBrainz للتعريف بملفكم الشخصي والمساعدة في تسجيل الاستماع عبر ListenBrainz.
+
+تُدار خدمات الأطراف الثالثة هذه من قِبل مزوّدين مستقلين وتخضع لشروط الخدمة وسياسات الخصوصية الخاصة بكل منهم. ولسنا مسؤولين عن توافر منصات الأطراف الثالثة أو سياساتها أو ممارساتها.
+
+#### 4. عدم وجود تتبّع (Telemetry)؛ استضافة محدودة
+لا يشغّل Luminous قاعدة بيانات للمستخدمين ولا يجمع بيانات تتبّع أو قياس استخدام. وتظل جميع بيانات التشغيل وفهارس المكتبة وتفضيلات المستخدم محفوظة محليًا على جهازكم. وتقتصر البنية التحتية التي يشغّلها Luminous على خدمة مفاتيح صغيرة ومضيف ملفات يُستخدمان لتسليم سمات الإضافات الاختيارية (راجعوا سياسة الخصوصية). وتتم معالجة المشتريات عبر Microsoft وفق شروطها الخاصة.
+
+#### 5. إخلاء المسؤولية عن الضمانات
+يُقدَّم LUMINOUS «كما هو»، دون أي ضمان من أي نوع، صريحًا كان أم ضمنيًا، بما في ذلك على سبيل المثال لا الحصر الضمانات الضمنية الخاصة بالقابلية للتسويق والملاءمة لغرض معين وعدم الانتهاك. وفي أي حال من الأحوال، لا يتحمل المؤلفون أو أصحاب حقوق النشر أي مسؤولية عن أي مطالبة أو أضرار أو التزامات أخرى، سواء في دعوى عقدية أو تقصيرية أو غير ذلك، تنشأ عن البرنامج أو عن استخدامه أو التعاملات الأخرى فيه.
+
+#### 6. تحديد المسؤولية
+لا يتحمل مطورو Luminous أو المساهمون فيه بأي حال من الأحوال المسؤولية عن أي أضرار مباشرة أو غير مباشرة أو عرضية أو خاصة أو تبعية أو تأديبية، بما في ذلك على سبيل المثال لا الحصر فقدان البيانات أو الملفات الصوتية أو انقطاعات البرنامج.
+
+#### 7. التعديلات على الشروط
+نحتفظ بالحق في تعديل هذه الشروط في أي وقت. وتُنشر التعديلات في هذا المستودع مع تحديث تاريخ المراجعة.
+
+#### 8. التواصل
+للاستفسارات المتعلقة بهذه الشروط، يرجى فتح مشكلة (issue) أو نقاش (discussion) في مستودع GitHub الرسمي على [https://github.com/esoltys/luminous](https://github.com/esoltys/luminous).

@@ -3,6 +3,7 @@ import {
   catalogChain,
   isLocale,
   legacyLanguageToLocale,
+  localeDir,
   manualLanguageForLocale,
   resolveLocale,
   type Locale,
@@ -57,10 +58,16 @@ class I18nStore {
     } catch (e) {
       console.error("Failed to load language settings:", e);
     } finally {
-      if (typeof document !== "undefined") {
-        document.documentElement.lang = this.currentLocale;
-      }
+      this.syncDocumentLocale();
       this.pushNativeLabels();
+    }
+  }
+
+  /** Keep `<html lang>` and `<html dir>` moving together whenever the locale is resolved or changed. */
+  private syncDocumentLocale() {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = this.currentLocale;
+      document.documentElement.dir = localeDir(this.currentLocale);
     }
   }
 
@@ -82,9 +89,7 @@ class I18nStore {
 
   async setLocale(locale: Locale) {
     this.currentLocale = locale;
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = locale;
-    }
+    this.syncDocumentLocale();
     this.pushNativeLabels();
     try {
       await invoke("set_app_setting", { key: "language", value: locale });

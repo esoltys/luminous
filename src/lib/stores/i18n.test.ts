@@ -215,15 +215,23 @@ describe("I18nStore", () => {
     expect(formatNumber(Infinity)).toBe("Infinity");
   });
 
-  it("should sync document.documentElement.lang on setLocale", async () => {
+  it("should sync document.documentElement.lang and dir on setLocale", async () => {
+    await i18n.setLocale("ar");
+    if (typeof document !== "undefined") {
+      expect(document.documentElement.lang).toBe("ar");
+      expect(document.documentElement.dir).toBe("rtl");
+    }
+
     await i18n.setLocale("fr-CA");
     if (typeof document !== "undefined") {
       expect(document.documentElement.lang).toBe("fr-CA");
+      expect(document.documentElement.dir).toBe("ltr");
     }
 
     await i18n.setLocale("en-CA");
     if (typeof document !== "undefined") {
       expect(document.documentElement.lang).toBe("en-CA");
+      expect(document.documentElement.dir).toBe("ltr");
     }
   });
 });

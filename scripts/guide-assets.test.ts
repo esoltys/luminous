@@ -6,8 +6,8 @@ import { USER_GUIDE_DIR, referencedAssets } from "./guide-assets.ts";
 
 // Everything the guides reference is embedded in the exe (and in the Flatpak's single binary
 // object, which GitHub caps at 100 MB). 3.0 briefly shipped 139 MB of PNGs here (#1647); the
-// WebP copies are about 16 MB, so 30 MB leaves room for new screenshots without letting that recur.
-const BUDGET_MB = 30;
+// WebP copies across 11 UI languages are ~37 MB, so 45 MB leaves headroom without letting that recur.
+const BUDGET_MB = 45;
 
 describe("user guide assets", () => {
   const refs = referencedAssets();

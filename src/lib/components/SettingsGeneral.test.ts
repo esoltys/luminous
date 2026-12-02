@@ -31,8 +31,12 @@ describe("SettingsGeneral.svelte", () => {
       ["es", "Español"],
       ["fr", "Français"],
       ["it", "Italiano"],
+      ["pt-BR", "Português (Brasil)"],
       ["ru", "Русский"],
       ["uk", "Українська"],
+      ["ar", "العربية"],
+      ["hi", "हिन्दी"],
+      ["zh-Hans", "中文（简体）"],
     ]);
 
     await fireEvent.change(select, { target: { value: "fr-CA" } });

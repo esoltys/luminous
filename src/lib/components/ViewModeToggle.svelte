@@ -20,9 +20,9 @@
   class="relative inline-flex items-center gap-0.5 bg-brand-sidebar border border-brand-border rounded-full p-1"
 >
   <span
-    class="absolute top-1 bottom-1 left-1 w-7 h-7 rounded-full bg-brand-accent shadow-sm pointer-events-none transition-transform duration-200 ease-out {mode ===
+    class="absolute top-1 bottom-1 start-1 w-7 h-7 rounded-full bg-brand-accent shadow-sm pointer-events-none transition-transform duration-200 ease-out {mode ===
     'rows'
-      ? 'translate-x-[30px]'
+      ? 'translate-x-[30px] rtl:-translate-x-[30px]'
       : 'translate-x-0'}"
     aria-hidden="true"
   ></span>

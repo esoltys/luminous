@@ -20,6 +20,8 @@
   } from "phosphor-svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import Toggle from "./Toggle.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
+  import TickedRangeSlider from "./TickedRangeSlider.svelte";
   import InlineMessage from "./InlineMessage.svelte";
   import Select from "./Select.svelte";
   import Knob from "./Knob.svelte";
@@ -46,13 +48,6 @@
     type ParametricBand,
     type SettingRange,
   } from "../types/equalizer";
-
-  // Matches PlayerBar's volume-slider gradient recipe so every horizontal
-  // range input in the app shows the same accent-filled "active range" look.
-  function rangeFillStyle(value: number, min: number, max: number): string {
-    const pct = ((value - min) / (max - min)) * 100;
-    return `background: linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`;
-  }
 
   let enabled = $state(false);
   let mode = $state<EqMode>("graphic10");
@@ -379,13 +374,6 @@
   /** dB between labelled ticks under the preamp slider. */
   const PREAMP_TICK_DB = 6;
 
-  function handlePreampInput(e: Event) {
-    // One-way value: binding would let the range input's 0.5 dB step round an
-    // imported off-grid preamp (e.g. -3.78), so only a drag writes it.
-    preamp = Number((e.currentTarget as HTMLInputElement).value);
-    handlePreampChange();
-  }
-
   function focusOnMount(node: HTMLInputElement) {
     node.focus();
     node.select();
@@ -477,11 +465,6 @@
 
   function refreshCurves(): Promise<unknown> {
     return Promise.all([refreshCurve(), refreshBandCurve()]);
-  }
-
-  /** Tick values from `min` to `max` inclusive, `count` intervals apart. */
-  function rangeTicks({ min, max }: SettingRange, count: number): number[] {
-    return Array.from({ length: count + 1 }, (_, i) => min + ((max - min) * i) / count);
   }
 
   let loudnessMode = $state<LoudnessMode>("track");
@@ -685,41 +668,15 @@
         </div>
       </div>
       <div class="flex items-center gap-4 flex-wrap">
-        <!-- Equal grid columns, not flex-1: unequal label widths would drift the 50%-wide pill off its button. -->
-        <div
-          class="relative grid grid-cols-2 items-center bg-brand-main border border-brand-border rounded-[2rem] p-0.5"
-          role="group"
-          aria-label={i18n.t("equalizer.modeLabel")}
-        >
-          <!-- Sliding background pill -->
-          <span
-            class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-brand-accent shadow-sm pointer-events-none transition-transform duration-200 ease-out {mode ===
-            'parametric'
-              ? 'translate-x-full'
-              : 'translate-x-0'}"
-            aria-hidden="true"
-          ></span>
-          <button
-            class="relative z-10 whitespace-nowrap text-xs font-semibold px-4 py-1.5 rounded-full transition-colors duration-200 {mode ===
-            'graphic10'
-              ? 'text-brand-accent-contrast'
-              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            onclick={() => handleModeChange("graphic10")}
-            aria-pressed={mode === "graphic10"}
-          >
-            {i18n.t("equalizer.modeGraphic")}
-          </button>
-          <button
-            class="relative z-10 whitespace-nowrap text-xs font-semibold px-4 py-1.5 rounded-full transition-colors duration-200 {mode ===
-            'parametric'
-              ? 'text-brand-accent-contrast'
-              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            onclick={() => handleModeChange("parametric")}
-            aria-pressed={mode === "parametric"}
-          >
-            {i18n.t("equalizer.modeParametric")}
-          </button>
-        </div>
+        <SegmentedToggle
+          options={[
+            { value: "graphic10", label: i18n.t("equalizer.modeGraphic") },
+            { value: "parametric", label: i18n.t("equalizer.modeParametric") },
+          ]}
+          value={mode}
+          onchange={handleModeChange}
+          ariaLabel={i18n.t("equalizer.modeLabel")}
+        />
 
         <div
           class="flex items-center gap-2 bg-brand-main border border-brand-border rounded-[2rem] px-4 py-1.5"
@@ -746,7 +703,7 @@
               title={i18n.t("equalizer.presetActions")}
               aria-haspopup="menu"
               aria-expanded={presetMenuPos !== null}
-              class="flex items-center justify-center w-6 h-6 -mr-2 rounded-full text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shrink-0 cursor-pointer"
+              class="flex items-center justify-center w-6 h-6 -me-2 rounded-full text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shrink-0 cursor-pointer"
             >
               <MoreIcon class="w-4 h-4" />
             </button>
@@ -761,39 +718,25 @@
           </label>
           {#if ranges}
             {@const preampRange = ranges.eq.preamp}
-            <div class="w-48 flex flex-col pt-1">
-              <input
-                id="eq-preamp"
-                type="range"
-                min={preampRange.min}
-                max={preampRange.max}
-                step="0.5"
-                value={preamp}
-                oninput={handlePreampInput}
-                class="themed-range w-full h-1.5 rounded-lg"
-                style={rangeFillStyle(preamp, preampRange.min, preampRange.max)}
-              />
-              <div class="px-[7px]">
-                <div
-                  class="relative w-full h-3.5 text-[9px] text-brand-text-secondary font-medium mt-0.5"
-                  aria-hidden="true"
-                >
-                  {#each rangeTicks(preampRange, (preampRange.max - preampRange.min) / PREAMP_TICK_DB) as val (val)}
-                    <div
-                      class="absolute top-0 flex flex-col items-center -translate-x-1/2"
-                      style="left: {((val - preampRange.min) /
-                        (preampRange.max - preampRange.min)) *
-                        100}%"
-                    >
-                      <div class="h-1 w-[1px] bg-brand-border"></div>
-                      <span class="leading-none">{val > 0 ? "+" : ""}{val}</span>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            </div>
+            <TickedRangeSlider
+              id="eq-preamp"
+              min={preampRange.min}
+              max={preampRange.max}
+              step={0.5}
+              value={preamp}
+              tickCount={(preampRange.max - preampRange.min) / PREAMP_TICK_DB}
+              oninput={(v) => {
+                preamp = v;
+                handlePreampChange();
+              }}
+              formatTick={(val) => `${val > 0 ? "+" : ""}${val}`}
+              tickRowClass="h-3.5"
+              tickBarClass=""
+              tickLabelClass="leading-none"
+              class="w-48 pt-1"
+            />
           {/if}
-          <span class="text-xs font-mono font-medium w-16 text-right text-brand-text-primary">
+          <span class="text-xs font-mono font-medium w-16 text-end text-brand-text-primary">
             {preamp > 0 ? "+" : ""}{formatNumber(preamp, {
               minimumFractionDigits: 1,
               maximumFractionDigits: 2,
@@ -1088,42 +1031,17 @@
         <span class="label-small text-brand-text-secondary text-center">
           {i18n.t("loudness.mode")}
         </span>
-        <div
-          class="relative flex items-center bg-brand-main border border-brand-border rounded-[2rem] p-0.5 mt-1 mx-auto w-full max-w-[200px]"
-          role="group"
-          aria-label={i18n.t("loudness.mode")}
-        >
-          <!-- Sliding background pill -->
-          <span
-            class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-brand-accent shadow-sm pointer-events-none transition-transform duration-200 ease-out {loudnessMode ===
-            'album'
-              ? 'translate-x-full'
-              : 'translate-x-0'} {!loudnessStore.enabled ? 'opacity-50' : ''}"
-            aria-hidden="true"
-          ></span>
-          <button
-            class="relative z-10 flex-1 text-xs font-semibold px-4 py-1.5 rounded-full transition-colors duration-200 {loudnessMode ===
-            'track'
-              ? 'text-brand-accent-contrast'
-              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            onclick={() => handleLoudnessModeChange("track")}
-            aria-pressed={loudnessMode === "track"}
-            disabled={!loudnessStore.enabled}
-          >
-            {i18n.t("loudness.modeTrack")}
-          </button>
-          <button
-            class="relative z-10 flex-1 text-xs font-semibold px-4 py-1.5 rounded-full transition-colors duration-200 {loudnessMode ===
-            'album'
-              ? 'text-brand-accent-contrast'
-              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            onclick={() => handleLoudnessModeChange("album")}
-            aria-pressed={loudnessMode === "album"}
-            disabled={!loudnessStore.enabled}
-          >
-            {i18n.t("loudness.modeAlbum")}
-          </button>
-        </div>
+        <SegmentedToggle
+          options={[
+            { value: "track", label: i18n.t("loudness.modeTrack") },
+            { value: "album", label: i18n.t("loudness.modeAlbum") },
+          ]}
+          value={loudnessMode}
+          onchange={handleLoudnessModeChange}
+          ariaLabel={i18n.t("loudness.mode")}
+          disabled={!loudnessStore.enabled}
+          class="mt-1 mx-auto w-full max-w-[200px]"
+        />
       </div>
 
       <div class="flex flex-col items-center justify-center gap-1.5 h-full">
@@ -1189,29 +1107,15 @@
           <span>{i18n.t("fades.fadeDuration")}</span>
           <span class="font-mono font-bold text-brand-text-primary">{fadePauseDurationMs}ms</span>
         </div>
-        <input
-          type="range"
+        <TickedRangeSlider
           min={fadeRange.min}
           max={fadeRange.max}
-          step="100"
-          bind:value={fadePauseDurationMs}
+          step={100}
+          value={fadePauseDurationMs}
+          tickCount={10}
+          oninput={(v) => (fadePauseDurationMs = v)}
           onchange={saveFadeSettings}
-          class="themed-range w-full h-1.5 rounded-lg"
-          style={rangeFillStyle(fadePauseDurationMs, fadeRange.min, fadeRange.max)}
         />
-        <div class="px-[7px]">
-          <div class="relative w-full h-4 text-[9px] text-brand-text-secondary font-medium mt-0.5">
-            {#each rangeTicks(fadeRange, 10) as val}
-              <div
-                class="absolute top-0 flex flex-col items-center -translate-x-1/2"
-                style="left: {((val - fadeRange.min) / (fadeRange.max - fadeRange.min)) * 100}%"
-              >
-                <div class="h-1 w-[1px] bg-brand-border mb-0.5"></div>
-                <span>{val}</span>
-              </div>
-            {/each}
-          </div>
-        </div>
       {/if}
     </div>
 
@@ -1240,36 +1144,17 @@
             })}s
           </span>
         </div>
-        <input
-          type="range"
+        <TickedRangeSlider
           min={crossfadeRange.min}
           max={crossfadeRange.max}
-          step="0.25"
-          bind:value={crossfadeAutoDurationSecs}
+          step={0.25}
+          value={crossfadeAutoDurationSecs}
+          tickCount={crossfadeRange.max - crossfadeRange.min}
+          oninput={(v) => (crossfadeAutoDurationSecs = v)}
           onchange={saveFadeSettings}
-          class="themed-range w-full h-1.5 rounded-lg"
-          style={rangeFillStyle(crossfadeAutoDurationSecs, crossfadeRange.min, crossfadeRange.max)}
+          formatTick={(val) =>
+            `${formatNumber(val, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}s`}
         />
-        <div class="px-[7px]">
-          <div class="relative w-full h-4 text-[9px] text-brand-text-secondary font-medium mt-0.5">
-            {#each rangeTicks(crossfadeRange, crossfadeRange.max - crossfadeRange.min) as val}
-              <div
-                class="absolute top-0 flex flex-col items-center -translate-x-1/2"
-                style="left: {((val - crossfadeRange.min) /
-                  (crossfadeRange.max - crossfadeRange.min)) *
-                  100}%"
-              >
-                <div class="h-1 w-[1px] bg-brand-border mb-0.5"></div>
-                <span>
-                  {formatNumber(val, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  })}s
-                </span>
-              </div>
-            {/each}
-          </div>
-        </div>
         <div
           class="flex items-center justify-between gap-2 pt-4 @3xl:w-1/2 text-xs text-brand-text-secondary"
         >
