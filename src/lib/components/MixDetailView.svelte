@@ -210,6 +210,16 @@
     }
   }
 
+  async function commitMixEdit(failureMessage: string, run: () => Promise<unknown>) {
+    try {
+      await run();
+    } catch (err) {
+      console.error(failureMessage, err);
+      toastStore.show(String(err), "error");
+      await loadMix();
+    }
+  }
+
   async function handleRemoveSongs(songIds: number[]) {
     if (!isDailyMix || songIds.length === 0) return;
     const removeSet = new Set(songIds);
@@ -217,13 +227,9 @@
     if (nextSongs.length === songs.length) return;
     songs = nextSongs;
     selectedKeys = new Set(Array.from(selectedKeys).filter((k) => !removeSet.has(Number(k))));
-    try {
-      await invoke("remove_mix_songs", { mixKey, songIds });
-    } catch (err) {
-      console.error("Failed to remove songs from daily mix:", err);
-      toastStore.show(String(err), "error");
-      await loadMix();
-    }
+    await commitMixEdit("Failed to remove songs from daily mix:", () =>
+      invoke("remove_mix_songs", { mixKey, songIds }),
+    );
   }
 
   /** Dropping on a row below the dragged song puts it after that row; on a
@@ -245,17 +251,13 @@
     rest.splice(insertAt === -1 ? rest.length : insertAt, 0, ...moved);
     songs = rest;
 
-    try {
-      await invoke("reorder_mix_songs", {
+    await commitMixEdit("Failed to reorder daily mix:", () =>
+      invoke("reorder_mix_songs", {
         mixKey,
         songIds: moved.map((s) => s.id),
         beforeSongId,
-      });
-    } catch (err) {
-      console.error("Failed to reorder daily mix:", err);
-      toastStore.show(String(err), "error");
-      await loadMix();
-    }
+      }),
+    );
   }
 
   function handleDeleteKey(event: KeyboardEvent) {
@@ -393,6 +395,7 @@
           : undefined}
         removeTitle={i18n.t("home.removeFromMix")}
         onReorder={canReorder ? handleReorder : undefined}
+        interactiveWhenDisabled={isDailyMix}
         onEditTags={(song) => tagEditorStore.open(song, { onSaved: loadMix })}
       />
     </div>

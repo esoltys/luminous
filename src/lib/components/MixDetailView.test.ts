@@ -281,4 +281,22 @@ describe("MixDetailView.svelte", () => {
     });
     expect(await findByText("Beta Track")).toBeInTheDocument();
   });
+
+  it("allows selecting and removing an unavailable song in a Daily Mix", async () => {
+    mockSongs = [initialSongs[0], { ...initialSongs[1], unavailable: true }, initialSongs[2]];
+
+    const { findByText, getByRole, queryByText } = render(MixDetailView, {
+      mixKey: "daily:1",
+    });
+    const unavailableRow = (await findByText("Beta Track")).closest("[data-song-row]")!;
+
+    await fireEvent.contextMenu(unavailableRow, { clientX: 50, clientY: 50 });
+    await fireEvent.click(getByRole("menuitem", { name: "Remove from mix" }));
+
+    expect(queryByText("Beta Track")).toBeNull();
+    expect(invoke).toHaveBeenCalledWith("remove_mix_songs", {
+      mixKey: "daily:1",
+      songIds: [2],
+    });
+  });
 });

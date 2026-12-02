@@ -10,6 +10,7 @@
     count: number;
     onPlaySelected: () => void;
     onAddToPlaylist: () => void;
+    /** When provided, renders a button to remove all selected songs from the current list. */
     onRemoveSelected?: () => void;
     onClear: () => void;
   }

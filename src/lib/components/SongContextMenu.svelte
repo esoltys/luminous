@@ -94,7 +94,9 @@
     onEditBatchTags?: () => void;
     onOpenInPicard?: () => void;
     onOrganizeFiles?: () => void;
+    /** When provided, renders a destructive remove item at the bottom of the menu. */
     onRemove?: () => void;
+    /** Overrides the default "Remove from Playlist" / "Remove Selected" label for `onRemove`. */
     removeLabel?: string;
     onClose: () => void;
     /** A sentence added to the toast after adding to the queue or a playlist,

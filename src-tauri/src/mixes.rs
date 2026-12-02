@@ -82,7 +82,7 @@ pub struct BuiltMix {
 }
 
 impl BuiltMix {
-    pub fn is_daily(&self) -> bool {
+    fn is_daily(&self) -> bool {
         matches!(self.kind, MixKind::Daily { .. })
     }
 }
@@ -349,6 +349,38 @@ impl MixCache {
         (mixes, changed)
     }
 
+    fn mutate_daily_mix<F>(
+        &self,
+        conn: &Connection,
+        day_number: i64,
+        now_unix: i64,
+        mix_key: &str,
+        mutate: F,
+    ) -> Result<bool>
+    where
+        F: FnOnce(&mut BuiltMix, &mut DailyMixEdit) -> bool,
+    {
+        let mut state = self.state.lock();
+        let Some(held) = Self::ensure_loaded(&mut state, conn, day_number)? else {
+            return Ok(false);
+        };
+        let Some(mix) = held
+            .mixes
+            .iter_mut()
+            .find(|m| m.key == mix_key && m.is_daily())
+        else {
+            return Ok(false);
+        };
+        let mut edit = held.edits.get(mix_key).cloned().unwrap_or_default();
+        if !mutate(mix, &mut edit) {
+            return Ok(false);
+        }
+        mix.updated = now_unix;
+        held.edits.insert(mix_key.to_string(), edit);
+        write_saved(conn, held)?;
+        Ok(true)
+    }
+
     /// Removes `song_ids` from a Daily Mix for the current local day and
     /// persists the edit so same-day rebuilds do not restore them. Unknown or
     /// non-daily mix keys and absent song IDs are idempotent no-ops returning
@@ -364,33 +396,19 @@ impl MixCache {
         if song_ids.is_empty() {
             return Ok(false);
         }
-        let mut state = self.state.lock();
-        let Some(held) = Self::ensure_loaded(&mut state, conn, day_number)? else {
-            return Ok(false);
-        };
-        let Some(mix) = held
-            .mixes
-            .iter_mut()
-            .find(|m| m.key == mix_key && m.is_daily())
-        else {
-            return Ok(false);
-        };
-
         let remove_set: HashSet<i64> = song_ids.iter().copied().collect();
-        let before = mix.song_ids.len();
-        mix.song_ids.retain(|id| !remove_set.contains(id));
-        if mix.song_ids.len() == before {
-            return Ok(false);
-        }
-        mix.updated = now_unix;
-
-        let edit = held.edits.entry(mix_key.to_string()).or_default();
-        edit.removed_ids.extend(remove_set);
-        if let Some(order) = &mut edit.custom_order {
-            order.retain(|id| !edit.removed_ids.contains(id));
-        }
-        write_saved(conn, held)?;
-        Ok(true)
+        self.mutate_daily_mix(conn, day_number, now_unix, mix_key, |mix, edit| {
+            let before = mix.song_ids.len();
+            mix.song_ids.retain(|id| !remove_set.contains(id));
+            if mix.song_ids.len() == before {
+                return false;
+            }
+            edit.removed_ids.extend(&remove_set);
+            if let Some(order) = &mut edit.custom_order {
+                order.retain(|id| !edit.removed_ids.contains(id));
+            }
+            true
+        })
     }
 
     /// Moves `song_ids` (in their current relative order) to immediately before
@@ -409,43 +427,27 @@ impl MixCache {
         if song_ids.is_empty() {
             return Ok(false);
         }
-        let mut state = self.state.lock();
-        let Some(held) = Self::ensure_loaded(&mut state, conn, day_number)? else {
-            return Ok(false);
-        };
-        let Some(mix) = held
-            .mixes
-            .iter_mut()
-            .find(|m| m.key == mix_key && m.is_daily())
-        else {
-            return Ok(false);
-        };
-
         let moving: HashSet<i64> = song_ids.iter().copied().collect();
-        let (moved, mut rest): (Vec<i64>, Vec<i64>) = mix
-            .song_ids
-            .iter()
-            .copied()
-            .partition(|id| moving.contains(id));
-        if moved.is_empty() {
-            return Ok(false);
-        }
-        let insert_at = before_song_id
-            .and_then(|b| rest.iter().position(|&id| id == b))
-            .unwrap_or(rest.len());
-        rest.splice(insert_at..insert_at, moved);
-        if rest == mix.song_ids {
-            return Ok(false);
-        }
-
-        mix.song_ids = rest.clone();
-        mix.updated = now_unix;
-        held.edits
-            .entry(mix_key.to_string())
-            .or_default()
-            .custom_order = Some(rest);
-        write_saved(conn, held)?;
-        Ok(true)
+        self.mutate_daily_mix(conn, day_number, now_unix, mix_key, |mix, edit| {
+            let (moved, mut rest): (Vec<i64>, Vec<i64>) = mix
+                .song_ids
+                .iter()
+                .copied()
+                .partition(|id| moving.contains(id));
+            if moved.is_empty() {
+                return false;
+            }
+            let insert_at = before_song_id
+                .and_then(|b| rest.iter().position(|&id| id == b))
+                .unwrap_or(rest.len());
+            rest.splice(insert_at..insert_at, moved);
+            if rest == mix.song_ids {
+                return false;
+            }
+            mix.song_ids = rest.clone();
+            edit.custom_order = Some(rest);
+            true
+        })
     }
 
     fn drop_all(&self, conn: &Connection) -> Result<()> {
