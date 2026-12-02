@@ -29,6 +29,7 @@
     onPlay: (songIds: number[]) => void;
     onAddToQueue: (songIds: number[]) => void;
     onReverify: (songIds: number[]) => void;
+    onFixFile?: (songs: Song[]) => void;
     onIgnore?: (keys: AudioIssueKey[]) => void;
     onRestore?: (keys: AudioIssueKey[]) => void;
     onEditTags: (song: Song) => void;
@@ -49,6 +50,7 @@
     onPlay,
     onAddToQueue,
     onReverify,
+    onFixFile,
     onIgnore,
     onRestore,
     onEditTags,
@@ -83,19 +85,16 @@
   const albumTarget = $derived(item.song.album?.trim() || "");
   const canGoToArtist = $derived(isSingleRow && Boolean(artistTarget));
   const canGoToAlbum = $derived(isSingleRow && Boolean(albumTarget));
-  const fixFileTooltip = $derived(
-    targetItems.some((entry) => entry.fixable)
-      ? i18n.t(
-          "curation.fixFilePendingTooltip",
-          {},
-          "Automatic repair will be available in a future update",
-        )
-      : i18n.t(
-          "curation.fixFileUnsupportedTooltip",
-          {},
-          "This issue cannot be repaired automatically",
-        ),
-  );
+  const fixableSongs = $derived.by(() => {
+    const byId = new Map<number, Song>();
+    for (const entry of targetItems) {
+      if (entry.fixable && !byId.has(entry.song.id)) {
+        byId.set(entry.song.id, entry.song);
+      }
+    }
+    return [...byId.values()];
+  });
+  const canFixFile = $derived(fixableSongs.length > 0 && Boolean(onFixFile));
 </script>
 
 <ContextMenu {x} {y} {onClose}>
@@ -135,10 +134,27 @@
 
     <ContextMenuItem
       icon={Wrench}
-      label={i18n.t("curation.fixFileAction", {}, "Fix File")}
-      disabled
-      title={fixFileTooltip}
-      onclick={() => {}}
+      label={fixableSongs.length > 1
+        ? i18n.t(
+            "curation.fixSelectedAction",
+            { count: fixableSongs.length },
+            `Fix Selected (${fixableSongs.length})`,
+          )
+        : i18n.t("curation.fixFileAction", {}, "Fix File")}
+      disabled={!canFixFile}
+      title={canFixFile
+        ? undefined
+        : i18n.t(
+            "curation.fixFileUnsupportedTooltip",
+            {},
+            "This issue cannot be repaired automatically",
+          )}
+      onclick={() => {
+        if (canFixFile) {
+          onFixFile?.(fixableSongs);
+          onClose();
+        }
+      }}
     />
 
     {#if showingIgnored && onRestore}

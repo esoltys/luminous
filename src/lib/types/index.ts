@@ -1450,6 +1450,12 @@ export interface TrashAudioIssuesResult {
   failed: string[];
 }
 
+export interface FixAudioIssuesReport {
+  fixed_ids: number[];
+  skipped: number;
+  errors: string[];
+}
+
 export interface CurationOverview {
   unillustrated_albums: CurationAlbumItem[];
   incomplete_albums: IncompleteAlbumItem[];

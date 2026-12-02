@@ -3254,7 +3254,8 @@ export const en = {
     hintPaddedOptional: "No audio loss; optionally re-encode to native bit depth to save space.",
     reverifyAction: "Re-verify",
     fixFileAction: "Fix File",
-    fixFilePendingTooltip: "Automatic repair will be available in a future update",
+    fixSelectedAction: "Fix Selected ({count})",
+    fixAllAction: "Fix All ({count})",
     fixFileUnsupportedTooltip: "This issue cannot be repaired automatically",
     ignoreWarningAction: "Ignore Warning",
     ignoreWarningsAction: "Ignore Warnings",
@@ -3279,6 +3280,23 @@ export const en = {
       other: "Restored {count} warnings",
     },
     restoreError: "Failed to restore warning",
+    confirmFixTitle: "Repair FLAC Header?",
+    confirmFixSingleMessage:
+      'Verify every audio frame and update the FLAC STREAMINFO MD5 header for "{title}"? Audio samples will not be re-encoded, and any file with decode errors will be skipped.',
+    confirmFixMultipleMessage: {
+      one: "Verify every audio frame and update the FLAC STREAMINFO MD5 header for {count} file? Audio samples will not be re-encoded, and any file with decode errors will be skipped.",
+      other:
+        "Verify every audio frame and update the FLAC STREAMINFO MD5 header for {count} files? Audio samples will not be re-encoded, and any file with decode errors will be skipped.",
+    },
+    confirmFixBtn: "Fix File",
+    confirmFixMultipleBtn: "Fix {count} Files",
+    fixedCount: {
+      one: "Repaired {count} FLAC file",
+      other: "Repaired {count} FLAC files",
+    },
+    fixError: "Failed to repair selected files",
+    fixPartialError: "Repaired {fixed} file(s); {failed} could not be repaired",
+    fixNothingToFix: "No fixable files needed repair",
     confirmTrashTitle: "Move Files to Trash?",
     confirmTrashSingleMessage:
       'Move "{title}" to the Trash and remove it from your Luminous library?',

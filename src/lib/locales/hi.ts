@@ -3219,7 +3219,6 @@ export const hi = {
     hintPaddedOptional: "कोई ऑडियो हानि नहीं; जगह बचाने के लिए मूल बिट गहराई में पुनः एनकोड कर सकते हैं।",
     reverifyAction: "पुनः सत्यापित करें",
     fixFileAction: "फ़ाइल ठीक करें",
-    fixFilePendingTooltip: "स्वचालित मरम्मत भविष्य के अपडेट में उपलब्ध होगी",
     fixFileUnsupportedTooltip: "इस समस्या को स्वचालित रूप से ठीक नहीं किया जा सकता",
     ignoreWarningAction: "चेतावनी अनदेखी करें",
     ignoreWarningsAction: "चेतावनियाँ अनदेखी करें",
@@ -3244,6 +3243,25 @@ export const hi = {
       other: "{count} चेतावनियाँ पुनर्स्थापित की गईं",
     },
     restoreError: "चेतावनी पुनर्स्थापित करने में विफल",
+    fixSelectedAction: "चयनित सुधारें ({count})",
+    fixAllAction: "सभी सुधारें ({count})",
+    confirmFixTitle: "FLAC हेडर सुधारें?",
+    confirmFixSingleMessage:
+      '"{title}" के हर ऑडियो फ़्रेम की जाँच करें और FLAC STREAMINFO MD5 हेडर अपडेट करें? ऑडियो सैंपल री-एनकोड नहीं किए जाएँगे, और डिकोड त्रुटि वाली फ़ाइलें छोड़ दी जाएँगी।',
+    confirmFixMultipleMessage: {
+      one: "{count} फ़ाइल के हर ऑडियो फ़्रेम की जाँच करें और FLAC STREAMINFO MD5 हेडर अपडेट करें? ऑडियो सैंपल री-एनकोड नहीं किए जाएँगे, और डिकोड त्रुटि वाली फ़ाइलें छोड़ दी जाएँगी।",
+      other:
+        "{count} फ़ाइलों के हर ऑडियो फ़्रेम की जाँच करें और FLAC STREAMINFO MD5 हेडर अपडेट करें? ऑडियो सैंपल री-एनकोड नहीं किए जाएँगे, और डिकोड त्रुटि वाली फ़ाइलें छोड़ दी जाएँगी।",
+    },
+    confirmFixBtn: "फ़ाइल सुधारें",
+    confirmFixMultipleBtn: "{count} फ़ाइलें सुधारें",
+    fixedCount: {
+      one: "{count} FLAC फ़ाइल सुधारी गई",
+      other: "{count} FLAC फ़ाइलें सुधारी गईं",
+    },
+    fixError: "चयनित फ़ाइलें सुधारने में विफल",
+    fixPartialError: "{fixed} फ़ाइल(ें) सुधारी गईं; {failed} सुधारी नहीं जा सकीं",
+    fixNothingToFix: "किसी सुधार योग्य फ़ाइल को मरम्मत की आवश्यकता नहीं थी",
     confirmTrashTitle: "फ़ाइलें ट्रैश में ले जाएँ?",
     confirmTrashSingleMessage: '"{title}" को ट्रैश में ले जाएँ और इसे अपनी Luminous लाइब्रेरी से हटाएँ?',
     confirmTrashMultipleMessage: {

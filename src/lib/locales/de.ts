@@ -3344,7 +3344,6 @@ export const de = {
       "Kein Audioverlust; optional in nativer Bittiefe neu kodieren, um Platz zu sparen.",
     reverifyAction: "Erneut prüfen",
     fixFileAction: "Datei reparieren",
-    fixFilePendingTooltip: "Automatische Reparatur wird in einem zukünftigen Update verfügbar sein",
     fixFileUnsupportedTooltip: "Dieses Problem kann nicht automatisch behoben werden",
     ignoreWarningAction: "Warnung ignorieren",
     ignoreWarningsAction: "Warnungen ignorieren",
@@ -3369,6 +3368,25 @@ export const de = {
       other: "{count} Warnungen wiederhergestellt",
     },
     restoreError: "Warnung konnte nicht wiederhergestellt werden",
+    fixSelectedAction: "Auswahl reparieren ({count})",
+    fixAllAction: "Alle reparieren ({count})",
+    confirmFixTitle: "FLAC-Header reparieren?",
+    confirmFixSingleMessage:
+      "Jeden Audio-Frame prüfen und den FLAC-STREAMINFO-MD5-Header für „{title}“ aktualisieren? Audiodaten werden nicht neu kodiert, und Dateien mit Dekodierfehlern werden übersprungen.",
+    confirmFixMultipleMessage: {
+      one: "Jeden Audio-Frame prüfen und den FLAC-STREAMINFO-MD5-Header für {count} Datei aktualisieren? Audiodaten werden nicht neu kodiert, und Dateien mit Dekodierfehlern werden übersprungen.",
+      other:
+        "Jeden Audio-Frame prüfen und den FLAC-STREAMINFO-MD5-Header für {count} Dateien aktualisieren? Audiodaten werden nicht neu kodiert, und Dateien mit Dekodierfehlern werden übersprungen.",
+    },
+    confirmFixBtn: "Datei reparieren",
+    confirmFixMultipleBtn: "{count} Dateien reparieren",
+    fixedCount: {
+      one: "{count} FLAC-Datei repariert",
+      other: "{count} FLAC-Dateien repariert",
+    },
+    fixError: "Ausgewählte Dateien konnten nicht repariert werden",
+    fixPartialError: "{fixed} Datei(en) repariert; {failed} konnten nicht repariert werden",
+    fixNothingToFix: "Keine reparierbaren Dateien benötigten eine Reparatur",
     confirmTrashTitle: "Dateien in den Papierkorb verschieben?",
     confirmTrashSingleMessage:
       "„{title}“ in den Papierkorb verschieben und aus deiner Luminous-Bibliothek entfernen?",

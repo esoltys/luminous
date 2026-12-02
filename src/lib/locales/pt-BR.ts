@@ -3313,7 +3313,6 @@ export const ptBR = {
       "Sem perda de áudio; opcionalmente recodifique na profundidade nativa para economizar espaço.",
     reverifyAction: "Verificar novamente",
     fixFileAction: "Corrigir arquivo",
-    fixFilePendingTooltip: "O reparo automático estará disponível em uma atualização futura",
     fixFileUnsupportedTooltip: "Este problema não pode ser corrigido automaticamente",
     ignoreWarningAction: "Ignorar aviso",
     ignoreWarningsAction: "Ignorar avisos",
@@ -3338,6 +3337,25 @@ export const ptBR = {
       other: "{count} avisos restaurados",
     },
     restoreError: "Falha ao restaurar o aviso",
+    fixSelectedAction: "Reparar selecionados ({count})",
+    fixAllAction: "Reparar todos ({count})",
+    confirmFixTitle: "Reparar cabeçalho FLAC?",
+    confirmFixSingleMessage:
+      'Verificar cada quadro de áudio e atualizar o MD5 STREAMINFO FLAC de "{title}"? As amostras de áudio não serão recodificadas e qualquer arquivo com erros de decodificação será ignorado.',
+    confirmFixMultipleMessage: {
+      one: "Verificar cada quadro de áudio e atualizar o MD5 STREAMINFO FLAC de {count} arquivo? As amostras de áudio não serão recodificadas e qualquer arquivo com erros de decodificação será ignorado.",
+      other:
+        "Verificar cada quadro de áudio e atualizar o MD5 STREAMINFO FLAC de {count} arquivos? As amostras de áudio não serão recodificadas e qualquer arquivo com erros de decodificação será ignorado.",
+    },
+    confirmFixBtn: "Reparar arquivo",
+    confirmFixMultipleBtn: "Reparar {count} arquivos",
+    fixedCount: {
+      one: "{count} arquivo FLAC reparado",
+      other: "{count} arquivos FLAC reparados",
+    },
+    fixError: "Falha ao reparar os arquivos selecionados",
+    fixPartialError: "{fixed} arquivo(s) reparado(s); {failed} não puderam ser reparados",
+    fixNothingToFix: "Nenhum arquivo reparável precisava de reparo",
     confirmTrashTitle: "Mover arquivos para a Lixeira?",
     confirmTrashSingleMessage:
       'Mover "{title}" para a Lixeira e removê-lo da sua biblioteca Luminous?',
