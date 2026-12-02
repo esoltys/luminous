@@ -84,7 +84,7 @@
         <button
           type="button"
           onclick={() => onFeedback(item, "not_interested")}
-          class="p-1 -mr-1 -mt-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0"
+          class="p-1 -me-1 -mt-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0"
           title={i18n.t("discover.notInterested", {}, "Not interested")}
           aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
         >

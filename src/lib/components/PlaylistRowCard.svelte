@@ -55,7 +55,7 @@
     {/if}
   </div>
 
-  <div class="shrink-0 max-w-40 text-right">
+  <div class="shrink-0 max-w-40 text-end">
     <p class="text-xs text-brand-text-secondary font-medium tabular-nums truncate">
       {countLabel ?? formatPlaylistItemCount(playlist, playlist.track_count)}
     </p>

@@ -59,7 +59,7 @@
       data-testid="visualizer-preset-option"
       data-preset={preset.id}
       onclick={() => choose(preset.id)}
-      class="w-full text-left px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
+      class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
     >
       <canvas
         bind:this={thumbnails[i]}

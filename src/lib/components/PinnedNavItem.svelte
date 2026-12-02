@@ -87,7 +87,7 @@
   {onkeydown}
   ondragstart={(e) => e.preventDefault()}
   title={tooltipText}
-  class="relative group transition-colors select-none text-left cursor-grab active:cursor-grabbing {isDragged
+  class="relative group transition-colors select-none text-start cursor-grab active:cursor-grabbing {isDragged
     ? 'opacity-40'
     : ''} {collapsed
     ? 'w-10 h-10 flex items-center justify-center rounded-xl mx-auto'

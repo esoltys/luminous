@@ -78,7 +78,7 @@
 >
   {#if typeof progressPercent === "number" && progressPercent > 0}
     <div
-      class="accent-bar absolute inset-y-0 left-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
+      class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
       style="width: {Math.min(100, Math.max(0, progressPercent))}%;"
       data-testid="stats-accent-bar"
     ></div>
@@ -120,7 +120,7 @@
   </div>
 
   <p
-    class="relative z-10 text-xs text-brand-text-secondary font-medium tabular-nums truncate shrink-0 text-right"
+    class="relative z-10 text-xs text-brand-text-secondary font-medium tabular-nums truncate shrink-0 text-end"
   >
     {i18n.plural("playlists.songsCount", artist.song_count)}
   </p>

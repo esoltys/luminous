@@ -1141,7 +1141,7 @@
                       <span class="text-brand-text-secondary">
                         {i18n.t("tagEditor.historyImported")}:
                       </span>
-                      <span class="ml-1 text-brand-text-primary">
+                      <span class="ms-1 text-brand-text-primary">
                         {tagHistory.source.added ? formatDate(tagHistory.source.added) : "—"}
                       </span>
                     </div>
@@ -1150,14 +1150,14 @@
                         <span class="text-brand-text-secondary">
                           {i18n.t("tagEditor.historyFormat")}:
                         </span>
-                        <span class="ml-1 text-brand-text-primary">{tagHistory.source.format}</span>
+                        <span class="ms-1 text-brand-text-primary">{tagHistory.source.format}</span>
                       </div>
                     {/if}
                     <div>
                       <span class="text-brand-text-secondary">
                         {i18n.t("tagEditor.historyFileSize")}:
                       </span>
-                      <span class="ml-1 text-brand-text-primary">
+                      <span class="ms-1 text-brand-text-primary">
                         {tagHistory.source.filesize != null
                           ? formatFileSize(tagHistory.source.filesize)
                           : "—"}
@@ -1167,7 +1167,7 @@
                       <span class="text-brand-text-secondary">
                         {i18n.t("tagEditor.locationField")}:
                       </span>
-                      <span class="ml-1 text-brand-text-primary font-mono text-[11px]">
+                      <span class="ms-1 text-brand-text-primary font-mono text-[11px]">
                         {tagHistory.source.path}
                       </span>
                     </div>

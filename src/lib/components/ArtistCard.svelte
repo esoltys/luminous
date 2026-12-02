@@ -73,7 +73,7 @@
       customClick?.(e as unknown as MouseEvent);
     }
   }}
-  class="artist-card group h-full flex flex-col items-start text-left select-none {plain
+  class="artist-card group h-full flex flex-col items-start text-start select-none {plain
     ? 'focus-visible:outline-none'
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"
 >
@@ -107,14 +107,14 @@
   </div>
 
   <span
-    class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-left truncate w-full"
+    class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
     title={i18n.t("collection.filterByArtist", {
       artist: artist.name || i18n.t("collection.unknownArtist"),
     })}
   >
     {artist.name || i18n.t("collection.unknownArtist")}
   </span>
-  <span class="text-xs text-brand-text-secondary font-medium truncate w-full mt-0.5 text-left">
+  <span class="text-xs text-brand-text-secondary font-medium truncate w-full mt-0.5 text-start">
     {i18n.plural("playlists.songsCount", artist.song_count)}
   </span>
 </div>

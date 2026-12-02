@@ -5,11 +5,16 @@ import { createRawSnippet } from "svelte";
 import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
 import ContextMenu from "./ContextMenu.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { i18n } from "../stores/i18n.svelte";
 import {
   CONTEXT_SUBMENU_WIDTH_PX,
   PLAYER_DOCK_CLEARANCE_PX,
   VIEWPORT_EDGE_PADDING_PX,
 } from "../constants";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockResolvedValue(null),
+}));
 
 const Icon = (() => {}) as never;
 const items = createRawSnippet(() => ({ render: () => '<button id="flyout-item">item</button>' }));
@@ -44,7 +49,8 @@ describe("ContextMenuSubmenu.svelte placement", () => {
     playerStore.currentSong = undefined;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await i18n.setLocale("en-CA");
     vi.restoreAllMocks();
   });
 
@@ -79,6 +85,31 @@ describe("ContextMenuSubmenu.svelte placement", () => {
       `${600 - PLAYER_DOCK_CLEARANCE_PX - 2 * VIEWPORT_EDGE_PADDING_PX}px`,
     );
   });
+
+  it("prefers opening left in RTL locales and flips open/close keys to ArrowLeft/ArrowRight", async () => {
+    await i18n.setLocale("ar");
+    mockTriggerRect({ top: 100, left: 700, right: 900 });
+    const utils = render(ContextMenuSubmenu, {
+      props: { icon: Icon, label: "More", children: items },
+    });
+    const triggerBtn = utils.getByRole("menuitem");
+    await fireEvent.keyDown(triggerBtn, { key: "ArrowLeft" });
+    expect(flyout()).toBeInTheDocument();
+    expect(flyout().style.left).toBe(`${702 - CONTEXT_SUBMENU_WIDTH_PX}px`);
+
+    await fireEvent.keyDown(flyout(), { key: "ArrowRight" });
+    expect(flyout()).toBeNull();
+  });
+
+  it("flips to the right in RTL when there is no room on the left", async () => {
+    await i18n.setLocale("ar");
+    mockTriggerRect({ top: 100, left: 40, right: 240 });
+    const utils = render(ContextMenuSubmenu, {
+      props: { icon: Icon, label: "More", children: items },
+    });
+    await openFlyout(utils);
+    expect(flyout().style.left).toBe("238px");
+  });
 });
 
 describe("ContextMenu.svelte scrolling and flyouts", () => {
@@ -88,7 +119,8 @@ describe("ContextMenu.svelte scrolling and flyouts", () => {
     playerStore.currentSong = undefined;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await i18n.setLocale("en-CA");
     vi.restoreAllMocks();
   });
 

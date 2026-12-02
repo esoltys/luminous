@@ -21,11 +21,11 @@
       alt={i18n.t("settings.aboutLogoAlt")}
       class="w-20 h-20 shrink-0 drop-shadow-md"
     />
-    <div class="space-y-2 text-center @3xl:text-left flex-1 min-w-0">
+    <div class="space-y-2 text-center @3xl:text-start flex-1 min-w-0">
       <div class="flex flex-wrap items-center justify-center @3xl:justify-start gap-2.5">
         <h3 class="text-2xl font-bold text-brand-text-primary">
           {i18n.t("settings.aboutAppName", {}, "Luminous Music Player")}<sup
-            class="text-xs font-normal text-brand-text-secondary ml-0.5"
+            class="text-xs font-normal text-brand-text-secondary ms-0.5"
             aria-label="trademark"
           >
             ™
@@ -51,7 +51,7 @@
     class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 flex flex-col @3xl:flex-row items-center justify-between gap-4"
   >
     <p
-      class="flex-1 min-w-0 text-xs text-brand-text-secondary leading-relaxed text-center @3xl:text-left"
+      class="flex-1 min-w-0 text-xs text-brand-text-secondary leading-relaxed text-center @3xl:text-start"
     >
       {i18n.t("settings.aboutSupportText")}
     </p>
@@ -73,7 +73,7 @@
   <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
     <button
       onclick={() => openExternalUrl("https://esoltys.dev/luminous")}
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -90,7 +90,7 @@
 
     <button
       onclick={() => openExternalUrl(GET_HELP_URL)}
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -107,7 +107,7 @@
 
     <button
       onclick={() => openExternalUrl("https://github.com/esoltys/luminous")}
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -128,7 +128,7 @@
 
     <button
       onclick={() => openExternalUrl(REPORT_BUG_URL)}
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -147,7 +147,7 @@
 
     <button
       onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/CREDITS.md")}
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -163,7 +163,7 @@
     </button>
 
     <div
-      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-left transition-all group"
+      class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
         class="w-9 h-9 rounded-lg bg-brand-main border border-brand-border flex items-center justify-center text-brand-accent-text shrink-0 group-hover:scale-105 transition-transform"
@@ -173,7 +173,7 @@
       <div class="min-w-0">
         <button
           onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/LICENSE")}
-          class="block w-full text-left text-sm font-bold text-brand-text-primary hover:text-brand-accent-text hover:underline truncate transition-colors"
+          class="block w-full text-start text-sm font-bold text-brand-text-primary hover:text-brand-accent-text hover:underline truncate transition-colors"
         >
           {i18n.t("settings.aboutViewLicense")}
         </button>

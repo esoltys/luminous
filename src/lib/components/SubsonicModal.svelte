@@ -255,7 +255,7 @@
           id="subsonic-auth-mode"
           value={authMode}
           onchange={(e) => setAuthMode(e.currentTarget.value as SubsonicAuthMode)}
-          class="bg-brand-main border border-brand-border rounded-xl px-3.5 py-2 text-sm font-medium text-brand-text-primary outline-none focus:border-brand-accent w-full pr-8"
+          class="bg-brand-main border border-brand-border rounded-xl ps-3.5 pe-8 py-2 text-sm font-medium text-brand-text-primary outline-none focus:border-brand-accent w-full"
         >
           <option value="token">{i18n.t("settings.subsonicAuthToken")}</option>
           <option value="password">{i18n.t("settings.subsonicAuthPassword")}</option>

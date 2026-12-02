@@ -50,11 +50,10 @@
     const rect = anchorEl.getBoundingClientRect();
     const popoverWidth = 340;
 
-    // Place popover to the right of the anchor button
-    let left = rect.right + 12;
-    // If not enough room to the right, clamp inside window
-    if (left + popoverWidth > window.innerWidth - 16) {
-      left = Math.max(16, rect.left);
+    // Place popover to the inline-end side of the sidebar anchor (right in LTR, left in RTL).
+    let left = i18n.isRtl ? rect.left - popoverWidth - 12 : rect.right + 12;
+    if (left < 16 || left + popoverWidth > window.innerWidth - 16) {
+      left = Math.max(16, Math.min(rect.left, window.innerWidth - popoverWidth - 16));
     }
 
     // Vertically align bottom near anchor's bottom
@@ -317,7 +316,7 @@
         <span class="hover:underline">
           {i18n.t("auth.integrationSettings", {}, "Integration settings")}
         </span>
-        <ArrowRight class="w-3.5 h-3.5" />
+        <ArrowRight class="w-3.5 h-3.5 rtl:rotate-180" />
       </button>
     </div>
   </div>

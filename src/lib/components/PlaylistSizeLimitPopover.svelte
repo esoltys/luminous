@@ -168,7 +168,7 @@
       <Select
         value={chosenDevice ?? ""}
         onchange={(e) => chooseDevice(e.currentTarget.value || null)}
-        class="rounded-lg border border-brand-border bg-brand-main text-brand-text-primary text-xs py-1.5 pl-2.5 pr-8"
+        class="rounded-lg border border-brand-border bg-brand-main text-brand-text-primary text-xs py-1.5 ps-2.5 pe-8"
       >
         <option value="">{i18n.t("playlists.sizeLimitDeviceNone")}</option>
         {#each deviceOptions as option (option.id)}
@@ -211,7 +211,7 @@
       <Select
         value={customUnit}
         onchange={(e) => (customUnit = e.currentTarget.value as "MB" | "GB")}
-        class="rounded-lg border border-brand-border bg-brand-main text-brand-text-primary text-xs py-1.5 pl-2.5 pr-8"
+        class="rounded-lg border border-brand-border bg-brand-main text-brand-text-primary text-xs py-1.5 ps-2.5 pe-8"
       >
         <option value="MB">MB</option>
         <option value="GB">GB</option>

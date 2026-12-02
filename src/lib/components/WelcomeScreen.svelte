@@ -54,7 +54,7 @@
       <Globe class="w-4 h-4 shrink-0" aria-hidden="true" />
       <span class="sr-only">{i18n.t("welcome.language")}</span>
       <LanguageSelect
-        class="bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+        class="bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
       />
     </label>
   </div>

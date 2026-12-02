@@ -70,7 +70,7 @@
               </span>
             </div>
           </div>
-          <div class="shrink-0 text-right">
+          <div class="shrink-0 text-end">
             <span class="text-xs text-brand-text-secondary tabular-nums">
               {i18n.plural("playlists.songsCount", item.song_count)}
             </span>

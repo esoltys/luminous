@@ -391,7 +391,7 @@
 
 <div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-settings">
   {#if settings}
-    <div class="mr-6 flex flex-wrap gap-2 relative">
+    <div class="me-6 flex flex-wrap gap-2 relative">
       <Button size="sm" onclick={() => (picker = picker === "playlists" ? null : "playlists")}>
         <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addPlaylists")}
       </Button>
@@ -406,7 +406,7 @@
       </Button>
       {#if picker}
         <div
-          class="absolute left-0 top-full mt-1 z-20 w-72 max-h-72 flex flex-col rounded-lg border border-brand-border/60 bg-brand-sidebar shadow-xl p-1"
+          class="absolute start-0 top-full mt-1 z-20 w-72 max-h-72 flex flex-col rounded-lg border border-brand-border/60 bg-brand-sidebar shadow-xl p-1"
           role="listbox"
         >
           {#if picker === "artists"}
@@ -428,7 +428,7 @@
             {#if picker === "playlists"}
               {#if !listed.some((s) => s.kind === "library")}
                 <button
-                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10"
+                  class="w-full text-start px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10"
                   onclick={() => add({ kind: "library" })}
                 >
                   {i18n.t("devices.wholeLibrary")}
@@ -436,7 +436,7 @@
               {/if}
               {#each virtualAutoPlaylists as ap (ap.autoType)}
                 <button
-                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate font-medium text-brand-accent-text"
+                  class="w-full text-start px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate font-medium text-brand-accent-text"
                   onclick={() =>
                     add({ kind: "autoPlaylist", autoType: ap.autoType, name: ap.name })}
                 >
@@ -445,7 +445,7 @@
               {/each}
               {#each playlistChoices as p (p.id)}
                 <button
-                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  class="w-full text-start px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
                   onclick={() => add({ kind: "playlist", id: p.id })}
                 >
                   {getPlaylistDisplayName(p)}
@@ -454,7 +454,7 @@
             {:else if picker === "artists"}
               {#each artistChoices as a (a.name)}
                 <button
-                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  class="w-full text-start px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
                   onclick={() => add({ kind: "artist", name: a.name })}
                 >
                   {a.name}
@@ -463,7 +463,7 @@
             {:else if picker === "albums"}
               {#each albumChoices as a (a.album)}
                 <button
-                  class="w-full text-left px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
+                  class="w-full text-start px-3 py-1.5 rounded-md text-sm hover:bg-brand-accent/10 truncate"
                   onclick={() => add({ kind: "album", album: a.album, artist: a.artist ?? "" })}
                 >
                   {i18n.t("devices.albumBy", {
@@ -480,9 +480,9 @@
   {/if}
   {@render tablist?.()}
   {#if !settings}
-    <p class="mr-6 text-sm text-brand-text-secondary">{i18n.t("common.loading")}</p>
+    <p class="me-6 text-sm text-brand-text-secondary">{i18n.t("common.loading")}</p>
   {:else}
-    <div class="flex-1 min-h-0 overflow-y-auto pr-6 grid grid-cols-1 @container">
+    <div class="flex-1 min-h-0 overflow-y-auto pe-6 grid grid-cols-1 @container">
       <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-8 pb-2">
         <!-- What -->
         <section class="min-w-0 flex flex-col gap-3">
@@ -531,7 +531,7 @@
 
         <!-- How -->
         <section
-          class="min-w-0 flex flex-col gap-4 @3xl:border-l @3xl:border-brand-border/40 @3xl:pl-8"
+          class="min-w-0 flex flex-col gap-4 @3xl:border-s @3xl:border-brand-border/40 @3xl:ps-8"
         >
           {#if device.storages.length > 1}
             <div class="flex flex-col gap-1.5">
@@ -544,7 +544,7 @@
                 onchange={(e) => {
                   if (settings) settings.storageId = e.currentTarget.value;
                 }}
-                class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+                class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
               >
                 {#each device.storages as s (s.id)}
                   <option value={s.id}>{storageName(device, s)}</option>
@@ -595,7 +595,7 @@
               value={draft.convert.mode}
               onchange={(e) =>
                 editProfile((p) => (p.convert.mode = e.currentTarget.value as ConvertMode))}
-              class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+              class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
             >
               {#each CONVERT_MODES as mode (mode)}
                 <option value={mode}>
@@ -615,7 +615,7 @@
                       if (offered.length > 0 && !offered.includes(p.convert.bitrateKbps))
                         p.convert.bitrateKbps = offered[offered.length - 1];
                     })}
-                  class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
                 >
                   {#each formats as f (f.format)}
                     <option value={f.format}>{FORMAT_LABELS[f.format]}</option>
@@ -625,7 +625,7 @@
                   value={String(draft.convert.bitrateKbps)}
                   onchange={(e) =>
                     editProfile((p) => (p.convert.bitrateKbps = Number(e.currentTarget.value)))}
-                  class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
                 >
                   {#each bitrates as kbps (kbps)}
                     <option value={String(kbps)}>{kbps} kbps</option>
@@ -673,7 +673,7 @@
                     (p.layout.playlistFormat = e.currentTarget
                       .value as DeviceProfile["layout"]["playlistFormat"]),
                 )}
-              class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+              class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
             >
               {#each ["m3u8", "m3uAscii", "pls", "none"] as const as format (format)}
                 <option value={format}>
@@ -685,7 +685,7 @@
 
           <div class="flex flex-col gap-3">
             <button
-              class="self-start flex items-center gap-1 text-left text-sm text-brand-accent-text hover:text-brand-accent-text-hover"
+              class="self-start flex items-center gap-1 text-start text-sm text-brand-accent-text hover:text-brand-accent-text-hover"
               aria-expanded={moreOpen}
               onclick={() => (moreOpen = !moreOpen)}
             >
@@ -707,7 +707,7 @@
                           ? Number(e.currentTarget.value)
                           : null),
                     )}
-                  class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
                 >
                   {#each ART_SIZES as px (px ?? "keep")}
                     <option value={String(px ?? "")}>
@@ -729,7 +729,7 @@
                         (p.layout.pathSeparator = e.currentTarget
                           .value as DeviceProfile["layout"]["pathSeparator"]),
                     )}
-                  class="w-full px-3 py-2 pr-8 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
+                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
                 >
                   <option value="slash">{i18n.t("devices.separatorSlash")}</option>
                   <option value="backslash">{i18n.t("devices.separatorBackslash")}</option>

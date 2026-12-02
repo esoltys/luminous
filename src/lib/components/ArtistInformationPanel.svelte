@@ -62,7 +62,7 @@
   {#if formattedBeginDate}
     <div class="flex items-start justify-between gap-3">
       <span class="text-brand-text-secondary shrink-0">{dateLabel}</span>
-      <span class="text-brand-text-primary text-right break-words min-w-0">
+      <span class="text-brand-text-primary text-end break-words min-w-0">
         {formattedBeginDate}
       </span>
     </div>
@@ -70,19 +70,19 @@
   {#if formattedEndDate}
     <div class="flex items-start justify-between gap-3">
       <span class="text-brand-text-secondary shrink-0">{endLabel}</span>
-      <span class="text-brand-text-primary text-right break-words min-w-0">{formattedEndDate}</span>
+      <span class="text-brand-text-primary text-end break-words min-w-0">{formattedEndDate}</span>
     </div>
   {/if}
   {#if city}
     <div class="flex items-start justify-between gap-3">
       <span class="text-brand-text-secondary shrink-0">{cityLabel}</span>
-      <span class="text-brand-text-primary text-right break-words min-w-0">{city}</span>
+      <span class="text-brand-text-primary text-end break-words min-w-0">{city}</span>
     </div>
   {/if}
   {#if country && !isSameCityCountry}
     <div class="flex items-start justify-between gap-3">
       <span class="text-brand-text-secondary shrink-0">{countryLabel}</span>
-      <span class="text-brand-text-primary text-right break-words min-w-0">{country}</span>
+      <span class="text-brand-text-primary text-end break-words min-w-0">{country}</span>
     </div>
   {/if}
 {/snippet}

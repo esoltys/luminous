@@ -45,7 +45,7 @@
   );
 
   let cardClass = $derived(
-    `bg-brand-main/50 border-2 rounded-xl flex flex-col overflow-hidden text-left w-full transition-colors duration-200 ${
+    `bg-brand-main/50 border-2 rounded-xl flex flex-col overflow-hidden text-start w-full transition-colors duration-200 ${
       isActive ? "border-brand-accent shadow-md shadow-brand-accent/5" : "border-brand-border/60"
     } ${selectable ? "hover:border-brand-accent/40" : ""}`,
   );
@@ -91,7 +91,7 @@
           alt=""
           width="104"
           height="102"
-          class="art absolute right-4 -bottom-[7px] z-10 pointer-events-none"
+          class="art absolute end-4 -bottom-[7px] z-10 pointer-events-none"
           style="filter: drop-shadow(0 0 6px {accent}8c) drop-shadow(0 0 16px {accent}59)"
         />
       </div>

@@ -22,7 +22,7 @@
   <div class="flex flex-wrap items-center gap-2">
     {#each releases.slice(0, 3) as release (release.release_group_mbid)}
       <div
-        class="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full border border-brand-accent/35 bg-brand-accent/10 text-xs text-brand-text-primary max-w-full"
+        class="inline-flex items-center gap-1.5 ps-2.5 pe-1.5 py-1 rounded-full border border-brand-accent/35 bg-brand-accent/10 text-xs text-brand-text-primary max-w-full"
       >
         <Sparkle class="w-3.5 h-3.5 text-brand-accent shrink-0" weight="fill" />
         <span class="font-medium text-brand-accent shrink-0">

@@ -301,14 +301,14 @@
                   <span class="truncate" title={line}>
                     {line}
                     {#if i === 1 && collectionStore.isScanning}
-                      <span class="text-brand-accent font-medium ml-1.5">
+                      <span class="text-brand-accent font-medium ms-1.5">
                         · {i18n.t("files.scanning")}
                       </span>
                     {:else if i === 1 && isLocal && !listing.excluded && unscannedCount > 0}
-                      <span class="ml-1.5">
+                      <span class="ms-1.5">
                         · {i18n.plural("files.summaryUnscanned", unscannedCount)}
                         <button
-                          class="text-brand-accent hover:underline font-medium ml-1 cursor-pointer"
+                          class="text-brand-accent hover:underline font-medium ms-1 cursor-pointer"
                           onclick={() => scanFolder(location.source, location.path)}
                         >
                           {i18n.t("files.scanNudge")}
@@ -401,7 +401,7 @@
             {@const Icon = sourceIcon(entry.source)}
             <li>
               <button
-                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-brand-border/40 hover:bg-brand-accent/10 transition-colors text-left {entry.available
+                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-brand-border/40 hover:bg-brand-accent/10 transition-colors text-start {entry.available
                   ? ''
                   : 'opacity-60'}"
                 onclick={() => navigationStore.viewFiles(entry.source)}
@@ -416,7 +416,7 @@
                     )}
                   </span>
                 </span>
-                <CaretRightIcon class="w-4 h-4 text-brand-text-secondary" />
+                <CaretRightIcon class="w-4 h-4 text-brand-text-secondary rtl:rotate-180" />
               </button>
             </li>
           {/each}

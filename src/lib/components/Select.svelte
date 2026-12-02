@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { i18n } from "../stores/i18n.svelte";
 
   interface Props {
     value: string;
@@ -9,7 +10,7 @@
     disabled?: boolean;
     /** Color/spacing classes — the caller owns these; appearance reset and the chevron are always applied here. */
     class?: string;
-    /** Right-inset of the chevron icon, matched to the select's own right padding. Defaults to the standard 0.625rem/pr-8 pairing. */
+    /** Inline-end inset of the chevron icon, matched to the select's own inline-end padding. Defaults to the standard 0.625rem/pe-8 pairing. */
     chevronPosition?: string;
     children: Snippet;
   }
@@ -39,7 +40,9 @@
   {value}
   {onchange}
   class="appearance-none -webkit-appearance-none {className}"
-  style="background-image: url(&quot;data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E&quot;); background-position: right {chevronPosition} center; background-repeat: no-repeat; background-size: 1.25em;"
+  style="background-image: url(&quot;data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E&quot;); background-position: {i18n.isRtl
+    ? 'left'
+    : 'right'} {chevronPosition} center; background-repeat: no-repeat; background-size: 1.25em;"
 >
   {@render children()}
 </select>

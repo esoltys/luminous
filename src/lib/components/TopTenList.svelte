@@ -241,7 +241,7 @@
   {#if label || alignedColumn}
     <span
       class="shrink-0 text-xs leading-5 font-medium text-brand-text-secondary {alignedColumn
-        ? 'block w-36 truncate text-right'
+        ? 'block w-36 truncate text-end'
         : 'whitespace-nowrap'}"
       title={label ? i18n.plural("home.chartWeeksCount", item.weeks_on_chart ?? 1) : undefined}
     >
@@ -251,7 +251,7 @@
 {/snippet}
 
 {#snippet durationSnippet(item: StatsTopItem)}
-  <div class="shrink-0 flex flex-col items-end justify-center text-right">
+  <div class="shrink-0 flex flex-col items-end justify-center text-end">
     <span
       class="text-xs font-medium text-brand-text-secondary tabular-nums"
       title={i18n.plural("stats.playsCount", item.play_count)}
@@ -278,15 +278,17 @@
         >
           {title}
           {#if titleSuffix}
-            <span class="text-sm font-normal text-brand-text-secondary ml-1">{titleSuffix}</span>
+            <span class="text-sm font-normal text-brand-text-secondary ms-1">{titleSuffix}</span>
           {/if}
-          <ChevronRight class="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <ChevronRight
+            class="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity rtl:rotate-180"
+          />
         </button>
       {:else}
         <h2 class="text-xl font-semibold text-brand-text-primary">
           {title}
           {#if titleSuffix}
-            <span class="text-sm font-normal text-brand-text-secondary ml-1">{titleSuffix}</span>
+            <span class="text-sm font-normal text-brand-text-secondary ms-1">{titleSuffix}</span>
           {/if}
         </h2>
       {/if}
@@ -395,7 +397,7 @@
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
-                  class="accent-bar absolute inset-y-0 left-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
                   style="width: {itemPercent}%;"
                   data-testid="stats-accent-bar"
                 ></div>
@@ -462,7 +464,7 @@
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
-                  class="accent-bar absolute inset-y-0 left-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
                   style="width: {itemPercent}%;"
                   data-testid="stats-accent-bar"
                 ></div>

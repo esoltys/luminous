@@ -4,6 +4,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { createEventScope } from "../utils/eventScope";
   import { i18n } from "../stores/i18n.svelte";
+  import { inlineResizeDelta } from "../utils/rtl";
   import { toastStore } from "../stores/toast.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -118,7 +119,7 @@
   type TemplatePresetId = OrganizePreset["id"] | "custom";
 
   function presetCardClass(selected: boolean): string {
-    return `flex flex-col justify-start text-left bg-brand-main/50 border-2 rounded-xl p-3 transition-colors duration-200 hover:border-brand-accent/40 ${
+    return `flex flex-col justify-start text-start bg-brand-main/50 border-2 rounded-xl p-3 transition-colors duration-200 hover:border-brand-accent/40 ${
       selected ? "border-brand-accent shadow-md shadow-brand-accent/5" : "border-brand-border/60"
     }`;
   }
@@ -419,19 +420,21 @@
   let isResizing = $state<"from" | "to" | null>(null);
   let resizeStartX = 0;
   let resizeStartWidth = 0;
+  let resizeRtl = false;
 
   function startResize(col: "from" | "to", e: MouseEvent) {
     e.preventDefault();
     isResizing = col;
     resizeStartX = e.clientX;
     resizeStartWidth = col === "from" ? fromColWidth : toColWidth;
+    resizeRtl = i18n.isRtl;
     window.addEventListener("mousemove", handleResizeMove);
     window.addEventListener("mouseup", handleResizeUp);
   }
 
   function handleResizeMove(e: MouseEvent) {
     if (!isResizing) return;
-    const diff = e.clientX - resizeStartX;
+    const diff = inlineResizeDelta(e.clientX - resizeStartX, "start", resizeRtl);
     if (isResizing === "from") {
       fromColWidth = Math.max(COL_MIN_WIDTH_PX, resizeStartWidth + diff);
     } else {
@@ -881,7 +884,7 @@
     <span class="truncate font-mono text-[11px]">{node.name}</span>
   </div>
   {#if node.children.length > 0}
-    <div class="pl-4 border-l border-brand-border/40 ml-1.5">
+    <div class="ps-4 border-s border-brand-border/40 ms-1.5">
       {#each node.children as child (child.name + child.isFile)}
         {@render previewTreeNode(child)}
       {/each}
@@ -932,7 +935,7 @@
         <button
           type="button"
           onclick={revertDraft}
-          class="text-xs underline hover:text-brand-text-primary text-brand-text-secondary shrink-0 ml-2 font-medium"
+          class="text-xs underline hover:text-brand-text-primary text-brand-text-secondary shrink-0 ms-2 font-medium"
         >
           {i18n.t("organizer.revertDraftBtn")}
         </button>
@@ -1228,9 +1231,9 @@
               class="label-small h-7 px-3 flex items-center bg-brand-sidebar/95 border-b border-brand-border/60 text-brand-text-secondary select-none shrink-0"
             >
               <div class="w-12 shrink-0">{i18n.t("organizer.colStatus")}</div>
-              <div class="w-56 shrink-0 pr-2">{i18n.t("organizer.chipTitle")}</div>
+              <div class="w-56 shrink-0 pe-2">{i18n.t("organizer.chipTitle")}</div>
 
-              <div class="flex items-center shrink-0 pr-1" style="width: {fromColWidth}px;">
+              <div class="flex items-center shrink-0 pe-1" style="width: {fromColWidth}px;">
                 <span class="truncate flex-1">{i18n.t("organizer.colSource")}</span>
                 <button
                   type="button"
@@ -1244,9 +1247,9 @@
                 </button>
               </div>
 
-              <div class="w-6 text-center shrink-0 text-brand-text-secondary">→</div>
+              <div class="w-6 text-center shrink-0 text-brand-text-secondary rtl:rotate-180">→</div>
 
-              <div class="flex items-center shrink-0 pl-1" style="width: {toColWidth}px;">
+              <div class="flex items-center shrink-0 ps-1" style="width: {toColWidth}px;">
                 <span class="truncate flex-1">{i18n.t("organizer.colDestination")}</span>
                 <button
                   type="button"
@@ -1320,7 +1323,7 @@
                     </div>
 
                     <!-- Track identity -->
-                    <div class="w-56 shrink-0 pr-3 min-w-0 flex flex-col justify-center">
+                    <div class="w-56 shrink-0 pe-3 min-w-0 flex flex-col justify-center">
                       <span
                         class="truncate font-medium text-brand-text-primary text-xs"
                         title={displayTitle}

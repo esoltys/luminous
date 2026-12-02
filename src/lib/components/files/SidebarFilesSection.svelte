@@ -91,11 +91,11 @@
         {#if syncingFraction !== null}
           <DeviceProgressRing
             fraction={syncingFraction}
-            class="absolute -top-1.5 -right-1.5 w-3.5 h-3.5"
+            class="absolute -top-1.5 -end-1.5 w-3.5 h-3.5"
           />
         {:else if filesStore.devices.length > 0}
           <span
-            class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-brand-accent-text ring-2 ring-brand-sidebar"
+            class="absolute -top-1 -end-1 w-2 h-2 rounded-full bg-brand-accent-text ring-2 ring-brand-sidebar"
             data-testid="files-device-dot"
           ></span>
         {/if}
@@ -143,7 +143,7 @@
             data-drop-target="device"
             data-device-id={device.id}
             data-device-name={name}
-            class="flex-1 min-w-0 flex items-start gap-2 px-2.5 py-1.5 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-left transition-colors {open
+            class="flex-1 min-w-0 flex items-start gap-2 px-2.5 py-1.5 rounded-md {SIDEBAR_NAV_TEXT_CLASS} text-start transition-colors {open
               ? SIDEBAR_ROW_SELECTED_CLASS
               : SIDEBAR_ROW_IDLE_CLASS} {songDrag.isDragging &&
             songDrag.dropTarget?.kind === 'device' &&

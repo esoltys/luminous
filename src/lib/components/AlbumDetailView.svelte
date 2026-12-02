@@ -805,7 +805,7 @@
         {/if}
         {#if communityRating}
           <div
-            class="inline-flex items-center px-3 py-1 rounded-full border border-brand-border bg-brand-sidebar text-xs font-medium text-brand-text-secondary shrink-0 ml-auto"
+            class="inline-flex items-center px-3 py-1 rounded-full border border-brand-border bg-brand-sidebar text-xs font-medium text-brand-text-secondary shrink-0 ms-auto"
           >
             <CommunityRating rating={communityRating.rating} count={communityRating.count} />
           </div>

@@ -378,7 +378,7 @@
           <button
             type="button"
             onclick={() => onOpenMainTag(group.name)}
-            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left"
+            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-start"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
             <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
@@ -402,7 +402,7 @@
             data-chip-group={group.name}
             onpointerdown={(e) => handleChipPointerDown(e, child.name, group.name)}
             oncontextmenu={(e) => openContextMenu(e, child.name, false)}
-            class="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle {draggedChip?.name ===
+            class="inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle {draggedChip?.name ===
             child.name
               ? 'is-dragging opacity-40'
               : ''} {dropTarget?.kind === 'chip' && dropTarget.chip === child.name

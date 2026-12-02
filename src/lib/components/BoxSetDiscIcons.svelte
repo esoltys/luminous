@@ -13,10 +13,10 @@
   type SizeKey = "xs" | "sm" | "md" | "lg";
 
   const sizeClasses: Record<SizeKey, { icon: string; overlap: string }> = {
-    xs: { icon: "w-3.5 h-3.5", overlap: "-ml-1.5" },
-    sm: { icon: "w-4 h-4", overlap: "-ml-2" },
-    md: { icon: "w-6 h-6", overlap: "-ml-3" },
-    lg: { icon: "w-8 h-8", overlap: "-ml-4" },
+    xs: { icon: "w-3.5 h-3.5", overlap: "-ms-1.5" },
+    sm: { icon: "w-4 h-4", overlap: "-ms-2" },
+    md: { icon: "w-6 h-6", overlap: "-ms-3" },
+    lg: { icon: "w-8 h-8", overlap: "-ms-4" },
   };
 
   // Cap the stack visually — beyond this it just reads as clutter.
@@ -28,7 +28,7 @@
 
 {#if discCount > 1}
   <div
-    class="absolute bottom-1.5 left-1.5 z-10 pointer-events-none flex items-center {customClass}"
+    class="absolute bottom-1.5 start-1.5 z-10 pointer-events-none flex items-center {customClass}"
     title={i18n.t("artistDetail.discSet", { count: discCount })}
     aria-label={i18n.t("artistDetail.discSet", { count: discCount })}
     data-testid="box-set-disc-icons"

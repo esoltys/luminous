@@ -95,7 +95,7 @@
             class="p-0.5 rounded hover:text-brand-text-primary disabled:opacity-30"
             aria-label={i18n.t("artistEvents.previousPage", {}, "Previous page")}
           >
-            <CaretLeft class="w-3.5 h-3.5" />
+            <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
           <span class="tabular-nums">{page + 1}/{totalPages}</span>
           <button
@@ -105,7 +105,7 @@
             class="p-0.5 rounded hover:text-brand-text-primary disabled:opacity-30"
             aria-label={i18n.t("artistEvents.nextPage", {}, "Next page")}
           >
-            <CaretRight class="w-3.5 h-3.5" />
+            <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
           </button>
         </div>
       {/if}

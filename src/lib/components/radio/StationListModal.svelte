@@ -124,7 +124,7 @@
   }
 
   const selectClass =
-    "w-full px-2.5 pr-8 py-2 rounded-lg bg-brand-main border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary focus:outline-none focus:border-brand-accent";
+    "w-full ps-2.5 pe-8 py-2 rounded-lg bg-brand-main border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary focus:outline-none focus:border-brand-accent";
 </script>
 
 <Modal {onClose} maxWidth="max-w-xl" ariaLabelledby="station-list-modal-title">

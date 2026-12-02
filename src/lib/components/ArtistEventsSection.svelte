@@ -151,7 +151,7 @@
         <button
           type="button"
           onclick={() => onOpenUrl?.(musicbrainzUrl)}
-          class="group/mb flex items-center gap-2 min-w-0 hover:text-brand-accent transition-colors cursor-pointer text-left"
+          class="group/mb flex items-center gap-2 min-w-0 hover:text-brand-accent transition-colors cursor-pointer text-start"
           title={musicbrainzUrl}
         >
           <Ticket class="w-3.5 h-3.5 text-brand-accent shrink-0" />
@@ -355,7 +355,7 @@
                   class="p-1 rounded hover:bg-brand-main/60 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed text-brand-text-secondary hover:text-brand-text-primary"
                   aria-label={i18n.t("artistEvents.previousPage", {}, "Previous page")}
                 >
-                  <CaretLeft class="w-3.5 h-3.5" />
+                  <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
                 </button>
                 <span class="text-[10px] font-mono px-1">{page + 1} / {totalPages}</span>
                 <button
@@ -365,7 +365,7 @@
                   class="p-1 rounded hover:bg-brand-main/60 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed text-brand-text-secondary hover:text-brand-text-primary"
                   aria-label={i18n.t("artistEvents.nextPage", {}, "Next page")}
                 >
-                  <CaretRight class="w-3.5 h-3.5" />
+                  <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
                 </button>
               </div>
             </div>

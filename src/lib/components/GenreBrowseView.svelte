@@ -173,7 +173,7 @@
             prefs.setGenreSortField(field as GenreSortField);
             prefs.setGenreSortAsc(asc === "true");
           }}
-          class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full pl-3.5 pr-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
+          class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
         >
           <option value="name-true">▲ {i18n.t("songTags.sortName", {}, "Name")}</option>
           <option value="name-false">▼ {i18n.t("songTags.sortName", {}, "Name")}</option>

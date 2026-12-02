@@ -243,7 +243,7 @@
       <div class="flex items-center gap-2 shrink-0">
         {#if activeGroups.length > 1}
           <div
-            class="flex items-center gap-1.5 px-2 py-1 rounded bg-brand-main border border-brand-border text-xs text-brand-text-secondary mr-2"
+            class="flex items-center gap-1.5 px-2 py-1 rounded bg-brand-main border border-brand-border text-xs text-brand-text-secondary me-2"
           >
             <span>
               {i18n.t("curation.groupNavigator", {
@@ -259,7 +259,7 @@
               title={i18n.t("curation.prevGroup")}
               aria-label={i18n.t("curation.prevGroup")}
             >
-              <CaretLeft class="w-3.5 h-3.5" />
+              <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
             </button>
             <button
               type="button"
@@ -269,7 +269,7 @@
               title={i18n.t("curation.nextGroup")}
               aria-label={i18n.t("curation.nextGroup")}
             >
-              <CaretRight class="w-3.5 h-3.5" />
+              <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
             </button>
           </div>
         {/if}
@@ -315,7 +315,7 @@
             <span class="text-base font-bold text-brand-text-primary">
               {currentGroup.title}
             </span>
-            <span class="text-sm text-brand-text-secondary ml-2">
+            <span class="text-sm text-brand-text-secondary ms-2">
               • {currentGroup.artist}
               {#if currentGroup.album}
                 <span class="text-brand-text-secondary">({currentGroup.album})</span>
@@ -338,7 +338,7 @@
               onkeydown={(e) => {
                 if (e.key === " " || e.key === "Enter") userSelectedKeepId = candidate.song.id;
               }}
-              class="relative rounded-xl border p-4 transition-all text-left flex flex-col justify-between cursor-pointer {isSelected
+              class="relative rounded-xl border p-4 transition-all text-start flex flex-col justify-between cursor-pointer {isSelected
                 ? 'bg-brand-accent/5 border-brand-accent ring-1 ring-brand-accent shadow-md'
                 : 'bg-brand-main border-brand-border hover:border-brand-border/80'}"
             >
@@ -576,7 +576,7 @@
                   class="w-full justify-center"
                 >
                   {#if isSelected}
-                    <Check class="w-3.5 h-3.5 mr-1" />
+                    <Check class="w-3.5 h-3.5 me-1" />
                     <span>{i18n.t("curation.selectedToPreserve")}</span>
                   {:else}
                     <span>{i18n.t("curation.selectToPreserve")}</span>

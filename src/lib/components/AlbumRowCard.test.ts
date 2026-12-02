@@ -124,7 +124,7 @@ describe("AlbumRowCard.svelte", () => {
     expect(queryByTestId("stats-accent-bar")).toBeNull();
   });
 
-  it("renders suffix with shrink-0 and ml-auto alignment", () => {
+  it("renders suffix with shrink-0 and ms-auto alignment", () => {
     const suffix = createRawSnippet(() => ({
       render: () => '<span data-testid="custom-suffix">Action</span>',
     }));
@@ -133,6 +133,6 @@ describe("AlbumRowCard.svelte", () => {
     });
     const suffixEl = getByTestId("custom-suffix");
     expect(suffixEl).toBeInTheDocument();
-    expect(suffixEl.parentElement).toHaveClass("shrink-0", "ml-auto");
+    expect(suffixEl.parentElement).toHaveClass("shrink-0", "ms-auto");
   });
 });

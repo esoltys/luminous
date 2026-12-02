@@ -389,10 +389,10 @@
 {#snippet headerCell(col: RadioTableColumnDef)}
   {@const alignClass =
     col.align === "right"
-      ? "justify-end text-right pr-3"
+      ? "justify-end text-end pe-3"
       : col.align === "center"
         ? "justify-center text-center px-1"
-        : "text-left pr-3"}
+        : "text-start pe-3"}
   <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
     {#if isColumnSortable(col)}
       <SortableHeader
@@ -419,7 +419,7 @@
   {#if col.key === "name"}
     {@const artUrl = resolveArtUrl(station.favicon)}
     {@const artFailed = failedFavicons.has(station.stationuuid)}
-    <div class="flex items-center gap-3 min-w-0 pr-3">
+    <div class="flex items-center gap-3 min-w-0 pe-3">
       <div
         class="w-8 h-8 rounded overflow-hidden flex items-center justify-center shrink-0 bg-brand-accent/15 text-brand-accent-text"
       >
@@ -460,16 +460,16 @@
       </div>
     </div>
   {:else if col.key === "country"}
-    <div class="truncate pr-3 text-brand-text-primary">
+    <div class="truncate pe-3 text-brand-text-primary">
       {radioCountryName(station.countrycode, station.country, i18n.currentLocale) || "—"}
     </div>
   {:else if col.key === "language"}
-    <div class="truncate pr-3 text-brand-text-primary">
+    <div class="truncate pe-3 text-brand-text-primary">
       {radioLanguageList(station.language, i18n.currentLocale) || "—"}
     </div>
   {:else if col.key === "tags"}
     {@const tagList = parseTags(station.tags)}
-    <div class="flex items-center gap-1 overflow-hidden pr-3">
+    <div class="flex items-center gap-1 overflow-hidden pe-3">
       {#if tagList.length === 0}
         <span class="text-brand-text-secondary">—</span>
       {:else}
@@ -494,7 +494,7 @@
       {/if}
     </div>
   {:else if col.key === "codec"}
-    <div class="flex items-center gap-1 pr-2 min-w-0">
+    <div class="flex items-center gap-1 pe-2 min-w-0">
       {#if station.codec}
         <span class="code-caps px-1.5 py-0.5 rounded chip-neutral truncate">
           {station.codec}
@@ -507,21 +507,21 @@
       {/if}
     </div>
   {:else if col.key === "bitrate"}
-    <div class="text-right pr-3 text-brand-text-primary tabular-nums">
+    <div class="text-end pe-3 text-brand-text-primary tabular-nums">
       {station.bitrate > 0 ? `${station.bitrate} kbps` : "—"}
     </div>
   {:else if col.key === "clickcount"}
     {@const tier = popularityTierByKey.get(row.key) ?? "veryLow"}
     {@const meta = POPULARITY_LABELS[tier]}
-    <div class="truncate pr-3 text-xs {meta.className}" title={formatCount(station.clickcount)}>
+    <div class="truncate pe-3 text-xs {meta.className}" title={formatCount(station.clickcount)}>
       {i18n.t(meta.key)}
     </div>
   {:else if col.key === "votes"}
-    <div class="text-right pr-3 text-brand-text-primary tabular-nums">
+    <div class="text-end pe-3 text-brand-text-primary tabular-nums">
       {formatCount(station.votes)}
     </div>
   {:else if col.key === "homepage"}
-    <div class="truncate pr-3">
+    <div class="truncate pe-3">
       {#if station.homepage}
         <a
           href={station.homepage}
@@ -539,7 +539,7 @@
     </div>
   {:else if col.key === "url"}
     <div
-      class="truncate pr-3 font-mono text-xs text-brand-text-secondary"
+      class="truncate pe-3 font-mono text-xs text-brand-text-secondary"
       title={station.urlResolved}
     >
       {station.urlResolved || "—"}
@@ -576,15 +576,15 @@
       {/if}
     </div>
   {:else if col.key === "playcount"}
-    <div class="text-right pr-3 text-brand-text-primary tabular-nums">
+    <div class="text-end pe-3 text-brand-text-primary tabular-nums">
       {song ? song.playcount : "—"}
     </div>
   {:else if col.key === "lastplayed"}
-    <div class="text-right pr-3 text-xs text-brand-text-primary tabular-nums truncate">
+    <div class="text-end pe-3 text-xs text-brand-text-primary tabular-nums truncate">
       {song?.lastplayed ? formatDateAdded(song.lastplayed) : "—"}
     </div>
   {:else if col.key === "added"}
-    <div class="text-right pr-3 text-xs text-brand-text-primary tabular-nums truncate">
+    <div class="text-end pe-3 text-xs text-brand-text-primary tabular-nums truncate">
       {song?.added ? formatDateAdded(song.added) : "—"}
     </div>
   {:else if col.key === "saved"}
@@ -704,7 +704,7 @@
       {disabled ? 'opacity-50 cursor-not-allowed' : ''}
       {!disabled && onReorder ? 'cursor-grab active:cursor-grabbing select-none' : ''}
       {selectedKeys.has(row.key)
-      ? 'bg-brand-accent/20 border-l-2 border-brand-accent text-brand-accent-text-hover'
+      ? 'bg-brand-accent/20 border-s-2 border-brand-accent text-brand-accent-text-hover'
       : playing
         ? 'bg-brand-accent/10'
         : ''}
