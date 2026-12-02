@@ -1690,7 +1690,6 @@ export const hi = {
     contextRetry: "पुनः प्रयास करें",
     contextLoading: "जानकारी लाई जा रही है…",
     contextFetchError: "जानकारी डेटा नहीं लाया जा सका। अपना कनेक्शन जाँचें और पुनः प्रयास करें।",
-    contextOffline: "ऑफ़लाइन। जीवनियाँ और जानकारी लाने के लिए सेटिंग्स › एकीकरण में ऑनलाइन चालू करें।",
     trackSkippedToast: '"{title}" चलाया नहीं जा सका — फ़ाइल नहीं मिली। छोड़ दिया गया।',
     outputUnavailableToast: "ऑडियो आउटपुट अनुपलब्ध। एक डिवाइस कनेक्ट करें और चलाएँ दबाएँ।",
     outputFallbackDeviceInUse:

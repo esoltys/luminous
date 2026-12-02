@@ -1752,8 +1752,6 @@ export const de = {
     contextLoading: "Kontext wird abgerufen …",
     contextFetchError:
       "Die Kontextdaten konnten nicht abgerufen werden. Verbindung prüfen und erneut versuchen.",
-    contextOffline:
-      "Offline. „Online“ unter Einstellungen › Integrationen einschalten, um Biografien und Kontext abzurufen.",
     trackSkippedToast:
       "„{title}“ konnte nicht abgespielt werden – Datei nicht gefunden. Übersprungen.",
     outputUnavailableToast: "Audioausgabe nicht verfügbar. Gerät verbinden und Wiedergabe drücken.",

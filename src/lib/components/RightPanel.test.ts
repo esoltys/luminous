@@ -150,13 +150,38 @@ describe("RightPanel.svelte", () => {
     expect(bioText.closest("details")).toBeNull();
   });
 
-  it("shows an offline notice and makes no online call (#1398)", async () => {
+  it("makes no online call and shows the empty state without an offline notice when offline (#2552)", async () => {
     prefs.onlineEnabled = false;
     playerStore.currentSong = mockSong;
-    const { findByText } = render(RightPanel);
+    const { findByText, queryByText } = render(RightPanel);
 
-    expect(await findByText(/Offline\. Turn Online on/)).toBeInTheDocument();
+    expect(await findByText("No details for this song yet")).toBeInTheDocument();
+    expect(queryByText(/Offline\. Turn Online on/)).not.toBeInTheDocument();
     expect(vi.mocked(invoke).mock.calls.some(([cmd]) => cmd === "get_song_context")).toBe(false);
+  });
+
+  it("keeps cached context visible without an offline notice after switching offline (#2552)", async () => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_song_context") {
+        return {
+          artist_begin_date: "2001-12-18",
+          critiquebrainz_rating: null,
+          critiquebrainz_review_links: [],
+        };
+      }
+      return null;
+    });
+
+    playerStore.currentSong = mockSong;
+    const { findByText, queryByText } = render(RightPanel);
+
+    expect(await findByText("Artist Information")).toBeInTheDocument();
+
+    prefs.onlineEnabled = false;
+    flushSync();
+
+    expect(await findByText("Artist Information")).toBeInTheDocument();
+    expect(queryByText(/Offline\. Turn Online on/)).not.toBeInTheDocument();
   });
 
   it("describes a selected song instead of the playing one, without the live pipeline (info sidebar context)", () => {

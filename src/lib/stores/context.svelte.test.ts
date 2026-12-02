@@ -285,11 +285,13 @@ describe("contextStore", () => {
     expect(calls("get_artist_events").at(-1)?.[1]).toMatchObject({ forceRefresh: true });
   });
 
-  it("fetches nothing and reports offline when online features are off", async () => {
+  it("fetches nothing when online features are off (#2552)", async () => {
     prefs.onlineEnabled = false;
     const view = await mount(() => artist());
     expect(calls("get_song_context")).toHaveLength(0);
-    expect(view.offline).toBe(true);
+    expect(calls("get_artist_events")).toHaveLength(0);
+    expect(view.loading).toBe(false);
+    expect(view.error).toBe("");
   });
 
   it("reports a failed fetch and recovers on refresh", async () => {

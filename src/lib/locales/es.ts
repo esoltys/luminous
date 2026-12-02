@@ -1749,8 +1749,6 @@ export const es = {
     contextLoading: "Obteniendo contexto…",
     contextFetchError:
       "No se pudieron obtener los datos de contexto. Revisa tu conexión e inténtalo de nuevo.",
-    contextOffline:
-      "Sin conexión. Activa «En línea» en Ajustes › Integraciones para obtener biografías y contexto.",
     trackSkippedToast: "No se pudo reproducir «{title}»: archivo no encontrado. Se omitió.",
     outputUnavailableToast:
       "Salida de audio no disponible. Conecta un dispositivo y pulsa reproducir.",

@@ -1955,7 +1955,6 @@ export const ar = {
     contextRetry: "إعادة المحاولة",
     contextLoading: "جارٍ جلب السياق…",
     contextFetchError: "تعذّر جلب بيانات السياق. تحقق من اتصالك وأعد المحاولة.",
-    contextOffline: "غير متصل. شغّل «متصل» في الإعدادات › التكاملات لجلب السير والسياق.",
     trackSkippedToast: "تعذّر تشغيل «{title}» — الملف غير موجود. تم التخطي.",
     outputUnavailableToast: "إخراج الصوت غير متاح. وصّل جهازًا واضغط تشغيل.",
     outputFallbackDeviceInUse:
