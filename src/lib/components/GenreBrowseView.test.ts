@@ -37,7 +37,8 @@ describe("GenreBrowseView", () => {
 
     const [topRow, toolbarRow] = rows as [HTMLElement, HTMLElement];
 
-    // View mode toggle and sort dropdown stay in the top-right actions row.
+    // Heading, view mode toggle, and sort dropdown stay in the top actions row.
+    expect(within(topRow).getByRole("heading", { level: 1, name: "Genres" })).toBeInTheDocument();
     expect(topRow.querySelector("select")).not.toBeNull();
     expect(within(topRow).queryByRole("button", { name: "New Group" })).toBeNull();
     expect(within(topRow).queryByRole("button", { name: "Manage Aliases" })).toBeNull();
