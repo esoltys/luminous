@@ -48,7 +48,7 @@
       <span class="text-brand-text-secondary shrink-0">
         {i18n.t("playerBar.formatLabel", {}, "Format")}
       </span>
-      <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0 text-right">
+      <div class="flex items-center gap-1.5 flex-wrap justify-end min-w-0 text-end">
         <span class="font-semibold code-caps text-brand-text-primary">{song.filetype}</span>
         {#if copy}
           <span
@@ -88,7 +88,7 @@
       </div>
     </div>
     {#if copy?.detail}
-      <p class="text-brand-text-secondary text-right" data-testid="provenance-detail">
+      <p class="text-brand-text-secondary text-end" data-testid="provenance-detail">
         {copy.detail}
       </p>
     {/if}

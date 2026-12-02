@@ -47,7 +47,10 @@ export function describeProvenance(p: SongProvenance): ProvenanceCopy {
   const base = provenanceVerdictLabel(p.verdict);
   const showCutoff =
     p.cutoff_hz != null && (p.verdict === "authentic" || p.verdict === "suspected_lossy");
-  const label = showCutoff ? `${base} (~${khz(p.cutoff_hz!)} kHz)` : base;
+  // First-strong isolates keep the left-to-right "~21.0 kHz" run from pulling
+  // the parentheses out of place in right-to-left locales; invisible elsewhere.
+  // The no-break space keeps that run on one line, since a wrap inside it reorders too.
+  const label = showCutoff ? `${base} (\u2068~${khz(p.cutoff_hz!)}\u00a0kHz\u2069)` : base;
 
   const bits = p.effective_bit_depth;
   const rate = p.effective_sample_rate;

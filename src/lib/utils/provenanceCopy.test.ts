@@ -16,10 +16,10 @@ function result(overrides: Partial<SongProvenance>): SongProvenance {
 describe("describeProvenance", () => {
   it("adds the cutoff to authentic and suspected-lossy labels", () => {
     expect(describeProvenance(result({ cutoff_hz: 21_000, effective_bit_depth: 16 })).label).toBe(
-      "Authentic Lossless (~21.0 kHz)",
+      "Authentic Lossless (\u2068~21.0\u00a0kHz\u2069)",
     );
     const lossy = describeProvenance(result({ verdict: "suspected_lossy", cutoff_hz: 16_000 }));
-    expect(lossy.label).toBe("Suspected Lossy (~16.0 kHz)");
+    expect(lossy.label).toBe("Suspected Lossy (\u2068~16.0\u00a0kHz\u2069)");
     expect(lossy.suspect).toBe(true);
     expect(lossy.detail).toContain("lossy file");
   });

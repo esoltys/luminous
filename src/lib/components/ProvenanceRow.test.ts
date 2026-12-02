@@ -61,7 +61,10 @@ describe("ProvenanceRow", () => {
     provenanceStore.details = new Map([[5, analyzed()]]);
     const { getByTestId } = render(ProvenanceRow, { song });
 
-    expect(getByTestId("provenance-verdict")).toHaveTextContent("Authentic Lossless (~21.0 kHz)");
+    // Raw textContent: toHaveTextContent would collapse the label's no-break space.
+    expect(getByTestId("provenance-verdict").textContent).toContain(
+      "Authentic Lossless (\u2068~21.0\u00a0kHz\u2069)",
+    );
     expect(getByTestId("provenance-detail")).toHaveTextContent(
       "Full frequency range with 16-bit precision.",
     );
