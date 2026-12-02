@@ -325,11 +325,12 @@
 
   async function handleAddToQueue(songIds: number[]) {
     if (songIds.length === 0) return;
+    const singleTitle = contextMenu?.item.song.title;
     await playlistsStore.addSongsToQueue(songIds);
     const name =
       songIds.length > 1
         ? i18n.plural("playlists.songsCount", songIds.length)
-        : contextMenu?.item.song.title || i18n.t("collection.unknownSong");
+        : singleTitle || i18n.t("collection.unknownSong");
     toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
   }
 
@@ -602,9 +603,11 @@
     songIds={batchEditSongs.map((s) => s.id)}
     initialTracks={batchEditSongs}
     hasEmbeddedArt={batchEditSongs.some((s) => s.art_embedded)}
+    onSave={() => {
+      onTagsSaved?.();
+    }}
     onClose={() => {
       batchEditSongs = null;
-      onTagsSaved?.();
     }}
   />
 {/if}

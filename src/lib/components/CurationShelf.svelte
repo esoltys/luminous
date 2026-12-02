@@ -167,51 +167,51 @@
     return counts;
   });
 
+  async function runTriageAction(
+    errorLog: string,
+    errorKey: string,
+    errorFallback: string,
+    action: () => Promise<void>,
+  ) {
+    try {
+      await action();
+      await fetchOverview();
+      onChanged?.();
+    } catch (err) {
+      console.error(errorLog, err);
+      toastStore.show(i18n.t(errorKey, {}, errorFallback), "error");
+    }
+  }
+
   async function handleReverifyAudioIssues(songIds: number[]) {
     if (songIds.length === 0 || isReverifying) return;
     isReverifying = true;
     try {
-      const count = await invoke<number>("reverify_audio_issues", { songIds });
-      toastStore.show(i18n.plural("curation.reverifiedCount", count, { count }), "success");
-      await fetchOverview();
-      onChanged?.();
-    } catch (err) {
-      console.error("Failed to re-verify audio issues:", err);
-      toastStore.show(
-        i18n.t("curation.reverifyError", {}, "Failed to re-verify selected tracks"),
-        "error",
+      await runTriageAction(
+        "Failed to re-verify audio issues:",
+        "curation.reverifyError",
+        "Failed to re-verify selected tracks",
+        async () => {
+          const count = await invoke<number>("reverify_audio_issues", { songIds });
+          toastStore.show(i18n.plural("curation.reverifiedCount", count, { count }), "success");
+        },
       );
     } finally {
       isReverifying = false;
     }
   }
 
-  async function handleIgnoreAudioIssues(keys: AudioIssueKey[]) {
+  async function updateAudioIssueDismissal(keys: AudioIssueKey[], dismiss: boolean) {
     if (keys.length === 0) return;
-    try {
-      const count = await invoke<number>("dismiss_audio_issues", { items: keys });
+    const cmd = dismiss ? "dismiss_audio_issues" : "undismiss_audio_issues";
+    const toastKey = dismiss ? "curation.ignoredCount" : "curation.restoredCount";
+    const errorKey = dismiss ? "curation.ignoreError" : "curation.restoreError";
+    const errorFallback = dismiss ? "Failed to ignore warning" : "Failed to restore warning";
+    await runTriageAction(`Failed to ${cmd}:`, errorKey, errorFallback, async () => {
+      const count = await invoke<number>(cmd, { items: keys });
       selectedAudioIssueKeys = new Set();
-      toastStore.show(i18n.plural("curation.ignoredCount", count, { count }), "success");
-      await fetchOverview();
-      onChanged?.();
-    } catch (err) {
-      console.error("Failed to ignore audio issues:", err);
-      toastStore.show(i18n.t("curation.ignoreError", {}, "Failed to ignore warning"), "error");
-    }
-  }
-
-  async function handleRestoreAudioIssues(keys: AudioIssueKey[]) {
-    if (keys.length === 0) return;
-    try {
-      const count = await invoke<number>("undismiss_audio_issues", { items: keys });
-      selectedAudioIssueKeys = new Set();
-      toastStore.show(i18n.plural("curation.restoredCount", count, { count }), "success");
-      await fetchOverview();
-      onChanged?.();
-    } catch (err) {
-      console.error("Failed to restore audio issues:", err);
-      toastStore.show(i18n.t("curation.restoreError", {}, "Failed to restore warning"), "error");
-    }
+      toastStore.show(i18n.plural(toastKey, count, { count }), "success");
+    });
   }
 
   async function handleConfirmTrash() {
@@ -220,32 +220,34 @@
     pendingTrashSongs = null;
     isTrashing = true;
     try {
-      const result = await invoke<TrashAudioIssuesResult>("trash_audio_issue_files", {
-        songIds: songs.map((s) => s.id),
-      });
-      selectedAudioIssueKeys = new Set();
-      if (result.failed.length > 0) {
-        toastStore.show(
-          i18n.t(
-            "curation.trashPartialError",
-            { trashed: result.trashed_count, failed: result.failed.length },
-            `Moved ${result.trashed_count} file(s) to Trash; ${result.failed.length} could not be moved`,
-          ),
-          "error",
-        );
-      } else {
-        toastStore.show(
-          i18n.plural("curation.trashedCount", result.trashed_count, {
-            count: result.trashed_count,
-          }),
-          "success",
-        );
-      }
-      await fetchOverview();
-      onChanged?.();
-    } catch (err) {
-      console.error("Failed to move audio files to Trash:", err);
-      toastStore.show(i18n.t("curation.trashError", {}, "Failed to move files to Trash"), "error");
+      await runTriageAction(
+        "Failed to move audio files to Trash:",
+        "curation.trashError",
+        "Failed to move files to Trash",
+        async () => {
+          const result = await invoke<TrashAudioIssuesResult>("trash_audio_issue_files", {
+            songIds: songs.map((s) => s.id),
+          });
+          selectedAudioIssueKeys = new Set();
+          if (result.failed.length > 0) {
+            toastStore.show(
+              i18n.t(
+                "curation.trashPartialError",
+                { trashed: result.trashed_count, failed: result.failed.length },
+                `Moved ${result.trashed_count} file(s) to Trash; ${result.failed.length} could not be moved`,
+              ),
+              "error",
+            );
+          } else {
+            toastStore.show(
+              i18n.plural("curation.trashedCount", result.trashed_count, {
+                count: result.trashed_count,
+              }),
+              "success",
+            );
+          }
+        },
+      );
     } finally {
       isTrashing = false;
     }
@@ -638,8 +640,8 @@
           bind:selectedKeys={selectedAudioIssueKeys}
           showingIgnored={showIgnoredIssues}
           onReverify={(songIds) => void handleReverifyAudioIssues(songIds)}
-          onIgnore={(keys) => void handleIgnoreAudioIssues(keys)}
-          onRestore={(keys) => void handleRestoreAudioIssues(keys)}
+          onIgnore={(keys) => void updateAudioIssueDismissal(keys, true)}
+          onRestore={(keys) => void updateAudioIssueDismissal(keys, false)}
           onTrash={(songs) => {
             pendingTrashSongs = songs;
           }}

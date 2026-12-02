@@ -1602,8 +1602,9 @@ where
         return Ok(result);
     }
 
+    let tx = conn.unchecked_transaction()?;
     for song_id in unique_ids {
-        let info: Option<(String, i64)> = conn
+        let info: Option<(String, i64)> = tx
             .query_row(
                 "SELECT path, source FROM songs WHERE id = ?1",
                 params![song_id],
@@ -1618,7 +1619,7 @@ where
         }
 
         // Only move the physical file to Trash if no other surviving song row shares it (e.g. CUE sheets).
-        let sharing_count: i64 = conn.query_row(
+        let sharing_count: i64 = tx.query_row(
             "SELECT COUNT(*) FROM songs WHERE path = ?1 AND id != ?2",
             params![path_str, song_id],
             |row| row.get(0),
@@ -1635,13 +1636,14 @@ where
             }
         }
 
-        conn.execute("DELETE FROM songs WHERE id = ?1", params![song_id])?;
+        tx.execute("DELETE FROM songs WHERE id = ?1", params![song_id])?;
         result.trashed_count += 1;
     }
 
     if result.trashed_count > 0 {
-        crate::playlist::prune_orphaned_queue_items(conn)?;
+        crate::playlist::prune_orphaned_queue_items(&tx)?;
     }
+    tx.commit()?;
 
     Ok(result)
 }
