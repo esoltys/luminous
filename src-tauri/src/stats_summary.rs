@@ -301,14 +301,99 @@ fn top_artists(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>>
     Ok(rows)
 }
 
+#[derive(Clone)]
+struct GenreArt {
+    sample_song_id: i64,
+    art_embedded: bool,
+    art_automatic: Option<String>,
+    art_manual: Option<String>,
+}
+
+#[derive(Default)]
+struct PlayTally {
+    play_count: i64,
+    total_secs: i64,
+}
+
+fn cmp_tally_desc(a: (&str, &PlayTally), b: (&str, &PlayTally)) -> std::cmp::Ordering {
+    b.1.total_secs
+        .cmp(&a.1.total_secs)
+        .then_with(|| b.1.play_count.cmp(&a.1.play_count))
+        .then_with(|| a.0.cmp(b.0))
+}
+
+/// Picks a genre's representative cover art: its highest-ranked album with art
+/// not already claimed by a higher-ranked genre, falling back to its #1 album
+/// with art and finally to its top-listened song with art (for albumless singles).
+fn pick_genre_art(
+    albums: std::collections::HashMap<String, PlayTally>,
+    songs_with_art: std::collections::HashMap<i64, (PlayTally, GenreArt)>,
+    album_art_stmt: &mut rusqlite::Statement<'_>,
+    album_art_cache: &mut std::collections::HashMap<String, Option<GenreArt>>,
+    claimed_albums: &mut std::collections::HashSet<String>,
+) -> Option<GenreArt> {
+    let mut albums_ranked: Vec<(String, PlayTally)> = albums.into_iter().collect();
+    albums_ranked.sort_by(|a, b| cmp_tally_desc((&a.0, &a.1), (&b.0, &b.1)));
+
+    let mut first_with_art: Option<GenreArt> = None;
+    for (album_key, _) in albums_ranked {
+        let art = album_art_cache
+            .entry(album_key.clone())
+            .or_insert_with(|| {
+                album_art_stmt
+                    .query_row(params![&album_key], |row| {
+                        Ok(GenreArt {
+                            sample_song_id: row.get(0)?,
+                            art_embedded: row.get(1)?,
+                            art_automatic: row.get(2)?,
+                            art_manual: row.get(3)?,
+                        })
+                    })
+                    .ok()
+            })
+            .clone();
+        if let Some(art) = art {
+            if first_with_art.is_none() {
+                first_with_art = Some(art.clone());
+            }
+            if claimed_albums.insert(album_key) {
+                return Some(art);
+            }
+        }
+    }
+
+    first_with_art.or_else(|| {
+        songs_with_art
+            .into_iter()
+            .max_by(|(id_a, (ta, _)), (id_b, (tb, _))| {
+                ta.total_secs
+                    .cmp(&tb.total_secs)
+                    .then_with(|| ta.play_count.cmp(&tb.play_count))
+                    .then_with(|| id_b.cmp(id_a))
+            })
+            .map(|(_, (_, art))| art)
+    })
+}
+
 /// `songs.genre` is a `; `-delimited multi-value string (see
 /// `crate::models::parse_multi_value`/`crate::tags::TagManager`), so genre
 /// counting can't be a plain SQL `GROUP BY` — each play's duration is attributed
 /// to every genre tag on its song, then summed and ranked by listening time in Rust (#951).
+///
+/// Each ranked genre also carries artwork (`sample_song_id` + `art_*`) from its
+/// top-listened album in range so Stats share cards can render a Top Genres cover
+/// mosaic (#2550).
 fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> {
+    use std::collections::{HashMap, HashSet};
+
     let sql = format!(
         "SELECT s.genre,
-                COALESCE(NULLIF(ph.duration_secs, 0), s.length_nanosec / 1000000000, 0) AS duration_secs
+                COALESCE(NULLIF(ph.duration_secs, 0), s.length_nanosec / 1000000000, 0) AS duration_secs,
+                s.album_key,
+                s.id,
+                s.art_embedded,
+                s.art_automatic,
+                s.art_manual
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1
@@ -317,10 +402,27 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
            AND {SONG_EXCLUSION_FILTER}",
         lib = *LISTENED_SOURCES_SQL
     );
+    struct GenrePlayRow {
+        genre: String,
+        duration_secs: i64,
+        album_key: Option<String>,
+        song_id: i64,
+        art_embedded: bool,
+        art_automatic: Option<String>,
+        art_manual: Option<String>,
+    }
     let mut stmt = conn.prepare(&sql)?;
-    let genre_rows: Vec<(String, i64)> = stmt
+    let genre_rows: Vec<GenrePlayRow> = stmt
         .query_map(params![range_start], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+            Ok(GenrePlayRow {
+                genre: row.get(0)?,
+                duration_secs: row.get(1)?,
+                album_key: row.get(2)?,
+                song_id: row.get(3)?,
+                art_embedded: row.get(4)?,
+                art_automatic: row.get(5)?,
+                art_manual: row.get(6)?,
+            })
         })?
         .filter_map(|r| r.ok())
         .collect();
@@ -330,43 +432,91 @@ fn top_genres(conn: &Connection, range_start: i64) -> Result<Vec<StatsTopItem>> 
 
     #[derive(Default)]
     struct GenreAccumulator {
-        play_count: i64,
-        total_secs: i64,
+        tally: PlayTally,
+        albums: HashMap<String, PlayTally>,
+        songs_with_art: HashMap<i64, (PlayTally, GenreArt)>,
     }
 
-    let mut counts: std::collections::HashMap<String, GenreAccumulator> =
-        std::collections::HashMap::new();
-    for (raw, duration_secs) in genre_rows {
-        for genre in aliases.canonical_genres(&raw) {
+    let mut counts: HashMap<String, GenreAccumulator> = HashMap::new();
+    for row in genre_rows {
+        let has_art = row.art_manual.is_some() || row.art_automatic.is_some() || row.art_embedded;
+        let album_key = row.album_key.filter(|k| !k.is_empty());
+        for genre in aliases.canonical_genres(&row.genre) {
             if exclusions.excludes_genre(&genre) {
                 continue;
             }
             let entry = counts.entry(genre).or_default();
-            entry.play_count += 1;
-            entry.total_secs += duration_secs;
+            entry.tally.play_count += 1;
+            entry.tally.total_secs += row.duration_secs;
+            if let Some(ref key) = album_key {
+                let album_entry = entry.albums.entry(key.clone()).or_default();
+                album_entry.play_count += 1;
+                album_entry.total_secs += row.duration_secs;
+            }
+            if has_art {
+                let song_entry = entry.songs_with_art.entry(row.song_id).or_insert_with(|| {
+                    (
+                        PlayTally::default(),
+                        GenreArt {
+                            sample_song_id: row.song_id,
+                            art_embedded: row.art_embedded,
+                            art_automatic: row.art_automatic.clone(),
+                            art_manual: row.art_manual.clone(),
+                        },
+                    )
+                });
+                song_entry.0.play_count += 1;
+                song_entry.0.total_secs += row.duration_secs;
+            }
         }
     }
 
     let mut ranked: Vec<(String, GenreAccumulator)> = counts.into_iter().collect();
-    ranked.sort_by(|a, b| {
-        b.1.total_secs
-            .cmp(&a.1.total_secs)
-            .then_with(|| b.1.play_count.cmp(&a.1.play_count))
-            .then_with(|| a.0.cmp(&b.0))
-    });
+    ranked.sort_by(|a, b| cmp_tally_desc((&a.0, &a.1.tally), (&b.0, &b.1.tally)));
     ranked.truncate(TOP_N as usize);
+
+    // Resolve each ranked genre's representative album cover across any track of its
+    // top-listened album (matching top_albums_with_limit's track-art lookup).
+    let album_art_sql = format!(
+        "SELECT s.id, s.art_embedded, s.art_automatic, s.art_manual
+         FROM songs s
+         WHERE s.album_key = ?1
+           AND s.source IN ({lib}) AND s.unavailable = 0
+           AND (s.art_manual IS NOT NULL OR s.art_automatic IS NOT NULL OR s.art_embedded = 1)
+         ORDER BY s.disc ASC, s.track ASC, s.id ASC
+         LIMIT 1",
+        lib = *LISTENED_SOURCES_SQL
+    );
+    let mut album_art_stmt = conn.prepare(&album_art_sql)?;
+    let mut album_art_cache: HashMap<String, Option<GenreArt>> = HashMap::new();
+    let mut claimed_albums: HashSet<String> = HashSet::new();
 
     Ok(ranked
         .into_iter()
         .map(|(genre, acc)| {
-            StatsTopItem::new(
+            let chosen_art = pick_genre_art(
+                acc.albums,
+                acc.songs_with_art,
+                &mut album_art_stmt,
+                &mut album_art_cache,
+                &mut claimed_albums,
+            );
+
+            let mut item = StatsTopItem::new(
                 genre.clone(),
                 genre,
                 None,
-                acc.play_count,
-                acc.total_secs / 60,
+                acc.tally.play_count,
+                acc.tally.total_secs / 60,
                 None,
-            )
+            );
+            if let Some(art) = chosen_art {
+                item.sample_song_id = Some(art.sample_song_id);
+                item.art_embedded = art.art_embedded;
+                item.art_automatic = art.art_automatic;
+                item.art_manual = art.art_manual;
+            }
+            item
         })
         .collect())
 }
@@ -909,5 +1059,76 @@ mod tests {
         let artists = top_artists(&conn, range_start).unwrap();
         let labels: Vec<&str> = artists.iter().map(|a| a.label.as_str()).collect();
         assert_eq!(labels, vec!["Artist A"]);
+    }
+
+    #[test]
+    fn test_top_genres_resolves_top_album_art_with_fallback_and_dedup() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let now = 1_700_000_000;
+        let range_start = range_start_unix(StatsRange::SevenDays, now);
+
+        // Rock's top album ("NoArt Rock") has no artwork; its #2 album ("Rock Art")
+        // has art on another track (track 1), even though track 2 was played.
+        let rock_no_art = insert_song(&conn, "/r0.flac", "NoArt", "A", "NoArt Rock", "Rock");
+        let rock_art_t1 = insert_song(&conn, "/r1.flac", "R1", "A", "Rock Art", "Rock");
+        let rock_art_t2 = insert_song(&conn, "/r2.flac", "R2", "A", "Rock Art", "Rock");
+        conn.execute(
+            "UPDATE songs SET disc = 1, track = 1, art_manual = 'rock_art.jpg' WHERE id = ?1",
+            params![rock_art_t1],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE songs SET disc = 1, track = 2 WHERE id = ?1",
+            params![rock_art_t2],
+        )
+        .unwrap();
+
+        // Crossover album ("Rock Art") is #1 in Pop, while Pop also has its own
+        // album ("Pop Second") with art.
+        let pop_shared = insert_song(&conn, "/p1.flac", "P1", "B", "Rock Art", "Pop");
+        conn.execute(
+            "UPDATE songs SET disc = 1, track = 3, art_manual = 'rock_art.jpg' WHERE id = ?1",
+            params![pop_shared],
+        )
+        .unwrap();
+        let pop_second = insert_song(&conn, "/p2.flac", "P2", "B", "Pop Second", "Pop");
+        conn.execute(
+            "UPDATE songs SET art_automatic = 'pop_second.jpg' WHERE id = ?1",
+            params![pop_second],
+        )
+        .unwrap();
+
+        // Jazz only has an albumless single with embedded art.
+        let jazz_single = insert_song(&conn, "/j1.flac", "J1", "C", "", "Jazz");
+        conn.execute(
+            "UPDATE songs SET art_embedded = 1 WHERE id = ?1",
+            params![jazz_single],
+        )
+        .unwrap();
+
+        insert_play_with_duration(&conn, rock_no_art, range_start + 10, 500);
+        insert_play_with_duration(&conn, rock_art_t2, range_start + 20, 400);
+        insert_play_with_duration(&conn, pop_shared, range_start + 30, 300);
+        insert_play_with_duration(&conn, pop_second, range_start + 40, 200);
+        insert_play_with_duration(&conn, jazz_single, range_start + 50, 100);
+
+        let genres = top_genres(&conn, range_start).unwrap();
+        assert_eq!(genres.len(), 3);
+
+        // Rock (#1): skips "NoArt Rock" and picks "Rock Art" via track 1.
+        assert_eq!(genres[0].label, "Rock");
+        assert_eq!(genres[0].sample_song_id, Some(rock_art_t1));
+        assert_eq!(genres[0].art_manual.as_deref(), Some("rock_art.jpg"));
+
+        // Pop (#2): "Rock Art" is already claimed by Rock, so Pop gets "Pop Second".
+        assert_eq!(genres[1].label, "Pop");
+        assert_eq!(genres[1].sample_song_id, Some(pop_second));
+        assert_eq!(genres[1].art_automatic.as_deref(), Some("pop_second.jpg"));
+
+        // Jazz (#3): falls back to the albumless single's embedded art.
+        assert_eq!(genres[2].label, "Jazz");
+        assert_eq!(genres[2].sample_song_id, Some(jazz_single));
+        assert!(genres[2].art_embedded);
     }
 }

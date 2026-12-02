@@ -2310,6 +2310,7 @@ export const ptBR = {
     libraryToggle: "Informações da biblioteca",
     logoToggle: "Usar logotipo",
     barsToggle: "Barras",
+    timeOfDayToggle: "Horário do dia",
     copyButton: "Copiar imagem",
     saveButton: "Salvar imagem",
     copySuccess: "Cartão copiado para a área de transferência",

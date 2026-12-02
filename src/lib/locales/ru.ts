@@ -2469,6 +2469,7 @@ export const ru = {
     libraryToggle: "Сведения о библиотеке",
     logoToggle: "Использовать логотип",
     barsToggle: "Полосы",
+    timeOfDayToggle: "Время суток",
     copyButton: "Копировать изображение",
     saveButton: "Сохранить изображение",
     copySuccess: "Карточка скопирована в буфер обмена",

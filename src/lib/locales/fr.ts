@@ -2441,6 +2441,7 @@ export const fr: DeepStringRecord<typeof en> = {
     libraryToggle: "Infos bibliothèque",
     logoToggle: "Utiliser le logo",
     barsToggle: "Barres",
+    timeOfDayToggle: "Moment de la journée",
     copyButton: "Copier l'image",
     saveButton: "Enregistrer l'image",
     copySuccess: "Carte de partage copiée dans le presse-papiers",

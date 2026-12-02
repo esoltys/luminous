@@ -84,6 +84,7 @@
   const SETTING_INCLUDE_TRACK_LIST = "share_card_include_track_list";
   const SETTING_INCLUDE_LIBRARY_INFO = "share_card_include_library_info";
   const SETTING_INCLUDE_BARS = "share_card_include_bars";
+  const SETTING_INCLUDE_TIME_OF_DAY = "share_card_include_time_of_day";
   const SETTING_USE_LOGO = "share_card_use_logo";
 
   let aspectRatio = $state<ShareAspectRatio>("1:1");
@@ -91,6 +92,7 @@
   let includeTrackList = $state(true);
   let includeLibraryInfo = $state(true);
   let includeBars = $state(true);
+  let includeTimeOfDay = $state(true);
   let useLogo = $state(true);
   let settingsLoaded = $state(false);
   let previewUrl = $state<string | null>(null);
@@ -120,6 +122,10 @@
       const savedBars = settings[SETTING_INCLUDE_BARS];
       if (savedBars === "true" || savedBars === "false") {
         includeBars = savedBars === "true";
+      }
+      const savedTimeOfDay = settings[SETTING_INCLUDE_TIME_OF_DAY];
+      if (savedTimeOfDay === "true" || savedTimeOfDay === "false") {
+        includeTimeOfDay = savedTimeOfDay === "true";
       }
       if (settings[SETTING_USE_LOGO] === "true" || settings[SETTING_USE_LOGO] === "false") {
         useLogo = settings[SETTING_USE_LOGO] === "true";
@@ -164,6 +170,14 @@
 
   $effect(() => {
     if (!settingsLoaded) return;
+    void invoke("set_app_setting", {
+      key: SETTING_INCLUDE_TIME_OF_DAY,
+      value: String(includeTimeOfDay),
+    });
+  });
+
+  $effect(() => {
+    if (!settingsLoaded) return;
     void invoke("set_app_setting", { key: SETTING_USE_LOGO, value: String(useLogo) });
   });
 
@@ -181,6 +195,7 @@
   let showLibraryToggle = $derived(entity.kind === "artist" || entity.kind === "playlist");
   // Only the ranked stats cards have proportional bars to hide (#1475).
   let showBarsToggle = $derived(entity.kind === "stats" || entity.kind === "stats-section");
+  let showTimeOfDayToggle = $derived(entity.kind === "stats");
 
   let albumItem = $derived(
     entity.kind === "album"
@@ -403,19 +418,17 @@
     return stack[0] ? resolveCoverUrl(stack[0]) : null;
   }
 
-  /** Resolves up to 5 cover URLs for a stats Top N section — top_albums/
-   * top_songs rows already carry their own art fields (see stats_summary.rs),
-   * top_artists rows don't (an "artist" has no single canonical image column)
-   * so those go through resolveArtistImageUrl by name instead; genres have
-   * no natural image at all. Candidate items are inspected beyond the top 5
-   * (up to 10) so any missing image higher in the rank is filled by the next
-   * ranked item rather than leaving an empty mosaic slot. */
+  /** Resolves cover URLs for a stats Top N section — top_albums, top_songs,
+   * and top_genres (representative top-album art) carry their own art fields
+   * from stats_summary.rs; top_artists rows have no single canonical image
+   * column so those go through resolveArtistImageUrl by name instead.
+   * Candidate items are inspected up to 10 so missing art higher in the rank
+   * is filled by the next ranked item rather than leaving an empty slot. */
   async function resolveTopItemsCoverUrls(
     items: StatsTopItem[],
     kind: "artist" | "album" | "song" | "genre",
     maxCovers = MOSAIC_FIT_MAX_COVERS,
   ): Promise<string[]> {
-    if (kind === "genre") return [];
     const candidates = items.slice(0, 10);
     const urls =
       kind === "artist"
@@ -592,40 +605,51 @@
     return i18n.plural("stats.totalMinutes", n);
   });
 
-  // Cover stacks for the summary card's Top Artists/Albums/Songs cells
-  // (Top Genres has no natural image) — resolved separately from the
-  // entity-card coverUrl/coverStackUrls pipeline above since this card
-  // needs one stack *per section* rather than a single cover for the card.
+  // Cover stacks for the summary card's Top Artists/Albums/Songs/Genres cells
+  // — resolved separately from the entity-card coverUrl/coverStackUrls
+  // pipeline above since this card needs one stack *per section* rather than
+  // a single cover for the card.
   let statsArtistsCoverStack = $state<string[]>([]);
   let statsAlbumsCoverStack = $state<string[]>([]);
   let statsSongsCoverStack = $state<string[]>([]);
+  let statsGenresCoverStack = $state<string[]>([]);
+
+  async function resolveTopItemsDataUris(
+    items: StatsTopItem[],
+    kind: "artist" | "album" | "song" | "genre",
+  ): Promise<string[]> {
+    const urls = await resolveTopItemsCoverUrls(items, kind);
+    const dataUris = await Promise.all(urls.map(toDataUri));
+    return dataUris.filter((u): u is string => !!u);
+  }
 
   $effect(() => {
     if (entity.kind !== "stats") {
       statsArtistsCoverStack = [];
       statsAlbumsCoverStack = [];
       statsSongsCoverStack = [];
+      statsGenresCoverStack = [];
       return;
     }
     const s = entity.summary;
     let cancelled = false;
     Promise.all([
-      resolveTopItemsCoverUrls(s.top_artists, "artist"),
-      resolveTopItemsCoverUrls(s.top_albums, "album"),
-      resolveTopItemsCoverUrls(s.top_songs, "song"),
-    ]).then(async ([artistUrls, albumUrls, songUrls]) => {
-      const [artistDataUris, albumDataUris, songDataUris] = await Promise.all([
-        Promise.all(artistUrls.map(toDataUri)),
-        Promise.all(albumUrls.map(toDataUri)),
-        Promise.all(songUrls.map(toDataUri)),
-      ]);
+      resolveTopItemsDataUris(s.top_artists, "artist"),
+      resolveTopItemsDataUris(s.top_albums, "album"),
+      resolveTopItemsDataUris(s.top_songs, "song"),
+      resolveTopItemsDataUris(s.top_genres, "genre"),
+    ]).then(([artistDataUris, albumDataUris, songDataUris, genreDataUris]) => {
       if (cancelled) return;
-      statsArtistsCoverStack = artistDataUris.filter((u): u is string => !!u);
-      statsAlbumsCoverStack = albumDataUris.filter((u): u is string => !!u);
-      statsSongsCoverStack = songDataUris.filter((u): u is string => !!u);
+      statsArtistsCoverStack = artistDataUris;
+      statsAlbumsCoverStack = albumDataUris;
+      statsSongsCoverStack = songDataUris;
+      statsGenresCoverStack = genreDataUris;
 
       const topCover =
-        statsAlbumsCoverStack[0] ?? statsArtistsCoverStack[0] ?? statsSongsCoverStack[0];
+        statsAlbumsCoverStack[0] ??
+        statsArtistsCoverStack[0] ??
+        statsSongsCoverStack[0] ??
+        statsGenresCoverStack[0];
       if (topCover && !backgroundColors) {
         extractColorsFromImage(topCover).then((colors) => {
           if (!cancelled) {
@@ -670,7 +694,11 @@
         items: toItems(s.top_songs),
         coverStackDataUris: statsSongsCoverStack,
       },
-      { title: i18n.t("stats.topGenres", {}, "Top Genres"), items: toItems(s.top_genres) },
+      {
+        title: i18n.t("stats.topGenres", {}, "Top Genres"),
+        items: toItems(s.top_genres),
+        coverStackDataUris: statsGenresCoverStack,
+      },
     ];
   });
 
@@ -701,7 +729,7 @@
           rangeLabel: entity.rangeLabel,
           totalMinutesLabel: statsTotalMinutesLabel,
           sections: statsSections,
-          clockBuckets: statsClockBuckets,
+          clockBuckets: includeTimeOfDay ? statsClockBuckets : [],
         },
         scale,
       );
@@ -744,6 +772,7 @@
     void cardMetadataLine;
     void statsSections;
     void statsClockBuckets;
+    void includeTimeOfDay;
     void statsTotalMinutesLabel;
 
     let cancelled = false;
@@ -923,6 +952,19 @@
               checked={includeBars}
               onchange={(v) => (includeBars = v)}
               label={i18n.t("shareModal.barsToggle")}
+              showOnOffLabel={false}
+            />
+          </div>
+        {/if}
+        {#if showTimeOfDayToggle}
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
+              {i18n.t("shareModal.timeOfDayToggle")}
+            </span>
+            <Toggle
+              checked={includeTimeOfDay}
+              onchange={(v) => (includeTimeOfDay = v)}
+              label={i18n.t("shareModal.timeOfDayToggle")}
               showOnOffLabel={false}
             />
           </div>

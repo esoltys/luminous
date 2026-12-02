@@ -2127,6 +2127,7 @@ export const zhHans = {
     libraryToggle: "媒体库信息",
     logoToggle: "使用徽标",
     barsToggle: "声浪条",
+    timeOfDayToggle: "聆听时段",
     copyButton: "复制图像",
     saveButton: "保存图像",
     copySuccess: "已将分享卡片复制到剪贴板",

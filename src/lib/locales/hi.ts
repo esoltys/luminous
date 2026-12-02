@@ -2243,6 +2243,7 @@ export const hi = {
     libraryToggle: "लाइब्रेरी जानकारी",
     logoToggle: "लोगो उपयोग करें",
     barsToggle: "बार्स",
+    timeOfDayToggle: "दिन का समय",
     copyButton: "छवि कॉपी करें",
     saveButton: "छवि सहेजें",
     copySuccess: "शेयर कार्ड क्लिपबोर्ड पर कॉपी किया गया",

@@ -2461,6 +2461,7 @@ export const uk = {
     libraryToggle: "Відомості про бібліотеку",
     logoToggle: "Використовувати логотип",
     barsToggle: "Смуги",
+    timeOfDayToggle: "Час доби",
     copyButton: "Копіювати зображення",
     saveButton: "Зберегти зображення",
     copySuccess: "Картку для поширення скопійовано до буфера обміну",

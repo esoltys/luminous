@@ -2335,6 +2335,7 @@ export const de = {
     libraryToggle: "Mediathekinfo",
     logoToggle: "Logo verwenden",
     barsToggle: "Balken",
+    timeOfDayToggle: "Tageszeit",
     copyButton: "Bild kopieren",
     saveButton: "Bild speichern",
     copySuccess: "Teilen-Karte in die Zwischenablage kopiert",

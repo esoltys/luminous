@@ -2556,6 +2556,7 @@ export const ar = {
     libraryToggle: "معلومات المكتبة",
     logoToggle: "استخدام الشعار",
     barsToggle: "الأشرطة",
+    timeOfDayToggle: "وقت اليوم",
     copyButton: "نسخ الصورة",
     saveButton: "حفظ الصورة",
     copySuccess: "تم نسخ بطاقة المشاركة إلى الحافظة",

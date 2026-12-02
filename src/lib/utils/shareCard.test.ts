@@ -406,12 +406,13 @@ describe("buildStatsShareCardSvg", () => {
     expect(titleFontSize(landscape.svg)).toBe(titleFontSize(square.svg));
   });
 
-  it("includes each section's title and items", () => {
+  it("includes each section's title and items, anchoring each text frame top-left", () => {
     const { svg } = buildStatsShareCardSvg({ ...baseStatsOptions, aspectRatio: "1:1" });
     expect(svg).toContain("Top Artists");
     expect(svg).toContain("Artist A");
     expect(svg).toContain("Song A");
     expect(svg).toContain("Rock");
+    expect(svg).toContain("min-width:0;flex:1;align-self:flex-start;");
   });
 
   it("puts a stats row's artist on its own second line; rows without one stay single-line", () => {
@@ -560,6 +561,80 @@ describe("buildStatsShareCardSvg", () => {
     expect(svg).toContain('opacity="0.30"');
     expect(svg).toContain('viewBox="0 0 600 600"');
     expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+  });
+
+  it("renders matching square 5x5 mosaics across all four sections on 2-column ratios", () => {
+    const covers = Array.from({ length: 10 }, (_, i) => `data:image/png;base64,C${i}`);
+    const mkItems = (secondary: string | null) =>
+      Array.from({ length: 5 }, (_, i) => ({ label: `Item ${i + 1}`, secondary }));
+
+    for (const ratio of ["4:3", "1:1", "3:4", "16:9"] as const) {
+      const { svg } = buildStatsShareCardSvg({
+        ...baseStatsOptions,
+        aspectRatio: ratio,
+        sections: [
+          { title: "Top Artists", items: mkItems(null), coverStackDataUris: covers },
+          { title: "Top Albums", items: mkItems("Artist"), coverStackDataUris: covers },
+          { title: "Top Songs", items: mkItems("Artist"), coverStackDataUris: covers },
+          { title: "Top Genres", items: mkItems(null), coverStackDataUris: covers },
+        ],
+      });
+      const grids = [
+        ...svg.matchAll(
+          /grid-template-columns:repeat\((\d+), [\d.]+px\);grid-template-rows:repeat\((\d+), [\d.]+px\);[^"]*width:([\d.]+)px;height:([\d.]+)px/g,
+        ),
+      ];
+      expect(grids).toHaveLength(4);
+      for (const g of grids) {
+        expect(g[1]).toBe("5");
+        expect(g[2]).toBe("5");
+        expect(g[3]).toBe(g[4]);
+      }
+      // Every section in the 2x2 grid gets the exact same mosaic size.
+      expect(new Set(grids.map((g) => `${g[3]}x${g[4]}`)).size).toBe(1);
+    }
+  });
+
+  it("renders square 5x5 mosaics for every section on 9:16", () => {
+    const covers = Array.from({ length: 10 }, (_, i) => `data:image/png;base64,C${i}`);
+    const mkItems = (secondary: string | null) =>
+      Array.from({ length: 5 }, (_, i) => ({ label: `Item ${i + 1}`, secondary }));
+
+    const { svg } = buildStatsShareCardSvg({
+      ...baseStatsOptions,
+      aspectRatio: "9:16",
+      sections: [
+        { title: "Top Artists", items: mkItems(null), coverStackDataUris: covers },
+        { title: "Top Albums", items: mkItems("Artist"), coverStackDataUris: covers },
+        { title: "Top Songs", items: mkItems("Artist"), coverStackDataUris: covers },
+        { title: "Top Genres", items: mkItems(null), coverStackDataUris: covers },
+      ],
+    });
+    const grids = [
+      ...svg.matchAll(
+        /grid-template-columns:repeat\((\d+), [\d.]+px\);grid-template-rows:repeat\((\d+), [\d.]+px\);[^"]*width:([\d.]+)px;height:([\d.]+)px/g,
+      ),
+    ];
+    expect(grids).toHaveLength(4);
+    for (const g of grids) {
+      expect(g[1]).toBe("5");
+      expect(g[2]).toBe("5");
+      expect(g[3]).toBe(g[4]);
+    }
+  });
+
+  it("omits the Time of Day bars when clockBuckets is empty", () => {
+    const withClock = buildStatsShareCardSvg({ ...baseStatsOptions, aspectRatio: "4:3" });
+    expect(withClock.svg).toContain("Morning");
+    expect(withClock.svg).toContain("Late Night");
+
+    const withoutClock = buildStatsShareCardSvg({
+      ...baseStatsOptions,
+      aspectRatio: "4:3",
+      clockBuckets: [],
+    });
+    expect(withoutClock.svg).not.toContain("Morning");
+    expect(withoutClock.svg).not.toContain("Late Night");
   });
 });
 
