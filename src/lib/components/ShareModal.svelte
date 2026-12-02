@@ -614,6 +614,15 @@
   let statsSongsCoverStack = $state<string[]>([]);
   let statsGenresCoverStack = $state<string[]>([]);
 
+  async function resolveTopItemsDataUris(
+    items: StatsTopItem[],
+    kind: "artist" | "album" | "song" | "genre",
+  ): Promise<string[]> {
+    const urls = await resolveTopItemsCoverUrls(items, kind);
+    const dataUris = await Promise.all(urls.map(toDataUri));
+    return dataUris.filter((u): u is string => !!u);
+  }
+
   $effect(() => {
     if (entity.kind !== "stats") {
       statsArtistsCoverStack = [];
@@ -625,22 +634,16 @@
     const s = entity.summary;
     let cancelled = false;
     Promise.all([
-      resolveTopItemsCoverUrls(s.top_artists, "artist"),
-      resolveTopItemsCoverUrls(s.top_albums, "album"),
-      resolveTopItemsCoverUrls(s.top_songs, "song"),
-      resolveTopItemsCoverUrls(s.top_genres, "genre"),
-    ]).then(async ([artistUrls, albumUrls, songUrls, genreUrls]) => {
-      const [artistDataUris, albumDataUris, songDataUris, genreDataUris] = await Promise.all([
-        Promise.all(artistUrls.map(toDataUri)),
-        Promise.all(albumUrls.map(toDataUri)),
-        Promise.all(songUrls.map(toDataUri)),
-        Promise.all(genreUrls.map(toDataUri)),
-      ]);
+      resolveTopItemsDataUris(s.top_artists, "artist"),
+      resolveTopItemsDataUris(s.top_albums, "album"),
+      resolveTopItemsDataUris(s.top_songs, "song"),
+      resolveTopItemsDataUris(s.top_genres, "genre"),
+    ]).then(([artistDataUris, albumDataUris, songDataUris, genreDataUris]) => {
       if (cancelled) return;
-      statsArtistsCoverStack = artistDataUris.filter((u): u is string => !!u);
-      statsAlbumsCoverStack = albumDataUris.filter((u): u is string => !!u);
-      statsSongsCoverStack = songDataUris.filter((u): u is string => !!u);
-      statsGenresCoverStack = genreDataUris.filter((u): u is string => !!u);
+      statsArtistsCoverStack = artistDataUris;
+      statsAlbumsCoverStack = albumDataUris;
+      statsSongsCoverStack = songDataUris;
+      statsGenresCoverStack = genreDataUris;
 
       const topCover =
         statsAlbumsCoverStack[0] ??
