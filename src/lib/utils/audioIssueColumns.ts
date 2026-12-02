@@ -144,13 +144,6 @@ export const AUDIO_ISSUE_COLUMNS: readonly AudioIssueColumnDef[] = [
     defaultWidth: "110px",
     align: "center",
   },
-  {
-    key: "actions",
-    label: "collection.columnActions",
-    headerLabel: "collection.tableHeaderActions",
-    defaultWidth: "120px",
-    align: "center",
-  },
 ];
 
 /** ColumnSelector sections for the Audio Health & Provenance table. */
@@ -182,7 +175,6 @@ export const AUDIO_ISSUE_COLUMN_GROUPS: readonly ColumnGroup<AudioIssueColumnKey
   {
     label: "Luminous",
     columns: [
-      { key: "actions", label: "collection.columnActions" },
       { key: "added", label: "collection.columnAdded" },
       { key: "duration", label: "collection.columnDuration" },
     ],
@@ -371,8 +363,6 @@ export function formatAudioIssueCell(item: AudioIssueItem, key: AudioIssueColumn
       return formatDateAdded(s.added);
     case "checked":
       return formatDateAdded(item.checked_at);
-    case "actions":
-      return "";
   }
 }
 

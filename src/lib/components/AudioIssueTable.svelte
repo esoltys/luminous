@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { CaretDownIcon, CaretRightIcon, ClockIcon, FolderIcon, PlayIcon } from "phosphor-svelte";
+  import { CaretDownIcon, CaretRightIcon, ClockIcon, PlayIcon } from "phosphor-svelte";
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { inspectorStore } from "../stores/inspector.svelte";
@@ -23,7 +23,6 @@
   } from "../utils/audioIssueColumns";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
-  import Button from "./Button.svelte";
   import ColumnSelector from "./ColumnSelector.svelte";
   import SortableHeader from "./SortableHeader.svelte";
 
@@ -32,21 +31,13 @@
     items: readonly AudioIssueItem[];
     /** Active search, severity, and category filters. */
     filter: AudioIssueFilter;
-    /** Navigates to the track's location in the Files view. */
-    onLocateInFiles: (songId: number) => void;
     /** Optional group-level actions rendered on each group header (e.g. Re-verify, Fix All). */
     groupActions?: Snippet<[group: AudioIssueGroup]>;
     /** Bound set of selected row keys (`${song_id}:${issue_code}`). */
     selectedKeys?: Set<string>;
   }
 
-  let {
-    items,
-    filter,
-    onLocateInFiles,
-    groupActions,
-    selectedKeys = $bindable(new Set()),
-  }: Props = $props();
+  let { items, filter, groupActions, selectedKeys = $bindable(new Set()) }: Props = $props();
 
   const ROW_HEIGHT_PX = 49;
   const GROUP_HEADER_HEIGHT_PX = 76;
@@ -241,11 +232,7 @@
 <svelte:window onkeydown={handleKeydown} onmousedown={handleWindowMouseDown} />
 
 {#snippet headerCell(col: AudioIssueColumnDef)}
-  {#if col.key === "actions"}
-    <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden text-center">
-      {i18n.t(col.headerLabel)}
-    </div>
-  {:else if col.field}
+  {#if col.field}
     <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
       <SortableHeader
         active={audioHealthStore.sortField === col.field}
@@ -266,21 +253,7 @@
 {/snippet}
 
 {#snippet bodyCell(col: AudioIssueColumnDef, item: AudioIssueItem)}
-  {#if col.key === "actions"}
-    <div class="flex items-center justify-center min-w-0">
-      <Button
-        variant="secondary"
-        size="sm"
-        onclick={(e) => {
-          e.stopPropagation();
-          onLocateInFiles(item.song.id);
-        }}
-      >
-        <FolderIcon class="w-3.5 h-3.5" />
-        <span class="truncate">{i18n.t("curation.viewInFiles")}</span>
-      </Button>
-    </div>
-  {:else if col.key === "severity"}
+  {#if col.key === "severity"}
     <div class="flex items-center justify-center min-w-0">
       <span
         class="text-[11px] px-2 py-0.5 rounded-full border font-medium whitespace-nowrap {severityBadgeClass(

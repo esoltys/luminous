@@ -89,7 +89,6 @@ describe("AudioIssueTable.svelte", () => {
       props: {
         items,
         filter: { query: "", severity: "all", category: "all" },
-        onLocateInFiles: vi.fn(),
       },
     });
 
@@ -103,7 +102,6 @@ describe("AudioIssueTable.svelte", () => {
   it("syncs single-row selection with inspectorStore and plays on double-click", async () => {
     const playSpy = vi.spyOn(playerStore, "playSong").mockResolvedValue();
     const setSelSpy = vi.spyOn(inspectorStore, "setSelection");
-    const locateSpy = vi.fn();
 
     const song1 = makeSong({ id: 10, title: "First Broken" });
     const song2 = makeSong({ id: 11, title: "Second Broken" });
@@ -112,11 +110,10 @@ describe("AudioIssueTable.svelte", () => {
       makeIssue({ song: song2, issue_code: "empty_file", severity: "high" }),
     ];
 
-    const { container, getAllByText } = render(AudioIssueTable, {
+    const { container } = render(AudioIssueTable, {
       props: {
         items,
         filter: { query: "", severity: "all", category: "all" },
-        onLocateInFiles: locateSpy,
       },
     });
 
@@ -133,9 +130,5 @@ describe("AudioIssueTable.svelte", () => {
     // Double-click plays
     await fireEvent.dblClick(rows[0]);
     expect(playSpy).toHaveBeenCalledWith(song1.id);
-
-    // View in Files button
-    await fireEvent.click(getAllByText("View in Files")[0]);
-    expect(locateSpy).toHaveBeenCalledWith(song1.id);
   });
 });

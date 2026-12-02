@@ -7,7 +7,6 @@
     AudioIssueSeverity,
     CurationAlbumItem,
     CurationOverview,
-    FileNavigationTarget,
   } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -170,17 +169,6 @@
 
   function openAlbumEditor(album: CurationAlbumItem) {
     editingAlbum = album;
-  }
-
-  async function locateInFiles(songId: number) {
-    try {
-      const target = await invoke<FileNavigationTarget | null>("locate_song_in_files", { songId });
-      if (target) {
-        navigationStore.openInFiles(target);
-      }
-    } catch (err) {
-      console.error("Failed to locate song in files:", err);
-    }
   }
 </script>
 
@@ -522,7 +510,6 @@
             severity: audioIssueSeverity,
             category: audioIssueCategory,
           }}
-          onLocateInFiles={locateInFiles}
         />
       </div>
     {/if}

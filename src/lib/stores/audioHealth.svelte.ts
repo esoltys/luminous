@@ -17,10 +17,9 @@ export type AudioIssueColumnKey =
   | "duration"
   | "path"
   | "added"
-  | "checked"
-  | "actions";
+  | "checked";
 
-export type AudioIssueSortField = Exclude<AudioIssueColumnKey, "actions">;
+export type AudioIssueSortField = AudioIssueColumnKey;
 
 const DEFAULT_AUDIO_ISSUE_VISIBLE_COLUMNS: Record<AudioIssueColumnKey, boolean> = {
   title: true,
@@ -39,7 +38,6 @@ const DEFAULT_AUDIO_ISSUE_VISIBLE_COLUMNS: Record<AudioIssueColumnKey, boolean> 
   path: false,
   added: false,
   checked: false,
-  actions: true,
 };
 
 const STORAGE_KEY = "luminous:audioHealthTable:v1";
@@ -55,7 +53,7 @@ interface PersistedAudioHealthState {
 const VALID_COLUMN_KEYS = new Set<string>(Object.keys(DEFAULT_AUDIO_ISSUE_VISIBLE_COLUMNS));
 
 function isSortField(val: unknown): val is AudioIssueSortField {
-  return typeof val === "string" && val !== "actions" && VALID_COLUMN_KEYS.has(val);
+  return typeof val === "string" && VALID_COLUMN_KEYS.has(val);
 }
 
 function loadPersistedState(): PersistedAudioHealthState {

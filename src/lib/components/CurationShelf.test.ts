@@ -281,8 +281,6 @@ describe("CurationShelf.svelte", () => {
   }
 
   it("renders unified Audio Health & Provenance table and listens to song-provenance-changed", async () => {
-    const openInFilesSpy = vi.spyOn(navigationStore, "openInFiles").mockImplementation(() => {});
-
     const overviewAudio: CurationOverview = {
       ...emptyOverview,
       audio_issues: [
@@ -303,18 +301,9 @@ describe("CurationShelf.svelte", () => {
       ],
     };
 
-    const mockTarget = {
-      source: { type: "folder", id: "source-1", name: "Music" } as any,
-      path: ["Corrupt Artist"],
-      filename: "Broken Track.flac",
-    };
-
-    vi.mocked(invoke).mockImplementation((cmd: string, args: any) => {
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_curation_overview") {
         return Promise.resolve(overviewAudio);
-      }
-      if (cmd === "locate_song_in_files" && args?.songId === 77) {
-        return Promise.resolve(mockTarget);
       }
       return Promise.resolve(null);
     });
@@ -327,13 +316,6 @@ describe("CurationShelf.svelte", () => {
     expect(await findByText("Suspected Lossy")).toBeInTheDocument();
 
     expect(vi.mocked(listen)).toHaveBeenCalledWith("song-provenance-changed", expect.any(Function));
-
-    const viewFilesBtn = await findByText("View in Files");
-    await fireEvent.click(viewFilesBtn);
-
-    await waitFor(() => {
-      expect(openInFilesSpy).toHaveBeenCalledWith(mockTarget);
-    });
   });
 
   it("handles Show all / Show less toggle for lists with more than 6 albums", async () => {
