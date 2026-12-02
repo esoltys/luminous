@@ -109,6 +109,7 @@
   );
   let viewTop = $state(0);
   let viewBottom = $state(0);
+  let viewportWidth = $state(0);
   let visible = $derived(visibleRows(tops, viewTop, viewBottom, OVERSCAN_ROWS));
   let windowStart = $derived(visible.start);
   let windowEnd = $derived(visible.end);
@@ -135,6 +136,9 @@
       const top = scroller.scrollTop - bodyOffset(scroller, body);
       viewTop = top;
       viewBottom = top + (scroller.clientHeight || window.innerHeight);
+      if (tableContainer) {
+        viewportWidth = tableContainer.clientWidth;
+      }
     };
     const onScroll = (e: Event) => {
       if (e.target instanceof Node && e.target.contains(body)) measure();
@@ -356,55 +360,60 @@
               <div
                 use:measureGroupHeight={group.issueCode}
                 data-audio-issue-group={group.issueCode}
-                class="flex items-start justify-between gap-3 px-4 py-2.5 border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
+                class="border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
               >
-                <button
-                  type="button"
-                  onclick={() => audioHealthStore.toggleGroup(group.issueCode, group.severity)}
-                  aria-expanded={!group.collapsed}
-                  class="sticky inset-s-4 flex items-start gap-2.5 min-w-0 max-w-3xl text-start cursor-pointer group/hdr"
+                <div
+                  class="sticky inset-s-0 flex items-start justify-between gap-3 px-4 py-2.5"
+                  style:width={viewportWidth > 0 ? `${viewportWidth}px` : undefined}
                 >
-                  <span
-                    class="mt-0.5 text-brand-text-secondary group-hover/hdr:text-brand-text-primary shrink-0"
+                  <button
+                    type="button"
+                    onclick={() => audioHealthStore.toggleGroup(group.issueCode, group.severity)}
+                    aria-expanded={!group.collapsed}
+                    class="flex items-start gap-2.5 min-w-0 flex-1 text-start cursor-pointer group/hdr"
                   >
-                    {#if group.collapsed}
-                      <CaretRightIcon class="w-4 h-4" />
-                    {:else}
-                      <CaretDownIcon class="w-4 h-4" />
-                    {/if}
-                  </span>
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span
-                        class="text-[11px] px-2 py-0.5 rounded-full border font-semibold shrink-0 {severityBadgeClass(
-                          group.severity,
-                        )}"
-                      >
-                        {severityLabel(group.severity)}
-                      </span>
-                      <span class="text-sm font-semibold text-brand-text-primary">
-                        {group.label}
-                      </span>
-                      <span
-                        class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold shrink-0"
-                      >
-                        {group.items.length}
-                      </span>
+                    <span
+                      class="mt-0.5 text-brand-text-secondary group-hover/hdr:text-brand-text-primary shrink-0"
+                    >
+                      {#if group.collapsed}
+                        <CaretRightIcon class="w-4 h-4" />
+                      {:else}
+                        <CaretDownIcon class="w-4 h-4" />
+                      {/if}
+                    </span>
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span
+                          class="text-[11px] px-2 py-0.5 rounded-full border font-semibold shrink-0 {severityBadgeClass(
+                            group.severity,
+                          )}"
+                        >
+                          {severityLabel(group.severity)}
+                        </span>
+                        <span class="text-sm font-semibold text-brand-text-primary">
+                          {group.label}
+                        </span>
+                        <span
+                          class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold shrink-0"
+                        >
+                          {group.items.length}
+                        </span>
+                      </div>
+                      {#if groupCopy}
+                        <p
+                          class="text-xs text-brand-text-secondary leading-relaxed whitespace-normal"
+                        >
+                          {groupCopy}
+                        </p>
+                      {/if}
                     </div>
-                    {#if groupCopy}
-                      <p
-                        class="text-xs text-brand-text-secondary leading-relaxed whitespace-normal"
-                      >
-                        {groupCopy}
-                      </p>
-                    {/if}
-                  </div>
-                </button>
-                {#if groupActions}
-                  <div class="shrink-0 flex items-center gap-2">
-                    {@render groupActions(group)}
-                  </div>
-                {/if}
+                  </button>
+                  {#if groupActions}
+                    <div class="shrink-0 flex items-center gap-2">
+                      {@render groupActions(group)}
+                    </div>
+                  {/if}
+                </div>
               </div>
             {:else}
               {@const item = row.item}
