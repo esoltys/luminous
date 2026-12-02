@@ -80,11 +80,16 @@ class I18nStore {
       console.error("Failed to load language settings:", e);
     } finally {
       if (epoch === this.localeEpoch) {
-        this.syncDocumentLocale();
-        this.pushNativeLabels();
-        if (templateReady) this.cacheUpdateNotificationTemplate();
+        this.publishLocale(templateReady);
       }
     }
+  }
+
+  /** Publishes the active locale to `<html lang/dir>`, the native tray/window, and optionally the update toast template. */
+  private publishLocale(includeUpdateTemplate = true) {
+    this.syncDocumentLocale();
+    this.pushNativeLabels();
+    if (includeUpdateTemplate) this.cacheUpdateNotificationTemplate();
   }
 
   /** Keep `<html lang>` and `<html dir>` moving together whenever the locale is resolved or changed. */
@@ -121,15 +126,12 @@ class I18nStore {
     if (epoch !== this.localeEpoch) return;
     this.currentLocale = locale;
     this.catalogRevision++;
-    this.syncDocumentLocale();
-    this.pushNativeLabels();
+    this.publishLocale();
     try {
       await invoke("set_app_setting", { key: "language", value: locale });
     } catch (e) {
       console.error("Failed to save language settings:", e);
     }
-    if (epoch !== this.localeEpoch) return;
-    this.cacheUpdateNotificationTemplate();
   }
 
   /** Fire-and-forget: the backend falls back to English when no template is cached. */

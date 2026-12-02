@@ -400,14 +400,18 @@ describe("concurrent locale switching", () => {
       resolveSlow = resolve;
     });
     const realEnsure = locales.ensureLocaleCatalogs;
-    vi.spyOn(locales, "ensureLocaleCatalogs").mockImplementation((tag: string) => {
-      if (tag === "it") return slowPromise;
-      return realEnsure(tag);
-    });
+    const ensureSpy = vi
+      .spyOn(locales, "ensureLocaleCatalogs")
+      .mockImplementation((tag: string) => {
+        if (tag === "it") return slowPromise;
+        return realEnsure(tag);
+      });
 
     const first = i18n.setLocale("it");
     const second = i18n.setLocale("es");
     await second;
+    expect(ensureSpy).toHaveBeenCalledWith("it");
+    expect(ensureSpy).toHaveBeenCalledWith("es");
     expect(i18n.currentLocale).toBe("es");
 
     vi.mocked(invoke).mockClear();

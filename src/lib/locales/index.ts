@@ -2,18 +2,25 @@ import { en } from "./en";
 
 export type Messages = { [key: string]: string | Messages };
 
-export interface LocaleDef {
+export type LocaleDef = {
   /** BCP 47 tag; passed straight to Intl and `<html lang>`. */
   tag: string;
-  /** Synchronous catalog for the eagerly bundled base locale. */
-  messages?: Messages;
-  /** Dynamic catalog loader for non-base locales so each ships in its own chunk. */
-  load?: () => Promise<Messages>;
   /** Tried for a key this locale lacks, before the base locale. */
   fallback?: string;
   /** Text direction for `<html dir>`; defaults to `"ltr"`. */
   dir?: "ltr" | "rtl";
-}
+} & (
+  | {
+      /** Synchronous catalog for the eagerly bundled base locale. */
+      messages: Messages;
+      load?: never;
+    }
+  | {
+      /** Dynamic catalog loader for non-base locales so each ships in its own chunk. */
+      load: () => Promise<Messages>;
+      messages?: never;
+    }
+);
 
 /** Complete catalog every other locale is measured against and falls back to. */
 export const BASE_LOCALE = "en-CA";
@@ -52,7 +59,10 @@ export type Locale = (typeof LOCALES)[number]["tag"];
 const LEGACY_LANGUAGE_ALIASES: Record<string, Locale> = { en: "en-CA", fr: "fr-CA" };
 
 const byTag = new Map<string, LocaleDef>(LOCALES.map((def) => [def.tag, def]));
-const loadedCatalogs = new Map<string, Messages>([[BASE_LOCALE, en]]);
+const loadedCatalogs = new Map<string, Messages>();
+for (const def of LOCALES) {
+  if ("messages" in def && def.messages) loadedCatalogs.set(def.tag, def.messages);
+}
 const pendingLoads = new Map<string, Promise<Messages>>();
 
 export function isLocale(tag: unknown): tag is Locale {
@@ -90,12 +100,7 @@ async function loadSingleCatalog(tag: string): Promise<Messages | undefined> {
   if (cached) return cached;
 
   const def = byTag.get(tag);
-  if (!def) return undefined;
-  if (def.messages) {
-    loadedCatalogs.set(tag, def.messages);
-    return def.messages;
-  }
-  if (!def.load) return undefined;
+  if (!def || !def.load) return undefined;
 
   let pending = pendingLoads.get(tag);
   if (!pending) {
