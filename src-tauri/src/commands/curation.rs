@@ -1,6 +1,6 @@
 use crate::curation::{
     compute_curation_overview, AudioIssueKey, CorruptSongItem, CurationOverview,
-    DuplicateTrackGroup,
+    DuplicateTrackGroup, SongIntegrityIssue,
 };
 use crate::AppState;
 use tauri::{AppHandle, Emitter, State};
@@ -21,6 +21,19 @@ pub async fn get_corrupt_tracks(
     crate::db::run_blocking(&state.db, crate::curation::query_corrupt_songs)
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Retrieves a fresh integrity warning or corruption record for a single song, or `None` if healthy/unverified.
+#[tauri::command]
+pub async fn get_song_integrity(
+    state: State<'_, AppState>,
+    song_id: i64,
+) -> Result<Option<SongIntegrityIssue>, String> {
+    crate::db::run_blocking(&state.db, move |conn| {
+        crate::curation::query_song_integrity(conn, song_id)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Triggers integrity verification across unverified local library files (#1938).

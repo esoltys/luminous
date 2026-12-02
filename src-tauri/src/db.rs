@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 108;
+pub const CURRENT_SCHEMA_VERSION: i32 = 109;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1183,8 +1183,21 @@ const MIGRATIONS: &[Migration] = &[
     },
     Migration {
         version: 108,
+        description: "clear cached FLAC MD5 warnings so tracks with dropped frames are re-checked",
+        apply: |conn| {
+            conn.execute(
+                "DELETE FROM song_integrity
+                 WHERE status = 'warning'
+                   AND error_detail = 'FLAC MD5 checksum mismatch'",
+                [],
+            )?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 109,
         description: "dismissed_audio_issues: per-issue dismissal persistence keyed on file stamp (#2560)",
-        apply: |conn| Ok(conn.execute_batch(MIGRATION_108)?),
+        apply: |conn| Ok(conn.execute_batch(MIGRATION_109)?),
     },
 ];
 
@@ -3630,7 +3643,7 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
 );
 ";
 
-const MIGRATION_108: &str = "
+const MIGRATION_109: &str = "
 CREATE TABLE IF NOT EXISTS dismissed_audio_issues (
     song_id      INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
     issue_code   TEXT NOT NULL,

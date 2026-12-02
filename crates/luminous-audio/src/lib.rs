@@ -45,6 +45,7 @@ pub mod asio;
 mod codecs;
 mod onset;
 pub mod pcm;
+mod prefetch;
 mod scope;
 pub mod sink;
 mod source;
@@ -70,6 +71,10 @@ use std::path::Path;
 
 pub use aac::decodes_full_he_aac;
 pub use codecs::{can_play_stream, plays_at_reduced_quality};
+pub use prefetch::{
+    open_prefetch_file, ChunkSource, ChunkedPrefetchReader, FetchedChunk as PrefetchedChunk,
+    DEFAULT_CHUNK_SIZE,
+};
 pub use scope::ScopeFrame;
 pub use sink::{
     enumerate_output_devices, AudioBackendKind, AudioDeviceInfo, AudioOutputConfig, AudioSink,
@@ -351,8 +356,7 @@ pub enum EngineState {
 type SourceOpener = dyn Fn(&str) -> Result<OpenedSource, String> + Send + Sync;
 
 fn open_file(path: &str) -> Result<OpenedSource, String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("Cannot open file '{path}': {e}"))?;
-    Ok(OpenedSource::new(Box::new(file)))
+    Ok(OpenedSource::new(Box::new(open_prefetch_file(path)?)))
 }
 
 /// Facts about the output stage, for the app's pipeline display.

@@ -6,7 +6,10 @@
 //! credentials and the HTTP client never cross into the engine crate.
 
 use crate::db::Database;
-use luminous_audio::{IcyHeaders, MediaSource, OfflineDecoder, OpenedSource};
+use luminous_audio::{
+    open_prefetch_file, ChunkSource, ChunkedPrefetchReader, IcyHeaders, MediaSource,
+    OfflineDecoder, OpenedSource, PrefetchedChunk, DEFAULT_CHUNK_SIZE,
+};
 use parking_lot::Mutex;
 use std::collections::VecDeque;
 use std::io::{Read, Seek, SeekFrom};
@@ -217,9 +220,7 @@ fn open_with_options(
             HttpRangeReader::new_with_options(&url, None, auth, known_length)?,
         )))
     } else {
-        let file = std::fs::File::open(location)
-            .map_err(|e| format!("Cannot open file '{location}': {e}"))?;
-        Ok(OpenedSource::new(Box::new(file)))
+        Ok(OpenedSource::new(Box::new(open_prefetch_file(location)?)))
     }
 }
 
@@ -256,38 +257,79 @@ fn extract_basic_auth(url: &str) -> (String, Option<String>) {
     (parsed.to_string(), Some(format!("Basic {encoded}")))
 }
 
-struct FetchedChunk {
-    data: Vec<u8>,
-    buffer_start: u64,
-    content_length: Option<u64>,
-}
-
-struct PrefetchWorker {
-    expected_start: u64,
-    rx: std::sync::mpsc::Receiver<Result<FetchedChunk, String>>,
-}
-
-impl PrefetchWorker {
-    fn contains(&self, pos: u64, chunk_size: usize) -> bool {
-        pos >= self.expected_start && pos < self.expected_start + chunk_size as u64
-    }
-}
-
-/// A seekable HTTP media source using HTTP Range requests (`Range: bytes=start-end`).
-/// Enables streaming audio from WebDAV and remote HTTP endpoints without full downloads.
-pub struct HttpRangeReader {
+struct HttpChunkSource {
     url: String,
     /// Names the source in error messages instead of `url`, which for
     /// Subsonic carries a password-equivalent auth token.
     label: String,
     auth_header: Option<String>,
     client: reqwest::blocking::Client,
-    content_length: u64,
-    position: u64,
-    buffer: Vec<u8>,
-    buffer_start: u64,
-    chunk_size: usize,
-    prefetch: Mutex<Option<PrefetchWorker>>,
+    content_length: std::sync::atomic::AtomicU64,
+}
+
+impl ChunkSource for HttpChunkSource {
+    fn fetch_chunk(&self, start: u64, len: usize) -> Result<PrefetchedChunk, String> {
+        let known_len = self
+            .content_length
+            .load(std::sync::atomic::Ordering::Relaxed);
+        let chunk = fetch_range(
+            &self.client,
+            &self.url,
+            self.auth_header.as_deref(),
+            &self.label,
+            start,
+            len,
+            known_len,
+        )?;
+        if let Some(total) = chunk.total_length {
+            if known_len == 0 && total > 0 {
+                self.content_length
+                    .store(total, std::sync::atomic::Ordering::Relaxed);
+            }
+        }
+        Ok(chunk)
+    }
+
+    fn discover_total_length(&self) -> Option<u64> {
+        let current = self
+            .content_length
+            .load(std::sync::atomic::Ordering::Relaxed);
+        if current > 0 {
+            return Some(current);
+        }
+        let mut req = self.client.get(&self.url);
+        if let Some(ref h) = self.auth_header {
+            req = req.header(reqwest::header::AUTHORIZATION, h);
+        }
+        // Inspecting headers without reading the body drops the response stream,
+        // discovering Content-Length without downloading the file.
+        if let Ok(resp) = req.send() {
+            if resp.status().is_success() && !is_error_content_type(resp.headers()) {
+                if let Some(len) = resp
+                    .headers()
+                    .get(reqwest::header::CONTENT_LENGTH)
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|s| s.parse::<u64>().ok())
+                    .filter(|&len| len > 0)
+                {
+                    self.content_length
+                        .store(len, std::sync::atomic::Ordering::Relaxed);
+                    return Some(len);
+                }
+            }
+        }
+        None
+    }
+
+    fn label(&self) -> &str {
+        &self.label
+    }
+}
+
+/// A seekable HTTP media source using HTTP Range requests (`Range: bytes=start-end`).
+/// Enables streaming audio from WebDAV and remote HTTP endpoints without full downloads.
+pub struct HttpRangeReader {
+    inner: ChunkedPrefetchReader<HttpChunkSource>,
 }
 
 /// True for replies that are an API error document rather than media —
@@ -359,7 +401,7 @@ impl HttpRangeReader {
 
     /// Sets or overrides the known content length.
     pub fn with_known_length(mut self, length: u64) -> Self {
-        self.content_length = length;
+        self.inner.set_total_length(length);
         self
     }
 
@@ -396,161 +438,19 @@ impl HttpRangeReader {
                 .unwrap_or(0)
         };
 
-        let mut reader = Self {
+        let source = HttpChunkSource {
             url,
             label,
             auth_header,
             client,
-            content_length,
-            position: 0,
-            buffer: Vec::new(),
-            buffer_start: 0,
-            chunk_size: 1024 * 1024, // 1 MB buffer chunk for streaming playback
-            prefetch: Mutex::new(None),
+            content_length: std::sync::atomic::AtomicU64::new(content_length),
         };
-
-        // Pre-fetch initial chunk so first read is immediate
-        reader.fill_buffer(0)?;
-        Ok(reader)
-    }
-
-    /// When neither HEAD, Content-Range, nor database metadata supplied a content length,
-    /// attempt to discover it via a streaming GET without a Range header, reading only the
-    /// response headers before dropping the stream.
-    fn try_discover_content_length(&mut self) -> Option<u64> {
-        if self.content_length > 0 {
-            return Some(self.content_length);
-        }
-        let mut req = self.client.get(&self.url);
-        if let Some(ref h) = self.auth_header {
-            req = req.header(reqwest::header::AUTHORIZATION, h);
-        }
-        // Inspecting headers without reading the body drops the response stream,
-        // discovering Content-Length without downloading the file.
-        if let Ok(resp) = req.send() {
-            if resp.status().is_success() && !is_error_content_type(resp.headers()) {
-                if let Some(len) = resp
-                    .headers()
-                    .get(reqwest::header::CONTENT_LENGTH)
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|s| s.parse::<u64>().ok())
-                    .filter(|&len| len > 0)
-                {
-                    self.content_length = len;
-                    return Some(len);
-                }
-            }
-        }
-        None
-    }
-
-    fn fill_buffer(&mut self, start: u64) -> Result<(), String> {
-        *self.prefetch.lock() = None;
-        let chunk = fetch_range(
-            &self.client,
-            &self.url,
-            self.auth_header.as_deref(),
-            &self.label,
-            start,
-            self.chunk_size,
-            self.content_length,
+        let inner = ChunkedPrefetchReader::open(
+            source,
+            DEFAULT_CHUNK_SIZE,
+            (content_length > 0).then_some(content_length),
         )?;
-        self.apply_chunk(chunk);
-        Ok(())
-    }
-
-    fn apply_chunk(&mut self, chunk: FetchedChunk) {
-        if let Some(total) = chunk.content_length {
-            if self.content_length == 0 {
-                self.content_length = total;
-            }
-        }
-        self.buffer_start = chunk.buffer_start;
-        self.buffer = chunk.data;
-    }
-
-    fn in_buffer(&self, pos: u64) -> bool {
-        pos >= self.buffer_start && pos < self.buffer_start + self.buffer.len() as u64
-    }
-
-    fn fill_buffer_or_take_prefetch(&mut self, pos: u64) -> Result<(), String> {
-        let prefetched = {
-            let mut guard = self.prefetch.lock();
-            if let Some(worker) = guard.as_ref() {
-                if worker.contains(pos, self.chunk_size) {
-                    guard.take()
-                } else {
-                    *guard = None;
-                    None
-                }
-            } else {
-                None
-            }
-        };
-
-        if let Some(worker) = prefetched {
-            match worker.rx.recv() {
-                Ok(res) => {
-                    let chunk = res?;
-                    self.apply_chunk(chunk);
-                    return Ok(());
-                }
-                Err(_) => {
-                    // Prefetch worker disconnected prematurely; fall back to synchronous fetch.
-                }
-            }
-        }
-
-        self.fill_buffer(pos)
-    }
-
-    fn trigger_prefetch_if_needed(&self) {
-        if self.buffer.is_empty() {
-            return;
-        }
-        let halfway = self.buffer_start + (self.buffer.len() as u64 / 2);
-        if self.position < halfway {
-            return;
-        }
-        let next_start = self.buffer_start + self.buffer.len() as u64;
-        if self.content_length > 0 && next_start >= self.content_length {
-            return;
-        }
-
-        let mut guard = self.prefetch.lock();
-        if guard.is_some() {
-            return;
-        }
-
-        let client = self.client.clone();
-        let url = self.url.clone();
-        let auth_header = self.auth_header.clone();
-        let label = self.label.clone();
-        let chunk_size = self.chunk_size;
-        let content_length = self.content_length;
-
-        let (tx, rx) = std::sync::mpsc::channel();
-        let spawn_res = std::thread::Builder::new()
-            .name("luminous-media-prefetch".to_string())
-            .spawn(move || {
-                let res = fetch_range(
-                    &client,
-                    &url,
-                    auth_header.as_deref(),
-                    &label,
-                    next_start,
-                    chunk_size,
-                    content_length,
-                );
-                let _ = tx.send(res);
-            });
-
-        if spawn_res.is_ok() {
-            *guard = Some(PrefetchWorker {
-                expected_start: next_start,
-                rx,
-            });
-        }
+        Ok(Self { inner })
     }
 }
 
@@ -562,12 +462,12 @@ fn fetch_range(
     start: u64,
     chunk_size: usize,
     content_length: u64,
-) -> Result<FetchedChunk, String> {
+) -> Result<PrefetchedChunk, String> {
     if content_length > 0 && start >= content_length {
-        return Ok(FetchedChunk {
+        return Ok(PrefetchedChunk {
             data: Vec::new(),
             buffer_start: start,
-            content_length: Some(content_length),
+            total_length: Some(content_length),
         });
     }
 
@@ -589,10 +489,10 @@ fn fetch_range(
 
     if resp.status() == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
         let total = parse_content_range_total(resp.headers());
-        return Ok(FetchedChunk {
+        return Ok(PrefetchedChunk {
             data: Vec::new(),
             buffer_start: start,
-            content_length: total,
+            total_length: total,
         });
     }
 
@@ -647,102 +547,32 @@ fn fetch_range(
         (0, total)
     };
 
-    Ok(FetchedChunk {
+    Ok(PrefetchedChunk {
         data,
         buffer_start,
-        content_length: discovered_total,
+        total_length: discovered_total,
     })
 }
 
 impl Read for HttpRangeReader {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        if self.content_length > 0 && self.position >= self.content_length {
-            return Ok(0); // EOF
-        }
-
-        if !self.in_buffer(self.position) {
-            self.fill_buffer_or_take_prefetch(self.position)
-                .map_err(std::io::Error::other)?;
-
-            if self.buffer.is_empty() {
-                return Ok(0);
-            }
-            if self.position < self.buffer_start {
-                return Err(std::io::Error::other(format!(
-                    "Server returned the wrong byte range for '{}'",
-                    self.label
-                )));
-            }
-        }
-
-        let offset_in_buffer = (self.position - self.buffer_start) as usize;
-        let available = self.buffer.len().saturating_sub(offset_in_buffer);
-        if available == 0 {
-            return Ok(0);
-        }
-
-        let to_read = buf.len().min(available);
-        buf[..to_read].copy_from_slice(&self.buffer[offset_in_buffer..offset_in_buffer + to_read]);
-        self.position += to_read as u64;
-        self.trigger_prefetch_if_needed();
-        Ok(to_read)
+        self.inner.read(buf)
     }
 }
 
 impl Seek for HttpRangeReader {
     fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
-        let new_pos = match pos {
-            SeekFrom::Start(offset) => offset as i64,
-            SeekFrom::Current(offset) => self.position as i64 + offset,
-            SeekFrom::End(offset) => {
-                if self.content_length == 0 {
-                    self.try_discover_content_length();
-                }
-                if self.content_length > 0 {
-                    self.content_length as i64 + offset
-                } else {
-                    return Err(std::io::Error::new(
-                        std::io::ErrorKind::InvalidInput,
-                        "Cannot seek from end of stream with unknown length",
-                    ));
-                }
-            }
-        };
-
-        if new_pos < 0 {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "Cannot seek to a negative position",
-            ));
-        }
-
-        self.position = new_pos as u64;
-
-        let in_prefetch_range = {
-            let guard = self.prefetch.lock();
-            guard
-                .as_ref()
-                .is_some_and(|w| w.contains(self.position, self.chunk_size))
-        };
-        if !self.in_buffer(self.position) && !in_prefetch_range {
-            *self.prefetch.lock() = None;
-        }
-
-        Ok(self.position)
+        self.inner.seek(pos)
     }
 }
 
 impl MediaSource for HttpRangeReader {
     fn is_seekable(&self) -> bool {
-        true
+        self.inner.is_seekable()
     }
 
     fn byte_len(&self) -> Option<u64> {
-        if self.content_length > 0 {
-            Some(self.content_length)
-        } else {
-            None
-        }
+        self.inner.byte_len()
     }
 }
 
@@ -1482,7 +1312,7 @@ mod tests {
         tokio::task::spawn_blocking(move || {
             let mut reader = HttpRangeReader::new_with_label(&url, "subsonic://1/1").unwrap();
             assert_eq!(reader.byte_len(), Some(RANGE_TEST_DATA.len() as u64));
-            reader.chunk_size = 8;
+            reader.inner.reprime_with_chunk_size(8).unwrap();
             reader.seek(SeekFrom::End(-4)).unwrap();
             let mut tail = Vec::new();
             reader.read_to_end(&mut tail).unwrap();
@@ -1514,9 +1344,8 @@ mod tests {
         let url = format!("{}/track.mp3", server.uri());
         tokio::task::spawn_blocking(move || {
             let mut reader = HttpRangeReader::new(&url).unwrap();
-            reader.chunk_size = 8;
-            // Force a refill at a non-zero offset: drop the buffered prefix.
-            reader.buffer.clear();
+            // Force a refill at a non-zero offset: re-prime with an 8-byte prefix so 16 is out of buffer.
+            reader.inner.reprime_with_chunk_size(8).unwrap();
             reader.seek(SeekFrom::Start(16)).unwrap();
             let mut buf = [0u8; 5];
             reader.read_exact(&mut buf).unwrap();
@@ -1632,7 +1461,7 @@ mod tests {
             )
             .unwrap();
             assert_eq!(reader.byte_len(), Some(RANGE_TEST_DATA.len() as u64));
-            reader.chunk_size = 8;
+            reader.inner.reprime_with_chunk_size(8).unwrap();
             // Seeking from End must succeed using the injected known_length
             reader.seek(SeekFrom::End(-4)).unwrap();
             let mut tail = Vec::new();
@@ -1673,7 +1502,7 @@ mod tests {
         tokio::task::spawn_blocking(move || {
             // No known_length passed upfront
             let mut reader = HttpRangeReader::new(&url).unwrap();
-            reader.chunk_size = 8;
+            reader.inner.reprime_with_chunk_size(8).unwrap();
             // SeekFrom::End should trigger the lazy GET header check and succeed
             reader.seek(SeekFrom::End(-4)).unwrap();
             assert_eq!(reader.byte_len(), Some(RANGE_TEST_DATA.len() as u64));
@@ -1911,17 +1740,16 @@ mod tests {
             )
             .unwrap();
             // Test data is 43 bytes long. Set chunk size to 16 and re-prime buffer.
-            reader.chunk_size = 16;
-            reader.fill_buffer(0).unwrap();
+            reader.inner.reprime_with_chunk_size(16).unwrap();
             reader.seek(SeekFrom::Start(0)).unwrap();
             // Initially, chunk 0..16 is loaded and position is 0. Prefetch has not triggered.
-            assert!(reader.prefetch.lock().is_none());
+            assert_eq!(reader.inner.prefetch_expected_start(), None);
 
             // Read 7 bytes (position becomes 7, which is < 8 halfway mark of 16-byte chunk)
             let mut buf = [0u8; 7];
             reader.read_exact(&mut buf).unwrap();
             assert_eq!(&buf, &RANGE_TEST_DATA[..7]);
-            assert!(reader.prefetch.lock().is_none());
+            assert_eq!(reader.inner.prefetch_expected_start(), None);
 
             // Read 2 bytes (position becomes 9, crossing the halfway mark of 8)
             let mut buf2 = [0u8; 2];
@@ -1929,12 +1757,9 @@ mod tests {
             assert_eq!(&buf2, &RANGE_TEST_DATA[7..9]);
 
             // Prefetch must now be active for expected_start = 16
-            let is_prefetched = {
-                let guard = reader.prefetch.lock();
-                guard.as_ref().is_some_and(|w| w.expected_start == 16)
-            };
-            assert!(
-                is_prefetched,
+            assert_eq!(
+                reader.inner.prefetch_expected_start(),
+                Some(16),
                 "prefetch should be triggered at halfway mark"
             );
 
@@ -1972,19 +1797,19 @@ mod tests {
                 Some(RANGE_TEST_DATA.len() as u64),
             )
             .unwrap();
-            reader.chunk_size = 16;
-            reader.fill_buffer(0).unwrap();
+            reader.inner.reprime_with_chunk_size(16).unwrap();
             reader.seek(SeekFrom::Start(0)).unwrap();
 
             // Advance past halfway mark (9 bytes) to trigger prefetch for bytes 16..32
             let mut buf = [0u8; 9];
             reader.read_exact(&mut buf).unwrap();
-            assert!(reader.prefetch.lock().is_some());
+            assert!(reader.inner.prefetch_expected_start().is_some());
 
             // Seek to a distant offset (35), outside both current buffer (0..16) and prefetch (16..32)
             reader.seek(SeekFrom::Start(35)).unwrap();
-            assert!(
-                reader.prefetch.lock().is_none(),
+            assert_eq!(
+                reader.inner.prefetch_expected_start(),
+                None,
                 "distant seek must invalidate obsolete in-flight prefetch"
             );
 
@@ -2017,19 +1842,18 @@ mod tests {
                 Some(RANGE_TEST_DATA.len() as u64),
             )
             .unwrap();
-            reader.chunk_size = 16;
-            reader.fill_buffer(0).unwrap();
+            reader.inner.reprime_with_chunk_size(16).unwrap();
             reader.seek(SeekFrom::Start(0)).unwrap();
 
             // Trigger prefetch for chunk starting at 16
             let mut buf = [0u8; 9];
             reader.read_exact(&mut buf).unwrap();
-            assert!(reader.prefetch.lock().is_some());
+            assert!(reader.inner.prefetch_expected_start().is_some());
 
             // Seek directly into the prefetched chunk (offset 20)
             reader.seek(SeekFrom::Start(20)).unwrap();
             assert!(
-                reader.prefetch.lock().is_some(),
+                reader.inner.prefetch_expected_start().is_some(),
                 "prefetch should be preserved when seeking into its range"
             );
 
