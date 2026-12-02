@@ -1687,6 +1687,14 @@ export const es = {
     provenanceUnverified: "Sin verificar",
     provenanceVerifying: "Analizando...",
     provenanceStale: "obsoleto",
+    provenanceVerify: "Verificar",
+    provenanceDetailAuthentic: "Rango de frecuencias completo con precisión de {bits} bits.",
+    provenanceDetailAuthenticHiRes: "Contenido real de {rate} kHz y {bits} bits.",
+    provenanceDetailSuspectedLossy:
+      "Las frecuencias altas están recortadas, señal de que se creó a partir de un archivo con pérdida como un MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Probablemente sobremuestreado desde {rate} kHz. La resolución adicional no aporta detalle nuevo.",
+    provenanceDetailPaddedBitDepth: "Solo {bits} bits contienen audio. El resto es relleno.",
     lyricsStatusLabel: "Letra",
     lyricsSynced: "Sincronizada (LRC)",
     lyricsPlain: "Texto sin formato",

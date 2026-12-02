@@ -1701,6 +1701,15 @@ export const frFR: DeepStringRecord<typeof en> = {
     provenanceUnverified: "Non vérifié",
     provenanceVerifying: "Analyse en cours...",
     provenanceStale: "obsolète",
+    provenanceVerify: "Vérifier",
+    provenanceDetailAuthentic: "Gamme de fréquences complète, précision de {bits} bits.",
+    provenanceDetailAuthenticHiRes: "Contenu réel en {rate} kHz et {bits} bits.",
+    provenanceDetailSuspectedLossy:
+      "Les hautes fréquences sont coupées, signe d'une création à partir d'un fichier compressé avec perte comme un MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Probablement suréchantillonné depuis {rate} kHz. La résolution supplémentaire n'apporte aucun détail.",
+    provenanceDetailPaddedBitDepth:
+      "Seuls {bits} bits contiennent de l'audio. Le reste est du remplissage.",
     lyricsStatusLabel: "Paroles",
     lyricsSynced: "Synchronisées (LRC)",
     lyricsPlain: "Texte brut",

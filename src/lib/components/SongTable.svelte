@@ -30,6 +30,7 @@
   import { inspectorStore } from "../stores/inspector.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { provenanceStore } from "../stores/provenance.svelte";
+  import { isSuspectVerdict, provenanceVerdictLabel } from "../utils/provenanceCopy";
   import { i18n } from "../stores/i18n.svelte";
   import { songDrag, songsPayload } from "../stores/songDrag.svelte";
   import { isLiveSong, isLosslessFileType } from "../types";
@@ -68,6 +69,7 @@
     ClockIcon as Clock,
     DiscIcon as DiscAlbum,
     ShieldCheckIcon as ShieldCheck,
+    ShieldWarningIcon as ShieldWarning,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import type { Snippet } from "svelte";
@@ -786,12 +788,22 @@
       )} truncate pr-2 min-w-0 text-xs font-semibold code-caps flex items-center gap-1"
     >
       <span>{song.filetype ? song.filetype.toUpperCase() : "—"}</span>
-      {#if isLosslessFileType(song.filetype) && (verdict === "authentic" || verdict === "authentic_hires")}
+      <!-- Verdict at a glance; the info sidebar's Format row carries the details (#2535). -->
+      {#if isLosslessFileType(song.filetype) && verdict}
+        {@const label = provenanceVerdictLabel(verdict)}
+        {@const suspect = isSuspectVerdict(verdict)}
         <span
-          class="inline-flex shrink-0 text-brand-accent"
-          title={i18n.t("playerBar.provenanceAuthentic", {}, "Authentic Lossless")}
+          role="img"
+          aria-label={label}
+          title={label}
+          class="inline-flex shrink-0 {suspect ? 'text-brand-text-secondary' : 'text-brand-accent'}"
+          data-testid="format-verdict"
         >
-          <ShieldCheck class="w-3.5 h-3.5" />
+          {#if suspect}
+            <ShieldWarning class="w-3.5 h-3.5" />
+          {:else}
+            <ShieldCheck class="w-3.5 h-3.5" />
+          {/if}
         </span>
       {/if}
     </div>

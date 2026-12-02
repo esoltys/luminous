@@ -1537,6 +1537,13 @@ export const zhHans = {
     provenanceUnverified: "未验证",
     provenanceVerifying: "正在分析…",
     provenanceStale: "过期",
+    provenanceVerify: "验证",
+    provenanceDetailAuthentic: "完整频率范围，{bits} 位精度。",
+    provenanceDetailAuthenticHiRes: "真正的 {rate} kHz、{bits} 位内容。",
+    provenanceDetailSuspectedLossy: "高频被截断，说明它由 MP3 等有损文件转制而来。",
+    provenanceDetailSuspectedUpsampled:
+      "可能由 {rate} kHz 升频而来，额外的解析度没有带来新的细节。",
+    provenanceDetailPaddedBitDepth: "只有 {bits} 位承载音频，其余为填充。",
     lyricsStatusLabel: "歌词",
     lyricsSynced: "同步 (LRC)",
     lyricsPlain: "纯文本",

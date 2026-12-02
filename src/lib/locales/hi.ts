@@ -1631,6 +1631,14 @@ export const hi = {
     provenanceUnverified: "असत्यापित",
     provenanceVerifying: "विश्लेषण हो रहा है...",
     provenanceStale: "पुराना",
+    provenanceVerify: "सत्यापित करें",
+    provenanceDetailAuthentic: "पूरी फ़्रीक्वेंसी रेंज, {bits}-बिट सटीकता के साथ।",
+    provenanceDetailAuthenticHiRes: "असली {rate} kHz, {bits}-बिट सामग्री।",
+    provenanceDetailSuspectedLossy:
+      "ऊँची फ़्रीक्वेंसी कटी हुई हैं, जो बताता है कि यह MP3 जैसी लॉसी फ़ाइल से बनाई गई है।",
+    provenanceDetailSuspectedUpsampled:
+      "संभवतः {rate} kHz से अपसैंपल की गई है। अतिरिक्त रिज़ॉल्यूशन में कोई नया विवरण नहीं है।",
+    provenanceDetailPaddedBitDepth: "केवल {bits} बिट में ऑडियो है, बाकी पैडिंग है।",
     lyricsStatusLabel: "बोल",
     lyricsSynced: "सिंक (LRC)",
     lyricsPlain: "सादा पाठ",

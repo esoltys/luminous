@@ -1803,6 +1803,14 @@ export const uk = {
     provenanceUnverified: "Не перевірено",
     provenanceVerifying: "Аналіз...",
     provenanceStale: "застаріло",
+    provenanceVerify: "Перевірити",
+    provenanceDetailAuthentic: "Повний частотний діапазон, точність {bits} біт.",
+    provenanceDetailAuthenticHiRes: "Справжні {rate} кГц, {bits} біт.",
+    provenanceDetailSuspectedLossy:
+      "Високі частоти обрізано — ознака того, що файл зроблено з формату з втратами, наприклад MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Імовірно, передискретизовано з {rate} кГц. Додаткова роздільність не додає деталей.",
+    provenanceDetailPaddedBitDepth: "Звук містять лише {bits} біт, решта — заповнення.",
     lyricsStatusLabel: "Текст",
     lyricsSynced: "Синхронізований (LRC)",
     lyricsPlain: "Звичайний текст",

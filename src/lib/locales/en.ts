@@ -1647,6 +1647,14 @@ export const en = {
     provenanceUnverified: "Unverified",
     provenanceVerifying: "Analyzing...",
     provenanceStale: "stale",
+    provenanceVerify: "Verify",
+    provenanceDetailAuthentic: "Full frequency range with {bits}-bit precision.",
+    provenanceDetailAuthenticHiRes: "Real {rate} kHz, {bits}-bit content.",
+    provenanceDetailSuspectedLossy:
+      "High frequencies are cut off, a sign it was made from a lossy file such as an MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Likely upsampled from {rate} kHz; the extra resolution holds no new detail.",
+    provenanceDetailPaddedBitDepth: "Only {bits} bits carry audio; the rest is padding.",
     lyricsStatusLabel: "Lyrics",
     lyricsSynced: "Synced (LRC)",
     lyricsPlain: "Plain text",

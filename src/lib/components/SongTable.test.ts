@@ -8,7 +8,7 @@ import { inspectorStore } from "../stores/inspector.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { songDrag } from "../stores/songDrag.svelte";
 import { provenanceStore } from "../stores/provenance.svelte";
-import type { Song } from "../types";
+import type { ProvenanceVerdict, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockResolvedValue(null),
@@ -562,7 +562,7 @@ describe("SongTable.svelte — dragging songs out (#1974)", () => {
 describe("SongTable.svelte — Format column and verification icon", () => {
   it("renders ShieldCheck icon next to FLAC for verified songs", () => {
     collectionStore.visibleColumns.format = true;
-    provenanceStore.verdicts = new Map([[42, "authentic"]]);
+    provenanceStore.verdicts = new Map<number, ProvenanceVerdict>([[42, "authentic"]]);
 
     const flacSong: Song = {
       ...baseSong,
@@ -577,9 +577,9 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     expect(icon).not.toBeNull();
   });
 
-  it("omits ShieldCheck icon for suspected lossy songs", () => {
+  it("marks suspected lossy songs with a labelled warning instead of the authentic shield", () => {
     collectionStore.visibleColumns.format = true;
-    provenanceStore.verdicts = new Map([[42, "suspected_lossy"]]);
+    provenanceStore.verdicts = new Map<number, ProvenanceVerdict>([[42, "suspected_lossy"]]);
 
     const flacSong: Song = {
       ...baseSong,
@@ -587,11 +587,11 @@ describe("SongTable.svelte — Format column and verification icon", () => {
       filetype: "FLAC",
     };
 
-    const { getByText, container } = renderTable([{ key: "42", song: flacSong }]);
+    const { getByText, getByRole, container } = renderTable([{ key: "42", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    const icon = container.querySelector('span[title="Authentic Lossless"] svg');
-    expect(icon).toBeNull();
+    expect(container.querySelector('span[title="Authentic Lossless"]')).toBeNull();
+    expect(getByRole("img", { name: "Suspected Lossy" })).toBeInTheDocument();
   });
 
   it("omits ShieldCheck icon for unverified FLAC songs", () => {
@@ -607,7 +607,6 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     const { getByText, container } = renderTable([{ key: "99", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    const icon = container.querySelector('span[title="Authentic Lossless"] svg');
-    expect(icon).toBeNull();
+    expect(container.querySelector('[data-testid="format-verdict"]')).toBeNull();
   });
 });
