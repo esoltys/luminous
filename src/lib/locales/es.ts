@@ -3378,6 +3378,11 @@ export const es = {
     },
     fixError: "No se pudieron reparar los archivos seleccionados",
     fixPartialError: "Se repararon {fixed} archivo(s); {failed} no se pudieron reparar",
+    fixRefusedCorrupt: {
+      one: "{count} archivo tiene audio dañado o truncado y no se puede reparar de forma segura — movido a su grupo de problemas correspondiente",
+      other:
+        "{count} archivos tienen audio dañado o truncado y no se pueden reparar de forma segura — movidos a sus grupos de problemas correspondientes",
+    },
     fixNothingToFix: "Ningún archivo reparable necesitaba reparación",
     confirmTrashTitle: "¿Mover archivos a la papelera?",
     confirmTrashSingleMessage:

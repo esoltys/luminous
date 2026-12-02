@@ -141,6 +141,7 @@ pub struct TrashAudioIssuesResult {
 pub struct FixAudioIssuesReport {
     pub fixed_ids: Vec<i64>,
     pub skipped: usize,
+    pub reclassified_count: usize,
     pub errors: Vec<String>,
 }
 
@@ -1695,8 +1696,25 @@ pub(crate) fn fix_audio_issues_in_db(
                 // database updates from checksum_mismatch to the true Corrupt/Warning verdict.
                 if let Ok(Some(item)) = verify_song_integrity(db, song_id) {
                     on_integrity_issue(&item);
+                    let (_, new_code, _) = classify_integrity_issue(
+                        if item.error_detail.contains("MD5 checksum mismatch")
+                            || item.error_detail.contains("premature end-of-file")
+                        {
+                            "warning"
+                        } else {
+                            "corrupt"
+                        },
+                        Some(&item.error_detail),
+                        true,
+                    );
+                    if new_code != "checksum_mismatch" {
+                        report.reclassified_count += 1;
+                    } else {
+                        report.errors.push(format!("{path_str}: {err}"));
+                    }
+                } else {
+                    report.errors.push(format!("{path_str}: {err}"));
                 }
-                report.errors.push(format!("{path_str}: {err}"));
             }
         }
     }
@@ -3315,8 +3333,8 @@ mod tests {
         assert_eq!(report.fixed_ids, vec![fixable_id]);
         // mp3_id + missing 999_999 = 2 skipped (duplicate fixable_id was deduplicated)
         assert_eq!(report.skipped, 2);
-        assert_eq!(report.errors.len(), 1);
-        assert!(report.errors[0].contains("actually_corrupt.flac"));
+        assert_eq!(report.reclassified_count, 1);
+        assert!(report.errors.is_empty());
 
         // fixable_id is now 'valid' in song_integrity, corrupt_id updated to 'corrupt'
         let conn = db.pool.get().unwrap();

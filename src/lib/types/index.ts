@@ -1453,6 +1453,7 @@ export interface TrashAudioIssuesResult {
 export interface FixAudioIssuesReport {
   fixed_ids: number[];
   skipped: number;
+  reclassified_count: number;
   errors: string[];
 }
 

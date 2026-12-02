@@ -3396,6 +3396,11 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     fixError: "Impossible de réparer les fichiers sélectionnés",
     fixPartialError: "{fixed} fichier(s) réparé(s) ; {failed} n'ont pas pu être réparés",
+    fixRefusedCorrupt: {
+      one: "{count} fichier contient de l'audio endommagé ou tronqué et ne peut pas être réparé sans risque — déplacé vers le groupe correspondant",
+      other:
+        "{count} fichiers contiennent de l'audio endommagé ou tronqué et ne peuvent pas être réparés sans risque — déplacés vers les groupes correspondants",
+    },
     fixNothingToFix: "Aucun fichier réparable ne nécessitait de réparation",
     confirmTrashTitle: "Mettre les fichiers à la corbeille ?",
     confirmTrashSingleMessage:

@@ -245,30 +245,34 @@
             songIds: songs.map((s) => s.id),
           });
           selectedAudioIssueKeys = new Set();
-          if (report.errors.length > 0) {
-            if (report.fixed_ids.length > 0) {
-              toastStore.show(
-                i18n.t(
-                  "curation.fixPartialError",
-                  { fixed: report.fixed_ids.length, failed: report.errors.length },
-                  `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
-                ),
-                "error",
-              );
-            } else {
-              toastStore.show(
-                i18n.t("curation.fixError", {}, "Failed to repair selected files"),
-                "error",
-              );
-            }
-          } else if (report.fixed_ids.length > 0) {
+          if (report.fixed_ids.length > 0) {
             toastStore.show(
               i18n.plural("curation.fixedCount", report.fixed_ids.length, {
                 count: report.fixed_ids.length,
               }),
               "success",
             );
-          } else {
+          }
+          if (report.reclassified_count > 0) {
+            toastStore.show(
+              i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
+                count: report.reclassified_count,
+              }),
+              "info",
+            );
+          }
+          if (report.errors.length > 0) {
+            toastStore.show(
+              report.fixed_ids.length > 0
+                ? i18n.t(
+                    "curation.fixPartialError",
+                    { fixed: report.fixed_ids.length, failed: report.errors.length },
+                    `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
+                  )
+                : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+              "error",
+            );
+          } else if (report.fixed_ids.length === 0 && report.reclassified_count === 0) {
             toastStore.show(
               i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
               "info",

@@ -3386,6 +3386,11 @@ export const de = {
     },
     fixError: "Ausgewählte Dateien konnten nicht repariert werden",
     fixPartialError: "{fixed} Datei(en) repariert; {failed} konnten nicht repariert werden",
+    fixRefusedCorrupt: {
+      one: "{count} Datei hat beschädigtes oder abgeschnittenes Audio und kann nicht sicher repariert werden — in die passende Problemgruppe verschoben",
+      other:
+        "{count} Dateien haben beschädigtes oder abgeschnittenes Audio und können nicht sicher repariert werden — in die passenden Problemgruppen verschoben",
+    },
     fixNothingToFix: "Keine reparierbaren Dateien benötigten eine Reparatur",
     confirmTrashTitle: "Dateien in den Papierkorb verschieben?",
     confirmTrashSingleMessage:

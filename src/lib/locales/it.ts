@@ -3371,6 +3371,11 @@ export const it = {
     },
     fixError: "Impossibile riparare i file selezionati",
     fixPartialError: "{fixed} file riparato/i; {failed} non riparabili",
+    fixRefusedCorrupt: {
+      one: "{count} file ha audio danneggiato o troncato e non può essere riparato in sicurezza — spostato nel gruppo di problemi corrispondente",
+      other:
+        "{count} file hanno audio danneggiato o troncato e non possono essere riparati in sicurezza — spostati nei gruppi di problemi corrispondenti",
+    },
     fixNothingToFix: "Nessun file riparabile necessitava di riparazione",
     confirmTrashTitle: "Spostare i file nel cestino?",
     confirmTrashSingleMessage:

@@ -3355,6 +3355,11 @@ export const ptBR = {
     },
     fixError: "Falha ao reparar os arquivos selecionados",
     fixPartialError: "{fixed} arquivo(s) reparado(s); {failed} não puderam ser reparados",
+    fixRefusedCorrupt: {
+      one: "{count} arquivo tem áudio danificado ou truncado e não pode ser reparado com segurança — movido para o grupo de problemas correspondente",
+      other:
+        "{count} arquivos têm áudio danificado ou truncado e não podem ser reparados com segurança — movidos para os grupos de problemas correspondentes",
+    },
     fixNothingToFix: "Nenhum arquivo reparável precisava de reparo",
     confirmTrashTitle: "Mover arquivos para a Lixeira?",
     confirmTrashSingleMessage:

@@ -3093,6 +3093,9 @@ export const zhHans = {
     },
     fixError: "修复所选文件失败",
     fixPartialError: "已修复 {fixed} 个文件；{failed} 个无法修复",
+    fixRefusedCorrupt: {
+      other: "{count} 个文件包含损坏或截断的音频，无法安全修复 — 已移至对应的问题分组",
+    },
     fixNothingToFix: "没有需要修复的可修复文件",
     confirmTrashTitle: "将文件移至废纸篓？",
     confirmTrashSingleMessage: "将“{title}”移至废纸篓并从 Luminous 媒体库中移除？",

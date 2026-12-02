@@ -3296,6 +3296,11 @@ export const en = {
     },
     fixError: "Failed to repair selected files",
     fixPartialError: "Repaired {fixed} file(s); {failed} could not be repaired",
+    fixRefusedCorrupt: {
+      one: "{count} file has damaged or truncated audio and can't be repaired safely — moved to its matching issue group",
+      other:
+        "{count} files have damaged or truncated audio and can't be repaired safely — moved to their matching issue groups",
+    },
     fixNothingToFix: "No fixable files needed repair",
     confirmTrashTitle: "Move Files to Trash?",
     confirmTrashSingleMessage:

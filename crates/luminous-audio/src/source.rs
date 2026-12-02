@@ -417,15 +417,20 @@ impl OfflineDecoder {
                     "Truncated FLAC audio stream: premature end-of-file".to_string(),
                 );
             }
-            if decoded_frames != exp {
-                return FlacStreamOutcome::SampleCountMismatch {
-                    decoded: decoded_frames,
-                    expected: exp,
-                };
-            }
         }
         if let Some(false) = finalize_res.verify_ok {
-            return FlacStreamOutcome::Md5Mismatch;
+            let sample_count_mismatch = expected_frames
+                .filter(|&e| e > 0 && decoded_frames != e)
+                .map(|expected| (decoded_frames, expected));
+            return FlacStreamOutcome::Md5Mismatch {
+                sample_count_mismatch,
+            };
+        }
+        if let Some(exp) = expected_frames.filter(|&e| e > 0 && decoded_frames != e) {
+            return FlacStreamOutcome::SampleCountMismatch {
+                decoded: decoded_frames,
+                expected: exp,
+            };
         }
         FlacStreamOutcome::Valid
     }
@@ -547,9 +552,14 @@ impl OfflineDecoder {
 
 enum FlacStreamOutcome {
     Valid,
-    Md5Mismatch,
+    Md5Mismatch {
+        sample_count_mismatch: Option<(u64, u64)>,
+    },
     PrematureEofAfterAudio,
-    SampleCountMismatch { decoded: u64, expected: u64 },
+    SampleCountMismatch {
+        decoded: u64,
+        expected: u64,
+    },
     Corrupt(String),
 }
 
@@ -559,7 +569,9 @@ impl FlacStreamOutcome {
             // Minor sample-count differences without an MD5 failure are tolerated for playback
             // verification, whereas `compute_verified_flac_md5` rejects any mismatch before patching.
             Self::Valid | Self::SampleCountMismatch { .. } => IntegrityCheck::Valid,
-            Self::Md5Mismatch => IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string()),
+            Self::Md5Mismatch { .. } => {
+                IntegrityCheck::Warning("FLAC MD5 checksum mismatch".to_string())
+            }
             Self::PrematureEofAfterAudio => IntegrityCheck::Warning(
                 "Truncated FLAC audio stream: premature end-of-file".to_string(),
             ),
@@ -600,13 +612,19 @@ pub fn compute_verified_flac_md5(path: &std::path::Path) -> Result<[u8; 16], Str
         );
     });
     match outcome {
-        FlacStreamOutcome::Valid | FlacStreamOutcome::Md5Mismatch => Ok(hasher.finalize().into()),
+        FlacStreamOutcome::Valid
+        | FlacStreamOutcome::Md5Mismatch {
+            sample_count_mismatch: None,
+        } => Ok(hasher.finalize().into()),
+        FlacStreamOutcome::Md5Mismatch {
+            sample_count_mismatch: Some((decoded, expected)),
+        }
+        | FlacStreamOutcome::SampleCountMismatch { decoded, expected } => Err(format!(
+            "Corrupt FLAC audio frame: decoded {decoded} of {expected} expected samples"
+        )),
         FlacStreamOutcome::PrematureEofAfterAudio => {
             Err("Truncated FLAC audio stream: premature end-of-file".to_string())
         }
-        FlacStreamOutcome::SampleCountMismatch { decoded, expected } => Err(format!(
-            "Corrupt FLAC audio frame: decoded {decoded} of {expected} expected samples"
-        )),
         FlacStreamOutcome::Corrupt(reason) => Err(reason),
     }
 }
