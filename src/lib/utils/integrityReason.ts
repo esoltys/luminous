@@ -65,6 +65,59 @@ const INTEGRITY_RULES: IntegrityRule[] = [
   },
 ];
 
+const CODE_RULES: Record<string, { labelKey: string; descKey: string }> = {
+  checksum_mismatch: {
+    labelKey: "curation.integrityMd5Label",
+    descKey: "curation.integrityMd5Desc",
+  },
+  minor_truncation: {
+    labelKey: "curation.integrityMinorTruncationLabel",
+    descKey: "curation.integrityMinorTruncationDesc",
+  },
+  incomplete_file: {
+    labelKey: "curation.integrityIncompleteFileLabel",
+    descKey: "curation.integrityIncompleteFileDesc",
+  },
+  empty_file: {
+    labelKey: "curation.integrityEmptyFileLabel",
+    descKey: "curation.integrityEmptyFileDesc",
+  },
+  unrecognized_format: {
+    labelKey: "curation.integrityUnrecognizedFormatLabel",
+    descKey: "curation.integrityUnrecognizedFormatDesc",
+  },
+  no_playable_audio: {
+    labelKey: "curation.integrityNoAudioLabel",
+    descKey: "curation.integrityNoAudioDesc",
+  },
+  damaged_audio_data: {
+    labelKey: "curation.integrityDamagedAudioLabel",
+    descKey: "curation.integrityDamagedAudioDesc",
+  },
+  unreadable_stream: {
+    labelKey: "curation.integrityUnreadableStreamLabel",
+    descKey: "curation.integrityUnreadableStreamDesc",
+  },
+};
+
+/**
+ * Maps a structured backend `AudioIssueItem.issue_code` into a localized,
+ * non-technical label and plain-language description.
+ */
+export function describeIntegrityCode(
+  issueCode: string,
+  errorDetail?: string | null,
+): IntegrityIssueCopy {
+  const rule = CODE_RULES[issueCode];
+  if (!rule) {
+    return { label: errorDetail?.trim() || issueCode, description: "" };
+  }
+  return {
+    label: i18n.t(rule.labelKey),
+    description: i18n.t(rule.descKey),
+  };
+}
+
 /**
  * Maps a raw backend `song_integrity.error_detail` diagnostic string into a
  * localized, non-technical label and inline plain-language description.

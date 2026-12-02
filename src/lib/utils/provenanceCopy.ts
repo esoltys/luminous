@@ -39,6 +39,49 @@ function khz(hz: number): string {
   return formatNumber(hz / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+export interface ProvenanceGroupCopy {
+  label: string;
+  description: string;
+}
+
+/**
+ * Localized group-level label and plain-language explanation for a provenance
+ * `issue_code` (`suspected_lossy`, `suspected_upsampled`, `padded_bit_depth`).
+ */
+export function describeProvenanceCode(issueCode: string): ProvenanceGroupCopy {
+  switch (issueCode) {
+    case "suspected_lossy":
+      return {
+        label: i18n.t("playerBar.provenanceSuspectedLossy", {}, "Suspected Lossy"),
+        description: i18n.t(
+          "playerBar.provenanceDetailSuspectedLossy",
+          {},
+          "High frequencies are cut off, a sign it was made from a lossy file such as an MP3.",
+        ),
+      };
+    case "suspected_upsampled":
+      return {
+        label: i18n.t("playerBar.provenanceSuspectedUpsampled", {}, "Suspected Upsample"),
+        description: i18n.t(
+          "curation.provenanceGroupUpsampledDesc",
+          {},
+          "Audio spectrum stops at a lower sample rate than the file container claims; the extra resolution holds no new detail.",
+        ),
+      };
+    case "padded_bit_depth":
+      return {
+        label: i18n.t("playerBar.provenancePaddedBitDepth", {}, "Padded Bit Depth"),
+        description: i18n.t(
+          "curation.provenanceGroupPaddedDesc",
+          {},
+          "Only a subset of the container's bits carry audio; the remaining bits are zero-padding.",
+        ),
+      };
+    default:
+      return { label: issueCode, description: "" };
+  }
+}
+
 /**
  * Localized copy for one provenance result. Built from the structured fields,
  * not the backend's `description`, which is English-only.
