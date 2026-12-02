@@ -75,10 +75,6 @@
 
 <!-- A container, not a viewport query: this sits in the 288px sidebar and in the wide center pane. -->
 <div class="@container space-y-6 text-xs">
-  {#if view.offline}
-    <p class="text-brand-text-secondary">{i18n.t("playerBar.contextOffline")}</p>
-  {/if}
-
   {#each sections as section (section.id)}
     {#if section.id === "facts"}
       <ArtistInformationPanel
@@ -218,7 +214,7 @@
         {i18n.t("playerBar.contextRetry", {}, "Retry")}
       </button>
     </div>
-  {:else if sections.length === 0 && !view.offline && !isLive}
+  {:else if sections.length === 0 && !isLive}
     <div class="space-y-3.5 py-1">
       <div class="space-y-1">
         <h3 class="text-sm font-semibold text-brand-text-primary">

@@ -208,11 +208,6 @@ export class ContextView {
     return this.entry?.error ?? "";
   }
 
-  /** True when network-backed sections are dropped because online features are off. */
-  get offline(): boolean {
-    return !prefs.onlineEnabled;
-  }
-
   /** The release group's CritiqueBrainz rating, else its MusicBrainz rating. */
   get communityRating(): CommunityRatingInfo | null {
     const ctx = this.context;

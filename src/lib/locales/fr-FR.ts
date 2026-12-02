@@ -1764,8 +1764,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     contextLoading: "Récupération du contexte…",
     contextFetchError:
       "Impossible de récupérer les données de contexte. Vérifiez votre connexion et réessayez.",
-    contextOffline:
-      "Hors ligne. Activez « En ligne » dans Paramètres › Intégrations pour récupérer les biographies et le contexte.",
     trackSkippedToast: "Impossible de lire « {title} » — fichier introuvable. Morceau ignoré.",
     outputUnavailableToast:
       "Sortie audio indisponible. Branchez un appareil et appuyez sur lecture.",

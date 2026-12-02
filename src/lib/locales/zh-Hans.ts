@@ -1594,7 +1594,6 @@ export const zhHans = {
     contextRetry: "重试",
     contextLoading: "正在获取相关信息…",
     contextFetchError: "无法获取相关信息，请检查网络连接后重试。",
-    contextOffline: "处于离线状态。请在“设置 › 集成”中开启“在线”以获取简介和背景信息。",
     trackSkippedToast: "无法播放“{title}” — 找不到文件，已跳过。",
     outputUnavailableToast: "音频输出不可用。请连接音频设备后再按播放。",
     outputFallbackDeviceInUse: "无法启动 {mode}：另一应用正在占用该设备。暂改用共享音频播放。",

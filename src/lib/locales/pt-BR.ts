@@ -1741,8 +1741,6 @@ export const ptBR = {
     contextLoading: "Buscando informações…",
     contextFetchError:
       "Não foi possível buscar os dados de contexto. Verifique sua conexão e tente novamente.",
-    contextOffline:
-      "Off-line. Ative On-line em Configurações › Integrações para buscar biografias e contexto.",
     trackSkippedToast: "Não foi possível reproduzir “{title}” — arquivo não encontrado. Pulada.",
     outputUnavailableToast:
       "Saída de áudio indisponível. Conecte um dispositivo e pressione reproduzir.",

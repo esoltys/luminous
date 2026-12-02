@@ -1748,8 +1748,6 @@ export const it = {
     contextLoading: "Recupero del contesto in corso…",
     contextFetchError:
       "Impossibile recuperare i dati di contesto. Controlla la connessione e riprova.",
-    contextOffline:
-      "Offline. Attiva «Online» in Impostazioni › Integrazioni per recuperare biografie e contesto.",
     trackSkippedToast: "Impossibile riprodurre «{title}»: file non trovato. Brano saltato.",
     outputUnavailableToast:
       "Uscita audio non disponibile. Collega un dispositivo e premi riproduci.",
