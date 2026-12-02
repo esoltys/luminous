@@ -1,6 +1,6 @@
 use crate::curation::{
     compute_curation_overview, AudioIssueKey, CorruptSongItem, CurationOverview,
-    DuplicateTrackGroup, SongIntegrityIssue,
+    DuplicateTrackGroup, SongIntegrityIssue, TrashAudioIssuesResult,
 };
 use crate::AppState;
 use tauri::{AppHandle, Emitter, State};
@@ -144,4 +144,27 @@ pub async fn reverify_audio_issues(
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())
+}
+
+/// Moves flagged local audio files to the OS Trash, removes their library records, and reconciles
+/// playlists and the queue (#2561).
+#[tauri::command]
+pub async fn trash_audio_issue_files(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    song_ids: Vec<i64>,
+) -> Result<TrashAudioIssuesResult, String> {
+    let result = crate::db::run_blocking(&state.db, move |conn| {
+        crate::curation::trash_audio_issue_files_in_db(conn, &song_ids)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if result.trashed_count > 0 {
+        crate::playlist::reconcile_and_sync(app.clone()).await;
+        let _ = app.emit("library-changed", ());
+        let _ = app.emit("song-stats-changed", ());
+    }
+
+    Ok(result)
 }

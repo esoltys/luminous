@@ -129,6 +129,13 @@ pub struct SongIntegrityIssue {
     pub verified_at: i64,
 }
 
+/// Result of trashing flagged local audio files and removing their library records (#2561).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TrashAudioIssuesResult {
+    pub trashed_count: usize,
+    pub failed: Vec<String>,
+}
+
 /// Comprehensive overview of collection health and curation candidates across local library tracks.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CurationOverview {
@@ -142,6 +149,7 @@ pub struct CurationOverview {
     pub corrupt_songs: Vec<CorruptSongItem>,
     pub integrity_warnings: Vec<CorruptSongItem>,
     pub audio_issues: Vec<AudioIssueItem>,
+    pub dismissed_audio_issues: Vec<AudioIssueItem>,
 }
 
 /// Common CTEs computing top genres per album and pre-ordering tracks for album aggregation.
@@ -1301,8 +1309,9 @@ fn query_dismissed_audio_issue_keys(
 
 fn append_integrity_audio_issues(
     conn: &Connection,
-    dismissed: &std::collections::HashSet<(i64, String)>,
-    items: &mut Vec<AudioIssueItem>,
+    dismissed_keys: &std::collections::HashSet<(i64, String)>,
+    active: &mut Vec<AudioIssueItem>,
+    dismissed: &mut Vec<AudioIssueItem>,
 ) -> Result<()> {
     let integrity_sql = format!(
         "SELECT i.status, i.error_detail, i.verified_at, {cols}
@@ -1329,10 +1338,8 @@ fn append_integrity_audio_issues(
             song.filetype == crate::models::FileType::Flac && song.source.is_local();
         let (severity, issue_code, fixable) =
             classify_integrity_issue(&status, error_detail.as_deref(), is_local_flac);
-        if dismissed.contains(&(song.id, issue_code.to_string())) {
-            continue;
-        }
-        items.push(AudioIssueItem {
+        let is_dismissed = dismissed_keys.contains(&(song.id, issue_code.to_string()));
+        let item = AudioIssueItem {
             song,
             category: AudioIssueCategory::Integrity,
             severity,
@@ -1343,15 +1350,21 @@ fn append_integrity_audio_issues(
             effective_sample_rate: None,
             fixable,
             checked_at: verified_at,
-        });
+        };
+        if is_dismissed {
+            dismissed.push(item);
+        } else {
+            active.push(item);
+        }
     }
     Ok(())
 }
 
 fn append_provenance_audio_issues(
     conn: &Connection,
-    dismissed: &std::collections::HashSet<(i64, String)>,
-    items: &mut Vec<AudioIssueItem>,
+    dismissed_keys: &std::collections::HashSet<(i64, String)>,
+    active: &mut Vec<AudioIssueItem>,
+    dismissed: &mut Vec<AudioIssueItem>,
 ) -> Result<()> {
     let provenance_sql = format!(
         "SELECT p.verdict, p.cutoff_hz, p.effective_bit_depth, p.effective_sample_rate, p.details, p.analyzed_at, {cols}
@@ -1399,10 +1412,8 @@ fn append_provenance_audio_issues(
         let Some((severity, issue_code)) = classify_provenance_verdict(&verdict) else {
             continue;
         };
-        if dismissed.contains(&(song.id, issue_code.to_string())) {
-            continue;
-        }
-        items.push(AudioIssueItem {
+        let is_dismissed = dismissed_keys.contains(&(song.id, issue_code.to_string()));
+        let item = AudioIssueItem {
             song,
             category: AudioIssueCategory::Provenance,
             severity,
@@ -1413,19 +1424,17 @@ fn append_provenance_audio_issues(
             effective_sample_rate,
             fixable: false,
             checked_at: analyzed_at,
-        });
+        };
+        if is_dismissed {
+            dismissed.push(item);
+        } else {
+            active.push(item);
+        }
     }
     Ok(())
 }
 
-/// Queries active (non-dismissed) audio integrity and provenance issues with full `Song` metadata,
-/// sorted by severity (`high` -> `medium` -> `low`), `issue_code`, and `added DESC` (#2560).
-pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem>> {
-    let dismissed = query_dismissed_audio_issue_keys(conn)?;
-    let mut items = Vec::new();
-    append_integrity_audio_issues(conn, &dismissed, &mut items)?;
-    append_provenance_audio_issues(conn, &dismissed, &mut items)?;
-
+fn sort_audio_issues(items: &mut [AudioIssueItem]) {
     items.sort_by(|a, b| {
         a.severity
             .cmp(&b.severity)
@@ -1433,8 +1442,29 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
             .then_with(|| b.song.added.cmp(&a.song.added))
             .then_with(|| b.song.id.cmp(&a.song.id))
     });
+}
 
-    Ok(items)
+/// Queries active and dismissed audio integrity and provenance issues in a single pass (#2560, #2561).
+pub(crate) fn query_audio_issues_partitioned(
+    conn: &Connection,
+) -> Result<(Vec<AudioIssueItem>, Vec<AudioIssueItem>)> {
+    let dismissed_keys = query_dismissed_audio_issue_keys(conn)?;
+    let mut active = Vec::new();
+    let mut dismissed = Vec::new();
+    append_integrity_audio_issues(conn, &dismissed_keys, &mut active, &mut dismissed)?;
+    append_provenance_audio_issues(conn, &dismissed_keys, &mut active, &mut dismissed)?;
+
+    sort_audio_issues(&mut active);
+    sort_audio_issues(&mut dismissed);
+
+    Ok((active, dismissed))
+}
+
+/// Queries active (non-dismissed) audio integrity and provenance issues with full `Song` metadata,
+/// sorted by severity (`high` -> `medium` -> `low`), `issue_code`, and `added DESC` (#2560).
+#[cfg(test)]
+pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem>> {
+    Ok(query_audio_issues_partitioned(conn)?.0)
 }
 
 /// Persists dismissals for `(song_id, issue_code)` keyed on the track's current `mtime` and
@@ -1539,6 +1569,83 @@ pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -
     Ok(verified_count)
 }
 
+/// Moves unshared local audio files for `song_ids` to the OS Trash and removes their `songs` rows
+/// and orphaned queue entries (#2561).
+pub(crate) fn trash_audio_issue_files_in_db(
+    conn: &Connection,
+    song_ids: &[i64],
+) -> Result<TrashAudioIssuesResult> {
+    trash_audio_issue_files_with(conn, song_ids, |path| {
+        trash::delete(path).map_err(|e| anyhow::anyhow!("{e}"))
+    })
+}
+
+fn trash_audio_issue_files_with<F>(
+    conn: &Connection,
+    song_ids: &[i64],
+    mut trash_fn: F,
+) -> Result<TrashAudioIssuesResult>
+where
+    F: FnMut(&std::path::Path) -> Result<()>,
+{
+    use std::collections::HashSet;
+
+    let mut seen = HashSet::new();
+    let unique_ids: Vec<i64> = song_ids
+        .iter()
+        .copied()
+        .filter(|id| seen.insert(*id))
+        .collect();
+
+    let mut result = TrashAudioIssuesResult::default();
+    if unique_ids.is_empty() {
+        return Ok(result);
+    }
+
+    for song_id in unique_ids {
+        let info: Option<(String, i64)> = conn
+            .query_row(
+                "SELECT path, source FROM songs WHERE id = ?1",
+                params![song_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let Some((path_str, source_raw)) = info else {
+            continue;
+        };
+        if !SongSource::from(source_raw).is_local() {
+            continue;
+        }
+
+        // Only move the physical file to Trash if no other surviving song row shares it (e.g. CUE sheets).
+        let sharing_count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM songs WHERE path = ?1 AND id != ?2",
+            params![path_str, song_id],
+            |row| row.get(0),
+        )?;
+
+        if sharing_count == 0 {
+            let p = std::path::Path::new(&path_str);
+            if p.exists() {
+                if let Err(e) = trash_fn(p) {
+                    log::warn!("Failed to move flagged audio file to Trash '{path_str}': {e}");
+                    result.failed.push(path_str);
+                    continue;
+                }
+            }
+        }
+
+        conn.execute("DELETE FROM songs WHERE id = ?1", params![song_id])?;
+        result.trashed_count += 1;
+    }
+
+    if result.trashed_count > 0 {
+        crate::playlist::prune_orphaned_queue_items(conn)?;
+    }
+
+    Ok(result)
+}
+
 pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> {
     crate::album_key::repair_album_keys(conn)?;
 
@@ -1550,7 +1657,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
     let suspected_provenance_songs = query_suspected_provenance_songs(conn)?;
     let corrupt_songs = query_corrupt_songs(conn)?;
     let integrity_warnings = query_integrity_warning_songs(conn)?;
-    let audio_issues = query_audio_issues(conn)?;
+    let (audio_issues, dismissed_audio_issues) = query_audio_issues_partitioned(conn)?;
 
     Ok(CurationOverview {
         unillustrated_albums,
@@ -1561,6 +1668,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
         corrupt_songs,
         integrity_warnings,
         audio_issues,
+        dismissed_audio_issues,
     })
 }
 
@@ -2831,7 +2939,108 @@ mod tests {
         // Re-dismiss, then explicitly undismiss
         dismiss_audio_issues(&conn, std::slice::from_ref(&key)).unwrap();
         assert_eq!(query_audio_issues(&conn).unwrap().len(), 2);
+        let dismissed_overview = compute_curation_overview(&conn).unwrap();
+        assert_eq!(dismissed_overview.audio_issues.len(), 2);
+        assert_eq!(dismissed_overview.dismissed_audio_issues.len(), 1);
+        assert_eq!(dismissed_overview.dismissed_audio_issues[0].song.id, md5_id);
         assert_eq!(undismiss_audio_issues(&conn, &[key]).unwrap(), 1);
         assert_eq!(query_audio_issues(&conn).unwrap().len(), 3);
+        assert!(compute_curation_overview(&conn)
+            .unwrap()
+            .dismissed_audio_issues
+            .is_empty());
+    }
+
+    #[test]
+    fn test_trash_audio_issue_files_with_handles_unshared_shared_missing_and_errors() {
+        let (temp_dir, db) = setup_test_db();
+        let conn = db.pool.get().unwrap();
+
+        let single_path = temp_dir.path().join("single_broken.flac");
+        std::fs::write(&single_path, b"bad").unwrap();
+        let shared_path = temp_dir.path().join("cue_album.flac");
+        std::fs::write(&shared_path, b"cue").unwrap();
+        let locked_path = temp_dir.path().join("locked.flac");
+        std::fs::write(&locked_path, b"locked").unwrap();
+        let missing_path = temp_dir.path().join("already_gone.flac");
+
+        let insert_song = |path: &std::path::Path,
+                           title: &str,
+                           track: i32,
+                           cue_path: Option<&str>,
+                           beginning_nanosec: i64|
+         -> i64 {
+            let song = Song {
+                path: Some(path.to_string_lossy().into_owned()),
+                title: Some(title.to_string()),
+                artist: Some("Artist".to_string()),
+                album: Some("Album".to_string()),
+                track: Some(track),
+                source: SongSource::LocalFile,
+                filetype: FileType::Flac,
+                cue_path: cue_path.map(str::to_string),
+                beginning_nanosec,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+            conn.query_row(
+                "SELECT id FROM songs WHERE path = ?1 AND COALESCE(beginning_nanosec, 0) = ?2",
+                params![path.to_string_lossy().as_ref(), beginning_nanosec],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+
+        let single_id = insert_song(&single_path, "Broken", 1, None, 0);
+        let cue1_id = insert_song(&shared_path, "Cue 1", 1, Some("/cue_album.cue"), 0);
+        let cue2_id = insert_song(
+            &shared_path,
+            "Cue 2",
+            2,
+            Some("/cue_album.cue"),
+            1_000_000_000,
+        );
+        let locked_id = insert_song(&locked_path, "Locked", 2, None, 0);
+        let missing_id = insert_song(&missing_path, "Missing", 3, None, 0);
+
+        let mut trashed_paths: Vec<std::path::PathBuf> = Vec::new();
+        let res = trash_audio_issue_files_with(
+            &conn,
+            &[single_id, single_id, cue1_id, locked_id, missing_id, 999999],
+            |p| {
+                if p == locked_path {
+                    anyhow::bail!("file in use");
+                }
+                trashed_paths.push(p.to_path_buf());
+                Ok(())
+            },
+        )
+        .unwrap();
+
+        // single_id (trashed), cue1_id (shared so file kept), missing_id (missing on disk) => 3
+        assert_eq!(res.trashed_count, 3);
+        assert_eq!(res.failed, vec![locked_path.to_string_lossy().to_string()]);
+        assert_eq!(trashed_paths, vec![single_path.clone()]);
+
+        // locked_id and cue2_id remain in songs; single_id, cue1_id, missing_id are gone
+        let remaining_ids: Vec<i64> = conn
+            .prepare("SELECT id FROM songs ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(remaining_ids, vec![cue2_id, locked_id]);
+
+        // Now trashing cue2_id trashes the shared file since no other row references it
+        trashed_paths.clear();
+        let res2 = trash_audio_issue_files_with(&conn, &[cue2_id], |p| {
+            trashed_paths.push(p.to_path_buf());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(res2.trashed_count, 1);
+        assert!(res2.failed.is_empty());
+        assert_eq!(trashed_paths, vec![shared_path]);
     }
 }
