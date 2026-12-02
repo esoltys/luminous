@@ -452,6 +452,7 @@ export const es = {
     dailyMixShuffle: "Aleatorio",
     dailyMixSaveAsPlaylist: "Guardar como lista",
     dailyMixSaved: "Se guardó «{name}» como lista",
+    removeFromMix: "Quitar de la mezcla",
     dailyMixUnavailable: "Esta mezcla no está disponible ahora",
     dailyMixUnavailableHint:
       "Escucha más música o vuelve cuando termine el análisis de tu biblioteca.",

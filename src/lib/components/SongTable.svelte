@@ -103,10 +103,12 @@
     onSetLoved?: (song: Song, loved: number) => void;
     onAddToPlaylist?: (song: Song) => void;
     onRemoveFromPlaylist?: (row: SongTableRow) => void;
+    /** Tooltip for the row remove action button; defaults to "Remove from playlist". */
+    removeTitle?: string;
     onEditTags: (song: Song) => void;
     /** Adds a per-row "edit this song's album" quick action (AutoPlaylistDetailView only). */
     onEditAlbum?: (song: Song) => void;
-    /** When set, position rows show a drag handle and pointer-based reorder is enabled (PlaylistView only). */
+    /** When set, pointer-based row reordering is enabled in the table's natural order. */
     onReorder?: (fromIndex: number, toIndex: number, selectedKeys: string[]) => void;
     /** When set in "position" mode, the leading column header becomes a sortable control for this field instead of a plain label. */
     positionSortField?: string;
@@ -147,6 +149,7 @@
     onSetLoved,
     onAddToPlaylist,
     onRemoveFromPlaylist,
+    removeTitle,
     onEditTags,
     onEditAlbum,
     onReorder,
@@ -948,7 +951,7 @@
         <button
           onclick={() => onRemoveFromPlaylist?.(row)}
           class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-          title={i18n.t("playlists.removeFromPlaylist")}
+          title={removeTitle ?? i18n.t("playlists.removeFromPlaylist")}
         >
           <Trash2 class="w-4 h-4" />
         </button>

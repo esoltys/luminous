@@ -509,6 +509,7 @@ export const uk = {
     dailyMixShuffle: "Перемішати",
     dailyMixSaveAsPlaylist: "Зберегти як список відтворення",
     dailyMixSaved: "«{name}» збережено як список відтворення",
+    removeFromMix: "Вилучити з міксу",
     dailyMixUnavailable: "Цей мікс зараз недоступний",
     dailyMixUnavailableHint:
       "Послухайте більше музики або поверніться після завершення сканування бібліотеки.",

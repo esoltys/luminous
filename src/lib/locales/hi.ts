@@ -453,6 +453,7 @@ export const hi = {
     dailyMixShuffle: "शफ़ल",
     dailyMixSaveAsPlaylist: "प्लेलिस्ट के रूप में सहेजें",
     dailyMixSaved: "“{name}” प्लेलिस्ट के रूप में सहेजा गया",
+    removeFromMix: "मिक्स से हटाएं",
     dailyMixUnavailable: "यह मिक्स अभी उपलब्ध नहीं है",
     dailyMixUnavailableHint: "अधिक संगीत सुनें या आपकी लाइब्रेरी का स्कैन पूरा होने के बाद फिर देखें।",
     pinned: "पिन किए गए",

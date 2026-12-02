@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PlayIcon as Play } from "phosphor-svelte";
+  import { PlayIcon as Play, TrashIcon as Trash2 } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -10,10 +10,11 @@
     count: number;
     onPlaySelected: () => void;
     onAddToPlaylist: () => void;
+    onRemoveSelected?: () => void;
     onClear: () => void;
   }
 
-  let { count, onPlaySelected, onAddToPlaylist, onClear }: Props = $props();
+  let { count, onPlaySelected, onAddToPlaylist, onRemoveSelected, onClear }: Props = $props();
 </script>
 
 <div
@@ -44,6 +45,15 @@
         : i18n.t("playlists.contextMenuAddToPlaylistDefault")}
     </span>
   </button>
+  {#if onRemoveSelected}
+    <button
+      onclick={onRemoveSelected}
+      class="flex items-center gap-1.5 text-brand-text-primary hover:text-brand-text-secondary transition-colors"
+    >
+      <Trash2 class="w-3.5 h-3.5" />
+      <span>{i18n.t("playlists.removeSelected")}</span>
+    </button>
+  {/if}
   <div class="h-4 w-px bg-brand-border/60"></div>
   <button
     onclick={onClear}

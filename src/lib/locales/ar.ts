@@ -579,6 +579,7 @@ export const ar = {
     dailyMixShuffle: "خلط",
     dailyMixSaveAsPlaylist: "حفظ كقائمة تشغيل",
     dailyMixSaved: "تم حفظ «{name}» كقائمة تشغيل",
+    removeFromMix: "إزالة من المزيج",
     dailyMixUnavailable: "هذا المزيج غير متاح حاليًا",
     dailyMixUnavailableHint: "استمع إلى المزيد من الموسيقى أو عد بعد انتهاء فحص مكتبتك.",
     pinned: "مثبّت",

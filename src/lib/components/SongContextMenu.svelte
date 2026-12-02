@@ -21,6 +21,7 @@
     HeartBreakIcon,
     ShieldCheckIcon as ShieldCheck,
     ProhibitIcon as Prohibit,
+    TrashIcon as Trash2,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
@@ -71,6 +72,8 @@
     onEditBatchTags,
     onOpenInPicard,
     onOrganizeFiles,
+    onRemove,
+    removeLabel,
     onClose,
     notice,
     showViewInFiles = true,
@@ -91,6 +94,8 @@
     onEditBatchTags?: () => void;
     onOpenInPicard?: () => void;
     onOrganizeFiles?: () => void;
+    onRemove?: () => void;
+    removeLabel?: string;
     onClose: () => void;
     /** A sentence added to the toast after adding to the queue or a playlist,
      * e.g. what the caller left out of the selection. */
@@ -601,6 +606,22 @@
           }}
         />
       {/if}
+    {/if}
+
+    {#if onRemove}
+      <ContextMenuDivider />
+      <ContextMenuItem
+        icon={Trash2}
+        destructive
+        label={removeLabel ??
+          (selectedCount > 1
+            ? i18n.t("playlists.removeSelected")
+            : i18n.t("playlists.contextMenuRemove"))}
+        onclick={() => {
+          onRemove();
+          onClose();
+        }}
+      />
     {/if}
 
     {#if trailing}

@@ -454,6 +454,7 @@ export const en = {
     dailyMixShuffle: "Shuffle",
     dailyMixSaveAsPlaylist: "Save as playlist",
     dailyMixSaved: "Saved “{name}” as a playlist",
+    removeFromMix: "Remove from mix",
     dailyMixUnavailable: "This mix isn't available right now",
     dailyMixUnavailableHint:
       "Listen to more music or check back after your library finishes scanning.",

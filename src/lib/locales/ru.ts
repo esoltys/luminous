@@ -511,6 +511,7 @@ export const ru = {
     dailyMixShuffle: "Перемешать",
     dailyMixSaveAsPlaylist: "Сохранить как плейлист",
     dailyMixSaved: "«{name}» сохранён как плейлист",
+    removeFromMix: "Удалить из микса",
     dailyMixUnavailable: "Этот микс сейчас недоступен",
     dailyMixUnavailableHint:
       "Послушайте больше музыки или загляните после завершения сканирования библиотеки.",
