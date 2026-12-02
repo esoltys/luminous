@@ -18,8 +18,8 @@ const LABELS: Record<ProvenanceVerdict, [key: string, fallback: string]> = {
   padded_bit_depth: ["playerBar.provenancePaddedBitDepth", "Padded Bit Depth"],
 };
 
-/** Whether a verdict (as stored, so possibly an unknown string) flags the file as suspect. */
-export function isSuspectVerdict(verdict: string | undefined): boolean {
+/** Whether a verdict suggests the file is not what its container claims. */
+export function isSuspectVerdict(verdict: ProvenanceVerdict): boolean {
   return (
     verdict === "suspected_lossy" ||
     verdict === "suspected_upsampled" ||
@@ -27,9 +27,11 @@ export function isSuspectVerdict(verdict: string | undefined): boolean {
   );
 }
 
-/** Localized short label for a stored verdict, falling back to "Authentic Lossless" like the backend's default. */
-export function provenanceVerdictLabel(verdict: string): string {
-  const [key, fallback] = LABELS[verdict as ProvenanceVerdict] ?? LABELS.authentic;
+/** Localized short label for a verdict. */
+export function provenanceVerdictLabel(verdict: ProvenanceVerdict): string {
+  // The type is the contract, but the value crosses IPC unchecked; a verdict
+  // added backend-side first reads as the backend's default, not as `undefined`.
+  const [key, fallback] = LABELS[verdict] ?? LABELS.authentic;
   return i18n.t(key, {}, fallback);
 }
 

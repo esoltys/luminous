@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { describeProvenance, isSuspectVerdict, provenanceVerdictLabel } from "./provenanceCopy";
-import type { SongProvenance } from "../types";
+import type { ProvenanceVerdict, SongProvenance } from "../types";
 
 function result(overrides: Partial<SongProvenance>): SongProvenance {
   return {
@@ -61,7 +61,7 @@ describe("verdict helpers", () => {
     expect(isSuspectVerdict("suspected_lossy")).toBe(true);
     expect(isSuspectVerdict("padded_bit_depth")).toBe(true);
     expect(isSuspectVerdict("authentic_hires")).toBe(false);
-    expect(isSuspectVerdict(undefined)).toBe(false);
-    expect(provenanceVerdictLabel("something_new")).toBe("Authentic Lossless");
+    // A verdict the backend adds before the frontend knows it.
+    expect(provenanceVerdictLabel("something_new" as ProvenanceVerdict)).toBe("Authentic Lossless");
   });
 });

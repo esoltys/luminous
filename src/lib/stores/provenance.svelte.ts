@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { createEventScope } from "../utils/eventScope";
-import type { SongProvenance } from "../types";
+import type { ProvenanceVerdict, SongProvenance } from "../types";
 import { tasksStore } from "./tasks.svelte";
 import { i18n } from "./i18n.svelte";
 import { TOAST_DURATION_MS } from "../constants";
@@ -15,7 +15,7 @@ import { TOAST_DURATION_MS } from "../constants";
  * current from `song-provenance-changed`, so callers never re-fetch.
  */
 export class ProvenanceStore {
-  verdicts = $state<Map<number, string>>(new Map());
+  verdicts = $state<Map<number, ProvenanceVerdict>>(new Map());
   details = $state<Map<number, SongProvenance>>(new Map());
   private requested = new Set<number>();
   private events = createEventScope(import.meta.hot);
@@ -29,8 +29,8 @@ export class ProvenanceStore {
     if (this.initPromise) return this.initPromise;
     this.initPromise = (async () => {
       try {
-        const records = await invoke<Record<string, string>>("get_provenance_verdicts");
-        const map = new Map<number, string>();
+        const records = await invoke<Record<string, ProvenanceVerdict>>("get_provenance_verdicts");
+        const map = new Map<number, ProvenanceVerdict>();
         if (records) {
           for (const [idStr, verdict] of Object.entries(records)) {
             map.set(Number(idStr), verdict);
@@ -136,7 +136,7 @@ export class ProvenanceStore {
     this.details = details;
   }
 
-  getVerdict(songId: number): string | undefined {
+  getVerdict(songId: number): ProvenanceVerdict | undefined {
     return this.verdicts.get(songId);
   }
 

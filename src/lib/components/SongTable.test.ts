@@ -8,7 +8,7 @@ import { inspectorStore } from "../stores/inspector.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { songDrag } from "../stores/songDrag.svelte";
 import { provenanceStore } from "../stores/provenance.svelte";
-import type { Song } from "../types";
+import type { ProvenanceVerdict, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockResolvedValue(null),
@@ -562,7 +562,7 @@ describe("SongTable.svelte — dragging songs out (#1974)", () => {
 describe("SongTable.svelte — Format column and verification icon", () => {
   it("renders ShieldCheck icon next to FLAC for verified songs", () => {
     collectionStore.visibleColumns.format = true;
-    provenanceStore.verdicts = new Map([[42, "authentic"]]);
+    provenanceStore.verdicts = new Map<number, ProvenanceVerdict>([[42, "authentic"]]);
 
     const flacSong: Song = {
       ...baseSong,
@@ -579,7 +579,7 @@ describe("SongTable.svelte — Format column and verification icon", () => {
 
   it("marks suspected lossy songs with a labelled warning instead of the authentic shield", () => {
     collectionStore.visibleColumns.format = true;
-    provenanceStore.verdicts = new Map([[42, "suspected_lossy"]]);
+    provenanceStore.verdicts = new Map<number, ProvenanceVerdict>([[42, "suspected_lossy"]]);
 
     const flacSong: Song = {
       ...baseSong,

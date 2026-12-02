@@ -21,8 +21,8 @@
   let { song }: Props = $props();
 
   let eligible = $derived(isLocalLosslessSong(song));
-  let result = $derived(provenanceStore.getDetails(song.id));
-  let copy = $derived(result ? describeProvenance(result) : null);
+  let provenance = $derived(provenanceStore.getDetails(song.id));
+  let copy = $derived(provenance ? describeProvenance(provenance) : null);
   let verifyingId = $state<number | null>(null);
 
   $effect(() => {
@@ -64,7 +64,7 @@
             {/if}
             {copy.label}
           </span>
-          {#if result?.is_stale}
+          {#if provenance?.is_stale}
             <span class="text-brand-text-secondary">
               ({i18n.t("playerBar.provenanceStale", {}, "stale")})
             </span>

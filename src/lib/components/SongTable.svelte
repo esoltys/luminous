@@ -791,16 +791,15 @@
       <!-- Verdict at a glance; the info sidebar's Format row carries the details (#2535). -->
       {#if isLosslessFileType(song.filetype) && verdict}
         {@const label = provenanceVerdictLabel(verdict)}
+        {@const suspect = isSuspectVerdict(verdict)}
         <span
           role="img"
           aria-label={label}
           title={label}
-          class="inline-flex shrink-0 {isSuspectVerdict(verdict)
-            ? 'text-brand-text-secondary'
-            : 'text-brand-accent'}"
+          class="inline-flex shrink-0 {suspect ? 'text-brand-text-secondary' : 'text-brand-accent'}"
           data-testid="format-verdict"
         >
-          {#if isSuspectVerdict(verdict)}
+          {#if suspect}
             <ShieldWarning class="w-3.5 h-3.5" />
           {:else}
             <ShieldCheck class="w-3.5 h-3.5" />
