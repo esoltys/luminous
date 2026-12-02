@@ -1208,6 +1208,8 @@ pub fn run() {
             commands::mixes::get_mixes,
             commands::mixes::get_mix_songs,
             commands::mixes::save_mix_as_playlist,
+            commands::mixes::remove_mix_songs,
+            commands::mixes::reorder_mix_songs,
             // Cover Art commands
             commands::cover::get_cover_art_uri,
             commands::cover::fetch_remote_cover,

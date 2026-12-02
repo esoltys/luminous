@@ -4,6 +4,7 @@ use crate::mixes::{self, BuiltMix, MixSummary};
 use crate::models::{Playlist, Song};
 use crate::AppState;
 use std::collections::HashSet;
+use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 
 /// Picks up to 4 cover songs with distinct albums where possible so `CoverStack`
@@ -118,4 +119,52 @@ pub async fn save_mix_as_playlist(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Removes `song_ids` from a Daily Mix for the current local day and emits
+/// `mixes-changed` when the mix changed.
+#[tauri::command]
+pub async fn remove_mix_songs(
+    mix_key: String,
+    song_ids: Vec<i64>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let cache = Arc::clone(&state.mixes);
+    let day_number = mixes::local_day_number(&crate::clock::local_now());
+    let now = crate::clock::unix_now();
+    let changed = crate::db::run_blocking(&state.db, move |conn| {
+        cache.remove_songs(conn, day_number, now, &mix_key, &song_ids)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if changed {
+        let _ = app.emit("mixes-changed", ());
+    }
+    Ok(())
+}
+
+/// Reorders `song_ids` within a Daily Mix so they appear immediately before
+/// `before_song_id` (or at the end when `None`), and emits `mixes-changed`
+/// when the order changed.
+#[tauri::command]
+pub async fn reorder_mix_songs(
+    mix_key: String,
+    song_ids: Vec<i64>,
+    before_song_id: Option<i64>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let cache = Arc::clone(&state.mixes);
+    let day_number = mixes::local_day_number(&crate::clock::local_now());
+    let now = crate::clock::unix_now();
+    let changed = crate::db::run_blocking(&state.db, move |conn| {
+        cache.reorder_songs(conn, day_number, now, &mix_key, &song_ids, before_song_id)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if changed {
+        let _ = app.emit("mixes-changed", ());
+    }
+    Ok(())
 }
