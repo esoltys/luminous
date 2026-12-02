@@ -1,10 +1,19 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { invoke } from "@tauri-apps/api/core";
 import { audioHealthStore } from "../stores/audioHealth.svelte";
 import { inspectorStore } from "../stores/inspector.svelte";
+import { navigationStore } from "../stores/navigation.svelte";
+import { picardStore } from "../stores/picard.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { playlistsStore } from "../stores/playlists.svelte";
+import { tagEditorStore } from "../stores/tagEditor.svelte";
 import type { AudioIssueItem, Song } from "../types";
 import AudioIssueTable from "./AudioIssueTable.svelte";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn().mockResolvedValue(null),
+}));
 
 function makeSong(overrides: Partial<Song> = {}): Song {
   return {
@@ -66,7 +75,9 @@ function makeIssue(overrides: Partial<AudioIssueItem> = {}): AudioIssueItem {
 describe("AudioIssueTable.svelte", () => {
   beforeEach(() => {
     audioHealthStore.reset();
+    picardStore.path = null;
     vi.restoreAllMocks();
+    vi.mocked(invoke).mockResolvedValue(null);
   });
 
   it("renders high groups expanded, medium/low collapsed, and toggles collapse on click", async () => {
@@ -130,5 +141,119 @@ describe("AudioIssueTable.svelte", () => {
     // Double-click plays
     await fireEvent.dblClick(rows[0]);
     expect(playSpy).toHaveBeenCalledWith(song1.id);
+  });
+
+  it("opens right-click context menu for single row and dispatches triage actions", async () => {
+    const playSpy = vi.spyOn(playerStore, "playSong").mockResolvedValue();
+    const queueSpy = vi.spyOn(playlistsStore, "addSongsToQueue").mockResolvedValue();
+    const tagSpy = vi.spyOn(tagEditorStore, "open").mockImplementation(() => {});
+    const artistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const albumSpy = vi.spyOn(navigationStore, "viewAlbum").mockImplementation(() => {});
+    const onReverify = vi.fn();
+    const onIgnore = vi.fn();
+    const onTrash = vi.fn();
+
+    const song = makeSong({ id: 42, title: "Broken Track", artist: "Artist X", album: "Album Y" });
+    const items: AudioIssueItem[] = [
+      makeIssue({ song, issue_code: "empty_file", severity: "high" }),
+    ];
+
+    const { container, getByRole, getByText } = render(AudioIssueTable, {
+      props: {
+        items,
+        filter: { query: "", severity: "all", category: "all" },
+        onReverify,
+        onIgnore,
+        onTrash,
+      },
+    });
+
+    const row = container.querySelector("[data-audio-issue-row]")!;
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+
+    const menu = getByRole("menu");
+    expect(menu).toBeInTheDocument();
+    const fixItem = getByText("Fix File").closest("button")!;
+    expect(fixItem).toBeDisabled();
+
+    await fireEvent.click(getByText("Re-verify"));
+    expect(onReverify).toHaveBeenCalledWith([42]);
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Ignore Warning"));
+    expect(onIgnore).toHaveBeenCalledWith([{ song_id: 42, issue_code: "empty_file" }]);
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Move to Trash..."));
+    expect(onTrash).toHaveBeenCalledWith([song]);
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Play Song"));
+    expect(playSpy).toHaveBeenCalledWith(42);
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Add to Queue"));
+    expect(queueSpy).toHaveBeenCalledWith([42]);
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Edit tags"));
+    expect(tagSpy).toHaveBeenCalledWith(song, expect.any(Object));
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Go to Artist"));
+    expect(artistSpy).toHaveBeenCalledWith("Artist X");
+
+    await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
+    await fireEvent.click(getByText("Go to Album"));
+    expect(albumSpy).toHaveBeenCalledWith("Album Y", 42);
+  });
+
+  it("preserves multi-selection on right-click, deduplicates song IDs, and shows Restore when viewing ignored", async () => {
+    const onReverify = vi.fn();
+    const onRestore = vi.fn();
+    const onTrash = vi.fn();
+
+    const song1 = makeSong({ id: 100, title: "Dual Issue Track" });
+    const items: AudioIssueItem[] = [
+      makeIssue({ song: song1, issue_code: "empty_file", severity: "high" }),
+      makeIssue({ song: song1, issue_code: "corrupt_stream", severity: "high" }),
+    ];
+
+    const { container, getByText, queryByText } = render(AudioIssueTable, {
+      props: {
+        items,
+        filter: { query: "", severity: "all", category: "all" },
+        showingIgnored: true,
+        onReverify,
+        onRestore,
+        onTrash,
+      },
+    });
+
+    const rows = container.querySelectorAll("[data-audio-issue-row]");
+    await fireEvent.click(rows[0]);
+    await fireEvent.click(rows[1], { ctrlKey: true });
+
+    await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
+
+    expect(queryByText("Go to Artist")).toBeNull();
+    expect(queryByText("Go to Album")).toBeNull();
+    expect(getByText("Restore Warnings")).toBeInTheDocument();
+
+    await fireEvent.click(getByText("Re-verify"));
+    expect(onReverify).toHaveBeenCalledWith([100]);
+
+    await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
+    await fireEvent.click(getByText("Restore Warnings"));
+    expect(onRestore).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { song_id: 100, issue_code: "empty_file" },
+        { song_id: 100, issue_code: "corrupt_stream" },
+      ]),
+    );
+
+    await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
+    await fireEvent.click(getByText("Move to Trash..."));
+    expect(onTrash).toHaveBeenCalledWith([song1]);
   });
 });

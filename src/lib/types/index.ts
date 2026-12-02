@@ -1445,6 +1445,11 @@ export interface SongIntegrityIssue {
   verified_at: number;
 }
 
+export interface TrashAudioIssuesResult {
+  trashed_count: number;
+  failed: string[];
+}
+
 export interface CurationOverview {
   unillustrated_albums: CurationAlbumItem[];
   incomplete_albums: IncompleteAlbumItem[];
@@ -1455,6 +1460,7 @@ export interface CurationOverview {
   corrupt_songs: CorruptSongItem[];
   integrity_warnings: CorruptSongItem[];
   audio_issues?: AudioIssueItem[];
+  dismissed_audio_issues?: AudioIssueItem[];
 }
 
 /** Kind of removable tag cruft (#1939); mirrors `luminous_metadata::CruftKind`. */

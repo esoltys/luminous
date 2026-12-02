@@ -1136,6 +1136,7 @@ pub fn run() {
             commands::curation::dismiss_audio_issues,
             commands::curation::undismiss_audio_issues,
             commands::curation::reverify_audio_issues,
+            commands::curation::trash_audio_issue_files,
             // Playback commands
             commands::player::play_song,
             commands::player::play_songs,

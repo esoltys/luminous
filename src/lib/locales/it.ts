@@ -3327,6 +3327,48 @@ export const it = {
     hintSourceCheck: "Verifica la fonte o sostituisci con una copia lossless autentica.",
     hintPaddedOptional:
       "Nessuna perdita audio; facoltativamente ricodifica alla profondità nativa per risparmiare spazio.",
+    reverifyAction: "Verifica di nuovo",
+    fixFileAction: "Ripara file",
+    fixFilePendingTooltip:
+      "La riparazione automatica sarà disponibile in un prossimo aggiornamento",
+    fixFileUnsupportedTooltip: "Questo problema non può essere riparato automaticamente",
+    ignoreWarningAction: "Ignora avviso",
+    ignoreWarningsAction: "Ignora avvisi",
+    restoreWarningAction: "Ripristina avviso",
+    restoreWarningsAction: "Ripristina avvisi",
+    moveToTrashAction: "Sposta nel cestino...",
+    ignoredChipLabel: "Ignorati ({count})",
+    shelfAudioHealthIgnoredHint:
+      "Gli avvisi ignorati restano nascosti finché il file non cambia su disco. Fai clic destro su una riga per ripristinarlo.",
+    reverifiedCount: {
+      one: "{count} brano verificato di nuovo",
+      other: "{count} brani verificati di nuovo",
+    },
+    reverifyError: "Impossibile verificare nuovamente i brani selezionati",
+    ignoredCount: {
+      one: "{count} avviso ignorato",
+      other: "{count} avvisi ignorati",
+    },
+    ignoreError: "Impossibile ignorare l'avviso",
+    restoredCount: {
+      one: "{count} avviso ripristinato",
+      other: "{count} avvisi ripristinati",
+    },
+    restoreError: "Impossibile ripristinare l'avviso",
+    confirmTrashTitle: "Spostare i file nel cestino?",
+    confirmTrashSingleMessage:
+      'Spostare "{title}" nel cestino e rimuoverlo dalla libreria Luminous?',
+    confirmTrashMultipleMessage: {
+      one: "Spostare {count} file segnalato nel cestino e rimuoverlo dalla libreria Luminous?",
+      other: "Spostare {count} file segnalati nel cestino e rimuoverli dalla libreria Luminous?",
+    },
+    confirmTrashBtn: "Sposta nel cestino",
+    trashedCount: {
+      one: "{count} file spostato nel cestino",
+      other: "{count} file spostati nel cestino",
+    },
+    trashPartialError: "{trashed} file spostati nel cestino; {failed} non sono stati spostati",
+    trashError: "Impossibile spostare i file nel cestino",
   },
   radio: {
     title: "Radio internet",

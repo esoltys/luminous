@@ -8,8 +8,13 @@
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { inspectorStore } from "../stores/inspector.svelte";
+  import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
-  import type { AudioIssueItem, AudioIssueSeverity } from "../types";
+  import { playlistsStore } from "../stores/playlists.svelte";
+  import { tagEditorStore } from "../stores/tagEditor.svelte";
+  import { toastStore } from "../stores/toast.svelte";
+  import { openInPicard } from "../utils/picard";
+  import type { AudioIssueItem, AudioIssueKey, AudioIssueSeverity, Song } from "../types";
   import {
     AUDIO_ISSUE_COLUMNS,
     AUDIO_ISSUE_COLUMN_GROUPS,
@@ -23,6 +28,8 @@
   } from "../utils/audioIssueColumns";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
+  import AlbumTagEditor from "./AlbumTagEditor.svelte";
+  import AudioIssueContextMenu from "./AudioIssueContextMenu.svelte";
   import ColumnSelector from "./ColumnSelector.svelte";
   import SortableHeader from "./SortableHeader.svelte";
 
@@ -35,9 +42,32 @@
     groupActions?: Snippet<[group: AudioIssueGroup]>;
     /** Bound set of selected row keys (`${song_id}:${issue_code}`). */
     selectedKeys?: Set<string>;
+    /** Whether the table is currently showing dismissed/ignored warnings. */
+    showingIgnored?: boolean;
+    /** Re-verify callback for one or more tracks. */
+    onReverify?: (songIds: number[]) => void;
+    /** Ignore/dismiss callback for one or more audio issues. */
+    onIgnore?: (keys: AudioIssueKey[]) => void;
+    /** Restore/undismiss callback for one or more ignored issues. */
+    onRestore?: (keys: AudioIssueKey[]) => void;
+    /** Trash confirmation trigger for one or more flagged songs. */
+    onTrash?: (songs: Song[]) => void;
+    /** Optional callback fired after tags are edited and saved. */
+    onTagsSaved?: () => void;
   }
 
-  let { items, filter, groupActions, selectedKeys = $bindable(new Set()) }: Props = $props();
+  let {
+    items,
+    filter,
+    groupActions,
+    selectedKeys = $bindable(new Set()),
+    showingIgnored = false,
+    onReverify,
+    onIgnore,
+    onRestore,
+    onTrash,
+    onTagsSaved,
+  }: Props = $props();
 
   const ROW_HEIGHT_PX = 49;
   const DEFAULT_GROUP_HEADER_HEIGHT_PX = 82;
@@ -91,6 +121,8 @@
   $effect(() => () => inspectorStore.setSelection(inspectorViewId, null));
 
   let lastSelectedKey = $state<string | null>(null);
+  let contextMenu = $state<{ x: number; y: number; item: AudioIssueItem } | null>(null);
+  let batchEditSongs = $state<Song[] | null>(null);
   let tableContainer = $state<HTMLDivElement | undefined>(undefined);
   let bodyContainer = $state<HTMLDivElement | undefined>(undefined);
   let columnSelector = $state<ReturnType<typeof ColumnSelector<AudioIssueColumnKey>> | undefined>(
@@ -251,6 +283,55 @@
       case "low":
         return "bg-brand-main text-brand-text-secondary border-brand-border/80";
     }
+  }
+
+  function handleRowContextMenu(e: MouseEvent, row: Extract<AudioIssueRow, { kind: "item" }>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selectedKeys.has(row.key)) {
+      selectedKeys = new Set([row.key]);
+      lastSelectedKey = row.key;
+    }
+    contextMenu = { x: e.clientX, y: e.clientY, item: row.item };
+  }
+
+  function openRowContextMenuAtElement(
+    el: HTMLElement,
+    row: Extract<AudioIssueRow, { kind: "item" }>,
+  ) {
+    if (!selectedKeys.has(row.key)) {
+      selectedKeys = new Set([row.key]);
+      lastSelectedKey = row.key;
+    }
+    const rect = el.getBoundingClientRect();
+    contextMenu = {
+      x: Math.round(rect.left + Math.min(rect.width * 0.25, 160)),
+      y: Math.round(rect.bottom),
+      item: row.item,
+    };
+  }
+
+  let contextMenuSelectedItems = $derived(
+    contextMenu ? itemRows.filter((r) => selectedKeys.has(r.key)).map((r) => r.item) : [],
+  );
+
+  async function handlePlaySongs(songIds: number[]) {
+    if (songIds.length === 1) {
+      await playerStore.playSong(songIds[0]);
+    } else if (songIds.length > 1) {
+      await playerStore.playSongs(songIds, 0);
+    }
+  }
+
+  async function handleAddToQueue(songIds: number[]) {
+    if (songIds.length === 0) return;
+    const singleTitle = contextMenu?.item.song.title;
+    await playlistsStore.addSongsToQueue(songIds);
+    const name =
+      songIds.length > 1
+        ? i18n.plural("playlists.songsCount", songIds.length)
+        : singleTitle || i18n.t("collection.unknownSong");
+    toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
   }
 
   function isPlayingItem(item: AudioIssueItem): boolean {
@@ -427,9 +508,14 @@
                 role="row"
                 tabindex="0"
                 onclick={(e) => handleRowClick(e, row)}
+                oncontextmenu={(e) => handleRowContextMenu(e, row)}
                 ondblclick={() => playerStore.playSong(item.song.id)}
                 onkeydown={(e) => {
                   if (e.key === "Enter") playerStore.playSong(item.song.id);
+                  else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+                    e.preventDefault();
+                    openRowContextMenuAtElement(e.currentTarget as HTMLElement, row);
+                  }
                 }}
                 style={gridColsStyle}
                 style:height="{ROW_HEIGHT_PX}px"
@@ -484,3 +570,44 @@
   visible={audioHealthStore.visibleColumns}
   onToggle={(key) => audioHealthStore.toggleColumn(key)}
 />
+
+{#if contextMenu}
+  <AudioIssueContextMenu
+    x={contextMenu.x}
+    y={contextMenu.y}
+    item={contextMenu.item}
+    selectedItems={contextMenuSelectedItems}
+    {showingIgnored}
+    onPlay={(songIds) => void handlePlaySongs(songIds)}
+    onAddToQueue={(songIds) => void handleAddToQueue(songIds)}
+    onReverify={(songIds) => onReverify?.(songIds)}
+    onIgnore={onIgnore ? (keys) => onIgnore(keys) : undefined}
+    onRestore={onRestore ? (keys) => onRestore(keys) : undefined}
+    onEditTags={(song) => tagEditorStore.open(song, { onSaved: onTagsSaved })}
+    onEditBatchTags={(songs) => {
+      batchEditSongs = songs;
+    }}
+    onOpenInPicard={(songIds) => void openInPicard(songIds)}
+    onGoToArtist={(artist) => navigationStore.viewArtist(artist)}
+    onGoToAlbum={(album, songId) => navigationStore.viewAlbum(album, songId)}
+    onTrash={(songs) => onTrash?.(songs)}
+    onClose={() => {
+      contextMenu = null;
+    }}
+  />
+{/if}
+
+{#if batchEditSongs !== null}
+  <AlbumTagEditor
+    title={i18n.t("collection.editTagsTooltip")}
+    songIds={batchEditSongs.map((s) => s.id)}
+    initialTracks={batchEditSongs}
+    hasEmbeddedArt={batchEditSongs.some((s) => s.art_embedded)}
+    onSave={() => {
+      onTagsSaved?.();
+    }}
+    onClose={() => {
+      batchEditSongs = null;
+    }}
+  />
+{/if}

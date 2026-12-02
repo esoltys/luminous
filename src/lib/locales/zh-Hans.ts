@@ -3054,6 +3054,41 @@ export const zhHans = {
     hintResaveFlac: "可正常播放；可忽略或重新保存 FLAC 文件头以清除提示。",
     hintSourceCheck: "核实来源或替换为真正的无损副本。",
     hintPaddedOptional: "无音质损失；可选重新编码为原始位深以节省空间。",
+    reverifyAction: "重新验证",
+    fixFileAction: "修复文件",
+    fixFilePendingTooltip: "自动修复功能将在后续更新中提供",
+    fixFileUnsupportedTooltip: "此问题无法自动修复",
+    ignoreWarningAction: "忽略警告",
+    ignoreWarningsAction: "忽略警告",
+    restoreWarningAction: "恢复警告",
+    restoreWarningsAction: "恢复警告",
+    moveToTrashAction: "移至废纸篓...",
+    ignoredChipLabel: "已忽略 ({count})",
+    shelfAudioHealthIgnoredHint:
+      "除非磁盘上的文件发生更改，否则已忽略的警告将保持隐藏。右键单击任意行即可恢复。",
+    reverifiedCount: {
+      other: "已重新验证 {count} 首曲目",
+    },
+    reverifyError: "无法重新验证所选曲目",
+    ignoredCount: {
+      other: "已忽略 {count} 条警告",
+    },
+    ignoreError: "无法忽略警告",
+    restoredCount: {
+      other: "已恢复 {count} 条警告",
+    },
+    restoreError: "无法恢复警告",
+    confirmTrashTitle: "将文件移至废纸篓？",
+    confirmTrashSingleMessage: "将“{title}”移至废纸篓并从 Luminous 媒体库中移除？",
+    confirmTrashMultipleMessage: {
+      other: "将 {count} 个已标记文件移至废纸篓并从 Luminous 媒体库中移除？",
+    },
+    confirmTrashBtn: "移至废纸篓",
+    trashedCount: {
+      other: "已将 {count} 个文件移至废纸篓",
+    },
+    trashPartialError: "已将 {trashed} 个文件移至废纸篓；{failed} 个文件无法移动",
+    trashError: "无法将文件移至废纸篓",
   },
   radio: {
     title: "网络电台",

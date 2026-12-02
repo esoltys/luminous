@@ -4,17 +4,22 @@
   import type {
     AlbumItem,
     AudioIssueCategory,
+    AudioIssueKey,
     AudioIssueSeverity,
     CurationAlbumItem,
     CurationOverview,
+    Song,
+    TrashAudioIssuesResult,
   } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { toastStore } from "../stores/toast.svelte";
   import { createEventScope } from "../utils/eventScope";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import AlbumProfileEditor from "./AlbumProfileEditor.svelte";
   import AudioIssueTable from "./AudioIssueTable.svelte";
+  import ConfirmDialog from "./ConfirmDialog.svelte";
   import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
   import Button from "./Button.svelte";
 
@@ -52,10 +57,15 @@
   let showAllUnillustrated = $state(false);
   let showAllIncomplete = $state(false);
 
-  // Audio Health & Provenance filter state
+  // Audio Health & Provenance filter and triage state
   let audioIssueQuery = $state("");
   let audioIssueSeverity = $state<"all" | AudioIssueSeverity>("all");
   let audioIssueCategory = $state<"all" | AudioIssueCategory>("all");
+  let showIgnoredIssues = $state(false);
+  let selectedAudioIssueKeys = $state<Set<string>>(new Set());
+  let pendingTrashSongs = $state<Song[] | null>(null);
+  let isReverifying = $state(false);
+  let isTrashing = $state(false);
 
   const INITIAL_VISIBLE_COUNT = 6;
 
@@ -99,6 +109,14 @@
   });
 
   let audioIssues = $derived(overview?.audio_issues ?? []);
+  let dismissedAudioIssues = $derived(overview?.dismissed_audio_issues ?? []);
+  let displayedAudioIssues = $derived(showIgnoredIssues ? dismissedAudioIssues : audioIssues);
+
+  $effect(() => {
+    if (showIgnoredIssues && dismissedAudioIssues.length === 0) {
+      showIgnoredIssues = false;
+    }
+  });
 
   // Derived total attention count across all curation categories
   let totalCount = $derived(
@@ -108,6 +126,7 @@
       (overview?.duplicate_groups.length ?? 0) +
       audioIssues.length,
   );
+  let hasAudioHealthContent = $derived(audioIssues.length > 0 || dismissedAudioIssues.length > 0);
 
   $effect(() => {
     if (!overview) {
@@ -141,12 +160,98 @@
   );
 
   let severityCounts = $derived.by(() => {
-    const counts = { all: audioIssues.length, high: 0, medium: 0, low: 0 };
-    for (const issue of audioIssues) {
+    const counts = { all: displayedAudioIssues.length, high: 0, medium: 0, low: 0 };
+    for (const issue of displayedAudioIssues) {
       counts[issue.severity]++;
     }
     return counts;
   });
+
+  async function runTriageAction(
+    errorLog: string,
+    errorKey: string,
+    errorFallback: string,
+    action: () => Promise<void>,
+  ) {
+    try {
+      await action();
+      await fetchOverview();
+      onChanged?.();
+    } catch (err) {
+      console.error(errorLog, err);
+      toastStore.show(i18n.t(errorKey, {}, errorFallback), "error");
+    }
+  }
+
+  async function handleReverifyAudioIssues(songIds: number[]) {
+    if (songIds.length === 0 || isReverifying) return;
+    isReverifying = true;
+    try {
+      await runTriageAction(
+        "Failed to re-verify audio issues:",
+        "curation.reverifyError",
+        "Failed to re-verify selected tracks",
+        async () => {
+          const count = await invoke<number>("reverify_audio_issues", { songIds });
+          toastStore.show(i18n.plural("curation.reverifiedCount", count, { count }), "success");
+        },
+      );
+    } finally {
+      isReverifying = false;
+    }
+  }
+
+  async function updateAudioIssueDismissal(keys: AudioIssueKey[], dismiss: boolean) {
+    if (keys.length === 0) return;
+    const cmd = dismiss ? "dismiss_audio_issues" : "undismiss_audio_issues";
+    const toastKey = dismiss ? "curation.ignoredCount" : "curation.restoredCount";
+    const errorKey = dismiss ? "curation.ignoreError" : "curation.restoreError";
+    const errorFallback = dismiss ? "Failed to ignore warning" : "Failed to restore warning";
+    await runTriageAction(`Failed to ${cmd}:`, errorKey, errorFallback, async () => {
+      const count = await invoke<number>(cmd, { items: keys });
+      selectedAudioIssueKeys = new Set();
+      toastStore.show(i18n.plural(toastKey, count, { count }), "success");
+    });
+  }
+
+  async function handleConfirmTrash() {
+    const songs = pendingTrashSongs;
+    if (!songs || songs.length === 0 || isTrashing) return;
+    pendingTrashSongs = null;
+    isTrashing = true;
+    try {
+      await runTriageAction(
+        "Failed to move audio files to Trash:",
+        "curation.trashError",
+        "Failed to move files to Trash",
+        async () => {
+          const result = await invoke<TrashAudioIssuesResult>("trash_audio_issue_files", {
+            songIds: songs.map((s) => s.id),
+          });
+          selectedAudioIssueKeys = new Set();
+          if (result.failed.length > 0) {
+            toastStore.show(
+              i18n.t(
+                "curation.trashPartialError",
+                { trashed: result.trashed_count, failed: result.failed.length },
+                `Moved ${result.trashed_count} file(s) to Trash; ${result.failed.length} could not be moved`,
+              ),
+              "error",
+            );
+          } else {
+            toastStore.show(
+              i18n.plural("curation.trashedCount", result.trashed_count, {
+                count: result.trashed_count,
+              }),
+              "success",
+            );
+          }
+        },
+      );
+    } finally {
+      isTrashing = false;
+    }
+  }
 
   function toAlbumItem(album: CurationAlbumItem): AlbumItem {
     return {
@@ -172,7 +277,7 @@
   }
 </script>
 
-{#if totalCount > 0 && overview}
+{#if (totalCount > 0 || hasAudioHealthContent) && overview}
   <div class="space-y-4">
     {#if overview.unillustrated_albums.length > 0 || overview.incomplete_albums.length > 0 || overview.missing_core_tags_song_ids.length > 0 || overview.duplicate_groups.length > 0}
       <div class="@container max-w-3xl mx-auto space-y-4">
@@ -391,7 +496,7 @@
     {/if}
 
     <!-- Category 5: Unified Audio Health & Provenance (full-width) -->
-    {#if audioIssues.length > 0}
+    {#if hasAudioHealthContent}
       <div
         class="bg-brand-sidebar/40 border border-brand-border/60 rounded-xl p-4 space-y-3"
         data-testid="curation-audio-health-section"
@@ -405,17 +510,44 @@
               <span
                 class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold"
               >
-                {audioIssues.length}
+                {displayedAudioIssues.length}
               </span>
             </div>
             <p class="text-xs text-brand-text-secondary mt-0.5">
-              {i18n.t(
-                "curation.shelfAudioHealthHint",
-                {},
-                "Files flagged for integrity or lossless provenance issues, grouped by problem and ordered by severity.",
-              )}
+              {showIgnoredIssues
+                ? i18n.t(
+                    "curation.shelfAudioHealthIgnoredHint",
+                    {},
+                    "Ignored warnings stay hidden unless the file changes on disk. Right-click any row to restore it.",
+                  )
+                : i18n.t(
+                    "curation.shelfAudioHealthHint",
+                    {},
+                    "Files flagged for integrity or lossless provenance issues, grouped by problem and ordered by severity.",
+                  )}
             </p>
           </div>
+
+          {#if dismissedAudioIssues.length > 0 || showIgnoredIssues}
+            <button
+              type="button"
+              data-testid="audio-health-ignored-toggle"
+              aria-pressed={showIgnoredIssues}
+              onclick={() => {
+                showIgnoredIssues = !showIgnoredIssues;
+                selectedAudioIssueKeys = new Set();
+              }}
+              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {showIgnoredIssues
+                ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
+                : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
+            >
+              {i18n.t(
+                "curation.ignoredChipLabel",
+                { count: dismissedAudioIssues.length },
+                `Ignored (${dismissedAudioIssues.length})`,
+              )}
+            </button>
+          {/if}
         </div>
 
         <div class="flex flex-wrap items-center gap-2" data-testid="audio-health-controls">
@@ -504,13 +636,37 @@
         </div>
 
         <AudioIssueTable
-          items={audioIssues}
+          items={displayedAudioIssues}
+          bind:selectedKeys={selectedAudioIssueKeys}
+          showingIgnored={showIgnoredIssues}
+          onReverify={(songIds) => void handleReverifyAudioIssues(songIds)}
+          onIgnore={(keys) => void updateAudioIssueDismissal(keys, true)}
+          onRestore={(keys) => void updateAudioIssueDismissal(keys, false)}
+          onTrash={(songs) => {
+            pendingTrashSongs = songs;
+          }}
+          onTagsSaved={() => {
+            void fetchOverview();
+            onChanged?.();
+          }}
           filter={{
             query: audioIssueQuery,
             severity: audioIssueSeverity,
             category: audioIssueCategory,
           }}
-        />
+        >
+          {#snippet groupActions(group)}
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isReverifying}
+              onclick={() =>
+                void handleReverifyAudioIssues(group.items.map((entry) => entry.song.id))}
+            >
+              {i18n.t("curation.reverifyAction", {}, "Re-verify")}
+            </Button>
+          {/snippet}
+        </AudioIssueTable>
       </div>
     {/if}
   </div>
@@ -546,6 +702,28 @@
       showDuplicateModal = false;
       fetchOverview();
       onChanged?.();
+    }}
+  />
+{/if}
+
+{#if pendingTrashSongs && pendingTrashSongs.length > 0}
+  <ConfirmDialog
+    title={i18n.t("curation.confirmTrashTitle", {}, "Move Files to Trash?")}
+    message={pendingTrashSongs.length === 1
+      ? i18n.t(
+          "curation.confirmTrashSingleMessage",
+          { title: pendingTrashSongs[0].title || pendingTrashSongs[0].path },
+          `Move "${pendingTrashSongs[0].title || pendingTrashSongs[0].path}" to the Trash and remove it from your Luminous library?`,
+        )
+      : i18n.plural("curation.confirmTrashMultipleMessage", pendingTrashSongs.length, {
+          count: pendingTrashSongs.length,
+        })}
+    confirmLabel={i18n.t("curation.confirmTrashBtn", {}, "Move to Trash")}
+    cancelLabel={i18n.t("organizer.cancel")}
+    danger={true}
+    onConfirm={() => void handleConfirmTrash()}
+    onCancel={() => {
+      pendingTrashSongs = null;
     }}
   />
 {/if}
