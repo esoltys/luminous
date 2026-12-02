@@ -25,7 +25,7 @@ export const SIDEBAR_ROW_IDLE_CLASS =
 
 /** Indented sub-item container with a vertical margin line aligned to the parent icon axis. */
 export const SIDEBAR_SUB_TREE_CLASS =
-  "pl-[9px] pr-1 py-0.5 space-y-0 border-l-2 border-brand-accent/30 ml-[calc(var(--sidebar-icon-axis)_-_1px)] my-0.5";
+  "ps-[9px] pe-1 py-0.5 space-y-0 border-s-2 border-brand-accent/30 ms-[calc(var(--sidebar-icon-axis)_-_1px)] my-0.5";
 
 /**
  * A single-line sub-item row inside a `SIDEBAR_SUB_TREE_CLASS` container.

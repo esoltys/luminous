@@ -4,7 +4,8 @@ import { render, fireEvent } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import RightPanelHost from "./RightPanelHost.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
-import { PLAYER_DOCK_CLEARANCE_PX } from "../constants";
+import { i18n } from "../stores/i18n.svelte";
+import { PANEL_RESIZE_STEP_PX, PLAYER_DOCK_CLEARANCE_PX } from "../constants";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockResolvedValue(null),
@@ -14,15 +15,18 @@ const OPEN_DELAY_MS = 120;
 const CLOSE_DELAY_MS = 250;
 
 describe("RightPanelHost.svelte", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.useFakeTimers();
     localStorage.clear();
+    await i18n.setLocale("en-CA");
     windowLayoutStore.viewportWidth = 1400;
     windowLayoutStore.rightPanelOpen = true;
     windowLayoutStore.setRightPanelPinned(true);
+    windowLayoutStore.setRightPanelWidth(288);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await i18n.setLocale("en-CA");
     vi.useRealTimers();
   });
 
@@ -48,7 +52,7 @@ describe("RightPanelHost.svelte", () => {
     const { getByRole, queryByRole } = renderUnpinned();
     const notch = getByRole("group", { name: /info sidebar/i });
     expect(notch).toBeInTheDocument();
-    expect(notch).toHaveClass("absolute", "right-0", "h-[88px]", "w-[34px]");
+    expect(notch).toHaveClass("absolute", "end-0", "h-[88px]", "w-[34px]");
     expect(notch.style.clipPath).toContain("path(");
     expect(notch.querySelector("svg path[d]")).not.toBeNull();
     expect(queryByRole("separator")).toBeNull();
@@ -174,5 +178,39 @@ describe("RightPanelHost.svelte", () => {
     expect(withDock.getByRole("group", { name: /info sidebar/i }).style.top).toBe(
       `calc(50% - ${PLAYER_DOCK_CLEARANCE_PX / 2}px)`,
     );
+  });
+
+  it("mirrors the notch curve, overlay edge, and resize direction in RTL locales", async () => {
+    const ltrView = renderUnpinned();
+    const ltrNotch = ltrView.getByRole("group", { name: /info sidebar/i });
+    const ltrPath = ltrNotch.querySelector("svg path")!.getAttribute("d")!;
+    expect(ltrPath.startsWith("M 34 0")).toBe(true);
+    ltrView.unmount();
+
+    await i18n.setLocale("ar");
+    const rtlView = renderUnpinned();
+    const rtlNotch = rtlView.getByRole("group", { name: i18n.t("topNav.rightPanelRail") });
+    expect(rtlNotch).toHaveClass("end-0");
+    const rtlPath = rtlNotch.querySelector("svg path")!.getAttribute("d")!;
+    expect(rtlPath.startsWith("M 0 0")).toBe(true);
+    expect(rtlNotch.style.clipPath).toContain("M 0 0");
+
+    windowLayoutStore.setRightPanelPeeking(true);
+    flushSync();
+    const overlay = overlayOf(rtlView.container);
+    expect(overlay).toHaveClass("end-0");
+
+    // In RTL the panel sits on the left edge, so dragging right (positive dx) widens it
+    // and ArrowRight widens it (while ArrowLeft shrinks it).
+    const sep = rtlView.getByRole("separator");
+    await fireEvent.pointerDown(sep, { clientX: 300 });
+    await fireEvent.pointerMove(window, { clientX: 340 });
+    await fireEvent.pointerUp(window);
+    expect(windowLayoutStore.rightPanelWidth).toBe(328);
+
+    await fireEvent.keyDown(sep, { key: "ArrowRight" });
+    expect(windowLayoutStore.rightPanelWidth).toBe(328 + PANEL_RESIZE_STEP_PX);
+    await fireEvent.keyDown(sep, { key: "ArrowLeft" });
+    expect(windowLayoutStore.rightPanelWidth).toBe(328);
   });
 });

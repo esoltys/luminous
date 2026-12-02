@@ -32,6 +32,16 @@ const UPDATE_NOTIFICATION_KEY = "update_notification_template";
 class I18nStore {
   currentLocale = $state<Locale>(BASE_LOCALE);
 
+  /** Text direction (`"rtl"` or `"ltr"`) of the active UI locale. */
+  get dir(): "ltr" | "rtl" {
+    return localeDir(this.currentLocale);
+  }
+
+  /** Whether the active UI locale lays out right-to-left. */
+  get isRtl(): boolean {
+    return this.dir === "rtl";
+  }
+
   /** Language of the user guide the Help view loads. */
   get manualLanguage(): ManualLanguage {
     return manualLanguageForLocale(this.currentLocale);
