@@ -1892,6 +1892,14 @@ export const ar = {
     provenanceUnverified: "غير متحقق منه",
     provenanceVerifying: "جارٍ التحليل...",
     provenanceStale: "قديم",
+    provenanceVerify: "تحقّق",
+    provenanceDetailAuthentic: "نطاق ترددات كامل بدقة {bits} بت.",
+    provenanceDetailAuthenticHiRes: "محتوى حقيقي بتردد {rate} كيلوهيرتز و{bits} بت.",
+    provenanceDetailSuspectedLossy:
+      "الترددات العالية مقطوعة، وهذا يدل على أنه صُنع من ملف مضغوط بفقد مثل MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "يُرجّح أنه رُفع من {rate} كيلوهيرتز. الدقة الإضافية لا تضيف أي تفاصيل جديدة.",
+    provenanceDetailPaddedBitDepth: "{bits} بت فقط تحمل الصوت، والباقي حشو.",
     lyricsStatusLabel: "كلمات الأغاني",
     lyricsSynced: "متزامنة (LRC)",
     lyricsPlain: "نص عادي",

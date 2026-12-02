@@ -1679,6 +1679,14 @@ export const ptBR = {
     provenanceUnverified: "Não verificado",
     provenanceVerifying: "Analisando...",
     provenanceStale: "desatualizado",
+    provenanceVerify: "Verificar",
+    provenanceDetailAuthentic: "Faixa de frequências completa com precisão de {bits} bits.",
+    provenanceDetailAuthenticHiRes: "Conteúdo real de {rate} kHz e {bits} bits.",
+    provenanceDetailSuspectedLossy:
+      "As frequências altas estão cortadas, sinal de que foi criado a partir de um arquivo com perdas, como um MP3.",
+    provenanceDetailSuspectedUpsampled:
+      "Provavelmente convertido para cima a partir de {rate} kHz. A resolução extra não traz nenhum detalhe novo.",
+    provenanceDetailPaddedBitDepth: "Só {bits} bits contêm áudio. O resto é preenchimento.",
     lyricsStatusLabel: "Letra",
     lyricsSynced: "Sincronizada (LRC)",
     lyricsPlain: "Texto simples",
