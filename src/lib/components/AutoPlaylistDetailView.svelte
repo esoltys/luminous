@@ -25,7 +25,7 @@
   import PopulationModeTabs from "./PopulationModeTabs.svelte";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import IconActionButton from "./IconActionButton.svelte";
-  import Input from "./Input.svelte";
+  import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
@@ -36,7 +36,6 @@
   import {
     PlayIcon as Play,
     ListPlusIcon as ListPlus,
-    FolderPlusIcon as FolderPlus,
     MusicNotesIcon as Music,
     ArrowsClockwiseIcon as RefreshCw,
     ArrowCounterClockwiseIcon as RotateCcw,
@@ -49,7 +48,6 @@
     ShareNetworkIcon as Share,
     UsbIcon as Usb,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import type { PlaylistItem, QueuePopulationMode, Song } from "../types";
@@ -70,7 +68,6 @@
   import { picardStore } from "../stores/picard.svelte";
   import { compareSongs } from "../utils/songSort";
   import { toTitleCase, formatHoursMinutes, formatStorageSize } from "../utils/formatters";
-  import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
 
@@ -163,9 +160,10 @@
   let editingAlbumSongs = $state<Song[] | null>(null);
   let contextMenuState = $state<{ x: number; y: number; song: Song } | null>(null);
 
+  const CustomPlaylistIcon = getPlaylistCardTheme("manual").icon;
+
   let showSaveModal = $state(false);
   let showShareModal = $state(false);
-  let savePlaylistName = $state("");
 
   let selectedKeys = $state<Set<string>>(new Set());
 
@@ -535,24 +533,7 @@
 
   function handleSaveAsCustomPlaylist() {
     if (songs.length === 0) return;
-    savePlaylistName = displayName;
     showSaveModal = true;
-  }
-
-  async function confirmSaveAsCustomPlaylist() {
-    if (!savePlaylistName || !savePlaylistName.trim()) return;
-    try {
-      const created = await playlistsStore.createPlaylist(savePlaylistName.trim());
-      await playlistsStore.addSongsToPlaylist(
-        created.id,
-        songs.map((s) => s.id),
-      );
-      playlistsStore.selectPlaylist(created.id);
-      navigationStore.viewPlaylist(created.id);
-      showSaveModal = false;
-    } catch (err) {
-      console.error("Failed to save auto-playlist as custom playlist:", err);
-    }
   }
 
   /** Derive the current queue population mode from the backing playlist row (#120). */
@@ -1141,7 +1122,7 @@
       disabled={loading || songs.length === 0}
     />
     <ContextMenuItem
-      icon={FolderPlus}
+      icon={CustomPlaylistIcon}
       label={i18n.t("playlists.saveAsCustomTooltip")}
       onclick={() => {
         handleSaveAsCustomPlaylist();
@@ -1211,54 +1192,10 @@
 {/if}
 
 {#if showSaveModal}
-  <Modal onClose={() => (showSaveModal = false)} maxWidth="max-w-sm">
-    <div
-      class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-    >
-      <div class="flex items-center gap-2">
-        <FolderPlus class="w-4 h-4 text-brand-accent-text" />
-        <h3 class="text-sm font-bold text-brand-text-primary">
-          {i18n.t("playlists.saveQueueAsPlaylist")}
-        </h3>
-      </div>
-      <button
-        onclick={() => (showSaveModal = false)}
-        class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-      >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
-
-    <form
-      onsubmit={(e) => {
-        e.preventDefault();
-        confirmSaveAsCustomPlaylist();
-      }}
-      class="flex flex-col gap-4 p-6 bg-brand-sidebar"
-    >
-      <div class="flex flex-col gap-1.5">
-        <label for="save-playlist-name-input" class="label-field text-brand-text-secondary">
-          {i18n.t("playlists.saveQueueNameLabel")}
-        </label>
-        <Input
-          id="save-playlist-name-input"
-          type="text"
-          bind:value={savePlaylistName}
-          placeholder={i18n.t("playlists.saveQueueNamePlaceholder")}
-          class="w-full"
-          required
-          autofocus
-        />
-      </div>
-
-      <div class="flex items-center justify-end gap-3 pt-2">
-        <Button onclick={() => (showSaveModal = false)} variant="secondary" size="sm">
-          {i18n.t("playlists.cancel", {}, "Cancel")}
-        </Button>
-        <Button type="submit" variant="primary" size="sm">
-          {i18n.t("common.save")}
-        </Button>
-      </div>
-    </form>
-  </Modal>
+  <SaveAsCustomPlaylistModal
+    songIds={songs.map((s) => s.id)}
+    defaultName={displayName}
+    inputId="save-playlist-name-input"
+    onClose={() => (showSaveModal = false)}
+  />
 {/if}
