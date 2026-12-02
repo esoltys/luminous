@@ -16,8 +16,13 @@
     it: { fit: "Adatta allo schermo", actual: "Dimensioni reali (1:1)", close: "Chiudi (Esc)" },
     ru: { fit: "По размеру экрана", actual: "Реальный размер (1:1)", close: "Закрыть (Esc)" },
     uk: { fit: "За розміром екрана", actual: "Справжній розмір (1:1)", close: "Закрити (Esc)" },
+    pt: { fit: "Ajustar à tela", actual: "Tamanho real (1:1)", close: "Fechar (Esc)" },
+    hi: { fit: "स्क्रीन के अनुसार फ़िट करें", actual: "वास्तविक आकार (1:1)", close: "बंद करें (Esc)" },
+    zh: { fit: "适应屏幕", actual: "实际大小 (1:1)", close: "关闭 (Esc)" },
+    ar: { fit: "ملاءمة للشاشة", actual: "الحجم الفعلي (1:1)", close: "إغلاق (Esc)" },
   };
-  const LABELS = LABELS_BY_LANG[root.lang] || LABELS_BY_LANG.en;
+  const baseLang = (root.lang || "").toLowerCase().split("-")[0];
+  const LABELS = LABELS_BY_LANG[root.lang] || LABELS_BY_LANG[baseLang] || LABELS_BY_LANG.en;
 
   // ── Theme: mirror the app's colours when embedded in the Help view ──
 

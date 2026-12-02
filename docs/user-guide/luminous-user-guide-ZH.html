@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luminous 用户指南</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <img src="luminous-mark.svg" alt="" width="28" height="28">
+  <div class="brand"><span class="wordmark">Luminous</span><span class="sub">用户指南</span></div>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="指南目录">
+    <div class="nav-label">基础功能</div>
+    <div class="nav-group">
+      <a href="#getting-started"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/></svg></span>快速入门</a>
+      <a href="#collection"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z"/></svg></span>您的媒体库</a>
+      <a href="#search"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></span>搜索与浏览</a>
+      <a href="#now-playing"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H40A16,16,0,0,0,24,64V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM40,64H216v56H136a8,8,0,0,0-8,8v64H40ZM216,192H144V136h72v56Z"/></svg></span>播放控制</a>
+      <a href="#playlists"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H160a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm72,48H40a8,8,0,0,0,0,16h72a8,8,0,0,0,0-16Zm135.66-57.7a8,8,0,0,1-10,5.36L208,122.75V192a32.05,32.05,0,1,1-16-27.69V112a8,8,0,0,1,10.3-7.66l40,12A8,8,0,0,1,247.66,126.3ZM192,192a16,16,0,1,0-16,16A16,16,0,0,0,192,192Z"/></svg></span>播放列表</a>
+      <a href="#internet-radio"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,96a32,32,0,1,0,32,32A32,32,0,0,0,128,96Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,128,144Zm64-16a63.76,63.76,0,0,1-18.75,45.25,8,8,0,0,1-11.31-11.31,48,48,0,0,0,0-67.88,8,8,0,0,1,11.31-11.31A63.76,63.76,0,0,1,192,128Zm-97.94,33.94a8,8,0,0,1-11.31,11.31,64,64,0,0,1,0-90.5,8,8,0,0,1,11.31,11.31,48,48,0,0,0,0,67.88Z"/></svg></span>网络电台</a>
+      <a href="#organize"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M235.5,216.81c-22.56-11-35.5-34.58-35.5-64.8V134.73a15.94,15.94,0,0,0-10.09-14.87L165,110a8,8,0,0,1-4.48-10.34l21.32-53a28,28,0,0,0-16.1-37,28.14,28.14,0,0,0-35.82,16,.61.61,0,0,0,0,.12L108.9,79a8,8,0,0,1-10.37,4.49L73.11,73.14A15.89,15.89,0,0,0,55.74,76.8C34.68,98.45,24,123.75,24,152a111.45,111.45,0,0,0,31.18,77.53A8,8,0,0,0,61,232H232a8,8,0,0,0,3.5-15.19ZM67.14,88l25.41,10.3a24,24,0,0,0,31.23-13.45l21-53c2.56-6.11,9.47-9.27,15.43-7a12,12,0,0,1,6.88,15.92L145.69,93.76a24,24,0,0,0,13.43,31.14L184,134.73V152c0,.33,0,.66,0,1L55.77,101.71A108.84,108.84,0,0,1,67.14,88Zm48,128a87.53,87.53,0,0,1-24.34-42,8,8,0,0,0-15.49,4,105.16,105.16,0,0,0,18.36,38H64.44A95.54,95.54,0,0,1,40,152a85.9,85.9,0,0,1,7.73-36.29l137.8,55.12c3,18,10.56,33.48,21.89,45.16Z"/></svg></span>整理</a>
+      <a href="#stats"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg></span>统计</a>
+      <a href="#share"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></svg></span>分享</a>
+      <a href="#lyrics"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192ZM48,136a8,8,0,0,1,8-8H72a8,8,0,0,1,0,16H56A8,8,0,0,1,48,136Zm160,0a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h96A8,8,0,0,1,208,136Zm-48,32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h96A8,8,0,0,1,160,168Zm48,0a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16h16A8,8,0,0,1,208,168Z"/></svg></span>歌词</a>
+    </div>
+    <div class="nav-label">高级功能</div>
+    <div class="nav-group">
+      <a href="#advanced-search"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M230.6,49.53A15.81,15.81,0,0,0,216,40H40A16,16,0,0,0,28.19,66.76l.08.09L96,139.17V216a16,16,0,0,0,24.87,13.32l32-21.34A16,16,0,0,0,160,194.66V139.17l67.74-72.32.08-.09A15.8,15.8,0,0,0,230.6,49.53ZM40,56h0Zm106.18,74.58A8,8,0,0,0,144,136v58.66L112,216V136a8,8,0,0,0-2.16-5.47L40,56H216Z"/></svg></span>高级搜索</a>
+      <a href="#advanced-organize"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z"/></svg></span>高级整理</a>
+    </div>
+    <div class="nav-label">设置</div>
+    <div class="nav-group">
+      <a href="#general"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></svg></span>常规</a>
+      <a href="#system"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24h72v16H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V200h72a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40ZM48,56H208a8,8,0,0,1,8,8v80H40V64A8,8,0,0,1,48,56ZM208,184H48a8,8,0,0,1-8-8V160H216v16A8,8,0,0,1,208,184Z"/></svg></span>系统</a>
+      <a href="#sources"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z"/></svg></span>媒体源</a>
+      <a href="#integrations"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,18.34a8,8,0,0,0-11.32,0l-52.4,52.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L100,88.69l-6.34-6.35A8,8,0,0,0,82.34,93.66L88.69,100,65.37,123.31a32,32,0,0,0,0,45.26l5.38,5.37-52.41,52.4a8,8,0,0,0,11.32,11.32l52.4-52.41,5.37,5.38a32,32,0,0,0,45.26,0L156,167.31l6.34,6.35a8,8,0,0,0,11.32-11.32L167.31,156l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,52.41-52.4A8,8,0,0,0,237.66,18.34Zm-116.29,161a16,16,0,0,1-22.62,0L76.69,157.25a16,16,0,0,1,0-22.62L100,111.31,144.69,156Zm57.94-57.94L156,144.69,111.31,100l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,179.31,121.37ZM88.57,35A8,8,0,0,1,103.43,29l8,20A8,8,0,0,1,96.57,55ZM24.57,93A8,8,0,0,1,35,88.57l20,8A8,8,0,0,1,49,111.43l-20-8A8,8,0,0,1,24.57,93ZM231.43,163a8,8,0,0,1-10.4,4.46l-20-8A8,8,0,1,1,207,144.57l20,8A8,8,0,0,1,231.43,163Zm-64,58.06A8,8,0,0,1,152.57,227l-8-20A8,8,0,0,1,159.43,201Z"/></svg></span>集成</a>
+      <a href="#ui-themes"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z"/></svg></span>界面主题</a>
+      <a href="#equalizer"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M64,105V40a8,8,0,0,0-16,0v65a32,32,0,0,0,0,62v49a8,8,0,0,0,16,0V167a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,56,152Zm80-95V40a8,8,0,0,0-16,0V57a32,32,0,0,0,0,62v97a8,8,0,0,0,16,0V119a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,128,104Zm104,64a32.06,32.06,0,0,0-24-31V40a8,8,0,0,0-16,0v97a32,32,0,0,0,0,62v17a8,8,0,0,0,16,0V199A32.06,32.06,0,0,0,232,168Zm-32,16a16,16,0,1,1,16-16A16,16,0,0,1,200,184Z"/></svg></span>均衡器</a>
+      <a href="#about"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg></span>关于与致谢</a>
+    </div>
+    <div class="nav-label">技巧与提示</div>
+    <div class="nav-group">
+      <a href="#shortcuts"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></svg></span>键盘快捷键</a>
+      <a href="#context-menus"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M88,24V16a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31ZM219.31,184a16,16,0,0,1,0,22.63l-12.68,12.68a16,16,0,0,1-22.63,0L132.7,168,115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13L168,132.69ZM208,195.31,156.69,144h0a16,16,0,0,1,4.93-26l.32-.14,45.95-17.64L48,48l52.2,159.86,17.65-46c0-.11.08-.22.13-.33a16,16,0,0,1,11.69-9.34,16.72,16.72,0,0,1,3-.28,16,16,0,0,1,11.3,4.69L195.31,208Z"/></svg></span>您知道吗？</a>
+    </div>
+  </nav>
+  <main class="content">
+    <section id="getting-started" data-section>
+      <h1>快速入门</h1>
+      <p>Luminous 可直接播放您电脑上已有的音乐，无需预先配置任何内容。</p>
+      <h2>立即播放音乐</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>选择<b>打开文件</b>或<b>播放文件夹</b>，即可立刻开始聆听。</div></div>
+        <div class="row"><div class="mk">•</div><div>或者直接将文件和文件夹拖放到窗口中。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/home-welcome.webp" alt="欢迎界面" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>导入您的音乐收藏</h2>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>选择<b>添加文件夹</b>，或在<b>设置 → 媒体源</b>中添加文件夹。</div></div>
+        <div class="row"><div class="mk">2</div><div>Luminous 会扫描该文件夹并持续监视其变化，因此新增、移动或重命名的文件都会自动同步显示。</div></div>
+        <div class="row"><div class="mk">3</div><div>在侧边栏的<b>媒体库</b>下浏览您的全部音乐。</div></div>
+      </div>
+      <h2>主页</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>在“主页”中可以概览媒体库动态和近期的聆听情况。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>本周热门专辑</b>按播放分钟数对专辑排名。专辑旁边的标签会显示排名变化：<b>本周新上榜</b>、<b>重新上榜</b>、<b>上升 2 位</b>或<b>下降 1 位</b>。排名未变的专辑不显示标签。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>精选合辑</b>根据您的日常聆听自动生成：<b>时段精选</b>随一天中的时间变化，<b>单曲循环最多</b>收录您本月播放最多的歌曲，<b>岁月回响</b>帮您找回今年收藏却有一阵没听的歌曲。可在区域右上角切换卡片和列表视图。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>每日精选</b>围绕您近期最常听的艺术家并按共同流派分组生成，每天自动更新。右键点击合辑即可播放，或打开后选择<b>保存为播放列表</b>永久保留。</div></div>
+        <div class="row"><div class="mk">•</div><div>从媒体库外部打开的文件会逐步累计。当它们所在的文件夹可访问时，主页卡片会列出最多三个文件夹：选择<b>添加到媒体库</b>即可纳入管理。每首歌曲的播放记录和评分都会保留。选择<b>忽略文件夹</b>可跳过该文件夹，或选择<b>隐藏建议</b>停止显示此类提示。如需恢复，请在“设置”中开启<b>建议将文件夹添加到媒体库</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>可在<b>设置 → 常规</b>中通过<b>每周起始日</b>设置一周的起始星期。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/home.webp" alt="主页界面" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>快速功能导览</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>初次使用？简短的导览将带您熟悉界面各处功能。</div></div>
+        <div class="row"><div class="mk">•</div><div>可随时在“帮助”中点击<b>重新开始功能导览</b>重温导览，或在同一页面使用<b>获取帮助</b>和<b>报告 Bug</b>。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/walkthrough.webp" alt="功能导览" width="1640" height="1090" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="collection" data-section>
+      <h1>您的媒体库</h1>
+      <p>您的音乐存放在侧边栏的<b>媒体库</b>中，分为四个视图：艺术家、专辑、歌曲和流派。每个视图顶部都会显示名称、下方的数量统计（例如“315 张专辑”，或在搜索时显示“42 / 315 张专辑”），以及右上角的排序和视图切换控件。设置、<b>连接…</b> / <b>已连接</b>（当开启在线服务时）以及帮助始终位于侧边栏底部。点击侧边栏分类标题（例如<b>媒体库</b>或<b>播放列表</b>）即可折叠或展开其中的项目，Luminous 会记住您的选择。</p>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/albums.webp" alt="专辑网格视图" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>歌曲</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>以可自由排序的表格形式查看整个媒体库。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击任意列标题，即可挑选要显示的字段，例如<b>播放次数</b>和<b>跳过次数</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>拖动列标题右侧边缘可调整列宽；双击该边缘可重置宽度。</div></div>
+        <div class="row"><div class="mk">•</div><div>将歌曲拖放到播放栏中的<b>播放队列</b>按钮或侧边栏的播放列表上即可添加。先多选歌曲再拖动，可批量添加。</div></div>
+        <div class="row"><div class="mk">•</div><div>在按字母排序的视图中，可使用右侧边缘的<b>字母索引</b>快速跳转到指定字母，或沿索引条拖动以快速浏览列表。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-20">
+        <img src="assets/zh-Hans/screenshots/dark/songs.webp" alt="歌曲列表" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/song-context-menu.webp" alt="歌曲右键菜单" width="392" height="591" loading="lazy">
+      </figure>
+      <h2>流派</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>每个流派均以卡片显示，其歌曲总数包含所属子流派。</div></div>
+        <div class="row"><div class="mk">•</div><div>将子流派标签拖动到另一张卡片上可移动其归属，或拖动卡片手柄将整个流派变为子流派。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击标签或卡片标题，可进行<b>重命名</b>、<b>提升为顶级流派</b>或从所有歌曲中<b>删除</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击标签或卡片标题并选择<b>设为别名至…</b>，或点击顶部的<b>管理别名</b>，即可将一种流派拼写视为另一种（例如将 <i>Prog Rock</i> 视为 <i>Progressive Rock</i>）。文件本身的标签不会被修改，移除别名即可恢复原拼写。打开某个流派时，顶部标题行会列出归入其中的别名；点击任一别名即可管理。打开某个别名则会显示它被视为的目标流派。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击卡片上的色块即可更改其颜色。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击卡片或子标签即可打开对应的自动播放列表。</div></div>
+        <div class="row"><div class="mk">•</div><div>在艺术家页面添加的标签会在歌曲流派上方的<b>艺术家标签</b>下生成专属卡片。</div></div>
+        <div class="row"><div class="mk">•</div><div>当同一标签出现拼写略有差异的变体（例如 <b>Award-Winning</b> 和 <b>Award Winning</b>）时，卡片上方会显示提示横幅。点击<b>检查</b>，为每组选择要保留的拼写，再点击合并按钮将其余标签归并。</div></div>
+        <div class="row"><div class="mk">•</div><div>在右上角可切换卡片视图和列表视图，并按名称或歌曲数排序。</div></div>
+        <div class="row"><div class="mk">•</div><div>没有流派标签的歌曲会归类在<b>无流派</b>下。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/genres.webp" alt="流派视图" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>专辑</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>打开专辑即可查看其包含的歌曲。侧边面板会显示正在播放文件的格式、比特率、采样率和响度。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击 <b>+</b> 可将整张专辑或单首歌曲添加到当前活动播放列表（除非您另行选择，否则默认为播放队列）。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击铅笔图标打开<b>编辑专辑标签</b>，一次性修正所有歌曲的专辑标题、艺术家、流派、年份、<b>原始发行年份</b>、<b>分组</b>或<b>作曲家</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>当标记了<b>原始发行年份</b>时，再版和重制版专辑会按原始年份排序，并同时显示两个年份，例如 1977 (2017)。年代自动播放列表也会将其归入原始年代。</div></div>
+        <div class="row"><div class="mk">•</div><div>专辑评分后才会显示星级。将鼠标悬停在专辑上或通过 Tab 键聚焦后点击星星、右键点击专辑，或打开专辑页面即可进行评分。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/album-detail.webp" alt="专辑详情页" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>整理和修正标签</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击歌曲旁的铅笔图标打开<b>编辑歌曲标签</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>艺术家、专辑艺术家、作曲家和流派均支持多个值。每输入一个值后按 Enter 键即可添加。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>清除封面</b>可移除歌曲中内嵌的封面图。</div></div>
+        <div class="row"><div class="mk">•</div><div>从音频分析检测到的 BPM 或调性会在输入框下方注明；手动编辑后将保留您的自定义值。随着音乐节奏点击<b>手动打拍测速</b>可手动测定 BPM。调性旁还会显示对应的 Camelot 代码。</div></div>
+        <div class="row"><div class="mk">•</div><div>展开<b>历史记录</b>可查看歌曲的来源详情，以及 Luminous 或外部工具在扫描期间检测到的标签变更记录。可按“扫描时检测到”筛选，点击任意条目上的<b>还原</b>将该字段恢复为先前的值，点击<b>全部还原</b>可跨歌曲回滚整次批量编辑，或点击<b>清除历史记录</b>重置变更日志。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/song-tag-editor.webp" alt="编辑歌曲标签" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>了解您的艺术家</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>艺术家页面会在<b>音乐作品</b>下汇集您拥有的该艺术家全部作品：专辑、EP 和单曲，以及包含该艺术家的播放列表。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>编辑</b>可添加简介、官方网站以及 Bandcamp、Spotify 或 Instagram 等链接，这些内容会显示在艺术家的“简介”面板中。您还可以通过名称或两位国家/地区代码设置艺术家所属国家/地区；当该字段为空时，Luminous 会自动从 MusicBrainz 填充，但绝不会覆盖您手动输入的值。可使用 <code>country:ca</code> 进行搜索。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/artist-detail.webp" alt="艺术家详情页" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>浏览文件</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击侧边栏中的<b>文件</b>，即可按照磁盘上的真实目录结构逐级浏览您的音乐文件夹和媒体服务器。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>在媒体库中</b>列会显示每个文件是否已收录至媒体库。当文件夹中出现新文件时，点击底部的<b>扫描</b>或从菜单中选择<b>扫描此文件夹</b>即可将其加入，无需重新扫描整个媒体库。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>播放文件夹</b>可播放当前文件夹中的全部内容，或双击某首歌曲从该处开始播放。旁边的 <b>⋯</b> 菜单汇总了文件夹操作：将文件夹添加到播放队列、从文件夹新建播放列表、扫描文件夹、同步到便携播放器、在文件管理器中显示，或打开文件夹设置。</div></div>
+        <div class="row"><div class="mk">•</div><div>使用方向键在文件夹和文件之间移动，按 Enter 键打开文件夹或播放歌曲。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击歌曲或专辑并选择<b>在“文件”中查看</b>，即可打开其所在文件夹并选中该文件。点击“返回”可回到原先浏览的位置。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击文件或文件夹可查看更多选项。媒体库中的歌曲会显示常规歌曲菜单；未入库的文件提供<b>直接播放（不添加到媒体库）</b>和<b>扫描此文件夹</b>；所有文件和文件夹均提供<b>复制路径</b>。使用 Ctrl+单击、Shift+单击或 Shift+方向键可多选文件，Ctrl+A 可全选。</div></div>
+        <div class="row"><div class="mk">•</div><div>双击歌词文件、说明文档、PDF、图像、CUE 分轨单或日志文件，或在其上按 Enter 键，即可使用默认应用打开；其右键菜单首项为<b>打开</b>。其他类型的文件不会列出，底部状态栏会提示隐藏的文件数量。</div></div>
+        <div class="row"><div class="mk">•</div><div>Luminous 排除在媒体库之外的文件夹（例如 <code>Duplicates</code>）以及标记为不包含的歌曲会显示为<b>已排除</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>连接便携播放器后，从文件夹的 ⋯ 菜单或右键菜单选择<b>添加到设备同步</b>，即可在下次同步时将该文件夹复制到设备上。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/files.webp" alt="文件浏览视图" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>便携播放器</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>连接便携播放器或 SD 卡后，它会出现在侧边栏的<b>文件</b>下方，并附带空间占用进度条。拔出设备前请点击<b>弹出</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>文件</b>选项卡显示设备上已有的内容。非 Luminous 复制的文件会标记为<b>非 Luminous 同步</b>，同步操作绝不会移除它们。使用 Ctrl 或 Shift 选择歌曲，即可<b>播放</b>或<b>从设备中删除</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>在<b>同步</b>选项卡中，勾选要放入播放器的播放列表、艺术家、专辑或文件夹。设置同步方式：取消勾选的歌曲是否移除、需要转换哪些格式、设备上的文件夹命名结构以及播放列表文件的保存位置。下方的容量条会实时显示空间是否足够。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>预览更改</b>，或在“文件”选项卡点击立即同步，即可在实际写入任何文件前查看将要复制、移除和更新的项目。如果空间不足，Luminous 会提示超出多少空间，并建议取消勾选或转换哪些内容。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>开始同步</b>。进度会显示在播放栏上方，在此期间您仍可继续使用 Luminous。中途停止同步会保留已复制的歌曲。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/device-sync.webp" alt="便携播放器同步视图" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="search" data-section>
+      <h1>搜索与浏览</h1>
+      <p>只需一个搜索栏，即可查找所有歌曲、专辑、艺术家和播放列表。</p>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/searchbar.webp" alt="搜索栏" width="1200" height="80" loading="lazy">
+      </figure>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>按 <kbd>Ctrl</kbd><kbd>L</kbd> 或直接点击搜索栏。</div></div>
+        <div class="row"><div class="mk">2</div><div>开始输入关键词，搜索结果将实时呈现。</div></div>
+        <div class="row"><div class="mk">3</div><div>使用搜索栏旁边的后退和前进箭头快速返回之前的页面。</div></div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击<b>打开…</b>（<kbd>Ctrl</kbd><kbd>O</kbd>）即可播放电脑上任意位置的音频文件。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击 Luminous 徽标可快速打开“设置”中的“关于”页面。</div></div>
+        <div class="row"><div class="mk">•</div><div>下载电台索引后，网络电台也会出现在搜索结果中：先显示已固定的电台，其次是按名称、标签、国家/地区或语言匹配的电台。点击即可开始收听。</div></div>
+        <div class="row"><div class="mk">•</div><div>需要更精确的筛选？请尝试<a href="#advanced-search">高级搜索</a>。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/search.webp" alt="搜索结果" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="now-playing" data-section>
+      <h1>播放控制</h1>
+      <p>播放音乐时，播放栏始终停靠在窗口底部。</p>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/playbar.webp" alt="播放栏" width="1200" height="80" loading="lazy">
+      </figure>
+      <h2>播放栏</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击专辑封面即可进入沉浸模式（<kbd>Ctrl</kbd><kbd>2</kbd>）。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击红心或星级为歌曲评分。可在<b>设置 → 常规</b>中选择评分样式。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击波形进度条即可跳转到歌曲任意位置。通过 <b>⋯</b> 菜单可将其切换为频段模式：蓝色代表低频，琥珀色代表中频，白色代表高频。</div></div>
+        <div class="row"><div class="mk">•</div><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z"/></svg> <b>随机播放</b>可在“关闭”、“全部”及以下模式之间循环切换：
+        <div class="nested">
+          <div>– <b>专辑内随机</b>：按正常顺序播放专辑，但每张专辑内的歌曲随机播放。</div>
+          <div>– <b>按专辑</b>：随机打乱专辑顺序，每张专辑内的歌曲按原顺序播放。</div>
+          <div>– <b>按艺术家</b>：每次播完一位艺术家的歌曲，再随机挑选下一位艺术家。</div>
+        </div></div></div>
+        <div class="row"><div class="mk">•</div><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z"/></svg> <b>重复播放</b>可在<b>关闭</b>、<b>单曲循环</b>、<b>专辑循环</b>和<b>列表循环</b>之间循环切换。</div></div>
+        <div class="row"><div class="mk">•</div><div>播放栏右侧包含实时迷你可视化器、音量控制，以及用于打开以下面板的两个按钮：
+          <div class="nested">
+            <div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg> 播放队列</div>
+            <div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg> 更多菜单：<b>歌词</b>、<b>歌曲信息</b>（<kbd>Ctrl</kbd><kbd>I</kbd>）、<b>播放速度</b>、<b>迷你播放器</b>（<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>）、<b>全屏</b>（<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd> 或 <kbd>F11</kbd>）以及进度条显示模式</div>
+          </div></div></div>
+        <div class="row"><div class="mk">•</div><div><b>可视化器与沉浸模式：</b>点击迷你可视化器（或按 <kbd>Ctrl</kbd><kbd>4</kbd>）可在沉浸模式中打开全屏可视化舞台，包含<b>体素频谱</b>和<b>体素瀑布图</b>等预设。将鼠标悬停在迷你可视化器上以显示切换箭头、滚动鼠标滚轮，或按 <kbd>[</kbd> / <kbd>]</kbd> 即可循环切换预设；右键点击迷你可视化器或全屏舞台，可通过带实时缩略图的菜单选择预设。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>矢量示波器：</b>如果想以母带台视角观察音乐信号，请选择<b>矢量示波器</b>。单声道呈垂直线状，宽广的立体声会散开成云团，而向一侧倾斜的图形则表示相位偏移。下方还显示相位相关性（低于零时呈红色）、以 LUFS 为单位的瞬时响度与短期响度、曲目开始播放以来的最高真峰值、左右平衡，以及记录过去两分钟响度变化的走势带。这些读数不受音量滑块影响，始终如实反映音乐本身。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>VU 表：</b>如果喜欢复古磁带卡座的质感，请选择<b>VU 表</b>：一对背光指针表，左右声道各一，中间配有两盏峰值指示灯。指针随音乐摆动，并在暂停时平稳回落。红色区域代表高于常规的音量：开启<b>响度标准化</b>时，它跟随您的目标响度；关闭时，则以适合现代常见录音的固定电平为基准。电平达到刻度 +3 时 <b>+3 dB</b> 指示灯亮起，指针打满表底时 <b>+8 dB</b> 指示灯亮起。与矢量示波器一样，表针读数不受音量滑块影响，始终反映音乐本身。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>鲑鱼洄游：</b>如果您想在后台安静运行一种放松的画面，请选择<b>鲑鱼洄游</b>：由当前主题配色方块搭起的阶梯水池鱼道，鲑鱼正逆流奋力向上攀跃。每当尖锐的高音出现，就会有一尾鲑鱼跃上一级台阶（音高不够时则会力竭落回水池），等待足够久的鲑鱼也会自主起跳。鼓点激起池面涟漪并点亮跌水，切换曲目时还有落叶顺着阶梯飘下。暂停播放时，河水归于平静。在播放栏的迷你视图中，一尾孤单的鲑鱼会在水流中稳住身形。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>播放速度与音频管线：</b>从 <b>⋯</b> 菜单中打开<b>播放速度</b>（或在调整倍速后点击播放栏上的倍速标签），即可在 0.25× 至 3× 之间调节播放速度或重置为正常速度。点击音质徽章可打开<b>音频管线</b>浮窗，追踪信号从源格式和采样率经过响度标准化、均衡器直至输出设备的完整路径。</div></div>
+        <div class="row"><div class="mk">•</div><div>信息面板会跟随您当前查看的内容实时变化：在任意列表中选中一首歌曲，或打开专辑或艺术家页面，面板即显示其详细信息；未选中任何项目时，则显示当前正在播放的歌曲。艺术家的简介、链接和演出活动也会显示在此处。如需检查无损歌曲是否存在有损转码或升频问题，请右键点击歌曲并选择<b>验证音频真实性</b>。点击面板顶部的图钉图标可取消固定：面板会收起为右侧边缘的一条细长栏，当鼠标悬停在该栏上时滑出覆盖页面，移开后自动收起。点击细长栏上的信息图标或面板上的图钉图标即可重新固定。查看所选歌曲时，点击面板顶部的“艺术家信息”或“专辑信息”链接即可返回正在浏览的艺术家或专辑。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>发现艺术家</b>：启用在线服务后，“主页”会根据您常听和收藏的音乐推荐媒体库之外的艺术家，并说明推荐理由。信息面板也会为您当前查看或播放的艺术家显示媒体库外的相似艺术家。您可以对任意推荐标记<b>更多类似推荐</b>、<b>减少类似推荐</b>或<b>不感兴趣</b>，或在 MusicBrainz、ListenBrainz 上打开该艺术家。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>新发行</b>：在艺术家详情页中，您尚未拥有的近期发行作品会以<b>新发行</b>徽章显示在标签行上。点击即可在 MusicBrainz 上打开该发行版，或点击 <b>×</b> 按钮将其忽略。</div></div>
+        <div class="row"><div class="mk">•</div><div>即使 Luminous 不在前台窗口，键盘媒体键和系统的媒体控制栏也依然可用。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/zh-Hans/screenshots/dark/now-playing.webp" alt="正在播放界面" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/zh-Hans/screenshots/dark/immersive.webp" alt="沉浸模式可视化器" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-20">
+        <img src="assets/zh-Hans/screenshots/dark/visualizer-menu.webp" alt="可视化预设菜单" width="336" height="269" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/playback-speed.webp" alt="播放速度面板" width="355" height="167" loading="lazy">
+      </figure>
+      <h2>迷你播放器</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>将鼠标悬停在迷你播放器上可显示播放控制按钮并为歌曲评分。</div></div>
+        <div class="row"><div class="mk">•</div><div>沿窗口顶部边缘拖动即可移动位置。</div></div>
+        <div class="row"><div class="mk">•</div><div>使用歌词按钮可在专辑封面和实时歌词之间切换。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击右下角的<b>恢复完整窗口</b>（<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>）返回完整界面。</div></div>
+      </div>
+      <div class="pair-native mb-28">
+        <div><figure class="shot"><img src="assets/zh-Hans/screenshots/dark/miniplayer.webp" alt="迷你播放器" width="340" height="420" loading="lazy"></figure><div class="caption">静置状态</div></div>
+        <div><figure class="shot"><img src="assets/zh-Hans/screenshots/dark/miniplayer-hover.webp" alt="鼠标悬停时的迷你播放器" width="340" height="420" loading="lazy"></figure><div class="caption">悬停状态</div></div>
+      </div>
+    </section>
+
+    <section id="playlists" data-section>
+      <h1>播放列表</h1>
+      <p>共有三种类型的播放列表：</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>自定义</b>：由您自己将歌曲拖入其中构建。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>智能</b>：设定规则（例如“流派 为 Rock 且 年份 晚于 2015”），Luminous 会自动保持其内容更新。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>自动</b>：Luminous 自动生成的流派、年代、<b>语言</b>和 BPM 播放列表。（按时段变化的<b>时段精选</b>位于“主页”的精选合辑中。）只要有足够多的歌曲符合条件就会出现；点击<b>刷新播放列表</b>可更换一组新选曲。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>单曲与艺术家电台</b>：右键点击任意歌曲或艺术家，选择<b>开启单曲电台</b>或<b>开启艺术家电台</b>，即可基于本地媒体库即时生成相似歌曲的动态播放队列。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/playlist-auto.webp" alt="自动播放列表" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>添加歌曲</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击歌曲或专辑旁的 <b>+</b> 即可将其添加到播放队列。</div></div>
+        <div class="row"><div class="mk">•</div><div>如需改为添加到其他播放列表，请先在该播放列表上点击<b>设为活动列表</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>将文件或文件夹拖放到窗口中会替换当前播放队列并立即播放；按住 <b>Shift</b> 键则改为追加到队列末尾。</div></div>
+      </div>
+      <h2>智能播放列表</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击<b>新建智能播放列表</b>，添加规则，然后命名并保存。</div></div>
+        <div class="row"><div class="mk">•</div><div>之后可随时点击<b>编辑智能播放列表</b>修改规则。</div></div>
+        <div class="row"><div class="mk">•</div><div>针对<b>上次播放</b>和<b>添加日期</b>的规则既可从日期选择器指定具体日期，也可使用诸如<b>在最近</b> 30 天内这样的动态时间窗口，使列表始终保持最新。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/playlist-smart-edit.webp" alt="编辑智能播放列表规则" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>BPM 播放列表</h2>
+      <p class="mb-16">BPM 播放列表依据每首歌曲的 BPM 数值归类。在<b>设置 → 常规</b>中开启<b>检测节拍速度和调性</b>后，Luminous 会自动测定未包含 BPM 标签歌曲的节拍速度，且绝不会覆盖您自行填写的 BPM。您也可以通过智能播放列表自定速度区间。</p>
+      <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
+        <div class="tr th"><div>类别</div><div>BPM 范围</div></div>
+        <div class="tr"><div>极慢 BPM</div><div>0–60</div></div>
+        <div class="tr"><div>慢速 BPM</div><div>60–90</div></div>
+        <div class="tr"><div>中速 BPM</div><div>90–115</div></div>
+        <div class="tr"><div>轻快 BPM</div><div>115–130</div></div>
+        <div class="tr"><div>高能 BPM</div><div>130–150</div></div>
+        <div class="tr"><div>极速 BPM</div><div>150+</div></div>
+      </div>
+      <h2>管理播放列表</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>双击播放列表名称即可重命名。</div></div>
+        <div class="row"><div class="mk">•</div><div>拖动行即可重新排序；先多选再拖动可批量移动。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击列标题进行排序，或在筛选框中输入关键词缩小列表范围。</div></div>
+        <div class="row"><div class="mk">•</div><div>播放列表会记住您的排序方式，并按该顺序播放和导出。在已排序的播放列表中拖动某一行，会将当前排序保存为列表自己的顺序。</div></div>
+        <div class="row"><div class="mk">•</div><div>使用移除按钮可清理重复或不可用的歌曲，点击<b>清空播放列表</b>可一键清空。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击列标题可添加<b>添加日期</b>列。</div></div>
+      </div>
+      <h2>按容量限制筛选播放列表</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击<b>容量上限</b>并选择一个容量（例如您的 U 盘容量），或输入自定义大小。</div></div>
+        <div class="row"><div class="mk">•</div><div>若要按为某便携播放器转换格式后的大小计算歌曲体积，请在<b>按以下设备计算大小</b>下选择该设备。歌曲实际转换前显示为估算值。</div></div>
+        <div class="row"><div class="mk">•</div><div>一条虚线会标出从列表顶部起哪些歌曲还能装下，顶部标题也会显示已占用的容量比例。</div></div>
+        <div class="row"><div class="mk">•</div><div>对播放列表重新排序即可调整装入的歌曲；在您创建的播放列表中，还可以直接将歌曲拖到虚线上方或下方。</div></div>
+      </div>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/playlist-size-limit.webp" alt="播放列表容量上限浮窗" width="368" height="352" loading="lazy">
+      </figure>
+      <h2>导入与导出</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>支持导入或导出 .m3u、.m3u8、.pls 和 .xspf 格式的播放列表。</div></div>
+        <div class="row"><div class="mk">•</div><div>导出时选择<b>使用相对（便携）文件路径</b>，即可确保播放列表在移动文件夹或更换电脑后依然有效。</div></div>
+        <div class="row"><div class="mk">•</div><div>位于媒体库文件夹中的播放列表文件会显示在<b>自定义播放列表</b>下并带有<b>文件</b>徽章。您在 Luminous 中所做的修改会同步保存回该文件，而在外部对文件进行的修改也会反映到 Luminous 中。重命名播放列表会同时重命名其文件，删除它则会将文件移至回收站。仅列出其所在专辑文件夹内歌曲的播放列表会被自动忽略。</div></div>
+        <div class="row"><div class="mk">•</div><div>如果在 Luminous 保存前，播放列表与其对应的文件同时发生了变化，系统会询问保留哪一个版本：选择<b>保留 Luminous 版本</b>或<b>保留文件版本</b>。</div></div>
+      </div>
+    </section>
+
+    <section id="internet-radio" data-section>
+      <h1>网络电台</h1>
+      <p>即使您的本地媒体库为空，也可以随时收听来自世界各地的实时电台。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>首次使用：</b>选择<b>下载电台索引</b>获取公开的 Radio Browser 目录，以便离线搜索和筛选电台。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>发现：</b>按名称、标签、国家/地区、语言或格式搜索，并按热度、投票或比特率排序。设置最低比特率可跳过低音质电台流。若想查看音频引擎暂不支持的格式，请在格式筛选中选择<b>所有格式（含不支持的格式）</b>。电台以表格形式显示：右键点击列标题可选择要显示的列（如<b>编码格式</b>、<b>热度</b>或<b>主页</b>），点击列标题可排序，拖动标题边缘可调整列宽。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>我的电台：</b>相当于电台专属主页。最上方是<b>已固定的电台</b>，其下是<b>电台播放列表</b>，再下方是并排显示的<b>最近播放</b>与<b>本周热门电台</b>（按收听时长排名）。已固定的电台和电台播放列表支持在卡片与列表视图间切换，还可拖动已固定的电台调整顺序。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>添加自定义电台：</b>点击<b>添加电台</b>可通过 URL 添加电台流（保存前可使用<b>测试连接</b>检查是否可用）。您打开或存放在媒体库文件夹中的流媒体播放列表文件会显示为<b>电台播放列表</b>；右键点击已固定的电台可编辑其详情并再次测试连接。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>电台播放列表：</b>在<b>发现</b>页面中，点击<b>新建电台播放列表</b>可手动收集电台：右键点击任意电台并选择<b>添加到电台播放列表</b>。点击<b>新建智能电台播放列表</b>可按流派、国家/地区、语言、编码格式、最低比特率或关键词创建自动更新的电台列表，或点击<b>根据我的媒体库推荐</b>匹配符合您音乐收藏流派的电台。如需导入 <code>.m3u</code>、<code>.m3u8</code>、<code>.pls</code> 或 <code>.xspf</code> 电台文件，请从 <b>⋯</b> 菜单中选择<b>导入电台播放列表</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>固定电台：</b>点击电台上的<b>固定</b>，或右键点击并选择<b>固定电台</b>。它会加入<b>我的电台</b>下的<b>已固定的电台</b>中，单击即可直接播放。“主页”仍专注于展示您的个人音乐库。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>正在播出：</b>当电台广播当前曲目信息时，歌曲和艺术家名称会显示在播放栏、迷你播放器、信息侧边栏、系统媒体控件和系统托盘中。信息面板还会在有数据时展示电台相关背景（如官方网站及维基百科或 Wikidata 摘要）。收听电台时听到的歌曲不会进行 Scrobble，也不会计入统计数据。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/zh-Hans/screenshots/dark/radio-my-stations.webp" alt="网络电台 — 我的电台" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/radio-discover.webp" alt="网络电台 — 发现" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="stats" data-section>
+      <h1>统计</h1>
+      <p>想了解自己平时最常听什么吗？<b>统计</b>页面为您呈现完整洞察，所有数据均在本地电脑计算，绝不对外上传。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>选择时间范围：<b>过去 7 天</b>、<b>过去 28 天</b>或<b>过去一年</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>查看最常听的艺术家、专辑、歌曲和流派，点击任意项即可跳转打开。</div></div>
+        <div class="row"><div class="mk">•</div><div>热力图展示每日聆听分钟数，以及您的<b>当前连续</b>和<b>最长连续</b>聆听天数。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>聆听时段</b>展示您在一天中哪个时间段听歌最多。</div></div>
+        <div class="row"><div class="mk">•</div><div>如不想将某项内容计入统计，在任意位置右键点击它并选择<b>不计入统计</b>即可。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击总聆听时长旁的分享按钮可分享您的统计摘要，或点击<b>热门艺术家</b>、<b>热门专辑</b>、<b>热门歌曲</b>、<b>热门流派</b>旁的分享按钮将该榜单生成为分享卡片。</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/stats.webp" alt="统计视图" width="1330" height="1287" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="share" data-section>
+      <h1>分享</h1>
+      <p>把您正在聆听的音乐制作成精美卡片，随时发布或分享给好友。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>右键点击专辑、艺术家、播放列表或歌曲，或打开其页面菜单，选择<b>分享卡片…</b>——也可以直接使用<b>统计</b>页面上的分享按钮。</div></div>
+        <div class="row"><div class="mk">•</div><div>选择<b>宽高比</b>（1:1、9:16、16:9、4:3 或 3:4）和<b>主题</b>（浅色或深色）。</div></div>
+        <div class="row"><div class="mk">•</div><div>自由开关<b>歌曲信息</b>、<b>媒体库信息</b>和<b>声浪条</b>。在艺术家卡片上，开启<b>使用徽标</b>可用艺术家的乐队徽标替代文字名称。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>复制图像</b>或<b>保存图像</b>即可分享到任何平台。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/share-card.webp" alt="分享卡片弹窗" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="lyrics" data-section>
+      <h1>歌词</h1>
+      <p>在播放栏开启<b>歌词</b>即可同步跟唱：当前演唱的行会随音乐节奏实时高亮显示。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击任意一行歌词即可跳转到对应时间点。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>重新获取</b>可再次在线搜索歌词。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>编辑</b>可修正歌词文本或时间轴。</div></div>
+        <div class="row"><div class="mk">•</div><div>不含时间戳的歌词将以纯文本形式显示。</div></div>
+        <div class="row"><div class="mk">•</div><div>徽章会标明歌词来源：<b>内嵌</b>、<b>附属文件</b>、<b>手动</b>、<b>已缓存</b>，或在线歌词提供商的名称。点击旁的帮助图标可查看详细说明。</div></div>
+        <div class="row"><div class="mk">•</div><div>对于无人声的曲目，选择<b>标记为纯音乐</b>即可让 Luminous 停止搜索歌词。</div></div>
+        <div class="row"><div class="mk">•</div><div>歌词同样支持在<a href="#now-playing">迷你播放器</a>中显示：点击其歌词按钮即可将专辑封面切换为实时歌词。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/lyrics.webp" alt="同步歌词界面" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="advanced-search" data-section>
+      <h1>高级搜索</h1>
+      <p>需要精准筛选时，可在搜索栏中输入 <code>field:value</code> 条件来过滤整个媒体库。例如，<code>genre:rock rating:&gt;=4</code> 可找出评分为 4 星及以上的摇滚歌曲。</p>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/advanced-search.webp" alt="高级搜索" width="836" height="455" loading="lazy">
+      </figure>
+      <h2>语法规则</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>文本字段不加运算符时表示<b>包含</b>：<code>genre:rock</code> 会匹配任何包含“rock”的流派。</div></div>
+        <div class="row"><div class="mk">•</div><div>流派别名同样生效：如果 <i>Prog Rock</i> 是 <i>Progressive Rock</i> 的别名，那么在搜索和智能播放列表中，<code>genre:"Progressive Rock"</code> 也会匹配标记为 <i>Prog Rock</i> 的歌曲。使用 <code>genre:=Rock</code> 可仅精确匹配整个流派 <i>Rock</i>（而不包含 <i>Prog Rock</i>）。</div></div>
+        <div class="row"><div class="mk">•</div><div>数值字段不加运算符时表示<b>精确等于</b>：<code>year:1994</code> 仅匹配 1994 年。</div></div>
+        <div class="row"><div class="mk">•</div><div>输入多个条件时需同时满足：<code>rating:&gt;=4 year:&lt;2000 genre:rock</code>。</div></div>
+        <div class="row"><div class="mk">•</div><div>不带冒号的词会搜索标题、艺术家和专辑：<code>rating:&gt;=4 "tom cochrane"</code>。</div></div>
+        <div class="row"><div class="mk">•</div><div>包含空格的值请用双引号括起：<code>artist:"tom cochrane"</code>。字段名称不区分大小写。</div></div>
+      </div>
+      <h2>运算符</h2>
+      <div class="table mw-460 mb-28" style="--cols: 100px 1fr">
+        <div class="tr th"><div>符号</div><div>含义</div></div>
+        <div class="tr"><code>=</code><div>等于</div></div>
+        <div class="tr"><code>!=</code><div>不等于</div></div>
+        <div class="tr"><code>&gt;</code><div>大于</div></div>
+        <div class="tr"><code>&gt;=</code><div>大于或等于</div></div>
+        <div class="tr"><code>&lt;</code><div>小于</div></div>
+        <div class="tr"><code>&lt;=</code><div>小于或等于</div></div>
+        <div class="tr"><i>（无）</i><div>包含（文本） / 等于（数值）</div></div>
+      </div>
+      <h2>可用字段</h2>
+      <p class="mb-18">以下所有字段均可用于搜索栏和智能播放列表规则。</p>
+      <div class="table mw-820 mb-28" style="--cols: 220px 90px 1fr">
+        <div class="tr th"><div>字段（别名）</div><div>类型</div><div>匹配内容</div></div>
+        <div class="tr"><code>artist</code><div>文本</div><div>艺术家（若为空则回退为专辑艺术家）</div></div>
+        <div class="tr"><code>artist_tag</code><div>文本</div><div>艺术家标签</div></div>
+        <div class="tr"><code>country</code><div>文本</div><div>艺术家国家/地区（两位代码，例如 <code>country:ca</code>）</div></div>
+        <div class="tr"><code>album_artist</code><div>文本</div><div>仅限专辑艺术家</div></div>
+        <div class="tr"><code>album</code><div>文本</div><div>专辑标题</div></div>
+        <div class="tr"><code>title</code><div>文本</div><div>歌曲标题</div></div>
+        <div class="tr"><code>genre</code><div>文本</div><div>流派</div></div>
+        <div class="tr"><code>composer</code><div>文本</div><div>作曲家</div></div>
+        <div class="tr"><code>key / initial_key</code><div>文本</div><div>音乐调性（例如 "D"、"Am"、"D♭" 或 Camelot 代码如 "8A"）</div></div>
+        <div class="tr"><code>bpm</code><div>数值</div><div>每分钟节拍数</div></div>
+        <div class="tr"><code>year</code><div>数值</div><div>发行年份</div></div>
+        <div class="tr"><code>originalyear / original_year</code><div>数值</div><div>原始发行年份（相对于再版年份）</div></div>
+        <div class="tr"><code>rating / stars</code><div>数值</div><div>星级评分，0–5</div></div>
+        <div class="tr"><code>playcount / plays</code><div>数值</div><div>播放次数</div></div>
+        <div class="tr"><code>skipcount / skips</code><div>数值</div><div>跳过次数</div></div>
+        <div class="tr"><code>lastplayed / last_played</code><div>日期</div><div>上次播放日期</div></div>
+        <div class="tr"><code>added</code><div>日期</div><div>添加日期</div></div>
+        <div class="tr"><code>track / track_number</code><div>数值</div><div>曲目编号</div></div>
+        <div class="tr"><code>disc / disc_number</code><div>数值</div><div>碟片编号</div></div>
+        <div class="tr"><code>bitrate</code><div>数值</div><div>比特率 (kbps)</div></div>
+        <div class="tr"><code>samplerate / sample_rate</code><div>数值</div><div>采样率 (Hz)</div></div>
+        <div class="tr"><code>bitdepth / bit_depth</code><div>数值</div><div>位深度</div></div>
+        <div class="tr"><code>channels</code><div>数值</div><div>声道数</div></div>
+        <div class="tr"><code>format</code><div>文本</div><div>音频格式（例如 <code>flac</code>、<code>mp3</code>、<code>m4a</code>、<code>opus</code>）</div></div>
+        <div class="tr"><code>lossless</code><div>布尔值</div><div>仅无损格式 (<code>true</code>) 或仅有损格式 (<code>false</code>)</div></div>
+        <div class="tr"><code>tempo</code><div>速度区间</div><div>具名节拍速度区间（<code>tempo:down-tempo</code>、<code>tempo:!=extreme</code>）：<code>slow</code>、<code>down-tempo</code>、<code>mid-tempo</code>、<code>uptempo</code>、<code>high-energy</code>、<code>extreme</code>。没有 BPM 的歌曲均不匹配</div></div>
+        <div class="tr"><code>compilation</code><div>0/1</div><div>合辑标记</div></div>
+        <div class="tr"><code>duration / length</code><div>时长</div><div>歌曲时长 — 见下文说明</div></div>
+      </div>
+      <p class="mb-28"><code>duration</code> 支持秒数（<code>duration:&gt;180</code>）、<code>MM:SS</code>（<code>duration:&gt;3:30</code>）或 <code>H:MM:SS</code>（<code>duration:&lt;1:02:03</code>）。</p>
+      <p class="mb-28"><code>added</code> 和 <code>lastplayed</code> 支持具体日期（<code>added:&gt;=2026-01-31</code>）或从今天起算的相对时间跨度：<code>-30d</code>、<code>-2w</code>、<code>-6m</code>、<code>-1y</code>（天、周、月、年）。<code>&gt;=</code> 从该日零点开始，<code>&lt;=</code> 至该日结束，<code>=</code> 匹配当天任意时刻。<code>added:&gt;=-30d</code> 始终表示最近 30 天。从未播放过的歌曲视为早于任何日期，因此 <code>lastplayed:&lt;-1y</code> 会将其包含在内。</p>
+      <p class="mb-28"><code>bitrate</code> 和 <code>samplerate</code> 支持单位后缀：<code>bitrate:&gt;=320k</code> (kbps)、<code>samplerate:&gt;=96k</code> (96,000 Hz)。所有数值或日期字段还支持范围查询，起始或结束端均可省略：<code>year:1970..1979</code>、<code>bitrate:128k..256k</code>、<code>added:-30d..</code>。若起始值大于结束值，则不会匹配任何结果。</p>
+      <h2>将搜索保存为智能播放列表</h2>
+      <p class="mb-28">当搜索框中包含 <code>field:value</code> 条件时，点击下拉菜单中的<b>打开生成器 →</b>。每个条件都会自动转换为一条规则；补充更多规则后命名并保存即可。</p>
+      <h2>示例</h2>
+      <div class="table mw-700" style="--cols: 1fr 260px">
+        <div class="tr th"><div>目标</div><div>查询语句</div></div>
+        <div class="tr"><div>2000 年前评分为 4 星及以上的摇滚歌曲</div><code>rating:&gt;=4 year:&lt;2000 genre:rock</code></div>
+        <div class="tr"><div>D 调的歌曲</div><code>key:d</code></div>
+        <div class="tr"><div>快节奏歌曲 (120–130 BPM)</div><code>bpm:&gt;=120 bpm:&lt;=130</code></div>
+        <div class="tr"><div>关键词与字段条件混合查询</div><code>rating:&gt;=4 "tom cochrane"</code></div>
+        <div class="tr"><div>仅限合辑专辑</div><code>compilation:1</code></div>
+        <div class="tr"><div>时长超过 3 分 30 秒的歌曲</div><code>duration:&gt;3:30</code></div>
+        <div class="tr"><div>最近 30 天内添加的歌曲</div><code>added:&gt;=-30d</code></div>
+        <div class="tr"><div>过去一年未播放（或从未播放）的歌曲</div><code>lastplayed:&lt;-1y</code></div>
+        <div class="tr"><div>96 kHz 及以上的无损文件</div><code>lossless:true samplerate:&gt;=96k</code></div>
+        <div class="tr"><div>20 世纪 70 年代的歌曲</div><code>year:1970..1979</code></div>
+      </div>
+    </section>
+
+    <section id="advanced-organize" data-section>
+      <h1>高级整理</h1>
+      <p>想完全按照自己的方式命名文件？在<a href="#organize">整理</a>页面选择<b>自定义</b>，即可编写您自己的命名模板。</p>
+      <h2>模板变量</h2>
+      <p class="mb-18">将下列变量与自定义文本自由组合。用 <b>{ }</b> 包裹的片段会在歌曲缺少对应值时自动跳过；在大括号内以 <b>/</b> 结尾则可生成文件夹。</p>
+      <div class="table roomy mw-640 mb-24" style="--cols: 140px 1fr">
+        <div class="tr th">
+          <div>变量</div>
+          <div>填充内容</div>
+        </div>
+        <div class="tr"><code>%albumartist</code><div>专辑的主要艺术家</div></div>
+        <div class="tr"><code>%artist</code><div>歌曲艺术家</div></div>
+        <div class="tr"><code>%album</code><div>专辑标题</div></div>
+        <div class="tr"><code>%disc</code><div>碟片编号</div></div>
+        <div class="tr"><code>%disctitle</code><div>碟片副标题，例如 "BBC Sessions"</div></div>
+        <div class="tr"><code>%track</code><div>曲目编号</div></div>
+        <div class="tr"><code>%title</code><div>歌曲标题</div></div>
+        <div class="tr"><code>%year</code><div>发行年份</div></div>
+        <div class="tr"><code>%genre</code><div>流派</div></div>
+        <div class="tr"><code>%track3</code><div>补齐至三位数的曲目编号</div></div>
+        <div class="tr"><code>%rawtrack</code><div>标签中存储的原始曲目编号（不补零）</div></div>
+      </div>
+      <h2>可选片段</h2>
+      <p class="mb-18">仅当歌曲拥有大括号 <b>{ }</b> 内变量的值时，该片段才会被写入。若该值为空，整个片段（连同括号内的文本、空格和斜杠）都会被省略。例如，<code>{%year - }%album</code> 会生成 "2019 - Reservoir"，而对于没有年份的歌曲则仅生成 "Reservoir"。</p>
+      <p class="mb-24">在大括号外部，缺失值会使用默认占位内容填充：未知艺术家、未知专辑或未知流派，标题使用原文件名，碟片为 1，曲目为 00。缺失的年份会留空，因此 <code>%year - %album</code> 会得到 " - Reservoir"。</p>
+      <h2>示例</h2>
+      <div class="table roomy mw-640 mb-8" style="--cols: 200px 1fr">
+        <div class="tr"><code>%disc-%track</code><div>2-07</div></div>
+        <div class="tr"><code>Disc %disc</code><div>Disc 2</div></div>
+        <div class="tr"><code>%year - %album</code><div>2019 - Reservoir</div></div>
+        <div class="tr"><code>{%album/}</code><div>仅当歌曲有专辑名时才创建专辑文件夹</div></div>
+        <div class="tr"><code>{%disc-}%track</code><div>没有碟片编号时跳过 "1-"：07 或 1-07</div></div>
+        <div class="tr"><code>{Disc %disc{ - %disctitle}/}</code><div>碟片文件夹，仅在存在副标题时附加副标题：Disc 2 - BBC Sessions 或 Disc 2</div></div>
+        <div class="tr"><code>{%track }%title</code><div>仅在有曲目编号时在标题前添加 "07 "</div></div>
+        <div class="tr"><code>{%track-}%title</code><div>仅在有曲目编号时在标题前添加 "07-"</div></div>
+      </div>
+    </section>
+
+    <section id="general" data-section>
+      <h1>常规</h1>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>语言</b>：菜单、按钮、提示信息以及本用户指南的显示语言。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>每周起始日</b>：为每周榜单和统计数据设置星期日或星期一作为一周的开始。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>歌曲评分样式</b>：红心、5 星，或两者同时显示。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>通知</b>：选择各类通知的显示方式：<b>默认</b>、<b>高优先级</b>（一直保留直至您手动关闭）、<b>低优先级</b>（几秒后自动关闭）或<b>关闭</b>。您也可以点击某条通知上的 <b>⋯</b> 来关闭该类通知、更改其优先级或打开通知设置。对于媒体库更改、设备同步和播放输出类通知，还可以选择<b>每 10 秒汇总一次</b>、<b>每分钟汇总一次</b>或<b>每 5 分钟汇总一次</b>：Luminous 会稍作等待并合并为一条汇总通知（例如“已添加 12 首歌曲”），而不是逐条弹出。错误和警告通知始终会立即显示。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>自动播放列表</b>：选择由 Luminous 自动维护的播放列表类型：流派、年代、艺术家标签、BPM、语言、国家/地区和时段精选。关闭某一类型会移除对应列表；重新开启则会重建。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>检测节拍速度和调性</b>（默认关闭）：在后台分析歌曲以补全缺失的 BPM 和调性标签。每首歌仅读取一次，在大型媒体库或网络驱动器上可能需要较长时间，因此扫描完成后磁盘仍可能继续活动。<b>设置 → 媒体源</b>中的提示会显示剩余歌曲数量。该功能仅填充空白标签，不会修改原有标签值。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/settings-general.webp" alt="常规设置" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="system" data-section>
+      <h1>系统</h1>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>音频输出</b>：选择输出设备和驱动后端。在 Windows 上，切换为<b>硬件直通 (ASIO)</b> 可实现低延迟的硬件直通播放，并在外置 DAC 上自动切换原生采样率。<b>独占模式 (WASAPI)</b> 可绕过任何输出设备上的 Windows 混音器以实现比特完美播放；如果其他应用正在占用设备或 Windows 中禁用了独占控制，Luminous 会临时回退至共享音频并提示原因。当设备自带硬件音量控制时，Luminous 的音量滑块会直接调节硬件音量以保持比特完美，并实时同步设备旋钮或 Windows 音量键的更改。在 Linux 上，<b>硬件直通 (ALSA)</b> 会直接打开声卡或 USB DAC，绕过 PipeWire 或 PulseAudio，并以每首歌自身的采样率播放；Luminous 会请求 PipeWire 释放设备，仅当有其他应用占用时才回退至共享音频。此时音量滑块直接控制设备硬件音量，并与 alsamixer 或设备旋钮的外部调节保持同步；当 PipeWire 已释放声卡时，桌面系统的音量滑块和快捷键将不再生效。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>音量上限</b>：开启此项可限制 Luminous 的最大输出音量，保护您的听力以及高增益 DAC 或耳机放大器——尤其适合绕过系统音量的“硬件直通”或“独占模式”。在 20% 至 95% 之间设置<b>安全上限</b>；音量滑块、快捷键、媒体键和设备旋钮均无法超过此阈值，滑块上超出上限的部分也会显示为锁定状态。开启限制或调低上限时，若当前音量高于上限，会立即降至安全上限。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>将 Luminous 设为默认音乐播放器</b>（Windows）：打开 Windows 默认应用设置，选择由 Luminous 打开的文件类型。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>最小化到系统托盘</b>：关闭窗口时将 Luminous 隐藏到系统托盘。右键点击托盘图标即可使用播放/暂停、下一首和上一首。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>登录时启动</b>：在您登录系统时自动启动 Luminous。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>导出诊断日志</b>：保存包含近期崩溃和错误的日志文件，以便在提交 Bug 报告时附上。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>数据存储位置</b>：显示媒体库数据库、封面缓存和偏好设置的保存路径。Windows ZIP 版以<b>便携模式</b>运行，将所有数据保存在应用旁的 <code>data</code> 文件夹中；位于同一驱动器上的音乐文件夹在更换电脑导致盘符变化时仍可自动识别。在 Linux 上，在 AppImage 旁放置一个名为 <code>portable</code> 的空文件即可启用相同模式。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/settings-system.webp" alt="系统设置" width="1440" height="1100" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="sources" data-section>
+      <h1>媒体源</h1>
+      <h2>文件夹</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>点击<b>添加文件夹</b>添加音乐文件夹。新增和修改的文件会自动出现在媒体库中。</div></div>
+        <div class="row"><div class="mk">•</div><div>关闭<b>实时监视文件夹</b>后，仅在您手动重新扫描时才会检查更改。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>启动时重新扫描媒体库</b>会在每次打开 Luminous 时检查您的文件夹。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>重新扫描媒体库</b>仅检查改动的文件；<b>强制完整重扫</b>会重新读取全部文件。扫描完成后，如有歌曲标签在 Luminous 外部被修改，系统会弹出通知报告。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>将封面保存到音乐文件夹旁</b>会将专辑封面以 <code>cover.jpg</code> 保存到专辑文件夹中，并将艺术家照片以 <code>artist.jpg</code> 保存。文件夹中已有的图像绝不会被覆盖。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>建议将文件夹添加到媒体库</b>控制主页上推荐添加已打开文件所在文件夹的卡片。关闭此开关即可隐藏卡片，或在点击<b>隐藏建议</b>后重新开启。曾通过<b>忽略文件夹</b>跳过的文件夹会继续保持跳过状态；点击旁边的<b>重置</b>可让所有曾忽略的文件夹重新具备推荐资格。</div></div>
+        <div class="row"><div class="mk">•</div><div>如果文件夹因驱动器盘符改变或您移动了音乐而显示为不可用，请点击<b>定位…</b>并选择新位置。歌曲的播放次数、评分和所在播放列表均会保留。</div></div>
+        <div class="row"><div class="mk">•</div><div>若要移动当前仍可用的文件夹，请点击<b>编辑文件夹详情</b>，然后点击<b>更改位置…</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>开启<b>在后台验证音频完整性和无损来源真实性</b>，即可让 Luminous 在空闲时悄悄检查本地文件是否存在损坏、疑似有损转码或升频特征。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>已屏蔽的在线元数据</b>：点击<b>管理屏蔽列表</b>可查看或取消屏蔽您在在线元数据查询中隐藏过的艺术家、专辑或封面。</div></div>
+      </div>
+      <h2>远程音乐</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>远程 WebDAV</b>：从 Nextcloud、ownCloud、Synology 及其他 WebDAV 服务器直接流式播放。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>媒体服务器</b>：连接 Navidrome、Gonic 或 LMS 等 OpenSubsonic 服务器。Luminous 会同步其媒体库，并可将您的播放记录回传至服务器。</div></div>
+        <div class="row"><div class="mk">•</div><div>远程音乐为只读模式：标签编辑和封面更改仅保存在 Luminous 本地。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/settings-folders.webp" alt="媒体源设置" width="1440" height="1100" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="integrations" data-section>
+      <h1>集成</h1>
+      <p>所有集成均为可选项，您可以随时让 Luminous 的任意部分保持完全离线。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>在线服务</b>：位于右上角的主开关。将其切换为<b>离线</b>后，Luminous 不会向任何外部服务发送请求（包括封面、歌词、简介、ListenBrainz、MusicBrainz 登录、Discord 状态和更新检查）；已保存的歌词与封面仍可正常显示，Subsonic 和 WebDAV 媒体库也可继续使用。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>ListenBrainz Scrobbler</b>：粘贴您的<b>用户令牌</b>，点击<b>验证并保存</b>，然后启用 Scrobble。可选择是否同时同步评分。您还可通过侧边栏的<b>已连接</b>按钮切换“正在播放”广播以及暂停 Scrobble。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>暂停所有 Scrobble</b>（可通过侧边栏的<b>已连接</b>按钮或系统托盘菜单切换）会在不断开账号的前提下停止发送记录。离线期间的聆听记录会暂存本地，直到您点击<b>立即同步</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>MusicBrainz Picard</b>：Luminous 可自动查找 Picard 或由您手动浏览定位，以便直接在 Picard 中打开文件。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Last.fm</b>：Last.fm 需要您提供自己的 API 密钥，且拥有该密钥的账号需具备 Last.fm Pro 订阅。点击<b>创建 API 密钥</b>，将密钥和共享密钥分别填入 <b>Last.fm API 密钥</b>和 <b>Last.fm 共享密钥</b>，然后点击<b>保存密钥</b>。接着点击<b>连接 Last.fm</b>，在浏览器中批准授权后点击<b>完成登录</b>。开启<b>启用 Last.fm Scrobble</b>即可上传已播完的记录，开启<b>同步喜欢的歌曲</b>可使本地收藏与 Last.fm 中的 Loved 曲目保持一致。离线期间的播放记录会暂存队列，联网后自动发送。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Discord Rich Presence</b>：在 Discord 个人资料中展示您当前正在播放的歌曲。需保持 Discord 桌面客户端处于运行状态。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>fanart.tv</b>：获取本地未找到的艺术家照片及其他图片素材。Luminous 已内置默认密钥；如需使用您自己的密钥，粘贴后点击<b>验证并保存</b>，点击<b>恢复默认</b>即可切回。未配置密钥时，艺术家照片将由 Deezer 或 Wikidata 提供。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/settings-integrations.webp" alt="集成设置" width="1440" height="1650" loading="lazy">
+      </figure>
+      <h2 id="metadata-enrichment">获取艺术家简介、链接与更多信息</h2>
+      <p class="mb-16">信息面板可展示艺术家传记、重要年份、发源地、维基百科摘要以及 ListenBrainz 链接。如果某位艺术家或某张专辑缺少详细信息，可通过以下方式补充：</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>MusicBrainz Picard 与 MBID</b>：Luminous 会利用直接写入音频文件标签中的 <b>MusicBrainz ID</b> (MBID) 来查询简介、维基百科摘要和社区评分。使用 <a href="https://picard.musicbrainz.org">MusicBrainz Picard</a> 识别并标记您的专辑。您也可以右键点击任意专辑或歌曲，选择<b>在 Picard 中打开</b>。完成标记后，Luminous 会自动发现艺术家详情及相关链接。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>为 MusicBrainz 贡献数据</b>：如果您的专辑或艺术家较为小众、尚未收录在数据库中，可在 <a href="https://musicbrainz.org">musicbrainz.org</a> 注册免费账号，补充发行信息和曲目列表。添加到 MusicBrainz 后，即可在 Picard 中为文件打上标签并同步到 Luminous，同时还能惠及其他乐迷。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>本地附属文件</b>：您也可以完全不依赖外部服务，在本地离线保存自己整理的简介和歌词。在艺术家文件夹中放入 <code>artist.md</code>，或在专辑文件夹中放入 <code>album.md</code>，即可提供 Markdown 格式的说明文本。Luminous 会在信息面板中优先显示您的本地文字，排在任何在线获取的内容之前。对于歌词，只需在歌曲文件旁放置同名的 <code>.lrc</code>、<code>.vtt</code> 或 <code>.srt</code> 文件即可。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>fanart.tv 集成</b>：Luminous 内置的 <a href="https://fanart.tv">fanart.tv</a> 密钥可获取高分辨率的乐队徽标、横幅背景和艺术家肖像。如需改用您自己的免费个人密钥，请在<b>设置 → 集成</b>中添加。未配置密钥时，基础的艺术家照片将从 Deezer 或 Wikidata 获取。</div></div>
+      </div>
+    </section>
+
+    <section id="organize" data-section>
+      <h1>整理</h1>
+      <p>无需繁琐手工，让媒体库井然有序。Luminous 会根据标签重命名并移动您的文件，且在您点击<b>整理音乐</b>之前不会进行任何实际改动。</p>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>选择模板格式：<b>默认</b>、<b>备选</b>，或选择<b>自定义</b>编写您自己的格式。每张卡片都会概括将要创建的文件夹层级和文件命名方式，下方的树形图会实时预览结果。</div></div>
+        <div class="row"><div class="mk">2</div><div>选择目标位置：保留在原媒体库文件夹，或选择<b>自定义…</b>指定其他文件夹。</div></div>
+        <div class="row"><div class="mk">3</div><div>选择是否一并移动附属文件、用下划线替换空格以及转换重音字母。</div></div>
+        <div class="row"><div class="mk">4</div><div>检查预览列表。其中仅列出将会移动的文件及其原位置和新位置。</div></div>
+        <div class="row"><div class="mk">5</div><div>点击<b>整理音乐</b>（或按 <kbd>Enter</kbd>）。在移动任何文件前，确认对话框会明确列出将要移动的文件与文件夹数量，以及空目录清理和附属文件移动详情。</div></div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>模板草稿保护</b>：修改格式在确认前不会生效。如果开启了自动整理，编辑模板期间它会自动暂停，以免半成品格式在后台误执行。您可以随时还原回已保存的模板。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>标签就绪检查与维护</b>：缺少模板所需标签（例如艺术家、专辑或曲目编号）的歌曲会先停留在审核区域，并附带便捷的标签编辑器，避免被直接扔进“未知”文件夹。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>对比重复版本</b>：如果您拥有同一录音的多份副本，点击<b>对比</b>即可查看它们的音频规格和文件路径。合并时，您的聆听历史、评分、收藏、标签以及播放列表位置都会迁移到您选择保留的副本中。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>媒体库维护架</b>：文件预览下方的信息架会温和提示缺少封面或曲目编号的专辑、缺少核心标签的歌曲以及音频来源真实性提示，每项都附带快捷操作按钮：编辑专辑、在 Picard 中打开或检查标签。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>已损坏或无法读取的音频</b>：解码失败或文件校验未通过的歌曲也会显示在此处，帮助您在听歌被打断之前提前发现受损文件。</div></div>
+        <div class="row"><div class="mk">•</div><div>在右上角（或<b>设置 → 媒体源</b>中）开启<b>自动整理</b>，即可让 Luminous 在后台自动重命名并移动新增歌曲和标签更改过的文件。启动前会弹出提示说明将执行的操作。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>清理媒体库</b>可移除缺失的歌曲、空文件夹和重复条目。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>清理标签</b>可扫描整个媒体库中的杂乱标签：注释中的推广下载链接、编码器横幅、iTunes 音量数据以及旧版 ID3v1 标签。取消勾选想保留的项目，然后点击<b>移除所选</b>。标题、艺术家、专辑、歌词、封面等核心标签绝不会被修改。检查与清理均在后台运行；点击<b>在后台运行</b>可继续使用 Luminous，检查完成后再点击通知上的<b>检查</b>。标签编辑器中也提供同样的按钮用于清理单首歌曲。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>文件夹或驱动器缺失</b>：如果某个文件夹中大量歌曲突然同时消失（例如拔出了外接驱动器），Luminous 会将它们保留在媒体库中并弹出提醒。点击<b>检查</b>后，可选择<b>保留歌曲</b>等待驱动器重新连接，或选择<b>移除歌曲</b>将其删除。使用<b>清理媒体库</b>时，在移除前也会弹出同样询问。</div></div>
+        <div class="row"><div class="mk">•</div><div>如需编写自己的命名格式，请参阅<a href="#advanced-organize">高级整理</a>。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/organize.webp" alt="整理页面" width="1440" height="1600" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="equalizer" data-section>
+      <h1>均衡器</h1>
+      <p>可在<b>设置 → 均衡器</b>中找到。所有调整都会即时生效，即使在歌曲播放中途也不中断。</p>
+      <h2>10 段图形均衡器</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>开启<b>启用均衡器</b>，然后选择预设或自行调节曲线。</div></div>
+        <div class="row"><div class="mk">•</div><div>拖动滑块可提升或衰减对应频段，范围可达 ±20&nbsp;dB。</div></div>
+        <div class="row"><div class="mk">•</div><div>大幅提升频段时，请适当调低<b>前级增益</b>，以防响亮段落产生削波失真。</div></div>
+        <div class="row"><div class="mk">•</div><div>10 段图形模式与参数模式各自独立保存频段、前级增益和预设，切换模式互不影响。</div></div>
+        <div class="row"><div class="mk">•</div><div>均衡器会为每个播放设备单独记忆设置。标题栏会显示当前设置适用的设备名称，切换输出设备时会自动恢复该设备专属的曲线。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/equalizer.webp" alt="10 段图形均衡器" width="1440" height="1500" loading="lazy">
+      </figure>
+      <h2>参数均衡器</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>拖动节点可设定频率和增益；在节点上滚动鼠标滚轮可调整频宽（Q 值）。</div></div>
+        <div class="row"><div class="mk">•</div><div>双击图表可添加频段，最多支持 20 个。下方表格列出了每个频段的滤波器类型、数值和独立开关。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击<b>重置频段</b>可恢复平坦曲线。</div></div>
+        <div class="row"><div class="mk">•</div><div>预设下拉框旁的 <b>⋯</b> 菜单包含以下预设操作：
+        <div class="nested">
+          <div>– <b>导入…</b> 加载耳机校准配置文件（见下文）。</div>
+          <div>– <b>导出…</b> 将当前频段和前级增益保存为 Equalizer APO 文件。</div>
+          <div>– <b>另存为…</b> 将当前频段保存为您自己的预设，归入<b>我的预设</b>。</div>
+          <div>– <b>重命名</b>和<b>删除</b>用于管理您自己的预设。</div>
+        </div></div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/equalizer-parametric.webp" alt="打开预设操作菜单的参数均衡器" width="800" height="901" loading="lazy">
+      </figure>
+      <h2>校准您的耳机</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>在 <a href="https://autoeq.app" target="_blank" rel="noopener">AutoEq</a> 上找到您的耳机型号，选择 <b>EqualizerAPO ParametricEq</b> 作为均衡器应用并下载设置文件。</div></div>
+        <div class="row"><div class="mk">•</div><div>在参数均衡器中，从 <b>⋯</b> 菜单选择<b>导入…</b>，然后点击<b>选择文件…</b>或直接粘贴配置文本。</div></div>
+        <div class="row"><div class="mk">•</div><div>配置会保存在<b>我的预设</b>下并立即生效。如果 Luminous 无法精确还原该配置，会指明出问题的行且不作任何更改。</div></div>
+      </div>
+      <h2>响度标准化</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>开启此功能可平衡不同歌曲之间的播放音量。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>目标响度</b>用于设定整体播放音量基准。</div></div>
+        <div class="row"><div class="mk">•</div><div>将<b>标准化依据</b>设为<b>专辑</b>，可保留同一张专辑内不同曲目之间的音量强弱对比。</div></div>
+        <div class="row"><div class="mk">•</div><div>尚未分析的歌曲会使用其 ReplayGain 标签或<b>备用增益</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>想了解 ISO&nbsp;266 频段标准或响度测量方法等技术细节？点击控件旁的 <b>ⓘ</b> 图标即可查看。</div></div>
+      </div>
+      <h2>播放淡入淡出与交叉淡入淡出</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>暂停/停止时淡出</b>会在暂停或停止时平滑降低音量，而不是生硬切断。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>手动切歌交叉淡入淡出</b>在您手动切歌时平滑过渡；<b>自动切歌交叉淡入淡出</b>在歌曲自然结束时自动衔接过渡。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>同一专辑保持无缝播放</b>可确保现场演唱会和概念专辑曲目之间无缝衔接。</div></div>
+      </div>
+    </section>
+
+    <section id="ui-themes" data-section>
+      <h1>界面主题</h1>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/themes.webp" alt="主题选择器" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>随心情装点界面</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Luminous</b> 会根据当前播放专辑的封面提取色彩来渲染整个应用界面。喜欢当前搭配的配色？将其保存为自定义主题吧。它的界面底色共享同一色调，而强调色则会取自封面的另一抹色彩。</div></div>
+        <div class="row"><div class="mk">•</div><div><b>系统</b>主题跟随操作系统的浅色或深色设置。也可点击卡片上的<b>浅色</b>、<b>深色</b>和<b>跟随系统</b>按钮手动固定。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击任意<b>预设主题</b>即可一键切换。</div></div>
+        <div class="row"><div class="mk">•</div><div>在其他主题下，播放栏的光晕仍会随当前播放封面变换色彩。</div></div>
+      </div>
+      <h2>附加支持者主题（仅限 Microsoft Store 版本）</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>附带专属插画与动画的额外主题。点击卡片上的按钮（<b>购买</b>、<b>免费获取</b>或<b>获取</b>）添加主题，再点击卡片即可启用。</div></div>
+        <div class="row"><div class="mk">•</div><div>没有看到已购买的主题？请点击<b>检查购买记录</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>附加主题保留其专属配色，不支持编辑。</div></div>
+      </div>
+      <h2>打造专属主题</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>打开<b>自定义主题生成器</b>即可自由设定各区域配色。</div></div>
+        <div class="row"><div class="mk">•</div><div>使用<b>导入主题</b>可从文件加载主题。每张自定义主题卡片均支持编辑、导出或删除。</div></div>
+      </div>
+      <h2>动态效果</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>当操作系统开启了减弱动态效果设置时，滑动动画将变为柔和的淡入淡出。</div></div>
+      </div>
+    </section>
+
+    <section id="shortcuts" data-section>
+      <h1>键盘快捷键</h1>
+      <div class="kb-label">播放</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>空格</kbd></div><div>播放 / 暂停</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>←</kbd></div><div>上一首歌曲</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>→</kbd></div><div>下一首歌曲</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>↑</kbd></div><div>增大音量</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>↓</kbd></div><div>减小音量</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Page Up</kbd></div><div>快退 10 秒</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Page Down</kbd></div><div>快进 10 秒</div></div>
+      </div>
+      <div class="kb-label">导航</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>L</kbd><span class="kb-or">或</span><kbd>Ctrl</kbd><kbd>F</kbd><span class="kb-or">或</span><kbd>/</kbd></div><div>聚焦到搜索栏</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Esc</kbd></div><div>关闭搜索下拉菜单或取消所选歌曲</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>O</kbd></div><div>打开歌曲</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>[</kbd></div><div>后退</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>]</kbd></div><div>前进</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>A</kbd></div><div>全选当前列表视图中的项目</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Backspace</kbd><span class="kb-or">或</span><kbd>Alt</kbd><kbd>↑</kbd></div><div>在“文件”中返回上一级文件夹</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Alt</kbd><kbd>↑</kbd><span class="kb-or">/</span><kbd>Alt</kbd><kbd>↓</kbd></div><div>调整已固定侧边栏项目的顺序</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Delete</kbd><span class="kb-or">或</span><kbd>Backspace</kbd></div><div>从播放列表中移除所选歌曲</div></div>
+      </div>
+      <div class="kb-label">布局与视图</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>1</kbd></div><div>切换左侧边栏</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>2</kbd></div><div>切换沉浸式专辑封面</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>4</kbd></div><div>切换沉浸式可视化效果</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>3</kbd><span class="kb-or">或</span><kbd>Ctrl</kbd><kbd>I</kbd></div><div>切换信息面板</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd></div><div>切换迷你播放器</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd><span class="kb-or">或</span><kbd>F11</kbd></div><div>切换全屏</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Esc</kbd></div><div>退出全屏</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>[</kbd></div><div>上一个可视化效果</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>]</kbd></div><div>下一个可视化效果</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></div><div>打开均衡器设置</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>,</kbd></div><div>打开设置</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>/</kbd></div><div>显示此列表</div></div>
+      </div>
+      <div class="footnote">鼠标侧键和专用的浏览器后退/前进键同样可用于历史记录导航。键盘或设备上的媒体键也可控制播放。</div>
+    </section>
+
+    <section id="about" data-section>
+      <h1>关于与致谢</h1>
+      <p class="note">你好，我是 Eric，来自加拿大的资深软件开发者，也是 Luminous 的作者。我非常享受开发这款应用的过程，希望您也能在使用中感受到这份心意。欢迎随时与我联系交流并分享您的反馈，您可以在 <a href="https://esoltys.dev" target="_blank" rel="noopener">esoltys.dev</a> 找到我。</p>
+      <span class="signature" role="img" aria-label="Eric"></span>
+      <p>源代码已开源在 <a href="https://github.com/esoltys/luminous" target="_blank" rel="noopener">GitHub</a> 上，其中包含 Luminous 所用全部开源库的致谢名单以及授权许可证。对我而言，开源意味着我们能够不断学习并在前人的积累之上继续创造。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>更新</b>：检查新版本并选择有更新时的处理方式。Microsoft Store 安装版本会自动更新。</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/zh-Hans/screenshots/dark/settings-about.webp" alt="关于与致谢" width="1440" height="950" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="context-menus" data-section>
+      <h1>您知道吗？</h1>
+      <p>在 Luminous 中，几乎对任何项目（歌曲、专辑、艺术家、播放列表、流派、已固定项目）右键点击都能打开更多操作选项。</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>若要按某个字段为歌曲排序，请先显示该列：右键点击任意列标题开启该列，然后点击其列标题即可排序；再次点击可反转排序方向。</div></div>
+        <div class="row"><div class="mk">•</div><div>右键点击红心图标可将歌曲标记为“不喜欢”；再次右键点击即可取消标记。</div></div>
+        <div class="row"><div class="mk">•</div><div>双击任意专辑即可直接播放整张专辑。</div></div>
+        <div class="row"><div class="mk">•</div><div>按住 Shift 点击可连续多选，按住 Ctrl 点击可追加选择，按 <kbd>Ctrl</kbd><kbd>A</kbd> 可全选列表中的全部项目。随后工具栏会提供<b>播放所选</b>、<b>添加到播放列表</b>和<b>取消选择</b>。</div></div>
+        <div class="row"><div class="mk">•</div><div>将文件或文件夹直接拖放到窗口中即可立即播放。</div></div>
+        <div class="row"><div class="mk">•</div><div>点击侧边栏中已固定的项目，然后按 <kbd>Alt</kbd><kbd>↑</kbd> 或 <kbd>Alt</kbd><kbd>↓</kbd> 即可上下调整其顺序。</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

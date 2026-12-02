@@ -387,7 +387,7 @@ p, .p {
 .mk { color: var(--color-accent-text); font-weight: 700; flex-shrink: 0; }
 .nested { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .subnote { color: var(--color-text-secondary); font-size: 13px; margin-top: 2px; }
-.sublist { margin: 4px 0 0 -10px; padding-left: 20px; }
+.sublist { margin: 4px 0 0; margin-inline-start: -10px; padding-inline-start: 20px; }
 
 /* Hand-signed note on About & Credits. The SVG is used as a mask so the
    signature takes the theme's text colour in light and dark. */
@@ -400,6 +400,10 @@ p, .p {
   background: var(--color-text-primary);
   -webkit-mask: url(signature.svg) no-repeat left center / contain;
   mask: url(signature.svg) no-repeat left center / contain;
+}
+[dir="rtl"] .signature {
+  -webkit-mask-position: right center;
+  mask-position: right center;
 }
 
 figure { margin: 0; }
@@ -489,7 +493,7 @@ figure { margin: 0; }
 .zoom-hint {
   position: absolute;
   top: 8px;
-  right: 8px;
+  inset-inline-end: 8px;
   width: 28px;
   height: 28px;
   display: flex;

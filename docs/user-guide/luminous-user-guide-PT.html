@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guia do Usuário do Luminous</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <img src="luminous-mark.svg" alt="" width="28" height="28">
+  <div class="brand"><span class="wordmark">Luminous</span><span class="sub">Guia do Usuário</span></div>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="Seções do guia">
+    <div class="nav-label">Básico</div>
+    <div class="nav-group">
+      <a href="#getting-started"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/></svg></span>Primeiros passos</a>
+      <a href="#collection"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z"/></svg></span>Sua biblioteca</a>
+      <a href="#search"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></span>Pesquisa e navegação</a>
+      <a href="#now-playing"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H40A16,16,0,0,0,24,64V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V64A16,16,0,0,0,216,48ZM40,64H216v56H136a8,8,0,0,0-8,8v64H40ZM216,192H144V136h72v56Z"/></svg></span>Reprodução</a>
+      <a href="#playlists"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,72H160a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm72,48H40a8,8,0,0,0,0,16h72a8,8,0,0,0,0-16Zm135.66-57.7a8,8,0,0,1-10,5.36L208,122.75V192a32.05,32.05,0,1,1-16-27.69V112a8,8,0,0,1,10.3-7.66l40,12A8,8,0,0,1,247.66,126.3ZM192,192a16,16,0,1,0-16,16A16,16,0,0,0,192,192Z"/></svg></span>Playlists</a>
+      <a href="#internet-radio"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,96a32,32,0,1,0,32,32A32,32,0,0,0,128,96Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,128,144Zm64-16a63.76,63.76,0,0,1-18.75,45.25,8,8,0,0,1-11.31-11.31,48,48,0,0,0,0-67.88,8,8,0,0,1,11.31-11.31A63.76,63.76,0,0,1,192,128Zm-97.94,33.94a8,8,0,0,1-11.31,11.31,64,64,0,0,1,0-90.5,8,8,0,0,1,11.31,11.31,48,48,0,0,0,0,67.88Z"/></svg></span>Rádio na internet</a>
+      <a href="#organize"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M235.5,216.81c-22.56-11-35.5-34.58-35.5-64.8V134.73a15.94,15.94,0,0,0-10.09-14.87L165,110a8,8,0,0,1-4.48-10.34l21.32-53a28,28,0,0,0-16.1-37,28.14,28.14,0,0,0-35.82,16,.61.61,0,0,0,0,.12L108.9,79a8,8,0,0,1-10.37,4.49L73.11,73.14A15.89,15.89,0,0,0,55.74,76.8C34.68,98.45,24,123.75,24,152a111.45,111.45,0,0,0,31.18,77.53A8,8,0,0,0,61,232H232a8,8,0,0,0,3.5-15.19ZM67.14,88l25.41,10.3a24,24,0,0,0,31.23-13.45l21-53c2.56-6.11,9.47-9.27,15.43-7a12,12,0,0,1,6.88,15.92L145.69,93.76a24,24,0,0,0,13.43,31.14L184,134.73V152c0,.33,0,.66,0,1L55.77,101.71A108.84,108.84,0,0,1,67.14,88Zm48,128a87.53,87.53,0,0,1-24.34-42,8,8,0,0,0-15.49,4,105.16,105.16,0,0,0,18.36,38H64.44A95.54,95.54,0,0,1,40,152a85.9,85.9,0,0,1,7.73-36.29l137.8,55.12c3,18,10.56,33.48,21.89,45.16Z"/></svg></span>Organizar</a>
+      <a href="#stats"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg></span>Estatísticas</a>
+      <a href="#share"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></svg></span>Compartilhar</a>
+      <a href="#lyrics"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192ZM48,136a8,8,0,0,1,8-8H72a8,8,0,0,1,0,16H56A8,8,0,0,1,48,136Zm160,0a8,8,0,0,1-8,8H104a8,8,0,0,1,0-16h96A8,8,0,0,1,208,136Zm-48,32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h96A8,8,0,0,1,160,168Zm48,0a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16h16A8,8,0,0,1,208,168Z"/></svg></span>Letras</a>
+    </div>
+    <div class="nav-label">Avançado</div>
+    <div class="nav-group">
+      <a href="#advanced-search"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M230.6,49.53A15.81,15.81,0,0,0,216,40H40A16,16,0,0,0,28.19,66.76l.08.09L96,139.17V216a16,16,0,0,0,24.87,13.32l32-21.34A16,16,0,0,0,160,194.66V139.17l67.74-72.32.08-.09A15.8,15.8,0,0,0,230.6,49.53ZM40,56h0Zm106.18,74.58A8,8,0,0,0,144,136v58.66L112,216V136a8,8,0,0,0-2.16-5.47L40,56H216Z"/></svg></span>Pesquisa avançada</a>
+      <a href="#advanced-organize"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z"/></svg></span>Organização avançada</a>
+    </div>
+    <div class="nav-label">Configurações</div>
+    <div class="nav-group">
+      <a href="#general"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></svg></span>Geral</a>
+      <a href="#system"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24h72v16H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V200h72a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40ZM48,56H208a8,8,0,0,1,8,8v80H40V64A8,8,0,0,1,48,56ZM208,184H48a8,8,0,0,1-8-8V160H216v16A8,8,0,0,1,208,184Z"/></svg></span>Sistema</a>
+      <a href="#sources"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z"/></svg></span>Fontes</a>
+      <a href="#integrations"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M237.66,18.34a8,8,0,0,0-11.32,0l-52.4,52.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L100,88.69l-6.34-6.35A8,8,0,0,0,82.34,93.66L88.69,100,65.37,123.31a32,32,0,0,0,0,45.26l5.38,5.37-52.41,52.4a8,8,0,0,0,11.32,11.32l52.4-52.41,5.37,5.38a32,32,0,0,0,45.26,0L156,167.31l6.34,6.35a8,8,0,0,0,11.32-11.32L167.31,156l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,52.41-52.4A8,8,0,0,0,237.66,18.34Zm-116.29,161a16,16,0,0,1-22.62,0L76.69,157.25a16,16,0,0,1,0-22.62L100,111.31,144.69,156Zm57.94-57.94L156,144.69,111.31,100l23.32-23.31a16,16,0,0,1,22.62,0l22.06,22A16,16,0,0,1,179.31,121.37ZM88.57,35A8,8,0,0,1,103.43,29l8,20A8,8,0,0,1,96.57,55ZM24.57,93A8,8,0,0,1,35,88.57l20,8A8,8,0,0,1,49,111.43l-20-8A8,8,0,0,1,24.57,93ZM231.43,163a8,8,0,0,1-10.4,4.46l-20-8A8,8,0,1,1,207,144.57l20,8A8,8,0,0,1,231.43,163Zm-64,58.06A8,8,0,0,1,152.57,227l-8-20A8,8,0,0,1,159.43,201Z"/></svg></span>Integrações</a>
+      <a href="#ui-themes"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z"/></svg></span>Temas de interface</a>
+      <a href="#equalizer"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M64,105V40a8,8,0,0,0-16,0v65a32,32,0,0,0,0,62v49a8,8,0,0,0,16,0V167a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,56,152Zm80-95V40a8,8,0,0,0-16,0V57a32,32,0,0,0,0,62v97a8,8,0,0,0,16,0V119a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,128,104Zm104,64a32.06,32.06,0,0,0-24-31V40a8,8,0,0,0-16,0v97a32,32,0,0,0,0,62v17a8,8,0,0,0,16,0V199A32.06,32.06,0,0,0,232,168Zm-32,16a16,16,0,1,1,16-16A16,16,0,0,1,200,184Z"/></svg></span>Equalizador</a>
+      <a href="#about"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></svg></span>Sobre e créditos</a>
+    </div>
+    <div class="nav-label">Dicas e truques</div>
+    <div class="nav-group">
+      <a href="#shortcuts"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></svg></span>Atalhos de teclado</a>
+      <a href="#context-menus"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M88,24V16a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31ZM219.31,184a16,16,0,0,1,0,22.63l-12.68,12.68a16,16,0,0,1-22.63,0L132.7,168,115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13L168,132.69ZM208,195.31,156.69,144h0a16,16,0,0,1,4.93-26l.32-.14,45.95-17.64L48,48l52.2,159.86,17.65-46c0-.11.08-.22.13-.33a16,16,0,0,1,11.69-9.34,16.72,16.72,0,0,1,3-.28,16,16,0,0,1,11.3,4.69L195.31,208Z"/></svg></span>Você sabia?</a>
+    </div>
+  </nav>
+  <main class="content">
+    <section id="getting-started" data-section>
+      <h1>Primeiros passos</h1>
+      <p>O Luminous reproduz as músicas que você já tem no computador, sem precisar configurar nada antes.</p>
+      <h2>Reproduza algo agora</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Escolha <b>Abrir arquivos</b> ou <b>Reproduzir uma pasta</b> para começar a ouvir.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ou simplesmente solte arquivos e pastas na janela.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/home-welcome.webp" alt="Tela de boas-vindas" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Traga sua coleção</h2>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>Escolha <b>Adicionar uma pasta</b>, ou adicione uma pasta em <b>Configurações → Fontes</b>.</div></div>
+        <div class="row"><div class="mk">2</div><div>O Luminous examina a pasta e continua monitorando-a, para que arquivos novos, movidos e renomeados apareçam sozinhos.</div></div>
+        <div class="row"><div class="mk">3</div><div>Navegue pelas suas músicas em <b>Biblioteca</b> na barra lateral.</div></div>
+      </div>
+      <h2>Início</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Em Início você acompanha como estão sua biblioteca e suas reproduções.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Álbuns mais ouvidos da semana</b> classifica os álbuns pelos minutos ouvidos. Um marcador ao lado do álbum indica como ele se moveu: <b>Novo esta semana</b>, <b>Reentrada</b>, <b>Subiu 2</b> ou <b>Desceu 1</b>. Álbuns que mantiveram a posição não exibem nada.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Mixes</b> são feitos para você a partir do que você ouve: <b>Mix do momento</b> acompanha a hora do dia, <b>No repeat</b> reúne as músicas mais tocadas no mês e <b>Retrô</b> traz de volta favoritas deste ano que você não ouve há algum tempo. Alterne a seção entre cartões e linhas no canto superior direito.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Mixes diários</b> são montados em torno dos artistas que você mais ouve atualmente, agrupados pelos gêneros em comum, e mudam todos os dias. Clique com o botão direito em um mix para reproduzir, ou abra e escolha <b>Salvar como playlist</b> para mantê-lo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arquivos abertos de fora da biblioteca vão se acumulando. Quando as pastas deles estão acessíveis, um cartão em Início lista até três: escolha <b>Adicionar à biblioteca</b> para adicioná-la. Seu histórico de reprodução e classificações permanecem em cada música. Escolha <b>Ignorar pasta</b> para pular uma pasta ou <b>Ocultar sugestões</b> para encerrar as sugestões. Para trazê-las de volta, ative <b>Sugerir pastas para adicionar à biblioteca</b> em Configurações.</div></div>
+        <div class="row"><div class="mk">•</div><div>Defina em que dia a semana começa em <b>Iniciar a semana em</b> em <b>Configurações → Geral</b>.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/home.webp" alt="Tela inicial" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Faça o tour</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Novo por aqui? Uma apresentação rápida mostra o funcionamento básico.</div></div>
+        <div class="row"><div class="mk">•</div><div>Assista novamente a qualquer momento com <b>Reiniciar apresentação de recursos</b> em Ajuda, ou use <b>Obter ajuda</b> e <b>Relatar um erro</b> na mesma página.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/walkthrough.webp" alt="Apresentação de recursos" width="1640" height="1090" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="collection" data-section>
+      <h1>Sua biblioteca</h1>
+      <p>Suas músicas ficam em <b>Biblioteca</b> na barra lateral, em quatro visualizações: Artistas, Álbuns, Músicas e Gêneros. Cada uma abre com seu nome, uma contagem abaixo (“315 álbuns”, ou “42 de 315 álbuns” durante uma pesquisa) e controles de ordenação e visualização no canto superior direito. Configurações, <b>Conectar...</b> / <b>Conectado</b> (quando Serviços on-line estão ativados) e Ajuda ficam na parte inferior da barra lateral. Clique em um título da barra lateral, como <b>Biblioteca</b> ou <b>Playlists</b>, para recolher ou expandir seus itens; o Luminous lembra sua escolha.</p>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/albums.webp" alt="Grade de álbuns" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Músicas</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Veja toda a sua biblioteca como uma tabela que você pode ordenar como preferir.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em qualquer cabeçalho de coluna para escolher quais campos exibir, como <b>Reproduções</b> e <b>Pulos</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste a borda direita de um cabeçalho de coluna para redimensioná-la. Dê duplo clique na borda para redefinir a largura.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste músicas para o botão <b>Fila</b> na barra de reprodução ou para uma playlist na barra lateral para adicioná-las. Selecione várias antes para arrastá-las juntas.</div></div>
+        <div class="row"><div class="mk">•</div><div>Em visualizações ordenadas alfabeticamente, use o <b>Índice alfabético</b> na borda direita para ir direto a uma letra, ou arraste ao longo dele para percorrer a lista.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-20">
+        <img src="assets/pt-BR/screenshots/dark/songs.webp" alt="Tabela de músicas" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/pt-BR/screenshots/dark/song-context-menu.webp" alt="Menu de contexto da música" width="392" height="623" loading="lazy">
+      </figure>
+      <h2>Gêneros</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Cada gênero é um cartão. A contagem de músicas inclui seus subgêneros.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste uma etiqueta de subgênero para outro cartão para movê-la, ou arraste a alça de um cartão para transformar o gênero inteiro em subgênero.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em uma etiqueta ou cabeçalho de cartão para <b>Renomear</b>, <b>Promover a gênero principal</b> ou <b>Excluir</b> de todas as músicas.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em uma etiqueta ou cabeçalho de cartão e escolha <b>Associar como sinônimo de…</b>, ou clique em <b>Gerenciar sinônimos</b> no topo, para tratar uma grafia de gênero como outra (por exemplo, <i>Prog Rock</i> como <i>Progressive Rock</i>). As tags dos arquivos não mudam, e remover um sinônimo traz a grafia original de volta. Ao abrir um gênero, uma linha de cabeçalho lista os sinônimos agrupados nele; clique em um para gerenciá-lo. Abrir um sinônimo mostra como qual gênero ele é lido.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique na amostra de cor de um cartão para alterar sua cor.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em um cartão ou etiqueta para abrir sua playlist automática.</div></div>
+        <div class="row"><div class="mk">•</div><div>Tags adicionadas nas páginas de artista ganham seus próprios cartões em <b>Tags de artista</b>, acima dos gêneros de música.</div></div>
+        <div class="row"><div class="mk">•</div><div>Quando a mesma tag aparece com grafias ligeiramente diferentes, como <b>Premiados</b> e <b>Premiado</b>, um aviso aparece acima dos cartões. Clique em <b>Revisar</b>, escolha a grafia a manter em cada grupo e clique no botão de mesclar para unificar as outras nela.</div></div>
+        <div class="row"><div class="mk">•</div><div>No canto superior direito, alterne entre visualização em cartões e em linhas, e ordene por nome ou quantidade de músicas.</div></div>
+        <div class="row"><div class="mk">•</div><div>Músicas sem gênero ficam agrupadas em <b>Sem gênero</b>.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/genres.webp" alt="Visualização de gêneros" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Álbuns</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Abra um álbum para ver suas músicas. O painel lateral mostra formato, taxa de bits, taxa de amostragem e intensidade sonora do arquivo em reprodução.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>+</b> para adicionar o álbum ou uma música à playlist ativa (a Fila, a menos que você escolha outra).</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique no lápis para abrir <b>Editar tags do álbum</b> e corrigir título, artista, gênero, ano, <b>Ano original</b>, <b>Agrupamento</b> ou <b>Compositor</b> de todas as músicas de uma vez.</div></div>
+        <div class="row"><div class="mk">•</div><div>Reedições e remasterizações são ordenadas pelo <b>Ano original</b> quando preenchido e exibem ambos os anos, como 1977 (2017). As playlists de década também as agrupam pela década original.</div></div>
+        <div class="row"><div class="mk">•</div><div>As estrelas do álbum aparecem depois que ele é avaliado. Para avaliar, passe o mouse ou navegue com Tab até ele e clique em uma estrela, clique com o botão direito ou abra o álbum.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/album-detail.webp" alt="Página do álbum" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Ajuste suas tags</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique no lápis de uma música para abrir <b>Editar tags da música</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Artista, Artista do álbum, Compositor e Gênero aceitam vários valores. Pressione Enter após cada um.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Remover capa</b> apaga a capa incorporada da música.</div></div>
+        <div class="row"><div class="mk">•</div><div>Um BPM ou tonalidade detectado a partir do áudio avisa isso abaixo do campo; edite para manter seu próprio valor. Clique em <b>Marcar tempo</b> no ritmo da música para definir o BPM manualmente. Um código Camelot aparece ao lado da tonalidade.</div></div>
+        <div class="row"><div class="mk">•</div><div>Expanda <b>Histórico</b> para ver os detalhes de origem da música e as alterações de tags registradas pelo Luminous ou por ferramentas externas detectadas nas verificações. Filtre pelas detectadas na verificação, clique em <b>Restaurar</b> em qualquer entrada para voltar o campo ao valor anterior, <b>Restaurar tudo</b> para reverter uma sessão inteira de edição entre músicas ou <b>Limpar histórico</b> para zerar o registro de alterações.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/song-tag-editor.webp" alt="Editar tags da música" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Conheça seus artistas</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>A página de um artista reúne tudo o que você tem dele em <b>Discografia</b>: Álbuns, EPs e Singles, e em seguida playlists que incluem o artista.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Editar</b> para adicionar uma biografia, um site e links como Bandcamp, Spotify ou Instagram. Eles aparecem no painel Sobre do artista. Você também pode definir o país do artista por nome ou código de duas letras; o Luminous preenche pelo MusicBrainz quando está em branco e nunca substitui um valor informado por você. Pesquise com <code>country:br</code>.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/artist-detail.webp" alt="Página do artista" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Navegue pelos seus arquivos</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Arquivos</b> na barra lateral para explorar suas pastas de música e servidores de mídia exatamente como estão no disco, pasta por pasta.</div></div>
+        <div class="row"><div class="mk">•</div><div>A coluna <b>Na biblioteca</b> mostra se cada arquivo está na sua biblioteca. Quando uma pasta tiver arquivos novos, clique em <b>Verificar</b> no rodapé ou escolha <b>Verificar esta pasta</b> no menu para adicioná-los sem reexaminar tudo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Reproduzir pasta</b> para tocar tudo o que há na pasta atual, ou dê duplo clique em uma música para começar por ela. O menu <b>⋯</b> ao lado reúne as ações da pasta: adicionar a pasta à fila, criar uma nova playlist a partir dela, verificá-la, sincronizá-la com um reprodutor portátil, mostrá-la no gerenciador de arquivos ou abrir Configurações da pasta.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use as teclas de seta para se mover entre pastas e arquivos e Enter para abrir uma pasta ou tocar uma música.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em uma música ou álbum e escolha <b>Ver em Arquivos</b> para abrir sua pasta com o arquivo selecionado. Pressione Voltar para retornar aonde estava.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em um arquivo ou pasta para ver mais opções. Músicas na biblioteca exibem o menu normal da música; arquivos fora dela oferecem <b>Reproduzir sem adicionar</b> e <b>Verificar esta pasta</b>; e todo arquivo ou pasta oferece <b>Copiar caminho</b>. Ctrl+clique, Shift+clique ou Shift+setas selecionam vários arquivos, e Ctrl+A seleciona todos.</div></div>
+        <div class="row"><div class="mk">•</div><div>Dê duplo clique em um arquivo de letra, nota, PDF, imagem, folha cue ou log, ou pressione Enter nele, para abri-lo no aplicativo padrão; o menu dele começa com <b>Abrir</b>. Arquivos de outros tipos não são listados, e o rodapé informa quantos existem.</div></div>
+        <div class="row"><div class="mk">•</div><div>Pastas que o Luminous mantém fora da biblioteca, como <code>Duplicates</code>, e músicas marcadas como não incluídas aparecem como <b>Excluído</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Com um reprodutor portátil conectado, escolha <b>Adicionar à sincronização do dispositivo</b> no menu ⋯ da pasta ou no menu de contexto para copiá-la na próxima sincronização.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/files.webp" alt="Visualização de Arquivos" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Reprodutores portáteis</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Conecte um reprodutor portátil ou cartão SD e ele aparecerá em <b>Arquivos</b> na barra lateral, com uma barra mostrando o espaço ocupado. Clique em <b>Ejetar</b> antes de desconectá-lo.</div></div>
+        <div class="row"><div class="mk">•</div><div>A aba <b>Arquivos</b> mostra o que está no reprodutor. Arquivos que não foram copiados pelo Luminous aparecem como <b>Não é do Luminous</b>, e a sincronização nunca os remove. Selecione músicas, usando Ctrl ou Shift para várias, para <b>Reproduzir</b> ou <b>Excluir do dispositivo</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Na aba <b>Sincronização</b>, marque as playlists, artistas, álbuns ou pastas que deseja colocar no reprodutor. Em <b>Como</b>, escolha se músicas desmarcadas devem ser removidas, o que converter, como nomear as pastas e onde salvar os arquivos de playlist. A barra abaixo mostra se tudo cabe.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Visualizar alterações</b>, ou em <b>Sincronizar agora</b> na aba Arquivos, para ver o que será copiado, removido e atualizado antes de gravar qualquer coisa. Se não couber, o Luminous informa quanto excedeu e sugere o que desmarcar ou converter.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Iniciar sincronização</b>. O progresso aparece acima da barra de reprodução enquanto você continua usando o Luminous. Parar mantém as músicas já copiadas.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/device-sync.webp" alt="Visualização de sincronização de reprodutor portátil" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="search" data-section>
+      <h1>Pesquisa e navegação</h1>
+      <p>Uma única barra de pesquisa encontra suas músicas, álbuns, artistas e playlists.</p>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/searchbar.webp" alt="Barra de pesquisa" width="1200" height="80" loading="lazy">
+      </figure>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>Pressione <kbd>Ctrl</kbd><kbd>L</kbd> ou clique na barra de pesquisa.</div></div>
+        <div class="row"><div class="mk">2</div><div>Comece a digitar. Os resultados aparecem em tempo real.</div></div>
+        <div class="row"><div class="mk">3</div><div>Use as setas de voltar e avançar ao lado da barra de pesquisa para refazer seus passos.</div></div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Abrir…</b> (<kbd>Ctrl</kbd><kbd>O</kbd>) para reproduzir arquivos de qualquer lugar do computador.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique no logotipo do Luminous para abrir a página Sobre em Configurações.</div></div>
+        <div class="row"><div class="mk">•</div><div>Estações de rádio também aparecem depois que você baixa o índice de estações: primeiro suas estações fixadas, depois resultados por nome, tag, país ou idioma. Clique em uma para ouvir.</div></div>
+        <div class="row"><div class="mk">•</div><div>Quer ser mais específico? Experimente a <a href="#advanced-search">Pesquisa avançada</a>.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/search.webp" alt="Resultados da pesquisa" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="now-playing" data-section>
+      <h1>Reprodução</h1>
+      <p>A barra de reprodução fica na parte inferior da janela enquanto a música toca.</p>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/playbar.webp" alt="Barra de reprodução" width="1200" height="80" loading="lazy">
+      </figure>
+      <h2>Barra de reprodução</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique na capa do álbum para ativar o Modo imersivo (<kbd>Ctrl</kbd><kbd>2</kbd>).</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique no coração ou nas estrelas para classificar a música. Escolha o estilo em <b>Configurações → Geral</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique na forma de onda para ir a qualquer ponto da música. O menu <b>⋯</b> alterna para bandas de frequência: azul para graves, âmbar para médios, branco para agudos.</div></div>
+        <div class="row"><div class="mk">•</div><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z"/></svg> <b>Ordem aleatória</b> alterna entre Desativada, Todas e:
+        <div class="nested">
+          <div>– <b>Dentro do álbum</b>: álbuns em ordem, músicas embaralhadas dentro de cada um.</div>
+          <div>– <b>Álbuns</b>: álbuns embaralhados, músicas em ordem.</div>
+          <div>– <b>Artistas</b>: um artista por vez, artistas sorteados aleatoriamente.</div>
+        </div></div></div>
+        <div class="row"><div class="mk">•</div><div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z"/></svg> <b>Repetir</b> alterna entre Desativada, Música, Álbum e Playlist.</div></div>
+        <div class="row"><div class="mk">•</div><div>O lado direito da barra traz o minivisualizador ao vivo, o volume e dois botões que abrem:
+          <div class="nested">
+            <div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg> a Fila</div>
+            <div><svg class="ui-icon" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M144,128a16,16,0,1,1-16-16A16,16,0,0,1,144,128ZM60,112a16,16,0,1,0,16,16A16,16,0,0,0,60,112Zm136,0a16,16,0,1,0,16,16A16,16,0,0,0,196,112Z"/></svg> o menu: <b>Letras</b>, <b>Informações da música</b> (<kbd>Ctrl</kbd><kbd>I</kbd>), <b>Velocidade de reprodução</b>, <b>Miniplayer</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>), <b>Tela cheia</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd> ou <kbd>F11</kbd>) e o modo da barra de progresso</div>
+          </div></div></div>
+        <div class="row"><div class="mk">•</div><div><b>Visualizadores e Modo imersivo:</b> clique no minivisualizador (ou pressione <kbd>Ctrl</kbd><kbd>4</kbd>) para abrir o palco do visualizador em tela cheia no Modo imersivo, incluindo predefinições como <b>Espectro em voxels</b> e <b>Cascata em voxels</b>. Passe o mouse sobre o minivisualizador para ver as setas, gire a roda do mouse ou pressione <kbd>[</kbd> / <kbd>]</kbd> para alternar as predefinições; clique com o botão direito no minivisualizador ou no palco em tela cheia para escolher no menu com miniaturas ao vivo.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Vetorscópio:</b> para uma visão de estúdio de masterização da sua música, escolha <b>Vetorscópio</b>. Áudio mono aparece como uma linha vertical, estéreo amplo se espalha em nuvem e o que pender para os lados está fora de fase. Abaixo dele ficam a correlação de fase (vermelha abaixo de zero), a intensidade sonora momentânea e de curto prazo em LUFS, o maior pico real desde o início da faixa, o balanço esquerda/direita e uma faixa traçando os últimos dois minutos de intensidade sonora. As leituras ignoram o controle de volume, descrevendo sempre a música em si.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Medidor VU:</b> para o visual de um deck de fita cassete clássico, escolha <b>Medidor VU</b>: um par de medidores de agulha retroiluminados, um para cada canal, com duas lâmpadas de pico entre eles. As agulhas oscilam com a música e repousam ao pausar. A zona vermelha marca níveis mais altos que o comum: com a <b>Normalização de volume</b> ativada, segue seu nível alvo; desativada, começa em um nível fixo adequado a gravações modernas típicas. A lâmpada <b>+3 dB</b> acende quando o nível atinge +3 na escala, e a lâmpada <b>+8 dB</b> quando a agulha encosta no fim. Assim como o Vetorscópio, os medidores ignoram o controle de volume.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Subida do salmão:</b> para deixar algo calmo rodando, escolha <b>Subida do salmão</b>: uma escada de peixes em degraus de água, montada com blocos nas cores do seu tema, com salmões subindo por ela. Para avançar, o salmão precisa saltar de uma piscina para a próxima: uma nota aguda forte faz um deles subir um degrau (uma fraca fica curta e cai de volta), e um salmão que esperou tempo suficiente salta sozinho. Batidas criam ondas na água e iluminam as quedas, e uma folha desce pela escada quando a música muda. Ao pausar, o rio se acalma. Na barra de reprodução, um salmão solitário se mantém contra a correnteza.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Velocidade de reprodução e Cadeia de áudio:</b> abra <b>Velocidade de reprodução</b> no menu <b>⋯</b> (ou clique no indicador de velocidade na barra de reprodução enquanto estiver ajustada) para definir a velocidade entre 0,25× e 3× ou voltar ao normal. Clique no selo de qualidade para abrir o painel <b>Cadeia de áudio</b> e acompanhar o sinal do formato e taxa de amostragem originais, passando pela normalização e pelo EQ até seu dispositivo de saída.</div></div>
+        <div class="row"><div class="mk">•</div><div>O painel de informações acompanha o que você está vendo: selecione uma música em qualquer lista, ou abra um álbum ou artista, e os detalhes aparecem lá. Sem nada selecionado, ele mostra a música em reprodução. Biografias, links e shows do artista ou álbum também aparecem ali. Para verificar se uma música sem perdas veio de transcodificação com perdas ou upsampling, clique com o botão direito nela e escolha <b>Verificar autenticidade do áudio</b>. Clique no ícone de alfinete no topo do painel para desafixá-lo: o painel se recolhe para uma barra fina na borda direita, desliza sobre a página ao repousar o ponteiro nela e fecha quando o ponteiro sai. Clique no ícone de informações na barra lateral ou no alfinete do painel para fixá-lo novamente. Enquanto uma música selecionada estiver visível, use o link Informações do artista ou Informações do álbum no topo do painel para voltar ao artista ou álbum em exibição.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Descobrir artistas</b>: quando os serviços on-line estão ativados, a tela Início sugere artistas fora da sua biblioteca com base no que você ouve e curte, junto com o motivo de cada escolha. O painel de informações também mostra artistas semelhantes fora da biblioteca para o artista que você está vendo ou ouvindo. Marque qualquer recomendação com <b>Mais parecidos com este</b>, <b>Menos parecidos com este</b> ou <b>Não tenho interesse</b>, ou abra no MusicBrainz ou ListenBrainz.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Novos lançamentos</b>: na página de detalhes de um artista, qualquer lançamento recente que você ainda não tenha aparece como uma etiqueta <b>Novo lançamento</b> na linha de tags. Clique nela para abrir o lançamento no MusicBrainz ou dispense com o botão <b>×</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Teclas de mídia e os controles de mídia do sistema funcionam mesmo quando o Luminous não está em primeiro plano.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/pt-BR/screenshots/dark/now-playing.webp" alt="Reproduzindo agora" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/pt-BR/screenshots/dark/immersive.webp" alt="Visualizador do Modo imersivo" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-20">
+        <img src="assets/pt-BR/screenshots/dark/visualizer-menu.webp" alt="Menu de predefinições do visualizador" width="336" height="269" loading="lazy">
+      </figure>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/pt-BR/screenshots/dark/playback-speed.webp" alt="Painel de velocidade de reprodução" width="355" height="167" loading="lazy">
+      </figure>
+      <h2>Miniplayer</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Passe o mouse sobre o miniplayer para mostrar seus controles e classificar a música.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste pela borda superior para movê-lo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use o botão de letras para alternar entre a capa e a letra ao vivo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Restaurar janela completa</b> (<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd>) no canto inferior direito para voltar.</div></div>
+      </div>
+      <div class="pair-native mb-28">
+        <div><figure class="shot"><img src="assets/pt-BR/screenshots/dark/miniplayer.webp" alt="Miniplayer" width="340" height="420" loading="lazy"></figure><div class="caption">Em repouso</div></div>
+        <div><figure class="shot"><img src="assets/pt-BR/screenshots/dark/miniplayer-hover.webp" alt="Miniplayer ao passar o mouse" width="340" height="420" loading="lazy"></figure><div class="caption">Ao passar o mouse</div></div>
+      </div>
+    </section>
+
+    <section id="playlists" data-section>
+      <h1>Playlists</h1>
+      <p>Existem três tipos de playlist:</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Personalizadas</b>: monte você mesmo arrastando músicas para dentro.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Inteligente</b>: defina regras, como “Gênero é Rock e Ano é depois de 2015”, e o Luminous a mantém atualizada.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Automáticas</b>: playlists de Gênero, Década, <b>Idioma</b> e BPM criadas pelo próprio Luminous. (O <b>Mix do momento</b> de acordo com o horário do dia fica com os outros mixes em Início.) Cada uma aparece quando há músicas suficientes compatíveis; clique em <b>Atualizar playlist</b> para gerar uma nova seleção.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Rádio da música e do artista</b>: clique com o botão direito em qualquer música ou artista e escolha <b>Iniciar rádio da música</b> ou <b>Iniciar rádio do artista</b> para criar uma fila dinâmica instantânea com músicas semelhantes da sua biblioteca local.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/playlist-auto.webp" alt="Uma playlist automática" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Adicionar músicas</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>+</b> ao lado de uma música ou álbum para adicioná-lo à Fila.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para adicionar a outra playlist, clique primeiro em <b>Tornar ativa</b> nela.</div></div>
+        <div class="row"><div class="mk">•</div><div>Solte arquivos ou uma pasta na janela para substituir a Fila e reproduzir. Segure <b>Shift</b> para adicioná-los ao fim.</div></div>
+      </div>
+      <h2>Playlists inteligentes</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Nova playlist inteligente</b>, adicione regras, dê um nome e salve.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use <b>Editar playlist inteligente</b> para alterá-las depois.</div></div>
+        <div class="row"><div class="mk">•</div><div>Regras em <b>Última reprodução</b> e <b>Data de adição</b> aceitam uma data do seletor ou uma janela como <b>nos últimos 30 dias</b> que mantém a playlist sempre atual.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/playlist-smart-edit.webp" alt="Editando regras de playlist inteligente" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Playlists por BPM</h2>
+      <p class="mb-16">As playlists por BPM usam o BPM de cada música. Ative <b>Detectar andamento e tonalidade</b> em <b>Configurações → Geral</b> para o Luminous calcular o andamento das músicas sem tag de BPM, sem nunca substituir um BPM que você mesmo definiu. Crie suas próprias faixas com uma playlist inteligente.</p>
+      <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
+        <div class="tr th"><div>Categoria</div><div>Faixa de BPM</div></div>
+        <div class="tr"><div>BPM muito lento</div><div>0–60</div></div>
+        <div class="tr"><div>BPM lento</div><div>60–90</div></div>
+        <div class="tr"><div>BPM médio</div><div>90–115</div></div>
+        <div class="tr"><div>BPM acelerado</div><div>115–130</div></div>
+        <div class="tr"><div>BPM alta energia</div><div>130–150</div></div>
+        <div class="tr"><div>BPM extremo</div><div>150+</div></div>
+      </div>
+      <h2>Gerenciar uma playlist</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Dê duplo clique no nome para renomeá-la.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste as linhas para reordenar. Selecione várias para movê-las juntas.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em um cabeçalho de coluna para ordenar ou digite na caixa de filtro para refinar a lista.</div></div>
+        <div class="row"><div class="mk">•</div><div>A playlist lembra a ordenação e reproduz e exporta nessa ordem. Arrastar uma linha em uma playlist ordenada fixa essa ordem como personalizada.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use os botões de remoção para tirar músicas duplicadas ou indisponíveis e <b>Limpar playlist</b> para esvaziá-la.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em um cabeçalho de coluna para adicionar uma coluna <b>Data de adição</b>.</div></div>
+      </div>
+      <h2>Ajustar uma playlist a um tamanho</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Limite de tamanho</b> e escolha um tamanho, como a capacidade do seu pendrive, ou digite o seu.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para contar as músicas pelo tamanho que terão após a conversão para um reprodutor, escolha-o em <b>Calcular tamanhos para</b>. Os tamanhos são estimados até a conversão ocorrer.</div></div>
+        <div class="row"><div class="mk">•</div><div>Uma linha tracejada marca onde as músicas do topo da playlist param de caber, e o cabeçalho mostra quanto do limite elas usam.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ordene a playlist para mudar quais músicas cabem. Em uma playlist criada por você, também é possível arrastar músicas acima ou abaixo da linha.</div></div>
+      </div>
+      <figure class="shot shot-native mb-28">
+        <img src="assets/pt-BR/screenshots/dark/playlist-size-limit.webp" alt="Painel de limite de tamanho da playlist" width="368" height="391" loading="lazy">
+      </figure>
+      <h2>Importar e exportar</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Importe ou exporte playlists .m3u, .m3u8, .pls e .xspf.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ao exportar, escolha <b>Usar caminhos de arquivo relativos (portáteis)</b> para que a playlist continue funcionando em outra pasta ou outro computador.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arquivos de playlist nas suas pastas da biblioteca aparecem em <b>Playlists personalizadas</b> com um selo <b>Arquivo</b>. Edições feitas no Luminous são salvas no arquivo, e alterações feitas no arquivo fora dele aparecem no Luminous. Renomear a playlist renomeia o arquivo, e excluí-la move o arquivo para a lixeira. Uma playlist que lista apenas as músicas da própria pasta do álbum fica de fora.</div></div>
+        <div class="row"><div class="mk">•</div><div>Se a playlist e seu arquivo forem alterados antes do salvamento no Luminous, a playlist pergunta qual manter: escolha <b>Manter versão do Luminous</b> ou <b>Manter versão do arquivo</b>.</div></div>
+      </div>
+    </section>
+
+    <section id="internet-radio" data-section>
+      <h1>Rádio na internet</h1>
+      <p>Sintonize estações ao vivo do mundo inteiro, mesmo que sua biblioteca local esteja vazia.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Primeiro uso:</b> escolha <b>Baixar índice de estações</b> para obter o catálogo público do Radio Browser e pesquisar e filtrar estações off-line.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Descobrir:</b> pesquise por nome, tag, país, idioma ou formato, e ordene por popularidade, votos ou taxa de bits. Defina uma taxa de bits mínima para pular transmissões de baixa qualidade. Escolha <b>Todos os formatos (incl. incompatíveis)</b> no filtro de formato se quiser ver streams em formatos que o mecanismo ainda não reproduz. As estações aparecem em tabela: clique com o botão direito no cabeçalho para escolher as colunas exibidas, como <b>Codec</b>, <b>Popularidade</b> ou <b>Site</b>, clique para ordenar e arraste a borda do cabeçalho para redimensionar.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Minha rádio:</b> pense nela como uma página inicial para rádios. Suas <b>Estações fixadas</b> vêm primeiro, depois suas <b>Playlists de rádio</b>, seguidas de <b>Reproduzidas recentemente</b> ao lado de <b>Estações mais ouvidas da semana</b>, classificadas pelo tempo de escuta. Alterne estações fixadas e playlists de rádio entre cartões e linhas, e arraste as estações fixadas para reordená-las.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Adicionar estações personalizadas:</b> clique em <b>Adicionar estação</b> para adicionar um stream por URL (use <b>Testar conexão</b> antes de salvar). Arquivos de playlist de streaming abertos ou guardados nas suas pastas da biblioteca aparecem como <b>Playlists de rádio</b>, e clicar com o botão direito em uma estação fixada permite editar seus detalhes e testar o stream novamente.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Playlists de rádio:</b> em <b>Descobrir</b>, clique em <b>Nova playlist de rádio</b> para reunir estações por conta própria: clique com o botão direito em qualquer estação e escolha <b>Adicionar à playlist de rádio</b>. Clique em <b>Nova playlist de rádio inteligente</b> para criar uma que se atualiza sozinha por gênero, país, idioma, codec, taxa de bits mínima ou palavra-chave, ou clique em <b>Sugerir da minha biblioteca</b> para combinar estações com os gêneros da sua coleção. Para importar arquivos de estação <code>.m3u</code>, <code>.m3u8</code>, <code>.pls</code> ou <code>.xspf</code>, escolha <b>Importar playlist de rádio</b> no menu <b>⋯</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Fixar uma estação:</b> clique em <b>Fixar</b> em uma estação, ou clique com o botão direito e escolha <b>Fixar estação</b>. Ela entra em <b>Estações fixadas</b> dentro de <b>Minha rádio</b>, onde um clique inicia a reprodução. A aba Início continua dedicada à sua própria biblioteca.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>No ar:</b> quando uma estação informa o que está tocando, você vê a música e o artista na barra de reprodução, no miniplayer, na barra lateral de informações, nos controles de mídia do sistema e na área de notificação. O painel de informações também exibe dados da estação (como site e resumo da Wikipédia ou Wikidata) quando disponíveis. Músicas ouvidas no rádio não recebem scrobbling nem entram nas suas estatísticas.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-20">
+        <img src="assets/pt-BR/screenshots/dark/radio-my-stations.webp" alt="Rádio na internet — Minha rádio" width="1440" height="900" loading="lazy">
+      </figure>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/radio-discover.webp" alt="Rádio na internet — Descobrir" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="stats" data-section>
+      <h1>Estatísticas</h1>
+      <p>Quer saber o que você anda ouvindo? <b>Estatísticas</b> mostra tudo, calculado no seu computador e nunca enviado para lugar algum.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Escolha <b>Últimos 7 dias</b>, <b>Últimos 28 dias</b> ou <b>Último ano</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Veja seus artistas, álbuns, músicas e gêneros mais tocados. Clique em um para abrir.</div></div>
+        <div class="row"><div class="mk">•</div><div>O mapa de calor mostra os minutos ouvidos por dia, junto com sua <b>Sequência atual</b> e <b>Maior sequência</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Horário do dia</b> mostra quando você mais ouve música.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para deixar algo de fora, clique com o botão direito em qualquer lugar e escolha <b>Não incluir nas estatísticas</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique no botão de compartilhar ao lado do total ouvido para compartilhar um resumo das suas estatísticas, ou ao lado de <b>Artistas mais tocados</b>, <b>Álbuns mais tocados</b>, <b>Músicas mais tocadas</b> ou <b>Gêneros mais tocados</b> para compartilhar essa lista como cartão.</div></div>
+      </div>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/stats.webp" alt="Visualização de Estatísticas" width="1330" height="1287" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="share" data-section>
+      <h1>Compartilhar</h1>
+      <p>Transforme o que você está ouvindo em um cartão para publicar ou enviar onde quiser.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito em um álbum, artista, playlist ou música, ou abra o menu da página, e escolha <b>Cartão para compartilhar...</b> — ou use os botões de compartilhar na página <b>Estatísticas</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Escolha uma <b>Proporção</b> (1:1, 9:16, 16:9, 4:3 ou 3:4) e um <b>Tema</b>, Claro ou Escuro.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ative ou desative <b>Informações da música</b>, <b>Informações da biblioteca</b> e <b>Barras</b>. No cartão de um artista, <b>Usar logotipo</b> exibe o logotipo dele no lugar do nome.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Copiar imagem</b> ou <b>Salvar imagem</b> para compartilhar em qualquer lugar.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/share-card.webp" alt="Janela de Cartão para compartilhar" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="lyrics" data-section>
+      <h1>Letras</h1>
+      <p>Ative <b>Letras</b> na barra de reprodução e acompanhe a música: a linha atual se destaca no ritmo certo.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em uma linha para ir direto até ela.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Buscar novamente</b> pesquisa a letra outra vez.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Editar</b> corrige o texto ou o tempo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Letras sem marcações de tempo aparecem como texto simples.</div></div>
+        <div class="row"><div class="mk">•</div><div>Um selo mostra de onde veio a letra: <b>Incorporada</b>, <b>Arquivo auxiliar</b>, <b>Manual</b>, <b>Em cache</b> ou o nome do provedor on-line. O ícone de ajuda dá mais detalhes.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para uma música instrumental, escolha <b>Marcar como instrumental</b> para o Luminous parar de buscar.</div></div>
+        <div class="row"><div class="mk">•</div><div>As letras também aparecem no <a href="#now-playing">miniplayer</a>: use o botão de letras para trocar a capa pela letra ao vivo.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/lyrics.webp" alt="Letras sincronizadas" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="advanced-search" data-section>
+      <h1>Pesquisa avançada</h1>
+      <p>Quando quiser precisão, digite termos <code>campo:valor</code> na barra de pesquisa para filtrar toda a biblioteca. Por exemplo, <code>genre:rock rating:&gt;=4</code> encontra músicas de rock com 4 estrelas ou mais.</p>
+      <figure class="shot mw-700 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/advanced-search.webp" alt="Pesquisa avançada" width="834" height="455" loading="lazy">
+      </figure>
+      <h2>Sintaxe</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Um campo de texto sem operador significa <b>contém</b>: <code>genre:rock</code> encontra qualquer gênero que contenha “rock”.</div></div>
+        <div class="row"><div class="mk">•</div><div>Os sinônimos de gênero se aplicam: se <i>Prog Rock</i> for sinônimo de <i>Progressive Rock</i>, <code>genre:"Progressive Rock"</code> também encontra músicas com a tag <i>Prog Rock</i>, na pesquisa e nas playlists inteligentes. Use <code>genre:=Rock</code> para corresponder apenas ao gênero exato <i>Rock</i> (e não a <i>Prog Rock</i>).</div></div>
+        <div class="row"><div class="mk">•</div><div>Um campo numérico sem operador significa <b>exatamente</b>: <code>year:1994</code> corresponde apenas a 1994.</div></div>
+        <div class="row"><div class="mk">•</div><div>Vários termos precisam corresponder todos ao mesmo tempo: <code>rating:&gt;=4 year:&lt;2000 genre:rock</code>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Palavras sem dois-pontos pesquisam em título, artista e álbum: <code>rating:&gt;=4 "tom cochrane"</code>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Coloque valores com espaços entre aspas: <code>artist:"tom cochrane"</code>. Os nomes dos campos não diferenciam maiúsculas de minúsculas.</div></div>
+      </div>
+      <h2>Operadores</h2>
+      <div class="table mw-460 mb-28" style="--cols: 100px 1fr">
+        <div class="tr th"><div>Símbolo</div><div>Significado</div></div>
+        <div class="tr"><code>=</code><div>igual a</div></div>
+        <div class="tr"><code>!=</code><div>diferente de</div></div>
+        <div class="tr"><code>&gt;</code><div>maior que</div></div>
+        <div class="tr"><code>&gt;=</code><div>maior ou igual a</div></div>
+        <div class="tr"><code>&lt;</code><div>menor que</div></div>
+        <div class="tr"><code>&lt;=</code><div>menor ou igual a</div></div>
+        <div class="tr"><i>(nenhum)</i><div>contém (texto) / igual a (numérico)</div></div>
+      </div>
+      <h2>Campos</h2>
+      <p class="mb-18">Todo campo funciona na barra de pesquisa e como regra de playlist inteligente.</p>
+      <div class="table mw-820 mb-28" style="--cols: 220px 90px 1fr">
+        <div class="tr th"><div>Campo (sinônimos)</div><div>Tipo</div><div>Corresponde a</div></div>
+        <div class="tr"><code>artist</code><div>texto</div><div>Artista (recorre a Artista do álbum)</div></div>
+        <div class="tr"><code>artist_tag</code><div>texto</div><div>Tag de artista</div></div>
+        <div class="tr"><code>country</code><div>texto</div><div>País do artista (código de duas letras, ex.: <code>country:br</code>)</div></div>
+        <div class="tr"><code>album_artist</code><div>texto</div><div>Apenas Artista do álbum</div></div>
+        <div class="tr"><code>album</code><div>texto</div><div>Título do álbum</div></div>
+        <div class="tr"><code>title</code><div>texto</div><div>Título da música</div></div>
+        <div class="tr"><code>genre</code><div>texto</div><div>Gênero</div></div>
+        <div class="tr"><code>composer</code><div>texto</div><div>Compositor</div></div>
+        <div class="tr"><code>key / initial_key</code><div>texto</div><div>Tonalidade musical (ex.: “D”, “Am”, “D♭” ou um código Camelot como “8A”)</div></div>
+        <div class="tr"><code>bpm</code><div>número</div><div>Batidas por minuto</div></div>
+        <div class="tr"><code>year</code><div>número</div><div>Ano de lançamento</div></div>
+        <div class="tr"><code>originalyear / original_year</code><div>número</div><div>Ano de lançamento original (em vez da reedição)</div></div>
+        <div class="tr"><code>rating / stars</code><div>número</div><div>Classificação em estrelas, 0–5</div></div>
+        <div class="tr"><code>playcount / plays</code><div>número</div><div>Número de reproduções</div></div>
+        <div class="tr"><code>skipcount / skips</code><div>número</div><div>Número de pulos</div></div>
+        <div class="tr"><code>lastplayed / last_played</code><div>data</div><div>Data da última reprodução</div></div>
+        <div class="tr"><code>added</code><div>data</div><div>Data de adição</div></div>
+        <div class="tr"><code>track / track_number</code><div>número</div><div>Número da faixa</div></div>
+        <div class="tr"><code>disc / disc_number</code><div>número</div><div>Número do disco</div></div>
+        <div class="tr"><code>bitrate</code><div>número</div><div>Taxa de bits (kbps)</div></div>
+        <div class="tr"><code>samplerate / sample_rate</code><div>número</div><div>Taxa de amostragem (Hz)</div></div>
+        <div class="tr"><code>bitdepth / bit_depth</code><div>número</div><div>Profundidade de bits</div></div>
+        <div class="tr"><code>channels</code><div>número</div><div>Quantidade de canais</div></div>
+        <div class="tr"><code>format</code><div>texto</div><div>Formato de áudio (ex.: <code>flac</code>, <code>mp3</code>, <code>m4a</code>, <code>opus</code>)</div></div>
+        <div class="tr"><code>lossless</code><div>true/false</div><div>Somente formatos sem perdas (<code>true</code>) ou com perdas (<code>false</code>)</div></div>
+        <div class="tr"><code>tempo</code><div>faixa</div><div>Uma faixa de andamento nomeada (<code>tempo:down-tempo</code>, <code>tempo:!=extreme</code>): <code>slow</code>, <code>down-tempo</code>, <code>mid-tempo</code>, <code>uptempo</code>, <code>high-energy</code>, <code>extreme</code>. Músicas sem BPM não correspondem a nenhuma forma</div></div>
+        <div class="tr"><code>compilation</code><div>0/1</div><div>Indicador de coletânea</div></div>
+        <div class="tr"><code>duration / length</code><div>duração</div><div>Duração da música — veja abaixo</div></div>
+      </div>
+      <p class="mb-28"><code>duration</code> aceita segundos (<code>duration:&gt;180</code>), <code>MM:SS</code> (<code>duration:&gt;3:30</code>) ou <code>H:MM:SS</code> (<code>duration:&lt;1:02:03</code>).</p>
+      <p class="mb-28"><code>added</code> e <code>lastplayed</code> aceitam uma data (<code>added:&gt;=2026-01-31</code>) ou um intervalo contado a partir de hoje para trás: <code>-30d</code>, <code>-2w</code>, <code>-6m</code>, <code>-1y</code> (dias, semanas, meses, anos). <code>&gt;=</code> começa no início daquele dia, <code>&lt;=</code> vai até o final dele e <code>=</code> corresponde a qualquer momento daquele dia. <code>added:&gt;=-30d</code> sempre significa os últimos 30 dias. Uma música nunca tocada conta como mais antiga que qualquer data, portanto <code>lastplayed:&lt;-1y</code> a inclui.</p>
+      <p class="mb-28"><code>bitrate</code> e <code>samplerate</code> aceitam unidades: <code>bitrate:&gt;=320k</code> (kbps), <code>samplerate:&gt;=96k</code> (96.000 Hz). Qualquer campo de número ou data também aceita intervalo, com qualquer extremidade opcional: <code>year:1970..1979</code>, <code>bitrate:128k..256k</code>, <code>added:-30d..</code>. Um intervalo cujo início é posterior ao fim não retorna nada.</p>
+      <h2>Salvar uma pesquisa como playlist inteligente</h2>
+      <p class="mb-28">Quando sua pesquisa tiver um termo <code>campo:valor</code>, clique em <b>Abrir criador →</b> na lista suspensa. Cada termo vira uma regra; adicione outras, dê um nome à playlist e salve.</p>
+      <h2>Exemplos</h2>
+      <div class="table mw-700" style="--cols: 1fr 260px">
+        <div class="tr th"><div>Objetivo</div><div>Consulta</div></div>
+        <div class="tr"><div>Músicas de rock com 4+ estrelas anteriores a 2000</div><code>rating:&gt;=4 year:&lt;2000 genre:rock</code></div>
+        <div class="tr"><div>Músicas na tonalidade de Ré (D)</div><code>key:d</code></div>
+        <div class="tr"><div>Músicas de andamento acelerado (120–130 BPM)</div><code>bpm:&gt;=120 bpm:&lt;=130</code></div>
+        <div class="tr"><div>Mistura de palavras e campos</div><code>rating:&gt;=4 "tom cochrane"</code></div>
+        <div class="tr"><div>Apenas álbuns de coletânea</div><code>compilation:1</code></div>
+        <div class="tr"><div>Músicas com mais de 3:30</div><code>duration:&gt;3:30</code></div>
+        <div class="tr"><div>Adicionadas nos últimos 30 dias</div><code>added:&gt;=-30d</code></div>
+        <div class="tr"><div>Não tocadas no último ano (ou nunca)</div><code>lastplayed:&lt;-1y</code></div>
+        <div class="tr"><div>Arquivos sem perdas a 96 kHz ou mais</div><code>lossless:true samplerate:&gt;=96k</code></div>
+        <div class="tr"><div>Músicas dos anos 1970</div><code>year:1970..1979</code></div>
+      </div>
+    </section>
+
+    <section id="advanced-organize" data-section>
+      <h1>Organização avançada</h1>
+      <p>Quer seus arquivos nomeados do seu jeito? Escolha <b>Personalizado</b> na página <a href="#organize">Organizar</a> e escreva seu próprio padrão.</p>
+      <h2>Variáveis de padrão</h2>
+      <p class="mb-18">Combine-as com seu próprio texto. Envolva um trecho em <b>{ }</b> para pulá-lo quando a música não tiver valor; termine com <b>/</b> dentro das chaves para criar uma pasta.</p>
+      <div class="table roomy mw-640 mb-24" style="--cols: 140px 1fr">
+        <div class="tr th">
+          <div>Variável</div>
+          <div>Preenche com</div>
+        </div>
+        <div class="tr"><code>%albumartist</code><div>O artista principal do álbum</div></div>
+        <div class="tr"><code>%artist</code><div>O artista da música</div></div>
+        <div class="tr"><code>%album</code><div>Título do álbum</div></div>
+        <div class="tr"><code>%disc</code><div>Número do disco</div></div>
+        <div class="tr"><code>%disctitle</code><div>Subtítulo do disco, ex.: “BBC Sessions”</div></div>
+        <div class="tr"><code>%track</code><div>Número da faixa</div></div>
+        <div class="tr"><code>%title</code><div>Título da música</div></div>
+        <div class="tr"><code>%year</code><div>Ano de lançamento</div></div>
+        <div class="tr"><code>%genre</code><div>Gênero</div></div>
+        <div class="tr"><code>%track3</code><div>Número da faixa, preenchido para três dígitos</div></div>
+        <div class="tr"><code>%rawtrack</code><div>Número da faixa exatamente como está na tag, sem zeros à esquerda</div></div>
+      </div>
+      <h2>Partes opcionais</h2>
+      <p class="mb-18">Tudo dentro de <b>{ }</b> só é gravado quando a música possui valor para a variável contida ali. Quando não possui, o trecho inteiro é omitido, junto com o texto, espaços e barras dentro das chaves. Assim, <code>{%year - }%album</code> gera “2019 - Reservoir”, ou apenas “Reservoir” para uma música sem ano.</p>
+      <p class="mb-24">Fora das chaves, um valor ausente é substituído por padrão: Artista desconhecido, Álbum desconhecido ou Gênero desconhecido, o nome do arquivo no lugar do título, 1 para o disco e 00 para a faixa. Um ano ausente fica em branco, então <code>%year - %album</code> geraria “ - Reservoir”.</p>
+      <h2>Exemplos</h2>
+      <div class="table roomy mw-640 mb-8" style="--cols: 200px 1fr">
+        <div class="tr"><code>%disc-%track</code><div>2-07</div></div>
+        <div class="tr"><code>Disc %disc</code><div>Disc 2</div></div>
+        <div class="tr"><code>%year - %album</code><div>2019 - Reservoir</div></div>
+        <div class="tr"><code>{%album/}</code><div>Adiciona uma pasta com o nome do álbum somente se a música tiver um</div></div>
+        <div class="tr"><code>{%disc-}%track</code><div>Pula o “1-” quando não há número de disco: 07 ou 1-07</div></div>
+        <div class="tr"><code>{Disc %disc{ - %disctitle}/}</code><div>Uma pasta de disco, com o subtítulo apenas quando existir: Disc 2 - BBC Sessions ou Disc 2</div></div>
+        <div class="tr"><code>{%track }%title</code><div>Adiciona “07 ” antes do título somente se houver número de faixa</div></div>
+        <div class="tr"><code>{%track-}%title</code><div>Adiciona “07-” antes do título somente se houver número de faixa</div></div>
+      </div>
+    </section>
+
+    <section id="general" data-section>
+      <h1>Geral</h1>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Idioma</b>: o idioma de menus, botões, mensagens e deste guia.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Iniciar a semana em</b>: Domingo ou Segunda-feira, para gráficos e estatísticas semanais.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Estilo de classificação das músicas</b>: coração, 5 estrelas ou ambos.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Notificações</b>: escolha como cada tipo de notificação aparece: <b>Padrão</b>, <b>Alta prioridade</b> (permanece até você fechar), <b>Baixa prioridade</b> (fecha sozinha após alguns segundos) ou <b>Desativada</b>. Você também pode clicar em <b>⋯</b> em uma notificação para desativar o tipo, mudar a prioridade ou abrir estas configurações. Para alterações na biblioteca, dispositivos e reprodução, você também pode escolher <b>Agrupar a cada 10 segundos</b>, <b>a cada minuto</b> ou <b>a cada 5 minutos</b>: o Luminous aguarda e mostra uma única notificação somando tudo, como “12 músicas adicionadas”, em vez de uma por item. Erros e avisos sempre aparecem imediatamente.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Playlists automáticas</b>: escolha quais playlists geradas o Luminous mantém: Gênero, Década, Tags de artista, BPM, Idioma, País e Mix do momento. Desativar uma remove suas playlists; reativar reconstrói todas.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Detectar andamento e tonalidade</b> (desativado por padrão): preenche tags de BPM e tonalidade ausentes analisando suas músicas em segundo plano. Lê cada música uma vez, o que pode demorar em bibliotecas grandes ou unidades de rede, e a atividade em disco pode continuar após uma verificação. Um aviso em <b>Configurações → Fontes</b> mostra quantas músicas faltam. Preenche apenas tags vazias e não altera seus arquivos.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/settings-general.webp" alt="Configurações gerais" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="system" data-section>
+      <h1>Sistema</h1>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Saída de áudio</b>: escolha o dispositivo de saída e o mecanismo de driver. No Windows, alterne para <b>Hardware direto (ASIO)</b> para reprodução direta no hardware com baixa latência e troca nativa de taxa de amostragem em DACs externos. <b>Modo exclusivo (WASAPI)</b> ignora o mixer do Windows em qualquer dispositivo de saída para reprodução bit-perfect; se outro aplicativo estiver usando o dispositivo ou o controle exclusivo estiver desativado no Windows, o Luminous toca pela saída compartilhada e informa o motivo. Quando o dispositivo tem controle de volume próprio no hardware, o controle de volume do Luminous o ajusta mantendo o áudio bit-perfect e acompanha mudanças feitas no botão físico do dispositivo ou nas teclas de volume do Windows. No Linux, <b>Hardware direto (ALSA)</b> abre sua placa de som ou DAC USB diretamente, ignorando o PipeWire ou PulseAudio, e reproduz cada música na sua própria taxa de amostragem; o Luminous pede ao PipeWire para liberar o dispositivo e só usa a saída compartilhada se outro aplicativo o mantiver ocupado. O controle de volume do Luminous ajusta diretamente o volume em hardware do dispositivo, mantendo a reprodução bit-perfect, e acompanha alterações externas do alsamixer ou de botões físicos. Controles de volume e atalhos da área de trabalho não se aplicam enquanto o PipeWire tiver liberado a placa.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Limite de volume</b>: ative para limitar o volume máximo que o Luminous pode reproduzir, protegendo sua audição e DACs ou amplificadores de fone de alto ganho, especialmente com saída em Hardware direto ou Modo exclusivo, que ignoram o volume do sistema. Defina o <b>Teto de segurança</b> entre 20% e 95%; o controle de volume, teclas de atalho, teclas de mídia e botões físicos param nesse limite, e a parte acima dele no controle aparece travada. Ativar o limite ou reduzir o teto abaixa imediatamente um volume que esteja acima dele.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Tornar o Luminous o reprodutor de música padrão</b> (Windows): abra Aplicativos Padrão do Windows para escolher quais tipos de arquivo o Luminous abre.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Minimizar para a área de notificação</b>: fechar a janela oculta o Luminous na área de notificação. Clique com o botão direito no ícone da área de notificação para Reproduzir/Pausar, Próxima música e Música anterior.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Iniciar ao fazer login</b>: inicia o Luminous quando você entrar no sistema.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Exportar diagnósticos</b>: salve um arquivo de registro com falhas e erros recentes para anexar a um relato de erro.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Local de armazenamento de dados</b>: onde ficam guardados o banco de dados da biblioteca, o cache de capas e as preferências. O ZIP do Windows roda em <b>Modo portátil</b>, mantendo tudo em uma pasta <code>data</code> ao lado do aplicativo. Pastas de música na mesma unidade a acompanham quando a unidade recebe outra letra em outro computador. No Linux, crie um arquivo vazio chamado <code>portable</code> ao lado do AppImage para fazer o mesmo.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/settings-system.webp" alt="Configurações do sistema" width="1440" height="1100" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="sources" data-section>
+      <h1>Fontes</h1>
+      <h2>Pastas</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Clique em <b>Adicionar pasta</b> para adicionar uma pasta de música. Arquivos novos e alterados aparecem sozinhos.</div></div>
+        <div class="row"><div class="mk">•</div><div>Desative <b>Monitoramento de pastas em tempo real</b> para verificar alterações apenas quando você reexaminar.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Reexaminar biblioteca ao iniciar</b> verifica suas pastas toda vez que o Luminous abre.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Reexaminar biblioteca</b> procura alterações; <b>Forçar verificação completa</b> relê tudo. Ao concluir uma verificação, uma notificação informa quais músicas tiveram tags alteradas fora do Luminous.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Salvar capas e imagens ao lado das suas músicas</b> salva capas como <code>cover.jpg</code> nas pastas dos álbuns e fotos de artistas como <code>artist.jpg</code>. Imagens já existentes na pasta nunca são substituídas.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Sugerir pastas para adicionar à biblioteca</b> controla o cartão em Início que oferece adicionar as pastas dos arquivos que você abriu. Desative para ocultar o cartão ou reative após escolher <b>Ocultar sugestões</b>. Pastas ignoradas com <b>Ignorar pasta</b> continuam ignoradas. <b>Redefinir</b> ao lado torna elegível novamente toda pasta que você escolheu ignorar.</div></div>
+        <div class="row"><div class="mk">•</div><div>Se uma pasta aparecer indisponível porque a letra da unidade mudou ou você moveu as músicas, clique em <b>Localizar…</b> e escolha o novo local. As músicas mantêm reproduções, classificações e playlists.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para mover uma pasta que ainda está disponível, clique em <b>Editar detalhes da pasta</b> e depois em <b>Alterar localização…</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ative <b>Verificar integridade do áudio e autenticidade sem perdas em segundo plano</b> para que o Luminous inspecione arquivos locais silenciosamente em busca de corrupção e indícios de transcodificação com perdas ou upsampling enquanto estiver ocioso.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Metadados on-line bloqueados</b>: clique em <b>Gerenciar lista de bloqueio</b> para revisar ou desbloquear artistas, álbuns ou capas ocultados das buscas on-line de metadados.</div></div>
+      </div>
+      <h2>Música remota</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>WebDAV remoto</b>: transmita do Nextcloud, ownCloud, Synology e outros servidores WebDAV.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Servidores de mídia</b>: conecte um servidor OpenSubsonic como Navidrome, Gonic ou LMS. O Luminous sincroniza a biblioteca dele e pode informar suas reproduções de volta.</div></div>
+        <div class="row"><div class="mk">•</div><div>Músicas remotas são somente leitura: edições de tags e alterações de capa ficam apenas no Luminous.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/settings-folders.webp" alt="Configurações de fontes" width="1440" height="1100" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="integrations" data-section>
+      <h1>Integrações</h1>
+      <p>Todas as integrações são opcionais, então você pode manter qualquer parte do Luminous off-line.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Serviços on-line</b>: a chave geral no canto superior direito. Mude para <b>Off-line</b> e o Luminous não faz solicitações a serviços externos (capas, letras, biografias, ListenBrainz, login do MusicBrainz, presença no Discord e verificações de atualização); letras e capas já salvas continuam aparecendo, e suas bibliotecas Subsonic e WebDAV continuam funcionando.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Scrobbler do ListenBrainz</b>: cole seu <b>Token de usuário</b>, clique em <b>Validar e salvar</b> e ative o scrobbling. Escolha se deseja enviar classificações também. Alterne transmissões de “reproduzindo agora” e pause o scrobbling pelo botão <b>Conectado</b> na barra lateral.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Pausar todo o scrobbling</b> (pelo botão <b>Conectado</b> na barra lateral ou pela área de notificação) interrompe o envio sem desconectar. Reproduções feitas off-line aguardam até você clicar em <b>Sincronizar agora</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>MusicBrainz Picard</b>: o Luminous localiza o Picard ou permite navegar até ele para abrir arquivos diretamente nele.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Last.fm</b>: o Last.fm exige sua própria chave de API, e a chave precisa de uma assinatura Last.fm Pro na conta proprietária. Clique em <b>Criar uma chave de API</b>, insira a chave e o segredo em <b>Chave de API do Last.fm</b> e <b>Segredo compartilhado do Last.fm</b> e clique em <b>Salvar chave</b>. Em seguida, clique em <b>Conectar Last.fm</b>, autorize o Luminous no navegador e clique em <b>Concluir login</b>. Ative <b>Ativar scrobbling do Last.fm</b> para enviar reproduções concluídas e <b>Sincronizar músicas curtidas</b> para manter suas favoritas alinhadas às faixas curtidas. Reproduções feitas off-line ficam na fila e são enviadas ao reconectar.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Discord Rich Presence</b>: mostra o que você está ouvindo no Discord. O aplicativo Discord para desktop precisa estar em execução.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>fanart.tv</b>: busca fotos de artistas e outras imagens que o Luminous não encontra localmente. O Luminous inclui uma chave padrão. Para usar a sua, cole-a e clique em <b>Validar e salvar</b>; <b>Voltar ao padrão</b> restaura a original. Sem chave, fotos de artistas vêm do Deezer ou Wikidata.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/settings-integrations.webp" alt="Configurações de integrações" width="1440" height="1650" loading="lazy">
+      </figure>
+      <h2 id="metadata-enrichment">Biografias, links e mais sobre seus artistas</h2>
+      <p class="mb-16">O painel de informações exibe biografias de artistas, datas, locais de origem, trechos da Wikipédia e links do ListenBrainz. Se um artista ou álbum estiver sem detalhes, veja como preenchê-los:</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>MusicBrainz Picard e MBIDs</b>: o Luminous busca biografias, trechos da Wikipédia e notas da comunidade usando os <b>IDs do MusicBrainz</b> (MBIDs) gravados diretamente nos seus arquivos de áudio. Use o <a href="https://picard.musicbrainz.org">MusicBrainz Picard</a> para identificar e etiquetar seus álbuns. Você pode clicar com o botão direito em qualquer álbum ou música e escolher <b>Abrir no Picard</b>. Depois de etiquetado, o Luminous descobre automaticamente detalhes do artista e links.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Contribuindo com o MusicBrainz</b>: se seu álbum ou artista for pouco conhecido ou ainda não estiver no banco de dados, crie uma conta gratuita em <a href="https://musicbrainz.org">musicbrainz.org</a> para adicionar informações do lançamento e lista de faixas. Depois de adicionar ao MusicBrainz, você pode etiquetar seus arquivos no Picard para trazer os detalhes para o Luminous e ajudar outros ouvintes também.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Arquivos auxiliares locais</b>: você também pode manter suas próprias biografias e letras off-line, sem serviços externos. Coloque um arquivo <code>artist.md</code> na pasta do artista ou <code>album.md</code> na pasta do álbum para fornecer descrições em Markdown. O Luminous exibe esses arquivos no painel de informações e dá prioridade ao seu texto antes de qualquer conteúdo buscado on-line. Para letras, coloque um arquivo <code>.lrc</code>, <code>.vtt</code> ou <code>.srt</code> ao lado do arquivo da música.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Integração com fanart.tv</b>: a chave integrada do <a href="https://fanart.tv">fanart.tv</a> busca logotipos de bandas, banners de fundo e retratos em alta resolução. Para usar sua própria chave pessoal gratuita, adicione-a em <b>Configurações → Integrações</b>. Sem chave, fotos básicas de artistas vêm do Deezer ou Wikidata.</div></div>
+      </div>
+    </section>
+
+    <section id="organize" data-section>
+      <h1>Organizar</h1>
+      <p>Uma biblioteca arrumada, sem trabalho manual. O Luminous renomeia e move seus arquivos para corresponder às tags, e nada muda até você clicar em <b>Organizar músicas</b>.</p>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>Escolha um padrão: <b>Padrão</b>, <b>Alternativo</b> ou <b>Personalizado</b> para escrever o seu próprio. Cada cartão mostra as pastas que cria e como os arquivos são nomeados. A árvore abaixo mostra uma prévia do resultado.</div></div>
+        <div class="row"><div class="mk">2</div><div>Escolha um destino: a pasta original da biblioteca ou <b>Personalizada...</b> para selecionar outra.</div></div>
+        <div class="row"><div class="mk">3</div><div>Escolha se deseja mover arquivos auxiliares, substituir espaços por sublinhados e remover acentos.</div></div>
+        <div class="row"><div class="mk">4</div><div>Confira a visualização. Ela lista apenas os arquivos que serão movidos, com o local antigo e o novo.</div></div>
+        <div class="row"><div class="mk">5</div><div>Clique em <b>Organizar músicas</b> (ou pressione <kbd>Enter</kbd>). Uma janela de confirmação mostra a contagem exata de arquivos e pastas que serão movidos, além dos detalhes de limpeza de pastas vazias e arquivos auxiliares, antes de qualquer arquivo sair do lugar.</div></div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Modelos em rascunho</b>: alterar um padrão não muda nada até você confirmar. Se a Organização automática estiver ativada, ela pausa enquanto você edita, para que um padrão inacabado nunca seja aplicado em segundo plano. Você pode voltar ao padrão salvo a qualquer momento.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Prontidão de tags e curadoria</b>: músicas sem alguma tag exigida pelo padrão (como Artista, Álbum ou Número da faixa) aguardam em uma seção de revisão, com editores de tags ali mesmo, em vez de irem para uma pasta Desconhecido.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Comparar edições duplicadas</b>: se você tiver várias cópias da mesma gravação, clique em <b>Comparar</b> para ver detalhes de áudio e caminhos de arquivo. Ao mesclar, seu histórico de reprodução, classificações, favoritas, tags e posições em playlists passam para a cópia mantida.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Painel de curadoria da biblioteca</b>: um painel discreto abaixo da visualização de arquivos aponta álbuns sem capa ou números de faixa, músicas sem tags essenciais e avisos de procedência do áudio, cada um com um botão para resolver: editar o álbum, abrir no Picard ou revisar as tags.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Áudio corrompido e ilegível</b>: músicas que falham na decodificação ou na verificação do arquivo também aparecem no painel, para você encontrar arquivos danificados antes que interrompam uma reprodução.</div></div>
+        <div class="row"><div class="mk">•</div><div>Ative <b>Organização automática</b> no canto superior direito (ou em <b>Configurações → Fontes</b>) para o Luminous renomear e mover músicas novas e edições de tags automaticamente em segundo plano. Um aviso explica o que acontecerá antes de começar.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Limpar biblioteca</b> remove músicas ausentes, pastas vazias e entradas duplicadas.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Limpar tags</b> encontra lixo de tags na sua biblioteca: links promocionais em comentários, assinaturas de codificador, dados de volume do iTunes e tags ID3v1 antigas. Desmarque o que quiser manter e clique em <b>Remover selecionados</b>. Título, artista, álbum, letras, capa e outras tags principais nunca são alterados. A verificação e a remoção rodam em segundo plano; clique em <b>Executar em segundo plano</b> para continuar usando o Luminous e depois em <b>Revisar</b> na notificação ao concluir. O mesmo botão no editor de tags limpa uma única música.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Pasta ou unidade ausente</b>: se grande parte das músicas de uma pasta sumir de uma vez, como ao desconectar um HD externo, o Luminous as mantém na biblioteca e mostra um aviso. Clique em <b>Revisar</b> e depois em <b>Manter músicas</b> para aguardar a unidade voltar, ou em <b>Remover músicas</b> para removê-las. <b>Limpar biblioteca</b> faz a mesma pergunta antes de remover.</div></div>
+        <div class="row"><div class="mk">•</div><div>Para escrever seu próprio padrão, veja <a href="#advanced-organize">Organização avançada</a>.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/organize.webp" alt="Página Organizar" width="1440" height="1600" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="equalizer" data-section>
+      <h1>Equalizador</h1>
+      <p>Encontre-o em <b>Configurações → Equalizador</b>. Toda alteração vale na hora, até no meio da música.</p>
+      <h2>10 bandas</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Ative <b>Ativar EQ</b> e escolha uma predefinição ou molde sua própria curva.</div></div>
+        <div class="row"><div class="mk">•</div><div>Arraste um controle deslizante para reforçar ou atenuar aquela frequência, até ±20&nbsp;dB.</div></div>
+        <div class="row"><div class="mk">•</div><div>Reduza a <b>Pré-amplificação</b> ao aplicar reforços, para que trechos altos não distorçam.</div></div>
+        <div class="row"><div class="mk">•</div><div>Os modos 10 bandas e Paramétrico mantêm bandas, pré-amplificação e predefinições separados, portanto alternar entre eles nunca muda o outro.</div></div>
+        <div class="row"><div class="mk">•</div><div>O equalizador lembra os ajustes para cada dispositivo de reprodução. O título exibe o dispositivo ao qual se aplicam, e trocar de saída restaura a curva daquele dispositivo.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/equalizer.webp" alt="Equalizador de 10 bandas" width="1440" height="1500" loading="lazy">
+      </figure>
+      <h2>Paramétrico</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Arraste um nó para definir frequência e ganho. Role sobre ele para alargar ou estreitar a banda (Q).</div></div>
+        <div class="row"><div class="mk">•</div><div>Dê duplo clique no gráfico para adicionar uma banda, até 20. A tabela abaixo lista tipo, valores e interruptor de cada banda.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Zerar bandas</b> volta à resposta plana.</div></div>
+        <div class="row"><div class="mk">•</div><div>O menu <b>⋯</b> ao lado da predefinição reúne as ações de predefinição:
+        <div class="nested">
+          <div>– <b>Importar…</b> carrega um perfil de correção de fone de ouvido (veja abaixo).</div>
+          <div>– <b>Exportar…</b> salva as bandas e a pré-amplificação como arquivo do Equalizer APO.</div>
+          <div>– <b>Salvar como…</b> guarda as bandas atuais como predefinição própria em <b>Minhas predefinições</b>.</div>
+          <div>– <b>Renomear</b> e <b>Excluir</b> gerenciam suas próprias predefinições.</div>
+        </div></div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/equalizer-parametric.webp" alt="Equalizador paramétrico com o menu de ações de predefinição aberto" width="800" height="917" loading="lazy">
+      </figure>
+      <h2>Corrija seus fones de ouvido</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Encontre seu fone de ouvido no <a href="https://autoeq.app" target="_blank" rel="noopener">AutoEq</a>, escolha <b>EqualizerAPO ParametricEq</b> como aplicativo de equalizador e baixe o arquivo de configurações.</div></div>
+        <div class="row"><div class="mk">•</div><div>No modo Paramétrico, escolha <b>Importar…</b> no menu <b>⋯</b> e clique em <b>Escolher arquivo…</b> ou cole o texto.</div></div>
+        <div class="row"><div class="mk">•</div><div>O perfil é salvo em <b>Minhas predefinições</b> e aplicado imediatamente. Se o Luminous não puder reproduzi-lo com exatidão, ele aponta a linha com problema e não altera nada.</div></div>
+      </div>
+      <h2>Normalização de volume</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Ative para igualar o volume entre as músicas.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Nível alvo</b> define o quão alto tudo é reproduzido.</div></div>
+        <div class="row"><div class="mk">•</div><div>Escolha <b>Normalizar por</b> <b>Álbum</b> para preservar as diferenças de volume entre músicas do mesmo álbum.</div></div>
+        <div class="row"><div class="mk">•</div><div>Músicas ainda não analisadas usam suas tags ReplayGain ou o <b>Ganho padrão</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Quer ver detalhes técnicos, como o padrão de bandas ISO&nbsp;266 ou como a intensidade sonora é medida? Clique no ícone <b>ⓘ</b> ao lado do controle.</div></div>
+      </div>
+      <h2>Fade e crossfade na reprodução</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Fade ao pausar/parar</b> abaixa o volume suavemente em vez de cortar de uma vez.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Crossfade manual entre músicas</b> mistura as faixas quando você pula; <b>Crossfade automático entre músicas</b> faz a transição quando a música termina.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Preservar reprodução contínua no mesmo álbum</b> mantém álbuns ao vivo e conceituais sem pausas.</div></div>
+      </div>
+    </section>
+
+    <section id="ui-themes" data-section>
+      <h1>Temas de interface</h1>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/themes.webp" alt="Seletor de temas" width="1440" height="900" loading="lazy">
+      </figure>
+      <h2>Vista o app de acordo com seu humor</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Luminous</b> colore o aplicativo inteiro a partir da capa do álbum em reprodução. Gostou de um resultado? Salve como tema personalizado. As superfícies compartilham um tom, e o destaque pode puxar outra cor da capa.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Sistema</b> acompanha o tema claro ou escuro do sistema. Use os botões <b>Claro</b>, <b>Escuro</b> e <b>Sistema</b> no cartão para fixar um.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em qualquer tema dos <b>Temas predefinidos</b> para alternar para ele.</div></div>
+        <div class="row"><div class="mk">•</div><div>Nos demais temas, o brilho da barra de reprodução assume a cor da capa em execução.</div></div>
+      </div>
+      <h2>Temas de apoio — complementos (somente versão da Microsoft Store)</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Temas extras com arte e animação próprias. Clique no botão do cartão (<b>Comprar por…</b>, <b>Obter gratuitamente</b> ou <b>Obter</b>) para adicionar um e depois clique no cartão para usá-lo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Não vê sua compra? Clique em <b>Verificar compras</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Temas complementares mantêm suas próprias cores; eles não podem ser editados.</div></div>
+      </div>
+      <h2>Crie o seu próprio</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Abra o <b>Criador de tema personalizado</b> para escolher suas próprias cores.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use <b>Importar tema</b> para adicionar um tema de um arquivo. Cada cartão de tema personalizado pode ser editado, exportado ou excluído.</div></div>
+      </div>
+      <h2>Movimento</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Com a opção de reduzir movimento ativada no sistema, animações deslizantes viram transições suaves.</div></div>
+      </div>
+    </section>
+
+    <section id="shortcuts" data-section>
+      <h1>Atalhos de teclado</h1>
+      <div class="kb-label">Reprodução</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>Espaço</kbd></div><div>Reproduzir / pausar</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>←</kbd></div><div>Música anterior</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>→</kbd></div><div>Próxima música</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>↑</kbd></div><div>Aumentar volume</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>↓</kbd></div><div>Diminuir volume</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Page Up</kbd></div><div>Voltar 10 s</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Page Down</kbd></div><div>Avançar 10 s</div></div>
+      </div>
+      <div class="kb-label">Navegação</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>L</kbd><span class="kb-or">ou</span><kbd>Ctrl</kbd><kbd>F</kbd><span class="kb-or">ou</span><kbd>/</kbd></div><div>Focar a barra de pesquisa</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Esc</kbd></div><div>Fechar lista suspensa da pesquisa ou limpar seleção</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>O</kbd></div><div>Abrir música</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>[</kbd></div><div>Voltar</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>]</kbd></div><div>Avançar</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>A</kbd></div><div>Selecionar tudo na lista atual</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Backspace</kbd><span class="kb-or">ou</span><kbd>Alt</kbd><kbd>↑</kbd></div><div>Subir uma pasta em Arquivos</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Alt</kbd><kbd>↑</kbd><span class="kb-or">/</span><kbd>Alt</kbd><kbd>↓</kbd></div><div>Reordenar um item fixado na barra lateral</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Delete</kbd><span class="kb-or">ou</span><kbd>Backspace</kbd></div><div>Remover músicas selecionadas de uma playlist</div></div>
+      </div>
+      <div class="kb-label">Layout e visualização</div>
+      <div class="kb-table">
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>1</kbd></div><div>Alternar barra lateral esquerda</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>2</kbd></div><div>Alternar capa de álbum imersiva</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>4</kbd></div><div>Alternar visualizador imersivo</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>3</kbd><span class="kb-or">ou</span><kbd>Ctrl</kbd><kbd>I</kbd></div><div>Alternar painel de informações</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>M</kbd></div><div>Alternar miniplayer</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>F</kbd><span class="kb-or">ou</span><kbd>F11</kbd></div><div>Alternar tela cheia</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Esc</kbd></div><div>Sair da tela cheia</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>[</kbd></div><div>Visualizador anterior</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>]</kbd></div><div>Próximo visualizador</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></div><div>Abrir configurações do Equalizador</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>,</kbd></div><div>Abrir Configurações</div></div>
+      <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>/</kbd></div><div>Mostrar esta lista</div></div>
+      </div>
+      <div class="footnote">Botões laterais do mouse e teclas dedicadas de voltar/avançar do navegador também navegam no histórico. Teclas de mídia do teclado ou dispositivo também controlam a reprodução.</div>
+    </section>
+
+    <section id="about" data-section>
+      <h1>Sobre e créditos</h1>
+      <p class="note">Olá! Eu sou Eric, desenvolvedor sênior canadense por trás do Luminous. Gosto muito de trabalhar neste aplicativo e espero que isso transpareça. Fique à vontade para mandar um oi e compartilhar sua opinião. Você me encontra em <a href="https://esoltys.dev" target="_blank" rel="noopener">esoltys.dev</a>.</p>
+      <span class="signature" role="img" aria-label="Eric"></span>
+      <p>O código-fonte está no <a href="https://github.com/esoltys/luminous" target="_blank" rel="noopener">GitHub</a>, com os créditos de todas as bibliotecas usadas pelo Luminous e a licença sob a qual ele é compartilhado. Código aberto significa, para mim, poder aprender e construir sobre o que veio antes.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Atualizações</b>: verifique se há uma nova versão e escolha o que fazer quando uma sair. Instalações da Microsoft Store são atualizadas automaticamente.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/pt-BR/screenshots/dark/settings-about.webp" alt="Sobre e créditos" width="1440" height="950" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="context-menus" data-section>
+      <h1>Você sabia?</h1>
+      <p>Clique com o botão direito em quase qualquer item do Luminous (músicas, álbuns, artistas, playlists, gêneros, itens fixados) para ver mais opções.</p>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Para ordenar músicas por um campo, exiba primeiro a coluna dele: clique com o botão direito em um cabeçalho de coluna, ative a coluna e depois clique no cabeçalho. Clique de novo para inverter a ordem.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique com o botão direito no coração para marcar uma música como não gostei. Clique com o botão direito novamente para limpar a marcação.</div></div>
+        <div class="row"><div class="mk">•</div><div>Dê duplo clique em um álbum para reproduzi-lo.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use Shift+clique para selecionar um intervalo, Ctrl+clique para adicionar linhas e <kbd>Ctrl</kbd><kbd>A</kbd> para selecionar tudo na lista. Uma barra de ações exibe então <b>Reproduzir selecionadas</b>, <b>Adicionar à playlist</b> e <b>Limpar seleção</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>Solte arquivos ou pastas na janela para reproduzi-los na mesma hora.</div></div>
+        <div class="row"><div class="mk">•</div><div>Clique em um item fixado na barra lateral e pressione <kbd>Alt</kbd><kbd>↑</kbd> ou <kbd>Alt</kbd><kbd>↓</kbd> para movê-lo para cima ou para baixo.</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
