@@ -491,9 +491,10 @@
 
     <div
       data-walkthrough-target="player-bar-controls"
-      class="flex flex-col items-center gap-1.5 min-w-0 flex-1 xs:ml-auto sm:ml-0 md:w-1/3 md:flex-none max-w-[600px]"
+      class="flex flex-col items-center gap-1.5 min-w-0 flex-1 xs:ms-auto sm:ms-0 md:w-1/3 md:flex-none max-w-[600px]"
     >
-      <div class="flex items-center gap-3 md:gap-5">
+      <!-- Keep media transport controls and seek timeline left-to-right even in RTL locales. -->
+      <div dir="ltr" class="flex items-center gap-3 md:gap-5">
         {#if !windowLayoutStore.isRightPanelAutoHidden}
           <div
             transition:collapseFade={{ duration: 250 }}
@@ -600,6 +601,7 @@
 
       {#if !windowLayoutStore.isPlayerBarCompact}
         <div
+          dir="ltr"
           class="relative flex items-center gap-2.5 w-full text-[10px] text-brand-text-secondary"
         >
           <!-- Quality indicator badge (opens pipeline popover on click) -->

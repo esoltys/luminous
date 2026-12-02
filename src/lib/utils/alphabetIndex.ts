@@ -74,8 +74,8 @@ export function extractBucketLetter(str: string | null | undefined, locale = "en
   const trimmed = str.trim();
   if (!trimmed) return "#";
 
-  // Strip leading punctuation/quotes/brackets
-  const cleaned = trimmed.replace(/^["'([{‘“«\s]+/, "");
+  // Strip leading punctuation/quotes/brackets (including CJK quotes/brackets)
+  const cleaned = trimmed.replace(/^["'([{‘“«「『《（【\s]+/, "");
   if (!cleaned) return "#";
 
   const lang = (locale || "en").toLowerCase().split("-")[0];

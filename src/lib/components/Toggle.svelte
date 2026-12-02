@@ -28,7 +28,7 @@
 <div class="flex items-center gap-2 shrink-0">
   {#if showOnOffLabel}
     <span
-      class="text-xs font-medium text-brand-text-secondary text-right whitespace-nowrap min-w-[4.5rem]"
+      class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap min-w-[4.5rem]"
     >
       {checked ? (onText ?? i18n.t("common.on")) : (offText ?? i18n.t("common.off"))}
     </span>
@@ -47,8 +47,8 @@
   >
     <span
       class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform {checked
-        ? 'translate-x-6'
-        : 'translate-x-1'}"
+        ? 'translate-x-6 rtl:-translate-x-6'
+        : 'translate-x-1 rtl:-translate-x-1'}"
     ></span>
   </button>
 </div>

@@ -72,7 +72,7 @@
       <LoadingSpinner label={i18n.t("help.loading", {}, "Loading user guide...")} />
     </div>
   {/if}
-  <div class="absolute top-4 right-6 z-20 flex flex-wrap justify-end gap-2">
+  <div class="absolute top-4 end-6 z-20 flex flex-wrap justify-end gap-2">
     {#each supportLinks as link (link.key)}
       {@const label = i18n.t(link.key, {}, link.fallback)}
       <Button

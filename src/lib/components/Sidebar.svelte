@@ -177,7 +177,7 @@
       <Icon class="w-5 h-5" />
       {#if opts.updateBadge}
         <span
-          class="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-current/20 border border-current/30 text-current flex items-center justify-center"
+          class="absolute top-0.5 end-0.5 p-0.5 rounded-full bg-current/20 border border-current/30 text-current flex items-center justify-center"
         >
           <ArrowUp class="w-2.5 h-2.5 stroke-[2.5]" />
         </span>
@@ -186,7 +186,7 @@
       <div class="w-7 h-7 flex items-center justify-center shrink-0">
         <Icon class="w-4 h-4" />
       </div>
-      <span class="truncate whitespace-nowrap flex-1 text-left">{label}</span>
+      <span class="truncate whitespace-nowrap flex-1 text-start">{label}</span>
       {#if opts.updateBadge}
         <span
           class="px-1.5 py-0.5 rounded-full bg-current/15 border border-current/25 text-current flex items-center gap-0.5 text-[10px] font-bold"
@@ -397,7 +397,7 @@
                and the backend's rule sync removes anything added by hand. -->
             {#if dragExpandedCustom && playlistsStore.customPlaylists.length > 0}
               <div
-                class="pl-4 pr-1 py-0.5 space-y-0.5 border-l border-brand-accent/30 my-0.5"
+                class="ps-4 pe-1 py-0.5 space-y-0.5 border-s border-brand-accent/30 my-0.5"
                 transition:slide={{ duration: 150 }}
               >
                 {#each playlistsStore.customPlaylists as pl (pl.id)}
@@ -506,7 +506,7 @@
             <div class="relative flex items-center justify-center">
               <Lightning class="{layoutCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0" />
               <span
-                class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border {scrobblingPaused
+                class="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border {scrobblingPaused
                   ? 'bg-transparent border-brand-text-primary'
                   : 'bg-brand-text-primary border-brand-sidebar'}"
                 data-testid="musicbrainz-status-dot"
@@ -516,7 +516,7 @@
             </div>
           </div>
           {#if !layoutCollapsed}
-            <span class="truncate text-left flex-1 min-w-0">
+            <span class="truncate text-start flex-1 min-w-0">
               {i18n.t("sidebar.connected", {}, "Connected")}
             </span>
           {/if}
@@ -535,7 +535,7 @@
             <LightningSlash class="{layoutCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0" />
           </div>
           {#if !layoutCollapsed}
-            <span class="truncate text-left flex-1 min-w-0">
+            <span class="truncate text-start flex-1 min-w-0">
               {i18n.t("sidebar.connectIntegrations", {}, "Connect...")}
             </span>
           {/if}
