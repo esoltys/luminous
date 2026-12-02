@@ -138,4 +138,14 @@ describe("alphabetIndex.ts — buildAlphabetIndex (#1973)", () => {
     expect(getJumpIndex("B")).toBe(3);
     expect(getJumpIndex("Q")).toBe(4);
   });
+
+  it("derives buckets for Arabic, Hindi (Devanagari), Simplified Chinese, and Portuguese items", () => {
+    expect(extractBucketLetter("فيروز", "ar")).toBe("ف");
+    expect(extractBucketLetter("«أم كلثوم»", "ar")).toBe("أ");
+    expect(extractBucketLetter("अरिजीत सिंह", "hi")).toBe("अ");
+    expect(extractBucketLetter("《夜曲》", "zh-Hans")).toBe("夜");
+    expect(extractBucketLetter("「晴天」", "zh-Hans")).toBe("晴");
+    expect(extractBucketLetter("Caetano Veloso", "pt-BR")).toBe("C");
+    expect(extractBucketLetter("Águas de Março", "pt-BR")).toBe("A");
+  });
 });

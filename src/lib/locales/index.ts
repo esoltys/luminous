@@ -1,3 +1,4 @@
+import { ar } from "./ar";
 import { de } from "./de";
 import { en } from "./en";
 import { enGB } from "./en-GB";
@@ -5,9 +6,12 @@ import { enUS } from "./en-US";
 import { es } from "./es";
 import { fr } from "./fr";
 import { frFR } from "./fr-FR";
+import { hi } from "./hi";
 import { it } from "./it";
+import { ptBR } from "./pt-BR";
 import { ru } from "./ru";
 import { uk } from "./uk";
+import { zhHans } from "./zh-Hans";
 
 export type Messages = { [key: string]: string | Messages };
 
@@ -17,6 +21,8 @@ export interface LocaleDef {
   messages: Messages;
   /** Tried for a key this locale lacks, before the base locale. */
   fallback?: string;
+  /** Text direction for `<html dir>`; defaults to `"ltr"`. */
+  dir?: "ltr" | "rtl";
 }
 
 /** Complete catalog every other locale is measured against and falls back to. */
@@ -25,8 +31,13 @@ export const BASE_LOCALE = "en-CA";
 /**
  * Every shipped UI locale. A new language is one catalog file plus one entry here;
  * `Locale`, the Settings list, and the saved-setting check all derive from it.
+ *
+ * Ordering matters when a language has multiple regional variants: the first entry for
+ * a base language is the default for bare-tag fallback in `resolveLocale` and for primary
+ * guide assets (`en-CA` before `en-GB`/`en-US`, `fr-CA` before `fr`).
  */
 export const LOCALES = [
+  { tag: "ar", messages: ar, dir: "rtl" },
   { tag: "de", messages: de },
   { tag: "en-CA", messages: en },
   { tag: "en-GB", messages: enGB, fallback: "en-CA" },
@@ -34,9 +45,12 @@ export const LOCALES = [
   { tag: "es", messages: es },
   { tag: "fr-CA", messages: fr },
   { tag: "fr", messages: frFR },
+  { tag: "hi", messages: hi },
   { tag: "it", messages: it },
+  { tag: "pt-BR", messages: ptBR },
   { tag: "ru", messages: ru },
   { tag: "uk", messages: uk },
+  { tag: "zh-Hans", messages: zhHans },
 ] as const satisfies readonly LocaleDef[];
 
 export type Locale = (typeof LOCALES)[number]["tag"];
@@ -48,6 +62,11 @@ const byTag = new Map<string, LocaleDef>(LOCALES.map((def) => [def.tag, def]));
 
 export function isLocale(tag: unknown): tag is Locale {
   return typeof tag === "string" && byTag.has(tag);
+}
+
+/** Text direction (`"rtl"` or `"ltr"`) for a registered locale tag. */
+export function localeDir(tag: string): "ltr" | "rtl" {
+  return byTag.get(tag)?.dir ?? "ltr";
 }
 
 /** Maps a `language` value saved by a pre-registry build to its tag, or null if unknown. */
@@ -122,7 +141,19 @@ export function resolveLocale(preferred: readonly string[]): Locale {
 }
 
 /** User guide languages shipped in `docs/user-guide/luminous-user-guide-{code}.html`: one per UI language. */
-export const MANUAL_LANGUAGES = ["EN", "FR", "DE", "ES", "IT", "RU", "UK"] as const;
+export const MANUAL_LANGUAGES = [
+  "EN",
+  "FR",
+  "DE",
+  "ES",
+  "IT",
+  "RU",
+  "UK",
+  "PT",
+  "HI",
+  "ZH",
+  "AR",
+] as const;
 
 export type ManualLanguage = (typeof MANUAL_LANGUAGES)[number];
 
@@ -145,6 +176,10 @@ const LEGAL_SECTION_ANCHORS: Record<ManualLanguage, string> = {
   IT: "italiano",
   RU: "русский",
   UK: "українська",
+  PT: "português",
+  HI: "हिन्दी",
+  ZH: "简体中文",
+  AR: "العربية",
 };
 
 /** URL of the Terms or Privacy document on GitHub, opened at the section for `tag`'s language. */

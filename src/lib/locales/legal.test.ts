@@ -21,6 +21,11 @@ describe("resolveLocale", () => {
     expect(resolveLocale(["fr-BE"])).toBe("fr");
     expect(resolveLocale(["uk-UA"])).toBe("uk");
     expect(resolveLocale(["en-AU"])).toBe("en-CA");
+    expect(resolveLocale(["pt-PT"])).toBe("pt-BR");
+    expect(resolveLocale(["hi-IN"])).toBe("hi");
+    expect(resolveLocale(["zh-CN"])).toBe("zh-Hans");
+    expect(resolveLocale(["zh-TW"])).toBe("zh-Hans");
+    expect(resolveLocale(["ar-EG"])).toBe("ar");
   });
 
   it("takes the first preference that matches anything", () => {
@@ -29,7 +34,7 @@ describe("resolveLocale", () => {
 
   it("gives the base locale for an empty or unsupported list", () => {
     expect(resolveLocale([])).toBe("en-CA");
-    expect(resolveLocale(["ja", "zh-Hans"])).toBe("en-CA");
+    expect(resolveLocale(["ja", "ko-KR"])).toBe("en-CA");
     expect(resolveLocale([""])).toBe("en-CA");
   });
 });
@@ -49,6 +54,18 @@ describe("legal documents", () => {
     );
     expect(legalDocUrl("terms", "uk")).toBe(
       "https://github.com/esoltys/luminous/blob/main/TERMS.md#" + encodeURIComponent("українська"),
+    );
+    expect(legalDocUrl("terms", "pt-BR")).toBe(
+      "https://github.com/esoltys/luminous/blob/main/TERMS.md#" + encodeURIComponent("português"),
+    );
+    expect(legalDocUrl("privacy", "hi")).toBe(
+      "https://github.com/esoltys/luminous/blob/main/PRIVACY.md#" + encodeURIComponent("हिन्दी"),
+    );
+    expect(legalDocUrl("terms", "zh-Hans")).toBe(
+      "https://github.com/esoltys/luminous/blob/main/TERMS.md#" + encodeURIComponent("简体中文"),
+    );
+    expect(legalDocUrl("privacy", "ar")).toBe(
+      "https://github.com/esoltys/luminous/blob/main/PRIVACY.md#" + encodeURIComponent("العربية"),
     );
   });
 

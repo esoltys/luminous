@@ -2,7 +2,7 @@
 
 Moved out of `AGENTS.md`; read this before editing the in-app manual.
 
-- The in-app Help view loads the user manual from `docs/user-guide/`: one `luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK}.html` per UI language plus shared `guide.css` / `guide.js`. It is plain HTML/CSS/JS maintained in this repo — edit it directly.
+- The in-app Help view loads the user manual from `docs/user-guide/`: one `luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html` per UI language plus shared `guide.css` / `guide.js`. It is plain HTML/CSS/JS maintained in this repo — edit it directly.
 - Update every guide together in the same change, like locale strings.
 - Write it in the Luminous voice (`VOICE.md` in the `luminous-posts` repo): a friendly person helping you enjoy your own collection. Plain second person, invitational headings ("Bring in your collection", "Dress it up to match your mood"), no eyebrow label above a heading, no marketing intensifiers. UI labels, shortcuts and search syntax stay exact.
 - It must work offline: no CDN scripts, web fonts or other remote requests. Colours come from the app's theme variables (`guide.js` mirrors them from the parent window), so don't hard-code a palette.

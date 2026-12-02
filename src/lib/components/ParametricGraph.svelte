@@ -242,7 +242,9 @@
 </script>
 
 <div class="flex flex-col gap-2">
+  <!-- Frequency axis (20Hz-20kHz) and pl-9 dB axis labels stay left-to-right even in RTL locales. -->
   <div
+    dir="ltr"
     class="bg-brand-main border border-brand-border rounded-xl p-3 pl-9 pb-6 relative select-none"
   >
     <!-- svelte-ignore a11y_no_static_element_interactions -->

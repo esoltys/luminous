@@ -1,6 +1,6 @@
-# Privacy Policy for Luminous Music Player / Politique de confidentialité / Datenschutzerklärung / Política de privacidad / Informativa sulla privacy / Политика конфиденциальности / Політика конфіденційності
+# Privacy Policy for Luminous Music Player / Politique de confidentialité / Datenschutzerklärung / Política de privacidad / Informativa sulla privacy / Политика конфиденциальности / Політика конфіденційності / Política de Privacidade / गोपनीयता नीति / 隐私政策 / سياسة الخصوصية
 
-[English](#english) • [Français](#français) • [Deutsch](#deutsch) • [Español](#español) • [Italiano](#italiano) • [Русский](#русский) • [Українська](#українська)
+[English](#english) • [Français](#français) • [Deutsch](#deutsch) • [Español](#español) • [Italiano](#italiano) • [Русский](#русский) • [Українська](#українська) • [Português](#português) • [हिन्दी](#हिन्दी) • [简体中文](#简体中文) • [العربية](#العربية)
 
 ---
 
@@ -337,3 +337,195 @@ Luminous **не** збирає, не зберігає, не передає і н
 Якщо у вас є запитання щодо цієї політики конфіденційності або Luminous, відкрийте запит (issue) на GitHub:
 * **Репозиторій**: [github.com/esoltys/luminous](https://github.com/esoltys/luminous)
 * **Автор**: Eric James Soltys
+
+---
+
+## Português
+
+### Política de Privacidade do Luminous Music Player
+
+**Última atualização:** 5 de outubro de 2026
+
+O Luminous ("o Aplicativo") foi projetado como um reprodutor de áudio local-first e focado em privacidade. Acreditamos que sua coleção de músicas, seus hábitos de escuta e seus metadados pessoais pertencem exclusivamente a você.
+
+---
+
+#### 1. Coleta e Uso de Informações
+
+O Luminous **não** coleta, armazena, transmite ou monetiza quaisquer dados pessoais, análises de uso, cookies de rastreamento ou telemetria, exceto pelas solicitações opcionais de complementos descritas na seção 2.
+
+* **Dados Locais**: Todos os índices da biblioteca de músicas, playlists, predefinições do equalizador, histórico de reprodução e preferências do aplicativo são armazenados localmente no seu dispositivo em um banco de dados isolado.
+* **Sem Contas de Usuário**: O Luminous não exige cadastro nem criação de conta. Se você optar por conectar uma conta externa (como MusicBrainz ou ListenBrainz), suas credenciais de autenticação e tokens permanecerão exclusivamente no seu dispositivo.
+
+---
+
+#### 2. Solicitações de Rede e Serviços Externos
+
+O Luminous opera off-line por padrão. Solicitações de rede opcionais são feitas estritamente para fornecer recursos solicitados pelo usuário:
+
+1. **Busca de Capas e Metadados**: Quando ativado, o aplicativo consulta APIs públicas na web (como a iTunes Search API e o MusicBrainz) para obter capas de álbuns ou metadados de faixas para seus arquivos locais.
+2. **Busca de Letras**: Ao exibir letras de músicas, o aplicativo obtém as letras de serviços públicos (como LRCLIB e Lyrics.ovh).
+3. **Atualizações do Aplicativo**: Ao verificar atualizações de software, o aplicativo consulta o GitHub Releases para verificar se há uma versão mais recente do Luminous disponível.
+4. **Integrações com MusicBrainz e ListenBrainz**: Se você conectar sua conta do MusicBrainz ou configurar o scrobbling, o Luminous utilizará essa conexão apenas para se comunicar com as APIs oficiais do MusicBrainz e do ListenBrainz. Suas credenciais e tokens permanecem exclusivamente no seu dispositivo, e seus dados pessoais nunca são rastreados, coletados ou compartilhados.
+
+5. **Temas complementares (opcional, apenas na versão da Microsoft Store)**: Se você comprar ou usar um tema complementar, o Luminous consulta a Microsoft Store para verificar se você o possui. Para desbloqueá-lo, o Luminous envia um token emitido pela Microsoft que comprova sua compra ao serviço de chaves do Luminous (luminous-keys.esoltys.dev, hospedado na Cloudflare), que retorna a chave daquele complemento e baixa o pacote criptografado de luminous-addons.esoltys.dev. O serviço de chaves não mantém registro dessas solicitações e nenhuma conta é criada. Como em qualquer solicitação na web, o provedor de hospedagem pode visualizar seu endereço IP. A chave é armazenada no seu dispositivo por até 30 dias, protegida para sua conta de usuário do Windows, de modo que o serviço é consultado aproximadamente uma vez por mês. Compras e pagamentos são processados integralmente pela Microsoft sob seus próprios termos e declaração de privacidade.
+
+Além do token de compra de complemento no item 5, nenhum identificador pessoal ou telemetria da biblioteca é incluído nessas solicitações externas.
+
+---
+
+#### 3. Armazenamento e Segurança dos Dados
+
+Como todos os dados do aplicativo são mantidos localmente no seu sistema operacional, a proteção dos seus dados é regida pelas configurações de segurança e permissões do seu dispositivo. A desinstalação do Luminous remove os caches locais do aplicativo de acordo com os padrões do sistema.
+
+---
+
+#### 4. Contato e Suporte
+
+Se você tiver dúvidas sobre esta política de privacidade ou sobre o Luminous, abra uma issue no GitHub:
+* **Repositório**: [github.com/esoltys/luminous](https://github.com/esoltys/luminous)
+* **Autor**: Eric James Soltys
+
+---
+
+## हिन्दी
+
+### Luminous Music Player के लिए गोपनीयता नीति
+
+**अंतिम अद्यतन:** 5 अक्तूबर 2026
+
+Luminous ("एप्लिकेशन") को स्थानीय-प्रथम (local-first), गोपनीयता-केंद्रित ऑडियो प्लेयर के रूप में डिज़ाइन किया गया है। हमारा मानना है कि आपका संगीत संग्रह, सुनने की आदतें और व्यक्तिगत मेटाडेटा पूरी तरह केवल आपके हैं।
+
+---
+
+#### 1. जानकारी का संग्रह और उपयोग
+
+अनुभाग 2 में वर्णित वैकल्पिक ऐड-ऑन अनुरोधों को छोड़कर, Luminous कोई भी व्यक्तिगत डेटा, उपयोग विश्लेषण, ट्रैकिंग कुकीज़ या टेलीमेट्री एकत्र, संग्रहीत, प्रसारित या मौद्रीकृत **नहीं** करता है।
+
+* **स्थानीय डेटा**: सभी संगीत लाइब्रेरी अनुक्रमणिकाएँ, प्लेलिस्ट, इक्वलाइज़र प्रीसेट, सुनने का इतिहास और एप्लिकेशन प्राथमिकताएँ आपके डिवाइस पर एक पृथक डेटाबेस में स्थानीय रूप से संग्रहीत की जाती हैं।
+* **कोई उपयोगकर्ता खाता नहीं**: Luminous को उपयोगकर्ता पंजीकरण या खाता बनाने की आवश्यकता नहीं है। यदि आप वैकल्पिक रूप से किसी बाहरी खाते (जैसे MusicBrainz या ListenBrainz) को कनेक्ट करना चुनते हैं, तो प्रमाणीकरण क्रेडेंशियल और टोकन पूरी तरह आपके डिवाइस पर रहते हैं।
+
+---
+
+#### 2. नेटवर्क अनुरोध और बाहरी सेवाएँ
+
+Luminous डिफ़ॉल्ट रूप से ऑफ़लाइन काम करता है। वैकल्पिक नेटवर्क अनुरोध केवल उपयोगकर्ता द्वारा अनुरोधित सुविधाएँ प्रदान करने के लिए किए जाते हैं:
+
+1. **कवर आर्ट और मेटाडेटा खोज**: यदि सक्षम हो, तो एप्लिकेशन आपकी स्थानीय फ़ाइलों के लिए एल्बम आर्टवर्क या ट्रैक मेटाडेटा प्राप्त करने हेतु सार्वजनिक वेब API (जैसे iTunes Search API और MusicBrainz) से पूछताछ करता है।
+2. **बोल खोज**: गीत के बोल दिखाते समय, एप्लिकेशन सार्वजनिक सेवाओं (जैसे LRCLIB और Lyrics.ovh) से बोल प्राप्त करता है।
+3. **एप्लिकेशन अपडेट**: सॉफ़्टवेयर अपडेट की जाँच करते समय, एप्लिकेशन यह जानने के लिए GitHub Releases से पूछताछ करता है कि Luminous का कोई नया संस्करण उपलब्ध है या नहीं।
+4. **MusicBrainz और ListenBrainz एकीकरण**: यदि आप अपना MusicBrainz खाता कनेक्ट करते हैं या स्क्रॉबलिंग कॉन्फ़िगर करते हैं, तो Luminous इस कनेक्शन का उपयोग केवल आधिकारिक MusicBrainz और ListenBrainz API से संवाद करने के लिए करता है। आपके क्रेडेंशियल और टोकन पूरी तरह आपके डिवाइस पर रहते हैं, और आपका व्यक्तिगत डेटा कभी ट्रैक, एकत्र या साझा नहीं किया जाता।
+
+5. **ऐड-ऑन थीम (वैकल्पिक, केवल Microsoft Store संस्करण)**: यदि आप कोई ऐड-ऑन थीम खरीदते या उपयोग करते हैं, तो Luminous Microsoft Store से पूछता है कि क्या वह आपके पास है। इसे अनलॉक करने के लिए, Luminous Microsoft द्वारा जारी एक टोकन, जो आपकी खरीदारी को प्रमाणित करता है, Luminous की कुंजी सेवा (luminous-keys.esoltys.dev, Cloudflare पर होस्टेड) को भेजता है, जो उस ऐड-ऑन की कुंजी लौटाती है, और एन्क्रिप्टेड ऐड-ऑन को luminous-addons.esoltys.dev से डाउनलोड करता है। कुंजी सेवा इन अनुरोधों का कोई रिकॉर्ड नहीं रखती और कोई खाता नहीं बनाया जाता। किसी भी वेब अनुरोध की तरह, होस्टिंग प्रदाता आपका IP पता देख सकता है। यह कुंजी आपके डिवाइस पर 30 दिनों तक सहेजी जाती है, और आपके Windows उपयोगकर्ता खाते के लिए सुरक्षित रहती है, इसलिए सेवा से लगभग महीने में एक बार पूछा जाता है। खरीदारी और भुगतान पूरी तरह Microsoft द्वारा उसकी अपनी शर्तों और गोपनीयता कथन के अंतर्गत सँभाले जाते हैं।
+
+आइटम 5 में वर्णित ऐड-ऑन खरीद टोकन को छोड़कर, इन बाहरी अनुरोधों में कोई भी व्यक्तिगत पहचानकर्ता या लाइब्रेरी टेलीमेट्री शामिल नहीं होती।
+
+---
+
+#### 3. डेटा संग्रहण और सुरक्षा
+
+चूँकि सभी एप्लिकेशन डेटा आपके ऑपरेटिंग सिस्टम पर स्थानीय रूप से रखा जाता है, इसलिए आपके डेटा की सुरक्षा आपके डिवाइस की सुरक्षा और अनुमति सेटिंग्स द्वारा नियंत्रित होती है। Luminous को अनइंस्टॉल करने पर सिस्टम मानकों के अनुसार स्थानीय एप्लिकेशन कैश हटा दिए जाते हैं।
+
+---
+
+#### 4. संपर्क और सहायता
+
+यदि आपके पास इस गोपनीयता नीति या Luminous के बारे में कोई प्रश्न हैं, तो कृपया GitHub पर एक इश्यू खोलें:
+* **रिपॉज़िटरी**: [github.com/esoltys/luminous](https://github.com/esoltys/luminous)
+* **लेखक**: Eric James Soltys
+
+---
+
+## 简体中文
+
+### Luminous Music Player 隐私政策
+
+**最后更新日期：** 2026年10月5日
+
+Luminous（以下简称“本应用”）旨在成为一款本地优先、注重隐私保护的音频播放器。我们坚信，您的音乐收藏、聆听习惯以及个人元数据完全属于您自己。
+
+---
+
+#### 1. 信息收集与使用
+
+除第 2 节所述的可选附加组件请求外，Luminous **不会**收集、存储、传输或变现任何个人数据、使用情况分析、跟踪 Cookie 或遥测信息。
+
+* **本地数据**：所有音乐媒体库索引、播放列表、均衡器预设、聆听历史和应用偏好设置均存储在您本地设备的独立数据库中。
+* **无需用户账号**：Luminous 不要求用户注册或创建账号。如果您自愿选择连接外部账号（例如 MusicBrainz 或 ListenBrainz），身份验证凭据和令牌将严格保留在您的设备上。
+
+---
+
+#### 2. 网络请求与外部服务
+
+Luminous 默认离线运行。仅在提供用户主动请求的功能时，才会发起以下可选网络请求：
+
+1. **封面与元数据查询**：如已启用，本应用会查询公共 Web API（例如 iTunes Search API 和 MusicBrainz），为您的本地文件检索专辑封面或曲目元数据。
+2. **歌词搜索**：在显示歌曲歌词时，本应用会从公共服务（例如 LRCLIB 和 Lyrics.ovh）获取歌词。
+3. **应用更新**：检查软件更新时，本应用会查询 GitHub Releases 以确定是否有更新版本的 Luminous 可用。
+4. **MusicBrainz 与 ListenBrainz 集成**：如果您连接了 MusicBrainz 账号或配置了 Scrobble 同步，Luminous 仅使用该连接与官方 MusicBrainz 和 ListenBrainz API 通信。您的凭据和令牌严格保留在您的设备上，您的个人数据绝不会被跟踪、收集或共享。
+
+5. **附加主题（可选，仅限 Microsoft Store 版本）**：如果您购买或使用附加主题，Luminous 会向 Microsoft Store 查询您是否拥有该主题。为解锁主题，Luminous 会将 Microsoft 签发的购买凭证令牌发送至 Luminous 的密钥服务（luminous-keys.esoltys.dev，托管于 Cloudflare），该服务会返回对应附加组件的密钥，随后从 luminous-addons.esoltys.dev 下载加密的附加组件包。密钥服务不会留存这些请求的记录，也不会创建任何账号。与所有网络请求一样，托管服务提供商可以看到您的 IP 地址。该密钥会在您的设备上保留最多 30 天，并受您的 Windows 用户账号保护，因此大约每月只需向服务验证一次。购买与付款流程完全由 Microsoft 依据其自身条款和隐私声明处理。
+
+除第 5 项中的附加组件购买令牌外，这些外部请求均不包含任何个人身份标识符或媒体库遥测数据。
+
+---
+
+#### 3. 数据存储与安全
+
+由于所有应用数据均在您的操作系统本地维护，您的数据安全受设备自身的安全与权限设置保护。卸载 Luminous 将按照系统标准移除本地应用缓存。
+
+---
+
+#### 4. 联系与支持
+
+如果您对本隐私政策或 Luminous 有任何疑问，请在 GitHub 上提交 Issue：
+* **代码仓库**：[github.com/esoltys/luminous](https://github.com/esoltys/luminous)
+* **作者**：Eric James Soltys
+
+---
+
+## العربية
+
+### سياسة الخصوصية لتطبيق Luminous Music Player
+
+**آخر تحديث:** 5 أكتوبر 2026
+
+صُمّم Luminous («التطبيق») ليكون مشغل صوتيات يعتمد على التخزين المحلي أولًا ويركّز على الخصوصية. ونحن نؤمن بأن مجموعتكم الموسيقية وعادات استماعكم وبياناتكم الوصفية الشخصية تخصّكم وحدكم.
+
+---
+
+#### 1. جمع المعلومات واستخدامها
+
+لا يقوم Luminous **بجمع** أو تخزين أو نقل أو استثمار أي بيانات شخصية أو تحليلات استخدام أو ملفات تعريف ارتباط للتتبع أو بيانات قياس استخدام (Telemetry)، باستثناء طلبات الإضافات الاختيارية الموضحة في القسم 2.
+
+* **البيانات المحلية**: تُخزَّن جميع فهارس مكتبة الموسيقى وقوائم التشغيل والإعدادات المسبقة لمعادل الصوت وسجل الاستماع وتفضيلات التطبيق محليًا على جهازكم في قاعدة بيانات معزولة.
+* **عدم وجود حسابات مستخدمين**: لا يتطلب Luminous تسجيل مستخدم أو إنشاء حساب. وإذا اخترتم طوعًا ربط حساب خارجي (مثل MusicBrainz أو ListenBrainz)، تظل بيانات اعتماد المصادقة والرموز المميزة محفوظة على جهازكم حصرًا.
+
+---
+
+#### 2. طلبات الشبكة والخدمات الخارجية
+
+يعمل Luminous دون اتصال بالإنترنت افتراضيًا. ولا تُجرى طلبات الشبكة الاختيارية إلا لتقديم الميزات التي يطلبها المستخدم:
+
+1. **البحث عن صور الأغلفة والبيانات الوصفية**: عند التفعيل، يستعلم التطبيق من واجهات برمجة تطبيقات ويب عامة (مثل iTunes Search API وMusicBrainz) لاسترداد صور أغلفة الألبومات أو البيانات الوصفية للمسارات الخاصة بملفاتكم المحلية.
+2. **البحث عن كلمات الأغاني**: عند عرض كلمات الأغاني، يجلب التطبيق الكلمات من خدمات عامة (مثل LRCLIB وLyrics.ovh).
+3. **تحديثات التطبيق**: عند التحقق من وجود تحديثات للبرنامج، يستعلم التطبيق من GitHub Releases لمعرفة ما إذا كان هناك إصدار أحدث من Luminous متاحًا.
+4. **تكاملات MusicBrainz وListenBrainz**: إذا ربطتم حسابكم في MusicBrainz أو ضبطتم تسجيل الاستماع، يستخدم Luminous هذا الاتصال للتواصل مع واجهات برمجة التطبيقات الرسمية لـ MusicBrainz وListenBrainz فقط. وتظل بيانات اعتمادكم ورموزكم على جهازكم حصرًا، ولا يتم تتبّع بياناتكم الشخصية أو جمعها أو مشاركتها مطلقًا.
+
+5. **سمات الإضافات (اختيارية، إصدار Microsoft Store فقط)**: إذا اشتريتم سمة إضافة أو استخدمتموها، يستعلم Luminous من Microsoft Store عمّا إذا كنتم تملكونها. ولفك قفلها، يرسل Luminous رمزًا صادرًا عن Microsoft يثبت شراءكم إلى خدمة مفاتيح Luminous (luminous-keys.esoltys.dev، المستضافة على Cloudflare)، والتي تُعيد مفتاح تلك الإضافة، ثم يُنزِّل الإضافة المشفرة من luminous-addons.esoltys.dev. لا تحتفظ خدمة المفاتيح بسجل لهذه الطلبات ولا يتم إنشاء أي حساب. وكما هو الحال مع أي طلب ويب، يمكن لمزود الاستضافة رؤية عنوان IP الخاص بكم. ويُحفَظ المفتاح على جهازكم لمدة تصل إلى 30 يومًا، محميًا لحساب مستخدم Windows الخاص بكم، بحيث لا يُستعلم من الخدمة إلا نحو مرة واحدة شهريًا. وتتولى Microsoft بالكامل عمليات الشراء والدفع وفق شروطها وبيان الخصوصية الخاص بها.
+
+باستثناء رمز شراء الإضافة في البند 5، لا تتضمن هذه الطلبات الخارجية أي معرّفات شخصية أو بيانات قياس استخدام للمكتبة.
+
+---
+
+#### 3. تخزين البيانات وأمنها
+
+نظرًا لأن جميع بيانات التطبيق تُحفَظ محليًا على نظام التشغيل لديكم، يخضع تأمين بياناتكم لإعدادات الأمان والأذونات الخاصة بجهازكم. وتؤدي إزالة تثبيت Luminous إلى إزالة ذاكرات التخزين المؤقت المحلية للتطبيق وفق معايير النظام.
+
+---
+
+#### 4. التواصل والدعم
+
+إذا كانت لديكم أسئلة حول سياسة الخصوصية هذه أو حول Luminous، يرجى فتح مشكلة (issue) على GitHub:
+* **المستودع**: [github.com/esoltys/luminous](https://github.com/esoltys/luminous)
+* **المؤلف**: Eric James Soltys

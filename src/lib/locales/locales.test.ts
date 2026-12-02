@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { ar } from "./ar";
 import { de } from "./de";
 import { en } from "./en";
 import { enGB } from "./en-GB";
@@ -6,9 +7,12 @@ import { enUS } from "./en-US";
 import { es } from "./es";
 import { fr } from "./fr";
 import { frFR } from "./fr-FR";
+import { hi } from "./hi";
 import { it as itMessages } from "./it";
+import { ptBR } from "./pt-BR";
 import { ru } from "./ru";
 import { uk } from "./uk";
+import { zhHans } from "./zh-Hans";
 import {
   BASE_LOCALE,
   LOCALES,
@@ -16,6 +20,7 @@ import {
   catalogChain,
   isLocale,
   legacyLanguageToLocale,
+  localeDir,
   localeLabel,
   localePickerGroups,
   manualLanguageForLocale,
@@ -655,7 +660,252 @@ const IDENTICAL_OK_RU = new Set<string>([
   "tagEditor.historyActorLuminous", // Luminous
 ]);
 
+// Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
+const IDENTICAL_OK_PT_BR = new Set<string>([
+  "visualizers.vu.unit",
+  "visualizers.scope.centre",
+  "playerBar.ctrlKey",
+  "collection.tableHeaderTrack",
+  "playlists.tableHeaderTrack",
+  "smartPlaylistBuilder.opEquals",
+  "smartPlaylistBuilder.opNotEquals",
+  "smartPlaylistBuilder.opGte",
+  "smartPlaylistBuilder.opLte",
+  "smartPlaylistBuilder.opGt",
+  "smartPlaylistBuilder.opLt",
+  "miniplayer.queueProgress",
+  "playlists.populationModeTitleFormat",
+  "albumDetail.statsLine",
+  "audioPipeline.normalizationGain",
+  "playerBar.dynamicRangeRms",
+  "stats.heatmapStatus",
+  "equalizer.qFactor",
+  "equalizer.importPlaceholder",
+  "settings.webdavUrlPlaceholder",
+  "settings.subsonicUrlPlaceholder",
+  "listenbrainz.critiquebrainzUserPlaceholder",
+  "picard.customPathPlaceholder",
+  "picard.customPathPlaceholderLinux",
+  "units.hz",
+  "units.khz",
+  "units.db",
+  "units.lufs",
+  "stats.minuteCount",
+  "stats.minuteUnderOne",
+  "collection.columnBpm",
+  "collection.tableHeaderBpm",
+  "collection.tableHeaderMusicBrainzId",
+  "playlists.bpmAutoPlaylist",
+  "settings.autoPlaylistsBpm",
+  "tagEditor.bpmField",
+  "smartPlaylistBuilder.fieldBpm",
+  "settings.badgeIconUsb",
+  "settings.aboutAppName",
+  "settings.formatMsix",
+  "themes.dynamic-artwork",
+  "themes.sabrina",
+  "tagEditor.historyActorLuminous",
+  "tagEditor.camelotHint",
+  "playerBar.musicbrainzSectionLabel",
+  "playerBar.listenbrainzSectionLabel",
+  "picard.integrationTitle",
+  "discord.integrationTitle",
+  "sidebar.playlists",
+  "devices.groupPlaylists",
+  "devices.playlistsRow",
+  "topNav.fileFilterPlaylists",
+  "playlists.title",
+  "playlists.playlistCount",
+  "playlists.activePlaylistTitle",
+  "playlists.playlistTypeLabel",
+  "playerBar.repeatPlaylist",
+  "smartPlaylistBuilder.playlistWord",
+  "curation.playlistCountLabel",
+  "home.mixes",
+  "smartPlaylistBuilder.mixWord",
+  "artistDetail.tags",
+  "artistDetail.links",
+  "artistProfileEditor.socialLinks",
+  "songTags.viewTags",
+  "curation.tagsLabel",
+  "radio.columnTags",
+  "markdownEditor.linkText",
+  "collection.columnSelectorMetatags",
+  "files.filterHelpStatusLabel",
+  "organizer.colStatus",
+  "radio.columnStatus",
+  "lyrics.instrumentalBadge",
+  "lyrics.sourceManual",
+  "playerBar.volume",
+  "playerBar.volumeWithValue",
+  "playerBar.channelsMono",
+  "audioPipeline.channelsMono",
+  "audioPipeline.channelsCount",
+  "playerBar.playbackSpeedNormal",
+  "miniplayer.title",
+  "equalizer.popPreset",
+  "equalizer.rockPreset",
+  "equalizer.jazzPreset",
+  "artistDetail.epsFilter",
+  "artistDetail.singlesFilter",
+  "artistEvents.festival",
+  "audioPipeline.codec",
+  "radio.codecFilter",
+  "radio.columnCodec",
+  "audioPipeline.bitPerfect",
+  "audioPipeline.volumeHardware",
+  "audioPipeline.volumeSoftware",
+  "auth.scrobbling",
+]);
+
+// Units, acronyms, brands, symbols and example URLs/paths that Hindi leaves in Latin script.
+const IDENTICAL_OK_HI = new Set<string>([
+  "visualizers.vu.unit",
+  "units.hz",
+  "units.khz",
+  "units.db",
+  "units.lufs",
+  "equalizer.qFactor",
+  "collection.tableHeaderTrack",
+  "playlists.tableHeaderTrack",
+  "collection.columnBpm",
+  "collection.tableHeaderBpm",
+  "playlists.bpmAutoPlaylist",
+  "settings.autoPlaylistsBpm",
+  "tagEditor.bpmField",
+  "smartPlaylistBuilder.fieldBpm",
+  "collection.columnMusicBrainzId",
+  "collection.tableHeaderMusicBrainzId",
+  "settings.badgeIconUsb",
+  "playerBar.ctrlKey",
+  "smartPlaylistBuilder.opEquals",
+  "smartPlaylistBuilder.opNotEquals",
+  "smartPlaylistBuilder.opGte",
+  "smartPlaylistBuilder.opLte",
+  "smartPlaylistBuilder.opGt",
+  "smartPlaylistBuilder.opLt",
+  "settings.aboutAppName",
+  "settings.formatMsix",
+  "settings.formatAppImage",
+  "playerBar.musicbrainzSectionLabel",
+  "playerBar.listenbrainzSectionLabel",
+  "tagEditor.historyActorLuminous",
+  "picard.integrationTitle",
+  "discord.integrationTitle",
+  "themes.dynamic-artwork",
+  "themes.sabrina",
+  "audioPipeline.tierHiRes",
+  "tagEditor.camelotHint",
+  "settings.webdavUrlPlaceholder",
+  "settings.subsonicUrlPlaceholder",
+  "listenbrainz.critiquebrainzUserPlaceholder",
+  "picard.customPathPlaceholder",
+  "picard.customPathPlaceholderLinux",
+  "equalizer.importPlaceholder",
+  "playlists.populationModeTitleFormat",
+  "albumDetail.statsLine",
+  "miniplayer.queueProgress",
+  "playerBar.dynamicRangeRms",
+  "audioPipeline.normalizationGain",
+]);
+
+// Brands, acronyms, units, symbols and example URLs/paths that Simplified Chinese leaves in Latin script.
+const IDENTICAL_OK_ZH_HANS = new Set<string>([
+  "collection.tableHeaderTrack",
+  "playlists.tableHeaderTrack",
+  "smartPlaylistBuilder.opEquals",
+  "smartPlaylistBuilder.opNotEquals",
+  "smartPlaylistBuilder.opGte",
+  "smartPlaylistBuilder.opLte",
+  "smartPlaylistBuilder.opGt",
+  "smartPlaylistBuilder.opLt",
+  "units.hz",
+  "units.khz",
+  "units.db",
+  "units.lufs",
+  "visualizers.vu.unit",
+  "equalizer.qFactor",
+  "playerBar.dynamicRangeRms",
+  "audioPipeline.normalizationGain",
+  "collection.columnBpm",
+  "collection.tableHeaderBpm",
+  "playlists.bpmAutoPlaylist",
+  "settings.autoPlaylistsBpm",
+  "tagEditor.bpmField",
+  "smartPlaylistBuilder.fieldBpm",
+  "collection.columnMusicBrainzId",
+  "collection.tableHeaderMusicBrainzId",
+  "audioPipeline.tierHiRes",
+  "settings.badgeIconUsb",
+  "settings.formatMsix",
+  "settings.formatAppImage",
+  "playerBar.ctrlKey",
+  "playerBar.musicbrainzSectionLabel",
+  "playerBar.listenbrainzSectionLabel",
+  "picard.integrationTitle",
+  "listenbrainz.integrationTitle",
+  "lastfm.integrationTitle",
+  "discord.integrationTitle",
+  "tagEditor.historyActorLuminous",
+  "themes.dynamic-artwork",
+  "themes.sabrina",
+  "albumDetail.statsLine",
+  "miniplayer.queueProgress",
+  "playlists.populationModeTitleFormat",
+  "tagEditor.camelotHint",
+  "equalizer.importPlaceholder",
+  "settings.webdavUrlPlaceholder",
+  "settings.subsonicUrlPlaceholder",
+  "listenbrainz.critiquebrainzUserPlaceholder",
+  "picard.customPathPlaceholder",
+  "picard.customPathPlaceholderLinux",
+]);
+
+// Brands, acronyms, units, symbols and example URLs/paths that Arabic leaves in Latin script.
+const IDENTICAL_OK_AR = new Set<string>([
+  "collection.tableHeaderTrack",
+  "playlists.tableHeaderTrack",
+  "collection.columnBpm",
+  "collection.tableHeaderBpm",
+  "settings.autoPlaylistsBpm",
+  "playlists.bpmAutoPlaylist",
+  "tagEditor.bpmField",
+  "smartPlaylistBuilder.fieldBpm",
+  "collection.tableHeaderMusicBrainzId",
+  "units.lufs",
+  "visualizers.vu.unit",
+  "equalizer.qFactor",
+  "playerBar.ctrlKey",
+  "smartPlaylistBuilder.opEquals",
+  "smartPlaylistBuilder.opNotEquals",
+  "smartPlaylistBuilder.opGte",
+  "smartPlaylistBuilder.opLte",
+  "smartPlaylistBuilder.opGt",
+  "smartPlaylistBuilder.opLt",
+  "settings.aboutAppName",
+  "tagEditor.historyActorLuminous",
+  "themes.dynamic-artwork",
+  "themes.sabrina",
+  "settings.formatMsix",
+  "settings.formatAppImage",
+  "settings.badgeIconUsb",
+  "playerBar.musicbrainzSectionLabel",
+  "playerBar.listenbrainzSectionLabel",
+  "picard.integrationTitle",
+  "discord.integrationTitle",
+  "playlists.populationModeTitleFormat",
+  "miniplayer.queueProgress",
+  "albumDetail.statsLine",
+  "settings.webdavUrlPlaceholder",
+  "settings.subsonicUrlPlaceholder",
+  "listenbrainz.critiquebrainzUserPlaceholder",
+  "picard.customPathPlaceholder",
+  "picard.customPathPlaceholderLinux",
+  "equalizer.importPlaceholder",
+]);
+
 const CATALOGS = [
+  { name: "Arabic", tag: "ar", file: "ar.ts", messages: ar, identicalOk: IDENTICAL_OK_AR },
   { name: "German", tag: "de", file: "de.ts", messages: de, identicalOk: IDENTICAL_OK_DE },
   { name: "Spanish", tag: "es", file: "es.ts", messages: es, identicalOk: IDENTICAL_OK_ES },
   { name: "French", tag: "fr-CA", file: "fr.ts", messages: fr, identicalOk: IDENTICAL_OK_FR },
@@ -666,9 +916,24 @@ const CATALOGS = [
     messages: frFR,
     identicalOk: IDENTICAL_OK_FR,
   },
+  { name: "Hindi", tag: "hi", file: "hi.ts", messages: hi, identicalOk: IDENTICAL_OK_HI },
   { name: "Italian", tag: "it", file: "it.ts", messages: itMessages, identicalOk: IDENTICAL_OK_IT },
+  {
+    name: "Portuguese (Brazil)",
+    tag: "pt-BR",
+    file: "pt-BR.ts",
+    messages: ptBR,
+    identicalOk: IDENTICAL_OK_PT_BR,
+  },
   { name: "Ukrainian", tag: "uk", file: "uk.ts", messages: uk, identicalOk: IDENTICAL_OK_UK },
   { name: "Russian", tag: "ru", file: "ru.ts", messages: ru, identicalOk: IDENTICAL_OK_RU },
+  {
+    name: "Chinese (Simplified)",
+    tag: "zh-Hans",
+    file: "zh-Hans.ts",
+    messages: zhHans,
+    identicalOk: IDENTICAL_OK_ZH_HANS,
+  },
 ];
 
 describe.each(CATALOGS)(
@@ -900,6 +1165,19 @@ describe("Locale registry", () => {
     expect(localeLabel("fr")).toBe("Français");
     expect(localeLabel("en-US")).toBe("English (United States)");
     expect(localeLabel("en-GB")).toBe("English (United Kingdom)");
+    expect(localeLabel("pt-BR")).toBe("Português (Brasil)");
+    expect(localeLabel("hi")).toBe("हिन्दी");
+    expect(localeLabel("zh-Hans")).toBe("中文（简体）");
+    expect(localeLabel("ar")).toBe("العربية");
+  });
+
+  it("reports RTL direction for Arabic and LTR for all other shipped locales", () => {
+    expect(localeDir("ar")).toBe("rtl");
+    expect(localeDir("en-CA")).toBe("ltr");
+    expect(localeDir("pt-BR")).toBe("ltr");
+    expect(localeDir("hi")).toBe("ltr");
+    expect(localeDir("zh-Hans")).toBe("ltr");
+    expect(localeDir("zz")).toBe("ltr");
   });
 });
 
@@ -926,6 +1204,10 @@ describe("Manual language", () => {
     expect(manualLanguageForLocale("es")).toBe("ES");
     expect(manualLanguageForLocale("de")).toBe("DE");
     expect(manualLanguageForLocale("uk")).toBe("UK");
+    expect(manualLanguageForLocale("pt-BR")).toBe("PT");
+    expect(manualLanguageForLocale("hi")).toBe("HI");
+    expect(manualLanguageForLocale("zh-Hans")).toBe("ZH");
+    expect(manualLanguageForLocale("ar")).toBe("AR");
     expect(manualLanguageForLocale("en-GB")).toBe("EN");
     expect(manualLanguageForLocale("ja")).toBe("EN");
   });
@@ -953,6 +1235,11 @@ describe("Manual language", () => {
       ).toBeDefined();
       if (tag.split("-")[0] !== "en") expect(code, `${tag} has no guide of its own`).not.toBe("EN");
     }
+    // Primary regional variants precede secondary ones so bare fallback and guide derivation pick en-CA/fr-CA.
+    const tags = LOCALES.map((l) => l.tag);
+    expect(tags.indexOf("en-CA")).toBeLessThan(tags.indexOf("en-GB"));
+    expect(tags.indexOf("en-CA")).toBeLessThan(tags.indexOf("en-US"));
+    expect(tags.indexOf("fr-CA")).toBeLessThan(tags.indexOf("fr"));
   });
 });
 

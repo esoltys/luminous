@@ -1,6 +1,246 @@
 {
   "version": 1,
   "languages": {
+    "AR": {
+      "locale": "ar",
+      "guide": "luminous-user-guide-AR.html",
+      "images": [
+        {
+          "src": "assets/ar/screenshots/dark/home-welcome.webp",
+          "name": "home-welcome",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
+        },
+        {
+          "src": "assets/ar/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/songs.webp",
+          "name": "songs",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/song-context-menu.webp",
+          "name": "song-context-menu",
+          "width": 392,
+          "height": 607
+        },
+        {
+          "src": "assets/ar/screenshots/dark/genres.webp",
+          "name": "genres",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/album-detail.webp",
+          "name": "album-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/song-tag-editor.webp",
+          "name": "song-tag-editor",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/artist-detail.webp",
+          "name": "artist-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/files.webp",
+          "name": "files",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/device-sync.webp",
+          "name": "device-sync",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/searchbar.webp",
+          "name": "searchbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/ar/screenshots/dark/search.webp",
+          "name": "search",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/ar/screenshots/dark/now-playing.webp",
+          "name": "now-playing",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/immersive.webp",
+          "name": "immersive",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/visualizer-menu.webp",
+          "name": "visualizer-menu",
+          "width": 336,
+          "height": 269
+        },
+        {
+          "src": "assets/ar/screenshots/dark/playback-speed.webp",
+          "name": "playback-speed",
+          "width": 355,
+          "height": 167
+        },
+        {
+          "src": "assets/ar/screenshots/dark/miniplayer.webp",
+          "name": "miniplayer",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/ar/screenshots/dark/miniplayer-hover.webp",
+          "name": "miniplayer-hover",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/ar/screenshots/dark/playlist-auto.webp",
+          "name": "playlist-auto",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/playlist-smart-edit.webp",
+          "name": "playlist-smart-edit",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/playlist-size-limit.webp",
+          "name": "playlist-size-limit",
+          "width": 368,
+          "height": 371
+        },
+        {
+          "src": "assets/ar/screenshots/dark/radio-my-stations.webp",
+          "name": "radio-my-stations",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/radio-discover.webp",
+          "name": "radio-discover",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/stats.webp",
+          "name": "stats",
+          "width": 1330,
+          "height": 1287
+        },
+        {
+          "src": "assets/ar/screenshots/dark/share-card.webp",
+          "name": "share-card",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/lyrics.webp",
+          "name": "lyrics",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/advanced-search.webp",
+          "name": "advanced-search",
+          "width": 756,
+          "height": 455
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-general.webp",
+          "name": "settings-general",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-system.webp",
+          "name": "settings-system",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-folders.webp",
+          "name": "settings-folders",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-integrations.webp",
+          "name": "settings-integrations",
+          "width": 1440,
+          "height": 1650
+        },
+        {
+          "src": "assets/ar/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 1440,
+          "height": 1600
+        },
+        {
+          "src": "assets/ar/screenshots/dark/equalizer.webp",
+          "name": "equalizer",
+          "width": 1440,
+          "height": 1500
+        },
+        {
+          "src": "assets/ar/screenshots/dark/equalizer-parametric.webp",
+          "name": "equalizer-parametric",
+          "width": 800,
+          "height": 907
+        },
+        {
+          "src": "assets/ar/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 1440,
+          "height": 950
+        }
+      ]
+    },
     "DE": {
       "locale": "de",
       "guide": "luminous-user-guide-DE.html",
@@ -961,6 +1201,246 @@
         }
       ]
     },
+    "HI": {
+      "locale": "hi",
+      "guide": "luminous-user-guide-HI.html",
+      "images": [
+        {
+          "src": "assets/hi/screenshots/dark/home-welcome.webp",
+          "name": "home-welcome",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
+        },
+        {
+          "src": "assets/hi/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/songs.webp",
+          "name": "songs",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/song-context-menu.webp",
+          "name": "song-context-menu",
+          "width": 392,
+          "height": 591
+        },
+        {
+          "src": "assets/hi/screenshots/dark/genres.webp",
+          "name": "genres",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/album-detail.webp",
+          "name": "album-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/song-tag-editor.webp",
+          "name": "song-tag-editor",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/artist-detail.webp",
+          "name": "artist-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/files.webp",
+          "name": "files",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/device-sync.webp",
+          "name": "device-sync",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/searchbar.webp",
+          "name": "searchbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/hi/screenshots/dark/search.webp",
+          "name": "search",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/hi/screenshots/dark/now-playing.webp",
+          "name": "now-playing",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/immersive.webp",
+          "name": "immersive",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/visualizer-menu.webp",
+          "name": "visualizer-menu",
+          "width": 336,
+          "height": 269
+        },
+        {
+          "src": "assets/hi/screenshots/dark/playback-speed.webp",
+          "name": "playback-speed",
+          "width": 355,
+          "height": 167
+        },
+        {
+          "src": "assets/hi/screenshots/dark/miniplayer.webp",
+          "name": "miniplayer",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/hi/screenshots/dark/miniplayer-hover.webp",
+          "name": "miniplayer-hover",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/hi/screenshots/dark/playlist-auto.webp",
+          "name": "playlist-auto",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/playlist-smart-edit.webp",
+          "name": "playlist-smart-edit",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/playlist-size-limit.webp",
+          "name": "playlist-size-limit",
+          "width": 368,
+          "height": 371
+        },
+        {
+          "src": "assets/hi/screenshots/dark/radio-my-stations.webp",
+          "name": "radio-my-stations",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/radio-discover.webp",
+          "name": "radio-discover",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/stats.webp",
+          "name": "stats",
+          "width": 1330,
+          "height": 1287
+        },
+        {
+          "src": "assets/hi/screenshots/dark/share-card.webp",
+          "name": "share-card",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/lyrics.webp",
+          "name": "lyrics",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/advanced-search.webp",
+          "name": "advanced-search",
+          "width": 839,
+          "height": 455
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-general.webp",
+          "name": "settings-general",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-system.webp",
+          "name": "settings-system",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-folders.webp",
+          "name": "settings-folders",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-integrations.webp",
+          "name": "settings-integrations",
+          "width": 1440,
+          "height": 1650
+        },
+        {
+          "src": "assets/hi/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 1440,
+          "height": 1600
+        },
+        {
+          "src": "assets/hi/screenshots/dark/equalizer.webp",
+          "name": "equalizer",
+          "width": 1440,
+          "height": 1500
+        },
+        {
+          "src": "assets/hi/screenshots/dark/equalizer-parametric.webp",
+          "name": "equalizer-parametric",
+          "width": 800,
+          "height": 917
+        },
+        {
+          "src": "assets/hi/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 1440,
+          "height": 950
+        }
+      ]
+    },
     "IT": {
       "locale": "it",
       "guide": "luminous-user-guide-IT.html",
@@ -1195,6 +1675,246 @@
         },
         {
           "src": "assets/it/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 1440,
+          "height": 950
+        }
+      ]
+    },
+    "PT": {
+      "locale": "pt-BR",
+      "guide": "luminous-user-guide-PT.html",
+      "images": [
+        {
+          "src": "assets/pt-BR/screenshots/dark/home-welcome.webp",
+          "name": "home-welcome",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/songs.webp",
+          "name": "songs",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/song-context-menu.webp",
+          "name": "song-context-menu",
+          "width": 392,
+          "height": 623
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/genres.webp",
+          "name": "genres",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/album-detail.webp",
+          "name": "album-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/song-tag-editor.webp",
+          "name": "song-tag-editor",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/artist-detail.webp",
+          "name": "artist-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/files.webp",
+          "name": "files",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/device-sync.webp",
+          "name": "device-sync",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/searchbar.webp",
+          "name": "searchbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/search.webp",
+          "name": "search",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/now-playing.webp",
+          "name": "now-playing",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/immersive.webp",
+          "name": "immersive",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/visualizer-menu.webp",
+          "name": "visualizer-menu",
+          "width": 336,
+          "height": 269
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/playback-speed.webp",
+          "name": "playback-speed",
+          "width": 355,
+          "height": 167
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/miniplayer.webp",
+          "name": "miniplayer",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/miniplayer-hover.webp",
+          "name": "miniplayer-hover",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/playlist-auto.webp",
+          "name": "playlist-auto",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/playlist-smart-edit.webp",
+          "name": "playlist-smart-edit",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/playlist-size-limit.webp",
+          "name": "playlist-size-limit",
+          "width": 368,
+          "height": 391
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/radio-my-stations.webp",
+          "name": "radio-my-stations",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/radio-discover.webp",
+          "name": "radio-discover",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/stats.webp",
+          "name": "stats",
+          "width": 1330,
+          "height": 1287
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/share-card.webp",
+          "name": "share-card",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/lyrics.webp",
+          "name": "lyrics",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/advanced-search.webp",
+          "name": "advanced-search",
+          "width": 834,
+          "height": 455
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-general.webp",
+          "name": "settings-general",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-system.webp",
+          "name": "settings-system",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-folders.webp",
+          "name": "settings-folders",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-integrations.webp",
+          "name": "settings-integrations",
+          "width": 1440,
+          "height": 1650
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 1440,
+          "height": 1600
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/equalizer.webp",
+          "name": "equalizer",
+          "width": 1440,
+          "height": 1500
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/equalizer-parametric.webp",
+          "name": "equalizer-parametric",
+          "width": 800,
+          "height": 917
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-about.webp",
           "name": "settings-about",
           "width": 1440,
           "height": 950
@@ -1675,6 +2395,246 @@
         },
         {
           "src": "assets/uk/screenshots/dark/settings-about.webp",
+          "name": "settings-about",
+          "width": 1440,
+          "height": 950
+        }
+      ]
+    },
+    "ZH": {
+      "locale": "zh-Hans",
+      "guide": "luminous-user-guide-ZH.html",
+      "images": [
+        {
+          "src": "assets/zh-Hans/screenshots/dark/home-welcome.webp",
+          "name": "home-welcome",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/walkthrough.webp",
+          "name": "walkthrough",
+          "width": 1640,
+          "height": 1090
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/albums.webp",
+          "name": "albums",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/songs.webp",
+          "name": "songs",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/song-context-menu.webp",
+          "name": "song-context-menu",
+          "width": 392,
+          "height": 591
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/genres.webp",
+          "name": "genres",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/album-detail.webp",
+          "name": "album-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/song-tag-editor.webp",
+          "name": "song-tag-editor",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/artist-detail.webp",
+          "name": "artist-detail",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/files.webp",
+          "name": "files",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/device-sync.webp",
+          "name": "device-sync",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/searchbar.webp",
+          "name": "searchbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/search.webp",
+          "name": "search",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/playbar.webp",
+          "name": "playbar",
+          "width": 1200,
+          "height": 80
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/now-playing.webp",
+          "name": "now-playing",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/immersive.webp",
+          "name": "immersive",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/visualizer-menu.webp",
+          "name": "visualizer-menu",
+          "width": 336,
+          "height": 269
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/playback-speed.webp",
+          "name": "playback-speed",
+          "width": 355,
+          "height": 167
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/miniplayer.webp",
+          "name": "miniplayer",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/miniplayer-hover.webp",
+          "name": "miniplayer-hover",
+          "width": 340,
+          "height": 420
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/playlist-auto.webp",
+          "name": "playlist-auto",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/playlist-smart-edit.webp",
+          "name": "playlist-smart-edit",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/playlist-size-limit.webp",
+          "name": "playlist-size-limit",
+          "width": 368,
+          "height": 352
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/radio-my-stations.webp",
+          "name": "radio-my-stations",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/radio-discover.webp",
+          "name": "radio-discover",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/stats.webp",
+          "name": "stats",
+          "width": 1330,
+          "height": 1287
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/share-card.webp",
+          "name": "share-card",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/lyrics.webp",
+          "name": "lyrics",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/advanced-search.webp",
+          "name": "advanced-search",
+          "width": 836,
+          "height": 455
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-general.webp",
+          "name": "settings-general",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-system.webp",
+          "name": "settings-system",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-folders.webp",
+          "name": "settings-folders",
+          "width": 1440,
+          "height": 1100
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-integrations.webp",
+          "name": "settings-integrations",
+          "width": 1440,
+          "height": 1650
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 1440,
+          "height": 1600
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/equalizer.webp",
+          "name": "equalizer",
+          "width": 1440,
+          "height": 1500
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/equalizer-parametric.webp",
+          "name": "equalizer-parametric",
+          "width": 800,
+          "height": 901
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-about.webp",
           "name": "settings-about",
           "width": 1440,
           "height": 950

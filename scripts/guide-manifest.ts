@@ -8,6 +8,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCALES, manualLanguageForLocale } from "../src/lib/locales/index";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -20,15 +21,12 @@ const SRC_ATTR_REGEX = /\bsrc="([^"]+)"/;
 const WIDTH_ATTR_REGEX = /\bwidth="(\d+)"/;
 const HEIGHT_ATTR_REGEX = /\bheight="(\d+)"/;
 
-const MANUAL_LANGUAGE_LOCALES: Record<string, string> = {
-  EN: "en-CA",
-  FR: "fr-CA",
-  DE: "de",
-  ES: "es",
-  IT: "it",
-  RU: "ru",
-  UK: "uk",
-};
+/** Derive each manual code's primary asset locale from `LOCALES` (first match wins, e.g. `en-CA`, `fr-CA`). */
+function assetLocaleForManual(code: string): string {
+  return (
+    LOCALES.find((def) => manualLanguageForLocale(def.tag) === code)?.tag ?? code.toLowerCase()
+  );
+}
 
 export interface GuideImageEntry {
   /** Relative path from docs/user-guide/, matching HTML src. Normalized to POSIX slashes. */
@@ -219,7 +217,7 @@ export function generateManifest(guideDir: string = USER_GUIDE_DIR): GuideManife
   const languages: Record<string, GuideLanguageManifest> = {};
 
   for (const [lang, refs] of Object.entries(htmlRefs)) {
-    const locale = MANUAL_LANGUAGE_LOCALES[lang] || lang.toLowerCase();
+    const locale = assetLocaleForManual(lang);
     const guide = `luminous-user-guide-${lang}.html`;
     const images: GuideImageEntry[] = [];
 

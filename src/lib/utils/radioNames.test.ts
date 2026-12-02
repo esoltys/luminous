@@ -6,6 +6,10 @@ describe("radioCountryName (#2538)", () => {
     expect(radioCountryName("RU", "The Russian Federation", "ru")).toBe("Россия");
     expect(radioCountryName("UA", "Ukraine", "uk")).toBe("Україна");
     expect(radioCountryName("DE", "Germany", "de")).toBe("Deutschland");
+    expect(radioCountryName("CN", "China", "zh-Hans")).toBe("中国");
+    expect(radioCountryName("BR", "Brazil", "pt-BR")).toBe("Brasil");
+    expect(radioCountryName("IN", "India", "hi")).toBe("भारत");
+    expect(radioCountryName("EG", "Egypt", "ar")).toBe("مصر");
   });
 
   it("falls back to Radio Browser's name, then the code", () => {
@@ -21,6 +25,10 @@ describe("radioLanguageName (#2538)", () => {
     expect(radioLanguageName("ukrainian", "uk")).toBe("Українська");
     expect(radioLanguageName("russian", "ru")).toBe("Русский");
     expect(radioLanguageName("english", "fr-CA")).toBe("Anglais");
+    expect(radioLanguageName("chinese", "zh-Hans")).toBe("中文");
+    expect(radioLanguageName("portuguese", "pt-BR")).toBe("Português");
+    expect(radioLanguageName("hindi", "hi")).toBe("हिन्दी");
+    expect(radioLanguageName("arabic", "ar")).toBe("العربية");
   });
 
   it("keeps a name with no ISO 639-1 match, capitalized", () => {
