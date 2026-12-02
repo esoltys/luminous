@@ -20,7 +20,6 @@
   import { songDrag } from "../stores/songDrag.svelte";
   import {
     BooksIcon as Library,
-    PlaylistIcon as ListMusic,
     SparkleIcon as Sparkles,
     GearIcon as Settings,
     ChartBarIcon as BarChart2,
@@ -38,6 +37,9 @@
     LightningSlashIcon as LightningSlash,
   } from "phosphor-svelte";
   import { SIDEBAR_MIN_WIDTH_PX } from "../constants";
+  import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
+
+  const CustomPlaylistIcon = getPlaylistCardTheme("manual").icon;
   import {
     SIDEBAR_CAPTION_TEXT_CLASS,
     sidebarSubItemClass,
@@ -348,7 +350,7 @@
             {#if navigationStore.activeTab === "playlists" && navigationStore.playlistsSubTab === "auto"}
               <Sparkles class="w-5 h-5" />
             {:else}
-              <ListMusic class="w-5 h-5" />
+              <CustomPlaylistIcon class="w-5 h-5" />
             {/if}
           </button>
         {:else}
@@ -388,7 +390,7 @@
                 : ''}"
             >
               <div class="flex items-center gap-2 truncate">
-                <ListMusic class="w-3.5 h-3.5" />
+                <CustomPlaylistIcon class="w-3.5 h-3.5" />
                 <span class="truncate">{i18n.t("sidebar.playlistsCustom")}</span>
               </div>
             </button>
