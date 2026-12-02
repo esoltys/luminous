@@ -455,17 +455,21 @@
             pills: readonly { id: string; label: string }[],
             onSelect: (id: string) => void,
           )}
-            <div class="flex items-center gap-1" role="group" aria-label={ariaLabel}>
+            <div
+              class="flex items-center gap-0.5 p-0.5 rounded-full border border-brand-border bg-brand-main/40 shrink-0 select-none"
+              role="group"
+              aria-label={ariaLabel}
+            >
               {#each pills as pill (pill.id)}
                 <button
                   type="button"
                   data-testid="{testIdPrefix}-{pill.id}"
                   aria-pressed={current === pill.id}
                   onclick={() => onSelect(pill.id)}
-                  class="px-2.5 py-1 text-xs rounded-full border transition-colors cursor-pointer {current ===
+                  class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer {current ===
                   pill.id
-                    ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text font-semibold'
-                    : 'bg-brand-main border-brand-border text-brand-text-secondary hover:text-brand-text-primary'}"
+                    ? 'bg-brand-accent text-brand-accent-contrast shadow-sm'
+                    : 'text-brand-text-secondary hover:text-brand-text-primary'}"
                 >
                   {pill.label}
                 </button>
