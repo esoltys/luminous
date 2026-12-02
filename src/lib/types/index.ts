@@ -1416,6 +1416,28 @@ export interface CorruptSongItem {
   verified_at: number;
 }
 
+export type AudioIssueCategory = "integrity" | "provenance";
+
+export type AudioIssueSeverity = "high" | "medium" | "low";
+
+export interface AudioIssueKey {
+  song_id: number;
+  issue_code: string;
+}
+
+export interface AudioIssueItem {
+  song: Song;
+  category: AudioIssueCategory;
+  severity: AudioIssueSeverity;
+  issue_code: string;
+  error_detail: string | null;
+  cutoff_hz: number | null;
+  effective_bit_depth: number | null;
+  effective_sample_rate: number | null;
+  fixable: boolean;
+  checked_at: number;
+}
+
 export interface CurationOverview {
   unillustrated_albums: CurationAlbumItem[];
   incomplete_albums: IncompleteAlbumItem[];
@@ -1425,6 +1447,7 @@ export interface CurationOverview {
   duplicate_groups: DuplicateTrackGroup[];
   corrupt_songs: CorruptSongItem[];
   integrity_warnings: CorruptSongItem[];
+  audio_issues?: AudioIssueItem[];
 }
 
 /** Kind of removable tag cruft (#1939); mirrors `luminous_metadata::CruftKind`. */

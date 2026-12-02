@@ -1,5 +1,6 @@
 use crate::curation::{
-    compute_curation_overview, CorruptSongItem, CurationOverview, DuplicateTrackGroup,
+    compute_curation_overview, AudioIssueKey, CorruptSongItem, CurationOverview,
+    DuplicateTrackGroup,
 };
 use crate::AppState;
 use tauri::{AppHandle, Emitter, State};
@@ -73,4 +74,61 @@ pub async fn resolve_duplicate_group(
     let _ = app.emit("song-stats-changed", ());
 
     Ok(())
+}
+
+/// Persists dismissals for audio integrity or provenance issues keyed on each track's current
+/// `mtime` and `filesize` (#2560).
+#[tauri::command]
+pub async fn dismiss_audio_issues(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    items: Vec<AudioIssueKey>,
+) -> Result<usize, String> {
+    let count = crate::db::run_blocking(&state.db, move |conn| {
+        crate::curation::dismiss_audio_issues(conn, &items)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if count > 0 {
+        let _ = app.emit("library-changed", ());
+    }
+    Ok(count)
+}
+
+/// Removes persisted dismissals for audio integrity or provenance issues (#2560).
+#[tauri::command]
+pub async fn undismiss_audio_issues(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    items: Vec<AudioIssueKey>,
+) -> Result<usize, String> {
+    let count = crate::db::run_blocking(&state.db, move |conn| {
+        crate::curation::undismiss_audio_issues(conn, &items)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    if count > 0 {
+        let _ = app.emit("library-changed", ());
+    }
+    Ok(count)
+}
+
+/// Re-runs integrity verification (and provenance analysis for lossless tracks) for the given
+/// `song_ids` (#2560).
+#[tauri::command]
+pub async fn reverify_audio_issues(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    song_ids: Vec<i64>,
+) -> Result<usize, String> {
+    let app_handle = app.clone();
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        crate::curation::reverify_audio_issues(&app_handle, &db, &song_ids)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())
 }
