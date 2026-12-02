@@ -569,11 +569,9 @@ export interface StatsShareCardSection {
   title: string;
   /** Pre-capped by the caller (e.g. top 5) — this builder renders whatever it's given. */
   items: StatsShareCardItem[];
-  /** Up to 5 cover data URIs (album art, or per-artist images for the Top
-   * Artists section) shown as a CoverMosaic grid on horizontal cards or a
-   * fanned stack of up to 4 on portrait cards on the right of this section's
-   * list — omitted or empty renders the section as text-only (e.g. Top
-   * Genres, which has no natural image). */
+  /** Cover data URIs (album art, or per-artist images for Top Artists)
+   * shown as a CoverMosaic grid on the right of this section's list — omitted
+   * or empty renders the section as text-only. */
   coverStackDataUris?: string[];
 }
 
@@ -660,6 +658,9 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
   // Rows with an artist are two lines tall, which can push the whole block past
   // the frame, so the basis shrinks until the estimated height fits (every
   // metric below is linear in it, so one proportional step lands on the fit).
+  const sectionItemsHeight = (sec: StatsShareCardSection, font: number, vPad: number) =>
+    sec.items.reduce((h, item) => h + rowHeight(font, !!item.secondary, vPad), 0);
+
   const estimateContentHeight = (s: number) => {
     const m = statsMetrics(s, textBoost);
     const sectionHeights = options.sections.map(
@@ -667,7 +668,7 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
         2 * m.sectionPad +
         m.sectionTitle * ROW_LINE_HEIGHT +
         m.sectionTitleBottom +
-        sec.items.reduce((h, item) => h + rowHeight(m.row, !!item.secondary, m.rowPad), 0),
+        sectionItemsHeight(sec, m.row, m.rowPad),
     );
     const gridHeight = isTall
       ? sectionHeights.reduce((a, b) => a + b, 0) +
@@ -706,11 +707,29 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
   const subtitleSize = Math.round(metrics.subtitle);
   const sectionTitleSize = Math.round(metrics.sectionTitle);
   const rowSize = Math.round(metrics.row);
+  const rowPad = Math.round(metrics.rowPad);
   const clockLabelSize = Math.round(metrics.clockLabel);
 
+  // Shared geometry for each section's mosaic box: in 2-column grids, every
+  // card in a row is stretched by CSS Grid to that row's tallest section, so
+  // both cards in the row share that height (otherwise single-line Top Artists
+  // and Top Genres collapse into wide strips beside square Top Albums/Songs).
+  // Capping height at maxMosaicWidth keeps the mosaic square whenever vertical
+  // space allows (4:3, 1:1, 3:4) while letting constrained wide frames (16:9)
+  // use the full row height. On 1-column 9:16, capping both axes to the
+  // section's own height keeps Top Artists/Genres square without padding them.
+  const statsCoverSize = Math.round(scaleBasis * 0.15);
+  const sectionInnerWidth =
+    (Math.min(width * 0.86, width - 2 * pad) - (sectionColumns - 1) * Math.round(metrics.gridGap)) /
+      sectionColumns -
+    2 * Math.round(metrics.sectionPad);
+  const maxMosaicWidth = Math.round(sectionInnerWidth * 0.42);
+  const sectionHeightsPx = options.sections.map((sec) =>
+    Math.max(rowHeight(rowSize, false, rowPad), sectionItemsHeight(sec, rowSize, rowPad)),
+  );
+
   const sectionsHtml = options.sections
-    .map((section) => {
-      const rowPad = Math.round(metrics.rowPad);
+    .map((section, idx) => {
       const rowGap = Math.round(scaleBasis * 0.009);
       const rows = section.items
         .map(
@@ -727,23 +746,13 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
         rows +
         `</div>`;
       const hasCover = !!(section.coverStackDataUris && section.coverStackDataUris.length > 0);
-      // Sections with covers render a mosaic beside the list on every ratio.
-      const statsCoverSize = Math.round(scaleBasis * 0.15);
-      // The mosaic fills a box beside the list: as tall as the rows (so a
-      // Top 10 gets all ten covers) and ~42% of the section card's inner width.
-      const sectionInnerWidth =
-        (Math.min(width * 0.86, width - 2 * pad) -
-          (sectionColumns - 1) * Math.round(metrics.gridGap)) /
-          sectionColumns -
-        2 * Math.round(metrics.sectionPad);
+      const rowStart = Math.floor(idx / sectionColumns) * sectionColumns;
+      const rowHeightPx = Math.max(...sectionHeightsPx.slice(rowStart, rowStart + sectionColumns));
+      const boxHeight = Math.round(Math.min(maxMosaicWidth, rowHeightPx));
       const statsMosaicBox = {
-        width: Math.round(sectionInnerWidth * 0.42),
-        height: Math.round(
-          Math.max(
-            rowHeight(rowSize, false, rowPad),
-            section.items.reduce((h, item) => h + rowHeight(rowSize, !!item.secondary, rowPad), 0),
-          ),
-        ),
+        width: isTall ? boxHeight : maxMosaicWidth,
+        height: boxHeight,
+        fillBox: true,
       };
       const coverHtml = hasCover
         ? buildMosaicCoverHtml(

@@ -403,19 +403,17 @@
     return stack[0] ? resolveCoverUrl(stack[0]) : null;
   }
 
-  /** Resolves up to 5 cover URLs for a stats Top N section — top_albums/
-   * top_songs rows already carry their own art fields (see stats_summary.rs),
-   * top_artists rows don't (an "artist" has no single canonical image column)
-   * so those go through resolveArtistImageUrl by name instead; genres have
-   * no natural image at all. Candidate items are inspected beyond the top 5
-   * (up to 10) so any missing image higher in the rank is filled by the next
-   * ranked item rather than leaving an empty mosaic slot. */
+  /** Resolves cover URLs for a stats Top N section — top_albums, top_songs,
+   * and top_genres (representative top-album art) carry their own art fields
+   * from stats_summary.rs; top_artists rows have no single canonical image
+   * column so those go through resolveArtistImageUrl by name instead.
+   * Candidate items are inspected up to 10 so missing art higher in the rank
+   * is filled by the next ranked item rather than leaving an empty slot. */
   async function resolveTopItemsCoverUrls(
     items: StatsTopItem[],
     kind: "artist" | "album" | "song" | "genre",
     maxCovers = MOSAIC_FIT_MAX_COVERS,
   ): Promise<string[]> {
-    if (kind === "genre") return [];
     const candidates = items.slice(0, 10);
     const urls =
       kind === "artist"
@@ -592,19 +590,21 @@
     return i18n.plural("stats.totalMinutes", n);
   });
 
-  // Cover stacks for the summary card's Top Artists/Albums/Songs cells
-  // (Top Genres has no natural image) — resolved separately from the
-  // entity-card coverUrl/coverStackUrls pipeline above since this card
-  // needs one stack *per section* rather than a single cover for the card.
+  // Cover stacks for the summary card's Top Artists/Albums/Songs/Genres cells
+  // — resolved separately from the entity-card coverUrl/coverStackUrls
+  // pipeline above since this card needs one stack *per section* rather than
+  // a single cover for the card.
   let statsArtistsCoverStack = $state<string[]>([]);
   let statsAlbumsCoverStack = $state<string[]>([]);
   let statsSongsCoverStack = $state<string[]>([]);
+  let statsGenresCoverStack = $state<string[]>([]);
 
   $effect(() => {
     if (entity.kind !== "stats") {
       statsArtistsCoverStack = [];
       statsAlbumsCoverStack = [];
       statsSongsCoverStack = [];
+      statsGenresCoverStack = [];
       return;
     }
     const s = entity.summary;
@@ -613,19 +613,25 @@
       resolveTopItemsCoverUrls(s.top_artists, "artist"),
       resolveTopItemsCoverUrls(s.top_albums, "album"),
       resolveTopItemsCoverUrls(s.top_songs, "song"),
-    ]).then(async ([artistUrls, albumUrls, songUrls]) => {
-      const [artistDataUris, albumDataUris, songDataUris] = await Promise.all([
+      resolveTopItemsCoverUrls(s.top_genres, "genre"),
+    ]).then(async ([artistUrls, albumUrls, songUrls, genreUrls]) => {
+      const [artistDataUris, albumDataUris, songDataUris, genreDataUris] = await Promise.all([
         Promise.all(artistUrls.map(toDataUri)),
         Promise.all(albumUrls.map(toDataUri)),
         Promise.all(songUrls.map(toDataUri)),
+        Promise.all(genreUrls.map(toDataUri)),
       ]);
       if (cancelled) return;
       statsArtistsCoverStack = artistDataUris.filter((u): u is string => !!u);
       statsAlbumsCoverStack = albumDataUris.filter((u): u is string => !!u);
       statsSongsCoverStack = songDataUris.filter((u): u is string => !!u);
+      statsGenresCoverStack = genreDataUris.filter((u): u is string => !!u);
 
       const topCover =
-        statsAlbumsCoverStack[0] ?? statsArtistsCoverStack[0] ?? statsSongsCoverStack[0];
+        statsAlbumsCoverStack[0] ??
+        statsArtistsCoverStack[0] ??
+        statsSongsCoverStack[0] ??
+        statsGenresCoverStack[0];
       if (topCover && !backgroundColors) {
         extractColorsFromImage(topCover).then((colors) => {
           if (!cancelled) {
@@ -670,7 +676,11 @@
         items: toItems(s.top_songs),
         coverStackDataUris: statsSongsCoverStack,
       },
-      { title: i18n.t("stats.topGenres", {}, "Top Genres"), items: toItems(s.top_genres) },
+      {
+        title: i18n.t("stats.topGenres", {}, "Top Genres"),
+        items: toItems(s.top_genres),
+        coverStackDataUris: statsGenresCoverStack,
+      },
     ];
   });
 
