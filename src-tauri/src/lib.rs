@@ -1131,6 +1131,7 @@ pub fn run() {
             commands::curation::get_duplicate_track_groups,
             commands::curation::resolve_duplicate_group,
             commands::curation::get_corrupt_tracks,
+            commands::curation::get_song_integrity,
             commands::curation::verify_library_integrity,
             // Playback commands
             commands::player::play_song,

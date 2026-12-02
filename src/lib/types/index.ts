@@ -31,11 +31,12 @@ export function isLosslessFileType(filetype: FileType): boolean {
 }
 
 /** Whether `song` is a local lossless file eligible for provenance verification. */
+export function isLocalSong(song: { source?: SongSource }): boolean {
+  return !song.source || song.source === "local_file" || song.source === "collection";
+}
+
 export function isLocalLosslessSong(song: { filetype: FileType; source: SongSource }): boolean {
-  return (
-    isLosslessFileType(song.filetype) &&
-    (song.source === "local_file" || song.source === "collection")
-  );
+  return isLosslessFileType(song.filetype) && isLocalSong(song);
 }
 
 export type ProvenanceVerdict =
@@ -1412,6 +1413,12 @@ export interface CorruptSongItem {
   album: string | null;
   path: string;
   format: string;
+  error_detail: string;
+  verified_at: number;
+}
+
+export interface SongIntegrityIssue {
+  status: "warning" | "corrupt";
   error_detail: string;
   verified_at: number;
 }
