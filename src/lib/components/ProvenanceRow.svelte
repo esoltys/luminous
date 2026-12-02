@@ -1,8 +1,5 @@
 <script lang="ts">
-  import {
-    ShieldCheckIcon as ShieldCheck,
-    ShieldWarningIcon as ShieldWarning,
-  } from "phosphor-svelte";
+  import { ShieldCheckIcon as ShieldCheck, WarningIcon as AlertTriangle } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { provenanceStore } from "../stores/provenance.svelte";
   import { describeProvenance } from "../utils/provenanceCopy";
@@ -56,7 +53,7 @@
             data-testid="provenance-verdict"
           >
             {#if copy.suspect}
-              <ShieldWarning class="w-3 h-3 shrink-0" aria-hidden="true" />
+              <AlertTriangle class="w-3 h-3 shrink-0" aria-hidden="true" />
             {:else}
               <ShieldCheck class="w-3 h-3 shrink-0" aria-hidden="true" />
             {/if}

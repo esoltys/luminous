@@ -69,7 +69,6 @@
     ClockIcon as Clock,
     DiscIcon as DiscAlbum,
     ShieldCheckIcon as ShieldCheck,
-    ShieldWarningIcon as ShieldWarning,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import type { Snippet } from "svelte";
@@ -803,7 +802,7 @@
           data-testid="format-verdict"
         >
           {#if suspect}
-            <ShieldWarning class="w-3.5 h-3.5" />
+            <AlertTriangle class="w-3.5 h-3.5" />
           {:else}
             <ShieldCheck class="w-3.5 h-3.5" />
           {/if}
