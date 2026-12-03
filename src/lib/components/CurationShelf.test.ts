@@ -562,4 +562,57 @@ describe("CurationShelf.svelte", () => {
       expect(invoke).toHaveBeenCalledWith("fix_audio_issues", { songIds: [10] });
     });
   });
+
+  it("preserves Audio Health filter query, severity, and category across unmount/remount", async () => {
+    const song: Song = {
+      id: 11,
+      title: "Evolution",
+      artist: "Nothing But Thieves",
+      album: "Moral Panic",
+      path: "/music/evolution.flac",
+      filetype: "flac",
+      duration_secs: 200,
+      filesize: 2000,
+    } as unknown as Song;
+
+    const overviewWithIssue: CurationOverview = {
+      ...emptyOverview,
+      audio_issues: [
+        {
+          song,
+          category: "provenance",
+          severity: "low",
+          issue_code: "suspected_upsampled",
+          error_detail: null,
+          cutoff_hz: 22000,
+          effective_bit_depth: null,
+          effective_sample_rate: 44100,
+          fixable: true,
+          repair_kind: "ffmpeg",
+          checked_at: 1000,
+        },
+      ],
+    };
+
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_curation_overview") return Promise.resolve(overviewWithIssue);
+      return Promise.resolve(null);
+    });
+
+    const first = render(CurationShelf);
+    const search = (await first.findByTestId("audio-health-search")) as HTMLInputElement;
+    await fireEvent.input(search, { target: { value: "Evolution" } });
+    await fireEvent.click(first.getByTestId("audio-health-severity-low"));
+    await fireEvent.click(first.getByTestId("audio-health-category-provenance"));
+    first.unmount();
+
+    const second = render(CurationShelf);
+    const remountedSearch = (await second.findByTestId("audio-health-search")) as HTMLInputElement;
+    expect(remountedSearch.value).toBe("Evolution");
+    expect(second.getByTestId("audio-health-severity-low")).toHaveAttribute("aria-pressed", "true");
+    expect(second.getByTestId("audio-health-category-provenance")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
 });

@@ -15,6 +15,7 @@
     TrashAudioIssuesResult,
   } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { audioHealthStore } from "../stores/audioHealth.svelte";
   import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -63,10 +64,6 @@
   let showAllIncomplete = $state(false);
 
   // Audio Health & Provenance filter and triage state
-  let audioIssueQuery = $state("");
-  let audioIssueSeverity = $state<"all" | AudioIssueSeverity>("all");
-  let audioIssueCategory = $state<"all" | AudioIssueCategory>("all");
-  let showIgnoredIssues = $state(false);
   let selectedAudioIssueKeys = $state<Set<string>>(new Set());
   let pendingTrashSongs = $state<Song[] | null>(null);
   let pendingFixSongs = $state<Song[] | null>(null);
@@ -117,11 +114,13 @@
 
   let audioIssues = $derived(overview?.audio_issues ?? []);
   let dismissedAudioIssues = $derived(overview?.dismissed_audio_issues ?? []);
-  let displayedAudioIssues = $derived(showIgnoredIssues ? dismissedAudioIssues : audioIssues);
+  let displayedAudioIssues = $derived(
+    audioHealthStore.showIgnored ? dismissedAudioIssues : audioIssues,
+  );
 
   $effect(() => {
-    if (showIgnoredIssues && dismissedAudioIssues.length === 0) {
-      showIgnoredIssues = false;
+    if (overview && audioHealthStore.showIgnored && dismissedAudioIssues.length === 0) {
+      audioHealthStore.setShowIgnored(false);
     }
   });
 
@@ -661,7 +660,7 @@
               {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
             </h3>
             <p class="text-xs text-brand-text-secondary mt-0.5">
-              {showIgnoredIssues
+              {audioHealthStore.showIgnored
                 ? i18n.t(
                     "curation.shelfAudioHealthIgnoredHint",
                     {},
@@ -675,16 +674,16 @@
             </p>
           </div>
 
-          {#if dismissedAudioIssues.length > 0 || showIgnoredIssues}
+          {#if dismissedAudioIssues.length > 0 || audioHealthStore.showIgnored}
             <button
               type="button"
               data-testid="audio-health-ignored-toggle"
-              aria-pressed={showIgnoredIssues}
+              aria-pressed={audioHealthStore.showIgnored}
               onclick={() => {
-                showIgnoredIssues = !showIgnoredIssues;
+                audioHealthStore.setShowIgnored(!audioHealthStore.showIgnored);
                 selectedAudioIssueKeys = new Set();
               }}
-              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {showIgnoredIssues
+              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {audioHealthStore.showIgnored
                 ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
                 : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
             >
@@ -700,7 +699,7 @@
         <div class="flex flex-wrap items-center gap-2" data-testid="audio-health-controls">
           <input
             type="search"
-            bind:value={audioIssueQuery}
+            bind:value={audioHealthStore.filterQuery}
             placeholder={i18n.t(
               "curation.filterWarningsPlaceholder",
               {},
@@ -747,7 +746,7 @@
           {@render filterPillGroup(
             i18n.t("curation.filterBySeverity", {}, "Filter by severity"),
             "audio-health-severity",
-            audioIssueSeverity,
+            audioHealthStore.filterSeverity,
             [
               {
                 id: "all",
@@ -766,26 +765,26 @@
                 label: `${i18n.t("curation.severityLow", {}, "Low")} (${severityCounts.low})`,
               },
             ],
-            (id) => (audioIssueSeverity = id as "all" | AudioIssueSeverity),
+            (id) => audioHealthStore.setFilterSeverity(id as "all" | AudioIssueSeverity),
           )}
 
           {@render filterPillGroup(
             i18n.t("curation.filterByCategory", {}, "Filter by category"),
             "audio-health-category",
-            audioIssueCategory,
+            audioHealthStore.filterCategory,
             [
               { id: "all", label: i18n.t("curation.filterAll", {}, "All") },
               { id: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity") },
               { id: "provenance", label: i18n.t("curation.categoryProvenance", {}, "Provenance") },
             ],
-            (id) => (audioIssueCategory = id as "all" | AudioIssueCategory),
+            (id) => audioHealthStore.setFilterCategory(id as "all" | AudioIssueCategory),
           )}
         </div>
 
         <AudioIssueTable
           items={displayedAudioIssues}
           bind:selectedKeys={selectedAudioIssueKeys}
-          showingIgnored={showIgnoredIssues}
+          showingIgnored={audioHealthStore.showIgnored}
           onReverify={(songIds) => void handleReverifyAudioIssues(songIds)}
           onFixFile={(songs) => requestFixAudioIssues(songs)}
           onIgnore={(keys) => void updateAudioIssueDismissal(keys, true)}
@@ -798,9 +797,9 @@
             onChanged?.();
           }}
           filter={{
-            query: audioIssueQuery,
-            severity: audioIssueSeverity,
-            category: audioIssueCategory,
+            query: audioHealthStore.filterQuery,
+            severity: audioHealthStore.filterSeverity,
+            category: audioHealthStore.filterCategory,
           }}
         >
           {#snippet groupActions(group)}

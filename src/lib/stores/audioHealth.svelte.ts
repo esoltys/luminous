@@ -1,4 +1,4 @@
-import type { AudioIssueSeverity } from "../types";
+import type { AudioIssueCategory, AudioIssueSeverity } from "../types";
 
 /** Toggleable columns in the Audio Health & Provenance table (in left-to-right display order). */
 export type AudioIssueColumnKey =
@@ -48,6 +48,10 @@ interface PersistedAudioHealthState {
   sortField: AudioIssueSortField;
   sortAsc: boolean;
   collapsedOverrides: Record<string, boolean>;
+  filterQuery: string;
+  filterSeverity: "all" | AudioIssueSeverity;
+  filterCategory: "all" | AudioIssueCategory;
+  showIgnored: boolean;
 }
 
 const VALID_COLUMN_KEYS = new Set<string>(Object.keys(DEFAULT_AUDIO_ISSUE_VISIBLE_COLUMNS));
@@ -63,6 +67,10 @@ function loadPersistedState(): PersistedAudioHealthState {
     sortField: "title",
     sortAsc: true,
     collapsedOverrides: {},
+    filterQuery: "",
+    filterSeverity: "all",
+    filterCategory: "all",
+    showIgnored: false,
   };
   if (typeof localStorage === "undefined") return defaults;
   try {
@@ -105,6 +113,27 @@ function loadPersistedState(): PersistedAudioHealthState {
         }
       }
     }
+    if (typeof parsed.filterQuery === "string") {
+      defaults.filterQuery = parsed.filterQuery;
+    }
+    if (
+      parsed.filterSeverity === "all" ||
+      parsed.filterSeverity === "high" ||
+      parsed.filterSeverity === "medium" ||
+      parsed.filterSeverity === "low"
+    ) {
+      defaults.filterSeverity = parsed.filterSeverity;
+    }
+    if (
+      parsed.filterCategory === "all" ||
+      parsed.filterCategory === "integrity" ||
+      parsed.filterCategory === "provenance"
+    ) {
+      defaults.filterCategory = parsed.filterCategory;
+    }
+    if (typeof parsed.showIgnored === "boolean") {
+      defaults.showIgnored = parsed.showIgnored;
+    }
   } catch {
     // Ignore malformed localStorage payloads and fall back to defaults.
   }
@@ -133,6 +162,42 @@ class AudioHealthStore {
 
   get sortAsc(): boolean {
     return this.state.sortAsc;
+  }
+
+  get filterQuery(): string {
+    return this.state.filterQuery;
+  }
+
+  set filterQuery(value: string) {
+    this.state.filterQuery = value;
+    this.persist();
+  }
+
+  get filterSeverity(): "all" | AudioIssueSeverity {
+    return this.state.filterSeverity;
+  }
+
+  setFilterSeverity(value: "all" | AudioIssueSeverity): void {
+    this.state.filterSeverity = value;
+    this.persist();
+  }
+
+  get filterCategory(): "all" | AudioIssueCategory {
+    return this.state.filterCategory;
+  }
+
+  setFilterCategory(value: "all" | AudioIssueCategory): void {
+    this.state.filterCategory = value;
+    this.persist();
+  }
+
+  get showIgnored(): boolean {
+    return this.state.showIgnored;
+  }
+
+  setShowIgnored(value: boolean): void {
+    this.state.showIgnored = value;
+    this.persist();
   }
 
   private persist() {
