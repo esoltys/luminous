@@ -666,6 +666,7 @@ export const en = {
     hideKey: "Hide key",
     aboutLogoAlt: "Luminous logo",
     picardExecutableFilter: "Picard executable",
+    ffmpegExecutableFilter: "FFmpeg executable",
     fanartValidateFailed: "Failed to validate API key",
     updateServerNoResponse: "No response from the update server",
     updateDownloadFailed: "Download failed",
@@ -2666,6 +2667,19 @@ export const en = {
     missingPlaylistHint:
       "Show an auto-playlist of library songs missing MusicBrainz IDs to easily tag them in Picard",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "is a free, open-source multimedia tool that Luminous uses to repair truncated, damaged, padded, or upsampled audio files while preserving your tags and cover art.",
+    foundAt: "Found at {path}",
+    foundWithVersion: "Found at {path} (v{version})",
+    notFound: "Not found — install it from ffmpeg.org, or set a custom path below.",
+    customPathLabel: "Custom path (optional)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "Browse...",
+    recheckTooltip: "Re-check for FFmpeg",
+  },
   listenbrainz: {
     tokenRequired: "Please enter a user token",
     validateFailed: "Failed to validate token",
@@ -3287,18 +3301,37 @@ export const en = {
     },
     restoreError: "Failed to restore warning",
     confirmFixTitle: "Repair FLAC Header?",
+    confirmFixAudioTitle: "Repair Audio Files?",
     confirmFixSingleMessage:
       'Verify every audio frame and update the FLAC STREAMINFO MD5 header for "{title}"? Audio samples will not be re-encoded, and any file with decode errors will be skipped.',
+    confirmFixAudioSingleMessage: 'Repair "{title}"?',
     confirmFixMultipleMessage: {
-      one: "Verify every audio frame and update the FLAC STREAMINFO MD5 header for {count} file? Audio samples will not be re-encoded, and any file with decode errors will be skipped.",
-      other:
-        "Verify every audio frame and update the FLAC STREAMINFO MD5 header for {count} files? Audio samples will not be re-encoded, and any file with decode errors will be skipped.",
+      one: "Repair {count} flagged file?",
+      other: "Repair {count} flagged files?",
     },
+    confirmFixTrashNote: "Original files are moved to the Trash.",
+    repairingProgress: "Repairing audio files",
+    fixRequiresFfmpegTooltip:
+      "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+    caveat_checksum_mismatch:
+      "Verifies every audio frame and updates the FLAC STREAMINFO MD5 header without re-encoding.",
+    caveat_minor_truncation:
+      "Updates container headers to match playable audio and strips trailing bytes; any cut-off ending cannot be recovered.",
+    caveat_incomplete_file:
+      "Updates container headers to match playable audio and strips trailing bytes; any cut-off ending cannot be recovered.",
+    caveat_damaged_audio_data:
+      "Lossy repair — decodes with error resilience and skips or silences corrupted frames to make the file playable.",
+    caveat_unreadable_stream:
+      "Lossy repair — decodes with error resilience and skips or silences corrupted frames to make the file playable.",
+    caveat_padded_bit_depth:
+      "Losslessly re-encodes to the detected native bit depth to remove zero-padding and save space; bit-depth metadata will change.",
+    caveat_suspected_upsampled:
+      "Downsamples to the detected effective sample rate to match actual audio detail and save space; cannot restore detail that was never present.",
     confirmFixBtn: "Fix File",
     confirmFixMultipleBtn: "Fix {count} Files",
     fixedCount: {
-      one: "Repaired {count} FLAC file",
-      other: "Repaired {count} FLAC files",
+      one: "Repaired {count} audio file",
+      other: "Repaired {count} audio files",
     },
     fixError: "Failed to repair selected files",
     fixPartialError: "Repaired {fixed} file(s); {failed} could not be repaired",

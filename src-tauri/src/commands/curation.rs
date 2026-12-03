@@ -146,8 +146,8 @@ pub async fn reverify_audio_issues(
     .map_err(|e| e.to_string())
 }
 
-/// Safely repairs fixable audio integrity issues (local FLAC `checksum_mismatch`) in place
-/// without re-encoding or altering audio samples (#2562).
+/// Safely repairs fixable audio integrity and provenance issues, updating file metadata and
+/// `song_integrity` / `song_provenance` while suppressing self-write watcher noise (#2562, #2568).
 #[tauri::command]
 pub async fn fix_audio_issues(
     app: AppHandle,
@@ -156,8 +156,11 @@ pub async fn fix_audio_issues(
 ) -> Result<FixAudioIssuesReport, String> {
     let app_handle = app.clone();
     let db = state.db.clone();
+    let self_writes = std::sync::Arc::clone(&state.self_writes);
+    let watcher_paused = std::sync::Arc::clone(&state.watcher_paused);
     tokio::task::spawn_blocking(move || {
-        crate::curation::fix_audio_issues(&app_handle, &db, &song_ids)
+        let _watcher_pause_guard = crate::collection::WatcherPauseGuard::new(watcher_paused);
+        crate::curation::fix_audio_issues(&app_handle, &db, Some(&self_writes), &song_ids)
     })
     .await
     .map_err(|e| e.to_string())?

@@ -677,6 +677,7 @@ export const it = {
     hideKey: "Nascondi chiave",
     aboutLogoAlt: "Logo di Luminous",
     picardExecutableFilter: "Eseguibile di Picard",
+    ffmpegExecutableFilter: "Eseguibile di FFmpeg",
     fanartValidateFailed: "Impossibile convalidare la chiave API",
     updateServerNoResponse: "Nessuna risposta dal server degli aggiornamenti",
     updateDownloadFailed: "Download non riuscito",
@@ -2734,6 +2735,20 @@ export const it = {
     missingPlaylistHint:
       "Mostra una playlist automatica dei brani della libreria senza ID MusicBrainz, per taggarli facilmente in Picard",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "è uno strumento multimediale gratuito e open-source che Luminous utilizza per riparare file audio troncati, danneggiati, con bit di riempimento o sovracampionati preservando tag e copertine.",
+    foundAt: "Trovato in {path}",
+    foundWithVersion: "Trovato in {path} (v{version})",
+    notFound:
+      "Non trovato: installalo da ffmpeg.org oppure imposta un percorso personalizzato qui sotto.",
+    customPathLabel: "Percorso personalizzato (opzionale)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "Sfoglia...",
+    recheckTooltip: "Ricontrolla la presenza di FFmpeg",
+  },
   listenbrainz: {
     tokenRequired: "Inserisci un token utente",
     validateFailed: "Impossibile convalidare il token",
@@ -3362,6 +3377,26 @@ export const it = {
     fixSelectedAction: "Ripara selezionati ({count})",
     fixAllAction: "Ripara tutto ({count})",
     confirmFixTitle: "Riparare l'intestazione FLAC?",
+    confirmFixAudioTitle: "Riparare i file audio?",
+    confirmFixAudioSingleMessage: 'Riparare "{title}"?',
+    confirmFixTrashNote: "I file originali vengono spostati nel Cestino.",
+    repairingProgress: "Riparazione dei file audio",
+    fixRequiresFfmpegTooltip:
+      "Installa o configura FFmpeg in Impostazioni → Integrazioni per riparare questo problema",
+    caveat_checksum_mismatch:
+      "Verifica ogni frame audio e aggiorna l'intestazione MD5 FLAC STREAMINFO senza ricodifica.",
+    caveat_minor_truncation:
+      "Aggiorna le intestazioni del contenitore in base all'audio riproducibile e rimuove i byte finali superflui; eventuali finali tagliati non possono essere recuperati.",
+    caveat_incomplete_file:
+      "Aggiorna le intestazioni del contenitore in base all'audio riproducibile e rimuove i byte finali superflui; eventuali finali tagliati non possono essere recuperati.",
+    caveat_damaged_audio_data:
+      "Riparazione con perdita: decodifica con tolleranza agli errori e salta o silenzia i frame danneggiati per rendere il file riproducibile.",
+    caveat_unreadable_stream:
+      "Riparazione con perdita: decodifica con tolleranza agli errori e salta o silenzia i frame danneggiati per rendere il file riproducibile.",
+    caveat_padded_bit_depth:
+      "Ricodifica senza perdita alla profondità di bit nativa rilevata per rimuovere il riempimento di zeri e risparmiare spazio; i metadati della profondità di bit cambieranno.",
+    caveat_suspected_upsampled:
+      "Sottocampiona alla frequenza di campionamento effettiva rilevata per corrispondere al dettaglio audio reale e risparmiare spazio; non può ripristinare dettagli mai esistiti.",
     confirmFixSingleMessage:
       'Verificare ogni frame audio e aggiornare l\'MD5 STREAMINFO FLAC per "{title}"? I campioni audio non verranno ricodificati e i file con errori di decodifica verranno ignorati.',
     confirmFixMultipleMessage: {

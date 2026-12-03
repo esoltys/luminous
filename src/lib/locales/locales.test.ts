@@ -167,6 +167,12 @@ const IDENTICAL_OK_FR = new Set([
   "picard.customPathPlaceholder", // "C:\\Program Files\\MusicBrainz Picard\\picard.exe"
   "picard.customPathPlaceholderLinux", // "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard"
   "picard.integrationTitle", // "MusicBrainz Picard"
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "playerBar.albumLabel", // "Album"
   "playerBar.channelsMono", // "Mono"
   "playerBar.dynamicRangeRms", // "RMS {value} dB"
@@ -319,6 +325,12 @@ const IDENTICAL_OK_IT = new Set<string>([
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
   "picard.integrationTitle", // "MusicBrainz Picard"
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder", // "C:\\Program Files\\MusicBrainz Picard\\picard.exe"
   "picard.customPathPlaceholderLinux", // "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard"
   "listenbrainz.critiquebrainzUserPlaceholder", // "https://critiquebrainz.org/user/..."
@@ -400,6 +412,12 @@ const IDENTICAL_OK_ES = new Set<string>([
   "organizer.placeholders", // "Variables"
   "organizer.statusError", // "Error"
   "picard.integrationTitle", // "MusicBrainz Picard"
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.integrationTitle", // "ListenBrainz Scrobbler"
@@ -542,6 +560,12 @@ const IDENTICAL_OK_DE = new Set<string>([
   "songTags.sortName",
   "organizer.colStatus",
   "picard.integrationTitle",
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder",
   "picard.customPathPlaceholderLinux",
   "listenbrainz.integrationTitle",
@@ -601,6 +625,12 @@ const IDENTICAL_OK_UK = new Set<string>([
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
   "picard.integrationTitle", // MusicBrainz Picard
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
@@ -645,6 +675,12 @@ const IDENTICAL_OK_RU = new Set<string>([
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
   "picard.integrationTitle", // MusicBrainz Picard
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
@@ -710,6 +746,12 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
   "picard.integrationTitle",
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "discord.integrationTitle",
   "sidebar.playlists",
   "devices.groupPlaylists",
@@ -792,6 +834,12 @@ const IDENTICAL_OK_HI = new Set<string>([
   "playerBar.listenbrainzSectionLabel",
   "tagEditor.historyActorLuminous",
   "picard.integrationTitle",
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "discord.integrationTitle",
   "themes.dynamic-artwork",
   "themes.sabrina",
@@ -844,6 +892,12 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
   "picard.integrationTitle",
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "listenbrainz.integrationTitle",
   "lastfm.integrationTitle",
   "discord.integrationTitle",
@@ -893,6 +947,12 @@ const IDENTICAL_OK_AR = new Set<string>([
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
   "picard.integrationTitle",
+
+  "ffmpeg.integrationTitle",
+
+  "ffmpeg.customPathPlaceholder",
+
+  "ffmpeg.customPathPlaceholderLinux",
   "discord.integrationTitle",
   "playlists.populationModeTitleFormat",
   "miniplayer.queueProgress",
