@@ -868,8 +868,16 @@ function estimateTextEms(text: string): number {
 }
 
 const LYRIC_LINE_HEIGHT = 1.22;
-/** Space between two lyric lines, in ems, so each line reads as its own line even when it wraps. */
+/** Space between two lyric lines, in ems. */
 const LYRIC_LINE_GAP = 0.32;
+/** Hanging indent, in ems, for the wrapped continuation of a long lyric line, so it can't be read as the next line. */
+const LYRIC_HANGING_INDENT = 1;
+
+/** Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows narrowed by the hanging indent. */
+function lyricLineRows(line: string, font: number, width: number): number {
+  const overflow = estimateTextEms(line) * font - width;
+  return overflow <= 0 ? 1 : 1 + Math.ceil(overflow / (width - LYRIC_HANGING_INDENT * font));
+}
 
 /**
  * A quote card for a few lines of a song's lyrics: the lines in large type where
@@ -904,7 +912,7 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   const QUOTE_MARK_EMS = 1.1;
   const estimateQuoteHeight = (font: number) => {
     const rows = options.lines.reduce(
-      (sum, line) => sum + Math.max(1, Math.ceil((estimateTextEms(line) * font) / contentWidth)),
+      (sum, line) => sum + lyricLineRows(line, font, contentWidth),
       0,
     );
     return (
@@ -929,7 +937,7 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   const linesHtml = options.lines
     .map(
       (line, i) =>
-        `<div dir="auto" style="text-align:start;${i > 0 ? `margin-top:${Math.round(lyricFont * LYRIC_LINE_GAP)}px;` : ""}">${escapeHtml(line)}</div>`,
+        `<div dir="auto" style="text-align:start;padding-inline-start:${LYRIC_HANGING_INDENT}em;text-indent:-${LYRIC_HANGING_INDENT}em;${i > 0 ? `margin-top:${Math.round(lyricFont * LYRIC_LINE_GAP)}px;` : ""}">${escapeHtml(line)}</div>`,
     )
     .join("");
   // Same cover tile, title weight and secondary colour as the entity card's, at attribution size.
