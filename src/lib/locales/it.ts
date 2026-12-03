@@ -3302,6 +3302,12 @@ export const it = {
     showAllWithCount: "Mostra tutto ({count})",
     showLess: "Mostra meno",
     shelfAudioHealthTitle: "Integrità e provenienza audio",
+    healthReportTitle: "Rapporto integrità",
+    healthReportLastScan: "Ultima scansione: {date}",
+    healthReportNoScanYet: "Controlli in background attivi",
+    healthCheckIntegrity: "Integrità dei file",
+    healthCheckProvenance: "Provenienza lossless",
+    healthCheckNoIssues: "Nessun problema",
     shelfAudioHealthHint:
       "File segnalati per problemi di integrità o provenienza lossless, raggruppati per problema e ordinati per gravità.",
     filterAudioHealthLabel: "Filtra problemi di integrità e provenienza audio",

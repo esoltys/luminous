@@ -40,7 +40,7 @@ describe("CurationShelf.svelte", () => {
     ffmpegStore.version = null;
   });
 
-  it("renders nothing at all when total curation items is 0 (zero-noise rule)", async () => {
+  it("renders only the healthy Audio Health checklist when total curation items is 0", async () => {
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_curation_overview") {
         return Promise.resolve(emptyOverview);
@@ -48,12 +48,66 @@ describe("CurationShelf.svelte", () => {
       return Promise.resolve(null);
     });
 
-    const { container } = render(CurationShelf);
+    const { queryByTestId, findByTestId, findByText, findAllByText } = render(CurationShelf);
 
-    await waitFor(() => {
-      expect(container.querySelector("[data-testid]")).toBeNull();
-      expect(container.textContent?.trim()).toBe("");
+    expect(await findByTestId("curation-audio-health-section")).toBeInTheDocument();
+    expect(await findByTestId("audio-health-checklist")).toBeInTheDocument();
+    expect(await findByText("Health report")).toBeInTheDocument();
+    expect(await findByText("Background checks active")).toBeInTheDocument();
+    expect(await findByText("File integrity")).toBeInTheDocument();
+    expect(await findByText("Lossless provenance")).toBeInTheDocument();
+    expect(await findAllByText("No issues")).toHaveLength(2);
+
+    expect(queryByTestId("curation-unillustrated-section")).toBeNull();
+    expect(queryByTestId("curation-incomplete-section")).toBeNull();
+    expect(queryByTestId("curation-missing-core-section")).toBeNull();
+    expect(queryByTestId("curation-duplicates-section")).toBeNull();
+  });
+
+  it("renders Last scan timestamp on the healthy checklist and lets users open Ignored issues", async () => {
+    const ignoredSong = makeSong({
+      id: 99,
+      title: "Ignored Track",
+      path: "/music/ignored.flac",
+      filetype: "FLAC",
     });
+    const overviewWithLastScanAndDismissed: CurationOverview = {
+      ...emptyOverview,
+      audio_health_last_scan_at: 1700000000,
+      dismissed_audio_issues: [
+        {
+          song: ignoredSong,
+          category: "integrity",
+          severity: "high",
+          issue_code: "empty_file",
+          error_detail: "Empty audio file (0 bytes)",
+          cutoff_hz: null,
+          effective_bit_depth: null,
+          effective_sample_rate: null,
+          fixable: false,
+          checked_at: 1700000000,
+        },
+      ],
+    };
+
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_curation_overview") {
+        return Promise.resolve(overviewWithLastScanAndDismissed);
+      }
+      return Promise.resolve(null);
+    });
+
+    const { findByTestId, findByText, queryByTestId } = render(CurationShelf);
+
+    expect(await findByTestId("audio-health-checklist")).toBeInTheDocument();
+    expect(await findByText(/Last scan:/)).toBeInTheDocument();
+
+    const ignoredToggle = await findByTestId("audio-health-ignored-toggle");
+    expect(ignoredToggle).toHaveTextContent("Ignored (1)");
+    await fireEvent.click(ignoredToggle);
+
+    expect(queryByTestId("audio-health-checklist")).toBeNull();
+    expect(await findByText("Ignored Track")).toBeInTheDocument();
   });
 
   it("renders only unillustrated albums section when unillustrated count > 0 and others are 0", async () => {
@@ -91,11 +145,12 @@ describe("CurationShelf.svelte", () => {
     expect(await findByText("Amnesiac")).toBeInTheDocument();
     expect(await findByText("Add Artwork")).toBeInTheDocument();
 
-    // Verify other 0-count sections are completely omitted (no empty placeholders)
+    // Verify other 0-count sections are omitted while Audio Health shows its healthy checklist
     expect(queryByTestId("curation-incomplete-section")).toBeNull();
     expect(queryByTestId("curation-missing-core-section")).toBeNull();
     expect(queryByTestId("curation-duplicates-section")).toBeNull();
-    expect(queryByTestId("curation-audio-health-section")).toBeNull();
+    expect(await findByTestId("curation-audio-health-section")).toBeInTheDocument();
+    expect(await findByTestId("audio-health-checklist")).toBeInTheDocument();
   });
 
   it("renders incomplete albums with unnumbered badge and triggers navigation & picard handoff", async () => {

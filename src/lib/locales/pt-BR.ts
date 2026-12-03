@@ -3286,6 +3286,12 @@ export const ptBR = {
     showAllWithCount: "Mostrar tudo ({count})",
     showLess: "Mostrar menos",
     shelfAudioHealthTitle: "Saúde e proveniência do áudio",
+    healthReportTitle: "Relatório de saúde",
+    healthReportLastScan: "Última verificação: {date}",
+    healthReportNoScanYet: "Verificações em segundo plano ativas",
+    healthCheckIntegrity: "Integridade dos arquivos",
+    healthCheckProvenance: "Proveniência sem perdas",
+    healthCheckNoIssues: "Sem problemas",
     shelfAudioHealthHint:
       "Arquivos sinalizados por problemas de integridade ou proveniência sem perdas, agrupados por problema e ordenados por gravidade.",
     filterAudioHealthLabel: "Filtrar problemas de saúde e proveniência do áudio",

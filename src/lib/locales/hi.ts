@@ -3194,6 +3194,12 @@ export const hi = {
     showAllWithCount: "सभी दिखाएँ ({count})",
     showLess: "कम दिखाएँ",
     shelfAudioHealthTitle: "ऑडियो स्वास्थ्य और स्रोत",
+    healthReportTitle: "स्वास्थ्य रिपोर्ट",
+    healthReportLastScan: "अंतिम स्कैन: {date}",
+    healthReportNoScanYet: "पृष्ठभूमि जांच सक्रिय",
+    healthCheckIntegrity: "फ़ाइल अखंडता",
+    healthCheckProvenance: "लॉसलेस स्रोत",
+    healthCheckNoIssues: "कोई समस्या नहीं",
     shelfAudioHealthHint:
       "अखंडता या लॉसलेस स्रोत समस्याओं के लिए चिह्नित फ़ाइलें, समस्या के अनुसार समूहीकृत और गंभीरता के क्रम में।",
     filterAudioHealthLabel: "ऑडियो स्वास्थ्य और स्रोत समस्याएँ फ़िल्टर करें",

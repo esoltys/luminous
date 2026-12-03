@@ -3508,6 +3508,12 @@ export const ru = {
     showAllWithCount: "Показать все ({count})",
     showLess: "Показать меньше",
     shelfAudioHealthTitle: "Целостность и подлинность аудио",
+    healthReportTitle: "Отчёт о состоянии",
+    healthReportLastScan: "Последняя проверка: {date}",
+    healthReportNoScanYet: "Фоновые проверки активны",
+    healthCheckIntegrity: "Целостность файлов",
+    healthCheckProvenance: "Подлинность lossless",
+    healthCheckNoIssues: "Проблем нет",
     shelfAudioHealthHint:
       "Файлы с замечаниями по целостности или подлинности lossless-формата, сгруппированные по проблеме и отсортированные по важности.",
     filterAudioHealthLabel: "Фильтр проблем целостности и подлинности аудио",

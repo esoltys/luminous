@@ -168,6 +168,7 @@ pub struct CurationOverview {
     pub integrity_warnings: Vec<CorruptSongItem>,
     pub audio_issues: Vec<AudioIssueItem>,
     pub dismissed_audio_issues: Vec<AudioIssueItem>,
+    pub audio_health_last_scan_at: Option<i64>,
 }
 
 /// Common CTEs computing top genres per album and pre-ordering tracks for album aggregation.
@@ -1529,6 +1530,24 @@ pub(crate) fn query_audio_issues(conn: &Connection) -> Result<Vec<AudioIssueItem
     Ok(query_audio_issues_partitioned(conn)?.0)
 }
 
+fn query_audio_health_last_scan_at(conn: &Connection) -> Result<Option<i64>> {
+    let sql = format!(
+        "SELECT MAX(ts) FROM (
+            SELECT MAX(i.verified_at) AS ts
+            FROM song_integrity i
+            JOIN songs s ON s.id = i.song_id
+            WHERE {local_where}
+            UNION ALL
+            SELECT MAX(p.analyzed_at) AS ts
+            FROM song_provenance p
+            JOIN songs s ON s.id = p.song_id
+            WHERE {local_where}
+        )",
+        local_where = local_song_where("s"),
+    );
+    Ok(conn.query_row(&sql, [], |row| row.get::<_, Option<i64>>(0))?)
+}
+
 /// Persists dismissals for `(song_id, issue_code)` keyed on the track's current `mtime` and
 /// `filesize`. Missing song IDs are ignored idempotently (#2560).
 pub(crate) fn dismiss_audio_issues(conn: &Connection, items: &[AudioIssueKey]) -> Result<usize> {
@@ -2335,6 +2354,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
     let corrupt_songs = query_corrupt_songs(conn)?;
     let integrity_warnings = query_integrity_warning_songs(conn)?;
     let (audio_issues, dismissed_audio_issues) = query_audio_issues_partitioned(conn)?;
+    let audio_health_last_scan_at = query_audio_health_last_scan_at(conn)?;
 
     Ok(CurationOverview {
         unillustrated_albums,
@@ -2346,6 +2366,7 @@ pub fn compute_curation_overview(conn: &Connection) -> Result<CurationOverview> 
         integrity_warnings,
         audio_issues,
         dismissed_audio_issues,
+        audio_health_last_scan_at,
     })
 }
 
@@ -3598,6 +3619,7 @@ mod tests {
         .unwrap();
 
         let overview = compute_curation_overview(&conn).unwrap();
+        assert_eq!(overview.audio_health_last_scan_at, Some(1002));
         assert_eq!(overview.audio_issues.len(), 3);
         // Sorted high -> medium -> low
         assert_eq!(overview.audio_issues[0].issue_code, "empty_file");

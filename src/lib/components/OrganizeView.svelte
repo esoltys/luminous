@@ -5,22 +5,27 @@
   import { organizeStore } from "../stores/organizer.svelte";
   import OrganizeFiles from "./OrganizeFiles.svelte";
   import CurationShelf from "./CurationShelf.svelte";
+  import CollectionHeader from "./CollectionHeader.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
+  import MoreIcon from "./MoreIcon.svelte";
+  import ContextMenu from "./ContextMenu.svelte";
+  import ContextMenuItem from "./ContextMenuItem.svelte";
   import Toggle from "./Toggle.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import TagCleanupDialog from "./TagCleanupDialog.svelte";
+  import { CONTEXT_MENU_WIDTH_PX } from "../constants";
+  import { toastStore } from "../stores/toast.svelte";
   import { tagCleanupStore } from "../stores/tagCleanup.svelte";
   import { onDestroy } from "svelte";
   import {
     EraserIcon as Eraser,
     ArrowsClockwiseIcon as RefreshCw,
     BroomIcon as Broom,
-    StarIcon as Star,
   } from "phosphor-svelte";
 
   const PRUNE_MESSAGE_DURATION_MS = 8000;
 
-  let pruneMsg = $state<string | null>(null);
   let organizeRefreshKey = $state(0);
   let organizeReadyCount = $state(0);
   let organizePendingSongIds = $state<number[]>([]);
@@ -31,6 +36,28 @@
   let organizeIsApplying = $state(false);
   let organizeApplyRequestKey = $state(0);
   let showConfirmAutoOrganize = $state(false);
+  let showOverflowMenu = $state(false);
+  let overflowMenuPos = $state<{ x: number; y: number } | null>(null);
+  let overflowButtonEl = $state<HTMLButtonElement | undefined>(undefined);
+
+  function toggleOverflowMenu() {
+    if (showOverflowMenu) {
+      showOverflowMenu = false;
+      return;
+    }
+    if (!overflowButtonEl) return;
+    const rect = overflowButtonEl.getBoundingClientRect();
+    overflowMenuPos = { x: rect.left, y: rect.bottom + 8 };
+    showOverflowMenu = true;
+  }
+
+  let headerSubtitle = $derived(
+    organizeReadyCount === 0 && waitingSongCount === 0
+      ? i18n.t("organizer.nothingToOrganize")
+      : organizeReadyCount === 0
+        ? i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount)
+        : i18n.plural("organizer.summaryReady", organizeReadyCount),
+  );
 
   // Leaving Organize with the tag review open sends its check to the background.
   onDestroy(() => {
@@ -52,79 +79,37 @@
       return;
     }
     const { deletedSongs, removedFolders, mergedDuplicates } = result;
+    let msg: string;
     if (removedFolders > 0 && mergedDuplicates > 0) {
-      pruneMsg = i18n.t("settings.pruneCompleteMsgWithFoldersAndDuplicates", {
+      msg = i18n.t("settings.pruneCompleteMsgWithFoldersAndDuplicates", {
         count: deletedSongs,
         folders: removedFolders,
         duplicates: mergedDuplicates,
       });
     } else if (mergedDuplicates > 0) {
-      pruneMsg = i18n.t("settings.pruneCompleteMsgWithDuplicates", {
+      msg = i18n.t("settings.pruneCompleteMsgWithDuplicates", {
         count: deletedSongs,
         duplicates: mergedDuplicates,
       });
     } else if (removedFolders > 0) {
-      pruneMsg = i18n.t("settings.pruneCompleteMsgWithFolders", {
+      msg = i18n.t("settings.pruneCompleteMsgWithFolders", {
         count: deletedSongs,
         folders: removedFolders,
       });
     } else {
-      pruneMsg = i18n.t("settings.pruneCompleteMsg", { count: deletedSongs });
+      msg = i18n.t("settings.pruneCompleteMsg", { count: deletedSongs });
     }
+    toastStore.show(msg, "success", PRUNE_MESSAGE_DURATION_MS);
     organizeRefreshKey++;
-    setTimeout(() => {
-      pruneMsg = null;
-    }, PRUNE_MESSAGE_DURATION_MS);
   }
 </script>
 
 <div
-  class="flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
+  class="@container flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
 >
-  <div class="flex-1 overflow-y-auto px-6 pb-dock" use:rememberScroll={"organize"}>
-    <div class="pt-4 pb-4 flex items-start justify-between gap-4">
-      {#if organizeReadyCount === 0 && waitingSongCount === 0}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <span class="relative inline-flex shrink-0">
-            <span class="absolute inset-0 rounded-full anim-gold-ring"></span>
-            <Star weight="fill" class="w-5 h-5 anim-milestone-bounce" />
-          </span>
-          {i18n.t("organizer.nothingToOrganize")}
-        </span>
-      {:else if organizeReadyCount === 0}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <Broom class="w-5 h-5 shrink-0" />
-          {i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount)}
-        </span>
-      {:else}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <Broom class="w-5 h-5 shrink-0" />
-          {i18n.plural("organizer.summaryReady", organizeReadyCount)}
-        </span>
-      {/if}
-
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <Toggle
-            checked={organizeStore.autoOrganize}
-            onchange={handleToggleAutoOrganize}
-            label={i18n.t("organizer.autoOrganizeToggle")}
-            showOnOffLabel={false}
-          />
-          <span
-            class="text-xs font-semibold text-brand-text-secondary select-none"
-            title={i18n.t("organizer.autoOrganizeToggleTooltip")}
-          >
-            {i18n.t("organizer.autoOrganizeToggle")}
-          </span>
-        </div>
-
+  <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"organize"}>
+    <CollectionHeader title={i18n.t("sidebar.organize")} subtitle={headerSubtitle}>
+      {#snippet toolbar()}
         <Button
           variant="primary"
           onclick={() => {
@@ -139,10 +124,34 @@
             <span>{i18n.t("organizer.applyButton")}</span>
           {/if}
         </Button>
-      </div>
-    </div>
 
-    <div class="space-y-4">
+        <IconActionButton
+          bind:buttonEl={overflowButtonEl}
+          onclick={toggleOverflowMenu}
+          title={i18n.t("playlists.moreActionsTooltip", {}, "More actions")}
+          class="shrink-0"
+        >
+          {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+        </IconActionButton>
+
+        <div class="flex items-center gap-2 ms-2">
+          <Toggle
+            checked={organizeStore.autoOrganize}
+            onchange={handleToggleAutoOrganize}
+            label={i18n.t("organizer.autoOrganizeToggle")}
+            showOnOffLabel={false}
+          />
+          <span
+            class="text-xs font-semibold text-brand-text-secondary select-none"
+            title={i18n.t("organizer.autoOrganizeToggleTooltip")}
+          >
+            {i18n.t("organizer.autoOrganizeToggle")}
+          </span>
+        </div>
+      {/snippet}
+    </CollectionHeader>
+
+    <div class="px-6 space-y-4">
       <OrganizeFiles
         embedded
         songIds={[]}
@@ -162,39 +171,38 @@
           organizeRefreshKey++;
         }}
       />
-
-      <!-- Lightweight inline maintenance actions — deliberately not their own bordered card. -->
-      <div class="max-w-3xl mx-auto flex flex-wrap items-center gap-3 px-1">
-        <Button
-          onclick={handlePruneMissing}
-          disabled={collectionStore.isScanning}
-          variant="secondary"
-          size="sm"
-        >
-          <Eraser class="w-4 h-4" />
-          {i18n.t("settings.pruneMissingBtn")}
-        </Button>
-        <span class="text-xs text-brand-text-secondary">{i18n.t("settings.pruneMissingHint")}</span>
-
-        {#if pruneMsg}
-          <span class="text-xs text-brand-accent-text font-medium transition-all">{pruneMsg}</span>
-        {/if}
-      </div>
-      <div class="max-w-3xl mx-auto flex flex-wrap items-center gap-3 px-1">
-        <Button
-          onclick={() => tagCleanupStore.start()}
-          disabled={collectionStore.isScanning || tagCleanupStore.removing}
-          variant="secondary"
-          size="sm"
-        >
-          <Broom class="w-4 h-4" />
-          {i18n.t("tagCleanup.action")}
-        </Button>
-        <span class="text-xs text-brand-text-secondary">{i18n.t("tagCleanup.hint")}</span>
-      </div>
     </div>
   </div>
 </div>
+
+{#if showOverflowMenu && overflowMenuPos}
+  <ContextMenu
+    x={Math.max(12, Math.min(overflowMenuPos.x, window.innerWidth - CONTEXT_MENU_WIDTH_PX - 12))}
+    y={overflowMenuPos.y}
+    onClose={() => {
+      showOverflowMenu = false;
+    }}
+  >
+    <ContextMenuItem
+      icon={Eraser}
+      label={i18n.t("settings.pruneMissingBtn")}
+      disabled={collectionStore.isScanning}
+      onclick={() => {
+        showOverflowMenu = false;
+        void handlePruneMissing();
+      }}
+    />
+    <ContextMenuItem
+      icon={Broom}
+      label={i18n.t("tagCleanup.action")}
+      disabled={collectionStore.isScanning || tagCleanupStore.removing}
+      onclick={() => {
+        showOverflowMenu = false;
+        tagCleanupStore.start();
+      }}
+    />
+  </ContextMenu>
+{/if}
 
 {#if tagCleanupStore.reviewOpen}
   <TagCleanupDialog songIds={[]} onClose={() => tagCleanupStore.close()} />

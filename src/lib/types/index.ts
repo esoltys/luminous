@@ -1477,6 +1477,7 @@ export interface CurationOverview {
   integrity_warnings: CorruptSongItem[];
   audio_issues?: AudioIssueItem[];
   dismissed_audio_issues?: AudioIssueItem[];
+  audio_health_last_scan_at?: number | null;
 }
 
 /** Kind of removable tag cruft (#1939); mirrors `luminous_metadata::CruftKind`. */
