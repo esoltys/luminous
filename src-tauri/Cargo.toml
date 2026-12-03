@@ -93,8 +93,10 @@ lofty = "0.25"
 notify = { version = "8", features = ["serde"] }
 
 # --- HTTP client & WebDAV ---
-# Use rustls to avoid requiring libssl-dev system package
+# Use rustls with aws-lc-rs so TLS 1.3 negotiates X25519MLKEM768 hybrid PQC
+# key exchange and avoids requiring the libssl-dev system package.
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "form", "rustls", "blocking"] }
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "prefer-post-quantum"] }
 quick-xml = { version = "0.42", features = ["serialize"] }
 base64 = "0.23"
 
