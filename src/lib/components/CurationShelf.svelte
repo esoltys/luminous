@@ -435,7 +435,7 @@
 {#if overview}
   <div class="space-y-4">
     {#if overview.unillustrated_albums.length > 0 || overview.incomplete_albums.length > 0 || overview.missing_core_tags_song_ids.length > 0 || overview.duplicate_groups.length > 0}
-      <div class="@container max-w-3xl mx-auto space-y-4">
+      <div class="@container max-w-3xl space-y-4">
         <!-- Category 1: Albums Missing Cover Art -->
         {#if overview.unillustrated_albums.length > 0}
           <div
@@ -871,7 +871,7 @@
       </div>
     {:else}
       <div
-        class="max-w-3xl mx-auto bg-brand-sidebar border border-brand-border rounded-xl overflow-hidden"
+        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl overflow-hidden"
         data-testid="curation-audio-health-section"
       >
         <div class="p-4 flex flex-wrap items-start justify-between gap-3">

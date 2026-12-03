@@ -1411,13 +1411,13 @@
     <!-- Apply action lives in the host page header (top-right); this renders Preview, Template Pattern, Destination & Options -->
     <div class="space-y-4 text-xs">
       {#if songIds.length > 0}
-        <div class="max-w-3xl mx-auto">
+        <div class="max-w-3xl">
           {@render scopeToggle()}
         </div>
       {/if}
 
       {#if errorMessage}
-        <div class="max-w-3xl mx-auto space-y-1.5">
+        <div class="max-w-3xl space-y-1.5">
           {@render actionMessages()}
         </div>
       {/if}
@@ -1436,7 +1436,7 @@
 
       <!-- Collapsible Template & Destination Summary Bar -->
       <div
-        class="max-w-3xl mx-auto bg-brand-sidebar border border-brand-border rounded-xl p-4 flex items-center justify-between gap-4"
+        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-4 flex items-center justify-between gap-4"
       >
         <div class="flex flex-wrap items-start gap-x-6 gap-y-2 min-w-0 flex-1">
           <div class="flex items-start gap-2 min-w-0">
@@ -1486,7 +1486,7 @@
       {#if isConfigExpanded}
         <div transition:slide class="space-y-4">
           <div
-            class="max-w-3xl mx-auto bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
+            class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
           >
             <h3 class="font-bold text-sm text-brand-text-primary">
               {i18n.t("organizer.sectionTemplatePattern")}
@@ -1495,7 +1495,7 @@
           </div>
 
           <div
-            class="max-w-3xl mx-auto bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
+            class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
           >
             <h3 class="font-bold text-sm text-brand-text-primary">
               {i18n.t("organizer.sectionDestinationOptions")}
