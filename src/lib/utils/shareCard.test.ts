@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildShareCardSvg,
   buildStatsShareCardSvg,
+  buildLyricsShareCardSvg,
   buildMosaicCoverHtml,
   SHARE_ASPECT_RATIOS,
 } from "./shareCard";
@@ -825,5 +826,62 @@ describe("buildMosaicCoverHtml", () => {
       const imgs = html.match(/<img /g)?.length ?? 0;
       expect(html.match(/<img decoding="sync" /g)?.length).toBe(imgs);
     }
+  });
+});
+
+describe("buildLyricsShareCardSvg", () => {
+  const lyricsOptions = {
+    theme: "dark" as const,
+    seed: "song-1",
+    coverDataUri: "data:image/png;base64,AAAA",
+    title: "Test Song",
+    subtitle: "Test Artist",
+    lines: ["First line", "Second line"],
+  };
+  const lyricFontSize = (svg: string) =>
+    Number(/font-size:(\d+)px;line-height:1\.22/.exec(svg)?.[1]);
+
+  it("renders each aspect ratio at its declared size, with every line, the cover and attribution", () => {
+    for (const ratio of SHARE_ASPECT_RATIOS) {
+      const { svg, width, height } = buildLyricsShareCardSvg({
+        ...lyricsOptions,
+        aspectRatio: ratio.id,
+      });
+      expect([width, height]).toEqual([ratio.width, ratio.height]);
+      expect(svg).toContain(">First line</div>");
+      expect(svg).toContain(">Second line</div>");
+      expect(svg).toContain(`src="${lyricsOptions.coverDataUri}"`);
+      expect(svg).toContain(">Test Song</div>");
+      expect(svg).toContain(">Test Artist</div>");
+    }
+  });
+
+  it("escapes lyric text and lays each line out in its own direction", () => {
+    const { svg } = buildLyricsShareCardSvg({
+      ...lyricsOptions,
+      aspectRatio: "1:1",
+      lines: ["<b>bold</b> & co"],
+    });
+    expect(svg).toContain("&lt;b&gt;bold&lt;/b&gt; &amp; co");
+    expect(svg).toContain('<div dir="auto"');
+  });
+
+  it("shrinks the type for a longer excerpt so it stays inside the frame", () => {
+    const short = buildLyricsShareCardSvg({ ...lyricsOptions, aspectRatio: "16:9", lines: ["Hi"] });
+    const long = buildLyricsShareCardSvg({
+      ...lyricsOptions,
+      aspectRatio: "16:9",
+      lines: Array.from({ length: 5 }, () => "A rather long lyric line that wraps across the card"),
+    });
+    expect(lyricFontSize(long.svg)).toBeLessThan(lyricFontSize(short.svg));
+  });
+
+  it("omits the cover when there is none", () => {
+    const { svg } = buildLyricsShareCardSvg({
+      ...lyricsOptions,
+      aspectRatio: "1:1",
+      coverDataUri: null,
+    });
+    expect(svg).not.toContain("<img");
   });
 });

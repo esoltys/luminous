@@ -2246,6 +2246,12 @@ export const hi = {
     logoToggle: "लोगो उपयोग करें",
     barsToggle: "बार्स",
     timeOfDayToggle: "दिन का समय",
+    lyricLinesLabel: "पंक्तियाँ",
+    fewerLines: "कम पंक्तियाँ",
+    moreLines: "अधिक पंक्तियाँ",
+    lyricsPickerLabel: "साझा करने के लिए बोल",
+    lyricsPickerHint:
+      "वहाँ से शुरू करने के लिए किसी पंक्ति पर क्लिक करें, या कोई श्रेणी चुनने के लिए Shift+क्लिक करें।",
     copyButton: "छवि कॉपी करें",
     saveButton: "छवि सहेजें",
     copySuccess: "शेयर कार्ड क्लिपबोर्ड पर कॉपी किया गया",

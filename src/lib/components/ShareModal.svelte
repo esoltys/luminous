@@ -1,6 +1,6 @@
 <script lang="ts">
   import { sameAlbum } from "$lib/utils/albumKey";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { save } from "@tauri-apps/plugin-dialog";
   import {
@@ -9,7 +9,10 @@
     SunIcon as Sun,
     MoonIcon as Moon,
   } from "phosphor-svelte";
+  import { clampLyricsExcerpt, LYRICS_SHARE_MAX_LINES } from "../utils/lyricsShare";
   import X from "./XIcon.svelte";
+  import Plus from "./PlusIcon.svelte";
+  import Minus from "./MinusIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import Toggle from "./Toggle.svelte";
@@ -46,6 +49,7 @@
     SHARE_ASPECT_RATIOS,
     rasterizeShareCard,
     rasterizeStatsShareCard,
+    rasterizeLyricsShareCard,
     toDataUri,
     MOSAIC_FIT_MAX_COVERS,
     blobToBase64,
@@ -73,7 +77,11 @@
         sectionKind: "artist" | "album" | "song" | "genre";
         rangeLabel: string;
         items: StatsTopItem[];
-      };
+      }
+    // A few lines of a song's lyrics. `lines` and `startIndex` are a snapshot
+    // from `shareableLyrics()` taken when the dialog opens, so the dialog never
+    // re-fetches lyrics and a track change while it's open doesn't swap them.
+    | { kind: "lyrics"; song: Song; lines: string[]; startIndex: number };
 
   let { entity, onClose }: { entity: ShareEntity; onClose: () => void } = $props();
 
@@ -86,6 +94,7 @@
   const SETTING_INCLUDE_BARS = "share_card_include_bars";
   const SETTING_INCLUDE_TIME_OF_DAY = "share_card_include_time_of_day";
   const SETTING_USE_LOGO = "share_card_use_logo";
+  const SETTING_LYRIC_LINES = "share_card_lyric_lines";
 
   let aspectRatio = $state<ShareAspectRatio>("1:1");
   let theme = $state<ShareCardTheme>("dark");
@@ -94,6 +103,7 @@
   let includeBars = $state(true);
   let includeTimeOfDay = $state(true);
   let useLogo = $state(true);
+  let lyricLineCount = $state(2);
   let settingsLoaded = $state(false);
   let previewUrl = $state<string | null>(null);
   let rendering = $state(false);
@@ -129,6 +139,10 @@
       }
       if (settings[SETTING_USE_LOGO] === "true" || settings[SETTING_USE_LOGO] === "false") {
         useLogo = settings[SETTING_USE_LOGO] === "true";
+      }
+      const savedLyricLines = Number(settings[SETTING_LYRIC_LINES]);
+      if (Number.isInteger(savedLyricLines)) {
+        lyricLineCount = clampLyricsExcerpt(LYRICS_SHARE_MAX_LINES, 0, savedLyricLines).count;
       }
     } catch (err) {
       console.error("Failed to load share card settings:", err);
@@ -180,6 +194,38 @@
     if (!settingsLoaded) return;
     void invoke("set_app_setting", { key: SETTING_USE_LOGO, value: String(useLogo) });
   });
+
+  $effect(() => {
+    if (!settingsLoaded) return;
+    void invoke("set_app_setting", { key: SETTING_LYRIC_LINES, value: String(lyricLineCount) });
+  });
+
+  // ---- Lyrics card: which lines are quoted ----
+
+  let lyricLines = $derived(entity.kind === "lyrics" ? entity.lines : []);
+  // Not persisted: it's per song, and the dialog opens on the line being sung.
+  let lyricStart = $state(untrack(() => (entity.kind === "lyrics" ? entity.startIndex : 0)));
+  let lyricExcerpt = $derived(clampLyricsExcerpt(lyricLines.length, lyricStart, lyricLineCount));
+  let lyricExcerptLines = $derived(
+    lyricLines.slice(lyricExcerpt.start, lyricExcerpt.start + lyricExcerpt.count),
+  );
+
+  /** Click starts the excerpt at `index`; Shift-click stretches it from its current start to `index`. */
+  function pickLyricLine(index: number, extend: boolean) {
+    if (extend) {
+      const from = Math.min(lyricExcerpt.start, index);
+      const to = Math.max(lyricExcerpt.start, index);
+      lyricLineCount = Math.min(LYRICS_SHARE_MAX_LINES, to - from + 1);
+      lyricStart = index < lyricExcerpt.start ? to - lyricLineCount + 1 : from;
+    } else {
+      lyricStart = index;
+    }
+  }
+
+  /** Brings the picker's first selected line into view when the dialog opens. */
+  function scrollToExcerpt(list: HTMLElement) {
+    list.querySelector(`[data-line="${lyricExcerpt.start}"]`)?.scrollIntoView({ block: "center" });
+  }
 
   // Only the album/playlist entity cards have a track list to toggle —
   // artist and stats cards never show one, and a stats-section card's list
@@ -342,10 +388,15 @@
         return entity.rangeLabel;
       case "stats-section":
         return entity.sectionTitle;
+      case "lyrics":
+        return entity.song.title || i18n.t("collection.unknownSong");
     }
   });
 
   let cardSubtitle = $derived.by(() => {
+    if (entity.kind === "lyrics") {
+      return entity.song.artist || entity.song.album_artist || i18n.t("collection.unknownArtist");
+    }
     if (entity.kind !== "album") return "";
     if (albumItem?.artist) return albumItem.artist;
     if (songs.length > 0) return songs[0].album_artist || songs[0].artist || "";
@@ -353,7 +404,7 @@
   });
 
   let cardMetadataLine = $derived.by(() => {
-    if (entity.kind === "stats") return "";
+    if (entity.kind === "stats" || entity.kind === "lyrics") return "";
     if (entity.kind === "stats-section") return entity.rangeLabel;
     if ((entity.kind === "artist" || entity.kind === "playlist") && !includeLibraryInfo) return "";
     const parts: string[] = [];
@@ -385,6 +436,8 @@
         return `stats-${entity.range}`;
       case "stats-section":
         return `stats-section-${entity.sectionTitle}`;
+      case "lyrics":
+        return `lyrics-${entity.song.id}`;
     }
   });
 
@@ -508,6 +561,18 @@
           coverUrl = urls[0] ?? null;
           coverStackUrls = urls;
         }
+      } else if (entity.kind === "lyrics") {
+        const { song } = entity;
+        const url = await resolveCoverUrl({
+          songId: song.id,
+          artManual: song.art_manual,
+          artAutomatic: song.art_automatic,
+          artEmbedded: song.art_embedded,
+        });
+        if (!cancelled) {
+          coverUrl = url ? { uri: url } : null;
+          coverStackUrls = [];
+        }
       } else if (entity.kind === "stats-section") {
         const urls = (await resolveTopItemsCoverUrls(entity.items, entity.sectionKind)).map(
           (uri) => ({ uri }),
@@ -546,7 +611,8 @@
         sameAlbum(entity.albumName, currentSong.album)) ||
       (entity.kind === "artist" &&
         currentSong?.artist &&
-        entity.artistName.toLowerCase() === currentSong.artist.toLowerCase());
+        entity.artistName.toLowerCase() === currentSong.artist.toLowerCase()) ||
+      (entity.kind === "lyrics" && currentSong?.id === entity.song.id);
 
     if (matchesCurrent && themeStore.artworkColors) {
       const art = themeStore.artworkColors;
@@ -734,6 +800,22 @@
         scale,
       );
     }
+    if (entity.kind === "lyrics") {
+      return rasterizeLyricsShareCard(
+        {
+          aspectRatio,
+          theme,
+          seed: cardSeed,
+          backgroundColors,
+          primaryColor,
+          lines: lyricExcerptLines,
+          coverDataUri,
+          title: cardTitle,
+          subtitle: cardSubtitle,
+        },
+        scale,
+      );
+    }
     return rasterizeShareCard(
       {
         aspectRatio,
@@ -774,6 +856,7 @@
     void statsClockBuckets;
     void includeTimeOfDay;
     void statsTotalMinutesLabel;
+    void lyricExcerptLines;
 
     let cancelled = false;
     rendering = true;
@@ -810,6 +893,8 @@
         return `stats-${entity.range}`;
       case "stats-section":
         return entity.sectionTitle || "stats";
+      case "lyrics":
+        return `${entity.song.title || "song"}-lyrics`;
     }
   });
 
@@ -876,7 +961,9 @@
         <img
           src={previewUrl}
           alt={i18n.t("shareModal.previewAlt")}
-          class="max-w-full max-h-[50vh] rounded-lg shadow-2xl {rendering
+          class="max-w-full {entity.kind === 'lyrics'
+            ? 'max-h-[36vh]'
+            : 'max-h-[50vh]'} rounded-lg shadow-2xl {rendering
             ? 'opacity-70'
             : ''} transition-opacity"
         />
@@ -884,6 +971,75 @@
         <div class="text-sm text-brand-text-secondary">{i18n.t("shareModal.rendering")}</div>
       {/if}
     </div>
+
+    {#if entity.kind === "lyrics"}
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-3">
+          <span
+            id="share-lyrics-picker-label"
+            class="text-xs font-semibold text-brand-text-secondary"
+          >
+            {i18n.t("shareModal.lyricsPickerLabel")}
+          </span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-brand-text-secondary me-1">
+              {i18n.t("shareModal.lyricLinesLabel")}
+            </span>
+            <button
+              onclick={() => (lyricLineCount = lyricExcerpt.count - 1)}
+              disabled={lyricExcerpt.count <= 1}
+              title={i18n.t("shareModal.fewerLines")}
+              aria-label={i18n.t("shareModal.fewerLines")}
+              class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
+            >
+              <Minus class="w-3.5 h-3.5" />
+            </button>
+            <span
+              class="w-5 text-center text-sm font-semibold tabular-nums text-brand-text-primary"
+              aria-live="polite"
+            >
+              {lyricExcerpt.count}
+            </span>
+            <button
+              onclick={() => (lyricLineCount = lyricExcerpt.count + 1)}
+              disabled={lyricExcerpt.count >= Math.min(LYRICS_SHARE_MAX_LINES, lyricLines.length)}
+              title={i18n.t("shareModal.moreLines")}
+              aria-label={i18n.t("shareModal.moreLines")}
+              class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
+            >
+              <Plus class="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+        <ul
+          use:scrollToExcerpt
+          aria-labelledby="share-lyrics-picker-label"
+          aria-describedby="share-lyrics-picker-hint"
+          class="h-40 overflow-y-auto rounded-lg border border-brand-border bg-brand-main p-1"
+        >
+          {#each lyricLines as line, i (i)}
+            {@const selected =
+              i >= lyricExcerpt.start && i < lyricExcerpt.start + lyricExcerpt.count}
+            <li>
+              <button
+                data-line={i}
+                dir="auto"
+                aria-pressed={selected}
+                onclick={(e) => pickLyricLine(i, e.shiftKey)}
+                class="w-full text-start px-3 py-1.5 rounded-md text-sm transition-colors cursor-pointer {selected
+                  ? 'bg-brand-accent text-brand-accent-contrast font-semibold'
+                  : 'text-brand-text-secondary hover:bg-brand-sidebar hover:text-brand-text-primary'}"
+              >
+                {line}
+              </button>
+            </li>
+          {/each}
+        </ul>
+        <p id="share-lyrics-picker-hint" class="text-xs text-brand-text-secondary">
+          {i18n.t("shareModal.lyricsPickerHint")}
+        </p>
+      </div>
+    {/if}
 
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">

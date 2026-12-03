@@ -2337,6 +2337,12 @@ export const de = {
     logoToggle: "Logo verwenden",
     barsToggle: "Balken",
     timeOfDayToggle: "Tageszeit",
+    lyricLinesLabel: "Zeilen",
+    fewerLines: "Weniger Zeilen",
+    moreLines: "Mehr Zeilen",
+    lyricsPickerLabel: "Zu teilender Liedtext",
+    lyricsPickerHint:
+      "Klicke auf eine Zeile, um dort zu beginnen, oder klicke mit gedrückter Umschalttaste, um einen Bereich zu wählen.",
     copyButton: "Bild kopieren",
     saveButton: "Bild speichern",
     copySuccess: "Teilen-Karte in die Zwischenablage kopiert",

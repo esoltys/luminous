@@ -10,7 +10,10 @@
     MusicNotesIcon as Music2,
     SubtitlesIcon as Lyrics,
     ProhibitIcon as Prohibit,
+    ShareNetworkIcon as Share,
   } from "phosphor-svelte";
+  import ShareModal, { type ShareEntity } from "./ShareModal.svelte";
+  import { shareableLyrics } from "../utils/lyricsShare";
   import X from "./XIcon.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import Button from "./Button.svelte";
@@ -66,6 +69,17 @@
     }
     return matchIdx;
   });
+
+  // The share dialog gets a snapshot of the lines, starting on the one being sung.
+  let shareEntity = $state<ShareEntity | null>(null);
+  let canShare = $derived(!!lyricsText && shareableLyrics(lyricsText).lines.length > 0);
+
+  function openShare() {
+    const song = playerStore.currentSong;
+    if (!song) return;
+    const { lines, startIndex } = shareableLyrics(lyricsText, currentMs, userOffsetMs);
+    shareEntity = { kind: "lyrics", song, lines, startIndex };
+  }
 
   let sourceBadgeInfo = $derived.by(() => {
     if (!lyricsSource || !lyricsText) return null;
@@ -474,6 +488,17 @@
               </Button>
             {/if}
           {/if}
+          {#if canShare}
+            <Button
+              onclick={openShare}
+              variant="secondary"
+              size="sm"
+              title={i18n.t("shareModal.menuItem")}
+              aria-label={i18n.t("shareModal.menuItem")}
+            >
+              <Share class="w-3.5 h-3.5" />
+            </Button>
+          {/if}
           <Button onclick={startEditing} variant="primary" size="sm">
             <Edit3 class="w-3.5 h-3.5" />
             {i18n.t("settings.editThemeShort")}
@@ -651,3 +676,7 @@
     {/if}
   </div>
 </div>
+
+{#if shareEntity}
+  <ShareModal entity={shareEntity} onClose={() => (shareEntity = null)} />
+{/if}

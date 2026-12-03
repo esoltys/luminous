@@ -294,4 +294,36 @@ describe("LyricsView.svelte", () => {
 
     expect(invoke).toHaveBeenCalledWith("reject_song_lyrics", { songId: mockSong.id });
   });
+
+  it("opens the lyrics share card on the line being sung (#2590)", async () => {
+    playerStore.currentSong = mockSong;
+    // 2:43, inside the second "Baby, it's Halloween" (index 3 of the five lines).
+    playerStore.positionNanosec = 163_000_000_000;
+
+    const { getByRole, findByRole } = render(LyricsView);
+    await fireEvent.click(await findByRole("button", { name: "Share Card..." }));
+
+    const picker = await findByRole("list", { name: "Lyrics to share" });
+    const pressed = [...picker.querySelectorAll('button[aria-pressed="true"]')].map((b) =>
+      b.textContent?.trim(),
+    );
+    // Two lines by default, starting on the sung line.
+    expect(pressed).toEqual(["Baby, it's Halloween", "There's a last time for everything"]);
+    expect(picker.querySelector('[data-line="3"]')).toHaveAttribute("aria-pressed", "true");
+
+    // Shift-click upwards stretches the excerpt back to that line.
+    await fireEvent.click(getByRole("button", { name: "Baby, it's Halloween", pressed: false }), {
+      shiftKey: true,
+    });
+    const range = [...picker.querySelectorAll('button[aria-pressed="true"]')].map((b) =>
+      b.getAttribute("data-line"),
+    );
+    expect(range).toEqual(["1", "2", "3"]);
+  });
+
+  it("offers no share button for an instrumental track", () => {
+    playerStore.currentSong = { ...mockSong, is_instrumental: true };
+    const { queryByRole } = render(LyricsView);
+    expect(queryByRole("button", { name: "Share Card..." })).toBeNull();
+  });
 });

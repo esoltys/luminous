@@ -2443,6 +2443,12 @@ export const frFR: DeepStringRecord<typeof en> = {
     logoToggle: "Utiliser le logo",
     barsToggle: "Barres",
     timeOfDayToggle: "Moment de la journée",
+    lyricLinesLabel: "Lignes",
+    fewerLines: "Moins de lignes",
+    moreLines: "Plus de lignes",
+    lyricsPickerLabel: "Paroles à partager",
+    lyricsPickerHint:
+      "Cliquez sur une ligne pour commencer à partir de celle-ci, ou Maj-clic pour choisir une plage.",
     copyButton: "Copier l'image",
     saveButton: "Enregistrer l'image",
     copySuccess: "Carte de partage copiée dans le presse-papiers",
