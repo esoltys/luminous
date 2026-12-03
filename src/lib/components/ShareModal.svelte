@@ -222,9 +222,16 @@
     }
   }
 
-  /** Brings the picker's first selected line into view when the dialog opens. */
+  /**
+   * Centres the picker on its first selected line when the dialog opens. Sets the list's own
+   * scrollTop (the list is the lines' offsetParent) rather than scrollIntoView, which would
+   * also scroll the dialog, and waits a frame because the list has no layout yet at mount.
+   */
   function scrollToExcerpt(list: HTMLElement) {
-    list.querySelector(`[data-line="${lyricExcerpt.start}"]`)?.scrollIntoView({ block: "center" });
+    requestAnimationFrame(() => {
+      const line = list.querySelector<HTMLElement>(`[data-line="${lyricExcerpt.start}"]`);
+      if (line) list.scrollTop = line.offsetTop - (list.clientHeight - line.offsetHeight) / 2;
+    });
   }
 
   // Only the album/playlist entity cards have a track list to toggle —
@@ -939,8 +946,15 @@
   }
 </script>
 
-<Modal {onClose} maxWidth="max-w-2xl" ariaLabelledby="share-modal-title">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-brand-border">
+<!-- Capped to the window (less the scrim's padding) with a scrolling body, so a short
+     window can still reach Copy and Save below the preview and the lyrics picker. -->
+<Modal
+  {onClose}
+  maxWidth="max-w-2xl"
+  class="max-h-[calc(100vh-2rem)]"
+  ariaLabelledby="share-modal-title"
+>
+  <div class="flex shrink-0 items-center justify-between px-5 py-4 border-b border-brand-border">
     <h2 id="share-modal-title" class="text-lg font-heading font-bold text-brand-text-primary">
       {i18n.t("shareModal.title")}
     </h2>
@@ -953,7 +967,7 @@
     </button>
   </div>
 
-  <div class="p-5 flex flex-col gap-4">
+  <div class="min-h-0 overflow-y-auto p-5 flex flex-col gap-4">
     <div
       class="flex items-center justify-center bg-brand-main rounded-lg border border-brand-border p-4 min-h-[280px]"
     >
@@ -1015,7 +1029,7 @@
           use:scrollToExcerpt
           aria-labelledby="share-lyrics-picker-label"
           aria-describedby="share-lyrics-picker-hint"
-          class="h-40 overflow-y-auto rounded-lg border border-brand-border bg-brand-main p-1"
+          class="relative h-40 overflow-y-auto rounded-lg border border-brand-border bg-brand-main p-1"
         >
           {#each lyricLines as line, i (i)}
             {@const selected =
