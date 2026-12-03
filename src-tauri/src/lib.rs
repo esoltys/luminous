@@ -1673,7 +1673,23 @@ mod open_file_args_tests {
         assert!(parse_open_file_args(&[]).is_empty());
         assert!(parse_open_file_args(&["luminous".to_string()]).is_empty());
     }
+}
 
+/// Installs `aws-lc-rs` as the process-wide default `rustls` `CryptoProvider`.
+///
+/// `tauri-plugin-updater` pulls in `rustls` with `ring` and installs `ring` as
+/// the default provider whenever none is registered yet. Calling this at boot
+/// before any plugins or `reqwest` clients are created ensures every outbound
+/// TLS 1.3 connection (updater, metadata, scrobbling, remote streaming, add-on
+/// store) advertises `X25519MLKEM768` hybrid post-quantum key exchange first.
+fn ensure_pqc_tls_provider() {
+    if rustls::crypto::CryptoProvider::get_default().is_none() {
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+}
+
+#[cfg(test)]
+mod tls_provider_tests {
     #[test]
     fn test_pqc_tls_provider_advertises_x25519_mlkem768_first() {
         super::ensure_pqc_tls_provider();
@@ -1687,18 +1703,5 @@ mod open_file_args_tests {
             .first()
             .expect("provider must expose at least one key-exchange group");
         assert_eq!(first_kx.name(), rustls::NamedGroup::X25519MLKEM768);
-    }
-}
-
-/// Installs `aws-lc-rs` as the process-wide default `rustls` `CryptoProvider`.
-///
-/// `tauri-plugin-updater` pulls in `rustls` with `ring` and installs `ring` as
-/// the default provider whenever none is registered yet. Calling this at boot
-/// before any plugins or `reqwest` clients are created ensures every outbound
-/// TLS 1.3 connection (updater, metadata, scrobbling, remote streaming, add-on
-/// store) advertises `X25519MLKEM768` hybrid post-quantum key exchange first.
-fn ensure_pqc_tls_provider() {
-    if rustls::crypto::CryptoProvider::get_default().is_none() {
-        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     }
 }
