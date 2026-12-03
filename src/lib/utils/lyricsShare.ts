@@ -2,8 +2,8 @@
 
 import { parseLrc } from "./lrc";
 
-/** The most lines one lyrics card quotes; it keeps a share to a short excerpt. */
-export const LYRICS_SHARE_MAX_LINES = 5;
+/** The most lines one lyrics card quotes: enough for a verse or chorus, and still a short excerpt. */
+export const LYRICS_SHARE_MAX_LINES = 10;
 
 export interface ShareableLyrics {
   /** Every quotable line in song order: no timestamps, no blank (instrumental-gap) lines. */

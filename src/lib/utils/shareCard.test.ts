@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { calculateContrastRatio } from "./colorUtils";
 import {
   buildShareCardSvg,
   buildStatsShareCardSvg,
@@ -874,6 +875,34 @@ describe("buildLyricsShareCardSvg", () => {
       lines: Array.from({ length: 5 }, () => "A rather long lyric line that wraps across the card"),
     });
     expect(lyricFontSize(long.svg)).toBeLessThan(lyricFontSize(short.svg));
+  });
+
+  it("sets up to five lines in Black and longer excerpts in Bold", () => {
+    const weight = (n: number) =>
+      /font-weight:(\d+);color:[^;]+;overflow-wrap/.exec(
+        buildLyricsShareCardSvg({
+          ...lyricsOptions,
+          aspectRatio: "1:1",
+          lines: Array.from({ length: n }, (_, i) => `Line ${i}`),
+        }).svg,
+      )?.[1];
+    expect(weight(1)).toBe("900");
+    expect(weight(5)).toBe("900");
+    expect(weight(6)).toBe("700");
+    expect(weight(10)).toBe("700");
+  });
+
+  it("darkens a light cover colour behind a dark card's white text", () => {
+    const { svg } = buildLyricsShareCardSvg({
+      ...lyricsOptions,
+      aspectRatio: "1:1",
+      primaryColor: "#dfdfdf",
+    });
+    const base = /<rect x="0" y="0" width="1080" height="1080" fill="(#[0-9a-f]{6})"/.exec(
+      svg,
+    )?.[1];
+    expect(base).toBeDefined();
+    expect(calculateContrastRatio(base!, "#f5f6f8")).toBeGreaterThanOrEqual(12);
   });
 
   it("omits the cover when there is none", () => {

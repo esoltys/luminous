@@ -9,6 +9,7 @@
 
 import { generateEllipseGradientSvg } from "./ellipseGradient";
 import { computeMosaicLayout } from "./mosaicLayout";
+import { clampForContrast } from "./colorUtils";
 
 export type ShareAspectRatio = "1:1" | "9:16" | "16:9" | "4:3" | "3:4";
 
@@ -93,7 +94,13 @@ function cardFrameSvg(frame: CardFrame, contentHtml: string): string {
   const isDark = frame.theme === "dark";
   const scrimFrom = isDark ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
   const scrimTo = isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.55)";
-  const baseBg = isDark ? (frame.primaryColor ?? "#0a0b0e") : "#ffffff";
+  // A light cover's primary colour (e.g. #dfdfdf for a greyscale photo) would put the dark
+  // card's white text on light grey, so it's darkened, hue kept, to 12:1 against that text.
+  // The cover-coloured gradient over it at 30% lifts it again; measured worst case (a white
+  // cover) still composites to ~5:1, above the 4.5:1 text minimum, where 7:1 fell to 3.6:1.
+  const baseBg = isDark
+    ? clampForContrast(frame.primaryColor ?? "#0a0b0e", cardTextColors("dark").primary, 12)
+    : "#ffffff";
   const background = generateEllipseGradientSvg({
     colors: frame.backgroundColors,
     seed: frame.seed,
@@ -857,13 +864,29 @@ export interface LyricsShareCardOptions {
   exposeFontDataUri?: string | null;
 }
 
-/** CJK, kana, Hangul and full-width forms render about one em wide; most other scripts about half that. */
+/** CJK, kana, Hangul and full-width forms render about one em wide. */
 const WIDE_CHAR = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
 
-/** Estimated rendered width of `text` in ems, at the lyric weight. */
+/** Cyrillic and Greek letters run wider than Latin ones. */
+const BROAD_CHAR = /[Ͱ-ϿЀ-ԯ]/;
+
+/**
+ * Lyric weight: Black for a short excerpt, Bold once it runs past this many lines, so a
+ * long excerpt at a smaller size doesn't turn into a solid block.
+ */
+const LYRIC_BLACK_MAX_LINES = 5;
+/** Bold measures about 5% narrower than Black in the card's fallback font (Segoe UI). */
+const BOLD_WIDTH_SCALE = 0.95;
+
+/**
+ * Estimated rendered width of `text` in ems at Black weight. In Segoe UI Black (what the card
+ * renders in on Windows, since the image can't load the app's web fonts) English measures
+ * about 0.48 em a character, German 0.52 and Russian 0.56; 0.54 and 0.62 cover them along with
+ * the per-line rounding in {@link lyricLineRows}.
+ */
 function estimateTextEms(text: string): number {
   let ems = 0;
-  for (const ch of text) ems += WIDE_CHAR.test(ch) ? 1 : 0.56;
+  for (const ch of text) ems += WIDE_CHAR.test(ch) ? 1 : BROAD_CHAR.test(ch) ? 0.62 : 0.54;
   return ems;
 }
 
@@ -873,9 +896,12 @@ const LYRIC_LINE_GAP = 0.32;
 /** Hanging indent, in ems, for the wrapped continuation of a long lyric line, so it can't be read as the next line. */
 const LYRIC_HANGING_INDENT = 1;
 
-/** Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows narrowed by the hanging indent. */
-function lyricLineRows(line: string, font: number, width: number): number {
-  const overflow = estimateTextEms(line) * font - width;
+/**
+ * Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows
+ * narrowed by the hanging indent. `widthScale` narrows the estimate for lighter weights.
+ */
+function lyricLineRows(line: string, font: number, width: number, widthScale: number): number {
+  const overflow = estimateTextEms(line) * widthScale * font - width;
   return overflow <= 0 ? 1 : 1 + Math.ceil(overflow / (width - LYRIC_HANGING_INDENT * font));
 }
 
@@ -908,11 +934,15 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   const attributionGap = Math.round(basis * 0.06);
   const attributionHeight = attributionGap + Math.max(thumb, (titleFont + subtitleFont) * 1.35);
 
+  const isBlack = options.lines.length <= LYRIC_BLACK_MAX_LINES;
+  const lyricWeight = isBlack ? 900 : 700;
+  const widthScale = isBlack ? 1 : BOLD_WIDTH_SCALE;
+
   // Quote mark above the lines, sized off the lyric font.
   const QUOTE_MARK_EMS = 1.1;
   const estimateQuoteHeight = (font: number) => {
     const rows = options.lines.reduce(
-      (sum, line) => sum + lyricLineRows(line, font, contentWidth),
+      (sum, line) => sum + lyricLineRows(line, font, contentWidth, widthScale),
       0,
     );
     return (
@@ -924,11 +954,13 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   // Start from a size where one short line fills the card, and step down until the wrapped
   // estimate fits; the floor keeps a pathological excerpt legible, and the block clips past it.
   const maxFont = basis * 0.085;
-  const minFont = basis * 0.03;
+  // 0.022 of the short side is ~24 px on a 1080 px card: still readable when the card is
+  // viewed full size, and small enough for ten long lines.
+  const minFont = basis * 0.022;
   let lyricFont = maxFont;
   while (
     lyricFont > minFont &&
-    estimateQuoteHeight(lyricFont) * 1.08 > availHeight - attributionHeight
+    estimateQuoteHeight(lyricFont) * 1.04 > availHeight - attributionHeight
   ) {
     lyricFont *= 0.94;
   }
@@ -948,7 +980,7 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
     `<div style="width:${contentWidth}px;max-width:100%;display:flex;flex-direction:column;">` +
     `<div style="max-height:${Math.round(availHeight - attributionHeight)}px;overflow:hidden;">` +
     `<div aria-hidden="true" style="font-size:${Math.round(lyricFont * 2)}px;line-height:${QUOTE_MARK_EMS / 2};height:${Math.round(lyricFont * QUOTE_MARK_EMS)}px;font-weight:800;color:${colors.primary};opacity:0.35;">“</div>` +
-    `<div style="font-size:${lyricFont}px;line-height:${LYRIC_LINE_HEIGHT};font-weight:800;color:${colors.primary};overflow-wrap:anywhere;">${linesHtml}</div>` +
+    `<div style="font-size:${lyricFont}px;line-height:${LYRIC_LINE_HEIGHT};font-weight:${lyricWeight};color:${colors.primary};overflow-wrap:anywhere;">${linesHtml}</div>` +
     `</div>` +
     `<div style="display:flex;align-items:center;gap:${Math.round(basis * 0.025)}px;margin-top:${attributionGap}px;min-width:0;">` +
     cover +

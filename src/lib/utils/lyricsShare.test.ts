@@ -52,7 +52,7 @@ describe("clampLyricsExcerpt", () => {
   });
 
   it(`holds the count to 1–${LYRICS_SHARE_MAX_LINES}`, () => {
-    expect(clampLyricsExcerpt(20, 0, 9)).toEqual({ start: 0, count: LYRICS_SHARE_MAX_LINES });
+    expect(clampLyricsExcerpt(20, 0, 15)).toEqual({ start: 0, count: LYRICS_SHARE_MAX_LINES });
     expect(clampLyricsExcerpt(20, 0, 0)).toEqual({ start: 0, count: 1 });
     expect(clampLyricsExcerpt(20, 0, -2)).toEqual({ start: 0, count: 1 });
   });
@@ -63,7 +63,7 @@ describe("clampLyricsExcerpt", () => {
   });
 
   it("shortens the window to a song with fewer lines", () => {
-    expect(clampLyricsExcerpt(2, 1, 5)).toEqual({ start: 0, count: 2 });
+    expect(clampLyricsExcerpt(2, 1, 8)).toEqual({ start: 0, count: 2 });
   });
 
   it("is an empty window for a song with no lines", () => {
