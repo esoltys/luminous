@@ -1514,7 +1514,7 @@ fn get_default_device_name() -> Option<String> {
     let host = cpal::default_host();
     let dev = host
         .default_output_device()
-        .map(|device| resolve_default_device_name(&device));
+        .map(|device| resolve_device_display_name(&device));
     #[cfg(target_os = "linux")]
     {
         dev.or_else(query_linux_default_sink_name)
@@ -1571,7 +1571,7 @@ fn is_virtual_default_device(device: &cpal::Device) -> bool {
 /// Resolve to the active sink's human-readable name so UI display and
 /// per-device EQ keying stay friendly and accurate.
 #[cfg(target_os = "linux")]
-fn resolve_default_device_name(device: &cpal::Device) -> String {
+fn resolve_device_display_name(device: &cpal::Device) -> String {
     let cpal_name = device_display_name(device);
     if is_virtual_default_device(device) {
         return query_linux_default_sink_name().unwrap_or(cpal_name);
@@ -1583,8 +1583,16 @@ fn resolve_default_device_name(device: &cpal::Device) -> String {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn resolve_default_device_name(device: &cpal::Device) -> String {
+fn resolve_device_display_name(device: &cpal::Device) -> String {
     device_display_name(device)
+}
+
+#[cfg(target_os = "linux")]
+fn run_stdout(cmd: &str, args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new(cmd).args(args).output().ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 #[cfg(target_os = "linux")]
@@ -1634,25 +1642,20 @@ fn parse_wpctl_default_sink(text: &str) -> Option<String> {
 
 #[cfg(target_os = "linux")]
 fn query_wpctl_default_sink() -> Option<String> {
-    let out = std::process::Command::new("wpctl")
-        .args(["inspect", "@DEFAULT_AUDIO_SINK@"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_wpctl_default_sink(&String::from_utf8_lossy(&out.stdout))
+    let stdout = run_stdout("wpctl", &["inspect", "@DEFAULT_AUDIO_SINK@"])?;
+    parse_wpctl_default_sink(&stdout)
 }
 
 #[cfg(target_os = "linux")]
 fn parse_pactl_sink_description(text: &str, sink_name: &str) -> Option<String> {
+    let target = sink_name.trim();
     let mut in_target_sink = false;
     for line in text.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with("Sink #") {
             in_target_sink = false;
         } else if let Some(name) = trimmed.strip_prefix("Name:") {
-            in_target_sink = name.trim() == sink_name;
+            in_target_sink = name.trim() == target;
         } else if in_target_sink {
             if let Some(desc) = trimmed.strip_prefix("Description:") {
                 let desc = desc.trim();
@@ -1667,26 +1670,14 @@ fn parse_pactl_sink_description(text: &str, sink_name: &str) -> Option<String> {
 
 #[cfg(target_os = "linux")]
 fn query_pactl_sink_description(sink_name: &str) -> Option<String> {
-    let out = std::process::Command::new("pactl")
-        .args(["list", "sinks"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    parse_pactl_sink_description(&String::from_utf8_lossy(&out.stdout), sink_name)
+    let stdout = run_stdout("pactl", &["list", "sinks"])?;
+    parse_pactl_sink_description(&stdout, sink_name)
 }
 
 #[cfg(target_os = "linux")]
 fn query_pactl_default_sink() -> Option<String> {
-    let out = std::process::Command::new("pactl")
-        .arg("get-default-sink")
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stdout = run_stdout("pactl", &["get-default-sink"])?;
+    let name = stdout.trim().to_string();
     if name.is_empty() {
         return None;
     }
@@ -1752,7 +1743,7 @@ fn find_output_device(host: &cpal::Host, id: &str) -> Option<(cpal::Device, Stri
             .map(|i| i.to_string())
             .unwrap_or_else(|| device_display_name(&d));
         (dev_id == id).then(|| {
-            let name = resolve_default_device_name(&d);
+            let name = resolve_device_display_name(&d);
             (d, name)
         })
     })
@@ -1813,7 +1804,7 @@ fn resolve_cpal_device(
     }
     let device = select_output_device(host)?;
     Ok(ResolvedDevice {
-        name: Some(resolve_default_device_name(&device)),
+        name: Some(resolve_device_display_name(&device)),
         device,
         stands_in: requested_id.is_some(),
     })
