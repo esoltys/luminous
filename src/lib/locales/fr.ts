@@ -3312,6 +3312,12 @@ export const fr: DeepStringRecord<typeof en> = {
     showAllWithCount: "Tout afficher ({count})",
     showLess: "Afficher moins",
     shelfAudioHealthTitle: "Santé et provenance audio",
+    healthReportTitle: "Bilan de santé",
+    healthReportLastScan: "Dernière analyse : {date}",
+    healthReportNoScanYet: "Vérifications en arrière-plan actives",
+    healthCheckIntegrity: "Intégrité des fichiers",
+    healthCheckProvenance: "Provenance sans perte",
+    healthCheckNoIssues: "Aucun problème",
     shelfAudioHealthHint:
       "Fichiers signalés pour des problèmes d'intégrité ou de provenance sans perte, regroupés par type et triés par gravité.",
     filterAudioHealthLabel: "Filtrer les problèmes de santé et de provenance audio",

@@ -3631,6 +3631,12 @@ export const ar = {
     showAllWithCount: "عرض الكل ({count})",
     showLess: "عرض أقل",
     shelfAudioHealthTitle: "سلامة الصوت ومصدره",
+    healthReportTitle: "تقرير السلامة",
+    healthReportLastScan: "آخر فحص: {date}",
+    healthReportNoScanYet: "عمليات الفحص في الخلفية نشطة",
+    healthCheckIntegrity: "سلامة الملفات",
+    healthCheckProvenance: "مصدر بدون فقدان",
+    healthCheckNoIssues: "لا توجد مشاكل",
     shelfAudioHealthHint:
       "ملفات مُبلّغ عنها لمشكلات في السلامة أو المصدر غير المفقود، مُجمّعة حسب المشكلة ومرتّبة حسب الخطورة.",
     filterAudioHealthLabel: "تصفية مشكلات سلامة الصوت ومصدره",

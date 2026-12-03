@@ -23,15 +23,18 @@
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
   import Button from "./Button.svelte";
+  import {
+    CheckCircleIcon as CheckCircle,
+    ClipboardTextIcon as ClipboardText,
+  } from "phosphor-svelte";
 
   /**
    * Props for Collection Curation Shelf.
    *
-   * Designed as a zero-noise component that renders only actionable curation
-   * categories (albums without cover art, albums with incomplete tracklists,
-   * tracks missing core tags, duplicate recordings, and suspected provenance warnings).
-   *
-   * When no category needs attention, nothing is rendered.
+   * Renders actionable curation categories (albums without cover art, albums with
+   * incomplete tracklists, tracks missing core tags, duplicate recordings) only
+   * when they have items needing attention, plus the Audio Health & Provenance
+   * section which shows either active/ignored issues or a healthy checklist.
    */
   interface Props {
     /** Parent refresh trigger key; re-fetches overview when incremented. */
@@ -114,6 +117,16 @@
   let audioIssues = $derived(overview?.audio_issues ?? []);
   let dismissedAudioIssues = $derived(overview?.dismissed_audio_issues ?? []);
   let displayedAudioIssues = $derived(showIgnoredIssues ? dismissedAudioIssues : audioIssues);
+  let showAudioIssueTable = $derived(
+    audioIssues.length > 0 || (showIgnoredIssues && dismissedAudioIssues.length > 0),
+  );
+
+  function formatLastScan(timestampSec: number): string {
+    return new Intl.DateTimeFormat(i18n.currentLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(timestampSec * 1000));
+  }
 
   $effect(() => {
     if (showIgnoredIssues && dismissedAudioIssues.length === 0) {
@@ -122,15 +135,6 @@
   });
 
   // Derived total attention count across all curation categories
-  let totalCount = $derived(
-    (overview?.unillustrated_albums.length ?? 0) +
-      (overview?.incomplete_albums.length ?? 0) +
-      (overview?.missing_core_tags_song_ids.length ?? 0) +
-      (overview?.duplicate_groups.length ?? 0) +
-      audioIssues.length,
-  );
-  let hasAudioHealthContent = $derived(audioIssues.length > 0 || dismissedAudioIssues.length > 0);
-
   $effect(() => {
     if (!overview) {
       attentionSongIds = [];
@@ -348,14 +352,14 @@
   }
 </script>
 
-{#if (totalCount > 0 || hasAudioHealthContent) && overview}
+{#if overview}
   <div class="space-y-4">
     {#if overview.unillustrated_albums.length > 0 || overview.incomplete_albums.length > 0 || overview.missing_core_tags_song_ids.length > 0 || overview.duplicate_groups.length > 0}
       <div class="@container max-w-3xl mx-auto space-y-4">
         <!-- Category 1: Albums Missing Cover Art -->
         {#if overview.unillustrated_albums.length > 0}
           <div
-            class="bg-brand-sidebar/40 border border-brand-border/60 rounded-xl p-4 space-y-3"
+            class="bg-brand-sidebar border border-brand-border rounded-xl p-4 space-y-3"
             data-testid="curation-unillustrated-section"
           >
             <div class="flex items-center justify-between gap-3">
@@ -418,7 +422,7 @@
         <!-- Category 2: Albums with Incomplete Tracklists -->
         {#if overview.incomplete_albums.length > 0}
           <div
-            class="bg-brand-sidebar/40 border border-brand-border/60 rounded-xl p-4 space-y-3"
+            class="bg-brand-sidebar border border-brand-border rounded-xl p-4 space-y-3"
             data-testid="curation-incomplete-section"
           >
             <div class="flex items-center justify-between gap-3">
@@ -509,7 +513,7 @@
         <!-- Category 3: Tracks Missing Core Metadata -->
         {#if overview.missing_core_tags_song_ids.length > 0}
           <div
-            class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-3 p-4 rounded-xl bg-brand-sidebar/40 border border-brand-border/60"
+            class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-3 p-4 rounded-xl bg-brand-sidebar border border-brand-border"
             data-testid="curation-missing-core-section"
           >
             <div class="min-w-0 flex-1">
@@ -539,7 +543,7 @@
         <!-- Category 4: Duplicate Recordings -->
         {#if overview.duplicate_groups.length > 0}
           <div
-            class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-3 p-4 rounded-xl bg-brand-sidebar/40 border border-brand-border/60"
+            class="flex flex-col @sm:flex-row items-start @sm:items-center justify-between gap-3 p-4 rounded-xl bg-brand-sidebar border border-brand-border"
             data-testid="curation-duplicates-section"
           >
             <div class="min-w-0 flex-1">
@@ -566,10 +570,10 @@
       </div>
     {/if}
 
-    <!-- Category 5: Unified Audio Health & Provenance (full-width) -->
-    {#if hasAudioHealthContent}
+    <!-- Category 5: Unified Audio Health & Provenance -->
+    {#if showAudioIssueTable}
       <div
-        class="bg-brand-sidebar/40 border border-brand-border/60 rounded-xl p-4 space-y-3"
+        class="bg-brand-sidebar border border-brand-border rounded-xl p-4 space-y-3"
         data-testid="curation-audio-health-section"
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -760,6 +764,76 @@
             </Button>
           {/snippet}
         </AudioIssueTable>
+      </div>
+    {:else}
+      <div
+        class="max-w-3xl mx-auto bg-brand-sidebar border border-brand-border rounded-xl overflow-hidden"
+        data-testid="curation-audio-health-section"
+      >
+        <div class="p-4 flex flex-wrap items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <ClipboardText
+              class="w-5 h-5 text-brand-text-primary shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div>
+              <h3 class="text-sm font-bold text-brand-text-primary">
+                {i18n.t("curation.healthReportTitle", {}, "Health report")}
+              </h3>
+              <p class="text-xs text-brand-text-secondary mt-0.5">
+                {#if overview.audio_health_last_scan_at}
+                  {i18n.t(
+                    "curation.healthReportLastScan",
+                    { date: formatLastScan(overview.audio_health_last_scan_at) },
+                    `Last scan: ${formatLastScan(overview.audio_health_last_scan_at)}`,
+                  )}
+                {:else}
+                  {i18n.t("curation.healthReportNoScanYet", {}, "Background checks active")}
+                {/if}
+              </p>
+            </div>
+          </div>
+
+          {#if dismissedAudioIssues.length > 0}
+            <button
+              type="button"
+              data-testid="audio-health-ignored-toggle"
+              aria-pressed={showIgnoredIssues}
+              onclick={() => {
+                showIgnoredIssues = true;
+                selectedAudioIssueKeys = new Set();
+              }}
+              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary"
+            >
+              {i18n.t(
+                "curation.ignoredChipLabel",
+                { count: dismissedAudioIssues.length },
+                `Ignored (${dismissedAudioIssues.length})`,
+              )}
+            </button>
+          {/if}
+        </div>
+
+        <div
+          class="divide-y divide-brand-border border-t border-brand-border"
+          data-testid="audio-health-checklist"
+        >
+          {#each [{ id: "integrity", label: i18n.t("curation.healthCheckIntegrity", {}, "File integrity") }, { id: "provenance", label: i18n.t("curation.healthCheckProvenance", {}, "Lossless provenance") }] as check (check.id)}
+            <div class="px-4 py-3 flex items-start gap-3">
+              <CheckCircle
+                weight="fill"
+                class="w-4 h-4 text-brand-accent-text shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div>
+                <div class="text-sm font-semibold text-brand-text-primary">{check.label}</div>
+                <div class="text-xs text-brand-text-secondary">
+                  {i18n.t("curation.healthCheckNoIssues", {}, "No issues")}
+                </div>
+              </div>
+            </div>
+          {/each}
+        </div>
       </div>
     {/if}
   </div>

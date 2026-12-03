@@ -3483,6 +3483,12 @@ export const uk = {
     showAllWithCount: "Показати всі ({count})",
     showLess: "Показати менше",
     shelfAudioHealthTitle: "Цілісність і походження аудіо",
+    healthReportTitle: "Звіт про стан",
+    healthReportLastScan: "Остання перевірка: {date}",
+    healthReportNoScanYet: "Фонові перевірки активні",
+    healthCheckIntegrity: "Цілісність файлів",
+    healthCheckProvenance: "Походження lossless",
+    healthCheckNoIssues: "Проблем немає",
     shelfAudioHealthHint:
       "Файли із зауваженнями щодо цілісності або походження без втрат, згруповані за проблемою та впорядковані за важливістю.",
     filterAudioHealthLabel: "Фільтр проблем цілісності та походження аудіо",
