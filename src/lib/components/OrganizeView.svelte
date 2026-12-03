@@ -79,8 +79,11 @@
       return;
     }
     const { deletedSongs, removedFolders, mergedDuplicates } = result;
+    const nothingCleaned = deletedSongs === 0 && removedFolders === 0 && mergedDuplicates === 0;
     let msg: string;
-    if (removedFolders > 0 && mergedDuplicates > 0) {
+    if (nothingCleaned) {
+      msg = i18n.t("settings.pruneNothingFoundMsg");
+    } else if (removedFolders > 0 && mergedDuplicates > 0) {
       msg = i18n.t("settings.pruneCompleteMsgWithFoldersAndDuplicates", {
         count: deletedSongs,
         folders: removedFolders,
@@ -99,7 +102,7 @@
     } else {
       msg = i18n.t("settings.pruneCompleteMsg", { count: deletedSongs });
     }
-    toastStore.show(msg, "success", PRUNE_MESSAGE_DURATION_MS);
+    toastStore.show(msg, nothingCleaned ? "info" : "success", PRUNE_MESSAGE_DURATION_MS);
     organizeRefreshKey++;
   }
 </script>
@@ -198,7 +201,7 @@
       disabled={collectionStore.isScanning || tagCleanupStore.removing}
       onclick={() => {
         showOverflowMenu = false;
-        tagCleanupStore.start();
+        tagCleanupStore.open();
       }}
     />
   </ContextMenu>

@@ -64,8 +64,12 @@ pub fn preview(
     mut on_progress: impl FnMut(usize, usize) -> bool,
 ) -> Result<TagCleanupPreview, String> {
     let songs = load_songs(db, song_ids)?;
+    // Cap below full core count so a library-wide background check doesn't
+    // starve playback, UI, or the async runtime, while still hiding network
+    // share round-trip latency.
+    let threads = crate::collection::scan_thread_count().min(4);
     let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(crate::collection::scan_thread_count())
+        .num_threads(threads)
         .build()
         .map_err(|e| e.to_string())?;
     let total = songs.len();

@@ -504,11 +504,18 @@ describe("CurationShelf.svelte", () => {
     expect(await findByText("Empty Song")).toBeInTheDocument();
 
     // Group header Re-verify button
+    const startTaskSpy = vi.spyOn(tasksStore, "startTask");
     const groupHeader = container.querySelector('[data-audio-issue-group="empty_file"]')!;
     const reverifyBtn = groupHeader.querySelector(
       "button:not([aria-expanded])",
     ) as HTMLButtonElement;
     await fireEvent.click(reverifyBtn);
+    expect(startTaskSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "audio-health-reverify",
+        total: 1,
+      }),
+    );
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("reverify_audio_issues", { songIds: [1] });
     });

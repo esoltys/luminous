@@ -268,11 +268,18 @@ pub async fn prune_missing_songs(
     force: Option<bool>,
 ) -> Result<PruneResult, String> {
     let force_val = force.unwrap_or(false);
-    crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
+    let result = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
         scanner.prune_missing_songs_ext(force_val)
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+    if !result.quarantined_incidents.is_empty() {
+        let mut registry = state.mass_removal_registry.lock();
+        for ctx in &result.quarantined_incidents {
+            registry.register(ctx.incident.clone(), ctx.missing_song_ids.clone());
+        }
+    }
+    Ok(result)
 }
 
 #[tauri::command]
@@ -315,6 +322,8 @@ pub async fn resolve_mass_removal(
 
                 let _ = app.emit("library-changed", ());
             }
+        } else {
+            log::warn!("Mass removal incident {incident_id} not found in registry for prune");
         }
     }
 

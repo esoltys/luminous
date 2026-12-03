@@ -31,6 +31,11 @@ describe("TagCleanupDialog.svelte", () => {
     vi.mocked(invoke).mockReset();
     // Like the real invoke, always return a promise (the unmount cleanup chains on it).
     vi.mocked(invoke).mockResolvedValue(undefined);
+    tagCleanupStore.checking = false;
+    tagCleanupStore.preview = null;
+    tagCleanupStore.error = null;
+    tagCleanupStore.progress = null;
+    tagCleanupStore.reviewOpen = false;
   });
 
   it("lists each removable field with its value, ticked by default", async () => {
@@ -120,9 +125,26 @@ describe("TagCleanupDialog.svelte", () => {
     );
   });
 
+  it("shows a description and waits for confirmation before checking the library", async () => {
+    vi.mocked(invoke).mockReturnValueOnce(new Promise(() => {}));
+    tagCleanupStore.open();
+    const onClose = vi.fn();
+    const { getByText } = render(TagCleanupDialog, { songIds: [], onClose });
+
+    expect(getByText(/Scan your library in the background/)).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+
+    await fireEvent.click(getByText("Check Tags"));
+    expect(tagCleanupStore.reviewOpen).toBe(false);
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("preview_tag_cleanup", { songIds: [] }),
+    );
+  });
+
   it("offers to run a library check in the background or cancel it", async () => {
     vi.mocked(invoke).mockReturnValueOnce(new Promise(() => {}));
-    tagCleanupStore.start();
+    tagCleanupStore.startInBackground();
+    tagCleanupStore.open();
     const onClose = vi.fn();
     const { getByText } = render(TagCleanupDialog, { songIds: [], onClose });
 

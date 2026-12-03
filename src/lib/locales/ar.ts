@@ -1238,6 +1238,7 @@ export const ar = {
     fanartFetchAlbumCoverHint: "اجلب غلافًا للألبومات التي لا تملك غلافًا خاصًا بها",
     fanartFetchDiscArt: "صورة القرص",
     fanartFetchDiscArtHint: "اجلب صورة القرص لإضافتها إلى صور الألبوم",
+    pruneNothingFoundMsg: "لم يتم العثور على أغانٍ مفقودة أو مجلدات فارغة أو تكرارات.",
     pruneCompleteMsg: "الأغاني المفقودة التي تم تنظيفها: {count}",
     pruneCompleteMsgWithFolders:
       "الأغاني المفقودة التي تم تنظيفها: {count}؛ المجلدات الفارغة المحذوفة: {folders}",
@@ -2842,6 +2843,9 @@ export const ar = {
     backgroundBtn: "التشغيل في الخلفية",
     readyToReview: "اكتمل فحص الوسوم. الأغاني التي تحوي فوضى: {count}",
     reviewBtn: "مراجعة",
+    confirmMessage:
+      "افحص مكتبتك في الخلفية بحثًا عن التعليقات الترويجية وشعارات برامج الترميز وبيانات مستوى صوت iTunes ووسوم ID3v1 القديمة. لا يتم تغيير العنوان أو الفنان أو الألبوم أو الكلمات أو الغلاف أو الوسوم الأساسية الأخرى أبدًا، وستتمكن من مراجعة النتائج قبل إزالة أي شيء.",
+    confirmBtn: "فحص الوسوم",
   },
   organizer: {
     chipAlbumArtist: "فنان الألبوم",
@@ -3733,6 +3737,7 @@ export const ar = {
     confirmFixAudioSingleMessage: 'إصلاح "{title}"؟',
     confirmFixTrashNote: "تُنقل الملفات الأصلية إلى سلة المهملات.",
     repairingProgress: "جارٍ إصلاح الملفات الصوتية",
+    reverifyingProgress: "جارٍ إعادة التحقق من الملفات الصوتية",
     fixRequiresFfmpegTooltip: "ثبّت FFmpeg أو اضبطه في الإعدادات ← التكاملات لإصلاح هذه المشكلة",
     caveat_checksum_mismatch:
       "يتحقق من كل إطار صوتي ويحدّث ترويسة MD5 لـ FLAC STREAMINFO دون إعادة ترميز.",

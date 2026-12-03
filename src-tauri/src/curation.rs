@@ -1602,48 +1602,60 @@ fn dedup_song_ids(song_ids: &[i64]) -> Vec<i64> {
         .collect()
 }
 
+fn reverify_single_song(app: &AppHandle, db: &Database, song_id: i64) -> Result<bool> {
+    let info: Option<(i64, i64)> = {
+        let conn = db.pool.get().context("failed to get db connection")?;
+        conn.query_row(
+            "SELECT source, filetype FROM songs WHERE id = ?1",
+            params![song_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?
+    };
+    let Some((source_raw, filetype_raw)) = info else {
+        return Ok(false);
+    };
+    if !SongSource::from(source_raw).is_local() {
+        return Ok(false);
+    }
+
+    // Unreachable files (e.g. asleep drive) return Err so one missing track doesn't abort the batch.
+    let mut did_verify = false;
+    if let Ok(maybe_item) = verify_song_integrity(db, song_id) {
+        did_verify = true;
+        if let Some(item) = maybe_item {
+            let _ = app.emit("song-integrity-changed", &item);
+        }
+    }
+
+    if crate::models::FileType::from(filetype_raw).is_lossless() {
+        if let Ok(prov) = crate::provenance::verify_song_provenance(db, song_id) {
+            did_verify = true;
+            let _ = app.emit("song-provenance-changed", &prov);
+        }
+    }
+
+    Ok(did_verify)
+}
+
 /// Re-runs integrity verification (and provenance analysis for lossless local tracks) for the
 /// given `song_ids`, emitting update events as appropriate (#2560).
 pub fn reverify_audio_issues(app: &AppHandle, db: &Database, song_ids: &[i64]) -> Result<usize> {
     let unique_ids = dedup_song_ids(song_ids);
+    let total = unique_ids.len();
 
     let mut verified_count = 0;
-    for song_id in unique_ids {
-        let info: Option<(i64, i64)> = {
-            let conn = db.pool.get().context("failed to get db connection")?;
-            conn.query_row(
-                "SELECT source, filetype FROM songs WHERE id = ?1",
-                params![song_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()?
-        };
-        let Some((source_raw, filetype_raw)) = info else {
-            continue;
-        };
-        if !SongSource::from(source_raw).is_local() {
-            continue;
-        }
-
-        // Unreachable files (e.g. asleep drive) return Err so one missing track doesn't abort the batch.
-        let mut did_verify = false;
-        if let Ok(maybe_item) = verify_song_integrity(db, song_id) {
-            did_verify = true;
-            if let Some(item) = maybe_item {
-                let _ = app.emit("song-integrity-changed", &item);
-            }
-        }
-
-        if crate::models::FileType::from(filetype_raw).is_lossless() {
-            if let Ok(prov) = crate::provenance::verify_song_provenance(db, song_id) {
-                did_verify = true;
-                let _ = app.emit("song-provenance-changed", &prov);
-            }
-        }
-
-        if did_verify {
+    for (idx, song_id) in unique_ids.into_iter().enumerate() {
+        if reverify_single_song(app, db, song_id)? {
             verified_count += 1;
         }
+        let _ = app.emit(
+            "audio-reverify-progress",
+            AudioIssueProgress {
+                done: idx + 1,
+                total,
+            },
+        );
     }
 
     if verified_count > 0 {
@@ -1670,9 +1682,9 @@ pub fn fix_flac_checksum(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Progress payload emitted during batch audio repair (#2568).
+/// Progress payload emitted during batch audio issue operations (#2568).
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct AudioRepairProgress {
+pub struct AudioIssueProgress {
     pub done: usize,
     pub total: usize,
 }
@@ -1702,7 +1714,7 @@ pub fn fix_audio_issues(
             let _ = app.emit("song-integrity-changed", item);
         },
         |done, total| {
-            let _ = app.emit("audio-repair-progress", AudioRepairProgress { done, total });
+            let _ = app.emit("audio-repair-progress", AudioIssueProgress { done, total });
         },
     )?;
 

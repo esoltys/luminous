@@ -1056,6 +1056,7 @@ export const en = {
     fanartFetchAlbumCoverHint: "Fetch a cover for albums that have none of their own",
     fanartFetchDiscArt: "Disc art",
     fanartFetchDiscArtHint: "Fetch disc art to add to the album's artwork",
+    pruneNothingFoundMsg: "No missing songs, empty folders, or duplicates found.",
     pruneCompleteMsg: "Cleaned up missing songs: {count}",
     pruneCompleteMsgWithFolders:
       "Cleaned up missing songs: {count}; removed empty folders: {folders}",
@@ -2505,6 +2506,9 @@ export const en = {
     backgroundBtn: "Run in Background",
     readyToReview: "Tag check done. Songs with clutter: {count}",
     reviewBtn: "Review",
+    confirmMessage:
+      "Scan your library in the background for promotional comments, encoder banners, iTunes volume data, and old ID3v1 tags. Title, artist, album, lyrics, artwork, and other core tags are never changed, and you'll review any findings before anything is removed.",
+    confirmBtn: "Check Tags",
   },
   organizer: {
     chipAlbumArtist: "Album Artist",
@@ -3311,6 +3315,7 @@ export const en = {
     },
     confirmFixTrashNote: "Original files are moved to the Trash.",
     repairingProgress: "Repairing audio files",
+    reverifyingProgress: "Re-verifying audio files",
     fixRequiresFfmpegTooltip:
       "Install or configure FFmpeg in Settings → Integrations to repair this issue",
     caveat_checksum_mismatch:

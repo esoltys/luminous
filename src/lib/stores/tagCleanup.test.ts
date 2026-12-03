@@ -24,7 +24,8 @@ async function startCheck() {
         })
       : Promise.resolve(undefined),
   );
-  tagCleanupStore.start();
+  tagCleanupStore.open();
+  tagCleanupStore.startInBackground();
   await vi.waitFor(() =>
     expect(invoke).toHaveBeenCalledWith("preview_tag_cleanup", { songIds: [] }),
   );
@@ -41,8 +42,38 @@ describe("tagCleanupStore", () => {
     tagCleanupStore.reviewOpen = false;
   });
 
+  it("waits for confirmation before starting the check in the background", async () => {
+    let settle!: { resolve: (p: TagCleanupPreview) => void };
+    vi.mocked(invoke).mockImplementation((cmd) =>
+      cmd === "preview_tag_cleanup"
+        ? new Promise((resolve) => {
+            settle = { resolve };
+          })
+        : Promise.resolve(undefined),
+    );
+
+    tagCleanupStore.open();
+    expect(tagCleanupStore.reviewOpen).toBe(true);
+    expect(tagCleanupStore.checking).toBe(false);
+    expect(invoke).not.toHaveBeenCalled();
+
+    tagCleanupStore.startInBackground();
+    expect(tagCleanupStore.reviewOpen).toBe(false);
+    expect(tasksStore.isTaskActive("tag-cleanup-check")).toBe(true);
+    await vi.waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("preview_tag_cleanup", { songIds: [] }),
+    );
+
+    settle.resolve(found);
+    await settled();
+    expect(tasksStore.isTaskActive("tag-cleanup-check")).toBe(false);
+    const toast = toastStore.messages.find((m) => m.action);
+    expect(toast?.text).toBe("Tag check done. Songs with clutter: 1");
+  });
+
   it("keeps checking after the review closes and offers it when done", async () => {
     const check = await startCheck();
+    tagCleanupStore.open();
     tagCleanupStore.close();
     expect(tasksStore.isTaskActive("tag-cleanup-check")).toBe(true);
 
@@ -61,6 +92,7 @@ describe("tagCleanupStore", () => {
 
   it("shows the findings in the open review without a toast", async () => {
     const check = await startCheck();
+    tagCleanupStore.open();
     check.resolve(found);
     await settled();
     expect(tagCleanupStore.preview).toEqual(found);

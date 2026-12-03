@@ -1095,6 +1095,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     fanartFetchDiscArt: "Visuel du disque",
     fanartFetchDiscArtHint:
       "Récupérer le visuel du disque pour l'ajouter aux illustrations de l'album",
+    pruneNothingFoundMsg: "Aucune chanson manquante, aucun dossier vide et aucun doublon trouvé.",
     pruneCompleteMsg: "Chansons manquantes nettoyées : {count}",
     pruneCompleteMsgWithFolders:
       "Chansons manquantes nettoyées : {count} ; dossiers vides supprimés : {folders}",
@@ -2588,6 +2589,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     backgroundBtn: "Exécuter en arrière-plan",
     readyToReview: "Vérification terminée. Chansons avec des balises superflues : {count}",
     reviewBtn: "Examiner",
+    confirmMessage:
+      "Analysez votre bibliothèque en arrière-plan pour détecter les commentaires promotionnels, les bannières d'encodeur, les données de volume iTunes et les anciennes balises ID3v1. Le titre, l'artiste, l'album, les paroles, la pochette et les autres balises principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
+    confirmBtn: "Vérifier les balises",
   },
   organizer: {
     chipAlbumArtist: "Artiste de l'album",
@@ -3406,6 +3410,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     confirmFixAudioSingleMessage: "Réparer « {title} » ?",
     confirmFixTrashNote: "Les fichiers originaux sont déplacés vers la corbeille.",
     repairingProgress: "Réparation des fichiers audio",
+    reverifyingProgress: "Vérification des fichiers audio",
     fixRequiresFfmpegTooltip:
       "Installez ou configurez FFmpeg dans Paramètres → Intégrations pour réparer ce problème",
     caveat_checksum_mismatch:

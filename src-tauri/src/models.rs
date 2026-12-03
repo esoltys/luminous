@@ -1441,6 +1441,9 @@ pub struct PruneResult {
     pub merged_duplicates: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_incident: Option<MassRemovalIncident>,
+    /// Quarantined incidents with their protected song IDs for backend registration.
+    #[serde(skip)]
+    pub quarantined_incidents: Vec<crate::collection::safeguard::MassRemovalIncidentContext>,
 }
 
 /// Scan progress event payload.

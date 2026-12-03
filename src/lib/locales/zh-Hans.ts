@@ -988,6 +988,7 @@ export const zhHans = {
     fanartFetchAlbumCoverHint: "为没有本地封面的专辑获取封面图",
     fanartFetchDiscArt: "光盘盘面图",
     fanartFetchDiscArtHint: "获取光盘盘面图并添加到专辑图片中",
+    pruneNothingFoundMsg: "未发现缺失歌曲、空文件夹或重复条目。",
     pruneCompleteMsg: "已清理缺失歌曲：{count}",
     pruneCompleteMsgWithFolders: "已清理缺失歌曲：{count}；已移除空文件夹：{folders}",
     pruneCompleteMsgWithDuplicates: "已清理缺失歌曲：{count}；已合并重复项：{duplicates}",
@@ -2350,6 +2351,9 @@ export const zhHans = {
     backgroundBtn: "在后台运行",
     readyToReview: "标签检查完成。包含杂乱标签的歌曲：{count}",
     reviewBtn: "检查",
+    confirmMessage:
+      "在后台扫描您的媒体库，查找推广注释、编码器标识、iTunes 音量数据和旧版 ID3v1 标签。标题、艺术家、专辑、歌词、封面等核心标签绝不会被修改，并且您可以在移除任何内容前先进行审核。",
+    confirmBtn: "检查标签",
   },
   organizer: {
     chipAlbumArtist: "专辑艺术家",
@@ -3104,6 +3108,7 @@ export const zhHans = {
     confirmFixAudioSingleMessage: "修复“{title}”？",
     confirmFixTrashNote: "原文件会移至废纸篓。",
     repairingProgress: "正在修复音频文件",
+    reverifyingProgress: "正在重新验证音频文件",
     fixRequiresFfmpegTooltip: "请在“设置 → 集成”中安装或配置 FFmpeg 以修复此问题",
     caveat_checksum_mismatch: "逐帧校验音频并更新 FLAC STREAMINFO MD5 文件头，不进行重新编码。",
     caveat_minor_truncation:

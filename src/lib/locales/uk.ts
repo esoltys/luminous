@@ -1167,6 +1167,7 @@ export const uk = {
     fanartFetchAlbumCoverHint: "Отримувати обкладинку для альбомів, які не мають власної",
     fanartFetchDiscArt: "Зображення диска",
     fanartFetchDiscArtHint: "Отримувати зображення диска, щоб додати до обкладинок альбому",
+    pruneNothingFoundMsg: "Відсутніх пісень, порожніх папок і дублікатів не знайдено.",
     pruneCompleteMsg: "Очищено відсутніх пісень: {count}",
     pruneCompleteMsgWithFolders:
       "Очищено відсутніх пісень: {count}; вилучено порожніх папок: {folders}",
@@ -2725,6 +2726,9 @@ export const uk = {
     backgroundBtn: "Виконувати у фоні",
     readyToReview: "Перевірку тегів завершено. Композиції із зайвими тегами: {count}",
     reviewBtn: "Перевірити",
+    confirmMessage:
+      "Просканувати бібліотеку у фоновому режимі для пошуку рекламних коментарів, банерів кодувальника, даних гучності iTunes і старих тегів ID3v1. Назва, виконавець, альбом, тексти, обкладинка та інші основні теги ніколи не змінюються, а перед видаленням ви зможете переглянути всі знахідки.",
+    confirmBtn: "Перевірити теги",
   },
   organizer: {
     chipAlbumArtist: "Виконавець альбому",
@@ -3581,6 +3585,7 @@ export const uk = {
     confirmFixAudioSingleMessage: "Відновити «{title}»?",
     confirmFixTrashNote: "Початкові файли переміщуються до Кошика.",
     repairingProgress: "Відновлення аудіофайлів",
+    reverifyingProgress: "Повторна перевірка аудіофайлів",
     fixRequiresFfmpegTooltip:
       "Установіть або налаштуйте FFmpeg у розділі Налаштування → Інтеграції для виправлення цієї проблеми",
     caveat_checksum_mismatch:
