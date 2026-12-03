@@ -151,6 +151,7 @@ pub fn top_songs_with_limit(
                 art_automatic: row.get(7)?,
                 art_manual: row.get(8)?,
                 year: row.get(9)?,
+                originalyear: None,
                 rating: row
                     .get::<_, Option<f32>>(10)?
                     .unwrap_or(crate::stats::RATING_UNRATED),
@@ -214,7 +215,8 @@ pub fn top_albums_with_limit(
                              s_sample.disc ASC, s_sample.track ASC, s_sample.id ASC
                     LIMIT 1
                 ) AS art_manual,
-                MIN(s.year) AS year
+                MIN(NULLIF(s.year, 0)) AS year,
+                MIN(NULLIF(s.originalyear, 0)) AS originalyear
          FROM play_history ph
          JOIN songs s ON s.id = ph.song_id
          WHERE ph.played_at >= ?1
@@ -251,6 +253,7 @@ pub fn top_albums_with_limit(
                 art_automatic: row.get(6)?,
                 art_manual: row.get(7)?,
                 year: row.get(8)?,
+                originalyear: row.get(9)?,
                 rating: crate::stats::RATING_UNRATED,
                 loved: None,
             })
@@ -940,7 +943,7 @@ mod tests {
             "Rock",
         );
         conn.execute(
-            "UPDATE songs SET art_embedded = 1, art_manual = 'cover.jpg', year = 2024, rating = 4.5 WHERE id = ?1",
+            "UPDATE songs SET art_embedded = 1, art_manual = 'cover.jpg', year = 2024, originalyear = 1999, rating = 4.5 WHERE id = ?1",
             params![song_id],
         ).unwrap();
         crate::stats::set_album_rating(&conn, "Art Album", 5.0).unwrap();
@@ -961,6 +964,7 @@ mod tests {
         assert!(albums[0].art_embedded);
         assert_eq!(albums[0].art_manual.as_deref(), Some("cover.jpg"));
         assert_eq!(albums[0].year, Some(2024));
+        assert_eq!(albums[0].originalyear, Some(1999));
         assert_eq!(albums[0].rating, 5.0);
     }
 

@@ -565,4 +565,26 @@ describe("TopTenList.svelte", () => {
     expect(await screen.findByText("Play Album")).toBeInTheDocument();
     expect(screen.queryByText("Go to Artist")).not.toBeInTheDocument();
   });
+
+  it("formats album rows with originalyear (year) when both are set and differ", () => {
+    const items: StatsTopItem[] = [
+      {
+        key: "monster",
+        label: "Monster",
+        secondary: "R.E.M.",
+        play_count: 8,
+        minutes: 40,
+        excluded: false,
+        album: null,
+        year: 2000,
+        originalyear: 1994,
+      },
+    ];
+
+    const { getByText } = render(TopTenList, {
+      props: { title: "Top Albums", items, kind: "album" },
+    });
+
+    expect(getByText("1994 (2000)")).toBeInTheDocument();
+  });
 });
