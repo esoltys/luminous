@@ -3366,6 +3366,7 @@ dependencies = [
  "libc",
  "log",
  "luminous-equalizer",
+ "md-5",
  "parking_lot",
  "ringbuf",
  "rustfft",

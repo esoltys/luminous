@@ -3336,8 +3336,6 @@ export const es = {
       "Sin pérdida de audio; opcionalmente recodifica a la profundidad nativa para ahorrar espacio.",
     reverifyAction: "Volver a verificar",
     fixFileAction: "Reparar archivo",
-    fixFilePendingTooltip:
-      "La reparación automática estará disponible en una próxima actualización",
     fixFileUnsupportedTooltip: "Este problema no se puede reparar automáticamente",
     ignoreWarningAction: "Ignorar advertencia",
     ignoreWarningsAction: "Ignorar advertencias",
@@ -3362,6 +3360,30 @@ export const es = {
       other: "Se restauraron {count} advertencias",
     },
     restoreError: "No se pudo restaurar la advertencia",
+    fixSelectedAction: "Reparar seleccionados ({count})",
+    fixAllAction: "Reparar todo ({count})",
+    confirmFixTitle: "¿Reparar encabezado FLAC?",
+    confirmFixSingleMessage:
+      '¿Verificar cada trama de audio y actualizar el MD5 de STREAMINFO FLAC para "{title}"? Las muestras de audio no se recodificarán y se omitirá cualquier archivo con errores de decodificación.',
+    confirmFixMultipleMessage: {
+      one: "¿Verificar cada trama de audio y actualizar el MD5 de STREAMINFO FLAC para {count} archivo? Las muestras de audio no se recodificarán y se omitirá cualquier archivo con errores de decodificación.",
+      other:
+        "¿Verificar cada trama de audio y actualizar el MD5 de STREAMINFO FLAC para {count} archivos? Las muestras de audio no se recodificarán y se omitirá cualquier archivo con errores de decodificación.",
+    },
+    confirmFixBtn: "Reparar archivo",
+    confirmFixMultipleBtn: "Reparar {count} archivos",
+    fixedCount: {
+      one: "{count} archivo FLAC reparado",
+      other: "{count} archivos FLAC reparados",
+    },
+    fixError: "No se pudieron reparar los archivos seleccionados",
+    fixPartialError: "Se repararon {fixed} archivo(s); {failed} no se pudieron reparar",
+    fixRefusedCorrupt: {
+      one: "{count} archivo tiene audio dañado o truncado y no se puede reparar de forma segura — movido a su grupo de problemas correspondiente",
+      other:
+        "{count} archivos tienen audio dañado o truncado y no se pueden reparar de forma segura — movidos a sus grupos de problemas correspondientes",
+    },
+    fixNothingToFix: "Ningún archivo reparable necesitaba reparación",
     confirmTrashTitle: "¿Mover archivos a la papelera?",
     confirmTrashSingleMessage:
       '¿Mover "{title}" a la papelera y eliminarlo de tu biblioteca de Luminous?',

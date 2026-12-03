@@ -8,6 +8,7 @@
     AudioIssueSeverity,
     CurationAlbumItem,
     CurationOverview,
+    FixAudioIssuesReport,
     Song,
     TrashAudioIssuesResult,
   } from "../types";
@@ -64,7 +65,9 @@
   let showIgnoredIssues = $state(false);
   let selectedAudioIssueKeys = $state<Set<string>>(new Set());
   let pendingTrashSongs = $state<Song[] | null>(null);
+  let pendingFixSongs = $state<Song[] | null>(null);
   let isReverifying = $state(false);
+  let isFixing = $state(false);
   let isTrashing = $state(false);
 
   const INITIAL_VISIBLE_COUNT = 6;
@@ -212,6 +215,74 @@
       selectedAudioIssueKeys = new Set();
       toastStore.show(i18n.plural(toastKey, count, { count }), "success");
     });
+  }
+
+  function requestFixAudioIssues(songs: Song[]) {
+    if (isFixing) return;
+    const byId = new Map<number, Song>();
+    for (const song of songs) {
+      if (!byId.has(song.id)) {
+        byId.set(song.id, song);
+      }
+    }
+    const uniqueSongs = [...byId.values()];
+    if (uniqueSongs.length === 0) return;
+    pendingFixSongs = uniqueSongs;
+  }
+
+  async function handleConfirmFix() {
+    const songs = pendingFixSongs;
+    if (!songs || songs.length === 0 || isFixing) return;
+    pendingFixSongs = null;
+    isFixing = true;
+    try {
+      await runTriageAction(
+        "Failed to repair audio files:",
+        "curation.fixError",
+        "Failed to repair selected files",
+        async () => {
+          const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
+            songIds: songs.map((s) => s.id),
+          });
+          selectedAudioIssueKeys = new Set();
+          if (report.fixed_ids.length > 0) {
+            toastStore.show(
+              i18n.plural("curation.fixedCount", report.fixed_ids.length, {
+                count: report.fixed_ids.length,
+              }),
+              "success",
+            );
+          }
+          if (report.reclassified_count > 0) {
+            toastStore.show(
+              i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
+                count: report.reclassified_count,
+              }),
+              "info",
+            );
+          }
+          if (report.errors.length > 0) {
+            toastStore.show(
+              report.fixed_ids.length > 0
+                ? i18n.t(
+                    "curation.fixPartialError",
+                    { fixed: report.fixed_ids.length, failed: report.errors.length },
+                    `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
+                  )
+                : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+              "error",
+            );
+          } else if (report.fixed_ids.length === 0 && report.reclassified_count === 0) {
+            toastStore.show(
+              i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
+              "info",
+            );
+          }
+        },
+      );
+    } finally {
+      isFixing = false;
+    }
   }
 
   async function handleConfirmTrash() {
@@ -640,6 +711,7 @@
           bind:selectedKeys={selectedAudioIssueKeys}
           showingIgnored={showIgnoredIssues}
           onReverify={(songIds) => void handleReverifyAudioIssues(songIds)}
+          onFixFile={(songs) => requestFixAudioIssues(songs)}
           onIgnore={(keys) => void updateAudioIssueDismissal(keys, true)}
           onRestore={(keys) => void updateAudioIssueDismissal(keys, false)}
           onTrash={(songs) => {
@@ -656,10 +728,31 @@
           }}
         >
           {#snippet groupActions(group)}
+            {@const fixableSongs = [
+              ...new Map(
+                group.items
+                  .filter((entry) => entry.fixable)
+                  .map((entry) => [entry.song.id, entry.song]),
+              ).values(),
+            ]}
+            {#if fixableSongs.length > 0}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={isFixing || isReverifying}
+                onclick={() => requestFixAudioIssues(fixableSongs)}
+              >
+                {i18n.t(
+                  "curation.fixAllAction",
+                  { count: fixableSongs.length },
+                  `Fix All (${fixableSongs.length})`,
+                )}
+              </Button>
+            {/if}
             <Button
               variant="secondary"
               size="sm"
-              disabled={isReverifying}
+              disabled={isReverifying || isFixing}
               onclick={() =>
                 void handleReverifyAudioIssues(group.items.map((entry) => entry.song.id))}
             >
@@ -702,6 +795,34 @@
       showDuplicateModal = false;
       fetchOverview();
       onChanged?.();
+    }}
+  />
+{/if}
+
+{#if pendingFixSongs && pendingFixSongs.length > 0}
+  <ConfirmDialog
+    title={i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")}
+    message={pendingFixSongs.length === 1
+      ? i18n.t(
+          "curation.confirmFixSingleMessage",
+          { title: pendingFixSongs[0].title || pendingFixSongs[0].path },
+          `Verify every audio frame and update the FLAC STREAMINFO MD5 header for "${pendingFixSongs[0].title || pendingFixSongs[0].path}"? Audio samples will not be re-encoded, and any file with decode errors will be skipped.`,
+        )
+      : i18n.plural("curation.confirmFixMultipleMessage", pendingFixSongs.length, {
+          count: pendingFixSongs.length,
+        })}
+    confirmLabel={pendingFixSongs.length === 1
+      ? i18n.t("curation.confirmFixBtn", {}, "Fix File")
+      : i18n.t(
+          "curation.confirmFixMultipleBtn",
+          { count: pendingFixSongs.length },
+          `Fix ${pendingFixSongs.length} Files`,
+        )}
+    cancelLabel={i18n.t("organizer.cancel")}
+    danger={false}
+    onConfirm={() => void handleConfirmFix()}
+    onCancel={() => {
+      pendingFixSongs = null;
     }}
   />
 {/if}

@@ -46,6 +46,8 @@
     showingIgnored?: boolean;
     /** Re-verify callback for one or more tracks. */
     onReverify?: (songIds: number[]) => void;
+    /** Safe repair trigger for one or more fixable tracks. */
+    onFixFile?: (songs: Song[]) => void;
     /** Ignore/dismiss callback for one or more audio issues. */
     onIgnore?: (keys: AudioIssueKey[]) => void;
     /** Restore/undismiss callback for one or more ignored issues. */
@@ -63,6 +65,7 @@
     selectedKeys = $bindable(new Set()),
     showingIgnored = false,
     onReverify,
+    onFixFile,
     onIgnore,
     onRestore,
     onTrash,
@@ -581,6 +584,7 @@
     onPlay={(songIds) => void handlePlaySongs(songIds)}
     onAddToQueue={(songIds) => void handleAddToQueue(songIds)}
     onReverify={(songIds) => onReverify?.(songIds)}
+    onFixFile={onFixFile ? (songs) => onFixFile(songs) : undefined}
     onIgnore={onIgnore ? (keys) => onIgnore(keys) : undefined}
     onRestore={onRestore ? (keys) => onRestore(keys) : undefined}
     onEditTags={(song) => tagEditorStore.open(song, { onSaved: onTagsSaved })}

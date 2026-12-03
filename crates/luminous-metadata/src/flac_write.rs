@@ -21,8 +21,11 @@
 use std::fs::File;
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 
+const BLOCK_TYPE_STREAMINFO: u8 = 0;
 const BLOCK_TYPE_PADDING: u8 = 1;
 const BLOCK_HEADER_LEN: usize = 4;
+const STREAMINFO_LEN: usize = 34;
+const STREAMINFO_MD5_OFFSET: usize = 18;
 const MAX_BLOCK_LEN: usize = (1 << 24) - 1;
 /// Padding left after a save that had to move the frames anyway.
 const REWRITE_PADDING: usize = 8 * 1024;
@@ -67,6 +70,37 @@ pub(crate) fn save_if_flac(
     file.rewind()?;
     file.write_all(&region)?;
     Ok(true)
+}
+
+/// Patches the 16-byte `STREAMINFO` audio MD5 digest in an existing FLAC file in place.
+///
+/// Preserves any optional leading ID3v2 tag, metadata blocks, and audio frames without moving
+/// data. Returns `InvalidData` if the file does not begin with a valid FLAC `STREAMINFO` block.
+pub fn patch_flac_md5(file: &mut File, md5: [u8; 16]) -> io::Result<()> {
+    file.rewind()?;
+    let region = walk_metadata(|offset, buf| {
+        file.seek(SeekFrom::Start(offset as u64)).is_ok() && file.read_exact(buf).is_ok()
+    });
+    let Some((blocks, _)) = region else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "not a valid FLAC metadata region",
+        ));
+    };
+    let Some(streaminfo) = blocks
+        .first()
+        .filter(|b| b.ty == BLOCK_TYPE_STREAMINFO && b.len >= STREAMINFO_LEN)
+    else {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "FLAC STREAMINFO block missing or truncated",
+        ));
+    };
+    let md5_pos = (streaminfo.header_at + BLOCK_HEADER_LEN + STREAMINFO_MD5_OFFSET) as u64;
+    file.seek(SeekFrom::Start(md5_pos))?;
+    file.write_all(&md5)?;
+    file.sync_all()?;
+    Ok(())
 }
 
 /// Length of the metadata region at the start of `file`, or `None` when the

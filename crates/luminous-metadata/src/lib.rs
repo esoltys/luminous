@@ -18,6 +18,7 @@ pub use audio::{
 };
 pub use cue::{parse_single_file_cue, CueSheet, CueTrack};
 pub use dr::{match_tracks, parse as parse_dr_log, DrLog, DrTrackEntry, SongCandidate};
+pub use flac_write::patch_flac_md5;
 pub use playlist::{
     clean_track_path, export_playlist, parse_playlist, ExportTrack, ParsedPlaylist, ParsedTrack,
     PlaylistFormat,

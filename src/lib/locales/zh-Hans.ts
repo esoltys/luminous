@@ -3056,7 +3056,6 @@ export const zhHans = {
     hintPaddedOptional: "无音质损失；可选重新编码为原始位深以节省空间。",
     reverifyAction: "重新验证",
     fixFileAction: "修复文件",
-    fixFilePendingTooltip: "自动修复功能将在后续更新中提供",
     fixFileUnsupportedTooltip: "此问题无法自动修复",
     ignoreWarningAction: "忽略警告",
     ignoreWarningsAction: "忽略警告",
@@ -3078,6 +3077,26 @@ export const zhHans = {
       other: "已恢复 {count} 条警告",
     },
     restoreError: "无法恢复警告",
+    fixSelectedAction: "修复所选 ({count})",
+    fixAllAction: "全部修复 ({count})",
+    confirmFixTitle: "修复 FLAC 文件头？",
+    confirmFixSingleMessage:
+      "要校验“{title}”的每个音频帧并更新 FLAC STREAMINFO MD5 头吗？音频采样不会重新编码，存在解码错误的文件将被跳过。",
+    confirmFixMultipleMessage: {
+      other:
+        "要校验 {count} 个文件的每个音频帧并更新 FLAC STREAMINFO MD5 头吗？音频采样不会重新编码，存在解码错误的文件将被跳过。",
+    },
+    confirmFixBtn: "修复文件",
+    confirmFixMultipleBtn: "修复 {count} 个文件",
+    fixedCount: {
+      other: "已修复 {count} 个 FLAC 文件",
+    },
+    fixError: "修复所选文件失败",
+    fixPartialError: "已修复 {fixed} 个文件；{failed} 个无法修复",
+    fixRefusedCorrupt: {
+      other: "{count} 个文件包含损坏或截断的音频，无法安全修复 — 已移至对应的问题分组",
+    },
+    fixNothingToFix: "没有需要修复的可修复文件",
     confirmTrashTitle: "将文件移至废纸篓？",
     confirmTrashSingleMessage: "将“{title}”移至废纸篓并从 Luminous 媒体库中移除？",
     confirmTrashMultipleMessage: {

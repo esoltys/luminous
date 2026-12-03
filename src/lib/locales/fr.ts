@@ -3354,7 +3354,8 @@ export const fr: DeepStringRecord<typeof en> = {
       "Aucune perte audio ; vous pouvez réencoder à la résolution native pour gagner de l'espace.",
     reverifyAction: "Vérifier à nouveau",
     fixFileAction: "Réparer le fichier",
-    fixFilePendingTooltip: "La réparation automatique sera offerte dans une prochaine mise à jour",
+    fixSelectedAction: "Réparer la sélection ({count})",
+    fixAllAction: "Tout réparer ({count})",
     fixFileUnsupportedTooltip: "Ce problème ne peut pas être réparé automatiquement",
     ignoreWarningAction: "Ignorer l'avertissement",
     ignoreWarningsAction: "Ignorer les avertissements",
@@ -3379,6 +3380,28 @@ export const fr: DeepStringRecord<typeof en> = {
       other: "{count} avertissements restaurés",
     },
     restoreError: "Échec de la restauration de l'avertissement",
+    confirmFixTitle: "Réparer l'en-tête FLAC ?",
+    confirmFixSingleMessage:
+      "Vérifier chaque trame audio et mettre à jour la somme MD5 STREAMINFO FLAC de « {title} » ? Les échantillons audio ne seront pas réencodés et tout fichier comportant des erreurs de décodage sera ignoré.",
+    confirmFixMultipleMessage: {
+      one: "Vérifier chaque trame audio et mettre à jour la somme MD5 STREAMINFO FLAC de {count} fichier ? Les échantillons audio ne seront pas réencodés et tout fichier comportant des erreurs de décodage sera ignoré.",
+      other:
+        "Vérifier chaque trame audio et mettre à jour la somme MD5 STREAMINFO FLAC de {count} fichiers ? Les échantillons audio ne seront pas réencodés et tout fichier comportant des erreurs de décodage sera ignoré.",
+    },
+    confirmFixBtn: "Réparer le fichier",
+    confirmFixMultipleBtn: "Réparer {count} fichiers",
+    fixedCount: {
+      one: "{count} fichier FLAC réparé",
+      other: "{count} fichiers FLAC réparés",
+    },
+    fixError: "Impossible de réparer les fichiers sélectionnés",
+    fixPartialError: "{fixed} fichier(s) réparé(s) ; {failed} n'ont pas pu être réparés",
+    fixRefusedCorrupt: {
+      one: "{count} fichier contient de l'audio endommagé ou tronqué et ne peut pas être réparé sans risque — déplacé vers le groupe correspondant",
+      other:
+        "{count} fichiers contiennent de l'audio endommagé ou tronqué et ne peuvent pas être réparés sans risque — déplacés vers les groupes correspondants",
+    },
+    fixNothingToFix: "Aucun fichier réparable ne nécessitait de réparation",
     confirmTrashTitle: "Mettre les fichiers à la corbeille ?",
     confirmTrashSingleMessage:
       "Mettre « {title} » à la corbeille et le retirer de votre bibliothèque Luminous ?",

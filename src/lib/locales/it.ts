@@ -3329,8 +3329,6 @@ export const it = {
       "Nessuna perdita audio; facoltativamente ricodifica alla profondità nativa per risparmiare spazio.",
     reverifyAction: "Verifica di nuovo",
     fixFileAction: "Ripara file",
-    fixFilePendingTooltip:
-      "La riparazione automatica sarà disponibile in un prossimo aggiornamento",
     fixFileUnsupportedTooltip: "Questo problema non può essere riparato automaticamente",
     ignoreWarningAction: "Ignora avviso",
     ignoreWarningsAction: "Ignora avvisi",
@@ -3355,6 +3353,30 @@ export const it = {
       other: "{count} avvisi ripristinati",
     },
     restoreError: "Impossibile ripristinare l'avviso",
+    fixSelectedAction: "Ripara selezionati ({count})",
+    fixAllAction: "Ripara tutto ({count})",
+    confirmFixTitle: "Riparare l'intestazione FLAC?",
+    confirmFixSingleMessage:
+      'Verificare ogni frame audio e aggiornare l\'MD5 STREAMINFO FLAC per "{title}"? I campioni audio non verranno ricodificati e i file con errori di decodifica verranno ignorati.',
+    confirmFixMultipleMessage: {
+      one: "Verificare ogni frame audio e aggiornare l'MD5 STREAMINFO FLAC per {count} file? I campioni audio non verranno ricodificati e i file con errori di decodifica verranno ignorati.",
+      other:
+        "Verificare ogni frame audio e aggiornare l'MD5 STREAMINFO FLAC per {count} file? I campioni audio non verranno ricodificati e i file con errori di decodifica verranno ignorati.",
+    },
+    confirmFixBtn: "Ripara file",
+    confirmFixMultipleBtn: "Ripara {count} file",
+    fixedCount: {
+      one: "{count} file FLAC riparato",
+      other: "{count} file FLAC riparati",
+    },
+    fixError: "Impossibile riparare i file selezionati",
+    fixPartialError: "{fixed} file riparato/i; {failed} non riparabili",
+    fixRefusedCorrupt: {
+      one: "{count} file ha audio danneggiato o troncato e non può essere riparato in sicurezza — spostato nel gruppo di problemi corrispondente",
+      other:
+        "{count} file hanno audio danneggiato o troncato e non possono essere riparati in sicurezza — spostati nei gruppi di problemi corrispondenti",
+    },
+    fixNothingToFix: "Nessun file riparabile necessitava di riparazione",
     confirmTrashTitle: "Spostare i file nel cestino?",
     confirmTrashSingleMessage:
       'Spostare "{title}" nel cestino e rimuoverlo dalla libreria Luminous?',
