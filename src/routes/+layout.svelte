@@ -37,6 +37,7 @@
   import { hierarchySidecarStore } from "../lib/stores/hierarchySidecar.svelte";
   import { updaterStore } from "../lib/stores/updater.svelte";
   import { picardStore } from "../lib/stores/picard.svelte";
+  import { ffmpegStore } from "../lib/stores/ffmpeg.svelte";
   import { scrobblerStore } from "../lib/stores/scrobbler.svelte";
   import { organizeStore } from "../lib/stores/organizer.svelte";
   import { walkthroughStore } from "../lib/stores/walkthrough.svelte";
@@ -196,6 +197,7 @@
       .catch((err) => console.error("Failed to load the default library:", err));
     updaterStore.init();
     picardStore.init();
+    ffmpegStore.init();
     scrobblerStore.init();
     organizeStore.init();
     void getCurrentWindow()

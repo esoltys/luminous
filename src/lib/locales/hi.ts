@@ -663,6 +663,7 @@ export const hi = {
     hideKey: "कुंजी छिपाएँ",
     aboutLogoAlt: "Luminous लोगो",
     picardExecutableFilter: "Picard निष्पादन योग्य फ़ाइल",
+    ffmpegExecutableFilter: "FFmpeg निष्पादन योग्य फ़ाइल",
     fanartValidateFailed: "API कुंजी मान्य करने में विफल",
     updateServerNoResponse: "अपडेट सर्वर से कोई उत्तर नहीं मिला",
     updateDownloadFailed: "डाउनलोड विफल",
@@ -2639,6 +2640,19 @@ export const hi = {
     missingPlaylistHint:
       "Picard में आसानी से टैग करने के लिए बिना MusicBrainz ID वाले लाइब्रेरी गीतों की ऑटो-प्लेलिस्ट दिखाएँ",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "एक मुफ़्त, ओपन-सोर्स मल्टीमीडिया टूल है जिसका उपयोग Luminous आपके टैग और कवर आर्ट को सुरक्षित रखते हुए कटी हुई, क्षतिग्रस्त, पैडेड या अपसैंपल्ड ऑडियो फ़ाइलों की मरम्मत के लिए करता है।",
+    foundAt: "{path} पर मिला",
+    foundWithVersion: "{path} पर मिला (v{version})",
+    notFound: "नहीं मिला — इसे ffmpeg.org से इंस्टॉल करें, या नीचे कस्टम पथ सेट करें।",
+    customPathLabel: "कस्टम पथ (वैकल्पिक)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "ब्राउज़ करें...",
+    recheckTooltip: "FFmpeg के लिए फिर से जांचें",
+  },
   listenbrainz: {
     tokenRequired: "कृपया उपयोगकर्ता टोकन दर्ज करें",
     validateFailed: "टोकन मान्य करने में विफल",
@@ -3246,6 +3260,26 @@ export const hi = {
     fixSelectedAction: "चयनित सुधारें ({count})",
     fixAllAction: "सभी सुधारें ({count})",
     confirmFixTitle: "FLAC हेडर सुधारें?",
+    confirmFixAudioTitle: "ऑडियो फ़ाइलों की मरम्मत करें?",
+    confirmFixAudioSingleMessage: '"{title}" की मरम्मत करें?',
+    confirmFixTrashNote: "मूल फ़ाइलें ट्रैश में ले जाई जाती हैं।",
+    repairingProgress: "ऑडियो फ़ाइलों की मरम्मत की जा रही है",
+    fixRequiresFfmpegTooltip:
+      "इस समस्या को ठीक करने के लिए सेटिंग्स → एकीकरण में FFmpeg इंस्टॉल या कॉन्फ़िगर करें",
+    caveat_checksum_mismatch:
+      "बिना री-एन्कोडिंग के हर ऑडियो फ़्रेम की जांच करता है और FLAC STREAMINFO MD5 हेडर अपडेट करता है।",
+    caveat_minor_truncation:
+      "चलाने योग्य ऑडियो से मेल खाने के लिए कंटेनर हेडर अपडेट करता है और अंत के अतिरिक्त बाइट्स हटाता है; कटे हुए अंत को पुनर्प्राप्त नहीं किया जा सकता।",
+    caveat_incomplete_file:
+      "चलाने योग्य ऑडियो से मेल खाने के लिए कंटेनर हेडर अपडेट करता है और अंत के अतिरिक्त बाइट्स हटाता है; कटे हुए अंत को पुनर्प्राप्त नहीं किया जा सकता।",
+    caveat_damaged_audio_data:
+      "क्षतिपूर्ण मरम्मत — त्रुटि सहनशीलता के साथ डिकोड करता है और फ़ाइल को चलाने योग्य बनाने के लिए खराब फ़्रेम छोड़ता या म्यूट करता है।",
+    caveat_unreadable_stream:
+      "क्षतिपूर्ण मरम्मत — त्रुटि सहनशीलता के साथ डिकोड करता है और फ़ाइल को चलाने योग्य बनाने के लिए खराब फ़्रेम छोड़ता या म्यूट करता है।",
+    caveat_padded_bit_depth:
+      "शून्य-पैडिंग हटाने और स्थान बचाने के लिए पहचानी गई मूल बिट गहराई में लॉसलेस री-एन्कोड करता है; बिट-गहराई मेटाडेटा बदल जाएगा।",
+    caveat_suspected_upsampled:
+      "वास्तविक ऑडियो विवरण से मेल खाने और स्थान बचाने के लिए पहचानी गई प्रभावी सैंपल दर पर डाउनसैंपल करता है; जो विवरण कभी मौजूद नहीं था उसे पुनर्स्थापित नहीं कर सकता।",
     confirmFixSingleMessage:
       '"{title}" के हर ऑडियो फ़्रेम की जाँच करें और FLAC STREAMINFO MD5 हेडर अपडेट करें? ऑडियो सैंपल री-एनकोड नहीं किए जाएँगे, और डिकोड त्रुटि वाली फ़ाइलें छोड़ दी जाएँगी।',
     confirmFixMultipleMessage: {

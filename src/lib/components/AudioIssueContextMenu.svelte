@@ -13,7 +13,9 @@
     WrenchIcon as Wrench,
   } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { isAudioIssueFixableNow } from "../utils/audioIssueColumns";
   import type { AudioIssueItem, AudioIssueKey, Song } from "../types";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
@@ -88,12 +90,17 @@
   const fixableSongs = $derived.by(() => {
     const byId = new Map<number, Song>();
     for (const entry of targetItems) {
-      if (entry.fixable && !byId.has(entry.song.id)) {
+      if (isAudioIssueFixableNow(entry, ffmpegStore.available) && !byId.has(entry.song.id)) {
         byId.set(entry.song.id, entry.song);
       }
     }
     return [...byId.values()];
   });
+  const requiresFfmpeg = $derived(
+    fixableSongs.length === 0 &&
+      targetItems.some((entry) => entry.fixable && entry.repair_kind === "ffmpeg") &&
+      !ffmpegStore.available,
+  );
   const canFixFile = $derived(fixableSongs.length > 0 && Boolean(onFixFile));
 </script>
 
@@ -144,11 +151,17 @@
       disabled={!canFixFile}
       title={canFixFile
         ? undefined
-        : i18n.t(
-            "curation.fixFileUnsupportedTooltip",
-            {},
-            "This issue cannot be repaired automatically",
-          )}
+        : requiresFfmpeg
+          ? i18n.t(
+              "curation.fixRequiresFfmpegTooltip",
+              {},
+              "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+            )
+          : i18n.t(
+              "curation.fixFileUnsupportedTooltip",
+              {},
+              "This issue cannot be repaired automatically",
+            )}
       onclick={() => {
         if (canFixFile) {
           onFixFile?.(fixableSongs);

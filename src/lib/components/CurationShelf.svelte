@@ -1,9 +1,11 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
   import { onDestroy } from "svelte";
   import type {
     AlbumItem,
     AudioIssueCategory,
+    AudioIssueItem,
     AudioIssueKey,
     AudioIssueSeverity,
     CurationAlbumItem,
@@ -13,9 +15,13 @@
     TrashAudioIssuesResult,
   } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { audioHealthStore } from "../stores/audioHealth.svelte";
+  import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { tasksStore } from "../stores/tasks.svelte";
   import { toastStore } from "../stores/toast.svelte";
+  import { isAudioIssueFixableNow } from "../utils/audioIssueColumns";
   import { createEventScope } from "../utils/eventScope";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import AlbumProfileEditor from "./AlbumProfileEditor.svelte";
@@ -59,10 +65,6 @@
   let showAllIncomplete = $state(false);
 
   // Audio Health & Provenance filter and triage state
-  let audioIssueQuery = $state("");
-  let audioIssueSeverity = $state<"all" | AudioIssueSeverity>("all");
-  let audioIssueCategory = $state<"all" | AudioIssueCategory>("all");
-  let showIgnoredIssues = $state(false);
   let selectedAudioIssueKeys = $state<Set<string>>(new Set());
   let pendingTrashSongs = $state<Song[] | null>(null);
   let pendingFixSongs = $state<Song[] | null>(null);
@@ -113,11 +115,13 @@
 
   let audioIssues = $derived(overview?.audio_issues ?? []);
   let dismissedAudioIssues = $derived(overview?.dismissed_audio_issues ?? []);
-  let displayedAudioIssues = $derived(showIgnoredIssues ? dismissedAudioIssues : audioIssues);
+  let displayedAudioIssues = $derived(
+    audioHealthStore.showIgnored ? dismissedAudioIssues : audioIssues,
+  );
 
   $effect(() => {
-    if (showIgnoredIssues && dismissedAudioIssues.length === 0) {
-      showIgnoredIssues = false;
+    if (overview && audioHealthStore.showIgnored && dismissedAudioIssues.length === 0) {
+      audioHealthStore.setShowIgnored(false);
     }
   });
 
@@ -217,6 +221,64 @@
     });
   }
 
+  const issueCaveatFallback = (code: string): string => {
+    switch (code) {
+      case "checksum_mismatch":
+        return "Verifies every audio frame and updates the FLAC STREAMINFO MD5 header without re-encoding.";
+      case "minor_truncation":
+      case "incomplete_file":
+        return "Updates container headers to match playable audio and strips trailing bytes; any cut-off ending cannot be recovered.";
+      case "damaged_audio_data":
+      case "unreadable_stream":
+        return "Lossy repair — decodes with error resilience and skips or silences corrupted frames to make the file playable.";
+      case "padded_bit_depth":
+        return "Losslessly re-encodes to the detected native bit depth to remove zero-padding and save space; bit-depth metadata will change.";
+      case "suspected_upsampled":
+        return "Downsamples to the detected effective sample rate to match actual audio detail and save space; cannot restore detail that was never present.";
+      default:
+        return "";
+    }
+  };
+
+  let pendingFixItems = $derived.by(() => {
+    if (!pendingFixSongs || pendingFixSongs.length === 0) return [] as AudioIssueItem[];
+    const ids = new Set(pendingFixSongs.map((s) => s.id));
+    const allItems = [
+      ...(overview?.audio_issues ?? []),
+      ...(overview?.dismissed_audio_issues ?? []),
+    ];
+    return allItems.filter(
+      (entry) => ids.has(entry.song.id) && isAudioIssueFixableNow(entry, ffmpegStore.available),
+    );
+  });
+
+  let pendingFixMessage = $derived.by(() => {
+    const songs = pendingFixSongs ?? [];
+    if (songs.length === 0) return "";
+    const intro =
+      songs.length === 1
+        ? i18n.t(
+            "curation.confirmFixAudioSingleMessage",
+            { title: songs[0].title || songs[0].path },
+            `Repair "${songs[0].title || songs[0].path}"?`,
+          )
+        : i18n.plural("curation.confirmFixMultipleMessage", songs.length, {
+            count: songs.length,
+          });
+    const uniqueCodes = [...new Set(pendingFixItems.map((entry) => entry.issue_code))];
+    const caveats = uniqueCodes
+      .map((code) => i18n.t(`curation.caveat_${code}`, {}, issueCaveatFallback(code)))
+      .filter((text) => text.length > 0);
+    const hasFfmpegRepair = pendingFixItems.some((entry) => entry.repair_kind === "ffmpeg");
+    const lines = [intro, ...caveats.map((c) => `• ${c}`)];
+    if (hasFfmpegRepair) {
+      lines.push(
+        i18n.t("curation.confirmFixTrashNote", {}, "Original files are moved to the Trash."),
+      );
+    }
+    return lines.join("\n\n");
+  });
+
   function requestFixAudioIssues(songs: Song[]) {
     if (isFixing) return;
     const byId = new Map<number, Song>();
@@ -230,57 +292,75 @@
     pendingFixSongs = uniqueSongs;
   }
 
+  const AUDIO_REPAIR_TASK_ID = "audio-health-repair";
+
   async function handleConfirmFix() {
     const songs = pendingFixSongs;
     if (!songs || songs.length === 0 || isFixing) return;
     pendingFixSongs = null;
     isFixing = true;
+    tasksStore.startTask({
+      id: AUDIO_REPAIR_TASK_ID,
+      label: i18n.t("curation.repairingProgress", {}, "Repairing audio files"),
+      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance"),
+      total: songs.length,
+    });
+    const unlisten = await listen<{ done: number; total: number }>(
+      "audio-repair-progress",
+      (event) => {
+        tasksStore.updateTask(AUDIO_REPAIR_TASK_ID, {
+          current: event.payload.done,
+          total: event.payload.total,
+        });
+      },
+    );
     try {
-      await runTriageAction(
-        "Failed to repair audio files:",
-        "curation.fixError",
-        "Failed to repair selected files",
-        async () => {
-          const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
-            songIds: songs.map((s) => s.id),
-          });
-          selectedAudioIssueKeys = new Set();
-          if (report.fixed_ids.length > 0) {
-            toastStore.show(
-              i18n.plural("curation.fixedCount", report.fixed_ids.length, {
-                count: report.fixed_ids.length,
-              }),
-              "success",
-            );
-          }
-          if (report.reclassified_count > 0) {
-            toastStore.show(
-              i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
-                count: report.reclassified_count,
-              }),
-              "info",
-            );
-          }
-          if (report.errors.length > 0) {
-            toastStore.show(
-              report.fixed_ids.length > 0
-                ? i18n.t(
-                    "curation.fixPartialError",
-                    { fixed: report.fixed_ids.length, failed: report.errors.length },
-                    `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
-                  )
-                : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
-              "error",
-            );
-          } else if (report.fixed_ids.length === 0 && report.reclassified_count === 0) {
-            toastStore.show(
-              i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
-              "info",
-            );
-          }
-        },
+      const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
+        songIds: songs.map((s) => s.id),
+      });
+      selectedAudioIssueKeys = new Set();
+      if (report.errors.length > 0) {
+        tasksStore.failTask(
+          AUDIO_REPAIR_TASK_ID,
+          report.fixed_ids.length > 0
+            ? i18n.t(
+                "curation.fixPartialError",
+                { fixed: report.fixed_ids.length, failed: report.errors.length },
+                `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
+              )
+            : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+        );
+      } else if (report.fixed_ids.length > 0) {
+        tasksStore.completeTask(
+          AUDIO_REPAIR_TASK_ID,
+          i18n.plural("curation.fixedCount", report.fixed_ids.length, {
+            count: report.fixed_ids.length,
+          }),
+        );
+      } else {
+        tasksStore.completeTask(
+          AUDIO_REPAIR_TASK_ID,
+          i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
+        );
+      }
+      if (report.reclassified_count > 0) {
+        toastStore.show(
+          i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
+            count: report.reclassified_count,
+          }),
+          "info",
+        );
+      }
+      await fetchOverview();
+      onChanged?.();
+    } catch (err) {
+      console.error("Failed to repair audio files:", err);
+      tasksStore.failTask(
+        AUDIO_REPAIR_TASK_ID,
+        i18n.t("curation.fixError", {}, "Failed to repair selected files"),
       );
     } finally {
+      unlisten();
       isFixing = false;
     }
   }
@@ -574,18 +654,11 @@
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-brand-text-primary">
-                {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
-              </h3>
-              <span
-                class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold"
-              >
-                {displayedAudioIssues.length}
-              </span>
-            </div>
+            <h3 class="text-sm font-bold text-brand-text-primary">
+              {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
+            </h3>
             <p class="text-xs text-brand-text-secondary mt-0.5">
-              {showIgnoredIssues
+              {audioHealthStore.showIgnored
                 ? i18n.t(
                     "curation.shelfAudioHealthIgnoredHint",
                     {},
@@ -599,16 +672,16 @@
             </p>
           </div>
 
-          {#if dismissedAudioIssues.length > 0 || showIgnoredIssues}
+          {#if dismissedAudioIssues.length > 0 || audioHealthStore.showIgnored}
             <button
               type="button"
               data-testid="audio-health-ignored-toggle"
-              aria-pressed={showIgnoredIssues}
+              aria-pressed={audioHealthStore.showIgnored}
               onclick={() => {
-                showIgnoredIssues = !showIgnoredIssues;
+                audioHealthStore.setShowIgnored(!audioHealthStore.showIgnored);
                 selectedAudioIssueKeys = new Set();
               }}
-              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {showIgnoredIssues
+              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {audioHealthStore.showIgnored
                 ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
                 : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
             >
@@ -624,7 +697,7 @@
         <div class="flex flex-wrap items-center gap-2" data-testid="audio-health-controls">
           <input
             type="search"
-            bind:value={audioIssueQuery}
+            bind:value={audioHealthStore.filterQuery}
             placeholder={i18n.t(
               "curation.filterWarningsPlaceholder",
               {},
@@ -671,7 +744,7 @@
           {@render filterPillGroup(
             i18n.t("curation.filterBySeverity", {}, "Filter by severity"),
             "audio-health-severity",
-            audioIssueSeverity,
+            audioHealthStore.filterSeverity,
             [
               {
                 id: "all",
@@ -690,26 +763,26 @@
                 label: `${i18n.t("curation.severityLow", {}, "Low")} (${severityCounts.low})`,
               },
             ],
-            (id) => (audioIssueSeverity = id as "all" | AudioIssueSeverity),
+            (id) => audioHealthStore.setFilterSeverity(id as "all" | AudioIssueSeverity),
           )}
 
           {@render filterPillGroup(
             i18n.t("curation.filterByCategory", {}, "Filter by category"),
             "audio-health-category",
-            audioIssueCategory,
+            audioHealthStore.filterCategory,
             [
               { id: "all", label: i18n.t("curation.filterAll", {}, "All") },
               { id: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity") },
               { id: "provenance", label: i18n.t("curation.categoryProvenance", {}, "Provenance") },
             ],
-            (id) => (audioIssueCategory = id as "all" | AudioIssueCategory),
+            (id) => audioHealthStore.setFilterCategory(id as "all" | AudioIssueCategory),
           )}
         </div>
 
         <AudioIssueTable
           items={displayedAudioIssues}
           bind:selectedKeys={selectedAudioIssueKeys}
-          showingIgnored={showIgnoredIssues}
+          showingIgnored={audioHealthStore.showIgnored}
           onReverify={(songIds) => void handleReverifyAudioIssues(songIds)}
           onFixFile={(songs) => requestFixAudioIssues(songs)}
           onIgnore={(keys) => void updateAudioIssueDismissal(keys, true)}
@@ -722,19 +795,29 @@
             onChanged?.();
           }}
           filter={{
-            query: audioIssueQuery,
-            severity: audioIssueSeverity,
-            category: audioIssueCategory,
+            query: audioHealthStore.filterQuery,
+            severity: audioHealthStore.filterSeverity,
+            category: audioHealthStore.filterCategory,
           }}
         >
           {#snippet groupActions(group)}
             {@const fixableSongs = [
               ...new Map(
                 group.items
-                  .filter((entry) => entry.fixable)
+                  .filter((entry) => isAudioIssueFixableNow(entry, ffmpegStore.available))
                   .map((entry) => [entry.song.id, entry.song]),
               ).values(),
             ]}
+            {@const ffmpegBlockedSongs =
+              fixableSongs.length === 0 && !ffmpegStore.available
+                ? [
+                    ...new Map(
+                      group.items
+                        .filter((entry) => entry.fixable && entry.repair_kind === "ffmpeg")
+                        .map((entry) => [entry.song.id, entry.song]),
+                    ).values(),
+                  ]
+                : []}
             {#if fixableSongs.length > 0}
               <Button
                 variant="primary"
@@ -746,6 +829,23 @@
                   "curation.fixAllAction",
                   { count: fixableSongs.length },
                   `Fix All (${fixableSongs.length})`,
+                )}
+              </Button>
+            {:else if ffmpegBlockedSongs.length > 0}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={true}
+                title={i18n.t(
+                  "curation.fixRequiresFfmpegTooltip",
+                  {},
+                  "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+                )}
+              >
+                {i18n.t(
+                  "curation.fixAllAction",
+                  { count: ffmpegBlockedSongs.length },
+                  `Fix All (${ffmpegBlockedSongs.length})`,
                 )}
               </Button>
             {/if}
@@ -800,17 +900,14 @@
 {/if}
 
 {#if pendingFixSongs && pendingFixSongs.length > 0}
+  {@const onlyChecksum =
+    pendingFixItems.length > 0 &&
+    pendingFixItems.every((entry) => entry.issue_code === "checksum_mismatch")}
   <ConfirmDialog
-    title={i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")}
-    message={pendingFixSongs.length === 1
-      ? i18n.t(
-          "curation.confirmFixSingleMessage",
-          { title: pendingFixSongs[0].title || pendingFixSongs[0].path },
-          `Verify every audio frame and update the FLAC STREAMINFO MD5 header for "${pendingFixSongs[0].title || pendingFixSongs[0].path}"? Audio samples will not be re-encoded, and any file with decode errors will be skipped.`,
-        )
-      : i18n.plural("curation.confirmFixMultipleMessage", pendingFixSongs.length, {
-          count: pendingFixSongs.length,
-        })}
+    title={onlyChecksum
+      ? i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")
+      : i18n.t("curation.confirmFixAudioTitle", {}, "Repair Audio Files?")}
+    message={pendingFixMessage}
     confirmLabel={pendingFixSongs.length === 1
       ? i18n.t("curation.confirmFixBtn", {}, "Fix File")
       : i18n.t(

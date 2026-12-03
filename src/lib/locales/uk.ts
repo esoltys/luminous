@@ -757,6 +757,7 @@ export const uk = {
     hideKey: "Сховати ключ",
     aboutLogoAlt: "Логотип Luminous",
     picardExecutableFilter: "Виконуваний файл Picard",
+    ffmpegExecutableFilter: "Виконуваний файл FFmpeg",
     fanartValidateFailed: "Не вдалося перевірити ключ API",
     updateServerNoResponse: "Немає відповіді від сервера оновлень",
     updateDownloadFailed: "Не вдалося завантажити",
@@ -2901,6 +2902,19 @@ export const uk = {
     missingPlaylistHint:
       "Показувати автосписок пісень бібліотеки без ідентифікаторів MusicBrainz, щоб легко позначити їх у Picard",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "це безкоштовний інструмент з відкритим вихідним кодом, який Luminous використовує для відновлення обрізаних, пошкоджених, доповнених нулями або апсемпльованих аудіофайлів зі збереженням тегів та обкладинок.",
+    foundAt: "Знайдено в {path}",
+    foundWithVersion: "Знайдено в {path} (v{version})",
+    notFound: "Не знайдено — установіть із ffmpeg.org або вкажіть власний шлях нижче.",
+    customPathLabel: "Власний шлях (необов'язково)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "Огляд...",
+    recheckTooltip: "Повторити пошук FFmpeg",
+  },
   listenbrainz: {
     tokenRequired: "Введіть токен користувача",
     validateFailed: "Не вдалося перевірити токен",
@@ -3557,6 +3571,26 @@ export const uk = {
     fixSelectedAction: "Виправити вибрані ({count})",
     fixAllAction: "Виправити всі ({count})",
     confirmFixTitle: "Виправити заголовок FLAC?",
+    confirmFixAudioTitle: "Відновити аудіофайли?",
+    confirmFixAudioSingleMessage: "Відновити «{title}»?",
+    confirmFixTrashNote: "Початкові файли переміщуються до Кошика.",
+    repairingProgress: "Відновлення аудіофайлів",
+    fixRequiresFfmpegTooltip:
+      "Установіть або налаштуйте FFmpeg у розділі Налаштування → Інтеграції для виправлення цієї проблеми",
+    caveat_checksum_mismatch:
+      "Перевіряє кожен аудіофрейм і оновлює заголовок MD5 FLAC STREAMINFO без перекодування.",
+    caveat_minor_truncation:
+      "Оновлює заголовки контейнера відповідно до відтворюваного аудіо та видаляє зайві байти наприкінці; обрізаний кінець відновити неможливо.",
+    caveat_incomplete_file:
+      "Оновлює заголовки контейнера відповідно до відтворюваного аудіо та видаляє зайві байти наприкінці; обрізаний кінець відновити неможливо.",
+    caveat_damaged_audio_data:
+      "Відновлення з втратами — декодує зі стійкістю до помилок і пропускає або приглушує пошкоджені фрейми, щоб зробити файл відтворюваним.",
+    caveat_unreadable_stream:
+      "Відновлення з втратами — декодує зі стійкістю до помилок і пропускає або приглушує пошкоджені фрейми, щоб зробити файл відтворюним.",
+    caveat_padded_bit_depth:
+      "Перекодовує без втрат у виявлену рідну розрядність для видалення нульового заповнення та економії місця; метадані розрядності зміняться.",
+    caveat_suspected_upsampled:
+      "Знижує частоту дискретизації до виявленої ефективної частоти, щоб відповідати реальній деталізації аудіо та заощадити місце; не може відновити неіснуючі деталі.",
     confirmFixSingleMessage:
       "Перевірити кожен аудіофрейм і оновити MD5 у заголовку FLAC STREAMINFO для «{title}»? Аудіодані не перекодовуватимуться, а файли з помилками декодування буде пропущено.",
     confirmFixMultipleMessage: {

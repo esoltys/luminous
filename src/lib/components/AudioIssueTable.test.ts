@@ -256,4 +256,46 @@ describe("AudioIssueTable.svelte", () => {
     await fireEvent.click(getByText("Move to Trash..."));
     expect(onTrash).toHaveBeenCalledWith([song1]);
   });
+
+  it("navigates to artist or album detail view when clicking artist or album cells", async () => {
+    const artistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const albumSpy = vi.spyOn(navigationStore, "viewAlbum").mockImplementation(() => {});
+
+    const song = makeSong({
+      id: 77,
+      title: "Evolution",
+      artist: "Nothing But Thieves",
+      album: "Moral Panic",
+    });
+    const items: AudioIssueItem[] = [
+      {
+        song,
+        category: "integrity",
+        severity: "high",
+        issue_code: "damaged_audio_data",
+        error_detail: "Corrupt frame",
+        cutoff_hz: null,
+        effective_bit_depth: null,
+        effective_sample_rate: null,
+        fixable: true,
+        repair_kind: "ffmpeg",
+        checked_at: 1000,
+      },
+    ];
+
+    const { getByRole } = render(AudioIssueTable, {
+      props: {
+        items,
+        filter: { query: "", severity: "all", category: "all" },
+        onReverify: vi.fn(),
+        onTrash: vi.fn(),
+      },
+    });
+
+    await fireEvent.click(getByRole("button", { name: "Nothing But Thieves" }));
+    expect(artistSpy).toHaveBeenCalledWith("Nothing But Thieves");
+
+    await fireEvent.click(getByRole("button", { name: "Moral Panic" }));
+    expect(albumSpy).toHaveBeenCalledWith("Moral Panic", 77);
+  });
 });

@@ -31,6 +31,7 @@ pub mod discord;
 pub mod discover;
 pub mod eq_store;
 pub mod fade;
+pub mod ffmpeg;
 pub mod files;
 pub mod filter_parser;
 pub mod fresh_releases;
@@ -1295,6 +1296,8 @@ pub fn run() {
             commands::picard::open_in_picard,
             commands::picard::open_paths_in_picard,
             commands::picard::get_picard_path,
+            // FFmpeg status command (#2568)
+            commands::ffmpeg::get_ffmpeg_status,
             // Genre/tag browsing commands (#224) — read the existing
             // songs.genre column above; editing goes through save_song_tags.
             commands::tags::get_songs_by_tag,
