@@ -7,6 +7,7 @@ pub mod devices;
 pub mod diagnostics;
 pub mod discover;
 pub mod equalizer;
+pub mod ffmpeg;
 pub mod files;
 pub mod fresh_releases;
 pub mod loudness;

@@ -14,7 +14,7 @@ use luminous_analysis::IntegrityVerdict;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
@@ -106,6 +106,14 @@ pub struct AudioIssueKey {
     pub issue_code: String,
 }
 
+/// Mechanism used to repair an audio issue (#2568).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepairKind {
+    Native,
+    Ffmpeg,
+}
+
 /// Unified audio integrity or provenance issue with full track metadata (#2560).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AudioIssueItem {
@@ -118,6 +126,7 @@ pub struct AudioIssueItem {
     pub effective_bit_depth: Option<u32>,
     pub effective_sample_rate: Option<u32>,
     pub fixable: bool,
+    pub repair_kind: Option<RepairKind>,
     pub checked_at: i64,
 }
 
@@ -1249,49 +1258,81 @@ fn extra_duplicate_copies(groups: &[DuplicateTrackGroup]) -> Vec<i64> {
         .collect()
 }
 
-/// Maps a `song_integrity` row's status and detail string to `(severity, issue_code, fixable)`.
+/// Maps a `song_integrity` row's status and detail string to `(severity, issue_code, repair_kind)`.
 pub(crate) fn classify_integrity_issue(
     status: &str,
     error_detail: Option<&str>,
     is_local_flac: bool,
-) -> (AudioIssueSeverity, &'static str, bool) {
+) -> (AudioIssueSeverity, &'static str, Option<RepairKind>) {
     let detail = error_detail.unwrap_or("");
     if detail.contains("MD5 checksum mismatch") {
-        return (AudioIssueSeverity::Low, "checksum_mismatch", is_local_flac);
+        return (
+            AudioIssueSeverity::Low,
+            "checksum_mismatch",
+            is_local_flac.then_some(RepairKind::Native),
+        );
     }
     if detail.starts_with("Empty audio file") {
-        return (AudioIssueSeverity::High, "empty_file", false);
+        return (AudioIssueSeverity::High, "empty_file", None);
     }
     if detail.starts_with("Container or format probe failed") {
-        return (AudioIssueSeverity::High, "unrecognized_format", false);
+        return (AudioIssueSeverity::High, "unrecognized_format", None);
     }
     if detail.starts_with("Zero audio frames decoded") {
-        return (AudioIssueSeverity::High, "no_playable_audio", false);
+        return (AudioIssueSeverity::High, "no_playable_audio", None);
     }
     if detail.contains("premature end-of-file") || detail.starts_with("Truncated") {
         return if status == "warning" {
-            (AudioIssueSeverity::Medium, "minor_truncation", false)
+            (
+                AudioIssueSeverity::Medium,
+                "minor_truncation",
+                Some(RepairKind::Ffmpeg),
+            )
         } else {
-            (AudioIssueSeverity::High, "incomplete_file", false)
+            (
+                AudioIssueSeverity::High,
+                "incomplete_file",
+                Some(RepairKind::Ffmpeg),
+            )
         };
     }
     if detail.starts_with("Corrupt ") {
-        return (AudioIssueSeverity::High, "damaged_audio_data", false);
+        return (
+            AudioIssueSeverity::High,
+            "damaged_audio_data",
+            Some(RepairKind::Ffmpeg),
+        );
     }
     if status == "warning" {
-        return (AudioIssueSeverity::Medium, "minor_truncation", false);
+        return (
+            AudioIssueSeverity::Medium,
+            "minor_truncation",
+            Some(RepairKind::Ffmpeg),
+        );
     }
-    (AudioIssueSeverity::High, "unreadable_stream", false)
+    (
+        AudioIssueSeverity::High,
+        "unreadable_stream",
+        Some(RepairKind::Ffmpeg),
+    )
 }
 
-/// Maps a `song_provenance` verdict string to `(severity, issue_code)`.
+/// Maps a `song_provenance` verdict string to `(severity, issue_code, repair_kind)`.
 pub(crate) fn classify_provenance_verdict(
     verdict: &str,
-) -> Option<(AudioIssueSeverity, &'static str)> {
+) -> Option<(AudioIssueSeverity, &'static str, Option<RepairKind>)> {
     match verdict {
-        "suspected_lossy" => Some((AudioIssueSeverity::Medium, "suspected_lossy")),
-        "suspected_upsampled" => Some((AudioIssueSeverity::Low, "suspected_upsampled")),
-        "padded_bit_depth" => Some((AudioIssueSeverity::Low, "padded_bit_depth")),
+        "suspected_lossy" => Some((AudioIssueSeverity::Medium, "suspected_lossy", None)),
+        "suspected_upsampled" => Some((
+            AudioIssueSeverity::Low,
+            "suspected_upsampled",
+            Some(RepairKind::Ffmpeg),
+        )),
+        "padded_bit_depth" => Some((
+            AudioIssueSeverity::Low,
+            "padded_bit_depth",
+            Some(RepairKind::Ffmpeg),
+        )),
         _ => None,
     }
 }
@@ -1345,7 +1386,7 @@ fn append_integrity_audio_issues(
         let (status, error_detail, verified_at, song) = row?;
         let is_local_flac =
             song.filetype == crate::models::FileType::Flac && song.source.is_local();
-        let (severity, issue_code, fixable) =
+        let (severity, issue_code, repair_kind) =
             classify_integrity_issue(&status, error_detail.as_deref(), is_local_flac);
         let is_dismissed = dismissed_keys.contains(&(song.id, issue_code.to_string()));
         let item = AudioIssueItem {
@@ -1357,7 +1398,8 @@ fn append_integrity_audio_issues(
             cutoff_hz: None,
             effective_bit_depth: None,
             effective_sample_rate: None,
-            fixable,
+            fixable: repair_kind.is_some(),
+            repair_kind,
             checked_at: verified_at,
         };
         if is_dismissed {
@@ -1418,8 +1460,18 @@ fn append_provenance_audio_issues(
             analyzed_at,
             song,
         ) = row?;
-        let Some((severity, issue_code)) = classify_provenance_verdict(&verdict) else {
+        let Some((severity, issue_code, base_repair_kind)) = classify_provenance_verdict(&verdict)
+        else {
             continue;
+        };
+        let repair_kind = match (issue_code, base_repair_kind) {
+            ("suspected_upsampled", Some(RepairKind::Ffmpeg)) => effective_sample_rate
+                .filter(|&r| r > 0)
+                .map(|_| RepairKind::Ffmpeg),
+            ("padded_bit_depth", Some(RepairKind::Ffmpeg)) => effective_bit_depth
+                .filter(|&b| b > 0)
+                .map(|_| RepairKind::Ffmpeg),
+            (_, kind) => kind,
         };
         let is_dismissed = dismissed_keys.contains(&(song.id, issue_code.to_string()));
         let item = AudioIssueItem {
@@ -1431,7 +1483,8 @@ fn append_provenance_audio_issues(
             cutoff_hz,
             effective_bit_depth,
             effective_sample_rate,
-            fixable: false,
+            fixable: repair_kind.is_some(),
+            repair_kind,
             checked_at: analyzed_at,
         };
         if is_dismissed {
@@ -1598,18 +1651,29 @@ pub fn fix_flac_checksum(path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Repairs fixable audio integrity issues (currently local FLAC `checksum_mismatch`) for the
-/// given `song_ids`, updates file metadata and `song_integrity`, and emits update events (#2562).
+/// Repairs fixable audio integrity and provenance issues for the given `song_ids`, updates file
+/// metadata, `song_integrity`, and `song_provenance`, and emits update events (#2562, #2568).
 pub fn fix_audio_issues(
     app: &AppHandle,
     db: &Database,
     song_ids: &[i64],
 ) -> Result<FixAudioIssuesReport> {
+    let ffmpeg_path = {
+        let conn = db.pool.get().context("failed to get db connection")?;
+        crate::ffmpeg::resolve_ffmpeg_path(&conn)
+    };
     let mut any_integrity_emitted = false;
-    let report = fix_audio_issues_in_db(db, song_ids, |item| {
-        any_integrity_emitted = true;
-        let _ = app.emit("song-integrity-changed", item);
-    })?;
+    let report = fix_audio_issues_with(
+        db,
+        song_ids,
+        ffmpeg_path.as_deref(),
+        run_ffmpeg_args,
+        |path| trash::delete(path).map_err(|e| anyhow::anyhow!("{e}")),
+        |item| {
+            any_integrity_emitted = true;
+            let _ = app.emit("song-integrity-changed", item);
+        },
+    )?;
 
     if !report.fixed_ids.is_empty() || any_integrity_emitted {
         let _ = app.emit("library-changed", ());
@@ -1617,21 +1681,324 @@ pub fn fix_audio_issues(
     Ok(report)
 }
 
+#[cfg(test)]
 pub(crate) fn fix_audio_issues_in_db(
     db: &Database,
     song_ids: &[i64],
-    mut on_integrity_issue: impl FnMut(&CorruptSongItem),
+    on_integrity_issue: impl FnMut(&CorruptSongItem),
 ) -> Result<FixAudioIssuesReport> {
-    use std::time::UNIX_EPOCH;
+    fix_audio_issues_with(
+        db,
+        song_ids,
+        None,
+        run_ffmpeg_args,
+        |path| trash::delete(path).map_err(|e| anyhow::anyhow!("{e}")),
+        on_integrity_issue,
+    )
+}
 
+fn run_ffmpeg_args(ffmpeg_exe: &Path, args: &[std::ffi::OsString]) -> Result<()> {
+    let output = crate::ffmpeg::host_command(ffmpeg_exe)
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .with_context(|| format!("failed to execute ffmpeg at '{}'", ffmpeg_exe.display()))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        anyhow::bail!("ffmpeg exited with {}: {}", output.status, stderr.trim());
+    }
+    Ok(())
+}
+
+fn ffmpeg_encode_args(
+    filetype: crate::models::FileType,
+    target_bit_depth: Option<u32>,
+    target_sample_rate: Option<u32>,
+) -> Result<Vec<std::ffi::OsString>> {
+    use crate::models::FileType;
+    let mut args: Vec<std::ffi::OsString> = Vec::new();
+    match filetype {
+        FileType::Flac => {
+            args.extend(["-c:a".into(), "flac".into()]);
+            if let Some(depth) = target_bit_depth {
+                if depth <= 16 {
+                    args.extend(["-sample_fmt".into(), "s16".into()]);
+                } else {
+                    args.extend([
+                        "-sample_fmt".into(),
+                        "s32".into(),
+                        "-bits_per_raw_sample".into(),
+                        "24".into(),
+                    ]);
+                }
+            }
+        }
+        FileType::Wav => {
+            let codec = match target_bit_depth {
+                Some(d) if d <= 16 => "pcm_s16le",
+                Some(_) => "pcm_s24le",
+                None => "pcm_s16le",
+            };
+            args.extend(["-c:a".into(), codec.into()]);
+        }
+        FileType::Aiff => {
+            let codec = match target_bit_depth {
+                Some(d) if d <= 16 => "pcm_s16be",
+                Some(_) => "pcm_s24be",
+                None => "pcm_s16be",
+            };
+            args.extend(["-c:a".into(), codec.into()]);
+        }
+        FileType::Alac => {
+            args.extend(["-c:a".into(), "alac".into()]);
+            if let Some(depth) = target_bit_depth {
+                args.extend([
+                    "-sample_fmt".into(),
+                    if depth <= 16 { "s16p" } else { "s32p" }.into(),
+                ]);
+            }
+        }
+        FileType::WavPack => {
+            args.extend(["-c:a".into(), "wavpack".into()]);
+            if let Some(depth) = target_bit_depth {
+                args.extend([
+                    "-sample_fmt".into(),
+                    if depth <= 16 { "s16p" } else { "s32p" }.into(),
+                ]);
+            }
+        }
+        FileType::OggFlac => {
+            args.extend(["-c:a".into(), "flac".into()]);
+        }
+        FileType::Mp3 => {
+            args.extend([
+                "-c:a".into(),
+                "libmp3lame".into(),
+                "-q:a".into(),
+                "0".into(),
+            ]);
+        }
+        FileType::Aac => {
+            args.extend(["-c:a".into(), "aac".into(), "-b:a".into(), "256k".into()]);
+        }
+        FileType::OggVorbis => {
+            args.extend(["-c:a".into(), "libvorbis".into(), "-q:a".into(), "8".into()]);
+        }
+        FileType::OggOpus => {
+            args.extend([
+                "-c:a".into(),
+                "libopus".into(),
+                "-b:a".into(),
+                "192k".into(),
+            ]);
+        }
+        FileType::Asf => {
+            args.extend(["-c:a".into(), "wmav2".into(), "-b:a".into(), "256k".into()]);
+        }
+        _ => anyhow::bail!(
+            "unsupported format for FFmpeg repair: {}",
+            filetype.display_name()
+        ),
+    }
+    if let Some(rate) = target_sample_rate {
+        args.extend(["-ar".into(), rate.to_string().into()]);
+    }
+    Ok(args)
+}
+
+fn build_ffmpeg_repair_args(
+    issue_code: &str,
+    filetype: crate::models::FileType,
+    source: &Path,
+    dest: &Path,
+    effective_bit_depth: Option<u32>,
+    effective_sample_rate: Option<u32>,
+    include_all_streams: bool,
+) -> Result<Vec<std::ffi::OsString>> {
+    let mut args: Vec<std::ffi::OsString> = vec![
+        "-hide_banner".into(),
+        "-loglevel".into(),
+        "error".into(),
+        "-y".into(),
+    ];
+    if matches!(issue_code, "damaged_audio_data" | "unreadable_stream") {
+        args.extend([
+            "-err_detect".into(),
+            "ignore_err".into(),
+            "-fflags".into(),
+            "+discardcorrupt".into(),
+        ]);
+    }
+    args.extend(["-i".into(), source.as_os_str().to_os_string()]);
+    args.extend([
+        "-map".into(),
+        if include_all_streams { "0" } else { "0:a" }.into(),
+        "-map_metadata".into(),
+        "0".into(),
+    ]);
+
+    match issue_code {
+        "minor_truncation" | "incomplete_file" => {
+            if filetype == crate::models::FileType::Flac {
+                args.extend(["-c:a".into(), "flac".into()]);
+            } else {
+                args.extend(["-c".into(), "copy".into()]);
+            }
+        }
+        "damaged_audio_data" | "unreadable_stream" => {
+            args.extend(ffmpeg_encode_args(filetype, None, None)?);
+        }
+        "padded_bit_depth" => {
+            let target_depth = match effective_bit_depth {
+                Some(d) if d > 0 && d <= 16 => 16,
+                Some(d) if d > 16 => 24,
+                _ => anyhow::bail!("missing effective bit depth for padded_bit_depth repair"),
+            };
+            args.extend(ffmpeg_encode_args(filetype, Some(target_depth), None)?);
+        }
+        "suspected_upsampled" => {
+            let target_rate = effective_sample_rate.filter(|&r| r > 0).ok_or_else(|| {
+                anyhow::anyhow!("missing effective sample rate for upsampled repair")
+            })?;
+            args.extend(ffmpeg_encode_args(filetype, None, Some(target_rate))?);
+        }
+        other => anyhow::bail!("unsupported FFmpeg repair issue code: {other}"),
+    }
+
+    args.push(dest.as_os_str().to_os_string());
+    Ok(args)
+}
+
+fn sibling_repair_temp_path(path: &Path, song_id: i64) -> PathBuf {
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .filter(|e| !e.is_empty())
+        .unwrap_or("tmp");
+    let pid = std::process::id();
+    parent.join(format!(".luminous-repair-{pid}-{song_id}.{ext}"))
+}
+
+fn refresh_repaired_song_row(conn: &Connection, song_id: i64, path: &Path) -> Result<()> {
+    use std::time::UNIX_EPOCH;
+    let meta = std::fs::metadata(path)?;
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs() as i64);
+    let filesize = meta.len() as i64;
+    let (samplerate, bitdepth) = luminous_metadata::read_tags(path)
+        .map(|m| (m.properties.samplerate, m.properties.bitdepth))
+        .unwrap_or((None, None));
+    conn.execute(
+        "UPDATE songs
+         SET mtime = COALESCE(?1, mtime),
+             filesize = ?2,
+             samplerate = COALESCE(?3, samplerate),
+             bitdepth = COALESCE(?4, bitdepth)
+         WHERE id = ?5",
+        params![mtime, filesize, samplerate, bitdepth, song_id],
+    )?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn repair_with_ffmpeg<FRun, FTrash>(
+    ffmpeg_exe: &Path,
+    song_id: i64,
+    path: &Path,
+    issue_code: &str,
+    filetype: crate::models::FileType,
+    effective_bit_depth: Option<u32>,
+    effective_sample_rate: Option<u32>,
+    run_ffmpeg: &mut FRun,
+    trash_fn: &mut FTrash,
+) -> Result<()>
+where
+    FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
+    FTrash: FnMut(&Path) -> Result<()>,
+{
+    let temp_path = sibling_repair_temp_path(path, song_id);
+    let _ = std::fs::remove_file(&temp_path);
+
+    let args_all = build_ffmpeg_repair_args(
+        issue_code,
+        filetype,
+        path,
+        &temp_path,
+        effective_bit_depth,
+        effective_sample_rate,
+        true,
+    )?;
+    if let Err(first_err) = run_ffmpeg(ffmpeg_exe, &args_all) {
+        let _ = std::fs::remove_file(&temp_path);
+        let args_audio = build_ffmpeg_repair_args(
+            issue_code,
+            filetype,
+            path,
+            &temp_path,
+            effective_bit_depth,
+            effective_sample_rate,
+            false,
+        )?;
+        if let Err(second_err) = run_ffmpeg(ffmpeg_exe, &args_audio) {
+            let _ = std::fs::remove_file(&temp_path);
+            return Err(anyhow::anyhow!(
+                "{first_err}; fallback failed: {second_err}"
+            ));
+        }
+    }
+
+    match luminous_analysis::verify_audio_file(&temp_path) {
+        luminous_analysis::IntegrityVerdict::Valid
+        | luminous_analysis::IntegrityVerdict::Warning { .. } => {}
+        luminous_analysis::IntegrityVerdict::Corrupt { reason } => {
+            let _ = std::fs::remove_file(&temp_path);
+            anyhow::bail!("repaired output failed verification: {reason}");
+        }
+        luminous_analysis::IntegrityVerdict::Unverified => {
+            let _ = std::fs::remove_file(&temp_path);
+            anyhow::bail!("repaired output could not be verified");
+        }
+    }
+
+    if let Err(err) = trash_fn(path) {
+        let _ = std::fs::remove_file(&temp_path);
+        return Err(err).context("failed to move original file to Trash");
+    }
+
+    std::fs::rename(&temp_path, path)
+        .with_context(|| format!("failed to replace '{}' with repaired file", path.display()))?;
+    Ok(())
+}
+
+pub(crate) fn fix_audio_issues_with<FRun, FTrash>(
+    db: &Database,
+    song_ids: &[i64],
+    ffmpeg_path: Option<&Path>,
+    mut run_ffmpeg: FRun,
+    mut trash_fn: FTrash,
+    mut on_integrity_issue: impl FnMut(&CorruptSongItem),
+) -> Result<FixAudioIssuesReport>
+where
+    FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
+    FTrash: FnMut(&Path) -> Result<()>,
+{
     let unique_ids = dedup_song_ids(song_ids);
 
     struct FixCandidateRow {
         path: Option<String>,
         source_raw: i64,
         filetype_raw: i64,
-        status: Option<String>,
-        error_detail: Option<String>,
+        integrity_status: Option<String>,
+        integrity_detail: Option<String>,
+        provenance_verdict: Option<String>,
+        effective_bit_depth: Option<u32>,
+        effective_sample_rate: Option<u32>,
     }
 
     let mut report = FixAudioIssuesReport::default();
@@ -1639,9 +2006,12 @@ pub(crate) fn fix_audio_issues_in_db(
         let info: Option<FixCandidateRow> = {
             let conn = db.pool.get().context("failed to get db connection")?;
             conn.query_row(
-                "SELECT s.path, s.source, s.filetype, si.status, si.error_detail
+                "SELECT s.path, s.source, s.filetype,
+                        si.status, si.error_detail,
+                        sp.verdict, sp.effective_bit_depth, sp.effective_sample_rate
                  FROM songs s
                  LEFT JOIN song_integrity si ON si.song_id = s.id
+                 LEFT JOIN song_provenance sp ON sp.song_id = s.id
                  WHERE s.id = ?1",
                 params![song_id],
                 |row| {
@@ -1649,85 +2019,144 @@ pub(crate) fn fix_audio_issues_in_db(
                         path: row.get(0)?,
                         source_raw: row.get(1)?,
                         filetype_raw: row.get(2)?,
-                        status: row.get(3)?,
-                        error_detail: row.get(4)?,
+                        integrity_status: row.get(3)?,
+                        integrity_detail: row.get(4)?,
+                        provenance_verdict: row.get(5)?,
+                        effective_bit_depth: row.get(6)?,
+                        effective_sample_rate: row.get(7)?,
                     })
                 },
             )
             .optional()?
         };
 
-        let Some(FixCandidateRow {
-            path: Some(path_str),
-            source_raw,
-            filetype_raw,
-            status: Some(status),
-            error_detail,
-        }) = info
-        else {
+        let Some(row) = info else {
+            report.skipped += 1;
+            continue;
+        };
+        let Some(path_str) = row.path else {
+            report.skipped += 1;
+            continue;
+        };
+        if !SongSource::from(row.source_raw).is_local() {
+            report.skipped += 1;
+            continue;
+        }
+        let filetype = crate::models::FileType::from(row.filetype_raw);
+        let is_local_flac = filetype == crate::models::FileType::Flac;
+
+        let integrity_target = row
+            .integrity_status
+            .as_deref()
+            .filter(|st| matches!(*st, "corrupt" | "warning"))
+            .and_then(|st| {
+                let (_, code, kind) =
+                    classify_integrity_issue(st, row.integrity_detail.as_deref(), is_local_flac);
+                kind.map(|k| (code, k))
+            });
+
+        let provenance_target = row.provenance_verdict.as_deref().and_then(|verdict| {
+            let (_, code, kind) = classify_provenance_verdict(verdict)?;
+            let kind = match (code, kind) {
+                ("suspected_upsampled", Some(RepairKind::Ffmpeg)) => row
+                    .effective_sample_rate
+                    .filter(|&r| r > 0)
+                    .map(|_| RepairKind::Ffmpeg),
+                ("padded_bit_depth", Some(RepairKind::Ffmpeg)) => row
+                    .effective_bit_depth
+                    .filter(|&b| b > 0)
+                    .map(|_| RepairKind::Ffmpeg),
+                (_, k) => k,
+            };
+            kind.map(|k| (code, k))
+        });
+
+        let Some((issue_code, repair_kind)) = integrity_target.or(provenance_target) else {
             report.skipped += 1;
             continue;
         };
 
-        let is_local_flac = SongSource::from(source_raw).is_local()
-            && crate::models::FileType::from(filetype_raw) == crate::models::FileType::Flac;
-        let (_, issue_code, fixable) =
-            classify_integrity_issue(&status, error_detail.as_deref(), is_local_flac);
-        if !fixable || issue_code != "checksum_mismatch" {
-            report.skipped += 1;
-            continue;
-        }
-
         let path = Path::new(&path_str);
-        match fix_flac_checksum(path) {
-            Ok(()) => {
-                if let Ok(meta) = std::fs::metadata(path) {
-                    let mtime = meta
-                        .modified()
-                        .ok()
-                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                        .map(|d| d.as_secs() as i64);
-                    let filesize = meta.len() as i64;
-                    let conn = db.pool.get().context("failed to get db connection")?;
-                    conn.execute(
-                        "UPDATE songs SET mtime = COALESCE(?1, mtime), filesize = ?2 WHERE id = ?3",
-                        params![mtime, filesize, song_id],
-                    )?;
-                }
-                match verify_song_integrity(db, song_id) {
-                    Ok(None) => report.fixed_ids.push(song_id),
-                    Ok(Some(item)) => {
-                        on_integrity_issue(&item);
-                        report
-                            .errors
-                            .push(format!("{path_str}: {}", item.error_detail));
+        match repair_kind {
+            RepairKind::Native => match fix_flac_checksum(path) {
+                Ok(()) => {
+                    if let Ok(conn) = db.pool.get() {
+                        let _ = refresh_repaired_song_row(&conn, song_id, path);
                     }
-                    Err(e) => report.errors.push(format!("{path_str}: {e}")),
+                    match verify_song_integrity(db, song_id) {
+                        Ok(None) => report.fixed_ids.push(song_id),
+                        Ok(Some(item)) => {
+                            on_integrity_issue(&item);
+                            report
+                                .errors
+                                .push(format!("{path_str}: {}", item.error_detail));
+                        }
+                        Err(e) => report.errors.push(format!("{path_str}: {e}")),
+                    }
                 }
-            }
-            Err(err) => {
-                // Re-verify so if a corrupt/truncated frame was caught during repair, the
-                // database updates from checksum_mismatch to the true Corrupt/Warning verdict.
-                if let Ok(Some(item)) = verify_song_integrity(db, song_id) {
-                    on_integrity_issue(&item);
-                    let (_, new_code, _) = classify_integrity_issue(
-                        if item.error_detail.contains("MD5 checksum mismatch")
-                            || item.error_detail.contains("premature end-of-file")
-                        {
-                            "warning"
+                Err(err) => {
+                    if let Ok(Some(item)) = verify_song_integrity(db, song_id) {
+                        on_integrity_issue(&item);
+                        let (_, new_code, _) = classify_integrity_issue(
+                            if item.error_detail.contains("MD5 checksum mismatch")
+                                || item.error_detail.contains("premature end-of-file")
+                            {
+                                "warning"
+                            } else {
+                                "corrupt"
+                            },
+                            Some(&item.error_detail),
+                            true,
+                        );
+                        if new_code != "checksum_mismatch" {
+                            report.reclassified_count += 1;
                         } else {
-                            "corrupt"
-                        },
-                        Some(&item.error_detail),
-                        true,
-                    );
-                    if new_code != "checksum_mismatch" {
-                        report.reclassified_count += 1;
+                            report.errors.push(format!("{path_str}: {err}"));
+                        }
                     } else {
                         report.errors.push(format!("{path_str}: {err}"));
                     }
-                } else {
-                    report.errors.push(format!("{path_str}: {err}"));
+                }
+            },
+            RepairKind::Ffmpeg => {
+                let Some(ffmpeg_exe) = ffmpeg_path else {
+                    report.skipped += 1;
+                    continue;
+                };
+                match repair_with_ffmpeg(
+                    ffmpeg_exe,
+                    song_id,
+                    path,
+                    issue_code,
+                    filetype,
+                    row.effective_bit_depth,
+                    row.effective_sample_rate,
+                    &mut run_ffmpeg,
+                    &mut trash_fn,
+                ) {
+                    Ok(()) => {
+                        if let Ok(conn) = db.pool.get() {
+                            let _ = refresh_repaired_song_row(&conn, song_id, path);
+                        }
+                        match verify_song_integrity(db, song_id) {
+                            Ok(None) => {
+                                if filetype.is_lossless() {
+                                    let _ = crate::provenance::verify_song_provenance(db, song_id);
+                                }
+                                report.fixed_ids.push(song_id);
+                            }
+                            Ok(Some(item)) => {
+                                on_integrity_issue(&item);
+                                report
+                                    .errors
+                                    .push(format!("{path_str}: {}", item.error_detail));
+                            }
+                            Err(e) => report.errors.push(format!("{path_str}: {e}")),
+                        }
+                    }
+                    Err(err) => {
+                        report.errors.push(format!("{path_str}: {err}"));
+                    }
                 }
             }
         }
@@ -2910,7 +3339,7 @@ mod tests {
     fn audio_issue_classification_covers_all_variants() {
         assert_eq!(
             classify_integrity_issue("corrupt", Some("Empty audio file (0 bytes)"), true),
-            (AudioIssueSeverity::High, "empty_file", false)
+            (AudioIssueSeverity::High, "empty_file", None)
         );
         assert_eq!(
             classify_integrity_issue(
@@ -2918,7 +3347,7 @@ mod tests {
                 Some("Container or format probe failed: bad"),
                 false
             ),
-            (AudioIssueSeverity::High, "unrecognized_format", false)
+            (AudioIssueSeverity::High, "unrecognized_format", None)
         );
         assert_eq!(
             classify_integrity_issue(
@@ -2926,7 +3355,7 @@ mod tests {
                 Some("Zero audio frames decoded from FLAC stream"),
                 true
             ),
-            (AudioIssueSeverity::High, "no_playable_audio", false)
+            (AudioIssueSeverity::High, "no_playable_audio", None)
         );
         assert_eq!(
             classify_integrity_issue(
@@ -2934,7 +3363,11 @@ mod tests {
                 Some("Truncated FLAC audio stream: premature end-of-file"),
                 true
             ),
-            (AudioIssueSeverity::High, "incomplete_file", false)
+            (
+                AudioIssueSeverity::High,
+                "incomplete_file",
+                Some(RepairKind::Ffmpeg)
+            )
         );
         assert_eq!(
             classify_integrity_issue(
@@ -2942,35 +3375,59 @@ mod tests {
                 Some("Truncated FLAC audio stream: premature end-of-file"),
                 true
             ),
-            (AudioIssueSeverity::Medium, "minor_truncation", false)
+            (
+                AudioIssueSeverity::Medium,
+                "minor_truncation",
+                Some(RepairKind::Ffmpeg)
+            )
         );
         assert_eq!(
             classify_integrity_issue("corrupt", Some("Corrupt FLAC audio frame: crc"), true),
-            (AudioIssueSeverity::High, "damaged_audio_data", false)
+            (
+                AudioIssueSeverity::High,
+                "damaged_audio_data",
+                Some(RepairKind::Ffmpeg)
+            )
         );
         assert_eq!(
             classify_integrity_issue("corrupt", Some("Audio decode error: invalid"), false),
-            (AudioIssueSeverity::High, "unreadable_stream", false)
+            (
+                AudioIssueSeverity::High,
+                "unreadable_stream",
+                Some(RepairKind::Ffmpeg)
+            )
         );
         assert_eq!(
             classify_integrity_issue("warning", Some("FLAC MD5 checksum mismatch"), true),
-            (AudioIssueSeverity::Low, "checksum_mismatch", true)
+            (
+                AudioIssueSeverity::Low,
+                "checksum_mismatch",
+                Some(RepairKind::Native)
+            )
         );
         assert_eq!(
             classify_integrity_issue("warning", Some("FLAC MD5 checksum mismatch"), false),
-            (AudioIssueSeverity::Low, "checksum_mismatch", false)
+            (AudioIssueSeverity::Low, "checksum_mismatch", None)
         );
         assert_eq!(
             classify_provenance_verdict("suspected_lossy"),
-            Some((AudioIssueSeverity::Medium, "suspected_lossy"))
+            Some((AudioIssueSeverity::Medium, "suspected_lossy", None))
         );
         assert_eq!(
             classify_provenance_verdict("suspected_upsampled"),
-            Some((AudioIssueSeverity::Low, "suspected_upsampled"))
+            Some((
+                AudioIssueSeverity::Low,
+                "suspected_upsampled",
+                Some(RepairKind::Ffmpeg)
+            ))
         );
         assert_eq!(
             classify_provenance_verdict("padded_bit_depth"),
-            Some((AudioIssueSeverity::Low, "padded_bit_depth"))
+            Some((
+                AudioIssueSeverity::Low,
+                "padded_bit_depth",
+                Some(RepairKind::Ffmpeg)
+            ))
         );
         assert_eq!(classify_provenance_verdict("authentic"), None);
     }
@@ -3374,5 +3831,158 @@ mod tests {
         assert_eq!(corrupt_status, "corrupt");
         assert_eq!(emitted.len(), 1);
         assert_eq!(emitted[0].id, corrupt_id);
+    }
+
+    #[test]
+    fn build_ffmpeg_repair_args_covers_all_repair_strategies() {
+        let src = Path::new("/music/track.flac");
+        let dst = Path::new("/music/.luminous-repair-1-1.flac");
+        let to_strings = |args: Vec<std::ffi::OsString>| -> Vec<String> {
+            args.into_iter()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect()
+        };
+
+        let remux_mp3 = to_strings(
+            build_ffmpeg_repair_args(
+                "minor_truncation",
+                FileType::Mp3,
+                Path::new("/music/track.mp3"),
+                Path::new("/music/.luminous-repair-1-1.mp3"),
+                None,
+                None,
+                true,
+            )
+            .unwrap(),
+        );
+        assert!(remux_mp3.windows(2).any(|w| w == ["-c", "copy"]));
+        assert!(remux_mp3.windows(2).any(|w| w == ["-map", "0"]));
+
+        let damaged = to_strings(
+            build_ffmpeg_repair_args(
+                "damaged_audio_data",
+                FileType::Flac,
+                src,
+                dst,
+                None,
+                None,
+                true,
+            )
+            .unwrap(),
+        );
+        assert!(damaged
+            .windows(2)
+            .any(|w| w == ["-err_detect", "ignore_err"]));
+        assert!(damaged.windows(2).any(|w| w == ["-c:a", "flac"]));
+
+        let padded = to_strings(
+            build_ffmpeg_repair_args(
+                "padded_bit_depth",
+                FileType::Flac,
+                src,
+                dst,
+                Some(16),
+                None,
+                true,
+            )
+            .unwrap(),
+        );
+        assert!(padded.windows(2).any(|w| w == ["-sample_fmt", "s16"]));
+
+        let upsampled = to_strings(
+            build_ffmpeg_repair_args(
+                "suspected_upsampled",
+                FileType::Flac,
+                src,
+                dst,
+                None,
+                Some(44100),
+                true,
+            )
+            .unwrap(),
+        );
+        assert!(upsampled.windows(2).any(|w| w == ["-ar", "44100"]));
+    }
+
+    #[test]
+    fn fix_audio_issues_with_stages_verifies_trashes_and_replaces_or_aborts_on_corrupt() {
+        let (temp_dir, db) = setup_test_db();
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/audio/song_gamma.flac");
+        let valid_bytes = std::fs::read(&fixture).unwrap();
+
+        let good_target = temp_dir.path().join("damaged.flac");
+        std::fs::write(&good_target, b"corrupt-placeholder").unwrap();
+
+        let bad_target = temp_dir.path().join("unrepairable.flac");
+        std::fs::write(&bad_target, b"original-bytes").unwrap();
+
+        let conn = db.pool.get().unwrap();
+        let insert_issue = |path: &Path, status: &str, detail: &str| -> i64 {
+            let path_str = path.to_string_lossy().into_owned();
+            let s = Song {
+                title: Some("Track".to_string()),
+                path: Some(path_str.clone()),
+                source: SongSource::LocalFile,
+                filetype: FileType::Flac,
+                filesize: Some(std::fs::metadata(path).unwrap().len() as i64),
+                ..Default::default()
+            };
+            upsert_song(&conn, &s).unwrap();
+            let id: i64 = conn
+                .query_row(
+                    "SELECT id FROM songs WHERE path = ?1",
+                    params![path_str],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            conn.execute(
+                "INSERT INTO song_integrity (song_id, mtime, filesize, status, error_detail, verified_at)
+                 VALUES (?1, 0, ?2, ?3, ?4, 1000)",
+                params![id, s.filesize, status, detail],
+            )
+            .unwrap();
+            id
+        };
+
+        let good_id = insert_issue(&good_target, "corrupt", "Corrupt FLAC audio frame: crc");
+        let bad_id = insert_issue(&bad_target, "corrupt", "Audio decode error: bad");
+        drop(conn);
+
+        let mut trashed: Vec<PathBuf> = Vec::new();
+        let report = fix_audio_issues_with(
+            &db,
+            &[good_id, bad_id],
+            Some(Path::new("/fake/ffmpeg")),
+            |_exe, args| {
+                let dest = Path::new(args.last().unwrap());
+                let src = args
+                    .windows(2)
+                    .find(|w| w[0] == "-i")
+                    .map(|w| Path::new(&w[1]))
+                    .unwrap();
+                if src == good_target {
+                    std::fs::write(dest, &valid_bytes)?;
+                } else {
+                    std::fs::write(dest, b"still-corrupt-output")?;
+                }
+                Ok(())
+            },
+            |p| {
+                trashed.push(p.to_path_buf());
+                std::fs::remove_file(p)?;
+                Ok(())
+            },
+            |_| {},
+        )
+        .unwrap();
+
+        assert_eq!(report.fixed_ids, vec![good_id]);
+        assert_eq!(report.errors.len(), 1);
+        assert_eq!(trashed, vec![good_target.clone()]);
+        assert_eq!(std::fs::read(&good_target).unwrap(), valid_bytes);
+        // Corrupt output was rejected before trashing bad_target; original bytes remain intact.
+        assert_eq!(std::fs::read(&bad_target).unwrap(), b"original-bytes");
+        assert!(!sibling_repair_temp_path(&bad_target, bad_id).exists());
     }
 }
