@@ -3389,6 +3389,7 @@ export const de = {
     confirmFixAudioTitle: "Audiodateien reparieren?",
     confirmFixAudioSingleMessage: "„{title}“ reparieren?",
     confirmFixTrashNote: "Originaldateien werden in den Papierkorb verschoben.",
+    repairingProgress: "Audiodateien werden repariert",
     fixRequiresFfmpegTooltip:
       "Installieren oder konfigurieren Sie FFmpeg unter Einstellungen → Integrationen, um dieses Problem zu beheben",
     caveat_checksum_mismatch:

@@ -1651,11 +1651,19 @@ pub fn fix_flac_checksum(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Progress payload emitted during batch audio repair (#2568).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AudioRepairProgress {
+    pub done: usize,
+    pub total: usize,
+}
+
 /// Repairs fixable audio integrity and provenance issues for the given `song_ids`, updates file
 /// metadata, `song_integrity`, and `song_provenance`, and emits update events (#2562, #2568).
 pub fn fix_audio_issues(
     app: &AppHandle,
     db: &Database,
+    self_writes: Option<&Arc<crate::collection::SelfWriteTracker>>,
     song_ids: &[i64],
 ) -> Result<FixAudioIssuesReport> {
     let ffmpeg_path = {
@@ -1667,11 +1675,15 @@ pub fn fix_audio_issues(
         db,
         song_ids,
         ffmpeg_path.as_deref(),
+        self_writes,
         run_ffmpeg_args,
         |path| trash::delete(path).map_err(|e| anyhow::anyhow!("{e}")),
         |item| {
             any_integrity_emitted = true;
             let _ = app.emit("song-integrity-changed", item);
+        },
+        |done, total| {
+            let _ = app.emit("audio-repair-progress", AudioRepairProgress { done, total });
         },
     )?;
 
@@ -1691,9 +1703,11 @@ pub(crate) fn fix_audio_issues_in_db(
         db,
         song_ids,
         None,
+        None,
         run_ffmpeg_args,
         |path| trash::delete(path).map_err(|e| anyhow::anyhow!("{e}")),
         on_integrity_issue,
+        |_, _| {},
     )
 }
 
@@ -1871,15 +1885,31 @@ fn build_ffmpeg_repair_args(
     Ok(args)
 }
 
-fn sibling_repair_temp_path(path: &Path, song_id: i64) -> PathBuf {
-    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+fn staged_repair_temp_path(path: &Path, song_id: i64) -> PathBuf {
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
         .filter(|e| !e.is_empty())
         .unwrap_or("tmp");
     let pid = std::process::id();
-    parent.join(format!(".luminous-repair-{pid}-{song_id}.{ext}"))
+    std::env::temp_dir().join(format!("luminous-repair-{pid}-{song_id}.{ext}"))
+}
+
+fn move_staged_file(src: &Path, dst: &Path) -> Result<()> {
+    match std::fs::rename(src, dst) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            std::fs::copy(src, dst).with_context(|| {
+                format!(
+                    "failed to copy staged file '{}' to '{}'",
+                    src.display(),
+                    dst.display()
+                )
+            })?;
+            let _ = std::fs::remove_file(src);
+            Ok(())
+        }
+    }
 }
 
 fn refresh_repaired_song_row(conn: &Connection, song_id: i64, path: &Path) -> Result<()> {
@@ -1922,7 +1952,7 @@ where
     FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
     FTrash: FnMut(&Path) -> Result<()>,
 {
-    let temp_path = sibling_repair_temp_path(path, song_id);
+    let temp_path = staged_repair_temp_path(path, song_id);
     let _ = std::fs::remove_file(&temp_path);
 
     let args_all = build_ffmpeg_repair_args(
@@ -1971,24 +2001,28 @@ where
         return Err(err).context("failed to move original file to Trash");
     }
 
-    std::fs::rename(&temp_path, path)
+    move_staged_file(&temp_path, path)
         .with_context(|| format!("failed to replace '{}' with repaired file", path.display()))?;
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn fix_audio_issues_with<FRun, FTrash>(
     db: &Database,
     song_ids: &[i64],
     ffmpeg_path: Option<&Path>,
+    self_writes: Option<&Arc<crate::collection::SelfWriteTracker>>,
     mut run_ffmpeg: FRun,
     mut trash_fn: FTrash,
     mut on_integrity_issue: impl FnMut(&CorruptSongItem),
+    mut on_progress: impl FnMut(usize, usize),
 ) -> Result<FixAudioIssuesReport>
 where
     FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
     FTrash: FnMut(&Path) -> Result<()>,
 {
     let unique_ids = dedup_song_ids(song_ids);
+    let total = unique_ids.len();
 
     struct FixCandidateRow {
         path: Option<String>,
@@ -2002,7 +2036,7 @@ where
     }
 
     let mut report = FixAudioIssuesReport::default();
-    for song_id in unique_ids {
+    for (idx, song_id) in unique_ids.into_iter().enumerate() {
         let info: Option<FixCandidateRow> = {
             let conn = db.pool.get().context("failed to get db connection")?;
             conn.query_row(
@@ -2077,6 +2111,9 @@ where
         };
 
         let path = Path::new(&path_str);
+        if let Some(tracker) = self_writes {
+            tracker.mark_written(std::iter::once(path.to_path_buf()));
+        }
         match repair_kind {
             RepairKind::Native => match fix_flac_checksum(path) {
                 Ok(()) => {
@@ -2160,6 +2197,7 @@ where
                 }
             }
         }
+        on_progress(idx + 1, total);
     }
 
     Ok(report)
@@ -3954,6 +3992,7 @@ mod tests {
             &db,
             &[good_id, bad_id],
             Some(Path::new("/fake/ffmpeg")),
+            None,
             |_exe, args| {
                 let dest = Path::new(args.last().unwrap());
                 let src = args
@@ -3974,6 +4013,7 @@ mod tests {
                 Ok(())
             },
             |_| {},
+            |_, _| {},
         )
         .unwrap();
 
@@ -3983,6 +4023,6 @@ mod tests {
         assert_eq!(std::fs::read(&good_target).unwrap(), valid_bytes);
         // Corrupt output was rejected before trashing bad_target; original bytes remain intact.
         assert_eq!(std::fs::read(&bad_target).unwrap(), b"original-bytes");
-        assert!(!sibling_repair_temp_path(&bad_target, bad_id).exists());
+        assert!(!staged_repair_temp_path(&bad_target, bad_id).exists());
     }
 }

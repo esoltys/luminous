@@ -3374,6 +3374,7 @@ export const it = {
     confirmFixAudioTitle: "Riparare i file audio?",
     confirmFixAudioSingleMessage: 'Riparare "{title}"?',
     confirmFixTrashNote: "I file originali vengono spostati nel Cestino.",
+    repairingProgress: "Riparazione dei file audio",
     fixRequiresFfmpegTooltip:
       "Installa o configura FFmpeg in Impostazioni → Integrazioni per riparare questo problema",
     caveat_checksum_mismatch:

@@ -3097,6 +3097,7 @@ export const zhHans = {
     confirmFixAudioTitle: "修复音频文件？",
     confirmFixAudioSingleMessage: "修复“{title}”？",
     confirmFixTrashNote: "原文件会移至废纸篓。",
+    repairingProgress: "正在修复音频文件",
     fixRequiresFfmpegTooltip: "请在“设置 → 集成”中安装或配置 FFmpeg 以修复此问题",
     caveat_checksum_mismatch: "逐帧校验音频并更新 FLAC STREAMINFO MD5 文件头，不进行重新编码。",
     caveat_minor_truncation:

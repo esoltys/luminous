@@ -8,6 +8,7 @@ import { audioHealthStore } from "../stores/audioHealth.svelte";
 import { ffmpegStore } from "../stores/ffmpeg.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { picardStore } from "../stores/picard.svelte";
+import { tasksStore } from "../stores/tasks.svelte";
 import type { AudioIssueItem, CurationOverview, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -549,7 +550,14 @@ describe("CurationShelf.svelte", () => {
     expect(await findByText(/Lossy repair — decodes with error resilience/i)).toBeInTheDocument();
     expect(await findByText(/Original files are moved to the Trash/i)).toBeInTheDocument();
 
+    const startTaskSpy = vi.spyOn(tasksStore, "startTask");
     await fireEvent.click(await findByRole("button", { name: "Fix File" }));
+    expect(startTaskSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "audio-health-repair",
+        total: 1,
+      }),
+    );
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("fix_audio_issues", { songIds: [10] });
     });

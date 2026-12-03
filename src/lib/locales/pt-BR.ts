@@ -3357,6 +3357,7 @@ export const ptBR = {
     confirmFixAudioTitle: "Reparar arquivos de áudio?",
     confirmFixAudioSingleMessage: 'Reparar "{title}"?',
     confirmFixTrashNote: "Os arquivos originais são movidos para a Lixeira.",
+    repairingProgress: "Reparando arquivos de áudio",
     fixRequiresFfmpegTooltip:
       "Instale ou configure o FFmpeg em Configurações → Integrações para reparar este problema",
     caveat_checksum_mismatch:

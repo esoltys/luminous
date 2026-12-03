@@ -3304,6 +3304,7 @@ export const en = {
       other: "Repair {count} flagged files?",
     },
     confirmFixTrashNote: "Original files are moved to the Trash.",
+    repairingProgress: "Repairing audio files",
     fixRequiresFfmpegTooltip:
       "Install or configure FFmpeg in Settings → Integrations to repair this issue",
     caveat_checksum_mismatch:

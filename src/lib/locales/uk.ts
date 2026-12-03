@@ -3574,6 +3574,7 @@ export const uk = {
     confirmFixAudioTitle: "Відновити аудіофайли?",
     confirmFixAudioSingleMessage: "Відновити «{title}»?",
     confirmFixTrashNote: "Початкові файли переміщуються до Кошика.",
+    repairingProgress: "Відновлення аудіофайлів",
     fixRequiresFfmpegTooltip:
       "Установіть або налаштуйте FFmpeg у розділі Налаштування → Інтеграції для виправлення цієї проблеми",
     caveat_checksum_mismatch:

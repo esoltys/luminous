@@ -3263,6 +3263,7 @@ export const hi = {
     confirmFixAudioTitle: "ऑडियो फ़ाइलों की मरम्मत करें?",
     confirmFixAudioSingleMessage: '"{title}" की मरम्मत करें?',
     confirmFixTrashNote: "मूल फ़ाइलें ट्रैश में ले जाई जाती हैं।",
+    repairingProgress: "ऑडियो फ़ाइलों की मरम्मत की जा रही है",
     fixRequiresFfmpegTooltip:
       "इस समस्या को ठीक करने के लिए सेटिंग्स → एकीकरण में FFmpeg इंस्टॉल या कॉन्फ़िगर करें",
     caveat_checksum_mismatch:

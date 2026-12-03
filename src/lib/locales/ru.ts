@@ -3585,6 +3585,7 @@ export const ru = {
     confirmFixAudioTitle: "Восстановить аудиофайлы?",
     confirmFixAudioSingleMessage: "Восстановить «{title}»?",
     confirmFixTrashNote: "Исходные файлы перемещаются в Корзину.",
+    repairingProgress: "Восстановление аудиофайлов",
     fixRequiresFfmpegTooltip:
       "Установите или настройте FFmpeg в разделе Настройки → Интеграции для устранения этой проблемы",
     caveat_checksum_mismatch:

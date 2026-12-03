@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
   import { onDestroy } from "svelte";
   import type {
     AlbumItem,
@@ -17,6 +18,7 @@
   import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { tasksStore } from "../stores/tasks.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { createEventScope } from "../utils/eventScope";
   import AlbumRowCard from "./AlbumRowCard.svelte";
@@ -293,57 +295,75 @@
     pendingFixSongs = uniqueSongs;
   }
 
+  const AUDIO_REPAIR_TASK_ID = "audio-health-repair";
+
   async function handleConfirmFix() {
     const songs = pendingFixSongs;
     if (!songs || songs.length === 0 || isFixing) return;
     pendingFixSongs = null;
     isFixing = true;
+    tasksStore.startTask({
+      id: AUDIO_REPAIR_TASK_ID,
+      label: i18n.t("curation.repairingProgress", {}, "Repairing audio files"),
+      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance"),
+      total: songs.length,
+    });
+    const unlisten = await listen<{ done: number; total: number }>(
+      "audio-repair-progress",
+      (event) => {
+        tasksStore.updateTask(AUDIO_REPAIR_TASK_ID, {
+          current: event.payload.done,
+          total: event.payload.total,
+        });
+      },
+    );
     try {
-      await runTriageAction(
-        "Failed to repair audio files:",
-        "curation.fixError",
-        "Failed to repair selected files",
-        async () => {
-          const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
-            songIds: songs.map((s) => s.id),
-          });
-          selectedAudioIssueKeys = new Set();
-          if (report.fixed_ids.length > 0) {
-            toastStore.show(
-              i18n.plural("curation.fixedCount", report.fixed_ids.length, {
-                count: report.fixed_ids.length,
-              }),
-              "success",
-            );
-          }
-          if (report.reclassified_count > 0) {
-            toastStore.show(
-              i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
-                count: report.reclassified_count,
-              }),
-              "info",
-            );
-          }
-          if (report.errors.length > 0) {
-            toastStore.show(
-              report.fixed_ids.length > 0
-                ? i18n.t(
-                    "curation.fixPartialError",
-                    { fixed: report.fixed_ids.length, failed: report.errors.length },
-                    `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
-                  )
-                : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
-              "error",
-            );
-          } else if (report.fixed_ids.length === 0 && report.reclassified_count === 0) {
-            toastStore.show(
-              i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
-              "info",
-            );
-          }
-        },
+      const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
+        songIds: songs.map((s) => s.id),
+      });
+      selectedAudioIssueKeys = new Set();
+      if (report.errors.length > 0) {
+        tasksStore.failTask(
+          AUDIO_REPAIR_TASK_ID,
+          report.fixed_ids.length > 0
+            ? i18n.t(
+                "curation.fixPartialError",
+                { fixed: report.fixed_ids.length, failed: report.errors.length },
+                `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
+              )
+            : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+        );
+      } else if (report.fixed_ids.length > 0) {
+        tasksStore.completeTask(
+          AUDIO_REPAIR_TASK_ID,
+          i18n.plural("curation.fixedCount", report.fixed_ids.length, {
+            count: report.fixed_ids.length,
+          }),
+        );
+      } else {
+        tasksStore.completeTask(
+          AUDIO_REPAIR_TASK_ID,
+          i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
+        );
+      }
+      if (report.reclassified_count > 0) {
+        toastStore.show(
+          i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
+            count: report.reclassified_count,
+          }),
+          "info",
+        );
+      }
+      await fetchOverview();
+      onChanged?.();
+    } catch (err) {
+      console.error("Failed to repair audio files:", err);
+      tasksStore.failTask(
+        AUDIO_REPAIR_TASK_ID,
+        i18n.t("curation.fixError", {}, "Failed to repair selected files"),
       );
     } finally {
+      unlisten();
       isFixing = false;
     }
   }

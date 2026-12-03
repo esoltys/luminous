@@ -3398,8 +3398,8 @@ export const fr: DeepStringRecord<typeof en> = {
     confirmFixTitle: "Réparer l'en-tête FLAC ?",
     confirmFixAudioTitle: "Réparer les fichiers audio ?",
     confirmFixAudioSingleMessage: "Réparer « {title} » ?",
-    confirmFixTrashNote:
-      "Les fichiers originaux sont déplacés vers la corbeille avant leur remplacement.",
+    confirmFixTrashNote: "Les fichiers originaux sont déplacés vers la corbeille.",
+    repairingProgress: "Réparation des fichiers audio",
     fixRequiresFfmpegTooltip:
       "Installez ou configurez FFmpeg dans Paramètres → Intégrations pour réparer ce problème",
     caveat_checksum_mismatch:

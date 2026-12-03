@@ -3726,6 +3726,7 @@ export const ar = {
     confirmFixAudioTitle: "إصلاح الملفات الصوتية؟",
     confirmFixAudioSingleMessage: 'إصلاح "{title}"؟',
     confirmFixTrashNote: "تُنقل الملفات الأصلية إلى سلة المهملات.",
+    repairingProgress: "جارٍ إصلاح الملفات الصوتية",
     fixRequiresFfmpegTooltip: "ثبّت FFmpeg أو اضبطه في الإعدادات ← التكاملات لإصلاح هذه المشكلة",
     caveat_checksum_mismatch:
       "يتحقق من كل إطار صوتي ويحدّث ترويسة MD5 لـ FLAC STREAMINFO دون إعادة ترميز.",
