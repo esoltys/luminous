@@ -1936,15 +1936,18 @@ fn refresh_repaired_song_row(conn: &Connection, song_id: i64, path: &Path) -> Re
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-fn repair_with_ffmpeg<FRun, FTrash>(
-    ffmpeg_exe: &Path,
+struct FfmpegRepairTarget<'a> {
     song_id: i64,
-    path: &Path,
-    issue_code: &str,
+    path: &'a Path,
+    issue_code: &'a str,
     filetype: crate::models::FileType,
     effective_bit_depth: Option<u32>,
     effective_sample_rate: Option<u32>,
+}
+
+fn repair_with_ffmpeg<FRun, FTrash>(
+    ffmpeg_exe: &Path,
+    target: &FfmpegRepairTarget<'_>,
     run_ffmpeg: &mut FRun,
     trash_fn: &mut FTrash,
 ) -> Result<()>
@@ -1952,27 +1955,27 @@ where
     FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
     FTrash: FnMut(&Path) -> Result<()>,
 {
-    let temp_path = staged_repair_temp_path(path, song_id);
+    let temp_path = staged_repair_temp_path(target.path, target.song_id);
     let _ = std::fs::remove_file(&temp_path);
 
     let args_all = build_ffmpeg_repair_args(
-        issue_code,
-        filetype,
-        path,
+        target.issue_code,
+        target.filetype,
+        target.path,
         &temp_path,
-        effective_bit_depth,
-        effective_sample_rate,
+        target.effective_bit_depth,
+        target.effective_sample_rate,
         true,
     )?;
     if let Err(first_err) = run_ffmpeg(ffmpeg_exe, &args_all) {
         let _ = std::fs::remove_file(&temp_path);
         let args_audio = build_ffmpeg_repair_args(
-            issue_code,
-            filetype,
-            path,
+            target.issue_code,
+            target.filetype,
+            target.path,
             &temp_path,
-            effective_bit_depth,
-            effective_sample_rate,
+            target.effective_bit_depth,
+            target.effective_sample_rate,
             false,
         )?;
         if let Err(second_err) = run_ffmpeg(ffmpeg_exe, &args_audio) {
@@ -1996,13 +1999,220 @@ where
         }
     }
 
-    if let Err(err) = trash_fn(path) {
+    if let Err(err) = trash_fn(target.path) {
         let _ = std::fs::remove_file(&temp_path);
         return Err(err).context("failed to move original file to Trash");
     }
 
-    move_staged_file(&temp_path, path)
-        .with_context(|| format!("failed to replace '{}' with repaired file", path.display()))?;
+    move_staged_file(&temp_path, target.path).with_context(|| {
+        format!(
+            "failed to replace '{}' with repaired file",
+            target.path.display()
+        )
+    })?;
+    Ok(())
+}
+
+fn finalize_repaired_song(
+    db: &Database,
+    song_id: i64,
+    path: &Path,
+    path_str: &str,
+    filetype: crate::models::FileType,
+    report: &mut FixAudioIssuesReport,
+    on_integrity_issue: &mut impl FnMut(&CorruptSongItem),
+) {
+    if let Ok(conn) = db.pool.get() {
+        let _ = refresh_repaired_song_row(&conn, song_id, path);
+    }
+    match verify_song_integrity(db, song_id) {
+        Ok(None) => {
+            if filetype.is_lossless() {
+                let _ = crate::provenance::verify_song_provenance(db, song_id);
+            }
+            report.fixed_ids.push(song_id);
+        }
+        Ok(Some(item)) => {
+            on_integrity_issue(&item);
+            report
+                .errors
+                .push(format!("{path_str}: {}", item.error_detail));
+        }
+        Err(e) => report.errors.push(format!("{path_str}: {e}")),
+    }
+}
+
+struct FixCandidateRow {
+    path: Option<String>,
+    source_raw: i64,
+    filetype_raw: i64,
+    integrity_status: Option<String>,
+    integrity_detail: Option<String>,
+    provenance_verdict: Option<String>,
+    effective_bit_depth: Option<u32>,
+    effective_sample_rate: Option<u32>,
+}
+
+struct RepairContext<'a, FRun, FTrash, FIntegrity> {
+    db: &'a Database,
+    ffmpeg_path: Option<&'a Path>,
+    self_writes: Option<&'a Arc<crate::collection::SelfWriteTracker>>,
+    run_ffmpeg: FRun,
+    trash_fn: FTrash,
+    on_integrity_issue: FIntegrity,
+}
+
+fn process_single_audio_fix<FRun, FTrash, FIntegrity>(
+    ctx: &mut RepairContext<'_, FRun, FTrash, FIntegrity>,
+    song_id: i64,
+    report: &mut FixAudioIssuesReport,
+) -> Result<()>
+where
+    FRun: FnMut(&Path, &[std::ffi::OsString]) -> Result<()>,
+    FTrash: FnMut(&Path) -> Result<()>,
+    FIntegrity: FnMut(&CorruptSongItem),
+{
+    let info: Option<FixCandidateRow> = {
+        let conn = ctx.db.pool.get().context("failed to get db connection")?;
+        conn.query_row(
+            "SELECT s.path, s.source, s.filetype,
+                    si.status, si.error_detail,
+                    sp.verdict, sp.effective_bit_depth, sp.effective_sample_rate
+             FROM songs s
+             LEFT JOIN song_integrity si ON si.song_id = s.id
+             LEFT JOIN song_provenance sp ON sp.song_id = s.id
+             WHERE s.id = ?1",
+            params![song_id],
+            |row| {
+                Ok(FixCandidateRow {
+                    path: row.get(0)?,
+                    source_raw: row.get(1)?,
+                    filetype_raw: row.get(2)?,
+                    integrity_status: row.get(3)?,
+                    integrity_detail: row.get(4)?,
+                    provenance_verdict: row.get(5)?,
+                    effective_bit_depth: row.get(6)?,
+                    effective_sample_rate: row.get(7)?,
+                })
+            },
+        )
+        .optional()?
+    };
+
+    let Some(row) = info else {
+        report.skipped += 1;
+        return Ok(());
+    };
+    let Some(path_str) = row.path else {
+        report.skipped += 1;
+        return Ok(());
+    };
+    if !SongSource::from(row.source_raw).is_local() {
+        report.skipped += 1;
+        return Ok(());
+    }
+    let filetype = crate::models::FileType::from(row.filetype_raw);
+    let is_local_flac = filetype == crate::models::FileType::Flac;
+
+    let integrity_target = row
+        .integrity_status
+        .as_deref()
+        .filter(|st| matches!(*st, "corrupt" | "warning"))
+        .and_then(|st| {
+            let (_, code, kind) =
+                classify_integrity_issue(st, row.integrity_detail.as_deref(), is_local_flac);
+            kind.map(|k| (code, k))
+        });
+
+    let provenance_target = row.provenance_verdict.as_deref().and_then(|verdict| {
+        let (_, code, kind) = classify_provenance_verdict(verdict)?;
+        let kind = match (code, kind) {
+            ("suspected_upsampled", Some(RepairKind::Ffmpeg)) => row
+                .effective_sample_rate
+                .filter(|&r| r > 0)
+                .map(|_| RepairKind::Ffmpeg),
+            ("padded_bit_depth", Some(RepairKind::Ffmpeg)) => row
+                .effective_bit_depth
+                .filter(|&b| b > 0)
+                .map(|_| RepairKind::Ffmpeg),
+            (_, k) => k,
+        };
+        kind.map(|k| (code, k))
+    });
+
+    let Some((issue_code, repair_kind)) = integrity_target.or(provenance_target) else {
+        report.skipped += 1;
+        return Ok(());
+    };
+
+    let path = Path::new(&path_str);
+    if let Some(tracker) = ctx.self_writes {
+        tracker.mark_written(std::iter::once(path.to_path_buf()));
+    }
+    match repair_kind {
+        RepairKind::Native => match fix_flac_checksum(path) {
+            Ok(()) => finalize_repaired_song(
+                ctx.db,
+                song_id,
+                path,
+                &path_str,
+                filetype,
+                report,
+                &mut ctx.on_integrity_issue,
+            ),
+            Err(err) => {
+                if let Ok(Some(item)) = verify_song_integrity(ctx.db, song_id) {
+                    (ctx.on_integrity_issue)(&item);
+                    let (_, new_code, _) = classify_integrity_issue(
+                        if item.error_detail.contains("MD5 checksum mismatch")
+                            || item.error_detail.contains("premature end-of-file")
+                        {
+                            "warning"
+                        } else {
+                            "corrupt"
+                        },
+                        Some(&item.error_detail),
+                        true,
+                    );
+                    if new_code != "checksum_mismatch" {
+                        report.reclassified_count += 1;
+                    } else {
+                        report.errors.push(format!("{path_str}: {err}"));
+                    }
+                } else {
+                    report.errors.push(format!("{path_str}: {err}"));
+                }
+            }
+        },
+        RepairKind::Ffmpeg => {
+            let Some(ffmpeg_exe) = ctx.ffmpeg_path else {
+                report.skipped += 1;
+                return Ok(());
+            };
+            let target = FfmpegRepairTarget {
+                song_id,
+                path,
+                issue_code,
+                filetype,
+                effective_bit_depth: row.effective_bit_depth,
+                effective_sample_rate: row.effective_sample_rate,
+            };
+            match repair_with_ffmpeg(ffmpeg_exe, &target, &mut ctx.run_ffmpeg, &mut ctx.trash_fn) {
+                Ok(()) => finalize_repaired_song(
+                    ctx.db,
+                    song_id,
+                    path,
+                    &path_str,
+                    filetype,
+                    report,
+                    &mut ctx.on_integrity_issue,
+                ),
+                Err(err) => {
+                    report.errors.push(format!("{path_str}: {err}"));
+                }
+            }
+        }
+    }
     Ok(())
 }
 
@@ -2012,9 +2222,9 @@ pub(crate) fn fix_audio_issues_with<FRun, FTrash>(
     song_ids: &[i64],
     ffmpeg_path: Option<&Path>,
     self_writes: Option<&Arc<crate::collection::SelfWriteTracker>>,
-    mut run_ffmpeg: FRun,
-    mut trash_fn: FTrash,
-    mut on_integrity_issue: impl FnMut(&CorruptSongItem),
+    run_ffmpeg: FRun,
+    trash_fn: FTrash,
+    on_integrity_issue: impl FnMut(&CorruptSongItem),
     mut on_progress: impl FnMut(usize, usize),
 ) -> Result<FixAudioIssuesReport>
 where
@@ -2023,180 +2233,18 @@ where
 {
     let unique_ids = dedup_song_ids(song_ids);
     let total = unique_ids.len();
-
-    struct FixCandidateRow {
-        path: Option<String>,
-        source_raw: i64,
-        filetype_raw: i64,
-        integrity_status: Option<String>,
-        integrity_detail: Option<String>,
-        provenance_verdict: Option<String>,
-        effective_bit_depth: Option<u32>,
-        effective_sample_rate: Option<u32>,
-    }
+    let mut ctx = RepairContext {
+        db,
+        ffmpeg_path,
+        self_writes,
+        run_ffmpeg,
+        trash_fn,
+        on_integrity_issue,
+    };
 
     let mut report = FixAudioIssuesReport::default();
     for (idx, song_id) in unique_ids.into_iter().enumerate() {
-        let info: Option<FixCandidateRow> = {
-            let conn = db.pool.get().context("failed to get db connection")?;
-            conn.query_row(
-                "SELECT s.path, s.source, s.filetype,
-                        si.status, si.error_detail,
-                        sp.verdict, sp.effective_bit_depth, sp.effective_sample_rate
-                 FROM songs s
-                 LEFT JOIN song_integrity si ON si.song_id = s.id
-                 LEFT JOIN song_provenance sp ON sp.song_id = s.id
-                 WHERE s.id = ?1",
-                params![song_id],
-                |row| {
-                    Ok(FixCandidateRow {
-                        path: row.get(0)?,
-                        source_raw: row.get(1)?,
-                        filetype_raw: row.get(2)?,
-                        integrity_status: row.get(3)?,
-                        integrity_detail: row.get(4)?,
-                        provenance_verdict: row.get(5)?,
-                        effective_bit_depth: row.get(6)?,
-                        effective_sample_rate: row.get(7)?,
-                    })
-                },
-            )
-            .optional()?
-        };
-
-        let Some(row) = info else {
-            report.skipped += 1;
-            continue;
-        };
-        let Some(path_str) = row.path else {
-            report.skipped += 1;
-            continue;
-        };
-        if !SongSource::from(row.source_raw).is_local() {
-            report.skipped += 1;
-            continue;
-        }
-        let filetype = crate::models::FileType::from(row.filetype_raw);
-        let is_local_flac = filetype == crate::models::FileType::Flac;
-
-        let integrity_target = row
-            .integrity_status
-            .as_deref()
-            .filter(|st| matches!(*st, "corrupt" | "warning"))
-            .and_then(|st| {
-                let (_, code, kind) =
-                    classify_integrity_issue(st, row.integrity_detail.as_deref(), is_local_flac);
-                kind.map(|k| (code, k))
-            });
-
-        let provenance_target = row.provenance_verdict.as_deref().and_then(|verdict| {
-            let (_, code, kind) = classify_provenance_verdict(verdict)?;
-            let kind = match (code, kind) {
-                ("suspected_upsampled", Some(RepairKind::Ffmpeg)) => row
-                    .effective_sample_rate
-                    .filter(|&r| r > 0)
-                    .map(|_| RepairKind::Ffmpeg),
-                ("padded_bit_depth", Some(RepairKind::Ffmpeg)) => row
-                    .effective_bit_depth
-                    .filter(|&b| b > 0)
-                    .map(|_| RepairKind::Ffmpeg),
-                (_, k) => k,
-            };
-            kind.map(|k| (code, k))
-        });
-
-        let Some((issue_code, repair_kind)) = integrity_target.or(provenance_target) else {
-            report.skipped += 1;
-            continue;
-        };
-
-        let path = Path::new(&path_str);
-        if let Some(tracker) = self_writes {
-            tracker.mark_written(std::iter::once(path.to_path_buf()));
-        }
-        match repair_kind {
-            RepairKind::Native => match fix_flac_checksum(path) {
-                Ok(()) => {
-                    if let Ok(conn) = db.pool.get() {
-                        let _ = refresh_repaired_song_row(&conn, song_id, path);
-                    }
-                    match verify_song_integrity(db, song_id) {
-                        Ok(None) => report.fixed_ids.push(song_id),
-                        Ok(Some(item)) => {
-                            on_integrity_issue(&item);
-                            report
-                                .errors
-                                .push(format!("{path_str}: {}", item.error_detail));
-                        }
-                        Err(e) => report.errors.push(format!("{path_str}: {e}")),
-                    }
-                }
-                Err(err) => {
-                    if let Ok(Some(item)) = verify_song_integrity(db, song_id) {
-                        on_integrity_issue(&item);
-                        let (_, new_code, _) = classify_integrity_issue(
-                            if item.error_detail.contains("MD5 checksum mismatch")
-                                || item.error_detail.contains("premature end-of-file")
-                            {
-                                "warning"
-                            } else {
-                                "corrupt"
-                            },
-                            Some(&item.error_detail),
-                            true,
-                        );
-                        if new_code != "checksum_mismatch" {
-                            report.reclassified_count += 1;
-                        } else {
-                            report.errors.push(format!("{path_str}: {err}"));
-                        }
-                    } else {
-                        report.errors.push(format!("{path_str}: {err}"));
-                    }
-                }
-            },
-            RepairKind::Ffmpeg => {
-                let Some(ffmpeg_exe) = ffmpeg_path else {
-                    report.skipped += 1;
-                    continue;
-                };
-                match repair_with_ffmpeg(
-                    ffmpeg_exe,
-                    song_id,
-                    path,
-                    issue_code,
-                    filetype,
-                    row.effective_bit_depth,
-                    row.effective_sample_rate,
-                    &mut run_ffmpeg,
-                    &mut trash_fn,
-                ) {
-                    Ok(()) => {
-                        if let Ok(conn) = db.pool.get() {
-                            let _ = refresh_repaired_song_row(&conn, song_id, path);
-                        }
-                        match verify_song_integrity(db, song_id) {
-                            Ok(None) => {
-                                if filetype.is_lossless() {
-                                    let _ = crate::provenance::verify_song_provenance(db, song_id);
-                                }
-                                report.fixed_ids.push(song_id);
-                            }
-                            Ok(Some(item)) => {
-                                on_integrity_issue(&item);
-                                report
-                                    .errors
-                                    .push(format!("{path_str}: {}", item.error_detail));
-                            }
-                            Err(e) => report.errors.push(format!("{path_str}: {e}")),
-                        }
-                    }
-                    Err(err) => {
-                        report.errors.push(format!("{path_str}: {err}"));
-                    }
-                }
-            }
-        }
+        process_single_audio_fix(&mut ctx, song_id, &mut report)?;
         on_progress(idx + 1, total);
     }
 

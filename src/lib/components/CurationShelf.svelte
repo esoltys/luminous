@@ -21,6 +21,7 @@
   import { picardStore } from "../stores/picard.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
   import { toastStore } from "../stores/toast.svelte";
+  import { isAudioIssueFixableNow } from "../utils/audioIssueColumns";
   import { createEventScope } from "../utils/eventScope";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import AlbumProfileEditor from "./AlbumProfileEditor.svelte";
@@ -247,10 +248,7 @@
       ...(overview?.dismissed_audio_issues ?? []),
     ];
     return allItems.filter(
-      (entry) =>
-        ids.has(entry.song.id) &&
-        entry.fixable &&
-        (entry.repair_kind !== "ffmpeg" || ffmpegStore.available),
+      (entry) => ids.has(entry.song.id) && isAudioIssueFixableNow(entry, ffmpegStore.available),
     );
   });
 
@@ -806,10 +804,7 @@
             {@const fixableSongs = [
               ...new Map(
                 group.items
-                  .filter(
-                    (entry) =>
-                      entry.fixable && (entry.repair_kind !== "ffmpeg" || ffmpegStore.available),
-                  )
+                  .filter((entry) => isAudioIssueFixableNow(entry, ffmpegStore.available))
                   .map((entry) => [entry.song.id, entry.song]),
               ).values(),
             ]}

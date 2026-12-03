@@ -481,3 +481,11 @@ export function buildAudioIssueRows(
 
   return { rows, groups, filteredCount: filtered.length };
 }
+
+/**
+ * Returns `true` when `entry` can be repaired with the currently available backends
+ * (native repairs always; FFmpeg-backed repairs only when FFmpeg is configured).
+ */
+export function isAudioIssueFixableNow(entry: AudioIssueItem, ffmpegAvailable: boolean): boolean {
+  return entry.fixable && (entry.repair_kind !== "ffmpeg" || ffmpegAvailable);
+}

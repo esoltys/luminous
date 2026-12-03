@@ -15,6 +15,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { picardStore } from "../stores/picard.svelte";
+  import { isAudioIssueFixableNow } from "../utils/audioIssueColumns";
   import type { AudioIssueItem, AudioIssueKey, Song } from "../types";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
@@ -86,13 +87,10 @@
   const albumTarget = $derived(item.song.album?.trim() || "");
   const canGoToArtist = $derived(isSingleRow && Boolean(artistTarget));
   const canGoToAlbum = $derived(isSingleRow && Boolean(albumTarget));
-  const isEntryFixableNow = (entry: AudioIssueItem) =>
-    entry.fixable && (entry.repair_kind !== "ffmpeg" || ffmpegStore.available);
-
   const fixableSongs = $derived.by(() => {
     const byId = new Map<number, Song>();
     for (const entry of targetItems) {
-      if (isEntryFixableNow(entry) && !byId.has(entry.song.id)) {
+      if (isAudioIssueFixableNow(entry, ffmpegStore.available) && !byId.has(entry.song.id)) {
         byId.set(entry.song.id, entry.song);
       }
     }
