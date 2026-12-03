@@ -161,9 +161,6 @@ export default defineConfig(async () => ({
       $lib: path.resolve(projectRoot, "src/lib"),
     },
   },
-  css: {
-    devSourcemap: false,
-  },
   build: {
     // Silence Rolldown's `[PLUGIN_TIMINGS]` warnings (Vite 8 defaults to
     // warning when a plugin's transform takes a while during build).
