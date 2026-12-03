@@ -28,8 +28,8 @@
     WifiHighIcon as WifiHigh,
     WifiSlashIcon as WifiSlash,
     DiscordLogoIcon as DiscordLogo,
-    WrenchIcon as Wrench,
   } from "phosphor-svelte";
+  import { siFfmpeg } from "simple-icons";
 
   let showListenBrainzToken = $state(false);
   let showLastfmSecret = $state(false);
@@ -1136,7 +1136,9 @@
       <div
         class="w-9 h-9 shrink-0 rounded-lg bg-brand-accent/15 text-brand-accent flex items-center justify-center"
       >
-        <Wrench class="w-5 h-5" />
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" role="img" aria-label="FFmpeg">
+          <path d={siFfmpeg.path} />
+        </svg>
       </div>
       <div class="space-y-1 min-w-0">
         <h3 class="font-bold text-sm text-brand-text-primary">

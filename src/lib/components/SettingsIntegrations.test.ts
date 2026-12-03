@@ -391,8 +391,9 @@ describe("SettingsIntegrations.svelte", () => {
     ffmpegStore.path = "/usr/bin/ffmpeg";
     ffmpegStore.version = "7.1";
 
-    const { findByRole, findByText, container } = render(SettingsIntegrations);
+    const { findByRole, findByText, getByRole, container } = render(SettingsIntegrations);
     expect(await findByRole("heading", { name: "FFmpeg" })).toBeInTheDocument();
+    expect(getByRole("img", { name: "FFmpeg" })).toBeInTheDocument();
     expect(await findByText("Found at /usr/bin/ffmpeg (v7.1)")).toBeInTheDocument();
 
     const input = container.querySelector("#ffmpeg-custom-path-input") as HTMLInputElement;
