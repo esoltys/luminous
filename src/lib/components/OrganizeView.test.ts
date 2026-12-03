@@ -73,7 +73,7 @@ describe("OrganizeView header status", () => {
     await organizeStore.init();
   });
 
-  it("renders nothingToOrganize with celebration milestone star when ready and pending counts are both 0", async () => {
+  it("renders Organize heading and nothingToOrganize subtitle when ready and pending counts are both 0", async () => {
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "preview_organize") {
         return Promise.resolve([]);
@@ -81,8 +81,9 @@ describe("OrganizeView header status", () => {
       return defaultInvokeHandler(cmd);
     });
 
-    const { findByText } = render(OrganizeView);
+    const { findByRole, findByText } = render(OrganizeView);
 
+    expect(await findByRole("heading", { name: "Organize" })).toBeInTheDocument();
     expect(await findByText("Nothing to Organize!")).toBeInTheDocument();
   });
 

@@ -5,6 +5,7 @@
   import { organizeStore } from "../stores/organizer.svelte";
   import OrganizeFiles from "./OrganizeFiles.svelte";
   import CurationShelf from "./CurationShelf.svelte";
+  import CollectionHeader from "./CollectionHeader.svelte";
   import Button from "./Button.svelte";
   import Toggle from "./Toggle.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -15,7 +16,6 @@
     EraserIcon as Eraser,
     ArrowsClockwiseIcon as RefreshCw,
     BroomIcon as Broom,
-    StarIcon as Star,
   } from "phosphor-svelte";
 
   const PRUNE_MESSAGE_DURATION_MS = 8000;
@@ -31,6 +31,14 @@
   let organizeIsApplying = $state(false);
   let organizeApplyRequestKey = $state(0);
   let showConfirmAutoOrganize = $state(false);
+
+  let headerSubtitle = $derived(
+    organizeReadyCount === 0 && waitingSongCount === 0
+      ? i18n.t("organizer.nothingToOrganize")
+      : organizeReadyCount === 0
+        ? i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount)
+        : i18n.plural("organizer.summaryReady", organizeReadyCount),
+  );
 
   // Leaving Organize with the tag review open sends its check to the background.
   onDestroy(() => {
@@ -79,52 +87,11 @@
 </script>
 
 <div
-  class="flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
+  class="@container flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
 >
-  <div class="flex-1 overflow-y-auto px-6 pb-dock" use:rememberScroll={"organize"}>
-    <div class="pt-4 pb-4 flex items-start justify-between gap-4">
-      {#if organizeReadyCount === 0 && waitingSongCount === 0}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <span class="relative inline-flex shrink-0">
-            <span class="absolute inset-0 rounded-full anim-gold-ring"></span>
-            <Star weight="fill" class="w-5 h-5 anim-milestone-bounce" />
-          </span>
-          {i18n.t("organizer.nothingToOrganize")}
-        </span>
-      {:else if organizeReadyCount === 0}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <Broom class="w-5 h-5 shrink-0" />
-          {i18n.plural("organizer.summaryWaitingOnCuration", waitingSongCount)}
-        </span>
-      {:else}
-        <span
-          class="flex items-center gap-2 text-xl font-bold text-brand-accent-text whitespace-nowrap"
-        >
-          <Broom class="w-5 h-5 shrink-0" />
-          {i18n.plural("organizer.summaryReady", organizeReadyCount)}
-        </span>
-      {/if}
-
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <Toggle
-            checked={organizeStore.autoOrganize}
-            onchange={handleToggleAutoOrganize}
-            label={i18n.t("organizer.autoOrganizeToggle")}
-            showOnOffLabel={false}
-          />
-          <span
-            class="text-xs font-semibold text-brand-text-secondary select-none"
-            title={i18n.t("organizer.autoOrganizeToggleTooltip")}
-          >
-            {i18n.t("organizer.autoOrganizeToggle")}
-          </span>
-        </div>
-
+  <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"organize"}>
+    <CollectionHeader title={i18n.t("sidebar.organize")} subtitle={headerSubtitle}>
+      {#snippet toolbar()}
         <Button
           variant="primary"
           onclick={() => {
@@ -139,10 +106,25 @@
             <span>{i18n.t("organizer.applyButton")}</span>
           {/if}
         </Button>
-      </div>
-    </div>
 
-    <div class="space-y-4">
+        <div class="flex items-center gap-2 ms-2">
+          <Toggle
+            checked={organizeStore.autoOrganize}
+            onchange={handleToggleAutoOrganize}
+            label={i18n.t("organizer.autoOrganizeToggle")}
+            showOnOffLabel={false}
+          />
+          <span
+            class="text-xs font-semibold text-brand-text-secondary select-none"
+            title={i18n.t("organizer.autoOrganizeToggleTooltip")}
+          >
+            {i18n.t("organizer.autoOrganizeToggle")}
+          </span>
+        </div>
+      {/snippet}
+    </CollectionHeader>
+
+    <div class="px-6 space-y-4">
       <OrganizeFiles
         embedded
         songIds={[]}
