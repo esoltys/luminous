@@ -615,6 +615,7 @@ export const zhHans = {
     hideKey: "隐藏密钥",
     aboutLogoAlt: "Luminous 徽标",
     picardExecutableFilter: "Picard 可执行文件",
+    ffmpegExecutableFilter: "FFmpeg 可执行文件",
     fanartValidateFailed: "验证 API 密钥失败",
     updateServerNoResponse: "更新服务器无响应",
     updateDownloadFailed: "下载失败",
@@ -2501,6 +2502,19 @@ export const zhHans = {
     missingPlaylistHint:
       "显示包含缺少 MusicBrainz ID 歌曲的自动播放列表，方便您在 Picard 中批量标记",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "是一款免费的开源多媒体工具，Luminous 使用它来修复截断、损坏、填充位深或升频的音频文件，同时保留您的标签和封面。",
+    foundAt: "已在 {path} 找到",
+    foundWithVersion: "已在 {path} 找到 (v{version})",
+    notFound: "未找到 — 请从 ffmpeg.org 安装，或在下方设置自定义路径。",
+    customPathLabel: "自定义路径（可选）",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "浏览...",
+    recheckTooltip: "重新检查 FFmpeg",
+  },
   listenbrainz: {
     tokenRequired: "请输入用户令牌",
     validateFailed: "验证令牌失败",
@@ -3080,6 +3094,22 @@ export const zhHans = {
     fixSelectedAction: "修复所选 ({count})",
     fixAllAction: "全部修复 ({count})",
     confirmFixTitle: "修复 FLAC 文件头？",
+    confirmFixAudioTitle: "修复音频文件？",
+    confirmFixAudioSingleMessage: "修复“{title}”？",
+    confirmFixTrashNote: "原文件会移至废纸篓。",
+    fixRequiresFfmpegTooltip: "请在“设置 → 集成”中安装或配置 FFmpeg 以修复此问题",
+    caveat_checksum_mismatch: "逐帧校验音频并更新 FLAC STREAMINFO MD5 文件头，不进行重新编码。",
+    caveat_minor_truncation:
+      "更新容器头以匹配可播放音频并移除末尾多余字节；被截断的结尾部分无法恢复。",
+    caveat_incomplete_file:
+      "更新容器头以匹配可播放音频并移除末尾多余字节；被截断的结尾部分无法恢复。",
+    caveat_damaged_audio_data:
+      "有损修复 — 以容错模式解码并跳过或静音损坏的音频帧，使文件可以播放。",
+    caveat_unreadable_stream: "有损修复 — 以容错模式解码并跳过或静音损坏的音频帧，使文件可以播放。",
+    caveat_padded_bit_depth:
+      "无损重编码为检测到的原生位深以移除零填充并节省空间；位深元数据将会改变。",
+    caveat_suspected_upsampled:
+      "降采样至检测到的有效采样率以匹配实际音频细节并节省空间；无法恢复原本不存在的细节。",
     confirmFixSingleMessage:
       "要校验“{title}”的每个音频帧并更新 FLAC STREAMINFO MD5 头吗？音频采样不会重新编码，存在解码错误的文件将被跳过。",
     confirmFixMultipleMessage: {

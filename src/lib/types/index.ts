@@ -1421,6 +1421,14 @@ export type AudioIssueCategory = "integrity" | "provenance";
 
 export type AudioIssueSeverity = "high" | "medium" | "low";
 
+export type RepairKind = "native" | "ffmpeg";
+
+export interface FfmpegStatus {
+  available: boolean;
+  path: string | null;
+  version: string | null;
+}
+
 export interface AudioIssueKey {
   song_id: number;
   issue_code: string;
@@ -1436,6 +1444,7 @@ export interface AudioIssueItem {
   effective_bit_depth: number | null;
   effective_sample_rate: number | null;
   fixable: boolean;
+  repair_kind?: RepairKind | null;
   checked_at: number;
 }
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
 import SettingsIntegrations from "./SettingsIntegrations.svelte";
+import { ffmpegStore } from "../stores/ffmpeg.svelte";
 import { scrobblerStore } from "../stores/scrobbler.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { invoke } from "@tauri-apps/api/core";
@@ -39,6 +40,9 @@ vi.mock("@tauri-apps/api/core", () => ({
     }
     if (cmd === "get_picard_path") {
       return Promise.resolve(null);
+    }
+    if (cmd === "get_ffmpeg_status") {
+      return Promise.resolve({ available: false, path: null, version: null });
     }
     if (cmd === "has_fanart_env_key") {
       return Promise.resolve(false);
@@ -379,6 +383,27 @@ describe("SettingsIntegrations.svelte", () => {
       });
       await tick();
       expect(connect).toBeDisabled();
+    });
+  });
+
+  it("renders FFmpeg integration card, displays version, and saves custom path", async () => {
+    ffmpegStore.available = true;
+    ffmpegStore.path = "/usr/bin/ffmpeg";
+    ffmpegStore.version = "7.1";
+
+    const { findByRole, findByText, container } = render(SettingsIntegrations);
+    expect(await findByRole("heading", { name: "FFmpeg" })).toBeInTheDocument();
+    expect(await findByText("Found at /usr/bin/ffmpeg (v7.1)")).toBeInTheDocument();
+
+    const input = container.querySelector("#ffmpeg-custom-path-input") as HTMLInputElement;
+    expect(input).toBeInTheDocument();
+    await fireEvent.input(input, { target: { value: "C:\\ffmpeg\\bin\\ffmpeg.exe" } });
+    await fireEvent.change(input, { target: { value: "C:\\ffmpeg\\bin\\ffmpeg.exe" } });
+    await tick();
+
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "ffmpeg_path",
+      value: "C:\\ffmpeg\\bin\\ffmpeg.exe",
     });
   });
 });

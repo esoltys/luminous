@@ -829,6 +829,7 @@ export const ar = {
     hideKey: "إخفاء المفتاح",
     aboutLogoAlt: "شعار Luminous",
     picardExecutableFilter: "ملف Picard التنفيذي",
+    ffmpegExecutableFilter: "ملف FFmpeg التنفيذي",
     fanartValidateFailed: "فشل التحقق من مفتاح واجهة البرمجة",
     updateServerNoResponse: "لا توجد استجابة من خادم التحديثات",
     updateDownloadFailed: "فشل التنزيل",
@@ -3030,6 +3031,19 @@ export const ar = {
     missingPlaylistHint:
       "اعرض قائمة تشغيل تلقائية لأغاني المكتبة التي ينقصها معرّف MusicBrainz لتوسيمها بسهولة في Picard",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "هي أداة وسائط متعددة مجانية ومفتوحة المصدر يستخدمها Luminous لإصلاح الملفات الصوتية المبتورة أو التالفة أو ذات الحشو الصفري أو المضخّمة مع الحفاظ على الوسوم وصور الأغلفة.",
+    foundAt: "تم العثور عليه في {path}",
+    foundWithVersion: "تم العثور عليه في {path} (v{version})",
+    notFound: "غير موجود — ثبّته من ffmpeg.org، أو حدد مسارًا مخصصًا أدناه.",
+    customPathLabel: "مسار مخصص (اختياري)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "تصفح...",
+    recheckTooltip: "إعادة التحقق من FFmpeg",
+  },
   listenbrainz: {
     tokenRequired: "يرجى إدخال رمز مستخدم",
     validateFailed: "فشل التحقق من الرمز المميز",
@@ -3709,6 +3723,24 @@ export const ar = {
     fixSelectedAction: "إصلاح المحدد ({count})",
     fixAllAction: "إصلاح الكل ({count})",
     confirmFixTitle: "إصلاح ترويسة FLAC؟",
+    confirmFixAudioTitle: "إصلاح الملفات الصوتية؟",
+    confirmFixAudioSingleMessage: 'إصلاح "{title}"؟',
+    confirmFixTrashNote: "تُنقل الملفات الأصلية إلى سلة المهملات.",
+    fixRequiresFfmpegTooltip: "ثبّت FFmpeg أو اضبطه في الإعدادات ← التكاملات لإصلاح هذه المشكلة",
+    caveat_checksum_mismatch:
+      "يتحقق من كل إطار صوتي ويحدّث ترويسة MD5 لـ FLAC STREAMINFO دون إعادة ترميز.",
+    caveat_minor_truncation:
+      "يحدّث ترويسات الحاوية لتتوافق مع الصوت القابل للتشغيل ويزيل البايتات الزائدة في النهاية؛ لا يمكن استرداد أي نهاية مقطوعة.",
+    caveat_incomplete_file:
+      "يحدّث ترويسات الحاوية لتتوافق مع الصوت القابل للتشغيل ويزيل البايتات الزائدة في النهاية؛ لا يمكن استرداد أي نهاية مقطوعة.",
+    caveat_damaged_audio_data:
+      "إصلاح مع فقدان — يفك الترميز مع تحمّل الأخطاء ويتخطى أو يكتم الإطارات التالفة لجعل الملف قابلاً للتشغيل.",
+    caveat_unreadable_stream:
+      "إصلاح مع فقدان — يفك الترميز مع تحمّل الأخطاء ويتخطى أو يكتم الإطارات التالفة لجعل الملف قابلاً للتشغيل.",
+    caveat_padded_bit_depth:
+      "يعيد الترميز دون فقدان إلى عمق البت الأصلي المكتشف لإزالة الحشو الصفري وتوفير المساحة؛ ستتغير بيانات عمق البت.",
+    caveat_suspected_upsampled:
+      "يخفض معدل العينة إلى المعدل الفعلي المكتشف ليتطابق مع التفاصيل الصوتية الفعلية ويوفر المساحة؛ لا يمكنه استعادة تفاصيل لم تكن موجودة.",
     confirmFixSingleMessage:
       'هل تريد التحقق من كل إطار صوتي وتحديث بصمة MD5 في ترويسة FLAC STREAMINFO للملف "{title}"؟ لن يُعاد ترميز العينات الصوتية، وسيُتخطى أي ملف يحتوي على أخطاء فك ترميز.',
     confirmFixMultipleMessage: {

@@ -4,6 +4,7 @@
   import type {
     AlbumItem,
     AudioIssueCategory,
+    AudioIssueItem,
     AudioIssueKey,
     AudioIssueSeverity,
     CurationAlbumItem,
@@ -13,6 +14,7 @@
     TrashAudioIssuesResult,
   } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { ffmpegStore } from "../stores/ffmpeg.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -216,6 +218,67 @@
       toastStore.show(i18n.plural(toastKey, count, { count }), "success");
     });
   }
+
+  const issueCaveatFallback = (code: string): string => {
+    switch (code) {
+      case "checksum_mismatch":
+        return "Verifies every audio frame and updates the FLAC STREAMINFO MD5 header without re-encoding.";
+      case "minor_truncation":
+      case "incomplete_file":
+        return "Updates container headers to match playable audio and strips trailing bytes; any cut-off ending cannot be recovered.";
+      case "damaged_audio_data":
+      case "unreadable_stream":
+        return "Lossy repair — decodes with error resilience and skips or silences corrupted frames to make the file playable.";
+      case "padded_bit_depth":
+        return "Losslessly re-encodes to the detected native bit depth to remove zero-padding and save space; bit-depth metadata will change.";
+      case "suspected_upsampled":
+        return "Downsamples to the detected effective sample rate to match actual audio detail and save space; cannot restore detail that was never present.";
+      default:
+        return "";
+    }
+  };
+
+  let pendingFixItems = $derived.by(() => {
+    if (!pendingFixSongs || pendingFixSongs.length === 0) return [] as AudioIssueItem[];
+    const ids = new Set(pendingFixSongs.map((s) => s.id));
+    const allItems = [
+      ...(overview?.audio_issues ?? []),
+      ...(overview?.dismissed_audio_issues ?? []),
+    ];
+    return allItems.filter(
+      (entry) =>
+        ids.has(entry.song.id) &&
+        entry.fixable &&
+        (entry.repair_kind !== "ffmpeg" || ffmpegStore.available),
+    );
+  });
+
+  let pendingFixMessage = $derived.by(() => {
+    const songs = pendingFixSongs ?? [];
+    if (songs.length === 0) return "";
+    const intro =
+      songs.length === 1
+        ? i18n.t(
+            "curation.confirmFixAudioSingleMessage",
+            { title: songs[0].title || songs[0].path },
+            `Repair "${songs[0].title || songs[0].path}"?`,
+          )
+        : i18n.plural("curation.confirmFixMultipleMessage", songs.length, {
+            count: songs.length,
+          });
+    const uniqueCodes = [...new Set(pendingFixItems.map((entry) => entry.issue_code))];
+    const caveats = uniqueCodes
+      .map((code) => i18n.t(`curation.caveat_${code}`, {}, issueCaveatFallback(code)))
+      .filter((text) => text.length > 0);
+    const hasFfmpegRepair = pendingFixItems.some((entry) => entry.repair_kind === "ffmpeg");
+    const lines = [intro, ...caveats.map((c) => `• ${c}`)];
+    if (hasFfmpegRepair) {
+      lines.push(
+        i18n.t("curation.confirmFixTrashNote", {}, "Original files are moved to the Trash."),
+      );
+    }
+    return lines.join("\n\n");
+  });
 
   function requestFixAudioIssues(songs: Song[]) {
     if (isFixing) return;
@@ -574,16 +637,9 @@
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm font-bold text-brand-text-primary">
-                {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
-              </h3>
-              <span
-                class="text-xs px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text font-semibold"
-              >
-                {displayedAudioIssues.length}
-              </span>
-            </div>
+            <h3 class="text-sm font-bold text-brand-text-primary">
+              {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
+            </h3>
             <p class="text-xs text-brand-text-secondary mt-0.5">
               {showIgnoredIssues
                 ? i18n.t(
@@ -731,10 +787,23 @@
             {@const fixableSongs = [
               ...new Map(
                 group.items
-                  .filter((entry) => entry.fixable)
+                  .filter(
+                    (entry) =>
+                      entry.fixable && (entry.repair_kind !== "ffmpeg" || ffmpegStore.available),
+                  )
                   .map((entry) => [entry.song.id, entry.song]),
               ).values(),
             ]}
+            {@const ffmpegBlockedSongs =
+              fixableSongs.length === 0 && !ffmpegStore.available
+                ? [
+                    ...new Map(
+                      group.items
+                        .filter((entry) => entry.fixable && entry.repair_kind === "ffmpeg")
+                        .map((entry) => [entry.song.id, entry.song]),
+                    ).values(),
+                  ]
+                : []}
             {#if fixableSongs.length > 0}
               <Button
                 variant="primary"
@@ -746,6 +815,23 @@
                   "curation.fixAllAction",
                   { count: fixableSongs.length },
                   `Fix All (${fixableSongs.length})`,
+                )}
+              </Button>
+            {:else if ffmpegBlockedSongs.length > 0}
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={true}
+                title={i18n.t(
+                  "curation.fixRequiresFfmpegTooltip",
+                  {},
+                  "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+                )}
+              >
+                {i18n.t(
+                  "curation.fixAllAction",
+                  { count: ffmpegBlockedSongs.length },
+                  `Fix All (${ffmpegBlockedSongs.length})`,
                 )}
               </Button>
             {/if}
@@ -800,17 +886,14 @@
 {/if}
 
 {#if pendingFixSongs && pendingFixSongs.length > 0}
+  {@const onlyChecksum =
+    pendingFixItems.length > 0 &&
+    pendingFixItems.every((entry) => entry.issue_code === "checksum_mismatch")}
   <ConfirmDialog
-    title={i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")}
-    message={pendingFixSongs.length === 1
-      ? i18n.t(
-          "curation.confirmFixSingleMessage",
-          { title: pendingFixSongs[0].title || pendingFixSongs[0].path },
-          `Verify every audio frame and update the FLAC STREAMINFO MD5 header for "${pendingFixSongs[0].title || pendingFixSongs[0].path}"? Audio samples will not be re-encoded, and any file with decode errors will be skipped.`,
-        )
-      : i18n.plural("curation.confirmFixMultipleMessage", pendingFixSongs.length, {
-          count: pendingFixSongs.length,
-        })}
+    title={onlyChecksum
+      ? i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")
+      : i18n.t("curation.confirmFixAudioTitle", {}, "Repair Audio Files?")}
+    message={pendingFixMessage}
     confirmLabel={pendingFixSongs.length === 1
       ? i18n.t("curation.confirmFixBtn", {}, "Fix File")
       : i18n.t(

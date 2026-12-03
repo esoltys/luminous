@@ -683,6 +683,7 @@ export const de = {
     hideKey: "Schlüssel ausblenden",
     aboutLogoAlt: "Luminous-Logo",
     picardExecutableFilter: "Picard-Programmdatei",
+    ffmpegExecutableFilter: "FFmpeg-Programmdatei",
     fanartValidateFailed: "API-Schlüssel konnte nicht überprüft werden",
     updateServerNoResponse: "Keine Antwort vom Update-Server",
     updateDownloadFailed: "Download fehlgeschlagen",
@@ -2746,6 +2747,20 @@ export const de = {
     missingPlaylistHint:
       "Eine automatische Wiedergabeliste mit Titeln der Mediathek ohne MusicBrainz-ID anzeigen, um sie leicht in Picard zu taggen",
   },
+  ffmpeg: {
+    integrationTitle: "FFmpeg",
+    integrationDesc:
+      "ist ein kostenloses Open-Source-Multimedia-Werkzeug, mit dem Luminous abgeschnittene, beschädigte, aufgefüllte oder hochgesampelte Audiodateien unter Beibehaltung Ihrer Tags und Cover repariert.",
+    foundAt: "Gefunden unter {path}",
+    foundWithVersion: "Gefunden unter {path} (v{version})",
+    notFound:
+      "Nicht gefunden — installieren Sie es von ffmpeg.org oder legen Sie unten einen benutzerdefinierten Pfad fest.",
+    customPathLabel: "Benutzerdefinierter Pfad (optional)",
+    customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
+    customPathPlaceholderLinux: "/usr/bin/ffmpeg",
+    browseBtn: "Durchsuchen...",
+    recheckTooltip: "Erneut nach FFmpeg suchen",
+  },
   listenbrainz: {
     tokenRequired: "Bitte gib einen Benutzer-Token ein",
     validateFailed: "Token konnte nicht überprüft werden",
@@ -3371,6 +3386,25 @@ export const de = {
     fixSelectedAction: "Auswahl reparieren ({count})",
     fixAllAction: "Alle reparieren ({count})",
     confirmFixTitle: "FLAC-Header reparieren?",
+    confirmFixAudioTitle: "Audiodateien reparieren?",
+    confirmFixAudioSingleMessage: "„{title}“ reparieren?",
+    confirmFixTrashNote: "Originaldateien werden in den Papierkorb verschoben.",
+    fixRequiresFfmpegTooltip:
+      "Installieren oder konfigurieren Sie FFmpeg unter Einstellungen → Integrationen, um dieses Problem zu beheben",
+    caveat_checksum_mismatch:
+      "Prüft jeden Audio-Frame und aktualisiert den FLAC-STREAMINFO-MD5-Header ohne Neukodierung.",
+    caveat_minor_truncation:
+      "Aktualisiert Container-Header entsprechend dem abspielbaren Audio und entfernt überschüssige Bytes am Ende; ein abgeschnittenes Ende kann nicht wiederhergestellt werden.",
+    caveat_incomplete_file:
+      "Aktualisiert Container-Header entsprechend dem abspielbaren Audio und entfernt überschüssige Bytes am Ende; ein abgeschnittenes Ende kann nicht wiederhergestellt werden.",
+    caveat_damaged_audio_data:
+      "Verlustbehaftete Reparatur — dekodiert fehlertolerant und überspringt oder schaltet beschädigte Frames stumm, um die Datei abspielbar zu machen.",
+    caveat_unreadable_stream:
+      "Verlustbehaftete Reparatur — dekodiert fehlertolerant und überspringt oder schaltet beschädigte Frames stumm, um die Datei abspielbar zu machen.",
+    caveat_padded_bit_depth:
+      "Kodiert verlustfrei auf die erkannte native Bittiefe neu, um Null-Auffüllung zu entfernen und Platz zu sparen; die Bittiefen-Metadaten ändern sich.",
+    caveat_suspected_upsampled:
+      "Reduziert die Abtastrate auf die erkannte effektive Abtastrate, um echten Audiodetails zu entsprechen und Platz zu sparen; nicht vorhandene Details können nicht wiederhergestellt werden.",
     confirmFixSingleMessage:
       "Jeden Audio-Frame prüfen und den FLAC-STREAMINFO-MD5-Header für „{title}“ aktualisieren? Audiodaten werden nicht neu kodiert, und Dateien mit Dekodierfehlern werden übersprungen.",
     confirmFixMultipleMessage: {

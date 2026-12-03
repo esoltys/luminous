@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import CurationShelf from "./CurationShelf.svelte";
 import { audioHealthStore } from "../stores/audioHealth.svelte";
+import { ffmpegStore } from "../stores/ffmpeg.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { picardStore } from "../stores/picard.svelte";
 import type { AudioIssueItem, CurationOverview, Song } from "../types";
@@ -33,6 +34,9 @@ describe("CurationShelf.svelte", () => {
     vi.clearAllMocks();
     audioHealthStore.reset();
     picardStore.path = null;
+    ffmpegStore.available = false;
+    ffmpegStore.path = null;
+    ffmpegStore.version = null;
   });
 
   it("renders nothing at all when total curation items is 0 (zero-noise rule)", async () => {
@@ -479,6 +483,75 @@ describe("CurationShelf.svelte", () => {
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("trash_audio_issue_files", { songIds: [1] });
+    });
+  });
+
+  it("gates FFmpeg repairs when unavailable and shows per-issue caveats + Trash note when available", async () => {
+    const song: Song = {
+      id: 10,
+      title: "Damaged Track",
+      artist: "Artist",
+      album: "Album",
+      path: "/music/damaged.flac",
+      filetype: "flac",
+      duration_secs: 180,
+      filesize: 1000,
+    } as unknown as Song;
+
+    const overviewWithFfmpegIssue: CurationOverview = {
+      ...emptyOverview,
+      audio_issues: [
+        {
+          song,
+          category: "integrity",
+          severity: "high",
+          issue_code: "damaged_audio_data",
+          error_detail: "Corrupt FLAC audio frame",
+          cutoff_hz: null,
+          effective_bit_depth: null,
+          effective_sample_rate: null,
+          fixable: true,
+          repair_kind: "ffmpeg",
+          checked_at: 1000,
+        },
+      ],
+    };
+
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "get_curation_overview") return Promise.resolve(overviewWithFfmpegIssue);
+      if (cmd === "fix_audio_issues") {
+        return Promise.resolve({
+          fixed_ids: [10],
+          skipped: 0,
+          reclassified_count: 0,
+          errors: [],
+        });
+      }
+      return Promise.resolve(null);
+    });
+
+    const { findByRole, findByText, getByRole } = render(CurationShelf);
+    const fixAllDisabled = await findByRole("button", { name: "Fix All (1)" });
+    expect(fixAllDisabled).toBeDisabled();
+
+    ffmpegStore.available = true;
+    ffmpegStore.path = "/usr/bin/ffmpeg";
+
+    let fixAllEnabled!: HTMLElement;
+    await waitFor(() => {
+      fixAllEnabled = getByRole("button", { name: "Fix All (1)" });
+      expect(fixAllEnabled).toBeEnabled();
+    });
+
+    await fireEvent.click(fixAllEnabled);
+
+    expect(await findByText("Repair Audio Files?")).toBeInTheDocument();
+    expect(await findByText(/Lossy repair — decodes with error resilience/i)).toBeInTheDocument();
+    expect(await findByText(/Original files are moved to the Trash/i)).toBeInTheDocument();
+
+    await fireEvent.click(await findByRole("button", { name: "Fix File" }));
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith("fix_audio_issues", { songIds: [10] });
     });
   });
 });
