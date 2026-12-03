@@ -9,6 +9,7 @@
 
 import { generateEllipseGradientSvg } from "./ellipseGradient";
 import { computeMosaicLayout } from "./mosaicLayout";
+import { clampForContrast } from "./colorUtils";
 
 export type ShareAspectRatio = "1:1" | "9:16" | "16:9" | "4:3" | "3:4";
 
@@ -56,12 +57,75 @@ export interface ShareCardOptions {
   metadataLine: string;
   tracks?: ShareCardTrack[];
   includeTrackList: boolean;
-  /** Base64 data URI of the Expose wordmark font, embedded as a self-contained
-   * @font-face so the footer renders in-brand once rasterized — foreignObject
-   * content only sees fonts declared inside the image itself, not the host
-   * document's stylesheets. Fetched automatically by rasterizeShareCard();
-   * omit (e.g. in tests) to fall back to the sans-serif stack. */
-  exposeFontDataUri?: string | null;
+}
+
+/** What every card's outer frame is drawn from: size, theme and the background's colour source. */
+interface CardFrame {
+  width: number;
+  height: number;
+  theme: ShareCardTheme;
+  seed: string;
+  backgroundColors?: string[];
+  primaryColor?: string;
+}
+
+/**
+ * Root style for a card's content div; every card lays out inside this padded flex column.
+ * Content drawn inside an SVG image sees only fonts declared in the image, not the app's
+ * stylesheets, so card text renders in the first installed system font of this stack.
+ */
+function cardRootStyle(pad: number): string {
+  return `position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${pad}px;box-sizing:border-box;font-family:'Fira Sans','Inter','Segoe UI',system-ui,sans-serif;`;
+}
+
+/**
+ * The frame shared by every card: a base fill, the seeded ellipse gradient at 30%, a
+ * theme scrim darkening (dark) or brightening (light) towards the bottom, and `contentHtml`
+ * in a full-size foreignObject. `contentHtml` must be one XHTML element.
+ */
+function cardFrameSvg(frame: CardFrame, contentHtml: string): string {
+  const { width, height } = frame;
+  // "Dark" means the card itself reads dark (a darkening scrim, light text);
+  // "light" means the card reads light (a brightening scrim, dark text) —
+  // the opposite pairing looked backwards against the sun/moon icons.
+  const isDark = frame.theme === "dark";
+  const scrimFrom = isDark ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
+  const scrimTo = isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.55)";
+  // A light cover's primary colour (e.g. #dfdfdf for a greyscale photo) would put the dark
+  // card's white text on light grey, so it's darkened, hue kept, to 12:1 against that text.
+  // The cover-coloured gradient over it at 30% lifts it again; measured worst case (a white
+  // cover) still composites to ~5:1, above the 4.5:1 text minimum, where 7:1 fell to 3.6:1.
+  const baseBg = isDark
+    ? clampForContrast(frame.primaryColor ?? "#0a0b0e", cardTextColors("dark").primary, 12)
+    : "#ffffff";
+  const background = generateEllipseGradientSvg({
+    colors: frame.backgroundColors,
+    seed: frame.seed,
+  });
+  // Strip the outer <svg ...> wrapper so it can be inlined as this card's own background layer.
+  const backgroundInner = background.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect x="0" y="0" width="${width}" height="${height}" fill="${baseBg}"/>` +
+    `<svg x="0" y="0" width="${width}" height="${height}" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" opacity="0.30">${backgroundInner}</svg>` +
+    `<defs><linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="${scrimFrom}"/>` +
+    `<stop offset="100%" stop-color="${scrimTo}"/>` +
+    `</linearGradient></defs>` +
+    `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#scrim)"/>` +
+    `<foreignObject x="0" y="0" width="${width}" height="${height}">${contentHtml}</foreignObject>` +
+    `</svg>`
+  );
+}
+
+/** Text colours shared by every card, for its theme. */
+function cardTextColors(theme: ShareCardTheme) {
+  const isDark = theme === "dark";
+  return {
+    primary: isDark ? "#f5f6f8" : "#0b0c0f",
+    secondary: isDark ? "rgba(245,246,248,0.78)" : "rgba(11,12,15,0.72)",
+    tertiary: isDark ? "rgba(245,246,248,0.55)" : "rgba(11,12,15,0.5)",
+  };
 }
 
 function escapeHtml(value: string): string {
@@ -303,15 +367,8 @@ export function buildShareCardSvg(options: ShareCardOptions): {
   const dims =
     SHARE_ASPECT_RATIOS.find((r) => r.id === options.aspectRatio) ?? SHARE_ASPECT_RATIOS[0];
   const { width, height } = dims;
-  // "Dark" means the card itself reads dark (a darkening scrim, light text);
-  // "light" means the card reads light (a brightening scrim, dark text) —
-  // the opposite pairing looked backwards against the sun/moon icons.
   const isDark = options.theme === "dark";
-  const textPrimary = isDark ? "#f5f6f8" : "#0b0c0f";
-  const textSecondary = isDark ? "rgba(245,246,248,0.78)" : "rgba(11,12,15,0.72)";
-  const scrimFrom = isDark ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
-  const scrimTo = isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.55)";
-  const baseBg = isDark ? (options.primaryColor ?? "#0a0b0e") : "#ffffff";
+  const { primary: textPrimary, secondary: textSecondary } = cardTextColors(options.theme);
   const cardPad = Math.round(width * 0.06);
   // Portrait, square and 4:3 frames stack cover-then-text centered in the middle
   // of the canvas; wider frames (16:9) keep a side-by-side row so the wide aspect
@@ -390,13 +447,6 @@ export function buildShareCardSvg(options: ShareCardOptions): {
             : 0.72 * coverContentScale)
         : Math.min(width, height) * (willShowTrackList ? 0.46 * trackListDensityScale : 0.6),
   );
-
-  const background = generateEllipseGradientSvg({
-    colors: options.backgroundColors,
-    seed: options.seed,
-  });
-  // Strip the outer <svg ...> wrapper so it can be inlined as this card's own background layer.
-  const backgroundInner = background.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
 
   let trackListHtml = "";
   if (willShowTrackList && options.tracks) {
@@ -500,7 +550,7 @@ export function buildShareCardSvg(options: ShareCardOptions): {
   );
 
   const contentHtml = `
-    <div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${cardPad}px;box-sizing:border-box;font-family:'Fira Sans','Inter','Segoe UI',system-ui,sans-serif;">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="${cardRootStyle(cardPad)}">
       <div style="display:flex;flex-direction:${groupDirection};align-items:center;gap:${contentGap}px;max-width:100%;${noCover ? `width:${noCoverWidth}px;` : ""}">
         ${
           !isVertical
@@ -539,23 +589,7 @@ export function buildShareCardSvg(options: ShareCardOptions): {
     </div>
   `;
 
-  const fontFace = options.exposeFontDataUri
-    ? `<style>@font-face{font-family:'Expose';src:url(${options.exposeFontDataUri}) format('woff2');font-weight:700;font-style:normal;}</style>`
-    : "";
-
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<rect x="0" y="0" width="${width}" height="${height}" fill="${baseBg}"/>` +
-    `<svg x="0" y="0" width="${width}" height="${height}" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" opacity="0.30">${backgroundInner}</svg>` +
-    `<defs>${fontFace}<linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0%" stop-color="${scrimFrom}"/>` +
-    `<stop offset="100%" stop-color="${scrimTo}"/>` +
-    `</linearGradient></defs>` +
-    `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#scrim)"/>` +
-    `<foreignObject x="0" y="0" width="${width}" height="${height}">${contentHtml}</foreignObject>` +
-    `</svg>`;
-
-  return { svg, width, height };
+  return { svg: cardFrameSvg({ ...options, width, height }, contentHtml), width, height };
 }
 
 interface StatsShareCardItem {
@@ -592,7 +626,6 @@ export interface StatsShareCardOptions {
   sections: StatsShareCardSection[];
   /** Morning/Afternoon/Evening/Late Night, in that order; empty omits the Time of Day bars. */
   clockBuckets: StatsShareCardClockBucket[];
-  exposeFontDataUri?: string | null;
 }
 
 /**
@@ -638,13 +671,12 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
   const sectionColumns = isTall ? 1 : 2;
   const textBoost = isTall ? 1.3 : 1;
   const isDark = options.theme === "dark";
-  const textPrimary = isDark ? "#f5f6f8" : "#0b0c0f";
-  const textSecondary = isDark ? "rgba(245,246,248,0.78)" : "rgba(11,12,15,0.72)";
-  const textTertiary = isDark ? "rgba(245,246,248,0.55)" : "rgba(11,12,15,0.5)";
+  const {
+    primary: textPrimary,
+    secondary: textSecondary,
+    tertiary: textTertiary,
+  } = cardTextColors(options.theme);
   const cardBg = isDark ? "rgba(0,0,0,0.28)" : "rgba(255,255,255,0.4)";
-  const scrimFrom = isDark ? "rgba(0,0,0,0)" : "rgba(255,255,255,0)";
-  const scrimTo = isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.55)";
-  const baseBg = isDark ? (options.primaryColor ?? "#0a0b0e") : "#ffffff";
   // Unlike the entity card (which only ever stacks a cover next to a short
   // text block), this card's content — title, a 2x2 grid of up to 5 rows
   // each, and a chart — is tall enough that sizing every metric off `width`
@@ -696,12 +728,6 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
     if (est > avail) scaleBasis *= (avail / est) * 0.98;
   }
   const pad = Math.round(scaleBasis * 0.055);
-
-  const background = generateEllipseGradientSvg({
-    colors: options.backgroundColors,
-    seed: options.seed,
-  });
-  const backgroundInner = background.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
 
   const metrics = statsMetrics(scaleBasis, textBoost);
   const titleSize = Math.round(metrics.title);
@@ -802,7 +828,7 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
     : "";
 
   const contentHtml = `
-    <div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${pad}px;box-sizing:border-box;font-family:'Fira Sans','Inter','Segoe UI',system-ui,sans-serif;">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="${cardRootStyle(pad)}">
       <div style="font-size:${titleSize}px;font-weight:800;color:${textPrimary};text-align:center;">${escapeHtml(options.rangeLabel)}</div>
       <div style="font-size:${subtitleSize}px;font-weight:600;color:${textSecondary};margin-top:${Math.round(metrics.subtitleTop)}px;margin-bottom:${Math.round(metrics.subtitleBottom)}px;text-align:center;">${escapeHtml(options.totalMinutesLabel)}</div>
       <div style="display:grid;grid-template-columns:repeat(${sectionColumns}, 1fr);gap:${Math.round(metrics.gridGap)}px;width:100%;max-width:${Math.round(width * 0.86)}px;">
@@ -812,23 +838,155 @@ export function buildStatsShareCardSvg(options: StatsShareCardOptions): {
     </div>
   `;
 
-  const fontFace = options.exposeFontDataUri
-    ? `<style>@font-face{font-family:'Expose';src:url(${options.exposeFontDataUri}) format('woff2');font-weight:700;font-style:normal;}</style>`
-    : "";
+  return { svg: cardFrameSvg({ ...options, width, height }, contentHtml), width, height };
+}
 
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<rect x="0" y="0" width="${width}" height="${height}" fill="${baseBg}"/>` +
-    `<svg x="0" y="0" width="${width}" height="${height}" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" opacity="0.30">${backgroundInner}</svg>` +
-    `<defs>${fontFace}<linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0%" stop-color="${scrimFrom}"/>` +
-    `<stop offset="100%" stop-color="${scrimTo}"/>` +
-    `</linearGradient></defs>` +
-    `<rect x="0" y="0" width="${width}" height="${height}" fill="url(#scrim)"/>` +
-    `<foreignObject x="0" y="0" width="${width}" height="${height}">${contentHtml}</foreignObject>` +
-    `</svg>`;
+export interface LyricsShareCardOptions {
+  aspectRatio: ShareAspectRatio;
+  theme: ShareCardTheme;
+  seed: string;
+  backgroundColors?: string[];
+  primaryColor?: string;
+  /** The excerpt to quote, one entry per lyric line, as chosen by the caller. */
+  lines: string[];
+  /** The song's cover, shown as a thumbnail in the attribution row; null omits it. */
+  coverDataUri: ShareCoverImage | null;
+  /** Song title and artist for the attribution row. */
+  title: string;
+  subtitle: string;
+}
 
-  return { svg, width, height };
+/** CJK, kana, Hangul and full-width forms render about one em wide. */
+const WIDE_CHAR = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/;
+
+/** Cyrillic and Greek letters run wider than Latin ones. */
+const BROAD_CHAR = /[Ͱ-ϿЀ-ԯ]/;
+
+/**
+ * Lyric weight: Black for a short excerpt, Bold once it runs past this many lines, so a
+ * long excerpt at a smaller size doesn't turn into a solid block.
+ */
+const LYRIC_BLACK_MAX_LINES = 5;
+/** Bold measures about 5% narrower than Black in the card's fallback font (Segoe UI). */
+const BOLD_WIDTH_SCALE = 0.95;
+
+/**
+ * Estimated rendered width of `text` in ems at Black weight. In Segoe UI Black (what the card
+ * renders in on Windows, since the image can't load the app's web fonts) English measures
+ * about 0.48 em a character, German 0.52 and Russian 0.56; 0.54 and 0.62 cover them along with
+ * the per-line rounding in {@link lyricLineRows}.
+ */
+function estimateTextEms(text: string): number {
+  let ems = 0;
+  for (const ch of text) ems += WIDE_CHAR.test(ch) ? 1 : BROAD_CHAR.test(ch) ? 0.62 : 0.54;
+  return ems;
+}
+
+const LYRIC_LINE_HEIGHT = 1.22;
+/** Space between two lyric lines, in ems. */
+const LYRIC_LINE_GAP = 0.32;
+/** Hanging indent, in ems, for the wrapped continuation of a long lyric line, so it can't be read as the next line. */
+const LYRIC_HANGING_INDENT = 1;
+/** Height of the quote mark above the lines, in lyric ems. */
+const QUOTE_MARK_EMS = 1.1;
+
+/**
+ * Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows
+ * narrowed by the hanging indent. `widthScale` narrows the estimate for lighter weights.
+ */
+function lyricLineRows(line: string, font: number, width: number, widthScale: number): number {
+  const overflow = estimateTextEms(line) * widthScale * font - width;
+  return overflow <= 0 ? 1 : 1 + Math.ceil(overflow / (width - LYRIC_HANGING_INDENT * font));
+}
+
+/**
+ * A quote card for a few lines of a song's lyrics: the lines in large type where
+ * the other cards put their cover art, with the cover, title and artist in a
+ * small attribution row beneath. The type shrinks until the wrapped lines fit
+ * the frame, so long lines wrap rather than being cut off.
+ */
+export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
+  svg: string;
+  width: number;
+  height: number;
+} {
+  const dims =
+    SHARE_ASPECT_RATIOS.find((r) => r.id === options.aspectRatio) ?? SHARE_ASPECT_RATIOS[0];
+  const { width, height } = dims;
+  const colors = cardTextColors(options.theme);
+  const pad = Math.round(width * 0.07);
+  const contentWidth = Math.min(width - 2 * pad, Math.round(Math.min(width, height) * 1.25));
+  const availHeight = height - 2 * pad;
+  // Sizes scale off the short side; a tall portrait frame (9:16) scales up further so the
+  // quote fills its extra height instead of floating small in the middle of it.
+  const portraitBoost = height > width ? Math.min(1.4, height / width / 1.2) : 1;
+  const basis = Math.min(width, height) * portraitBoost;
+
+  const thumb = Math.round(basis * 0.12);
+  const titleFont = Math.round(basis * 0.032);
+  const subtitleFont = Math.round(basis * 0.025);
+  const attributionGap = Math.round(basis * 0.06);
+  const attributionHeight = attributionGap + Math.max(thumb, (titleFont + subtitleFont) * 1.35);
+
+  const isBlack = options.lines.length <= LYRIC_BLACK_MAX_LINES;
+  const lyricWeight = isBlack ? 900 : 700;
+  const widthScale = isBlack ? 1 : BOLD_WIDTH_SCALE;
+
+  const estimateQuoteHeight = (font: number) => {
+    const rows = options.lines.reduce(
+      (sum, line) => sum + lyricLineRows(line, font, contentWidth, widthScale),
+      0,
+    );
+    return (
+      font * QUOTE_MARK_EMS +
+      rows * font * LYRIC_LINE_HEIGHT +
+      Math.max(0, options.lines.length - 1) * font * LYRIC_LINE_GAP
+    );
+  };
+  // Start from a size where one short line fills the card, and step down until the wrapped
+  // estimate fits; the floor keeps a pathological excerpt legible, and the block clips past it.
+  const maxFont = basis * 0.085;
+  // 0.022 of the short side is ~24 px on a 1080 px card: still readable when the card is
+  // viewed full size, and small enough for ten long lines.
+  const minFont = basis * 0.022;
+  let lyricFont = maxFont;
+  while (
+    lyricFont > minFont &&
+    estimateQuoteHeight(lyricFont) * 1.04 > availHeight - attributionHeight
+  ) {
+    lyricFont *= 0.94;
+  }
+  lyricFont = Math.round(Math.max(minFont, lyricFont));
+
+  const linesHtml = options.lines
+    .map(
+      (line, i) =>
+        `<div dir="auto" style="text-align:start;padding-inline-start:${LYRIC_HANGING_INDENT}em;text-indent:-${LYRIC_HANGING_INDENT}em;${i > 0 ? `margin-top:${Math.round(lyricFont * LYRIC_LINE_GAP)}px;` : ""}">${escapeHtml(line)}</div>`,
+    )
+    .join("");
+  // Same cover tile, title weight and secondary colour as the entity card's, at attribution size.
+  const cover = buildCoverHtml(options.coverDataUri, null, thumb);
+
+  const contentHtml =
+    `<div xmlns="http://www.w3.org/1999/xhtml" style="${cardRootStyle(pad)}">` +
+    `<div style="width:${contentWidth}px;max-width:100%;display:flex;flex-direction:column;">` +
+    `<div style="max-height:${Math.round(availHeight - attributionHeight)}px;overflow:hidden;">` +
+    `<div aria-hidden="true" style="font-size:${Math.round(lyricFont * 2)}px;line-height:${QUOTE_MARK_EMS / 2};height:${Math.round(lyricFont * QUOTE_MARK_EMS)}px;font-weight:800;color:${colors.primary};opacity:0.35;">“</div>` +
+    `<div style="font-size:${lyricFont}px;line-height:${LYRIC_LINE_HEIGHT};font-weight:${lyricWeight};color:${colors.primary};overflow-wrap:anywhere;">${linesHtml}</div>` +
+    `</div>` +
+    `<div style="display:flex;align-items:center;gap:${Math.round(basis * 0.025)}px;margin-top:${attributionGap}px;min-width:0;">` +
+    cover +
+    `<div style="min-width:0;flex:1;line-height:1.3;">` +
+    `<div dir="auto" style="${ELLIPSIS_STYLE}text-align:start;font-size:${titleFont}px;font-weight:800;color:${colors.primary};">${escapeHtml(options.title)}</div>` +
+    (options.subtitle
+      ? `<div dir="auto" style="${ELLIPSIS_STYLE}text-align:start;font-size:${subtitleFont}px;font-weight:600;color:${colors.secondary};">${escapeHtml(options.subtitle)}</div>`
+      : "") +
+    `</div>` +
+    `</div>` +
+    `</div>` +
+    `</div>`;
+
+  return { svg: cardFrameSvg({ ...options, width, height }, contentHtml), width, height };
 }
 
 /** Loads an image, tolerating cross-origin/blocked sources by resolving with `null` instead of rejecting. */
@@ -894,6 +1052,14 @@ export async function rasterizeStatsShareCard(
   scale = 2,
 ): Promise<Blob | null> {
   const { svg, width, height } = buildStatsShareCardSvg(options);
+  return rasterizeSvg(svg, width, height, scale);
+}
+
+export async function rasterizeLyricsShareCard(
+  options: LyricsShareCardOptions,
+  scale = 2,
+): Promise<Blob | null> {
+  const { svg, width, height } = buildLyricsShareCardSvg(options);
   return rasterizeSvg(svg, width, height, scale);
 }
 

@@ -2471,6 +2471,12 @@ export const ru = {
     logoToggle: "Использовать логотип",
     barsToggle: "Полосы",
     timeOfDayToggle: "Время суток",
+    lyricLinesLabel: "Строки",
+    fewerLines: "Меньше строк",
+    moreLines: "Больше строк",
+    lyricsPickerLabel: "Текст для публикации",
+    lyricsPickerHint:
+      "Нажмите на строку, чтобы начать с неё, или Shift+щелчок, чтобы выбрать диапазон.",
     copyButton: "Копировать изображение",
     saveButton: "Сохранить изображение",
     copySuccess: "Карточка скопирована в буфер обмена",

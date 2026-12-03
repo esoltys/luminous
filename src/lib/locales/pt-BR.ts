@@ -2312,6 +2312,12 @@ export const ptBR = {
     logoToggle: "Usar logotipo",
     barsToggle: "Barras",
     timeOfDayToggle: "Horário do dia",
+    lyricLinesLabel: "Linhas",
+    fewerLines: "Menos linhas",
+    moreLines: "Mais linhas",
+    lyricsPickerLabel: "Letra para compartilhar",
+    lyricsPickerHint:
+      "Clique em uma linha para começar nela, ou Shift+clique para escolher um intervalo.",
     copyButton: "Copiar imagem",
     saveButton: "Salvar imagem",
     copySuccess: "Cartão copiado para a área de transferência",

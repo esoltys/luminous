@@ -2328,6 +2328,12 @@ export const it = {
     logoToggle: "Usa il logo",
     barsToggle: "Barre",
     timeOfDayToggle: "Ora del giorno",
+    lyricLinesLabel: "Righe",
+    fewerLines: "Meno righe",
+    moreLines: "Più righe",
+    lyricsPickerLabel: "Testo da condividere",
+    lyricsPickerHint:
+      "Fai clic su una riga per iniziare da lì, oppure Maiusc+clic per scegliere un intervallo.",
     copyButton: "Copia immagine",
     saveButton: "Salva immagine",
     copySuccess: "Scheda da condividere copiata negli appunti",
