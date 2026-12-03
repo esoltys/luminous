@@ -371,4 +371,13 @@ describe("TopNavigation.svelte", () => {
       expect(invoke).toHaveBeenCalledWith("play_radio_station", { stationuuid: "dir-1" });
     });
   });
+
+  it("shows the top-right AppLogo from the sm breakpoint upward (#2588)", () => {
+    const { container } = render(TopNavigation);
+    const logoImg = container.querySelector('img[src="/app-icon.svg"]');
+    const wrapper = logoImg?.closest("button")?.parentElement;
+    expect(wrapper).toBeTruthy();
+    expect(wrapper).toHaveClass("hidden", "sm:flex");
+    expect(wrapper).not.toHaveClass("lg:flex");
+  });
 });

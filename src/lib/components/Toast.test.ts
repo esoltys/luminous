@@ -298,4 +298,13 @@ describe("Toast.svelte", () => {
     expect(screen.getByText("+2 more")).toBeInTheDocument();
     toastStore.batchWaits = {};
   });
+
+  it("offsets header toasts beside the AppLogo from the sm breakpoint upward (#2588)", () => {
+    toastStore.show("Saved");
+    render(Toast);
+    const toastEl = screen.getByText("Saved").closest(".fixed");
+    expect(toastEl).toBeTruthy();
+    expect(toastEl).toHaveClass("end-0", "sm:end-22");
+    expect(toastEl).not.toHaveClass("lg:end-22");
+  });
 });
