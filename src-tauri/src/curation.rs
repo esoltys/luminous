@@ -1626,9 +1626,17 @@ pub(crate) fn fix_audio_issues_in_db(
 
     let unique_ids = dedup_song_ids(song_ids);
 
+    struct FixCandidateRow {
+        path: Option<String>,
+        source_raw: i64,
+        filetype_raw: i64,
+        status: Option<String>,
+        error_detail: Option<String>,
+    }
+
     let mut report = FixAudioIssuesReport::default();
     for song_id in unique_ids {
-        let info: Option<(Option<String>, i64, i64, Option<String>, Option<String>)> = {
+        let info: Option<FixCandidateRow> = {
             let conn = db.pool.get().context("failed to get db connection")?;
             conn.query_row(
                 "SELECT s.path, s.source, s.filetype, si.status, si.error_detail
@@ -1637,19 +1645,25 @@ pub(crate) fn fix_audio_issues_in_db(
                  WHERE s.id = ?1",
                 params![song_id],
                 |row| {
-                    Ok((
-                        row.get(0)?,
-                        row.get(1)?,
-                        row.get(2)?,
-                        row.get(3)?,
-                        row.get(4)?,
-                    ))
+                    Ok(FixCandidateRow {
+                        path: row.get(0)?,
+                        source_raw: row.get(1)?,
+                        filetype_raw: row.get(2)?,
+                        status: row.get(3)?,
+                        error_detail: row.get(4)?,
+                    })
                 },
             )
             .optional()?
         };
 
-        let Some((Some(path_str), source_raw, filetype_raw, Some(status), error_detail)) = info
+        let Some(FixCandidateRow {
+            path: Some(path_str),
+            source_raw,
+            filetype_raw,
+            status: Some(status),
+            error_detail,
+        }) = info
         else {
             report.skipped += 1;
             continue;
@@ -3284,12 +3298,15 @@ mod tests {
                            detail: &str|
          -> i64 {
             let path_str = path.to_string_lossy().into_owned();
-            let mut s = Song::default();
-            s.title = Some(path.file_name().unwrap().to_string_lossy().into_owned());
-            s.path = Some(path_str.clone());
-            s.source = SongSource::LocalFile;
-            s.filetype = filetype;
-            s.filesize = Some(std::fs::metadata(path).unwrap().len() as i64);
+            let filesize = Some(std::fs::metadata(path).unwrap().len() as i64);
+            let s = Song {
+                title: Some(path.file_name().unwrap().to_string_lossy().into_owned()),
+                path: Some(path_str.clone()),
+                source: SongSource::LocalFile,
+                filetype,
+                filesize,
+                ..Default::default()
+            };
             upsert_song(&conn, &s).unwrap();
             let id: i64 = conn
                 .query_row(
