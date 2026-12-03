@@ -9,7 +9,7 @@
     SunIcon as Sun,
     MoonIcon as Moon,
   } from "phosphor-svelte";
-  import { clampLyricsExcerpt, LYRICS_SHARE_MAX_LINES } from "../utils/lyricsShare";
+  import { clampLyricsExcerpt, extendLyricsExcerpt } from "../utils/lyricsShare";
   import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import Minus from "./MinusIcon.svelte";
@@ -141,9 +141,8 @@
         useLogo = settings[SETTING_USE_LOGO] === "true";
       }
       const savedLyricLines = Number(settings[SETTING_LYRIC_LINES]);
-      if (Number.isInteger(savedLyricLines)) {
-        lyricLineCount = clampLyricsExcerpt(LYRICS_SHARE_MAX_LINES, 0, savedLyricLines).count;
-      }
+      // Taken as is: lyricExcerpt clamps it to the cap and to the song.
+      if (Number.isInteger(savedLyricLines)) lyricLineCount = savedLyricLines;
     } catch (err) {
       console.error("Failed to load share card settings:", err);
     } finally {
@@ -213,14 +212,20 @@
   /** Click starts the excerpt at `index`; Shift-click stretches it from its current start to `index`. */
   function pickLyricLine(index: number, extend: boolean) {
     if (extend) {
-      const from = Math.min(lyricExcerpt.start, index);
-      const to = Math.max(lyricExcerpt.start, index);
-      lyricLineCount = Math.min(LYRICS_SHARE_MAX_LINES, to - from + 1);
-      lyricStart = index < lyricExcerpt.start ? to - lyricLineCount + 1 : from;
+      ({ start: lyricStart, count: lyricLineCount } = extendLyricsExcerpt(
+        lyricLines.length,
+        lyricExcerpt.start,
+        index,
+      ));
     } else {
       lyricStart = index;
     }
   }
+
+  /** Whether the stepper can add a line: false at the cap or once the song runs out. */
+  let canAddLyricLine = $derived(
+    clampLyricsExcerpt(lyricLines.length, 0, lyricExcerpt.count + 1).count > lyricExcerpt.count,
+  );
 
   /**
    * Centres the picker on its first selected line when the dialog opens. Sets the list's own
@@ -987,6 +992,17 @@
     </div>
 
     {#if entity.kind === "lyrics"}
+      {#snippet lineStep(label: string, delta: number, disabled: boolean, Icon: typeof Plus)}
+        <button
+          onclick={() => (lyricLineCount = lyricExcerpt.count + delta)}
+          {disabled}
+          title={label}
+          aria-label={label}
+          class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
+        >
+          <Icon class="w-3.5 h-3.5" />
+        </button>
+      {/snippet}
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-3">
           <span
@@ -999,30 +1015,14 @@
             <span class="text-xs font-semibold text-brand-text-secondary me-1">
               {i18n.t("shareModal.lyricLinesLabel")}
             </span>
-            <button
-              onclick={() => (lyricLineCount = lyricExcerpt.count - 1)}
-              disabled={lyricExcerpt.count <= 1}
-              title={i18n.t("shareModal.fewerLines")}
-              aria-label={i18n.t("shareModal.fewerLines")}
-              class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
-            >
-              <Minus class="w-3.5 h-3.5" />
-            </button>
+            {@render lineStep(i18n.t("shareModal.fewerLines"), -1, lyricExcerpt.count <= 1, Minus)}
             <span
               class="w-5 text-center text-sm font-semibold tabular-nums text-brand-text-primary"
               aria-live="polite"
             >
               {lyricExcerpt.count}
             </span>
-            <button
-              onclick={() => (lyricLineCount = lyricExcerpt.count + 1)}
-              disabled={lyricExcerpt.count >= Math.min(LYRICS_SHARE_MAX_LINES, lyricLines.length)}
-              title={i18n.t("shareModal.moreLines")}
-              aria-label={i18n.t("shareModal.moreLines")}
-              class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
-            >
-              <Plus class="w-3.5 h-3.5" />
-            </button>
+            {@render lineStep(i18n.t("shareModal.moreLines"), 1, !canAddLyricLine, Plus)}
           </div>
         </div>
         <ul

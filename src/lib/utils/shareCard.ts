@@ -57,12 +57,6 @@ export interface ShareCardOptions {
   metadataLine: string;
   tracks?: ShareCardTrack[];
   includeTrackList: boolean;
-  /** Base64 data URI of the Expose font, embedded in the image as an @font-face
-   * under the family name 'Expose' — content drawn inside an SVG image sees only
-   * fonts declared in the image itself, not the app's own stylesheets. No card
-   * currently passes it or sets 'Expose' on any text, so card text renders in a
-   * system font from the stack in cardRootStyle(). */
-  exposeFontDataUri?: string | null;
 }
 
 /** What every card's outer frame is drawn from: size, theme and the background's colour source. */
@@ -73,10 +67,13 @@ interface CardFrame {
   seed: string;
   backgroundColors?: string[];
   primaryColor?: string;
-  exposeFontDataUri?: string | null;
 }
 
-/** Root style for a card's content div; every card lays out inside this padded flex column. */
+/**
+ * Root style for a card's content div; every card lays out inside this padded flex column.
+ * Content drawn inside an SVG image sees only fonts declared in the image, not the app's
+ * stylesheets, so card text renders in the first installed system font of this stack.
+ */
 function cardRootStyle(pad: number): string {
   return `position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${pad}px;box-sizing:border-box;font-family:'Fira Sans','Inter','Segoe UI',system-ui,sans-serif;`;
 }
@@ -107,14 +104,11 @@ function cardFrameSvg(frame: CardFrame, contentHtml: string): string {
   });
   // Strip the outer <svg ...> wrapper so it can be inlined as this card's own background layer.
   const backgroundInner = background.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
-  const fontFace = frame.exposeFontDataUri
-    ? `<style>@font-face{font-family:'Expose';src:url(${frame.exposeFontDataUri}) format('woff2');font-weight:700;font-style:normal;}</style>`
-    : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
     `<rect x="0" y="0" width="${width}" height="${height}" fill="${baseBg}"/>` +
     `<svg x="0" y="0" width="${width}" height="${height}" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" opacity="0.30">${backgroundInner}</svg>` +
-    `<defs>${fontFace}<linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">` +
+    `<defs><linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0%" stop-color="${scrimFrom}"/>` +
     `<stop offset="100%" stop-color="${scrimTo}"/>` +
     `</linearGradient></defs>` +
@@ -632,7 +626,6 @@ export interface StatsShareCardOptions {
   sections: StatsShareCardSection[];
   /** Morning/Afternoon/Evening/Late Night, in that order; empty omits the Time of Day bars. */
   clockBuckets: StatsShareCardClockBucket[];
-  exposeFontDataUri?: string | null;
 }
 
 /**
@@ -861,7 +854,6 @@ export interface LyricsShareCardOptions {
   /** Song title and artist for the attribution row. */
   title: string;
   subtitle: string;
-  exposeFontDataUri?: string | null;
 }
 
 /** CJK, kana, Hangul and full-width forms render about one em wide. */
@@ -895,6 +887,8 @@ const LYRIC_LINE_HEIGHT = 1.22;
 const LYRIC_LINE_GAP = 0.32;
 /** Hanging indent, in ems, for the wrapped continuation of a long lyric line, so it can't be read as the next line. */
 const LYRIC_HANGING_INDENT = 1;
+/** Height of the quote mark above the lines, in lyric ems. */
+const QUOTE_MARK_EMS = 1.1;
 
 /**
  * Rows a lyric line wraps to at `font` px in a `width` px column, its continuation rows
@@ -938,8 +932,6 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
   const lyricWeight = isBlack ? 900 : 700;
   const widthScale = isBlack ? 1 : BOLD_WIDTH_SCALE;
 
-  // Quote mark above the lines, sized off the lyric font.
-  const QUOTE_MARK_EMS = 1.1;
   const estimateQuoteHeight = (font: number) => {
     const rows = options.lines.reduce(
       (sum, line) => sum + lyricLineRows(line, font, contentWidth, widthScale),

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { shareableLyrics, clampLyricsExcerpt, LYRICS_SHARE_MAX_LINES } from "./lyricsShare";
+import {
+  shareableLyrics,
+  clampLyricsExcerpt,
+  extendLyricsExcerpt,
+  LYRICS_SHARE_MAX_LINES,
+} from "./lyricsShare";
 
 const SYNCED = [
   "[ar:Someone]",
@@ -68,5 +73,21 @@ describe("clampLyricsExcerpt", () => {
 
   it("is an empty window for a song with no lines", () => {
     expect(clampLyricsExcerpt(0, 3, 2)).toEqual({ start: 0, count: 0 });
+  });
+});
+
+describe("extendLyricsExcerpt", () => {
+  it("runs from the anchor down or up to the clicked line", () => {
+    expect(extendLyricsExcerpt(20, 4, 6)).toEqual({ start: 4, count: 3 });
+    expect(extendLyricsExcerpt(20, 4, 2)).toEqual({ start: 2, count: 3 });
+    expect(extendLyricsExcerpt(20, 4, 4)).toEqual({ start: 4, count: 1 });
+  });
+
+  it("keeps the anchor end when the range is too long", () => {
+    expect(extendLyricsExcerpt(30, 2, 25)).toEqual({ start: 2, count: LYRICS_SHARE_MAX_LINES });
+    expect(extendLyricsExcerpt(30, 25, 2)).toEqual({
+      start: 25 - LYRICS_SHARE_MAX_LINES + 1,
+      count: LYRICS_SHARE_MAX_LINES,
+    });
   });
 });

@@ -60,3 +60,17 @@ export function clampLyricsExcerpt(
   const s = Math.max(0, Math.min(Math.round(start) || 0, total - n));
   return { start: s, count: n };
 }
+
+/**
+ * The window that runs from line `anchor` to line `index` (either side of it) in a list of
+ * `total`, as a Shift-click range selection. A range longer than
+ * {@link LYRICS_SHARE_MAX_LINES} keeps the end at `anchor` and gives up the lines nearest `index`.
+ */
+export function extendLyricsExcerpt(
+  total: number,
+  anchor: number,
+  index: number,
+): { start: number; count: number } {
+  const count = Math.min(LYRICS_SHARE_MAX_LINES, Math.abs(index - anchor) + 1);
+  return clampLyricsExcerpt(total, index < anchor ? anchor - count + 1 : anchor, count);
+}
