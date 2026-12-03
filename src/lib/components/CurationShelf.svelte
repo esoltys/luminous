@@ -134,7 +134,7 @@
     }
   });
 
-  // Derived total attention count across all curation categories
+  // Unique song ids across all curation categories for the Organize summary.
   $effect(() => {
     if (!overview) {
       attentionSongIds = [];
@@ -571,6 +571,29 @@
     {/if}
 
     <!-- Category 5: Unified Audio Health & Provenance -->
+    {#snippet ignoredToggle()}
+      {#if dismissedAudioIssues.length > 0 || showIgnoredIssues}
+        <button
+          type="button"
+          data-testid="audio-health-ignored-toggle"
+          aria-pressed={showIgnoredIssues}
+          onclick={() => {
+            showIgnoredIssues = !showIgnoredIssues;
+            selectedAudioIssueKeys = new Set();
+          }}
+          class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {showIgnoredIssues
+            ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
+            : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
+        >
+          {i18n.t(
+            "curation.ignoredChipLabel",
+            { count: dismissedAudioIssues.length },
+            `Ignored (${dismissedAudioIssues.length})`,
+          )}
+        </button>
+      {/if}
+    {/snippet}
+
     {#if showAudioIssueTable}
       <div
         class="bg-brand-sidebar border border-brand-border rounded-xl p-4 space-y-3"
@@ -603,26 +626,7 @@
             </p>
           </div>
 
-          {#if dismissedAudioIssues.length > 0 || showIgnoredIssues}
-            <button
-              type="button"
-              data-testid="audio-health-ignored-toggle"
-              aria-pressed={showIgnoredIssues}
-              onclick={() => {
-                showIgnoredIssues = !showIgnoredIssues;
-                selectedAudioIssueKeys = new Set();
-              }}
-              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {showIgnoredIssues
-                ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
-                : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
-            >
-              {i18n.t(
-                "curation.ignoredChipLabel",
-                { count: dismissedAudioIssues.length },
-                `Ignored (${dismissedAudioIssues.length})`,
-              )}
-            </button>
-          {/if}
+          {@render ignoredToggle()}
         </div>
 
         <div class="flex flex-wrap items-center gap-2" data-testid="audio-health-controls">
@@ -794,24 +798,7 @@
             </div>
           </div>
 
-          {#if dismissedAudioIssues.length > 0}
-            <button
-              type="button"
-              data-testid="audio-health-ignored-toggle"
-              aria-pressed={showIgnoredIssues}
-              onclick={() => {
-                showIgnoredIssues = true;
-                selectedAudioIssueKeys = new Set();
-              }}
-              class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary"
-            >
-              {i18n.t(
-                "curation.ignoredChipLabel",
-                { count: dismissedAudioIssues.length },
-                `Ignored (${dismissedAudioIssues.length})`,
-              )}
-            </button>
-          {/if}
+          {@render ignoredToggle()}
         </div>
 
         <div

@@ -177,7 +177,7 @@
 
 {#if showOverflowMenu && overflowMenuPos}
   <ContextMenu
-    x={Math.min(overflowMenuPos.x, window.innerWidth - CONTEXT_MENU_WIDTH_PX - 12)}
+    x={Math.max(12, Math.min(overflowMenuPos.x, window.innerWidth - CONTEXT_MENU_WIDTH_PX - 12))}
     y={overflowMenuPos.y}
     onClose={() => {
       showOverflowMenu = false;
