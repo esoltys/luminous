@@ -886,10 +886,13 @@ export function buildLyricsShareCardSvg(options: LyricsShareCardOptions): {
     SHARE_ASPECT_RATIOS.find((r) => r.id === options.aspectRatio) ?? SHARE_ASPECT_RATIOS[0];
   const { width, height } = dims;
   const colors = cardTextColors(options.theme);
-  const basis = Math.min(width, height);
   const pad = Math.round(width * 0.07);
-  const contentWidth = Math.min(width - 2 * pad, Math.round(basis * 1.25));
+  const contentWidth = Math.min(width - 2 * pad, Math.round(Math.min(width, height) * 1.25));
   const availHeight = height - 2 * pad;
+  // Sizes scale off the short side; a tall portrait frame (9:16) scales up further so the
+  // quote fills its extra height instead of floating small in the middle of it.
+  const portraitBoost = height > width ? Math.min(1.4, height / width / 1.2) : 1;
+  const basis = Math.min(width, height) * portraitBoost;
 
   const thumb = Math.round(basis * 0.12);
   const titleFont = Math.round(basis * 0.032);
