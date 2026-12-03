@@ -315,4 +315,17 @@ describe("OrganizeView header status", () => {
     expect(await findByText("Edit Tags")).toBeInTheDocument();
     expect(await findByText("View in Files")).toBeInTheDocument();
   });
+
+  it("opens the overflow menu with Clean Up Library and Clean Up Tags...", async () => {
+    const { findByTitle, findByText, queryByText } = render(OrganizeView);
+
+    expect(queryByText("Clean Up Library")).toBeNull();
+    expect(queryByText("Clean Up Tags…")).toBeNull();
+
+    const moreBtn = await findByTitle("More actions");
+    await fireEvent.click(moreBtn);
+
+    expect(await findByText("Clean Up Library")).toBeInTheDocument();
+    expect(await findByText("Clean Up Tags…")).toBeInTheDocument();
+  });
 });
