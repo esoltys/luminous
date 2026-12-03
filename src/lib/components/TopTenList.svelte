@@ -315,10 +315,11 @@
 
         <div class="min-w-0 flex-1">
           {#if kind === "album"}
-            {@const albumItem: AlbumItem = {
+            {@const albumItem: AlbumItem = item.album_item ?? {
               album: item.label,
               artist: item.secondary || secondaryFallback || null,
               year: item.year ?? null,
+              originalyear: item.originalyear ?? null,
               sample_song_id: item.sample_song_id,
               art_embedded: item.art_embedded ?? false,
               art_automatic: item.art_automatic ?? null,

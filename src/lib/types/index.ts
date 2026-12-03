@@ -841,6 +841,7 @@ export interface StatsTopItem {
   art_automatic?: string | null;
   art_manual?: string | null;
   year?: number | null;
+  originalyear?: number | null;
   rating?: number;
   loved?: number;
   /** Rank movement against the prior local calendar week, set only when this row
@@ -851,6 +852,9 @@ export interface StatsTopItem {
   weeks_on_chart?: number;
   /** The station behind a `kind="station"` Top list row (#2470). */
   station?: RadioDirectoryStation;
+  /** Full `AlbumItem` when available (e.g. Home's weekly Top Albums chart),
+   * avoiding lossy reconstruction from `StatsTopItem` fields. */
+  album_item?: AlbumItem;
 }
 
 /** One row of the weekly "Top stations" chart (`get_top_radio_stations`, #2470). */

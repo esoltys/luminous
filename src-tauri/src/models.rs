@@ -1657,6 +1657,8 @@ pub struct StatsTopItem {
     pub art_manual: Option<String>,
     #[serde(default)]
     pub year: Option<i32>,
+    #[serde(default)]
+    pub originalyear: Option<i32>,
     #[serde(default = "default_rating")]
     pub rating: f32,
     #[serde(default)]
@@ -1686,6 +1688,7 @@ impl StatsTopItem {
             art_automatic: None,
             art_manual: None,
             year: None,
+            originalyear: None,
             rating: crate::stats::RATING_UNRATED,
             loved: None,
         }

@@ -400,4 +400,17 @@ describe("HomeView.svelte", () => {
       expect(screen.getByTestId("card-section-grid")).toHaveClass("gap-2");
     });
   });
+
+  it("formats Top albums this week with originalyear (year) when both are set and differ", async () => {
+    mockTopAlbums = [
+      makeTopAlbum({}, { album: "Monster", artist: "R.E.M.", year: 2000, originalyear: 1994 }),
+    ];
+
+    render(HomeView);
+
+    await waitFor(() => {
+      expect(screen.getByText("Monster")).toBeInTheDocument();
+      expect(screen.getByText("1994 (2000)")).toBeInTheDocument();
+    });
+  });
 });
