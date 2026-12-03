@@ -1408,7 +1408,7 @@
 
 {#if effectiveOpen}
   {#if embedded}
-    <!-- Apply action lives in the host page header (top-right); this renders Preview, Template Pattern, Destination & Options -->
+    <!-- Apply action lives in the host page toolbar; this renders Preview, Template Pattern, Destination & Options -->
     <div class="space-y-4 text-xs">
       {#if songIds.length > 0}
         <div class="max-w-3xl">
