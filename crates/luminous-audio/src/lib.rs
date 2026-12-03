@@ -1514,10 +1514,10 @@ fn get_default_device_name() -> Option<String> {
     let host = cpal::default_host();
     let dev = host
         .default_output_device()
-        .map(|device| resolve_default_device_name(&device));
+        .map(|device| resolve_device_display_name(&device));
     #[cfg(target_os = "linux")]
     {
-        dev.or_else(|| query_wpctl_default_sink().or_else(query_pactl_default_sink))
+        dev.or_else(query_linux_default_sink_name)
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -1547,6 +1547,14 @@ fn is_virtual_sound_server_alias(name: &str) -> bool {
 }
 
 #[cfg(target_os = "linux")]
+fn looks_like_raw_sink_name(name: &str) -> bool {
+    let trimmed = name.trim();
+    trimmed.starts_with("bluez_output.")
+        || trimmed.starts_with("alsa_output.")
+        || trimmed.starts_with("raop_sink.")
+}
+
+#[cfg(target_os = "linux")]
 fn is_virtual_default_device(device: &cpal::Device) -> bool {
     use cpal::traits::DeviceTrait;
     let id_is_virtual = device
@@ -1559,67 +1567,121 @@ fn is_virtual_default_device(device: &cpal::Device) -> bool {
 /// On Linux, CPAL's default device is usually the virtual ALSA `"default"` /
 /// `"Default Audio Device"` or `"pipewire"`/`"pulse"` PCM, whose name never
 /// changes when PipeWire/PulseAudio switches between speakers and Bluetooth
-/// headphones. Resolve the active default sink's human-readable name so
-/// device-change tracking works.
+/// headphones, or a raw sink identifier (`bluez_output.*` / `alsa_output.*`).
+/// Resolve to the active sink's human-readable name so UI display and
+/// per-device EQ keying stay friendly and accurate.
 #[cfg(target_os = "linux")]
-fn resolve_default_device_name(device: &cpal::Device) -> String {
+fn resolve_device_display_name(device: &cpal::Device) -> String {
     let cpal_name = device_display_name(device);
-    if !is_virtual_default_device(device) {
-        return cpal_name;
+    if is_virtual_default_device(device) {
+        return query_linux_default_sink_name().unwrap_or(cpal_name);
     }
-    query_wpctl_default_sink()
-        .or_else(query_pactl_default_sink)
-        .unwrap_or(cpal_name)
+    if looks_like_raw_sink_name(&cpal_name) {
+        return query_pactl_sink_description(&cpal_name).unwrap_or(cpal_name);
+    }
+    cpal_name
 }
 
 #[cfg(not(target_os = "linux"))]
-fn resolve_default_device_name(device: &cpal::Device) -> String {
+fn resolve_device_display_name(device: &cpal::Device) -> String {
     device_display_name(device)
 }
 
 #[cfg(target_os = "linux")]
+fn run_stdout(cmd: &str, args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new(cmd).args(args).output().ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+#[cfg(target_os = "linux")]
+fn query_linux_default_sink_name() -> Option<String> {
+    match query_wpctl_default_sink() {
+        Some(name) if !looks_like_raw_sink_name(&name) => Some(name),
+        Some(raw_name) => query_pactl_sink_description(&raw_name)
+            .or_else(query_pactl_default_sink)
+            .or(Some(raw_name)),
+        None => query_pactl_default_sink(),
+    }
+}
+
+#[cfg(target_os = "linux")]
 fn parse_wpctl_default_sink(text: &str) -> Option<String> {
+    let mut node_description = None;
+    let mut device_description = None;
+    let mut media_name = None;
+    let mut node_nick = None;
     let mut node_name = None;
+
     for line in text.lines() {
         let trimmed = line.trim().trim_start_matches('*').trim();
-        if let Some(val) = trimmed.strip_prefix("node.description = ") {
-            let desc = val.trim().trim_matches('"').trim();
-            if !desc.is_empty() {
-                return Some(desc.to_string());
-            }
-        } else if let Some(val) = trimmed.strip_prefix("node.name = ") {
-            let name = val.trim().trim_matches('"').trim();
-            if !name.is_empty() {
-                node_name = Some(name.to_string());
-            }
+        let Some((key, raw_val)) = trimmed.split_once(" = ") else {
+            continue;
+        };
+        let val = raw_val.trim().trim_matches('"').trim();
+        if val.is_empty() {
+            continue;
+        }
+        match key.trim() {
+            "node.description" => node_description = Some(val.to_string()),
+            "device.description" => device_description = Some(val.to_string()),
+            "media.name" => media_name = Some(val.to_string()),
+            "node.nick" => node_nick = Some(val.to_string()),
+            "node.name" => node_name = Some(val.to_string()),
+            _ => {}
         }
     }
-    node_name
+
+    node_description
+        .or(device_description)
+        .or(media_name)
+        .or(node_nick)
+        .or(node_name)
 }
 
 #[cfg(target_os = "linux")]
 fn query_wpctl_default_sink() -> Option<String> {
-    let out = std::process::Command::new("wpctl")
-        .args(["inspect", "@DEFAULT_AUDIO_SINK@"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
+    let stdout = run_stdout("wpctl", &["inspect", "@DEFAULT_AUDIO_SINK@"])?;
+    parse_wpctl_default_sink(&stdout)
+}
+
+#[cfg(target_os = "linux")]
+fn parse_pactl_sink_description(text: &str, sink_name: &str) -> Option<String> {
+    let target = sink_name.trim();
+    let mut in_target_sink = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("Sink #") {
+            in_target_sink = false;
+        } else if let Some(name) = trimmed.strip_prefix("Name:") {
+            in_target_sink = name.trim() == target;
+        } else if in_target_sink {
+            if let Some(desc) = trimmed.strip_prefix("Description:") {
+                let desc = desc.trim();
+                if !desc.is_empty() {
+                    return Some(desc.to_string());
+                }
+            }
+        }
     }
-    parse_wpctl_default_sink(&String::from_utf8_lossy(&out.stdout))
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn query_pactl_sink_description(sink_name: &str) -> Option<String> {
+    let stdout = run_stdout("pactl", &["list", "sinks"])?;
+    parse_pactl_sink_description(&stdout, sink_name)
 }
 
 #[cfg(target_os = "linux")]
 fn query_pactl_default_sink() -> Option<String> {
-    let out = std::process::Command::new("pactl")
-        .arg("get-default-sink")
-        .output()
-        .ok()?;
-    if !out.status.success() {
+    let stdout = run_stdout("pactl", &["get-default-sink"])?;
+    let name = stdout.trim().to_string();
+    if name.is_empty() {
         return None;
     }
-    let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    (!name.is_empty()).then_some(name)
+    Some(query_pactl_sink_description(&name).unwrap_or(name))
 }
 
 /// The device to open for the system default output.
@@ -1675,13 +1737,15 @@ fn device_display_name(d: &cpal::Device) -> String {
 fn find_output_device(host: &cpal::Host, id: &str) -> Option<(cpal::Device, String)> {
     use cpal::traits::{DeviceTrait, HostTrait};
     host.output_devices().ok()?.find_map(|d| {
-        let name = device_display_name(&d);
         let dev_id = d
             .id()
             .ok()
             .map(|i| i.to_string())
-            .unwrap_or_else(|| name.clone());
-        (dev_id == id).then_some((d, name))
+            .unwrap_or_else(|| device_display_name(&d));
+        (dev_id == id).then(|| {
+            let name = resolve_device_display_name(&d);
+            (d, name)
+        })
     })
 }
 
@@ -1740,7 +1804,7 @@ fn resolve_cpal_device(
     }
     let device = select_output_device(host)?;
     Ok(ResolvedDevice {
-        name: Some(resolve_default_device_name(&device)),
+        name: Some(resolve_device_display_name(&device)),
         device,
         stands_in: requested_id.is_some(),
     })
@@ -4792,6 +4856,12 @@ mod tests {
             "HDA Intel PCH, ALC289 Analog"
         ));
 
+        assert!(looks_like_raw_sink_name("bluez_output.90_BF_D9_68_B3_7E.1"));
+        assert!(looks_like_raw_sink_name(
+            "alsa_output.pci-0000_00_1f.3.analog-stereo"
+        ));
+        assert!(!looks_like_raw_sink_name("soundcore Liberty 5"));
+
         let sample = "\
 id 76, type PipeWire:Interface:Node
   * node.description = \"soundcore Liberty 5\"
@@ -4802,10 +4872,58 @@ id 76, type PipeWire:Interface:Node
             Some("soundcore Liberty 5")
         );
 
+        let fallback_order = "\
+  * node.name = \"bluez_output.90_BF_D9_68_B3_7E.1\"
+  * node.nick = \"Liberty 5 Nick\"
+  * media.name = \"soundcore Liberty 5\"
+";
+        assert_eq!(
+            parse_wpctl_default_sink(fallback_order).as_deref(),
+            Some("soundcore Liberty 5")
+        );
+
+        let device_desc_wins_over_media = "\
+  * media.name = \"Media Name\"
+  * device.description = \"Device Desc\"
+  * node.description = \"Node Desc\"
+";
+        assert_eq!(
+            parse_wpctl_default_sink(device_desc_wins_over_media).as_deref(),
+            Some("Node Desc")
+        );
+
         let no_desc = "  * node.name = \"alsa_output.pci-0000_00_1f.3.analog-stereo\"\n";
         assert_eq!(
             parse_wpctl_default_sink(no_desc).as_deref(),
             Some("alsa_output.pci-0000_00_1f.3.analog-stereo")
+        );
+
+        let pactl_sinks = "\
+Sink #48
+\tState: SUSPENDED
+\tName: alsa_output.pci-0000_00_1f.3.analog-stereo
+\tDescription: Built-in Audio Analog Stereo
+\tDriver: PipeWire
+
+Sink #76
+\tState: RUNNING
+\tName: bluez_output.90_BF_D9_68_B3_7E.1
+\tDescription: soundcore Liberty 5
+\tDriver: PipeWire
+";
+        assert_eq!(
+            parse_pactl_sink_description(pactl_sinks, "bluez_output.90_BF_D9_68_B3_7E.1")
+                .as_deref(),
+            Some("soundcore Liberty 5")
+        );
+        assert_eq!(
+            parse_pactl_sink_description(pactl_sinks, "alsa_output.pci-0000_00_1f.3.analog-stereo")
+                .as_deref(),
+            Some("Built-in Audio Analog Stereo")
+        );
+        assert_eq!(
+            parse_pactl_sink_description(pactl_sinks, "missing_sink"),
+            None
         );
     }
 
