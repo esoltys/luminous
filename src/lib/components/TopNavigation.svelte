@@ -1136,11 +1136,11 @@
     </button>
   </div>
 
-  <!-- The logo links to About. It is the first thing to drop as the header narrows
-       (issue #413), hidden from the medium breakpoint down. ms-auto keeps it pinned to
-       the header's inline-end edge instead of drifting up against the search box. No
-       overflow clipping here: it would cut off the button's focus ring. -->
-  <div class="hidden lg:flex flex-shrink-0 ms-auto">
+  <!-- The logo links to About. It stays visible at every width where TopNavigation
+       is shown (sm and up; below sm, Immersive Mode force-engages). ms-auto keeps
+       it pinned to the header's inline-end edge instead of drifting up against the
+       search box. No overflow clipping here: it would cut off the button's focus ring. -->
+  <div class="hidden sm:flex flex-shrink-0 ms-auto">
     <AppLogo />
   </div>
 </header>

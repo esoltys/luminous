@@ -115,17 +115,17 @@
 </script>
 
 <!-- Anchored inside the 80px (h-20) TopNavigation header, just before the w-16
-     logo (lg and up, where the logo shows), and allowed to overlap the search
-     box on narrower windows. The first grid row is at least the header's
-     height with the first toast self-centered in it, so a short toast lines up
-     vertically with the header controls, and a taller one grows the row
-     downward instead of spilling above the window's top edge; any further
-     toasts stack below in auto rows. The px-6 matches the header's
-     own px-6 (and lg:end-22 = the w-16 logo + the header's gap-6), so the
+     logo (sm and up, where the logo shows), and flush to the window edge below
+     sm (where Immersive Mode force-engages and TopNavigation is hidden). The first
+     grid row is at least the header's height with the first toast self-centered in
+     it, so a short toast lines up vertically with the header controls, and a taller
+     one grows the row downward instead of spilling above the window's top edge;
+     any further toasts stack below in auto rows. The px-6 matches the header's
+     own px-6 (and sm:end-22 = the w-16 logo + the header's gap-6), so the
      toast's end edge lines up with the search box's when they overlap. -->
 <div
   use:portal
-  class="fixed top-0 end-0 lg:end-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
+  class="fixed top-0 end-0 sm:end-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
 >
   <!-- Nothing paints until saved notification preferences are applied (see loadPreferences). -->
   {#each toastStore.preferencesLoaded ? toastStore.messages : [] as toast (toast.id)}
