@@ -28,6 +28,7 @@
   } from "../utils/audioIssueColumns";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
+  import LinkButton from "./LinkButton.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
   import AudioIssueContextMenu from "./AudioIssueContextMenu.svelte";
   import ColumnSelector from "./ColumnSelector.svelte";
@@ -389,6 +390,34 @@
       title={formatAudioIssueCell(item, col.key)}
     >
       {formatAudioIssueCell(item, col.key)}
+    </div>
+  {:else if col.key === "artist" && item.song.artist?.trim()}
+    {@const artist = item.song.artist.trim()}
+    <div class="min-w-0 pe-3 flex">
+      <LinkButton
+        onclick={(e) => {
+          e.stopPropagation();
+          navigationStore.viewArtist(artist);
+        }}
+        class="text-xs text-brand-text-primary truncate min-w-0 max-w-full"
+        title={i18n.t("collection.filterByArtist", { artist })}
+      >
+        {artist}
+      </LinkButton>
+    </div>
+  {:else if col.key === "album" && item.song.album?.trim()}
+    {@const album = item.song.album.trim()}
+    <div class="min-w-0 pe-3 flex">
+      <LinkButton
+        onclick={(e) => {
+          e.stopPropagation();
+          navigationStore.viewAlbum(album, item.song.id);
+        }}
+        class="text-xs text-brand-text-primary truncate min-w-0 max-w-full"
+        title={i18n.t("collection.filterByAlbum", { album })}
+      >
+        {album}
+      </LinkButton>
     </div>
   {:else}
     <div
