@@ -1491,14 +1491,18 @@ pub async fn preview_tag_cleanup(
     let library = song_ids.is_empty();
     let generation = TAG_CLEANUP_GENERATION.load(Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
+        let mut last_emit = std::time::Instant::now();
         tag_cleanup::preview(&db, &song_ids, |checked, total| {
             if !library {
                 return true;
             }
-            let _ = app.emit(
-                "tag-cleanup-progress",
-                serde_json::json!({ "checked": checked, "total": total }),
-            );
+            if checked == total || last_emit.elapsed() >= std::time::Duration::from_millis(200) {
+                last_emit = std::time::Instant::now();
+                let _ = app.emit(
+                    "tag-cleanup-progress",
+                    serde_json::json!({ "checked": checked, "total": total }),
+                );
+            }
             TAG_CLEANUP_GENERATION.load(Ordering::SeqCst) == generation
         })
     })

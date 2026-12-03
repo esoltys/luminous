@@ -25,16 +25,29 @@ class TagCleanupStore {
   reviewOpen = $state(false);
   removing = $state(false);
 
-  /** Opens the review and starts a fresh check, or shows the one already running. */
-  start() {
+  /** Opens the Clean Up Tags modal (confirmation prompt, live progress, or findings). */
+  open() {
     this.reviewOpen = true;
     if (this.checking) {
       tasksStore.clearTask(TASK_ID);
-      return;
+    } else if (!this.preview) {
+      this.error = null;
+      this.progress = null;
     }
+  }
+
+  /** Starts the library tag check in the background and closes the modal. */
+  startInBackground() {
+    this.reviewOpen = false;
+    if (this.checking) return;
     this.preview = null;
     this.error = null;
     this.progress = null;
+    tasksStore.startTask({
+      id: TASK_ID,
+      label: i18n.t("tagCleanup.checking"),
+      taskName: i18n.t("tagCleanup.title"),
+    });
     void this.check();
   }
 
@@ -56,6 +69,7 @@ class TagCleanupStore {
   /** Stops the running check and closes the review. */
   cancel() {
     invoke("cancel_tag_cleanup").catch(() => {});
+    tasksStore.clearTask(TASK_ID);
     this.reviewOpen = false;
   }
 

@@ -1082,6 +1082,7 @@ export const es = {
     fanartFetchAlbumCoverHint: "Obtén una carátula para los álbumes que no tienen una propia",
     fanartFetchDiscArt: "Imagen del disco",
     fanartFetchDiscArtHint: "Obtén la imagen del disco para añadirla a las carátulas del álbum",
+    pruneNothingFoundMsg: "No se encontraron canciones faltantes, carpetas vacías ni duplicados.",
     pruneCompleteMsg: "Canciones faltantes eliminadas: {count}",
     pruneCompleteMsgWithFolders:
       "Canciones faltantes eliminadas: {count}; carpetas vacías quitadas: {folders}",
@@ -2570,6 +2571,9 @@ export const es = {
     backgroundBtn: "Ejecutar en segundo plano",
     readyToReview: "Comprobación terminada. Canciones con etiquetas sobrantes: {count}",
     reviewBtn: "Revisar",
+    confirmMessage:
+      "Analiza tu biblioteca en segundo plano para buscar comentarios promocionales, avisos del codificador, datos de volumen de iTunes y etiquetas ID3v1 antiguas. El título, artista, álbum, letra, carátula y demás etiquetas principales nunca se modifican, y revisarás los resultados antes de eliminar nada.",
+    confirmBtn: "Comprobar etiquetas",
   },
   organizer: {
     chipAlbumArtist: "Artista del álbum",
@@ -3388,6 +3392,7 @@ export const es = {
     confirmFixAudioSingleMessage: '¿Reparar "{title}"?',
     confirmFixTrashNote: "Los archivos originales se mueven a la Papelera.",
     repairingProgress: "Reparando archivos de audio",
+    reverifyingProgress: "Volviendo a verificar archivos de audio",
     fixRequiresFfmpegTooltip:
       "Instala o configura FFmpeg en Configuración → Integraciones para reparar este problema",
     caveat_checksum_mismatch:

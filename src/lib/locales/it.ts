@@ -1083,6 +1083,7 @@ export const it = {
     fanartFetchAlbumCoverHint: "Recupera una copertina per gli album che non ne hanno una propria",
     fanartFetchDiscArt: "Immagine del disco",
     fanartFetchDiscArtHint: "Recupera l'immagine del disco da aggiungere alle copertine dell'album",
+    pruneNothingFoundMsg: "Nessun brano mancante, cartella vuota o duplicato trovato.",
     pruneCompleteMsg: "Pulizia completata: {count} brani mancanti",
     pruneCompleteMsgWithFolders:
       "Pulizia completata: {count} brani mancanti e {folders} cartelle vuote rimosse",
@@ -2569,6 +2570,9 @@ export const it = {
     backgroundBtn: "Esegui in background",
     readyToReview: "Controllo completato. Brani con tag superflui: {count}",
     reviewBtn: "Esamina",
+    confirmMessage:
+      "Analizza la libreria in background per individuare commenti promozionali, banner dell'encoder, dati di volume iTunes e vecchi tag ID3v1. Titolo, artista, album, testi, copertina e gli altri tag principali non vengono mai modificati, e potrai esaminare i risultati prima di rimuovere qualsiasi elemento.",
+    confirmBtn: "Controlla i tag",
   },
   organizer: {
     chipAlbumArtist: "Artista dell'album",
@@ -3381,6 +3385,7 @@ export const it = {
     confirmFixAudioSingleMessage: 'Riparare "{title}"?',
     confirmFixTrashNote: "I file originali vengono spostati nel Cestino.",
     repairingProgress: "Riparazione dei file audio",
+    reverifyingProgress: "Nuova verifica dei file audio",
     fixRequiresFfmpegTooltip:
       "Installa o configura FFmpeg in Impostazioni → Integrazioni per riparare questo problema",
     caveat_checksum_mismatch:

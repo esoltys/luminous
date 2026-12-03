@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, waitFor, fireEvent } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { organizeStore } from "../stores/organizer.svelte";
+import { toastStore } from "../stores/toast.svelte";
 import OrganizeView from "./OrganizeView.svelte";
 
 vi.mock("svelte-virtual-list-ts", async () => {
@@ -327,5 +328,33 @@ describe("OrganizeView header status", () => {
 
     expect(await findByText("Clean Up Library")).toBeInTheDocument();
     expect(await findByText("Clean Up Tags…")).toBeInTheDocument();
+  });
+
+  it("shows a natural message when Clean Up Library finds nothing to clean", async () => {
+    toastStore.messages = [];
+    vi.mocked(invoke).mockImplementation((cmd: string) => {
+      if (cmd === "prune_missing_songs") {
+        return Promise.resolve({
+          deleted_songs: 0,
+          removed_folders: 0,
+          merged_duplicates: 0,
+        });
+      }
+      return defaultInvokeHandler(cmd);
+    });
+
+    const { findByTitle, findByText } = render(OrganizeView);
+    const moreBtn = await findByTitle("More actions");
+    await fireEvent.click(moreBtn);
+    await fireEvent.click(await findByText("Clean Up Library"));
+
+    await waitFor(() => {
+      expect(toastStore.messages).toContainEqual(
+        expect.objectContaining({
+          text: "No missing songs, empty folders, or duplicates found.",
+          variant: "info",
+        }),
+      );
+    });
   });
 });

@@ -1052,6 +1052,7 @@ export const hi = {
     fanartFetchAlbumCoverHint: "उन एल्बम के लिए कवर लाएँ जिनका अपना कोई कवर नहीं है",
     fanartFetchDiscArt: "डिस्क आर्ट",
     fanartFetchDiscArtHint: "एल्बम के आर्टवर्क में जोड़ने के लिए डिस्क आर्ट लाएँ",
+    pruneNothingFoundMsg: "कोई अनुपलब्ध गीत, खाली फ़ोल्डर या डुप्लिकेट नहीं मिला।",
     pruneCompleteMsg: "अनुपलब्ध गीत साफ़ किए गए: {count}",
     pruneCompleteMsgWithFolders: "अनुपलब्ध गीत साफ़ किए गए: {count}; हटाए गए खाली फ़ोल्डर: {folders}",
     pruneCompleteMsgWithDuplicates:
@@ -2481,6 +2482,9 @@ export const hi = {
     backgroundBtn: "पृष्ठभूमि में चलाएँ",
     readyToReview: "टैग जाँच पूर्ण। अनावश्यक टैग वाले गीत: {count}",
     reviewBtn: "समीक्षा करें",
+    confirmMessage:
+      "प्रचार टिप्पणियों, एनकोडर बैनर, iTunes वॉल्यूम डेटा और पुराने ID3v1 टैग के लिए पृष्ठभूमि में अपनी लाइब्रेरी स्कैन करें। शीर्षक, कलाकार, एल्बम, गीत के बोल, कवर आर्ट और अन्य मुख्य टैग कभी नहीं बदले जाते, और कुछ भी हटाने से पहले आप सभी परिणाम देख सकेंगे।",
+    confirmBtn: "टैग जाँचें",
   },
   organizer: {
     chipAlbumArtist: "एल्बम कलाकार",
@@ -3270,6 +3274,7 @@ export const hi = {
     confirmFixAudioSingleMessage: '"{title}" की मरम्मत करें?',
     confirmFixTrashNote: "मूल फ़ाइलें ट्रैश में ले जाई जाती हैं।",
     repairingProgress: "ऑडियो फ़ाइलों की मरम्मत की जा रही है",
+    reverifyingProgress: "ऑडियो फ़ाइलों की पुनः जाँच की जा रही है",
     fixRequiresFfmpegTooltip:
       "इस समस्या को ठीक करने के लिए सेटिंग्स → एकीकरण में FFmpeg इंस्टॉल या कॉन्फ़िगर करें",
     caveat_checksum_mismatch:

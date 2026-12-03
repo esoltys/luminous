@@ -1077,6 +1077,7 @@ export const ptBR = {
     fanartFetchAlbumCoverHint: "Busca uma capa para álbuns que não tenham uma própria",
     fanartFetchDiscArt: "Arte do disco",
     fanartFetchDiscArtHint: "Busca arte do disco para adicionar às imagens do álbum",
+    pruneNothingFoundMsg: "Nenhuma música ausente, pasta vazia ou duplicata encontrada.",
     pruneCompleteMsg: "Músicas ausentes removidas: {count}",
     pruneCompleteMsgWithFolders:
       "Músicas ausentes removidas: {count}; pastas vazias removidas: {folders}",
@@ -2552,6 +2553,9 @@ export const ptBR = {
     backgroundBtn: "Executar em segundo plano",
     readyToReview: "Verificação de tags concluída. Músicas com lixo: {count}",
     reviewBtn: "Revisar",
+    confirmMessage:
+      "Analise sua biblioteca em segundo plano em busca de comentários promocionais, banners de codificador, dados de volume do iTunes e tags ID3v1 antigas. Título, artista, álbum, letras, capa e outras tags principais nunca são alterados, e você revisará tudo antes que algo seja removido.",
+    confirmBtn: "Verificar tags",
   },
   organizer: {
     chipAlbumArtist: "Artista do álbum",
@@ -3364,6 +3368,7 @@ export const ptBR = {
     confirmFixAudioSingleMessage: 'Reparar "{title}"?',
     confirmFixTrashNote: "Os arquivos originais são movidos para a Lixeira.",
     repairingProgress: "Reparando arquivos de áudio",
+    reverifyingProgress: "Verificando novamente os arquivos de áudio",
     fixRequiresFfmpegTooltip:
       "Instale ou configure o FFmpeg em Configurações → Integrações para reparar este problema",
     caveat_checksum_mismatch:

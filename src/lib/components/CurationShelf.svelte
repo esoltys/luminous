@@ -194,19 +194,63 @@
     }
   }
 
+  const AUDIO_REVERIFY_TASK_ID = "audio-health-reverify";
+  const AUDIO_REPAIR_TASK_ID = "audio-health-repair";
+
+  async function runAudioTask(opts: {
+    id: string;
+    label: string;
+    total: number;
+    progressEvent: string;
+    errorFallback: string;
+    run: () => Promise<string | { failMessage: string }>;
+  }) {
+    tasksStore.startTask({
+      id: opts.id,
+      label: opts.label,
+      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance"),
+      total: opts.total,
+    });
+    let unlisten: (() => void) | undefined;
+    try {
+      unlisten = await listen<{ done: number; total: number }>(opts.progressEvent, (event) => {
+        tasksStore.updateTask(opts.id, {
+          current: event.payload.done,
+          total: event.payload.total,
+        });
+      });
+      const outcome = await opts.run();
+      if (typeof outcome === "string") {
+        tasksStore.completeTask(opts.id, outcome);
+      } else {
+        tasksStore.failTask(opts.id, outcome.failMessage);
+      }
+      await fetchOverview();
+      onChanged?.();
+    } catch (err) {
+      console.error(`${opts.errorFallback}:`, err);
+      tasksStore.failTask(opts.id, opts.errorFallback);
+    } finally {
+      unlisten?.();
+    }
+  }
+
   async function handleReverifyAudioIssues(songIds: number[]) {
-    if (songIds.length === 0 || isReverifying) return;
+    const uniqueIds = [...new Set(songIds)];
+    if (uniqueIds.length === 0 || isReverifying) return;
     isReverifying = true;
     try {
-      await runTriageAction(
-        "Failed to re-verify audio issues:",
-        "curation.reverifyError",
-        "Failed to re-verify selected tracks",
-        async () => {
-          const count = await invoke<number>("reverify_audio_issues", { songIds });
-          toastStore.show(i18n.plural("curation.reverifiedCount", count, { count }), "success");
+      await runAudioTask({
+        id: AUDIO_REVERIFY_TASK_ID,
+        label: i18n.t("curation.reverifyingProgress", {}, "Re-verifying audio files"),
+        total: uniqueIds.length,
+        progressEvent: "audio-reverify-progress",
+        errorFallback: i18n.t("curation.reverifyError", {}, "Failed to re-verify selected tracks"),
+        run: async () => {
+          const count = await invoke<number>("reverify_audio_issues", { songIds: uniqueIds });
+          return i18n.plural("curation.reverifiedCount", count, { count });
         },
-      );
+      });
     } finally {
       isReverifying = false;
     }
@@ -296,75 +340,52 @@
     pendingFixSongs = uniqueSongs;
   }
 
-  const AUDIO_REPAIR_TASK_ID = "audio-health-repair";
-
   async function handleConfirmFix() {
     const songs = pendingFixSongs;
     if (!songs || songs.length === 0 || isFixing) return;
     pendingFixSongs = null;
     isFixing = true;
-    tasksStore.startTask({
-      id: AUDIO_REPAIR_TASK_ID,
-      label: i18n.t("curation.repairingProgress", {}, "Repairing audio files"),
-      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance"),
-      total: songs.length,
-    });
-    const unlisten = await listen<{ done: number; total: number }>(
-      "audio-repair-progress",
-      (event) => {
-        tasksStore.updateTask(AUDIO_REPAIR_TASK_ID, {
-          current: event.payload.done,
-          total: event.payload.total,
-        });
-      },
-    );
     try {
-      const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
-        songIds: songs.map((s) => s.id),
+      await runAudioTask({
+        id: AUDIO_REPAIR_TASK_ID,
+        label: i18n.t("curation.repairingProgress", {}, "Repairing audio files"),
+        total: songs.length,
+        progressEvent: "audio-repair-progress",
+        errorFallback: i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+        run: async () => {
+          const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
+            songIds: songs.map((s) => s.id),
+          });
+          selectedAudioIssueKeys = new Set();
+          if (report.reclassified_count > 0) {
+            toastStore.show(
+              i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
+                count: report.reclassified_count,
+              }),
+              "info",
+            );
+          }
+          if (report.errors.length > 0) {
+            return {
+              failMessage:
+                report.fixed_ids.length > 0
+                  ? i18n.t(
+                      "curation.fixPartialError",
+                      { fixed: report.fixed_ids.length, failed: report.errors.length },
+                      `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
+                    )
+                  : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+            };
+          }
+          if (report.fixed_ids.length > 0) {
+            return i18n.plural("curation.fixedCount", report.fixed_ids.length, {
+              count: report.fixed_ids.length,
+            });
+          }
+          return i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair");
+        },
       });
-      selectedAudioIssueKeys = new Set();
-      if (report.errors.length > 0) {
-        tasksStore.failTask(
-          AUDIO_REPAIR_TASK_ID,
-          report.fixed_ids.length > 0
-            ? i18n.t(
-                "curation.fixPartialError",
-                { fixed: report.fixed_ids.length, failed: report.errors.length },
-                `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
-              )
-            : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
-        );
-      } else if (report.fixed_ids.length > 0) {
-        tasksStore.completeTask(
-          AUDIO_REPAIR_TASK_ID,
-          i18n.plural("curation.fixedCount", report.fixed_ids.length, {
-            count: report.fixed_ids.length,
-          }),
-        );
-      } else {
-        tasksStore.completeTask(
-          AUDIO_REPAIR_TASK_ID,
-          i18n.t("curation.fixNothingToFix", {}, "No fixable files needed repair"),
-        );
-      }
-      if (report.reclassified_count > 0) {
-        toastStore.show(
-          i18n.plural("curation.fixRefusedCorrupt", report.reclassified_count, {
-            count: report.reclassified_count,
-          }),
-          "info",
-        );
-      }
-      await fetchOverview();
-      onChanged?.();
-    } catch (err) {
-      console.error("Failed to repair audio files:", err);
-      tasksStore.failTask(
-        AUDIO_REPAIR_TASK_ID,
-        i18n.t("curation.fixError", {}, "Failed to repair selected files"),
-      );
     } finally {
-      unlisten();
       isFixing = false;
     }
   }

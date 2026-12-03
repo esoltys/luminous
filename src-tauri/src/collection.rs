@@ -1024,7 +1024,8 @@ impl CollectionScanner {
     /// Also sweeps every watched directory for empty folders and removes them.
     ///
     /// When `force` is false, evaluates the mass-removal safeguard (#1582). If missing tracks
-    /// exceed the threshold (e.g. unmounted drive), pruning aborts and returns `blocked_incident`.
+    /// exceed the threshold (e.g. unmounted drive), pruning aborts and returns `blocked_incident`
+    /// along with `quarantined_incidents` for registry registration.
     /// When `force` is true, bypasses the safeguard and executes the deletion.
     pub fn prune_missing_songs_ext(&self, force: bool) -> Result<PruneResult> {
         let merged_duplicates = self.merge_duplicate_songs()?;
@@ -1072,15 +1073,23 @@ impl CollectionScanner {
         // Safety invariant: never delete a WebDAV song that belongs to an active server
         to_delete.retain(|&id| !active_webdav_song_ids.contains(&id));
 
+        let mut quarantined_incidents: Vec<safeguard::MassRemovalIncidentContext> = Vec::new();
         let blocked_incident = if !force {
-            let verdict = safeguard::evaluate_missing_tracks(&conn, &to_delete, false)?;
+            let mut verdict = safeguard::evaluate_missing_tracks(&conn, &to_delete, false)?;
             if !verdict.is_all_safe() {
                 log::warn!(
                     "Explicit prune encountered mass-removal safeguard ({} track(s) protected across {} incident(s))",
                     verdict.blocked_ids.len(),
                     verdict.incidents.len()
                 );
-                to_delete = verdict.safe_ids;
+                to_delete = std::mem::take(&mut verdict.safe_ids);
+                for incident in &verdict.incidents {
+                    let missing_song_ids = verdict.blocked_ids_for_incident(&incident.id);
+                    quarantined_incidents.push(safeguard::MassRemovalIncidentContext {
+                        incident: incident.clone(),
+                        missing_song_ids,
+                    });
+                }
                 verdict.incidents.into_iter().next()
             } else {
                 None
@@ -1108,6 +1117,7 @@ impl CollectionScanner {
             removed_folders,
             merged_duplicates,
             blocked_incident,
+            quarantined_incidents,
         })
     }
 
@@ -5661,6 +5671,61 @@ mod tests {
         assert_eq!(remaining_count, 0, "database should now have 0 tracks");
 
         let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn test_prune_missing_songs_ext_quarantines_for_resolution() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_safeguard_prune_registry_test_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        let watched_dir = temp_dir.join("music");
+        std::fs::create_dir_all(&watched_dir).unwrap();
+        conn.execute(
+            "INSERT INTO directories (path) VALUES (?1)",
+            params![watched_dir.to_string_lossy().to_string()],
+        )
+        .unwrap();
+
+        for i in 0..15 {
+            let p = watched_dir.join(format!("track_{i}.flac"));
+            let song = Song {
+                path: Some(p.to_string_lossy().to_string()),
+                title: Some(format!("Track {i}")),
+                source: SongSource::LocalFile,
+                ..Default::default()
+            };
+            upsert_song(&conn, &song).unwrap();
+        }
+
+        let scanner = CollectionScanner::new(db.clone());
+        let pruned = scanner.prune_missing_songs_ext(false).unwrap();
+        let blocked = pruned
+            .blocked_incident
+            .expect("safeguard must return a blocked incident");
+        assert_eq!(pruned.quarantined_incidents.len(), 1);
+        assert_eq!(pruned.quarantined_incidents[0].incident.id, blocked.id);
+        assert_eq!(pruned.quarantined_incidents[0].missing_song_ids.len(), 15);
+
+        let mut registry = MassRemovalRegistry::new();
+        for ctx in pruned.quarantined_incidents {
+            registry.register(ctx.incident, ctx.missing_song_ids);
+        }
+
+        let ctx = registry
+            .remove(&blocked.id)
+            .expect("blocked incident must be registered for resolve_mass_removal");
+        let deleted = scanner.delete_songs_by_id(&ctx.missing_song_ids).unwrap();
+        assert_eq!(deleted, 15);
+
+        let remaining_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM songs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(remaining_count, 0, "all quarantined songs must be deleted");
     }
 
     #[test]

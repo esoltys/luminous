@@ -64,6 +64,15 @@
   let preview = $derived(library ? tagCleanupStore.preview : ownPreview);
   let errorMsg = $derived(library ? tagCleanupStore.error : ownError);
   let progress = $derived(library ? tagCleanupStore.progress : null);
+  let checking = $derived(library ? tagCleanupStore.checking : false);
+
+  type DialogViewState = "error" | "confirm" | "checking" | "empty" | "findings";
+  let viewState = $derived.by<DialogViewState>(() => {
+    if (errorMsg) return "error";
+    if (library && !checking && !preview) return "confirm";
+    if (!preview) return "checking";
+    return preview.songs.length === 0 ? "empty" : "findings";
+  });
   /** Keys of groups the user unticked; every other group is removed. */
   let kept = $state<Record<string, boolean>>({});
 
@@ -147,12 +156,16 @@
   </div>
 
   <div class="flex-1 overflow-y-auto p-6 max-h-[calc(100vh-200px)] text-xs">
-    {#if errorMsg}
+    {#if viewState === "error"}
       <div class="py-10 flex flex-col items-center gap-3 text-center">
         <AlertTriangle class="w-8 h-8 text-brand-text-primary" />
         <p class="text-brand-text-primary">{i18n.t("tagCleanup.failedPrefix")}{errorMsg}</p>
       </div>
-    {:else if !preview}
+    {:else if viewState === "confirm"}
+      <p class="text-brand-text-secondary leading-relaxed">
+        {i18n.t("tagCleanup.confirmMessage")}
+      </p>
+    {:else if viewState === "checking"}
       <div class="py-12 flex flex-col items-center justify-center gap-3">
         <LoadingSpinner
           label={progress
@@ -164,7 +177,7 @@
           size="sm"
         />
       </div>
-    {:else if preview.songs.length === 0}
+    {:else if viewState === "empty"}
       <p class="py-10 text-center text-brand-text-secondary">{i18n.t("tagCleanup.nothingFound")}</p>
     {:else}
       <p class="text-brand-text-secondary mb-4">{i18n.t("tagCleanup.intro")}</p>
@@ -221,14 +234,21 @@
   <div
     class="h-16 flex items-center justify-end gap-2 px-6 border-t border-brand-border shrink-0 bg-brand-main"
   >
-    {#if preview && preview.songs.length > 0}
+    {#if viewState === "findings"}
       <Button onclick={onClose} variant="secondary" size="sm">
         {i18n.t("tagCleanup.cancelBtn")}
       </Button>
       <Button onclick={handleApply} disabled={selectedCount === 0} variant="primary" size="sm">
         {i18n.t("tagCleanup.removeBtn")}
       </Button>
-    {:else if library && !preview && !errorMsg}
+    {:else if viewState === "confirm"}
+      <Button onclick={onClose} variant="secondary" size="sm">
+        {i18n.t("tagCleanup.cancelBtn")}
+      </Button>
+      <Button onclick={() => tagCleanupStore.startInBackground()} variant="primary" size="sm">
+        {i18n.t("tagCleanup.confirmBtn")}
+      </Button>
+    {:else if viewState === "checking" && library}
       <Button onclick={() => tagCleanupStore.cancel()} variant="secondary" size="sm">
         {i18n.t("tagCleanup.cancelBtn")}
       </Button>

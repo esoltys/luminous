@@ -1085,6 +1085,7 @@ export const de = {
     fanartFetchAlbumCoverHint: "Ein Cover für Alben abrufen, die kein eigenes haben",
     fanartFetchDiscArt: "Disc-Grafik",
     fanartFetchDiscArtHint: "Disc-Grafiken abrufen und zu den Covern des Albums hinzufügen",
+    pruneNothingFoundMsg: "Keine fehlenden Titel, leeren Ordner oder Duplikate gefunden.",
     pruneCompleteMsg: "{count} fehlende Titel bereinigt",
     pruneCompleteMsgWithFolders:
       "{count} fehlende Titel bereinigt und {folders} leere Ordner entfernt",
@@ -2580,6 +2581,9 @@ export const de = {
     backgroundBtn: "Im Hintergrund ausführen",
     readyToReview: "Tag-Prüfung abgeschlossen. Titel mit überflüssigen Tags: {count}",
     reviewBtn: "Überprüfen",
+    confirmMessage:
+      "Durchsuchen Sie Ihre Mediathek im Hintergrund nach Werbekommentaren, Encoder-Hinweisen, iTunes-Lautstärkedaten und alten ID3v1-Tags. Titel, Interpret, Album, Liedtext, Cover und andere Kerndaten bleiben unverändert, und Sie prüfen alle Funde, bevor etwas entfernt wird.",
+    confirmBtn: "Tags prüfen",
   },
   organizer: {
     chipAlbumArtist: "Albuminterpret",
@@ -3396,6 +3400,7 @@ export const de = {
     confirmFixAudioSingleMessage: "„{title}“ reparieren?",
     confirmFixTrashNote: "Originaldateien werden in den Papierkorb verschoben.",
     repairingProgress: "Audiodateien werden repariert",
+    reverifyingProgress: "Audiodateien werden erneut geprüft",
     fixRequiresFfmpegTooltip:
       "Installieren oder konfigurieren Sie FFmpeg unter Einstellungen → Integrationen, um dieses Problem zu beheben",
     caveat_checksum_mismatch:
