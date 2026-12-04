@@ -941,7 +941,7 @@ export const es = {
     addonOwned: "Adquirido",
     addonTryAgain: "Intentar de nuevo",
     addonDescriptionMothman:
-      "Un pequeño críptido baila en la parte superior de la barra del reproductor.",
+      "Un pequeño críptido baila en la parte superior de la barra del reproductor. Actualizado para adaptarse a tu tema de color.",
     addonDescriptionGiftWrap: "Envuelve tu tema con cinta, lazo y papel de regalo a juego.",
     addonDescriptionSnowFalling:
       "Cae nieve por arriba y se acumula sobre la barra del reproductor.",

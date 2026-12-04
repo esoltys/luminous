@@ -860,7 +860,8 @@ export const zhHans = {
     addonDownloading: "正在下载…",
     addonOwned: "已拥有",
     addonTryAgain: "重试",
-    addonDescriptionMothman: "一只小小的神秘生物会在播放栏上方欢快起舞。",
+    addonDescriptionMothman:
+      "一只小小的神秘生物会在播放栏上方欢快起舞。已更新为可自适应你的配色主题。",
     addonDescriptionGiftWrap: "用与当前主题配色相配的丝带、蝴蝶结和包装纸装点界面。",
     addonDescriptionSnowFalling: "雪花从顶部飘落，并在播放栏上方堆积。",
     addonDescriptionSnowflake: "随主题配色的雪花纹理铺满各个区域背景。",

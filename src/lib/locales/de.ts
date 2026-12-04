@@ -945,7 +945,8 @@ export const de = {
     addonDownloading: "Wird heruntergeladen …",
     addonOwned: "Im Besitz",
     addonTryAgain: "Erneut versuchen",
-    addonDescriptionMothman: "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste.",
+    addonDescriptionMothman:
+      "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste. Aktualisiert, um sich deinem Farbthema anzupassen.",
     addonDescriptionGiftWrap:
       "Verpackt dein Thema mit passendem Band, Schleife und Geschenkpapier.",
     addonDescriptionSnowFalling:

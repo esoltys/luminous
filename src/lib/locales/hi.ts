@@ -916,7 +916,8 @@ export const hi = {
     addonDownloading: "डाउनलोड हो रहा है…",
     addonOwned: "स्वामित्व में",
     addonTryAgain: "पुनः प्रयास करें",
-    addonDescriptionMothman: "एक छोटा-सा क्रिप्टिड प्लेयर बार के ऊपर नाचता है।",
+    addonDescriptionMothman:
+      "एक छोटा-सा क्रिप्टिड प्लेयर बार के ऊपर नाचता है। आपकी कलर थीम के अनुसार ढलने के लिए अपडेट किया गया।",
     addonDescriptionGiftWrap: "आपकी थीम को मेल खाते रिबन, बो और गिफ्ट रैप से सजाता है।",
     addonDescriptionSnowFalling: "ऊपर से बर्फ गिरती है और प्लेयर बार के ऊपर जमती है।",
     addonDescriptionSnowflake: "थीम के रंगों वाले स्नोफ्लेक पैटर्न हर हिस्से की पृष्ठभूमि भरते हैं।",

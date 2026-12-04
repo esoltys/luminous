@@ -1028,7 +1028,8 @@ export const ru = {
     addonDownloading: "Скачивание…",
     addonOwned: "Куплено",
     addonTryAgain: "Повторить",
-    addonDescriptionMothman: "Крошечный криптид пляшет по верхнему краю панели проигрывателя.",
+    addonDescriptionMothman:
+      "Крошечный криптид пляшет по верхнему краю панели проигрывателя. Обновлено для адаптации к вашей цветовой теме.",
     addonDescriptionGiftWrap: "Оборачивает тему в подходящую ленту, бант и подарочную бумагу.",
     addonDescriptionSnowFalling: "Снег падает сверху и ложится на панель проигрывателя.",
     addonDescriptionSnowflake: "Узоры из снежинок в цветах темы заполняют фон областей.",

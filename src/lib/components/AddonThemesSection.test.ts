@@ -68,7 +68,11 @@ describe("AddonThemesSection.svelte", () => {
 
     const card = await findByRole("button", { name: /Mothman/ });
     expect(card).toHaveAttribute("aria-pressed", "false");
-    await fireEvent.click(getByText("A tiny cryptid dances along the top of the player bar."));
+    await fireEvent.click(
+      getByText(
+        "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
+      ),
+    );
     expect(setOverlaySpy).toHaveBeenCalledWith("mothman");
   });
 

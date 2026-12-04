@@ -1024,7 +1024,8 @@ export const uk = {
     addonDownloading: "Завантаження…",
     addonOwned: "Придбано",
     addonTryAgain: "Повторити",
-    addonDescriptionMothman: "Крихітний криптид танцює вздовж верхнього краю панелі плеєра.",
+    addonDescriptionMothman:
+      "Крихітний криптид танцює вздовж верхнього краю панелі плеєра. Оновлено для адаптації до вашої кольорової теми.",
     addonDescriptionGiftWrap: "Загортає тему у відповідну стрічку, бант і подарунковий папір.",
     addonDescriptionSnowFalling: "Сніг падає згори та лягає на панель плеєра.",
     addonDescriptionSnowflake: "Візерунки зі сніжинок у кольорах теми заповнюють фон областей.",

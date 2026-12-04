@@ -937,7 +937,7 @@ export const ptBR = {
     addonOwned: "Adquirido",
     addonTryAgain: "Tentar novamente",
     addonDescriptionMothman:
-      "Uma pequena criatura misteriosa dança no topo da barra de reprodução.",
+      "Uma pequena criatura misteriosa dança no topo da barra de reprodução. Atualizado para se adaptar ao seu tema de cores.",
     addonDescriptionGiftWrap: "Embrulha seu tema com fita, laço e papel de presente combinando.",
     addonDescriptionSnowFalling: "A neve cai no topo e se acumula sobre a barra de reprodução.",
     addonDescriptionSnowflake: "Padrões de flocos de neve tingidos preenchem o fundo de cada área.",

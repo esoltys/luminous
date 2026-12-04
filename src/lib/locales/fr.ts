@@ -952,7 +952,8 @@ export const fr: DeepStringRecord<typeof en> = {
     addonDownloading: "Téléchargement…",
     addonOwned: "Obtenu",
     addonTryAgain: "Réessayer",
-    addonDescriptionMothman: "Un minuscule cryptide danse en haut de la barre de lecture.",
+    addonDescriptionMothman:
+      "Un minuscule cryptide danse en haut de la barre de lecture. Mis à jour pour s'adapter à votre thème de couleurs.",
     addonDescriptionGiftWrap:
       "Enveloppe votre thème d'un ruban, d'un nœud et de papier cadeau assortis.",
     addonDescriptionSnowFalling: "La neige tombe en haut et s'accumule sur la barre de lecture.",

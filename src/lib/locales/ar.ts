@@ -1095,7 +1095,8 @@ export const ar = {
     addonDownloading: "جارٍ التنزيل…",
     addonOwned: "مملوكة",
     addonTryAgain: "إعادة المحاولة",
-    addonDescriptionMothman: "مخلوق غامض صغير يرقص على طول الحافة العلوية لشريط المشغل.",
+    addonDescriptionMothman:
+      "مخلوق غامض صغير يرقص على طول الحافة العلوية لشريط المشغل. تم تحديثه ليتكيف مع سمة ألوانك.",
     addonDescriptionGiftWrap: "يغلف السمة بشريط وعقدة وورق هدايا متناسق مع ألوانها.",
     addonDescriptionSnowFalling: "يتساقط الثلج من الأعلى ويتراكم فوق شريط المشغل.",
     addonDescriptionSnowflake: "أنماط رقاقات ثلج بألوان السمة تملأ خلفية كل منطقة.",

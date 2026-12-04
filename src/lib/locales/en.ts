@@ -920,7 +920,8 @@ export const en = {
     addonDownloading: "Downloading…",
     addonOwned: "Owned",
     addonTryAgain: "Try Again",
-    addonDescriptionMothman: "A tiny cryptid dances along the top of the player bar.",
+    addonDescriptionMothman:
+      "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
     addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",
     addonDescriptionSnowFalling: "Snow falls along the top and drifts across the player bar.",
     addonDescriptionSnowflake: "Tinted snowflake patterns fill the background of every area.",
