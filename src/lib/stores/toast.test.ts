@@ -137,7 +137,7 @@ describe("ToastStore notification preferences", () => {
   it("tags plain toasts as confirmations and channel toasts with the channel's type", () => {
     toastStore.show("Added to Queue");
     devices.show("Synced Walkman", "success");
-    toastStore.celebrate("Your Queue is done", "checks");
+    toastStore.celebrate("Welcome to Luminous!", "star");
     toastStore.startTask({ taskId: "scan", text: "Scanning" });
 
     expect(toastStore.messages.map((m) => m.type)).toEqual([
