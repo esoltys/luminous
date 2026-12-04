@@ -16,11 +16,13 @@ function setState(state: AddonState, error?: string) {
 
 describe("AddonThemesSection.svelte", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     addonsStore.statuses = {};
     addonsStore.themes = {};
     addonsStore.prices = {};
     themeStore.activeThemeId = "system";
+    themeStore.activeOverlayAddonId = null;
   });
 
   it("renders nothing while the Store is unavailable or has not reported yet", () => {
@@ -194,5 +196,41 @@ describe("AddonThemesSection.svelte", () => {
 
     await fireEvent.click(card);
     expect(setOverlaySpy).toHaveBeenCalledWith(null);
+  });
+
+  it("switches cleanly between a fixed add-on (Mothman) and an adaptive add-on", async () => {
+    addonsStore.applyEvent({ id: "mothman", state: "owned" });
+    addonsStore.register({
+      id: "mothman",
+      name: "Mothman",
+      overlayEntry: "overlay.html",
+      colors: {} as any,
+    });
+    addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });
+    addonsStore.register({
+      id: "gift-wrap",
+      name: "Gift Wrap",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+
+    await themeStore.setTheme("mothman");
+    expect(themeStore.activeAddon?.id).toBe("mothman");
+
+    const { container } = render(AddonThemesSection);
+    const giftWrapCard = container.querySelector(
+      '[data-addon-card="gift-wrap"]',
+    ) as HTMLButtonElement;
+    await fireEvent.click(giftWrapCard);
+    expect(themeStore.activeThemeId).toBe("system");
+    expect(themeStore.activeOverlayAddonId).toBe("gift-wrap");
+    expect(themeStore.activeAddon?.id).toBe("gift-wrap");
+
+    const mothmanCard = container.querySelector('[data-addon-card="mothman"]') as HTMLButtonElement;
+    await fireEvent.click(mothmanCard);
+    expect(themeStore.activeThemeId).toBe("mothman");
+    expect(themeStore.activeOverlayAddonId).toBeNull();
+    expect(themeStore.activeAddon?.id).toBe("mothman");
   });
 });

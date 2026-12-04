@@ -984,6 +984,13 @@ export class ThemeStore {
     if (this.isBuiltInThemeId(themeId) || this.addons.isUsable(themeId)) {
       this.pendingAddonThemeId = null;
       this.activeThemeId = themeId;
+      // Fixed (non-adaptive) add-on themes own the overlay slot, so clear any
+      // active adaptive overlay add-on when switching to one.
+      if (!this.isBuiltInThemeId(themeId) && !this.addons.themes[themeId]?.adaptToTheme) {
+        this.pendingOverlayAddonId = null;
+        this.activeOverlayAddonId = null;
+        void invoke("set_app_setting", { key: "active_overlay_addon_id", value: "" });
+      }
       this.applyActiveTheme();
       await invoke("set_app_setting", { key: "active_theme_id", value: themeId });
     }
@@ -991,10 +998,19 @@ export class ThemeStore {
 
   /**
    * Activates or clears a palette-adaptive add-on (`adaptToTheme: true`)
-   * without changing the user's selected colour theme (`activeThemeId`).
+   * without changing the user's selected colour theme (`activeThemeId`),
+   * unless `activeThemeId` is currently a fixed add-on theme (e.g. Mothman),
+   * in which case it falls back to `"system"` so the adaptive overlay can take
+   * over.
    */
   async setOverlayAddon(addonId: string | null) {
     if (addonId === null || this.addons.isUsable(addonId)) {
+      if (addonId !== null && !this.isBuiltInThemeId(this.activeThemeId)) {
+        this.pendingAddonThemeId = null;
+        this.activeThemeId = "system";
+        this.applyActiveTheme();
+        await invoke("set_app_setting", { key: "active_theme_id", value: "system" });
+      }
       this.pendingOverlayAddonId = null;
       this.activeOverlayAddonId = addonId;
       await invoke("set_app_setting", {
