@@ -2563,15 +2563,16 @@ export const es = {
     checking: "Comprobando etiquetas…",
     checkingProgress: "Comprobando etiquetas… {checked} de {total}",
     intro:
-      "Desmarca lo que quieras conservar. El título, el artista, el álbum, la letra, la carátula y las demás etiquetas principales nunca se modifican.",
+      "Desmarca lo que quieras conservar. El título, el artista, el álbum, la carátula y las demás etiquetas principales nunca se modifican.",
     nothingFound: "No se encontraron etiquetas sobrantes.",
     skipped:
       "Canciones que no se pudieron comprobar (hoja CUE, archivos remotos o ilegibles): {count}",
-    kindPromoComment: "Comentario promocional",
+    kindPromoLink: "Enlace promocional",
     kindEncoder: "Codificador",
     kindEncodedBy: "Codificado por",
     kindItunesNormalization: "Datos de volumen de iTunes",
     kindId3v1Duplicate: "Etiqueta ID3v1 antigua",
+    kindRipSignature: "Firma de grupo de ripeo",
     itunesNormalizationDesc:
       "Datos de Sound Check de iTunes; Luminous mide el volumen por su cuenta",
     id3v1DuplicateDesc: "Repite la etiqueta principal y recorta los textos largos",
@@ -2587,7 +2588,7 @@ export const es = {
     readyToReview: "Comprobación terminada. Canciones con etiquetas sobrantes: {count}",
     reviewBtn: "Revisar",
     confirmMessage:
-      "Analiza tu biblioteca en segundo plano para buscar comentarios promocionales, avisos del codificador, datos de volumen de iTunes y etiquetas ID3v1 antiguas. El título, artista, álbum, letra, carátula y demás etiquetas principales nunca se modifican, y revisarás los resultados antes de eliminar nada.",
+      "Analiza tu biblioteca en segundo plano para buscar enlaces promocionales, avisos del codificador, firmas de grupos de ripeo, datos de volumen de iTunes y etiquetas ID3v1 antiguas. El título, artista, álbum, carátula y demás etiquetas principales nunca se modifican, y revisarás los resultados antes de eliminar nada.",
     confirmBtn: "Comprobar etiquetas",
   },
   organizer: {

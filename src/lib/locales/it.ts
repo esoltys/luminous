@@ -2564,15 +2564,16 @@ export const it = {
     checking: "Controllo dei tag…",
     checkingProgress: "Controllo dei tag… {checked} di {total}",
     intro:
-      "Togli la spunta a ciò che vuoi tenere. Titolo, artista, album, testo, copertina e gli altri tag principali non vengono mai modificati.",
+      "Togli la spunta a ciò che vuoi tenere. Titolo, artista, album, copertina e gli altri tag principali non vengono mai modificati.",
     nothingFound: "Nessun tag superfluo trovato.",
     skipped:
       "Brani che non è stato possibile controllare (file CUE, file remoti o illeggibili): {count}",
-    kindPromoComment: "Commento promozionale",
+    kindPromoLink: "Link promozionale",
     kindEncoder: "Codificatore",
     kindEncodedBy: "Codificato da",
     kindItunesNormalization: "Dati del volume di iTunes",
     kindId3v1Duplicate: "Vecchio tag ID3v1",
+    kindRipSignature: "Firma del gruppo di rip",
     itunesNormalizationDesc: "Dati Sound Check di iTunes; Luminous misura il volume da solo",
     id3v1DuplicateDesc: "Ripete il tag principale e tronca i testi lunghi",
     emptyValue: "Vuoto",
@@ -2587,7 +2588,7 @@ export const it = {
     readyToReview: "Controllo completato. Brani con tag superflui: {count}",
     reviewBtn: "Esamina",
     confirmMessage:
-      "Analizza la libreria in background per individuare commenti promozionali, banner dell'encoder, dati di volume iTunes e vecchi tag ID3v1. Titolo, artista, album, testi, copertina e gli altri tag principali non vengono mai modificati, e potrai esaminare i risultati prima di rimuovere qualsiasi elemento.",
+      "Analizza la libreria in background per individuare link promozionali, banner dell'encoder, firme di gruppi di rip, dati di volume iTunes e vecchi tag ID3v1. Titolo, artista, album, copertina e gli altri tag principali non vengono mai modificati, e potrai esaminare i risultati prima di rimuovere qualsiasi elemento.",
     confirmBtn: "Controlla i tag",
   },
   organizer: {

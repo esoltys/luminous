@@ -1486,7 +1486,12 @@ export interface CurationOverview {
 
 /** Kind of removable tag cruft (#1939); mirrors `luminous_metadata::CruftKind`. */
 export type CruftKind =
-  "promo_comment" | "encoder" | "encoded_by" | "itunes_normalization" | "id3v1_duplicate";
+  | "promo_link"
+  | "encoder"
+  | "encoded_by"
+  | "rip_signature"
+  | "itunes_normalization"
+  | "id3v1_duplicate";
 
 /** One removable tag field and its current value. */
 export interface CruftField {

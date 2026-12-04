@@ -75,7 +75,7 @@ fn preview_lists_cruft_skips_cue_tracks_and_apply_refreshes_comment() {
         vec![
             CruftKind::Encoder,
             CruftKind::ItunesNormalization,
-            CruftKind::PromoComment
+            CruftKind::PromoLink
         ]
     );
 

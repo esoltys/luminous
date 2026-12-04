@@ -2584,15 +2584,16 @@ export const frFR: DeepStringRecord<typeof en> = {
     checking: "Vérification des balises…",
     checkingProgress: "Vérification des balises… {checked} sur {total}",
     intro:
-      "Décochez ce que vous voulez garder. Le titre, l'artiste, l'album, les paroles, la pochette et les autres balises principales ne sont jamais modifiés.",
+      "Décochez ce que vous voulez garder. Le titre, l'artiste, l'album, la pochette et les autres balises principales ne sont jamais modifiés.",
     nothingFound: "Aucune balise superflue trouvée.",
     skipped:
       "Chansons qui n'ont pas pu être vérifiées (fiche CUE, fichiers distants ou illisibles) : {count}",
-    kindPromoComment: "Commentaire promotionnel",
+    kindPromoLink: "Lien promotionnel",
     kindEncoder: "Encodeur",
     kindEncodedBy: "Encodé par",
     kindItunesNormalization: "Données de volume iTunes",
     kindId3v1Duplicate: "Ancienne balise ID3v1",
+    kindRipSignature: "Signature de groupe de rip",
     itunesNormalizationDesc:
       "Données Sound Check d'iTunes ; Luminous mesure lui-même le volume sonore",
     id3v1DuplicateDesc: "Reprend la balise principale en tronquant les textes longs",
@@ -2608,7 +2609,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     readyToReview: "Vérification terminée. Chansons avec des balises superflues : {count}",
     reviewBtn: "Examiner",
     confirmMessage:
-      "Analysez votre bibliothèque en arrière-plan pour détecter les commentaires promotionnels, les bannières d'encodeur, les données de volume iTunes et les anciennes balises ID3v1. Le titre, l'artiste, l'album, les paroles, la pochette et les autres balises principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
+      "Analysez votre bibliothèque en arrière-plan pour détecter les liens promotionnels, les bannières d'encodeur, les signatures de groupes de rip, les données de volume iTunes et les anciennes balises ID3v1. Le titre, l'artiste, l'album, la pochette et les autres balises principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
     confirmBtn: "Vérifier les balises",
   },
   organizer: {

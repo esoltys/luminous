@@ -18,7 +18,7 @@ const preview: TagCleanupPreview = {
       title: "Airbag",
       artist: "Radiohead",
       fields: [
-        { kind: "promo_comment", value: "Downloaded from www.freemp3s.ru" },
+        { kind: "promo_link", value: "Downloaded from www.freemp3s.ru" },
         { kind: "encoder", value: "LAME 3.99r" },
       ],
     },
@@ -123,6 +123,31 @@ describe("TagCleanupDialog.svelte", () => {
         })),
       }),
     );
+  });
+
+  it("lists rip group signatures in their own section after encoded-by", async () => {
+    vi.mocked(invoke).mockResolvedValueOnce({
+      songs: [
+        {
+          song_id: 1,
+          title: "Song",
+          artist: "",
+          fields: [
+            { kind: "rip_signature", value: "PMEDIA" },
+            { kind: "encoded_by", value: "P.M.E.D.I.A" },
+          ],
+        },
+      ],
+      skipped: 0,
+    });
+    const { getByText } = render(TagCleanupDialog, { songIds: [1], onClose: vi.fn() });
+
+    await waitFor(() => expect(getByText("Rip group signature")).toBeInTheDocument());
+    expect(getByText("PMEDIA")).toBeInTheDocument();
+    expect(
+      getByText("Encoded by").compareDocumentPosition(getByText("Rip group signature")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("shows a description and waits for confirmation before checking the library", async () => {

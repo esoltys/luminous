@@ -1,9 +1,10 @@
 //! Tag clean-up: finding and removing metadata cruft (#1939).
 //!
 //! Cruft is metadata that describes how a file was made or where it was
-//! downloaded, not the recording: promotional URLs in comments, encoder
-//! banners, iTunes' `iTunNORM` volume blob, and an ID3v1 tag duplicating an
-//! ID3v2 one. [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
+//! downloaded, not the recording: promotional links in comments (or making up
+//! the whole of another field), encoder banners, rip-group signatures (#2596),
+//! iTunes' `iTunNORM` volume blob, and an ID3v1 tag duplicating an ID3v2 one.
+//! [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
 //! Both run the same classification over the file's native tags, so what the
 //! preview shows is exactly what the apply step can remove.
 //!
@@ -36,8 +37,10 @@ use std::path::Path;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CruftKind {
-    /// A comment that is mostly a URL, or a URL alongside a download/promo phrase.
-    PromoComment,
+    /// A comment that is mostly a URL, or a URL alongside a download/promo
+    /// phrase; or any other non-core field (lyrics included) that is nothing
+    /// but a URL and a few words.
+    PromoLink,
     /// The encoding software and its settings (e.g. "LAME 3.99r").
     Encoder,
     /// Who encoded the file, usually a rip group's signature.
@@ -47,6 +50,10 @@ pub enum CruftKind {
     /// An ID3v1 tag in a file that also has an ID3v2 tag. The value is a
     /// short summary of what the ID3v1 tag holds.
     Id3v1Duplicate,
+    /// A field whose whole value is a rip group's signature ("PMEDIA",
+    /// "P.M.E.D.I.A"), stamped into Comment, Copyright, credits, Work and the
+    /// like. Only fields no other kind claims, and never a core field.
+    RipSignature,
 }
 
 /// One removable field: its kind and its current value. Passing it back to
@@ -307,7 +314,29 @@ fn classify_comment(description: &str, text: &str) -> Option<CruftField> {
         return None;
     }
     if is_promotional(text) {
-        field(CruftKind::PromoComment, text)
+        field(CruftKind::PromoLink, text)
+    } else {
+        classify_other(text)
+    }
+}
+
+/// Whether a custom field name (ID3v2 `TXXX` description, Vorbis key, MP4
+/// freeform name) means "encoded by". ffmpeg writes `TXXX:encoded-by`.
+fn is_encoded_by_name(name: &str) -> bool {
+    ["encoded-by", "encodedby", "encoded_by", "encoded by"]
+        .iter()
+        .any(|n| name.eq_ignore_ascii_case(n))
+}
+
+/// Any text field no specific rule claims: cruft when its whole value is a
+/// rip-group signature or a bare link, tests that real text (lyrics included)
+/// can't pass. Each format's classifier keeps its core fields — title,
+/// artist, album and album artist — away from this, so they are never touched.
+fn classify_other(value: &str) -> Option<CruftField> {
+    if is_rip_signature(value) {
+        field(CruftKind::RipSignature, value)
+    } else if is_bare_link(value) {
+        field(CruftKind::PromoLink, value)
     } else {
         None
     }
@@ -316,11 +345,17 @@ fn classify_comment(description: &str, text: &str) -> Option<CruftField> {
 fn classify_id3v2(frame: &Frame<'_>) -> Option<CruftField> {
     match frame {
         Frame::Comment(comment) => classify_comment(&comment.description, &comment.content),
+        Frame::UnsynchronizedText(lyrics) => classify_other(&lyrics.content),
         Frame::Text(text) => match frame.id_str() {
             "TSSE" => field(CruftKind::Encoder, &text.value),
             "TENC" => field(CruftKind::EncodedBy, &text.value),
-            _ => None,
+            "TIT2" | "TPE1" | "TPE2" | "TALB" => None,
+            _ => classify_other(&text.value),
         },
+        Frame::UserText(text) if is_encoded_by_name(&text.description) => {
+            field(CruftKind::EncodedBy, &text.content)
+        }
+        Frame::UserText(text) => classify_other(&text.content),
         _ => None,
     }
 }
@@ -329,9 +364,10 @@ fn classify_vorbis(key: &str, value: &str) -> Option<CruftField> {
     match key.to_ascii_uppercase().as_str() {
         "COMMENT" | "DESCRIPTION" => classify_comment("", value),
         "ENCODER" => field(CruftKind::Encoder, value),
-        "ENCODED-BY" | "ENCODEDBY" | "ENCODED_BY" => field(CruftKind::EncodedBy, value),
+        k if is_encoded_by_name(k) => field(CruftKind::EncodedBy, value),
         "ITUNNORM" => field(CruftKind::ItunesNormalization, value),
-        _ => None,
+        "TITLE" | "ARTIST" | "ALBUM" | "ALBUMARTIST" | "ALBUM ARTIST" => None,
+        _ => classify_other(value),
     }
 }
 
@@ -340,10 +376,19 @@ fn classify_mp4(ident: &AtomIdent<'_>, text: &str) -> Option<CruftField> {
         AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => classify_comment("", text),
         AtomIdent::Fourcc([0xA9, b't', b'o', b'o']) => field(CruftKind::Encoder, text),
         AtomIdent::Fourcc([0xA9, b'e', b'n', b'c']) => field(CruftKind::EncodedBy, text),
+        AtomIdent::Fourcc(
+            [0xA9, b'n', b'a', b'm']
+            | [0xA9, b'A', b'R', b'T']
+            | [b'a', b'A', b'R', b'T']
+            | [0xA9, b'a', b'l', b'b'],
+        ) => None,
+        AtomIdent::Freeform { name, .. } if is_encoded_by_name(name) => {
+            field(CruftKind::EncodedBy, text)
+        }
         AtomIdent::Freeform { mean, name } if mean == "com.apple.iTunes" => {
             classify_comment(name, text)
         }
-        _ => None,
+        _ => classify_other(text),
     }
 }
 
@@ -352,8 +397,26 @@ fn classify_riff(key: &str, value: &str) -> Option<CruftField> {
         "ICMT" => classify_comment("", value),
         "ISFT" => field(CruftKind::Encoder, value),
         "ITCH" => field(CruftKind::EncodedBy, value),
-        _ => None,
+        "INAM" | "IART" | "IPRD" => None,
+        _ => classify_other(value),
     }
+}
+
+/// Rip groups whose signature is stamped across a release's tags, written in
+/// letters and digits only: [`is_rip_signature`] compares with case,
+/// punctuation, whitespace and emoji stripped, so "P.M.E.D.I.A" and
+/// "PMEDIA ⭐️" both match "PMEDIA".
+const RIP_SIGNATURES: &[&str] = &["PMEDIA"];
+
+/// A value is a rip signature when it is nothing but one, so a note that
+/// merely mentions the group is kept.
+fn is_rip_signature(text: &str) -> bool {
+    let normalized: String = text
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_uppercase)
+        .collect();
+    RIP_SIGNATURES.contains(&normalized.as_str())
 }
 
 /// Phrases that mark a comment containing a URL as an advert rather than a note.
@@ -384,11 +447,30 @@ const TLDS: &[&str] = &[
 /// download), not by a download site advertising itself.
 const ARTIST_SITES: &[&str] = &["bandcamp.com"];
 
-/// A comment is promotional when it contains a URL and either the URL is
-/// most of it (at most three other words) or it uses a download/promo phrase.
-/// A personal note that merely mentions a link is not, and neither is a
-/// comment whose only links are to [`ARTIST_SITES`].
+/// A comment is promotional when it is a [bare link](is_bare_link) or
+/// contains a link and a download/promo phrase. A personal note that merely
+/// mentions a link is not, and neither is a comment whose only links are to
+/// [`ARTIST_SITES`].
 pub(crate) fn is_promotional(text: &str) -> bool {
+    match words_beside_link(text) {
+        None => false,
+        Some(words) => {
+            let lower = text.to_lowercase();
+            words <= 3 || PROMO_PHRASES.iter().any(|phrase| lower.contains(phrase))
+        }
+    }
+}
+
+/// A value is a bare link when it holds a link (not to [`ARTIST_SITES`]) and
+/// at most three other words. This is the only test applied outside comments,
+/// so lyrics or credits that mention a URL in real text are kept.
+fn is_bare_link(text: &str) -> bool {
+    words_beside_link(text).is_some_and(|words| words <= 3)
+}
+
+/// The number of non-link words in `text`, or `None` when it holds no link
+/// other than to [`ARTIST_SITES`].
+fn words_beside_link(text: &str) -> Option<usize> {
     let mut other_sites = 0;
     let mut words = 0;
     for token in text.split_whitespace() {
@@ -399,11 +481,7 @@ pub(crate) fn is_promotional(text: &str) -> bool {
             None => {}
         }
     }
-    if other_sites == 0 {
-        return false;
-    }
-    let lower = text.to_lowercase();
-    words <= 3 || PROMO_PHRASES.iter().any(|phrase| lower.contains(phrase))
+    (other_sites > 0).then_some(words)
 }
 
 fn is_artist_site(host: &str) -> bool {
@@ -509,6 +587,136 @@ mod tests {
     }
 
     #[test]
+    fn rip_signatures_match_only_the_whole_value() {
+        for text in [
+            "PMEDIA",
+            "P.M.E.D.I.A",
+            "pmedia",
+            " PMEDIA ⭐️ ",
+            "P M E D I A",
+        ] {
+            assert!(is_rip_signature(text), "{text}");
+        }
+        for text in ["", "...", "Ripped by PMEDIA", "PMEDIAS", "Media"] {
+            assert!(!is_rip_signature(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn mp3_signatures_and_link_only_fields_are_found_in_every_field_but_core_ones() {
+        let (_dir, path) = fixture_copy("song_alpha.mp3");
+        let mut tag = Id3v2Tag::new();
+        tag.set_title("PMEDIA".to_string());
+        tag.set_artist("Keep Me".to_string());
+        tag.insert(comment("", "PMEDIA"));
+        tag.insert(comment("note", "A real note"));
+        tag.insert(text_frame("TCOP", "PMEDIA"));
+        tag.insert(text_frame("TIT1", "P.M.E.D.I.A"));
+        tag.insert_user_text("credits".to_string(), "P.M.E.D.I.A".to_string());
+        tag.insert_user_text("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
+        tag.insert_user_text("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        tag.insert(Frame::UnsynchronizedText(
+            lofty::id3::v2::UnsynchronizedTextFrame::new(
+                TextEncoding::UTF8,
+                *b"eng",
+                String::new(),
+                "www.t.me/pmedia_music".to_string(),
+            ),
+        ));
+        tag.save_to_path(&path, WriteOptions::default()).unwrap();
+
+        let found = find_cruft(&path).unwrap();
+        assert_eq!(
+            kinds(&found),
+            vec![
+                CruftKind::EncodedBy,
+                CruftKind::PromoLink,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+            ]
+        );
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 6);
+        assert!(find_cruft(&path).unwrap().is_empty());
+
+        let mut reader = Cursor::new(std::fs::read(&path).unwrap());
+        let file = lofty::mpeg::MpegFile::read_from(&mut reader, ParseOptions::new()).unwrap();
+        let tag = file.id3v2().unwrap();
+        assert_eq!(tag.title().as_deref(), Some("PMEDIA"), "core field kept");
+        assert_eq!(tag.artist().as_deref(), Some("Keep Me"));
+        let comments: Vec<&str> = tag
+            .iter()
+            .filter_map(|f| match f {
+                Frame::Comment(c) => Some(c.content.as_ref()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(comments, vec!["A real note"]);
+        assert_eq!(tag.get_user_text("CATALOGNUMBER"), Some("WPCR-18716"));
+        assert_eq!(tag.get_user_text("credits"), None);
+    }
+
+    #[test]
+    fn flac_signatures_and_link_only_fields_are_stripped_but_core_fields_kept() {
+        let (_dir, path) = fixture_copy("song_gamma.flac");
+        let mut tag = VorbisComments::new();
+        tag.push("ALBUM".to_string(), "PMEDIA".to_string());
+        tag.push("COMMENT".to_string(), "PMEDIA".to_string());
+        tag.push("COPYRIGHT".to_string(), "PMEDIA".to_string());
+        tag.push("credits".to_string(), "P.M.E.D.I.A".to_string());
+        tag.push("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
+        tag.push("WORK".to_string(), "PMEDIA".to_string());
+        tag.push("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        // Link-only lyrics and lyricist, as PMEDIA releases carry them.
+        tag.push("LYRICS".to_string(), "www.t.me/pmedia_music".to_string());
+        tag.push("LYRICIST".to_string(), "www.t.me/pmedia_music".to_string());
+        // A link inside real lyrics is not cruft, nor is a link-only artist.
+        tag.push(
+            "UNSYNCEDLYRICS".to_string(),
+            "La la la\nTabs at www.example.com\nLa la la, oh".to_string(),
+        );
+        tag.push("ARTIST".to_string(), "www.example.com".to_string());
+        tag.save_to_path(&path, WriteOptions::default()).unwrap();
+
+        let found = find_cruft(&path).unwrap();
+        assert_eq!(
+            kinds(&found),
+            vec![
+                CruftKind::EncodedBy,
+                CruftKind::PromoLink,
+                CruftKind::PromoLink,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+            ]
+        );
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 7);
+
+        let mut reader = Cursor::new(std::fs::read(&path).unwrap());
+        let file = lofty::flac::FlacFile::read_from(&mut reader, ParseOptions::new()).unwrap();
+        let left: Vec<(String, String)> = file
+            .vorbis_comments()
+            .unwrap()
+            .items()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        assert_eq!(
+            left,
+            vec![
+                ("ALBUM".to_string(), "PMEDIA".to_string()),
+                ("CATALOGNUMBER".to_string(), "WPCR-18716".to_string()),
+                (
+                    "UNSYNCEDLYRICS".to_string(),
+                    "La la la\nTabs at www.example.com\nLa la la, oh".to_string()
+                ),
+                ("ARTIST".to_string(), "www.example.com".to_string()),
+            ]
+        );
+    }
+
+    #[test]
     fn mp3_cruft_is_found_and_stripped_leaving_everything_else() {
         let (_dir, path) = fixture_copy("song_alpha.mp3");
         let mut tag = Id3v2Tag::new();
@@ -538,7 +746,7 @@ mod tests {
                 CruftKind::Encoder,
                 CruftKind::Id3v1Duplicate,
                 CruftKind::ItunesNormalization,
-                CruftKind::PromoComment,
+                CruftKind::PromoLink,
             ]
         );
 
@@ -613,7 +821,7 @@ mod tests {
             let found = find_cruft(&path).unwrap();
             assert_eq!(
                 kinds(&found),
-                vec![CruftKind::Encoder, CruftKind::PromoComment],
+                vec![CruftKind::Encoder, CruftKind::PromoLink],
                 "{name}"
             );
             assert_eq!(strip_cruft(&path, &found).unwrap(), 2, "{name}");
