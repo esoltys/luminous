@@ -1096,6 +1096,10 @@ export const ar = {
     addonOwned: "مملوكة",
     addonTryAgain: "إعادة المحاولة",
     addonDescriptionMothman: "مخلوق غامض صغير يرقص على طول الحافة العلوية لشريط المشغل.",
+    addonDescriptionGiftWrap: "يغلف السمة بشريط وعقدة وورق هدايا متناسق مع ألوانها.",
+    addonDescriptionSnowFalling: "يتساقط الثلج من الأعلى ويتراكم فوق شريط المشغل.",
+    addonDescriptionSnowflake: "أنماط رقاقات ثلج بألوان السمة تملأ خلفية كل منطقة.",
+    addonDescriptionChristmasLights: "تتدلى أكاليل أضواء متوهجة أسفل شريط التنقل العلوي.",
     addonError_offline: "تعذّر الوصول إلى خادم الإضافات. تحقق من اتصالك وحاول مرة أخرى.",
     addonError_not_entitled:
       "لم يتمكن المتجر من تأكيد ملكيتك لهذه الإضافة. تحقق من المشتريات، ثم حاول مجددًا.",

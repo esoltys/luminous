@@ -24,9 +24,25 @@ export interface AddonStateChange {
   error?: string;
 }
 
+/** Layout areas whose background fill can be customized by a Store add-on. */
+export type AppArea = "topBar" | "leftSidebar" | "rightSidebar" | "centralView" | "playbar";
+
+/** Repeating pattern/texture specification declared in an add-on manifest. */
+interface AreaBackgroundSpec {
+  /** Bundle-relative asset path (e.g. `assets/wrapping-paper.svg`). */
+  pattern: string;
+  /** CSS `mask-size` / `background-size` (default `"64px 64px"`). */
+  size?: string;
+  /** Layer opacity in `0..1` (default `0.16`). */
+  opacity?: number;
+  /** Palette role used to tint the pattern (`"accent"` by default). */
+  tint?: "accent" | "accent-hover" | "border" | "text-primary" | "text-secondary";
+}
+
 /**
- * A registered add-on: the base palette applies like any other theme, and
- * `overlay` (if any) names what AddonOverlay mounts above the player bar.
+ * A registered add-on: the base palette applies like any other theme (unless
+ * `adaptToTheme` is true), and `overlayEntry` / `topOverlayEntry` (if any)
+ * name what AddonOverlay mounts above the player bar or below the top navbar.
  * Definitions arrive from decrypted bundle manifests (#1415) — the registry
  * never holds paid assets itself, only what the manifest declares.
  */
@@ -35,10 +51,16 @@ export interface AddonTheme {
   id: string;
   name: string;
   colors: Theme["colors"];
-  /** Entry point the overlay runtime loads (#1413); null for palette-only add-ons. */
+  /** Entry point mounted above the player bar (#1413); null if none. */
   overlayEntry: string | null;
+  /** Optional entry point mounted below the top navigation bar; null/undefined if none. */
+  topOverlayEntry?: string | null;
   /** Optional manifest opt-ins; `"spectrum"` streams spectrum data to the overlay. */
   capabilities?: string[];
+  /** When true, the add-on adapts to the user's current colour theme instead of replacing it. */
+  adaptToTheme?: boolean;
+  /** Optional per-area repeating background pattern specs. */
+  areaBackgrounds?: Partial<Record<AppArea, AreaBackgroundSpec>>;
 }
 
 /** Payload of the backend's `addon-price-defined` event: the Store's own price text. */

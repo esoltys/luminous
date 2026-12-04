@@ -7,16 +7,18 @@
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
   import { prefersReducedMotion } from "../utils/motion";
   import { addonFrameUrl, spectrumMessage, type OverlayMessage } from "../utils/addonBridge";
+  import { isLightColor } from "../utils/colorUtils";
 
-  // Mounts an add-on's overlay above the player bar (#1036). The overlay runs
-  // in a sandboxed iframe with no Tauri IPC; this component is the only thing
-  // that talks to it, one-way, through the message API in addonBridge.ts.
-  let { addon }: { addon: AddonTheme } = $props();
+  // Mounts an add-on's overlay above the player bar (#1036) or below the top
+  // navbar. The overlay runs in a sandboxed iframe with no Tauri IPC; this
+  // component is the only thing that talks to it, one-way, through addonBridge.ts.
+  let { addon, slot = "playbar" }: { addon: AddonTheme; slot?: "playbar" | "top" } = $props();
 
   let frame = $state<HTMLIFrameElement | undefined>(undefined);
   let loaded = $state(false);
 
-  let src = $derived(addon.overlayEntry ? addonFrameUrl(addon.id, addon.overlayEntry) : null);
+  let entry = $derived(slot === "top" ? (addon.topOverlayEntry ?? null) : addon.overlayEntry);
+  let src = $derived(entry ? addonFrameUrl(addon.id, entry) : null);
   let wantsSpectrum = $derived(addon.capabilities?.includes("spectrum") ?? false);
 
   function post(message: OverlayMessage) {
@@ -38,6 +40,7 @@
   $effect(() => {
     // Reading every field here subscribes the effect to each of them.
     const song = playerStore.currentSong;
+    const colors = themeStore.resolvedColors;
     const message: OverlayMessage = {
       luminousAddon: 1,
       kind: "state",
@@ -46,7 +49,18 @@
       track: song
         ? { title: song.title ?? "", artist: song.artist ?? "", album: song.album ?? "" }
         : null,
-      accent: themeStore.resolvedColors["color-accent"],
+      accent: colors["color-accent"],
+      palette: {
+        bgMain: colors["bg-main"],
+        bgSidebar: colors["bg-sidebar"],
+        bgPlayerbar: colors["bg-playerbar"],
+        accent: colors["color-accent"],
+        accentHover: colors["color-accent-hover"],
+        textPrimary: colors["color-text-primary"],
+        textSecondary: colors["color-text-secondary"],
+        border: colors["color-border"],
+        isDark: !isLightColor(colors["bg-main"]),
+      },
       reducedMotion: prefersReducedMotion(),
     };
     if (loaded) post(message);
@@ -118,7 +132,10 @@
     tabindex="-1"
     aria-hidden="true"
     data-addon-id={addon.id}
-    class="absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"
+    data-addon-slot={slot}
+    class={slot === "top"
+      ? "absolute top-full inset-x-0 h-28 w-full border-0 bg-transparent pointer-events-none z-30"
+      : "absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"}
     onload={onLoad}
   ></iframe>
 {/if}

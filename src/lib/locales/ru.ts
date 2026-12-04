@@ -1029,6 +1029,10 @@ export const ru = {
     addonOwned: "Куплено",
     addonTryAgain: "Повторить",
     addonDescriptionMothman: "Крошечный криптид пляшет по верхнему краю панели проигрывателя.",
+    addonDescriptionGiftWrap: "Оборачивает тему в подходящую ленту, бант и подарочную бумагу.",
+    addonDescriptionSnowFalling: "Снег падает сверху и ложится на панель проигрывателя.",
+    addonDescriptionSnowflake: "Узоры из снежинок в цветах темы заполняют фон областей.",
+    addonDescriptionChristmasLights: "Светящиеся гирлянды висят под верхней панелью навигации.",
     addonError_offline:
       "Не удаётся подключиться к серверу дополнений. Проверьте подключение и повторите попытку.",
     addonError_not_entitled:

@@ -1025,6 +1025,10 @@ export const uk = {
     addonOwned: "Придбано",
     addonTryAgain: "Повторити",
     addonDescriptionMothman: "Крихітний криптид танцює вздовж верхнього краю панелі плеєра.",
+    addonDescriptionGiftWrap: "Загортає тему у відповідну стрічку, бант і подарунковий папір.",
+    addonDescriptionSnowFalling: "Сніг падає згори та лягає на панель плеєра.",
+    addonDescriptionSnowflake: "Візерунки зі сніжинок у кольорах теми заповнюють фон областей.",
+    addonDescriptionChristmasLights: "Світлові гірлянди звисають під верхньою панеллю навігації.",
     addonError_offline:
       "Не вдалося підключитися до сервера доповнень. Перевірте з’єднання й повторіть спробу.",
     addonError_not_entitled:

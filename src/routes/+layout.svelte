@@ -4,6 +4,8 @@
   import Sidebar from "../lib/components/Sidebar.svelte";
   import RightPanelHost from "../lib/components/RightPanelHost.svelte";
   import PlayerBar from "../lib/components/PlayerBar.svelte";
+  import AddonOverlay from "../lib/components/AddonOverlay.svelte";
+  import AreaPatternLayer from "../lib/components/AreaPatternLayer.svelte";
   import { slide, fly, fade, prefersReducedMotion } from "../lib/utils/motion";
   import { cubicOut } from "svelte/easing";
   import { collectionStore } from "../lib/stores/collection.svelte";
@@ -475,8 +477,11 @@
               : 'pointer-events-auto'}"
           >
             <!-- Top Navigation Ribbon -->
-            <div class="flex-shrink-0 z-50 overflow-visible">
+            <div class="relative flex-shrink-0 z-50 overflow-visible">
               <TopNavigation />
+              {#if themeStore.activeAddon?.topOverlayEntry}
+                <AddonOverlay addon={themeStore.activeAddon} slot="top" />
+              {/if}
             </div>
 
             <!-- Main Grid Layout -->
@@ -525,6 +530,7 @@
                   ? `${PLAYER_DOCK_CONTENT_RESERVE_PX}px`
                   : null}
               >
+                <AreaPatternLayer area="centralView" />
                 {@render children()}
                 <DeviceSyncDrawer />
               </main>

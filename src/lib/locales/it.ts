@@ -943,6 +943,12 @@ export const it = {
     addonTryAgain: "Riprova",
     addonDescriptionMothman:
       "Un minuscolo criptide danza lungo il bordo superiore della barra del lettore.",
+    addonDescriptionGiftWrap: "Avvolge il tema con nastro, fiocco e carta da regalo coordinati.",
+    addonDescriptionSnowFalling: "La neve scende dall'alto e si posa sulla barra del lettore.",
+    addonDescriptionSnowflake:
+      "Motivi di fiocchi di neve intonati riempiono lo sfondo di ogni area.",
+    addonDescriptionChristmasLights:
+      "Ghirlande luminose pendono sotto la barra di navigazione superiore.",
     addonError_offline:
       "Impossibile raggiungere il server dei componenti aggiuntivi. Controlla la connessione e riprova.",
     addonError_not_entitled:

@@ -938,6 +938,10 @@ export const ptBR = {
     addonTryAgain: "Tentar novamente",
     addonDescriptionMothman:
       "Uma pequena criatura misteriosa dança no topo da barra de reprodução.",
+    addonDescriptionGiftWrap: "Embrulha seu tema com fita, laço e papel de presente combinando.",
+    addonDescriptionSnowFalling: "A neve cai no topo e se acumula sobre a barra de reprodução.",
+    addonDescriptionSnowflake: "Padrões de flocos de neve tingidos preenchem o fundo de cada área.",
+    addonDescriptionChristmasLights: "Guirlandas de luzes brilhantes pendem sob a barra superior.",
     addonError_offline:
       "Não foi possível acessar o servidor de complementos. Verifique sua conexão e tente novamente.",
     addonError_not_entitled:

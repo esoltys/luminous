@@ -15,6 +15,7 @@
   import PinnedNavList from "./PinnedNavList.svelte";
   import SidebarSection from "./SidebarSection.svelte";
   import SidebarFilesSection from "./files/SidebarFilesSection.svelte";
+  import AreaPatternLayer from "./AreaPatternLayer.svelte";
   import { untrack, onMount, type Component } from "svelte";
   import { fade, slide } from "../utils/motion";
   import { songDrag } from "../stores/songDrag.svelte";
@@ -207,6 +208,7 @@
     : ''}"
   class:transition-none={resizing}
 >
+  <AreaPatternLayer area="leftSidebar" />
   <nav
     data-walkthrough-target="sidebar"
     class="{layoutCollapsed

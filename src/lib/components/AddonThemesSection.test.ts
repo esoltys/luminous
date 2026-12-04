@@ -163,4 +163,36 @@ describe("AddonThemesSection.svelte", () => {
       "rgb(102, 102, 102)",
     ]);
   });
+
+  it("toggles palette-adaptive add-ons via setOverlayAddon without replacing activeThemeId", async () => {
+    addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });
+    addonsStore.register({
+      id: "gift-wrap",
+      name: "Gift Wrap",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+      areaBackgrounds: {
+        centralView: {
+          pattern: "assets/wrap.svg",
+          size: "64px 64px",
+          opacity: 0.14,
+          tint: "accent",
+        },
+      },
+    });
+    const setOverlaySpy = vi.spyOn(themeStore, "setOverlayAddon");
+
+    const { container } = render(AddonThemesSection);
+    const card = container.querySelector('[data-addon-card="gift-wrap"]') as HTMLButtonElement;
+    expect(card).toHaveAttribute("aria-pressed", "false");
+
+    await fireEvent.click(card);
+    expect(setOverlaySpy).toHaveBeenCalledWith("gift-wrap");
+    expect(themeStore.activeThemeId).toBe("system");
+    expect(themeStore.areaBackgroundStyle("centralView")).toContain("mask-image");
+
+    await fireEvent.click(card);
+    expect(setOverlaySpy).toHaveBeenCalledWith(null);
+  });
 });

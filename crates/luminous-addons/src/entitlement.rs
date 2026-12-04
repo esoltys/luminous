@@ -34,10 +34,28 @@ pub struct KnownAddon {
     pub store_id: &'static str,
 }
 
-pub const KNOWN_ADDONS: &[KnownAddon] = &[KnownAddon {
-    id: "mothman",
-    store_id: "9NGWPL7T7LV7",
-}];
+pub const KNOWN_ADDONS: &[KnownAddon] = &[
+    KnownAddon {
+        id: "mothman",
+        store_id: "9NGWPL7T7LV7",
+    },
+    KnownAddon {
+        id: "gift-wrap",
+        store_id: "",
+    },
+    KnownAddon {
+        id: "snow-falling",
+        store_id: "",
+    },
+    KnownAddon {
+        id: "snowflake",
+        store_id: "",
+    },
+    KnownAddon {
+        id: "christmas-lights",
+        store_id: "",
+    },
+];
 
 pub fn known_addon(id: &str) -> Option<&'static KnownAddon> {
     KNOWN_ADDONS.iter().find(|a| a.id == id)
@@ -192,7 +210,12 @@ pub struct ThemeDefinition {
     pub name: String,
     pub colors: std::collections::HashMap<String, String>,
     pub overlay_entry: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top_overlay_entry: Option<String>,
     pub capabilities: Vec<String>,
+    pub adapt_to_theme: bool,
+    #[serde(skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub area_backgrounds: std::collections::HashMap<String, verifier::AreaBackgroundSpec>,
 }
 
 impl From<&verifier::Manifest> for ThemeDefinition {
@@ -202,7 +225,10 @@ impl From<&verifier::Manifest> for ThemeDefinition {
             name: m.name.clone(),
             colors: m.colors.clone(),
             overlay_entry: m.overlay_entry.clone(),
+            top_overlay_entry: m.top_overlay_entry.clone(),
             capabilities: m.capabilities.clone(),
+            adapt_to_theme: m.adapt_to_theme,
+            area_backgrounds: m.area_backgrounds.clone(),
         }
     }
 }

@@ -946,6 +946,14 @@ export const de = {
     addonOwned: "Im Besitz",
     addonTryAgain: "Erneut versuchen",
     addonDescriptionMothman: "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste.",
+    addonDescriptionGiftWrap:
+      "Verpackt dein Thema mit passendem Band, Schleife und Geschenkpapier.",
+    addonDescriptionSnowFalling:
+      "Schnee fällt oben herab und sammelt sich auf der Wiedergabeleiste.",
+    addonDescriptionSnowflake:
+      "Abgestimmte Schneeflockenmuster füllen den Hintergrund jedes Bereichs.",
+    addonDescriptionChristmasLights:
+      "Leuchtende Lichterketten hängen unter der oberen Navigationsleiste.",
     addonError_offline:
       "Der Add-on-Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen.",
     addonError_not_entitled:

@@ -75,4 +75,27 @@ describe("AddonOverlay", () => {
     opted.unmount();
     expect(release).toHaveBeenCalledTimes(1);
   });
+
+  it("mounts topOverlayEntry below the top navbar when slot='top' and includes resolved palette in state", async () => {
+    const topAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      topOverlayEntry: "top.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: topAddon, slot: "top" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("top");
+    expect(frame.className).toContain("top-full");
+    expect(frame.getAttribute("src")).toMatch(/luminous-addon.*\/fixture-addon\/top\.html$/);
+
+    const post = vi.fn();
+    Object.defineProperty(frame, "contentWindow", { value: { postMessage: post } });
+    frame.dispatchEvent(new Event("load"));
+    await tick();
+    const stateMsg = post.mock.calls.map(([m]) => m).find((m) => m.kind === "state");
+    expect(stateMsg?.palette).toBeDefined();
+    expect(stateMsg?.palette.accent).toMatch(/^#/);
+    expect(typeof stateMsg?.palette.isDark).toBe("boolean");
+  });
 });

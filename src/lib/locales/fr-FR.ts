@@ -953,6 +953,13 @@ export const frFR: DeepStringRecord<typeof en> = {
     addonOwned: "Obtenu",
     addonTryAgain: "Réessayer",
     addonDescriptionMothman: "Un minuscule cryptide danse en haut de la barre de lecture.",
+    addonDescriptionGiftWrap:
+      "Enveloppe votre thème d'un ruban, d'un nœud et de papier cadeau assortis.",
+    addonDescriptionSnowFalling: "La neige tombe en haut et s'accumule sur la barre de lecture.",
+    addonDescriptionSnowflake:
+      "Des motifs de flocons teintés habillent l'arrière-plan de chaque zone.",
+    addonDescriptionChristmasLights:
+      "Des guirlandes lumineuses scintillent sous la barre de navigation.",
     addonError_offline:
       "Impossible de joindre le serveur des thèmes additionnels. Vérifiez votre connexion, puis réessayez.",
     addonError_not_entitled:

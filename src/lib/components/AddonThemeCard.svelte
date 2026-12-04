@@ -20,19 +20,29 @@
     "internal",
   ];
 
+  let isAdaptive = $derived(
+    addonsStore.themes[entry.id]?.adaptToTheme ?? entry.adaptToTheme ?? false,
+  );
   let state = $derived(addonsStore.stateOf(entry.id));
   let errorCode = $derived(addonsStore.errorOf(entry.id));
-  let isActive = $derived(themeStore.activeThemeId === entry.id);
+  let isActive = $derived(
+    isAdaptive
+      ? themeStore.activeOverlayAddonId === entry.id
+      : themeStore.activeThemeId === entry.id,
+  );
   let busy = $derived(state === "purchasing" || state === "downloading");
   // Once owned the whole card selects the theme, like every other theme card.
   let selectable = $derived(state === "owned");
   // The Store's price text; without one the button keeps the plain "Get".
   let price = $derived(addonsStore.prices[entry.id]);
 
-  // The registered theme is the source of truth once the bundle is verified.
+  // Adaptive add-ons preview the user's current theme palette; fixed add-ons
+  // show their own registered palette (falling back to catalog colours).
   let swatches = $derived.by(() => {
-    const colors = addonsStore.themes[entry.id]?.colors;
-    return SWATCH_KEYS.map((k) => (colors ?? entry.colors)[k] ?? "transparent");
+    const colors = isAdaptive
+      ? themeStore.resolvedColors
+      : (addonsStore.themes[entry.id]?.colors ?? entry.colors);
+    return SWATCH_KEYS.map((k) => colors[k] ?? "transparent");
   });
   let accent = $derived(swatches[3]);
 
@@ -60,7 +70,11 @@
   }
 
   function apply() {
-    void themeStore.setTheme(entry.id);
+    if (isAdaptive) {
+      void themeStore.setOverlayAddon(isActive ? null : entry.id);
+    } else {
+      void themeStore.setTheme(entry.id);
+    }
   }
 </script>
 

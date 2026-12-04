@@ -942,6 +942,12 @@ export const es = {
     addonTryAgain: "Intentar de nuevo",
     addonDescriptionMothman:
       "Un pequeño críptido baila en la parte superior de la barra del reproductor.",
+    addonDescriptionGiftWrap: "Envuelve tu tema con cinta, lazo y papel de regalo a juego.",
+    addonDescriptionSnowFalling:
+      "Cae nieve por arriba y se acumula sobre la barra del reproductor.",
+    addonDescriptionSnowflake: "Patrones de copos de nieve teñidos llenan el fondo de cada área.",
+    addonDescriptionChristmasLights:
+      "Guirnaldas de luces brillantes cuelgan bajo la barra superior.",
     addonError_offline:
       "No se puede conectar con el servidor de complementos. Revisa tu conexión e inténtalo de nuevo.",
     addonError_not_entitled:
