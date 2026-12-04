@@ -57,8 +57,10 @@ describe("AddonThemesSection.svelte", () => {
     expect(await findByRole("button", { name: "Downloading…" })).toBeDisabled();
   });
 
-  it("makes the whole card select the theme once owned, with no separate Apply button", async () => {
-    const setThemeSpy = vi.spyOn(themeStore, "setTheme").mockResolvedValue(undefined as never);
+  it("makes the whole card toggle the adaptive add-on once owned, with no separate Apply button", async () => {
+    const setOverlaySpy = vi
+      .spyOn(themeStore, "setOverlayAddon")
+      .mockResolvedValue(undefined as never);
     setState("owned");
     const { findByRole, getByText, queryByRole } = render(AddonThemesSection);
     expect(getByText("Owned")).toBeInTheDocument();
@@ -67,12 +69,19 @@ describe("AddonThemesSection.svelte", () => {
     const card = await findByRole("button", { name: /Mothman/ });
     expect(card).toHaveAttribute("aria-pressed", "false");
     await fireEvent.click(getByText("A tiny cryptid dances along the top of the player bar."));
-    expect(setThemeSpy).toHaveBeenCalledWith("mothman");
+    expect(setOverlaySpy).toHaveBeenCalledWith("mothman");
   });
 
-  it("marks the card pressed when it is the active theme", async () => {
+  it("marks the card pressed when it is the active overlay add-on", async () => {
     setState("owned");
-    themeStore.activeThemeId = "mothman";
+    addonsStore.register({
+      id: "mothman",
+      name: "Mothman",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+    themeStore.activeOverlayAddonId = "mothman";
     const { findByRole } = render(AddonThemesSection);
     expect(await findByRole("button", { name: /Mothman/ })).toHaveAttribute("aria-pressed", "true");
   });
@@ -135,12 +144,13 @@ describe("AddonThemesSection.svelte", () => {
     expect(invoke).toHaveBeenCalledWith("refresh_addons");
   });
 
-  it("takes the swatches from the registered theme once the bundle is verified", () => {
+  it("takes the swatches from the registered theme for fixed add-ons and from active theme for adaptive ones", () => {
     setState("owned");
     addonsStore.register({
       id: "mothman",
       name: "Mothman",
       overlayEntry: "overlay.html",
+      adaptToTheme: false,
       colors: {
         "bg-main": "#111111",
         "bg-sidebar": "#222222",
@@ -198,12 +208,13 @@ describe("AddonThemesSection.svelte", () => {
     expect(setOverlaySpy).toHaveBeenCalledWith(null);
   });
 
-  it("switches cleanly between a fixed add-on (Mothman) and an adaptive add-on", async () => {
+  it("switches cleanly between a fixed add-on and an adaptive add-on", async () => {
     addonsStore.applyEvent({ id: "mothman", state: "owned" });
     addonsStore.register({
       id: "mothman",
       name: "Mothman",
       overlayEntry: "overlay.html",
+      adaptToTheme: false,
       colors: {} as any,
     });
     addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });

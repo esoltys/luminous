@@ -54,6 +54,7 @@ export const ADDON_CATALOG: readonly AddonCatalogEntry[] = [
       "color-border": "#904d46",
     },
     art: "/addons/mothman-store.png",
+    adaptToTheme: true,
   },
 ];
 
