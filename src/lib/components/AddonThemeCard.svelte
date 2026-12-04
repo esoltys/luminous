@@ -1,24 +1,12 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
-  import { addonsStore } from "../stores/addons.svelte";
+  import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
   import { SpinnerGapIcon as Spinner, TagIcon as Tag } from "phosphor-svelte";
 
   let { entry }: { entry: AddonCatalogEntry } = $props();
-
-  const ERROR_CODES = [
-    "offline",
-    "not_entitled",
-    "store",
-    "upstream",
-    "rate_limited",
-    "bundle",
-    "unsupported_api",
-    "reconfirm",
-    "internal",
-  ];
 
   let isAdaptive = $derived(
     addonsStore.themes[entry.id]?.adaptToTheme ?? entry.adaptToTheme ?? false,
@@ -46,13 +34,7 @@
   });
   let accent = $derived(swatches[3]);
 
-  let errorMessage = $derived(
-    state === "error"
-      ? i18n.t(
-          `settings.addonError_${ERROR_CODES.includes(errorCode ?? "") ? errorCode : "internal"}`,
-        )
-      : null,
-  );
+  let errorMessage = $derived(state === "error" ? i18n.t(addonErrorKey(errorCode)) : null);
 
   let cardClass = $derived(
     `bg-brand-main/50 border-2 rounded-xl flex flex-col overflow-hidden text-start w-full transition-colors duration-200 ${

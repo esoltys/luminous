@@ -134,23 +134,25 @@
 </script>
 
 {#if src}
-  <iframe
-    bind:this={frame}
-    {src}
-    title={addon.name}
-    sandbox="allow-scripts"
-    referrerpolicy="no-referrer"
-    tabindex="-1"
-    aria-hidden="true"
-    data-addon-id={addon.id}
-    data-addon-slot={slot}
-    class={slot === "bottom-corner"
-      ? "absolute bottom-0 start-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-30"
-      : slot === "corner"
-        ? "absolute top-0 end-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-[60]"
-        : slot === "top"
-          ? "absolute top-full inset-x-0 h-28 w-full border-0 bg-transparent pointer-events-none z-30"
-          : "absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"}
-    onload={onLoad}
-  ></iframe>
+  {#key src}
+    <iframe
+      bind:this={frame}
+      {src}
+      title={addon.name}
+      sandbox="allow-scripts"
+      referrerpolicy="no-referrer"
+      tabindex="-1"
+      aria-hidden="true"
+      data-addon-id={addon.id}
+      data-addon-slot={slot}
+      class={slot === "bottom-corner"
+        ? "absolute bottom-0 start-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-30"
+        : slot === "corner"
+          ? "absolute top-0 end-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-[60]"
+          : slot === "top"
+            ? "absolute top-full inset-x-0 h-28 w-full border-0 bg-transparent pointer-events-none z-30"
+            : "absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"}
+      onload={onLoad}
+    ></iframe>
+  {/key}
 {/if}

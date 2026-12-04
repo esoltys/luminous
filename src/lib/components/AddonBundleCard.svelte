@@ -1,24 +1,12 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
-  import { addonsStore } from "../stores/addons.svelte";
+  import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import type { AddonBundleEntry } from "../addons/catalog";
   import { SpinnerGapIcon as Spinner, TagIcon as Tag } from "phosphor-svelte";
 
   let { bundle }: { bundle: AddonBundleEntry } = $props();
-
-  const ERROR_CODES = [
-    "offline",
-    "not_entitled",
-    "store",
-    "upstream",
-    "rate_limited",
-    "bundle",
-    "unsupported_api",
-    "reconfirm",
-    "internal",
-  ];
 
   // All items in a bundle share one Store product, so read entitlement/price
   // from the first item (or whichever item is currently owned/active).
@@ -40,13 +28,7 @@
     bundle.items.map((item) => addonsStore.prices[item.id]).find((p) => Boolean(p)),
   );
 
-  let errorMessage = $derived(
-    state === "error"
-      ? i18n.t(
-          `settings.addonError_${ERROR_CODES.includes(errorCode ?? "") ? errorCode : "internal"}`,
-        )
-      : null,
-  );
+  let errorMessage = $derived(state === "error" ? i18n.t(addonErrorKey(errorCode)) : null);
 
   function get() {
     if (!primaryId) return;

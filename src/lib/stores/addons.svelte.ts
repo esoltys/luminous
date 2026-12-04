@@ -24,6 +24,24 @@ export interface AddonStateChange {
   error?: string;
 }
 
+const ADDON_ERROR_CODES = new Set([
+  "offline",
+  "not_entitled",
+  "store",
+  "upstream",
+  "rate_limited",
+  "bundle",
+  "unsupported_api",
+  "reconfirm",
+  "internal",
+]);
+
+/** Maps a backend error code to its `settings.addonError_*` i18n key. */
+export function addonErrorKey(code?: string): string {
+  const normalized = code && ADDON_ERROR_CODES.has(code) ? code : "internal";
+  return `settings.addonError_${normalized}`;
+}
+
 /** Layout areas whose background fill can be customized by a Store add-on. */
 export type AppArea = "topBar" | "leftSidebar" | "rightSidebar" | "centralView" | "playbar";
 
