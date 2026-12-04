@@ -24,16 +24,19 @@ export interface AddonCatalogEntry {
   adaptToTheme?: boolean;
 }
 
-const ADAPTIVE_PLACEHOLDER_COLORS: ThemeColors = {
-  "bg-main": "#191918",
-  "bg-sidebar": "#222220",
-  "bg-playerbar": "#2a2a27",
-  "color-accent": "#4f5bd5",
-  "color-accent-hover": "#626fe8",
-  "color-text-primary": "#f1f3f8",
-  "color-text-secondary": "#a6adc4",
-  "color-border": "#4f5bd5",
-};
+interface AddonBundleItem {
+  id: string;
+  name: string;
+  descriptionKey: string;
+  art: string;
+}
+
+export interface AddonBundleEntry {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  items: readonly AddonBundleItem[];
+}
 
 export const ADDON_CATALOG: readonly AddonCatalogEntry[] = [
   {
@@ -52,37 +55,39 @@ export const ADDON_CATALOG: readonly AddonCatalogEntry[] = [
     },
     art: "/addons/mothman-store.png",
   },
+];
+
+export const ADDON_BUNDLES: readonly AddonBundleEntry[] = [
   {
-    id: "gift-wrap",
-    name: "Gift Wrap",
-    descriptionKey: "settings.addonDescriptionGiftWrap",
-    colors: ADAPTIVE_PLACEHOLDER_COLORS,
-    art: "/addons/gift-wrap-store.svg",
-    adaptToTheme: true,
-  },
-  {
-    id: "snow-falling",
-    name: "Snow Falling",
-    descriptionKey: "settings.addonDescriptionSnowFalling",
-    colors: ADAPTIVE_PLACEHOLDER_COLORS,
-    art: "/addons/snow-falling-store.svg",
-    adaptToTheme: true,
-  },
-  {
-    id: "snowflake",
-    name: "Snowflake",
-    descriptionKey: "settings.addonDescriptionSnowflake",
-    colors: ADAPTIVE_PLACEHOLDER_COLORS,
-    art: "/addons/snowflake-store.svg",
-    adaptToTheme: true,
-  },
-  {
-    id: "christmas-lights",
-    name: "Christmas Lights",
-    descriptionKey: "settings.addonDescriptionChristmasLights",
-    colors: ADAPTIVE_PLACEHOLDER_COLORS,
-    art: "/addons/christmas-lights-store.svg",
-    adaptToTheme: true,
+    id: "holiday.2026.12",
+    nameKey: "settings.addonBundleHolidayName",
+    descriptionKey: "settings.addonBundleHolidayDescription",
+    items: [
+      {
+        id: "gift-wrap",
+        name: "Gift Wrap",
+        descriptionKey: "settings.addonDescriptionGiftWrap",
+        art: "/addons/gift-wrap-store.svg",
+      },
+      {
+        id: "snow-falling",
+        name: "Snow Falling",
+        descriptionKey: "settings.addonDescriptionSnowFalling",
+        art: "/addons/snow-falling-store.svg",
+      },
+      {
+        id: "snowflake",
+        name: "Snowflake",
+        descriptionKey: "settings.addonDescriptionSnowflake",
+        art: "/addons/snowflake-store.svg",
+      },
+      {
+        id: "christmas-lights",
+        name: "Christmas Lights",
+        descriptionKey: "settings.addonDescriptionChristmasLights",
+        art: "/addons/christmas-lights-store.svg",
+      },
+    ],
   },
 ];
 

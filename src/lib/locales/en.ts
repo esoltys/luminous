@@ -926,6 +926,9 @@ export const en = {
     addonDescriptionSnowflake: "Tinted snowflake patterns fill the background of every area.",
     addonDescriptionChristmasLights:
       "Glowing garlands of lights hang below the top navigation bar.",
+    addonBundleHolidayName: "Holiday Season Bundle",
+    addonBundleHolidayDescription: "Four festive overlays that adapt to your active colour theme.",
+    addonUsesYourColors: "Uses your theme colours",
     addonError_offline: "Can't reach the add-on server. Check your connection and try again.",
     addonError_not_entitled:
       "The Store couldn't confirm you own this add-on. Check purchases, then try again.",

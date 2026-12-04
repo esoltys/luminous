@@ -960,6 +960,10 @@ export const fr: DeepStringRecord<typeof en> = {
       "Des motifs de flocons teintés habillent l'arrière-plan de chaque zone.",
     addonDescriptionChristmasLights:
       "Des guirlandes lumineuses scintillent sous la barre de navigation.",
+    addonBundleHolidayName: "Ensemble des Fêtes",
+    addonBundleHolidayDescription:
+      "Quatre décors festifs qui s'adaptent à votre thème de couleurs actif.",
+    addonUsesYourColors: "Utilise vos couleurs",
     addonError_offline:
       "Impossible de joindre le serveur des thèmes additionnels. Vérifiez votre connexion, puis réessayez.",
     addonError_not_entitled:

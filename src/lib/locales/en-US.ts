@@ -17,6 +17,8 @@ export const enUS: Messages = {
     bordersLabel: "Border Color",
     colorPalette: "Color Palette",
     textColors: "Text Colors",
+    addonBundleHolidayDescription: "Four festive overlays that adapt to your active color theme.",
+    addonUsesYourColors: "Uses your theme colors",
   },
   playlists: {
     autoFavourites: "Favorite Songs",

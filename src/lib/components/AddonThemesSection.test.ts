@@ -233,4 +233,26 @@ describe("AddonThemesSection.svelte", () => {
     expect(themeStore.activeOverlayAddonId).toBeNull();
     expect(themeStore.activeAddon?.id).toBe("mothman");
   });
+
+  it("renders a colour-free bundle card with a single Store purchase button when unowned", async () => {
+    addonsStore.applyEvent({ id: "gift-wrap", state: "unowned" });
+    addonsStore.applyEvent({ id: "snow-falling", state: "unowned" });
+    addonsStore.applyEvent({ id: "snowflake", state: "unowned" });
+    addonsStore.applyEvent({ id: "christmas-lights", state: "unowned" });
+    addonsStore.prices = {
+      "gift-wrap": { id: "gift-wrap", formatted: "CA$1.49", isFree: false },
+    };
+
+    const { container, findByRole } = render(AddonThemesSection);
+    const bundleEl = container.querySelector(
+      '[data-addon-bundle="holiday.2026.12"]',
+    ) as HTMLElement;
+    expect(bundleEl).toBeInTheDocument();
+    expect(bundleEl.textContent).toContain("Uses your theme colours");
+    expect(bundleEl.querySelector(".h-8")).toBeNull();
+
+    const buyBtn = await findByRole("button", { name: "Buy for CA$1.49" });
+    await fireEvent.click(buyBtn);
+    expect(invoke).toHaveBeenCalledWith("acquire_addon", { id: "gift-wrap" });
+  });
 });
