@@ -96,13 +96,6 @@
             {i18n.t("settings.addonBadge")}
           </span>
         </div>
-        {#if isAdaptive}
-          <span
-            class="text-[11px] px-2 py-0.5 rounded-full border border-brand-border/60 text-brand-text-secondary"
-          >
-            {i18n.t("settings.addonUsesYourColors")}
-          </span>
-        {/if}
         {#if state === "owned"}
           <span class="text-xs text-brand-text-secondary">{i18n.t("settings.addonOwned")}</span>
         {/if}

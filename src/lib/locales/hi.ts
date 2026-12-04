@@ -924,7 +924,6 @@ export const hi = {
     addonDescriptionChristmasLights: "शीर्ष नेविगेशन बार के नीचे चमकती रोशनी की लड़ियाँ लटकती हैं।",
     addonBundleHolidayName: "हॉलिडे सीज़न बंडल",
     addonBundleHolidayDescription: "चार उत्सव ओवरले जो आपकी सक्रिय कलर थीम के अनुसार ढल जाते हैं।",
-    addonUsesYourColors: "आपकी थीम के रंगों का उपयोग करता है",
     addonError_offline: "ऐड-ऑन सर्वर तक नहीं पहुँचा जा सका। अपना कनेक्शन जाँचें और पुनः प्रयास करें।",
     addonError_not_entitled:
       "Store यह पुष्टि नहीं कर सका कि यह ऐड-ऑन आपका है। खरीदारी जाँचें, फिर पुनः प्रयास करें।",

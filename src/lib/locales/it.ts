@@ -952,7 +952,6 @@ export const it = {
     addonBundleHolidayName: "Pacchetto Feste",
     addonBundleHolidayDescription:
       "Quattro decorazioni festive che si adattano al tuo tema attivo.",
-    addonUsesYourColors: "Usa i colori del tuo tema",
     addonError_offline:
       "Impossibile raggiungere il server dei componenti aggiuntivi. Controlla la connessione e riprova.",
     addonError_not_entitled:

@@ -945,7 +945,6 @@ export const ptBR = {
     addonBundleHolidayName: "Pacote de Fim de Ano",
     addonBundleHolidayDescription:
       "Quatro efeitos festivos que se adaptam ao seu tema de cores ativo.",
-    addonUsesYourColors: "Usa as cores do seu tema",
     addonError_offline:
       "Não foi possível acessar o servidor de complementos. Verifique sua conexão e tente novamente.",
     addonError_not_entitled:

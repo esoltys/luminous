@@ -263,7 +263,6 @@ describe("AddonThemesSection.svelte", () => {
       '[data-addon-bundle="holiday.2026.12"]',
     ) as HTMLElement;
     expect(bundleEl).toBeInTheDocument();
-    expect(bundleEl.textContent).toContain("Uses your theme colours");
     expect(bundleEl.querySelector(".h-8")).toBeNull();
 
     const buyBtn = await findByRole("button", { name: "Buy for CA$1.49" });

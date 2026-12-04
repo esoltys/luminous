@@ -964,7 +964,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     addonBundleHolidayName: "Pack des Fêtes",
     addonBundleHolidayDescription:
       "Quatre décors festifs qui s'adaptent à votre thème de couleurs actif.",
-    addonUsesYourColors: "Utilise vos couleurs",
     addonError_offline:
       "Impossible de joindre le serveur des thèmes additionnels. Vérifiez votre connexion, puis réessayez.",
     addonError_not_entitled:

@@ -1103,7 +1103,6 @@ export const ar = {
     addonDescriptionChristmasLights: "تتدلى أكاليل أضواء متوهجة أسفل شريط التنقل العلوي.",
     addonBundleHolidayName: "حزمة موسم الأعياد",
     addonBundleHolidayDescription: "أربعة تأثيرات احتفالية تتكيف مع سمة الألوان النشطة لديك.",
-    addonUsesYourColors: "تستخدم ألوان سمتك",
     addonError_offline: "تعذّر الوصول إلى خادم الإضافات. تحقق من اتصالك وحاول مرة أخرى.",
     addonError_not_entitled:
       "لم يتمكن المتجر من تأكيد ملكيتك لهذه الإضافة. تحقق من المشتريات، ثم حاول مجددًا.",

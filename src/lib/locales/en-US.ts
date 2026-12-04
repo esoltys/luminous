@@ -18,7 +18,6 @@ export const enUS: Messages = {
     colorPalette: "Color Palette",
     textColors: "Text Colors",
     addonBundleHolidayDescription: "Four festive overlays that adapt to your active color theme.",
-    addonUsesYourColors: "Uses your theme colors",
     addonDescriptionMothman:
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your color theme.",
   },

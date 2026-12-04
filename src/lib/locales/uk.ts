@@ -1032,7 +1032,6 @@ export const uk = {
     addonDescriptionChristmasLights: "Світлові гірлянди звисають під верхньою панеллю навігації.",
     addonBundleHolidayName: "Святковий набір",
     addonBundleHolidayDescription: "Чотири святкові оформлення, що підлаштовуються під вашу тему.",
-    addonUsesYourColors: "Кольори вашої теми",
     addonError_offline:
       "Не вдалося підключитися до сервера доповнень. Перевірте з’єднання й повторіть спробу.",
     addonError_not_entitled:
