@@ -514,9 +514,11 @@ impl AddonManager {
         match outcome {
             Ok(PurchaseOutcome::Purchased) => {
                 self.activate(addon).await;
-                for sibling in KNOWN_ADDONS {
-                    if sibling.id != addon.id && sibling.store_id == addon.store_id {
-                        self.refresh(sibling.id).await;
+                if !addon.store_id.is_empty() {
+                    for sibling in KNOWN_ADDONS {
+                        if sibling.id != addon.id && sibling.store_id == addon.store_id {
+                            self.refresh(sibling.id).await;
+                        }
                     }
                 }
             }

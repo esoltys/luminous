@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
-  import { SpinnerGapIcon as Spinner, TagIcon as Tag } from "phosphor-svelte";
+  import AddonActionButton from "./AddonActionButton.svelte";
 
   let { entry }: { entry: AddonCatalogEntry } = $props();
 
@@ -21,8 +20,6 @@
   let busy = $derived(state === "purchasing" || state === "downloading");
   // Once owned the whole card selects the theme, like every other theme card.
   let selectable = $derived(state === "owned");
-  // The Store's price text; without one the button keeps the plain "Get".
-  let price = $derived(addonsStore.prices[entry.id]);
 
   // Adaptive add-ons preview the user's current theme palette; fixed add-ons
   // show their own registered palette (falling back to catalog colours).
@@ -41,15 +38,6 @@
       isActive ? "border-brand-accent shadow-md shadow-brand-accent/5" : "border-brand-border/60"
     } ${selectable ? "hover:border-brand-accent/40" : ""}`,
   );
-
-  function get() {
-    void invoke("acquire_addon", { id: entry.id });
-  }
-
-  // refresh re-checks ownership: an owned add-on re-downloads, an unowned one goes back to Get.
-  function retry() {
-    void invoke("refresh_addons");
-  }
 
   function apply() {
     if (isAdaptive) {
@@ -114,39 +102,7 @@
       {errorMessage ?? i18n.t(entry.descriptionKey)}
     </div>
 
-    {#if state === "unowned"}
-      <button
-        onclick={get}
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast transition-colors flex items-center justify-center gap-1.5"
-      >
-        {#if price}
-          <Tag class="w-3.5 h-3.5" />
-          {price.isFree
-            ? i18n.t("settings.addonBuyForFree")
-            : i18n.t("settings.addonBuyFor", { price: price.formatted })}
-        {:else}
-          {i18n.t("settings.addonGet")}
-        {/if}
-      </button>
-    {:else if busy}
-      <button
-        disabled
-        aria-busy="true"
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-border text-brand-text-primary flex items-center justify-center gap-2"
-      >
-        <Spinner class="w-3.5 h-3.5 spin" />
-        {state === "purchasing"
-          ? i18n.t("settings.addonWaitingStore")
-          : i18n.t("settings.addonDownloading")}
-      </button>
-    {:else if state === "error"}
-      <button
-        onclick={retry}
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold border border-brand-accent text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
-      >
-        {i18n.t("settings.addonTryAgain")}
-      </button>
-    {/if}
+    <AddonActionButton addonId={entry.id} {state} {busy} />
   </div>
 {/snippet}
 
@@ -165,18 +121,5 @@
     width: 104px;
     height: 102px;
     image-rendering: pixelated;
-  }
-  :global(.spin) {
-    animation: moth-spin 1s linear infinite;
-  }
-  @keyframes moth-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :global(.spin) {
-      animation: none;
-    }
   }
 </style>

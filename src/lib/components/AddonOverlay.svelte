@@ -97,12 +97,18 @@
     };
   });
 
-  onMount(() => {
-    if (!frame) return;
+  $effect(() => {
+    void src;
+    loaded = false;
+  });
+
+  $effect(() => {
+    const el = frame;
+    if (!el) return;
     const observer = new ResizeObserver(() => {
       if (loaded) postSize();
     });
-    observer.observe(frame);
+    observer.observe(el);
     return () => observer.disconnect();
   });
 
