@@ -1030,7 +1030,7 @@ export const uk = {
     addonDescriptionSnowFalling: "Сніг падає згори та лягає на панель плеєра.",
     addonDescriptionSnowflake: "Візерунки зі сніжинок у кольорах теми заповнюють фон областей.",
     addonDescriptionChristmasLights: "Світлові гірлянди звисають під верхньою панеллю навігації.",
-    addonBundleHolidayName: "Святковий набір",
+    addonBundleHolidayName: "Свята 2026",
     addonBundleHolidayDescription: "Чотири святкові оформлення, що підлаштовуються під вашу тему.",
     addonError_offline:
       "Не вдалося підключитися до сервера доповнень. Перевірте з’єднання й повторіть спробу.",

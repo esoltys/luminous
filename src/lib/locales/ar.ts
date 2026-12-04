@@ -1101,7 +1101,7 @@ export const ar = {
     addonDescriptionSnowFalling: "يتساقط الثلج من الأعلى ويتراكم فوق شريط المشغل.",
     addonDescriptionSnowflake: "أنماط رقاقات ثلج بألوان السمة تملأ خلفية كل منطقة.",
     addonDescriptionChristmasLights: "تتدلى أكاليل أضواء متوهجة أسفل شريط التنقل العلوي.",
-    addonBundleHolidayName: "حزمة موسم الأعياد",
+    addonBundleHolidayName: "أعياد 2026",
     addonBundleHolidayDescription: "أربعة تأثيرات احتفالية تتكيف مع سمة الألوان النشطة لديك.",
     addonError_offline: "تعذّر الوصول إلى خادم الإضافات. تحقق من اتصالك وحاول مرة أخرى.",
     addonError_not_entitled:

@@ -942,7 +942,7 @@ export const ptBR = {
     addonDescriptionSnowFalling: "A neve cai no topo e se acumula sobre a barra de reprodução.",
     addonDescriptionSnowflake: "Padrões de flocos de neve tingidos preenchem o fundo de cada área.",
     addonDescriptionChristmasLights: "Guirlandas de luzes brilhantes pendem sob a barra superior.",
-    addonBundleHolidayName: "Pacote de Fim de Ano",
+    addonBundleHolidayName: "Festas 2026",
     addonBundleHolidayDescription:
       "Quatro efeitos festivos que se adaptam ao seu tema de cores ativo.",
     addonError_offline:

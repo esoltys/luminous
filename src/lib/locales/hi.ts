@@ -922,7 +922,7 @@ export const hi = {
     addonDescriptionSnowFalling: "ऊपर से बर्फ गिरती है और प्लेयर बार के ऊपर जमती है।",
     addonDescriptionSnowflake: "थीम के रंगों वाले स्नोफ्लेक पैटर्न हर हिस्से की पृष्ठभूमि भरते हैं।",
     addonDescriptionChristmasLights: "शीर्ष नेविगेशन बार के नीचे चमकती रोशनी की लड़ियाँ लटकती हैं।",
-    addonBundleHolidayName: "हॉलिडे सीज़न बंडल",
+    addonBundleHolidayName: "छुट्टियाँ 2026",
     addonBundleHolidayDescription: "चार उत्सव ओवरले जो आपकी सक्रिय कलर थीम के अनुसार ढल जाते हैं।",
     addonError_offline: "ऐड-ऑन सर्वर तक नहीं पहुँचा जा सका। अपना कनेक्शन जाँचें और पुनः प्रयास करें।",
     addonError_not_entitled:

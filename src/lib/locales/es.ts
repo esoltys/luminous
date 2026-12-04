@@ -948,7 +948,7 @@ export const es = {
     addonDescriptionSnowflake: "Patrones de copos de nieve teñidos llenan el fondo de cada área.",
     addonDescriptionChristmasLights:
       "Guirnaldas de luces brillantes cuelgan bajo la barra superior.",
-    addonBundleHolidayName: "Paquete de Fiestas",
+    addonBundleHolidayName: "Fiestas 2026",
     addonBundleHolidayDescription:
       "Cuatro efectos festivos que se adaptan a tu tema de color activo.",
     addonError_offline:

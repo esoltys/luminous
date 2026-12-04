@@ -1034,7 +1034,7 @@ export const ru = {
     addonDescriptionSnowFalling: "Снег падает сверху и ложится на панель проигрывателя.",
     addonDescriptionSnowflake: "Узоры из снежинок в цветах темы заполняют фон областей.",
     addonDescriptionChristmasLights: "Светящиеся гирлянды висят под верхней панелью навигации.",
-    addonBundleHolidayName: "Праздничный набор",
+    addonBundleHolidayName: "Праздники 2026",
     addonBundleHolidayDescription: "Четыре праздничных оформления, подстраивающихся под вашу тему.",
     addonError_offline:
       "Не удаётся подключиться к серверу дополнений. Проверьте подключение и повторите попытку.",

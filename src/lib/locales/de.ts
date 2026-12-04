@@ -955,7 +955,7 @@ export const de = {
       "Abgestimmte Schneeflockenmuster füllen den Hintergrund jedes Bereichs.",
     addonDescriptionChristmasLights:
       "Leuchtende Lichterketten hängen unter der oberen Navigationsleiste.",
-    addonBundleHolidayName: "Feiertags-Paket",
+    addonBundleHolidayName: "Feiertage 2026",
     addonBundleHolidayDescription:
       "Vier festliche Overlays, die sich deinem aktiven Farbthema anpassen.",
     addonError_offline:

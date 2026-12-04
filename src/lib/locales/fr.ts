@@ -961,7 +961,7 @@ export const fr: DeepStringRecord<typeof en> = {
       "Des motifs de flocons teintés habillent l'arrière-plan de chaque zone.",
     addonDescriptionChristmasLights:
       "Des guirlandes lumineuses scintillent sous la barre de navigation.",
-    addonBundleHolidayName: "Ensemble des Fêtes",
+    addonBundleHolidayName: "Fêtes 2026",
     addonBundleHolidayDescription:
       "Quatre décors festifs qui s'adaptent à votre thème de couleurs actif.",
     addonError_offline:

@@ -949,7 +949,7 @@ export const it = {
       "Motivi di fiocchi di neve intonati riempiono lo sfondo di ogni area.",
     addonDescriptionChristmasLights:
       "Ghirlande luminose pendono sotto la barra di navigazione superiore.",
-    addonBundleHolidayName: "Pacchetto Feste",
+    addonBundleHolidayName: "Feste 2026",
     addonBundleHolidayDescription:
       "Quattro decorazioni festive che si adattano al tuo tema attivo.",
     addonError_offline:

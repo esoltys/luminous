@@ -866,7 +866,7 @@ export const zhHans = {
     addonDescriptionSnowFalling: "雪花从顶部飘落，并在播放栏上方堆积。",
     addonDescriptionSnowflake: "随主题配色的雪花纹理铺满各个区域背景。",
     addonDescriptionChristmasLights: "发光的圣诞彩灯花环悬挂在顶部导航栏下方。",
-    addonBundleHolidayName: "节日季主题包",
+    addonBundleHolidayName: "2026 节日季",
     addonBundleHolidayDescription: "四款可随当前配色主题自适应的节日装饰。",
     addonError_offline: "无法连接到附加组件服务器。请检查您的网络连接后重试。",
     addonError_not_entitled: "Microsoft Store 无法确认您拥有此附加组件。请检查购买记录后重试。",
