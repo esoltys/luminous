@@ -28,6 +28,7 @@
     promo_comment: "tagCleanup.kindPromoComment",
     encoder: "tagCleanup.kindEncoder",
     encoded_by: "tagCleanup.kindEncodedBy",
+    rip_signature: "tagCleanup.kindRipSignature",
     itunes_normalization: "tagCleanup.kindItunesNormalization",
     id3v1_duplicate: "tagCleanup.kindId3v1Duplicate",
   };
@@ -36,6 +37,7 @@
   const KIND_ORDER: CruftKind[] = [
     "promo_comment",
     "encoded_by",
+    "rip_signature",
     "encoder",
     "itunes_normalization",
     "id3v1_duplicate",

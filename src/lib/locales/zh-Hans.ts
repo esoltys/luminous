@@ -2350,6 +2350,7 @@ export const zhHans = {
     kindEncodedBy: "编码者",
     kindItunesNormalization: "iTunes 音量数据",
     kindId3v1Duplicate: "旧版 ID3v1 标签",
+    kindRipSignature: "压制组署名",
     itunesNormalizationDesc: "iTunes 音量平衡数据；Luminous 会自行测量响度",
     id3v1DuplicateDesc: "与主标签重复且会截断长文本",
     emptyValue: "空",
@@ -2364,7 +2365,7 @@ export const zhHans = {
     readyToReview: "标签检查完成。包含杂乱标签的歌曲：{count}",
     reviewBtn: "检查",
     confirmMessage:
-      "在后台扫描您的媒体库，查找推广注释、编码器标识、iTunes 音量数据和旧版 ID3v1 标签。标题、艺术家、专辑、歌词、封面等核心标签绝不会被修改，并且您可以在移除任何内容前先进行审核。",
+      "在后台扫描您的媒体库，查找推广注释、编码器标识、压制组署名、iTunes 音量数据和旧版 ID3v1 标签。标题、艺术家、专辑、歌词、封面等核心标签绝不会被修改，并且您可以在移除任何内容前先进行审核。",
     confirmBtn: "检查标签",
   },
   organizer: {

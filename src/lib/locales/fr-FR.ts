@@ -2592,6 +2592,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     kindEncodedBy: "Encodé par",
     kindItunesNormalization: "Données de volume iTunes",
     kindId3v1Duplicate: "Ancienne balise ID3v1",
+    kindRipSignature: "Signature de groupe de rip",
     itunesNormalizationDesc:
       "Données Sound Check d'iTunes ; Luminous mesure lui-même le volume sonore",
     id3v1DuplicateDesc: "Reprend la balise principale en tronquant les textes longs",
@@ -2607,7 +2608,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     readyToReview: "Vérification terminée. Chansons avec des balises superflues : {count}",
     reviewBtn: "Examiner",
     confirmMessage:
-      "Analysez votre bibliothèque en arrière-plan pour détecter les commentaires promotionnels, les bannières d'encodeur, les données de volume iTunes et les anciennes balises ID3v1. Le titre, l'artiste, l'album, les paroles, la pochette et les autres balises principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
+      "Analysez votre bibliothèque en arrière-plan pour détecter les commentaires promotionnels, les bannières d'encodeur, les signatures de groupes de rip, les données de volume iTunes et les anciennes balises ID3v1. Le titre, l'artiste, l'album, les paroles, la pochette et les autres balises principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
     confirmBtn: "Vérifier les balises",
   },
   organizer: {

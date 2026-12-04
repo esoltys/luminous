@@ -2572,6 +2572,7 @@ export const it = {
     kindEncodedBy: "Codificato da",
     kindItunesNormalization: "Dati del volume di iTunes",
     kindId3v1Duplicate: "Vecchio tag ID3v1",
+    kindRipSignature: "Firma del gruppo di rip",
     itunesNormalizationDesc: "Dati Sound Check di iTunes; Luminous misura il volume da solo",
     id3v1DuplicateDesc: "Ripete il tag principale e tronca i testi lunghi",
     emptyValue: "Vuoto",
@@ -2586,7 +2587,7 @@ export const it = {
     readyToReview: "Controllo completato. Brani con tag superflui: {count}",
     reviewBtn: "Esamina",
     confirmMessage:
-      "Analizza la libreria in background per individuare commenti promozionali, banner dell'encoder, dati di volume iTunes e vecchi tag ID3v1. Titolo, artista, album, testi, copertina e gli altri tag principali non vengono mai modificati, e potrai esaminare i risultati prima di rimuovere qualsiasi elemento.",
+      "Analizza la libreria in background per individuare commenti promozionali, banner dell'encoder, firme di gruppi di rip, dati di volume iTunes e vecchi tag ID3v1. Titolo, artista, album, testi, copertina e gli altri tag principali non vengono mai modificati, e potrai esaminare i risultati prima di rimuovere qualsiasi elemento.",
     confirmBtn: "Controlla i tag",
   },
   organizer: {

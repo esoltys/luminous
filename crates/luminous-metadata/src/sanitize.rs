@@ -2,8 +2,8 @@
 //!
 //! Cruft is metadata that describes how a file was made or where it was
 //! downloaded, not the recording: promotional URLs in comments, encoder
-//! banners, iTunes' `iTunNORM` volume blob, and an ID3v1 tag duplicating an
-//! ID3v2 one. [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
+//! banners, rip-group signatures (#2596), iTunes' `iTunNORM` volume blob, and
+//! an ID3v1 tag duplicating an ID3v2 one. [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
 //! Both run the same classification over the file's native tags, so what the
 //! preview shows is exactly what the apply step can remove.
 //!
@@ -47,6 +47,10 @@ pub enum CruftKind {
     /// An ID3v1 tag in a file that also has an ID3v2 tag. The value is a
     /// short summary of what the ID3v1 tag holds.
     Id3v1Duplicate,
+    /// A field whose whole value is a rip group's signature ("PMEDIA",
+    /// "P.M.E.D.I.A"), stamped into Comment, Copyright, credits, Work and the
+    /// like. Only fields no other kind claims, and never a core field.
+    RipSignature,
 }
 
 /// One removable field: its kind and its current value. Passing it back to
@@ -313,47 +317,117 @@ fn classify_comment(description: &str, text: &str) -> Option<CruftField> {
     }
 }
 
+/// Whether a custom field name (ID3v2 `TXXX` description, Vorbis key, MP4
+/// freeform name) means "encoded by". ffmpeg writes `TXXX:encoded-by`.
+fn is_encoded_by_name(name: &str) -> bool {
+    ["encoded-by", "encodedby", "encoded_by", "encoded by"]
+        .iter()
+        .any(|n| name.eq_ignore_ascii_case(n))
+}
+
+/// The fallback for a field no other kind claimed: a rip-group signature
+/// anywhere except a core field, which Clean Up Tags never touches.
+fn signature(core: bool, value: &str) -> Option<CruftField> {
+    if !core && is_rip_signature(value) {
+        field(CruftKind::RipSignature, value)
+    } else {
+        None
+    }
+}
+
 fn classify_id3v2(frame: &Frame<'_>) -> Option<CruftField> {
     match frame {
-        Frame::Comment(comment) => classify_comment(&comment.description, &comment.content),
+        Frame::Comment(comment) => classify_comment(&comment.description, &comment.content)
+            .or_else(|| signature(false, &comment.content)),
         Frame::Text(text) => match frame.id_str() {
             "TSSE" => field(CruftKind::Encoder, &text.value),
             "TENC" => field(CruftKind::EncodedBy, &text.value),
-            _ => None,
+            id => signature(matches!(id, "TIT2" | "TPE1" | "TPE2" | "TALB"), &text.value),
         },
+        Frame::UserText(text) if is_encoded_by_name(&text.description) => {
+            field(CruftKind::EncodedBy, &text.content)
+        }
+        Frame::UserText(text) => signature(false, &text.content),
         _ => None,
     }
 }
 
 fn classify_vorbis(key: &str, value: &str) -> Option<CruftField> {
     match key.to_ascii_uppercase().as_str() {
-        "COMMENT" | "DESCRIPTION" => classify_comment("", value),
+        "COMMENT" | "DESCRIPTION" => {
+            classify_comment("", value).or_else(|| signature(false, value))
+        }
         "ENCODER" => field(CruftKind::Encoder, value),
-        "ENCODED-BY" | "ENCODEDBY" | "ENCODED_BY" => field(CruftKind::EncodedBy, value),
+        k if is_encoded_by_name(k) => field(CruftKind::EncodedBy, value),
         "ITUNNORM" => field(CruftKind::ItunesNormalization, value),
-        _ => None,
+        k => signature(
+            matches!(
+                k,
+                "TITLE"
+                    | "ARTIST"
+                    | "ALBUM"
+                    | "ALBUMARTIST"
+                    | "ALBUM ARTIST"
+                    | "LYRICS"
+                    | "UNSYNCEDLYRICS"
+            ),
+            value,
+        ),
     }
 }
 
 fn classify_mp4(ident: &AtomIdent<'_>, text: &str) -> Option<CruftField> {
     match ident {
-        AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => classify_comment("", text),
+        AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => {
+            classify_comment("", text).or_else(|| signature(false, text))
+        }
         AtomIdent::Fourcc([0xA9, b't', b'o', b'o']) => field(CruftKind::Encoder, text),
         AtomIdent::Fourcc([0xA9, b'e', b'n', b'c']) => field(CruftKind::EncodedBy, text),
-        AtomIdent::Freeform { mean, name } if mean == "com.apple.iTunes" => {
-            classify_comment(name, text)
+        AtomIdent::Freeform { name, .. } if is_encoded_by_name(name) => {
+            field(CruftKind::EncodedBy, text)
         }
-        _ => None,
+        AtomIdent::Freeform { mean, name } if mean == "com.apple.iTunes" => {
+            classify_comment(name, text).or_else(|| signature(false, text))
+        }
+        AtomIdent::Fourcc(fourcc) => signature(
+            matches!(
+                fourcc,
+                [0xA9, b'n', b'a', b'm']
+                    | [0xA9, b'A', b'R', b'T']
+                    | [b'a', b'A', b'R', b'T']
+                    | [0xA9, b'a', b'l', b'b']
+                    | [0xA9, b'l', b'y', b'r']
+            ),
+            text,
+        ),
+        _ => signature(false, text),
     }
 }
 
 fn classify_riff(key: &str, value: &str) -> Option<CruftField> {
     match key {
-        "ICMT" => classify_comment("", value),
+        "ICMT" => classify_comment("", value).or_else(|| signature(false, value)),
         "ISFT" => field(CruftKind::Encoder, value),
         "ITCH" => field(CruftKind::EncodedBy, value),
-        _ => None,
+        k => signature(matches!(k, "INAM" | "IART" | "IPRD"), value),
     }
+}
+
+/// Rip groups whose signature is stamped across a release's tags, written in
+/// letters and digits only: [`is_rip_signature`] compares with case,
+/// punctuation, whitespace and emoji stripped, so "P.M.E.D.I.A" and
+/// "PMEDIA ⭐️" both match "PMEDIA".
+const RIP_SIGNATURES: &[&str] = &["PMEDIA"];
+
+/// A value is a rip signature when it is nothing but one, so a note that
+/// merely mentions the group is kept.
+pub(crate) fn is_rip_signature(text: &str) -> bool {
+    let normalized: String = text
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_uppercase)
+        .collect();
+    RIP_SIGNATURES.contains(&normalized.as_str())
 }
 
 /// Phrases that mark a comment containing a URL as an advert rather than a note.
@@ -506,6 +580,111 @@ mod tests {
         ] {
             assert!(!is_promotional(text), "{text}");
         }
+    }
+
+    #[test]
+    fn rip_signatures_match_only_the_whole_value() {
+        for text in [
+            "PMEDIA",
+            "P.M.E.D.I.A",
+            "pmedia",
+            " PMEDIA ⭐️ ",
+            "P M E D I A",
+        ] {
+            assert!(is_rip_signature(text), "{text}");
+        }
+        for text in ["", "...", "Ripped by PMEDIA", "PMEDIAS", "Media"] {
+            assert!(!is_rip_signature(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn mp3_rip_signatures_are_found_in_every_field_but_core_ones() {
+        let (_dir, path) = fixture_copy("song_alpha.mp3");
+        let mut tag = Id3v2Tag::new();
+        tag.set_title("PMEDIA".to_string());
+        tag.set_artist("Keep Me".to_string());
+        tag.insert(comment("", "PMEDIA"));
+        tag.insert(comment("note", "A real note"));
+        tag.insert(text_frame("TCOP", "PMEDIA"));
+        tag.insert(text_frame("TIT1", "P.M.E.D.I.A"));
+        tag.insert_user_text("credits".to_string(), "P.M.E.D.I.A".to_string());
+        tag.insert_user_text("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
+        tag.insert_user_text("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        tag.save_to_path(&path, WriteOptions::default()).unwrap();
+
+        let found = find_cruft(&path).unwrap();
+        assert_eq!(
+            kinds(&found),
+            vec![
+                CruftKind::EncodedBy,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+            ]
+        );
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 5);
+        assert!(find_cruft(&path).unwrap().is_empty());
+
+        let mut reader = Cursor::new(std::fs::read(&path).unwrap());
+        let file = lofty::mpeg::MpegFile::read_from(&mut reader, ParseOptions::new()).unwrap();
+        let tag = file.id3v2().unwrap();
+        assert_eq!(tag.title().as_deref(), Some("PMEDIA"), "core field kept");
+        assert_eq!(tag.artist().as_deref(), Some("Keep Me"));
+        let comments: Vec<&str> = tag
+            .iter()
+            .filter_map(|f| match f {
+                Frame::Comment(c) => Some(c.content.as_ref()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(comments, vec!["A real note"]);
+        assert_eq!(tag.get_user_text("CATALOGNUMBER"), Some("WPCR-18716"));
+        assert_eq!(tag.get_user_text("credits"), None);
+    }
+
+    #[test]
+    fn flac_rip_signatures_are_stripped_leaving_core_fields() {
+        let (_dir, path) = fixture_copy("song_gamma.flac");
+        let mut tag = VorbisComments::new();
+        tag.push("ALBUM".to_string(), "PMEDIA".to_string());
+        tag.push("COMMENT".to_string(), "PMEDIA".to_string());
+        tag.push("COPYRIGHT".to_string(), "PMEDIA".to_string());
+        tag.push("credits".to_string(), "P.M.E.D.I.A".to_string());
+        tag.push("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
+        tag.push("WORK".to_string(), "PMEDIA".to_string());
+        tag.push("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        tag.save_to_path(&path, WriteOptions::default()).unwrap();
+
+        let found = find_cruft(&path).unwrap();
+        assert_eq!(
+            kinds(&found),
+            vec![
+                CruftKind::EncodedBy,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+                CruftKind::RipSignature,
+            ]
+        );
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 5);
+
+        let mut reader = Cursor::new(std::fs::read(&path).unwrap());
+        let file = lofty::flac::FlacFile::read_from(&mut reader, ParseOptions::new()).unwrap();
+        let left: Vec<(String, String)> = file
+            .vorbis_comments()
+            .unwrap()
+            .items()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        assert_eq!(
+            left,
+            vec![
+                ("ALBUM".to_string(), "PMEDIA".to_string()),
+                ("CATALOGNUMBER".to_string(), "WPCR-18716".to_string()),
+            ]
+        );
     }
 
     #[test]

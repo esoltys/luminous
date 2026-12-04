@@ -2586,6 +2586,7 @@ export const de = {
     kindEncodedBy: "Kodiert von",
     kindItunesNormalization: "iTunes-Lautstärkedaten",
     kindId3v1Duplicate: "Veralteter ID3v1-Tag",
+    kindRipSignature: "Signatur einer Rip-Gruppe",
     itunesNormalizationDesc: "Sound-Check-Daten von iTunes; Luminous misst die Lautheit selbst",
     id3v1DuplicateDesc: "Wiederholt den Haupt-Tag und kürzt lange Texte ab",
     emptyValue: "Leer",
@@ -2600,7 +2601,7 @@ export const de = {
     readyToReview: "Tag-Prüfung abgeschlossen. Titel mit überflüssigen Tags: {count}",
     reviewBtn: "Überprüfen",
     confirmMessage:
-      "Durchsuchen Sie Ihre Mediathek im Hintergrund nach Werbekommentaren, Encoder-Hinweisen, iTunes-Lautstärkedaten und alten ID3v1-Tags. Titel, Interpret, Album, Liedtext, Cover und andere Kerndaten bleiben unverändert, und Sie prüfen alle Funde, bevor etwas entfernt wird.",
+      "Durchsuchen Sie Ihre Mediathek im Hintergrund nach Werbekommentaren, Encoder-Hinweisen, Signaturen von Rip-Gruppen, iTunes-Lautstärkedaten und alten ID3v1-Tags. Titel, Interpret, Album, Liedtext, Cover und andere Kerndaten bleiben unverändert, und Sie prüfen alle Funde, bevor etwas entfernt wird.",
     confirmBtn: "Tags prüfen",
   },
   organizer: {

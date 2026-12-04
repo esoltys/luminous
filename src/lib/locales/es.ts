@@ -2571,6 +2571,7 @@ export const es = {
     kindEncodedBy: "Codificado por",
     kindItunesNormalization: "Datos de volumen de iTunes",
     kindId3v1Duplicate: "Etiqueta ID3v1 antigua",
+    kindRipSignature: "Firma de grupo de ripeo",
     itunesNormalizationDesc:
       "Datos de Sound Check de iTunes; Luminous mide el volumen por su cuenta",
     id3v1DuplicateDesc: "Repite la etiqueta principal y recorta los textos largos",
@@ -2586,7 +2587,7 @@ export const es = {
     readyToReview: "Comprobación terminada. Canciones con etiquetas sobrantes: {count}",
     reviewBtn: "Revisar",
     confirmMessage:
-      "Analiza tu biblioteca en segundo plano para buscar comentarios promocionales, avisos del codificador, datos de volumen de iTunes y etiquetas ID3v1 antiguas. El título, artista, álbum, letra, carátula y demás etiquetas principales nunca se modifican, y revisarás los resultados antes de eliminar nada.",
+      "Analiza tu biblioteca en segundo plano para buscar comentarios promocionales, avisos del codificador, firmas de grupos de ripeo, datos de volumen de iTunes y etiquetas ID3v1 antiguas. El título, artista, álbum, letra, carátula y demás etiquetas principales nunca se modifican, y revisarás los resultados antes de eliminar nada.",
     confirmBtn: "Comprobar etiquetas",
   },
   organizer: {

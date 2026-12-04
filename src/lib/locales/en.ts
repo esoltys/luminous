@@ -2506,6 +2506,7 @@ export const en = {
     kindEncodedBy: "Encoded by",
     kindItunesNormalization: "iTunes volume data",
     kindId3v1Duplicate: "Old ID3v1 tag",
+    kindRipSignature: "Rip group signature",
     itunesNormalizationDesc: "iTunes Sound Check data; Luminous measures loudness itself",
     id3v1DuplicateDesc: "Duplicates the main tag and cuts long text short",
     emptyValue: "Empty",
@@ -2520,7 +2521,7 @@ export const en = {
     readyToReview: "Tag check done. Songs with clutter: {count}",
     reviewBtn: "Review",
     confirmMessage:
-      "Scan your library in the background for promotional comments, encoder banners, iTunes volume data, and old ID3v1 tags. Title, artist, album, lyrics, artwork, and other core tags are never changed, and you'll review any findings before anything is removed.",
+      "Scan your library in the background for promotional comments, encoder banners, rip group signatures, iTunes volume data, and old ID3v1 tags. Title, artist, album, lyrics, artwork, and other core tags are never changed, and you'll review any findings before anything is removed.",
     confirmBtn: "Check Tags",
   },
   organizer: {
