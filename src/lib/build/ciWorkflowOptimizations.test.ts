@@ -34,7 +34,7 @@ const gitBashPath = "C:\\Program Files\\Git\\bin\\bash.exe";
 const bashExecutable = process.platform === "win32" ? gitBashPath : "bash";
 const bashAvailable = process.platform !== "win32" || fs.existsSync(gitBashPath);
 
-type Scope = "frontend" | "backend" | "lean" | "actions";
+type Scope = "frontend" | "backend" | "actions";
 
 // All tests must invoke `ci-should-run.sh` through `runScopeCheck` so `bashExecutable`
 // (Git Bash on Windows, not bare `bash`/WSL) and `GITHUB_OUTPUT` cleanup are handled uniformly.
@@ -71,7 +71,7 @@ const describeWithBash = bashAvailable ? describe : describe.skip;
 describeWithBash("scripts/ci-should-run.sh: path-based CI scope filtering (#1824)", () => {
   it("always returns true on non-PR events (push, schedule, workflow_dispatch)", () => {
     for (const event of ["push", "schedule", "workflow_dispatch", ""]) {
-      for (const scope of ["frontend", "backend", "lean", "actions"] as const) {
+      for (const scope of ["frontend", "backend", "actions"] as const) {
         const res = runScopeCheck(scope, {
           GITHUB_EVENT_NAME: event,
           CI_CHANGED_FILES: "README.md",
@@ -99,7 +99,6 @@ describeWithBash("scripts/ci-should-run.sh: path-based CI scope filtering (#1824
     };
     expect(runScopeCheck("frontend", env).stdout).toBe("true");
     expect(runScopeCheck("backend", env).stdout).toBe("false");
-    expect(runScopeCheck("lean", env).stdout).toBe("false");
     expect(runScopeCheck("actions", env).stdout).toBe("false");
   });
 
@@ -110,18 +109,7 @@ describeWithBash("scripts/ci-should-run.sh: path-based CI scope filtering (#1824
     };
     expect(runScopeCheck("backend", env).stdout).toBe("true");
     expect(runScopeCheck("frontend", env).stdout).toBe("false");
-    expect(runScopeCheck("lean", env).stdout).toBe("false");
     expect(runScopeCheck("actions", env).stdout).toBe("false");
-  });
-
-  it("runs lean scope when verification/lean files change", () => {
-    const env = {
-      GITHUB_EVENT_NAME: "pull_request",
-      CI_CHANGED_FILES: "verification/lean/Luminous/Player.lean",
-    };
-    expect(runScopeCheck("lean", env).stdout).toBe("true");
-    expect(runScopeCheck("frontend", env).stdout).toBe("false");
-    expect(runScopeCheck("backend", env).stdout).toBe("false");
   });
 
   it("triggers both frontend and backend when Cargo.lock or src-tauri/Cargo.toml changes", () => {
@@ -141,7 +129,6 @@ describeWithBash("scripts/ci-should-run.sh: path-based CI scope filtering (#1824
     expect(runScopeCheck("frontend", env).stdout).toBe("false");
     expect(runScopeCheck("backend", env).stdout).toBe("false");
     expect(runScopeCheck(["frontend", "backend"], env).stdout).toBe("false");
-    expect(runScopeCheck("lean", env).stdout).toBe("false");
     expect(runScopeCheck("actions", env).stdout).toBe("false");
   });
 

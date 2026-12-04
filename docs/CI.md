@@ -15,11 +15,11 @@ separate private repo `esoltys/luminous-store`, triggered manually against a pub
 ## What runs on pull requests (and pushes to `main`)
 
 On `pull_request` events, each job in `ci.yml`, `audit.yml`, and `codeql.yml` first runs
-`scripts/ci-should-run.sh <frontend|backend|lean|actions>` to check whether the PR modified
+`scripts/ci-should-run.sh <frontend|backend|actions>` to check whether the PR modified
 any files relevant to that scope (#1824). When a scope is untouched (e.g. a frontend-only PR
-for `backend`, or a non-Lean PR for `lean`), the heavy steps in that job are skipped and the
-job finishes with `success` in seconds. On `push` to `main`, `schedule`, or `workflow_dispatch`,
-`scripts/ci-should-run.sh` always returns `true` so every check runs unconditionally.
+for `backend`), the heavy steps in that job are skipped and the job finishes with `success` in
+seconds. On `push` to `main`, `schedule`, or `workflow_dispatch`, `scripts/ci-should-run.sh`
+always returns `true` so every check runs unconditionally.
 
 - **`ci.yml` — CI**
   - `frontend_check` job (`frontend` + `backend` scopes, since `lint:ast` covers both TS/Svelte and Rust AST rules): `bun run check` (svelte-check + TypeScript, `--fail-on-warnings`),
@@ -39,8 +39,6 @@ job finishes with `success` in seconds. On `push` to `main`, `schedule`, or `wor
     - `cargo clippy --workspace --all-targets -- -D warnings`: fails on any clippy warning across the workspace.
   - `rust_fmt` job (`backend` scope): `cargo fmt --all --check`. The pre-commit hook is opt-in
     per clone, so this is what stops formatting drift reaching `main`. No build needed.
-  - `lean_proofs` job (`lean` scope): builds and verifies the machine-checked Lean 4 proofs in
-    `verification/lean/` with `lake build --wfail`.
   - `dependabot_regression_gate` job (Dependabot PRs only, `if: github.actor ==
     'dependabot[bot]'`): a real production build (`bun run build`), the Vitest suite
     against it, and `cargo test --workspace --lib --tests --locked` to catch a version bump that left `Cargo.lock`

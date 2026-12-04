@@ -540,8 +540,9 @@ impl PlayOrder {
         let moved_item = self.items.remove(from);
         self.items.insert(to, moved_item);
 
-        // Where the item previously at real index `i` ends up (`remap` in
-        // verification/lean/Luminous/Move.lean).
+        // Where the item previously at real index `i` ends up: the moved item
+        // lands at `to`, and the items between `from` and `to` shift one slot
+        // towards `from`.
         self.remap_indices(current_uuid, |i| {
             if i == from {
                 to

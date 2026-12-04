@@ -183,14 +183,6 @@ cargo test --workspace
 ```
 This runs unit tests across all workspace crates and integration tests under `src-tauri/tests/`.
 
-### Formal Proofs (Lean)
-
-Machine-checked Lean models of the player and playlist state machines live in [`verification/lean/`](verification/lean/README.md). Install [elan](https://github.com/leanprover/elan) (the toolchain is pinned in `lean-toolchain`), then:
-```bash
-cd verification/lean
-lake build --wfail
-```
-
 More detail: [Testing](docs/TESTING.md), [Performance](docs/performance/README.md), [Troubleshooting](docs/TROUBLESHOOTING.md), [CI](docs/CI.md).
 
 ---
