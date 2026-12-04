@@ -45,6 +45,7 @@ describe("Miniplayer.svelte", () => {
     vi.mocked(invoke).mockReset().mockResolvedValue(null);
     localStorage.clear();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.scrollTo = vi.fn();
     playerStore.state = "stopped";
     playerStore.currentSong = undefined;
     playerStore.completedSession = null;

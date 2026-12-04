@@ -40,6 +40,7 @@
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import type { LyricsPayload } from "../types";
   import { parseLrc } from "../utils/lrc";
+  import { centerInScroller } from "../utils/scrollCenter";
 
   let isSessionCompleted = $derived(
     !playerStore.currentSong && playerStore.completedSession !== null,
@@ -283,7 +284,7 @@
       const activeEl = lyricsContainerEl.querySelector(`[data-index="${activeLineIndex}"]`);
       if (activeEl) {
         const behavior = didInitialScroll ? "smooth" : "auto";
-        activeEl.scrollIntoView({ behavior, block: "center" });
+        centerInScroller(lyricsContainerEl, activeEl, behavior);
         didInitialScroll = true;
       }
     }
