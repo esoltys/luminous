@@ -4,7 +4,7 @@ import { i18n } from "./i18n.svelte";
 
 type ToastVariant = "info" | "error" | "success" | "milestone" | "warning" | "task";
 
-/** Icon shown on a milestone toast; `checks` is the default. */
+/** Icon shown on a milestone toast; `sparkle` when none is given. */
 type MilestoneIcon = "flag" | "star" | "sparkle";
 
 /**
