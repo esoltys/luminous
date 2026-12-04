@@ -86,6 +86,12 @@ pub struct AreaBackgroundSpec {
     /// `"border"`, `"text-primary"`, `"text-secondary"`). Defaults to `"accent"`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tint: Option<String>,
+    /// CSS `mask-repeat` (defaults to `"repeat"` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<String>,
+    /// CSS `mask-position` (defaults to `"0 0"` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<String>,
 }
 
 /// Unknown fields are ignored on purpose, so a newer bundle can add optional ones.

@@ -894,6 +894,8 @@ export class ThemeStore {
         ? Math.min(1, Math.max(0, spec.opacity))
         : 0.16;
     const size = spec.size || "64px 64px";
+    const repeat = spec.repeat || "repeat";
+    const position = spec.position || "0 0";
     const url = addonFrameUrl(addon.id, spec.pattern);
 
     return [
@@ -903,8 +905,10 @@ export class ThemeStore {
       `mask-image: url("${url}")`,
       `-webkit-mask-size: ${size}`,
       `mask-size: ${size}`,
-      `-webkit-mask-repeat: repeat`,
-      `mask-repeat: repeat`,
+      `-webkit-mask-repeat: ${repeat}`,
+      `mask-repeat: ${repeat}`,
+      `-webkit-mask-position: ${position}`,
+      `mask-position: ${position}`,
     ].join("; ");
   }
 

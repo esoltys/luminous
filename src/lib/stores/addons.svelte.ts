@@ -55,6 +55,10 @@ interface AreaBackgroundSpec {
   opacity?: number;
   /** Palette role used to tint the pattern (`"accent"` by default). */
   tint?: "accent" | "accent-hover" | "border" | "text-primary" | "text-secondary";
+  /** CSS `mask-repeat` (default `"repeat"`). */
+  repeat?: "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
+  /** CSS `mask-position` (default `"0 0"`). */
+  position?: string;
 }
 
 /**
