@@ -96,8 +96,8 @@ fn history_uuids(player: &Player) -> Vec<String> {
 fn check_invariants(player: &Player, after: &Op) -> Result<(), TestCaseError> {
     let len = player.order.items().len();
 
-    // shuffle_order is a permutation of 0..len — the identity while
-    // shuffle is off.
+    // shuffle_order is a permutation of 0..len — the identity while shuffle
+    // is off.
     let mut sorted = player.order.shuffle_order().to_vec();
     sorted.sort_unstable();
     prop_assert_eq!(
@@ -115,8 +115,8 @@ fn check_invariants(player: &Player, after: &Op) -> Result<(), TestCaseError> {
         );
     }
 
-    // When the loaded song is a playlist item, current_index
-    // designates exactly that item.
+    // When the loaded song is a playlist item, current_index designates
+    // exactly that item.
     let playing_real = player
         .current_item_uuid
         .as_deref()
@@ -233,9 +233,9 @@ fn run(unavailable: Vec<bool>, ops: Vec<Op>) -> Result<(), TestCaseError> {
                 apply(&mut player, op, &songs).await;
                 check_invariants(&player, op)?;
 
-                // Changing the play order (re-shuffling,
-                // reordering, appending) or the repeat mode never changes
-                // which songs Previous walks back through.
+                // Changing the play order (re-shuffling, reordering,
+                // appending) or the repeat mode never changes which songs
+                // Previous walks back through.
                 if matches!(
                     op,
                     Op::Shuffle(_)

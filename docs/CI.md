@@ -17,9 +17,9 @@ separate private repo `esoltys/luminous-store`, triggered manually against a pub
 On `pull_request` events, each job in `ci.yml`, `audit.yml`, and `codeql.yml` first runs
 `scripts/ci-should-run.sh <frontend|backend|actions>` to check whether the PR modified
 any files relevant to that scope (#1824). When a scope is untouched (e.g. a frontend-only PR
-for `backend`), the heavy steps in that job are skipped and the
-job finishes with `success` in seconds. On `push` to `main`, `schedule`, or `workflow_dispatch`,
-`scripts/ci-should-run.sh` always returns `true` so every check runs unconditionally.
+for `backend`), the heavy steps in that job are skipped and the job finishes with `success` in
+seconds. On `push` to `main`, `schedule`, or `workflow_dispatch`, `scripts/ci-should-run.sh`
+always returns `true` so every check runs unconditionally.
 
 - **`ci.yml` — CI**
   - `frontend_check` job (`frontend` + `backend` scopes, since `lint:ast` covers both TS/Svelte and Rust AST rules): `bun run check` (svelte-check + TypeScript, `--fail-on-warnings`),
