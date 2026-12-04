@@ -11,6 +11,7 @@
     DiceFiveIcon as DiceFive,
   } from "phosphor-svelte";
   import { clampLyricsExcerpt, extendLyricsExcerpt } from "../utils/lyricsShare";
+  import { centerInScroller } from "../utils/scrollCenter";
   import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import Minus from "./MinusIcon.svelte";
@@ -230,14 +231,13 @@
   );
 
   /**
-   * Centres the picker on its first selected line when the dialog opens. Sets the list's own
-   * scrollTop (the list is the lines' offsetParent) rather than scrollIntoView, which would
-   * also scroll the dialog, and waits a frame because the list has no layout yet at mount.
+   * Centres the picker on its first selected line when the dialog opens. Waits a frame because
+   * the list has no layout yet at mount.
    */
   function scrollToExcerpt(list: HTMLElement) {
     requestAnimationFrame(() => {
-      const line = list.querySelector<HTMLElement>(`[data-line="${lyricExcerpt.start}"]`);
-      if (line) list.scrollTop = line.offsetTop - (list.clientHeight - line.offsetHeight) / 2;
+      const line = list.querySelector(`[data-line="${lyricExcerpt.start}"]`);
+      if (line) centerInScroller(list, line, "instant");
     });
   }
 

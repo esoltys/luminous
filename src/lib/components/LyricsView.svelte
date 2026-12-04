@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
+  import { centerInScroller } from "../utils/scrollCenter";
   import { playerStore } from "../stores/player.svelte";
   import {
     FileTextIcon as FileText,
@@ -367,8 +368,7 @@
       const activeEl = containerEl.querySelector(`[data-index="${activeLineIndex}"]`);
       if (activeEl) {
         const behavior = didInitialScroll ? "smooth" : "auto";
-        console.log(`[LyricsView] Auto-scrolling to active index ${activeLineIndex} (${behavior})`);
-        activeEl.scrollIntoView({ behavior, block: "center" });
+        centerInScroller(containerEl, activeEl, behavior);
         didInitialScroll = true;
       }
     }

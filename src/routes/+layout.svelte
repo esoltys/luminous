@@ -441,7 +441,11 @@
 </script>
 
 <IconContext values={{ weight: "duotone" }}>
-  <div class="relative flex flex-col h-screen overflow-hidden bg-brand-main">
+  <!-- The shell fills the window exactly and never scrolls; panes scroll in their own
+       containers. overflow-clip rather than overflow-hidden: a hidden box is still a scroll
+       container, so scrollIntoView can scroll it when an inner list can't scroll far enough,
+       which left the whole UI shifted up with a gap at the bottom (#2600). -->
+  <div class="relative flex flex-col h-screen overflow-clip bg-brand-main">
     {#if windowLayoutStore.isMiniplayer}
       <div class="w-full h-full">
         <Miniplayer />

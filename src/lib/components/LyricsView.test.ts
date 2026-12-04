@@ -59,11 +59,16 @@ describe("LyricsView.svelte", () => {
     getLyricsResult = SYNCED_LYRICS;
     playerStore.currentSong = undefined;
     playerStore.positionNanosec = 0;
-    // jsdom's scrollIntoView is a no-op stub; spy on it so tests can assert
-    // which behavior ("auto" vs "smooth") LyricsView actually requested.
+    // jsdom has no element scrolling; stub both so tests can assert which
+    // behavior ("auto" vs "smooth") LyricsView requested, and that it never
+    // reaches for scrollIntoView, which would also scroll the app shell (#2600).
+    if (!Element.prototype.scrollTo) {
+      Element.prototype.scrollTo = () => {};
+    }
     if (!Element.prototype.scrollIntoView) {
       Element.prototype.scrollIntoView = () => {};
     }
+    vi.spyOn(Element.prototype, "scrollTo").mockImplementation(() => {});
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {});
   });
 
@@ -99,10 +104,11 @@ describe("LyricsView.svelte", () => {
     render(LyricsView);
 
     await waitFor(() => {
-      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(Element.prototype.scrollTo).toHaveBeenCalled();
     });
-    const firstCall = (Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mock.calls[0];
+    const firstCall = (Element.prototype.scrollTo as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(firstCall[0]).toMatchObject({ behavior: "auto" });
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("falls back to plain text when lyrics aren't in synced LRC format", async () => {
