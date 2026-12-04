@@ -316,7 +316,7 @@ fn classify_comment(description: &str, text: &str) -> Option<CruftField> {
     if is_promotional(text) {
         field(CruftKind::PromoLink, text)
     } else {
-        other_field(false, text)
+        classify_other(text)
     }
 }
 
@@ -328,14 +328,12 @@ fn is_encoded_by_name(name: &str) -> bool {
         .any(|n| name.eq_ignore_ascii_case(n))
 }
 
-/// The fallback for a field no other kind claimed: a value that is nothing but
-/// a rip-group signature or a link. Both are whole-value tests that real text
-/// (lyrics included) can't pass. `core` fields — title, artist, album and
-/// album artist — are never touched.
-fn other_field(core: bool, value: &str) -> Option<CruftField> {
-    if core {
-        None
-    } else if is_rip_signature(value) {
+/// Any text field no specific rule claims: cruft when its whole value is a
+/// rip-group signature or a bare link, tests that real text (lyrics included)
+/// can't pass. Each format's classifier keeps its core fields — title,
+/// artist, album and album artist — away from this, so they are never touched.
+fn classify_other(value: &str) -> Option<CruftField> {
+    if is_rip_signature(value) {
         field(CruftKind::RipSignature, value)
     } else if is_bare_link(value) {
         field(CruftKind::PromoLink, value)
@@ -347,16 +345,17 @@ fn other_field(core: bool, value: &str) -> Option<CruftField> {
 fn classify_id3v2(frame: &Frame<'_>) -> Option<CruftField> {
     match frame {
         Frame::Comment(comment) => classify_comment(&comment.description, &comment.content),
-        Frame::UnsynchronizedText(lyrics) => other_field(false, &lyrics.content),
+        Frame::UnsynchronizedText(lyrics) => classify_other(&lyrics.content),
         Frame::Text(text) => match frame.id_str() {
             "TSSE" => field(CruftKind::Encoder, &text.value),
             "TENC" => field(CruftKind::EncodedBy, &text.value),
-            id => other_field(matches!(id, "TIT2" | "TPE1" | "TPE2" | "TALB"), &text.value),
+            "TIT2" | "TPE1" | "TPE2" | "TALB" => None,
+            _ => classify_other(&text.value),
         },
         Frame::UserText(text) if is_encoded_by_name(&text.description) => {
             field(CruftKind::EncodedBy, &text.content)
         }
-        Frame::UserText(text) => other_field(false, &text.content),
+        Frame::UserText(text) => classify_other(&text.content),
         _ => None,
     }
 }
@@ -367,13 +366,8 @@ fn classify_vorbis(key: &str, value: &str) -> Option<CruftField> {
         "ENCODER" => field(CruftKind::Encoder, value),
         k if is_encoded_by_name(k) => field(CruftKind::EncodedBy, value),
         "ITUNNORM" => field(CruftKind::ItunesNormalization, value),
-        k => other_field(
-            matches!(
-                k,
-                "TITLE" | "ARTIST" | "ALBUM" | "ALBUMARTIST" | "ALBUM ARTIST"
-            ),
-            value,
-        ),
+        "TITLE" | "ARTIST" | "ALBUM" | "ALBUMARTIST" | "ALBUM ARTIST" => None,
+        _ => classify_other(value),
     }
 }
 
@@ -382,23 +376,19 @@ fn classify_mp4(ident: &AtomIdent<'_>, text: &str) -> Option<CruftField> {
         AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => classify_comment("", text),
         AtomIdent::Fourcc([0xA9, b't', b'o', b'o']) => field(CruftKind::Encoder, text),
         AtomIdent::Fourcc([0xA9, b'e', b'n', b'c']) => field(CruftKind::EncodedBy, text),
+        AtomIdent::Fourcc(
+            [0xA9, b'n', b'a', b'm']
+            | [0xA9, b'A', b'R', b'T']
+            | [b'a', b'A', b'R', b'T']
+            | [0xA9, b'a', b'l', b'b'],
+        ) => None,
         AtomIdent::Freeform { name, .. } if is_encoded_by_name(name) => {
             field(CruftKind::EncodedBy, text)
         }
         AtomIdent::Freeform { mean, name } if mean == "com.apple.iTunes" => {
             classify_comment(name, text)
         }
-        AtomIdent::Fourcc(fourcc) => other_field(
-            matches!(
-                fourcc,
-                [0xA9, b'n', b'a', b'm']
-                    | [0xA9, b'A', b'R', b'T']
-                    | [b'a', b'A', b'R', b'T']
-                    | [0xA9, b'a', b'l', b'b']
-            ),
-            text,
-        ),
-        _ => other_field(false, text),
+        _ => classify_other(text),
     }
 }
 
@@ -407,7 +397,8 @@ fn classify_riff(key: &str, value: &str) -> Option<CruftField> {
         "ICMT" => classify_comment("", value),
         "ISFT" => field(CruftKind::Encoder, value),
         "ITCH" => field(CruftKind::EncodedBy, value),
-        k => other_field(matches!(k, "INAM" | "IART" | "IPRD"), value),
+        "INAM" | "IART" | "IPRD" => None,
+        _ => classify_other(value),
     }
 }
 
@@ -419,7 +410,7 @@ const RIP_SIGNATURES: &[&str] = &["PMEDIA"];
 
 /// A value is a rip signature when it is nothing but one, so a note that
 /// merely mentions the group is kept.
-pub(crate) fn is_rip_signature(text: &str) -> bool {
+fn is_rip_signature(text: &str) -> bool {
     let normalized: String = text
         .chars()
         .filter(|c| c.is_alphanumeric())
@@ -461,7 +452,7 @@ const ARTIST_SITES: &[&str] = &["bandcamp.com"];
 /// mentions a link is not, and neither is a comment whose only links are to
 /// [`ARTIST_SITES`].
 pub(crate) fn is_promotional(text: &str) -> bool {
-    match link_and_words(text) {
+    match words_beside_link(text) {
         None => false,
         Some(words) => {
             let lower = text.to_lowercase();
@@ -474,12 +465,12 @@ pub(crate) fn is_promotional(text: &str) -> bool {
 /// at most three other words. This is the only test applied outside comments,
 /// so lyrics or credits that mention a URL in real text are kept.
 fn is_bare_link(text: &str) -> bool {
-    link_and_words(text).is_some_and(|words| words <= 3)
+    words_beside_link(text).is_some_and(|words| words <= 3)
 }
 
 /// The number of non-link words in `text`, or `None` when it holds no link
 /// other than to [`ARTIST_SITES`].
-fn link_and_words(text: &str) -> Option<usize> {
+fn words_beside_link(text: &str) -> Option<usize> {
     let mut other_sites = 0;
     let mut words = 0;
     for token in text.split_whitespace() {
@@ -612,7 +603,7 @@ mod tests {
     }
 
     #[test]
-    fn mp3_rip_signatures_are_found_in_every_field_but_core_ones() {
+    fn mp3_signatures_and_link_only_fields_are_found_in_every_field_but_core_ones() {
         let (_dir, path) = fixture_copy("song_alpha.mp3");
         let mut tag = Id3v2Tag::new();
         tag.set_title("PMEDIA".to_string());
@@ -667,7 +658,7 @@ mod tests {
     }
 
     #[test]
-    fn flac_rip_signatures_are_stripped_leaving_core_fields() {
+    fn flac_signatures_and_link_only_fields_are_stripped_but_core_fields_kept() {
         let (_dir, path) = fixture_copy("song_gamma.flac");
         let mut tag = VorbisComments::new();
         tag.push("ALBUM".to_string(), "PMEDIA".to_string());
