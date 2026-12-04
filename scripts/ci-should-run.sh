@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Determines whether one or more CI scopes (<frontend|backend|lean|actions>)
+# Determines whether one or more CI scopes (<frontend|backend|actions>)
 # need to run for the current commit/PR.
 #
 # Contract:
@@ -13,15 +13,15 @@
 set -euo pipefail
 
 if [[ $# -eq 0 ]]; then
-  echo "Usage: $0 <frontend|backend|lean|actions> [...]" >&2
+  echo "Usage: $0 <frontend|backend|actions> [...]" >&2
   exit 2
 fi
 
 for scope in "$@"; do
   case "$scope" in
-    frontend|backend|lean|actions) ;;
+    frontend|backend|actions) ;;
     *)
-      echo "Unknown scope '$scope' (expected frontend, backend, lean, or actions)" >&2
+      echo "Unknown scope '$scope' (expected frontend, backend, or actions)" >&2
       exit 2
       ;;
   esac
@@ -83,14 +83,6 @@ matches_scope() {
         src-tauri/*|crates/*|Cargo.toml|Cargo.lock|deny.toml)
           return 0 ;;
         .github/workflows/ci.yml|.github/workflows/audit.yml|.github/workflows/codeql.yml|scripts/ci-should-run.sh)
-          return 0 ;;
-        *)
-          return 1 ;;
-      esac
-      ;;
-    lean)
-      case "$file" in
-        verification/lean/*|.github/workflows/ci.yml|scripts/ci-should-run.sh)
           return 0 ;;
         *)
           return 1 ;;

@@ -13,6 +13,5 @@ Cargo.lock
 *.woff2
 *.svg
 flatpak
-verification
 .claude
 src/lib/types/generated

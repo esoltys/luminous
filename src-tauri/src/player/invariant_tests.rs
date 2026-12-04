@@ -1,10 +1,10 @@
 //! Property tests for `Player`'s index bookkeeping (#1226).
 //!
 //! Random operation sequences run against the real `Player`, and after every
-//! step the invariants the Lean models in `verification/lean/Luminous/Player.lean`
-//! rely on are checked (`WF`, `Synced`, `historyItems`). The Lean proofs show
-//! the modelled logic is correct; these tests catch the Rust drifting away
-//! from what the models describe.
+//! step three invariants are checked: the shuffle order stays a permutation of
+//! the items, `current_index` keeps designating the loaded song, and changing
+//! the play order or repeat mode never changes the songs Previous walks back
+//! through.
 
 use super::tests::setup_test_db;
 use super::*;
@@ -96,7 +96,7 @@ fn history_uuids(player: &Player) -> Vec<String> {
 fn check_invariants(player: &Player, after: &Op) -> Result<(), TestCaseError> {
     let len = player.order.items().len();
 
-    // WF: shuffle_order is a permutation of 0..len — the identity while
+    // shuffle_order is a permutation of 0..len — the identity while
     // shuffle is off.
     let mut sorted = player.order.shuffle_order().to_vec();
     sorted.sort_unstable();
@@ -115,7 +115,7 @@ fn check_invariants(player: &Player, after: &Op) -> Result<(), TestCaseError> {
         );
     }
 
-    // Synced: when the loaded song is a playlist item, current_index
+    // When the loaded song is a playlist item, current_index
     // designates exactly that item.
     let playing_real = player
         .current_item_uuid
@@ -233,7 +233,7 @@ fn run(unavailable: Vec<bool>, ops: Vec<Op>) -> Result<(), TestCaseError> {
                 apply(&mut player, op, &songs).await;
                 check_invariants(&player, op)?;
 
-                // historyItems: changing the play order (re-shuffling,
+                // Changing the play order (re-shuffling,
                 // reordering, appending) or the repeat mode never changes
                 // which songs Previous walks back through.
                 if matches!(

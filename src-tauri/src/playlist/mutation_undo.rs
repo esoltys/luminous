@@ -1354,8 +1354,7 @@ mod tests {
 
         /// Undoing any sequence of `PlaylistOp::Move`s steps back through
         /// every intermediate order to the original, and redoing steps
-        /// forward through them again (`UndoRedo.lean`'s `undoN_execAll`,
-        /// `redo_undo`; #1226).
+        /// forward through them again (#1226).
         #[test]
         fn prop_move_undo_redo_walks_every_state(
             moves in proptest::collection::vec((0..6i32, 0..6i32), 1..12),
