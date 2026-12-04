@@ -96,6 +96,13 @@
             {i18n.t("settings.addonBadge")}
           </span>
         </div>
+        {#if isAdaptive}
+          <span
+            class="text-[11px] px-2 py-0.5 rounded-full border border-brand-border/60 text-brand-text-secondary"
+          >
+            {i18n.t("settings.addonUsesYourColors")}
+          </span>
+        {/if}
         {#if state === "owned"}
           <span class="text-xs text-brand-text-secondary">{i18n.t("settings.addonOwned")}</span>
         {/if}
@@ -105,18 +112,22 @@
           alt=""
           width="104"
           height="102"
-          class="art absolute end-4 -bottom-[7px] z-10 pointer-events-none"
+          class="art absolute end-4 {isAdaptive
+            ? 'bottom-0'
+            : '-bottom-[7px]'} z-10 pointer-events-none"
           style="filter: drop-shadow(0 0 6px {accent}8c) drop-shadow(0 0 16px {accent}59)"
         />
       </div>
 
-      <div
-        class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
-      >
-        {#each swatches as color}
-          <div class="flex-1" style="background-color: {color}"></div>
-        {/each}
-      </div>
+      {#if !isAdaptive}
+        <div
+          class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
+        >
+          {#each swatches as color}
+            <div class="flex-1" style="background-color: {color}"></div>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <div
