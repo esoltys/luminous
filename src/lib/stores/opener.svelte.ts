@@ -117,7 +117,7 @@ export class OpenerStore {
     );
     if (!hasPlayed) return outcome;
     const queuePl = await playlistsStore.requireQueue();
-    playerStore.activeContextName = "Queue";
+    playerStore.activeContextName = i18n.t("playerBar.queueTitle");
     await playlistsStore.selectPlaylist(queuePl.id);
     return outcome;
   }

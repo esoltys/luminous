@@ -2980,8 +2980,6 @@ export const ptBR = {
       other: "{count} músicas na sua biblioteca!",
     },
     firstFolder: "Primeira pasta de música adicionada!",
-    contextComplete: "{name} concluído",
-    queueComplete: "Sua fila terminou",
     playlistCreated: "Playlist “{name}” criada",
   },
   dragDrop: {

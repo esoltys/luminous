@@ -2926,8 +2926,6 @@ export const en = {
       other: "{count} songs in your library!",
     },
     firstFolder: "First music folder added!",
-    contextComplete: "{name} complete",
-    queueComplete: "Your Queue is done",
     playlistCreated: 'Playlist "{name}" created',
   },
   dragDrop: {

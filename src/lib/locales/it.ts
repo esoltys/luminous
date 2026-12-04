@@ -3001,8 +3001,6 @@ export const it = {
       other: "{count} brani nella tua libreria!",
     },
     firstFolder: "Prima cartella musicale aggiunta!",
-    contextComplete: "{name} completato",
-    queueComplete: "La coda è terminata",
     playlistCreated: "Playlist «{name}» creata",
   },
   dragDrop: {

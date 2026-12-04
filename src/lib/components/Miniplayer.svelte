@@ -383,14 +383,14 @@
     >
       {@render dragGrabber("h-4")}
 
-      <!-- Center: Celebration Badge & Action Pills -->
+      <!-- Center: Completion Badge & Action Pills -->
       <div class="flex-1 w-full flex flex-col items-center justify-center my-auto px-2 min-h-0">
-        <!-- Milestone Gold Ring & Checkmark Pop -->
+        <!-- Static completion badge: the end of playback is not a celebration (#2599) -->
         <div class="relative mb-3 flex items-center justify-center">
           <div
-            class="w-14 h-14 rounded-full bg-brand-gold/15 border border-brand-gold/40 flex items-center justify-center text-brand-gold shadow-[0_0_20px_rgba(245,158,11,0.2)] anim-gold-ring"
+            class="w-14 h-14 rounded-full bg-brand-accent/10 border border-brand-border/60 flex items-center justify-center text-brand-accent"
           >
-            <CheckCircle class="w-8 h-8 anim-check-pop" weight="fill" />
+            <CheckCircle class="w-8 h-8" weight="fill" />
           </div>
         </div>
 
@@ -403,14 +403,12 @@
             : i18n.t("miniplayer.contextComplete", { name: session?.contextName })}
         </h2>
 
-        <!-- Subtitle detail (tracks played) -->
-        <p class="text-xs text-brand-text-secondary mt-0.5 text-center truncate max-w-full px-2">
-          {#if (session?.trackCount ?? 0) >= 1}
+        <!-- Subtitle detail (tracks played); the title alone says what finished -->
+        {#if (session?.trackCount ?? 0) >= 1}
+          <p class="text-xs text-brand-text-secondary mt-0.5 text-center truncate max-w-full px-2">
             {i18n.plural("miniplayer.tracksPlayed", session?.trackCount ?? 0)}
-          {:else}
-            {i18n.t("celebrations.queueComplete")}
-          {/if}
-        </p>
+          </p>
+        {/if}
 
         <!-- Continuation Action Buttons -->
         <div class="flex flex-col gap-1.5 w-full max-w-[210px] mt-3.5">

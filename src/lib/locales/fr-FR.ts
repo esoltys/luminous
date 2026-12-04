@@ -3024,8 +3024,6 @@ export const frFR: DeepStringRecord<typeof en> = {
       other: "{count} chansons dans votre bibliothèque !",
     },
     firstFolder: "Premier dossier de musique ajouté !",
-    contextComplete: "{name} terminé",
-    queueComplete: "Votre file d'attente est terminée",
     playlistCreated: "Liste de lecture « {name} » créée",
   },
   dragDrop: {

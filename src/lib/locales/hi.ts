@@ -2898,8 +2898,6 @@ export const hi = {
       other: "आपकी लाइब्रेरी में {count} गीत!",
     },
     firstFolder: "पहला संगीत फ़ोल्डर जोड़ा गया!",
-    contextComplete: "{name} पूर्ण",
-    queueComplete: "आपकी कतार पूरी हुई",
     playlistCreated: 'प्लेलिस्ट "{name}" बनाई गई',
   },
   dragDrop: {

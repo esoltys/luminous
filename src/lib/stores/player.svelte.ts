@@ -23,7 +23,6 @@ import { createEventScope } from "../utils/eventScope";
 import { themeStore } from "./theme.svelte";
 import { toastStore } from "./toast.svelte";
 import { playlistsStore } from "./playlists.svelte";
-import { windowLayoutStore } from "./windowLayout.svelte";
 import { i18n } from "./i18n.svelte";
 import { prefs } from "./prefs.svelte";
 import { isRemotePath, shortenQuotedUrls } from "../utils/remoteSource";
@@ -92,8 +91,6 @@ export class PlayerStore {
     );
   }
 
-  /** Celebration: queue just finished naturally (#182, Milestone tier). */
-  queueJustCompleted = $state<boolean>(false);
   /** Session wrap state for finished queue/playlist (#1379). */
   completedSession = $state<CompletedSession | null>(null);
   private _lastSessionSongIds: number[] = [];
@@ -190,23 +187,26 @@ export class PlayerStore {
           }
         }
 
-        // Queue completion celebration (#182, Milestone tier): fires when
-        // playback stops naturally after the last track with nothing left.
+        // End of playback: stopped naturally after the last track with
+        // nothing left. Records the session for the miniplayer and Immersive
+        // wrap cards and clears a finished Queue. Running out of music is not
+        // a celebration, so nothing toasts here (#2599).
         if (
           wasPlaying &&
           this.state === "stopped" &&
           this.remainingPlaylistItems === 0 &&
           !this.currentSong
         ) {
-          this.queueJustCompleted = true;
-
-          const playedPl =
-            oldPlaylistId !== null && oldPlaylistId !== undefined
-              ? playlistsStore.playlists.find((p) => p.id === oldPlaylistId)
-              : undefined;
-          const isQueue = playedPl
-            ? playedPl.is_queue
-            : !oldContextName || oldContextName === "Queue";
+          // The backend plays everything through a playlist id (ad-hoc play
+          // goes into the Queue), so the Queue is identified by id, never by
+          // the context's display name.
+          let queue: Playlist | undefined;
+          try {
+            queue = await playlistsStore.requireQueue();
+          } catch (err) {
+            console.error("Failed to resolve Queue at end of playback:", err);
+          }
+          const isQueue = queue !== undefined && oldPlaylistId === queue.id;
 
           const sessionTracks =
             this._lastSessionSongIds.length > 0
@@ -222,40 +222,8 @@ export class PlayerStore {
             completedAt: Date.now(),
           };
 
-          // With Auto Continue on the Queue has no end to celebrate — it only
-          // stops here if nothing in the library could be added.
-          if (!(isQueue && this.autoContinue)) {
-            // When in miniplayer or immersive mode, suppress the floating milestone toast since
-            // both views render their own dedicated Session Wrap card (#1379, #1380).
-            if (!windowLayoutStore.isMiniplayer && !windowLayoutStore.effectiveImmersiveMode) {
-              const toastText = isQueue
-                ? i18n.t("celebrations.queueComplete", {}, "Your Queue is done")
-                : i18n.t(
-                    "celebrations.contextComplete",
-                    { name: oldContextName },
-                    `${oldContextName} complete`,
-                  );
-              toastStore.celebrate(toastText, "checks");
-            }
-          }
-          setTimeout(() => {
-            this.queueJustCompleted = false;
-          }, 650);
-
-          if (isQueue) {
-            const queuePl = playlistsStore.queuePlaylist;
-            if (queuePl) {
-              await playlistsStore.clearPlaylist(queuePl.id);
-            } else {
-              try {
-                const reqQueue = await playlistsStore.requireQueue();
-                if (reqQueue) {
-                  await playlistsStore.clearPlaylist(reqQueue.id);
-                }
-              } catch (err) {
-                console.error("Failed to resolve Queue to clear:", err);
-              }
-            }
+          if (queue && isQueue) {
+            await playlistsStore.clearPlaylist(queue.id);
           }
         }
       });
@@ -478,7 +446,7 @@ export class PlayerStore {
     await invoke("play_song", { songId });
     await playlistsStore.refreshPlaylists();
     const queuePl = await playlistsStore.requireQueue();
-    this.activeContextName = "Queue";
+    this.activeContextName = i18n.t("playerBar.queueTitle");
     await playlistsStore.selectPlaylist(queuePl.id);
   }
 
@@ -526,7 +494,13 @@ export class PlayerStore {
     if (!this.completedSession || this.completedSession.songIds.length === 0) return;
     const { songIds, contextName } = this.completedSession;
     const queuePl = await playlistsStore.requireQueue();
-    await this.playSongs(songIds, 0, queuePl?.id, undefined, contextName || "Queue");
+    await this.playSongs(
+      songIds,
+      0,
+      queuePl?.id,
+      undefined,
+      contextName || i18n.t("playerBar.queueTitle"),
+    );
   }
 
   /** 1-click continuation: shuffle library tracks into the queue and begin playback (#1379) */

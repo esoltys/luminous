@@ -3016,8 +3016,6 @@ export const de = {
       other: "{count} Titel in deiner Mediathek!",
     },
     firstFolder: "Erster Musikordner hinzugefügt!",
-    contextComplete: "{name} beendet",
-    queueComplete: "Deine Warteschlange ist abgespielt",
     playlistCreated: "Wiedergabeliste „{name}“ erstellt",
   },
   dragDrop: {

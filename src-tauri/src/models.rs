@@ -1068,8 +1068,8 @@ pub struct PlaybackState {
     /// How many playlist items remain after the current track.
     #[serde(default)]
     pub remaining_playlist_items: usize,
-    /// Auto Continue (#1235) is on — the Queue tops itself up instead of
-    /// ending, so the frontend skips its "Queue is done" toast.
+    /// Auto Continue (#1235) is on: the Queue tops itself up instead of
+    /// ending. Drives the Queue view's Auto Continue toggle.
     #[serde(default)]
     pub auto_continue: bool,
     /// 1-based index of the currently playing track within the active play order (#1605).

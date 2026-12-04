@@ -4,8 +4,8 @@ import { i18n } from "./i18n.svelte";
 
 type ToastVariant = "info" | "error" | "success" | "milestone" | "warning" | "task";
 
-/** Icon shown on a milestone toast; `checks` is the default. */
-type MilestoneIcon = "checks" | "flag" | "star" | "sparkle";
+/** Icon shown on a milestone toast; `sparkle` when none is given. */
+type MilestoneIcon = "flag" | "star" | "sparkle";
 
 /**
  * What a notification is about, as the user sees it: the unit they can turn off or

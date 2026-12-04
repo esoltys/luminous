@@ -2754,8 +2754,6 @@ export const zhHans = {
       other: "媒体库已有 {count} 首歌曲！",
     },
     firstFolder: "已添加首个音乐文件夹！",
-    contextComplete: "{name} 已播完",
-    queueComplete: "播放队列已全部播完",
     playlistCreated: "已创建播放列表“{name}”",
   },
   dragDrop: {

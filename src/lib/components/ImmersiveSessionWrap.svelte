@@ -66,11 +66,11 @@
   class="flex flex-col items-center justify-center text-center max-w-2xl mx-auto px-4 py-8 select-none z-10 w-full"
   data-testid="immersive-session-wrap"
 >
-  <!-- Celebration Milestone Badge -->
+  <!-- Static completion badge: the end of playback is not a celebration (#2599) -->
   <div
-    class="w-20 h-20 md:w-24 md:h-24 rounded-full bg-brand-gold/15 border border-brand-gold/40 flex items-center justify-center text-brand-gold shadow-[0_0_35px_rgba(245,158,11,0.25)] anim-gold-ring mb-6"
+    class="w-20 h-20 md:w-24 md:h-24 rounded-full bg-brand-accent/10 border border-brand-border/60 flex items-center justify-center text-brand-accent mb-6"
   >
-    <CheckCircle class="w-10 h-10 md:w-12 md:h-12 anim-check-pop" weight="fill" />
+    <CheckCircle class="w-10 h-10 md:w-12 md:h-12" weight="fill" />
   </div>
 
   <!-- Contextual Completion Title -->

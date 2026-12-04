@@ -6,7 +6,6 @@ import { listen } from "@tauri-apps/api/event";
 import { playlistsStore } from "./playlists.svelte";
 import { toastStore } from "./toast.svelte";
 import { prefs } from "./prefs.svelte";
-import { windowLayoutStore } from "./windowLayout.svelte";
 
 describe("PlayerStore", () => {
   let store: PlayerStore;
@@ -473,88 +472,6 @@ describe("PlayerStore", () => {
   });
 
   describe("Auto Continue (#1235)", () => {
-    // Plays the last track of `playlistId` with Auto Continue on, then stops
-    // naturally; returns the milestone toasts shown.
-    async function finishWithAutoContinue(playlistId: number, contextName: string) {
-      const originalListenImpl = vi.mocked(listen).getMockImplementation();
-      let playbackStateCallback: ((event: { payload: any }) => Promise<void>) | undefined;
-      vi.mocked(listen).mockImplementation(async (event: string, callback: any) => {
-        if (event === "playback-state") playbackStateCallback = callback;
-        return () => {};
-      });
-      const celebrateSpy = vi.spyOn(toastStore, "celebrate");
-      try {
-        store = new PlayerStore();
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        playlistsStore.playlists = [
-          {
-            id: 1,
-            name: "Queue",
-            dynamic_enabled: false,
-            created: 0,
-            updated: 0,
-            track_count: 1,
-            is_queue: true,
-            kind: "queue",
-          },
-          {
-            id: 2,
-            name: "Rock Classics",
-            dynamic_enabled: false,
-            created: 0,
-            updated: 0,
-            track_count: 5,
-            is_queue: false,
-            kind: "custom",
-          },
-        ];
-        const base = {
-          position_nanosec: 0,
-          volume: 1,
-          shuffle_mode: "off",
-          repeat_mode: "off",
-          auto_continue: true,
-        };
-        await playbackStateCallback?.({
-          payload: {
-            ...base,
-            state: "playing",
-            current_song: { id: 1, title: "Last Track" },
-            playlist_id: playlistId,
-            playlist_item_uuid: "uuid-last",
-            remaining_playlist_items: 0,
-          },
-        });
-        store.activeContextName = contextName;
-        expect(store.autoContinue).toBe(true);
-        celebrateSpy.mockClear();
-        await playbackStateCallback?.({
-          payload: {
-            ...base,
-            state: "stopped",
-            current_song: null,
-            playlist_id: null,
-            playlist_item_uuid: null,
-            remaining_playlist_items: 0,
-          },
-        });
-        return celebrateSpy.mock.calls;
-      } finally {
-        celebrateSpy.mockRestore();
-        if (originalListenImpl) vi.mocked(listen).mockImplementation(originalListenImpl);
-      }
-    }
-
-    it("suppresses the Queue-done toast when the Queue ends with Auto Continue on", async () => {
-      expect(await finishWithAutoContinue(1, "Queue")).toEqual([]);
-    });
-
-    it("still shows the completion toast for a playlist that isn't the Queue", async () => {
-      const toasts = await finishWithAutoContinue(2, "Rock Classics");
-      expect(toasts).toHaveLength(1);
-      expect(toasts[0][0]).toContain("Rock Classics");
-    });
-
     it("sends the toggle to the backend", async () => {
       await store.setAutoContinue(true);
       expect(invoke).toHaveBeenCalledWith("set_auto_continue", { enabled: true });
@@ -562,12 +479,9 @@ describe("PlayerStore", () => {
   });
 
   describe("Session Wrap & Queue Completion (#1379)", () => {
-    async function finishPlayback(
-      isMiniplayer: boolean,
-      isQueue: boolean,
-      contextName = "My Mix",
-      isImmersive = false,
-    ) {
+    // Plays the last track of the Queue or a playlist, then stops naturally;
+    // returns the recorded session and every toast raised by the stop.
+    async function finishPlayback(isQueue: boolean, contextName = "My Mix") {
       const originalListenImpl = vi.mocked(listen).getMockImplementation();
       let playbackStateCallback: ((event: { payload: any }) => Promise<void>) | undefined;
       vi.mocked(listen).mockImplementation(async (event: string, callback: any) => {
@@ -575,9 +489,8 @@ describe("PlayerStore", () => {
         return () => {};
       });
       const celebrateSpy = vi.spyOn(toastStore, "celebrate");
+      const showSpy = vi.spyOn(toastStore, "show");
       try {
-        windowLayoutStore.isMiniplayer = isMiniplayer;
-        windowLayoutStore.immersiveMode = isImmersive;
         store = new PlayerStore();
         await new Promise((resolve) => setTimeout(resolve, 50));
         playlistsStore.playlists = [
@@ -624,6 +537,7 @@ describe("PlayerStore", () => {
         store.activeContextName = contextName;
 
         celebrateSpy.mockClear();
+        showSpy.mockClear();
         // Playback stops naturally
         await playbackStateCallback?.({
           payload: {
@@ -640,41 +554,40 @@ describe("PlayerStore", () => {
         });
         return {
           session: store.completedSession,
-          toasts: celebrateSpy.mock.calls,
+          toasts: [...celebrateSpy.mock.calls, ...showSpy.mock.calls],
         };
       } finally {
         celebrateSpy.mockRestore();
-        windowLayoutStore.isMiniplayer = false;
-        windowLayoutStore.immersiveMode = false;
+        showSpy.mockRestore();
         if (originalListenImpl) vi.mocked(listen).mockImplementation(originalListenImpl);
       }
     }
 
-    it("records completedSession with tracks and context when playback concludes naturally", async () => {
-      const result = await finishPlayback(false, true, "Queue");
+    it("records completedSession for the Queue without a toast (#2599)", async () => {
+      const result = await finishPlayback(true, "Queue");
       expect(result.session).not.toBeNull();
       expect(result.session?.isQueue).toBe(true);
       expect(result.session?.songIds).toEqual([10, 20]);
       expect(result.session?.trackCount).toBe(2);
-      expect(result.toasts.length).toBeGreaterThan(0);
+      expect(result.toasts).toEqual([]);
     });
 
-    it("suppresses floating milestone toast in miniplayer mode", async () => {
-      const result = await finishPlayback(true, true, "Queue");
-      expect(result.session).not.toBeNull();
-      expect(result.session?.isQueue).toBe(true);
-      expect(result.toasts).toHaveLength(0);
+    it("records completedSession for a playlist by name without a toast (#2599)", async () => {
+      const result = await finishPlayback(false, "My Mix");
+      expect(result.session?.isQueue).toBe(false);
+      expect(result.session?.contextName).toBe("My Mix");
+      expect(result.toasts).toEqual([]);
     });
 
-    it("suppresses floating milestone toast in immersive mode (#1380)", async () => {
-      const result = await finishPlayback(false, true, "Queue", true);
-      expect(result.session).not.toBeNull();
-      expect(result.session?.isQueue).toBe(true);
-      expect(result.toasts).toHaveLength(0);
+    it("identifies the Queue by playlist id, not by the context's name", async () => {
+      // A radio or album context played into the Queue is still the Queue.
+      expect((await finishPlayback(true, "Road Trip Radio")).session?.isQueue).toBe(true);
+      // A playlist that happens to be named "Queue" is not.
+      expect((await finishPlayback(false, "Queue")).session?.isQueue).toBe(false);
     });
 
     it("replays the completed session tracks on replayCompletedSession", async () => {
-      await finishPlayback(true, true, "Queue");
+      await finishPlayback(true, "Queue");
       expect(store.completedSession).not.toBeNull();
       vi.mocked(invoke).mockClear();
 
@@ -689,7 +602,7 @@ describe("PlayerStore", () => {
     });
 
     it("replays completed session on togglePlayPause when stopped (#1380)", async () => {
-      await finishPlayback(false, true, "Queue", true);
+      await finishPlayback(true, "Queue");
       expect(store.completedSession).not.toBeNull();
       vi.mocked(invoke).mockClear();
 
