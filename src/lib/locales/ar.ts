@@ -2560,6 +2560,7 @@ export const ar = {
     aspectRatioLabel: "نسبة الأبعاد",
     themeLabel: "السمة",
     themeLight: "فاتح",
+    shuffleCovers: "خلط الأغلفة",
     themeDark: "داكن",
     trackListToggle: "معلومات الأغنية",
     libraryToggle: "معلومات المكتبة",

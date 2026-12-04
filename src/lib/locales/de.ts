@@ -2343,6 +2343,7 @@ export const de = {
     aspectRatioLabel: "Seitenverhältnis",
     themeLabel: "Design",
     themeLight: "Hell",
+    shuffleCovers: "Cover neu mischen",
     themeDark: "Dunkel",
     trackListToggle: "Titelinfo",
     libraryToggle: "Mediathekinfo",

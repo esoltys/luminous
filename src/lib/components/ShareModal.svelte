@@ -8,6 +8,7 @@
     DownloadSimpleIcon as Download,
     SunIcon as Sun,
     MoonIcon as Moon,
+    DiceFiveIcon as DiceFive,
   } from "phosphor-svelte";
   import { clampLyricsExcerpt, extendLyricsExcerpt } from "../utils/lyricsShare";
   import X from "./XIcon.svelte";
@@ -533,7 +534,20 @@
   let coverUrl = $state<ShareCover | null>(null);
   let coverStackUrls = $state<ShareCover[]>([]);
 
+  // Seed for which covers an artist or playlist card samples (#2595). Unset, the
+  // samplers use the app's per-launch seed, so the card opens with the same
+  // covers as the views it was shared from; the die sets a fresh one. Not persisted.
+  let coverSeed = $state<number | undefined>(undefined);
+  // Covers sampled for the current artist/playlist card, the portrait excluded:
+  // below two, re-sampling can't change the card, so the die is hidden.
+  let shuffleableCoverCount = $state(0);
+
+  function shuffleCovers() {
+    coverSeed = Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
+  }
+
   $effect(() => {
+    const seed = coverSeed;
     let cancelled = false;
 
     async function resolve() {
@@ -555,9 +569,15 @@
         // exists, it serves as the big tile and the artist's album covers fill
         // the mosaic quarter tiles (or the fanned stack behind it). When no
         // portrait exists, the album covers themselves form the stack/mosaic.
-        const stackItems = getArtistCoverStack(artistAlbums, artistSongs, MOSAIC_FIT_MAX_COVERS);
+        const stackItems = getArtistCoverStack(
+          artistAlbums,
+          artistSongs,
+          MOSAIC_FIT_MAX_COVERS,
+          seed,
+        );
         const urls = await resolveCovers(stackItems);
         if (!cancelled) {
+          shuffleableCoverCount = urls.length;
           if (artistPortraitUrl) {
             const portrait = { uri: artistPortraitUrl };
             coverUrl = portrait;
@@ -568,8 +588,11 @@
           }
         }
       } else if (entity.kind === "playlist") {
-        const urls = await resolveCovers(songsToCoverStack(entity.songs, MOSAIC_FIT_MAX_COVERS));
+        const urls = await resolveCovers(
+          songsToCoverStack(entity.songs, MOSAIC_FIT_MAX_COVERS, seed),
+        );
         if (!cancelled) {
+          shuffleableCoverCount = urls.length;
           coverUrl = urls[0] ?? null;
           coverStackUrls = urls;
         }
@@ -1098,6 +1121,16 @@
           >
             <Sun class="w-4 h-4" />
           </button>
+          {#if (entity.kind === "artist" || entity.kind === "playlist") && shuffleableCoverCount >= 2}
+            <button
+              onclick={shuffleCovers}
+              title={i18n.t("shareModal.shuffleCovers")}
+              aria-label={i18n.t("shareModal.shuffleCovers")}
+              class="flex items-center justify-center w-8 h-8 ms-2 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer"
+            >
+              <DiceFive class="w-4 h-4" />
+            </button>
+          {/if}
         </div>
 
         {#if showTrackListToggle}

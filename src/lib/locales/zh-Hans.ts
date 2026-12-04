@@ -2131,6 +2131,7 @@ export const zhHans = {
     aspectRatioLabel: "宽高比",
     themeLabel: "主题",
     themeLight: "浅色",
+    shuffleCovers: "随机排列封面",
     themeDark: "深色",
     trackListToggle: "歌曲信息",
     libraryToggle: "媒体库信息",

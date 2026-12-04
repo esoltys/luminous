@@ -2448,6 +2448,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     aspectRatioLabel: "Format",
     themeLabel: "Thème",
     themeLight: "Clair",
+    shuffleCovers: "Mélanger les pochettes",
     themeDark: "Sombre",
     trackListToggle: "Infos sur la chanson",
     libraryToggle: "Infos bibliothèque",

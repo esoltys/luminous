@@ -2472,6 +2472,7 @@ export const ru = {
     aspectRatioLabel: "Соотношение сторон",
     themeLabel: "Тема",
     themeLight: "Светлая",
+    shuffleCovers: "Перемешать обложки",
     themeDark: "Тёмная",
     trackListToggle: "Сведения о песне",
     libraryToggle: "Сведения о библиотеке",
