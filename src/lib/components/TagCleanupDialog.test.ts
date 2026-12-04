@@ -18,7 +18,7 @@ const preview: TagCleanupPreview = {
       title: "Airbag",
       artist: "Radiohead",
       fields: [
-        { kind: "promo_comment", value: "Downloaded from www.freemp3s.ru" },
+        { kind: "promo_link", value: "Downloaded from www.freemp3s.ru" },
         { kind: "encoder", value: "LAME 3.99r" },
       ],
     },

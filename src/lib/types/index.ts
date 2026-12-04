@@ -1486,7 +1486,7 @@ export interface CurationOverview {
 
 /** Kind of removable tag cruft (#1939); mirrors `luminous_metadata::CruftKind`. */
 export type CruftKind =
-  | "promo_comment"
+  | "promo_link"
   | "encoder"
   | "encoded_by"
   | "rip_signature"

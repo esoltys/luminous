@@ -25,7 +25,7 @@
   let library = $derived(songIds.length === 0);
 
   const KIND_LABEL_KEYS: Record<CruftKind, string> = {
-    promo_comment: "tagCleanup.kindPromoComment",
+    promo_link: "tagCleanup.kindPromoLink",
     encoder: "tagCleanup.kindEncoder",
     encoded_by: "tagCleanup.kindEncodedBy",
     rip_signature: "tagCleanup.kindRipSignature",
@@ -35,7 +35,7 @@
 
   /** Section order: the fields most likely to be someone's note first. */
   const KIND_ORDER: CruftKind[] = [
-    "promo_comment",
+    "promo_link",
     "encoded_by",
     "rip_signature",
     "encoder",

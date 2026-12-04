@@ -2498,10 +2498,10 @@ export const en = {
     checking: "Checking tags…",
     checkingProgress: "Checking tags… {checked} of {total}",
     intro:
-      "Untick anything you want to keep. Title, artist, album, lyrics, artwork and other core tags are never changed.",
+      "Untick anything you want to keep. Title, artist, album, artwork and other core tags are never changed.",
     nothingFound: "No tag clutter found.",
     skipped: "Songs that couldn't be checked (CUE sheet, remote or unreadable files): {count}",
-    kindPromoComment: "Promotional comment",
+    kindPromoLink: "Promotional link",
     kindEncoder: "Encoder",
     kindEncodedBy: "Encoded by",
     kindItunesNormalization: "iTunes volume data",
@@ -2521,7 +2521,7 @@ export const en = {
     readyToReview: "Tag check done. Songs with clutter: {count}",
     reviewBtn: "Review",
     confirmMessage:
-      "Scan your library in the background for promotional comments, encoder banners, rip group signatures, iTunes volume data, and old ID3v1 tags. Title, artist, album, lyrics, artwork, and other core tags are never changed, and you'll review any findings before anything is removed.",
+      "Scan your library in the background for promotional links, encoder banners, rip group signatures, iTunes volume data, and old ID3v1 tags. Title, artist, album, artwork, and other core tags are never changed, and you'll review any findings before anything is removed.",
     confirmBtn: "Check Tags",
   },
   organizer: {

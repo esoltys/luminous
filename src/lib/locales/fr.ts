@@ -2584,11 +2584,11 @@ export const fr: DeepStringRecord<typeof en> = {
     checking: "Vérification des étiquettes…",
     checkingProgress: "Vérification des étiquettes… {checked} sur {total}",
     intro:
-      "Décochez ce que vous voulez garder. Le titre, l'artiste, l'album, les paroles, la pochette et les autres étiquettes principales ne sont jamais modifiés.",
+      "Décochez ce que vous voulez garder. Le titre, l'artiste, l'album, la pochette et les autres étiquettes principales ne sont jamais modifiés.",
     nothingFound: "Aucune étiquette superflue trouvée.",
     skipped:
       "Chansons qui n'ont pas pu être vérifiées (fiche CUE, fichiers distants ou illisibles) : {count}",
-    kindPromoComment: "Commentaire promotionnel",
+    kindPromoLink: "Lien promotionnel",
     kindEncoder: "Encodeur",
     kindEncodedBy: "Encodé par",
     kindItunesNormalization: "Données de volume iTunes",
@@ -2609,7 +2609,7 @@ export const fr: DeepStringRecord<typeof en> = {
     readyToReview: "Vérification terminée. Chansons avec des étiquettes superflues : {count}",
     reviewBtn: "Examiner",
     confirmMessage:
-      "Analysez votre bibliothèque en arrière-plan pour détecter les commentaires promotionnels, les bannières d'encodeur, les signatures de groupes d'extraction, les données de volume iTunes et les anciennes étiquettes ID3v1. Le titre, l'artiste, l'album, les paroles, la pochette et les autres étiquettes principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
+      "Analysez votre bibliothèque en arrière-plan pour détecter les liens promotionnels, les bannières d'encodeur, les signatures de groupes d'extraction, les données de volume iTunes et les anciennes étiquettes ID3v1. Le titre, l'artiste, l'album, la pochette et les autres étiquettes principales ne sont jamais modifiés, et vous pourrez examiner les résultats avant toute suppression.",
     confirmBtn: "Vérifier les étiquettes",
   },
   organizer: {

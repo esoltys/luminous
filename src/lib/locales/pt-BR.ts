@@ -2543,11 +2543,11 @@ export const ptBR = {
     checking: "Verificando tags…",
     checkingProgress: "Verificando tags… {checked} de {total}",
     intro:
-      "Desmarque o que quiser manter. Título, artista, álbum, letras, capa e outras tags principais nunca são alterados.",
+      "Desmarque o que quiser manter. Título, artista, álbum, capa e outras tags principais nunca são alterados.",
     nothingFound: "Nenhum lixo de tag encontrado.",
     skipped:
       "Músicas que não puderam ser verificadas (folha CUE, arquivos remotos ou ilegíveis): {count}",
-    kindPromoComment: "Comentário promocional",
+    kindPromoLink: "Link promocional",
     kindEncoder: "Codificador",
     kindEncodedBy: "Codificado por",
     kindItunesNormalization: "Dados de volume do iTunes",
@@ -2568,7 +2568,7 @@ export const ptBR = {
     readyToReview: "Verificação de tags concluída. Músicas com lixo: {count}",
     reviewBtn: "Revisar",
     confirmMessage:
-      "Analise sua biblioteca em segundo plano em busca de comentários promocionais, banners de codificador, assinaturas de grupos de rip, dados de volume do iTunes e tags ID3v1 antigas. Título, artista, álbum, letras, capa e outras tags principais nunca são alterados, e você revisará tudo antes que algo seja removido.",
+      "Analise sua biblioteca em segundo plano em busca de links promocionais, banners de codificador, assinaturas de grupos de rip, dados de volume do iTunes e tags ID3v1 antigas. Título, artista, álbum, capa e outras tags principais nunca são alterados, e você revisará tudo antes que algo seja removido.",
     confirmBtn: "Verificar tags",
   },
   organizer: {

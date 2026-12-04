@@ -1,9 +1,10 @@
 //! Tag clean-up: finding and removing metadata cruft (#1939).
 //!
 //! Cruft is metadata that describes how a file was made or where it was
-//! downloaded, not the recording: promotional URLs in comments, encoder
-//! banners, rip-group signatures (#2596), iTunes' `iTunNORM` volume blob, and
-//! an ID3v1 tag duplicating an ID3v2 one. [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
+//! downloaded, not the recording: promotional links in comments (or making up
+//! the whole of another field), encoder banners, rip-group signatures (#2596),
+//! iTunes' `iTunNORM` volume blob, and an ID3v1 tag duplicating an ID3v2 one.
+//! [`find_cruft`] lists it; [`strip_cruft`] removes a chosen subset.
 //! Both run the same classification over the file's native tags, so what the
 //! preview shows is exactly what the apply step can remove.
 //!
@@ -36,8 +37,10 @@ use std::path::Path;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CruftKind {
-    /// A comment that is mostly a URL, or a URL alongside a download/promo phrase.
-    PromoComment,
+    /// A comment that is mostly a URL, or a URL alongside a download/promo
+    /// phrase; or any other non-core field (lyrics included) that is nothing
+    /// but a URL and a few words.
+    PromoLink,
     /// The encoding software and its settings (e.g. "LAME 3.99r").
     Encoder,
     /// Who encoded the file, usually a rip group's signature.
@@ -311,9 +314,9 @@ fn classify_comment(description: &str, text: &str) -> Option<CruftField> {
         return None;
     }
     if is_promotional(text) {
-        field(CruftKind::PromoComment, text)
+        field(CruftKind::PromoLink, text)
     } else {
-        None
+        other_field(false, text)
     }
 }
 
@@ -325,11 +328,17 @@ fn is_encoded_by_name(name: &str) -> bool {
         .any(|n| name.eq_ignore_ascii_case(n))
 }
 
-/// The fallback for a field no other kind claimed: a rip-group signature
-/// anywhere except a core field, which Clean Up Tags never touches.
-fn signature(core: bool, value: &str) -> Option<CruftField> {
-    if !core && is_rip_signature(value) {
+/// The fallback for a field no other kind claimed: a value that is nothing but
+/// a rip-group signature or a link. Both are whole-value tests that real text
+/// (lyrics included) can't pass. `core` fields — title, artist, album and
+/// album artist — are never touched.
+fn other_field(core: bool, value: &str) -> Option<CruftField> {
+    if core {
+        None
+    } else if is_rip_signature(value) {
         field(CruftKind::RipSignature, value)
+    } else if is_bare_link(value) {
+        field(CruftKind::PromoLink, value)
     } else {
         None
     }
@@ -337,39 +346,31 @@ fn signature(core: bool, value: &str) -> Option<CruftField> {
 
 fn classify_id3v2(frame: &Frame<'_>) -> Option<CruftField> {
     match frame {
-        Frame::Comment(comment) => classify_comment(&comment.description, &comment.content)
-            .or_else(|| signature(false, &comment.content)),
+        Frame::Comment(comment) => classify_comment(&comment.description, &comment.content),
+        Frame::UnsynchronizedText(lyrics) => other_field(false, &lyrics.content),
         Frame::Text(text) => match frame.id_str() {
             "TSSE" => field(CruftKind::Encoder, &text.value),
             "TENC" => field(CruftKind::EncodedBy, &text.value),
-            id => signature(matches!(id, "TIT2" | "TPE1" | "TPE2" | "TALB"), &text.value),
+            id => other_field(matches!(id, "TIT2" | "TPE1" | "TPE2" | "TALB"), &text.value),
         },
         Frame::UserText(text) if is_encoded_by_name(&text.description) => {
             field(CruftKind::EncodedBy, &text.content)
         }
-        Frame::UserText(text) => signature(false, &text.content),
+        Frame::UserText(text) => other_field(false, &text.content),
         _ => None,
     }
 }
 
 fn classify_vorbis(key: &str, value: &str) -> Option<CruftField> {
     match key.to_ascii_uppercase().as_str() {
-        "COMMENT" | "DESCRIPTION" => {
-            classify_comment("", value).or_else(|| signature(false, value))
-        }
+        "COMMENT" | "DESCRIPTION" => classify_comment("", value),
         "ENCODER" => field(CruftKind::Encoder, value),
         k if is_encoded_by_name(k) => field(CruftKind::EncodedBy, value),
         "ITUNNORM" => field(CruftKind::ItunesNormalization, value),
-        k => signature(
+        k => other_field(
             matches!(
                 k,
-                "TITLE"
-                    | "ARTIST"
-                    | "ALBUM"
-                    | "ALBUMARTIST"
-                    | "ALBUM ARTIST"
-                    | "LYRICS"
-                    | "UNSYNCEDLYRICS"
+                "TITLE" | "ARTIST" | "ALBUM" | "ALBUMARTIST" | "ALBUM ARTIST"
             ),
             value,
         ),
@@ -378,38 +379,35 @@ fn classify_vorbis(key: &str, value: &str) -> Option<CruftField> {
 
 fn classify_mp4(ident: &AtomIdent<'_>, text: &str) -> Option<CruftField> {
     match ident {
-        AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => {
-            classify_comment("", text).or_else(|| signature(false, text))
-        }
+        AtomIdent::Fourcc([0xA9, b'c', b'm', b't']) => classify_comment("", text),
         AtomIdent::Fourcc([0xA9, b't', b'o', b'o']) => field(CruftKind::Encoder, text),
         AtomIdent::Fourcc([0xA9, b'e', b'n', b'c']) => field(CruftKind::EncodedBy, text),
         AtomIdent::Freeform { name, .. } if is_encoded_by_name(name) => {
             field(CruftKind::EncodedBy, text)
         }
         AtomIdent::Freeform { mean, name } if mean == "com.apple.iTunes" => {
-            classify_comment(name, text).or_else(|| signature(false, text))
+            classify_comment(name, text)
         }
-        AtomIdent::Fourcc(fourcc) => signature(
+        AtomIdent::Fourcc(fourcc) => other_field(
             matches!(
                 fourcc,
                 [0xA9, b'n', b'a', b'm']
                     | [0xA9, b'A', b'R', b'T']
                     | [b'a', b'A', b'R', b'T']
                     | [0xA9, b'a', b'l', b'b']
-                    | [0xA9, b'l', b'y', b'r']
             ),
             text,
         ),
-        _ => signature(false, text),
+        _ => other_field(false, text),
     }
 }
 
 fn classify_riff(key: &str, value: &str) -> Option<CruftField> {
     match key {
-        "ICMT" => classify_comment("", value).or_else(|| signature(false, value)),
+        "ICMT" => classify_comment("", value),
         "ISFT" => field(CruftKind::Encoder, value),
         "ITCH" => field(CruftKind::EncodedBy, value),
-        k => signature(matches!(k, "INAM" | "IART" | "IPRD"), value),
+        k => other_field(matches!(k, "INAM" | "IART" | "IPRD"), value),
     }
 }
 
@@ -458,11 +456,30 @@ const TLDS: &[&str] = &[
 /// download), not by a download site advertising itself.
 const ARTIST_SITES: &[&str] = &["bandcamp.com"];
 
-/// A comment is promotional when it contains a URL and either the URL is
-/// most of it (at most three other words) or it uses a download/promo phrase.
-/// A personal note that merely mentions a link is not, and neither is a
-/// comment whose only links are to [`ARTIST_SITES`].
+/// A comment is promotional when it is a [bare link](is_bare_link) or
+/// contains a link and a download/promo phrase. A personal note that merely
+/// mentions a link is not, and neither is a comment whose only links are to
+/// [`ARTIST_SITES`].
 pub(crate) fn is_promotional(text: &str) -> bool {
+    match link_and_words(text) {
+        None => false,
+        Some(words) => {
+            let lower = text.to_lowercase();
+            words <= 3 || PROMO_PHRASES.iter().any(|phrase| lower.contains(phrase))
+        }
+    }
+}
+
+/// A value is a bare link when it holds a link (not to [`ARTIST_SITES`]) and
+/// at most three other words. This is the only test applied outside comments,
+/// so lyrics or credits that mention a URL in real text are kept.
+fn is_bare_link(text: &str) -> bool {
+    link_and_words(text).is_some_and(|words| words <= 3)
+}
+
+/// The number of non-link words in `text`, or `None` when it holds no link
+/// other than to [`ARTIST_SITES`].
+fn link_and_words(text: &str) -> Option<usize> {
     let mut other_sites = 0;
     let mut words = 0;
     for token in text.split_whitespace() {
@@ -473,11 +490,7 @@ pub(crate) fn is_promotional(text: &str) -> bool {
             None => {}
         }
     }
-    if other_sites == 0 {
-        return false;
-    }
-    let lower = text.to_lowercase();
-    words <= 3 || PROMO_PHRASES.iter().any(|phrase| lower.contains(phrase))
+    (other_sites > 0).then_some(words)
 }
 
 fn is_artist_site(host: &str) -> bool {
@@ -611,6 +624,14 @@ mod tests {
         tag.insert_user_text("credits".to_string(), "P.M.E.D.I.A".to_string());
         tag.insert_user_text("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
         tag.insert_user_text("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        tag.insert(Frame::UnsynchronizedText(
+            lofty::id3::v2::UnsynchronizedTextFrame::new(
+                TextEncoding::UTF8,
+                *b"eng",
+                String::new(),
+                "www.t.me/pmedia_music".to_string(),
+            ),
+        ));
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
 
         let found = find_cruft(&path).unwrap();
@@ -618,13 +639,14 @@ mod tests {
             kinds(&found),
             vec![
                 CruftKind::EncodedBy,
+                CruftKind::PromoLink,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
             ]
         );
-        assert_eq!(strip_cruft(&path, &found).unwrap(), 5);
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 6);
         assert!(find_cruft(&path).unwrap().is_empty());
 
         let mut reader = Cursor::new(std::fs::read(&path).unwrap());
@@ -655,6 +677,15 @@ mod tests {
         tag.push("encoded-by".to_string(), "P.M.E.D.I.A".to_string());
         tag.push("WORK".to_string(), "PMEDIA".to_string());
         tag.push("CATALOGNUMBER".to_string(), "WPCR-18716".to_string());
+        // Link-only lyrics and lyricist, as PMEDIA releases carry them.
+        tag.push("LYRICS".to_string(), "www.t.me/pmedia_music".to_string());
+        tag.push("LYRICIST".to_string(), "www.t.me/pmedia_music".to_string());
+        // A link inside real lyrics is not cruft, nor is a link-only artist.
+        tag.push(
+            "UNSYNCEDLYRICS".to_string(),
+            "La la la\nTabs at www.example.com\nLa la la, oh".to_string(),
+        );
+        tag.push("ARTIST".to_string(), "www.example.com".to_string());
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
 
         let found = find_cruft(&path).unwrap();
@@ -662,13 +693,15 @@ mod tests {
             kinds(&found),
             vec![
                 CruftKind::EncodedBy,
+                CruftKind::PromoLink,
+                CruftKind::PromoLink,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
                 CruftKind::RipSignature,
             ]
         );
-        assert_eq!(strip_cruft(&path, &found).unwrap(), 5);
+        assert_eq!(strip_cruft(&path, &found).unwrap(), 7);
 
         let mut reader = Cursor::new(std::fs::read(&path).unwrap());
         let file = lofty::flac::FlacFile::read_from(&mut reader, ParseOptions::new()).unwrap();
@@ -683,6 +716,11 @@ mod tests {
             vec![
                 ("ALBUM".to_string(), "PMEDIA".to_string()),
                 ("CATALOGNUMBER".to_string(), "WPCR-18716".to_string()),
+                (
+                    "UNSYNCEDLYRICS".to_string(),
+                    "La la la\nTabs at www.example.com\nLa la la, oh".to_string()
+                ),
+                ("ARTIST".to_string(), "www.example.com".to_string()),
             ]
         );
     }
@@ -717,7 +755,7 @@ mod tests {
                 CruftKind::Encoder,
                 CruftKind::Id3v1Duplicate,
                 CruftKind::ItunesNormalization,
-                CruftKind::PromoComment,
+                CruftKind::PromoLink,
             ]
         );
 
@@ -792,7 +830,7 @@ mod tests {
             let found = find_cruft(&path).unwrap();
             assert_eq!(
                 kinds(&found),
-                vec![CruftKind::Encoder, CruftKind::PromoComment],
+                vec![CruftKind::Encoder, CruftKind::PromoLink],
                 "{name}"
             );
             assert_eq!(strip_cruft(&path, &found).unwrap(), 2, "{name}");
