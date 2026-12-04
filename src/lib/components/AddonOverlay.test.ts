@@ -113,4 +113,22 @@ describe("AddonOverlay", () => {
     expect(frame.className).toContain("end-0");
     expect(frame.getAttribute("src")).toMatch(/luminous-addon.*\/fixture-addon\/top\.html$/);
   });
+
+  it("mounts bottomCornerOverlayEntry at bottom-0 start-0 under the player bar when slot='bottom-corner'", () => {
+    const cornerAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      bottomCornerOverlayEntry: "bottom-corner.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: cornerAddon, slot: "bottom-corner" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("bottom-corner");
+    expect(frame.className).toContain("bottom-0");
+    expect(frame.className).toContain("start-0");
+    expect(frame.className).toContain("z-30");
+    expect(frame.getAttribute("src")).toMatch(
+      /luminous-addon.*\/fixture-addon\/bottom-corner\.html$/,
+    );
+  });
 });

@@ -12,18 +12,22 @@
   // Mounts an add-on's overlay above the player bar (#1036) or below the top
   // navbar. The overlay runs in a sandboxed iframe with no Tauri IPC; this
   // component is the only thing that talks to it, one-way, through addonBridge.ts.
-  let { addon, slot = "playbar" }: { addon: AddonTheme; slot?: "playbar" | "top" | "corner" } =
-    $props();
+  let {
+    addon,
+    slot = "playbar",
+  }: { addon: AddonTheme; slot?: "playbar" | "top" | "corner" | "bottom-corner" } = $props();
 
   let frame = $state<HTMLIFrameElement | undefined>(undefined);
   let loaded = $state(false);
 
   let entry = $derived(
-    slot === "corner"
-      ? (addon.cornerOverlayEntry ?? null)
-      : slot === "top"
-        ? (addon.topOverlayEntry ?? null)
-        : addon.overlayEntry,
+    slot === "bottom-corner"
+      ? (addon.bottomCornerOverlayEntry ?? null)
+      : slot === "corner"
+        ? (addon.cornerOverlayEntry ?? null)
+        : slot === "top"
+          ? (addon.topOverlayEntry ?? null)
+          : addon.overlayEntry,
   );
   let src = $derived(entry ? addonFrameUrl(addon.id, entry) : null);
   let wantsSpectrum = $derived(addon.capabilities?.includes("spectrum") ?? false);
@@ -140,11 +144,13 @@
     aria-hidden="true"
     data-addon-id={addon.id}
     data-addon-slot={slot}
-    class={slot === "corner"
-      ? "absolute top-0 end-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-[60]"
-      : slot === "top"
-        ? "absolute top-full inset-x-0 h-28 w-full border-0 bg-transparent pointer-events-none z-30"
-        : "absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"}
+    class={slot === "bottom-corner"
+      ? "absolute bottom-0 start-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-30"
+      : slot === "corner"
+        ? "absolute top-0 end-0 w-72 h-56 border-0 bg-transparent pointer-events-none z-[60]"
+        : slot === "top"
+          ? "absolute top-full inset-x-0 h-28 w-full border-0 bg-transparent pointer-events-none z-30"
+          : "absolute bottom-full inset-x-0 h-60 w-full border-0 bg-transparent pointer-events-none"}
     onload={onLoad}
   ></iframe>
 {/if}

@@ -57,6 +57,8 @@ export interface AddonTheme {
   topOverlayEntry?: string | null;
   /** Optional entry point mounted over the top-end corner of the app (including the top bar). */
   cornerOverlayEntry?: string | null;
+  /** Optional entry point mounted at the bottom-start corner under the player bar. */
+  bottomCornerOverlayEntry?: string | null;
   /** Optional manifest opt-ins; `"spectrum"` streams spectrum data to the overlay. */
   capabilities?: string[];
   /** When true, the add-on adapts to the user's current colour theme instead of replacing it. */

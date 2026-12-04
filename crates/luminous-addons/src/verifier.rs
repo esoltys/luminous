@@ -105,6 +105,8 @@ pub(crate) struct Manifest {
     pub(crate) top_overlay_entry: Option<String>,
     #[serde(default)]
     pub(crate) corner_overlay_entry: Option<String>,
+    #[serde(default)]
+    pub(crate) bottom_corner_overlay_entry: Option<String>,
     pub(crate) assets: Vec<ManifestAsset>,
     #[serde(default)]
     pub(crate) capabilities: Vec<String>,
