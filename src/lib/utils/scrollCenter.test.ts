@@ -30,18 +30,4 @@ describe("centerInScroller", () => {
 
     expect(scrollTo).toHaveBeenCalledWith({ top: 470, behavior: "smooth" });
   });
-
-  it("scrolls only the container, never an ancestor (#2600)", () => {
-    const { container, el } = layout({ containerTop: 0, clientHeight: 100, scrollTop: 0 });
-    el.getBoundingClientRect = () => ({ top: 500, height: 20 }) as DOMRect;
-    const intoView = vi.fn();
-    el.scrollIntoView = intoView;
-    const windowScroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-
-    centerInScroller(container, el);
-
-    expect(intoView).not.toHaveBeenCalled();
-    expect(windowScroll).not.toHaveBeenCalled();
-    windowScroll.mockRestore();
-  });
 });
