@@ -41,19 +41,19 @@ pub const KNOWN_ADDONS: &[KnownAddon] = &[
     },
     KnownAddon {
         id: "gift-wrap",
-        store_id: "",
+        store_id: "9N2NB59JJ0D8",
     },
     KnownAddon {
         id: "snow-falling",
-        store_id: "",
+        store_id: "9N2NB59JJ0D8",
     },
     KnownAddon {
         id: "snowflake",
-        store_id: "",
+        store_id: "9N2NB59JJ0D8",
     },
     KnownAddon {
         id: "christmas-lights",
-        store_id: "",
+        store_id: "9N2NB59JJ0D8",
     },
 ];
 
@@ -506,7 +506,14 @@ impl AddonManager {
             .await
             .unwrap_or_else(|e| Err(StoreError::Failed(e.to_string())));
         match outcome {
-            Ok(PurchaseOutcome::Purchased) => self.activate(addon).await,
+            Ok(PurchaseOutcome::Purchased) => {
+                self.activate(addon).await;
+                for sibling in KNOWN_ADDONS {
+                    if sibling.id != addon.id && sibling.store_id == addon.store_id {
+                        self.refresh(sibling.id).await;
+                    }
+                }
+            }
             Ok(PurchaseOutcome::Cancelled) => self.emit(id, AddonState::Unowned),
             Err(e) => {
                 log::warn!("add-on {}: purchase failed: {e:?}", addon.id);
