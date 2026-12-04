@@ -212,6 +212,8 @@ pub struct ThemeDefinition {
     pub overlay_entry: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_overlay_entry: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corner_overlay_entry: Option<String>,
     pub capabilities: Vec<String>,
     pub adapt_to_theme: bool,
     #[serde(skip_serializing_if = "std::collections::HashMap::is_empty")]
@@ -226,6 +228,7 @@ impl From<&verifier::Manifest> for ThemeDefinition {
             colors: m.colors.clone(),
             overlay_entry: m.overlay_entry.clone(),
             top_overlay_entry: m.top_overlay_entry.clone(),
+            corner_overlay_entry: m.corner_overlay_entry.clone(),
             capabilities: m.capabilities.clone(),
             adapt_to_theme: m.adapt_to_theme,
             area_backgrounds: m.area_backgrounds.clone(),

@@ -98,4 +98,19 @@ describe("AddonOverlay", () => {
     expect(stateMsg?.palette.accent).toMatch(/^#/);
     expect(typeof stateMsg?.palette.isDark).toBe("boolean");
   });
+
+  it("mounts cornerOverlayEntry at top-0 end-0 when slot='corner'", () => {
+    const cornerAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      cornerOverlayEntry: "top.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: cornerAddon, slot: "corner" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("corner");
+    expect(frame.className).toContain("top-0");
+    expect(frame.className).toContain("end-0");
+    expect(frame.getAttribute("src")).toMatch(/luminous-addon.*\/fixture-addon\/top\.html$/);
+  });
 });

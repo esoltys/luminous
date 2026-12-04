@@ -483,6 +483,9 @@
                 <AddonOverlay addon={themeStore.activeAddon} slot="top" />
               {/if}
             </div>
+            {#if themeStore.activeAddon?.cornerOverlayEntry}
+              <AddonOverlay addon={themeStore.activeAddon} slot="corner" />
+            {/if}
 
             <!-- Main Grid Layout -->
             <div class="relative flex flex-1 overflow-hidden">
