@@ -2247,6 +2247,7 @@ export const hi = {
     aspectRatioLabel: "आस्पेक्ट अनुपात",
     themeLabel: "थीम",
     themeLight: "हल्का",
+    shuffleCovers: "कवर फेरबदल करें",
     themeDark: "गहरा",
     trackListToggle: "गीत जानकारी",
     libraryToggle: "लाइब्रेरी जानकारी",

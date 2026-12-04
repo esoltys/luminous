@@ -2271,6 +2271,7 @@ export const en = {
     aspectRatioLabel: "Aspect ratio",
     themeLabel: "Theme",
     themeLight: "Light",
+    shuffleCovers: "Shuffle covers",
     themeDark: "Dark",
     trackListToggle: "Song info",
     libraryToggle: "Library Info",

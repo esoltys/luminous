@@ -2330,6 +2330,7 @@ export const es = {
     aspectRatioLabel: "Relación de aspecto",
     themeLabel: "Tema",
     themeLight: "Claro",
+    shuffleCovers: "Mezclar portadas",
     themeDark: "Oscuro",
     trackListToggle: "Información de la canción",
     libraryToggle: "Información de la biblioteca",

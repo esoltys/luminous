@@ -2331,6 +2331,7 @@ export const it = {
     aspectRatioLabel: "Proporzioni",
     themeLabel: "Tema",
     themeLight: "Chiaro",
+    shuffleCovers: "Mescola copertine",
     themeDark: "Scuro",
     trackListToggle: "Info sul brano",
     libraryToggle: "Info sulla libreria",

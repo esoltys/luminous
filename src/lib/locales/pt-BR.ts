@@ -2313,6 +2313,7 @@ export const ptBR = {
     aspectRatioLabel: "Proporção",
     themeLabel: "Tema",
     themeLight: "Claro",
+    shuffleCovers: "Embaralhar capas",
     themeDark: "Escuro",
     trackListToggle: "Informações da música",
     libraryToggle: "Informações da biblioteca",

@@ -2464,6 +2464,7 @@ export const uk = {
     aspectRatioLabel: "Співвідношення сторін",
     themeLabel: "Тема",
     themeLight: "Світла",
+    shuffleCovers: "Перемішати обкладинки",
     themeDark: "Темна",
     trackListToggle: "Відомості про пісню",
     libraryToggle: "Відомості про бібліотеку",
