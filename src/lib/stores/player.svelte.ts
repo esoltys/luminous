@@ -197,13 +197,16 @@ export class PlayerStore {
           this.remainingPlaylistItems === 0 &&
           !this.currentSong
         ) {
-          const playedPl =
-            oldPlaylistId !== null && oldPlaylistId !== undefined
-              ? playlistsStore.playlists.find((p) => p.id === oldPlaylistId)
-              : undefined;
-          const isQueue = playedPl
-            ? playedPl.is_queue
-            : !oldContextName || oldContextName === "Queue";
+          // The backend plays everything through a playlist id (ad-hoc play
+          // goes into the Queue), so the Queue is identified by id, never by
+          // the context's display name.
+          let queue: Playlist | undefined;
+          try {
+            queue = await playlistsStore.requireQueue();
+          } catch (err) {
+            console.error("Failed to resolve Queue at end of playback:", err);
+          }
+          const isQueue = queue !== undefined && oldPlaylistId === queue.id;
 
           const sessionTracks =
             this._lastSessionSongIds.length > 0
@@ -219,20 +222,8 @@ export class PlayerStore {
             completedAt: Date.now(),
           };
 
-          if (isQueue) {
-            const queuePl = playlistsStore.queuePlaylist;
-            if (queuePl) {
-              await playlistsStore.clearPlaylist(queuePl.id);
-            } else {
-              try {
-                const reqQueue = await playlistsStore.requireQueue();
-                if (reqQueue) {
-                  await playlistsStore.clearPlaylist(reqQueue.id);
-                }
-              } catch (err) {
-                console.error("Failed to resolve Queue to clear:", err);
-              }
-            }
+          if (queue && isQueue) {
+            await playlistsStore.clearPlaylist(queue.id);
           }
         }
       });
@@ -455,7 +446,7 @@ export class PlayerStore {
     await invoke("play_song", { songId });
     await playlistsStore.refreshPlaylists();
     const queuePl = await playlistsStore.requireQueue();
-    this.activeContextName = "Queue";
+    this.activeContextName = i18n.t("playerBar.queueTitle");
     await playlistsStore.selectPlaylist(queuePl.id);
   }
 
@@ -503,7 +494,13 @@ export class PlayerStore {
     if (!this.completedSession || this.completedSession.songIds.length === 0) return;
     const { songIds, contextName } = this.completedSession;
     const queuePl = await playlistsStore.requireQueue();
-    await this.playSongs(songIds, 0, queuePl?.id, undefined, contextName || "Queue");
+    await this.playSongs(
+      songIds,
+      0,
+      queuePl?.id,
+      undefined,
+      contextName || i18n.t("playerBar.queueTitle"),
+    );
   }
 
   /** 1-click continuation: shuffle library tracks into the queue and begin playback (#1379) */

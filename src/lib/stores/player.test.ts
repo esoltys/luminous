@@ -579,6 +579,13 @@ describe("PlayerStore", () => {
       expect(result.toasts).toEqual([]);
     });
 
+    it("identifies the Queue by playlist id, not by the context's name", async () => {
+      // A radio or album context played into the Queue is still the Queue.
+      expect((await finishPlayback(true, "Road Trip Radio")).session?.isQueue).toBe(true);
+      // A playlist that happens to be named "Queue" is not.
+      expect((await finishPlayback(false, "Queue")).session?.isQueue).toBe(false);
+    });
+
     it("replays the completed session tracks on replayCompletedSession", async () => {
       await finishPlayback(true, "Queue");
       expect(store.completedSession).not.toBeNull();
