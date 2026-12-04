@@ -329,17 +329,6 @@
     };
     window.addEventListener("focus", handleWindowFocus);
 
-    // The app shell fills the window exactly and the document itself never
-    // scrolls; panes scroll inside their own containers. `overflow: hidden` on
-    // body only hides the scrollbar, though: scrollIntoView (or focusing an
-    // element) can still scroll the viewport, most easily while the window is
-    // minimized and WebView2 shrinks it, which leaves the whole UI shifted up
-    // with a gap at the bottom on restore (#2600). Put it straight back.
-    const keepDocumentUnscrolled = () => {
-      if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
-    };
-    window.addEventListener("scroll", keepDocumentUnscrolled);
-
     let focusUnlisten: (() => void) | undefined;
     getCurrentWindow()
       .onFocusChanged?.(({ payload: focused }) => {
@@ -367,7 +356,6 @@
     return () => {
       window.removeEventListener("keydown", handleGlobalHotkeys);
       window.removeEventListener("focus", handleWindowFocus);
-      window.removeEventListener("scroll", keepDocumentUnscrolled);
       window.removeEventListener("error", errorReporter.handleWindowError);
       window.removeEventListener("unhandledrejection", errorReporter.handleUnhandledRejection);
       errorReporter.flush();
@@ -453,7 +441,11 @@
 </script>
 
 <IconContext values={{ weight: "duotone" }}>
-  <div class="relative flex flex-col h-screen overflow-hidden bg-brand-main">
+  <!-- The shell fills the window exactly and never scrolls; panes scroll in their own
+       containers. overflow-clip rather than overflow-hidden: a hidden box is still a scroll
+       container, so scrollIntoView can scroll it when an inner list can't scroll far enough,
+       which left the whole UI shifted up with a gap at the bottom (#2600). -->
+  <div class="relative flex flex-col h-screen overflow-clip bg-brand-main">
     {#if windowLayoutStore.isMiniplayer}
       <div class="w-full h-full">
         <Miniplayer />

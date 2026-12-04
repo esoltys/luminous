@@ -61,7 +61,7 @@ describe("LyricsView.svelte", () => {
     playerStore.positionNanosec = 0;
     // jsdom has no element scrolling; stub both so tests can assert which
     // behavior ("auto" vs "smooth") LyricsView requested, and that it never
-    // reaches for scrollIntoView, which would also scroll the document (#2600).
+    // reaches for scrollIntoView, which would also scroll the app shell (#2600).
     if (!Element.prototype.scrollTo) {
       Element.prototype.scrollTo = () => {};
     }
