@@ -69,8 +69,9 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   secondary / hover primary pair for controls. Enforced by `bun run lint:text-alpha` (#2344); the only
   exemptions are `disabled:` variants and the synced-lyrics fade in `src/lib/utils/lyricsStyle.ts`.
 
-- **Context-aware completion messages**: End-of-queue or completion toasts must include the name of what
-  finished (e.g., "Jazz Classics complete"), not generic text. The `playerStore.activeContextName` field
+- **The end of playback is not a celebration**: running out of music raises no toast and no
+  celebration animation (#2599). The miniplayer and Immersive Session Wrap cards name what finished
+  (e.g., "Jazz Classics Complete"), not generic text. The `playerStore.activeContextName` field
   carries this name; auto-playlists (Favourites, Recently Added, etc.) must pass their `displayName` to
   `playerStore.playSongs()` so the context propagates correctly.
 

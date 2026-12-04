@@ -3304,8 +3304,6 @@ export const ar = {
       other: "{count} أغنية في مكتبتك!",
     },
     firstFolder: "تمت إضافة أول مجلد موسيقى!",
-    contextComplete: "اكتمل {name}",
-    queueComplete: "انتهت قائمة الانتظار",
     playlistCreated: "تم إنشاء قائمة التشغيل «{name}»",
   },
   dragDrop: {

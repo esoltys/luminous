@@ -21,8 +21,8 @@ loudness_gain_db?: number | null,
  */
 remaining_playlist_items: number, 
 /**
- * Auto Continue (#1235) is on — the Queue tops itself up instead of
- * ending, so the frontend skips its "Queue is done" toast.
+ * Auto Continue (#1235) is on: the Queue tops itself up instead of
+ * ending. Drives the Queue view's Auto Continue toggle.
  */
 auto_continue: boolean, 
 /**

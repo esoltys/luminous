@@ -3184,8 +3184,6 @@ export const ru = {
       other: "{count} песни в вашей библиотеке!",
     },
     firstFolder: "Первая папка с музыкой добавлена!",
-    contextComplete: "{name}: завершено",
-    queueComplete: "Очередь воспроизведена",
     playlistCreated: "Список воспроизведения «{name}» создан",
   },
   dragDrop: {

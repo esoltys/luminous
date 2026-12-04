@@ -3171,8 +3171,6 @@ export const uk = {
       other: "{count} пісні у вашій бібліотеці!",
     },
     firstFolder: "Першу музичну папку додано!",
-    contextComplete: "{name} — завершено",
-    queueComplete: "Вашу чергу завершено",
     playlistCreated: "Список відтворення «{name}» створено",
   },
   dragDrop: {
