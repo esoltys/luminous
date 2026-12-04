@@ -1121,17 +1121,17 @@
           >
             <Sun class="w-4 h-4" />
           </button>
-          {#if (entity.kind === "artist" || entity.kind === "playlist") && shuffleableCoverCount >= 2}
-            <button
-              onclick={shuffleCovers}
-              title={i18n.t("shareModal.shuffleCovers")}
-              aria-label={i18n.t("shareModal.shuffleCovers")}
-              class="flex items-center justify-center w-8 h-8 ms-2 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer"
-            >
-              <DiceFive class="w-4 h-4" />
-            </button>
-          {/if}
         </div>
+
+        {#if (entity.kind === "artist" || entity.kind === "playlist") && shuffleableCoverCount >= 2}
+          <button
+            onclick={shuffleCovers}
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer"
+          >
+            <DiceFive class="w-4 h-4" />
+            {i18n.t("shareModal.shuffleCovers")}
+          </button>
+        {/if}
 
         {#if showTrackListToggle}
           <div class="flex items-center gap-2">
