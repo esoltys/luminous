@@ -920,7 +920,15 @@ export const en = {
     addonDownloading: "Downloading…",
     addonOwned: "Owned",
     addonTryAgain: "Try Again",
-    addonDescriptionMothman: "A tiny cryptid dances along the top of the player bar.",
+    addonDescriptionMothman:
+      "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
+    addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",
+    addonDescriptionSnowFalling: "Snow falls along the top and drifts across the player bar.",
+    addonDescriptionSnowflake: "Tinted snowflake patterns fill the background of every area.",
+    addonDescriptionChristmasLights:
+      "Glowing garlands of lights hang below the top navigation bar.",
+    addonBundleHolidayName: "Holidays 2026",
+    addonBundleHolidayDescription: "Four festive overlays that adapt to your active colour theme.",
     addonError_offline: "Can't reach the add-on server. Check your connection and try again.",
     addonError_not_entitled:
       "The Store couldn't confirm you own this add-on. Check purchases, then try again.",

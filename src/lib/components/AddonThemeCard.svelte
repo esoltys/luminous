@@ -1,48 +1,37 @@
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
-  import { addonsStore } from "../stores/addons.svelte";
+  import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
-  import { SpinnerGapIcon as Spinner, TagIcon as Tag } from "phosphor-svelte";
+  import AddonActionButton from "./AddonActionButton.svelte";
 
   let { entry }: { entry: AddonCatalogEntry } = $props();
 
-  const ERROR_CODES = [
-    "offline",
-    "not_entitled",
-    "store",
-    "upstream",
-    "rate_limited",
-    "bundle",
-    "unsupported_api",
-    "reconfirm",
-    "internal",
-  ];
-
+  let isAdaptive = $derived(
+    addonsStore.themes[entry.id]?.adaptToTheme ?? entry.adaptToTheme ?? false,
+  );
   let state = $derived(addonsStore.stateOf(entry.id));
   let errorCode = $derived(addonsStore.errorOf(entry.id));
-  let isActive = $derived(themeStore.activeThemeId === entry.id);
+  let isActive = $derived(
+    isAdaptive
+      ? themeStore.activeOverlayAddonId === entry.id
+      : themeStore.activeThemeId === entry.id,
+  );
   let busy = $derived(state === "purchasing" || state === "downloading");
   // Once owned the whole card selects the theme, like every other theme card.
   let selectable = $derived(state === "owned");
-  // The Store's price text; without one the button keeps the plain "Get".
-  let price = $derived(addonsStore.prices[entry.id]);
 
-  // The registered theme is the source of truth once the bundle is verified.
+  // Adaptive add-ons preview the user's current theme palette; fixed add-ons
+  // show their own registered palette (falling back to catalog colours).
   let swatches = $derived.by(() => {
-    const colors = addonsStore.themes[entry.id]?.colors;
-    return SWATCH_KEYS.map((k) => (colors ?? entry.colors)[k] ?? "transparent");
+    const colors = isAdaptive
+      ? themeStore.resolvedColors
+      : (addonsStore.themes[entry.id]?.colors ?? entry.colors);
+    return SWATCH_KEYS.map((k) => colors[k] ?? "transparent");
   });
   let accent = $derived(swatches[3]);
 
-  let errorMessage = $derived(
-    state === "error"
-      ? i18n.t(
-          `settings.addonError_${ERROR_CODES.includes(errorCode ?? "") ? errorCode : "internal"}`,
-        )
-      : null,
-  );
+  let errorMessage = $derived(state === "error" ? i18n.t(addonErrorKey(errorCode)) : null);
 
   let cardClass = $derived(
     `bg-brand-main/50 border-2 rounded-xl flex flex-col overflow-hidden text-start w-full transition-colors duration-200 ${
@@ -50,17 +39,12 @@
     } ${selectable ? "hover:border-brand-accent/40" : ""}`,
   );
 
-  function get() {
-    void invoke("acquire_addon", { id: entry.id });
-  }
-
-  // refresh re-checks ownership: an owned add-on re-downloads, an unowned one goes back to Get.
-  function retry() {
-    void invoke("refresh_addons");
-  }
-
   function apply() {
-    void themeStore.setTheme(entry.id);
+    if (isAdaptive) {
+      void themeStore.setOverlayAddon(isActive ? null : entry.id);
+    } else {
+      void themeStore.setTheme(entry.id);
+    }
   }
 </script>
 
@@ -91,18 +75,22 @@
           alt=""
           width="104"
           height="102"
-          class="art absolute end-4 -bottom-[7px] z-10 pointer-events-none"
+          class="art absolute end-4 {isAdaptive
+            ? 'bottom-0'
+            : '-bottom-[7px]'} z-10 pointer-events-none"
           style="filter: drop-shadow(0 0 6px {accent}8c) drop-shadow(0 0 16px {accent}59)"
         />
       </div>
 
-      <div
-        class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
-      >
-        {#each swatches as color}
-          <div class="flex-1" style="background-color: {color}"></div>
-        {/each}
-      </div>
+      {#if !isAdaptive}
+        <div
+          class="flex gap-0.5 w-full h-8 rounded-lg overflow-hidden border border-brand-border/40 bg-black/10"
+        >
+          {#each swatches as color}
+            <div class="flex-1" style="background-color: {color}"></div>
+          {/each}
+        </div>
+      {/if}
     </div>
 
     <div
@@ -114,39 +102,7 @@
       {errorMessage ?? i18n.t(entry.descriptionKey)}
     </div>
 
-    {#if state === "unowned"}
-      <button
-        onclick={get}
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast transition-colors flex items-center justify-center gap-1.5"
-      >
-        {#if price}
-          <Tag class="w-3.5 h-3.5" />
-          {price.isFree
-            ? i18n.t("settings.addonBuyForFree")
-            : i18n.t("settings.addonBuyFor", { price: price.formatted })}
-        {:else}
-          {i18n.t("settings.addonGet")}
-        {/if}
-      </button>
-    {:else if busy}
-      <button
-        disabled
-        aria-busy="true"
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-border text-brand-text-primary flex items-center justify-center gap-2"
-      >
-        <Spinner class="w-3.5 h-3.5 spin" />
-        {state === "purchasing"
-          ? i18n.t("settings.addonWaitingStore")
-          : i18n.t("settings.addonDownloading")}
-      </button>
-    {:else if state === "error"}
-      <button
-        onclick={retry}
-        class="w-full py-2 px-3 rounded-md text-xs font-semibold border border-brand-accent text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
-      >
-        {i18n.t("settings.addonTryAgain")}
-      </button>
-    {/if}
+    <AddonActionButton addonId={entry.id} {state} {busy} />
   </div>
 {/snippet}
 
@@ -165,18 +121,5 @@
     width: 104px;
     height: 102px;
     image-rendering: pixelated;
-  }
-  :global(.spin) {
-    animation: moth-spin 1s linear infinite;
-  }
-  @keyframes moth-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :global(.spin) {
-      animation: none;
-    }
   }
 </style>

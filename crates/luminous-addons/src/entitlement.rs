@@ -34,10 +34,28 @@ pub struct KnownAddon {
     pub store_id: &'static str,
 }
 
-pub const KNOWN_ADDONS: &[KnownAddon] = &[KnownAddon {
-    id: "mothman",
-    store_id: "9NGWPL7T7LV7",
-}];
+pub const KNOWN_ADDONS: &[KnownAddon] = &[
+    KnownAddon {
+        id: "mothman",
+        store_id: "9NGWPL7T7LV7",
+    },
+    KnownAddon {
+        id: "gift-wrap",
+        store_id: "9N2NB59JJ0D8",
+    },
+    KnownAddon {
+        id: "snow-falling",
+        store_id: "9N2NB59JJ0D8",
+    },
+    KnownAddon {
+        id: "snowflake",
+        store_id: "9N2NB59JJ0D8",
+    },
+    KnownAddon {
+        id: "christmas-lights",
+        store_id: "9N2NB59JJ0D8",
+    },
+];
 
 pub fn known_addon(id: &str) -> Option<&'static KnownAddon> {
     KNOWN_ADDONS.iter().find(|a| a.id == id)
@@ -192,7 +210,16 @@ pub struct ThemeDefinition {
     pub name: String,
     pub colors: std::collections::HashMap<String, String>,
     pub overlay_entry: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top_overlay_entry: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corner_overlay_entry: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bottom_corner_overlay_entry: Option<String>,
     pub capabilities: Vec<String>,
+    pub adapt_to_theme: bool,
+    #[serde(skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub area_backgrounds: std::collections::HashMap<String, verifier::AreaBackgroundSpec>,
 }
 
 impl From<&verifier::Manifest> for ThemeDefinition {
@@ -202,7 +229,12 @@ impl From<&verifier::Manifest> for ThemeDefinition {
             name: m.name.clone(),
             colors: m.colors.clone(),
             overlay_entry: m.overlay_entry.clone(),
+            top_overlay_entry: m.top_overlay_entry.clone(),
+            corner_overlay_entry: m.corner_overlay_entry.clone(),
+            bottom_corner_overlay_entry: m.bottom_corner_overlay_entry.clone(),
             capabilities: m.capabilities.clone(),
+            adapt_to_theme: m.adapt_to_theme,
+            area_backgrounds: m.area_backgrounds.clone(),
         }
     }
 }
@@ -480,7 +512,16 @@ impl AddonManager {
             .await
             .unwrap_or_else(|e| Err(StoreError::Failed(e.to_string())));
         match outcome {
-            Ok(PurchaseOutcome::Purchased) => self.activate(addon).await,
+            Ok(PurchaseOutcome::Purchased) => {
+                self.activate(addon).await;
+                if !addon.store_id.is_empty() {
+                    for sibling in KNOWN_ADDONS {
+                        if sibling.id != addon.id && sibling.store_id == addon.store_id {
+                            self.refresh(sibling.id).await;
+                        }
+                    }
+                }
+            }
             Ok(PurchaseOutcome::Cancelled) => self.emit(id, AddonState::Unowned),
             Err(e) => {
                 log::warn!("add-on {}: purchase failed: {e:?}", addon.id);

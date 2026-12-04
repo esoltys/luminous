@@ -24,9 +24,47 @@ export interface AddonStateChange {
   error?: string;
 }
 
+const ADDON_ERROR_CODES = new Set([
+  "offline",
+  "not_entitled",
+  "store",
+  "upstream",
+  "rate_limited",
+  "bundle",
+  "unsupported_api",
+  "reconfirm",
+  "internal",
+]);
+
+/** Maps a backend error code to its `settings.addonError_*` i18n key. */
+export function addonErrorKey(code?: string): string {
+  const normalized = code && ADDON_ERROR_CODES.has(code) ? code : "internal";
+  return `settings.addonError_${normalized}`;
+}
+
+/** Layout areas whose background fill can be customized by a Store add-on. */
+export type AppArea = "topBar" | "leftSidebar" | "rightSidebar" | "centralView" | "playbar";
+
+/** Repeating pattern/texture specification declared in an add-on manifest. */
+interface AreaBackgroundSpec {
+  /** Bundle-relative asset path (e.g. `assets/wrapping-paper.svg`). */
+  pattern: string;
+  /** CSS `mask-size` / `background-size` (default `"64px 64px"`). */
+  size?: string;
+  /** Layer opacity in `0..1` (default `0.16`). */
+  opacity?: number;
+  /** Palette role used to tint the pattern (`"accent"` by default). */
+  tint?: "accent" | "accent-hover" | "border" | "text-primary" | "text-secondary";
+  /** CSS `mask-repeat` (default `"repeat"`). */
+  repeat?: "repeat" | "repeat-x" | "repeat-y" | "no-repeat";
+  /** CSS `mask-position` (default `"0 0"`). */
+  position?: string;
+}
+
 /**
- * A registered add-on: the base palette applies like any other theme, and
- * `overlay` (if any) names what AddonOverlay mounts above the player bar.
+ * A registered add-on: the base palette applies like any other theme (unless
+ * `adaptToTheme` is true), and `overlayEntry` / `topOverlayEntry` (if any)
+ * name what AddonOverlay mounts above the player bar or below the top navbar.
  * Definitions arrive from decrypted bundle manifests (#1415) — the registry
  * never holds paid assets itself, only what the manifest declares.
  */
@@ -35,10 +73,20 @@ export interface AddonTheme {
   id: string;
   name: string;
   colors: Theme["colors"];
-  /** Entry point the overlay runtime loads (#1413); null for palette-only add-ons. */
+  /** Entry point mounted above the player bar (#1413); null if none. */
   overlayEntry: string | null;
+  /** Optional entry point mounted below the top navigation bar; null/undefined if none. */
+  topOverlayEntry?: string | null;
+  /** Optional entry point mounted over the top-end corner of the app (including the top bar). */
+  cornerOverlayEntry?: string | null;
+  /** Optional entry point mounted at the bottom-start corner under the player bar. */
+  bottomCornerOverlayEntry?: string | null;
   /** Optional manifest opt-ins; `"spectrum"` streams spectrum data to the overlay. */
   capabilities?: string[];
+  /** When true, the add-on adapts to the user's current colour theme instead of replacing it. */
+  adaptToTheme?: boolean;
+  /** Optional per-area repeating background pattern specs. */
+  areaBackgrounds?: Partial<Record<AppArea, AreaBackgroundSpec>>;
 }
 
 /** Payload of the backend's `addon-price-defined` event: the Store's own price text. */

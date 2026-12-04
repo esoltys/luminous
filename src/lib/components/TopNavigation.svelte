@@ -41,6 +41,7 @@
   import StationFavicon from "./radio/StationFavicon.svelte";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
   import AppLogo from "./AppLogo.svelte";
+  import AreaPatternLayer from "./AreaPatternLayer.svelte";
   import { fade } from "../utils/motion";
   import { MAX_SEARCH_SUGGESTIONS_PER_CATEGORY } from "../constants";
 
@@ -402,6 +403,7 @@
   {#if themeStore.isGlassTheme}
     <div class="header-shadow" aria-hidden="true"></div>
   {/if}
+  <AreaPatternLayer area="topBar" />
   <div class="flex items-center gap-2">
     {#if !windowLayoutStore.isSidebarAutoCollapsed}
       <button

@@ -19,7 +19,8 @@ import {
 } from "../utils/colorUtils";
 import { LIGHTNESS_STEP } from "../constants";
 import { prefersReducedMotion } from "../utils/motion";
-import { addonsStore, type AddonsStore, type AddonTheme } from "./addons.svelte";
+import { addonsStore, type AddonsStore, type AddonTheme, type AppArea } from "./addons.svelte";
+import { addonFrameUrl } from "../utils/addonBridge";
 import { ADDON_CATALOG } from "../addons/catalog";
 
 const MAX_READABILITY_ADJUST_STEPS = 30;
@@ -721,6 +722,12 @@ export class ThemeStore {
    * the choice comes back once the add-on becomes owned again.
    */
   pendingAddonThemeId: string | null = null;
+  /**
+   * Active palette-adaptive add-on id (`adaptToTheme: true`), layered on top
+   * of whatever colour theme (`activeThemeId`) the user has selected.
+   */
+  activeOverlayAddonId = $state<string | null>(null);
+  pendingOverlayAddonId: string | null = null;
   /** True while the painted theme is a pending add-on's provisional palette (#1438). */
   private paintedProvisional = false;
   private addons: AddonsStore;
@@ -752,6 +759,14 @@ export class ThemeStore {
             // Not a predefined or custom theme: assume an add-on id and wait
             // for the registry to report it owned (reconcileAddonTheme).
             this.pendingAddonThemeId = themeId;
+          }
+        }
+        if (settings.active_overlay_addon_id) {
+          const overlayId = settings.active_overlay_addon_id;
+          if (this.addons.isUsable(overlayId)) {
+            this.activeOverlayAddonId = overlayId;
+          } else {
+            this.pendingOverlayAddonId = overlayId;
           }
         }
         if (
@@ -843,7 +858,58 @@ export class ThemeStore {
 
   /** The active add-on theme when one is selected and usable, else null. */
   get activeAddon(): AddonTheme | null {
-    return this.addons.isUsable(this.activeThemeId) ? this.addons.themes[this.activeThemeId] : null;
+    if (this.addons.isUsable(this.activeThemeId)) {
+      return this.addons.themes[this.activeThemeId];
+    }
+    if (this.activeOverlayAddonId && this.addons.isUsable(this.activeOverlayAddonId)) {
+      return this.addons.themes[this.activeOverlayAddonId];
+    }
+    return null;
+  }
+
+  /**
+   * Inline CSS style for a layout area's repeating pattern/texture when the
+   * active add-on declares `areaBackgrounds[area]`, or `null` when none applies.
+   * Uses CSS `mask-image` + `background-color` so monochrome/alpha pattern
+   * assets tint automatically to the active theme's resolved palette.
+   */
+  areaBackgroundStyle(area: AppArea): string | null {
+    const addon = this.activeAddon;
+    const spec = addon?.areaBackgrounds?.[area];
+    if (!addon || !spec?.pattern) return null;
+
+    const colors = this.resolvedColors;
+    const tintColor =
+      spec.tint === "accent-hover"
+        ? colors["color-accent-hover"]
+        : spec.tint === "border"
+          ? colors["color-border"]
+          : spec.tint === "text-primary"
+            ? colors["color-text-primary"]
+            : spec.tint === "text-secondary"
+              ? colors["color-text-secondary"]
+              : colors["color-accent"];
+    const opacity =
+      typeof spec.opacity === "number" && Number.isFinite(spec.opacity)
+        ? Math.min(1, Math.max(0, spec.opacity))
+        : 0.16;
+    const size = spec.size || "64px 64px";
+    const repeat = spec.repeat || "repeat";
+    const position = spec.position || "0 0";
+    const url = addonFrameUrl(addon.id, spec.pattern);
+
+    return [
+      `background-color: ${tintColor}`,
+      `opacity: ${opacity}`,
+      `-webkit-mask-image: url("${url}")`,
+      `mask-image: url("${url}")`,
+      `-webkit-mask-size: ${size}`,
+      `mask-size: ${size}`,
+      `-webkit-mask-repeat: ${repeat}`,
+      `mask-repeat: ${repeat}`,
+      `-webkit-mask-position: ${position}`,
+      `mask-position: ${position}`,
+    ].join("; ");
   }
 
   private isBuiltInThemeId(themeId: string): boolean {
@@ -860,6 +926,14 @@ export class ThemeStore {
    * usable, e.g. a refund or a revoked key.
    */
   reconcileAddonTheme() {
+    if (this.pendingOverlayAddonId && this.addons.isUsable(this.pendingOverlayAddonId)) {
+      this.activeOverlayAddonId = this.pendingOverlayAddonId;
+      this.pendingOverlayAddonId = null;
+    } else if (this.activeOverlayAddonId && !this.addons.isUsable(this.activeOverlayAddonId)) {
+      this.pendingOverlayAddonId = this.activeOverlayAddonId;
+      this.activeOverlayAddonId = null;
+    }
+
     const pending = this.pendingAddonThemeId;
     if (pending && this.addons.isUsable(pending)) {
       this.pendingAddonThemeId = null;
@@ -914,8 +988,39 @@ export class ThemeStore {
     if (this.isBuiltInThemeId(themeId) || this.addons.isUsable(themeId)) {
       this.pendingAddonThemeId = null;
       this.activeThemeId = themeId;
+      // Fixed (non-adaptive) add-on themes own the overlay slot, so clear any
+      // active adaptive overlay add-on when switching to one.
+      if (!this.isBuiltInThemeId(themeId) && !this.addons.themes[themeId]?.adaptToTheme) {
+        this.pendingOverlayAddonId = null;
+        this.activeOverlayAddonId = null;
+        void invoke("set_app_setting", { key: "active_overlay_addon_id", value: "" });
+      }
       this.applyActiveTheme();
       await invoke("set_app_setting", { key: "active_theme_id", value: themeId });
+    }
+  }
+
+  /**
+   * Activates or clears a palette-adaptive add-on (`adaptToTheme: true`)
+   * without changing the user's selected colour theme (`activeThemeId`),
+   * unless `activeThemeId` is currently a fixed add-on theme (e.g. Mothman),
+   * in which case it falls back to `"system"` so the adaptive overlay can take
+   * over.
+   */
+  async setOverlayAddon(addonId: string | null) {
+    if (addonId === null || this.addons.isUsable(addonId)) {
+      if (addonId !== null && !this.isBuiltInThemeId(this.activeThemeId)) {
+        this.pendingAddonThemeId = null;
+        this.activeThemeId = "system";
+        this.applyActiveTheme();
+        await invoke("set_app_setting", { key: "active_theme_id", value: "system" });
+      }
+      this.pendingOverlayAddonId = null;
+      this.activeOverlayAddonId = addonId;
+      await invoke("set_app_setting", {
+        key: "active_overlay_addon_id",
+        value: addonId ?? "",
+      });
     }
   }
 

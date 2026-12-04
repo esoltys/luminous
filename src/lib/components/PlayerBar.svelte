@@ -45,6 +45,7 @@
   import { openInPicard } from "../utils/picard";
   import QualityBadge from "./QualityBadge.svelte";
   import AddonOverlay from "./AddonOverlay.svelte";
+  import AreaPatternLayer from "./AreaPatternLayer.svelte";
   import { songDrag } from "../stores/songDrag.svelte";
 
   // Responsive control trimming (issue #413, refined against real usage,
@@ -408,8 +409,9 @@
       : 'h-20 max-w-[1200px] mx-auto border border-brand-border rounded-full'}"
   >
     {#if themeStore.activeAddon?.overlayEntry}
-      <AddonOverlay addon={themeStore.activeAddon} />
+      <AddonOverlay addon={themeStore.activeAddon} slot="playbar" />
     {/if}
+    <AreaPatternLayer area="playbar" rounded={!windowLayoutStore.isPlaybarOnlyMode} />
     <div
       data-walkthrough-target="player-bar-cover"
       class="flex items-center gap-3 min-w-0 flex-1 md:w-1/3 md:flex-none md:min-w-[200px] max-w-sm"

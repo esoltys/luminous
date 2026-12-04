@@ -2,6 +2,7 @@
   import { cubicOut } from "svelte/easing";
   import { InfoIcon as Info } from "phosphor-svelte";
   import RightPanel from "./RightPanel.svelte";
+  import AreaPatternLayer from "./AreaPatternLayer.svelte";
   import { fly, slide } from "../utils/motion";
   import { i18n } from "../stores/i18n.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
@@ -187,10 +188,11 @@
 {#if docked}
   <div
     transition:slide={{ axis: "x", duration: instant ? 0 : PANEL_SLIDE_MS }}
-    class="docked-surface h-full flex-shrink-0 flex overflow-hidden bg-brand-sidebar {themeStore.isGlassTheme
+    class="docked-surface relative h-full flex-shrink-0 flex overflow-hidden bg-brand-sidebar {themeStore.isGlassTheme
       ? 'glass-surface'
       : ''}"
   >
+    <AreaPatternLayer area="rightSidebar" />
     {@render resizeHandle()}
     <RightPanel
       isOpen={true}
@@ -251,6 +253,7 @@
     onpointerenter={cancelTimer}
     onpointerleave={onOverlayLeave}
   >
+    <AreaPatternLayer area="rightSidebar" />
     {@render resizeHandle()}
     <RightPanel
       isOpen={true}

@@ -952,7 +952,18 @@ export const frFR: DeepStringRecord<typeof en> = {
     addonDownloading: "Téléchargement…",
     addonOwned: "Obtenu",
     addonTryAgain: "Réessayer",
-    addonDescriptionMothman: "Un minuscule cryptide danse en haut de la barre de lecture.",
+    addonDescriptionMothman:
+      "Un minuscule cryptide danse en haut de la barre de lecture. Mis à jour pour s'adapter à votre thème de couleurs.",
+    addonDescriptionGiftWrap:
+      "Enveloppe votre thème d'un ruban, d'un nœud et de papier cadeau assortis.",
+    addonDescriptionSnowFalling: "La neige tombe en haut et s'accumule sur la barre de lecture.",
+    addonDescriptionSnowflake:
+      "Des motifs de flocons teintés habillent l'arrière-plan de chaque zone.",
+    addonDescriptionChristmasLights:
+      "Des guirlandes lumineuses scintillent sous la barre de navigation.",
+    addonBundleHolidayName: "Fêtes 2026",
+    addonBundleHolidayDescription:
+      "Quatre décors festifs qui s'adaptent à votre thème de couleurs actif.",
     addonError_offline:
       "Impossible de joindre le serveur des thèmes additionnels. Vérifiez votre connexion, puis réessayez.",
     addonError_not_entitled:

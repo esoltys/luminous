@@ -941,7 +941,16 @@ export const es = {
     addonOwned: "Adquirido",
     addonTryAgain: "Intentar de nuevo",
     addonDescriptionMothman:
-      "Un pequeño críptido baila en la parte superior de la barra del reproductor.",
+      "Un pequeño críptido baila en la parte superior de la barra del reproductor. Actualizado para adaptarse a tu tema de color.",
+    addonDescriptionGiftWrap: "Envuelve tu tema con cinta, lazo y papel de regalo a juego.",
+    addonDescriptionSnowFalling:
+      "Cae nieve por arriba y se acumula sobre la barra del reproductor.",
+    addonDescriptionSnowflake: "Patrones de copos de nieve teñidos llenan el fondo de cada área.",
+    addonDescriptionChristmasLights:
+      "Guirnaldas de luces brillantes cuelgan bajo la barra superior.",
+    addonBundleHolidayName: "Fiestas 2026",
+    addonBundleHolidayDescription:
+      "Cuatro efectos festivos que se adaptan a tu tema de color activo.",
     addonError_offline:
       "No se puede conectar con el servidor de complementos. Revisa tu conexión e inténtalo de nuevo.",
     addonError_not_entitled:

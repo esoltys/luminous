@@ -75,4 +75,60 @@ describe("AddonOverlay", () => {
     opted.unmount();
     expect(release).toHaveBeenCalledTimes(1);
   });
+
+  it("mounts topOverlayEntry below the top navbar when slot='top' and includes resolved palette in state", async () => {
+    const topAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      topOverlayEntry: "top.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: topAddon, slot: "top" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("top");
+    expect(frame.className).toContain("top-full");
+    expect(frame.getAttribute("src")).toMatch(/luminous-addon.*\/fixture-addon\/top\.html$/);
+
+    const post = vi.fn();
+    Object.defineProperty(frame, "contentWindow", { value: { postMessage: post } });
+    frame.dispatchEvent(new Event("load"));
+    await tick();
+    const stateMsg = post.mock.calls.map(([m]) => m).find((m) => m.kind === "state");
+    expect(stateMsg?.palette).toBeDefined();
+    expect(stateMsg?.palette.accent).toMatch(/^#/);
+    expect(typeof stateMsg?.palette.isDark).toBe("boolean");
+  });
+
+  it("mounts cornerOverlayEntry at top-0 end-0 when slot='corner'", () => {
+    const cornerAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      cornerOverlayEntry: "top.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: cornerAddon, slot: "corner" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("corner");
+    expect(frame.className).toContain("top-0");
+    expect(frame.className).toContain("end-0");
+    expect(frame.getAttribute("src")).toMatch(/luminous-addon.*\/fixture-addon\/top\.html$/);
+  });
+
+  it("mounts bottomCornerOverlayEntry at bottom-0 start-0 under the player bar when slot='bottom-corner'", () => {
+    const cornerAddon: AddonTheme = {
+      ...base,
+      overlayEntry: null,
+      bottomCornerOverlayEntry: "bottom-corner.html",
+      adaptToTheme: true,
+    };
+    const { container } = render(AddonOverlay, { addon: cornerAddon, slot: "bottom-corner" });
+    const frame = frameOf(container);
+    expect(frame.getAttribute("data-addon-slot")).toBe("bottom-corner");
+    expect(frame.className).toContain("bottom-0");
+    expect(frame.className).toContain("start-0");
+    expect(frame.className).toContain("z-30");
+    expect(frame.getAttribute("src")).toMatch(
+      /luminous-addon.*\/fixture-addon\/bottom-corner\.html$/,
+    );
+  });
 });

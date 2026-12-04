@@ -15,6 +15,18 @@ interface OverlayTrack {
   album: string;
 }
 
+interface OverlayPalette {
+  bgMain: string;
+  bgSidebar: string;
+  bgPlayerbar: string;
+  accent: string;
+  accentHover: string;
+  textPrimary: string;
+  textSecondary: string;
+  border: string;
+  isDark: boolean;
+}
+
 export type OverlayMessage =
   | {
       luminousAddon: 1;
@@ -23,6 +35,7 @@ export type OverlayMessage =
       positionMs: number;
       track: OverlayTrack | null;
       accent: string;
+      palette: OverlayPalette;
       reducedMotion: boolean;
     }
   | { luminousAddon: 1; kind: "size"; width: number; height: number }

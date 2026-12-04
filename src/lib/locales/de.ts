@@ -945,7 +945,19 @@ export const de = {
     addonDownloading: "Wird heruntergeladen …",
     addonOwned: "Im Besitz",
     addonTryAgain: "Erneut versuchen",
-    addonDescriptionMothman: "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste.",
+    addonDescriptionMothman:
+      "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste. Aktualisiert, um sich deinem Farbthema anzupassen.",
+    addonDescriptionGiftWrap:
+      "Verpackt dein Thema mit passendem Band, Schleife und Geschenkpapier.",
+    addonDescriptionSnowFalling:
+      "Schnee fällt oben herab und sammelt sich auf der Wiedergabeleiste.",
+    addonDescriptionSnowflake:
+      "Abgestimmte Schneeflockenmuster füllen den Hintergrund jedes Bereichs.",
+    addonDescriptionChristmasLights:
+      "Leuchtende Lichterketten hängen unter der oberen Navigationsleiste.",
+    addonBundleHolidayName: "Feiertage 2026",
+    addonBundleHolidayDescription:
+      "Vier festliche Overlays, die sich deinem aktiven Farbthema anpassen.",
     addonError_offline:
       "Der Add-on-Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen.",
     addonError_not_entitled:

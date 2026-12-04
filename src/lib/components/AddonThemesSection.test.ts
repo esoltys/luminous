@@ -16,11 +16,13 @@ function setState(state: AddonState, error?: string) {
 
 describe("AddonThemesSection.svelte", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllMocks();
     addonsStore.statuses = {};
     addonsStore.themes = {};
     addonsStore.prices = {};
     themeStore.activeThemeId = "system";
+    themeStore.activeOverlayAddonId = null;
   });
 
   it("renders nothing while the Store is unavailable or has not reported yet", () => {
@@ -55,8 +57,10 @@ describe("AddonThemesSection.svelte", () => {
     expect(await findByRole("button", { name: "Downloading…" })).toBeDisabled();
   });
 
-  it("makes the whole card select the theme once owned, with no separate Apply button", async () => {
-    const setThemeSpy = vi.spyOn(themeStore, "setTheme").mockResolvedValue(undefined as never);
+  it("makes the whole card toggle the adaptive add-on once owned, with no separate Apply button", async () => {
+    const setOverlaySpy = vi
+      .spyOn(themeStore, "setOverlayAddon")
+      .mockResolvedValue(undefined as never);
     setState("owned");
     const { findByRole, getByText, queryByRole } = render(AddonThemesSection);
     expect(getByText("Owned")).toBeInTheDocument();
@@ -64,13 +68,24 @@ describe("AddonThemesSection.svelte", () => {
 
     const card = await findByRole("button", { name: /Mothman/ });
     expect(card).toHaveAttribute("aria-pressed", "false");
-    await fireEvent.click(getByText("A tiny cryptid dances along the top of the player bar."));
-    expect(setThemeSpy).toHaveBeenCalledWith("mothman");
+    await fireEvent.click(
+      getByText(
+        "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
+      ),
+    );
+    expect(setOverlaySpy).toHaveBeenCalledWith("mothman");
   });
 
-  it("marks the card pressed when it is the active theme", async () => {
+  it("marks the card pressed when it is the active overlay add-on", async () => {
     setState("owned");
-    themeStore.activeThemeId = "mothman";
+    addonsStore.register({
+      id: "mothman",
+      name: "Mothman",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+    themeStore.activeOverlayAddonId = "mothman";
     const { findByRole } = render(AddonThemesSection);
     expect(await findByRole("button", { name: /Mothman/ })).toHaveAttribute("aria-pressed", "true");
   });
@@ -133,12 +148,13 @@ describe("AddonThemesSection.svelte", () => {
     expect(invoke).toHaveBeenCalledWith("refresh_addons");
   });
 
-  it("takes the swatches from the registered theme once the bundle is verified", () => {
+  it("takes the swatches from the registered theme for fixed add-ons and from active theme for adaptive ones", () => {
     setState("owned");
     addonsStore.register({
       id: "mothman",
       name: "Mothman",
       overlayEntry: "overlay.html",
+      adaptToTheme: false,
       colors: {
         "bg-main": "#111111",
         "bg-sidebar": "#222222",
@@ -162,5 +178,95 @@ describe("AddonThemesSection.svelte", () => {
       "rgb(85, 85, 85)",
       "rgb(102, 102, 102)",
     ]);
+  });
+
+  it("toggles palette-adaptive add-ons via setOverlayAddon without replacing activeThemeId", async () => {
+    addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });
+    addonsStore.register({
+      id: "gift-wrap",
+      name: "Gift Wrap",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+      areaBackgrounds: {
+        centralView: {
+          pattern: "assets/wrap.svg",
+          size: "64px 64px",
+          opacity: 0.14,
+          tint: "accent",
+        },
+      },
+    });
+    const setOverlaySpy = vi.spyOn(themeStore, "setOverlayAddon");
+
+    const { container } = render(AddonThemesSection);
+    const card = container.querySelector('[data-addon-card="gift-wrap"]') as HTMLButtonElement;
+    expect(card).toHaveAttribute("aria-pressed", "false");
+
+    await fireEvent.click(card);
+    expect(setOverlaySpy).toHaveBeenCalledWith("gift-wrap");
+    expect(themeStore.activeThemeId).toBe("system");
+    expect(themeStore.areaBackgroundStyle("centralView")).toContain("mask-image");
+
+    await fireEvent.click(card);
+    expect(setOverlaySpy).toHaveBeenCalledWith(null);
+  });
+
+  it("switches cleanly between a fixed add-on and an adaptive add-on", async () => {
+    addonsStore.applyEvent({ id: "mothman", state: "owned" });
+    addonsStore.register({
+      id: "mothman",
+      name: "Mothman",
+      overlayEntry: "overlay.html",
+      adaptToTheme: false,
+      colors: {} as any,
+    });
+    addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });
+    addonsStore.register({
+      id: "gift-wrap",
+      name: "Gift Wrap",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+
+    await themeStore.setTheme("mothman");
+    expect(themeStore.activeAddon?.id).toBe("mothman");
+
+    const { container } = render(AddonThemesSection);
+    const giftWrapCard = container.querySelector(
+      '[data-addon-card="gift-wrap"]',
+    ) as HTMLButtonElement;
+    await fireEvent.click(giftWrapCard);
+    expect(themeStore.activeThemeId).toBe("system");
+    expect(themeStore.activeOverlayAddonId).toBe("gift-wrap");
+    expect(themeStore.activeAddon?.id).toBe("gift-wrap");
+
+    const mothmanCard = container.querySelector('[data-addon-card="mothman"]') as HTMLButtonElement;
+    await fireEvent.click(mothmanCard);
+    expect(themeStore.activeThemeId).toBe("mothman");
+    expect(themeStore.activeOverlayAddonId).toBeNull();
+    expect(themeStore.activeAddon?.id).toBe("mothman");
+  });
+
+  it("renders a colour-free bundle card with a single Store purchase button when unowned", async () => {
+    addonsStore.applyEvent({ id: "gift-wrap", state: "unowned" });
+    addonsStore.applyEvent({ id: "snow-falling", state: "unowned" });
+    addonsStore.applyEvent({ id: "snowflake", state: "unowned" });
+    addonsStore.applyEvent({ id: "christmas-lights", state: "unowned" });
+    addonsStore.prices = {
+      "gift-wrap": { id: "gift-wrap", formatted: "CA$1.49", isFree: false },
+    };
+
+    const { container, findByRole } = render(AddonThemesSection);
+    const bundleEl = container.querySelector(
+      '[data-addon-bundle="holiday.2026.12"]',
+    ) as HTMLElement;
+    expect(bundleEl).toBeInTheDocument();
+    expect(bundleEl.querySelector(".h-8")).toBeNull();
+
+    const buyBtn = await findByRole("button", { name: "Buy for CA$1.49" });
+    await fireEvent.click(buyBtn);
+    expect(invoke).toHaveBeenCalledWith("acquire_addon", { id: "gift-wrap" });
   });
 });

@@ -20,6 +20,22 @@ export interface AddonCatalogEntry {
   colors: ThemeColors;
   /** Public Store image that perches on the palette strip. Pre-scaled to 2x its 104x102 CSS px display size. */
   art: string;
+  /** True when the add-on adapts to the user's active colour theme instead of replacing it. */
+  adaptToTheme?: boolean;
+}
+
+interface AddonBundleItem {
+  id: string;
+  name: string;
+  descriptionKey: string;
+  art: string;
+}
+
+export interface AddonBundleEntry {
+  id: string;
+  nameKey: string;
+  descriptionKey: string;
+  items: readonly AddonBundleItem[];
 }
 
 export const ADDON_CATALOG: readonly AddonCatalogEntry[] = [
@@ -38,6 +54,41 @@ export const ADDON_CATALOG: readonly AddonCatalogEntry[] = [
       "color-border": "#904d46",
     },
     art: "/addons/mothman-store.png",
+    adaptToTheme: true,
+  },
+];
+
+export const ADDON_BUNDLES: readonly AddonBundleEntry[] = [
+  {
+    id: "holiday.2026.12",
+    nameKey: "settings.addonBundleHolidayName",
+    descriptionKey: "settings.addonBundleHolidayDescription",
+    items: [
+      {
+        id: "gift-wrap",
+        name: "Gift Wrap",
+        descriptionKey: "settings.addonDescriptionGiftWrap",
+        art: "/addons/gift-wrap-store.svg",
+      },
+      {
+        id: "snow-falling",
+        name: "Snow Falling",
+        descriptionKey: "settings.addonDescriptionSnowFalling",
+        art: "/addons/snow-falling-store.svg",
+      },
+      {
+        id: "snowflake",
+        name: "Snowflake",
+        descriptionKey: "settings.addonDescriptionSnowflake",
+        art: "/addons/snowflake-store.svg",
+      },
+      {
+        id: "christmas-lights",
+        name: "Christmas Lights",
+        descriptionKey: "settings.addonDescriptionChristmasLights",
+        art: "/addons/christmas-lights-store.svg",
+      },
+    ],
   },
 ];
 

@@ -942,7 +942,16 @@ export const it = {
     addonOwned: "Posseduto",
     addonTryAgain: "Riprova",
     addonDescriptionMothman:
-      "Un minuscolo criptide danza lungo il bordo superiore della barra del lettore.",
+      "Un minuscolo criptide danza lungo il bordo superiore della barra del lettore. Aggiornato per adattarsi al tuo tema di colori.",
+    addonDescriptionGiftWrap: "Avvolge il tema con nastro, fiocco e carta da regalo coordinati.",
+    addonDescriptionSnowFalling: "La neve scende dall'alto e si posa sulla barra del lettore.",
+    addonDescriptionSnowflake:
+      "Motivi di fiocchi di neve intonati riempiono lo sfondo di ogni area.",
+    addonDescriptionChristmasLights:
+      "Ghirlande luminose pendono sotto la barra di navigazione superiore.",
+    addonBundleHolidayName: "Feste 2026",
+    addonBundleHolidayDescription:
+      "Quattro decorazioni festive che si adattano al tuo tema attivo.",
     addonError_offline:
       "Impossibile raggiungere il server dei componenti aggiuntivi. Controlla la connessione e riprova.",
     addonError_not_entitled:

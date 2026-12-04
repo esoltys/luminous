@@ -11,7 +11,7 @@ use chacha20poly1305::{
     ChaCha20Poly1305, Nonce,
 };
 use ed25519_dalek::{Signature, VerifyingKey};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 
@@ -69,6 +69,31 @@ pub(crate) struct ManifestAsset {
     pub(crate) content_type: String,
 }
 
+/// Optional repeating background fill for an app layout area (`topBar`,
+/// `leftSidebar`, `rightSidebar`, `centralView`, `playbar`).
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AreaBackgroundSpec {
+    /// Bundle-relative asset path (e.g. `assets/wrapping-paper.svg`).
+    pub pattern: String,
+    /// CSS `background-size` / `mask-size` (defaults to `"64px 64px"` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    /// Layer opacity in `0.0..=1.0` (defaults to `0.16` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f32>,
+    /// Palette role used to tint maskable patterns (`"accent"`, `"accent-hover"`,
+    /// `"border"`, `"text-primary"`, `"text-secondary"`). Defaults to `"accent"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tint: Option<String>,
+    /// CSS `mask-repeat` (defaults to `"repeat"` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<String>,
+    /// CSS `mask-position` (defaults to `"0 0"` on the frontend).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<String>,
+}
+
 /// Unknown fields are ignored on purpose, so a newer bundle can add optional ones.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,9 +107,19 @@ pub(crate) struct Manifest {
     pub(crate) min_api_version: u32,
     pub(crate) colors: HashMap<String, String>,
     pub(crate) overlay_entry: Option<String>,
+    #[serde(default)]
+    pub(crate) top_overlay_entry: Option<String>,
+    #[serde(default)]
+    pub(crate) corner_overlay_entry: Option<String>,
+    #[serde(default)]
+    pub(crate) bottom_corner_overlay_entry: Option<String>,
     pub(crate) assets: Vec<ManifestAsset>,
     #[serde(default)]
     pub(crate) capabilities: Vec<String>,
+    #[serde(default)]
+    pub(crate) adapt_to_theme: bool,
+    #[serde(default)]
+    pub(crate) area_backgrounds: HashMap<String, AreaBackgroundSpec>,
 }
 
 pub(crate) struct Addin {
@@ -390,5 +425,25 @@ mod tests {
             "assets":[],"futureField":{"a":1}}"##;
         let m: Manifest = serde_json::from_str(json).unwrap();
         assert!(m.capabilities.is_empty());
+        assert!(!m.adapt_to_theme);
+        assert!(m.top_overlay_entry.is_none());
+        assert!(m.area_backgrounds.is_empty());
+    }
+
+    #[test]
+    fn manifest_parses_adaptive_and_area_background_fields() {
+        let json = r##"{"schemaVersion":1,"id":"x","name":"X","version":"1.0.0",
+            "storeProductId":"p","minApiVersion":1,"colors":{},"overlayEntry":"overlay.html",
+            "topOverlayEntry":"top.html","adaptToTheme":true,
+            "areaBackgrounds":{"centralView":{"pattern":"assets/p.svg","size":"48px 48px","opacity":0.2,"tint":"border"}},
+            "assets":[]}"##;
+        let m: Manifest = serde_json::from_str(json).unwrap();
+        assert!(m.adapt_to_theme);
+        assert_eq!(m.top_overlay_entry.as_deref(), Some("top.html"));
+        let bg = m.area_backgrounds.get("centralView").unwrap();
+        assert_eq!(bg.pattern, "assets/p.svg");
+        assert_eq!(bg.size.as_deref(), Some("48px 48px"));
+        assert_eq!(bg.opacity, Some(0.2));
+        assert_eq!(bg.tint.as_deref(), Some("border"));
     }
 }
