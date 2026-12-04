@@ -133,12 +133,17 @@ export function albumToCoverItem(album: AlbumCoverSource): CoverStackItem {
   };
 }
 
+/** A fresh random seed for `songsToCoverStack` / `getArtistCoverStack`. */
+export function randomCoverSeed(): number {
+  return Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
+}
+
 /**
  * Per-session random seed generated once on module load so cover stacks and
  * mosaics randomize across app launches without reshuffling on every reactive
  * `$derived` update or disagreeing across matching views.
  */
-const SESSION_COVER_SEED = Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
+const SESSION_COVER_SEED = randomCoverSeed();
 
 /** Fast deterministic 32-bit PRNG (Mulberry32). */
 function createPrng(seed: number): () => number {

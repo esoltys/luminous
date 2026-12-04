@@ -40,6 +40,7 @@
   import {
     songsToCoverStack,
     getArtistCoverStack,
+    randomCoverSeed,
     resolveArtistPortraitUrl,
     resolveArtistLogoUrl,
     type CoverStackItem,
@@ -538,13 +539,9 @@
   // samplers use the app's per-launch seed, so the card opens with the same
   // covers as the views it was shared from; the die sets a fresh one. Not persisted.
   let coverSeed = $state<number | undefined>(undefined);
-  // Covers sampled for the current artist/playlist card, the portrait excluded:
-  // below two, re-sampling can't change the card, so the die is hidden.
+  // Covers sampled for an artist/playlist card, the portrait excluded; stays 0
+  // for other kinds. Below two, re-sampling can't change the card, so the die is hidden.
   let shuffleableCoverCount = $state(0);
-
-  function shuffleCovers() {
-    coverSeed = Math.floor(Math.random() * 0x1_0000_0000) >>> 0;
-  }
 
   $effect(() => {
     const seed = coverSeed;
@@ -1123,9 +1120,9 @@
           </button>
         </div>
 
-        {#if (entity.kind === "artist" || entity.kind === "playlist") && shuffleableCoverCount >= 2}
+        {#if shuffleableCoverCount >= 2}
           <button
-            onclick={shuffleCovers}
+            onclick={() => (coverSeed = randomCoverSeed())}
             class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer"
           >
             <DiceFive class="w-4 h-4" />
