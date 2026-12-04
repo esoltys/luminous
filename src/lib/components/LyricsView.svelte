@@ -368,7 +368,6 @@
       const activeEl = containerEl.querySelector(`[data-index="${activeLineIndex}"]`);
       if (activeEl) {
         const behavior = didInitialScroll ? "smooth" : "auto";
-        console.log(`[LyricsView] Auto-scrolling to active index ${activeLineIndex} (${behavior})`);
         centerInScroller(containerEl, activeEl, behavior);
         didInitialScroll = true;
       }
