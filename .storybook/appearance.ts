@@ -1,3 +1,6 @@
+import type { Preview } from "@storybook/sveltekit";
+import { addons } from "storybook/preview-api";
+import { UPDATE_GLOBALS } from "storybook/internal/core-events";
 import { i18n } from "../src/lib/stores/i18n.svelte";
 import {
   buildExtractedColors,
@@ -18,9 +21,9 @@ import { REDUCED_MOTION_ATTRIBUTE } from "../src/lib/utils/motion";
 /** Locales in the toolbar: the two base languages, plus Arabic for right-to-left layout. */
 const STORY_LOCALES: readonly Locale[] = ["en-CA", "fr-CA", "ar"];
 
-export const appearanceGlobalTypes = {
+export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
   theme: {
-    description: "Colour theme. Picking an artwork switches to ✨ Luminous.",
+    description: "Colour theme. Any theme but ✨ Luminous clears the artwork.",
     toolbar: {
       title: "Theme",
       icon: "paintbrush",
@@ -42,7 +45,7 @@ export const appearanceGlobalTypes = {
     },
   },
   artwork: {
-    description: "Album cover the ✨ Luminous theme takes its colours from.",
+    description: "Album cover ✨ Luminous takes its colours from. Picking one selects ✨ Luminous.",
     toolbar: {
       title: "Artwork",
       icon: "photo",
@@ -92,6 +95,13 @@ export const appearanceInitialGlobals = {
 
 type AppearanceGlobals = typeof appearanceInitialGlobals;
 
+/** The one theme album artwork shows through (✨ Luminous). */
+const ARTWORK_THEME_ID = "dynamic-artwork";
+
+function updateGlobals(globals: Partial<AppearanceGlobals>) {
+  addons.getChannel().emit(UPDATE_GLOBALS, { globals });
+}
+
 // What was last applied, so moving between stories with the same toolbar
 // settings doesn't rerun the theme crossfade or reload a catalogue.
 let applied: Partial<AppearanceGlobals> = {};
@@ -110,6 +120,18 @@ export function initAppearance() {
 export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
   const next = { ...appearanceInitialGlobals, ...globals };
   const changed = (key: keyof AppearanceGlobals) => applied[key] !== next[key];
+
+  // Artwork only shows through ✨ Luminous, so the two controls move together:
+  // picking a cover selects ✨ Luminous, and picking another theme drops the
+  // cover. Decided by whichever one the user just changed, and written back to
+  // the toolbar so it always names what is painted.
+  if (changed("artwork") && next.artwork !== "none" && next.theme !== ARTWORK_THEME_ID) {
+    next.theme = ARTWORK_THEME_ID;
+    updateGlobals({ theme: next.theme });
+  } else if (changed("theme") && next.theme !== ARTWORK_THEME_ID && next.artwork !== "none") {
+    next.artwork = "none";
+    updateGlobals({ artwork: next.artwork });
+  }
 
   if (changed("reducedMotion")) {
     if (next.reducedMotion === "reduce") {
@@ -132,9 +154,7 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
     else themeStore.resetArtworkColors();
   }
 
-  // Artwork only shows through ✨ Luminous, so a chosen cover overrides the theme.
-  const theme = next.artwork === "none" ? next.theme : "dynamic-artwork";
-  if (themeStore.activeThemeId !== theme) await themeStore.setTheme(theme);
+  if (themeStore.activeThemeId !== next.theme) await themeStore.setTheme(next.theme);
 
   applied = next;
 }
