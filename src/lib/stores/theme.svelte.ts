@@ -507,6 +507,26 @@ function lightenUntilReadable(rgb: Rgb): Rgb {
   return candidate;
 }
 
+/** WCAG AA contrast for normal-size text. */
+const ACCENT_TEXT_MIN_CONTRAST = 4.5;
+
+/**
+ * "Accent Text": the accent and its hover shade as they may appear on text and
+ * icons, each clamped to at least 4.5:1 against bg-main. The source of every
+ * --color-accent-text / --color-accent-text-hover the store writes, so the
+ * guarantee holds for any accent, including ones derived from cover art.
+ */
+export function accentTextColors(
+  accent: string,
+  accentHover: string,
+  bgMain: string,
+): { accentText: string; accentTextHover: string } {
+  return {
+    accentText: clampForContrast(accent, bgMain, ACCENT_TEXT_MIN_CONTRAST),
+    accentTextHover: clampForContrast(accentHover, bgMain, ACCENT_TEXT_MIN_CONTRAST),
+  };
+}
+
 /** HSL lightness the sidebar and playerbar sit below the canvas (both cover polarities). */
 const SIDEBAR_STEP = 0.06;
 const PLAYERBAR_STEP = 0.02;
@@ -1187,8 +1207,11 @@ export class ThemeStore {
     const resolvedBgPlayerbar = colors["bg-playerbar"];
 
     const accentContrastText = pickAccessibleOnColor(resolvedAccent);
-    const accentText = clampForContrast(resolvedAccent, resolvedBgMain, 4.5);
-    const accentTextHover = clampForContrast(resolvedAccentHover, resolvedBgMain, 4.5);
+    const { accentText, accentTextHover } = accentTextColors(
+      resolvedAccent,
+      resolvedAccentHover,
+      resolvedBgMain,
+    );
 
     let styleEl = document.getElementById("luminous-theme-style");
     if (!styleEl) {
@@ -1407,8 +1430,11 @@ export class ThemeStore {
     const safeBorder = ensureLightnessSeparation(resolvedBorder, resolvedBgMain, 0.12);
 
     const accentContrastText = pickAccessibleOnColor(safeAccent);
-    const accentText = clampForContrast(resolvedAccent, resolvedBgMain, 4.5);
-    const accentTextHover = clampForContrast(resolvedAccentHover, resolvedBgMain, 4.5);
+    const { accentText, accentTextHover } = accentTextColors(
+      resolvedAccent,
+      resolvedAccentHover,
+      resolvedBgMain,
+    );
 
     const artworkTextColors =
       theme.id === "dynamic-artwork"

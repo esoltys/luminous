@@ -64,7 +64,7 @@ pkexec apt-get install -y libasound2-dev libssl-dev pkg-config libayatana-appind
 
 - **Dev server** (frontend hot reload + Rust backend): `bun run tauri dev`
 - **Frontend-only dev** (faster, no backend): `bun run dev`
-- **Type check / lint**: `bun run check` (runs `svelte-check`, `knip`, `lint:css-vars`, and Rust format check)
+- **Type check / lint**: `bun run check` (runs `svelte-check`, the `.storybook/` type check, `knip`, `lint:css-vars`, and Rust format check)
 - **Format Rust code**: `bun run fmt` (or `cargo fmt --all`)
 - **Architecture-invariant lint** (ast-grep rules in `ast-grep/rules/`): `bun run lint:ast`
 - **Frontend tests**: `bun run test:run` (Vitest)

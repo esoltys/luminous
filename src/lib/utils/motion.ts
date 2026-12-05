@@ -14,6 +14,12 @@
  * `prefersReducedMotion()` is also reactive when read from a template or
  * effect, for motion that isn't a Svelte transition (e.g. a CSS class that
  * swaps a 3D flip for a cross-fade).
+ *
+ * `<html data-reduced-motion="reduce">` forces the same behaviour without the
+ * OS setting, so Storybook's toolbar can show it (a page can't override a media
+ * query). It can only add reduction, never cancel an OS "reduce" preference.
+ * The app never sets it. animations.css honours it alongside its media
+ * queries; component-scoped `@media (prefers-reduced-motion)` blocks do not.
  */
 import {
   fade,
@@ -25,7 +31,7 @@ import {
   type SlideParams,
   type TransitionConfig,
 } from "svelte/transition";
-import { MediaQuery } from "svelte/reactivity";
+import { MediaQuery, createSubscriber } from "svelte/reactivity";
 
 export { fade };
 
@@ -33,7 +39,27 @@ export { fade };
 // constructor, which test environments (jsdom) don't provide.
 let reducedMotionQuery: MediaQuery | undefined;
 
+/** Root attribute that forces reduced motion (see the module comment). */
+export const REDUCED_MOTION_ATTRIBUTE = "data-reduced-motion";
+
+// Makes reads of the root attribute reactive: an effect or template that read
+// it re-runs when the attribute changes. Created lazily, like the media query.
+let subscribeToRootAttribute: (() => void) | undefined;
+
+function rootForcesReducedMotion(): boolean {
+  if (typeof document === "undefined") return false;
+  const root = document.documentElement;
+  subscribeToRootAttribute ??= createSubscriber((update) => {
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: [REDUCED_MOTION_ATTRIBUTE] });
+    return () => observer.disconnect();
+  });
+  subscribeToRootAttribute();
+  return root.getAttribute(REDUCED_MOTION_ATTRIBUTE) === "reduce";
+}
+
 export function prefersReducedMotion(): boolean {
+  if (rootForcesReducedMotion()) return true;
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   reducedMotionQuery ??= new MediaQuery("(prefers-reduced-motion: reduce)");
   return reducedMotionQuery.current;

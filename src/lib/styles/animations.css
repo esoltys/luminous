@@ -397,6 +397,32 @@
   }
 }
 
+/* Twin of the block above, for <html data-reduced-motion="reduce"> (Storybook's
+   reduced-motion toolbar; see src/lib/utils/motion.ts). Kept in step by
+   animations.test.ts. */
+:root[data-reduced-motion="reduce"] .anim-heart-pulse,
+:root[data-reduced-motion="reduce"] .anim-check-pop,
+:root[data-reduced-motion="reduce"] .anim-row-sweep,
+:root[data-reduced-motion="reduce"] .anim-folder-pop,
+:root[data-reduced-motion="reduce"] .anim-card-materialize,
+:root[data-reduced-motion="reduce"] .anim-slide-in-fade,
+:root[data-reduced-motion="reduce"] .anim-milestone-bounce,
+:root[data-reduced-motion="reduce"] .anim-shimmer-sweep,
+:root[data-reduced-motion="reduce"] .anim-warn-shake,
+:root[data-reduced-motion="reduce"] .anim-welcome-mark {
+  animation: reduced-fade 150ms ease-out;
+}
+
+:root[data-reduced-motion="reduce"] .anim-heart-ring,
+:root[data-reduced-motion="reduce"] .anim-glow-ring,
+:root[data-reduced-motion="reduce"] .anim-ring-expand,
+:root[data-reduced-motion="reduce"] .anim-border-glow-pulse,
+:root[data-reduced-motion="reduce"] .anim-badge-glow,
+:root[data-reduced-motion="reduce"] .anim-gold-ring,
+:root[data-reduced-motion="reduce"] .anim-warn-flash {
+  animation: none;
+}
+
 /* Stats view ranked items proportional bar entrance animation (#1475) */
 @starting-style {
   .accent-bar {
@@ -431,4 +457,20 @@
   .animate-bounce {
     animation: none;
   }
+}
+
+/* Twin of the block above, for <html data-reduced-motion="reduce">. */
+:root[data-reduced-motion="reduce"] body,
+:root[data-reduced-motion="reduce"] body *,
+:root[data-reduced-motion="reduce"] body *::before,
+:root[data-reduced-motion="reduce"] body *::after,
+:root[data-reduced-motion="reduce"] body input::-webkit-slider-thumb {
+  transition-property:
+    color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+    opacity, box-shadow, visibility, filter, backdrop-filter, --tw-gradient-from, --tw-gradient-via,
+    --tw-gradient-to !important;
+}
+
+:root[data-reduced-motion="reduce"] .animate-bounce {
+  animation: none;
 }

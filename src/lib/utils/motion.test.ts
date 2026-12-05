@@ -82,6 +82,31 @@ describe("motion transitions", () => {
     });
   });
 
+  describe("with the root reduced-motion attribute", () => {
+    afterEach(() => document.documentElement.removeAttribute("data-reduced-motion"));
+
+    it("is ignored while absent", async () => {
+      stubReducedMotion(false);
+      const { prefersReducedMotion } = await import("./motion");
+      expect(prefersReducedMotion()).toBe(false);
+    });
+
+    it("forces reduced motion when the OS has no preference", async () => {
+      stubReducedMotion(false);
+      document.documentElement.setAttribute("data-reduced-motion", "reduce");
+      const { prefersReducedMotion, slide } = await import("./motion");
+      expect(prefersReducedMotion()).toBe(true);
+      expect(slide(node, { axis: "x", duration: 250 }).duration).toBe(0);
+    });
+
+    it("keeps reduced motion when the OS already asks for it", async () => {
+      stubReducedMotion(true);
+      document.documentElement.setAttribute("data-reduced-motion", "reduce");
+      const { prefersReducedMotion } = await import("./motion");
+      expect(prefersReducedMotion()).toBe(true);
+    });
+  });
+
   it("treats a missing matchMedia (non-browser) as no preference", async () => {
     vi.stubGlobal("matchMedia", undefined);
     const { prefersReducedMotion } = await import("./motion");

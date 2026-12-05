@@ -1,49 +1,25 @@
+// First: installs the fake backend before the store modules below load.
+import { setStoryReplies } from "./tauriMock";
 import type { Preview } from "@storybook/sveltekit";
-import { mockIPC } from "@tauri-apps/api/mocks";
 import { themes } from "storybook/theming";
-import { ipcFixture } from "../src/lib/testing/tauriFixtures";
+import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
 import "../src/app.css";
-
-// Stories run with no Tauri backend. Every invoke() is answered from the
-// fixture table shared with Vitest; a story that needs other data sets
-// `parameters.ipc` to a map of command -> reply, which wins over the default.
-// Installed here, at module load, so it is in place before any store a story
-// imports gets a chance to call the backend.
-let storyReplies: Record<string, unknown> = {};
-
-mockIPC(
-  (cmd, args) => {
-    if (cmd in storyReplies) return storyReplies[cmd];
-    const reply = ipcFixture(cmd, args);
-    if (reply === undefined) {
-      console.error(
-        `[storybook] invoke("${cmd}") has no fixture. Add one to src/lib/testing/tauriFixtures.ts, or set parameters.ipc in the story.`,
-      );
-      return null;
-    }
-    return reply;
-  },
-  { shouldMockEvents: true },
-);
 
 const preview: Preview = {
   // A Docs page for every component: its description, a props table from its
   // TypeScript Props, and each story with its source.
   tags: ["autodocs"],
-  // Paint the default theme the way the app does at boot, so the CSS vars
-  // ThemeStore writes at runtime (glass surfaces, colour-scheme hints) are set,
-  // not just the first-paint fallbacks in app.css. Imported here rather than at
-  // the top so the IPC mock above is already installed when the store loads.
-  async beforeAll() {
-    const { themeStore } = await import("../src/lib/stores/theme.svelte");
-    themeStore.applyActiveTheme();
-  },
+  // Theme, artwork, text direction and reduced-motion toolbar
+  // controls (see ./appearance.ts).
+  globalTypes: appearanceGlobalTypes,
+  initialGlobals: appearanceInitialGlobals,
+  loaders: [({ globals }) => applyAppearance(globals)],
   decorators: [
     (Story, context) => {
       const replies = context.parameters.ipc as Record<string, unknown> | undefined;
       // A Docs page renders its inline stories one after another in a single
-      // frame, and they all share the one fake backend above: each render
-      // replaces `storyReplies`, so a story's own replies would end up applied
+      // frame, and they all share the one fake backend (./tauriMock.ts): each render
+      // replaces the replies, so a story's own replies would end up applied
       // to whichever story rendered last. A story with replies needs a frame
       // of its own there.
       const inlineOnDocsPage =
@@ -53,7 +29,7 @@ const preview: Preview = {
           `[storybook] "${context.title} / ${context.name}" sets parameters.ipc but renders inline on its Docs page, where stories share one backend. Add parameters.docs.story.inline = false to give it its own frame.`,
         );
       }
-      storyReplies = replies ?? {};
+      setStoryReplies(replies ?? {});
       return Story();
     },
   ],
