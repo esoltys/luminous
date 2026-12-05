@@ -94,6 +94,10 @@
       </li>
     {/each}
   </ul>
+  <p class="text-xs text-brand-text-secondary">
+    Measured from the page. After a toolbar change the numbers can show the previous theme for a few
+    seconds, until its colours finish fading. Unit tests check the 4.5:1 minimum for every cover.
+  </p>
 
   <div class="flex items-center gap-3">
     <button
