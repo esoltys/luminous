@@ -1,0 +1,22 @@
+<script lang="ts" module>
+  import { defineMeta } from "@storybook/sveltekit";
+  import InlineMessage from "./InlineMessage.svelte";
+
+  const { Story } = defineMeta({
+    title: "Primitives/InlineMessage",
+    component: InlineMessage,
+    render: template,
+    args: { size: "default" },
+    argTypes: { size: { control: "inline-radio", options: ["default", "compact"] } },
+  });
+</script>
+
+{#snippet template(args: { size?: "default" | "compact"; role?: "alert" })}
+  <InlineMessage {...args}>
+    This folder can't be read. Check that the drive is connected.
+  </InlineMessage>
+{/snippet}
+
+<Story name="Default" />
+<Story name="Compact" args={{ size: "compact" }} />
+<Story name="Alert" args={{ role: "alert" }} />
