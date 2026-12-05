@@ -34,6 +34,10 @@ const EMPTY_LIST_COMMANDS = [
   "get_most_played_songs",
   "get_pending_mass_removals",
   "list_subsonic_servers",
+  "get_stats_exclusions",
+  "list_file_sources",
+  "get_connected_devices",
+  "get_pinned_items",
 ];
 
 type Fixture = (args: Record<string, unknown>) => unknown;
@@ -88,6 +92,17 @@ const FIXTURES: Record<string, Fixture> = {
   // No cover on disk and none found online: CoverArt shows its placeholder.
   get_cover_art_uri: () => null,
   fetch_remote_cover: () => null,
+  // No artist folder images (portrait, logo, fanart) on disk.
+  get_extended_artwork_for_artist: () => ({
+    count: 0,
+    primary_uri: null,
+    artist_portrait_uri: null,
+    band_logo_uri: null,
+    fanart_uri: null,
+    items: [],
+  }),
+  get_provenance_verdicts: () => ({}),
+  get_musicbrainz_auth_state: () => ({ is_logged_in: false }),
   get_all_app_settings: () => ({}),
   // Persistence-only write: the real command is fire-and-forget too.
   set_app_setting: () => null,
