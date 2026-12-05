@@ -20,7 +20,7 @@ const preview: Preview = {
   beforeAll() {
     initAppearance();
   },
-  // Theme, colour scheme, artwork, language and reduced-motion toolbar
+  // Theme, artwork, text direction and reduced-motion toolbar
   // controls (see ./appearance.ts).
   globalTypes: appearanceGlobalTypes,
   initialGlobals: appearanceInitialGlobals,

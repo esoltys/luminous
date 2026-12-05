@@ -9,16 +9,22 @@
   import { fly } from "../utils/motion";
   import { calculateContrastRatio } from "../utils/colorUtils";
   import { formatNumber } from "../stores/i18n.svelte";
+  import { buildExtractedColors, themeStore } from "../stores/theme.svelte";
   import { ARTWORK_FIXTURES, artworkFixtureCoverUrl } from "./artworkFixtures";
 
-  interface Props {
-    /** Artwork fixture id from the toolbar, or "none". */
-    artworkId?: string;
-  }
-
-  let { artworkId = "none" }: Props = $props();
-
-  const fixture = $derived(ARTWORK_FIXTURES.find((f) => f.id === artworkId));
+  // The fixture whose colours ThemeStore currently holds, found by rebuilding
+  // each fixture's colours (deterministic), so the panel needs no props.
+  const FIXTURE_COLORS = ARTWORK_FIXTURES.map((f) => ({
+    fixture: f,
+    colors: buildExtractedColors(f.counts),
+  }));
+  const fixture = $derived.by(() => {
+    const held = themeStore.artworkColors;
+    if (!held) return undefined;
+    return FIXTURE_COLORS.find(
+      ({ colors }) => colors.primary === held.primary && colors.accent === held.accent,
+    )?.fixture;
+  });
 
   const SAMPLES = [
     { variable: "--color-text-primary", label: "Primary text", min: 4.5 },

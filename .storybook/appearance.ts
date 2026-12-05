@@ -7,19 +7,34 @@ import {
   PREDEFINED_THEMES,
   themeStore,
 } from "../src/lib/stores/theme.svelte";
-import { localeLabel, type Locale } from "../src/lib/locales";
+import type { Locale } from "../src/lib/locales";
 import { ARTWORK_FIXTURES } from "../src/lib/testing/artworkFixtures";
 import { REDUCED_MOTION_ATTRIBUTE } from "../src/lib/utils/motion";
 
 /**
- * Toolbar controls that show a story the way users see it: theme, colour
- * scheme, album artwork, locale and reduced motion. Each one drives the app's
- * own stores, so a story shows the live theme derivation (contrast clamps,
- * artwork-derived surfaces), not a snapshot of it.
+ * Toolbar controls that show a story the way users see it: theme (System light
+ * or dark, or a fixed theme), album artwork, text direction and reduced motion.
+ * Each one drives the app's own stores, so a story shows the live theme
+ * derivation (contrast clamps, artwork-derived surfaces), not a snapshot of it.
  */
 
-/** Locales in the toolbar: the two base languages, plus Arabic for right-to-left layout. */
-const STORY_LOCALES: readonly Locale[] = ["en-CA", "fr-CA", "ar"];
+/**
+ * Text direction, set the way the app sets it: by switching the UI locale,
+ * which also sets `<html dir>`. Right-to-left uses Arabic, so its text is
+ * Arabic too wherever a story's strings are translated.
+ */
+const DIRECTION_LOCALES = { ltr: "en-CA", rtl: "ar" } as const satisfies Record<string, Locale>;
+
+const SYSTEM_THEME_ID = "system";
+const SYSTEM_LIGHT = "system-light";
+const SYSTEM_DARK = "system-dark";
+
+/** A Theme toolbar value as the theme id and, for System, its pinned colour scheme. */
+function resolveThemeValue(value: string): { id: string; scheme?: "light" | "dark" } {
+  if (value === SYSTEM_LIGHT) return { id: SYSTEM_THEME_ID, scheme: "light" };
+  if (value === SYSTEM_DARK) return { id: SYSTEM_THEME_ID, scheme: "dark" };
+  return { id: value };
+}
 
 export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
   theme: {
@@ -27,20 +42,16 @@ export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
     toolbar: {
       title: "Theme",
       icon: "paintbrush",
-      items: PREDEFINED_THEMES.map((t) => ({ value: t.id, title: t.name })),
-      dynamicTitle: true,
-    },
-  },
-  colorScheme: {
-    description: "Light or dark, as the System theme resolves it. Other themes ignore it.",
-    toolbar: {
-      title: "Colour scheme",
-      icon: "contrast",
-      items: [
-        { value: "dark", title: "Dark" },
-        { value: "light", title: "Light" },
-        { value: "system", title: "Follow OS" },
-      ],
+      // The System theme appears twice, pinned to each colour scheme, since
+      // that theme alone resolves to light or dark.
+      items: PREDEFINED_THEMES.flatMap((t) =>
+        t.id === SYSTEM_THEME_ID
+          ? [
+              { value: SYSTEM_LIGHT, title: `${t.name}: Light` },
+              { value: SYSTEM_DARK, title: `${t.name}: Dark` },
+            ]
+          : [{ value: t.id, title: t.name }],
+      ),
       dynamicTitle: true,
     },
   },
@@ -56,18 +67,22 @@ export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
       dynamicTitle: true,
     },
   },
-  locale: {
-    description: "UI language. Arabic lays the story out right-to-left.",
+  direction: {
+    description: "Text direction. Right-to-left switches the UI to Arabic.",
     toolbar: {
-      title: "Language",
+      title: "Direction",
       icon: "globe",
-      items: STORY_LOCALES.map((tag) => ({ value: tag, title: localeLabel(tag) })),
+      items: [
+        { value: "ltr", title: "Left-to-right" },
+        { value: "rtl", title: "Right-to-left" },
+      ],
       dynamicTitle: true,
     },
   },
-  // The root attribute only adds reduction (see src/lib/utils/motion.ts), so
-  // "Follow OS" rather than "Off". It reaches Svelte transitions through
-  // motion.ts and the effects in animations.css; the component-scoped
+  // "Full" removes the root attribute; it can't cancel an OS "reduce motion"
+  // setting (see src/lib/utils/motion.ts), so with that on, motion stays
+  // reduced. The attribute reaches Svelte transitions through motion.ts and
+  // the effects in animations.css; the component-scoped
   // `@media (prefers-reduced-motion)` blocks (AddonActionButton, FileBrowser,
   // SalmonRunWinner, +layout) follow only the OS setting.
   reducedMotion: {
@@ -76,7 +91,7 @@ export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
       title: "Motion",
       icon: "transfer",
       items: [
-        { value: "system", title: "Motion: follow OS" },
+        { value: "full", title: "Motion: full" },
         { value: "reduce", title: "Motion: reduce" },
       ],
       dynamicTitle: true,
@@ -85,12 +100,11 @@ export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
 };
 
 export const appearanceInitialGlobals = {
-  theme: "system",
-  // Dark rather than the OS, to match the Docs pages' dark chrome.
-  colorScheme: "dark",
+  // Dark, to match the Docs pages' dark chrome.
+  theme: SYSTEM_DARK,
   artwork: "none",
-  locale: "en-CA",
-  reducedMotion: "system",
+  direction: "ltr",
+  reducedMotion: "full",
 };
 
 type AppearanceGlobals = typeof appearanceInitialGlobals;
@@ -108,8 +122,6 @@ let applied: Partial<AppearanceGlobals> = {};
 
 /** Paints the defaults once, before the first story. */
 export function initAppearance() {
-  // Stories never call themeStore.init(), which is what normally starts this.
-  themeStore.watchSystemColorScheme();
   themeStore.applyActiveTheme();
 }
 
@@ -141,10 +153,8 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
     }
   }
 
-  if (changed("locale")) await i18n.setLocale(next.locale as Locale);
-
-  if (changed("colorScheme")) {
-    await themeStore.setColorSchemeMode(next.colorScheme as "light" | "dark" | "system");
+  if (changed("direction")) {
+    await i18n.setLocale(DIRECTION_LOCALES[next.direction as keyof typeof DIRECTION_LOCALES]);
   }
 
   // Artwork before the theme, so switching to ✨ Luminous paints with it.
@@ -154,7 +164,11 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
     else themeStore.resetArtworkColors();
   }
 
-  if (themeStore.activeThemeId !== next.theme) await themeStore.setTheme(next.theme);
+  const theme = resolveThemeValue(next.theme);
+  if (theme.scheme && themeStore.colorSchemeMode !== theme.scheme) {
+    await themeStore.setColorSchemeMode(theme.scheme);
+  }
+  if (themeStore.activeThemeId !== theme.id) await themeStore.setTheme(theme.id);
 
   applied = next;
 }
