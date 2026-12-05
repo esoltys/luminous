@@ -8,7 +8,9 @@ import {
   glassAlpha,
   dockGlowOpacity,
   resolveDockGlowColors,
+  accentTextColors,
 } from "./theme.svelte";
+import { ARTWORK_FIXTURES } from "../testing/artworkFixtures";
 import {
   checkWcagCompliance,
   pickAccessibleOnColor,
@@ -149,6 +151,28 @@ describe("withReadableText (theme builder)", () => {
     expect(withReadableText(colors)).toBe(colors);
   });
 });
+
+describe.each(ARTWORK_FIXTURES.map((f) => [f.name, f] as const))(
+  "%s artwork fixture accent text",
+  (_name, fixture) => {
+    const extracted = buildExtractedColors(fixture.counts);
+    const { accentText, accentTextHover } = accentTextColors(
+      extracted.accent,
+      extracted.accentHover,
+      extracted.primary,
+    );
+
+    it("keeps accent text at or above 4.5:1 against bg-main", () => {
+      expect(calculateContrastRatio(accentText, extracted.primary)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("keeps hovered accent text at or above 4.5:1 against bg-main", () => {
+      expect(calculateContrastRatio(accentTextHover, extracted.primary)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    });
+  },
+);
 
 describe("monochromatic album cover contrast invariants (#1730)", () => {
   it("enforces WCAG 2.1 SC 1.4.11 non-text contrast (>= 3:1) for monochromatic teal art (Radical Optimism)", () => {
