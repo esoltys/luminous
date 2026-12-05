@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
@@ -13,11 +14,7 @@
   });
 </script>
 
-{#snippet template(args: {
-  onClose: () => void;
-  closeOnBackdropClick?: boolean;
-  maxWidth?: string;
-})}
+{#snippet template(args: Omit<ComponentProps<typeof Modal>, "children" | "ariaLabelledby">)}
   <Modal {...args} ariaLabelledby="story-modal-title">
     <div class="p-6 space-y-4">
       <h2 id="story-modal-title" class="text-lg font-semibold text-brand-text-primary">

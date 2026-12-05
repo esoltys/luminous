@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn, userEvent } from "storybook/test";
   import {
     PlayIcon,
@@ -31,7 +32,7 @@
   });
 </script>
 
-{#snippet itemKinds(args: { x: number; y: number; onClose: () => void })}
+{#snippet itemKinds(args: Omit<ComponentProps<typeof ContextMenu>, "children">)}
   <ContextMenu {...args}>
     <ContextMenuItem icon={PlayIcon} label="Play" accent isDefault onclick={fn()} />
     <ContextMenuItem icon={QueueIcon} label="Play next" shortcut="Ctrl+Shift+N" onclick={fn()} />
@@ -48,7 +49,7 @@
   </ContextMenu>
 {/snippet}
 
-{#snippet withSubmenu(args: { x: number; y: number; onClose: () => void })}
+{#snippet withSubmenu(args: Omit<ComponentProps<typeof ContextMenu>, "children">)}
   <ContextMenu {...args}>
     <ContextMenuItem icon={PlayIcon} label="Play" accent isDefault onclick={fn()} />
     <ContextMenuSubmenu icon={PlaylistIcon} label="Add to playlist">

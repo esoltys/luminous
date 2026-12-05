@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import InlineMessage from "./InlineMessage.svelte";
 
   const { Story } = defineMeta({
@@ -19,7 +20,7 @@
   });
 </script>
 
-{#snippet template(args: { size?: "default" | "compact"; role?: "alert" })}
+{#snippet template(args: Omit<ComponentProps<typeof InlineMessage>, "children">)}
   <InlineMessage {...args}>
     This folder can't be read. Check that the drive is connected.
   </InlineMessage>

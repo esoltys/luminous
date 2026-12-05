@@ -2,10 +2,11 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import SegmentedToggle from "./SegmentedToggle.svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // A two-option switch, as used for the loudness mode (Track / Album) beside
-  // the loudness dials. The parent owns the value, so the template keeps it in
-  // local state to make the pill clickable here.
+  // the loudness dials. The parent owns the value, so a click writes it back to
+  // the story's args.
   const options = [
     { value: "track", label: "Track" },
     { value: "album", label: "Album" },
@@ -20,21 +21,20 @@
   });
 </script>
 
-<script lang="ts">
-  let picked = $state<Mode | null>(null);
-</script>
-
-{#snippet template(args: {
-  value: Mode;
-  ariaLabel: string;
-  onchange: (value: Mode) => void;
-  disabled?: boolean;
-})}
+{#snippet template(
+  args: {
+    value: Mode;
+    ariaLabel: string;
+    onchange: (value: Mode) => void;
+    disabled?: boolean;
+  },
+  context: { id: string },
+)}
   <SegmentedToggle
     {options}
-    value={picked ?? args.value}
+    value={args.value}
     onchange={(v) => {
-      picked = v;
+      updateArgs(context, { value: v });
       args.onchange(v);
     }}
     ariaLabel={args.ariaLabel}

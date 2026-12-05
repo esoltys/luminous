@@ -8,18 +8,30 @@
   // of PlayerBar rather than components of their own, so they are shown here in
   // the bar. PlayerBar reads everything from playerStore, which the backend
   // fills from playback events; with no backend, each story sets the store's
-  // state directly, the way PlayerBar.test.ts does.
-
+  // state directly, the way PlayerBar.test.ts does, and puts the store back as
+  // it found it when the story is left.
   function setPlayer(
     state: typeof playerStore.state,
     options: { shuffle?: boolean; repeat?: boolean } = {},
   ) {
+    const { currentSong, positionNanosec, volume, shuffleMode, repeatMode } = playerStore;
+    const previous = {
+      currentSong,
+      state: playerStore.state,
+      positionNanosec,
+      volume,
+      shuffleMode,
+      repeatMode,
+    };
     playerStore.currentSong = state === "stopped" ? undefined : song;
     playerStore.state = state;
     playerStore.positionNanosec = state === "stopped" ? 0 : 58_000_000_000;
     playerStore.volume = 0.8;
     playerStore.shuffleMode = options.shuffle ? "all" : "off";
     playerStore.repeatMode = options.repeat ? "playlist" : "off";
+    return () => {
+      Object.assign(playerStore, previous);
+    };
   }
 
   // A fixed, song-like loudness envelope for the waveform seek bar (quiet

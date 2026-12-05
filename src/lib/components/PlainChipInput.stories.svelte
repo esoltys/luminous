@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import PlainChipInput from "./PlainChipInput.svelte";
 
   // A multi-value tag field (artists, composers) without ChipInput's
@@ -13,7 +14,7 @@
   });
 </script>
 
-{#snippet template(args: { value?: string; placeholder?: string; disabled?: boolean })}
+{#snippet template(args: ComponentProps<typeof PlainChipInput>)}
   <div class="w-96">
     <PlainChipInput {...args} />
   </div>

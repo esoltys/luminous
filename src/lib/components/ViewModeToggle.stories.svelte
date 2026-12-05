@@ -1,11 +1,12 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
-  import type { CollectionViewMode } from "../stores/prefs.svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // Switches a collection between cards and compact rows. The parent owns the
-  // mode, so the template keeps it in local state to make clicks stick.
+  // mode; here a click writes it back to the story's args.
   const { Story } = defineMeta({
     title: "Primitives/ViewModeToggle",
     component: ViewModeToggle,
@@ -14,18 +15,11 @@
   });
 </script>
 
-<script lang="ts">
-  let picked = $state<CollectionViewMode | null>(null);
-</script>
-
-{#snippet template(args: {
-  mode: CollectionViewMode;
-  onChange: (mode: CollectionViewMode) => void;
-})}
+{#snippet template(args: ComponentProps<typeof ViewModeToggle>, context: { id: string })}
   <ViewModeToggle
-    mode={picked ?? args.mode}
+    {...args}
     onChange={(mode) => {
-      picked = mode;
+      updateArgs(context, { mode });
       args.onChange(mode);
     }}
   />

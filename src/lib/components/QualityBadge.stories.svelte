@@ -10,9 +10,10 @@
   // so each story plays a song in a different format.
   function playing(song: Partial<Song>) {
     return () => {
+      const previous = playerStore.currentSong;
       playerStore.currentSong = { ...sampleSong, ...song };
       return () => {
-        playerStore.currentSong = undefined;
+        playerStore.currentSong = previous;
       };
     };
   }

@@ -1,9 +1,9 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import PinnedSongRowCard from "./PinnedSongRowCard.svelte";
   import { sampleSong as song } from "../testing/storyData";
-  import type { Song } from "../types";
 
   // The compact (row) form of PinnedSongCard, used when a view's card
   // appearance is set to rows.
@@ -15,7 +15,7 @@
   });
 </script>
 
-{#snippet template(args: { song: Song; onclick?: () => void })}
+{#snippet template(args: ComponentProps<typeof PinnedSongRowCard>)}
   <div class="w-96">
     <PinnedSongRowCard {...args} />
   </div>

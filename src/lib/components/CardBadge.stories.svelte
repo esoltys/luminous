@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { SparkleIcon, FileAudioIcon, ArrowsClockwiseIcon } from "phosphor-svelte";
   import CardBadge from "./CardBadge.svelte";
 
@@ -14,13 +15,7 @@
   });
 </script>
 
-{#snippet template(args: {
-  icon: typeof SparkleIcon;
-  label: string;
-  title?: string;
-  spin?: boolean;
-  colorClass?: string;
-})}
+{#snippet template(args: ComponentProps<typeof CardBadge>)}
   <div class="relative h-48 w-48 rounded-lg border border-brand-border bg-brand-sidebar">
     <CardBadge {...args} />
   </div>

@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
   import type { DiscoverRecommendation } from "../types";
@@ -29,11 +30,7 @@
   });
 </script>
 
-{#snippet template(args: {
-  item: DiscoverRecommendation;
-  mode?: "cards" | "rows";
-  onFeedback: (item: DiscoverRecommendation, kind: DiscoverRecommendation["feedback"]) => void;
-})}
+{#snippet template(args: ComponentProps<typeof DiscoverArtistCard>)}
   <div class={args.mode === "rows" ? "w-[32rem]" : "w-56"}>
     <DiscoverArtistCard {...args} />
   </div>

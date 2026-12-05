@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import LinkButton from "./LinkButton.svelte";
 
@@ -13,7 +14,7 @@
   });
 </script>
 
-{#snippet template(args: { onclick: (e: MouseEvent) => void; title?: string })}
+{#snippet template(args: Omit<ComponentProps<typeof LinkButton>, "children">)}
   <p class="text-sm text-brand-text-secondary">
     Music Has the Right to Children, by <LinkButton {...args}>Boards of Canada</LinkButton>
   </p>

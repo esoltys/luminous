@@ -7,12 +7,13 @@
   // The rating control in song and album rows. Songs follow the user's rating
   // style setting (heart, stars or both); albums always show stars, since they
   // have no loved state. Each story sets the style it shows, and puts the
-  // app's default (heart) back afterwards.
+  // previous style back afterwards.
   function ratingStyle(style: typeof prefs.ratingStyle) {
     return () => {
+      const previous = prefs.ratingStyle;
       prefs.ratingStyle = style;
       return () => {
-        prefs.ratingStyle = "heart";
+        prefs.ratingStyle = previous;
       };
     };
   }

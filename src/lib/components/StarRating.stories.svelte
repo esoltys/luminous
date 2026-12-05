@@ -1,10 +1,12 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import StarRating from "./StarRating.svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // Half-star ratings. With `onRate` the stars are interactive; the parent owns
-  // the rating, so the template keeps it in local state to make clicks stick.
+  // the rating, so a click writes it back to the story's args.
   const { Story } = defineMeta({
     title: "Primitives/StarRating",
     component: StarRating,
@@ -13,22 +15,12 @@
   });
 </script>
 
-<script lang="ts">
-  let picked = $state<number | null>(null);
-</script>
-
-{#snippet interactive(args: {
-  rating: number;
-  size?: "sm" | "md";
-  revealOnInteract?: boolean;
-  onRate: (rating: number) => void;
-})}
+{#snippet interactive(args: ComponentProps<typeof StarRating>, context: { id: string })}
   <StarRating
     {...args}
-    rating={picked ?? args.rating}
     onRate={(rating) => {
-      picked = rating;
-      args.onRate(rating);
+      updateArgs(context, { rating });
+      args.onRate?.(rating);
     }}
   />
 {/snippet}

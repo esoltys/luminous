@@ -1,9 +1,9 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import { sampleAlbum as album } from "../testing/storyData";
-  import type { AlbumItem } from "../types";
 
   // The compact (row) form of AlbumCard, used when a view's card appearance is
   // set to rows. The fixtures answer the cover request with "no cover", so the
@@ -16,7 +16,7 @@
   });
 </script>
 
-{#snippet template(args: { album: AlbumItem; onclick?: () => void; progressPercent?: number })}
+{#snippet template(args: ComponentProps<typeof AlbumRowCard>)}
   <div class="w-96">
     <AlbumRowCard {...args} />
   </div>

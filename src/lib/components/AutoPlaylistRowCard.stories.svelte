@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import AutoPlaylistRowCard from "./AutoPlaylistRowCard.svelte";
 
@@ -13,13 +14,7 @@
   });
 </script>
 
-{#snippet template(args: {
-  label: string;
-  kind: "favourites" | "genre" | "decade" | "most_played";
-  selector?: string;
-  trackCount: number;
-  onClick: () => void;
-})}
+{#snippet template(args: ComponentProps<typeof AutoPlaylistRowCard>)}
   <div class="w-96">
     <AutoPlaylistRowCard {...args} />
   </div>

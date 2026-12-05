@@ -2,11 +2,12 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import PopulationModeTabs from "./PopulationModeTabs.svelte";
-  import type { QueuePopulationMode } from "../types";
+  import type { ComponentProps } from "svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // The fill-mode switcher on auto playlists: which songs the playlist is
-  // filled from. The parent owns the mode, so the template keeps it in local
-  // state to make the tabs (and their sliding indicator) clickable here.
+  // filled from. The parent owns the mode, so a click writes it back to the
+  // story's args (and the sliding indicator follows).
   const { Story } = defineMeta({
     title: "Primitives/PopulationModeTabs",
     component: PopulationModeTabs,
@@ -20,20 +21,11 @@
   });
 </script>
 
-<script lang="ts">
-  let picked = $state<QueuePopulationMode | null>(null);
-</script>
-
-{#snippet template(args: {
-  mode: QueuePopulationMode;
-  onChange: (mode: QueuePopulationMode) => void;
-  disabled?: boolean;
-})}
+{#snippet template(args: ComponentProps<typeof PopulationModeTabs>, context: { id: string })}
   <PopulationModeTabs
     {...args}
-    mode={picked ?? args.mode}
     onChange={(mode) => {
-      picked = mode;
+      updateArgs(context, { mode });
       args.onChange(mode);
     }}
   />

@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import { PencilSimpleIcon } from "phosphor-svelte";
   import IconActionButton from "./IconActionButton.svelte";
@@ -12,7 +13,7 @@
   });
 </script>
 
-{#snippet template(args: { onclick: () => void; title: string; disabled?: boolean })}
+{#snippet template(args: Omit<ComponentProps<typeof IconActionButton>, "icon">)}
   <IconActionButton {...args}>
     {#snippet icon()}<PencilSimpleIcon class="w-4 h-4" />{/snippet}
   </IconActionButton>

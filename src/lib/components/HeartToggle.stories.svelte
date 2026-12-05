@@ -1,10 +1,12 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import HeartToggle from "./HeartToggle.svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // A song's loved state: loved (1), neutral (0) or hated (-1). The parent owns
-  // the state, so the template keeps it in local state to make clicks stick.
+  // the state, so a click writes it back to the story's args.
   const { Story } = defineMeta({
     title: "Primitives/HeartToggle",
     component: HeartToggle,
@@ -13,21 +15,12 @@
   });
 </script>
 
-<script lang="ts">
-  let picked = $state<number | null>(null);
-</script>
-
-{#snippet template(args: {
-  loved: number;
-  sizeClass?: string;
-  onSetLoved: (loved: number) => void;
-})}
+{#snippet template(args: ComponentProps<typeof HeartToggle>, context: { id: string })}
   <HeartToggle
     {...args}
-    loved={picked ?? args.loved}
     onSetLoved={(loved) => {
-      picked = loved;
-      args.onSetLoved(loved);
+      updateArgs(context, { loved });
+      args.onSetLoved?.(loved);
     }}
   />
 {/snippet}

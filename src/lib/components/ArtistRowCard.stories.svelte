@@ -1,9 +1,9 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import ArtistRowCard from "./ArtistRowCard.svelte";
   import { sampleArtist as artist, sampleArtistAlbums as artistAlbums } from "../testing/storyData";
-  import type { AlbumItem, ArtistItem } from "../types";
 
   // The compact (row) form of ArtistCard, used when a view's card appearance
   // is set to rows. No portrait is reachable without a backend, so the row
@@ -16,12 +16,7 @@
   });
 </script>
 
-{#snippet template(args: {
-  artist: ArtistItem;
-  artistAlbums: AlbumItem[];
-  onclick?: () => void;
-  progressPercent?: number;
-})}
+{#snippet template(args: ComponentProps<typeof ArtistRowCard>)}
   <div class="w-96">
     <ArtistRowCard {...args} />
   </div>

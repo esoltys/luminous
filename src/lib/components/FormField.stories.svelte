@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import FormField from "./FormField.svelte";
   import Input from "./Input.svelte";
 
@@ -14,7 +15,7 @@
   });
 </script>
 
-{#snippet template(args: { label: string; for: string; span2?: boolean; tooltip?: string })}
+{#snippet template(args: Omit<ComponentProps<typeof FormField>, "children">)}
   <div class="grid w-[28rem] grid-cols-2 gap-4">
     <FormField {...args}>
       <Input id={args.for} value="Music Has the Right to Children" />

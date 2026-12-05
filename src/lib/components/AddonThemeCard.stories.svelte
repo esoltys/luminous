@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import type { ComponentProps } from "svelte";
   import AddonThemeCard from "./AddonThemeCard.svelte";
   import { ADDON_CATALOG } from "../addons/catalog";
   import { addonsStore, type AddonState } from "../stores/addons.svelte";
@@ -11,9 +12,11 @@
 
   function addonState(state: AddonState) {
     return () => {
+      const previous = addonsStore.statuses[entry.id];
       addonsStore.statuses[entry.id] = { state };
       return () => {
-        delete addonsStore.statuses[entry.id];
+        if (previous) addonsStore.statuses[entry.id] = previous;
+        else delete addonsStore.statuses[entry.id];
       };
     };
   }
@@ -26,7 +29,7 @@
   });
 </script>
 
-{#snippet template(args: { entry: typeof entry })}
+{#snippet template(args: ComponentProps<typeof AddonThemeCard>)}
   <div class="w-80">
     <AddonThemeCard {...args} />
   </div>
