@@ -1,0 +1,122 @@
+<script lang="ts">
+  /**
+   * Storybook-only panel: the live theme's text colours on bg-main with their
+   * contrast ratios, the cover the ✨ Luminous theme is reading, and two effects
+   * that change under reduced motion. Colours are read back from the page, so
+   * the panel shows what ThemeStore actually painted.
+   */
+  import { onMount } from "svelte";
+  import { fly } from "../utils/motion";
+  import { calculateContrastRatio } from "../utils/colorUtils";
+  import { formatNumber } from "../stores/i18n.svelte";
+  import { ARTWORK_FIXTURES, artworkFixtureCoverUrl } from "./artworkFixtures";
+
+  interface Props {
+    /** Artwork fixture id from the toolbar, or "none". */
+    artworkId?: string;
+  }
+
+  let { artworkId = "none" }: Props = $props();
+
+  const fixture = $derived(ARTWORK_FIXTURES.find((f) => f.id === artworkId));
+
+  const SAMPLES = [
+    { variable: "--color-text-primary", label: "Primary text", min: 4.5 },
+    { variable: "--color-text-secondary", label: "Secondary text", min: 4.5 },
+    { variable: "--color-accent-text", label: "Accent text", min: 4.5 },
+    { variable: "--color-accent-text-hover", label: "Accent text, hover", min: 4.5 },
+  ] as const;
+
+  let probe: HTMLDivElement;
+  let ratios = $state<Record<string, number>>({});
+  let shown = $state(true);
+  let pulsing = $state(false);
+
+  // Resolves a theme variable to the colour the browser actually paints.
+  function painted(variable: string): string {
+    probe.style.color = `var(${variable})`;
+    const [r, g, b] = getComputedStyle(probe)
+      .color.match(/\d+(\.\d+)?/g)!
+      .map(Number);
+    return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function measure() {
+    const bg = painted("--bg-main");
+    ratios = Object.fromEntries(
+      SAMPLES.map((s) => [s.variable, calculateContrastRatio(painted(s.variable), bg)]),
+    );
+  }
+
+  onMount(() => {
+    measure();
+    // ThemeStore repaints by rewriting its <style> element and root inline styles.
+    const observer = new MutationObserver(measure);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.documentElement, { attributes: true });
+    // Theme colours morph through registered custom properties (app.css), so
+    // measure again once each transition settles.
+    document.documentElement.addEventListener("transitionend", measure);
+    return () => {
+      observer.disconnect();
+      document.documentElement.removeEventListener("transitionend", measure);
+    };
+  });
+</script>
+
+<div class="w-[26rem] rounded-xl p-5 flex flex-col gap-4 bg-brand-main text-brand-text-primary">
+  <div bind:this={probe} class="hidden"></div>
+
+  <div class="flex items-center gap-3">
+    {#if fixture}
+      <img
+        src={artworkFixtureCoverUrl(fixture)}
+        alt={fixture.name}
+        class="w-14 h-14 rounded-md border border-brand-border"
+      />
+    {/if}
+    <p class="text-sm text-brand-text-secondary">
+      {fixture ? `Cover: ${fixture.name}` : "No artwork"}
+    </p>
+  </div>
+
+  <ul class="flex flex-col gap-2">
+    {#each SAMPLES as sample (sample.variable)}
+      {@const ratio = ratios[sample.variable] ?? 0}
+      <li class="flex items-center justify-between gap-3">
+        <span class="font-medium" style="color: var({sample.variable})">{sample.label}</span>
+        <span class="text-sm tabular-nums text-brand-text-secondary">
+          {formatNumber(ratio, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}:1 {ratio >=
+          sample.min
+            ? "✓"
+            : `✗ (needs ${sample.min}:1)`}
+        </span>
+      </li>
+    {/each}
+  </ul>
+
+  <div class="flex items-center gap-3">
+    <button
+      type="button"
+      class="px-3 py-1.5 rounded-md bg-brand-accent text-brand-accent-contrast text-sm"
+      onclick={() => (shown = !shown)}
+    >
+      Toggle panel
+    </button>
+    <button
+      type="button"
+      class="px-3 py-1.5 rounded-md border border-brand-border text-sm {pulsing
+        ? 'anim-heart-pulse'
+        : ''}"
+      onclick={() => (pulsing = true)}
+      onanimationend={() => (pulsing = false)}
+    >
+      Pulse
+    </button>
+  </div>
+  {#if shown}
+    <p transition:fly={{ x: 40, duration: 300 }} class="text-sm text-brand-text-secondary">
+      Slides in, or fades under reduced motion.
+    </p>
+  {/if}
+</div>

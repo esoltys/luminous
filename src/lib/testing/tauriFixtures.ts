@@ -117,6 +117,8 @@ const FIXTURES: Record<string, Fixture> = {
   get_all_app_settings: () => ({}),
   // Persistence-only write: the real command is fire-and-forget too.
   set_app_setting: () => null,
+  // Tray and window labels pushed on every locale change; fire-and-forget.
+  set_native_labels: () => null,
   // No version: collectionStore's first-launch check (which runs as soon as the
   // store loads) treats any version the empty settings haven't seen as a first
   // launch and raises a welcome toast in every story and test.
