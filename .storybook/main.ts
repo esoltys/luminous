@@ -7,9 +7,9 @@ const config: StorybookConfig = {
   stories: ["../src/**/*.stories.svelte"],
   addons: ["@storybook/addon-docs"],
   // Groups in a fixed order, building blocks first. Within a group, components
-  // fall in file-name order (A-Z), and each component's stories keep the order
-  // its file lists them in.
-  storySorts: [{ order: ["Primitives", "Cards", "Navigation"] }],
+  // are A-Z by title (not file path, so radio/ cards sort in with the rest), and
+  // each component's stories keep the order its file lists them in.
+  storySorts: [{ method: "alphabetical", order: ["Primitives", "Cards", "Navigation"] }],
   framework: {
     name: "@storybook/sveltekit",
     options: {},

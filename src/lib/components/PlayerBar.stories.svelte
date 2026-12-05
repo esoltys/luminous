@@ -64,7 +64,13 @@
     title: "Navigation/PlayerBar",
     component: PlayerBar,
     render: template,
-    parameters: { layout: "fullscreen", ipc: { get_waveform_data: waveform } },
+    parameters: {
+      layout: "fullscreen",
+      ipc: { get_waveform_data: waveform },
+      // On the Docs page each story gets its own frame, tall enough for the
+      // floating bar (a frame under 160px tall would switch to playbar-only).
+      docs: { story: { inline: false, height: "200px" } },
+    },
   });
 </script>
 

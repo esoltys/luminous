@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/sveltekit";
 import { mockIPC } from "@tauri-apps/api/mocks";
+import { themes } from "storybook/theming";
 import { ipcFixture } from "../src/lib/testing/tauriFixtures";
 import "../src/app.css";
 
@@ -26,6 +27,9 @@ mockIPC(
 );
 
 const preview: Preview = {
+  // A Docs page for every component: its description, a props table from its
+  // TypeScript Props, and each story with its source.
+  tags: ["autodocs"],
   // Paint the default theme the way the app does at boot, so the CSS vars
   // ThemeStore writes at runtime (glass surfaces, colour-scheme hints) are set,
   // not just the first-paint fallbacks in app.css. Imported here rather than at
@@ -68,6 +72,9 @@ const preview: Preview = {
         },
       },
     },
+    // Docs pages in Storybook's dark theme, close to Luminous's default
+    // surface, so components drawn for a dark window don't sit on white.
+    docs: { theme: themes.dark },
     layout: "centered",
     backgrounds: { disable: true },
     controls: { expanded: true },

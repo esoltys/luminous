@@ -11,7 +11,12 @@
     title: "Navigation/Sidebar",
     component: Sidebar,
     render: template,
-    parameters: { layout: "fullscreen" },
+    parameters: {
+      layout: "fullscreen",
+      // The sidebar fills the window's height; give it a window-sized frame on
+      // the Docs page.
+      docs: { story: { inline: false, height: "640px" } },
+    },
     args: { width: 260 },
   });
 </script>
