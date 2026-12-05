@@ -120,16 +120,14 @@ function updateGlobals(globals: Partial<AppearanceGlobals>) {
 // settings doesn't rerun the theme crossfade or reload a catalogue.
 let applied: Partial<AppearanceGlobals> = {};
 
-/** Paints the defaults once, before the first story. */
-export function initAppearance() {
-  themeStore.applyActiveTheme();
-}
-
 /**
- * Applies whichever toolbar globals changed since the last story render.
- * Async so a story only renders once its locale catalogue has loaded.
+ * Applies whichever toolbar globals changed since the last story render; the
+ * first call always paints the theme, as the app does at boot, so the CSS vars
+ * ThemeStore writes at runtime are set rather than app.css's first-paint
+ * fallbacks. Async so a story only renders once its locale catalogue has loaded.
  */
 export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
+  const firstRun = Object.keys(applied).length === 0;
   const next = { ...appearanceInitialGlobals, ...globals };
   const changed = (key: keyof AppearanceGlobals) => applied[key] !== next[key];
 
@@ -168,7 +166,7 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
   if (theme.scheme && themeStore.colorSchemeMode !== theme.scheme) {
     await themeStore.setColorSchemeMode(theme.scheme);
   }
-  if (themeStore.activeThemeId !== theme.id) await themeStore.setTheme(theme.id);
+  if (firstRun || themeStore.activeThemeId !== theme.id) await themeStore.setTheme(theme.id);
 
   applied = next;
 }

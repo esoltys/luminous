@@ -26,11 +26,14 @@
     )?.fixture;
   });
 
+  /** WCAG AA for normal-size text, which every sample below must meet. */
+  const MIN_CONTRAST = 4.5;
+
   const SAMPLES = [
-    { variable: "--color-text-primary", label: "Primary text", min: 4.5 },
-    { variable: "--color-text-secondary", label: "Secondary text", min: 4.5 },
-    { variable: "--color-accent-text", label: "Accent text", min: 4.5 },
-    { variable: "--color-accent-text-hover", label: "Accent text, hover", min: 4.5 },
+    { variable: "--color-text-primary", label: "Primary text" },
+    { variable: "--color-text-secondary", label: "Secondary text" },
+    { variable: "--color-accent-text", label: "Accent text" },
+    { variable: "--color-accent-text-hover", label: "Accent text, hover" },
   ] as const;
 
   let probe: HTMLDivElement;
@@ -38,12 +41,15 @@
   let shown = $state(true);
   let pulsing = $state(false);
 
-  // Resolves a theme variable to the colour the browser actually paints.
+  // Resolves a theme variable to the colour the browser actually paints, as
+  // hex. Theme colours are hex, which computes to rgb()/rgba(); anything else
+  // (a color-mix() result, say) would be misread, so it fails loudly instead.
   function painted(variable: string): string {
     probe.style.color = `var(${variable})`;
-    const [r, g, b] = getComputedStyle(probe)
-      .color.match(/\d+(\.\d+)?/g)!
-      .map(Number);
+    const computed = getComputedStyle(probe).color;
+    const channels = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)/.exec(computed);
+    if (!channels) throw new Error(`${variable} computes to ${computed}, not rgb()`);
+    const [r, g, b] = channels.slice(1).map(Number);
     return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
   }
 
@@ -93,9 +99,9 @@
         <span class="font-medium" style="color: var({sample.variable})">{sample.label}</span>
         <span class="text-sm tabular-nums text-brand-text-secondary">
           {formatNumber(ratio, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}:1 {ratio >=
-          sample.min
+          MIN_CONTRAST
             ? "✓"
-            : `✗ (needs ${sample.min}:1)`}
+            : `✗ (needs ${MIN_CONTRAST}:1)`}
         </span>
       </li>
     {/each}

@@ -2,24 +2,13 @@
 import { setStoryReplies } from "./tauriMock";
 import type { Preview } from "@storybook/sveltekit";
 import { themes } from "storybook/theming";
-import {
-  appearanceGlobalTypes,
-  appearanceInitialGlobals,
-  applyAppearance,
-  initAppearance,
-} from "./appearance";
+import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
 import "../src/app.css";
 
 const preview: Preview = {
   // A Docs page for every component: its description, a props table from its
   // TypeScript Props, and each story with its source.
   tags: ["autodocs"],
-  // Paint the default theme the way the app does at boot, so the CSS vars
-  // ThemeStore writes at runtime (glass surfaces, colour-scheme hints) are set,
-  // not just the first-paint fallbacks in app.css.
-  beforeAll() {
-    initAppearance();
-  },
   // Theme, artwork, text direction and reduced-motion toolbar
   // controls (see ./appearance.ts).
   globalTypes: appearanceGlobalTypes,

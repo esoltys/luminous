@@ -512,10 +512,9 @@ const ACCENT_TEXT_MIN_CONTRAST = 4.5;
 
 /**
  * "Accent Text": the accent and its hover shade as they may appear on text and
- * icons, each clamped to at least 4.5:1 against bg-main. Every theme path
- * (applyActiveTheme, the theme-builder preview) writes --color-accent-text from
- * here, so the guarantee holds for any accent, including ones derived from
- * cover art.
+ * icons, each clamped to at least 4.5:1 against bg-main. The source of every
+ * --color-accent-text / --color-accent-text-hover the store writes, so the
+ * guarantee holds for any accent, including ones derived from cover art.
  */
 export function accentTextColors(
   accent: string,
