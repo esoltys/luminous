@@ -30,6 +30,9 @@
 
 <Story name="Default" />
 <Story name="Without artist" args={{ showArtist: false }} />
+<!-- A per-story backend reply: the cover request never settles, so the card
+     stays in its loading state. -->
+<Story name="Cover loading" parameters={{ ipc: { get_cover_art_uri: new Promise(() => {}) } }} />
 <Story name="Box set" args={{ album: { ...album, album: "Complete Recordings", disc_count: 4 } }} />
 <Story
   name="Long title"

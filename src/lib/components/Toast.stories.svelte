@@ -14,6 +14,11 @@
     title: "Primitives/Toast",
     component: Toast,
     parameters: { layout: "fullscreen" },
+    // The store outlives a story when the sidebar switches stories in the same
+    // frame, so start each one with an empty stack.
+    beforeEach: () => {
+      for (const { id } of [...toastStore.messages]) toastStore.dismiss(id);
+    },
   });
 </script>
 

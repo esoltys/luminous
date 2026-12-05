@@ -26,6 +26,14 @@ mockIPC(
 );
 
 const preview: Preview = {
+  // Paint the default theme the way the app does at boot, so the CSS vars
+  // ThemeStore writes at runtime (glass surfaces, colour-scheme hints) are set,
+  // not just the first-paint fallbacks in app.css. Imported here rather than at
+  // the top so the IPC mock above is already installed when the store loads.
+  async beforeAll() {
+    const { themeStore } = await import("../src/lib/stores/theme.svelte");
+    themeStore.applyActiveTheme();
+  },
   decorators: [
     (Story, context) => {
       storyReplies = (context.parameters.ipc as Record<string, unknown>) ?? {};

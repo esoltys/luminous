@@ -66,7 +66,8 @@ backend and never touches your library, so it is safe to run while the app is op
   use `parameters.ipc` when it is specific to one story.
 - Some stores call the backend as soon as they load (`collectionStore` reads settings and the app
   version, for example), so a story importing any component pulls in more commands than the
-  component itself uses.
+  component itself uses. Those calls run before any story's decorator, so `parameters.ipc` can't
+  change their replies; only the fixture table can.
 
 ## Re-testing the first-run welcome screen / walkthrough tour
 
