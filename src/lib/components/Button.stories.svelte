@@ -11,7 +11,7 @@
     argTypes: {
       variant: {
         control: "select",
-        options: ["primary", "secondary", "accent-soft", "info", "warning", "destructive"],
+        options: ["primary", "secondary", "accent-soft", "info", "warning"],
       },
       size: { control: "inline-radio", options: ["md", "sm"] },
     },
@@ -25,7 +25,6 @@
 <Story name="Primary" args={{ variant: "primary" }} />
 <Story name="Secondary" />
 <Story name="Accent soft" args={{ variant: "accent-soft" }} />
-<Story name="Destructive" args={{ variant: "destructive" }} />
 <Story name="Small" args={{ size: "sm" }} />
 <Story name="Disabled" args={{ variant: "primary", disabled: true }} />
 <Story name="Toggle pressed" args={{ pressed: true }} />

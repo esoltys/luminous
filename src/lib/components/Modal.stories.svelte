@@ -28,7 +28,7 @@
       </p>
       <div class="flex justify-end gap-2">
         <Button onclick={args.onClose}>Cancel</Button>
-        <Button variant="destructive" onclick={args.onClose}>Remove</Button>
+        <Button variant="accent-soft" onclick={args.onClose}>Remove</Button>
       </div>
     </div>
   </Modal>
