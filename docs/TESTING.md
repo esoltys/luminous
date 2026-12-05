@@ -50,6 +50,24 @@ Each of these describes a test that passed while the bug it named was live.
    of "15 minutes ago". Mock the clock (`vi.useFakeTimers` / `vi.setSystemTime`), pass fixed timestamps,
    or use fixed constants.
 
+## Storybook (component library)
+
+`bun run storybook` serves the component stories at http://localhost:6006; `bun run build-storybook`
+writes the static site to `storybook-static/` (CI builds it on every frontend PR). It needs no Tauri
+backend and never touches your library, so it is safe to run while the app is open.
+
+- Stories sit beside their component as `<Name>.stories.svelte`, using Svelte CSF (`defineMeta`
+  from `@storybook/sveltekit`; Storybook 11 has it built in, so there is no separate addon).
+- Every `invoke()` is answered from `src/lib/testing/tauriFixtures.ts`, the same table the Vitest
+  mock uses, so a component behaves the same in a test and a story. A story that needs other data
+  sets `parameters: { ipc: { command_name: reply } }`, which wins over the table.
+- A command with no fixture logs `[storybook] invoke("…") has no fixture` in the console. Add a
+  default to the fixture table when the reply is the same for every story (an empty list, `null`);
+  use `parameters.ipc` when it is specific to one story.
+- Some stores call the backend as soon as they load (`collectionStore` reads settings and the app
+  version, for example), so a story importing any component pulls in more commands than the
+  component itself uses.
+
 ## Re-testing the first-run welcome screen / walkthrough tour
 
 Both are gated by one-off flags in the `app_state` table of your dev database (`welcome_seen`,

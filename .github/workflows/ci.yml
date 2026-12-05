@@ -76,6 +76,35 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: bun test scripts/throwaway-profile.test.ts scripts/devtools-driver.test.ts
 
+  # Builds the static Storybook (component library, #2606) so a story that no
+  # longer compiles, or a component change that breaks one, fails the PR.
+  storybook_build:
+    name: Storybook Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+
+      - name: Check if the Storybook build should run
+        id: scope
+        run: bash scripts/ci-should-run.sh frontend
+
+      - name: Setup Bun
+        if: steps.scope.outputs.run == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Build Storybook
+        if: steps.scope.outputs.run == 'true'
+        run: bun run build-storybook
+
   backend_test:
     name: Backend Tests
     runs-on: ubuntu-latest
