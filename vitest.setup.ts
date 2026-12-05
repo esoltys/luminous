@@ -55,115 +55,16 @@ if (typeof window !== "undefined" && typeof (window as any).ResizeObserver === "
 
 const debugTauriMock = Boolean(process.env.DEBUG_TAURI_MOCK);
 
-vi.mock("@tauri-apps/api/core", () => {
+// Default replies come from the table shared with Storybook; a command with no
+// fixture replies null. Tests override per call with vi.mocked(invoke).
+vi.mock("@tauri-apps/api/core", async () => {
+  const { ipcFixture } = await import("./src/lib/testing/tauriFixtures");
   return {
-    invoke: vi.fn().mockImplementation(async (cmd, args) => {
+    invoke: vi.fn().mockImplementation(async (cmd: string, args: unknown) => {
       if (debugTauriMock) {
         console.log(`[Tauri Mock Invoke] ${cmd}`, args);
       }
-      // Return default values for typical player/theme queries
-      if (cmd === "get_playback_state") {
-        return {
-          state: "stopped",
-          current_song: null,
-          playlist_id: null,
-          playlist_item_uuid: null,
-          position_nanosec: 0,
-          volume: 1.0,
-          shuffle_mode: "off",
-          repeat_mode: "off",
-          stop_after_current: false,
-        };
-      }
-      if (cmd === "set_volume") {
-        return (args as { volume: number }).volume;
-      }
-      if (cmd === "validate_playlist_name") {
-        return { valid: true, reason: null };
-      }
-      if (cmd === "get_ui_preferences") {
-        return {
-          rating_style: "heart",
-          seekbar_mode: "waveform",
-          albums_view_mode: "cards",
-          artists_view_mode: "cards",
-          playlists_auto_view_mode: "cards",
-          playlists_custom_view_mode: "cards",
-          save_artwork_to_folders: false,
-        };
-      }
-      if (cmd === "open_and_play") {
-        return { played: 1, skipped: 0, station_lists: [] };
-      }
-      if (cmd === "add_paths_to_queue") {
-        return { added: 1, skipped: 0, station_lists: [] };
-      }
-      if (cmd === "is_shift_key_held") {
-        return false;
-      }
-      if (cmd === "get_supported_extensions") {
-        return { audio: ["mp3", "flac"], playlists: ["m3u", "pls"] };
-      }
-      // The backend bootstraps the built-in Queue playlist at startup, so a
-      // playlist listing always contains it — model that guarantee here.
-      if (cmd === "get_playlists") {
-        return [
-          {
-            id: 1,
-            name: "Queue",
-            dynamic_enabled: false,
-            created: 0,
-            updated: 0,
-            track_count: 0,
-            is_queue: true,
-          },
-        ];
-      }
-      if (cmd === "get_library_snapshot") {
-        return { songs: [], albums: [], artists: [], total_songs: 0 };
-      }
-      if (cmd === "get_songs") {
-        return [];
-      }
-      if (cmd === "get_all_artist_profiles" || cmd === "get_all_album_profiles") {
-        return [];
-      }
-      if (cmd === "get_directories") {
-        return [];
-      }
-      if (cmd === "list_webdav_servers") {
-        return [];
-      }
-      if (cmd === "get_library_stats") {
-        return { song_count: 0, album_count: 0, artist_count: 0, total_duration_nanosec: 0 };
-      }
-      if (cmd === "get_db_schema_status") {
-        return { is_ready: true, schema_version: 1 };
-      }
-      if (
-        cmd === "get_favourite_songs" ||
-        cmd === "get_recently_added_songs" ||
-        cmd === "get_recently_played_songs" ||
-        cmd === "get_songs_by_artist" ||
-        cmd === "get_songs_by_album" ||
-        cmd === "get_songs_by_genre" ||
-        cmd === "get_songs_by_ids" ||
-        cmd === "search_songs" ||
-        cmd === "get_playlists_by_artist" ||
-        cmd === "get_compilations_by_artist"
-      ) {
-        return [];
-      }
-      if (cmd === "get_artist_profile") {
-        return null;
-      }
-      if (cmd === "get_playlist_tracks") {
-        return [];
-      }
-      if (cmd === "get_all_app_settings") {
-        return {};
-      }
-      return null;
+      return ipcFixture(cmd, args) ?? null;
     }),
   };
 });
