@@ -1,3 +1,7 @@
+<!--
+  @component
+  The fill-mode switcher on auto playlists: which songs the playlist is filled from (All, Favourites, Familiar, Discover, Deep Cuts). A pill-shaped tab row with a sliding accent indicator; the parent owns `mode`.
+-->
 <script lang="ts">
   import { onMount } from "svelte";
   import { i18n } from "../stores/i18n.svelte";

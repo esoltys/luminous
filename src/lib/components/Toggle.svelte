@@ -1,3 +1,7 @@
+<!--
+  @component
+  An on/off switch for a setting. `label` names it for screen readers; the parent owns `checked` and updates it from `onchange`.
+-->
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
 

@@ -1,0 +1,42 @@
+<script lang="ts" module>
+  import { defineMeta } from "@storybook/sveltekit";
+  import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
+  import TickedRangeSlider from "./TickedRangeSlider.svelte";
+  import { updateArgs } from "../testing/storyArgs";
+
+  // A horizontal slider with labelled ticks, set up here as the equalizer's
+  // preamp is: -24 to +12 dB, a tick every 6 dB, labelled with a sign.
+  // The parent owns the value, so a drag writes it back to the story's args.
+  const { Story } = defineMeta({
+    title: "Primitives/TickedRangeSlider",
+    component: TickedRangeSlider,
+    args: {
+      min: -24,
+      max: 12,
+      step: 0.5,
+      value: 0,
+      tickCount: 6,
+      formatTick: (v: number) => `${v > 0 ? "+" : ""}${v}`,
+      oninput: fn(),
+    },
+  });
+</script>
+
+{#snippet template(args: ComponentProps<typeof TickedRangeSlider>, context: { id: string })}
+  <div class="w-80">
+    <TickedRangeSlider
+      {...args}
+      oninput={(v) => {
+        updateArgs(context, { value: v });
+        args.oninput?.(v);
+      }}
+    />
+  </div>
+{/snippet}
+
+<Story name="Centred" {template} />
+<Story name="Boosted" args={{ value: 6 }} {template} />
+<!-- A value off the step grid (an imported preset's -3.78 dB) is kept, not
+     snapped to the nearest step. -->
+<Story name="Off-grid value" args={{ value: -3.78 }} {template} />

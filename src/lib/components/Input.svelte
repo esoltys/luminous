@@ -1,3 +1,7 @@
+<!--
+  @component
+  The app's standard text field. `size` sets its scale and `surface` matches the background it sits on (main view or sidebar). It owns the focus border and the disabled look.
+-->
 <script lang="ts" module>
   export type InputSize = "md" | "sm";
   export type InputSurface = "main" | "sidebar";

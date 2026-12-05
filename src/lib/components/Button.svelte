@@ -1,6 +1,9 @@
+<!--
+  @component
+  The app's standard text button. `variant` sets its role (primary, secondary, accent-soft, info, warning) and `size` its scale. It owns the disabled look, so call sites only pick a variant.
+-->
 <script lang="ts" module>
-  export type ButtonVariant =
-    "primary" | "secondary" | "accent-soft" | "info" | "warning" | "destructive";
+  export type ButtonVariant = "primary" | "secondary" | "accent-soft" | "info" | "warning";
   export type ButtonSize = "md" | "sm";
 </script>
 
@@ -44,8 +47,6 @@
     info: "bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-400 hover:text-purple-300",
     warning:
       "bg-brand-text-primary/10 hover:bg-brand-text-primary/15 border border-brand-border text-brand-text-primary hover:text-brand-text-secondary",
-    destructive:
-      "border border-brand-accent/60 bg-brand-accent/10 hover:bg-brand-accent text-brand-accent-text hover:text-brand-accent-contrast shadow-sm",
   };
 
   const sizeClasses: Record<ButtonSize, string> = {

@@ -51,3 +51,6 @@ vite.config.ts.timestamp-*
 
 # Written by `bun run test:perf` (src/lib/components/CollectionView.benchmark.ts)
 /docs/performance/BENCHMARK.md
+
+# Storybook static build (bun run build-storybook)
+storybook-static/

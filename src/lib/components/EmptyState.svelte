@@ -1,3 +1,7 @@
+<!--
+  @component
+  The placeholder for a view with nothing to show: an icon, a title and an optional subtitle. `card` puts it on a card surface, and `pulse` (on by default) animates the icon.
+-->
 <script lang="ts">
   import type { Component } from "svelte";
 

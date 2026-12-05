@@ -1,3 +1,7 @@
+<!--
+  @component
+  A square, icon-only button for toolbars and row actions. `title` is required: it is the button's accessible name and its tooltip, since there is no visible text.
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
 

@@ -1,3 +1,7 @@
+<!--
+  @component
+  The main navigation: the library views, playlists, radio, devices and pinned items. The parent sets its `width`; below the minimum width it collapses to an icon rail.
+-->
 <script lang="ts">
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore, type ActiveTab } from "../stores/navigation.svelte";

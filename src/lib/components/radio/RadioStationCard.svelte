@@ -1,3 +1,7 @@
+<!--
+  @component
+  A radio station in a grid: its favicon (or a broadcast placeholder), name, codec and bitrate, with a play/pause button over the art. `playing` marks the station that is on.
+-->
 <script lang="ts">
   import {
     BroadcastIcon as Broadcast,

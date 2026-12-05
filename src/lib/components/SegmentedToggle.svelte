@@ -1,5 +1,7 @@
-<!-- Two-option segmented control with an equal-width sliding pill indicator.
-     Equal grid columns ensure unequal label widths (across translations) never drift the 50%-wide pill. -->
+<!--
+  @component
+  Two-option segmented control with an equal-width sliding pill indicator.
+  Equal grid columns ensure unequal label widths (across translations) never drift the 50%-wide pill. -->
 <script lang="ts" generics="T extends string">
   interface Option<V extends string> {
     value: V;

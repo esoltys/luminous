@@ -1,3 +1,7 @@
+<!--
+  @component
+  An album in a grid: its cover (or a placeholder), title, year and, unless `showArtist` is off, the artist. Box sets show their disc count. Opens the album on click.
+-->
 <script lang="ts">
   import type { AlbumItem } from "../types";
   import { navigationStore } from "../stores/navigation.svelte";

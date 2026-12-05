@@ -1,3 +1,7 @@
+<!--
+  @component
+  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial.
+-->
 <script lang="ts">
   import { formatNumber } from "../stores/i18n.svelte";
 

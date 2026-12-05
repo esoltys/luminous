@@ -1,3 +1,7 @@
+<!--
+  @component
+  A text field for multi-value tags such as genres. Each value shows as a removable chip, and typing offers matching `suggestions` that aren't already chips. Reads and writes the values as one `;`-separated string, the way tags store them.
+-->
 <script lang="ts">
   import X from "./XIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
