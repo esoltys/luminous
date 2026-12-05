@@ -2,42 +2,13 @@
   import { defineMeta } from "@storybook/sveltekit";
   import PlayerBar from "./PlayerBar.svelte";
   import { playerStore } from "../stores/player.svelte";
-  import type { Song } from "../types";
+  import { sampleSong as song } from "../testing/storyData";
 
   // The play controls (transport, seek bar, volume, shuffle and repeat) are part
   // of PlayerBar rather than components of their own, so they are shown here in
   // the bar. PlayerBar reads everything from playerStore, which the backend
   // fills from playback events; with no backend, each story sets the store's
   // state directly, the way PlayerBar.test.ts does.
-  const song: Song = {
-    id: 42,
-    source: "local_file",
-    filetype: "FLAC",
-    path: "/music/boards-of-canada/roygbiv.flac",
-    title: "Roygbiv",
-    artist: "Boards of Canada",
-    album: "Music Has the Right to Children",
-    album_artist: "Boards of Canada",
-    composer: "",
-    genre: "Electronic",
-    track: 9,
-    disc: 1,
-    year: 1998,
-    compilation: false,
-    length_nanosec: 151_000_000_000,
-    beginning_nanosec: 0,
-    end_nanosec: 151_000_000_000,
-    rating: 4,
-    playcount: 12,
-    skipcount: 0,
-    art_embedded: false,
-    art_unset: false,
-    unavailable: false,
-    loved: 0,
-    is_instrumental: true,
-    not_included: false,
-    isLive: false,
-  };
 
   function setPlayer(
     state: typeof playerStore.state,

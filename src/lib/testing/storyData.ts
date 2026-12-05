@@ -3,7 +3,7 @@
  * row form show the same data. Artwork is never reachable without a backend,
  * so every item renders its placeholder art.
  */
-import type { AlbumItem, ArtistItem, Playlist, RadioDirectoryStation } from "../types";
+import type { AlbumItem, ArtistItem, Playlist, RadioDirectoryStation, Song } from "../types";
 
 /**
  * An album with an embedded cover, so CoverArt asks the backend for it
@@ -87,4 +87,35 @@ export const sampleStation: RadioDirectoryStation = {
   updatedAt: 1_767_225_600,
   playable: true,
   reducedQuality: false,
+};
+
+/** A song from sampleAlbum, as the player and pinned-song cards show it. */
+export const sampleSong: Song = {
+  id: 42,
+  source: "local_file",
+  filetype: "FLAC",
+  path: "/music/boards-of-canada/roygbiv.flac",
+  title: "Roygbiv",
+  artist: "Boards of Canada",
+  album: "Music Has the Right to Children",
+  album_artist: "Boards of Canada",
+  composer: "",
+  genre: "Electronic",
+  track: 9,
+  disc: 1,
+  year: 1998,
+  compilation: false,
+  length_nanosec: 151_000_000_000,
+  beginning_nanosec: 0,
+  end_nanosec: 151_000_000_000,
+  rating: 4,
+  playcount: 12,
+  skipcount: 0,
+  art_embedded: false,
+  art_unset: false,
+  unavailable: false,
+  loved: 0,
+  is_instrumental: true,
+  not_included: false,
+  isLive: false,
 };
