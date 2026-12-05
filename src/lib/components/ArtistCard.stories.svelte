@@ -54,13 +54,6 @@
 
 <Story name="Default" />
 <Story
-  name="Single album"
-  args={{
-    artist: { ...artist, album_count: 1, song_count: 17 },
-    artistAlbums: artistAlbums.slice(0, 1),
-  }}
-/>
-<Story
   name="Long name"
   args={{ artist: { ...artist, name: "Godspeed You! Black Emperor" }, artistAlbums: [] }}
 />

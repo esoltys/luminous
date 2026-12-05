@@ -19,4 +19,4 @@
 <Story name="Default" />
 <Story name="Card" args={{ card: true }} />
 <Story name="Pulsing icon" args={{ pulse: true }} />
-<Story name="Title only" args={{ subtitle: undefined }} />
+<Story name="Title only" args={{ subtitle: "" }} />

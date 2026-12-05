@@ -7,7 +7,15 @@
     component: InlineMessage,
     render: template,
     args: { size: "default" },
-    argTypes: { size: { control: "inline-radio", options: ["default", "compact"] } },
+    argTypes: {
+      size: { control: "inline-radio", options: ["default", "compact"] },
+      role: {
+        control: "inline-radio",
+        options: [undefined, "alert"],
+        description:
+          'Set "alert" for a message that appears in response to an action, so screen readers announce it. It does not change the look.',
+      },
+    },
   });
 </script>
 
@@ -19,4 +27,3 @@
 
 <Story name="Default" />
 <Story name="Compact" args={{ size: "compact" }} />
-<Story name="Alert" args={{ role: "alert" }} />

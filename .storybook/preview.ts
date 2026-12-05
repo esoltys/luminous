@@ -41,6 +41,33 @@ const preview: Preview = {
     },
   ],
   parameters: {
+    // Window sizes at Luminous's own layout tiers (src/lib/constants.ts), in
+    // place of phone and tablet presets: the app is a resizable desktop
+    // window, and its breakpoints follow the window width.
+    viewport: {
+      options: {
+        narrow: {
+          name: "Narrow window (480)",
+          styles: { width: "480px", height: "760px" },
+          type: "desktop",
+        },
+        medium: {
+          name: "Medium window (900)",
+          styles: { width: "900px", height: "760px" },
+          type: "desktop",
+        },
+        short: {
+          name: "Short window (1280 x 140, playbar only)",
+          styles: { width: "1280px", height: "140px" },
+          type: "desktop",
+        },
+        wide: {
+          name: "Wide window (1280)",
+          styles: { width: "1280px", height: "800px" },
+          type: "desktop",
+        },
+      },
+    },
     layout: "centered",
     backgrounds: { disable: true },
     controls: { expanded: true },
