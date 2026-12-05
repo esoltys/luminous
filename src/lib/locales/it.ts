@@ -496,7 +496,7 @@ export const it = {
   },
   welcome: {
     title: "Benvenuto in Luminous",
-    subtitle: "La tua casa personale per la musica che già possiedi.",
+    subtitle: "Tutta la musica che possiedi, finalmente in un unico posto.",
     getStarted: "Inizia",
     legalPrefix: "Continuando, accetti i nostri",
     termsOfService: "Termini di servizio",
@@ -703,7 +703,7 @@ export const it = {
     tabAbout: "Informazioni e crediti",
     aboutTitle: "Informazioni su Luminous",
     aboutAppName: "Luminous Music Player",
-    aboutTagline: "La tua casa personale per la musica che già possiedi.",
+    aboutTagline: "Tutta la musica che possiedi, finalmente in un unico posto.",
     aboutLicense: "Licenza MIT",
     copyVersionHint: "Fai clic per copiare la versione negli appunti",
     copiedLabel: "Copiato!",
