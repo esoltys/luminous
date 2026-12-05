@@ -2,25 +2,12 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import AlbumRowCard from "./AlbumRowCard.svelte";
+  import { sampleAlbum as album } from "../testing/storyData";
   import type { AlbumItem } from "../types";
 
   // The compact (row) form of AlbumCard, used when a view's card appearance is
   // set to rows. The fixtures answer the cover request with "no cover", so the
   // row shows its placeholder.
-  const album: AlbumItem = {
-    artist: "Boards of Canada",
-    album: "Music Has the Right to Children",
-    year: 1998,
-    track_count: 17,
-    disc_count: 1,
-    art_embedded: true,
-    art_automatic: null,
-    art_manual: null,
-    sample_song_id: 1,
-    rating: -1,
-    total_duration_nanosec: 0,
-  };
-
   const { Story } = defineMeta({
     title: "Cards/AlbumRowCard",
     component: AlbumRowCard,

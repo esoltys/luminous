@@ -2,24 +2,8 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import AlbumCard from "./AlbumCard.svelte";
+  import { sampleAlbum as album } from "../testing/storyData";
   import type { AlbumItem } from "../types";
-
-  const album: AlbumItem = {
-    artist: "Boards of Canada",
-    album: "Music Has the Right to Children",
-    year: 1998,
-    track_count: 17,
-    disc_count: 1,
-    // An embedded cover makes CoverArt ask the backend for it (get_cover_art_uri),
-    // which the shared fixtures answer with "no cover", so the card shows its
-    // placeholder: this story renders entirely from the fake backend.
-    art_embedded: true,
-    art_automatic: null,
-    art_manual: null,
-    sample_song_id: 1,
-    rating: -1,
-    total_duration_nanosec: 0,
-  };
 
   const { Story } = defineMeta({
     title: "Cards/AlbumCard",
@@ -31,8 +15,15 @@
 <Story name="Default" />
 <Story name="Without artist" args={{ showArtist: false }} />
 <!-- A per-story backend reply: the cover request never settles, so the card
-     stays in its loading state. -->
-<Story name="Cover loading" parameters={{ ipc: { get_cover_art_uri: new Promise(() => {}) } }} />
+     stays in its loading state. A story with its own replies gets its own
+     frame on the Docs page, where inline stories share one backend. -->
+<Story
+  name="Cover loading"
+  parameters={{
+    ipc: { get_cover_art_uri: new Promise(() => {}) },
+    docs: { story: { inline: false, height: "320px" } },
+  }}
+/>
 <Story name="Box set" args={{ album: { ...album, album: "Complete Recordings", disc_count: 4 } }} />
 <Story
   name="Long title"

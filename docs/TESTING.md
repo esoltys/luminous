@@ -60,7 +60,9 @@ backend and never touches your library, so it is safe to run while the app is op
   from `@storybook/sveltekit`; Storybook 11 has it built in, so there is no separate addon).
 - Every `invoke()` is answered from `src/lib/testing/tauriFixtures.ts`, the same table the Vitest
   mock uses, so a component behaves the same in a test and a story. A story that needs other data
-  sets `parameters: { ipc: { command_name: reply } }`, which wins over the table.
+  sets `parameters: { ipc: { command_name: reply } }`, which wins over the table. On a Docs page
+  inline stories share one backend, so such a story also sets `docs: { story: { inline: false } }`
+  to get its own frame (Storybook logs an error if it doesn't).
 - A command with no fixture logs `[storybook] invoke("…") has no fixture` in the console. Add a
   default to the fixture table when the reply is the same for every story (an empty list, `null`);
   use `parameters.ipc` when it is specific to one story.

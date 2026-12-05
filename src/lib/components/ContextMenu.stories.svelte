@@ -8,9 +8,9 @@
     PencilSimpleIcon,
     InfoIcon,
     TrashIcon,
-    PlusIcon,
     MusicNotesIcon,
   } from "phosphor-svelte";
+  import PlusIcon from "./PlusIcon.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";

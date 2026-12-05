@@ -40,7 +40,20 @@ const preview: Preview = {
   },
   decorators: [
     (Story, context) => {
-      storyReplies = (context.parameters.ipc as Record<string, unknown>) ?? {};
+      const replies = context.parameters.ipc as Record<string, unknown> | undefined;
+      // A Docs page renders its inline stories one after another in a single
+      // frame, and they all share the one fake backend above: each render
+      // replaces `storyReplies`, so a story's own replies would end up applied
+      // to whichever story rendered last. A story with replies needs a frame
+      // of its own there.
+      const inlineOnDocsPage =
+        context.viewMode === "docs" && context.parameters.docs?.story?.inline !== false;
+      if (replies && inlineOnDocsPage) {
+        console.error(
+          `[storybook] "${context.title} / ${context.name}" sets parameters.ipc but renders inline on its Docs page, where stories share one backend. Add parameters.docs.story.inline = false to give it its own frame.`,
+        );
+      }
+      storyReplies = replies ?? {};
       return Story();
     },
   ],

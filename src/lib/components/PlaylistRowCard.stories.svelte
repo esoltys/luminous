@@ -2,21 +2,11 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import PlaylistRowCard from "./PlaylistRowCard.svelte";
+  import { samplePlaylist as playlist } from "../testing/storyData";
   import type { Playlist } from "../types";
 
   // The compact (row) form of PlaylistCard, used when a view's card appearance
   // is set to rows.
-  const playlist: Playlist = {
-    id: 7,
-    name: "Late night drives",
-    dynamic_enabled: false,
-    created: 1_767_225_600,
-    updated: 1_767_225_600,
-    track_count: 42,
-    is_queue: false,
-    kind: "custom",
-  };
-
   const { Story } = defineMeta({
     title: "Cards/PlaylistRowCard",
     component: PlaylistRowCard,

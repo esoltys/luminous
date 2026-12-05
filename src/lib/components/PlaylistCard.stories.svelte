@@ -2,22 +2,12 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import PlaylistCard from "./PlaylistCard.svelte";
+  import { samplePlaylist as playlist } from "../testing/storyData";
   import type { Playlist } from "../types";
 
   // The card loads the playlist's tracks for its cover stack
   // (get_playlist_tracks); the shared fixtures reply with no tracks, so every
   // story shows the playlist's kind placeholder instead of album covers.
-  const playlist: Playlist = {
-    id: 7,
-    name: "Late night drives",
-    dynamic_enabled: false,
-    created: 1_767_225_600,
-    updated: 1_767_225_600,
-    track_count: 42,
-    is_queue: false,
-    kind: "custom",
-  };
-
   const { Story } = defineMeta({
     title: "Cards/PlaylistCard",
     component: PlaylistCard,
