@@ -31,6 +31,9 @@ const EMPTY_LIST_COMMANDS = [
   "get_playlists_by_artist",
   "get_compilations_by_artist",
   "get_playlist_tracks",
+  "get_most_played_songs",
+  "get_pending_mass_removals",
+  "list_subsonic_servers",
 ];
 
 type Fixture = (args: Record<string, unknown>) => unknown;
@@ -82,7 +85,18 @@ const FIXTURES: Record<string, Fixture> = {
   }),
   get_db_schema_status: () => ({ is_ready: true, schema_version: 1 }),
   get_artist_profile: () => null,
+  // No cover on disk and none found online: CoverArt shows its placeholder.
+  get_cover_art_uri: () => null,
+  fetch_remote_cover: () => null,
   get_all_app_settings: () => ({}),
+  // Persistence-only write: the real command is fire-and-forget too.
+  set_app_setting: () => null,
+  // No version: collectionStore's first-launch check (which runs as soon as the
+  // store loads) treats any version the empty settings haven't seen as a first
+  // launch and raises a welcome toast in every story and test.
+  get_app_version: () => null,
+  // Nothing playing, so no output pipeline to describe yet.
+  get_audio_pipeline_info: () => null,
   ...Object.fromEntries(EMPTY_LIST_COMMANDS.map((cmd): [string, Fixture] => [cmd, () => []])),
 };
 
