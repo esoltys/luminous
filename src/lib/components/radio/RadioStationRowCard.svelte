@@ -1,3 +1,7 @@
+<!--
+  @component
+  The compact (row) form of RadioStationCard, used when a view's card appearance is set to rows, with the station's country and tags under its name.
+-->
 <script lang="ts">
   import {
     BroadcastIcon as Broadcast,

@@ -1,3 +1,7 @@
+<!--
+  @component
+  The app's standard text button. `variant` sets its role (primary, secondary, accent-soft, info, warning, destructive) and `size` its scale. It owns the disabled look, so call sites only pick a variant.
+-->
 <script lang="ts" module>
   export type ButtonVariant =
     "primary" | "secondary" | "accent-soft" | "info" | "warning" | "destructive";

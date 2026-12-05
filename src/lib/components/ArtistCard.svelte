@@ -1,3 +1,7 @@
+<!--
+  @component
+  An artist in a grid: their portrait (or a placeholder), name and song count, filling the grid cell it is given. Opens the artist on click.
+-->
 <script lang="ts">
   import type { ArtistItem, AlbumItem, Song, ExtendedArtworkResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";

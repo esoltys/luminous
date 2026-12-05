@@ -1,3 +1,7 @@
+<!--
+  @component
+  A playlist in a grid, with a stack of its album covers in a frame tinted for its kind (custom, smart, queue and so on). A badge shows when it is linked to a playlist file, and a warning when that file is in conflict.
+-->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {

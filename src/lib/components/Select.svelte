@@ -1,3 +1,7 @@
+<!--
+  @component
+  The app's dropdown, a themed native `<select>`. It always applies the appearance reset and draws its own chevron (flipped for right-to-left), so the browser's widget never paints over the theme. Pass the `<option>`s as children.
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { i18n } from "../stores/i18n.svelte";

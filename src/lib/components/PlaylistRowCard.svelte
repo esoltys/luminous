@@ -1,3 +1,7 @@
+<!--
+  @component
+  The compact (row) form of PlaylistCard, used when a view's card appearance is set to rows. `countLabel` replaces the song count, e.g. "12 stations" for a radio station list.
+-->
 <script lang="ts">
   import type { Playlist } from "../types";
   import { i18n } from "../stores/i18n.svelte";

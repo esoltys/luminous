@@ -1,3 +1,7 @@
+<!--
+  @component
+  The right-click menu every list, card and row builds on. It opens at `x`, `y`, stays inside the window (scrolling when taller than it), and calls `onClose` on Escape or a click outside. Fill it with ContextMenuItem, ContextMenuDivider and ContextMenuSubmenu rows.
+-->
 <script lang="ts">
   import { onMount } from "svelte";
   import type { Snippet } from "svelte";

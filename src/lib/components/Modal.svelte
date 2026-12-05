@@ -1,3 +1,7 @@
+<!--
+  @component
+  A dialog over a dimmed backdrop, portaled to the end of the page. Escape and (unless `closeOnBackdropClick` is false) a backdrop click call `onClose`; point `ariaLabelledby` at the dialog's title.
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { portal } from "../utils/portal";

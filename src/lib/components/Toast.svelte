@@ -1,3 +1,7 @@
+<!--
+  @component
+  The stack of notifications at the top of the window, driven by `toastStore`. Each toast can be dismissed, and its menu lets the user change how much that kind of notification interrupts them or turn it off.
+-->
 <script lang="ts">
   import { fly, fade } from "../utils/motion";
   import {

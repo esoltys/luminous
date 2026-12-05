@@ -1,3 +1,7 @@
+<!--
+  @component
+  The compact (row) form of AlbumCard, used when a view's card appearance is set to rows. Ranked charts pass `progressPercent` to draw each row's share of listening behind it, and `prefix` for its rank.
+-->
 <script lang="ts">
   import type { AlbumItem } from "../types";
   import { rateAlbum } from "../utils/stats";

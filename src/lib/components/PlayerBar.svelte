@@ -1,3 +1,7 @@
+<!--
+  @component
+  The playback bar docked at the bottom of the window: the current song, transport controls, the waveform seek bar, volume and the player menu. Its layout follows the window size, from a compact row in a narrow window to a full bar with the live spectrum in a wide one, and it fills the window edge to edge when the window is too short for anything else.
+-->
 <script lang="ts">
   import { fade, fly, prefersReducedMotion } from "../utils/motion";
   import { cubicOut } from "svelte/easing";

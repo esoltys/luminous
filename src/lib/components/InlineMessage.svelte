@@ -1,4 +1,5 @@
 <!--
+  @component
   An inline warning or error line: a warning icon plus the message in the theme's
   primary text colour. The icon and wording carry the meaning, never a palette
   colour (docs/UI_CONVENTIONS.md "State is never colour-only", #1878). The icon
