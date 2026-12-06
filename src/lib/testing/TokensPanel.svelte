@@ -10,20 +10,27 @@
   import { formatNumber } from "../stores/i18n.svelte";
   import { TOKENS, type DesignToken } from "../tokens/dtcg";
 
-  const GROUPS: { key: string; title: string; note: string }[] = [
-    {
-      key: "color",
+  /** Titles and usage notes for the groups the token file has; any other group shows under its key. */
+  const GROUP_INFO: Record<string, { title: string; note?: string }> = {
+    color: {
       title: "Colour",
       note: "Use as Tailwind classes (bg-brand-main, text-brand-accent-text). Runtime colours are rewritten by ThemeStore on every theme change; the token file holds their first-paint value.",
     },
-    {
-      key: "breakpoint",
+    breakpoint: {
       title: "Breakpoints",
       note: "Window-size tiers behind the xs: sm: md: lg: prefixes; BREAKPOINT_*_PX in constants.ts mirrors them.",
     },
-    { key: "font", title: "Typography", note: "font-heading, for view titles." },
-    { key: "motion", title: "Motion", note: "" },
-  ];
+    font: { title: "Typography", note: "font-heading, for view titles." },
+    motion: { title: "Motion" },
+  };
+
+  /** Every group in the token file, in file order. */
+  const GROUPS = [...new Set(TOKENS.map((t) => t.group))].map((key) => ({
+    key,
+    title: GROUP_INFO[key]?.title ?? key,
+    note: GROUP_INFO[key]?.note,
+    tokens: TOKENS.filter((t) => t.group === key),
+  }));
 
   /** The variable that holds a token's live value. */
   const liveVar = (t: DesignToken) => t.cssVar ?? t.themeVar;
@@ -66,7 +73,7 @@
     return calculateContrastRatio(fg, bg);
   }
 
-  const ratio = (n: number) =>
+  const formatRatio = (n: number) =>
     formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   onMount(() => {
@@ -94,7 +101,6 @@
   </p>
 
   {#each GROUPS as group (group.key)}
-    {@const tokens = TOKENS.filter((t) => t.path.split(".")[0] === group.key)}
     <section class="flex flex-col gap-3">
       <h2 class="text-lg font-heading font-bold">{group.title}</h2>
       {#if group.note}
@@ -110,7 +116,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each tokens as token (token.path)}
+          {#each group.tokens as token (token.path)}
             {@const value = live[token.path]}
             {@const measured = contrast(token)}
             <tr class="align-top border-b border-brand-border">
@@ -144,7 +150,7 @@
                     {#if measured === undefined}
                       Needs {token.contract.minContrast}:1 against {token.contract.against}
                     {:else}
-                      {ratio(measured)}:1 against {token.contract.against}
+                      {formatRatio(measured)}:1 against {token.contract.against}
                       {measured >= token.contract.minContrast
                         ? "✓"
                         : `✗ (needs ${token.contract.minContrast}:1)`}

@@ -7,7 +7,7 @@
 import tokenFile from "./luminous.tokens.json";
 
 /** `$extensions` namespace for what DTCG has no field for. */
-const EXTENSION = "dev.esoltys.luminous";
+const LUMINOUS_EXTENSION = "dev.esoltys.luminous";
 
 /**
  * Token groups that are Tailwind theme namespaces: their tokens go in the
@@ -30,6 +30,8 @@ interface ContrastContract {
 export interface DesignToken {
   /** Dot path in the token file, e.g. `color.brand.accent-text`. */
   path: string;
+  /** The top-level group the token sits in, e.g. `color` or `breakpoint`. */
+  group: string;
   type: TokenType;
   /** The value as CSS: `#707add`, `420px`, `1.2s`, a font-family list. */
   css: string;
@@ -88,14 +90,18 @@ function toCss(type: TokenType, value: unknown, path: string): string {
       return (value as string[])
         .map((family) => (UNQUOTED_FONT.test(family) ? family : `"${family}"`))
         .join(", ");
+    default:
+      throw new Error(`${path}: unsupported $type "${String(type)}"`);
   }
 }
 
 /**
  * Flattens a DTCG token file into its tokens, in file order. A group's
- * `$type` applies to the tokens under it. Throws on a token without a type or
- * a colour whose components and hex disagree, so a bad edit fails the build
- * instead of painting something else.
+ * `$type` applies to the tokens under it. Throws on a file that would paint
+ * something other than it says, so a bad edit fails the build: a token with
+ * no or an unsupported type, a colour whose components and hex disagree, a
+ * runtime token with no variable to rewrite, or a contract measured against a
+ * token that doesn't exist.
  */
 export function readTokens(file: object): DesignToken[] {
   const tokens: DesignToken[] = [];
@@ -104,9 +110,11 @@ export function readTokens(file: object): DesignToken[] {
     if (isToken(node)) {
       const dotted = path.join(".");
       if (!groupType) throw new Error(`${dotted}: no $type on the token or its groups`);
-      const ext = node.$extensions?.[EXTENSION] ?? {};
+      const ext = node.$extensions?.[LUMINOUS_EXTENSION] ?? {};
+      if (ext.runtime && !ext.cssVar) throw new Error(`${dotted}: a runtime token needs a cssVar`);
       tokens.push({
         path: dotted,
+        group: path[0],
         type: groupType,
         css: toCss(groupType, node.$value, dotted),
         description: node.$description,
@@ -124,6 +132,14 @@ export function readTokens(file: object): DesignToken[] {
     }
   };
   visit(file, []);
+  const paths = new Set(tokens.map((t) => t.path));
+  for (const t of tokens) {
+    if (t.contract && !paths.has(t.contract.against)) {
+      throw new Error(
+        `${t.path}: contract is measured against unknown token ${t.contract.against}`,
+      );
+    }
+  }
   return tokens;
 }
 

@@ -19,9 +19,9 @@ describe("readTokens", () => {
       breakpoint: { $type: "dimension", xs: { $value: { value: 420, unit: "px" } } },
       motion: { slow: { $type: "duration", $value: { value: 1.2, unit: "s" } } },
     });
-    expect(tokens.map((t) => [t.path, t.type, t.css, t.themeVar])).toEqual([
-      ["breakpoint.xs", "dimension", "420px", "--breakpoint-xs"],
-      ["motion.slow", "duration", "1.2s", undefined],
+    expect(tokens.map((t) => [t.path, t.group, t.type, t.css, t.themeVar])).toEqual([
+      ["breakpoint.xs", "breakpoint", "dimension", "420px", "--breakpoint-xs"],
+      ["motion.slow", "motion", "duration", "1.2s", undefined],
     ]);
   });
 
@@ -49,6 +49,7 @@ describe("readTokens", () => {
             },
           },
         },
+        main: { $value: color("#ffffff", [1, 1, 1]) },
       },
     });
     expect(accent).toMatchObject({
@@ -61,6 +62,24 @@ describe("readTokens", () => {
 
   it("rejects a token with no $type", () => {
     expect(() => readTokens({ size: { $value: { value: 1, unit: "px" } } })).toThrow(/no \$type/);
+  });
+
+  it("rejects an unsupported $type", () => {
+    expect(() => readTokens({ n: { $type: "number", $value: 1 } })).toThrow(/unsupported/);
+  });
+
+  it("rejects a runtime token with no variable to rewrite", () => {
+    const ext = { "dev.esoltys.luminous": { runtime: true } };
+    expect(() =>
+      readTokens({ c: { $type: "color", $value: color("#000000", [0, 0, 0]), $extensions: ext } }),
+    ).toThrow(/needs a cssVar/);
+  });
+
+  it("rejects a contract measured against a token that doesn't exist", () => {
+    const ext = { "dev.esoltys.luminous": { contract: { minContrast: 3, against: "color.nope" } } };
+    expect(() =>
+      readTokens({ c: { $type: "color", $value: color("#000000", [0, 0, 0]), $extensions: ext } }),
+    ).toThrow(/unknown token color.nope/);
   });
 
   it("rejects a colour whose components and hex disagree", () => {
@@ -123,10 +142,11 @@ describe("Luminous design tokens", () => {
     }
   });
 
-  it("aliases each brand colour to its runtime variable", () => {
+  it("aliases each theme token to its variable, or gives it the fixed value", () => {
     const css = renderTokensCss(TOKENS);
-    expect(css).toContain("--color-brand-main: var(--bg-main);");
-    expect(css).toContain("--color-brand-gold: var(--color-accent-gold);");
-    expect(css).toContain("--color-brand-gold-surface: #1f1a12;");
+    for (const token of TOKENS.filter((t) => t.themeVar)) {
+      const value = token.cssVar ? `var(${token.cssVar})` : token.css;
+      expect(css).toContain(`${token.themeVar}: ${value};`);
+    }
   });
 });
