@@ -40,6 +40,7 @@
     ...rest
   }: Props = $props();
 
+  const labelId = $props.id();
   let isDragging = $state(false);
   let knobElement: HTMLElement;
   let cx = 0;
@@ -76,16 +77,17 @@
   }
 
   // The keys of a native slider: arrows step (Left/Right by reading direction), Page
-  // Up/Down step ten times as far, Home/End jump to the ends. Each press is a finished
+  // Up/Down move a tenth of the range (at least one step), Home/End jump to the ends. Each press is a finished
   // change, so it reports `onchange` as a pointer release does.
   function handleKeyDown(e: KeyboardEvent) {
     if (disabled) return;
     const unit = step || (max - min) / 100;
+    const page = Math.max(unit, (max - min) / 10);
     const arrow = sliderArrowDirection(e.key, isElementRtl(e.currentTarget as HTMLElement));
     let target: number;
     if (arrow !== 0) target = value + arrow * unit;
-    else if (e.key === "PageUp") target = value + 10 * unit;
-    else if (e.key === "PageDown") target = value - 10 * unit;
+    else if (e.key === "PageUp") target = value + page;
+    else if (e.key === "PageDown") target = value - page;
     else if (e.key === "Home") target = min;
     else if (e.key === "End") target = max;
     else return;
@@ -120,6 +122,8 @@
     }
   }
 
+  // A shown label names the dial, so the name can't drift from what is on screen.
+  let labelShown = $derived(showValue && !!label);
   let valueText = $derived(`${value > 0 ? "+" : ""}${format(value)}${suffix ? ` ${suffix}` : ""}`);
   let normalizedValue = $derived((value - min) / (max - min));
   let dashArray = $derived(2 * Math.PI * 40); // 40 is track radius
@@ -145,7 +149,8 @@
     onpointerdown={handlePointerDown}
     onkeydown={handleKeyDown}
     role="slider"
-    aria-label={label || undefined}
+    aria-labelledby={labelShown ? labelId : undefined}
+    aria-label={!labelShown && label ? label : undefined}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={value}
@@ -206,7 +211,7 @@
   {#if showValue}
     <div class="flex flex-col items-center mt-3 gap-0.5 pointer-events-none">
       {#if label}
-        <span class="label-small text-brand-text-secondary">{label}</span>
+        <span id={labelId} class="label-small text-brand-text-secondary">{label}</span>
       {/if}
       <span class="text-xs font-mono font-medium text-brand-text-primary">
         {valueText}
