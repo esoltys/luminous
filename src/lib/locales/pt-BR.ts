@@ -1649,6 +1649,8 @@ export const ptBR = {
     lyricsTooltip: "Mostrar painel de letras",
     equalizerTooltip: "Mostrar configurações do equalizador",
     visualizerTooltip: "Alternar visualizador de áudio",
+    seekBarLabel: "Posição da reprodução",
+    seekBarValueText: "{elapsed} de {total}",
     bandsLegend:
       "Faixas de frequência — azul = graves, âmbar = médios (vozes/caixas/solos), branco = agudos (pratos/transientes); barras mais altas indicam mais energia",
     songLabel: "Música",

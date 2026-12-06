@@ -1665,6 +1665,8 @@ export const de = {
     lyricsTooltip: "Songtext-Bereich anzeigen",
     equalizerTooltip: "Equalizer-Einstellungen anzeigen",
     visualizerTooltip: "Audiovisualisierung umschalten",
+    seekBarLabel: "Suchen",
+    seekBarValueText: "{elapsed} von {total}",
     bandsLegend:
       "Frequenzbänder – blau = tief (Bass), bernsteinfarben = mittel (Gesang/Snares/Leads), weiß = hoch (Hi-Hats/Becken/Transienten); höhere Bänder tragen mehr Energie",
     songLabel: "Titel",

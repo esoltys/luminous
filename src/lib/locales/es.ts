@@ -1659,6 +1659,8 @@ export const es = {
     lyricsTooltip: "Mostrar el panel de letras",
     equalizerTooltip: "Mostrar la configuración del ecualizador",
     visualizerTooltip: "Alternar el visualizador de audio",
+    seekBarLabel: "Buscar en la canción",
+    seekBarValueText: "{elapsed} de {total}",
     bandsLegend:
       "Bandas de frecuencia: azul = graves, ámbar = medios (voces, cajas, solos), blanco = agudos (platillos, transitorios); las bandas más altas tienen más energía",
     songLabel: "Canción",

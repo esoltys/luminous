@@ -1658,6 +1658,8 @@ export const it = {
     lyricsTooltip: "Mostra il pannello dei testi",
     equalizerTooltip: "Mostra le impostazioni dell'equalizzatore",
     visualizerTooltip: "Attiva/disattiva il visualizzatore audio",
+    seekBarLabel: "Posizione di riproduzione",
+    seekBarValueText: "{elapsed} di {total}",
     bandsLegend:
       "Bande di frequenza: blu = basse (bassi), ambra = medie (voci/rullanti/solisti), bianco = alte (hi-hat/piatti/transienti); le bande più alte trasportano più energia",
     songLabel: "Brano",
