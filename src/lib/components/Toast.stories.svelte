@@ -42,3 +42,17 @@
     toastStore.celebrate("You've played 1,000 songs this year", "star"),
   )}
 </Story>
+<!-- With reduced motion the toast still arrives and celebrates, gently: it
+     fades in rather than flying in, the star fades up instead of bouncing,
+     and an error fades instead of shaking. Fewer and gentler, never zero
+     (docs/UI_CONVENTIONS.md). -->
+<Story name="Milestone, reduced motion" asChild globals={{ reducedMotion: "reduce" }}>
+  {@render trigger("Show milestone", () =>
+    toastStore.celebrate("You've played 1,000 songs this year", "star"),
+  )}
+</Story>
+<Story name="Error, reduced motion" asChild globals={{ reducedMotion: "reduce" }}>
+  {@render trigger("Show error", () =>
+    toastStore.show("Couldn't reach the MusicBrainz server", "error"),
+  )}
+</Story>

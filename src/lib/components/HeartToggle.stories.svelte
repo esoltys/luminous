@@ -28,3 +28,7 @@
 <Story name="Neutral" {template} />
 <Story name="Loved" args={{ loved: 1 }} {template} />
 <Story name="Hated" args={{ loved: -1 }} {template} />
+<!-- With reduced motion, loving a song still answers the click, but gently:
+     the heart fades up over 150ms instead of pulsing, and the burst ring is
+     left out. Fewer and gentler, never zero (docs/UI_CONVENTIONS.md). -->
+<Story name="Reduced motion" globals={{ reducedMotion: "reduce" }} {template} />
