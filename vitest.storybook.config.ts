@@ -29,6 +29,10 @@ export default defineConfig(async (env) => {
   return {
     ...base,
     test: {
+      // A few story files at a time across every project: unbounded, the
+      // all-themes run opens a browser session per project per CPU and the
+      // later ones time out connecting.
+      maxWorkers: 4,
       projects: appearances.map((appearance) => ({
         extends: true as const,
         plugins: [
