@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import viteConfig from "./vite.config.js";
-import { A11Y_APPEARANCES, A11Y_DEFAULT_PROJECTS } from "./.storybook/a11yMatrix";
+import { A11Y_APPEARANCES, A11Y_DEFAULT_PROJECTS } from "./.storybook/a11yMatrix.ts";
 
 const configDir = path.join(path.dirname(fileURLToPath(import.meta.url)), ".storybook");
 

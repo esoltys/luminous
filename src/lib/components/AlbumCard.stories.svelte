@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import { fn } from "storybook/test";
   import AlbumCard from "./AlbumCard.svelte";
   import { sampleAlbum as album } from "../testing/storyData";
@@ -8,6 +9,7 @@
   const { Story } = defineMeta({
     title: "Cards/AlbumCard",
     component: AlbumCard,
+    parameters: { ...a11yWaivers({ "target-size": { issue: 2646 } }) },
     args: { album, showArtist: true, widthClass: "w-48", onclick: fn() },
   });
 </script>

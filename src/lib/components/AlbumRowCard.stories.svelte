@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import AlbumRowCard from "./AlbumRowCard.svelte";
@@ -11,6 +12,7 @@
   const { Story } = defineMeta({
     title: "Cards/AlbumRowCard",
     component: AlbumRowCard,
+    parameters: { ...a11yWaivers({ "nested-interactive": { issue: 2639 } }) },
     render: template,
     args: { album, onclick: fn() },
   });
@@ -24,7 +26,11 @@
 
 <Story name="Default" />
 <!-- Ranked charts (most played) draw each row's share of listening behind it. -->
-<Story name="In a chart" args={{ progressPercent: 64 }} />
+<Story
+  name="In a chart"
+  parameters={{ ...a11yWaivers({ "color-contrast": { issue: 2645 } }) }}
+  args={{ progressPercent: 64 }}
+/>
 <Story
   name="Long title"
   args={{

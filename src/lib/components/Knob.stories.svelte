@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import { fn } from "storybook/test";
   import Knob from "./Knob.svelte";
 
@@ -31,4 +32,12 @@
 />
 <Story name="At minimum" args={{ value: -23 }} />
 <Story name="At maximum" args={{ value: -9 }} />
-<Story name="Disabled" args={{ disabled: true }} />
+<Story
+  name="Disabled"
+  parameters={{
+    ...a11yWaivers({
+      "color-contrast": { reason: "inactive control; WCAG 1.4.3 exempts it" },
+    }),
+  }}
+  args={{ disabled: true }}
+/>

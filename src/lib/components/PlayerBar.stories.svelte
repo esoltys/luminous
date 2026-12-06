@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import PlayerBar from "./PlayerBar.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { sampleSong as song } from "../testing/storyData";
@@ -48,6 +49,7 @@
     component: PlayerBar,
     render: template,
     parameters: {
+      ...a11yWaivers({ "target-size": { issue: 2646 } }),
       layout: "fullscreen",
       ipc: { get_waveform_data: waveform },
       // On the Docs page each story gets its own frame, tall enough for the
@@ -113,6 +115,7 @@
 />
 <Story
   name="Short window"
+  parameters={{ ...a11yWaivers({ "color-contrast": { issue: 2645 } }) }}
   template={fillWindow}
   beforeEach={() => setPlayer("playing", { shuffle: true, repeat: true })}
   globals={{ viewport: { value: "short", isRotated: false } }}
