@@ -50,8 +50,8 @@
    document.body, positioned over its own screen coordinates (see
    HeartToggle.svelte's burstRing()), escaping any ancestor's `overflow:
    hidden` entirely. The gallery applies it directly since it has room. */
-/* Theme accent color, not the reserved brand gold (see app.css's
-   --color-accent-gold comment — gold is for rare Milestone moments only;
+/* Theme accent color, not the reserved brand gold (see the color.brand.gold
+   token in src/lib/tokens/luminous.tokens.json — gold is for rare Milestone moments only;
    favouriting is a routine Success-tier action). color-mix() keeps this
    correct across every user-selectable theme rather than a hardcoded hex. */
 @keyframes heart-ring {

@@ -66,7 +66,7 @@ export const PANEL_RESIZE_STEP_PX = 10;
 
 /*
  * Window-size tiers (issue #1154). Width tiers are named by what they decide, and
- * their values mirror the --breakpoint-* tokens in src/app.css so the Tailwind
+ * their values mirror the breakpoint tokens in src/lib/tokens/luminous.tokens.json so the Tailwind
  * sm:/md:/lg: prefixes and these constants can never disagree
  * (breakpoints.test.ts enforces it). Use these for app-shell decisions only;
  * anything that depends on the space a component actually gets (which moves with the

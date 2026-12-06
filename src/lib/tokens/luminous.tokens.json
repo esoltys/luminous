@@ -1,0 +1,250 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Luminous design tokens (W3C DTCG 2025.10). Source of src/lib/styles/tokens.css: edit this file, then run `bun run tokens:generate`. Colours ThemeStore derives at runtime record their first-paint fallback as $value and their contract under $extensions; ThemeStore.applyActiveTheme() is what enforces it.",
+  "breakpoint": {
+    "$type": "dimension",
+    "$description": "Window-size tiers (#1154), in px so they equal window.innerWidth exactly. Mirrored by BREAKPOINT_*_PX in src/lib/constants.ts; breakpoints.test.ts keeps them equal.",
+    "xs": {
+      "$value": {
+        "value": 420,
+        "unit": "px"
+      },
+      "$description": "Narrowest phone-width step (BREAKPOINT_NARROW_PX)."
+    },
+    "sm": {
+      "$value": {
+        "value": 640,
+        "unit": "px"
+      },
+      "$description": "Medium tier (BREAKPOINT_MEDIUM_PX)."
+    },
+    "md": {
+      "$value": {
+        "value": 768,
+        "unit": "px"
+      },
+      "$description": "The right panel appears (BREAKPOINT_RIGHT_PANEL_PX)."
+    },
+    "lg": {
+      "$value": {
+        "value": 1024,
+        "unit": "px"
+      },
+      "$description": "Expanded tier (BREAKPOINT_EXPANDED_PX)."
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "heading": {
+      "$value": ["Expose", "Fira Sans", "system-ui", "-apple-system", "sans-serif"],
+      "$description": "View titles (the font-heading utility)."
+    }
+  },
+  "motion": {
+    "$type": "duration",
+    "theme-morph": {
+      "$value": {
+        "value": 1.2,
+        "unit": "s"
+      },
+      "$description": "How long theme colours take to morph into a new theme where View Transitions aren't available.",
+      "$extensions": {
+        "dev.esoltys.luminous": {
+          "cssVar": "--theme-morph-duration"
+        }
+      }
+    }
+  },
+  "color": {
+    "$type": "color",
+    "brand": {
+      "main": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.098, 0.098, 0.0941],
+          "hex": "#191918"
+        },
+        "$description": "The canvas: the main content area's background.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--bg-main",
+            "runtime": true
+          }
+        }
+      },
+      "sidebar": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1333, 0.1333, 0.1255],
+          "hex": "#222220"
+        },
+        "$description": "Sidebar surface, also used for chips, menus and other raised surfaces.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--bg-sidebar",
+            "runtime": true
+          }
+        }
+      },
+      "playerbar": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1647, 0.1647, 0.1529],
+          "hex": "#2a2a27"
+        },
+        "$description": "Player bar surface.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--bg-playerbar",
+            "runtime": true
+          }
+        }
+      },
+      "accent": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3098, 0.3569, 0.8353],
+          "hex": "#4f5bd5"
+        },
+        "$description": "Accent for fills, rings, sliders and graphs. Never for text or icons: use accent-text.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent",
+            "runtime": true,
+            "contract": {
+              "minContrast": 3,
+              "against": "color.brand.main"
+            }
+          }
+        }
+      },
+      "accent-hover": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3843, 0.4353, 0.9098],
+          "hex": "#626fe8"
+        },
+        "$description": "Accent fills on hover.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent-hover",
+            "runtime": true
+          }
+        }
+      },
+      "accent-text": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.4392, 0.4784, 0.8667],
+          "hex": "#707add"
+        },
+        "$description": "The accent clamped for text: the only accent-derived colour allowed on text and icons.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent-text",
+            "runtime": true,
+            "contract": {
+              "minContrast": 4.5,
+              "against": "color.brand.main"
+            }
+          }
+        }
+      },
+      "accent-text-hover": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.4196, 0.4667, 0.9137],
+          "hex": "#6b77e9"
+        },
+        "$description": "Accent text on hover.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent-text-hover",
+            "runtime": true,
+            "contract": {
+              "minContrast": 4.5,
+              "against": "color.brand.main"
+            }
+          }
+        }
+      },
+      "text-primary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.9451, 0.9529, 0.9725],
+          "hex": "#f1f3f8"
+        },
+        "$description": "Primary text and icons.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-text-primary",
+            "runtime": true
+          }
+        }
+      },
+      "text-secondary": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.651, 0.6784, 0.7686],
+          "hex": "#a6adc4"
+        },
+        "$description": "Secondary text: metadata, captions, inactive labels.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-text-secondary",
+            "runtime": true
+          }
+        }
+      },
+      "border": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.3098, 0.3569, 0.8353],
+          "hex": "#4f5bd5"
+        },
+        "$description": "Borders, dividers and the scrollbar thumb, kept visibly apart from the canvas in lightness.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-border",
+            "runtime": true
+          }
+        }
+      },
+      "accent-contrast": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#ffffff"
+        },
+        "$description": "Text and icons drawn on a solid accent fill (filled buttons, the active nav item). Derived from the accent, not hand-picked.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent-contrast",
+            "runtime": true
+          }
+        }
+      },
+      "gold": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 0.7137, 0.2824],
+          "hex": "#ffb648"
+        },
+        "$description": "Fixed brand gold from the logo's eclipse ring, the same in every theme. Reserved for rare highlight moments: the Featured badge, the premium marker, the milestone toast.",
+        "$extensions": {
+          "dev.esoltys.luminous": {
+            "cssVar": "--color-accent-gold"
+          }
+        }
+      },
+      "gold-surface": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [0.1216, 0.102, 0.0706],
+          "hex": "#1f1a12"
+        },
+        "$description": "Fixed dark surface brand gold sits on (the milestone toast), the same in every theme."
+      }
+    }
+  }
+}

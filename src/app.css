@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Design tokens (#2609): the @theme block, breakpoints, heading font and brand colours, with the
+   runtime colours' @property registrations and first-paint values. Generated from
+   src/lib/tokens/luminous.tokens.json; edit that file, not this import. */
+@import "./lib/styles/tokens.css";
 @import "./lib/styles/animations.css";
 @import "./lib/fonts/expose/expose.css";
 @import "./lib/fonts/fira-sans/fira-sans.css";
@@ -46,36 +50,8 @@
   bottom: var(--dock-content-inset);
 }
 
-@theme {
-  /* Window-size tiers (issue #1154). Pinned in px so they equal window.innerWidth exactly;
-     mirrored by BREAKPOINT_*_PX in src/lib/constants.ts (breakpoints.test.ts keeps them equal).
-     xs = narrowest phone-width step (previously 400/420 literals), sm = medium tier, md = right panel, lg = expanded tier. */
-  --breakpoint-xs: 420px;
-  --breakpoint-sm: 640px;
-  --breakpoint-md: 768px;
-  --breakpoint-lg: 1024px;
-  --font-heading: "Expose", "Fira Sans", system-ui, -apple-system, sans-serif;
-  --color-brand-main: var(--bg-main);
-  --color-brand-sidebar: var(--bg-sidebar);
-  --color-brand-playerbar: var(--bg-playerbar);
-  --color-brand-accent: var(--color-accent);
-  --color-brand-accent-hover: var(--color-accent-hover);
-  /* Accent color clamped to WCAG AA 4.5:1 against bg-main — the only
-     accent-derived color allowed on text/icons (see ThemeStore.applyActiveTheme()). */
-  --color-brand-accent-text: var(--color-accent-text);
-  --color-brand-accent-text-hover: var(--color-accent-text-hover);
-  --color-brand-text-primary: var(--color-text-primary);
-  --color-brand-text-secondary: var(--color-text-secondary);
-  --color-brand-border: var(--color-border);
-  /* Heuristically derived (not hand-picked) — see ThemeStore.applyActiveTheme() */
-  --color-brand-accent-contrast: var(--color-accent-contrast);
-  /* Fixed brand color, not theme-swappable — borrowed from the logo's
-     eclipse ring. Reserved for rare highlight moments (Featured badge,
-     premium marker, milestone toast); never wired through ThemeStore. */
-  --color-brand-gold: var(--color-accent-gold);
-}
-
-/* Interpolatable color properties for smooth dynamic theme morphing */
+/* Interpolatable color properties for smooth dynamic theme morphing. The theme colours'
+   own registrations are generated with the design tokens (lib/styles/tokens.css). */
 @property --color-artwork-primary {
   syntax: "<color>";
   inherits: true;
@@ -106,36 +82,6 @@
   inherits: true;
   initial-value: #3b4252;
 }
-@property --bg-main {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #191918;
-}
-@property --bg-sidebar {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #222220;
-}
-@property --bg-playerbar {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #2a2a27;
-}
-@property --color-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #4f5bd5;
-}
-@property --color-accent-hover {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #626fe8;
-}
-@property --color-border {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #38382f;
-}
 @property --glass-bg-sidebar {
   syntax: "<color>";
   inherits: true;
@@ -152,35 +98,8 @@
   initial-value: #1e1e1c;
 }
 
-@property --color-text-primary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f1f3f8;
-}
-@property --color-text-secondary {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #a6adc4;
-}
-@property --color-accent-contrast {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #000000;
-}
-@property --color-accent-text {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #707add;
-}
-@property --color-accent-text-hover {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #6b77e9;
-}
-
 @layer base {
   :root {
-    --theme-morph-duration: 1.2s;
     /* Fallback morph, used only where View Transitions aren't available
        (see .theme-vt below). --color-artwork-* are deliberately not in this
        list: they're rewritten on every track change even when Dynamic
@@ -204,24 +123,8 @@
       --glass-bg-playerbar var(--theme-morph-duration) ease,
       --glass-solid-sidebar var(--theme-morph-duration) ease;
 
-    /* Default theme colors (Luminous, dark variant) — overwritten by
-       ThemeStore.applyActiveTheme() on load; this is only the first-paint
-       fallback before JS runs. */
-    --bg-main: #191918;
-    --bg-sidebar: #222220;
-    --bg-playerbar: #2a2a27;
-    --color-accent: #4f5bd5;
-    --color-accent-hover: #626fe8;
-    --color-text-primary: #f1f3f8;
-    --color-text-secondary: #a6adc4;
-    --color-border: #38382f;
-    --color-accent-contrast: #000000;
-    /* The raw accent is only ~3.2:1 against bg-main; these are its
-       clampForContrast() lifts to 4.5:1 for accent-colored text. */
-    --color-accent-text: #707add;
-    --color-accent-text-hover: #6b77e9;
-    /* Fixed brand gold, never overridden per-theme (see @theme block above) */
-    --color-accent-gold: #ffb648;
+    /* The theme colours' first-paint values and --theme-morph-duration come
+       from the design tokens (lib/styles/tokens.css). */
 
     /* Artwork extracted colors defaults */
     --color-artwork-primary: #2e3440;
