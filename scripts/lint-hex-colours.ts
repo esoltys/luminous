@@ -28,19 +28,6 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: "any",
     reason: "an illustration of the sky at each time of day; its palette is the picture",
   },
-  "lib/components/SettingsThemes.svelte": {
-    colours: [
-      "#0d0b18",
-      "#07050e",
-      "#0a0813",
-      "#8b5cf6",
-      "#a78bfa",
-      "#f3f4f6",
-      "#9ca3af",
-      "#1f1b2e",
-    ],
-    reason: "the starting colours of a new custom theme: user data the editor seeds, not UI",
-  },
   "lib/components/WaveformSeekBar.svelte": {
     colours: ["#3b82f6", "#f59e0b", "#f9fafb"],
     reason: "frequency-band colours (bass, mids, highs), which mean the same in every theme",
