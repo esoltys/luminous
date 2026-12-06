@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import Modal from "./Modal.svelte";
@@ -9,7 +10,7 @@
     title: "Primitives/Modal",
     component: Modal,
     render: template,
-    parameters: { layout: "fullscreen" },
+    parameters: { layout: "fullscreen", ...a11yWaivers({ "color-contrast": { issue: 2645 } }) },
     args: { onClose: fn(), closeOnBackdropClick: true, maxWidth: "max-w-lg" },
   });
 </script>

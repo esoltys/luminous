@@ -55,6 +55,20 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   - **Visualisers are signal.** Decorative chrome must never pulse, breathe or drift in a way that
     could be mistaken for the spectrum or waveform.
 
+- **Accessibility: WCAG 2.2 AA**, applied to the app through WCAG2ICT. `bun run test:a11y` runs axe
+  on every Storybook story under System light and dark, plus System dark with motion on, and CI fails
+  on any new violation; `bun run test:a11y:all-themes` covers every theme. The runs use Chromium,
+  which stands in for WebView2 but not for WKWebView or WebKitGTK.
+  - A story that breaks a rule turns it off with `a11yWaivers()` (`src/lib/testing/a11yWaivers.ts`),
+    naming the issue that fixes it or the reason it stays.
+  - A `svelte-ignore a11y_*` carries the same note after its codes (`— fix in #NNNN`), enforced by
+    `bun run lint:a11y-ignores`.
+  - Icons are decorative by default (`IconDefaults.svelte`): name the control, not the icon.
+  - Checked by hand only: what a screen reader announces, focus order and where focus lands after
+    views and dialogs change, and everything outside the webview (title bar, tray icon, native
+    menus).
+  - Reduced motion is part of the target (below). (#2611)
+
 - **Reduced motion**: import `fly`/`slide`/`scale`/`fade` from `src/lib/utils/motion.ts`, never from
   `svelte/transition` — the wrappers drop transforms (and make `slide` instant) under
   `prefers-reduced-motion`, which CSS can't do for JS transitions. CSS transitions are covered by the

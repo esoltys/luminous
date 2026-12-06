@@ -1,7 +1,17 @@
 {
   "extends": "$app/tsconfig",
   "include": ["src", "*"],
-  "exclude": ["node_modules", "scripts", ".svelte-kit", "src-tauri"],
+  // The Vite and Vitest configs are checked by .storybook/tsconfig.json instead
+  // (see there): their types would replace the unit tests' jest-dom matchers.
+  "exclude": [
+    "node_modules",
+    "scripts",
+    ".svelte-kit",
+    "src-tauri",
+    "vite.config.js",
+    "vite.perf.config.js",
+    "vitest.storybook.config.ts"
+  ],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "allowJs": true,

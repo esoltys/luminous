@@ -1364,6 +1364,9 @@ export class ThemeStore {
       !this.committingTheme &&
       this.supportsViewTransitions() &&
       !prefersReducedMotion();
+    // First paint and reduced motion apply at once, with or without View
+    // Transitions; only a later, user-visible change may morph.
+    const instant = !this.hasAppliedTheme || prefersReducedMotion();
     this.hasAppliedTheme = true;
     if (this.supportsViewTransitions()) {
       // Turns off the @property morph (see app.css) — the crossfade
@@ -1372,6 +1375,18 @@ export class ThemeStore {
     }
     if (animate) {
       yieldViewTransitionToInput(document.startViewTransition(run));
+    } else if (instant) {
+      // Where View Transitions are off (and always on the first apply, before
+      // the backend has said whether they're available) the @property morph
+      // would otherwise fade the first paint in from the design tokens' dark
+      // colours, and ignore reduced motion, over --theme-morph-duration.
+      const root = document.documentElement;
+      root.classList.add("theme-instant");
+      run();
+      // Commit the new values while transitions are off, or removing the
+      // class in the same frame would start the morph anyway.
+      void getComputedStyle(root).getPropertyValue("--bg-main");
+      root.classList.remove("theme-instant");
     } else {
       run();
     }

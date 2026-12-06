@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import type { ComponentProps } from "svelte";
   import AddonThemeCard from "./AddonThemeCard.svelte";
   import { ADDON_CATALOG } from "../addons/catalog";
@@ -24,6 +25,7 @@
   const { Story } = defineMeta({
     title: "Cards/AddonThemeCard",
     component: AddonThemeCard,
+    parameters: { ...a11yWaivers({ "color-contrast": { issue: 2645 } }) },
     render: template,
     args: { entry },
   });

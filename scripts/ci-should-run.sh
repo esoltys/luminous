@@ -70,7 +70,7 @@ matches_scope() {
       case "$file" in
         src/*|scripts/*|ast-grep/*|docs/user-guide/*|static/*|.github/workflows/*|.storybook/*)
           return 0 ;;
-        package.json|bun.lock|tsconfig.json|vite.config.js|vite.perf.config.js|vitest.setup.ts|knip.json|sgconfig.yml)
+        package.json|bun.lock|tsconfig.json|vite.config.js|vite.perf.config.js|vitest.storybook.config.ts|vitest.setup.ts|knip.json|sgconfig.yml)
           return 0 ;;
         src-tauri/Cargo.toml|Cargo.lock|src-tauri/tauri.conf.json|src-tauri/AppxManifest.xml|src-tauri/capabilities/*|src-tauri/gen/windows/*)
           return 0 ;;

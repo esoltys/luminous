@@ -302,8 +302,8 @@
   ></div>
 {/snippet}
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2640 -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2640 -->
 <div
   role="group"
   aria-label={i18n.t("miniplayer.title")}
@@ -318,42 +318,42 @@
     : ''}"
 >
   <!-- Edge and Corner Resize Handles for Frameless Window -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute top-0 left-0 right-0 h-2 cursor-n-resize z-50"
     onpointerdown={(e) => handleStartResize("north", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute bottom-0 left-0 right-0 h-2 cursor-s-resize z-50"
     onpointerdown={(e) => handleStartResize("south", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute top-0 bottom-0 left-0 w-2 cursor-w-resize z-50"
     onpointerdown={(e) => handleStartResize("west", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute top-0 bottom-0 right-0 w-2 cursor-e-resize z-50"
     onpointerdown={(e) => handleStartResize("east", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute top-0 left-0 w-4 h-4 cursor-nw-resize z-50"
     onpointerdown={(e) => handleStartResize("north-west", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute top-0 right-0 w-4 h-4 cursor-ne-resize z-50"
     onpointerdown={(e) => handleStartResize("north-east", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute bottom-0 left-0 w-4 h-4 cursor-sw-resize z-50"
     onpointerdown={(e) => handleStartResize("south-west", e)}
   ></div>
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — starts the system's own window resize; keyboard resizing belongs to the OS -->
   <div
     class="absolute bottom-0 right-0 w-4 h-4 cursor-se-resize z-50"
     onpointerdown={(e) => handleStartResize("south-east", e)}
@@ -531,8 +531,8 @@
               <div class="flex flex-col gap-4 py-16 w-full">
                 {#each parsedLines as line, idx}
                   {@const isActive = idx === activeLineIndex}
-                  <!-- svelte-ignore a11y_click_events_have_key_events -->
-                  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+                  <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2640 -->
+                  <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2640 -->
                   <p
                     data-index={idx}
                     dir="auto"
@@ -632,7 +632,7 @@
 
   {#if !isSessionCompleted}
     <!-- FOCUSED HOVER CONTROL MASK (Revealed on mouse hover) -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2640 -->
     <div
       onpointerenter={showHover}
       onpointermove={showHover}

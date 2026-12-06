@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import { fn } from "storybook/test";
   import type { ComponentProps } from "svelte";
   import StarRating from "./StarRating.svelte";
@@ -10,6 +11,7 @@
   const { Story } = defineMeta({
     title: "Primitives/StarRating",
     component: StarRating,
+    parameters: { ...a11yWaivers({ "target-size": { issue: 2646 } }) },
     args: { rating: 3.5, size: "sm", revealOnInteract: false, onRate: fn() },
     argTypes: { rating: { control: { type: "range", min: -1, max: 5, step: 0.5 } } },
   });

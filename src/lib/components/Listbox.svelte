@@ -258,7 +258,7 @@
                     {@const selectableIdx = selectableItems.indexOf(item)}
                     {@const isFocused = focusedIndex === selectableIdx}
                     {@const isSelected = value === item.value}
-                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2642 -->
                     <li
                       id={item.id}
                       role="option"
@@ -301,7 +301,7 @@
             {@const selectableIdx = selectableItems.indexOf(item)}
             {@const isFocused = focusedIndex === selectableIdx}
             {@const isSelected = value === item.value}
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2642 -->
             <li
               id={item.id}
               role="option"

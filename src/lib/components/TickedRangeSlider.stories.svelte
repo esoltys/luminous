@@ -12,6 +12,7 @@
     title: "Primitives/TickedRangeSlider",
     component: TickedRangeSlider,
     args: {
+      id: "preamp",
       min: -24,
       max: 12,
       step: 0.5,
@@ -24,7 +25,9 @@
 </script>
 
 {#snippet template(args: ComponentProps<typeof TickedRangeSlider>, context: { id: string })}
-  <div class="w-80">
+  <!-- Labelled the way the equalizer labels its preamp slider. -->
+  <div class="w-80 flex flex-col gap-1">
+    <label for="preamp" class="text-xs font-semibold text-brand-text-secondary">Preamp</label>
     <TickedRangeSlider
       {...args}
       oninput={(v) => {

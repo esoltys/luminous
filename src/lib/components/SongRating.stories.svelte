@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import { fn } from "storybook/test";
   import SongRating from "./SongRating.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -21,6 +22,7 @@
   const { Story } = defineMeta({
     title: "Primitives/SongRating",
     component: SongRating,
+    parameters: { ...a11yWaivers({ "target-size": { issue: 2646 } }) },
     args: { rating: 4, loved: 1, size: "sm", isAlbum: false, onRate: fn(), onSetLoved: fn() },
   });
 </script>

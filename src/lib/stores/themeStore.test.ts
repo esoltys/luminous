@@ -548,6 +548,53 @@ describe("Theme change View Transitions", () => {
     expect(document.documentElement.classList.contains("theme-vt")).toBe(false);
   });
 
+  describe("without View Transitions (the @property morph)", () => {
+    const root = document.documentElement;
+    /** Per theme write: whether the morph was switched off around it. */
+    let morphOffAtWrite: boolean[];
+    let store: ThemeStore;
+
+    beforeEach(() => {
+      morphOffAtWrite = [];
+      store = new ThemeStore();
+      store.gpuCompositing = false;
+      // The theme's colours land in a <style> element inside the write, so
+      // watch the write itself rather than the DOM.
+      const internals = store as unknown as { writeActiveTheme: (skip: boolean) => void };
+      const write = internals.writeActiveTheme;
+      vi.spyOn(internals, "writeActiveTheme").mockImplementation(function (
+        this: ThemeStore,
+        skip: boolean,
+      ) {
+        morphOffAtWrite.push(root.classList.contains("theme-instant"));
+        write.call(this, skip);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      root.removeAttribute("data-reduced-motion");
+    });
+
+    it("paints the first theme at once, then morphs later changes", () => {
+      store.applyActiveTheme();
+      store.activeThemeId = "nordic-blue";
+      store.applyActiveTheme();
+
+      expect(morphOffAtWrite).toEqual([true, false]);
+      expect(root.classList.contains("theme-instant")).toBe(false);
+    });
+
+    it("applies every change at once under reduced motion", () => {
+      root.setAttribute("data-reduced-motion", "reduce");
+      store.applyActiveTheme();
+      store.activeThemeId = "nordic-blue";
+      store.applyActiveTheme();
+
+      expect(morphOffAtWrite).toEqual([true, true]);
+    });
+  });
+
   it("never uses a View Transition before the backend has answered", () => {
     const store = new ThemeStore();
     expect(store.gpuCompositing).toBeNull();

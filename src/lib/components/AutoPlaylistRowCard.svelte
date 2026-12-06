@@ -61,8 +61,8 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<!-- svelte-ignore a11y_click_events_have_key_events -->
+<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
+<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
 <div onclick={onClick} {oncontextmenu} class={rowClasses(appearance)}>
   <div
     class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {getPlaylistCardTheme(

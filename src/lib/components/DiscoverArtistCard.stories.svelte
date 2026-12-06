@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
@@ -25,6 +26,7 @@
   const { Story } = defineMeta({
     title: "Cards/DiscoverArtistCard",
     component: DiscoverArtistCard,
+    parameters: { ...a11yWaivers({ "target-size": { issue: 2646 } }) },
     render: template,
     args: { item, mode: "cards", onFeedback: fn() },
   });

@@ -5,7 +5,7 @@ import type { StorybookConfig } from "@storybook/sveltekit";
 // compile exactly as the app does.
 const config: StorybookConfig = {
   stories: ["../src/**/*.stories.svelte"],
-  addons: ["@storybook/addon-docs"],
+  addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   // Groups in a fixed order, building blocks first. Within a group, components
   // are A-Z by title (not file path, so radio/ cards sort in with the rest), and
   // each component's stories keep the order its file lists them in.

@@ -260,8 +260,8 @@
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
       dropTarget.group === group.name &&
       (draggedChip || draggedCard)}
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
+    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
     <div
       data-artist-card-name={group.name}
       onclick={(e) => handleCardClick(e, group.name)}
@@ -273,7 +273,7 @@
         : ''}"
       style={cardHighlighted ? "" : `border-color: ${genreColorHsl(group.color_index)}`}
     >
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
       <div
         data-artist-card-header={group.name}
         oncontextmenu={(e) => openContextMenu(e, group.name, true)}
@@ -282,7 +282,7 @@
           ? 'bg-brand-accent/25'
           : ''}"
       >
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
         <span
           onpointerdown={(e) => handleCardPointerDown(e, group.name)}
           class="shrink-0 touch-none artist-drag-handle {draggedCard === group.name
@@ -339,8 +339,8 @@
           </p>
         {/if}
         {#each group.children as child (child.name)}
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
+          <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
           <span
             data-artist-chip-key={child.name}
             data-artist-chip-group={group.name}

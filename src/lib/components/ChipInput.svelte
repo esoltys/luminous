@@ -151,7 +151,7 @@
       : 'border-brand-border'} {disabled ? 'opacity-50' : ''} {className}"
   >
     {#each chips as chip, i (chip)}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2634 -->
       <span
         data-chip-index={i}
         onpointerdown={(e) => handleChipPointerDown(e, i)}

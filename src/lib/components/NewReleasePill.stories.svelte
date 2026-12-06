@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
+  import { a11yWaivers } from "../testing/a11yWaivers";
   import { fn } from "storybook/test";
   import NewReleasePill from "./NewReleasePill.svelte";
   import type { FreshReleaseItem } from "../types";
@@ -23,6 +24,7 @@
   const { Story } = defineMeta({
     title: "Primitives/NewReleasePill",
     component: NewReleasePill,
+    parameters: { ...a11yWaivers({ "color-contrast": { issue: 2645 } }) },
     args: {
       releases: [release("Inferno", "2026-11-14", "a1b2c3d4-0000-4000-8000-000000000001")],
       onDismiss: fn(),

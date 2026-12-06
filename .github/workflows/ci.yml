@@ -77,7 +77,10 @@ jobs:
         run: bun test scripts/throwaway-profile.test.ts scripts/devtools-driver.test.ts
 
   # Builds the static Storybook (component library, #2606) so a story that no
-  # longer compiles, or a component change that breaks one, fails the PR.
+  # longer compiles, or a component change that breaks one, fails the PR. Then
+  # runs axe on every story under System light, System dark and System dark
+  # with motion on (`bun run test:a11y`, #2611), so a new WCAG 2.2 AA
+  # violation fails it too.
   storybook_build:
     name: Storybook Build
     runs-on: ubuntu-latest
@@ -104,6 +107,14 @@ jobs:
       - name: Build Storybook
         if: steps.scope.outputs.run == 'true'
         run: bun run build-storybook
+
+      - name: Install Playwright Chromium
+        if: steps.scope.outputs.run == 'true'
+        run: bunx playwright install --with-deps chromium
+
+      - name: Accessibility checks (axe)
+        if: steps.scope.outputs.run == 'true'
+        run: bun run test:a11y
 
   backend_test:
     name: Backend Tests
