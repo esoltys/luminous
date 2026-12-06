@@ -30,6 +30,7 @@
   <div
     class="absolute bottom-1.5 start-1.5 z-10 pointer-events-none flex items-center {customClass}"
     title={i18n.t("artistDetail.discSet", { count: discCount })}
+    role="img"
     aria-label={i18n.t("artistDetail.discSet", { count: discCount })}
     data-testid="box-set-disc-icons"
   >

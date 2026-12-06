@@ -3,6 +3,7 @@
   import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import { i18n } from "../stores/i18n.svelte";
 
   let {
     title,
@@ -47,6 +48,8 @@
     </div>
     <button
       onclick={onCancel}
+      aria-label={i18n.t("common.close")}
+      title={i18n.t("common.close")}
       class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
     >
       <X class="w-4 h-4" />

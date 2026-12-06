@@ -423,6 +423,7 @@
         disabled={!playerStore.currentSong || !windowLayoutStore.canToggleImmersive}
         class="group relative overflow-hidden focus:outline-hidden flex-shrink-0 disabled:cursor-default disabled:pointer-events-none active:scale-95 transition-transform duration-200"
         title={coverTitle}
+        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode")}
       >
         <CoverArt
           songId={playerStore.currentSong?.id}
