@@ -19,6 +19,19 @@ import { TOKENS, type DesignToken } from "../src/lib/tokens/dtcg";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUTPUT = path.join(ROOT, "src/lib/styles/tokens.css");
 
+/** The @property syntax for each token type a runtime variable can have. */
+const PROPERTY_SYNTAX: Partial<Record<DesignToken["type"], string>> = {
+  color: "<color>",
+  dimension: "<length>",
+  duration: "<time>",
+};
+
+function propertySyntax(token: DesignToken): string {
+  const syntax = PROPERTY_SYNTAX[token.type];
+  if (!syntax) throw new Error(`${token.path}: a ${token.type} token cannot be a runtime variable`);
+  return syntax;
+}
+
 /** The stylesheet for `tokens`, before formatting. */
 export function renderTokensCss(tokens: readonly DesignToken[]): string {
   const theme = tokens
@@ -28,7 +41,7 @@ export function renderTokensCss(tokens: readonly DesignToken[]): string {
     .filter((t) => t.runtime && t.cssVar)
     .map(
       (t) =>
-        `@property ${t.cssVar} { syntax: "<${t.type}>"; inherits: true; initial-value: ${t.css}; }`,
+        `@property ${t.cssVar} { syntax: "${propertySyntax(t)}"; inherits: true; initial-value: ${t.css}; }`,
     );
   const root = tokens.filter((t) => t.cssVar).map((t) => `${t.cssVar}: ${t.css};`);
   return [

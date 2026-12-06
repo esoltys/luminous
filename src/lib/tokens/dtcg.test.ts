@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { readTokens, TOKENS } from "./dtcg";
 import { renderTokensCss } from "../../../scripts/generate-tokens";
 import {
@@ -111,9 +113,13 @@ describe("Luminous design tokens", () => {
   });
 
   it("registers every runtime colour so theme changes can morph it", () => {
+    // Morphing needs both the registration (generated) and an entry in the
+    // hand-written transition list in app.css.
     const css = renderTokensCss(TOKENS);
+    const appCss = readFileSync(resolve(__dirname, "../../app.css"), "utf-8");
     for (const token of TOKENS.filter((t) => t.runtime)) {
       expect(css).toContain(`@property ${token.cssVar} {`);
+      expect(appCss, token.cssVar).toContain(`${token.cssVar} var(--theme-morph-duration) ease`);
     }
   });
 
