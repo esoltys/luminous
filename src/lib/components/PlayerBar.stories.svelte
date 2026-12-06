@@ -93,6 +93,12 @@
   beforeEach={() => setPlayer("paused")}
   globals={{ viewport: { value: "wide", isRotated: false } }}
 />
+<!-- No fly-in, collapse fade or glow crossfade: the bar and its glow are simply there. -->
+<Story
+  name="Playing, reduced motion"
+  beforeEach={() => setPlayer("playing")}
+  globals={{ viewport: { value: "wide", isRotated: false }, reducedMotion: "reduce" }}
+/>
 <Story
   name="Shuffle and repeat on"
   beforeEach={() => setPlayer("playing", { shuffle: true, repeat: true })}
