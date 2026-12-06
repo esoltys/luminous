@@ -10,20 +10,19 @@ import {
   COVER_STACK_FIFTH_COVER_PX,
   COVER_STACK_SIXTH_COVER_PX,
 } from "./constants";
+import { TOKENS } from "./tokens/dtcg";
 
-// Reads the real stylesheet so a drift between the Tailwind tokens and the JS
-// constants fails here instead of showing up as a layout that disagrees with
-// itself at one window width.
-const css = readFileSync(resolve(__dirname, "../app.css"), "utf-8");
-
+// Reads the design tokens the Tailwind --breakpoint-* variables are generated
+// from, so a drift between them and the JS constants fails here instead of
+// showing up as a layout that disagrees with itself at one window width.
 function token(name: string): number {
-  const match = css.match(new RegExp(String.raw`--breakpoint-${name}:\s*(\d+)px`));
-  if (!match) throw new Error(`--breakpoint-${name} missing from app.css @theme (must be in px)`);
+  const match = TOKENS.find((t) => t.path === `breakpoint.${name}`)?.css.match(/^(\d+)px$/);
+  if (!match) throw new Error(`breakpoint.${name} missing from the design tokens (must be in px)`);
   return Number(match[1]);
 }
 
 describe("breakpoint tokens", () => {
-  it("keeps CSS --breakpoint-* equal to the JS tier constants", () => {
+  it("keeps the breakpoint design tokens equal to the JS tier constants", () => {
     expect(token("xs")).toBe(BREAKPOINT_NARROW_PX);
     expect(token("sm")).toBe(BREAKPOINT_MEDIUM_PX);
     expect(token("md")).toBe(BREAKPOINT_RIGHT_PANEL_PX);

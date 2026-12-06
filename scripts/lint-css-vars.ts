@@ -188,7 +188,7 @@ function main() {
     );
     for (const r of brokenClasses) console.error(`  ${r.file}:${r.line}  ${r.colour}`);
     console.error(
-      "\nTailwind emits no rule for an unknown theme colour, so the element is left transparent. Use a --color-brand-* token from src/app.css.\n",
+      "\nTailwind emits no rule for an unknown theme colour, so the element is left transparent. Use a color.brand.* token from src/lib/tokens/luminous.tokens.json.\n",
     );
   }
   if (broken.length > 0) {

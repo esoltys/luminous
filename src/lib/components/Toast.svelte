@@ -138,7 +138,7 @@
         : toast.variant === 'warning'
           ? 'bg-brand-sidebar border-brand-text-primary/50 text-brand-text-primary anim-warn-shake'
           : toast.variant === 'milestone'
-            ? 'bg-[#1f1a12] border-brand-gold/50 text-brand-gold'
+            ? 'bg-brand-gold-surface border-brand-gold/50 text-brand-gold'
             : 'bg-brand-sidebar border-brand-border text-brand-text-primary'}"
     >
       {#if toast.task}

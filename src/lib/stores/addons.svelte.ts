@@ -72,6 +72,10 @@ export interface AddonTheme {
   /** Namespaced so it can never collide with a predefined or custom theme id. */
   id: string;
   name: string;
+  /**
+   * Every theme colour, each `#rrggbb`: the backend refuses a manifest
+   * whose palette is missing one (`Palette` in crates/luminous-addons).
+   */
   colors: Theme["colors"];
   /** Entry point mounted above the player bar (#1413); null if none. */
   overlayEntry: string | null;

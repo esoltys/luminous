@@ -123,7 +123,7 @@ let applied: Partial<AppearanceGlobals> = {};
 /**
  * Applies whichever toolbar globals changed since the last story render; the
  * first call always paints the theme, as the app does at boot, so the CSS vars
- * ThemeStore writes at runtime are set rather than app.css's first-paint
+ * ThemeStore writes at runtime are set rather than the design tokens' first-paint
  * fallbacks. Async so a story only renders once its locale catalogue has loaded.
  */
 export async function applyAppearance(globals: Partial<AppearanceGlobals>) {

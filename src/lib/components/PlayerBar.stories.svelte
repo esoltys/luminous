@@ -52,6 +52,7 @@
       ipc: { get_waveform_data: waveform },
       // On the Docs page each story gets its own frame, tall enough for the
       // floating bar (a frame under 160px tall would switch to playbar-only).
+      // A size story's frame shrinks to the window it pins (.storybook/preview.ts).
       docs: { story: { inline: false, height: "200px" } },
     },
   });
