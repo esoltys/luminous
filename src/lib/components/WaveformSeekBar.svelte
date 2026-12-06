@@ -453,33 +453,30 @@
   // Left/Right arrows seek here instead of skipping tracks while the bar has focus.
   function handleKeyDown(e: KeyboardEvent) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !canSeekNow) return;
-    let delta: number | null = null;
-    let absolute: number | null = null;
+    let request: Promise<void>;
     switch (e.key) {
       case "ArrowLeft":
-        delta = -ARROW_SEEK_STEP_NS;
+        request = playerStore.seekRelative(-ARROW_SEEK_STEP_NS);
         break;
       case "ArrowRight":
-        delta = ARROW_SEEK_STEP_NS;
+        request = playerStore.seekRelative(ARROW_SEEK_STEP_NS);
         break;
       case "PageUp":
-        delta = -PAGE_SEEK_STEP_NS;
+        request = playerStore.seekRelative(-PAGE_SEEK_STEP_NS);
         break;
       case "PageDown":
-        delta = PAGE_SEEK_STEP_NS;
+        request = playerStore.seekRelative(PAGE_SEEK_STEP_NS);
         break;
       case "Home":
-        absolute = 0;
+        request = playerStore.seek(0);
         break;
       case "End":
-        absolute = durationNs;
+        request = playerStore.seek(durationNs);
         break;
       default:
         return;
     }
     e.preventDefault();
-    const request =
-      absolute !== null ? playerStore.seek(absolute) : playerStore.seekRelative(delta ?? 0);
     request.catch((err) => console.error("Failed to seek:", err));
   }
 </script>
