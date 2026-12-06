@@ -221,9 +221,6 @@ class CollectionStore {
   isScanning = $state<boolean>(false);
   scanProgress = $state<ScanProgress | null>(null);
 
-  /** Celebration moment states (issue #182) — consumed by Toast and layout. */
-  isFirstLaunch = $state<boolean>(false);
-
   /** Quarantined mass-removal safeguard incidents (#1582) */
   activeMassRemovalIncident = $state<MassRemovalIncident | null>(null);
   pendingMassRemovals = $state<MassRemovalIncident[]>([]);
@@ -437,7 +434,6 @@ class CollectionStore {
           }
         }
         if (appVersion && settings.launched_version !== appVersion) {
-          this.isFirstLaunch = true;
           invoke("set_app_setting", { key: "launched_version", value: appVersion });
           // Show the welcome toast after a short delay so the UI has time to
           // render before the celebration.
@@ -454,9 +450,6 @@ class CollectionStore {
               ? undefined
               : "https://github.com/esoltys/luminous/releases";
             toastStore.celebrate(msg, isFirstEver ? "star" : "sparkle", releaseUrl);
-            setTimeout(() => {
-              this.isFirstLaunch = false;
-            }, 700);
           }, 1200);
         }
       }

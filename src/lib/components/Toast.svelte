@@ -11,7 +11,6 @@
     InfoIcon as Info,
     SparkleIcon as Sparkles,
     StarIcon as Star,
-    FlagBannerFoldIcon as FlagBannerFold,
     ClipboardIcon as Clipboard,
     CheckIcon as Check,
     ArrowsClockwiseIcon as RefreshCw,
@@ -65,7 +64,6 @@
   }
 
   const MILESTONE_ICONS = {
-    flag: FlagBannerFold,
     star: Star,
     sparkle: Sparkles,
   } as const;
