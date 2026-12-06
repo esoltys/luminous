@@ -4,6 +4,7 @@ import type { Preview } from "@storybook/sveltekit";
 import { themes } from "storybook/theming";
 import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
 import "../src/app.css";
+import "./preview.css";
 
 const preview: Preview = {
   // A Docs page for every component: its description, a props table from its

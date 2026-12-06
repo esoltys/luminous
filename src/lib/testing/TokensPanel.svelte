@@ -10,7 +10,10 @@
   import { formatNumber } from "../stores/i18n.svelte";
   import { TOKENS, type DesignToken } from "../tokens/dtcg";
 
-  /** Titles and usage notes for the groups the token file has; any other group shows under its key. */
+  /**
+   * Titles and usage notes for the groups the token file has, in page order
+   * (colour first, as the most used). Any other group follows, under its key.
+   */
   const GROUP_INFO: Record<string, { title: string; note?: string }> = {
     color: {
       title: "Colour",
@@ -24,13 +27,15 @@
     motion: { title: "Motion" },
   };
 
-  /** Every group in the token file, in file order. */
-  const GROUPS = [...new Set(TOKENS.map((t) => t.group))].map((key) => ({
-    key,
-    title: GROUP_INFO[key]?.title ?? key,
-    note: GROUP_INFO[key]?.note,
-    tokens: TOKENS.filter((t) => t.group === key),
-  }));
+  /** Every group in the token file: the known ones in GROUP_INFO order, then the rest. */
+  const GROUPS = [...new Set([...Object.keys(GROUP_INFO), ...TOKENS.map((t) => t.group)])]
+    .filter((key) => TOKENS.some((t) => t.group === key))
+    .map((key) => ({
+      key,
+      title: GROUP_INFO[key]?.title ?? key,
+      note: GROUP_INFO[key]?.note,
+      tokens: TOKENS.filter((t) => t.group === key),
+    }));
 
   /** The variable that holds a token's live value. */
   const liveVar = (t: DesignToken) => t.cssVar ?? t.themeVar;
