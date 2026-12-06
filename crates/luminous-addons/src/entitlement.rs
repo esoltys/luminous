@@ -208,7 +208,7 @@ pub fn default_backend() -> Arc<dyn StoreBackend> {
 pub struct ThemeDefinition {
     pub id: String,
     pub name: String,
-    pub colors: std::collections::HashMap<String, String>,
+    pub colors: verifier::Palette,
     pub overlay_entry: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top_overlay_entry: Option<String>,
@@ -944,7 +944,7 @@ mod tests {
         serde_json::from_value(serde_json::json!({
             "schemaVersion": 1, "id": id, "name": "Mothman", "version": "1.0.0",
             "storeProductId": "9NGWPL7T7LV7", "minApiVersion": 1,
-            "colors": {"color-accent": "#fff"}, "overlayEntry": "overlay.html",
+            "colors": {"bg-main":"#000000","bg-sidebar":"#000000","bg-playerbar":"#000000","color-accent":"#ffffff","color-accent-hover":"#ffffff","color-text-primary":"#ffffff","color-text-secondary":"#ffffff","color-border":"#ffffff"}, "overlayEntry": "overlay.html",
             "assets": [], "capabilities": ["spectrum"]
         }))
         .unwrap()

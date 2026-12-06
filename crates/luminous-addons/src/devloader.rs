@@ -194,7 +194,7 @@ mod tests {
     fn manifest(id: &str, assets: &str) -> String {
         format!(
             r##"{{"schemaVersion":1,"id":"{id}","name":"T","version":"1.0.0","storeProductId":"X",
-            "minApiVersion":1,"colors":{{"bg-main":"#000000"}},"overlayEntry":"overlay.html",
+            "minApiVersion":1,"colors":{{"bg-main":"#000000","bg-sidebar":"#000000","bg-playerbar":"#000000","color-accent":"#ffffff","color-accent-hover":"#ffffff","color-text-primary":"#ffffff","color-text-secondary":"#ffffff","color-border":"#ffffff"}},"overlayEntry":"overlay.html",
             "assets":[{assets}]}}"##
         )
     }

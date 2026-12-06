@@ -69,6 +69,46 @@ pub(crate) struct ManifestAsset {
     pub(crate) content_type: String,
 }
 
+/// An add-on theme's base palette: every colour the frontend's `ThemeColors`
+/// names, each a `#rrggbb` hex. All eight are required, so a manifest missing
+/// one, or spelling one another way, fails to parse and the add-on is refused
+/// at load. Without this check a partial palette reaches ThemeStore, which
+/// writes `undefined` into the theme's CSS variables. And a non-hex colour
+/// skips its contrast clamps, which only read hex. Keys beyond these eight are
+/// ignored, like unknown manifest fields.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct Palette {
+    #[serde(rename = "bg-main", deserialize_with = "hex_colour")]
+    pub bg_main: String,
+    #[serde(rename = "bg-sidebar", deserialize_with = "hex_colour")]
+    pub bg_sidebar: String,
+    #[serde(rename = "bg-playerbar", deserialize_with = "hex_colour")]
+    pub bg_playerbar: String,
+    #[serde(rename = "color-accent", deserialize_with = "hex_colour")]
+    pub color_accent: String,
+    #[serde(rename = "color-accent-hover", deserialize_with = "hex_colour")]
+    pub color_accent_hover: String,
+    #[serde(rename = "color-text-primary", deserialize_with = "hex_colour")]
+    pub color_text_primary: String,
+    #[serde(rename = "color-text-secondary", deserialize_with = "hex_colour")]
+    pub color_text_secondary: String,
+    #[serde(rename = "color-border", deserialize_with = "hex_colour")]
+    pub color_border: String,
+}
+
+fn hex_colour<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let s = String::deserialize(d)?;
+    let is_hex6 =
+        s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|b| b.is_ascii_hexdigit());
+    if is_hex6 {
+        Ok(s)
+    } else {
+        Err(serde::de::Error::custom(format!(
+            "{s:?} is not a #rrggbb colour"
+        )))
+    }
+}
+
 /// Optional repeating background fill for an app layout area (`topBar`,
 /// `leftSidebar`, `rightSidebar`, `centralView`, `playbar`).
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -105,7 +145,7 @@ pub(crate) struct Manifest {
     pub(crate) version: String,
     pub(crate) store_product_id: String,
     pub(crate) min_api_version: u32,
-    pub(crate) colors: HashMap<String, String>,
+    pub(crate) colors: Palette,
     pub(crate) overlay_entry: Option<String>,
     #[serde(default)]
     pub(crate) top_overlay_entry: Option<String>,
@@ -421,7 +461,7 @@ mod tests {
     #[test]
     fn manifest_tolerates_unknown_fields_and_defaults_capabilities() {
         let json = r##"{"schemaVersion":1,"id":"x","name":"X","version":"1.0.0",
-            "storeProductId":"p","minApiVersion":1,"colors":{},"overlayEntry":null,
+            "storeProductId":"p","minApiVersion":1,"colors":{"bg-main":"#000000","bg-sidebar":"#000000","bg-playerbar":"#000000","color-accent":"#ffffff","color-accent-hover":"#ffffff","color-text-primary":"#ffffff","color-text-secondary":"#ffffff","color-border":"#ffffff"},"overlayEntry":null,
             "assets":[],"futureField":{"a":1}}"##;
         let m: Manifest = serde_json::from_str(json).unwrap();
         assert!(m.capabilities.is_empty());
@@ -430,10 +470,38 @@ mod tests {
         assert!(m.area_backgrounds.is_empty());
     }
 
+    fn manifest_with_colors(colors: &str) -> Result<Manifest, serde_json::Error> {
+        serde_json::from_str(&format!(
+            r##"{{"schemaVersion":1,"id":"x","name":"X","version":"1.0.0",
+            "storeProductId":"p","minApiVersion":1,"colors":{colors},"overlayEntry":null,
+            "assets":[]}}"##
+        ))
+    }
+
+    const FULL_PALETTE: &str = r##"{"bg-main":"#000000","bg-sidebar":"#000000","bg-playerbar":"#000000","color-accent":"#ffffff","color-accent-hover":"#ffffff","color-text-primary":"#ffffff","color-text-secondary":"#ffffff","color-border":"#ffffff"}"##;
+
+    #[test]
+    fn manifest_requires_every_palette_colour() {
+        assert!(manifest_with_colors(FULL_PALETTE).is_ok());
+        let missing = FULL_PALETTE.replace(r##","color-border":"#ffffff""##, "");
+        let err = manifest_with_colors(&missing).unwrap_err().to_string();
+        assert!(err.contains("color-border"), "{err}");
+    }
+
+    #[test]
+    fn manifest_requires_hex_palette_colours() {
+        for bad in ["#fff", "red", "rgb(0, 0, 0)", "#gggggg", ""] {
+            let colors =
+                FULL_PALETTE.replace(r##""bg-main":"#000000""##, &format!(r#""bg-main":"{bad}""#));
+            let err = manifest_with_colors(&colors).unwrap_err().to_string();
+            assert!(err.contains("#rrggbb"), "{bad}: {err}");
+        }
+    }
+
     #[test]
     fn manifest_parses_adaptive_and_area_background_fields() {
         let json = r##"{"schemaVersion":1,"id":"x","name":"X","version":"1.0.0",
-            "storeProductId":"p","minApiVersion":1,"colors":{},"overlayEntry":"overlay.html",
+            "storeProductId":"p","minApiVersion":1,"colors":{"bg-main":"#000000","bg-sidebar":"#000000","bg-playerbar":"#000000","color-accent":"#ffffff","color-accent-hover":"#ffffff","color-text-primary":"#ffffff","color-text-secondary":"#ffffff","color-border":"#ffffff"},"overlayEntry":"overlay.html",
             "topOverlayEntry":"top.html","adaptToTheme":true,
             "areaBackgrounds":{"centralView":{"pattern":"assets/p.svg","size":"48px 48px","opacity":0.2,"tint":"border"}},
             "assets":[]}"##;
