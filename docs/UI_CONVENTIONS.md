@@ -11,12 +11,12 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   never a viewport prefix or an arbitrary `min-[Npx]` / `@min-[Npx]` value. Structural show/hide goes through
   `windowLayoutStore`; pure styling goes through CSS. Never both for one decision.
 
-- **Shared primitives before raw elements**: controls go through the primitives in `src/lib/components/`
-  (each has a Storybook story): `Button` for text buttons, `IconActionButton` for icon-only ones, `LinkButton`
-  for inline text actions, `Toggle`, `SegmentedToggle`, `HeartToggle`, `Input`, `Select`, `Listbox`,
-  `ChipInput` / `PlainChipInput`, `TickedRangeSlider` and `FormField` for forms, `Modal` / `ConfirmDialog` for
-  anything with `role="dialog"`, and `ContextMenu` with `ContextMenuItem` / `ContextMenuDivider` /
-  `ContextMenuSubmenu` for menus. When none fits, add the variant or prop to the primitive and its story;
+- **Shared primitives before raw elements**: controls go through the primitives in `src/lib/components/`:
+  `Button` for text buttons, `IconActionButton` for icon-only ones, `LinkButton` for inline text actions,
+  `Toggle`, `SegmentedToggle`, `HeartToggle`, `Input`, `Select`, `Listbox`, `ChipInput` / `PlainChipInput`,
+  `TickedRangeSlider` and `FormField` for forms, `Modal` / `ConfirmDialog` for modal dialogs, and
+  `ContextMenu` with `ContextMenuItem` / `ContextMenuDivider` / `ContextMenuSubmenu` for menus. When none
+  fits, add the variant or prop to the primitive and its Storybook story;
   a local copy of a primitive's class string is the smell. A raw `<button>` or `<input>` is right only for
   a real one-off: a card, row or tile that is itself the hit area, a canvas-like control (heatmap cell,
   scrubber, resize handle, colour swatch), or the element inside a primitive. Audit and follow-ups: #2610.
