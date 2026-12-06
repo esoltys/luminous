@@ -16,10 +16,10 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   `Toggle`, `SegmentedToggle`, `HeartToggle`, `Input`, `Select`, `Listbox`, `ChipInput` / `PlainChipInput`,
   `TickedRangeSlider` and `FormField` for forms, `Modal` / `ConfirmDialog` for modal dialogs, and
   `ContextMenu` with `ContextMenuItem` / `ContextMenuDivider` / `ContextMenuSubmenu` for menus. When none
-  fits, add the variant or prop to the primitive and its Storybook story;
-  a local copy of a primitive's class string is the smell. A raw `<button>` or `<input>` is right only for
-  a real one-off: a card, row or tile that is itself the hit area, a canvas-like control (heatmap cell,
-  scrubber, resize handle, colour swatch), or the element inside a primitive. Audit and follow-ups: #2610.
+  fits, add the variant or prop to the primitive and its Storybook story; a local copy of a primitive's
+  class string is the smell. A raw `<button>` or `<input>` is right only for a real one-off: a card, row or
+  tile that is itself the hit area, a canvas-like control (heatmap cell, scrubber, resize handle, colour
+  swatch), or the element inside a primitive. Audit and follow-ups: #2610.
 
 - **Toast persistence**: Toasts must never auto-dismiss unless an explicit `durationMs` is passed by the
   caller. By default, toasts stay visible until the user clicks the `X` button. The user can override

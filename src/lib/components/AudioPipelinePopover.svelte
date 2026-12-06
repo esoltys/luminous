@@ -147,6 +147,7 @@
 </script>
 
 {#if isOpen}
+  <!-- A non-modal dialog: the page stays usable and focus isn't trapped, so no aria-modal. -->
   <div
     use:portal
     bind:this={popoverEl}
