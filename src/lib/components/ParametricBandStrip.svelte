@@ -111,8 +111,8 @@
 
   <div class="max-h-72 overflow-y-auto flex flex-col gap-1" bind:this={list}>
     {#each bands as band, idx (idx)}
-      <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <!-- svelte-ignore a11y_click_events_have_key_events — a click selects the row; focusing any of its fields selects it too -->
+      <!-- svelte-ignore a11y_no_static_element_interactions — a click selects the row; focusing any of its fields selects it too -->
       <div
         data-row={idx}
         class="grid grid-cols-[1.5rem_minmax(6rem,1.4fr)_repeat(3,minmax(4rem,1fr))_auto_auto] gap-2 items-center rounded-lg px-2 py-1.5 border

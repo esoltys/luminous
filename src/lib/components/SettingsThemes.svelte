@@ -198,8 +198,8 @@
       <div class="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         {#each DYNAMIC_THEMES as theme}
           {@const previewColors = getPreviewColors(theme)}
-          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2629 -->
+          <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2629 -->
           <div
             onclick={() => themeStore.setTheme(theme.id)}
             role="button"
@@ -378,8 +378,8 @@
         </div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
           {#each themeStore.customThemes as theme}
-            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2629 -->
+            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2629 -->
             <div
               onclick={() => themeStore.setTheme(theme.id)}
               role="button"

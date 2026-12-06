@@ -532,7 +532,7 @@
             {:else}
               {@const item = row.item}
               {@const playing = isPlayingItem(item)}
-              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
               <div
                 data-audio-issue-row="true"
                 data-key={row.key}

@@ -42,8 +42,8 @@
 >
   {#each sortedLanguages as item (item.code)}
     {@const displayName = getLanguageDisplayName(item.code)}
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
+    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
     <div
       onclick={() => onOpenLanguage(item.code)}
       class="group rounded-lg bg-brand-sidebar border border-brand-border/60 hover:border-brand-accent/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 cursor-pointer overflow-hidden select-none"

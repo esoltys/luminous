@@ -209,7 +209,7 @@
         <!-- [role=button] cards (ArtistCard) would otherwise show app.css's default arrow instead of
              this wrapper's grab cursor. :first-child stretches the card/row to the grid row height
              without affecting the optional dragOverIndex overlay. -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
         <div
           data-pinned-index={index}
           onpointerdown={(e) => handleCardPointerDown(e, index)}

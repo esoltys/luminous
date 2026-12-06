@@ -68,7 +68,7 @@
   };
 </script>
 
-<!-- svelte-ignore a11y_autofocus -->
+<!-- svelte-ignore a11y_autofocus — off unless a caller opts in, e.g. a dialog's first field -->
 <input
   {id}
   {name}

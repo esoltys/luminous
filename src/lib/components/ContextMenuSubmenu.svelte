@@ -86,7 +86,7 @@
 
 <svelte:window onscrollcapture={handleScroll} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2627 -->
 <div bind:this={triggerEl} onmouseenter={open} onmouseleave={scheduleClose}>
   <button
     type="button"

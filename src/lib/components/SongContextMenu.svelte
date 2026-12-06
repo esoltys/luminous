@@ -628,7 +628,7 @@
 
     {#if trailing}
       <ContextMenuDivider />
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2627 -->
       <div>{@render trailing()}</div>
     {/if}
   </ContextMenu>

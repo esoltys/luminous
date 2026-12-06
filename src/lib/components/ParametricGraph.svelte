@@ -247,7 +247,7 @@
     dir="ltr"
     class="bg-brand-main border border-brand-border rounded-xl p-3 pl-9 pb-6 relative select-none"
   >
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions — double-click adds a band; the Add band button is the keyboard path -->
     <div
       class="relative h-56 md:h-64"
       bind:this={plot}

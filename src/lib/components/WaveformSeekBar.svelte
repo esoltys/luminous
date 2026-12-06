@@ -432,7 +432,7 @@
 
 <svelte:window onmouseup={handleMouseUp} onmousemove={handleMouseMove} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2641 -->
 <div
   bind:this={containerEl}
   onmousedown={handleMouseDown}

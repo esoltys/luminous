@@ -573,8 +573,8 @@
           <div class="flex flex-col gap-6 @3xl:gap-8 pb-32">
             {#each parsedLines as line, idx}
               {@const isActive = idx === activeLineIndex}
-              <!-- svelte-ignore a11y_click_events_have_key_events -->
-              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+              <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2642 -->
+              <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2642 -->
               <p
                 data-index={idx}
                 dir="auto"

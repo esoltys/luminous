@@ -682,7 +682,7 @@
 {#snippet row_(row: RadioTableRow, displayIndex: number)}
   {@const disabled = rowDisabled(row)}
   {@const playing = rowIsPlaying(row)}
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
   <div
     data-radio-row="true"
     data-station-uuid={row.station.stationuuid}

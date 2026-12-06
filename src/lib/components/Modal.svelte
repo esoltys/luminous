@@ -37,16 +37,16 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<!-- svelte-ignore a11y_click_events_have_key_events -->
+<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2624 -->
+<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2624 -->
 <div
   use:portal
   role="presentation"
   class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim select-none"
   onclick={closeOnBackdropClick ? onClose : undefined}
 >
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2624 -->
+  <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2624 -->
   <div
     role="dialog"
     aria-modal="true"

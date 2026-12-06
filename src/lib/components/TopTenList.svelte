@@ -380,9 +380,9 @@
               onclick={() => openItem(item)}
             />
           {:else if kind === "song"}
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
+            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2639 -->
             <div
               role="button"
               tabindex="0"
@@ -448,9 +448,9 @@
             </div>
           {:else}
             <!-- genre -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
+            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2639 -->
             <div
               role="button"
               tabindex="0"

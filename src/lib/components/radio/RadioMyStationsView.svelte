@@ -159,7 +159,7 @@
         {#snippet children(mode)}
           {@const rows = mode === "rows"}
           {#each radioStore.savedStations as station, index (station.stationuuid)}
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
             <div
               data-saved-station-index={index}
               onpointerdown={(e) => handleStationPointerDown(e, index)}

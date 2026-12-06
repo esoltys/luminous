@@ -196,8 +196,8 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if isOpen}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2625 -->
+  <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2625 -->
   <div
     use:portal
     class="fixed inset-0 z-50 flex items-center justify-center modal-scrim p-3 sm:p-4 overflow-y-auto"

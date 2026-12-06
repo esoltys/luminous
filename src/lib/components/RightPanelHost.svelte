@@ -167,8 +167,8 @@
 </script>
 
 {#snippet resizeHandle()}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex — focusable separator with arrow-key resizing (ARIA separator pattern), which Svelte counts as non-interactive -->
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions — focusable separator with arrow-key resizing (ARIA separator pattern), which Svelte counts as non-interactive -->
   <div
     role="separator"
     aria-valuenow={layout.rightPanelWidth}
