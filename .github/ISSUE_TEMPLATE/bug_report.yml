@@ -1,4 +1,4 @@
-name: 🐛 Bug Report
+name: Bug Report
 description: Report something that isn't working as expected in Luminous.
 title: "Bug: "
 labels: ["bug", "user request"]
