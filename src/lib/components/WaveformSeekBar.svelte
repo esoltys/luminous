@@ -147,9 +147,9 @@
     const progressPct = playerStore.positionNanosec / songLength;
 
     const colors = themeStore.resolvedColors;
-    const accentColor = colors["color-accent"] || "#4f5bd5";
-    const hoverColor = colors["color-accent-hover"] || "#626fe8";
-    const borderCol = colors["color-border"] || "#374151";
+    const accentColor = colors["color-accent"];
+    const hoverColor = colors["color-accent-hover"];
+    const borderCol = colors["color-border"];
 
     if (prefs.seekBarMode === "bands") {
       drawBands(ctx, width, height, progressPct, accentColor);
@@ -200,7 +200,7 @@
     gradPlayed.addColorStop(0, accentColor);
     gradPlayed.addColorStop(1, hoverColor);
 
-    const textSecCol = themeStore.resolvedColors["color-text-secondary"] || "#9ca3af";
+    const textSecCol = themeStore.resolvedColors["color-text-secondary"];
 
     for (let i = 0; i < numBars; i++) {
       let val: number;

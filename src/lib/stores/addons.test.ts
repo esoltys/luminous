@@ -98,6 +98,20 @@ describe("ThemeStore with add-ons", () => {
     expect(theme.activeAddon?.id).toBe(FIXTURE.id);
   });
 
+  it("fills colours an add-on's manifest leaves out or blank from the default palette", async () => {
+    const partial: AddonTheme = {
+      ...FIXTURE,
+      colors: { "color-accent": "#12ab34", "color-border": " " } as AddonTheme["colors"],
+    };
+    addons.register(partial);
+    addons.applyEvent({ id: partial.id, state: "owned" });
+    await theme.setTheme(partial.id);
+    expect(theme.resolvedColors).toEqual({
+      ...LUMINOUS_DARK_COLORS,
+      "color-accent": "#12ab34",
+    });
+  });
+
   it("keeps a persisted add-on id pending, then applies it once owned", async () => {
     vi.mocked(invoke).mockResolvedValueOnce({ active_theme_id: FIXTURE.id } as never);
     await theme.init();

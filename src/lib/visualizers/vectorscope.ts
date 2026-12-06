@@ -52,12 +52,12 @@ interface ScopePalette {
 }
 
 function buildPalette(colors: ThemeColors, surface: "bg-main" | "bg-playerbar"): ScopePalette {
-  const bg = colors[surface] || colors["bg-main"] || "#191918";
+  const bg = colors[surface];
   return {
-    trace: clampForContrast(colors["color-accent"] || "#4f5bd5", bg, 3.0),
-    text: colors["color-text-primary"] || "#f5f5f4",
-    muted: clampForContrast(colors["color-text-secondary"] || "#a8a29e", bg, 4.5),
-    grid: colors["color-border"] || "#3f3f46",
+    trace: clampForContrast(colors["color-accent"], bg, 3.0),
+    text: colors["color-text-primary"],
+    muted: clampForContrast(colors["color-text-secondary"], bg, 4.5),
+    grid: colors["color-border"],
     warn: clampForContrast(OUT_OF_PHASE_RED, bg, 3.0),
   };
 }

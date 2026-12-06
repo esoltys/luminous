@@ -169,26 +169,14 @@ function voxelRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${Number(Math.min(1, alpha).toFixed(3))})`;
 }
 
-/** Opacity of an unlit cell over `bg-main`, by theme polarity. */
-function unlitAlpha(colors: ThemeColors): number {
-  return isLightColor(colors["bg-main"] || "#191918") ? 0.13 : 0.1;
-}
-
-/** The colour unlit cells are drawn in: the theme's border, or failing that its accent. */
-function unlitBase(colors: ThemeColors): string {
-  const bgMain = colors["bg-main"] || "#191918";
-  return (
-    colors["color-border"] || clampForContrast(colors["color-accent"] || "#4f5bd5", bgMain, 3.0)
-  );
-}
-
 /**
  * The fill of an unlit LED cell, shared by the voxel presets so their matrix housings match:
  * the theme's border colour, faint against `bg-main`. `strength` scales its opacity, e.g. for
  * cells a shade deeper than the housing.
  */
 export function voxelUnlitCellColor(colors: ThemeColors, strength = 1): string {
-  return voxelRgba(unlitBase(colors), unlitAlpha(colors) * strength);
+  const alpha = isLightColor(colors["bg-main"]) ? 0.13 : 0.1;
+  return voxelRgba(colors["color-border"], alpha * strength);
 }
 
 /**
