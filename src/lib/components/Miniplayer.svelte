@@ -2,7 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
   import { playerStore } from "../stores/player.svelte";
-  import { setVolumeFromSlider, volumeSliderBackground } from "../volumeSlider";
+  import { setVolumeFromSlider, volumeSliderFill } from "../volumeSlider";
   import { collectionStore } from "../stores/collection.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { themeStore } from "../stores/theme.svelte";
@@ -64,9 +64,7 @@
 
   // Volume slider gradient style (mirrors PlayerBar.svelte's volume control)
   let volumePercent = $derived(playerStore.volume * 100);
-  let volumeSliderStyle = $derived(
-    volumeSliderBackground(playerStore.volume, playerStore.volumeSafety),
-  );
+  let volumeSliderStyle = $derived(volumeSliderFill(playerStore.volume, playerStore.volumeSafety));
 
   function handleVolumeChange(e: Event) {
     setVolumeFromSlider(e.target as HTMLInputElement);
@@ -479,7 +477,7 @@
             onchange={releaseVolumeFocus}
             onpointerup={releaseVolumeFocus}
             onkeyup={releaseVolumeFocus}
-            class="volume-slider w-14 h-1 rounded-lg outline-none"
+            class="volume-slider range-fill w-14 h-1 rounded-lg outline-none"
             style={volumeSliderStyle}
             aria-label={i18n.t("playerBar.volumeSlider")}
             title={i18n.t("playerBar.volumeWithValue", { value: Math.round(volumePercent) })}
@@ -789,7 +787,7 @@
             onchange={releaseVolumeFocus}
             onpointerup={releaseVolumeFocus}
             onkeyup={releaseVolumeFocus}
-            class="volume-slider w-14 h-1 rounded-lg outline-none"
+            class="volume-slider range-fill w-14 h-1 rounded-lg outline-none"
             style={volumeSliderStyle}
             aria-label={i18n.t("playerBar.volumeSlider")}
             title={i18n.t("playerBar.volumeWithValue", { value: Math.round(volumePercent) })}

@@ -32,6 +32,27 @@ export function inlineResizeDelta(
 }
 
 /**
+ * Which way an arrow key moves a slider's value: `1` toward the maximum, `-1` toward the
+ * minimum, `0` for any other key. Up always raises; Right raises in a left-to-right layout
+ * and Left in a right-to-left one, where the browser mirrors a native slider, so custom
+ * sliders and dials step the way native ones do.
+ */
+export function sliderArrowDirection(key: string, rtl: boolean): -1 | 0 | 1 {
+  switch (key) {
+    case "ArrowUp":
+      return 1;
+    case "ArrowDown":
+      return -1;
+    case "ArrowRight":
+      return rtl ? -1 : 1;
+    case "ArrowLeft":
+      return rtl ? 1 : -1;
+    default:
+      return 0;
+  }
+}
+
+/**
  * Signed width step (in px) for a horizontal `ArrowLeft`/`ArrowRight` key press, or `0`
  * for any other key. Keeps keyboard resize handlers aligned with `inlineResizeDelta`.
  */

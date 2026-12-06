@@ -75,14 +75,14 @@
     </button>
     <input
       type="range"
-      class="speed-slider flex-1 h-1 rounded-lg outline-none"
+      class="speed-slider range-fill flex-1 h-1 rounded-lg outline-none"
       min={PLAYBACK_SPEED_MIN}
       max={PLAYBACK_SPEED_MAX}
       step={PLAYBACK_SPEED_STEP}
       value={shown}
       oninput={handleInput}
       onchange={handleChange}
-      style="background: linear-gradient(to right, var(--color-accent) {fillPercent}%, var(--color-border) {fillPercent}%)"
+      style="--range-value: {fillPercent}%"
       aria-label={i18n.t("playerBar.playbackSpeedSlider")}
     />
     <button

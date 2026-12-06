@@ -1,7 +1,8 @@
 <!-- Horizontal range slider with accent active fill and aligned numeric ticks.
      Uses one-way `value` so off-grid backend values (e.g. an imported -3.78 dB preamp) are not
-     snapped on mount by the browser's `step` attribute, and fixes `dir="ltr"` so the gradient
-     fill, thumb position, and percentage tick marks always agree in RTL locales. -->
+     snapped on mount by the browser's `step` attribute. It follows the page's direction like a
+     native slider: in a right-to-left locale the minimum is at the right, and the fill
+     (`range-fill`) and the ticks (placed from the inline start) mirror with the thumb. -->
 <script lang="ts">
   interface Props {
     id?: string;
@@ -35,17 +36,14 @@
     class: className = "",
   }: Props = $props();
 
-  let fillStyle = $derived.by(() => {
-    const pct = ((value - min) / (max - min)) * 100;
-    return `background: linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`;
-  });
+  let fillPercent = $derived(((value - min) / (max - min)) * 100);
 
   let ticks = $derived(
     Array.from({ length: tickCount + 1 }, (_, i) => min + ((max - min) * i) / tickCount),
   );
 </script>
 
-<div dir="ltr" class="flex flex-col {className}">
+<div class="flex flex-col {className}">
   <input
     {id}
     type="range"
@@ -55,8 +53,8 @@
     {value}
     oninput={(e) => oninput?.(Number(e.currentTarget.value))}
     onchange={(e) => onchange?.(Number(e.currentTarget.value))}
-    class="themed-range w-full h-1.5 rounded-lg"
-    style={fillStyle}
+    class="themed-range range-fill w-full h-1.5 rounded-lg"
+    style="--range-value: {fillPercent}%"
   />
   <!-- px-[7px] aligns tick percentages with the 14px slider thumb center at min/max. -->
   <div class="px-[7px]">
@@ -66,11 +64,12 @@
     >
       {#each ticks as val (val)}
         <div
-          class="absolute top-0 flex flex-col items-center -translate-x-1/2"
-          style="left: {((val - min) / (max - min)) * 100}%"
+          class="absolute top-0 flex flex-col items-center -translate-x-1/2 rtl:translate-x-1/2"
+          style="inset-inline-start: {((val - min) / (max - min)) * 100}%"
         >
           <div class="h-1 w-[1px] bg-brand-border {tickBarClass}"></div>
-          <span class={tickLabelClass}>{formatTick(val)}</span>
+          <!-- A signed number reads left to right in every locale ("-12", not "12-"). -->
+          <span dir="ltr" class={tickLabelClass}>{formatTick(val)}</span>
         </div>
       {/each}
     </div>
