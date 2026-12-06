@@ -26,11 +26,8 @@
   import WalkthroughOverlay from "../lib/components/WalkthroughOverlay.svelte";
   import WelcomeScreen from "../lib/components/WelcomeScreen.svelte";
   import ConfirmDialog from "../lib/components/ConfirmDialog.svelte";
-  import {
-    IconContext,
-    MusicNotesIcon as Music,
-    CloudArrowUpIcon as UploadCloud,
-  } from "phosphor-svelte";
+  import IconDefaults from "../lib/components/IconDefaults.svelte";
+  import { MusicNotesIcon as Music, CloudArrowUpIcon as UploadCloud } from "phosphor-svelte";
 
   import { i18n } from "../lib/stores/i18n.svelte";
   import { toastStore } from "../lib/stores/toast.svelte";
@@ -440,7 +437,7 @@
   }
 </script>
 
-<IconContext values={{ weight: "duotone" }}>
+<IconDefaults>
   <!-- The shell fills the window exactly and never scrolls; panes scroll in their own
        containers. overflow-clip rather than overflow-hidden: a hidden box is still a scroll
        container, so scrollIntoView can scroll it when an inner list can't scroll far enough,
@@ -716,7 +713,7 @@
 
   <Toast />
   <SongDragGhost />
-</IconContext>
+</IconDefaults>
 
 <style>
   .immersive-ambient :global(svg) {
