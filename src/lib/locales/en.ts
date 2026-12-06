@@ -419,7 +419,7 @@ export const en = {
     createSmartPlaylistFromSearch: "Create Smart Playlist from Search",
     createSmartPlaylistFromSearchHint: "Pre-fill builder with rules from active search query",
     openBuilder: "Open Builder →",
-    filterSyntaxHint: "💡 Filter Syntax Hint",
+    filterSyntaxHint: "Filter Syntax Hint",
     filterFieldsLabel: "Fields:",
     filterOperatorsLabel: "Operators:",
     removeRecentSearchTooltip: "Remove from recent searches",
@@ -2044,7 +2044,7 @@ export const en = {
     suppressSameAlbumHint: "Skip auto-crossfade between consecutive songs from the same album",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "System",
     "ruby-red": "Ruby Red",
     "nordic-blue": "Nordic Blue",
@@ -2381,8 +2381,8 @@ export const en = {
     typeDevicesHint: "Sync results, ejected devices and changes to what syncs",
     typePlayback: "Playback and audio output",
     typePlaybackHint: "Audio output switching to another device or mode, and switching back",
-    typeCelebrations: "Milestones and celebrations",
-    typeCelebrationsHint: "Library milestones, finished playlists and other celebrations",
+    typeCelebrations: "Welcome and what's new",
+    typeCelebrationsHint: "The welcome on first launch and the note after Luminous updates",
     batchWaitLabel: "How often to show {type}",
     batchWaitNone: "Show right away",
     batchWait10s: "Group every 10 seconds",
@@ -2921,11 +2921,6 @@ export const en = {
   celebrations: {
     firstLaunch: "Welcome to Luminous v{version}!",
     newVersion: "Luminous has been updated!",
-    milestone: {
-      one: "{count} song in your library!",
-      other: "{count} songs in your library!",
-    },
-    firstFolder: "First music folder added!",
     playlistCreated: 'Playlist "{name}" created',
   },
   dragDrop: {

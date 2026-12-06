@@ -418,7 +418,7 @@ export const hi = {
     createSmartPlaylistFromSearch: "खोज से स्मार्ट प्लेलिस्ट बनाएँ",
     createSmartPlaylistFromSearchHint: "सक्रिय खोज क्वेरी के नियमों से बिल्डर पहले से भरें",
     openBuilder: "बिल्डर खोलें →",
-    filterSyntaxHint: "💡 फ़िल्टर सिंटैक्स संकेत",
+    filterSyntaxHint: "फ़िल्टर सिंटैक्स संकेत",
     filterFieldsLabel: "फ़ील्ड:",
     filterOperatorsLabel: "ऑपरेटर:",
     removeRecentSearchTooltip: "हाल की खोजों से हटाएँ",
@@ -2020,7 +2020,7 @@ export const hi = {
     suppressSameAlbumHint: "एक ही एल्बम के लगातार गीतों के बीच ऑटो-क्रॉसफ़ेड छोड़ें",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "सिस्टम",
     "ruby-red": "रूबी लाल",
     "nordic-blue": "नॉर्डिक नीला",
@@ -2357,8 +2357,8 @@ export const hi = {
     typeDevicesHint: "सिंक परिणाम, इजेक्ट किए गए डिवाइस और सिंक सामग्री में परिवर्तन",
     typePlayback: "प्लेबैक और ऑडियो आउटपुट",
     typePlaybackHint: "ऑडियो आउटपुट का दूसरे डिवाइस या मोड पर स्विच होना और वापस आना",
-    typeCelebrations: "मील के पत्थर और उत्सव",
-    typeCelebrationsHint: "लाइब्रेरी मील के पत्थर, पूरी हुई प्लेलिस्ट और अन्य उपलब्धियाँ",
+    typeCelebrations: "स्वागत और नया क्या है",
+    typeCelebrationsHint: "पहली बार खोलने पर स्वागत संदेश और Luminous अपडेट होने के बाद की सूचना",
     batchWaitLabel: "{type} कितनी बार दिखाएँ",
     batchWaitNone: "तुरंत दिखाएँ",
     batchWait10s: "हर 10 सेकंड में समूहीकृत करें",
@@ -2893,11 +2893,6 @@ export const hi = {
   celebrations: {
     firstLaunch: "Luminous v{version} में आपका स्वागत है!",
     newVersion: "Luminous अपडेट हो गया है!",
-    milestone: {
-      one: "आपकी लाइब्रेरी में {count} गीत!",
-      other: "आपकी लाइब्रेरी में {count} गीत!",
-    },
-    firstFolder: "पहला संगीत फ़ोल्डर जोड़ा गया!",
     playlistCreated: 'प्लेलिस्ट "{name}" बनाई गई',
   },
   dragDrop: {

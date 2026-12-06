@@ -71,18 +71,14 @@ export function buildVoxelThemePalette(
   trackAccent?: string | null,
   surface: "bg-main" | "bg-playerbar" = "bg-main",
 ): VoxelThemePalette {
-  const surfaceBg = colors[surface] || colors["bg-main"] || "#191918";
+  const surfaceBg = colors[surface];
   const isLight = isLightColor(surfaceBg);
 
-  const safeAccentHex = clampForContrast(colors["color-accent"] || "#4f5bd5", surfaceBg, 3.0);
-  const safeHoverHex = clampForContrast(
-    colors["color-accent-hover"] || safeAccentHex,
-    surfaceBg,
-    3.0,
-  );
+  const safeAccentHex = clampForContrast(colors["color-accent"], surfaceBg, 3.0);
+  const safeHoverHex = clampForContrast(colors["color-accent-hover"], surfaceBg, 3.0);
   const blendedHoverHex = voxelTrackHighlight(safeHoverHex, surfaceBg, trackAccent, 0.55);
-  const textPrimaryHex = colors["color-text-primary"] || (isLight ? "#16181d" : "#f1f3f8");
-  const borderHex = colors["color-border"] || safeAccentHex;
+  const textPrimaryHex = colors["color-text-primary"];
+  const borderHex = colors["color-border"];
 
   const accentRgb = hexToRgb(safeAccentHex);
   const hoverRgb = hexToRgb(blendedHoverHex);

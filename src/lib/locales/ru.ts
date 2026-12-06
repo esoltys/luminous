@@ -489,7 +489,7 @@ export const ru = {
     createSmartPlaylistFromSearchHint:
       "Заполнить конструктор правилами из активного поискового запроса",
     openBuilder: "Открыть конструктор →",
-    filterSyntaxHint: "💡 Подсказка по синтаксису фильтров",
+    filterSyntaxHint: "Подсказка по синтаксису фильтров",
     filterFieldsLabel: "Поля:",
     filterOperatorsLabel: "Операторы:",
     removeRecentSearchTooltip: "Удалить из недавних запросов",
@@ -2235,7 +2235,7 @@ export const ru = {
       "Не применять автоматический плавный переход между подряд идущими песнями одного альбома",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "Системная",
     "ruby-red": "Рубиновый",
     "nordic-blue": "Северный синий",
@@ -2587,8 +2587,8 @@ export const ru = {
       "Итоги синхронизации, извлечённые устройства и изменения в составе синхронизации",
     typePlayback: "Воспроизведение и аудиовыход",
     typePlaybackHint: "Переключение аудиовыхода на другое устройство или режим и обратно",
-    typeCelebrations: "Достижения и праздники",
-    typeCelebrationsHint: "Достижения библиотеки, завершённые плейлисты и другие праздники",
+    typeCelebrations: "Приветствие и новости",
+    typeCelebrationsHint: "Приветствие при первом запуске и уведомление после обновления Luminous",
     batchWaitLabel: "Как часто показывать: {type}",
     batchWaitNone: "Показывать сразу",
     batchWait10s: "Группировать каждые 10 секунд",
@@ -3177,13 +3177,6 @@ export const ru = {
   celebrations: {
     firstLaunch: "Добро пожаловать в Luminous v{version}!",
     newVersion: "Luminous обновлён!",
-    milestone: {
-      one: "{count} песня в вашей библиотеке!",
-      few: "{count} песни в вашей библиотеке!",
-      many: "{count} песен в вашей библиотеке!",
-      other: "{count} песни в вашей библиотеке!",
-    },
-    firstFolder: "Первая папка с музыкой добавлена!",
     playlistCreated: "Список воспроизведения «{name}» создан",
   },
   dragDrop: {

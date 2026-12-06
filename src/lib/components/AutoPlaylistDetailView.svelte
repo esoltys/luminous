@@ -277,6 +277,13 @@
     if (kind !== "genre" || !selector) return undefined;
     return resolveGenreColorIndex(tagsStore.hierarchy, selector);
   });
+  /** The genre's palette colour, or plain green for a genre the hierarchy doesn't know. */
+  let genreColor = $derived(
+    genreColorIndex !== undefined ? genreColorHsl(genreColorIndex) : "#4ade80",
+  );
+  let genreTintStyle = $derived(
+    `background-image: linear-gradient(to bottom right, color-mix(in srgb, ${genreColor} 25%, transparent), color-mix(in srgb, ${genreColor} 15%, transparent)); border-color: color-mix(in srgb, ${genreColor} 30%, transparent);`,
+  );
 
   $effect(() => {
     // Both hierarchy and artist tags are needed for either kind, not just
@@ -898,15 +905,13 @@
           {#if kind === "genre" && topCovers.length > 0}
             <div
               class="h-full p-3.5 bg-brand-main flex items-center justify-center overflow-hidden border relative"
-              style={genreColorIndex !== undefined
-                ? `background-image: linear-gradient(to bottom right, color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 25%, transparent), color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 15%, transparent)); border-color: color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 30%, transparent); box-shadow: 0 0 28px 3px color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 40%, transparent);`
-                : "background-image: linear-gradient(to bottom right, rgb(22 163 74 / 0.25), rgb(74 222 128 / 0.15)); border-color: rgb(74 222 128 / 0.3); box-shadow: 0 0 28px 3px rgb(74 222 128 / 0.4);"}
+              style={genreTintStyle}
             >
               <CoverMosaic covers={topCovers} sizeClass="h-full" />
             </div>
           {:else if kind === "no_genre" && topCovers.length > 0}
             <div
-              class="h-full p-3.5 bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20 shadow-[0_0_28px_3px_rgba(100,116,139,0.3)] relative"
+              class="h-full p-3.5 bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20 relative"
             >
               <CoverMosaic covers={topCovers} sizeClass="h-full" />
             </div>
@@ -918,7 +923,7 @@
             </div>
           {:else if kind === "no_genre"}
             <div
-              class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20 shadow-[0_0_28px_3px_rgba(100,116,139,0.3)]"
+              class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20"
             >
               <Music class="w-16 h-16 text-slate-300" />
             </div>
@@ -931,16 +936,9 @@
           {:else}
             <div
               class="w-full h-full bg-brand-main flex items-center justify-center overflow-hidden border"
-              style={genreColorIndex !== undefined
-                ? `background-image: linear-gradient(to bottom right, color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 25%, transparent), color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 15%, transparent)); border-color: color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 30%, transparent); box-shadow: 0 0 28px 3px color-mix(in srgb, ${genreColorHsl(genreColorIndex)} 40%, transparent);`
-                : "background-image: linear-gradient(to bottom right, rgb(22 163 74 / 0.25), rgb(74 222 128 / 0.15)); border-color: rgb(74 222 128 / 0.3); box-shadow: 0 0 28px 3px rgb(74 222 128 / 0.4);"}
+              style={genreTintStyle}
             >
-              <Tag
-                class="w-16 h-16"
-                style={genreColorIndex !== undefined
-                  ? `color: ${genreColorHsl(genreColorIndex)}`
-                  : "color: #4ADE80"}
-              />
+              <Tag class="w-16 h-16" style="color: {genreColor}" />
             </div>
           {/if}
         </div>

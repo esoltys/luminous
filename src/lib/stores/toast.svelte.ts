@@ -5,7 +5,7 @@ import { i18n } from "./i18n.svelte";
 type ToastVariant = "info" | "error" | "success" | "milestone" | "warning" | "task";
 
 /** Icon shown on a milestone toast; `sparkle` when none is given. */
-type MilestoneIcon = "flag" | "star" | "sparkle";
+type MilestoneIcon = "star" | "sparkle";
 
 /**
  * What a notification is about, as the user sees it: the unit they can turn off or
@@ -530,7 +530,7 @@ class ToastStore {
     return this.confirmations.show(...args);
   }
 
-  /** Show a milestone-tier celebration toast with the icon that suits the moment. */
+  /** Show the welcome on first launch or the note after an update, with the icon that suits it. */
   celebrate(text: string, icon: MilestoneIcon, url?: string) {
     return this.add("celebrations", { text, variant: "milestone", url, milestoneIcon: icon });
   }

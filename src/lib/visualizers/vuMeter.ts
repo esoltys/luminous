@@ -62,7 +62,7 @@ interface VuPalette {
 }
 
 function buildPalette(colors: ThemeColors): VuPalette {
-  const accent = colors["color-accent"] || "#8b5cf6";
+  const accent = colors["color-accent"];
   return {
     face: mixHex("#d9dbd6", accent, 0.1),
     ink: "#2b2c2a",

@@ -434,7 +434,7 @@ export const de = {
     createSmartPlaylistFromSearchHint:
       "Den Editor mit den Regeln der aktuellen Suchanfrage vorbefüllen",
     openBuilder: "Editor öffnen →",
-    filterSyntaxHint: "💡 Hinweis zur Filtersyntax",
+    filterSyntaxHint: "Hinweis zur Filtersyntax",
     filterFieldsLabel: "Felder:",
     filterOperatorsLabel: "Operatoren:",
     removeRecentSearchTooltip: "Aus letzten Suchen entfernen",
@@ -2110,7 +2110,7 @@ export const de = {
       "Automatisches Überblenden zwischen aufeinanderfolgenden Titeln desselben Albums überspringen",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "System",
     "ruby-red": "Rubinrot",
     "nordic-blue": "Nordisches Blau",
@@ -2457,8 +2457,9 @@ export const de = {
     typePlayback: "Wiedergabe und Audioausgabe",
     typePlaybackHint:
       "Wechsel der Audioausgabe zu einem anderen Gerät oder Modus und wieder zurück",
-    typeCelebrations: "Meilensteine und Feiern",
-    typeCelebrationsHint: "Mediathek-Meilensteine, beendete Wiedergabelisten und andere Feiern",
+    typeCelebrations: "Willkommen und Neuigkeiten",
+    typeCelebrationsHint:
+      "Die Begrüßung beim ersten Start und der Hinweis nach einem Update von Luminous",
     batchWaitLabel: "Wie oft {type} angezeigt werden",
     batchWaitNone: "Sofort anzeigen",
     batchWait10s: "Alle 10 Sekunden bündeln",
@@ -3011,11 +3012,6 @@ export const de = {
   celebrations: {
     firstLaunch: "Willkommen bei Luminous v{version}!",
     newVersion: "Luminous wurde aktualisiert!",
-    milestone: {
-      one: "{count} Titel in deiner Mediathek!",
-      other: "{count} Titel in deiner Mediathek!",
-    },
-    firstFolder: "Erster Musikordner hinzugefügt!",
     playlistCreated: "Wiedergabeliste „{name}“ erstellt",
   },
   dragDrop: {
