@@ -224,9 +224,11 @@
  * Not used while WebKitGTK's GPU rendering is disabled (by env var), where
  * View Transitions crash it (ThemeStore.gpuCompositing).
  * `pointer-events: none` lets input reach the live page during the fade in
- * Chromium.
+ * Chromium. .theme-instant turns the morph off for a single write: the first
+ * paint and changes under reduced motion apply at once.
  */
-:root.theme-vt {
+:root.theme-vt,
+:root.theme-instant {
   transition: none;
 }
 
