@@ -109,9 +109,6 @@ export interface VisibleColumns {
  */
 type ColumnWidths = Partial<Record<keyof VisibleColumns, number>>;
 
-/** Song-count milestones that trigger Milestone-tier celebrations. */
-const MILESTONE_THRESHOLDS = [100, 500, 1000, 2500, 5000, 10000];
-
 /** Fallback for a failed extended-artwork fetch (#98/#759) — an empty result
  * rather than throwing, so callers (cover-stack badge, artist visuals) can
  * treat "scan failed" the same as "nothing found" without their own
@@ -226,8 +223,6 @@ class CollectionStore {
 
   /** Celebration moment states (issue #182) — consumed by Toast and layout. */
   isFirstLaunch = $state<boolean>(false);
-  justAddedFirstFolder = $state<boolean>(false);
-  milestoneReached = $state<number | null>(null);
 
   /** Quarantined mass-removal safeguard incidents (#1582) */
   activeMassRemovalIncident = $state<MassRemovalIncident | null>(null);
@@ -520,21 +515,6 @@ class CollectionStore {
                 },
                 event.payload.external_changes ?? 0,
               );
-            }
-
-            // Milestone detection (#182): check if total_songs just crossed a
-            // threshold. Only fire the highest one crossed (don't stack multiple
-            // milestone toasts if an import jumps past several at once).
-            const newTotal = this.stats.total_songs;
-            const threshold = MILESTONE_THRESHOLDS.findLast(
-              (t) => songCountBeforeRefresh < t && newTotal >= t,
-            );
-            if (threshold !== undefined) {
-              this.milestoneReached = threshold;
-              toastStore.celebrate(i18n.plural("celebrations.milestone", threshold), "flag");
-              setTimeout(() => {
-                this.milestoneReached = null;
-              }, 700);
             }
           });
           this.refreshLibrary();
@@ -1405,22 +1385,8 @@ class CollectionStore {
   }
 
   async addDirectory(path: string) {
-    const wasEmpty = this.directories.length === 0;
     await invoke("add_directory", { path });
     await this.refreshDirectories();
-
-    // First watched folder celebration (#182, New tier).
-    if (wasEmpty && this.directories.length > 0) {
-      this.justAddedFirstFolder = true;
-      toastStore.show(
-        i18n.t("celebrations.firstFolder", {}, "First music folder added!"),
-        "success",
-      );
-      setTimeout(() => {
-        this.justAddedFirstFolder = false;
-      }, 400);
-    }
-
     this.startScan(false, "folder_added");
   }
 

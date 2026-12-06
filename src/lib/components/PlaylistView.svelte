@@ -1026,7 +1026,7 @@
           {#if !windowLayoutStore.isPinnedHeaderCollapsed}
             {#if capabilities.artworkStyle === "queue"}
               <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-brand-accent/25 to-brand-accent/15 items-center justify-center overflow-hidden border border-brand-accent/30 shadow-[0_0_28px_3px] shadow-brand-accent/40"
+                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-brand-accent/25 to-brand-accent/15 items-center justify-center overflow-hidden border border-brand-accent/30"
               >
                 {#key playerStore.currentSong?.id}
                   <div class="w-full h-full" in:fade={{ duration: 200 }}>
@@ -1049,13 +1049,13 @@
               </div>
             {:else if capabilities.artworkStyle === "smart" && topAlbums.length > 0}
               <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30 shadow-[0_0_28px_3px_rgba(245,158,11,0.4)]"
+                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
               >
                 <CoverStack covers={topAlbums} sizeClass="w-[82%] h-[82%]" />
               </div>
             {:else if capabilities.artworkStyle === "smart"}
               <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30 shadow-[0_0_28px_3px_rgba(245,158,11,0.4)]"
+                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
               >
                 <Sparkles class="w-16 h-16 text-[#F59E0B]" />
               </div>

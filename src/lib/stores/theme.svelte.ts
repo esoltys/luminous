@@ -373,7 +373,7 @@ const FOXGLOVE_COLORS: ThemeColors = {
 export const PREDEFINED_THEMES: Theme[] = [
   {
     id: "dynamic-artwork",
-    name: "✨ Luminous",
+    name: "Luminous",
     colors: {
       "bg-main": "var(--color-artwork-primary)",
       "bg-sidebar": "var(--color-artwork-sidebar)",

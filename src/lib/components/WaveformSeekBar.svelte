@@ -147,8 +147,8 @@
     const progressPct = playerStore.positionNanosec / songLength;
 
     const colors = themeStore.resolvedColors;
-    const accentColor = colors["color-accent"] || "#8b5cf6";
-    const hoverColor = colors["color-accent-hover"] || "#a78bfa";
+    const accentColor = colors["color-accent"] || "#4f5bd5";
+    const hoverColor = colors["color-accent-hover"] || "#626fe8";
     const borderCol = colors["color-border"] || "#374151";
 
     if (prefs.seekBarMode === "bands") {

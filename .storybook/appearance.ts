@@ -38,7 +38,7 @@ function resolveThemeValue(value: string): { id: string; scheme?: "light" | "dar
 
 export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
   theme: {
-    description: "Colour theme. Any theme but ✨ Luminous clears the artwork.",
+    description: "Colour theme. Any theme but Luminous clears the artwork.",
     toolbar: {
       title: "Theme",
       icon: "paintbrush",
@@ -56,7 +56,7 @@ export const appearanceGlobalTypes: NonNullable<Preview["globalTypes"]> = {
     },
   },
   artwork: {
-    description: "Album cover ✨ Luminous takes its colours from. Picking one selects ✨ Luminous.",
+    description: "Album cover Luminous takes its colours from. Picking one selects Luminous.",
     toolbar: {
       title: "Artwork",
       icon: "photo",
@@ -109,7 +109,7 @@ export const appearanceInitialGlobals = {
 
 type AppearanceGlobals = typeof appearanceInitialGlobals;
 
-/** The one theme album artwork shows through (✨ Luminous). */
+/** The one theme album artwork shows through (Luminous). */
 const ARTWORK_THEME_ID = "dynamic-artwork";
 
 function updateGlobals(globals: Partial<AppearanceGlobals>) {
@@ -131,8 +131,8 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
   const next = { ...appearanceInitialGlobals, ...globals };
   const changed = (key: keyof AppearanceGlobals) => applied[key] !== next[key];
 
-  // Artwork only shows through ✨ Luminous, so the two controls move together:
-  // picking a cover selects ✨ Luminous, and picking another theme drops the
+  // Artwork only shows through Luminous, so the two controls move together:
+  // picking a cover selects Luminous, and picking another theme drops the
   // cover. Decided by whichever one the user just changed, and written back to
   // the toolbar so it always names what is painted.
   if (changed("artwork") && next.artwork !== "none" && next.theme !== ARTWORK_THEME_ID) {
@@ -155,7 +155,7 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
     await i18n.setLocale(DIRECTION_LOCALES[next.direction as keyof typeof DIRECTION_LOCALES]);
   }
 
-  // Artwork before the theme, so switching to ✨ Luminous paints with it.
+  // Artwork before the theme, so switching to Luminous paints with it.
   if (changed("artwork")) {
     const fixture = ARTWORK_FIXTURES.find((f) => f.id === next.artwork);
     if (fixture) themeStore.applyArtworkColors(buildExtractedColors(fixture.counts));
