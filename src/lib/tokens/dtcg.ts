@@ -18,10 +18,10 @@ const THEME_GROUPS = new Set(["breakpoint", "font", "color"]);
 /** CSS generic font families and vendor keywords, which must not be quoted. */
 const UNQUOTED_FONT = /^(?:-|serif$|sans-serif$|monospace$|cursive$|fantasy$|system-ui$|ui-)/;
 
-export type TokenType = "color" | "dimension" | "fontFamily" | "duration";
+type TokenType = "color" | "dimension" | "fontFamily" | "duration";
 
 /** A minimum contrast ratio a runtime colour keeps against another token. */
-export interface ContrastContract {
+interface ContrastContract {
   minContrast: number;
   /** Dot path of the token it is measured against, e.g. `color.brand.main`. */
   against: string;
