@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Storybook-only panel: the live theme's text colours on bg-main with their
-   * contrast ratios, the cover the ✨ Luminous theme is reading, and two effects
+   * contrast ratios, the cover the Luminous theme is reading, and two effects
    * that change under reduced motion. Colours are read back from the page, so
    * the panel shows what ThemeStore actually painted.
    */

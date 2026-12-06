@@ -439,7 +439,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     createSmartPlaylistFromSearchHint:
       "Pré-remplir le créateur avec les règles de la recherche active",
     openBuilder: "Ouvrir le créateur →",
-    filterSyntaxHint: "💡 Astuce de syntaxe de filtre",
+    filterSyntaxHint: "Astuce de syntaxe de filtre",
     filterFieldsLabel: "Champs :",
     filterOperatorsLabel: "Opérateurs :",
     removeRecentSearchTooltip: "Retirer des recherches récentes",
@@ -2215,7 +2215,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     suppressSameAlbumHint: "Ignorer le fondu enchaîné entre les chansons d'un même album",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "Système",
     "ruby-red": "Rouge rubis",
     "nordic-blue": "Bleu nordique",
@@ -2562,8 +2562,9 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Résultats de synchronisation, appareils éjectés et changements de ce qui est synchronisé",
     typePlayback: "Lecture et sortie audio",
     typePlaybackHint: "Passage de la sortie audio à un autre appareil ou mode, puis retour",
-    typeCelebrations: "Étapes et célébrations",
-    typeCelebrationsHint: "Étapes de la bibliothèque, playlists terminées et autres célébrations",
+    typeCelebrations: "Bienvenue et nouveautés",
+    typeCelebrationsHint:
+      "Le message de bienvenue au premier lancement et l'avis après une mise à jour de Luminous",
     batchWaitLabel: "Fréquence d'affichage : {type}",
     batchWaitNone: "Afficher tout de suite",
     batchWait10s: "Regrouper toutes les 10 secondes",
@@ -3019,11 +3020,6 @@ export const frFR: DeepStringRecord<typeof en> = {
   celebrations: {
     firstLaunch: "Bienvenue dans Luminous v{version} !",
     newVersion: "Luminous a été mis à jour !",
-    milestone: {
-      one: "{count} chanson dans votre bibliothèque !",
-      other: "{count} chansons dans votre bibliothèque !",
-    },
-    firstFolder: "Premier dossier de musique ajouté !",
     playlistCreated: "Liste de lecture « {name} » créée",
   },
   dragDrop: {

@@ -70,8 +70,8 @@ describe("Toast.svelte", () => {
   });
 
   it("shows the icon each celebration asks for, defaulting to the sparkle", () => {
-    toastStore.celebrate("2,500 songs in your library!", "flag");
     toastStore.celebrate("Welcome to Luminous!", "star");
+    toastStore.celebrate("Luminous has been updated", "sparkle");
     toastStore.show("A milestone with no icon", "milestone");
 
     render(Toast);
@@ -79,7 +79,7 @@ describe("Toast.svelte", () => {
     const icons = [...document.querySelectorAll("[data-milestone-icon]")].map((el) =>
       el.getAttribute("data-milestone-icon"),
     );
-    expect(icons).toEqual(["flag", "star", "sparkle"]);
+    expect(icons).toEqual(["star", "sparkle", "sparkle"]);
   });
 
   it("dismisses the toast when clicking the dismiss button", async () => {

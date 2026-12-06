@@ -487,7 +487,7 @@ export const uk = {
     createSmartPlaylistFromSearchHint:
       "Заповнити конструктор правилами з активного пошукового запиту",
     openBuilder: "Відкрити конструктор →",
-    filterSyntaxHint: "💡 Підказка щодо синтаксису фільтрів",
+    filterSyntaxHint: "Підказка щодо синтаксису фільтрів",
     filterFieldsLabel: "Поля:",
     filterOperatorsLabel: "Оператори:",
     removeRecentSearchTooltip: "Вилучити з нещодавніх пошуків",
@@ -2227,7 +2227,7 @@ export const uk = {
       "Не застосовувати автоматичне перехресне згасання між послідовними піснями одного альбому",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "Системна",
     "ruby-red": "Рубіновий",
     "nordic-blue": "Північний синій",
@@ -2577,8 +2577,9 @@ export const uk = {
     typeDevicesHint: "Підсумки синхронізації, вилучені пристрої та зміни в складі синхронізації",
     typePlayback: "Відтворення й аудіовихід",
     typePlaybackHint: "Перемикання аудіовиходу на інший пристрій чи режим і назад",
-    typeCelebrations: "Досягнення та святкування",
-    typeCelebrationsHint: "Досягнення бібліотеки, завершені списки відтворення та інші святкування",
+    typeCelebrations: "Привітання та новини",
+    typeCelebrationsHint:
+      "Привітання під час першого запуску та сповіщення після оновлення Luminous",
     batchWaitLabel: "Як часто показувати: {type}",
     batchWaitNone: "Показувати одразу",
     batchWait10s: "Групувати кожні 10 секунд",
@@ -3164,13 +3165,6 @@ export const uk = {
   celebrations: {
     firstLaunch: "Ласкаво просимо до Luminous v{version}!",
     newVersion: "Luminous оновлено!",
-    milestone: {
-      one: "{count} пісня у вашій бібліотеці!",
-      few: "{count} пісні у вашій бібліотеці!",
-      many: "{count} пісень у вашій бібліотеці!",
-      other: "{count} пісні у вашій бібліотеці!",
-    },
-    firstFolder: "Першу музичну папку додано!",
     playlistCreated: "Список відтворення «{name}» створено",
   },
   dragDrop: {

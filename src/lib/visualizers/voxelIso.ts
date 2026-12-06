@@ -48,12 +48,12 @@ function buildIsoPalette(
   surface: "bg-main" | "bg-playerbar",
   trackAccent?: string | null,
 ): IsoSpectrumPalette {
-  const bg = colors[surface] || colors["bg-main"] || "#191918";
+  const bg = colors[surface];
   const light = isLightColor(bg);
-  const accent = clampForContrast(colors["color-accent"] || "#4f5bd5", bg, 3.0);
-  const baseHover = clampForContrast(colors["color-accent-hover"] || accent, bg, 3.0);
+  const accent = clampForContrast(colors["color-accent"], bg, 3.0);
+  const baseHover = clampForContrast(colors["color-accent-hover"], bg, 3.0);
   const frontHex = voxelTrackHighlight(baseHover, bg, trackAccent, 0.55);
-  const text = colors["color-text-primary"] || (light ? "#16181d" : "#f1f3f8");
+  const text = colors["color-text-primary"];
   const crestHex = clampForContrast(mixHex(frontHex, text, 0.3), bg, 4.5);
 
   const slices: IsoFaces[] = new Array(depth);
@@ -66,7 +66,7 @@ function buildIsoPalette(
   return {
     slices,
     crest: isoFaces(crestHex),
-    floor: mixHex(bg, colors["color-border"] || accent, light ? 0.14 : 0.12),
+    floor: mixHex(bg, colors["color-border"], light ? 0.14 : 0.12),
   };
 }
 

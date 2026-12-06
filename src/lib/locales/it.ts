@@ -429,7 +429,7 @@ export const it = {
     createSmartPlaylistFromSearchHint:
       "Precompila il generatore con le regole della ricerca attiva",
     openBuilder: "Apri generatore →",
-    filterSyntaxHint: "💡 Suggerimento sulla sintassi dei filtri",
+    filterSyntaxHint: "Suggerimento sulla sintassi dei filtri",
     filterFieldsLabel: "Campi:",
     filterOperatorsLabel: "Operatori:",
     removeRecentSearchTooltip: "Rimuovi dalle ricerche recenti",
@@ -2099,7 +2099,7 @@ export const it = {
       "Salta la dissolvenza incrociata automatica tra brani consecutivi dello stesso album",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "Sistema",
     "ruby-red": "Rosso rubino",
     "nordic-blue": "Blu nordico",
@@ -2444,8 +2444,9 @@ export const it = {
       "Esiti della sincronizzazione, dispositivi espulsi e modifiche a ciò che viene sincronizzato",
     typePlayback: "Riproduzione e uscita audio",
     typePlaybackHint: "Passaggio dell'uscita audio a un altro dispositivo o modalità, e ritorno",
-    typeCelebrations: "Traguardi e celebrazioni",
-    typeCelebrationsHint: "Traguardi della libreria, playlist terminate e altre celebrazioni",
+    typeCelebrations: "Benvenuto e novità",
+    typeCelebrationsHint:
+      "Il benvenuto al primo avvio e l'avviso dopo un aggiornamento di Luminous",
     batchWaitLabel: "Ogni quanto mostrare {type}",
     batchWaitNone: "Mostra subito",
     batchWait10s: "Raggruppa ogni 10 secondi",
@@ -2996,11 +2997,6 @@ export const it = {
   celebrations: {
     firstLaunch: "Benvenuto in Luminous v{version}!",
     newVersion: "Luminous è stato aggiornato!",
-    milestone: {
-      one: "{count} brano nella tua libreria!",
-      other: "{count} brani nella tua libreria!",
-    },
-    firstFolder: "Prima cartella musicale aggiunta!",
     playlistCreated: "Playlist «{name}» creata",
   },
   dragDrop: {

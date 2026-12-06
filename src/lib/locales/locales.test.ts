@@ -234,7 +234,7 @@ const IDENTICAL_OK_FR = new Set([
   "tagEditor.historyActorLuminous", // "Luminous"
   "tagEditor.historyFormat", // "Format"
   "tagEditor.historySourceHeading", // "Source"
-  "themes.dynamic-artwork", // "✨ Luminous"
+  "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // "Sabrina"
   "topNav.searchSuggestions", // "Suggestions"
 ]);
@@ -317,7 +317,7 @@ const IDENTICAL_OK_IT = new Set<string>([
   "equalizer.kindLowShelf", // "Low shelf"
   "equalizer.kindHighShelf", // "High shelf"
   "loudness.modeAlbum", // "Album"
-  "themes.dynamic-artwork", // "✨ Luminous"
+  "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // "Sabrina"
   "artistEvents.festival", // "Festival"
   "artistEvents.tour", // "Tour"
@@ -404,7 +404,7 @@ const IDENTICAL_OK_ES = new Set<string>([
   "equalizer.jazzPreset", // "Jazz"
   "equalizer.importPlaceholder", // Equalizer APO sample lines, same syntax in every language
   "equalizer.qFactor", // "Q"
-  "themes.dynamic-artwork", // "✨ Luminous"
+  "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // "Sabrina"
   "artistEvents.festival", // "Festival"
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
@@ -620,7 +620,7 @@ const IDENTICAL_OK_UK = new Set<string>([
   "tagEditor.camelotHint", // "Camelot {code}"
   "equalizer.importPlaceholder", // Equalizer APO sample lines, same syntax in every language
   "equalizer.qFactor", // Q
-  "themes.dynamic-artwork", // "✨ Luminous"
+  "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
@@ -670,7 +670,7 @@ const IDENTICAL_OK_RU = new Set<string>([
   "tagEditor.camelotHint", // "Camelot {code}"
   "equalizer.importPlaceholder", // Equalizer APO sample lines, same syntax in every language
   "equalizer.qFactor", // Q
-  "themes.dynamic-artwork", // "✨ Luminous"
+  "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"

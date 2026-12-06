@@ -382,7 +382,7 @@ export const zhHans = {
     createSmartPlaylistFromSearch: "从搜索创建智能播放列表",
     createSmartPlaylistFromSearchHint: "使用当前搜索查询的规则预填生成器",
     openBuilder: "打开生成器 →",
-    filterSyntaxHint: "💡 筛选语法提示",
+    filterSyntaxHint: "筛选语法提示",
     filterFieldsLabel: "字段：",
     filterOperatorsLabel: "运算符：",
     removeRecentSearchTooltip: "从最近搜索中移除",
@@ -1909,7 +1909,7 @@ export const zhHans = {
     suppressSameAlbumHint: "同一专辑内连续歌曲之间跳过自动交叉淡入淡出",
   },
   themes: {
-    "dynamic-artwork": "✨ Luminous",
+    "dynamic-artwork": "Luminous",
     system: "系统",
     "ruby-red": "宝石红",
     "nordic-blue": "北欧蓝",
@@ -2239,8 +2239,8 @@ export const zhHans = {
     typeDevicesHint: "同步结果、已弹出的设备及同步内容更改",
     typePlayback: "播放与音频输出",
     typePlaybackHint: "音频输出切换到其他设备或模式，以及切回原设备",
-    typeCelebrations: "里程碑与庆祝",
-    typeCelebrationsHint: "媒体库里程碑、播放列表播完及其他庆祝提示",
+    typeCelebrations: "欢迎与新功能",
+    typeCelebrationsHint: "首次启动时的欢迎提示，以及 Luminous 更新后的提示",
     batchWaitLabel: "“{type}”显示频率",
     batchWaitNone: "立即显示",
     batchWait10s: "每 10 秒汇总一次",
@@ -2750,10 +2750,6 @@ export const zhHans = {
   celebrations: {
     firstLaunch: "欢迎使用 Luminous v{version}！",
     newVersion: "Luminous 已更新！",
-    milestone: {
-      other: "媒体库已有 {count} 首歌曲！",
-    },
-    firstFolder: "已添加首个音乐文件夹！",
     playlistCreated: "已创建播放列表“{name}”",
   },
   dragDrop: {

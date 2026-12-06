@@ -101,6 +101,21 @@ export const LUMINOUS_LIGHT_COLORS: ThemeColors = {
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
 /**
+ * Returns `colors` with every key it leaves out or blank taken from the
+ * Luminous dark palette. Add-on manifests and stored custom themes aren't
+ * checked key by key, so this is where the full set is guaranteed: readers of
+ * `themeStore.resolvedColors` (visualizers, the waveform) need no fallbacks.
+ */
+function completeColors(colors: Partial<ThemeColors>): ThemeColors {
+  const complete = { ...LUMINOUS_DARK_COLORS };
+  for (const key of Object.keys(complete) as (keyof ThemeColors)[]) {
+    const value = colors[key];
+    if (typeof value === "string" && value.trim()) complete[key] = value;
+  }
+  return complete;
+}
+
+/**
  * Returns `colors` with its text colours swapped for a readable Luminous
  * pair when they fail WCAG AA against any of the three surfaces. The theme
  * builder has no text-colour pickers, so a theme started from a dark theme
@@ -373,7 +388,7 @@ const FOXGLOVE_COLORS: ThemeColors = {
 export const PREDEFINED_THEMES: Theme[] = [
   {
     id: "dynamic-artwork",
-    name: "✨ Luminous",
+    name: "Luminous",
     colors: {
       "bg-main": "var(--color-artwork-primary)",
       "bg-sidebar": "var(--color-artwork-sidebar)",
@@ -1001,7 +1016,8 @@ export class ThemeStore {
         ...getArtworkTextColors(artColors),
       };
     }
-    return theme.isCustom ? withReadableText(theme.colors) : theme.colors;
+    const colors = completeColors(theme.colors);
+    return theme.isCustom ? withReadableText(colors) : colors;
   }
 
   async setTheme(themeId: string) {
@@ -1378,8 +1394,8 @@ export class ThemeStore {
         ? LUMINOUS_DARK_COLORS
         : LUMINOUS_LIGHT_COLORS
       : theme.isCustom
-        ? withReadableText(theme.colors)
-        : theme.colors;
+        ? withReadableText(completeColors(theme.colors))
+        : completeColors(theme.colors);
 
     // Heuristically derived, not hand-picked: text rendered directly on
     // the accent color (active nav items, filled buttons) needs contrast

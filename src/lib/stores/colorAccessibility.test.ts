@@ -22,9 +22,9 @@ import {
 } from "../utils/colorUtils";
 
 describe("PREDEFINED_THEMES", () => {
-  it("has dynamic-artwork (✨ Luminous) as the first theme in the list", () => {
+  it("has dynamic-artwork (Luminous) as the first theme in the list", () => {
     expect(PREDEFINED_THEMES[0].id).toBe("dynamic-artwork");
-    expect(PREDEFINED_THEMES[0].name).toBe("✨ Luminous");
+    expect(PREDEFINED_THEMES[0].name).toBe("Luminous");
   });
 
   it("does not include the removed Luminous Violet theme", () => {

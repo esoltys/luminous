@@ -32,16 +32,7 @@
   let editingThemeId = $state<string | null>(null);
 
   let newThemeName = $state("");
-  let customColors = $state<ThemeColors>({
-    "bg-main": "#0d0b18",
-    "bg-sidebar": "#07050e",
-    "bg-playerbar": "#0a0813",
-    "color-accent": "#8b5cf6",
-    "color-accent-hover": "#a78bfa",
-    "color-text-primary": "#f3f4f6",
-    "color-text-secondary": "#9ca3af",
-    "color-border": "#1f1b2e",
-  });
+  let customColors = $state<ThemeColors>({ ...LUMINOUS_DARK_COLORS });
 
   const DYNAMIC_THEMES = PREDEFINED_THEMES.filter(
     (t) => t.id === "dynamic-artwork" || t.id === "system",
