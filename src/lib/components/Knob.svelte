@@ -77,8 +77,8 @@
   }
 
   // The keys of a native slider: arrows step (Left/Right by reading direction), Page
-  // Up/Down move a tenth of the range (at least one step), Home/End jump to the ends. Each press is a finished
-  // change, so it reports `onchange` as a pointer release does.
+  // Up/Down move a tenth of the range (at least one step), Home/End jump to the ends.
+  // Each press is a finished change, so it reports `onchange` as a pointer release does.
   function handleKeyDown(e: KeyboardEvent) {
     if (disabled) return;
     const unit = step || (max - min) / 100;
