@@ -17,7 +17,7 @@
     title?: string;
     variant?: ButtonVariant;
     size?: ButtonSize;
-    /** Set for a toggle button; rendered as `aria-pressed`, and drawn with a thicker inset ring so the state is visible without relying on colour. */
+    /** Set for a toggle button; rendered as `aria-pressed` and drawn as visibly pressed. */
     pressed?: boolean;
     "aria-label"?: string;
     class?: string;
@@ -49,15 +49,13 @@
       "bg-brand-text-primary/10 hover:bg-brand-text-primary/15 border border-brand-border text-brand-text-primary hover:text-brand-text-secondary",
   };
 
-  /** The pressed cue is a shape/weight change (a 2px inset ring in the text colour), not a hue change. */
-  const pressedClasses = "ring-2 ring-inset ring-brand-text-primary";
-
   const sizeClasses: Record<ButtonSize, string> = {
     md: "gap-2 px-5 py-2 text-sm",
     sm: "gap-1.5 px-3 py-1.5 text-xs",
   };
 </script>
 
+<!-- The pressed cue is a shape change (a heavier ring in the text colour), never a hue change alone. -->
 <button
   {onclick}
   {type}
@@ -67,7 +65,9 @@
   aria-pressed={pressed}
   class="flex items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed {sizeClasses[
     size
-  ]} {variantClasses[variant]} {pressed ? pressedClasses : ''} {className}"
+  ]} {variantClasses[variant]} {pressed
+    ? 'ring-2 ring-inset ring-brand-text-primary'
+    : ''} {className}"
 >
   {@render children()}
 </button>
