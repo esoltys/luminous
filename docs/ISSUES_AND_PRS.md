@@ -7,8 +7,8 @@ Moved out of `AGENTS.md`; follow this when creating an issue, epic or pull reque
    - The `.md` templates are internal developer templates tailored for engineering architecture, root cause analysis, and affected component tracking.
    - The `.yml` files are public GitHub Issue Forms intended exclusively for external user submissions. Agents must NEVER use `.yml` templates or assign the `user request` label.
 2. **Analysis**: Perform codebase search or analysis to fill out the template's sections accurately:
-   - For features (`feature_request.md`): `## 💡 Description`, `## 🔍 Implementation Design / Strategy`, `## 🛠️ Affected Components & Code Locations`.
-   - For bugs (`bug_report.md`): `## 🔴 Description`, `## 🔍 Root Cause Analysis`, `## 🛠️ Affected Components & Code Locations`, `## 💡 Proposed Solution`.
+   - For features (`feature_request.md`): `## Description`, `## Implementation Design / Strategy`, `## Affected Components & Code Locations`.
+   - For bugs (`bug_report.md`): `## Description`, `## Root Cause Analysis`, `## Affected Components & Code Locations`, `## Proposed Solution`.
 3. **Format bodies**:
    - Write paragraphs and bullet points as single unwrapped lines. Never hand-wrap lines at ~80–100 columns — GitHub renders single newlines as hard breaks.
    - Write the issue or PR body to a temporary scratch file in the workspace or the artifacts scratch directory.

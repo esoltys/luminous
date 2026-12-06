@@ -139,7 +139,7 @@ async function main() {
     // Notify of tag creation
     if (beeper) {
       await beeper.sendNotification(
-        `🚀 **Luminous Release Prepared locally**\nTag \`${tagName}\` created. Ready to build.`,
+        `**Luminous Release Prepared locally**\nTag \`${tagName}\` created. Ready to build.`,
       );
     }
 
@@ -163,7 +163,7 @@ async function main() {
 
     if (beeper) {
       await beeper.sendNotification(
-        `📦 **GitHub Action Build Triggered**\nRelease build for \`${tagName}\` has been pushed and is starting.`,
+        `**GitHub Action Build Triggered**\nRelease build for \`${tagName}\` has been pushed and is starting.`,
       );
     }
 
@@ -196,7 +196,7 @@ async function main() {
       );
       if (beeper) {
         await beeper.sendNotification(
-          `⚠️ **Build Monitor Warning**\nCould not find run for tag \`${tagName}\` on GitHub. Please check actions page.`,
+          `**Build Monitor Warning**\nCould not find run for tag \`${tagName}\` on GitHub. Please check actions page.`,
         );
       }
       return;
@@ -227,18 +227,18 @@ async function main() {
     if (beeper) {
       if (success) {
         await beeper.sendNotification(
-          `✅ **Luminous Release Build Succeeded!**\nBuild for \`${tagName}\` completed successfully.\nLinux and Windows artifacts are drafted on GitHub.`,
+          `**Luminous Release Build Succeeded!**\nBuild for \`${tagName}\` completed successfully.\nLinux and Windows artifacts are drafted on GitHub.`,
         );
       } else {
         await beeper.sendNotification(
-          `❌ **Luminous Release Build Failed!**\nBuild for \`${tagName}\` failed.\nView logs here: https://github.com/${getRepoName()}/actions/runs/${runId}`,
+          `**Luminous Release Build Failed!**\nBuild for \`${tagName}\` failed.\nView logs here: https://github.com/${getRepoName()}/actions/runs/${runId}`,
         );
       }
     }
   } catch (err: any) {
     console.error(`\n[Error] Release script failed: ${err.message}`);
     if (beeper) {
-      await beeper.sendNotification(`❌ **Release Automation Failed**\n${err.message}`);
+      await beeper.sendNotification(`**Release Automation Failed**\n${err.message}`);
     }
     process.exit(1);
   }
