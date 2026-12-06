@@ -834,7 +834,7 @@
      root class), leaving the panel and its hover controls see-through instead
      of frosted, so both go opaque. */
   :global(:root.no-gpu-compositing) .miniplayer-surface {
-    background-color: var(--bg-main, #191918) !important;
+    background-color: var(--bg-main) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }

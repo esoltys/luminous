@@ -934,7 +934,7 @@
      doesn't render there, so the dock goes opaque; the SVG glow layer
      behind it still renders without GPU compositing. */
   :global(:root.no-gpu-compositing footer.glass-surface) {
-    background-color: var(--bg-playerbar, #191b23) !important;
+    background-color: var(--bg-playerbar) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow:
