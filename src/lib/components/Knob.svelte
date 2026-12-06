@@ -1,6 +1,10 @@
 <!--
   @component
-  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial, or use a slider's keys, to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial. The dial turns clockwise to raise the value in every locale, as a physical dial does; only its Left/Right keys follow the reading direction.
+  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial. The dial turns clockwise to raise the value in every locale, as a physical dial does; only its Left/Right keys follow the reading direction.
+
+  Keyboard, as on a native slider: Arrow Up raises and Arrow Down lowers by one `step`; Arrow Right and Left do the same by reading direction (reversed in right-to-left layouts); Page Up/Down move a tenth of the range, at least one step; Home and End jump to `min` and `max`. Each key press reports `oninput` and `onchange`, and a disabled dial leaves the tab order.
+
+  Name: the visible `label` names the dial when `showValue` is on; otherwise `label` becomes its `aria-label`. `aria-valuetext` reads the formatted value with `suffix`.
 -->
 <script lang="ts">
   import { formatNumber } from "../stores/i18n.svelte";
@@ -40,6 +44,7 @@
     ...rest
   }: Props = $props();
 
+  const labelId = $props.id();
   let isDragging = $state(false);
   let knobElement: HTMLElement;
   let cx = 0;
@@ -76,16 +81,17 @@
   }
 
   // The keys of a native slider: arrows step (Left/Right by reading direction), Page
-  // Up/Down step ten times as far, Home/End jump to the ends. Each press is a finished
-  // change, so it reports `onchange` as a pointer release does.
+  // Up/Down move a tenth of the range (at least one step), Home/End jump to the ends.
+  // Each press is a finished change, so it reports `onchange` as a pointer release does.
   function handleKeyDown(e: KeyboardEvent) {
     if (disabled) return;
     const unit = step || (max - min) / 100;
+    const page = Math.max(unit, (max - min) / 10);
     const arrow = sliderArrowDirection(e.key, isElementRtl(e.currentTarget as HTMLElement));
     let target: number;
     if (arrow !== 0) target = value + arrow * unit;
-    else if (e.key === "PageUp") target = value + 10 * unit;
-    else if (e.key === "PageDown") target = value - 10 * unit;
+    else if (e.key === "PageUp") target = value + page;
+    else if (e.key === "PageDown") target = value - page;
     else if (e.key === "Home") target = min;
     else if (e.key === "End") target = max;
     else return;
@@ -120,6 +126,8 @@
     }
   }
 
+  // A shown label names the dial, so the name can't drift from what is on screen.
+  let labelShown = $derived(showValue && !!label);
   let valueText = $derived(`${value > 0 ? "+" : ""}${format(value)}${suffix ? ` ${suffix}` : ""}`);
   let normalizedValue = $derived((value - min) / (max - min));
   let dashArray = $derived(2 * Math.PI * 40); // 40 is track radius
@@ -145,7 +153,8 @@
     onpointerdown={handlePointerDown}
     onkeydown={handleKeyDown}
     role="slider"
-    aria-label={label || undefined}
+    aria-labelledby={labelShown ? labelId : undefined}
+    aria-label={!labelShown && label ? label : undefined}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={value}
@@ -206,7 +215,7 @@
   {#if showValue}
     <div class="flex flex-col items-center mt-3 gap-0.5 pointer-events-none">
       {#if label}
-        <span class="label-small text-brand-text-secondary">{label}</span>
+        <span id={labelId} class="label-small text-brand-text-secondary">{label}</span>
       {/if}
       <span class="text-xs font-mono font-medium text-brand-text-primary">
         {valueText}

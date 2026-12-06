@@ -28,6 +28,17 @@ describe("Knob", () => {
     expect(knob.getAttribute("aria-valuetext")).toMatch(/6\.0 dB$/);
   });
 
+  it("takes its name from the visible label, or aria-label when none is shown", () => {
+    const shown = renderKnob();
+    expect(shown.knob).toHaveAttribute("aria-labelledby");
+    expect(shown.knob).not.toHaveAttribute("aria-label");
+    expect(shown.knob).toHaveAccessibleName("Fallback gain");
+    shown.unmount();
+    const hidden = renderKnob({ showValue: false });
+    expect(hidden.knob).not.toHaveAttribute("aria-labelledby");
+    expect(hidden.knob).toHaveAttribute("aria-label", "Fallback gain");
+  });
+
   it("steps with the arrow keys and reports each press as a finished change", async () => {
     const { knob, oninput, onchange } = renderKnob();
     await fireEvent.keyDown(knob, { key: "ArrowUp" });
@@ -47,14 +58,14 @@ describe("Knob", () => {
     expect(oninput.mock.calls).toEqual([[-5.75], [-6], [-6.25]]);
   });
 
-  it("jumps to the ends with Home and End, ten steps with Page keys, and stops at the range", async () => {
+  it("jumps to the ends with Home and End, a tenth of the range with Page keys, and stops at the range", async () => {
     const { knob, oninput } = renderKnob();
     await fireEvent.keyDown(knob, { key: "PageUp" });
     await fireEvent.keyDown(knob, { key: "End" });
     await fireEvent.keyDown(knob, { key: "ArrowUp" });
     await fireEvent.keyDown(knob, { key: "Home" });
     await fireEvent.keyDown(knob, { key: "PageDown" });
-    expect(oninput.mock.calls).toEqual([[-3.5], [0], [-12]]);
+    expect(oninput.mock.calls).toEqual([[-4.75], [0], [-12]]);
   });
 
   it("ignores keys while disabled and leaves the tab order", async () => {
