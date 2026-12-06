@@ -1,6 +1,7 @@
 <script lang="ts">
   import { HeartIcon as Heart, HeartBreakIcon as HeartBreak } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { prefersReducedMotion } from "../utils/motion";
 
   interface Props {
     /** Tri-state loved: 1 = loved, 0 = neutral, -1 = hated. */
@@ -31,7 +32,9 @@
   // over the heart's own screen coordinates, so it renders the full spec'd
   // ring regardless of what it's embedded in.
   function burstRing() {
-    if (!buttonEl) return;
+    // Reduced motion drops the ring (animations.css sets `animation: none`),
+    // so it would never fire animationend to remove itself.
+    if (!buttonEl || prefersReducedMotion()) return;
     const rect = buttonEl.getBoundingClientRect();
     const ring = document.createElement("span");
     ring.className = "anim-heart-ring";
