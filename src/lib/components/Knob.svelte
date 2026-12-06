@@ -1,6 +1,10 @@
 <!--
   @component
-  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial, or use a slider's keys, to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial. The dial turns clockwise to raise the value in every locale, as a physical dial does; only its Left/Right keys follow the reading direction.
+  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial. The dial turns clockwise to raise the value in every locale, as a physical dial does; only its Left/Right keys follow the reading direction.
+
+  Keyboard, as on a native slider: Arrow Up raises and Arrow Down lowers by one `step`; Arrow Right and Left do the same by reading direction (reversed in right-to-left layouts); Page Up/Down move a tenth of the range, at least one step; Home and End jump to `min` and `max`. Each key press reports `oninput` and `onchange`, and a disabled dial leaves the tab order.
+
+  Name: the visible `label` names the dial when `showValue` is on; otherwise `label` becomes its `aria-label`. `aria-valuetext` reads the formatted value with `suffix`.
 -->
 <script lang="ts">
   import { formatNumber } from "../stores/i18n.svelte";
