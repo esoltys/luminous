@@ -18,8 +18,6 @@
     required?: boolean;
     size?: InputSize;
     surface?: InputSurface;
-    /** Swaps the border/ring to the accent color, e.g. to flag a field that was just auto-filled. */
-    highlighted?: boolean;
     /** Rounds the field fully, matching the rounded-full buttons in compact toolbars. */
     pill?: boolean;
     autofocus?: boolean;
@@ -41,7 +39,6 @@
     required = false,
     size = "md",
     surface = "main",
-    highlighted = false,
     pill = false,
     autofocus = false,
     class: className = "",
@@ -85,7 +82,7 @@
   {style}
   class="border text-brand-text-primary outline-none focus:border-brand-accent disabled:opacity-50 transition-colors {pill
     ? 'rounded-full'
-    : radiusClasses[size]} {surfaceClasses[surface]} {sizeClasses[size]} {highlighted
-    ? 'border-brand-accent ring-1 ring-brand-accent/40'
-    : 'border-brand-border'} {className}"
+    : radiusClasses[size]} {surfaceClasses[surface]} {sizeClasses[
+    size
+  ]} border-brand-border {className}"
 />

@@ -14,12 +14,8 @@
     id?: string;
     disabled?: boolean;
     placeholder?: string;
-    /** Mirrors Input.svelte's `highlighted` — flags a field as just changed
-        by some external action, until edited by the user. */
-    highlighted?: boolean;
     class?: string;
-    /** Fires on every draft keystroke, before a chip is committed — e.g. to
-        clear a `highlighted` flag as soon as the user starts editing. */
+    /** Fires on every draft keystroke, before a chip is committed. */
     oninput?: () => void;
     /** Existing values to autocomplete the draft against (e.g. every known
         genre/tag name) — shown as a dropdown of case-insensitive prefix
@@ -33,7 +29,6 @@
     id,
     disabled = false,
     placeholder,
-    highlighted = false,
     class: className = "",
     oninput,
     suggestions,
@@ -146,9 +141,9 @@
 
 <div class="relative">
   <div
-    class="flex flex-wrap items-center gap-1.5 border rounded-lg bg-brand-main px-2 py-1.5 min-h-9 focus-within:border-brand-accent transition-colors {highlighted
-      ? 'border-brand-accent ring-1 ring-brand-accent/40'
-      : 'border-brand-border'} {disabled ? 'opacity-50' : ''} {className}"
+    class="flex flex-wrap items-center gap-1.5 border rounded-lg bg-brand-main px-2 py-1.5 min-h-9 focus-within:border-brand-accent transition-colors border-brand-border {disabled
+      ? 'opacity-50'
+      : ''} {className}"
   >
     {#each chips as chip, i (chip)}
       <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2634 -->
