@@ -14,7 +14,7 @@ const configDir = path.join(path.dirname(fileURLToPath(import.meta.url)), ".stor
  * .storybook/a11yMatrix.ts. Kept apart from vite.config.js's jsdom unit tests
  * so `bun run test:run` never needs a browser.
  *
- * `bun run test:a11y` runs System light and dark; `bun run test:a11y:all-themes`
+ * `bun run test:a11y` runs System light and dark (A11Y_DEFAULT_PROJECTS); `bun run test:a11y:all-themes`
  * (A11Y_ALL_THEMES=1) runs every theme. Chromium stands in for WebView2; it
  * says nothing about WKWebView or WebKitGTK.
  */

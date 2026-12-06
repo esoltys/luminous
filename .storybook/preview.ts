@@ -113,8 +113,8 @@ const preview: Preview = {
     // axe checks against WCAG 2.2 AA (docs/UI_CONVENTIONS.md). "error" fails
     // the story's test in `bun run test:a11y` on any violation; the Storybook
     // panel shows the same results while browsing. A story with a known
-    // violation turns that one rule off in its own `parameters.a11y.config`,
-    // citing the issue that fixes it.
+    // violation turns that one rule off with a11yWaivers()
+    // (src/lib/testing/a11yWaivers.ts), naming the issue that fixes it.
     a11y: {
       test: "error",
       options: {

@@ -17,8 +17,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 
-/** A svelte-ignore comment naming at least one a11y code; group 1 is what follows the codes. */
-const A11Y_IGNORE = /<!--\s*svelte-ignore\s+(?:[\w$-]+\s*,\s*)*a11y_\w+(?:\s*,\s*[\w$-]+)*(.*?)-->/;
+/**
+ * A svelte-ignore comment naming at least one a11y code, on one line or
+ * several; group 1 is what follows the codes.
+ */
+const A11Y_IGNORE =
+  /<!--\s*svelte-ignore\s+(?:[\w$-]+\s*,\s*)*a11y_\w+(?:\s*,\s*[\w$-]+)*([\s\S]*?)-->/g;
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -30,14 +34,13 @@ function walk(dir: string): string[] {
 
 const failures: string[] = [];
 for (const file of walk(SRC)) {
-  readFileSync(file, "utf8")
-    .split("\n")
-    .forEach((line, i) => {
-      const match = line.match(A11Y_IGNORE);
-      if (match && match[1].replace(/^\s*—\s*/, "").trim() === "") {
-        failures.push(`${path.relative(ROOT, file)}:${i + 1}  ${line.trim()}`);
-      }
-    });
+  const text = readFileSync(file, "utf8");
+  for (const match of text.matchAll(A11Y_IGNORE)) {
+    if (match[1].replace(/^\s*—\s*/, "").trim() === "") {
+      const line = text.slice(0, match.index).split("\n").length;
+      failures.push(`${path.relative(ROOT, file)}:${line}  ${match[0].replace(/\s+/g, " ")}`);
+    }
+  }
 }
 
 if (failures.length > 0) {

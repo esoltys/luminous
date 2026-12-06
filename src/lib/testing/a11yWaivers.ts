@@ -4,7 +4,10 @@
  * issue that removes it, or the reason it stays, so it can't be added
  * silently:
  *
- *   parameters: a11yWaivers({ "target-size": { issue: 2646 } })
+ *   parameters: { ...a11yWaivers({ "target-size": { issue: 2646 } }) }
+ *
+ * Spread it into an object literal: Svelte CSF only reads `parameters` written
+ * as one, on `defineMeta` and on `<Story>` alike.
  *
  * A waiver turns the rule off for the whole story under every theme; axe
  * can't scope one rule to one element. Waive on the story that fails rather

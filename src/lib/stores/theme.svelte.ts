@@ -1376,9 +1376,10 @@ export class ThemeStore {
     if (animate) {
       yieldViewTransitionToInput(document.startViewTransition(run));
     } else if (instant) {
-      // Without View Transitions the @property morph would otherwise fade the
-      // first paint in from the design tokens' dark first-paint colours, and
-      // ignore reduced motion, over --theme-morph-duration.
+      // Where View Transitions are off (and always on the first apply, before
+      // the backend has said whether they're available) the @property morph
+      // would otherwise fade the first paint in from the design tokens' dark
+      // colours, and ignore reduced motion, over --theme-morph-duration.
       const root = document.documentElement;
       root.classList.add("theme-instant");
       run();

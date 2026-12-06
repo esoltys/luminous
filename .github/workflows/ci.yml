@@ -78,8 +78,9 @@ jobs:
 
   # Builds the static Storybook (component library, #2606) so a story that no
   # longer compiles, or a component change that breaks one, fails the PR. Then
-  # runs axe on every story under System light and dark (`bun run test:a11y`,
-  # #2611), so a new WCAG 2.2 AA violation fails it too.
+  # runs axe on every story under System light, System dark and System dark
+  # with motion on (`bun run test:a11y`, #2611), so a new WCAG 2.2 AA
+  # violation fails it too.
   storybook_build:
     name: Storybook Build
     runs-on: ubuntu-latest

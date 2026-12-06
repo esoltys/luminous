@@ -55,7 +55,7 @@ export const A11Y_APPEARANCES: A11yAppearance[] = [
   ].map((theme): A11yAppearance => ({ name: `a11y:${theme}`, theme, reducedMotion: "reduce" })),
 ];
 
-/** The appearances `bun run test:a11y` and CI run: System light and dark. */
+/** The appearances `bun run test:a11y` and CI run: System light and dark, and dark with motion on. */
 export const A11Y_DEFAULT_PROJECTS = [
   "a11y:system-light",
   "a11y:system-dark",
