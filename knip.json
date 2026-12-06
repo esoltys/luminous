@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/throwaway-profile.ts"],
   "ignore": ["docs/**", "scripts/cdp-pane-client.js"],
-  "ignoreDependencies": ["@typescript/native-preview"],
   "ignoreIssues": { "tsconfig.json": ["unlisted"] },
   "ignoreBinaries": ["magick", "zsyncmake"]
 }
