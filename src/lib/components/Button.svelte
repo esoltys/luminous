@@ -17,7 +17,7 @@
     title?: string;
     variant?: ButtonVariant;
     size?: ButtonSize;
-    /** Set for a toggle button; rendered as `aria-pressed`. */
+    /** Set for a toggle button; rendered as `aria-pressed` and drawn as visibly pressed. */
     pressed?: boolean;
     "aria-label"?: string;
     class?: string;
@@ -55,6 +55,7 @@
   };
 </script>
 
+<!-- The pressed cue is a shape change (a heavier ring in the text colour), never a hue change alone. -->
 <button
   {onclick}
   {type}
@@ -64,7 +65,9 @@
   aria-pressed={pressed}
   class="flex items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed {sizeClasses[
     size
-  ]} {variantClasses[variant]} {className}"
+  ]} {variantClasses[variant]} {pressed
+    ? 'ring-2 ring-inset ring-brand-text-primary'
+    : ''} {className}"
 >
   {@render children()}
 </button>

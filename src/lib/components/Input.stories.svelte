@@ -16,6 +16,5 @@
 <Story name="Empty" />
 <Story name="With value" args={{ value: "In Rainbows" }} />
 <Story name="Small" args={{ size: "sm", value: "2007" }} />
-<Story name="Highlighted" args={{ value: "Radiohead", highlighted: true }} />
 <Story name="Pill search" args={{ pill: true, placeholder: "Search your library" }} />
 <Story name="Disabled" args={{ value: "Read-only", disabled: true }} />

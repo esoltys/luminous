@@ -38,4 +38,5 @@
 <Story name="Warning" args={{ variant: "warning" }} />
 <Story name="Small" args={{ size: "sm" }} />
 <Story name="Disabled" args={{ variant: "primary", disabled: true }} />
+<Story name="Toggle unpressed" args={{ pressed: false }} />
 <Story name="Toggle pressed" args={{ pressed: true }} />
