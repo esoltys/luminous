@@ -1,12 +1,19 @@
 // Type-checks the Storybook config (`bun run check:storybook`, part of
 // `bun run check`). svelte-check skips dot-folders, so the root tsconfig
-// alone never reaches these files. The root config's exclude would drop the
-// .svelte-kit ambient types listed below, hence the empty exclude.
+// alone never reaches these files. It also checks the root Vite and Vitest
+// configs: their `vitest/config` types pull in @vitest/browser's matchers
+// (now that a browser provider is installed for `bun run test:a11y`), which
+// would replace @testing-library/jest-dom's in the unit tests under the root
+// config. The root config's exclude would drop the .svelte-kit ambient types
+// listed below, hence the empty exclude.
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "noEmit": true },
   "include": [
     "./*.ts",
+    "../vite.config.js",
+    "../vite.perf.config.js",
+    "../vitest.storybook.config.ts",
     "../.svelte-kit/ambient.d.ts",
     "../.svelte-kit/non-ambient.d.ts",
     "../src/**/*.d.ts"

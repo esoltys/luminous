@@ -3,6 +3,7 @@ import { setStoryReplies } from "./tauriMock";
 import type { Preview } from "@storybook/sveltekit";
 import { themes } from "storybook/theming";
 import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
+import IconDefaults from "../src/lib/components/IconDefaults.svelte";
 import "../src/app.css";
 import "./preview.css";
 
@@ -71,6 +72,9 @@ const preview: Preview = {
       fitDocsFrameToViewport(context.id, context.globals.viewport?.value, context.parameters);
       return Story();
     },
+    // The app shell's icon defaults (duotone, decorative), so icons draw and
+    // read as they do in the app.
+    () => ({ Component: IconDefaults }),
   ],
   parameters: {
     // Window sizes at Luminous's own layout tiers (src/lib/constants.ts), in
@@ -106,6 +110,17 @@ const preview: Preview = {
     layout: "centered",
     backgrounds: { disable: true },
     controls: { expanded: true },
+    // axe checks against WCAG 2.2 AA (docs/UI_CONVENTIONS.md). "error" fails
+    // the story's test in `bun run test:a11y` on any violation; the Storybook
+    // panel shows the same results while browsing. A story with a known
+    // violation turns that one rule off in its own `parameters.a11y.config`,
+    // citing the issue that fixes it.
+    a11y: {
+      test: "error",
+      options: {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      },
+    },
   },
 };
 
