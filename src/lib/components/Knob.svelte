@@ -1,9 +1,10 @@
 <!--
   @component
-  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial.
+  A rotary dial for a value in a range, as used for the loudness settings. Drag around the dial, or use a slider's keys, to set it; `step` snaps the value, and `format` with `suffix` sets how it reads below the dial. The dial turns clockwise to raise the value in every locale, as a physical dial does; only its Left/Right keys follow the reading direction.
 -->
 <script lang="ts">
   import { formatNumber } from "../stores/i18n.svelte";
+  import { isElementRtl, sliderArrowDirection } from "../utils/rtl";
 
   interface Props {
     min?: number;
@@ -61,18 +62,35 @@
     }
 
     let normalized = (a - 135) / 270;
-    let newValue = min + normalized * (max - min);
+    setValue(min + normalized * (max - min));
+  }
 
-    if (step) {
-      newValue = Math.round(newValue / step) * step;
-    }
-
+  /** Snap `raw` to `step`, clamp it to the range, and report it if it changed. */
+  function setValue(raw: number): boolean {
+    let newValue = step ? Math.round(raw / step) * step : raw;
     newValue = Math.max(min, Math.min(max, newValue));
+    if (value === newValue) return false;
+    value = newValue;
+    oninput?.(value);
+    return true;
+  }
 
-    if (value !== newValue) {
-      value = newValue;
-      oninput?.(value);
-    }
+  // The keys of a native slider: arrows step (Left/Right by reading direction), Page
+  // Up/Down step ten times as far, Home/End jump to the ends. Each press is a finished
+  // change, so it reports `onchange` as a pointer release does.
+  function handleKeyDown(e: KeyboardEvent) {
+    if (disabled) return;
+    const unit = step || (max - min) / 100;
+    const arrow = sliderArrowDirection(e.key, isElementRtl(e.currentTarget as HTMLElement));
+    let target: number;
+    if (arrow !== 0) target = value + arrow * unit;
+    else if (e.key === "PageUp") target = value + 10 * unit;
+    else if (e.key === "PageDown") target = value - 10 * unit;
+    else if (e.key === "Home") target = min;
+    else if (e.key === "End") target = max;
+    else return;
+    e.preventDefault();
+    if (setValue(target)) onchange?.(value);
   }
 
   function handlePointerDown(e: PointerEvent) {
@@ -102,6 +120,7 @@
     }
   }
 
+  let valueText = $derived(`${value > 0 ? "+" : ""}${format(value)}${suffix ? ` ${suffix}` : ""}`);
   let normalizedValue = $derived((value - min) / (max - min));
   let dashArray = $derived(2 * Math.PI * 40); // 40 is track radius
   let activeDash = $derived(normalizedValue * dashArray * 0.75);
@@ -121,14 +140,18 @@
 >
   <div
     bind:this={knobElement}
-    class="relative cursor-grab active:cursor-grabbing group focus:outline-none"
+    class="relative rounded-full cursor-grab active:cursor-grabbing group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
     class:cursor-grabbing={isDragging}
     onpointerdown={handlePointerDown}
+    onkeydown={handleKeyDown}
     role="slider"
+    aria-label={label || undefined}
     aria-valuemin={min}
     aria-valuemax={max}
     aria-valuenow={value}
-    tabindex="0"
+    aria-valuetext={valueText}
+    aria-disabled={disabled || undefined}
+    tabindex={disabled ? -1 : 0}
     style="width: {size}px; height: {size}px;"
   >
     <!-- We use SVG viewBox to easily draw a 100x100 circle regardless of actual size -->
@@ -186,7 +209,7 @@
         <span class="label-small text-brand-text-secondary">{label}</span>
       {/if}
       <span class="text-xs font-mono font-medium text-brand-text-primary">
-        {value > 0 ? "+" : ""}{format(value)}{suffix ? ` ${suffix}` : ""}
+        {valueText}
       </span>
     </div>
   {/if}

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { inlineArrowResizeStep, inlineResizeDelta, isElementRtl } from "./rtl";
+import {
+  inlineArrowResizeStep,
+  inlineResizeDelta,
+  isElementRtl,
+  sliderArrowDirection,
+} from "./rtl";
 
 describe("rtl helpers", () => {
   it("computes signed resize delta for start- and end-anchored panels in LTR and RTL", () => {
@@ -22,6 +27,17 @@ describe("rtl helpers", () => {
     expect(inlineArrowResizeStep("ArrowLeft", 10, "end", false)).toBe(10);
     expect(inlineArrowResizeStep("ArrowLeft", 10, "end", true)).toBe(-10);
     expect(inlineArrowResizeStep("ArrowUp", 10, "start", false)).toBe(0);
+  });
+
+  it("steps a slider up with Up and the reading-direction arrow, as a native slider does", () => {
+    expect(sliderArrowDirection("ArrowUp", false)).toBe(1);
+    expect(sliderArrowDirection("ArrowUp", true)).toBe(1);
+    expect(sliderArrowDirection("ArrowDown", true)).toBe(-1);
+    expect(sliderArrowDirection("ArrowRight", false)).toBe(1);
+    expect(sliderArrowDirection("ArrowRight", true)).toBe(-1);
+    expect(sliderArrowDirection("ArrowLeft", false)).toBe(-1);
+    expect(sliderArrowDirection("ArrowLeft", true)).toBe(1);
+    expect(sliderArrowDirection("Home", false)).toBe(0);
   });
 
   it("detects element direction via computed style", () => {

@@ -1,23 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
-import { setVolumeFromSlider, volumeSliderBackground } from "./volumeSlider";
+import { setVolumeFromSlider, volumeSliderFill } from "./volumeSlider";
 import { playerStore } from "./stores/player.svelte";
 
 const safety = (enabled: boolean, ceiling = 0.7) => ({ enabled, ceiling, min: 0.2, max: 0.95 });
 
-describe("volumeSliderBackground", () => {
+describe("volumeSliderFill", () => {
   it("fills up to the volume with no notch while the limit is off", () => {
-    const style = volumeSliderBackground(0.5, safety(false));
+    const style = volumeSliderFill(0.5, safety(false));
     expect(style).toContain("var(--color-accent) 50%");
     expect(style).not.toContain("calc(");
-    expect(volumeSliderBackground(0.5, null)).toBe(style);
+    expect(volumeSliderFill(0.5, null)).toBe(style);
   });
 
   it("marks the ceiling with a notch and dims the range above it", () => {
-    const style = volumeSliderBackground(0.4, safety(true, 0.7));
+    const style = volumeSliderFill(0.4, safety(true, 0.7));
     expect(style).toContain("var(--color-accent) 40%");
     expect(style).toContain("var(--color-text-secondary) calc(70% - 1px)");
-    expect(style).toMatch(/color-mix\(.*\) calc\(70% \+ 1px\), color-mix\(.*\) 100%\)$/);
+    expect(style).toMatch(/color-mix\(.*\) calc\(70% \+ 1px\), color-mix\(.*\) 100%$/);
+  });
+
+  it("gives only stops from the minimum, leaving the side to range-fill's CSS", () => {
+    for (const style of [volumeSliderFill(0.4, null), volumeSliderFill(0.4, safety(true))]) {
+      expect(style).toMatch(/^--range-stops: /);
+      expect(style).not.toMatch(/\bto (left|right)\b/);
+    }
   });
 });
 

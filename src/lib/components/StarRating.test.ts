@@ -4,7 +4,7 @@ import { render, fireEvent } from "@testing-library/svelte";
 import StarRating from "./StarRating.svelte";
 
 // In jsdom, elements have zero-width bounding rects, so clicks always resolve
-// to the full-star value (the left-half/half-star branch requires real layout).
+// to the full-star value unless a test gives the star a box (see "half stars").
 
 describe("StarRating", () => {
   it("renders five stars when read-only (no clear button without onRate)", () => {
@@ -48,6 +48,33 @@ describe("StarRating", () => {
     for (const button of getAllByRole("button")) {
       expect(button.hasAttribute("disabled")).toBe(true);
     }
+  });
+
+  describe("half stars", () => {
+    // jsdom has no layout: give the star a 20px box at x = 100–120, and set its
+    // direction inline, since jsdom doesn't derive it from <html dir>.
+    function renderStar(direction: "ltr" | "rtl") {
+      const onRate = vi.fn();
+      const { getByLabelText } = render(StarRating, { rating: -1, onRate });
+      const star = getByLabelText("Rate 3 of 5");
+      star.style.direction = direction;
+      star.getBoundingClientRect = () => new DOMRect(100, 0, 20, 20);
+      return { star, onRate };
+    }
+
+    it("gives the half value on the left half in a left-to-right layout", async () => {
+      const { star, onRate } = renderStar("ltr");
+      await fireEvent.click(star, { clientX: 104 });
+      await fireEvent.click(star, { clientX: 116 });
+      expect(onRate.mock.calls).toEqual([[2.5], [3]]);
+    });
+
+    it("gives the half value on the right half in a right-to-left layout, where the fill starts", async () => {
+      const { star, onRate } = renderStar("rtl");
+      await fireEvent.click(star, { clientX: 116 });
+      await fireEvent.click(star, { clientX: 104 });
+      expect(onRate.mock.calls).toEqual([[2.5], [3]]);
+    });
   });
 
   it("fills stars up to the rating", () => {

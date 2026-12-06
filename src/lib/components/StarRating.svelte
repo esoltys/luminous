@@ -1,6 +1,7 @@
 <script lang="ts">
   import { StarIcon as Star, ProhibitIcon as CircleSlash } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { isElementRtl } from "../utils/rtl";
 
   interface Props {
     /** Current rating: -1 (unrated) or 0.5–5.0 in half-star steps. */
@@ -27,11 +28,16 @@
   const clearClass = $derived(size === "md" ? "w-3.5 h-3.5" : "w-3 h-3");
   const shown = $derived(hoverValue ?? (rating > 0 ? rating : 0));
 
-  // Left half of a star = half-star value, right half = full-star value.
+  // The half of a star the row reads from first (left in LTR, right in RTL) is the
+  // half-star value, matching the side the partial fill is drawn on; the other half is
+  // the full-star value.
   function valueAt(star: number, e: MouseEvent): number {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const inLeftHalf = rect.width > 0 && e.clientX - rect.left < rect.width / 2;
-    return star - (inLeftHalf ? 0.5 : 0);
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return star;
+    const inLeftHalf = e.clientX - rect.left < rect.width / 2;
+    const inStartHalf = isElementRtl(el) ? !inLeftHalf : inLeftHalf;
+    return star - (inStartHalf ? 0.5 : 0);
   }
 
   function handleClick(star: number, e: MouseEvent) {

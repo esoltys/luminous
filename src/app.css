@@ -352,11 +352,41 @@ footer.glass-surface {
  * accent-brand-accent utility) can't paint a distinctly-colored "filled"
  * portion once `appearance: none` replaces native track rendering — without
  * this, the whole track renders as one flat low-contrast color with only the
- * thumb showing the accent. Pair this class with an inline
- * `background: linear-gradient(...)` (computed from value/min/max) for the
- * actual fill; this only supplies the thumb + track shape, matching
+ * thumb showing the accent. Pair this class with `.range-fill` (below) for
+ * the actual fill; this only supplies the thumb + track shape, matching
  * PlayerBar's volume slider.
  */
+/*
+ * The filled track of a horizontal <input type="range"> drawn with
+ * `appearance: none`. Set `--range-value` to the filled share (e.g. `40%`), or
+ * `--range-stops` to a full list of gradient colour stops for anything more
+ * (the volume slider's safety notch). Positions run from the minimum (0%) to
+ * the maximum (100%): this rule alone decides which physical side that is, so
+ * the fill follows the thumb when the browser mirrors the slider in a
+ * right-to-left locale.
+ */
+.range-fill {
+  background: linear-gradient(
+    to right,
+    var(
+      --range-stops,
+      var(--color-accent) var(--range-value, 0%),
+      var(--color-border) var(--range-value, 0%)
+    )
+  );
+}
+
+.range-fill:dir(rtl) {
+  background: linear-gradient(
+    to left,
+    var(
+      --range-stops,
+      var(--color-accent) var(--range-value, 0%),
+      var(--color-border) var(--range-value, 0%)
+    )
+  );
+}
+
 .themed-range {
   -webkit-appearance: none;
   appearance: none;
