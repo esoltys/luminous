@@ -5,9 +5,13 @@
   import { prefs } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { isLiveSong } from "../types";
+  import { formatDuration } from "../utils/formatters";
 
   const CANVAS_BAR_HEIGHT_PX = 28;
   const NARROW_WIDTH_BREAKPOINT_PX = 450;
+  // Keyboard steps. Page Up / Page Down match the window-level seek shortcuts in +page.svelte.
+  const ARROW_SEEK_STEP_NS = 5_000_000_000;
+  const PAGE_SEEK_STEP_NS = 10_000_000_000;
 
   // Fixed layer colors for the low/mid/high band waveform (bands mode). These
   // are a deliberate exception to the "accent is the only interactive-emphasis
@@ -428,17 +432,72 @@
   function handleMouseUp() {
     isDragging = false;
   }
+
+  // Slider contract for assistive tech: the value is the playback position in whole seconds.
+  const durationNs = $derived(playerStore.currentSong?.length_nanosec ?? 0);
+  const canSeekNow = $derived(playerStore.canSeek && durationNs > 0);
+  const valueNowSec = $derived(Math.floor(Math.min(playerStore.positionNanosec, durationNs) / 1e9));
+  const valueMaxSec = $derived(Math.floor(durationNs / 1e9));
+  const valueText = $derived(
+    i18n.t(
+      "playerBar.seekBarValueText",
+      {
+        elapsed: formatDuration(playerStore.positionNanosec),
+        total: formatDuration(durationNs),
+      },
+      "{elapsed} of {total}",
+    ),
+  );
+
+  // Handled keys call preventDefault(), which the window-level shortcuts honor, so the
+  // Left/Right arrows seek here instead of skipping tracks while the bar has focus.
+  function handleKeyDown(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !canSeekNow) return;
+    let request: Promise<void>;
+    switch (e.key) {
+      case "ArrowLeft":
+        request = playerStore.seekRelative(-ARROW_SEEK_STEP_NS);
+        break;
+      case "ArrowRight":
+        request = playerStore.seekRelative(ARROW_SEEK_STEP_NS);
+        break;
+      case "PageUp":
+        request = playerStore.seekRelative(-PAGE_SEEK_STEP_NS);
+        break;
+      case "PageDown":
+        request = playerStore.seekRelative(PAGE_SEEK_STEP_NS);
+        break;
+      case "Home":
+        request = playerStore.seek(0);
+        break;
+      case "End":
+        request = playerStore.seek(durationNs);
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    request.catch((err) => console.error("Failed to seek:", err));
+  }
 </script>
 
 <svelte:window onmouseup={handleMouseUp} onmousemove={handleMouseMove} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2641 -->
 <div
   bind:this={containerEl}
   onmousedown={handleMouseDown}
+  onkeydown={handleKeyDown}
+  role="slider"
+  tabindex={canSeekNow ? 0 : -1}
+  aria-label={i18n.t("playerBar.seekBarLabel", {}, "Seek")}
+  aria-valuemin={0}
+  aria-valuemax={valueMaxSec}
+  aria-valuenow={valueNowSec}
+  aria-valuetext={valueText}
+  aria-disabled={canSeekNow ? undefined : "true"}
   data-waveform-container
   data-waveform-loading={isLoadingWaveform || isLoadingBands ? "true" : "false"}
-  class="relative flex-1 h-7 overflow-hidden flex items-center group select-none"
+  class="relative flex-1 h-7 overflow-hidden flex items-center group select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent"
   title={prefs.seekBarMode === "bands" && !isLiveSong(playerStore.currentSong)
     ? i18n.t(
         "playerBar.bandsLegend",

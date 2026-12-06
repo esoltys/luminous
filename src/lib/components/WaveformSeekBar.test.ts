@@ -119,4 +119,82 @@ describe("WaveformSeekBar.svelte", () => {
       seekSpy.mockRestore();
     }
   });
+
+  describe("slider semantics", () => {
+    const SEC = 1_000_000_000;
+
+    function renderSlider(canSeek = true) {
+      playerStore.currentSong = { id: 7, length_nanosec: 200 * SEC } as any;
+      playerStore.positionNanosec = 65 * SEC;
+      playerStore.canSeek = canSeek;
+      const { container } = render(WaveformSeekBar);
+      return container.querySelector("[role='slider']") as HTMLElement;
+    }
+
+    it("exposes position in seconds and an elapsed-of-total value text", () => {
+      const slider = renderSlider();
+      expect(slider).toHaveAttribute("tabindex", "0");
+      expect(slider).toHaveAttribute("aria-valuemin", "0");
+      expect(slider).toHaveAttribute("aria-valuemax", "200");
+      expect(slider).toHaveAttribute("aria-valuenow", "65");
+      expect(slider).toHaveAttribute("aria-valuetext", "1:05 of 3:20");
+      expect(slider).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("follows playback position", () => {
+      const slider = renderSlider();
+      playerStore.positionNanosec = 120 * SEC;
+      flushSync();
+      expect(slider).toHaveAttribute("aria-valuenow", "120");
+      expect(slider).toHaveAttribute("aria-valuetext", "2:00 of 3:20");
+    });
+
+    it.each([
+      ["ArrowLeft", -5 * SEC],
+      ["ArrowRight", 5 * SEC],
+      ["PageUp", -10 * SEC],
+      ["PageDown", 10 * SEC],
+    ])("%s seeks relatively and claims the key", (key, delta) => {
+      const slider = renderSlider();
+      const rel = vi.spyOn(playerStore, "seekRelative").mockResolvedValue();
+      const ev = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      slider.dispatchEvent(ev);
+      expect(rel).toHaveBeenCalledWith(delta);
+      expect(ev.defaultPrevented).toBe(true);
+      rel.mockRestore();
+    });
+
+    it("Home and End jump to the start and the end", () => {
+      const slider = renderSlider();
+      const seek = vi.spyOn(playerStore, "seek").mockResolvedValue();
+      slider.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+      slider.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+      expect(seek).toHaveBeenNthCalledWith(1, 0);
+      expect(seek).toHaveBeenNthCalledWith(2, 200 * SEC);
+      seek.mockRestore();
+    });
+
+    it("leaves Up/Down alone for the global volume shortcut", () => {
+      const slider = renderSlider();
+      const ev = new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true });
+      slider.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(false);
+    });
+
+    it("is disabled and ignores keys when the track cannot be sought", () => {
+      const slider = renderSlider(false);
+      const rel = vi.spyOn(playerStore, "seekRelative").mockResolvedValue();
+      expect(slider).toHaveAttribute("aria-disabled", "true");
+      expect(slider).toHaveAttribute("tabindex", "-1");
+      const ev = new KeyboardEvent("keydown", {
+        key: "ArrowRight",
+        bubbles: true,
+        cancelable: true,
+      });
+      slider.dispatchEvent(ev);
+      expect(rel).not.toHaveBeenCalled();
+      expect(ev.defaultPrevented).toBe(false);
+      rel.mockRestore();
+    });
+  });
 });

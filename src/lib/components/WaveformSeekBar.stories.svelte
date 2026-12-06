@@ -1,0 +1,46 @@
+<script lang="ts" module>
+  import { defineMeta } from "@storybook/sveltekit";
+  import WaveformSeekBar from "./WaveformSeekBar.svelte";
+  import { playerStore } from "../stores/player.svelte";
+  import { sampleSong as song } from "../testing/storyData";
+
+  // The seek bar reads the playing song and position from playerStore, which the backend fills
+  // with playback events. With no backend, each story sets the store directly and puts it back
+  // when the story is left. It is a keyboard-operable slider: Arrow keys seek 5 s, Page Up /
+  // Page Down 10 s, Home / End jump to the ends.
+  function setPlayer(canSeek: boolean) {
+    const { currentSong, state, positionNanosec } = playerStore;
+    const previous = { currentSong, state, positionNanosec, canSeek: playerStore.canSeek };
+    playerStore.currentSong = song;
+    playerStore.state = "paused";
+    playerStore.positionNanosec = 58_000_000_000;
+    playerStore.canSeek = canSeek;
+    return () => {
+      Object.assign(playerStore, previous);
+    };
+  }
+
+  // A song-like loudness envelope (0-255, the scale get_waveform_data returns).
+  const waveform = Array.from({ length: 200 }, (_, i) => {
+    const t = i / 199;
+    const envelope = Math.min(1, t * 6) * Math.min(1, (1 - t) * 4);
+    return Math.round(255 * (0.25 + 0.7 * envelope * (0.6 + 0.4 * Math.abs(Math.sin(i * 0.9)))));
+  });
+
+  const { Story } = defineMeta({
+    title: "Navigation/WaveformSeekBar",
+    component: WaveformSeekBar,
+    render: template,
+    parameters: { ipc: { get_waveform_data: waveform } },
+  });
+</script>
+
+{#snippet template()}
+  <div class="flex w-96">
+    <WaveformSeekBar />
+  </div>
+{/snippet}
+
+<Story name="Seekable" beforeEach={() => setPlayer(true)} />
+<!-- A track the backend can't seek: still announces the position, but is out of the tab order. -->
+<Story name="Not seekable" beforeEach={() => setPlayer(false)} />

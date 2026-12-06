@@ -1508,6 +1508,8 @@ export const zhHans = {
     lyricsTooltip: "显示歌词面板",
     equalizerTooltip: "显示均衡器设置",
     visualizerTooltip: "切换音频可视化效果",
+    seekBarLabel: "播放进度",
+    seekBarValueText: "{elapsed} / {total}",
     bandsLegend:
       "频段说明 — 蓝色 = 低频（贝斯），琥珀色 = 中频（人声/军鼓/主奏），白色 = 高频（踩镲/铙钹/瞬态）；柱条越高表示能量越强",
     songLabel: "歌曲",
