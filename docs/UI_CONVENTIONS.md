@@ -3,7 +3,7 @@
 Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale change.
 
 - **Responsive breakpoints: viewport for the shell, container for what lives inside it.** Window-size
-  tiers are declared once as `--breakpoint-*` in `src/app.css` and mirrored by `BREAKPOINT_*_PX` in
+  tiers are declared once as `breakpoint.*` design tokens in `src/lib/tokens/luminous.tokens.json` (generating `--breakpoint-*`) and mirrored by `BREAKPOINT_*_PX` in
   `src/lib/constants.ts` (`breakpoints.test.ts` fails if they drift): `xs` 420, `sm` 640 (compact to medium),
   `md` 768 (right panel), `lg` 1024 (sidebar). Height tiers are `HEIGHT_BREAKPOINT_*_PX` (JS-only, 160/600, plus 760 for the playlist views' pinned headers).
   Use them for app-shell decisions only. Anything that depends on the space a component actually gets (it
@@ -68,6 +68,11 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   2.9:1 on Luminous light. Show hierarchy with size, weight or the primary-vs-secondary choice, and a resting
   secondary / hover primary pair for controls. Enforced by `bun run lint:text-alpha` (#2344); the only
   exemptions are `disabled:` variants and the synced-lyrics fade in `src/lib/utils/lyricsStyle.ts`.
+
+- **Colours come from the design tokens**: `src/lib/tokens/luminous.tokens.json` (W3C DTCG) defines each
+  brand colour's role and contract and generates `src/lib/styles/tokens.css` (`bun run tokens:generate`;
+  never edit the output). Storybook's Foundations/Tokens page shows them live. A hex literal in a component
+  fails `bun run lint:hex-colours` unless its allowlist names the file, colour and reason (#2609).
 
 - **The end of playback is not a celebration**: running out of music raises no toast and no
   celebration animation (#2599). The miniplayer and Immersive Session Wrap cards name what finished

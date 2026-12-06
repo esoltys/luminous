@@ -522,8 +522,19 @@ function lightenUntilReadable(rgb: Rgb): Rgb {
   return candidate;
 }
 
-/** WCAG AA contrast for normal-size text. */
-const ACCENT_TEXT_MIN_CONTRAST = 4.5;
+/**
+ * WCAG AA contrast for normal-size text: what accent text keeps against bg-main.
+ * Recorded as the contract of color.brand.accent-text in the design tokens
+ * (dtcg.test.ts keeps the two equal); enforced here.
+ */
+export const ACCENT_TEXT_MIN_CONTRAST = 4.5;
+
+/**
+ * WCAG 2.1 SC 1.4.11 non-text contrast: what the accent keeps against bg-main,
+ * for graphs, curves, nodes and sliders. Recorded as the contract of
+ * color.brand.accent in the design tokens; enforced here.
+ */
+export const NON_TEXT_MIN_CONTRAST = 3;
 
 /**
  * "Accent Text": the accent and its hover shade as they may appear on text and
@@ -600,22 +611,22 @@ export function buildExtractedColors(colorCounts: ColorCount[]): ExtractedColors
   let accentHex = rgbToHex(accentRgb.r, accentRgb.g, accentRgb.b);
 
   // Guarantee WCAG 2.1 SC 1.4.11 non-text contrast (>= 3:1) for accent against canvas
-  if (calculateContrastRatio(accentHex, primaryHex) < 3.0) {
+  if (calculateContrastRatio(accentHex, primaryHex) < NON_TEXT_MIN_CONTRAST) {
     const altArchetype = isLight ? darkVibrant : lightVibrant;
     const altHex = rgbToHex(altArchetype.r, altArchetype.g, altArchetype.b);
-    if (calculateContrastRatio(altHex, primaryHex) >= 3.0) {
+    if (calculateContrastRatio(altHex, primaryHex) >= NON_TEXT_MIN_CONTRAST) {
       accentRgb = altArchetype;
       accentHex = altHex;
     } else {
-      accentHex = clampForContrast(accentHex, primaryHex, 3.0);
+      accentHex = clampForContrast(accentHex, primaryHex, NON_TEXT_MIN_CONTRAST);
       accentRgb = hexToRgb(accentHex);
     }
   }
 
   // Ensure accent hover maintains non-text contrast and interactive distinction
   let accentHoverHex = rgbToHex(accentHoverRgb.r, accentHoverRgb.g, accentHoverRgb.b);
-  if (calculateContrastRatio(accentHoverHex, primaryHex) < 3.0) {
-    accentHoverHex = clampForContrast(accentHoverHex, primaryHex, 3.0);
+  if (calculateContrastRatio(accentHoverHex, primaryHex) < NON_TEXT_MIN_CONTRAST) {
+    accentHoverHex = clampForContrast(accentHoverHex, primaryHex, NON_TEXT_MIN_CONTRAST);
     accentHoverRgb = hexToRgb(accentHoverHex);
   }
   if (accentHoverHex === accentHex) {
@@ -1442,7 +1453,7 @@ export class ThemeStore {
         : colors["color-border"];
 
     // Non-text UI components (graphs, curves, nodes, sliders) require >= 3:1 contrast against bg-main (WCAG 2.1 SC 1.4.11).
-    const safeAccent = clampForContrast(resolvedAccent, resolvedBgMain, 3.0);
+    const safeAccent = clampForContrast(resolvedAccent, resolvedBgMain, NON_TEXT_MIN_CONTRAST);
     const safeBorder = ensureLightnessSeparation(resolvedBorder, resolvedBgMain, 0.12);
 
     const accentContrastText = pickAccessibleOnColor(safeAccent);

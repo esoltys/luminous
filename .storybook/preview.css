@@ -1,0 +1,12 @@
+/* The app's body never scrolls: app.css sets `overflow: hidden` because each view
+   scrolls inside its own container. A Docs page, or a padded or centred story,
+   has no such container, so let the preview page scroll one taller than the
+   frame. A fullscreen story stands in for the app window and keeps the app's
+   rule, which also clips decoration meant to bleed past the edge (the
+   PlayerBar's glow). A Docs page takes its body class from its stories'
+   layout, so it is recognised by its shown #storybook-docs instead.
+   Unlayered, so it beats app.css's @layer base rule. */
+body:not(.sb-main-fullscreen),
+body:has(> #storybook-docs:not([hidden])) {
+  overflow: auto;
+}

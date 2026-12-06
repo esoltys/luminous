@@ -4,6 +4,41 @@ import type { Preview } from "@storybook/sveltekit";
 import { themes } from "storybook/theming";
 import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
 import "../src/app.css";
+import "./preview.css";
+
+/**
+ * Shrinks a story's own frame on its Docs page to the window size the story
+ * pins (`globals.viewport`), so layout that follows the window, such as the
+ * PlayerBar tiers and playbar-only mode, shows there as it does on the canvas.
+ * The viewport toolbar only resizes the canvas; a Docs page gives each
+ * `inline: false` story a frame as wide as the page. A frame is only ever made
+ * smaller, never larger than the page leaves room for. Inline stories have no
+ * frame of their own and are left as they are.
+ */
+function fitDocsFrameToViewport(
+  storyId: string,
+  viewport: string | undefined,
+  parameters: Record<string, unknown>,
+) {
+  // The frame element lives in the Docs page's realm, so `instanceof` against
+  // this frame's HTMLIFrameElement would always fail; the id Storybook gives
+  // a story's Docs frame identifies it instead.
+  const frame = window.frameElement;
+  if (!viewport || frame?.id !== `iframe--${storyId}`) return;
+  const options = (parameters.viewport as { options?: Record<string, ViewportOption> } | undefined)
+    ?.options;
+  const size = options?.[viewport]?.styles;
+  const box = frame.parentElement;
+  if (!size || !box) return;
+  const width = Math.min(parseFloat(size.width), box.parentElement?.clientWidth ?? Infinity);
+  const height = Math.min(parseFloat(size.height), box.clientHeight);
+  box.style.width = `${width}px`;
+  box.style.height = `${height}px`;
+}
+
+interface ViewportOption {
+  styles: { width: string; height: string };
+}
 
 const preview: Preview = {
   // A Docs page for every component: its description, a props table from its
@@ -30,6 +65,10 @@ const preview: Preview = {
         );
       }
       setStoryReplies(replies ?? {});
+      return Story();
+    },
+    (Story, context) => {
+      fitDocsFrameToViewport(context.id, context.globals.viewport?.value, context.parameters);
       return Story();
     },
   ],
