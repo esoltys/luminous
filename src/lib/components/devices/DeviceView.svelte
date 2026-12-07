@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "../IconActionButton.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     CaretUpIcon,
@@ -253,22 +254,23 @@
               class="min-w-0 bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
               use:focusAndSelect
             />
-            <button
+            <IconActionButton
+              variant="ghost"
+              size="sm"
               onclick={saveRename}
-              class="p-1.5 text-brand-accent-text hover:text-brand-accent-text"
               title={i18n.t("common.save")}
-              aria-label={i18n.t("common.save")}
+              class="text-brand-accent-text!"
             >
-              <CheckIcon class="w-5 h-5" />
-            </button>
-            <button
+              {#snippet icon()}<CheckIcon class="w-5 h-5" />{/snippet}
+            </IconActionButton>
+            <IconActionButton
+              variant="ghost"
+              size="sm"
               onclick={() => (renaming = false)}
-              class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary"
               title={i18n.t("common.cancel")}
-              aria-label={i18n.t("common.cancel")}
             >
-              <XIcon class="w-5 h-5" />
-            </button>
+              {#snippet icon()}<XIcon class="w-5 h-5" />{/snippet}
+            </IconActionButton>
           </div>
         {:else}
           <div class="flex items-center gap-3 min-w-0 group/title">
@@ -278,14 +280,15 @@
             >
               {name}
             </h1>
-            <button
+            <IconActionButton
+              variant="ghost"
+              size="sm"
               onclick={startRename}
-              class="shrink-0 p-1 text-brand-text-secondary hover:text-brand-text-primary opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 transition-opacity"
               title={i18n.t("devices.rename")}
-              aria-label={i18n.t("devices.rename")}
+              class="opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100"
             >
-              <PencilSimpleIcon class="w-4 h-4" />
-            </button>
+              {#snippet icon()}<PencilSimpleIcon class="w-4 h-4" />{/snippet}
+            </IconActionButton>
           </div>
         {/if}
         <p class="text-xs text-brand-text-secondary font-medium mt-0.5 truncate">{subtitle}</p>

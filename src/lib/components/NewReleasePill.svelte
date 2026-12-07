@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "./IconActionButton.svelte";
   import { ArrowSquareOutIcon as ExternalLink, SparkleIcon as Sparkle } from "phosphor-svelte";
   import CloseIcon from "./XIcon.svelte";
   import type { FreshReleaseItem } from "../types";
@@ -42,15 +43,14 @@
           {/if}
           <ExternalLink class="w-3 h-3 text-brand-text-secondary shrink-0" />
         </button>
-        <button
-          type="button"
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={() => onDismiss(release.release_group_mbid)}
-          class="p-0.5 rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0 cursor-pointer"
           title={i18n.t("artistDetail.dismissNewRelease", {}, "Dismiss")}
-          aria-label={i18n.t("artistDetail.dismissNewRelease", {}, "Dismiss")}
         >
-          <CloseIcon class="w-3 h-3" />
-        </button>
+          {#snippet icon()}<CloseIcon class="w-3 h-3" />{/snippet}
+        </IconActionButton>
       </div>
     {/each}
   </div>

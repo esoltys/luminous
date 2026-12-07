@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "./IconActionButton.svelte";
   import { ThumbsUpIcon as ThumbsUp, ThumbsDownIcon as ThumbsDown } from "phosphor-svelte";
   import CloseIcon from "./XIcon.svelte";
   import type { DiscoverFeedbackKind, DiscoverRecommendation } from "../types";
@@ -47,14 +48,13 @@
     <ThumbsDown class={iconSize} />
   </button>
   {#if includeDismiss}
-    <button
-      type="button"
+    <IconActionButton
+      variant="ghost"
+      size="sm"
       onclick={() => onFeedback(item, "not_interested")}
-      class="p-1.5 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors"
       title={i18n.t("discover.notInterested", {}, "Not interested")}
-      aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
     >
-      <CloseIcon class={iconSize} />
-    </button>
+      {#snippet icon()}<CloseIcon class={iconSize} />{/snippet}
+    </IconActionButton>
   {/if}
 </div>
