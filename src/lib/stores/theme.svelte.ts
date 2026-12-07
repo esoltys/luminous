@@ -583,9 +583,10 @@ export function accentTextColors(
   accentHover: string,
   surfaces: AccentTextSurfaces,
 ): { accentText: string; accentTextHover: string } {
+  const backgrounds = accentTextBackgrounds(accent, surfaces);
   return {
-    accentText: clampOnAll(accent, accentTextBackgrounds(accent, surfaces)),
-    accentTextHover: clampOnAll(accentHover, accentTextBackgrounds(accent, surfaces)),
+    accentText: clampOnAll(accent, backgrounds),
+    accentTextHover: clampOnAll(accentHover, backgrounds),
   };
 }
 
