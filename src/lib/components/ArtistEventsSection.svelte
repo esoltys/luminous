@@ -13,6 +13,7 @@
 
   import { fly } from "../utils/motion";
   import { cubicOut } from "svelte/easing";
+  import Button from "./Button.svelte";
 
   interface Props {
     events: ArtistEvent[];
@@ -311,25 +312,27 @@
                     <!-- Action button (Tickets or Event Link) -->
                     <div class="shrink-0 flex items-center self-center">
                       {#if primaryTicketUrl}
-                        <button
-                          type="button"
+                        <Button
+                          variant="accent-soft"
+                          size="sm"
                           onclick={() => onOpenUrl?.(primaryTicketUrl)}
-                          class="px-2.5 py-1 rounded bg-brand-accent/15 text-brand-accent-text hover:bg-brand-accent hover:text-brand-accent-contrast text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          class="px-2.5 py-1 text-[11px] gap-1"
                           title={primaryTicketUrl}
                         >
                           <Ticket class="w-3 h-3" />
                           <span>{i18n.t("artistEvents.viewTickets", {}, "Tickets")}</span>
-                        </button>
+                        </Button>
                       {:else if primaryEventUrl}
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onclick={() => onOpenUrl?.(primaryEventUrl)}
-                          class="px-2.5 py-1 rounded border border-brand-border text-brand-text-secondary hover:text-brand-text-primary text-[11px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          class="px-2.5 py-1 text-[11px] gap-1"
                           title={primaryEventUrl}
                         >
                           <ExternalLink class="w-3 h-3" />
                           <span>{i18n.t("artistEvents.viewDetails", {}, "Details")}</span>
-                        </button>
+                        </Button>
                       {/if}
                     </div>
                   </div>

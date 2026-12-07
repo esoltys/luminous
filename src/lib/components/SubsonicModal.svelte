@@ -403,14 +403,14 @@
         <div class="flex flex-col items-start gap-2">
           <span>{i18n.t("settings.webdavTestFailed", { error: testError })}</span>
           {#if suggestPassword}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               data-testid="subsonic-use-password"
               onclick={() => setAuthMode("password")}
-              class="px-3 py-1 rounded-lg border border-brand-border text-brand-text-primary hover:border-brand-accent transition-colors"
             >
               {i18n.t("settings.subsonicUsePasswordAuth")}
-            </button>
+            </Button>
           {/if}
         </div>
       </div>

@@ -13,6 +13,7 @@
   import { focusRowControl, rowKeyIntent } from "../../utils/rowKeyboard";
   import type { Playlist, StatsTopItem, TopStation } from "../../types";
   import CardSection from "../CardSection.svelte";
+  import Button from "../Button.svelte";
   import DragGhost from "../DragGhost.svelte";
   import PlaylistCard from "../PlaylistCard.svelte";
   import PlaylistRowCard from "../PlaylistRowCard.svelte";
@@ -161,15 +162,16 @@
           {i18n.t("radio.noSavedStations")}
         </p>
         {#if radioStore.status?.optedIn}
-          <button
-            type="button"
+          <Button
+            variant="accent-soft"
+            size="sm"
             onclick={() => {
               radioStore.subView = "discover";
             }}
-            class="px-3.5 py-1.5 rounded-lg bg-brand-accent/15 text-brand-accent-text text-xs font-medium hover:bg-brand-accent/25"
+            class="mx-auto"
           >
             {i18n.t("radio.browseStationsAction")}
-          </button>
+          </Button>
         {/if}
       </div>
     {:else}

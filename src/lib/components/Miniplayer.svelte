@@ -10,6 +10,7 @@
   import { formatDuration } from "../utils/formatters";
   import { isLiveSong } from "../types";
   import CoverArt from "./CoverArt.svelte";
+  import Button from "./Button.svelte";
   import WaveformSeekBar from "./WaveformSeekBar.svelte";
   import SongRating from "./SongRating.svelte";
   import RadioSaveButton from "./radio/RadioSaveButton.svelte";
@@ -410,38 +411,43 @@
 
         <!-- Continuation Action Buttons -->
         <div class="flex flex-col gap-1.5 w-full max-w-[210px] mt-3.5">
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onclick={handleShuffleLibrary}
-            class="w-full py-1.5 px-3 rounded-lg bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast font-semibold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
+            class="w-full shadow-sm"
             title={i18n.t("miniplayer.shuffleLibrary")}
           >
             <Shuffle class="w-3.5 h-3.5" />
             <span>{i18n.t("miniplayer.shuffleLibrary")}</span>
-          </button>
+          </Button>
 
           <div class="grid grid-cols-2 gap-1.5 w-full">
             {#if (session?.songIds.length ?? 0) > 0}
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onclick={handleReplay}
-                class="py-1 px-2 rounded-lg bg-brand-sidebar hover:bg-brand-sidebar/80 text-brand-text-primary font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors border border-brand-border/40 cursor-pointer"
+                class="px-2 py-1 text-[11px]"
                 title={i18n.t("miniplayer.replay")}
               >
                 <RotateCcw class="w-3 h-3" />
                 <span>{i18n.t("miniplayer.replay")}</span>
-              </button>
+              </Button>
             {/if}
 
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onclick={() => windowLayoutStore.exitMiniplayerMode()}
-              class="py-1 px-2 rounded-lg bg-brand-sidebar hover:bg-brand-sidebar/80 text-brand-text-primary font-medium text-[11px] flex items-center justify-center gap-1.5 transition-colors border border-brand-border/40 cursor-pointer {(session
-                ?.songIds.length ?? 0) === 0
+              class="px-2 py-1 text-[11px] {(session?.songIds.length ?? 0) === 0
                 ? 'col-span-2'
                 : ''}"
               title={i18n.t("miniplayer.exit")}
             >
               <Maximize2 class="w-3 h-3" />
               <span>{i18n.t("miniplayer.library")}</span>
-            </button>
+            </Button>
           </div>
         </div>
 

@@ -4,6 +4,7 @@
   import Plus from "./PlusIcon.svelte";
   import Toggle from "./Toggle.svelte";
   import Select from "./Select.svelte";
+  import Button from "./Button.svelte";
   import type { EqRanges, ParametricBand, ParametricKind } from "../types/equalizer";
   import { widestGapFreq } from "../utils/eqScale";
 
@@ -200,9 +201,10 @@
     {/each}
   </div>
 
-  <button
-    type="button"
-    class="self-start flex items-center gap-1.5 text-xs font-semibold px-4 py-1.5 bg-brand-main border border-brand-border rounded-full text-brand-text-secondary hover:text-brand-text-primary disabled:opacity-40 disabled:pointer-events-none"
+  <Button
+    variant="secondary"
+    size="sm"
+    class="self-start"
     disabled={bands.length >= ranges.max_bands}
     onclick={() =>
       onadd(
@@ -214,5 +216,5 @@
   >
     <Plus class="w-3.5 h-3.5" />
     {i18n.t("equalizer.addBand")}
-  </button>
+  </Button>
 </div>

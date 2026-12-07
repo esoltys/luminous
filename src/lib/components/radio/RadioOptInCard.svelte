@@ -7,6 +7,7 @@
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioDirectorySyncProgress } from "../../types";
+  import Button from "../Button.svelte";
 
   let {
     syncing = false,
@@ -73,14 +74,14 @@
       {/if}
     </div>
   {:else}
-    <button
-      type="button"
+    <Button
+      variant="primary"
       data-testid="radio-download-index-btn"
       onclick={onDownload}
-      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-accent text-brand-accent-contrast font-medium text-sm hover:opacity-90 transition-opacity"
+      class="mx-auto"
     >
       <Download class="w-4 h-4" />
       <span>{error ? i18n.t("radio.retryDownload") : i18n.t("radio.downloadIndex")}</span>
-    </button>
+    </Button>
   {/if}
 </div>

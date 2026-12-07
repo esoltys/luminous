@@ -1,5 +1,6 @@
 <script lang="ts">
   import IconActionButton from "./IconActionButton.svelte";
+  import Button from "./Button.svelte";
   import {
     ListIcon as Menu,
     CaretLeftIcon as ChevronLeft,
@@ -1128,15 +1129,15 @@
 
     <!-- Kept outside the search box with a text label: tucked inside as a bare
        icon it read as a search option, not as the way to play loose files. -->
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       onclick={() => openerStore.openFileDialog()}
-      class="flex items-center gap-2 px-3 py-2 rounded-lg border border-brand-border bg-brand-main text-sm text-brand-text-secondary hover:text-brand-text-primary hover:border-brand-accent transition-colors flex-shrink-0"
+      class="shrink-0"
       title={i18n.t("topNav.openFilesTooltip")}
     >
       <FolderOpen class="w-4 h-4" />
       {i18n.t("topNav.open")}
-    </button>
+    </Button>
   </div>
 
   <!-- The logo links to About. It stays visible at every width where TopNavigation

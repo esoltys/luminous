@@ -159,13 +159,14 @@
           <AlertCircle class="w-4 h-4 shrink-0 text-brand-text-secondary" />
           <span class="truncate">{i18n.t("radio.syncOfflineTitle")}: {radioStore.syncError}</span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="accent-soft"
+          size="sm"
           onclick={() => void radioStore.syncDirectory()}
-          class="px-2.5 py-1 rounded-lg bg-brand-accent/15 text-brand-accent-text font-medium shrink-0 hover:bg-brand-accent/25"
+          class="shrink-0"
         >
           {i18n.t("radio.retryDownload")}
-        </button>
+        </Button>
       </div>
     {/if}
 

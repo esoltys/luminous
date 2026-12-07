@@ -1043,12 +1043,9 @@
             placeholder={i18n.t("organizer.destinationDirLabel")}
             class="flex-1 truncate"
           />
-          <button
-            onclick={selectDestinationDir}
-            class="px-3 py-1.5 bg-brand-sidebar border border-brand-border/80 hover:bg-brand-accent/15 hover:text-brand-accent-text text-brand-text-primary rounded-xl transition-colors font-medium"
-          >
+          <Button variant="secondary" size="sm" onclick={selectDestinationDir}>
             {i18n.t("organizer.browse")}
-          </button>
+          </Button>
         </div>
       {/if}
     </div>

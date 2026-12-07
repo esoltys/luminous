@@ -12,6 +12,7 @@
   import type { RadioConnectionTestResult, RadioDirectoryStation } from "../../types";
   import Input from "../Input.svelte";
   import Modal from "../Modal.svelte";
+  import Button from "../Button.svelte";
   import { radioCountryName } from "../../utils/radioNames";
 
   interface Props {
@@ -259,41 +260,38 @@
 
     <div class="flex items-center justify-between gap-2 pt-2 border-t border-brand-border/40">
       {#if !isEditing}
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={submitting}
           onclick={() => void handleImportFile()}
           data-testid="add-station-import-file"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-brand-border text-xs font-medium text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main disabled:opacity-50 transition-colors"
         >
           <FileUp class="w-3.5 h-3.5" />
           <span>{i18n.t("radio.importStationFileBtn")}</span>
-        </button>
+        </Button>
       {:else}
         <span></span>
       {/if}
 
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          onclick={onClose}
-          class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main transition-colors"
-        >
+        <Button variant="ghost" size="sm" onclick={onClose}>
           {isReadOnly ? i18n.t("common.close") : i18n.t("common.cancel")}
-        </button>
+        </Button>
         {#if !isReadOnly}
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="sm"
             disabled={!canSubmit}
             data-testid="add-station-submit"
-            class="px-4 py-1.5 rounded-lg bg-brand-accent text-brand-accent-contrast text-xs font-medium hover:opacity-90 disabled:opacity-50 transition-opacity"
           >
             {#if submitting}
               {isEditing ? i18n.t("radio.savingStation") : i18n.t("radio.addingStation")}
             {:else}
               {isEditing ? i18n.t("common.save") : i18n.t("radio.addStationBtn")}
             {/if}
-          </button>
+          </Button>
         {/if}
       </div>
     </div>

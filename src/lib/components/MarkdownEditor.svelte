@@ -173,11 +173,11 @@
         />
 
         <!-- Open in External Editor -->
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onclick={handleOpenExternal}
           disabled={isOpeningExternal}
-          class="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-brand-border bg-brand-main/40 hover:bg-brand-main text-brand-text-primary hover:border-brand-accent/50 transition-colors disabled:opacity-50 cursor-pointer"
           title={i18n.t(
             "markdownEditor.openExternalTooltip",
             {},
@@ -188,7 +188,7 @@
           <span class="hidden sm:inline">
             {i18n.t("markdownEditor.openExternal", {}, "Open in external editor")}
           </span>
-        </button>
+        </Button>
       </div>
     {/snippet}
 
@@ -208,21 +208,13 @@
           </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onclick={handleReloadFromDisk}
-            class="flex items-center gap-1 px-2 py-1 rounded bg-brand-text-primary/10 hover:bg-brand-text-primary/15 text-brand-text-primary border border-brand-border font-medium cursor-pointer transition-colors"
-          >
+          <Button variant="warning" size="sm" onclick={handleReloadFromDisk}>
             <Reload class="w-3 h-3" />
             <span>{i18n.t("markdownEditor.reloadFromDisk", {}, "Reload from disk")}</span>
-          </button>
-          <button
-            type="button"
-            onclick={handleKeepLocalEdits}
-            class="px-2 py-1 rounded bg-brand-main/60 hover:bg-brand-main text-brand-text-secondary hover:text-brand-text-primary font-medium cursor-pointer transition-colors"
-          >
+          </Button>
+          <Button variant="ghost" size="sm" onclick={handleKeepLocalEdits}>
             <span>{i18n.t("markdownEditor.keepLocalEdits", {}, "Keep in-app edits")}</span>
-          </button>
+          </Button>
         </div>
       </div>
     {/if}

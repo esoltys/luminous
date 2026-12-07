@@ -3,6 +3,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { addonsStore, type AddonState } from "../stores/addons.svelte";
   import { SpinnerGapIcon as Spinner, TagIcon as Tag } from "phosphor-svelte";
+  import Button from "./Button.svelte";
 
   let {
     addonId,
@@ -28,10 +29,7 @@
 </script>
 
 {#if state === "unowned"}
-  <button
-    onclick={get}
-    class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast transition-colors flex items-center justify-center gap-1.5"
-  >
+  <Button variant="primary" size="sm" onclick={get} class="w-full">
     {#if price}
       <Tag class="w-3.5 h-3.5" />
       {price.isFree
@@ -40,25 +38,18 @@
     {:else}
       {i18n.t("settings.addonGet")}
     {/if}
-  </button>
+  </Button>
 {:else if busy}
-  <button
-    disabled
-    aria-busy="true"
-    class="w-full py-2 px-3 rounded-md text-xs font-semibold bg-brand-border text-brand-text-primary flex items-center justify-center gap-2"
-  >
+  <Button variant="secondary" size="sm" disabled aria-busy="true" class="w-full">
     <Spinner class="w-3.5 h-3.5 addon-spin" />
     {state === "purchasing"
       ? i18n.t("settings.addonWaitingStore")
       : i18n.t("settings.addonDownloading")}
-  </button>
+  </Button>
 {:else if state === "error"}
-  <button
-    onclick={retry}
-    class="w-full py-2 px-3 rounded-md text-xs font-semibold border border-brand-accent text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
-  >
+  <Button variant="accent-soft" size="sm" onclick={retry} class="w-full">
     {i18n.t("settings.addonTryAgain")}
-  </button>
+  </Button>
 {/if}
 
 <style>

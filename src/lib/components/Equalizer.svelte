@@ -8,6 +8,7 @@
   import { loudnessStore } from "../stores/loudness.svelte";
   import { playerStore } from "../stores/player.svelte";
   import LinkButton from "./LinkButton.svelte";
+  import Button from "./Button.svelte";
   import {
     SlidersIcon as Sliders,
     PulseIcon as Activity,
@@ -815,19 +816,12 @@
               aria-describedby={nameError ? "eq-preset-name-error" : undefined}
               class="min-w-48"
             />
-            <button
-              type="submit"
-              class="text-xs font-semibold px-4 py-1.5 bg-brand-accent text-brand-accent-contrast rounded-full hover:bg-brand-accent-hover transition-colors"
-            >
+            <Button type="submit" variant="primary" size="sm">
               {i18n.t("equalizer.savePreset")}
-            </button>
-            <button
-              type="button"
-              class="text-xs font-semibold px-4 py-1.5 bg-brand-main border border-brand-border rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              onclick={closeNameEditor}
-            >
+            </Button>
+            <Button variant="secondary" size="sm" onclick={closeNameEditor}>
               {i18n.t("equalizer.cancelPreset")}
-            </button>
+            </Button>
           </div>
           {#if nameError}
             <InlineMessage id="eq-preset-name-error" role="alert">{nameError}</InlineMessage>
@@ -859,13 +853,9 @@
             </LinkButton>
           </p>
           <div class="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              class="text-xs font-semibold px-4 py-1.5 bg-brand-main border border-brand-border rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              onclick={chooseProfileFile}
-            >
+            <Button variant="secondary" size="sm" onclick={chooseProfileFile}>
               {i18n.t("equalizer.importChooseFile")}
-            </button>
+            </Button>
             <span class="text-xs text-brand-text-secondary">
               {i18n.t("equalizer.importOrPaste")}
             </span>
@@ -896,20 +886,17 @@
               aria-describedby={importError ? "eq-import-error" : undefined}
               class="min-w-48"
             />
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
               disabled={importing || !importPanel.text.trim() || !importPanel.name.trim()}
-              class="text-xs font-semibold px-4 py-1.5 bg-brand-accent text-brand-accent-contrast rounded-full hover:bg-brand-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {i18n.t("equalizer.importSubmit")}
-            </button>
-            <button
-              type="button"
-              class="text-xs font-semibold px-4 py-1.5 bg-brand-main border border-brand-border rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              onclick={closeImportPanel}
-            >
+            </Button>
+            <Button variant="secondary" size="sm" onclick={closeImportPanel}>
               {i18n.t("equalizer.cancelPreset")}
-            </button>
+            </Button>
           </div>
           {#if importError}
             <InlineMessage id="eq-import-error" role="alert">{importError}</InlineMessage>
