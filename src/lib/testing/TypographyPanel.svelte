@@ -9,12 +9,11 @@
   import { TOKENS } from "../tokens/dtcg";
 
   const headingToken = TOKENS.find((t) => t.path === "font.heading");
+  if (!headingToken) throw new Error("font.heading token missing from luminous.tokens.json");
 
   interface FontWeightSpecimen {
     label: string;
     weightClass: string;
-    italic?: boolean;
-    weightValue: string;
     sample: string;
   }
 
@@ -22,31 +21,26 @@
     {
       label: "400 Regular",
       weightClass: "font-normal",
-      weightValue: "400",
       sample: "Your personal home for the music you already own — àéîôùç — Музыка",
     },
     {
       label: "400 Italic",
       weightClass: "font-normal italic",
-      weightValue: "400 italic",
       sample: "Remastered 24-bit release — live in Montréal — Альбом",
     },
     {
       label: "500 Medium",
       weightClass: "font-medium",
-      weightValue: "500",
       sample: "Library scan complete · 1,248 tracks indexed",
     },
     {
       label: "600 SemiBold",
       weightClass: "font-semibold",
-      weightValue: "600",
       sample: "Recently added · Top artists this month",
     },
     {
       label: "700 Bold",
       weightClass: "font-bold",
-      weightValue: "700",
       sample: "Now playing · Lossless audio pipeline",
     },
   ];
@@ -148,16 +142,17 @@
     },
   ];
 
-  let scaleRefs = $state<Record<string, HTMLElement | null>>({});
+  let scaleBody: HTMLTableSectionElement;
   let metrics = $state<Record<string, { size: string; lineHeight: string }>>({});
 
   function measureScale() {
+    if (!scaleBody) return;
     const next: Record<string, { size: string; lineHeight: string }> = {};
-    for (const step of TYPE_SCALE) {
-      const el = scaleRefs[step.token];
-      if (!el) continue;
+    for (const el of scaleBody.querySelectorAll<HTMLElement>("[data-scale]")) {
+      const token = el.dataset.scale;
+      if (!token) continue;
       const cs = getComputedStyle(el);
-      next[step.token] = { size: cs.fontSize, lineHeight: cs.lineHeight };
+      next[token] = { size: cs.fontSize, lineHeight: cs.lineHeight };
     }
     metrics = next;
   }
@@ -191,7 +186,7 @@
         <div class="flex items-baseline justify-between gap-2">
           <span class="label-heading text-brand-text-secondary">Heading (font-heading)</span>
           <code class="text-xs text-brand-text-secondary">
-            {headingToken?.themeVar ?? "--font-heading"}
+            {headingToken.themeVar}
           </code>
         </div>
         <p class="text-2xl font-heading font-bold">Luminous Music Player</p>
@@ -199,7 +194,7 @@
           ÀÉÎÔÙÇ · Музыкальная библиотека
         </p>
         <code class="text-xs text-brand-text-secondary break-words">
-          {headingToken?.css ?? '"Expose", "Fira Sans", system-ui, -apple-system, sans-serif'}
+          {headingToken.css}
         </code>
       </div>
 
@@ -284,7 +279,7 @@
           <th class="label-heading py-2">Specimen</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody bind:this={scaleBody}>
         {#each TYPE_SCALE as step (step.token)}
           {@const m = metrics[step.token]}
           <tr class="align-baseline border-b border-brand-border">
@@ -294,7 +289,7 @@
             </td>
             <td class="py-2.5 pr-3 text-brand-text-secondary">{step.role}</td>
             <td class="py-2.5">
-              <span bind:this={scaleRefs[step.token]} class={step.className}>{step.sample}</span>
+              <span data-scale={step.token} class={step.className}>{step.sample}</span>
             </td>
           </tr>
         {/each}
