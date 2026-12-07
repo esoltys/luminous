@@ -29,6 +29,8 @@
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
   import Button from "./Button.svelte";
+  import ToggleChip from "./ToggleChip.svelte";
+  import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import {
     CheckCircleIcon as CheckCircle,
     ClipboardTextIcon as ClipboardText,
@@ -674,24 +676,21 @@
     <!-- Category 5: Unified Audio Health & Provenance -->
     {#snippet ignoredToggle()}
       {#if dismissedAudioIssues.length > 0 || audioHealthStore.showIgnored}
-        <button
-          type="button"
+        <ToggleChip
+          size="sm"
           data-testid="audio-health-ignored-toggle"
-          aria-pressed={audioHealthStore.showIgnored}
+          pressed={audioHealthStore.showIgnored}
           onclick={() => {
             audioHealthStore.setShowIgnored(!audioHealthStore.showIgnored);
             selectedAudioIssueKeys = new Set();
           }}
-          class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer {audioHealthStore.showIgnored
-            ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent shadow-sm'
-            : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:text-brand-text-primary'}"
         >
           {i18n.t(
             "curation.ignoredChipLabel",
             { count: dismissedAudioIssues.length },
             `Ignored (${dismissedAudioIssues.length})`,
           )}
-        </button>
+        </ToggleChip>
       {/if}
     {/snippet}
 
@@ -741,71 +740,49 @@
             class="flex-1 min-w-[200px] px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
           />
 
-          {#snippet filterPillGroup(
-            ariaLabel: string,
-            testIdPrefix: string,
-            current: string,
-            pills: readonly { id: string; label: string }[],
-            onSelect: (id: string) => void,
-          )}
-            <div
-              class="flex items-center gap-0.5 p-0.5 rounded-full border border-brand-border bg-brand-main/40 shrink-0 select-none"
-              role="group"
-              aria-label={ariaLabel}
-            >
-              {#each pills as pill (pill.id)}
-                <button
-                  type="button"
-                  data-testid="{testIdPrefix}-{pill.id}"
-                  aria-pressed={current === pill.id}
-                  onclick={() => onSelect(pill.id)}
-                  class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer {current ===
-                  pill.id
-                    ? 'bg-brand-accent text-brand-accent-contrast shadow-sm'
-                    : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                >
-                  {pill.label}
-                </button>
-              {/each}
-            </div>
-          {/snippet}
-
-          {@render filterPillGroup(
-            i18n.t("curation.filterBySeverity", {}, "Filter by severity"),
-            "audio-health-severity",
-            audioHealthStore.filterSeverity,
-            [
+          <ToggleChipGroup
+            ariaLabel={i18n.t("curation.filterBySeverity", {}, "Filter by severity")}
+            testIdPrefix="audio-health-severity"
+            size="sm"
+            class="flex flex-wrap items-center gap-1.5 shrink-0"
+            value={audioHealthStore.filterSeverity}
+            options={[
               {
-                id: "all",
+                value: "all",
                 label: `${i18n.t("curation.filterAll", {}, "All")} (${severityCounts.all})`,
               },
               {
-                id: "high",
+                value: "high",
                 label: `${i18n.t("curation.severityHigh", {}, "High")} (${severityCounts.high})`,
               },
               {
-                id: "medium",
+                value: "medium",
                 label: `${i18n.t("curation.severityMedium", {}, "Medium")} (${severityCounts.medium})`,
               },
               {
-                id: "low",
+                value: "low",
                 label: `${i18n.t("curation.severityLow", {}, "Low")} (${severityCounts.low})`,
               },
-            ],
-            (id) => audioHealthStore.setFilterSeverity(id as "all" | AudioIssueSeverity),
-          )}
+            ]}
+            onchange={(id) => audioHealthStore.setFilterSeverity(id as "all" | AudioIssueSeverity)}
+          />
 
-          {@render filterPillGroup(
-            i18n.t("curation.filterByCategory", {}, "Filter by category"),
-            "audio-health-category",
-            audioHealthStore.filterCategory,
-            [
-              { id: "all", label: i18n.t("curation.filterAll", {}, "All") },
-              { id: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity") },
-              { id: "provenance", label: i18n.t("curation.categoryProvenance", {}, "Provenance") },
-            ],
-            (id) => audioHealthStore.setFilterCategory(id as "all" | AudioIssueCategory),
-          )}
+          <ToggleChipGroup
+            ariaLabel={i18n.t("curation.filterByCategory", {}, "Filter by category")}
+            testIdPrefix="audio-health-category"
+            size="sm"
+            class="flex flex-wrap items-center gap-1.5 shrink-0"
+            value={audioHealthStore.filterCategory}
+            options={[
+              { value: "all", label: i18n.t("curation.filterAll", {}, "All") },
+              { value: "integrity", label: i18n.t("curation.categoryIntegrity", {}, "Integrity") },
+              {
+                value: "provenance",
+                label: i18n.t("curation.categoryProvenance", {}, "Provenance"),
+              },
+            ]}
+            onchange={(id) => audioHealthStore.setFilterCategory(id as "all" | AudioIssueCategory)}
+          />
         </div>
 
         <AudioIssueTable

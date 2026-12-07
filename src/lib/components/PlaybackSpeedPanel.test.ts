@@ -29,11 +29,11 @@ describe("PlaybackSpeedPanel.svelte (#2142)", () => {
   it("offers the presets and marks the one in effect", () => {
     playerStore.playbackSpeed = 1.5;
     render(PlaybackSpeedPanel);
-    expect(screen.getByRole("button", { name: /^1.5×$/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: /^2×$/ })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: /^1×\s+Normal$/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^1.5×$/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: /^2×$/ })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: /^1×\s+Normal$/ })).toBeInTheDocument();
     // The same five presets as YouTube: 1, 1.25, 1.5, 2, 3.
-    expect(screen.getAllByRole("button", { name: /×/ }).map((b) => b.textContent?.trim())).toEqual([
+    expect(screen.getAllByRole("radio", { name: /×/ }).map((b) => b.textContent?.trim())).toEqual([
       expect.stringMatching(/^1×/),
       "1.25×",
       "1.5×",
@@ -44,7 +44,7 @@ describe("PlaybackSpeedPanel.svelte (#2142)", () => {
 
   it("applies a preset at once", async () => {
     render(PlaybackSpeedPanel);
-    await fireEvent.click(screen.getByRole("button", { name: /^2×$/ }));
+    await fireEvent.click(screen.getByRole("radio", { name: /^2×$/ }));
     expect(invoke).toHaveBeenCalledWith("set_playback_speed", { speed: 2 });
     expect(playerStore.playbackSpeed).toBe(2);
   });

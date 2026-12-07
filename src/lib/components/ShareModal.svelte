@@ -17,6 +17,7 @@
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import Toggle from "./Toggle.svelte";
+  import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { formatHoursMinutes } from "../utils/formatters";
   import { formatAlbumYear } from "../utils/albumYear";
@@ -1063,20 +1064,20 @@
 
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold text-brand-text-secondary me-1">
+        <span
+          id="share-aspect-ratio-label"
+          class="text-xs font-semibold text-brand-text-secondary me-1"
+        >
           {i18n.t("shareModal.aspectRatioLabel")}
         </span>
-        {#each SHARE_ASPECT_RATIOS as ratio (ratio.id)}
-          <button
-            onclick={() => (aspectRatio = ratio.id)}
-            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer {aspectRatio ===
-            ratio.id
-              ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent'
-              : 'border-brand-border text-brand-text-secondary hover:bg-brand-main'}"
-          >
-            {ratio.id}
-          </button>
-        {/each}
+        <ToggleChipGroup
+          options={SHARE_ASPECT_RATIOS.map((r) => ({ value: r.id, label: r.id }))}
+          value={aspectRatio}
+          onchange={(v) => (aspectRatio = v)}
+          ariaLabelledby="share-aspect-ratio-label"
+          size="md"
+          class="flex flex-wrap items-center gap-2"
+        />
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">

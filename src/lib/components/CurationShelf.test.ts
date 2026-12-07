@@ -671,9 +671,9 @@ describe("CurationShelf.svelte", () => {
     const second = render(CurationShelf);
     const remountedSearch = (await second.findByTestId("audio-health-search")) as HTMLInputElement;
     expect(remountedSearch.value).toBe("Evolution");
-    expect(second.getByTestId("audio-health-severity-low")).toHaveAttribute("aria-pressed", "true");
+    expect(second.getByTestId("audio-health-severity-low")).toHaveAttribute("aria-checked", "true");
     expect(second.getByTestId("audio-health-category-provenance")).toHaveAttribute(
-      "aria-pressed",
+      "aria-checked",
       "true",
     );
   });
