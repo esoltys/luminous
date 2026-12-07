@@ -51,15 +51,24 @@
     children: Snippet;
     /** Controls the keyboard shortcuts modal. */
     shortcutsModalOpen?: boolean;
-    /** Disables layout transitions briefly after a keyboard-shortcut toggle. */
-    instantLayout?: boolean;
   }
 
-  let { children, shortcutsModalOpen = $bindable(false), instantLayout = false }: Props = $props();
+  let { children, shortcutsModalOpen = $bindable(false) }: Props = $props();
 
   const PANEL_SLIDE_MS = 250;
 
   let isResizingSidebar = $state(false);
+  let instantLayout = $state(false);
+
+  /**
+   * Applies a layout state change without CSS transitions, keeping
+   * `.instant-layout` active for two frames so the first style recalc sees it.
+   */
+  export function instantly(change: () => void) {
+    instantLayout = true;
+    change();
+    requestAnimationFrame(() => requestAnimationFrame(() => (instantLayout = false)));
+  }
 
   // Visual-only override: never touches the stored sidebarWidth preference,
   // so widening the window back out restores exactly the width the user had.
@@ -379,7 +388,7 @@
     <!-- Drag-and-drop overlay: shown while the OS reports a file/folder drag
        hovering the window (native `dragDropEnabled` events, not HTML5 DnD).
        Purely visual — pointer-events-none so it never intercepts the drop
-       itself, which the window-level listener in onMount handles. -->
+       itself, which the window-level listener in +layout.svelte handles. -->
     {#if openerStore.isDragActive}
       <div
         class="absolute inset-0 z-[100] flex items-center justify-center modal-scrim [--surface-tint:var(--color-brand-main)] border-4 border-dashed border-brand-accent pointer-events-none select-none"

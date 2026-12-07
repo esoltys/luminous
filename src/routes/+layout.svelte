@@ -30,23 +30,12 @@
   let { children } = $props();
 
   let isShortcutsModalOpen = $state(false);
+  let appShell: ReturnType<typeof AppShell> | undefined = $state();
   // "Luminous Debug" when LUMINOUS_REMOTE_DEVTOOLS is set backend-side, so a
   // remote-devtools session is never mistaken for a normal instance in the
   // titlebar/taskbar — the Rust setup() hook can't set this once itself
   // because the $effect below re-asserts the title on every playback change.
   let windowTitleAppName = $state("Luminous");
-
-  // Set for the couple of frames after a keyboard shortcut changes the
-  // layout, so the panel slides, sidebar width and immersive flip snap
-  // straight to the result — the key asks for the result, not the journey.
-  let instantLayout = $state(false);
-  function instantly(change: () => void) {
-    instantLayout = true;
-    change();
-    // Two frames: the first style recalc after the change must still see
-    // `.instant-layout`, or the transition starts anyway.
-    requestAnimationFrame(() => requestAnimationFrame(() => (instantLayout = false)));
-  }
 
   // Keep the webview's document.title in sync with Now Playing track status (#29).
   // The backend's sync_window_title owns the native OS window title (via set_title)
@@ -176,7 +165,7 @@
       if (immersiveView) {
         e.preventDefault();
         if (playerStore.currentSong && windowLayoutStore.canToggleImmersive) {
-          instantly(() => windowLayoutStore.toggleImmersiveMode(immersiveView));
+          appShell?.instantly(() => windowLayoutStore.toggleImmersiveMode(immersiveView));
         }
         return;
       }
@@ -212,12 +201,12 @@
           break;
         case "1":
           e.preventDefault();
-          instantly(() => windowLayoutStore.toggleSidebarCompact());
+          appShell?.instantly(() => windowLayoutStore.toggleSidebarCompact());
           break;
         case "3":
         case "i":
           e.preventDefault();
-          instantly(() => windowLayoutStore.toggleRightPanel());
+          appShell?.instantly(() => windowLayoutStore.toggleRightPanel());
           break;
         case "/":
           e.preventDefault();
@@ -278,6 +267,6 @@
   });
 </script>
 
-<AppShell bind:shortcutsModalOpen={isShortcutsModalOpen} {instantLayout}>
+<AppShell bind:this={appShell} bind:shortcutsModalOpen={isShortcutsModalOpen}>
   {@render children()}
 </AppShell>

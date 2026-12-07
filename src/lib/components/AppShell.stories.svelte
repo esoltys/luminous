@@ -55,6 +55,7 @@
     title: "Navigation/AppShell",
     component: AppShell,
     render: template,
+    beforeEach: () => setupShell(),
     parameters: {
       layout: "fullscreen",
       ipc: sampleLibraryIpc,
@@ -70,46 +71,22 @@
 {/snippet}
 
 <!-- Full desktop window (>= 1100px): expanded sidebar, right panel, and PlayerBar with live spectrum. -->
-<Story
-  name="Wide"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "wide", isRotated: false } }}
-/>
+<Story name="Wide" globals={{ viewport: { value: "wide", isRotated: false } }} />
 
 <!-- Expanded sidebar (1024-1099px): right panel visible, PlayerBar drops live spectrum. -->
-<Story
-  name="Expanded"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "expanded", isRotated: false } }}
-/>
+<Story name="Expanded" globals={{ viewport: { value: "expanded", isRotated: false } }} />
 
 <!-- Medium window (768-1023px): sidebar auto-collapses to its 64px icon rail, right panel stays visible. -->
-<Story
-  name="Medium"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "medium", isRotated: false } }}
-/>
+<Story name="Medium" globals={{ viewport: { value: "medium", isRotated: false } }} />
 
 <!-- Compact window (640-767px): collapsed sidebar, right panel auto-hides, PlayerBar drops shuffle/repeat. -->
-<Story
-  name="Compact"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "compact", isRotated: false } }}
-/>
+<Story name="Compact" globals={{ viewport: { value: "compact", isRotated: false } }} />
 
 <!-- Narrow window (< 640px): forced Immersive Mode with compact PlayerBar. -->
-<Story
-  name="Narrow"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "narrow", isRotated: false } }}
-/>
+<Story name="Narrow" globals={{ viewport: { value: "narrow", isRotated: false } }} />
 
 <!-- Short window (< 160px tall): playbar-only mode fills the window edge-to-edge. -->
-<Story
-  name="Short (playbar only)"
-  beforeEach={() => setupShell()}
-  globals={{ viewport: { value: "short", isRotated: false } }}
-/>
+<Story name="Short (playbar only)" globals={{ viewport: { value: "short", isRotated: false } }} />
 
 <!-- Miniplayer mode: compact floating player window (300x360). -->
 <Story
