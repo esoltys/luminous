@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isRemotePath } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import { onMount } from "svelte";
   import {
     SlidersIcon as Sliders,
@@ -1178,36 +1179,28 @@
                           text={i18n.t("tagEditor.historyTimestampHint")}
                           label={i18n.t("tagEditor.historyTimestampHint")}
                         />
-                        <div
-                          class="flex items-center gap-1 bg-brand-main/60 p-0.5 rounded border border-brand-border/40 text-[11px]"
-                          role="radiogroup"
-                          aria-label={i18n.t("tagEditor.historyFilterLabel")}
-                        >
-                          <button
-                            type="button"
-                            class="px-2 py-0.5 rounded transition-colors {historyFilter === 'all'
-                              ? 'bg-brand-accent text-brand-accent-contrast font-medium'
-                              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                            onclick={() => {
-                              historyFilter = "all";
-                            }}
-                          >
-                            {i18n.t("tagEditor.historyFilterAll", {
-                              count: tagHistory.entries.length,
-                            })}
-                          </button>
-                          <button
-                            type="button"
-                            class="px-2 py-0.5 rounded transition-colors {historyFilter === 'scan'
-                              ? 'bg-brand-accent text-brand-accent-contrast font-medium'
-                              : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                            onclick={() => {
-                              historyFilter = "scan";
-                            }}
-                          >
-                            {i18n.t("tagEditor.historyFilterScan", { count: scanEntryCount })}
-                          </button>
-                        </div>
+                        <SegmentedToggle
+                          size="sm"
+                          options={[
+                            {
+                              value: "all",
+                              label: i18n.t("tagEditor.historyFilterAll", {
+                                count: tagHistory.entries.length,
+                              }),
+                            },
+                            {
+                              value: "scan",
+                              label: i18n.t("tagEditor.historyFilterScan", {
+                                count: scanEntryCount,
+                              }),
+                            },
+                          ]}
+                          value={historyFilter}
+                          onchange={(v) => {
+                            historyFilter = v;
+                          }}
+                          ariaLabel={i18n.t("tagEditor.historyFilterLabel")}
+                        />
                       </div>
                       <Button
                         variant="secondary"

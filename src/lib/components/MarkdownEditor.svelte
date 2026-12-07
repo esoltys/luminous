@@ -10,6 +10,7 @@
   import X from "./XIcon.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import Button from "./Button.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -183,36 +184,22 @@
         <!-- Controls: Tabs, External Open, Close -->
         <div class="flex items-center gap-2 shrink-0">
           <!-- Edit / Preview Mode Switcher -->
-          <div
-            class="flex items-center rounded-lg bg-brand-main/60 p-0.5 border border-brand-border text-xs"
-          >
-            <button
-              type="button"
-              onclick={() => {
-                mode = "edit";
-              }}
-              class="flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer {mode ===
-              'edit'
-                ? 'bg-brand-accent text-brand-accent-contrast shadow-sm'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            >
-              <Pencil class="w-3.5 h-3.5" />
-              <span>{i18n.t("markdownEditor.edit", {}, "Edit")}</span>
-            </button>
-            <button
-              type="button"
-              onclick={() => {
-                mode = "preview";
-              }}
-              class="flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer {mode ===
-              'preview'
-                ? 'bg-brand-accent text-brand-accent-contrast shadow-sm'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-            >
-              <Eye class="w-3.5 h-3.5" />
-              <span>{i18n.t("markdownEditor.preview", {}, "Preview")}</span>
-            </button>
-          </div>
+          <SegmentedToggle
+            size="sm"
+            options={[
+              { value: "edit", label: i18n.t("markdownEditor.edit", {}, "Edit"), icon: Pencil },
+              {
+                value: "preview",
+                label: i18n.t("markdownEditor.preview", {}, "Preview"),
+                icon: Eye,
+              },
+            ]}
+            value={mode}
+            onchange={(v) => {
+              mode = v;
+            }}
+            ariaLabel={`${i18n.t("markdownEditor.edit", {}, "Edit")} / ${i18n.t("markdownEditor.preview", {}, "Preview")}`}
+          />
 
           <!-- Open in External Editor -->
           <button

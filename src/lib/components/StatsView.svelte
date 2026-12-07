@@ -5,6 +5,7 @@
   import ListeningHeatmap from "./ListeningHeatmap.svelte";
   import TimeOfDayGraphic from "./TimeOfDayGraphic.svelte";
   import ShareModal from "./ShareModal.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { rememberScroll } from "../utils/scrollMemory";
   import type { StatsRange, StatsSummary, StatsTopItem } from "../types";
@@ -43,6 +44,7 @@
     { key: "latenight", label: () => i18n.t("stats.clockLateNight", {}, "Late Night") },
   ];
 
+  let rangeOptions = $derived(RANGES.map((r) => ({ value: r.value, label: r.label() })));
   let rangeLabel = $derived(RANGES.find((r) => r.value === range)?.label() ?? range);
 
   let clockCounts = $derived(
@@ -118,21 +120,15 @@
   <div class="flex-1 overflow-y-auto px-6 pb-dock" use:rememberScroll={"stats"}>
     <div class="pt-4 pb-4">
       <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          {#each RANGES as r (r.value)}
-            <button
-              onclick={() => {
-                range = r.value;
-                if (typeof window !== "undefined") localStorage.setItem("stats_range", r.value);
-              }}
-              class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors {range === r.value
-                ? 'bg-brand-accent text-brand-accent-contrast shadow-lg shadow-brand-accent/20'
-                : 'text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover'}"
-            >
-              {r.label()}
-            </button>
-          {/each}
-        </div>
+        <SegmentedToggle
+          options={rangeOptions}
+          value={range}
+          onchange={(v) => {
+            range = v;
+            if (typeof window !== "undefined") localStorage.setItem("stats_range", v);
+          }}
+          ariaLabel={i18n.t("stats.title", {}, "Stats")}
+        />
         {#if summary}
           <div class="flex items-center gap-2 shrink-0">
             <span class="text-sm font-medium text-brand-text-secondary">

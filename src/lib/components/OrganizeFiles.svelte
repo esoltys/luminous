@@ -34,6 +34,7 @@
   import X from "./XIcon.svelte";
   import { VirtualList } from "svelte-virtual-list-ts";
   import Toggle from "./Toggle.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import Button from "./Button.svelte";
   import HelpTip from "./HelpTip.svelte";
   import TemplateInput from "./TemplateInput.svelte";
@@ -505,6 +506,35 @@
     if (activeFilter === "error" && errorCount === 0) activeFilter = "all";
   });
 
+  let filterOptions = $derived<{ value: FilterKey; label: string }[]>([
+    { value: "all", label: i18n.t("organizer.filterAll", { count: displayedItems.length }) },
+    { value: "ok", label: i18n.t("organizer.filterReady", { count: readyCount }) },
+    ...(missingTagCount > 0
+      ? [
+          {
+            value: "missing_tag" as const,
+            label: i18n.t("organizer.filterNeedsTags", { count: missingTagCount }),
+          },
+        ]
+      : []),
+    ...(collisionCount > 0
+      ? [
+          {
+            value: "duplicate" as const,
+            label: i18n.t("organizer.filterDuplicates", { count: collisionCount }),
+          },
+        ]
+      : []),
+    ...(errorCount > 0
+      ? [
+          {
+            value: "error" as const,
+            label: i18n.t("organizer.filterErrors", { count: errorCount }),
+          },
+        ]
+      : []),
+  ]);
+
   let filteredItems = $derived.by(() => {
     if (activeFilter === "all") return displayedItems;
     return displayedItems.filter((i) => getItemStatus(i) === activeFilter);
@@ -842,30 +872,21 @@
       class="flex items-center justify-between bg-brand-sidebar/40 p-3 rounded-xl border border-brand-border/30"
     >
       <span class="font-semibold text-brand-text-primary">{i18n.t("organizer.scopeLabel")}</span>
-      <div
-        class="flex items-center gap-1.5 bg-brand-sidebar p-1 rounded-lg border border-brand-border/50"
-      >
-        <button
-          onclick={() => {
-            scope = "selection";
-          }}
-          class="px-3 py-1 rounded-md transition-colors {scope === 'selection'
-            ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("organizer.scopeSelection", { count: songIds.length })}
-        </button>
-        <button
-          onclick={() => {
-            scope = "library";
-          }}
-          class="px-3 py-1 rounded-md transition-colors {scope === 'library'
-            ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("organizer.scopeLibrary", { count: items.length })}
-        </button>
-      </div>
+      <SegmentedToggle
+        size="sm"
+        options={[
+          {
+            value: "selection",
+            label: i18n.t("organizer.scopeSelection", { count: songIds.length }),
+          },
+          { value: "library", label: i18n.t("organizer.scopeLibrary", { count: items.length }) },
+        ]}
+        value={scope}
+        onchange={(v) => {
+          scope = v;
+        }}
+        ariaLabel={i18n.t("organizer.scopeLabel")}
+      />
     </div>
   {/if}
 {/snippet}
@@ -1018,34 +1039,18 @@
       <span class="block font-semibold text-brand-text-primary mb-1.5">
         {i18n.t("organizer.destinationDirLabel")}
       </span>
-      <div
-        class="flex items-center gap-1.5 bg-brand-sidebar p-1 rounded-lg border border-brand-border/50 w-full"
-      >
-        <button
-          type="button"
-          onclick={() => {
-            destinationMode = "original";
-          }}
-          class="flex-1 px-3 py-1.5 rounded-md transition-colors text-xs {destinationMode ===
-          'original'
-            ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("organizer.destinationDefault")}
-        </button>
-        <button
-          type="button"
-          onclick={() => {
-            destinationMode = "custom";
-          }}
-          class="flex-1 px-3 py-1.5 rounded-md transition-colors text-xs {destinationMode ===
-          'custom'
-            ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-            : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-        >
-          {i18n.t("organizer.destinationCustom")}
-        </button>
-      </div>
+      <SegmentedToggle
+        options={[
+          { value: "original", label: i18n.t("organizer.destinationDefault") },
+          { value: "custom", label: i18n.t("organizer.destinationCustom") },
+        ]}
+        value={destinationMode}
+        onchange={(v) => {
+          destinationMode = v;
+        }}
+        ariaLabel={i18n.t("organizer.destinationDirLabel")}
+        class="w-full"
+      />
 
       {#if destinationMode === "custom"}
         <div class="flex items-center gap-2 mt-2">
@@ -1107,70 +1112,15 @@
   <div class="space-y-2">
     <div class="flex flex-col gap-1.5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Status filters">
-          <button
-            type="button"
-            onclick={() => {
-              activeFilter = "all";
-            }}
-            class="px-2.5 py-1 rounded-lg text-xs transition-colors {activeFilter === 'all'
-              ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-              : 'bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border/40'}"
-          >
-            {i18n.t("organizer.filterAll", { count: displayedItems.length })}
-          </button>
-          <button
-            type="button"
-            onclick={() => {
-              activeFilter = "ok";
-            }}
-            class="px-2.5 py-1 rounded-lg text-xs transition-colors {activeFilter === 'ok'
-              ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-              : 'bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border/40'}"
-          >
-            {i18n.t("organizer.filterReady", { count: readyCount })}
-          </button>
-          {#if missingTagCount > 0}
-            <button
-              type="button"
-              onclick={() => {
-                activeFilter = "missing_tag";
-              }}
-              class="px-2.5 py-1 rounded-lg text-xs transition-colors {activeFilter ===
-              'missing_tag'
-                ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-                : 'bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border/40'}"
-            >
-              {i18n.t("organizer.filterNeedsTags", { count: missingTagCount })}
-            </button>
-          {/if}
-          {#if collisionCount > 0}
-            <button
-              type="button"
-              onclick={() => {
-                activeFilter = "duplicate";
-              }}
-              class="px-2.5 py-1 rounded-lg text-xs transition-colors {activeFilter === 'duplicate'
-                ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-                : 'bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border/40'}"
-            >
-              {i18n.t("organizer.filterDuplicates", { count: collisionCount })}
-            </button>
-          {/if}
-          {#if errorCount > 0}
-            <button
-              type="button"
-              onclick={() => {
-                activeFilter = "error";
-              }}
-              class="px-2.5 py-1 rounded-lg text-xs transition-colors {activeFilter === 'error'
-                ? 'bg-brand-accent text-brand-accent-contrast font-bold shadow-sm'
-                : 'bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border/40'}"
-            >
-              {i18n.t("organizer.filterErrors", { count: errorCount })}
-            </button>
-          {/if}
-        </div>
+        <SegmentedToggle
+          size="sm"
+          options={filterOptions}
+          value={activeFilter}
+          onchange={(v) => {
+            activeFilter = v;
+          }}
+          ariaLabel={i18n.t("organizer.colStatus")}
+        />
 
         <div class="flex items-center gap-3">
           {#if missingTagCount > 0}
