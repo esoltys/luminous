@@ -535,7 +535,7 @@
     {:else if playerStore.currentSong?.is_instrumental}
       <div class="w-full h-full flex flex-col items-center justify-center gap-4 p-8 text-center">
         <div
-          class="p-4 rounded-full bg-brand-sidebar border border-brand-border text-brand-accent shadow-inner"
+          class="p-4 rounded-full bg-brand-sidebar border border-brand-border text-brand-accent-text shadow-inner"
         >
           <Music2 class="w-12 h-12 stroke-[1.5]" />
         </div>

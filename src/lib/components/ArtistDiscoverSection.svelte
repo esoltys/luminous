@@ -118,7 +118,7 @@
             <button
               type="button"
               onclick={() => openExternalUrl(discoverArtistPrimaryUrl(item))}
-              class="group inline-flex items-center gap-1 text-xs font-medium text-brand-text-primary hover:text-brand-accent transition-colors max-w-full cursor-pointer"
+              class="group inline-flex items-center gap-1 text-xs font-medium text-brand-text-primary hover:text-brand-accent-text transition-colors max-w-full cursor-pointer"
               title={item.official_url
                 ? i18n.t("discover.officialLink", {}, "Official")
                 : i18n.t("discover.openListenBrainz", {}, "Open on ListenBrainz")}

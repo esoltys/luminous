@@ -458,7 +458,7 @@
                         e.stopPropagation();
                         handleViewInFiles(candidate.song.id);
                       }}
-                      class="text-[10px] text-brand-accent hover:underline flex items-center gap-1 font-medium"
+                      class="text-[10px] text-brand-accent-text hover:underline flex items-center gap-1 font-medium"
                     >
                       <Folder class="w-3 h-3" />
                       <span>{i18n.t("curation.viewInFiles")}</span>

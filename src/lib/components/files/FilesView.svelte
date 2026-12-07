@@ -301,14 +301,14 @@
                   <span class="truncate" title={line}>
                     {line}
                     {#if i === 1 && collectionStore.isScanning}
-                      <span class="text-brand-accent font-medium ms-1.5">
+                      <span class="text-brand-accent-text font-medium ms-1.5">
                         · {i18n.t("files.scanning")}
                       </span>
                     {:else if i === 1 && isLocal && !listing.excluded && unscannedCount > 0}
                       <span class="ms-1.5">
                         · {i18n.plural("files.summaryUnscanned", unscannedCount)}
                         <button
-                          class="text-brand-accent hover:underline font-medium ms-1 cursor-pointer"
+                          class="text-brand-accent-text hover:underline font-medium ms-1 cursor-pointer"
                           onclick={() => scanFolder(location.source, location.path)}
                         >
                           {i18n.t("files.scanNudge")}
@@ -318,7 +318,7 @@
                   </span>
                 {/each}
                 {#if summary(listing).length === 1 && collectionStore.isScanning}
-                  <span class="text-brand-accent font-medium">{i18n.t("files.scanning")}</span>
+                  <span class="text-brand-accent-text font-medium">{i18n.t("files.scanning")}</span>
                 {/if}
               </div>
             </div>

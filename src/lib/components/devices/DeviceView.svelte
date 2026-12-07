@@ -255,7 +255,7 @@
             />
             <button
               onclick={saveRename}
-              class="p-1.5 text-brand-accent-text hover:text-brand-accent"
+              class="p-1.5 text-brand-accent-text hover:text-brand-accent-text"
               title={i18n.t("common.save")}
               aria-label={i18n.t("common.save")}
             >

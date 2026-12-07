@@ -25,11 +25,7 @@
 
 <Story name="Default" />
 <!-- Ranked charts (most played) draw each row's share of listening behind it. -->
-<Story
-  name="In a chart"
-  parameters={{ ...a11yWaivers({ "color-contrast": { issue: 2645 } }) }}
-  args={{ progressPercent: 64 }}
-/>
+<Story name="In a chart" args={{ progressPercent: 64 }} />
 <Story
   name="Long title"
   args={{

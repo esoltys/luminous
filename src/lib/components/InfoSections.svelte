@@ -126,7 +126,7 @@
               <button
                 type="button"
                 onclick={() => openExternalUrl(url)}
-                class="inline-flex items-center text-brand-text-secondary hover:text-brand-accent transition-colors ms-0.5 p-0.5"
+                class="inline-flex items-center text-brand-text-secondary hover:text-brand-accent-text transition-colors ms-0.5 p-0.5"
                 title={i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia")}
               >
                 <ExternalLink class="w-3 h-3" />
@@ -209,7 +209,7 @@
       <button
         type="button"
         onclick={() => view.refresh()}
-        class="text-brand-accent hover:underline"
+        class="text-brand-accent-text hover:underline"
       >
         {i18n.t("playerBar.contextRetry", {}, "Retry")}
       </button>
@@ -302,7 +302,7 @@
         <button
           type="button"
           onclick={() => navigationStore.openHelp("metadata-enrichment")}
-          class="inline-flex items-center gap-1.5 text-xs text-brand-accent hover:underline cursor-pointer font-medium text-start"
+          class="inline-flex items-center gap-1.5 text-xs text-brand-accent-text hover:underline cursor-pointer font-medium text-start"
         >
           <HelpCircle class="w-4 h-4 shrink-0" />
           <span>

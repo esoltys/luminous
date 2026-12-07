@@ -26,7 +26,7 @@
     type="button"
     onclick={() => toggleFeedback("more_like_this")}
     class="p-1.5 rounded-md transition-colors {item.feedback === 'more_like_this'
-      ? 'text-brand-accent bg-brand-accent/15'
+      ? 'text-brand-accent-text bg-brand-accent/15'
       : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
     title={i18n.t("discover.moreLikeThis", {}, "More like this")}
     aria-label={i18n.t("discover.moreLikeThis", {}, "More like this")}
@@ -38,7 +38,7 @@
     type="button"
     onclick={() => toggleFeedback("less_like_this")}
     class="p-1.5 rounded-md transition-colors {item.feedback === 'less_like_this'
-      ? 'text-brand-accent bg-brand-accent/15'
+      ? 'text-brand-accent-text bg-brand-accent/15'
       : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
     title={i18n.t("discover.lessLikeThis", {}, "Less like this")}
     aria-label={i18n.t("discover.lessLikeThis", {}, "Less like this")}

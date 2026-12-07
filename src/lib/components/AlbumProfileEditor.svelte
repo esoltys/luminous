@@ -371,7 +371,7 @@
             onclick={() => {
               isMarkdownEditorOpen = true;
             }}
-            class="inline-flex items-center gap-1 text-xs text-brand-accent hover:underline cursor-pointer"
+            class="inline-flex items-center gap-1 text-xs text-brand-accent-text hover:underline cursor-pointer"
             title={i18n.t(
               "albumProfileEditor.editMarkdownTooltip",
               {},

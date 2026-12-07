@@ -120,7 +120,6 @@
 />
 <Story
   name="Short window"
-  parameters={{ ...a11yWaivers({ "color-contrast": { issue: 2645 } }) }}
   template={fillWindow}
   beforeEach={() => setPlayer("playing", { shuffle: true, repeat: true })}
   globals={{ viewport: { value: "short", isRotated: false } }}

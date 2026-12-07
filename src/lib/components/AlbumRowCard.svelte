@@ -54,6 +54,12 @@
       .filter(Boolean)
       .join(", "),
   );
+  // The chart bar tints the row, which leaves secondary text under 4.5:1 (#2645).
+  let subtleText = $derived(
+    typeof progressPercent === "number" && progressPercent > 0
+      ? "text-brand-text-primary"
+      : "text-brand-text-secondary",
+  );
 
   // svelte-ignore state_referenced_locally
   let currentRating = $state(album.rating);
@@ -133,7 +139,7 @@
       {#if yearText || yearNote}
         <span class="flex items-center gap-2 shrink-0">
           {#if yearText}
-            <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
+            <span class="text-xs {subtleText} font-medium tabular-nums">
               {yearText}
             </span>
           {/if}
@@ -142,7 +148,7 @@
       {/if}
     </div>
     <div class="flex items-center justify-between gap-2 min-w-0">
-      <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
+      <p class="truncate text-xs {subtleText} font-medium min-w-0">
         {album.artist || i18n.t("collection.variousArtists")}
       </p>
       <span class="relative z-10 shrink-0">

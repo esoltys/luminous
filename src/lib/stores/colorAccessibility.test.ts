@@ -19,6 +19,7 @@ import {
   hexToRgb,
   rgbToHex,
   isLightColor,
+  mixHex,
 } from "../utils/colorUtils";
 
 describe("PREDEFINED_THEMES", () => {
@@ -159,17 +160,24 @@ describe.each(ARTWORK_FIXTURES.map((f) => [f.name, f] as const))(
     const { accentText, accentTextHover } = accentTextColors(
       extracted.accent,
       extracted.accentHover,
-      extracted.primary,
+      { main: extracted.primary, sidebar: extracted.sidebar, playerbar: extracted.playerbar },
+    );
+    // Every surface accent text is drawn on: the three themselves and the
+    // strongest accent tint (20%) over each (#2645).
+    const backgrounds = [extracted.primary, extracted.sidebar, extracted.playerbar].flatMap(
+      (bg) => [bg, mixHex(bg, extracted.accent, 0.2)],
     );
 
-    it("keeps accent text at or above 4.5:1 against bg-main", () => {
-      expect(calculateContrastRatio(accentText, extracted.primary)).toBeGreaterThanOrEqual(4.5);
+    it("keeps accent text at or above 4.5:1 on every surface and accent tint", () => {
+      for (const bg of backgrounds) {
+        expect(calculateContrastRatio(accentText, bg), bg).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
-    it("keeps hovered accent text at or above 4.5:1 against bg-main", () => {
-      expect(calculateContrastRatio(accentTextHover, extracted.primary)).toBeGreaterThanOrEqual(
-        4.5,
-      );
+    it("keeps hovered accent text at or above 4.5:1 on every surface and accent tint", () => {
+      for (const bg of backgrounds) {
+        expect(calculateContrastRatio(accentTextHover, bg), bg).toBeGreaterThanOrEqual(4.5);
+      }
     });
   },
 );

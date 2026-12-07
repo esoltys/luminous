@@ -512,7 +512,7 @@
             {:else if playerStore.currentSong?.is_instrumental}
               <div class="flex-1 flex flex-col items-center justify-center gap-2 p-4 text-center">
                 <div
-                  class="p-3 rounded-full bg-brand-sidebar/70 border border-brand-border/40 text-brand-accent"
+                  class="p-3 rounded-full bg-brand-sidebar/70 border border-brand-border/40 text-brand-accent-text"
                 >
                   <Music class="w-6 h-6" />
                 </div>
@@ -749,7 +749,7 @@
               <span>{formatDuration(playerStore.positionNanosec)}</span>
               <span
                 data-live-badge
-                class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-brand-accent/15 text-brand-accent"
+                class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-brand-accent/15 text-brand-accent-text"
               >
                 {i18n.t("playerBar.liveBadge", undefined, "Live")}
               </span>
