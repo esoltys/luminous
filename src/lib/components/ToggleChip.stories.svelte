@@ -25,6 +25,10 @@
   });
 </script>
 
+<script lang="ts">
+  let groupValue = $state<Severity>("all");
+</script>
+
 {#snippet template(args: Record<string, unknown>, context: { id: string })}
   <ToggleChip
     pressed={Boolean(args.pressed)}
@@ -45,12 +49,12 @@
 <Story name="Disabled" args={{ disabled: true }} />
 <Story name="Disabled pressed" args={{ disabled: true, pressed: true }} />
 
-<Story name="Single-choice group" args={{ value: "all" } as Record<string, unknown>}>
-  {#snippet template(args, context)}
+<Story name="Single-choice group">
+  {#snippet template()}
     <ToggleChipGroup
       options={groupOptions}
-      value={(args as unknown as { value: Severity }).value ?? "all"}
-      onchange={(v) => updateArgs(context, { value: v })}
+      value={groupValue}
+      onchange={(v) => (groupValue = v)}
       ariaLabel="Filter by severity"
       size="sm"
     />
