@@ -7,6 +7,7 @@
   import type { Playlist } from "../types";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
 
@@ -83,56 +84,44 @@
       </div>
     {:else}
       {#if activeCustom}
-        <button
-          type="button"
+        <ContextMenuItem
+          icon={Radio}
+          accent
+          truncate
+          label={activeCustom.name}
+          title={activeCustom.name}
           onclick={() => handleSelect(activeCustom, close)}
-          class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
-          role="menuitem"
         >
-          <Radio class="w-3.5 h-3.5 shrink-0 text-brand-accent-text" />
-          <span
-            class="truncate flex-1 font-medium text-brand-text-primary"
-            title={activeCustom.name}
-          >
-            {activeCustom.name}
-          </span>
-          <span
-            class="label-small text-brand-accent-text px-1 py-0.5 rounded bg-brand-accent/15 shrink-0"
-          >
-            {i18n.t("playlists.activeBadgeLabel", {}, "Active")}
-          </span>
-        </button>
+          {#snippet trailing()}
+            <span class="label-small text-brand-accent-text px-1 py-0.5 rounded bg-brand-accent/15">
+              {i18n.t("playlists.activeBadgeLabel", {}, "Active")}
+            </span>
+          {/snippet}
+        </ContextMenuItem>
         {#if otherCustomPlaylists.length > 0}
           <ContextMenuDivider />
         {/if}
       {/if}
 
       {#each activeCustom ? otherCustomPlaylists : targetPlaylists as pl (pl.id)}
-        <button
-          type="button"
+        <ContextMenuItem
+          icon={PlaylistIcon}
+          truncate
+          label={pl.name}
+          title={pl.name}
           onclick={() => handleSelect(pl, close)}
-          class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
-          role="menuitem"
-        >
-          <PlaylistIcon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
-          <span class="truncate flex-1" title={pl.name}>{pl.name}</span>
-        </button>
+        />
       {/each}
     {/if}
 
     <ContextMenuDivider />
 
-    <button
-      type="button"
+    <ContextMenuItem
+      icon={Plus}
+      accent
+      label={newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}
       onclick={() => handleOpenNewPlaylistModal(close)}
-      class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-accent/15 hover:text-brand-accent-text text-brand-accent-text font-medium"
-      role="menuitem"
-    >
-      <Plus class="w-3.5 h-3.5 shrink-0" />
-      <span>
-        {newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}
-      </span>
-    </button>
+    />
   {/snippet}
 </ContextMenuSubmenu>
 

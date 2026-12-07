@@ -2,7 +2,6 @@
   import { isRemoteSource } from "../utils/remoteSource";
   import {
     PlayIcon as Play,
-    ListPlusIcon as ListPlus,
     MicrophoneStageIcon as Mic2,
     DiscIcon as DiscAlbum,
     PencilSimpleIcon as Edit3,
@@ -16,15 +15,12 @@
     ChartBarIcon as BarChart2,
     ShareNetworkIcon as Share,
     RadioIcon as Radio,
-    PlaylistIcon as PlaylistIcon,
     HeartIcon,
     HeartBreakIcon,
     ShieldCheckIcon as ShieldCheck,
     ProhibitIcon as Prohibit,
     TrashIcon as Trash2,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
-  import Plus from "./PlusIcon.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import type { Snippet } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -48,13 +44,11 @@
   } from "../types";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import ShareModal from "./ShareModal.svelte";
   import ViewInFilesItem from "./ViewInFilesItem.svelte";
+  import AddToPlaylistSubmenu from "./AddToPlaylistSubmenu.svelte";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
-  import Modal from "./Modal.svelte";
-  import Button from "./Button.svelte";
 
   let {
     x,
@@ -134,16 +128,7 @@
     showAdded(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
   }
 
-  let showNewPlaylistModal = $state(false);
-  let newPlaylistName = $state("");
-
-  const activeCustom = $derived(playlistsStore.activeCustomPlaylist);
-  const otherCustomPlaylists = $derived(
-    activeCustom
-      ? playlistsStore.customPlaylists.filter((p) => p.id !== activeCustom.id)
-      : playlistsStore.customPlaylists,
-  );
-
+  /** The picked list is the song selection when there is one, else just this song. */
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
     const ids = selectedSongIds && selectedSongIds.length > 0 ? selectedSongIds : [song.id];
     await playlistsStore.addSongsToPlaylist(targetPlaylist.id, ids);
@@ -157,20 +142,11 @@
     if (onAddToPlaylist && onAddToPlaylist.length > 0) {
       (onAddToPlaylist as (id: number) => void)(targetPlaylist.id);
     }
-    onClose();
   }
 
-  function handleOpenNewPlaylistModal() {
-    newPlaylistName = "";
-    menuVisible = false;
-    showNewPlaylistModal = true;
-  }
-
-  async function handleConfirmCreatePlaylist() {
-    const trimmed = newPlaylistName.trim();
-    const finalName = trimmed || i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist");
+  async function handleCreateAndAddToPlaylist(name: string) {
     try {
-      const created = await playlistsStore.createPlaylist(finalName);
+      const created = await playlistsStore.createPlaylist(name);
       if (created) {
         const ids = selectedSongIds && selectedSongIds.length > 0 ? selectedSongIds : [song.id];
         await playlistsStore.addSongsToPlaylist(created.id, ids);
@@ -185,8 +161,6 @@
     } catch (err) {
       console.error("Failed to create playlist from song menu:", err);
     }
-    showNewPlaylistModal = false;
-    onClose();
   }
 
   const hasLosslessSelected = $derived(
@@ -205,10 +179,6 @@
     } catch (err) {
       console.error("Batch provenance verification failed:", err);
     }
-  }
-
-  function autofocus(node: HTMLInputElement) {
-    setTimeout(() => node.focus(), 50);
   }
 
   async function handleToggleNotIncluded() {
@@ -340,67 +310,11 @@
       />
     {/if}
 
-    <ContextMenuSubmenu
-      icon={ListPlus}
-      label={i18n.t("playlists.contextMenuAddToPlaylistGeneric", {}, "Add to Playlist")}
-    >
-      {#snippet children()}
-        {#if playlistsStore.customPlaylists.length === 0}
-          <div class="px-3 py-1.5 text-brand-text-secondary italic select-none">
-            {i18n.t("playlists.contextMenuNoCustomPlaylists", {}, "No custom playlists")}
-          </div>
-        {:else}
-          {#if activeCustom}
-            <button
-              type="button"
-              onclick={() => handleAddToCustomPlaylist(activeCustom)}
-              class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
-              role="menuitem"
-            >
-              <Radio class="w-3.5 h-3.5 shrink-0 text-brand-accent-text" />
-              <span
-                class="truncate flex-1 font-medium text-brand-text-primary"
-                title={activeCustom.name}
-              >
-                {activeCustom.name}
-              </span>
-              <span
-                class="label-small text-brand-accent-text px-1 py-0.5 rounded bg-brand-accent/15 shrink-0"
-              >
-                {i18n.t("playlists.activeBadgeLabel", {}, "Active")}
-              </span>
-            </button>
-            {#if otherCustomPlaylists.length > 0}
-              <ContextMenuDivider />
-            {/if}
-          {/if}
-
-          {#each activeCustom ? otherCustomPlaylists : playlistsStore.customPlaylists as pl (pl.id)}
-            <button
-              type="button"
-              onclick={() => handleAddToCustomPlaylist(pl)}
-              class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary"
-              role="menuitem"
-            >
-              <PlaylistIcon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
-              <span class="truncate flex-1" title={pl.name}>{pl.name}</span>
-            </button>
-          {/each}
-        {/if}
-
-        <ContextMenuDivider />
-
-        <button
-          type="button"
-          onclick={handleOpenNewPlaylistModal}
-          class="w-full text-start px-3 py-1.5 flex items-center gap-2 transition-colors hover:bg-brand-accent/15 hover:text-brand-accent-text text-brand-accent-text font-medium"
-          role="menuitem"
-        >
-          <Plus class="w-3.5 h-3.5 shrink-0" />
-          <span>{i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}</span>
-        </button>
-      {/snippet}
-    </ContextMenuSubmenu>
+    <AddToPlaylistSubmenu
+      onSelectPlaylist={handleAddToCustomPlaylist}
+      onCreatePlaylist={handleCreateAndAddToPlaylist}
+      {onClose}
+    />
 
     {#if !allSelectedRemote}
       <AddToDeviceMenuItem
@@ -628,8 +542,7 @@
 
     {#if trailing}
       <ContextMenuDivider />
-      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2627 -->
-      <div>{@render trailing()}</div>
+      {@render trailing()}
     {/if}
   </ContextMenu>
 {/if}
@@ -642,73 +555,4 @@
       onClose();
     }}
   />
-{/if}
-
-{#if showNewPlaylistModal}
-  <Modal
-    onClose={() => {
-      showNewPlaylistModal = false;
-      onClose();
-    }}
-    maxWidth="max-w-sm"
-  >
-    <div
-      class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-    >
-      <div class="flex items-center gap-2">
-        <ListPlus class="w-4 h-4 text-brand-accent-text" />
-        <h3 class="text-sm font-bold">
-          {i18n.t("playlists.newPlaylistModalTitle", {}, "New Playlist")}
-        </h3>
-      </div>
-      <button
-        type="button"
-        onclick={() => {
-          showNewPlaylistModal = false;
-          onClose();
-        }}
-        class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-      >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
-
-    <div class="p-6 flex flex-col gap-4">
-      <label class="text-xs text-brand-text-secondary font-medium" for="new-playlist-name-input">
-        {i18n.t("playlists.newPlaylistPrompt", {}, "Enter a name for the new playlist:")}
-      </label>
-      <input
-        id="new-playlist-name-input"
-        type="text"
-        use:autofocus
-        bind:value={newPlaylistName}
-        placeholder={i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist")}
-        onkeydown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            handleConfirmCreatePlaylist();
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            showNewPlaylistModal = false;
-            onClose();
-          }
-        }}
-        class="w-full bg-brand-sidebar border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none focus:border-brand-accent transition-colors"
-      />
-      <div class="flex justify-end gap-2 mt-2">
-        <Button
-          variant="secondary"
-          onclick={() => {
-            showNewPlaylistModal = false;
-            onClose();
-          }}
-        >
-          {i18n.t("common.cancel", {}, "Cancel")}
-        </Button>
-        <Button variant="primary" onclick={handleConfirmCreatePlaylist}>
-          {i18n.t("common.create")}
-        </Button>
-      </div>
-    </div>
-  </Modal>
 {/if}

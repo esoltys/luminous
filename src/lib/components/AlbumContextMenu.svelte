@@ -185,7 +185,11 @@
     </div>
 
     {#if albumName && rating !== undefined}
-      <div class="px-3 py-1.5 flex items-center gap-2.5" role="menuitem" tabindex="-1">
+      <div
+        class="px-3 py-1.5 flex items-center gap-2.5"
+        role="group"
+        aria-label={i18n.t("rating.label")}
+      >
         <span class="text-brand-text-secondary">{i18n.t("rating.label")}</span>
         <StarRating rating={currentRating} onRate={handleRate} size="md" />
       </div>

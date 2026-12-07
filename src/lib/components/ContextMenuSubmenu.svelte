@@ -28,7 +28,7 @@
   // itself when too tall.
   let isOpen = $state(false);
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
-  let triggerEl = $state<HTMLDivElement | null>(null);
+  let triggerEl = $state<HTMLButtonElement | null>(null);
   let triggerRect = $state<DOMRect | null>(null);
   let flyoutHeight = $state(0);
 
@@ -86,34 +86,34 @@
 
 <svelte:window onscrollcapture={handleScroll} />
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2627 -->
-<div bind:this={triggerEl} onmouseenter={open} onmouseleave={scheduleClose}>
-  <button
-    type="button"
-    class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary {isOpen
-      ? 'bg-brand-main text-brand-text-primary'
-      : 'text-brand-text-primary'}"
-    role="menuitem"
-    aria-haspopup="menu"
-    aria-expanded={isOpen}
-    onclick={() => (isOpen ? close() : open())}
-    onkeydown={(e) => {
-      const openKey = i18n.isRtl ? "ArrowLeft" : "ArrowRight";
-      if (e.key === openKey || e.key === "Enter") {
-        e.preventDefault();
-        open();
-      }
-    }}
-  >
-    <Icon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
-    <span class="flex-1">{label}</span>
-    <CaretRight
-      class="w-3 h-3 shrink-0 text-brand-text-secondary rtl:rotate-180 {isOpen
-        ? 'text-brand-text-primary'
-        : ''}"
-    />
-  </button>
-</div>
+<button
+  bind:this={triggerEl}
+  type="button"
+  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary {isOpen
+    ? 'bg-brand-main text-brand-text-primary'
+    : 'text-brand-text-primary'}"
+  role="menuitem"
+  aria-haspopup="menu"
+  aria-expanded={isOpen}
+  onmouseenter={open}
+  onmouseleave={scheduleClose}
+  onclick={() => (isOpen ? close() : open())}
+  onkeydown={(e) => {
+    const openKey = i18n.isRtl ? "ArrowLeft" : "ArrowRight";
+    if (e.key === openKey || e.key === "Enter") {
+      e.preventDefault();
+      open();
+    }
+  }}
+>
+  <Icon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
+  <span class="flex-1">{label}</span>
+  <CaretRight
+    class="w-3 h-3 shrink-0 text-brand-text-secondary rtl:rotate-180 {isOpen
+      ? 'text-brand-text-primary'
+      : ''}"
+  />
+</button>
 
 {#if isOpen}
   <div

@@ -1,0 +1,9 @@
+id: menuitem-role-only-in-context-menu
+valid:
+  - '<ContextMenuItem icon={Play} label="Play" onclick={play} />'
+  - '<div role="menu" tabindex="-1"></div>'
+  - '<div role="group" aria-label="Rating"></div>'
+invalid:
+  - '<button type="button" role="menuitem">Play</button>'
+  - '<button type="button" role="menuitemradio" aria-checked="true">Dark</button>'
+  - '<div role="menuitemcheckbox" aria-checked="false"></div>'

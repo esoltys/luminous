@@ -1,0 +1,18 @@
+id: menuitem-role-only-in-context-menu
+language: html
+severity: error
+message: A menu row is a `ContextMenuItem` (or a `ContextMenuSubmenu` trigger), not a hand-rolled `role="menuitem"` element.
+note: |
+  Issue #2627: ContextMenuItem owns the row's look, its trailing content and its
+  checked state (`menuitemcheckbox` / `menuitemradio`). If a row needs something
+  it can't show, add a prop to it rather than copying its class string. Content
+  that is not an action (a rating, a heading) is not a menu item: give it
+  `role="group"` or `role="presentation"`.
+files:
+  - "**/*.svelte"
+ignores:
+  - "**/ContextMenuItem.svelte"
+  - "**/ContextMenuSubmenu.svelte"
+rule:
+  kind: attribute
+  regex: ^role=["']menuitem
