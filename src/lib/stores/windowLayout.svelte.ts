@@ -338,11 +338,9 @@ class WindowLayoutStore {
   }
 
   /**
-   * Mirrors `window.innerWidth`/`innerHeight` into `viewportWidth`/`viewportHeight`
-   * immediately so responsive breakpoint getters match the current viewport even
-   * before an asynchronous `resize` event is delivered (e.g. between Storybook
-   * stories). Deliberately separate from `initWindowGeometryTracking`, which
-   * debounces and persists native OS geometry across restarts via IPC.
+   * Refreshes responsive breakpoint state from the current window size
+   * immediately, without waiting for an asynchronous `resize` event or
+   * persisting window geometry.
    */
   syncViewport() {
     if (typeof window === "undefined") return;

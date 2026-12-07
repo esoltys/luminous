@@ -52,6 +52,8 @@ const preview: Preview = {
   initialGlobals: appearanceInitialGlobals,
   loaders: [
     ({ globals }) => applyAppearance(globals),
+    // Sync before story mount (outside Svelte's render pass) so breakpoint
+    // getters match a viewport-pinned story immediately without a resize transition.
     () => {
       windowLayoutStore.syncViewport();
     },
