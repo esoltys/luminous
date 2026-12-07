@@ -20,6 +20,8 @@
   } from "../utils/playlist";
   import { autoPlaylistLabel } from "../utils/pinnedNav";
   import { startPointerDrag } from "../utils/pointerDrag";
+  import { focusRowControl, menuPointForElement, rowKeyIntent } from "../utils/rowKeyboard";
+  import { tick } from "svelte";
 
   interface Props {
     collapsed?: boolean;
@@ -67,16 +69,25 @@
     contextMenuState = { x: e.clientX, y: e.clientY, item };
   }
 
-  function handleKeyDown(e: KeyboardEvent, index: number, pin: NavigablePin) {
-    if (e.altKey && e.key === "ArrowUp" && index > 0) {
+  // Keys follow the shared row model (utils/rowKeyboard.ts): Alt+Up/Down is the keyboard
+  // alternative to dragging, Menu / Shift+F10 opens the context menu next to the item.
+  async function handleKeyDown(e: KeyboardEvent, index: number, pin: NavigablePin) {
+    const intent = rowKeyIntent(e);
+    if (!intent) return;
+    const row = e.currentTarget as HTMLElement;
+    if (intent.type === "reorder") {
+      const to = index + intent.direction;
+      if (to < 0 || to >= pinnedStore.navigableItems.length) return;
       e.preventDefault();
-      pinnedStore.reorderVisible(index, index - 1);
-    } else if (e.altKey && e.key === "ArrowDown" && index < pinnedStore.navigableItems.length - 1) {
-      e.preventDefault();
-      pinnedStore.reorderVisible(index, index + 1);
-    } else if (e.key === "Enter" || e.key === " ") {
+      await pinnedStore.reorderVisible(index, to);
+      await tick();
+      focusRowControl(document.querySelector<HTMLElement>(`[data-pinned-nav-index="${to}"]`));
+    } else if (intent.type === "activate" || intent.type === "toggle") {
       e.preventDefault();
       pin.open();
+    } else if (intent.type === "menu") {
+      e.preventDefault();
+      contextMenuState = { ...menuPointForElement(row), item: pin.rawItem };
     }
   }
 </script>

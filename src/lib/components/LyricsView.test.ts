@@ -93,8 +93,9 @@ describe("LyricsView.svelte", () => {
     });
 
     const matches = getAllByText("Baby, it's Halloween");
-    expect(matches[0].className).not.toContain("scale-105");
-    expect(matches[1].className).toContain("scale-105");
+    // Each line is a <p> holding the seek button; the <p> carries the highlight classes.
+    expect(matches[0].closest("p")!.className).not.toContain("scale-105");
+    expect(matches[1].closest("p")!.className).toContain("scale-105");
   });
 
   it("jumps to the active line instantly on first render instead of animating (avoids losing the race with scroll-position restore)", async () => {

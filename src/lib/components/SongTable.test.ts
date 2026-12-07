@@ -610,3 +610,91 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     expect(container.querySelector('[data-testid="format-verdict"]')).toBeNull();
   });
 });
+
+describe("SongTable.svelte — keyboard model (#2642)", () => {
+  function threeRows(extra: Partial<Parameters<typeof render>[1]> = {}) {
+    const rows: SongTableRow[] = [1, 2, 3].map((id) => ({
+      key: String(id),
+      song: { ...baseSong, id, title: `Song ${id}` },
+    }));
+    const onRowDoubleClick = vi.fn();
+    const result = render(SongTable, {
+      props: {
+        rows,
+        mode: "track",
+        leadingColumnWidth: "3rem",
+        colDefaults: {},
+        sortField: "title",
+        sortAsc: true,
+        onToggleSort: () => {},
+        onRowDoubleClick,
+        onRowContextMenu: () => {},
+        onRate: () => {},
+        onEditTags: () => {},
+        ...extra,
+      },
+    });
+    const dataRows = () => [...result.container.querySelectorAll<HTMLElement>("[data-song-row]")];
+    return { ...result, dataRows, onRowDoubleClick };
+  }
+
+  it("is a grid with a single tab stop", () => {
+    const { container, dataRows } = threeRows();
+    expect(container.querySelector("[role='grid']")).not.toBeNull();
+    expect(dataRows().map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+  });
+
+  it("Enter plays the row but not when it comes from a control inside it", async () => {
+    const { dataRows, onRowDoubleClick } = threeRows();
+    await fireEvent.keyDown(dataRows()[1], { key: "Enter" });
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+    const inner = dataRows()[1].querySelector("button") as HTMLElement;
+    await fireEvent.keyDown(inner, { key: "Enter" });
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("ArrowDown moves focus and the tab stop to the next row", async () => {
+    const { dataRows } = threeRows();
+    dataRows()[0].focus();
+    await fireEvent.keyDown(dataRows()[0], { key: "ArrowDown" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(dataRows()[1]));
+    expect(dataRows().map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+  });
+
+  it("Space toggles selection and Shift+ArrowDown extends it", async () => {
+    const { dataRows } = threeRows();
+    await fireEvent.keyDown(dataRows()[0], { key: " " });
+    expect(dataRows()[0]).toHaveAttribute("aria-selected", "true");
+    await fireEvent.keyDown(dataRows()[0], { key: "ArrowDown", shiftKey: true });
+    await fireEvent.keyDown(dataRows()[1], { key: "ArrowDown", shiftKey: true });
+    expect(dataRows().map((r) => r.getAttribute("aria-selected"))).toEqual([
+      "true",
+      "true",
+      "true",
+    ]);
+    await fireEvent.keyDown(dataRows()[0], { key: " " });
+    expect(dataRows()[0]).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("Shift+F10 opens the context menu for the row", async () => {
+    const onRowContextMenu = vi.fn();
+    const { dataRows } = threeRows({ onRowContextMenu });
+    await fireEvent.keyDown(dataRows()[2], { key: "F10", shiftKey: true });
+    expect(onRowContextMenu).toHaveBeenCalledTimes(1);
+    expect(onRowContextMenu.mock.calls[0][1].key).toBe("3");
+  });
+
+  it("Alt+ArrowDown reorders when the table is reorderable", async () => {
+    const rows: SongTableRow[] = [1, 2, 3].map((id, i) => ({
+      key: String(id),
+      underlyingIndex: i,
+      song: { ...baseSong, id },
+    }));
+    const onReorder = vi.fn();
+    const { dataRows } = threeRows({ rows, onReorder });
+    await fireEvent.keyDown(dataRows()[0], { key: "ArrowDown", altKey: true });
+    expect(onReorder).toHaveBeenCalledWith(0, 1, ["1"]);
+    await fireEvent.keyDown(dataRows()[0], { key: "ArrowUp", altKey: true });
+    expect(onReorder).toHaveBeenCalledTimes(1);
+  });
+});

@@ -71,7 +71,15 @@
     ShieldCheckIcon as ShieldCheck,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
+  import {
+    focusRowWhenRendered,
+    isFromInnerControl,
+    menuPointForElement,
+    moveTarget,
+    rowKeyIntent,
+    scrollTopToReveal,
+  } from "../utils/rowKeyboard";
 
   import { startPointerDrag, type PointerDragHandle } from "../utils/pointerDrag";
 
@@ -333,6 +341,101 @@
       selectedKeys = new Set(rows.map((r) => r.key));
     } else if (e.key === "Escape") {
       selectedKeys = new Set();
+    }
+  }
+
+  // --- Keyboard model (utils/rowKeyboard.ts) ---
+  // The table is one ARIA grid with one tab stop: the row at `focusKey` (or the first drawn row
+  // when that one is scrolled out of the window) is tabbable and Arrow keys move among rows.
+  let focusKey = $state<string | null>(null);
+  let headerEl = $state<HTMLDivElement | undefined>(undefined);
+  let tabbableKey = $derived(
+    windowRows.some((r) => r.key === focusKey) ? focusKey : (windowRows[0]?.key ?? null),
+  );
+
+  function rowEl(key: string): HTMLElement | null {
+    return (
+      bodyContainer?.querySelector<HTMLElement>(`[data-song-row][data-key="${CSS.escape(key)}"]`) ??
+      null
+    );
+  }
+
+  /** Scrolls row `index` into view (drawing it if it is outside the window) and focuses it. */
+  async function focusRowAt(index: number) {
+    const row = rows[index];
+    if (!row || !bodyContainer) return;
+    focusKey = row.key;
+    const scroller = scrollParent(bodyContainer);
+    const base = bodyOffset(scroller, bodyContainer);
+    scroller.scrollTop = scrollTopToReveal(
+      scroller.scrollTop,
+      scroller.clientHeight,
+      base + tops[index],
+      base + tops[index + 1],
+      headerEl?.offsetHeight ?? 0,
+    );
+    await tick();
+    await focusRowWhenRendered(() => rowEl(row.key));
+  }
+
+  function canSelect(row: SongTableRow): boolean {
+    return !!row.song && (!rowDisabled(row) || interactiveWhenDisabled);
+  }
+
+  function handleRowKeyDown(e: KeyboardEvent, row: SongTableRow, index: number) {
+    if (isFromInnerControl(e)) return;
+    const intent = rowKeyIntent(e);
+    if (!intent) return;
+    switch (intent.type) {
+      case "move": {
+        e.preventDefault();
+        const page = Math.floor((viewBottom - viewTop) / ROW_HEIGHT_PX);
+        void focusRowAt(moveTarget(index, intent.to, rows.length, page));
+        break;
+      }
+      case "extend": {
+        e.preventDefault();
+        const to = moveTarget(index, intent.to, rows.length, 1);
+        const anchor = rows.findIndex((r) => r.key === (lastSelectedKey ?? row.key));
+        if (anchor === -1) break;
+        const [lo, hi] = anchor <= to ? [anchor, to] : [to, anchor];
+        lastSelectedKey ??= row.key;
+        selectedKeys = new Set(rows.slice(lo, hi + 1).map((r) => r.key));
+        void focusRowAt(to);
+        break;
+      }
+      case "activate":
+        e.preventDefault();
+        if (row.song && !rowDisabled(row)) onRowDoubleClick(row);
+        break;
+      case "toggle": {
+        e.preventDefault();
+        if (!canSelect(row)) break;
+        const next = new Set(selectedKeys);
+        if (!next.delete(row.key)) next.add(row.key);
+        selectedKeys = next;
+        lastSelectedKey = row.key;
+        break;
+      }
+      case "menu": {
+        e.preventDefault();
+        if (!canSelect(row)) break;
+        const { x, y } = menuPointForElement(e.currentTarget as HTMLElement);
+        handleRowContextMenu(new MouseEvent("contextmenu", { clientX: x, clientY: y }), row);
+        break;
+      }
+      case "reorder": {
+        const target = rows[index + intent.direction];
+        if (!onReorder || !row.song || rowDisabled(row) || !target) break;
+        if (row.underlyingIndex === undefined || target.underlyingIndex === undefined) break;
+        e.preventDefault();
+        const keys =
+          selectedKeys.size > 1 && selectedKeys.has(row.key) ? Array.from(selectedKeys) : [row.key];
+        onReorder(row.underlyingIndex, target.underlyingIndex, keys);
+        focusKey = row.key;
+        void tick().then(() => focusRowWhenRendered(() => rowEl(row.key)));
+        break;
+      }
     }
   }
 
@@ -1026,20 +1129,20 @@
       <div class="h-px flex-1 bg-brand-accent/30"></div>
     </div>
   {/if}
-  <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
   <div
     data-song-row="true"
     data-index={row.underlyingIndex}
     data-key={row.key}
     role="row"
-    tabindex="0"
+    aria-rowindex={displayIndex + 2}
+    aria-selected={selectedKeys.has(row.key)}
+    tabindex={row.key === tabbableKey ? 0 : -1}
+    onfocusin={() => (focusKey = row.key)}
     onclick={(e) => song && (!disabled || interactiveWhenDisabled) && handleRowClick(e, row)}
     ondblclick={() => song && !disabled && onRowDoubleClick(row)}
     oncontextmenu={(e) =>
       song && (!disabled || interactiveWhenDisabled) && handleRowContextMenu(e, row)}
-    onkeydown={(e) => {
-      if (e.key === "Enter" && song && !disabled) onRowDoubleClick(row);
-    }}
+    onkeydown={(e) => handleRowKeyDown(e, row, displayIndex)}
     onpointerdown={(e) => handleRowPointerDown(e, row)}
     style={gridColsStyle}
     style:height="{ROW_HEIGHT_PX}px"
@@ -1054,11 +1157,11 @@
         : ''}
       {draggedIndex !== null && dragOverIndex === row.underlyingIndex ? 'bg-brand-accent/30!' : ''}"
   >
-    {@render leadingCell(row, displayIndex)}
+    <div role="gridcell" class="contents">{@render leadingCell(row, displayIndex)}</div>
     {#if song}
       {#each SONG_TABLE_COLUMNS as col (col.key)}
         {#if !(mode === "position" && col.key === "track") && collectionStore.visibleColumns[col.key]}
-          {@render bodyCell(col, song, row)}
+          <div role="gridcell" class="contents">{@render bodyCell(col, song, row)}</div>
         {/if}
       {/each}
     {/if}
@@ -1072,65 +1175,72 @@
   visible={collectionStore.visibleColumns}
   onToggle={(key) => collectionStore.toggleColumn(key)}
 />
-<div
-  class="label-heading sticky top-0 z-10 flex flex-col rounded-t-lg bg-brand-sidebar border-b border-brand-border text-brand-text-secondary select-none"
->
+<!-- `contents`: the grid is a semantic wrapper only, so the sticky header and the body lay out
+     exactly as before. -->
+<div role="grid" class="contents" aria-multiselectable="true" aria-rowcount={rows.length + 1}>
   <div
-    role="row"
-    tabindex="-1"
-    oncontextmenu={handleHeaderContextMenu}
-    class="grid items-center py-3 px-4"
-    style={gridColsStyle}
+    bind:this={headerEl}
+    class="label-heading sticky top-0 z-10 flex flex-col rounded-t-lg bg-brand-sidebar border-b border-brand-border text-brand-text-secondary select-none"
   >
-    {#if mode === "position" && positionSortField}
-      <SortableHeader
-        active={sortField === positionSortField}
-        {sortAsc}
-        onclick={() => onToggleSort(positionSortField)}
-        class="text-center hover:text-brand-text-primary transition-colors flex items-center justify-center gap-1 min-w-0"
-      >
-        {#snippet label(arrow)}<span class="truncate max-w-[calc(100%-1rem)]">
-            {i18n.t("playlists.tableHeaderTrack")}
-            {arrow}
-          </span>{/snippet}
-      </SortableHeader>
-    {:else}
-      <div class="text-center w-9"></div>
-    {/if}
-    {#each SONG_TABLE_COLUMNS as col (col.key)}
-      {#if !(mode === "position" && col.key === "track") && collectionStore.visibleColumns[col.key]}
-        {@render headerCell(col)}
-      {/if}
-    {/each}
-  </div>
-</div>
-
-<div bind:this={bodyContainer} class="rounded-b-lg overflow-hidden">
-  {#if loading}
-    <div class="flex items-center justify-center py-16">
-      <div class="text-brand-text-primary text-sm">{i18n.t("home.loading")}</div>
-    </div>
-  {:else if rows.length === 0}
-    <div class="py-16 text-center select-none">
-      {#if emptyState}
-        {@render emptyState()}
+    <div
+      role="row"
+      tabindex="-1"
+      oncontextmenu={handleHeaderContextMenu}
+      class="grid items-center py-3 px-4"
+      style={gridColsStyle}
+    >
+      {#if mode === "position" && positionSortField}
+        <div role="columnheader" class="contents">
+          <SortableHeader
+            active={sortField === positionSortField}
+            {sortAsc}
+            onclick={() => onToggleSort(positionSortField)}
+            class="text-center hover:text-brand-text-primary transition-colors flex items-center justify-center gap-1 min-w-0"
+          >
+            {#snippet label(arrow)}<span class="truncate max-w-[calc(100%-1rem)]">
+                {i18n.t("playlists.tableHeaderTrack")}
+                {arrow}
+              </span>{/snippet}
+          </SortableHeader>
+        </div>
       {:else}
-        <EmptyState icon={Music} title={i18n.t("collection.noSongsTitle")} />
+        <div role="columnheader" class="text-center w-9"></div>
       {/if}
+      {#each SONG_TABLE_COLUMNS as col (col.key)}
+        {#if !(mode === "position" && col.key === "track") && collectionStore.visibleColumns[col.key]}
+          <div role="columnheader" class="contents">{@render headerCell(col)}</div>
+        {/if}
+      {/each}
     </div>
-  {:else}
-    <!-- The sizer is the full list's height and never changes with the drawn window: moving the
+  </div>
+
+  <div bind:this={bodyContainer} class="rounded-b-lg overflow-hidden">
+    {#if loading}
+      <div class="flex items-center justify-center py-16">
+        <div class="text-brand-text-primary text-sm">{i18n.t("home.loading")}</div>
+      </div>
+    {:else if rows.length === 0}
+      <div class="py-16 text-center select-none">
+        {#if emptyState}
+          {@render emptyState()}
+        {:else}
+          <EmptyState icon={Music} title={i18n.t("collection.noSongsTitle")} />
+        {/if}
+      </div>
+    {:else}
+      <!-- The sizer is the full list's height and never changes with the drawn window: moving the
          window swaps rows inside it. (With spacers in flow, a long jump briefly leaves the page
          shorter than its real height; a layout then clamps scrollTop and a jump near the end of
          the list lands short, #1992.) -->
-    <div class="relative" style:height="{tops[rows.length]}px">
-      <div class="absolute inset-x-0" style:top="{tops[windowStart]}px">
-        {#each windowRows as row, i (row.key)}
-          {@render row_(row, windowStart + i)}
-        {/each}
+      <div class="relative" style:height="{tops[rows.length]}px">
+        <div class="absolute inset-x-0" style:top="{tops[windowStart]}px">
+          {#each windowRows as row, i (row.key)}
+            {@render row_(row, windowStart + i)}
+          {/each}
+        </div>
       </div>
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>
 
 <svelte:window onkeydown={handleKeydown} onmousedown={handleWindowMouseDown} />
