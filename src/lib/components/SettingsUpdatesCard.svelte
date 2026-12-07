@@ -7,6 +7,7 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Button from "./Button.svelte";
   import LinkButton from "./LinkButton.svelte";
+  import RadioGroup from "./RadioGroup.svelte";
   import {
     CheckIcon as Check,
     ArrowsClockwiseIcon as RefreshCw,
@@ -459,39 +460,43 @@
     {/if}
 
     <div>
-      <h4 class="label-heading text-brand-text-secondary mb-3">
+      <h4 class="label-heading text-brand-text-secondary mb-3" id="update-policy-heading">
         {i18n.t("settings.updatePolicyTitle")}
       </h4>
-      <div class="grid grid-cols-1 @xl:grid-cols-3 gap-3">
-        {#each UPDATE_POLICIES as policy}
-          {@const isSelected = updaterStore.updatePolicy === policy.id}
-          {@const isDisabled =
-            policy.id === "auto" && !updaterStore.installFormat.supports_self_update}
-          <button
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            disabled={isDisabled}
-            onclick={() => updaterStore.setUpdatePolicy(policy.id)}
-            class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-1 text-start transition-colors duration-200 w-full disabled:opacity-40 disabled:cursor-not-allowed {isSelected
-              ? 'border-brand-accent shadow-md shadow-brand-accent/5'
-              : 'border-brand-border/60 hover:border-brand-accent/40'}"
-          >
-            <span class="font-semibold text-sm text-brand-text-primary">
-              {i18n.t(policy.labelKey)}
-            </span>
-            <span class="text-xs text-brand-text-secondary leading-relaxed">
-              {isDisabled
-                ? i18n.t(
-                    "settings.updateGithubLink",
-                    {},
-                    "Download update payload directly from GitHub Releases.",
-                  )
-                : i18n.t(policy.hintKey)}
-            </span>
-          </button>
-        {/each}
-      </div>
+      <RadioGroup
+        ariaLabelledby="update-policy-heading"
+        class="grid grid-cols-1 @xl:grid-cols-3 gap-3"
+        value={updaterStore.updatePolicy}
+        onchange={(id) => updaterStore.setUpdatePolicy(id)}
+        options={UPDATE_POLICIES.map((policy) => ({
+          value: policy.id,
+          label: i18n.t(policy.labelKey),
+          description:
+            policy.id === "auto" && !updaterStore.installFormat.supports_self_update
+              ? i18n.t(
+                  "settings.updateGithubLink",
+                  {},
+                  "Download update payload directly from GitHub Releases.",
+                )
+              : i18n.t(policy.hintKey),
+          disabled: policy.id === "auto" && !updaterStore.installFormat.supports_self_update,
+        }))}
+        optionClass={(_opt, { selected }) =>
+          `bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-1 text-start transition-colors duration-200 w-full disabled:opacity-40 disabled:cursor-not-allowed ${
+            selected
+              ? "border-brand-accent shadow-md shadow-brand-accent/5"
+              : "border-brand-border/60 hover:border-brand-accent/40"
+          }`}
+      >
+        {#snippet option(policy)}
+          <span class="font-semibold text-sm text-brand-text-primary">
+            {policy.label}
+          </span>
+          <span class="text-xs text-brand-text-secondary leading-relaxed">
+            {policy.description}
+          </span>
+        {/snippet}
+      </RadioGroup>
     </div>
 
     <div

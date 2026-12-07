@@ -17,6 +17,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { portal } from "../utils/portal";
+  import Checkbox from "./Checkbox.svelte";
 
   interface Props {
     /** Every column on offer, in table order; "Visible" lists the shown ones in this order. */
@@ -67,20 +68,15 @@
 </script>
 
 {#snippet columnCheckbox(col: ColumnOption<K>, dimUnchecked: boolean)}
-  <label
-    class="flex items-center gap-2 px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs cursor-pointer {!dimUnchecked ||
-    visible[col.key]
+  <Checkbox
+    checked={visible[col.key]}
+    onchange={() => onToggle(col.key)}
+    class="px-2 py-1 hover:bg-brand-main/60 rounded-lg text-xs {!dimUnchecked || visible[col.key]
       ? 'text-brand-text-primary'
       : 'text-brand-text-secondary'}"
   >
-    <input
-      type="checkbox"
-      checked={visible[col.key]}
-      onchange={() => onToggle(col.key)}
-      class="rounded accent-brand-accent"
-    />
     {i18n.t(col.label)}
-  </label>
+  </Checkbox>
 {/snippet}
 
 <svelte:window onclick={handleWindowClick} />

@@ -4,6 +4,7 @@
   import { BroomIcon as Broom, WarningIcon as AlertTriangle } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import Checkbox from "./Checkbox.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { tagCleanupStore } from "../stores/tagCleanup.svelte";
@@ -178,17 +179,14 @@
             </h4>
             {#each section.groups as group (group.key)}
               {@const descriptionKey = KIND_DESCRIPTION_KEYS[group.kind]}
-              <label
-                class="flex items-start gap-2.5 rounded-lg border border-brand-border bg-brand-main px-3 py-2 cursor-pointer"
+              <Checkbox
+                align="start"
+                checked={!kept[group.key]}
+                onchange={(checked) => {
+                  kept[group.key] = !checked;
+                }}
+                class="gap-2.5 rounded-lg border border-brand-border bg-brand-main px-3 py-2"
               >
-                <input
-                  type="checkbox"
-                  class="mt-0.5 rounded accent-brand-accent"
-                  checked={!kept[group.key]}
-                  onchange={(e) => {
-                    kept[group.key] = !(e.currentTarget as HTMLInputElement).checked;
-                  }}
-                />
                 <span
                   class="flex-1 min-w-0 break-all select-text {group.value === ''
                     ? 'italic text-brand-text-secondary'
@@ -207,7 +205,7 @@
                     ×{formatNumber(group.entries.length)}
                   </span>
                 {/if}
-              </label>
+              </Checkbox>
             {/each}
           </section>
         {/each}

@@ -6,6 +6,7 @@
   import FormField from "./FormField.svelte";
   import Input from "./Input.svelte";
   import ChipInput from "./ChipInput.svelte";
+  import Checkbox from "./Checkbox.svelte";
   import type { MixedField } from "../utils/mixedField.svelte";
   import type { SharedTagFields } from "../utils/sharedTagFields.svelte";
 
@@ -30,8 +31,7 @@
   // Artists" behind.
   let restoreAlbumArtist: (() => void) | null = null;
 
-  function handleCompilationToggle(e: Event) {
-    const next = (e.currentTarget as HTMLInputElement).checked;
+  function handleCompilationToggle(next: boolean) {
     if (next) {
       restoreAlbumArtist = fields.albumArtist.snapshot();
       fields.albumArtist.set(VARIOUS_ARTISTS);
@@ -89,18 +89,15 @@
     {/if}
   </FormField>
 
-  <label class="flex items-center gap-2 col-span-2 text-xs text-brand-text-primary select-none">
-    <input
-      type="checkbox"
-      id="album-tag-compilation"
-      checked={fields.compilation.value === true}
-      indeterminate={fields.compilation.showsMixed}
-      onchange={handleCompilationToggle}
-      {disabled}
-      class="rounded accent-brand-accent"
-    />
-    {i18n.t("albumTagEditor.compilationField")}
-  </label>
+  <Checkbox
+    id="album-tag-compilation"
+    checked={fields.compilation.value === true}
+    indeterminate={fields.compilation.showsMixed}
+    onchange={handleCompilationToggle}
+    {disabled}
+    label={i18n.t("albumTagEditor.compilationField")}
+    class="col-span-2"
+  />
 
   <FormField label={i18n.t("tagEditor.composerField")} for="album-tag-composer" span2>
     <ChipInput

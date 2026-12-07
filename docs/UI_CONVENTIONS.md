@@ -13,7 +13,7 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
 
 - **Shared primitives before raw elements**: controls go through the primitives in `src/lib/components/`:
   `Button` for text buttons, `IconActionButton` for icon-only ones, `LinkButton` for inline text actions,
-  `Toggle`, `SegmentedToggle`, `HeartToggle`, `Input`, `Select`, `Listbox`, `ChipInput` / `PlainChipInput`,
+  `Toggle`, `SegmentedToggle`, `HeartToggle`, `Checkbox`, `RadioGroup`, `Input`, `Select`, `Listbox`, `ChipInput` / `PlainChipInput`,
   `TickedRangeSlider` and `FormField` for forms, `Modal` / `ConfirmDialog` for modal dialogs, and
   `ContextMenu` with `ContextMenuItem` / `ContextMenuDivider` / `ContextMenuSubmenu` for menus. When none
   fits, add the variant or prop to the primitive and its Storybook story; a local copy of a primitive's

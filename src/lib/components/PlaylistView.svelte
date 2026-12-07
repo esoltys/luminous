@@ -35,6 +35,7 @@
   import X from "./XIcon.svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import InlineMessage from "./InlineMessage.svelte";
+  import RadioGroup from "./RadioGroup.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { isLiveSong, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
@@ -1499,28 +1500,15 @@
         <FileOutput class="w-5 h-5 text-brand-accent-text" />
         {i18n.t("playlists.exportModalTitle")}
       </h3>
-      <div class="space-y-2.5 text-xs text-brand-text-secondary">
-        <label class="flex items-center gap-2 hover:text-brand-text-primary transition-colors">
-          <input
-            type="radio"
-            name="exportPathType"
-            bind:group={exportRelative}
-            value={true}
-            class="accent-brand-accent"
-          />
-          <span>{i18n.t("playlists.useRelativePaths")}</span>
-        </label>
-        <label class="flex items-center gap-2 hover:text-brand-text-primary transition-colors">
-          <input
-            type="radio"
-            name="exportPathType"
-            bind:group={exportRelative}
-            value={false}
-            class="accent-brand-accent"
-          />
-          <span>{i18n.t("playlists.useAbsolutePaths")}</span>
-        </label>
-      </div>
+      <RadioGroup
+        name="exportPathType"
+        bind:value={exportRelative}
+        ariaLabel={i18n.t("playlists.exportModalTitle")}
+        options={[
+          { value: true, label: i18n.t("playlists.useRelativePaths") },
+          { value: false, label: i18n.t("playlists.useAbsolutePaths") },
+        ]}
+      />
       <div class="flex justify-end gap-3 pt-2">
         <Button
           onclick={() => {
