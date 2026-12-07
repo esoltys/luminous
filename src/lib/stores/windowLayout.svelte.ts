@@ -337,13 +337,12 @@ class WindowLayoutStore {
     }
   }
 
-  // Mirrors window.innerWidth/innerHeight into viewportWidth/viewportHeight
-  // for the responsive breakpoint getters below. Deliberately separate from
-  // initWindowGeometryTracking above: that one debounces and persists native
-  // OS geometry across restarts via IPC; this one is a synchronous, in-memory
-  // reflection of the CSS viewport with no persistence, so layout can react
-  // to every resize immediately.
-  private syncViewport() {
+  /**
+   * Refreshes responsive breakpoint state from the current window size
+   * immediately, without waiting for an asynchronous `resize` event or
+   * persisting window geometry.
+   */
+  syncViewport() {
     if (typeof window === "undefined") return;
     this.viewportWidth = window.innerWidth;
     this.viewportHeight = window.innerHeight;

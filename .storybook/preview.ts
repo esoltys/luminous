@@ -3,6 +3,7 @@ import { setStoryReplies } from "./tauriMock";
 import type { Preview } from "@storybook/sveltekit";
 import { themes } from "storybook/theming";
 import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
+import { windowLayoutStore } from "../src/lib/stores/windowLayout.svelte";
 import IconDefaults from "../src/lib/components/IconDefaults.svelte";
 import "../src/app.css";
 import "./preview.css";
@@ -49,7 +50,14 @@ const preview: Preview = {
   // controls (see ./appearance.ts).
   globalTypes: appearanceGlobalTypes,
   initialGlobals: appearanceInitialGlobals,
-  loaders: [({ globals }) => applyAppearance(globals)],
+  loaders: [
+    ({ globals }) => applyAppearance(globals),
+    // Sync before story mount (outside Svelte's render pass) so breakpoint
+    // getters match a viewport-pinned story immediately without a resize transition.
+    () => {
+      windowLayoutStore.syncViewport();
+    },
+  ],
   decorators: [
     (Story, context) => {
       const replies = context.parameters.ipc as Record<string, unknown> | undefined;
