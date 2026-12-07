@@ -128,7 +128,7 @@
     aria-labelledby={ariaLabelledby}
     class={option
       ? className
-      : `inline-flex rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5 ${className}`}
+      : `${/\b(?:inline-)?(?:grid|flex)\b/.test(className) ? "" : "inline-flex"} rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5 ${className}`}
   >
     {#each options as opt, i (String(opt.value))}
       {@const isSelected = value === opt.value}
