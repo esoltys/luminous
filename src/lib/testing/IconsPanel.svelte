@@ -155,9 +155,17 @@
 
       <div class="p-4 rounded-lg bg-brand-sidebar border border-brand-border flex flex-col gap-3">
         <span class="label-heading text-brand-text-secondary">BoxSetDiscIcons</span>
-        <div class="flex items-center gap-4 text-brand-text-primary">
-          <BoxSetDiscIcons discCount={2} size="sm" />
-          <BoxSetDiscIcons discCount={4} size="md" />
+        <div class="flex items-center gap-3">
+          <div
+            class="relative w-16 h-10 rounded bg-brand-accent/80 border border-brand-border shrink-0"
+          >
+            <BoxSetDiscIcons discCount={2} size="sm" />
+          </div>
+          <div
+            class="relative w-24 h-10 rounded bg-brand-accent/80 border border-brand-border shrink-0"
+          >
+            <BoxSetDiscIcons discCount={4} size="md" />
+          </div>
         </div>
       </div>
 
