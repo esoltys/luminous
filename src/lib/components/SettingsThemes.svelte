@@ -29,7 +29,7 @@
 
   const COLOR_SCHEME_MODES = ["light", "dark", "system"] as const;
   const COLOR_SCHEME_ICONS = { light: Sun, dark: Moon, system: SlidersHorizontal } as const;
-  let COLOR_SCHEME_OPTIONS = $derived(
+  let colorSchemeOptions = $derived(
     COLOR_SCHEME_MODES.map((mode) => ({
       value: mode,
       icon: COLOR_SCHEME_ICONS[mode],
@@ -230,7 +230,7 @@
             {#if theme.id === "system"}
               <SegmentedToggle
                 size="sm"
-                options={COLOR_SCHEME_OPTIONS}
+                options={colorSchemeOptions}
                 value={themeStore.colorSchemeMode}
                 onchange={(mode) => themeStore.setColorSchemeMode(mode)}
                 ariaLabel={i18n.t("settings.selectColorScheme", {}, "Select Theme")}
