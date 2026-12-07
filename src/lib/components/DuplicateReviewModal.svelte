@@ -13,6 +13,7 @@
   } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Checkbox from "./Checkbox.svelte";
   import CoverArt from "./CoverArt.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -431,17 +432,19 @@
                     <span class="label-small text-brand-text-secondary">
                       {i18n.t("curation.sectionLocation")}
                     </span>
-                    <button
-                      type="button"
+                    <LinkButton
+                      tone="accent"
                       onclick={(e) => {
                         e.stopPropagation();
                         handleViewInFiles(candidate.song.id);
                       }}
-                      class="text-[10px] text-brand-accent-text hover:underline flex items-center gap-1 font-medium"
+                      class="text-[10px] font-medium"
                     >
-                      <Folder class="w-3 h-3" />
+                      {#snippet icon()}
+                        <Folder class="w-3 h-3" />
+                      {/snippet}
                       <span>{i18n.t("curation.viewInFiles")}</span>
-                    </button>
+                    </LinkButton>
                   </div>
                   <p
                     class="text-[11px] text-brand-text-secondary font-mono truncate"

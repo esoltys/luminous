@@ -18,6 +18,7 @@
   import Select from "./Select.svelte";
   import HelpTip from "./HelpTip.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import LibraryBadge from "./LibraryBadge.svelte";
   import FolderEditModal from "./FolderEditModal.svelte";
   import WebDavModal from "./WebDavModal.svelte";
@@ -519,13 +520,13 @@
                     {},
                     "Unavailable (Drive disconnected?)",
                   )}
-                  <button
-                    type="button"
+                  <LinkButton
+                    tone="accent"
                     onclick={() => handleLocateDirectory(dir.path)}
-                    class="ms-1.5 font-medium text-brand-accent-text hover:underline"
+                    class="ms-1.5 font-medium"
                   >
                     {i18n.t("settings.folderLocate")}
-                  </button>
+                  </LinkButton>
                 </span>
               {:else}
                 {collectionStore.watchFoldersRealtime

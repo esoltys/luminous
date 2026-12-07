@@ -7,6 +7,7 @@
   import { collectionStore } from "../stores/collection.svelte";
   import type { SuggestedFolder } from "../types";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
 
   /** Folders shown at once; the backend returns the most recently played first. */
   const MAX_FOLDERS = 3;
@@ -99,13 +100,9 @@
           {i18n.t("home.suggestHint")}
         </p>
       </div>
-      <button
-        type="button"
-        onclick={hideAll}
-        class="shrink-0 text-xs text-brand-text-secondary underline-offset-2 hover:underline hover:text-brand-accent-text transition-colors"
-      >
+      <LinkButton onclick={hideAll} class="shrink-0 text-xs text-brand-text-secondary">
         {i18n.t("home.suggestHide")}
-      </button>
+      </LinkButton>
     </div>
 
     <ul class="mt-3 flex flex-col divide-y divide-brand-border/60">

@@ -12,6 +12,7 @@
   import Plus from "./PlusIcon.svelte";
   import { untrack } from "svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
   import MarkdownEditor from "./MarkdownEditor.svelte";
   import { collectionStore } from "../stores/collection.svelte";
@@ -200,21 +201,23 @@
           <label for="artist-bio" class="label-field text-brand-text-secondary">
             {i18n.t("artistProfileEditor.bio", {}, "About / Biography")}
           </label>
-          <button
-            type="button"
+          <LinkButton
+            tone="accent"
             onclick={() => {
               isMarkdownEditorOpen = true;
             }}
-            class="inline-flex items-center gap-1 text-xs text-brand-accent-text hover:underline cursor-pointer"
+            class="text-xs"
             title={i18n.t(
               "artistProfileEditor.editMarkdownTooltip",
               {},
               "Open roomy Markdown editor",
             )}
           >
-            <Pencil class="w-3 h-3" />
+            {#snippet icon()}
+              <Pencil class="w-3 h-3" />
+            {/snippet}
             <span>{i18n.t("artistProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
-          </button>
+          </LinkButton>
         </div>
         <textarea
           id="artist-bio"
@@ -292,15 +295,16 @@
             )}
             class="flex-1 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary text-xs focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
           />
-          <button
-            type="button"
+          <LinkButton
             onclick={handleAddTag}
             disabled={!newTagInput.trim()}
-            class="shrink-0 text-xs font-medium text-brand-text-primary hover:underline disabled:opacity-40 disabled:hover:no-underline flex items-center gap-1 cursor-pointer"
+            class="shrink-0 text-xs font-medium text-brand-text-primary"
           >
-            <Plus class="w-3.5 h-3.5" />
+            {#snippet icon()}
+              <Plus class="w-3.5 h-3.5" />
+            {/snippet}
             {i18n.t("artistProfileEditor.addTagBtn", {}, "Add")}
-          </button>
+          </LinkButton>
         </div>
       </div>
 
@@ -368,14 +372,15 @@
             <LinkIcon class="w-3.5 h-3.5 text-brand-accent" />
             {i18n.t("artistProfileEditor.socialLinks", {}, "Links")}
           </label>
-          <button
-            type="button"
+          <LinkButton
             onclick={handleAddSocialLink}
-            class="text-xs font-medium text-brand-text-primary hover:underline flex items-center gap-1"
+            class="text-xs font-medium text-brand-text-primary"
           >
-            <Plus class="w-3.5 h-3.5" />
+            {#snippet icon()}
+              <Plus class="w-3.5 h-3.5" />
+            {/snippet}
             {i18n.t("artistProfileEditor.addLinkBtn", {}, "Add Link")}
-          </button>
+          </LinkButton>
         </div>
 
         {#if socialLinks.length === 0}

@@ -17,6 +17,7 @@
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
   import MarkdownEditor from "./MarkdownEditor.svelte";
   import CoverArt from "./CoverArt.svelte";
@@ -333,17 +334,19 @@
         <label for="album-description" class="label-field text-brand-text-secondary">
           {i18n.t("albumProfileEditor.description", {}, "Description & Liner Notes")}
         </label>
-        <button
-          type="button"
+        <LinkButton
+          tone="accent"
           onclick={() => {
             isMarkdownEditorOpen = true;
           }}
-          class="inline-flex items-center gap-1 text-xs text-brand-accent-text hover:underline cursor-pointer"
+          class="text-xs"
           title={i18n.t("albumProfileEditor.editMarkdownTooltip", {}, "Open roomy Markdown editor")}
         >
-          <Pencil class="w-3 h-3" />
+          {#snippet icon()}
+            <Pencil class="w-3 h-3" />
+          {/snippet}
           <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
-        </button>
+        </LinkButton>
       </div>
       <textarea
         id="album-description"
@@ -387,14 +390,12 @@
           <LinkIcon class="w-3.5 h-3.5 text-brand-accent" />
           {i18n.t("albumProfileEditor.links", {}, "Release & Source Links")}
         </label>
-        <button
-          type="button"
-          onclick={handleAddLink}
-          class="text-xs font-medium text-brand-text-primary hover:underline flex items-center gap-1 cursor-pointer"
-        >
-          <Plus class="w-3.5 h-3.5" />
+        <LinkButton onclick={handleAddLink} class="text-xs font-medium text-brand-text-primary">
+          {#snippet icon()}
+            <Plus class="w-3.5 h-3.5" />
+          {/snippet}
           {i18n.t("albumProfileEditor.addLinkBtn", {}, "Add Link")}
-        </button>
+        </LinkButton>
       </div>
 
       {#if links.length === 0}

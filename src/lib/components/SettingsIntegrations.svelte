@@ -12,6 +12,7 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { isWindows } from "../platform";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Input from "./Input.svelte";
   import Toggle from "./Toggle.svelte";
   import InlineMessage from "./InlineMessage.svelte";
@@ -223,12 +224,9 @@
             {i18n.t("listenbrainz.integrationTitle")}
           </h3>
           <p class="text-xs text-brand-text-secondary leading-relaxed">
-            <button
-              onclick={() => openExternalUrl("https://listenbrainz.org")}
-              class="text-brand-accent-text hover:underline"
-            >
+            <LinkButton tone="accent" onclick={() => openExternalUrl("https://listenbrainz.org")}>
               ListenBrainz
-            </button>
+            </LinkButton>
             {i18n.t("listenbrainz.integrationDesc")}
           </p>
         </div>
@@ -259,14 +257,17 @@
           <label for="listenbrainz-token-input" class="label-field text-brand-text-secondary">
             {i18n.t("listenbrainz.userTokenLabel")}
           </label>
-          <button
-            type="button"
+          <LinkButton
+            tone="accent"
+            iconPosition="end"
             onclick={() => openExternalUrl("https://listenbrainz.org/profile/")}
-            class="text-xs text-brand-accent-text hover:underline inline-flex items-center gap-1"
+            class="text-xs"
           >
+            {#snippet icon()}
+              <ArrowUpRight class="w-3 h-3" />
+            {/snippet}
             {i18n.t("listenbrainz.getTokenLink")}
-            <ArrowUpRight class="w-3 h-3" />
-          </button>
+          </LinkButton>
         </div>
 
         <div class="flex items-center gap-2">
@@ -477,12 +478,9 @@
             {i18n.t("lastfm.integrationTitle")}
           </h3>
           <p class="text-xs text-brand-text-secondary leading-relaxed">
-            <button
-              onclick={() => openExternalUrl("https://www.last.fm")}
-              class="text-brand-accent-text hover:underline"
-            >
+            <LinkButton tone="accent" onclick={() => openExternalUrl("https://www.last.fm")}>
               Last.fm
-            </button>
+            </LinkButton>
             {i18n.t("lastfm.integrationDesc")}
           </p>
         </div>
@@ -535,13 +533,12 @@
         {/if}
         <p class="text-xs text-brand-text-secondary leading-relaxed">
           {i18n.t("lastfm.credentialsHint")}
-          <button
-            type="button"
+          <LinkButton
+            tone="accent"
             onclick={() => openExternalUrl("https://www.last.fm/api/account/create")}
-            class="text-brand-accent-text hover:underline"
           >
             {i18n.t("lastfm.createKeyLink")}
-          </button>
+          </LinkButton>
         </p>
         <div class="flex flex-col gap-1">
           <label for="lastfm-api-key-input" class="text-xs font-semibold text-brand-text-primary">
@@ -772,12 +769,9 @@
         <div class="space-y-1 min-w-0">
           <h3 class="font-bold text-sm text-brand-text-primary">MusicBrainz</h3>
           <p class="text-xs text-brand-text-secondary leading-relaxed">
-            <button
-              onclick={() => openExternalUrl("https://musicbrainz.org")}
-              class="text-brand-accent-text hover:underline"
-            >
+            <LinkButton tone="accent" onclick={() => openExternalUrl("https://musicbrainz.org")}>
               MusicBrainz
-            </button>
+            </LinkButton>
             {i18n.t("musicbrainz.integrationDesc")}
           </p>
         </div>
@@ -828,12 +822,12 @@
             {i18n.t("settings.fanartIntegration")}
           </h3>
           <p class="text-xs text-brand-text-secondary leading-relaxed">
-            {i18n.t("settings.fanartDesc1")}<button
+            {i18n.t("settings.fanartDesc1")}<LinkButton
+              tone="accent"
               onclick={() => openExternalUrl("https://fanart.tv")}
-              class="text-brand-accent-text hover:underline"
             >
               fanart.tv
-            </button>{i18n.t("settings.fanartDesc2")}
+            </LinkButton>{i18n.t("settings.fanartDesc2")}
           </p>
         </div>
       </div>
@@ -844,14 +838,17 @@
         <label for="fanart-key-input" class="label-field text-brand-text-secondary">
           {i18n.t("settings.fanartApiKeyLabel")}
         </label>
-        <button
-          type="button"
+        <LinkButton
+          tone="accent"
+          iconPosition="end"
           onclick={() => openExternalUrl("https://fanart.tv/get-an-api-key/")}
-          class="text-xs text-brand-accent-text hover:underline inline-flex items-center gap-1"
+          class="text-xs"
         >
+          {#snippet icon()}
+            <ArrowUpRight class="w-3 h-3" />
+          {/snippet}
           {i18n.t("settings.fanartGetKeyLink")}
-          <ArrowUpRight class="w-3 h-3" />
-        </button>
+        </LinkButton>
       </div>
 
       {#if prefs.fanartApiKey}
@@ -1058,12 +1055,12 @@
           {i18n.t("picard.integrationTitle")}
         </h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
-          <button
+          <LinkButton
+            tone="accent"
             onclick={() => openExternalUrl("https://picard.musicbrainz.org")}
-            class="text-brand-accent-text hover:underline"
           >
             MusicBrainz Picard
-          </button>
+          </LinkButton>
           {i18n.t("picard.integrationDesc")}
         </p>
       </div>
@@ -1145,12 +1142,9 @@
           {i18n.t("ffmpeg.integrationTitle")}
         </h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed">
-          <button
-            onclick={() => openExternalUrl("https://ffmpeg.org")}
-            class="text-brand-accent-text hover:underline"
-          >
+          <LinkButton tone="accent" onclick={() => openExternalUrl("https://ffmpeg.org")}>
             FFmpeg
-          </button>
+          </LinkButton>
           {i18n.t("ffmpeg.integrationDesc")}
         </p>
       </div>

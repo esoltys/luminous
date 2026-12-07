@@ -5,6 +5,7 @@
   import { legalDocUrl } from "../locales";
   import { GlobeIcon as Globe } from "phosphor-svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import LanguageSelect from "./LanguageSelect.svelte";
 
   let { onGetStarted }: { onGetStarted: () => void } = $props();
@@ -33,19 +34,19 @@
     </Button>
     <p class="text-xs text-brand-text-secondary mt-5 leading-relaxed text-balance">
       {i18n.t("welcome.legalPrefix")}
-      <button
+      <LinkButton
+        tone="muted"
         onclick={() => openExternalUrl(legalDocUrl("terms", i18n.currentLocale))}
-        class="text-brand-text-secondary underline hover:text-brand-accent-text transition-colors"
       >
         {i18n.t("welcome.termsOfService")}
-      </button>
+      </LinkButton>
       {i18n.t("welcome.and")}
-      <button
+      <LinkButton
+        tone="muted"
         onclick={() => openExternalUrl(legalDocUrl("privacy", i18n.currentLocale))}
-        class="text-brand-text-secondary underline hover:text-brand-accent-text transition-colors"
       >
         {i18n.t("welcome.privacyPolicy")}
-      </button>.
+      </LinkButton>.
     </p>
     <!-- First-run language choice: the OS language is applied on first launch (see
          i18n.init), and this is the way out when that guess is wrong. Native names, so

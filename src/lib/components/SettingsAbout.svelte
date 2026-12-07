@@ -9,6 +9,7 @@
     RedditLogoIcon as Reddit,
     BugIcon as Bug,
   } from "phosphor-svelte";
+  import LinkButton from "./LinkButton.svelte";
   import SettingsUpdatesCard from "./SettingsUpdatesCard.svelte";
 </script>
 
@@ -35,13 +36,14 @@
       <p class="text-sm text-brand-text-secondary">{i18n.t("settings.aboutTagline")}</p>
       <p class="text-xs text-brand-text-secondary">
         {i18n.t("settings.aboutCreatedByPrefix", {}, "Created by ")}
-        <button
+        <LinkButton
+          tone="accent"
           onclick={() => openExternalUrl("https://esoltys.dev/")}
-          class="text-brand-accent-text hover:text-brand-accent-text-hover font-bold hover:underline transition-colors"
+          class="font-bold"
           title="Eric Soltys — esoltys.dev"
         >
           Eric Soltys 🍁
-        </button>
+        </LinkButton>
         {i18n.t("settings.aboutCreatedBySuffix", {}, " in the BC Kootenays, Canada")}
       </p>
     </div>
@@ -171,27 +173,25 @@
         <Shield class="w-5 h-5" />
       </div>
       <div class="min-w-0">
-        <button
+        <LinkButton
           onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/LICENSE")}
-          class="block w-full text-start text-sm font-bold text-brand-text-primary hover:text-brand-accent-text hover:underline truncate transition-colors"
+          class="block w-full text-sm font-bold text-brand-text-primary truncate"
         >
           {i18n.t("settings.aboutViewLicense")}
-        </button>
+        </LinkButton>
         <p class="text-xs text-brand-text-secondary truncate">
-          <button
+          <LinkButton
             onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/LICENSE")}
-            class="hover:text-brand-accent-text hover:underline transition-colors"
           >
             {i18n.t("settings.aboutLicenseSubtitle", {}, "MIT License")}
-          </button>
+          </LinkButton>
           <span aria-hidden="true"> · </span>
-          <button
+          <LinkButton
             onclick={() =>
               openExternalUrl("https://github.com/esoltys/luminous/blob/main/TRADEMARKS.md")}
-            class="hover:text-brand-accent-text hover:underline transition-colors"
           >
             {i18n.t("settings.aboutTrademarkPolicy", {}, "Trademark Policy")}
-          </button>
+          </LinkButton>
         </p>
       </div>
     </div>
