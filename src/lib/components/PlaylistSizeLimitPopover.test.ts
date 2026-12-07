@@ -24,13 +24,13 @@ describe("PlaylistSizeLimitPopover outside clicks", () => {
     const onClose = vi.fn();
     renderOpen(onClose);
     await new Promise((r) => setTimeout(r, 0));
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("ignores the click that opened it, whose target may already be gone from the DOM", async () => {
-    // A menu item opens the popover and unmounts itself; the same click then
-    // reaches the window listener in the same task as the open.
+    // A menu item opens the popover and unmounts itself; the rest of that
+    // gesture (its click) must not read as an outside click. Only a mousedown does.
     const onClose = vi.fn();
     renderOpen(onClose);
     await tick();
