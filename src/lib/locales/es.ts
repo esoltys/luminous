@@ -2548,6 +2548,7 @@ export const es = {
     aliasesEmpty: "Aún no hay alias.",
     removeAliasBtn: "Quitar alias",
     aliasToMenu: "Alias de…",
+    moveUnderMenu: "Mover bajo…",
     manageAliases: "Gestionar alias",
     aliasesIncluded: "Incluye alias",
     aliasReadAs: "Se lee como",

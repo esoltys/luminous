@@ -435,7 +435,7 @@ describe("RadioView", () => {
     expect(section).toHaveTextContent(/Nov 15\s*.\s*21/);
     expect(section).toHaveTextContent("New this week");
 
-    await fireEvent.click(within(section).getByText("Chart FM"));
+    await fireEvent.click(within(section).getByRole("button", { name: /Chart FM/ }));
     expect(mockInvoke).toHaveBeenCalledWith("play_radio_station", { stationuuid: "uuid-top" });
   });
 
@@ -480,7 +480,7 @@ describe("RadioView", () => {
       const section = await screen.findByTestId("radio-station-lists-section");
       const name = await within(section).findByText("soma_fm");
       expect(section).toHaveTextContent("43 stations");
-      await fireEvent.click(name);
+      await fireEvent.click(within(section).getByRole("button", { name: /^soma_fm/ }));
       expect(viewPlaylist).toHaveBeenCalledWith(4);
     } finally {
       viewPlaylist.mockRestore();

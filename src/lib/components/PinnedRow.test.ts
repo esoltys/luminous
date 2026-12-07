@@ -272,8 +272,8 @@ describe("PinnedRow.svelte", () => {
     playlistsStore.activePlaylistId = 1;
     navigationStore.activeTab = "home";
 
-    const { getByText } = render(PinnedRow);
-    const playlistCard = getByText("My Best Songs");
+    const { getByRole } = render(PinnedRow);
+    const playlistCard = getByRole("button", { name: /^My Best Songs/ });
     await fireEvent.click(playlistCard);
 
     expect(navigationStore.activeTab).toBe("playlists");
@@ -315,8 +315,8 @@ describe("PinnedRow.svelte", () => {
     navigationStore.selectedPlaylistId = 1;
     navigationStore.activeTab = "home";
 
-    const { getByText } = render(PinnedRow);
-    const playlistBCard = getByText("Playlist B");
+    const { getByRole } = render(PinnedRow);
+    const playlistBCard = getByRole("button", { name: /^Playlist B/ });
     await fireEvent.click(playlistBCard);
 
     expect(navigationStore.activeTab).toBe("playlists");

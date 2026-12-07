@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     PencilSimpleIcon as Pencil,
+    ArrowBendDownRightIcon as MoveUnder,
     ArrowLineUpIcon as ArrowUpToLine,
     TrashIcon as Trash2,
     ChartBarIcon as BarChart2,
@@ -12,6 +13,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
 
   interface Props {
     x: number;
@@ -25,9 +27,24 @@
     onAlias: () => void;
     onDelete: () => void;
     onClose: () => void;
+    /** Top-level cards this tag could move under — the keyboard route for drag-to-nest. */
+    moveTargets?: string[];
+    onMoveUnder?: (group: string) => void;
   }
 
-  let { x, y, name, isRoot, onRename, onPromote, onAlias, onDelete, onClose }: Props = $props();
+  let {
+    x,
+    y,
+    name,
+    isRoot,
+    onRename,
+    onPromote,
+    onAlias,
+    onDelete,
+    onClose,
+    moveTargets = [],
+    onMoveUnder,
+  }: Props = $props();
 
   async function handleToggleStatsExcluded() {
     await statsExclusionsStore.toggleWithToast("genre", name);
@@ -60,6 +77,27 @@
       onClose();
     }}
   />
+
+  {#if onMoveUnder && moveTargets.length > 0}
+    <ContextMenuSubmenu
+      icon={MoveUnder}
+      label={i18n.t("songTags.moveUnderMenu", {}, "Move under…")}
+    >
+      {#snippet children(close)}
+        {#each moveTargets as target (target)}
+          <ContextMenuItem
+            icon={MoveUnder}
+            label={target}
+            onclick={() => {
+              onMoveUnder?.(target);
+              close();
+              onClose();
+            }}
+          />
+        {/each}
+      {/snippet}
+    </ContextMenuSubmenu>
+  {/if}
 
   <ContextMenuItem
     icon={GitMerge}

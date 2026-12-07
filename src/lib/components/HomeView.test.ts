@@ -209,7 +209,8 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("Chart Topper")).toBeInTheDocument();
     });
 
-    const row = screen.getByText("Chart Topper").closest('[role="button"]');
+    // The row is the shell around the stretched button that names it.
+    const row = screen.getByRole("button", { name: /^Chart Topper/ }).parentElement;
     expect(row).not.toBeNull();
     expect(row!.classList).not.toContain("bg-brand-sidebar");
     expect(row!.classList).not.toContain("rounded-lg");

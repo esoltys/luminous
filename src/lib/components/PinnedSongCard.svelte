@@ -2,6 +2,7 @@
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import CoverArt from "./CoverArt.svelte";
+  import CardShell from "./CardShell.svelte";
   import { PLAIN_TILE_COVER, useCardAppearance } from "../utils/cardAppearance";
 
   const plain = useCardAppearance() === "plain";
@@ -16,12 +17,14 @@
   let { song, widthClass = "w-full", onclick, oncontextmenu }: Props = $props();
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<div
+<CardShell
+  label={[
+    song.title || i18n.t("collection.unknownSong"),
+    song.artist || i18n.t("collection.unknownArtist"),
+  ].join(", ")}
   {onclick}
-  oncontextmenu={(e) => oncontextmenu?.(e)}
-  class="{widthClass} flex flex-col group relative select-none cursor-pointer {plain
+  {oncontextmenu}
+  class="{widthClass} flex flex-col select-none {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-b-xl overflow-hidden'}"
 >
@@ -53,4 +56,4 @@
       class="absolute inset-0 rounded-b-xl ring-2 ring-inset ring-transparent group-hover:ring-brand-accent transition-[box-shadow] duration-200 pointer-events-none"
     ></div>
   {/if}
-</div>
+</CardShell>

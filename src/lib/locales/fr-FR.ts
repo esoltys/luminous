@@ -1937,6 +1937,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     aliasesEmpty: "Aucun alias pour l'instant.",
     removeAliasBtn: "Retirer l'alias",
     aliasToMenu: "Alias de…",
+    moveUnderMenu: "Déplacer sous…",
     manageAliases: "Gérer les alias",
     aliasesIncluded: "Inclut les alias",
     aliasReadAs: "Lu comme",

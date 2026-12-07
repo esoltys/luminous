@@ -119,11 +119,11 @@ describe("ArtistCard.svelte", () => {
 
   it("triggers custom onclick handler when clicked", async () => {
     const handleClick = vi.fn();
-    const { getByText } = render(ArtistCard, {
+    const { getByRole } = render(ArtistCard, {
       props: { artist: mockArtist, artistAlbums: [], onclick: handleClick },
     });
 
-    await fireEvent.click(getByText("Dave Hawkins"));
+    await fireEvent.click(getByRole("button", { name: "Dave Hawkins" }));
     expect(handleClick).toHaveBeenCalled();
   });
 

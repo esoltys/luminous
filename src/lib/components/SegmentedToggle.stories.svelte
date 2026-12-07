@@ -23,7 +23,8 @@
 
 {#snippet template(
   args: {
-    value: Mode;
+    // Storybook types the args from the `argTypes` options, which are plain strings.
+    value: string;
     ariaLabel: string;
     onchange: (value: Mode) => void;
     disabled?: boolean;
@@ -32,7 +33,7 @@
 )}
   <SegmentedToggle
     {options}
-    value={args.value}
+    value={args.value as Mode}
     onchange={(v) => {
       updateArgs(context, { value: v });
       args.onchange(v);

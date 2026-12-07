@@ -2565,6 +2565,7 @@ export const de = {
     aliasesEmpty: "Noch keine Aliasse.",
     removeAliasBtn: "Alias entfernen",
     aliasToMenu: "Alias für…",
+    moveUnderMenu: "Verschieben unter…",
     manageAliases: "Aliasse verwalten",
     aliasesIncluded: "Enthält Aliasse",
     aliasReadAs: "Gelesen als",

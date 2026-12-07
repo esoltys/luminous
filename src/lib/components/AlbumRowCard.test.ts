@@ -64,20 +64,20 @@ describe("AlbumRowCard.svelte", () => {
 
   it("navigates to the album on click by default", async () => {
     const viewAlbumSpy = vi.spyOn(navigationStore, "viewAlbum");
-    const { getByText } = render(AlbumRowCard, { props: { album: mockAlbum } });
+    const { getByRole } = render(AlbumRowCard, { props: { album: mockAlbum } });
 
-    await fireEvent.click(getByText("Fake Nudes"));
+    await fireEvent.click(getByRole("button", { name: /^Fake Nudes/ }));
 
     expect(viewAlbumSpy).toHaveBeenCalledWith("Fake Nudes");
   });
 
   it("calls a custom click handler when passed", async () => {
     const handleClick = vi.fn();
-    const { getByText } = render(AlbumRowCard, {
+    const { getByRole } = render(AlbumRowCard, {
       props: { album: mockAlbum, onclick: handleClick },
     });
 
-    await fireEvent.click(getByText("Fake Nudes"));
+    await fireEvent.click(getByRole("button", { name: /^Fake Nudes/ }));
 
     expect(handleClick).toHaveBeenCalled();
   });

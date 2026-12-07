@@ -33,6 +33,7 @@
   import PinnedRow from "./PinnedRow.svelte";
   import CardSection from "./CardSection.svelte";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
+  import CardShell from "./CardShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
   import CoverStack from "./CoverStack.svelte";
   import ContextMenu from "./ContextMenu.svelte";
@@ -442,9 +443,8 @@
                     };
                   }}
                   {#if mode === "rows"}
-                    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-                    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-                    <div
+                    <CardShell
+                      label={[title, subtitle].filter(Boolean).join(", ")}
                       onclick={() => navigationStore.viewMix(mix.key)}
                       oncontextmenu={openMixMenu}
                       class={rowClasses(appearance)}
@@ -482,7 +482,7 @@
                           {formatRelativeDate(mix.updated)}
                         </p>
                       </div>
-                    </div>
+                    </CardShell>
                   {:else}
                     <PlaylistCardShell
                       onClick={() => navigationStore.viewMix(mix.key)}

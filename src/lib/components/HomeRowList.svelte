@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isLiveSong, type HomeItem, type Song, type Playlist, type AlbumItem } from "../types";
+  import CardShell from "./CardShell.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -157,19 +158,10 @@
 
   <div class="flex-1 flex flex-col {rowListGap(appearance)}">
     {#each items as item, i (keyFor(item))}
-      <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-      <div
-        role="button"
-        tabindex="0"
+      <CardShell
+        label={[titleFor(item), subtitleFor(item)].filter(Boolean).join(", ")}
         onclick={() => openItem(item)}
         oncontextmenu={(e) => handleContextMenu(e, item)}
-        onkeydown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openItem(item);
-          }
-        }}
         class={rowClasses(appearance)}
       >
         {#if variant === "rank"}
@@ -220,7 +212,7 @@
               <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
                 {subtitleFor(item)}
               </p>
-              <span class="shrink-0">
+              <span class="relative z-10 shrink-0">
                 {#if item.type === "song"}
                   <SongRating
                     rating={item.song.rating}
@@ -261,7 +253,7 @@
             </div>
           </div>
         {/if}
-      </div>
+      </CardShell>
     {/each}
 
     {#if items.length === 0}

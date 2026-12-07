@@ -2331,6 +2331,7 @@ export const zhHans = {
     aliasesEmpty: "暂无别名。",
     removeAliasBtn: "移除别名",
     aliasToMenu: "设为别名至…",
+    moveUnderMenu: "移到…下",
     manageAliases: "管理别名",
     aliasesIncluded: "包含别名",
     aliasReadAs: "视为",

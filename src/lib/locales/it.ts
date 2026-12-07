@@ -2551,6 +2551,7 @@ export const it = {
     aliasesEmpty: "Ancora nessun alias.",
     removeAliasBtn: "Rimuovi alias",
     aliasToMenu: "Alias per…",
+    moveUnderMenu: "Sposta sotto…",
     manageAliases: "Gestisci alias",
     aliasesIncluded: "Include alias",
     aliasReadAs: "Letto come",

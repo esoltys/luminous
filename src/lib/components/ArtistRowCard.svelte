@@ -7,6 +7,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import CoverArt from "./CoverArt.svelte";
+  import CardShell from "./CardShell.svelte";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
@@ -65,20 +66,11 @@
   );
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<div
-  role="button"
-  tabindex="0"
-  onclick={(e) => customClick?.(e)}
-  oncontextmenu={(e) => customContextMenu?.(e)}
-  onkeydown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      customClick?.(e as unknown as MouseEvent);
-    }
-  }}
-  class="{rowClasses(appearance)} cursor-pointer w-full relative overflow-hidden"
+<CardShell
+  label={artist.name || i18n.t("collection.unknownArtist")}
+  onclick={customClick}
+  oncontextmenu={customContextMenu}
+  class="{rowClasses(appearance)} w-full overflow-hidden"
 >
   {#if typeof progressPercent === "number" && progressPercent > 0}
     <div
@@ -94,7 +86,7 @@
     </div>
   {/if}
 
-  <div class="relative z-10 shrink-0 overflow-hidden">
+  <div class="relative z-[1] shrink-0 overflow-hidden">
     {#if artistPortraitUrl}
       <div
         class="w-11 h-11 relative overflow-hidden bg-brand-sidebar border border-brand-border shrink-0"
@@ -117,14 +109,14 @@
     {/if}
   </div>
 
-  <div class="relative z-10 min-w-0 flex-1">
+  <div class="relative z-[1] min-w-0 flex-1">
     <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
       {artist.name || i18n.t("collection.unknownArtist")}
     </p>
   </div>
 
   <p
-    class="relative z-10 text-xs text-brand-text-secondary font-medium tabular-nums truncate shrink-0 text-end"
+    class="relative z-[1] text-xs text-brand-text-secondary font-medium tabular-nums truncate shrink-0 text-end"
   >
     {i18n.plural("playlists.songsCount", artist.song_count)}
   </p>
@@ -134,4 +126,4 @@
       {@render suffix()}
     </div>
   {/if}
-</div>
+</CardShell>

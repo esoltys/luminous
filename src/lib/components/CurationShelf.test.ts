@@ -188,7 +188,7 @@ describe("CurationShelf.svelte", () => {
       return Promise.resolve(null);
     });
 
-    const { findByTestId, findByText } = render(CurationShelf);
+    const { findByTestId, findByText, findByRole } = render(CurationShelf);
 
     const section = await findByTestId("curation-incomplete-section");
     expect(section).toBeInTheDocument();
@@ -204,8 +204,8 @@ describe("CurationShelf.svelte", () => {
     expect(openSongsSpy).toHaveBeenCalledWith([201, 202, 203]);
 
     // Clicking album card navigates to album
-    const albumName = await findByText("In Rainbows");
-    await fireEvent.click(albumName);
+    const albumCard = await findByRole("button", { name: /^In Rainbows/ });
+    await fireEvent.click(albumCard);
     expect(viewAlbumSpy).toHaveBeenCalledWith("In Rainbows", undefined, "album-2");
   });
 

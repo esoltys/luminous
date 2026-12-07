@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import CardShell from "./CardShell.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { PLAIN_TILE_COVER, useCardAppearance } from "../utils/cardAppearance";
 
@@ -38,14 +39,13 @@
   const plainDetail = $derived([subtitleLabel, resolvedCountLabel].filter(Boolean).join(", "));
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<div
-  onclick={onClick}
+<CardShell
+  label={[title, subtitleLabel].filter(Boolean).join(", ")}
+  onclick={() => onClick()}
   oncontextmenu={(e) => {
     (oncontextmenu || onContextMenu)?.(e);
   }}
-  class="{widthClass} h-full flex flex-col text-start group relative {plain
+  class="{widthClass} h-full flex flex-col text-start {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"
 >
@@ -57,16 +57,12 @@
     {@render cover()}
   </div>
 
-  <button
-    onclick={(e) => {
-      e.stopPropagation();
-      onClick();
-    }}
+  <p
     class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
     {title}
   >
     {title}
-  </button>
+  </p>
   {#if plain}
     <div class="text-xs text-brand-text-secondary truncate w-full mt-0.5 font-medium">
       {plainDetail}
@@ -88,4 +84,4 @@
   {#if footer}
     {@render footer()}
   {/if}
-</div>
+</CardShell>

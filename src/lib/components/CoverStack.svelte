@@ -149,10 +149,9 @@
               {extraArtworkCount}
             </div>
           {/if}
-          <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-          <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-          <div
-            class="absolute inset-0 z-10 flex items-center justify-center bg-black/50 opacity-0 group-hover/artwork:opacity-100 transition-opacity duration-200 cursor-pointer"
+          <button
+            type="button"
+            class="absolute inset-0 z-10 flex items-center justify-center bg-black/50 opacity-0 group-hover/artwork:opacity-100 focus-visible:opacity-100 transition-opacity duration-200 cursor-pointer"
             onclick={handleOpenImages}
             title={extraArtworkCount > 0
               ? i18n.plural("common.openImagesCount", extraArtworkCount)
@@ -164,7 +163,7 @@
               <ImagesIcon class="w-5 h-5" />
               {i18n.t("common.openImages")}
             </span>
-          </div>
+          </button>
         {/if}
       </div>
     {:else}

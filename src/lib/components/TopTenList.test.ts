@@ -97,14 +97,14 @@ describe("TopTenList.svelte", () => {
       },
     ];
 
-    const { getByText } = render(TopTenList, {
+    const { getByRole } = render(TopTenList, {
       props: {
         items,
         kind: "album",
       },
     });
 
-    await fireEvent.click(getByText("Greatest Hits"));
+    await fireEvent.click(getByRole("button", { name: /^Greatest Hits/ }));
     expect(navigationStore.selectedAlbumName).toBe("Greatest Hits");
   });
 
@@ -122,14 +122,14 @@ describe("TopTenList.svelte", () => {
       },
     ];
 
-    const { getByText } = render(TopTenList, {
+    const { getByRole } = render(TopTenList, {
       props: {
         items,
         kind: "artist",
       },
     });
 
-    await fireEvent.click(getByText("Queen"));
+    await fireEvent.click(getByRole("button", { name: "Queen" }));
     expect(navigationStore.selectedArtistName).toBe("Queen");
   });
 

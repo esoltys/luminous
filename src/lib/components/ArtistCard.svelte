@@ -6,6 +6,7 @@
   import type { ArtistItem, AlbumItem, Song, ExtendedArtworkResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
+  import CardShell from "./CardShell.svelte";
   import CoverStack from "./CoverStack.svelte";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
   import {
@@ -64,20 +65,11 @@
   );
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2639 -->
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<div
-  role="button"
-  tabindex="0"
-  onclick={(e) => customClick?.(e)}
-  oncontextmenu={(e) => customContextMenu?.(e)}
-  onkeydown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      customClick?.(e as unknown as MouseEvent);
-    }
-  }}
-  class="artist-card group h-full flex flex-col items-start text-start select-none {plain
+<CardShell
+  label={artist.name || i18n.t("collection.unknownArtist")}
+  onclick={customClick}
+  oncontextmenu={customContextMenu}
+  class="artist-card h-full flex flex-col items-start text-start select-none {plain
     ? 'focus-visible:outline-none'
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"
 >
@@ -121,7 +113,7 @@
   <span class="text-xs text-brand-text-secondary font-medium truncate w-full mt-0.5 text-start">
     {i18n.plural("playlists.songsCount", artist.song_count)}
   </span>
-</div>
+</CardShell>
 
 <style>
   .artist-card {
