@@ -242,11 +242,11 @@ describe("Miniplayer.svelte", () => {
 
     const { getByText } = render(Miniplayer);
 
-    const activeLine = getByText("Echoes in the dark");
+    const activeLine = getByText("Echoes in the dark").closest("p")!;
     expect(activeLine).toBeInTheDocument();
     expect(activeLine.className).toContain("text-brand-text-primary");
 
-    const futureLine = getByText("Fading away");
+    const futureLine = getByText("Fading away").closest("p")!;
     expect(futureLine).toBeInTheDocument();
     expect(futureLine.className).toContain("text-brand-text-secondary/35");
   });
@@ -264,6 +264,32 @@ describe("Miniplayer.svelte", () => {
     await fireEvent.click(lineTwo);
 
     // 10.00s = 10_000_000_000 ns
+    expect(seekSpy).toHaveBeenCalledWith(10_000_000_000);
+  });
+
+  it("exits on Escape pressed anywhere, so the group needs no tabindex (#2640)", async () => {
+    playerStore.currentSong = mockSong;
+    const exitSpy = vi.spyOn(windowLayoutStore, "exitMiniplayerMode");
+
+    const { getByRole } = render(Miniplayer);
+    expect(getByRole("group", { name: "Miniplayer" })).not.toHaveAttribute("tabindex");
+
+    await fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(exitSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes each synced lyric line a button that seeks (#2640)", async () => {
+    localStorage.setItem("miniplayer_show_lyrics", "true");
+    playerStore.currentSong = {
+      ...mockSong,
+      lyrics: "[00:01.00] First verse\n[00:10.00] Second verse",
+    };
+    const seekSpy = vi.spyOn(playerStore, "seek").mockResolvedValue();
+
+    const { getByRole } = render(Miniplayer);
+    const button = getByRole("button", { name: "Second verse" });
+    expect(button.tagName).toBe("BUTTON");
+    await fireEvent.click(button);
     expect(seekSpy).toHaveBeenCalledWith(10_000_000_000);
   });
 
