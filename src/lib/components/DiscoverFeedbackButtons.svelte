@@ -13,7 +13,8 @@
 
   let { item, onFeedback, compact = false, includeDismiss = true }: Props = $props();
 
-  let btnPad = $derived(compact ? "p-1" : "p-1.5");
+  // 6px around a 12-14px icon keeps every button at least 24px (WCAG 2.5.8).
+  const btnPad = "p-1.5";
   let iconSize = $derived(compact ? "w-3 h-3" : "w-3.5 h-3.5");
 
   function toggleFeedback(kind: DiscoverFeedbackKind) {

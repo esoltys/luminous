@@ -49,7 +49,6 @@
     component: PlayerBar,
     render: template,
     parameters: {
-      ...a11yWaivers({ "target-size": { issue: 2646 } }),
       layout: "fullscreen",
       ipc: { get_waveform_data: waveform },
       // On the Docs page each story gets its own frame, tall enough for the

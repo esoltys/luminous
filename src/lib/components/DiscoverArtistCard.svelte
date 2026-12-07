@@ -57,7 +57,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl(primaryUrl)}
-          class="text-brand-text-secondary hover:text-brand-accent transition-colors shrink-0"
+          class="p-[5px] -m-[5px] text-brand-text-secondary hover:text-brand-accent transition-colors shrink-0"
           title={primaryTitle}
           aria-label={primaryTitle}
         >
@@ -84,7 +84,7 @@
         <button
           type="button"
           onclick={() => onFeedback(item, "not_interested")}
-          class="p-1 -me-1 -mt-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0"
+          class="p-[5px] -me-[5px] -mt-[5px] rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0"
           title={i18n.t("discover.notInterested", {}, "Not interested")}
           aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
         >
@@ -102,12 +102,12 @@
     </div>
 
     <div class="flex flex-col gap-1.5 pt-2 border-t border-brand-border/40">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] min-w-0">
+      <div class="flex flex-wrap items-center gap-x-2.5 text-[11px] min-w-0">
         {#if item.official_url}
           <button
             type="button"
             onclick={() => openExternalUrl(item.official_url!)}
-            class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
           >
             <span>{i18n.t("discover.officialLink", {}, "Official")}</span>
             <ExternalLink class="w-3 h-3" />
@@ -116,7 +116,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl(listenbrainzUrl)}
-          class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
         >
           <span>ListenBrainz</span>
           <ExternalLink class="w-3 h-3" />

@@ -26,6 +26,9 @@
 
   const starClass = $derived(size === "md" ? "w-4 h-4" : "w-3.5 h-3.5");
   const clearClass = $derived(size === "md" ? "w-3.5 h-3.5" : "w-3 h-3");
+  // Each button is a 24px box (WCAG 2.5.8) with the icon drawn at its own size in the middle.
+  // No gap between them, so no two targets overlap.
+  const hitClass = "flex items-center justify-center w-6 h-6";
   const shown = $derived(hoverValue ?? (rating > 0 ? rating : 0));
 
   // The half of a star the row reads from first (left in LTR, right in RTL) is the
@@ -59,7 +62,7 @@
 </script>
 
 <div
-  class="flex items-center gap-0.5 transition-opacity {awaitingReveal
+  class="flex items-center transition-opacity {awaitingReveal
     ? 'opacity-0 pointer-events-none group-hover:opacity-40 group-hover:pointer-events-auto group-focus-within:opacity-40 group-focus-within:pointer-events-auto focus-within:opacity-40 focus-within:pointer-events-auto'
     : rating <= 0 && !hoverValue
       ? 'opacity-40'
@@ -73,7 +76,7 @@
       type="button"
       disabled={rating <= 0}
       onclick={handleClear}
-      class="block text-brand-text-primary hover:text-brand-text-primary transition-colors disabled:cursor-default disabled:pointer-events-none"
+      class="{hitClass} text-brand-text-primary hover:text-brand-text-primary transition-colors disabled:cursor-default disabled:pointer-events-none"
       title={i18n.t("rating.clearTooltip")}
       aria-label={i18n.t("rating.clearTooltip")}
     >
@@ -88,19 +91,23 @@
       onmousemove={(e) => {
         if (onRate) hoverValue = valueAt(star, e);
       }}
-      class="relative block {onRate ? '' : 'cursor-default'} disabled:pointer-events-none"
+      class="{hitClass} {onRate ? '' : 'cursor-default'} disabled:pointer-events-none"
       title={onRate ? i18n.t("rating.setTooltip", { value: hoverValue ?? star }) : undefined}
       aria-label={i18n.t("rating.setTooltip", { value: star })}
     >
-      <Star class="{starClass} text-brand-text-primary" />
-      {#if fillFraction(star) > 0}
-        <span
-          class="absolute inset-0 overflow-hidden pointer-events-none"
-          style="width: {fillFraction(star) * 100}%"
-        >
-          <Star weight="fill" class="{starClass} text-brand-accent-text" />
-        </span>
-      {/if}
+      <!-- The star is drawn at its own size inside the 24px button; the partial fill is
+           clipped to the star, not to the button. -->
+      <span class="relative block">
+        <Star class="{starClass} text-brand-text-primary" />
+        {#if fillFraction(star) > 0}
+          <span
+            class="absolute inset-0 overflow-hidden pointer-events-none"
+            style="width: {fillFraction(star) * 100}%"
+          >
+            <Star weight="fill" class="{starClass} text-brand-accent-text" />
+          </span>
+        {/if}
+      </span>
     </button>
   {/each}
 </div>

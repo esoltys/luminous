@@ -15,7 +15,7 @@
   type="button"
   {onclick}
   {title}
-  class="text-start hover:underline hover:text-brand-accent-text transition-colors max-w-full {className}"
+  class="text-start py-1 hover:underline hover:text-brand-accent-text transition-colors max-w-full {className}"
 >
   {@render children()}
 </button>
