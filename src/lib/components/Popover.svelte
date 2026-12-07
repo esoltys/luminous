@@ -9,7 +9,11 @@
   import { portal } from "../utils/portal";
   import { prefersReducedMotion } from "../utils/motion";
   import { viewportBottomLimitPx } from "../utils/viewport";
-  import { computePopoverGeometry, type PopoverPlacement } from "../utils/popoverPlacement";
+  import {
+    computePopoverGeometry,
+    type PopoverGeometry,
+    type PopoverPlacement,
+  } from "../utils/popoverPlacement";
   import { i18n } from "../stores/i18n.svelte";
 
   interface Props {
@@ -44,20 +48,26 @@
   // Bumped when the window resizes or anything scrolls, so the anchor is re-measured.
   let remeasure = $state(0);
 
+  // The parent can clear its anchor binding while this is still unmounting, so
+  // once the anchor is gone the last placement stands.
+  let lastGeometry: PopoverGeometry;
   let geometry = $derived.by(() => {
     void remeasure;
-    return computePopoverGeometry({
-      rect: anchor.getBoundingClientRect(),
-      widthPx,
-      placement,
-      rtl: i18n.isRtl,
-      viewport: {
-        width: window.innerWidth,
-        height: window.innerHeight,
-        bottomLimit: viewportBottomLimitPx(),
-      },
-      minSpacePx,
-    });
+    if (anchor) {
+      lastGeometry = computePopoverGeometry({
+        rect: anchor.getBoundingClientRect(),
+        widthPx,
+        placement,
+        rtl: i18n.isRtl,
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+          bottomLimit: viewportBottomLimitPx(),
+        },
+        minSpacePx,
+      });
+    }
+    return lastGeometry;
   });
 
   let style = $derived(
