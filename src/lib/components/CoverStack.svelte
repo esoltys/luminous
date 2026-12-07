@@ -122,8 +122,9 @@
   }
 </script>
 
+<!-- `isolate` keeps internal cover z-index layering (10 - i) scoped so it cannot rise above a parent CardShell's stretched button (#2669). -->
 <div
-  class="flex items-center {direction === 'left'
+  class="isolate flex items-center {direction === 'left'
     ? 'justify-end'
     : 'justify-center'} w-full h-full my-auto select-none"
 >

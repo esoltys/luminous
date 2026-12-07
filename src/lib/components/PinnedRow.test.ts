@@ -170,6 +170,29 @@ describe("PinnedRow.svelte", () => {
       expect(screen.queryByTestId("pinned-drag-ghost")).toBeNull();
       expect(reorder).not.toHaveBeenCalled();
     });
+
+    it("arms a drag when pointerDown originates on CardShell's primary button (#2669)", async () => {
+      const reorder = vi.spyOn(pinnedStore, "reorder").mockImplementation(async () => {});
+      const { container } = render(PinnedRow);
+      const primaryButton = pinned(container, 2).querySelector(
+        "[data-card-primary]",
+      ) as HTMLElement;
+      expect(primaryButton).not.toBeNull();
+
+      await fireEvent.pointerDown(primaryButton, {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+
+      document.elementFromPoint = () => pinned(container, 0);
+      await fireEvent.pointerMove(window, { clientX: 80, clientY: 40 });
+      expect(screen.getByTestId("pinned-drag-ghost")).toHaveTextContent("Portishead");
+
+      await fireEvent.pointerUp(window);
+      expect(reorder).toHaveBeenCalledOnce();
+    });
   });
 
   it("opens AlbumContextMenu on right-click on album card", async () => {

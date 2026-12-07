@@ -2,7 +2,7 @@
   @component
   The shared keyboard and screen reader model for a clickable card or row (#2639).
 
-  The card is a plain container holding one real `<button>` stretched over it. The button is the
+  The card is a plain container holding one real `<button data-card-primary>` stretched over it. The button is the
   card's primary action and its accessible name is `label`, so Tab reaches it, Enter and Space
   activate it, and a screen reader announces "<label>, button". The visible content is rendered
   after the button rather than inside it, so a link, rating or menu button on the card is a
@@ -61,6 +61,7 @@
 <div use:cardEvents class="group relative {className}" {...rest}>
   <button
     type="button"
+    data-card-primary
     {disabled}
     {onclick}
     aria-label={label}

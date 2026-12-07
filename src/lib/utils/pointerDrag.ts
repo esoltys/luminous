@@ -33,6 +33,8 @@ export interface PointerDragOptions {
   captureOn?: "press" | "arm";
   /** Presses inside a match for this selector are ignored. Defaults to {@link INTERACTIVE_SELECTOR}. */
   ignoreSelector?: string;
+  /** Elements matching both `ignoreSelector` and this selector still start a drag (e.g. a stretched card button). */
+  allowSelector?: string;
   /** The pointer has travelled past the threshold; the drag is now live. */
   onArm?(pos: Point, e: PointerEvent): void;
   /** Every pointer move while the drag is live, including the one that armed it. */
@@ -94,7 +96,8 @@ export function startPointerDrag(
 ): PointerDragHandle | null {
   if (e.button !== 0) return null;
   const selector = opts.ignoreSelector ?? INTERACTIVE_SELECTOR;
-  if ((e.target as Element | null)?.closest?.(selector)) return null;
+  const interactive = (e.target as Element | null)?.closest?.(selector);
+  if (interactive && !(opts.allowSelector && interactive.matches(opts.allowSelector))) return null;
 
   retractClickGuard?.();
 
