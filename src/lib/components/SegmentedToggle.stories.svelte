@@ -6,11 +6,17 @@
 
   // A two-option switch, as used for the loudness mode (Track / Album) beside
   // the loudness dials. The parent owns the value, so a click writes it back to
-  // the story's args.
+  // the story's args. The "Three options" and "Small" stories below pass their own options.
   const options = [
     { value: "track", label: "Track" },
     { value: "album", label: "Album" },
   ] as const;
+  const ranges = [
+    { value: "week", label: "Past 7 Days" },
+    { value: "month", label: "Past 28 Days" },
+    { value: "year", label: "Past Year" },
+  ] as const;
+  type Range = (typeof ranges)[number]["value"];
   type Mode = (typeof options)[number]["value"];
 
   const { Story } = defineMeta({
@@ -46,4 +52,31 @@
 
 <Story name="First option" {template} />
 <Story name="Second option" args={{ value: "album" }} {template} />
+<Story name="Three options" args={{ value: "week", ariaLabel: "Range" }}>
+  {#snippet template(args, context)}
+    <SegmentedToggle
+      options={ranges}
+      value={args.value as Range}
+      onchange={(v) => {
+        updateArgs(context, { value: v });
+        args.onchange(v);
+      }}
+      ariaLabel={args.ariaLabel}
+    />
+  {/snippet}
+</Story>
+<Story name="Small" args={{ value: "week", ariaLabel: "Range" }}>
+  {#snippet template(args, context)}
+    <SegmentedToggle
+      size="sm"
+      options={ranges}
+      value={args.value as Range}
+      onchange={(v) => {
+        updateArgs(context, { value: v });
+        args.onchange(v);
+      }}
+      ariaLabel={args.ariaLabel}
+    />
+  {/snippet}
+</Story>
 <Story name="Disabled" args={{ disabled: true }} {template} />

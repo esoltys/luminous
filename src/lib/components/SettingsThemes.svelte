@@ -12,6 +12,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { onDestroy } from "svelte";
   import Button from "./Button.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import Input from "./Input.svelte";
   import AddonThemesSection from "./AddonThemesSection.svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
@@ -27,7 +28,14 @@
   } from "phosphor-svelte";
 
   const COLOR_SCHEME_MODES = ["light", "dark", "system"] as const;
-  type ColorSchemeMode = (typeof COLOR_SCHEME_MODES)[number];
+  const COLOR_SCHEME_ICONS = { light: Sun, dark: Moon, system: SlidersHorizontal } as const;
+  let COLOR_SCHEME_OPTIONS = $derived(
+    COLOR_SCHEME_MODES.map((mode) => ({
+      value: mode,
+      icon: COLOR_SCHEME_ICONS[mode],
+      label: i18n.t("settings.colorScheme" + mode.charAt(0).toUpperCase() + mode.slice(1)),
+    })),
+  );
 
   let editingThemeId = $state<string | null>(null);
 
@@ -198,52 +206,36 @@
       <div class="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         {#each DYNAMIC_THEMES as theme}
           {@const previewColors = getPreviewColors(theme)}
-          <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2629 -->
-          <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2629 -->
           <div
-            onclick={() => themeStore.setTheme(theme.id)}
-            role="button"
-            tabindex="0"
             class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full relative {themeStore.activeThemeId ===
             theme.id
               ? 'border-brand-accent shadow-md shadow-brand-accent/5'
               : 'border-brand-border/60'}"
           >
+            <!-- Stretched select control; the card itself carries no interactive role. -->
+            <button
+              type="button"
+              onclick={() => themeStore.setTheme(theme.id)}
+              aria-pressed={themeStore.activeThemeId === theme.id}
+              aria-label={theme.isCustom
+                ? theme.name
+                : i18n.t("themes." + theme.id, {}, theme.name)}
+              class="absolute inset-0 rounded-[10px] cursor-pointer"
+            ></button>
             <div class="flex items-center justify-between w-full">
               <span class="font-semibold text-sm text-brand-text-primary flex items-center gap-1.5">
                 {theme.isCustom ? theme.name : i18n.t("themes." + theme.id, {}, theme.name)}
               </span>
             </div>
             {#if theme.id === "system"}
-              <div
-                role="group"
-                aria-label={i18n.t("settings.selectColorScheme", {}, "Select Theme")}
-                class="flex items-center gap-0.5 w-full bg-brand-main/60 border border-brand-border/60 rounded-lg p-0.5"
-              >
-                {#each COLOR_SCHEME_MODES as mode (mode)}
-                  <button
-                    type="button"
-                    onclick={(e) => {
-                      e.stopPropagation();
-                      themeStore.setColorSchemeMode(mode);
-                    }}
-                    aria-pressed={themeStore.colorSchemeMode === mode}
-                    class="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors {themeStore.colorSchemeMode ===
-                    mode
-                      ? 'bg-brand-accent text-brand-accent-contrast'
-                      : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                  >
-                    {#if mode === "light"}
-                      <Sun class="w-3.5 h-3.5" />
-                    {:else if mode === "dark"}
-                      <Moon class="w-3.5 h-3.5" />
-                    {:else}
-                      <SlidersHorizontal class="w-3.5 h-3.5" />
-                    {/if}
-                    {i18n.t("settings.colorScheme" + mode.charAt(0).toUpperCase() + mode.slice(1))}
-                  </button>
-                {/each}
-              </div>
+              <SegmentedToggle
+                size="sm"
+                options={COLOR_SCHEME_OPTIONS}
+                value={themeStore.colorSchemeMode}
+                onchange={(mode) => themeStore.setColorSchemeMode(mode)}
+                ariaLabel={i18n.t("settings.selectColorScheme", {}, "Select Theme")}
+                class="w-full z-10"
+              />
             {/if}
             <!-- Miniature colors preview matching 1-6 Theme Builder archetype order -->
             <div
@@ -378,17 +370,20 @@
         </div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
           {#each themeStore.customThemes as theme}
-            <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2629 -->
-            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2629 -->
             <div
-              onclick={() => themeStore.setTheme(theme.id)}
-              role="button"
-              tabindex="0"
-              class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col gap-3 text-start transition-colors w-full overflow-hidden {themeStore.activeThemeId ===
+              class="bg-brand-main/50 border-2 rounded-xl p-3.5 relative flex flex-col gap-3 text-start transition-colors w-full overflow-hidden {themeStore.activeThemeId ===
               theme.id
                 ? 'border-brand-accent shadow-md shadow-brand-accent/5'
                 : 'border-brand-border/60 hover:border-brand-border'}"
             >
+              <!-- Stretched select control; the card itself carries no interactive role. -->
+              <button
+                type="button"
+                onclick={() => themeStore.setTheme(theme.id)}
+                aria-pressed={themeStore.activeThemeId === theme.id}
+                aria-label={theme.name}
+                class="absolute inset-0 rounded-[10px] cursor-pointer"
+              ></button>
               <div class="flex items-center justify-between w-full">
                 <span class="font-semibold text-sm text-brand-text-primary truncate">
                   {theme.name}
