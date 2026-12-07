@@ -1,0 +1,50 @@
+id: icon-button-only-in-primitives
+language: html
+severity: error
+message: Icon-only buttons must use `IconActionButton`, not a raw `<button>` with an icon child.
+note: |
+  Issue #2659: IconActionButton owns consistent sizing, ghost/outlined styling,
+  focus-visible ring, disabled state, and a required accessible `title` / `aria-label`.
+  If a call site needs menu semantics or extra attributes, pass `haspopup`,
+  `expanded`, or standard HTML attributes directly to IconActionButton.
+files:
+  - "**/*.svelte"
+ignores:
+  - "**/*.stories.svelte"
+  - "**/IconActionButton.svelte"
+  - "**/Modal.svelte"
+  - "**/SmartPlaylistBuilderModal.svelte"
+  - "**/AudioPipelinePopover.svelte"
+  - "**/MusicBrainzProfilePopover.svelte"
+  - "**/PlaylistSizeLimitPopover.svelte"
+  - "**/PlayerBar.svelte"
+  - "**/Miniplayer.svelte"
+  - "**/Toast.svelte"
+  - "**/StarRating.svelte"
+rule:
+  kind: element
+  all:
+    - has:
+        kind: start_tag
+        has:
+          kind: tag_name
+          regex: ^button$
+    - has:
+        kind: element
+        has:
+          kind: self_closing_tag
+          has:
+            kind: tag_name
+            regex: ^[A-Z]
+    - not:
+        has:
+          kind: text
+          regex: \S
+    - not:
+        has:
+          kind: element
+          has:
+            kind: start_tag
+            has:
+              kind: tag_name
+              regex: ^[a-z]
