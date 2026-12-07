@@ -1358,6 +1358,7 @@ pub fn run() {
             commands::diagnostics::export_diagnostics,
             commands::diagnostics::get_data_directory_info,
             install_format::get_install_format,
+            commands::updates::fetch_release_highlights,
             // Scrobbler commands (#83, #1954)
             commands::scrobbler::get_scrobbler_settings,
             commands::scrobbler::set_scrobbler_settings,

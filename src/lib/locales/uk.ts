@@ -565,6 +565,13 @@ export const uk = {
     privacyPolicy: "Політикою конфіденційності",
     language: "Мова",
   },
+  updateModal: {
+    title: "Вийшов Luminous {version}",
+    subtitle: "Коротко про новинки:",
+    fallback: "Тепер у вас версія {version}.",
+    continue: "Зрозуміло",
+    fullReleaseNotes: "Усі примітки до випуску (лише англійською)",
+  },
   dbNewerThanApp: {
     title: "База даних із новішої версії",
     text: "Цю бібліотеку востаннє відкривала новіша версія Luminous (база даних v{dbVersion}, цей застосунок підтримує v{appVersion}). Ваші папки й пісні нікуди не зникли — оновіть Luminous, щоб знову їх побачити.",

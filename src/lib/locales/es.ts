@@ -504,6 +504,13 @@ export const es = {
     privacyPolicy: "Política de privacidad",
     language: "Idioma",
   },
+  updateModal: {
+    title: "Luminous {version} ya está aquí",
+    subtitle: "Un vistazo rápido a las novedades:",
+    fallback: "Ya tienes la versión {version}.",
+    continue: "Entendido",
+    fullReleaseNotes: "Ver todas las notas de la versión (solo en inglés)",
+  },
   dbNewerThanApp: {
     title: "Base de datos de una versión más reciente",
     text: "Esta biblioteca se abrió por última vez con una versión más reciente de Luminous (base de datos v{dbVersion}; esta aplicación admite v{appVersion}). Tus carpetas y canciones siguen ahí: actualiza Luminous para volver a verlas.",

@@ -502,6 +502,13 @@ export const ptBR = {
     privacyPolicy: "Política de Privacidade",
     language: "Idioma",
   },
+  updateModal: {
+    title: "O Luminous {version} chegou",
+    subtitle: "Veja rapidinho o que há de novo:",
+    fallback: "Você já está na versão {version}.",
+    continue: "Entendi",
+    fullReleaseNotes: "Ver todas as notas da versão (somente em inglês)",
+  },
   dbNewerThanApp: {
     title: "Banco de dados de uma versão mais recente",
     text: "Esta biblioteca foi aberta pela última vez em uma versão mais recente do Luminous (banco de dados v{dbVersion}; este aplicativo oferece suporte à v{appVersion}). Suas pastas e músicas ainda estão lá — atualize o Luminous para vê-las novamente.",

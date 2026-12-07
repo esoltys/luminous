@@ -23,12 +23,14 @@
   import SongDragGhost from "./SongDragGhost.svelte";
   import WalkthroughOverlay from "./WalkthroughOverlay.svelte";
   import WelcomeScreen from "./WelcomeScreen.svelte";
+  import UpdateModal from "./UpdateModal.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import IconDefaults from "./IconDefaults.svelte";
   import { MusicNotesIcon as Music, CloudArrowUpIcon as UploadCloud } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { walkthroughStore } from "../stores/walkthrough.svelte";
   import { welcomeStore } from "../stores/welcome.svelte";
+  import { updateModalStore } from "../stores/updateModal.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { generateEllipseGradientSvg } from "../utils/ellipseGradient";
   import { inlineArrowResizeStep, inlineResizeDelta } from "../utils/rtl";
@@ -441,6 +443,15 @@
 
   {#if welcomeStore.initialized && !welcomeStore.hasSeen}
     <WelcomeScreen onGetStarted={handleWelcomeGetStarted} />
+  {/if}
+
+  {#if updateModalStore.isOpen && welcomeStore.initialized && welcomeStore.hasSeen}
+    <UpdateModal
+      version={updateModalStore.version}
+      bullets={updateModalStore.bullets}
+      releaseUrl={updateModalStore.releaseUrl}
+      onClose={() => updateModalStore.dismiss()}
+    />
   {/if}
 
   <WalkthroughOverlay />
