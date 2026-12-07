@@ -127,7 +127,7 @@ describe("ChipInput.svelte", () => {
     // comment in ChipInput.svelte), so that's the behavior worth locking in.
     const { getByText } = render(ChipInput, { value: "Metal; Progressive Metal; Symphonic Metal" });
 
-    const dragged = getByText("Symphonic Metal").closest("span")!;
+    const dragged = getByText("Symphonic Metal");
     const target = getByText("Metal").closest("span")!;
 
     // jsdom doesn't implement elementFromPoint; stub it to resolve to our
