@@ -20,10 +20,11 @@ on:
       - ".github/workflows/a11y-publish.yml"
   workflow_dispatch:
 
-# One site push at a time; a newer run replaces a queued one (it publishes a
-# later main anyway), but never cancels a push in flight.
+# One a11y publish at a time; a newer run replaces a queued one (it publishes a
+# later main anyway), without cancelling in-flight pushes or sibling site
+# workflows (scripts/publish-to-site.sh retries on concurrent pushes).
 concurrency:
-  group: esoltys-site-publish
+  group: a11y-publish
   cancel-in-progress: false
 
 permissions:
