@@ -1504,7 +1504,6 @@
         name="exportPathType"
         bind:value={exportRelative}
         ariaLabel={i18n.t("playlists.exportModalTitle")}
-        class="space-y-2.5"
         options={[
           { value: true, label: i18n.t("playlists.useRelativePaths") },
           { value: false, label: i18n.t("playlists.useAbsolutePaths") },

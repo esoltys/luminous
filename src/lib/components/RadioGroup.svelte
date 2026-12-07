@@ -121,35 +121,14 @@
   }
 </script>
 
-{#if option}
-  <div role="radiogroup" aria-label={ariaLabel} aria-labelledby={ariaLabelledby} class={className}>
-    {#each options as opt, i (String(opt.value))}
-      {@const isSelected = value === opt.value}
-      {@const isDisabled = disabled || Boolean(opt.disabled)}
-      <button
-        bind:this={buttonEls[i]}
-        type="button"
-        role="radio"
-        aria-checked={isSelected}
-        disabled={isDisabled}
-        tabindex={i === focusableIndex ? 0 : -1}
-        onclick={() => select(opt.value)}
-        onkeydown={(e) => handleRadioKeydown(e, i)}
-        class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 {resolveOptionClass(
-          opt,
-          { selected: isSelected, disabled: isDisabled },
-        )}"
-      >
-        {@render option(opt, { selected: isSelected, disabled: isDisabled })}
-      </button>
-    {/each}
-  </div>
-{:else if variant === "segmented"}
+{#if option || variant === "segmented"}
   <div
     role="radiogroup"
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledby}
-    class="inline-flex rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5 {className}"
+    class={option
+      ? className
+      : `inline-flex rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5 ${className}`}
   >
     {#each options as opt, i (String(opt.value))}
       {@const isSelected = value === opt.value}
@@ -163,14 +142,19 @@
         tabindex={i === focusableIndex ? 0 : -1}
         onclick={() => select(opt.value)}
         onkeydown={(e) => handleRadioKeydown(e, i)}
-        class="px-3 py-1 rounded-md text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 disabled:opacity-50 disabled:cursor-not-allowed {isSelected
-          ? 'bg-brand-accent/20 text-brand-text-primary'
-          : 'text-brand-text-secondary hover:text-brand-text-primary'} {resolveOptionClass(opt, {
-          selected: isSelected,
-          disabled: isDisabled,
-        })}"
+        class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 {option
+          ? ''
+          : `px-3 py-1 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+              isSelected
+                ? 'bg-brand-accent/20 text-brand-text-primary'
+                : 'text-brand-text-secondary hover:text-brand-text-primary'
+            }`} {resolveOptionClass(opt, { selected: isSelected, disabled: isDisabled })}"
       >
-        {opt.label}
+        {#if option}
+          {@render option(opt, { selected: isSelected, disabled: isDisabled })}
+        {:else}
+          {opt.label}
+        {/if}
       </button>
     {/each}
   </div>
