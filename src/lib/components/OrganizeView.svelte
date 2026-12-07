@@ -156,7 +156,6 @@
 
     <div class="px-6 space-y-4">
       <OrganizeFiles
-        embedded
         songIds={[]}
         initialScope="library"
         refreshKey={organizeRefreshKey}

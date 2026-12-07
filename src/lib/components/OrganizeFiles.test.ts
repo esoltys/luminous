@@ -98,20 +98,15 @@ describe("OrganizeFiles safeguards", () => {
     await organizeStore.init();
   });
 
-  it("does not apply immediately when clicking Organize Music; opens confirmation modal with impact breakdown", async () => {
-    const { findByText, findAllByText, queryByText } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
+  it("does not apply immediately when applyRequestKey increments; opens confirmation modal with impact breakdown", async () => {
+    const { findByText, findAllByText, queryByText, rerender } = render(OrganizeFiles, {
       songIds: [1, 2],
+      applyRequestKey: 0,
     });
 
-    // Wait for preview to settle and apply button to be enabled
-    const organizeBtn = await findByText("Organize Music");
-    const buttonEl = organizeBtn.closest("button")!;
-    await waitFor(() => {
-      expect(buttonEl).not.toBeDisabled();
-    });
-    await fireEvent.click(buttonEl);
+    // Wait for preview to settle
+    await findByText("All (2)");
+    await rerender({ songIds: [1, 2], applyRequestKey: 1 });
 
     // invoke("apply_organize") should NOT be called yet
     expect(invoke).not.toHaveBeenCalledWith("apply_organize", expect.anything());
@@ -152,18 +147,13 @@ describe("OrganizeFiles safeguards", () => {
   it("executes apply_organize and persists confirmed config when confirmed in dialog", async () => {
     const updateConfigSpy = vi.spyOn(organizeStore, "updateConfig");
 
-    const { findByText, findAllByText } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
+    const { findByText, findAllByText, rerender } = render(OrganizeFiles, {
       songIds: [1, 2],
+      applyRequestKey: 0,
     });
 
-    const organizeBtn = await findByText("Organize Music");
-    const buttonEl = organizeBtn.closest("button")!;
-    await waitFor(() => {
-      expect(buttonEl).not.toBeDisabled();
-    });
-    await fireEvent.click(buttonEl);
+    await findByText("All (2)");
+    await rerender({ songIds: [1, 2], applyRequestKey: 1 });
 
     // Click confirm in dialog
     const confirmBtns = await findAllByText("Organize Files");
@@ -191,16 +181,10 @@ describe("OrganizeFiles safeguards", () => {
 
   it("opens confirmation dialog when pressing Enter outside inputs/buttons", async () => {
     const { findByText, findAllByText } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
       songIds: [1, 2],
     });
 
-    const organizeBtn = await findByText("Organize Music");
-    const buttonEl = organizeBtn.closest("button")!;
-    await waitFor(() => {
-      expect(buttonEl).not.toBeDisabled();
-    });
+    await findByText("All (2)");
 
     // Fire Enter on window/body
     await fireEvent.keyDown(window, { key: "Enter" });
@@ -217,10 +201,10 @@ describe("OrganizeFiles safeguards", () => {
 
   it("describes presets as a folder/file outline instead of the raw pattern", async () => {
     const { findByRole } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
       songIds: [1],
     });
+
+    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
 
     const defaultCard = await findByRole("button", { name: "Default" });
     expect(defaultCard).toHaveAccessibleDescription(
@@ -242,10 +226,10 @@ describe("OrganizeFiles safeguards", () => {
 
   it("seeds the Custom field with the previously selected preset's pattern", async () => {
     const { findByRole } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
       songIds: [1],
     });
+
+    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
 
     await fireEvent.click(await findByRole("button", { name: "Alternative" }));
     await fireEvent.click(await findByRole("button", { name: "Custom" }));
@@ -279,13 +263,10 @@ describe("OrganizeFiles safeguards", () => {
     });
 
     const { findByText, findByRole, queryByText } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
       songIds: [1],
     });
 
-    // Wait for store initialization
-    await findByText("Organize Music");
+    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
 
     expect(organizeStore.isDraftActive).toBe(false);
 
@@ -346,8 +327,6 @@ describe("OrganizeFiles safeguards", () => {
     });
 
     const { findByText, findAllByText, queryByText, findByRole } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
       songIds: [1, 2],
     });
 
@@ -423,18 +402,16 @@ describe("OrganizeFiles safeguards", () => {
       return defaultInvokeHandler(cmd);
     });
 
-    const { findByText, findAllByText, findByLabelText } = render(OrganizeFiles, {
-      isOpen: true,
-      embedded: false,
-      songIds: [1, 2],
-    });
+    const { findByText, findAllByText, findByLabelText, findByRole, rerender } = render(
+      OrganizeFiles,
+      {
+        songIds: [1, 2],
+        applyRequestKey: 0,
+      },
+    );
 
-    const organizeBtn = await findByText("Organize Music");
-    const buttonEl = organizeBtn.closest("button")!;
-    await waitFor(() => {
-      expect(buttonEl).not.toBeDisabled();
-    });
-    await fireEvent.click(buttonEl);
+    await findByText("All (2)");
+    await rerender({ songIds: [1, 2], applyRequestKey: 1 });
 
     // Default: only 1 file is about to move (un-tagged track held back)
     expect(
@@ -448,14 +425,12 @@ describe("OrganizeFiles safeguards", () => {
     await fireEvent.click(cancelBtns[cancelBtns.length - 1]);
 
     // Turn on the "Include songs with missing tags" toggle
+    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
     const toggle = await findByLabelText("Include songs with missing tags");
     await fireEvent.click(toggle);
 
-    // Click Organize Music again
-    await waitFor(() => {
-      expect(buttonEl).not.toBeDisabled();
-    });
-    await fireEvent.click(buttonEl);
+    // Trigger apply again
+    await rerender({ songIds: [1, 2], applyRequestKey: 2 });
 
     // Now 2 files are included
     expect(
@@ -479,9 +454,8 @@ describe("OrganizeFiles safeguards", () => {
     });
   });
 
-  it("collapses template and destination in embedded mode and expands on Customize", async () => {
-    const { findByText, findAllByText, queryByText, findByRole } = render(OrganizeFiles, {
-      embedded: true,
+  it("collapses template and destination by default and expands on Customize", async () => {
+    const { findByText, queryByText, findByRole } = render(OrganizeFiles, {
       songIds: [],
     });
 
@@ -539,7 +513,6 @@ describe("OrganizeFiles safeguards", () => {
     });
 
     const { findByText, findByRole, queryByRole } = render(OrganizeFiles, {
-      embedded: true,
       songIds: [],
     });
 
@@ -556,7 +529,7 @@ describe("OrganizeFiles safeguards", () => {
   });
 
   it("shows the embedded preview card when files would move", async () => {
-    const { findByRole } = render(OrganizeFiles, { embedded: true, songIds: [] });
+    const { findByRole } = render(OrganizeFiles, { songIds: [] });
 
     // defaultInvokeHandler's preview moves two files.
     expect(await findByRole("button", { name: "Refresh Preview" })).toBeInTheDocument();
@@ -564,7 +537,6 @@ describe("OrganizeFiles safeguards", () => {
 
   it("summarizes a preset as its outline and shows the raw pattern only for Custom", async () => {
     const { findByText, findByRole, queryByText } = render(OrganizeFiles, {
-      embedded: true,
       songIds: [],
     });
 
@@ -586,7 +558,7 @@ describe("OrganizeFiles safeguards", () => {
   });
 
   it("refreshes preview when library-changed fires while open", async () => {
-    render(OrganizeFiles, { embedded: true, songIds: [] });
+    render(OrganizeFiles, { songIds: [] });
 
     await waitFor(() =>
       expect(vi.mocked(invoke)).toHaveBeenCalledWith("preview_organize", expect.anything()),
