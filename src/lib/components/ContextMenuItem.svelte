@@ -68,13 +68,13 @@
   {onmouseenter}
   {disabled}
   {title}
-  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors {disabled
+  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors focus:outline-none {disabled
     ? 'opacity-40 cursor-not-allowed text-brand-text-secondary'
     : destructive
-      ? 'hover:bg-brand-text-primary/15 hover:text-brand-text-primary text-brand-text-primary'
+      ? 'hover:bg-brand-text-primary/15 hover:text-brand-text-primary focus:bg-brand-text-primary/15 focus:text-brand-text-primary text-brand-text-primary'
       : accent
-        ? 'hover:bg-brand-accent/15 hover:text-brand-accent-text'
-        : 'hover:bg-brand-main hover:text-brand-text-primary'}"
+        ? 'hover:bg-brand-accent/15 hover:text-brand-accent-text focus:bg-brand-accent/15 focus:text-brand-accent-text'
+        : 'hover:bg-brand-main hover:text-brand-text-primary focus:bg-brand-main focus:text-brand-text-primary'}"
   {role}
   aria-checked={checked}
 >

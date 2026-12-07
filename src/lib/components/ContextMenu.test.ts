@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render } from "@testing-library/svelte";
+import { render, fireEvent } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import ContextMenu from "./ContextMenu.svelte";
 import { playerStore } from "../stores/player.svelte";
@@ -53,5 +53,93 @@ describe("ContextMenu.svelte vertical placement", () => {
     mockMenuHeight(2000);
     render(ContextMenu, { props: { x: 10, y: 500, onClose: vi.fn(), children } });
     expect(menuTop()).toBe(VIEWPORT_EDGE_PADDING_PX);
+  });
+});
+
+describe("ContextMenu.svelte keyboard navigation", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    playerStore.currentSong = undefined;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const navItems = createRawSnippet(() => ({
+    render: () => `
+      <div>
+        <button role="menuitem">Play</button>
+        <button role="menuitem" disabled>Unavailable</button>
+        <button role="menuitemcheckbox" aria-checked="false">Queue</button>
+        <button role="menuitem">Details</button>
+      </div>
+    `,
+  }));
+
+  it("focuses the menu on mount and navigates items with ArrowDown, ArrowUp, Home, and End", async () => {
+    const opener = document.createElement("button");
+    opener.textContent = "Card";
+    document.body.appendChild(opener);
+    opener.focus();
+
+    render(ContextMenu, { props: { x: 10, y: 10, onClose: vi.fn(), children: navItems } });
+
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+    expect(document.activeElement).toBe(menu);
+
+    const enabled = Array.from(
+      menu.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]',
+      ),
+    );
+
+    await fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(enabled[0]);
+
+    await fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(enabled[1]);
+
+    await fireEvent.keyDown(window, { key: "End" });
+    expect(document.activeElement).toBe(enabled[2]);
+
+    await fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(enabled[0]);
+
+    await fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(enabled[2]);
+
+    await fireEvent.keyDown(window, { key: "Home" });
+    expect(document.activeElement).toBe(enabled[0]);
+  });
+
+  it("restores focus to the opener on Escape, but not on outside click", async () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const onClose = vi.fn();
+    render(ContextMenu, { props: { x: 10, y: 10, onClose, children: navItems } });
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(opener);
+
+    const other = document.createElement("button");
+    document.body.appendChild(other);
+    other.focus();
+    await fireEvent.mouseDown(other);
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(other);
   });
 });

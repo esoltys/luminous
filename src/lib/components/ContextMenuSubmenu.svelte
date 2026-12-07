@@ -1,10 +1,15 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import type { Component, Snippet } from "svelte";
   import { CaretRightIcon as CaretRight } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { viewportBottomLimitPx } from "../utils/viewport";
   import { portal } from "../utils/portal";
+  import {
+    focusMenuItem,
+    getEnabledMenuItems,
+    handleMenuNavigationKey,
+  } from "../utils/menuKeyboard";
   import {
     CONTEXT_SUBMENU_WIDTH_PX,
     VIEWPORT_EDGE_PADDING_PX,
@@ -29,6 +34,7 @@
   let isOpen = $state(false);
   let closeTimer: ReturnType<typeof setTimeout> | null = null;
   let triggerEl = $state<HTMLButtonElement | null>(null);
+  let flyoutEl = $state<HTMLDivElement | null>(null);
   let triggerRect = $state<DOMRect | null>(null);
   let flyoutHeight = $state(0);
 
@@ -74,6 +80,18 @@
     isOpen = false;
   }
 
+  async function openFromKeyboard() {
+    open();
+    await tick();
+    if (!flyoutEl) return;
+    const items = getEnabledMenuItems(flyoutEl);
+    if (items.length > 0) {
+      focusMenuItem(items[0]);
+    } else {
+      flyoutEl.focus({ preventScroll: true });
+    }
+  }
+
   // Scrolling the parent menu moves the trigger out from under the flyout.
   function handleScroll(e: Event) {
     if (isOpen && !(e.target as Element | null)?.closest?.(`[${CONTEXT_MENU_LAYER_ATTR}]`)) {
@@ -89,7 +107,7 @@
 <button
   bind:this={triggerEl}
   type="button"
-  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors hover:bg-brand-main hover:text-brand-text-primary {isOpen
+  class="w-full text-start px-3 py-1.5 flex items-center gap-2.5 transition-colors focus:outline-none hover:bg-brand-main hover:text-brand-text-primary focus:bg-brand-main focus:text-brand-text-primary {isOpen
     ? 'bg-brand-main text-brand-text-primary'
     : 'text-brand-text-primary'}"
   role="menuitem"
@@ -100,9 +118,10 @@
   onclick={() => (isOpen ? close() : open())}
   onkeydown={(e) => {
     const openKey = i18n.isRtl ? "ArrowLeft" : "ArrowRight";
-    if (e.key === openKey || e.key === "Enter") {
+    if (e.key === openKey || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      open();
+      e.stopPropagation();
+      void openFromKeyboard();
     }
   }}
 >
@@ -118,10 +137,11 @@
 {#if isOpen}
   <div
     use:portal
+    bind:this={flyoutEl}
     {...{ [CONTEXT_MENU_LAYER_ATTR]: "" }}
     bind:offsetHeight={flyoutHeight}
     style="left: {left}px; top: {top}px; width: {width}px; max-height: {maxHeight}px;"
-    class="fixed z-50 overflow-y-auto float-surface border border-brand-border/80 rounded-xl shadow-2xl py-1.5 text-xs text-brand-text-primary select-none"
+    class="fixed z-50 overflow-y-auto float-surface border border-brand-border/80 rounded-xl shadow-2xl py-1.5 text-xs text-brand-text-primary select-none focus:outline-none"
     role="menu"
     tabindex="-1"
     onmouseenter={open}
@@ -130,8 +150,12 @@
       const closeKey = i18n.isRtl ? "ArrowRight" : "ArrowLeft";
       if (e.key === closeKey || e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         close();
+        triggerEl?.focus({ preventScroll: true });
+        return;
       }
+      handleMenuNavigationKey(e, flyoutEl);
     }}
   >
     {@render children(close)}

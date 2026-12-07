@@ -17,7 +17,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const Icon = (() => {}) as never;
-const items = createRawSnippet(() => ({ render: () => '<button id="flyout-item">item</button>' }));
+const items = createRawSnippet(() => ({
+  render: () =>
+    '<div><button id="flyout-item-1" role="menuitem">item 1</button><button id="flyout-item-2" role="menuitem" disabled>disabled</button><button id="flyout-item-3" role="menuitem">item 3</button></div>',
+}));
 
 function mockTriggerRect(rect: Partial<DOMRect>) {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -99,6 +102,31 @@ describe("ContextMenuSubmenu.svelte placement", () => {
 
     await fireEvent.keyDown(flyout(), { key: "ArrowRight" });
     expect(flyout()).toBeNull();
+  });
+
+  it("focuses the first enabled flyout item on ArrowRight/Enter, navigates with arrows, and returns focus on Escape/ArrowLeft", async () => {
+    mockTriggerRect({ top: 100, left: 100, right: 300 });
+    const utils = render(ContextMenuSubmenu, {
+      props: { icon: Icon, label: "More", children: items },
+    });
+    const triggerBtn = utils.getByRole("menuitem");
+    triggerBtn.focus();
+
+    await fireEvent.keyDown(triggerBtn, { key: "ArrowRight" });
+    expect(flyout()).toBeInTheDocument();
+    const first = document.getElementById("flyout-item-1")!;
+    const third = document.getElementById("flyout-item-3")!;
+    expect(document.activeElement).toBe(first);
+
+    await fireEvent.keyDown(flyout(), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(third);
+
+    await fireEvent.keyDown(flyout(), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(first);
+
+    await fireEvent.keyDown(flyout(), { key: "Escape" });
+    expect(flyout()).toBeNull();
+    expect(document.activeElement).toBe(triggerBtn);
   });
 
   it("flips to the right in RTL when there is no room on the left", async () => {
