@@ -316,11 +316,16 @@
             class="relative z-10 flex-1 min-w-0 bg-brand-main border border-brand-accent rounded px-1.5 py-0.5 text-sm font-semibold text-brand-text-primary"
           />
         {:else}
+          <!-- Stretched over the whole card (::after) so the body opens it too. The overlay goes
+               inert mid-drag so hit-testing sees the card body, not this header button. -->
           <button
             type="button"
             onclick={() => onOpenTag(group.name)}
             oncontextmenu={(e) => openContextMenu(e, group.name, true)}
-            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-start after:content-[''] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-accent focus-visible:after:rounded-[inherit]"
+            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-start after:content-[''] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-accent focus-visible:after:rounded-[inherit] {draggedChip ||
+            draggedCard
+              ? 'after:pointer-events-none'
+              : ''}"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
             <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
