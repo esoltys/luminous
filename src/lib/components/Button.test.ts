@@ -21,3 +21,21 @@ describe("Button.svelte pressed state", () => {
     expect(btn).not.toHaveAttribute("aria-pressed");
   });
 });
+
+describe("Button.svelte variants, sizes, and attribute forwarding", () => {
+  it("supports ghost variant and lg size", () => {
+    const btn = render(Button, { variant: "ghost", size: "lg", children }).getByRole("button");
+    expect(btn.className).toContain("hover:bg-brand-main");
+    expect(btn.className).toContain("px-5");
+    expect(btn.className).not.toContain("border ");
+  });
+
+  it("forwards standard button attributes such as data-testid and aria-busy", () => {
+    const btn = render(Button, {
+      "data-testid": "my-btn",
+      "aria-busy": true,
+      children,
+    }).getByTestId("my-btn");
+    expect(btn).toHaveAttribute("aria-busy", "true");
+  });
+});

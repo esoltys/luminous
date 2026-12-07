@@ -1,16 +1,18 @@
 <!--
   @component
-  The app's standard text button. `variant` sets its role (primary, secondary, accent-soft, info, warning) and `size` its scale. It owns the disabled look, so call sites only pick a variant.
+  The app's standard text button. `variant` sets its role (primary, secondary, ghost, accent-soft, info, warning) and `size` its scale (lg, md, sm). It owns the disabled look, so call sites only pick a variant.
 -->
 <script lang="ts" module>
-  export type ButtonVariant = "primary" | "secondary" | "accent-soft" | "info" | "warning";
-  export type ButtonSize = "md" | "sm";
+  export type ButtonVariant =
+    "primary" | "secondary" | "ghost" | "accent-soft" | "info" | "warning";
+  export type ButtonSize = "lg" | "md" | "sm";
 </script>
 
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { HTMLButtonAttributes } from "svelte/elements";
 
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, "class" | "children" | "type"> {
     onclick?: (e: MouseEvent) => void;
     type?: "button" | "submit";
     disabled?: boolean;
@@ -35,6 +37,7 @@
     "aria-label": ariaLabel,
     class: className = "",
     children,
+    ...rest
   }: Props = $props();
 
   const variantClasses: Record<ButtonVariant, string> = {
@@ -42,6 +45,7 @@
       "bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast shadow-md shadow-brand-accent/20",
     secondary:
       "bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary",
+    ghost: "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main",
     "accent-soft":
       "border border-brand-accent/60 bg-brand-accent/10 hover:bg-brand-accent text-brand-accent-text hover:text-brand-accent-contrast shadow-sm",
     // Info text mixes purple toward the theme text colour so it keeps 4.5:1 on its tint in every theme (#2645).
@@ -51,6 +55,7 @@
   };
 
   const sizeClasses: Record<ButtonSize, string> = {
+    lg: "gap-2.5 px-5 py-2.5 sm:px-6 sm:py-3 text-sm sm:text-base",
     md: "gap-2 px-5 py-2 text-sm",
     sm: "gap-1.5 px-3 py-1.5 text-xs",
   };
@@ -58,6 +63,7 @@
 
 <!-- The pressed cue is a shape change (a heavier ring in the text colour), never a hue change alone. -->
 <button
+  {...rest}
   {onclick}
   {type}
   {disabled}
