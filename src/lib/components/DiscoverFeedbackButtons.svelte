@@ -13,7 +13,7 @@
 
   let { item, onFeedback, compact = false, includeDismiss = true }: Props = $props();
 
-  let btnPad = $derived(compact ? "p-1" : "p-1.5");
+  // The p-1.5 on each button (6px around a 12-14px icon) keeps it at least 24px (WCAG 2.5.8).
   let iconSize = $derived(compact ? "w-3 h-3" : "w-3.5 h-3.5");
 
   function toggleFeedback(kind: DiscoverFeedbackKind) {
@@ -25,7 +25,7 @@
   <button
     type="button"
     onclick={() => toggleFeedback("more_like_this")}
-    class="{btnPad} rounded-md transition-colors {item.feedback === 'more_like_this'
+    class="p-1.5 rounded-md transition-colors {item.feedback === 'more_like_this'
       ? 'text-brand-accent bg-brand-accent/15'
       : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
     title={i18n.t("discover.moreLikeThis", {}, "More like this")}
@@ -37,7 +37,7 @@
   <button
     type="button"
     onclick={() => toggleFeedback("less_like_this")}
-    class="{btnPad} rounded-md transition-colors {item.feedback === 'less_like_this'
+    class="p-1.5 rounded-md transition-colors {item.feedback === 'less_like_this'
       ? 'text-brand-accent bg-brand-accent/15'
       : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10'}"
     title={i18n.t("discover.lessLikeThis", {}, "Less like this")}
@@ -50,7 +50,7 @@
     <button
       type="button"
       onclick={() => onFeedback(item, "not_interested")}
-      class="{btnPad} rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors"
+      class="p-1.5 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors"
       title={i18n.t("discover.notInterested", {}, "Not interested")}
       aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
     >

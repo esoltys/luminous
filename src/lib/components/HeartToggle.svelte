@@ -35,7 +35,8 @@
     // Reduced motion drops the ring (animations.css sets `animation: none`),
     // so it would never fire animationend to remove itself.
     if (!buttonEl || prefersReducedMotion()) return;
-    const rect = buttonEl.getBoundingClientRect();
+    // Ring the icon, not the button: the button is padded out to a 24px target.
+    const rect = (buttonEl.firstElementChild ?? buttonEl).getBoundingClientRect();
     const ring = document.createElement("span");
     ring.className = "anim-heart-ring";
     ring.style.position = "fixed";
@@ -92,7 +93,7 @@
   type="button"
   onclick={handleClick}
   oncontextmenu={handleContextMenu}
-  class="inline-flex items-center justify-center transition-colors {lovedState === 1
+  class="inline-flex items-center justify-center min-w-6 min-h-6 transition-colors {lovedState === 1
     ? 'text-brand-accent-text'
     : lovedState === -1
       ? 'text-brand-accent-text/80 hover:text-brand-text-primary'
