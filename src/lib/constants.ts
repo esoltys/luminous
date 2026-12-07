@@ -22,7 +22,7 @@ export const VIEWPORT_EDGE_PADDING_PX = 10;
  * content whenever a song is loaded.
  *
  * - Height, inset, and max width are mirrored by the dock's `h-20` / `max-w-[1200px]`
- *   (PlayerBar.svelte) and `bottom-4` (routes/+layout.svelte) classes; playerDock.test.ts
+ *   (PlayerBar.svelte) and `bottom-4` (AppShell.svelte) classes; playerDock.test.ts
  *   keeps them equal.
  * - Floating menus and modals clamp above PLAYER_DOCK_CLEARANCE_PX.
  * - Scrolling views pad their bottom by PLAYER_DOCK_CONTENT_RESERVE_PX (the clearance
