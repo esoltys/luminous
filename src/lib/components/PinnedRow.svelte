@@ -177,8 +177,7 @@
       captureOn: "arm",
       // CardShell's stretched primary <button data-card-primary> covers the card surface, so allow
       // dragging from it while still ignoring nested interactive controls (links, action buttons).
-      ignoreSelector:
-        "button:not([data-card-primary]), a, input, select, textarea, [data-interactive]",
+      allowSelector: "[data-card-primary]",
       onMove: (pos) => {
         ghostPos = pos;
         const el = document
