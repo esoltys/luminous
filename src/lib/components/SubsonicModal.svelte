@@ -3,10 +3,10 @@
   import type { SubsonicAuthMode, SubsonicServer, SubsonicServerProbe } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { playerStore } from "../stores/player.svelte";
   import { BADGE_ICON_CHOICES, BADGE_COLOR_CHOICES } from "../badgeChoices";
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
+  import Modal from "./Modal.svelte";
   import LibraryBadge from "./LibraryBadge.svelte";
   import ColorPicker from "./ColorPicker.svelte";
   import Toggle from "./Toggle.svelte";
@@ -17,7 +17,6 @@
     WarningCircleIcon as WarningCircle,
     CircleNotchIcon as LoaderCircle,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
 
   interface Props {
     server: SubsonicServer | null;
@@ -112,14 +111,8 @@
       : i18n.t("settings.subsonicTestSuccessUnknown");
   });
 
-  const dockClearance = $derived(playerStore.dockClearancePx);
-
   function errorText(err: unknown): string {
     return typeof err === "string" ? err : (err as any)?.message || String(err);
-  }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") onClose();
   }
 
   async function handleTestConnection() {
@@ -179,316 +172,287 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2625 -->
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2625 -->
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center modal-scrim p-4"
-  style="padding-bottom: {dockClearance + 16}px"
-  onclick={(e) => {
-    if (e.target === e.currentTarget) onClose();
-  }}
+<Modal
+  size="md"
+  title={server ? i18n.t("settings.editSubsonicServer") : i18n.t("settings.addSubsonicServer")}
+  subtitle={i18n.t("settings.subsonicSubtitle")}
+  {onClose}
+  closeOnBackdropClick
 >
-  <div
-    class="bg-brand-sidebar border border-brand-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col"
-    style="max-height: min(90vh, calc(100vh - {dockClearance + 32}px))"
-  >
-    <div
-      class="flex items-center justify-between px-6 py-4 border-b border-brand-border/60 bg-brand-main/50"
-    >
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="p-2 rounded-xl bg-brand-accent/20 text-brand-accent-text shrink-0">
-          <CloudIcon class="w-5 h-5" />
-        </div>
-        <div class="min-w-0">
-          <h2 class="text-base font-bold text-brand-text-primary truncate">
-            {server ? i18n.t("settings.editSubsonicServer") : i18n.t("settings.addSubsonicServer")}
-          </h2>
-          <p class="text-xs text-brand-text-secondary truncate">
-            {i18n.t("settings.subsonicSubtitle")}
-          </p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onclick={onClose}
-        class="text-brand-text-secondary hover:text-brand-text-primary p-1.5 rounded-lg hover:bg-brand-main/80 transition-colors"
-        aria-label={i18n.t("settings.cancel")}
-      >
-        <X class="w-4 h-4" />
-      </button>
+  {#snippet icon()}
+    <div class="p-2 rounded-xl bg-brand-accent/20 text-brand-accent-text shrink-0">
+      <CloudIcon class="w-5 h-5" />
     </div>
+  {/snippet}
 
-    <form onsubmit={handleSubmit} class="p-6 flex-1 overflow-y-auto flex flex-col gap-4">
-      <div class="grid grid-cols-2 gap-3">
-        <div class="space-y-1.5">
-          <label for="subsonic-name" class="label-field block text-brand-text-secondary">
-            {i18n.t("settings.subsonicName")}
-          </label>
-          <Input
-            id="subsonic-name"
-            bind:value={name}
-            placeholder={i18n.t("settings.subsonicNamePlaceholder")}
-            required
-          />
-        </div>
-
-        <div class="space-y-1.5">
-          <label for="subsonic-url" class="label-field block text-brand-text-secondary">
-            {i18n.t("settings.subsonicUrl")}
-          </label>
-          <Input
-            id="subsonic-url"
-            bind:value={url}
-            placeholder={i18n.t("settings.subsonicUrlPlaceholder")}
-            required
-          />
-        </div>
+  <form onsubmit={handleSubmit} class="p-6 flex-1 min-h-0 overflow-y-auto flex flex-col gap-4">
+    <div class="grid grid-cols-2 gap-3">
+      <div class="space-y-1.5">
+        <label for="subsonic-name" class="label-field block text-brand-text-secondary">
+          {i18n.t("settings.subsonicName")}
+        </label>
+        <Input
+          id="subsonic-name"
+          bind:value={name}
+          placeholder={i18n.t("settings.subsonicNamePlaceholder")}
+          required
+        />
       </div>
 
       <div class="space-y-1.5">
-        <label for="subsonic-auth-mode" class="label-field block text-brand-text-secondary">
-          {i18n.t("settings.subsonicAuthMode")}
+        <label for="subsonic-url" class="label-field block text-brand-text-secondary">
+          {i18n.t("settings.subsonicUrl")}
         </label>
-        <Select
-          id="subsonic-auth-mode"
-          value={authMode}
-          onchange={(e) => setAuthMode(e.currentTarget.value as SubsonicAuthMode)}
-          class="bg-brand-main border border-brand-border rounded-xl ps-3.5 pe-8 py-2 text-sm font-medium text-brand-text-primary outline-none focus:border-brand-accent w-full"
-        >
-          <option value="token">{i18n.t("settings.subsonicAuthToken")}</option>
-          <option value="password">{i18n.t("settings.subsonicAuthPassword")}</option>
-          {#if showApiKeyOption}
-            <option value="apiKey">{i18n.t("settings.subsonicAuthApiKey")}</option>
-          {/if}
-        </Select>
-        <p class="text-xs text-brand-text-secondary text-pretty">
-          {i18n.t("settings.subsonicAuthModeHint")}
-        </p>
+        <Input
+          id="subsonic-url"
+          bind:value={url}
+          placeholder={i18n.t("settings.subsonicUrlPlaceholder")}
+          required
+        />
       </div>
+    </div>
 
-      {#if showHttpWarning}
-        <div
-          class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
-          data-testid="subsonic-http-warning"
-        >
-          <WarningCircle
-            class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
+    <div class="space-y-1.5">
+      <label for="subsonic-auth-mode" class="label-field block text-brand-text-secondary">
+        {i18n.t("settings.subsonicAuthMode")}
+      </label>
+      <Select
+        id="subsonic-auth-mode"
+        value={authMode}
+        onchange={(e) => setAuthMode(e.currentTarget.value as SubsonicAuthMode)}
+        class="bg-brand-main border border-brand-border rounded-xl ps-3.5 pe-8 py-2 text-sm font-medium text-brand-text-primary outline-none focus:border-brand-accent w-full"
+      >
+        <option value="token">{i18n.t("settings.subsonicAuthToken")}</option>
+        <option value="password">{i18n.t("settings.subsonicAuthPassword")}</option>
+        {#if showApiKeyOption}
+          <option value="apiKey">{i18n.t("settings.subsonicAuthApiKey")}</option>
+        {/if}
+      </Select>
+      <p class="text-xs text-brand-text-secondary text-pretty">
+        {i18n.t("settings.subsonicAuthModeHint")}
+      </p>
+    </div>
+
+    {#if showHttpWarning}
+      <div
+        class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
+        data-testid="subsonic-http-warning"
+      >
+        <WarningCircle
+          class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
+        />
+        <span>{i18n.t("settings.subsonicAuthHttpWarning")}</span>
+      </div>
+    {/if}
+
+    <div class="grid {isApiKey ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
+      {#if !isApiKey}
+        <div class="space-y-1.5">
+          <label for="subsonic-username" class="label-field block text-brand-text-secondary">
+            {i18n.t("settings.subsonicUsername")}
+          </label>
+          <Input
+            id="subsonic-username"
+            bind:value={username}
+            placeholder={i18n.t("settings.subsonicUsernamePlaceholder")}
+            required
           />
-          <span>{i18n.t("settings.subsonicAuthHttpWarning")}</span>
         </div>
       {/if}
 
-      <div class="grid {isApiKey ? 'grid-cols-1' : 'grid-cols-2'} gap-3">
-        {#if !isApiKey}
-          <div class="space-y-1.5">
-            <label for="subsonic-username" class="label-field block text-brand-text-secondary">
-              {i18n.t("settings.subsonicUsername")}
-            </label>
-            <Input
-              id="subsonic-username"
-              bind:value={username}
-              placeholder={i18n.t("settings.subsonicUsernamePlaceholder")}
-              required
-            />
-          </div>
-        {/if}
-
-        <div class="space-y-1.5">
-          <label for="subsonic-password" class="label-field block text-brand-text-secondary">
-            {isApiKey ? i18n.t("settings.subsonicApiKey") : i18n.t("settings.subsonicPassword")}
-          </label>
-          <Input
-            id="subsonic-password"
-            type="password"
-            bind:value={password}
-            placeholder={storedSecretFits
-              ? isApiKey
-                ? i18n.t("settings.subsonicApiKeyKeepPlaceholder")
-                : i18n.t("settings.subsonicPasswordKeepPlaceholder")
-              : isApiKey
-                ? i18n.t("settings.subsonicApiKeyPlaceholder")
-                : i18n.t("settings.subsonicPasswordPlaceholder")}
-            required={!storedSecretFits}
-          />
-        </div>
+      <div class="space-y-1.5">
+        <label for="subsonic-password" class="label-field block text-brand-text-secondary">
+          {isApiKey ? i18n.t("settings.subsonicApiKey") : i18n.t("settings.subsonicPassword")}
+        </label>
+        <Input
+          id="subsonic-password"
+          type="password"
+          bind:value={password}
+          placeholder={storedSecretFits
+            ? isApiKey
+              ? i18n.t("settings.subsonicApiKeyKeepPlaceholder")
+              : i18n.t("settings.subsonicPasswordKeepPlaceholder")
+            : isApiKey
+              ? i18n.t("settings.subsonicApiKeyPlaceholder")
+              : i18n.t("settings.subsonicPasswordPlaceholder")}
+          required={!storedSecretFits}
+        />
       </div>
+    </div>
 
-      <!-- Auto-Sync -->
-      <div class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-brand-text-primary">
-              {i18n.t("settings.webdavAutoSyncLabel")}
-            </span>
-            <p class="text-xs text-brand-text-secondary text-pretty">
-              {i18n.t("settings.webdavAutoSyncHint")}
-            </p>
-          </div>
-          <Toggle
-            checked={autoSyncEnabled}
-            onchange={(v) => {
-              autoSyncEnabled = v;
-            }}
-            label={i18n.t("settings.webdavAutoSyncLabel")}
-          />
-        </div>
-        {#if autoSyncEnabled}
-          <div class="space-y-1.5">
-            <label for="subsonic-sync-interval" class="label-field block text-brand-text-secondary">
-              {i18n.t("settings.webdavSyncIntervalLabel")}
-            </label>
-            <Input id="subsonic-sync-interval" type="number" bind:value={syncIntervalMinutes} />
-          </div>
-        {/if}
-      </div>
-
-      <!-- Play reporting -->
-      <div
-        class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 flex items-center justify-between gap-4"
-      >
+    <!-- Auto-Sync -->
+    <div class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between gap-4">
         <div class="flex flex-col gap-0.5 min-w-0">
           <span class="text-sm font-medium text-brand-text-primary">
-            {i18n.t("settings.subsonicReportPlaysLabel")}
+            {i18n.t("settings.webdavAutoSyncLabel")}
           </span>
           <p class="text-xs text-brand-text-secondary text-pretty">
-            {i18n.t("settings.subsonicReportPlaysHint")}
+            {i18n.t("settings.webdavAutoSyncHint")}
           </p>
         </div>
         <Toggle
-          checked={reportPlays}
+          checked={autoSyncEnabled}
           onchange={(v) => {
-            reportPlays = v;
+            autoSyncEnabled = v;
           }}
-          label={i18n.t("settings.subsonicReportPlaysLabel")}
+          label={i18n.t("settings.webdavAutoSyncLabel")}
         />
       </div>
-
-      <!-- Live Preview -->
-      <div
-        class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 flex items-center justify-between gap-4"
-      >
-        <span class="label-field text-brand-text-secondary">
-          {i18n.t("settings.folderPreview")}
-        </span>
-        <div>
-          <LibraryBadge directory={previewSource} size="md" />
+      {#if autoSyncEnabled}
+        <div class="space-y-1.5">
+          <label for="subsonic-sync-interval" class="label-field block text-brand-text-secondary">
+            {i18n.t("settings.webdavSyncIntervalLabel")}
+          </label>
+          <Input id="subsonic-sync-interval" type="number" bind:value={syncIntervalMinutes} />
         </div>
-      </div>
+      {/if}
+    </div>
 
-      <!-- Icon Selection -->
-      <div>
-        <span class="label-field block text-brand-text-secondary mb-2">
-          {i18n.t("settings.folderIcon")}
+    <!-- Play reporting -->
+    <div
+      class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 flex items-center justify-between gap-4"
+    >
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <span class="text-sm font-medium text-brand-text-primary">
+          {i18n.t("settings.subsonicReportPlaysLabel")}
         </span>
-        <div class="grid grid-cols-5 gap-2">
-          {#each BADGE_ICON_CHOICES as choice}
-            {@const Icon = choice.icon}
-            {@const isSelected = selectedIcon === choice.id}
+        <p class="text-xs text-brand-text-secondary text-pretty">
+          {i18n.t("settings.subsonicReportPlaysHint")}
+        </p>
+      </div>
+      <Toggle
+        checked={reportPlays}
+        onchange={(v) => {
+          reportPlays = v;
+        }}
+        label={i18n.t("settings.subsonicReportPlaysLabel")}
+      />
+    </div>
+
+    <!-- Live Preview -->
+    <div
+      class="bg-brand-main/40 border border-brand-border/50 rounded-xl p-4 flex items-center justify-between gap-4"
+    >
+      <span class="label-field text-brand-text-secondary">
+        {i18n.t("settings.folderPreview")}
+      </span>
+      <div>
+        <LibraryBadge directory={previewSource} size="md" />
+      </div>
+    </div>
+
+    <!-- Icon Selection -->
+    <div>
+      <span class="label-field block text-brand-text-secondary mb-2">
+        {i18n.t("settings.folderIcon")}
+      </span>
+      <div class="grid grid-cols-5 gap-2">
+        {#each BADGE_ICON_CHOICES as choice}
+          {@const Icon = choice.icon}
+          {@const isSelected = selectedIcon === choice.id}
+          <button
+            type="button"
+            onclick={() => {
+              selectedIcon = choice.id;
+            }}
+            class="flex flex-col items-center justify-center p-2.5 rounded-xl border transition-all duration-150 gap-1
+                {isSelected
+              ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text ring-1 ring-brand-accent'
+              : 'bg-brand-main/40 border-brand-border/60 text-brand-text-secondary hover:text-brand-text-primary hover:border-brand-border'}"
+            title={i18n.t(choice.label)}
+          >
+            <Icon class="w-5 h-5" />
+            <span class="text-[10px] font-medium truncate max-w-full">
+              {i18n.t(choice.label)}
+            </span>
+          </button>
+        {/each}
+      </div>
+    </div>
+
+    <!-- Color Selection -->
+    <div>
+      <span class="label-field block text-brand-text-secondary mb-2">
+        {i18n.t("settings.folderColor")}
+      </span>
+      <ColorPicker
+        choices={BADGE_COLOR_CHOICES}
+        value={selectedColor}
+        onChange={(v) => {
+          selectedColor = v;
+        }}
+      />
+    </div>
+
+    {#if testProbe}
+      <div
+        class="flex items-start gap-2 p-3 bg-brand-accent/10 border border-brand-accent/30 rounded-xl text-xs text-brand-accent-text"
+        data-testid="subsonic-test-success"
+      >
+        <CheckCircle class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)]" />
+        <span>{testSuccessText}</span>
+      </div>
+    {:else if testError !== null}
+      <div
+        class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
+        data-testid="subsonic-test-failed"
+      >
+        <WarningCircle
+          class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
+        />
+        <div class="flex flex-col items-start gap-2">
+          <span>{i18n.t("settings.webdavTestFailed", { error: testError })}</span>
+          {#if suggestPassword}
             <button
               type="button"
-              onclick={() => {
-                selectedIcon = choice.id;
-              }}
-              class="flex flex-col items-center justify-center p-2.5 rounded-xl border transition-all duration-150 gap-1
-                {isSelected
-                ? 'bg-brand-accent/20 border-brand-accent text-brand-accent-text ring-1 ring-brand-accent'
-                : 'bg-brand-main/40 border-brand-border/60 text-brand-text-secondary hover:text-brand-text-primary hover:border-brand-border'}"
-              title={i18n.t(choice.label)}
+              data-testid="subsonic-use-password"
+              onclick={() => setAuthMode("password")}
+              class="px-3 py-1 rounded-lg border border-brand-border text-brand-text-primary hover:border-brand-accent transition-colors"
             >
-              <Icon class="w-5 h-5" />
-              <span class="text-[10px] font-medium truncate max-w-full">
-                {i18n.t(choice.label)}
-              </span>
+              {i18n.t("settings.subsonicUsePasswordAuth")}
             </button>
-          {/each}
-        </div>
-      </div>
-
-      <!-- Color Selection -->
-      <div>
-        <span class="label-field block text-brand-text-secondary mb-2">
-          {i18n.t("settings.folderColor")}
-        </span>
-        <ColorPicker
-          choices={BADGE_COLOR_CHOICES}
-          value={selectedColor}
-          onChange={(v) => {
-            selectedColor = v;
-          }}
-        />
-      </div>
-
-      {#if testProbe}
-        <div
-          class="flex items-start gap-2 p-3 bg-brand-accent/10 border border-brand-accent/30 rounded-xl text-xs text-brand-accent-text"
-          data-testid="subsonic-test-success"
-        >
-          <CheckCircle class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)]" />
-          <span>{testSuccessText}</span>
-        </div>
-      {:else if testError !== null}
-        <div
-          class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
-          data-testid="subsonic-test-failed"
-        >
-          <WarningCircle
-            class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
-          />
-          <div class="flex flex-col items-start gap-2">
-            <span>{i18n.t("settings.webdavTestFailed", { error: testError })}</span>
-            {#if suggestPassword}
-              <button
-                type="button"
-                data-testid="subsonic-use-password"
-                onclick={() => setAuthMode("password")}
-                class="px-3 py-1 rounded-lg border border-brand-border text-brand-text-primary hover:border-brand-accent transition-colors"
-              >
-                {i18n.t("settings.subsonicUsePasswordAuth")}
-              </button>
-            {/if}
-          </div>
-        </div>
-      {/if}
-
-      {#if saveError !== null}
-        <div
-          class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
-          data-testid="subsonic-save-failed"
-        >
-          <WarningCircle
-            class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
-          />
-          <span>{i18n.t("settings.subsonicSaveFailed", { error: saveError })}</span>
-        </div>
-      {/if}
-
-      <div class="pt-2 flex items-center justify-between gap-3 border-t border-brand-border/60">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          disabled={testing || !hasCredentials}
-          onclick={handleTestConnection}
-        >
-          {#if testing}
-            <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
-            {i18n.t("settings.webdavTesting")}
-          {:else}
-            {i18n.t("settings.webdavTestBtn")}
           {/if}
-        </Button>
-
-        <div class="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onclick={onClose}>
-            {i18n.t("settings.cancel")}
-          </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={saving || !canSave}>
-            {server ? i18n.t("settings.saveWebdavServer") : i18n.t("settings.addSubsonicServer")}
-          </Button>
         </div>
       </div>
-    </form>
-  </div>
-</div>
+    {/if}
+
+    {#if saveError !== null}
+      <div
+        class="flex items-start gap-2 p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-primary"
+        data-testid="subsonic-save-failed"
+      >
+        <WarningCircle
+          class="w-4 h-4 shrink-0 translate-y-[calc((1lh-1rem)/2)] text-brand-text-secondary"
+        />
+        <span>{i18n.t("settings.subsonicSaveFailed", { error: saveError })}</span>
+      </div>
+    {/if}
+
+    <div class="pt-2 flex items-center justify-between gap-3 border-t border-brand-border/60">
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        disabled={testing || !hasCredentials}
+        onclick={handleTestConnection}
+      >
+        {#if testing}
+          <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
+          {i18n.t("settings.webdavTesting")}
+        {:else}
+          {i18n.t("settings.webdavTestBtn")}
+        {/if}
+      </Button>
+
+      <div class="flex items-center gap-2">
+        <Button type="button" variant="secondary" size="sm" onclick={onClose}>
+          {i18n.t("settings.cancel")}
+        </Button>
+        <Button type="submit" variant="primary" size="sm" disabled={saving || !canSave}>
+          {server ? i18n.t("settings.saveWebdavServer") : i18n.t("settings.addSubsonicServer")}
+        </Button>
+      </div>
+    </div>
+  </form>
+</Modal>

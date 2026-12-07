@@ -16,8 +16,8 @@
     type OrganizeConsequences,
   } from "../stores/organizer.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
+  import Modal from "./Modal.svelte";
   import { TOAST_DURATION_MS } from "../constants";
-  import { portal } from "../utils/portal";
   import {
     FolderIcon as Folder,
     SparkleIcon as Sparkles,
@@ -31,7 +31,6 @@
     PencilSimpleIcon as Edit3,
     ArrowSquareOutIcon as OpenInPicard,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import { VirtualList } from "svelte-virtual-list-ts";
   import Toggle from "./Toggle.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
@@ -1456,81 +1455,57 @@
       {/if}
     </div>
   {:else}
-    <div
-      use:portal
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      size="xl"
+      title={i18n.t("organizer.title")}
+      subtitle={i18n.t("organizer.subtitle")}
+      onClose={() => onClose?.()}
     >
-      <div
-        class="w-full max-w-4xl max-h-[90vh] bg-brand-sidebar border border-brand-border/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-brand-text-primary"
-      >
-        <div
-          class="px-6 py-4 border-b border-brand-border/40 flex items-center justify-between shrink-0"
-        >
-          <div class="flex items-center gap-3">
-            <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text">
-              <Folder class="w-5 h-5" />
-            </div>
-            <div>
-              <h2 class="text-base font-bold text-brand-text-primary">
-                {i18n.t("organizer.title")}
-              </h2>
-              <p class="text-xs text-brand-text-secondary">
-                {i18n.t("organizer.subtitle")}
-              </p>
-            </div>
-          </div>
+      {#snippet icon()}
+        <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text">
+          <Folder class="w-5 h-5" />
+        </div>
+      {/snippet}
 
-          <button
-            onclick={() => onClose?.()}
-            class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-sidebar/80 transition-colors"
-            title={i18n.t("organizer.close")}
-          >
-            <X class="w-4 h-4" />
-          </button>
+      <div class="p-6 space-y-5 overflow-y-auto flex-1 min-h-0 text-xs">
+        {@render scopeToggle()}
+
+        <div>
+          <h3 class="font-bold text-sm text-brand-text-primary mb-3">
+            {i18n.t("organizer.sectionTemplatePattern")}
+          </h3>
+          {@render templateSection()}
         </div>
 
-        <div class="p-6 space-y-5 overflow-y-auto flex-1 text-xs">
-          {@render scopeToggle()}
-
-          <div>
-            <h3 class="font-bold text-sm text-brand-text-primary mb-3">
-              {i18n.t("organizer.sectionTemplatePattern")}
-            </h3>
-            {@render templateSection()}
-          </div>
-
-          <div class="pt-2 border-t border-brand-border/40">
-            <h3 class="font-bold text-sm text-brand-text-primary mb-3 pt-3">
-              {i18n.t("organizer.sectionDestinationOptions")}
-            </h3>
-            {@render destinationSection()}
-          </div>
-
-          <div class="pt-2 border-t border-brand-border/40 pt-3">
-            {@render previewSection()}
-          </div>
+        <div class="pt-2 border-t border-brand-border/40">
+          <h3 class="font-bold text-sm text-brand-text-primary mb-3 pt-3">
+            {i18n.t("organizer.sectionDestinationOptions")}
+          </h3>
+          {@render destinationSection()}
         </div>
 
-        <div
-          class="px-6 py-4 border-t border-brand-border/40 flex items-center justify-end shrink-0 bg-brand-sidebar/50"
-        >
-          <div class="flex items-center gap-3">
-            {@render actionMessages()}
-            <button
-              type="button"
-              onclick={() => onClose?.()}
-              class="px-4 py-2 rounded-xl border border-brand-border/80 text-brand-text-primary hover:bg-brand-sidebar transition-colors"
-            >
-              {i18n.t("organizer.cancel")}
-            </button>
-
-            {@render applyButton()}
-          </div>
+        <div class="pt-2 border-t border-brand-border/40 pt-3">
+          {@render previewSection()}
         </div>
       </div>
-    </div>
+
+      <div
+        class="px-6 py-4 border-t border-brand-border/40 flex items-center justify-end shrink-0 bg-brand-sidebar/50"
+      >
+        <div class="flex items-center gap-3">
+          {@render actionMessages()}
+          <button
+            type="button"
+            onclick={() => onClose?.()}
+            class="px-4 py-2 rounded-xl border border-brand-border/80 text-brand-text-primary hover:bg-brand-sidebar transition-colors"
+          >
+            {i18n.t("organizer.cancel")}
+          </button>
+
+          {@render applyButton()}
+        </div>
+      </div>
+    </Modal>
   {/if}
 
   {#if showConfirmApply}

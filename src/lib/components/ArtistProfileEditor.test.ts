@@ -312,4 +312,29 @@ describe("ArtistProfileEditor", () => {
       }),
     );
   });
+
+  it("closes only MarkdownEditor on Escape when opened over ArtistProfileEditor", async () => {
+    const onClose = vi.fn();
+    render(ArtistProfileEditor, {
+      props: {
+        artistName: "Shania Twain",
+        isOpen: true,
+        onClose,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole("button", { name: /Edit Markdown/i }));
+    await waitFor(() => {
+      expect(screen.getAllByRole("dialog")).toHaveLength(2);
+    });
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    await fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

@@ -38,15 +38,15 @@ describe("WebDavModal.svelte", () => {
   it("defaults auto-sync to on for a new server and sends autoSyncEnabled: true", async () => {
     vi.mocked(invoke).mockResolvedValueOnce(existing);
     const onSaved = vi.fn();
-    const { getByRole, container } = render(WebDavModal, {
+    const { getByRole } = render(WebDavModal, {
       props: { server: null, onClose: vi.fn(), onSaved },
     });
 
     const toggle = getByRole("switch", { name: "Auto-Sync" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
 
-    const nameInput = container.querySelector("#webdav-name") as HTMLInputElement;
-    const urlInput = container.querySelector("#webdav-url") as HTMLInputElement;
+    const nameInput = document.querySelector("#webdav-name") as HTMLInputElement;
+    const urlInput = document.querySelector("#webdav-url") as HTMLInputElement;
     await fireEvent.input(nameInput, { target: { value: "My WebDAV" } });
     await fireEvent.input(urlInput, { target: { value: "https://nas.example.com" } });
     await fireEvent.click(getByRole("button", { name: "Add WebDAV" }));

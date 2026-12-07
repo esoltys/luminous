@@ -12,12 +12,24 @@
   import { onMount, type Snippet } from "svelte";
   import { portal } from "../utils/portal";
   import { i18n } from "../stores/i18n.svelte";
+  import { playerStore } from "../stores/player.svelte";
   import IconActionButton from "./IconActionButton.svelte";
   import X from "./XIcon.svelte";
+
+  type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
+
+  const SIZE_CLASSES: Record<ModalSize, string> = {
+    sm: "max-w-sm",
+    md: "max-w-lg",
+    lg: "max-w-xl",
+    xl: "max-w-4xl",
+    full: "max-w-6xl",
+  };
 
   interface Props {
     onClose: () => void;
     onKeydown?: (e: KeyboardEvent) => void;
+    size?: ModalSize;
     maxWidth?: string;
     class?: string;
     closeOnBackdropClick?: boolean;
@@ -38,7 +50,8 @@
   let {
     onClose,
     onKeydown,
-    maxWidth = "max-w-lg",
+    size = "md",
+    maxWidth,
     class: className = "",
     closeOnBackdropClick = false,
     title,
@@ -54,6 +67,8 @@
   const uid = $props.id();
   const titleId = `${uid}-title`;
   let dialogEl: HTMLDivElement | undefined = $state();
+  const resolvedMaxWidth = $derived(maxWidth ?? SIZE_CLASSES[size]);
+  const dockClearance = $derived(playerStore.dockClearancePx);
 
   onMount(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -82,6 +97,7 @@
   use:portal
   role="presentation"
   class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim select-none"
+  style="padding-bottom: {dockClearance + 16}px"
   onclick={closeOnBackdropClick
     ? (e) => {
         if (e.target === e.currentTarget) onClose();
@@ -94,7 +110,8 @@
     aria-modal="true"
     aria-labelledby={title ? titleId : ariaLabelledby}
     tabindex="-1"
-    class="bg-brand-sidebar border border-brand-border rounded-2xl w-full {maxWidth} overflow-hidden shadow-2xl flex flex-col text-brand-text-primary outline-none {className}"
+    class="bg-brand-sidebar border border-brand-border rounded-2xl w-full {resolvedMaxWidth} overflow-hidden shadow-2xl flex flex-col text-brand-text-primary outline-none {className}"
+    style="max-height: min(90vh, calc(100vh - {dockClearance + 32}px))"
   >
     {#if title}
       <div
