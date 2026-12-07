@@ -7,12 +7,13 @@
 # <dest-path> is relative to the site root and is replaced wholesale, so files
 # removed from <src-dir> disappear from the site (e.g. luminous/storybook).
 #
-# Several workflows push to that repo (Storybook here, the Flatpak publish in
-# release.yml, the accessibility report in #2643), and a shallow clone goes
-# stale as soon as another one lands. The push therefore re-bases onto the
-# remote and retries instead of failing non-fast-forward. Callers must also
-# share the `esoltys-site-publish` concurrency group so they queue instead of
-# racing in the first place; the retry covers a push from outside Actions.
+# Several workflows push to that repo (Storybook, the accessibility report in
+# #2643, the Flatpak publish in release.yml), and a shallow clone goes stale as
+# soon as another one lands. The push therefore re-bases onto the remote and
+# retries instead of failing non-fast-forward. Each caller keeps its own
+# concurrency group (a shared group has only one pending slot across workflows
+# and would cancel a sibling workflow queued on the same commit); the retry
+# handles concurrent pushes.
 set -euo pipefail
 
 src="${1:?usage: publish-to-site.sh <src-dir> <dest-path> <commit-message>}"
