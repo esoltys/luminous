@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
+  import type { HighlightSection } from "../stores/updateModal.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
@@ -7,14 +8,15 @@
 
   interface Props {
     version: string;
-    bullets: string[];
+    sections: HighlightSection[];
     releaseUrl: string;
     onClose: () => void;
   }
 
-  let { version, bullets, releaseUrl, onClose }: Props = $props();
+  let { version, sections, releaseUrl, onClose }: Props = $props();
 
   const headingId = $props.id();
+  const hasHighlights = $derived(sections.some((section) => section.bullets.length > 0));
 </script>
 
 <Modal {onClose} size="md" closeOnBackdropClick={true} ariaLabelledby={headingId}>
@@ -26,23 +28,38 @@
     </h1>
 
     <p class="text-sm text-brand-text-secondary mb-5 leading-relaxed text-pretty">
-      {bullets.length > 0
+      {hasHighlights
         ? i18n.t("updateModal.subtitle", {}, "Here's a quick look at what's new:")
         : i18n.t("updateModal.fallback", { version }, `You're all set on version ${version}.`)}
     </p>
 
-    {#if bullets.length > 0}
-      <ul
-        class="w-full text-left text-sm text-brand-text-primary space-y-2 mb-6 bg-brand-main/60 border border-brand-border rounded-xl p-4"
+    {#if hasHighlights}
+      <div
+        class="w-full text-left text-sm text-brand-text-primary space-y-4 mb-6 bg-brand-main/60 border border-brand-border rounded-xl p-4"
       >
-        {#each bullets as bullet (bullet)}
-          <li class="flex items-start gap-2.5 leading-relaxed">
-            <span class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-accent shrink-0" aria-hidden="true"
-            ></span>
-            <span class="text-pretty">{bullet}</span>
-          </li>
+        {#each sections as section, idx (idx)}
+          {#if section.bullets.length > 0}
+            <div>
+              {#if section.heading}
+                <h2 class="label-heading text-brand-text-secondary mb-2">
+                  {section.heading}
+                </h2>
+              {/if}
+              <ul class="space-y-2">
+                {#each section.bullets as bullet (bullet)}
+                  <li class="flex items-start gap-2.5 leading-relaxed">
+                    <span
+                      class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-accent shrink-0"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="text-pretty">{bullet}</span>
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/if}
         {/each}
-      </ul>
+      </div>
     {/if}
 
     <Button onclick={onClose} variant="primary" size="md" class="w-full">

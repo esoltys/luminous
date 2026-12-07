@@ -2,16 +2,21 @@ import { invoke } from "@tauri-apps/api/core";
 
 export const DEFAULT_RELEASE_NOTES_URL = "https://github.com/esoltys/luminous/releases";
 
+export interface HighlightSection {
+  heading: string | null;
+  bullets: string[];
+}
+
 interface ReleaseHighlights {
   version: string;
-  bullets: string[];
+  sections: HighlightSection[];
   release_url: string;
 }
 
 class UpdateModalStore {
   isOpen = $state(false);
   version = $state("");
-  bullets = $state<string[]>([]);
+  sections = $state<HighlightSection[]>([]);
   releaseUrl = $state(DEFAULT_RELEASE_NOTES_URL);
 
   /**
@@ -24,7 +29,7 @@ class UpdateModalStore {
 
     let highlights: ReleaseHighlights = {
       version,
-      bullets: [],
+      sections: [],
       release_url: DEFAULT_RELEASE_NOTES_URL,
     };
 
@@ -41,7 +46,7 @@ class UpdateModalStore {
     }
 
     this.version = highlights.version || version;
-    this.bullets = Array.isArray(highlights.bullets) ? highlights.bullets : [];
+    this.sections = Array.isArray(highlights.sections) ? highlights.sections : [];
     this.releaseUrl = highlights.release_url || DEFAULT_RELEASE_NOTES_URL;
     this.isOpen = true;
   }

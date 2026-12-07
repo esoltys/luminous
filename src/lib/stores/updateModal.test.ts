@@ -11,14 +11,18 @@ describe("updateModalStore", () => {
     vi.clearAllMocks();
     updateModalStore.dismiss();
     updateModalStore.version = "";
-    updateModalStore.bullets = [];
+    updateModalStore.sections = [];
     updateModalStore.releaseUrl = DEFAULT_RELEASE_NOTES_URL;
   });
 
   it("fetches release highlights and opens the modal", async () => {
+    const sections = [
+      { heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
+      { heading: "All Versions:", bullets: ["Added What's New modal", "Improved startup speed"] },
+    ];
     vi.mocked(invoke).mockResolvedValueOnce({
       version: "2026.12.1",
-      bullets: ["Added What's New modal", "Improved startup speed"],
+      sections,
       release_url: "https://github.com/esoltys/luminous/releases",
     });
 
@@ -30,18 +34,18 @@ describe("updateModalStore", () => {
     });
     expect(updateModalStore.isOpen).toBe(true);
     expect(updateModalStore.version).toBe("2026.12.1");
-    expect(updateModalStore.bullets).toEqual(["Added What's New modal", "Improved startup speed"]);
+    expect(updateModalStore.sections).toEqual(sections);
     expect(updateModalStore.releaseUrl).toBe("https://github.com/esoltys/luminous/releases");
   });
 
-  it("opens with empty bullets when invoke fails", async () => {
+  it("opens with empty sections when invoke fails", async () => {
     vi.mocked(invoke).mockRejectedValueOnce(new Error("offline"));
 
     await updateModalStore.showForVersion("2026.12.1");
 
     expect(updateModalStore.isOpen).toBe(true);
     expect(updateModalStore.version).toBe("2026.12.1");
-    expect(updateModalStore.bullets).toEqual([]);
+    expect(updateModalStore.sections).toEqual([]);
     expect(updateModalStore.releaseUrl).toBe(DEFAULT_RELEASE_NOTES_URL);
   });
 
@@ -55,7 +59,7 @@ describe("updateModalStore", () => {
   it("closes when dismiss() is called", async () => {
     vi.mocked(invoke).mockResolvedValueOnce({
       version: "2026.12.1",
-      bullets: [],
+      sections: [],
       release_url: DEFAULT_RELEASE_NOTES_URL,
     });
 
