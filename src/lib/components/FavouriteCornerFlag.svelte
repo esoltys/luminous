@@ -23,6 +23,7 @@
 
 <div
   class="absolute top-0 end-0 z-10 pointer-events-none drop-shadow-sm {currentSize.wrapper} {customClass}"
+  role="img"
   title={i18n.t("rating.favoriteTooltip")}
   aria-label={i18n.t("rating.favoriteTooltip")}
   data-testid="favourite-corner-flag"
