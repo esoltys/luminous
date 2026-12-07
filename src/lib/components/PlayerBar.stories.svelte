@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
-  import { a11yWaivers } from "../testing/a11yWaivers";
   import PlayerBar from "./PlayerBar.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { sampleSong as song } from "../testing/storyData";

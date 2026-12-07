@@ -54,3 +54,6 @@ vite.config.ts.timestamp-*
 
 # Storybook static build (bun run build-storybook)
 storybook-static/
+
+# Accessibility report output (bun run report:a11y)
+a11y-report/

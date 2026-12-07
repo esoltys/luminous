@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
-  import { a11yWaivers } from "../testing/a11yWaivers";
   import type { ComponentProps } from "svelte";
   import { fn } from "storybook/test";
   import AlbumRowCard from "./AlbumRowCard.svelte";
