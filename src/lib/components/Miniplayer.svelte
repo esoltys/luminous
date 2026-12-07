@@ -120,7 +120,8 @@
     // handler exits, then the still-bubbling event reaches the global one,
     // which sees the just-cleared isMiniplayer flag and re-enters) — so only
     // Escape, which has no global handler, belongs here.
-    if (e.key === "Escape") {
+    // Window-level, so yield to an inner popover or menu that already used the key.
+    if (e.key === "Escape" && !e.defaultPrevented) {
       e.preventDefault();
       windowLayoutStore.exitMiniplayerMode();
     }
