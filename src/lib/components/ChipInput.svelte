@@ -159,7 +159,7 @@
     {#each chips as chip, i (chip)}
       <span
         data-chip-index={i}
-        class="inline-flex items-center gap-1 ps-2 pe-1 py-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {draggedIndex ===
+        class="inline-flex items-center gap-0.5 ps-2 pe-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {draggedIndex ===
         i
           ? 'opacity-40'
           : ''} {dragOverIndex === i && draggedIndex !== null && draggedIndex !== i
@@ -172,20 +172,20 @@
             onpointerdown={(e) => handleChipPointerDown(e, i)}
             onkeydown={(e) => handleChipKeydown(e, i)}
             title={i18n.t("chipInput.dragToReorder", {}, "Drag to reorder")}
-            class="cursor-grab active:cursor-grabbing focus:outline-none focus-visible:underline"
+            class="min-h-6 inline-flex items-center cursor-grab active:cursor-grabbing focus:outline-none focus-visible:underline"
           >
             {chip}
           </button>
           <button
             type="button"
             onclick={() => removeChip(i)}
-            class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+            class="w-6 h-6 inline-flex items-center justify-center rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
             aria-label={i18n.t("chipInput.removeItem", { value: chip })}
           >
             <X class="w-3 h-3" />
           </button>
         {:else}
-          {chip}
+          <span class="py-1 pe-1.5">{chip}</span>
         {/if}
       </span>
     {/each}

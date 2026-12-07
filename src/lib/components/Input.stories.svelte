@@ -29,7 +29,7 @@
         <button
           type="button"
           aria-label="Clear search"
-          class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+          class="w-6 h-6 inline-flex items-center justify-center rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
         >
           <X class="w-3.5 h-3.5" />
         </button>
