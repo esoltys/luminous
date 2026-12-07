@@ -15,9 +15,9 @@
     FolderOpenIcon as FolderOpen,
     PencilSimpleIcon as Pencil,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import Button from "./Button.svelte";
+  import Modal from "./Modal.svelte";
   import MarkdownEditor from "./MarkdownEditor.svelte";
   import CoverArt from "./CoverArt.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -25,7 +25,6 @@
   import { toastStore } from "../stores/toast.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { portal } from "../utils/portal";
   import SocialIcon from "./SocialIcon.svelte";
   import { ALBUM_LINK_PLATFORMS, getPlatformInfo, localizePlatform } from "../utils/artistSocials";
   import { getAlbumFolderPath } from "../utils/pathUtils";
@@ -232,304 +231,267 @@
     }
   }
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape" && !isSaving) {
+  function handleClose() {
+    if (!isSaving) {
       onClose();
     }
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2625 -->
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2625 -->
-<div
-  use:portal
-  class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 modal-scrim"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="album-editor-title"
-  tabindex="-1"
-  onclick={(e) => {
-    if (e.target === e.currentTarget && !isSaving) onClose();
-  }}
+<Modal
+  size="lg"
+  title={`${i18n.t("albumProfileEditor.title", {}, "Edit Album Details")}: ${albumName}`}
+  onClose={handleClose}
+  closeOnBackdropClick
+  closeDisabled={isSaving}
 >
-  <div
-    class="bg-brand-sidebar border border-brand-border rounded-xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden text-brand-text-primary"
-    onclick={(e) => e.stopPropagation()}
-    role="document"
-  >
-    <!-- Header -->
-    <div
-      class="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-brand-border bg-brand-sidebar/80 shrink-0"
-    >
-      <div class="flex items-center gap-2.5 min-w-0">
-        <Disc class="w-5 h-5 text-brand-accent shrink-0" />
-        <h2
-          id="album-editor-title"
-          class="text-base sm:text-lg font-bold text-brand-text-primary truncate"
-        >
-          {i18n.t("albumProfileEditor.title", {}, "Edit Album Details")}:
-          <span class="text-brand-text-primary font-semibold">{albumName}</span>
-        </h2>
-      </div>
-      <button
-        onclick={onClose}
-        class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 rounded-md transition-colors shrink-0 cursor-pointer"
-        aria-label={i18n.t("common.closeDialog")}
+  {#snippet icon()}
+    <Disc class="w-5 h-5 text-brand-accent shrink-0" />
+  {/snippet}
+
+  <!-- Body Form -->
+  <div class="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4 sm:gap-5 text-sm">
+    {#if isRemoteSource}
+      <div
+        class="flex items-start gap-2.5 bg-brand-main border border-brand-border rounded-lg p-2.5 text-brand-text-secondary text-xs"
       >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
-
-    <!-- Body Form -->
-    <div class="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 flex flex-col gap-4 sm:gap-5 text-sm">
-      {#if isRemoteSource}
-        <div
-          class="flex items-start gap-2.5 bg-brand-main border border-brand-border rounded-lg p-2.5 text-brand-text-secondary text-xs"
-        >
-          <CloudIcon class="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{i18n.t("albumTagEditor.remoteSourceNote")}</span>
-        </div>
-      {/if}
-
-      {#if songIds.length > 0}
-        <!-- Location -->
-        <div class="flex items-center gap-3">
-          <div class="flex-1 flex flex-col gap-1 min-w-0">
-            <span class="label-field text-brand-text-secondary">
-              {i18n.t("albumTagEditor.locationField")}
-            </span>
-            <span class="text-xs text-brand-text-secondary break-all select-text">
-              {albumFolderPath}
-            </span>
-          </div>
-          {#if !isRemoteSource}
-            <Button
-              onclick={handleOpenFolder}
-              disabled={isSaving || isOpeningFolder}
-              variant="secondary"
-              size="sm"
-            >
-              <FolderOpen class="w-3.5 h-3.5" />
-              {i18n.t("albumTagEditor.openFolderBtn", {}, "Open Folder")}
-            </Button>
-          {/if}
-        </div>
-
-        <!-- Artwork -->
-        <div class="flex items-center gap-3">
-          <CoverArt
-            songId={songIds[0]}
-            artEmbedded={hasEmbeddedArt}
-            artAutomatic={initialArtAutomatic}
-            artManual={initialArtManual}
-            sizeClass="w-12 h-12 rounded"
-          />
-          <div class="flex-1 flex flex-col gap-1 min-w-0">
-            <span class="label-field text-brand-text-secondary">
-              {i18n.t("albumTagEditor.artworkField")}
-            </span>
-            <span class="text-xs text-brand-text-secondary">
-              {hasEmbeddedArt
-                ? i18n.t("albumTagEditor.artworkEmbedded")
-                : i18n.t("albumTagEditor.artworkNotEmbedded")}
-            </span>
-          </div>
-          {#if !isRemoteSource}
-            <Button
-              onclick={() => {
-                showClearArtConfirm = true;
-              }}
-              disabled={!hasEmbeddedArt || isSaving || isClearingArt}
-              variant="secondary"
-              size="sm"
-            >
-              {#if isClearingArt}
-                <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
-                <span>{i18n.t("albumTagEditor.clearingArt")}</span>
-              {:else}
-                <ImageOff class="w-3.5 h-3.5" />
-                <span>{i18n.t("albumTagEditor.clearArtBtn")}</span>
-              {/if}
-            </Button>
-          {/if}
-        </div>
-
-        <!-- Embedded file tags -->
-        <SharedTagFormFields {fields} disabled={isSaving} />
-      {/if}
-
-      <!-- Description / Liner Notes Field -->
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <label for="album-description" class="label-field text-brand-text-secondary">
-            {i18n.t("albumProfileEditor.description", {}, "Description & Liner Notes")}
-          </label>
-          <button
-            type="button"
-            onclick={() => {
-              isMarkdownEditorOpen = true;
-            }}
-            class="inline-flex items-center gap-1 text-xs text-brand-accent-text hover:underline cursor-pointer"
-            title={i18n.t(
-              "albumProfileEditor.editMarkdownTooltip",
-              {},
-              "Open roomy Markdown editor",
-            )}
-          >
-            <Pencil class="w-3 h-3" />
-            <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
-          </button>
-        </div>
-        <textarea
-          id="album-description"
-          bind:value={description}
-          rows="4"
-          placeholder={i18n.t(
-            "albumProfileEditor.descriptionPlaceholder",
-            {},
-            "Add album background, liner notes, recording details, or reviews (Markdown links supported e.g. [Review](https://...))...",
-          )}
-          class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none transition-colors"
-        ></textarea>
+        <CloudIcon class="w-4 h-4 shrink-0 mt-0.5" />
+        <span>{i18n.t("albumTagEditor.remoteSourceNote")}</span>
       </div>
+    {/if}
 
-      <!-- Release Website / Official Page Field -->
-      <div class="flex flex-col gap-1.5">
-        <label
-          for="album-website"
-          class="label-field text-brand-text-secondary flex items-center gap-1.5"
-        >
-          <Globe class="w-3.5 h-3.5 text-brand-accent" />
-          {i18n.t("albumProfileEditor.website", {}, "Official Page / Store")}
-        </label>
-        <input
-          id="album-website"
-          type="text"
-          bind:value={website}
-          placeholder={i18n.t(
-            "albumProfileEditor.websitePlaceholder",
-            {},
-            "https://artist.com/album or www.artist.com/album",
-          )}
-          class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
-        />
-      </div>
-
-      <!-- Release Links (Bandcamp, Discogs, Spotify, etc.) -->
-      <div class="flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <label class="label-field text-brand-text-secondary flex items-center gap-1.5">
-            <LinkIcon class="w-3.5 h-3.5 text-brand-accent" />
-            {i18n.t("albumProfileEditor.links", {}, "Release & Source Links")}
-          </label>
-          <button
-            type="button"
-            onclick={handleAddLink}
-            class="text-xs font-medium text-brand-text-primary hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <Plus class="w-3.5 h-3.5" />
-            {i18n.t("albumProfileEditor.addLinkBtn", {}, "Add Link")}
-          </button>
+    {#if songIds.length > 0}
+      <!-- Location -->
+      <div class="flex items-center gap-3">
+        <div class="flex-1 flex flex-col gap-1 min-w-0">
+          <span class="label-field text-brand-text-secondary">
+            {i18n.t("albumTagEditor.locationField")}
+          </span>
+          <span class="text-xs text-brand-text-secondary break-all select-text">
+            {albumFolderPath}
+          </span>
         </div>
-
-        {#if links.length === 0}
-          <div
-            class="px-4 py-3 rounded-lg border border-dashed border-brand-border text-center text-xs text-brand-text-secondary"
+        {#if !isRemoteSource}
+          <Button
+            onclick={handleOpenFolder}
+            disabled={isSaving || isOpeningFolder}
+            variant="secondary"
+            size="sm"
           >
-            {i18n.t(
-              "albumProfileEditor.noLinks",
-              {},
-              'No release links added yet. Click "Add Link" to attach Bandcamp, Discogs, reviews, or streaming links.',
-            )}
-          </div>
-        {:else}
-          <div class="flex flex-col gap-2">
-            {#each links as link, idx}
-              {@const platformInfo = getPlatformInfo(link.platform)}
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <!-- Platform Select -->
-                <div class="relative sm:w-40 shrink-0">
-                  <select
-                    bind:value={link.platform}
-                    class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
-                  >
-                    {#each ALBUM_LINK_PLATFORMS as p (p.id)}
-                      <option value={p.id}>
-                        {p.id === "website"
-                          ? i18n.t("albumProfileEditor.website", {}, "Official Page")
-                          : p.id === "custom"
-                            ? i18n.t("albumProfileEditor.customLink", {}, "Custom Link")
-                            : localizePlatform(p).label}
-                      </option>
-                    {/each}
-                  </select>
-                  <div
-                    class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
-                  >
-                    <SocialIcon platform={link.platform} size={14} />
-                  </div>
-                </div>
-
-                <!-- Value / URL Input and Delete Button -->
-                <div class="flex-1 flex items-center gap-2 min-w-0">
-                  <input
-                    type="text"
-                    bind:value={link.handle_or_url}
-                    placeholder={platformInfo.placeholder}
-                    class="w-full min-w-0 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onclick={() => handleRemoveLink(idx)}
-                    class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 rounded-md transition-colors shrink-0 cursor-pointer"
-                    title={i18n.t("albumProfileEditor.removeLinkTooltip", {}, "Remove link")}
-                  >
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            {/each}
-          </div>
+            <FolderOpen class="w-3.5 h-3.5" />
+            {i18n.t("albumTagEditor.openFolderBtn", {}, "Open Folder")}
+          </Button>
         {/if}
       </div>
+
+      <!-- Artwork -->
+      <div class="flex items-center gap-3">
+        <CoverArt
+          songId={songIds[0]}
+          artEmbedded={hasEmbeddedArt}
+          artAutomatic={initialArtAutomatic}
+          artManual={initialArtManual}
+          sizeClass="w-12 h-12 rounded"
+        />
+        <div class="flex-1 flex flex-col gap-1 min-w-0">
+          <span class="label-field text-brand-text-secondary">
+            {i18n.t("albumTagEditor.artworkField")}
+          </span>
+          <span class="text-xs text-brand-text-secondary">
+            {hasEmbeddedArt
+              ? i18n.t("albumTagEditor.artworkEmbedded")
+              : i18n.t("albumTagEditor.artworkNotEmbedded")}
+          </span>
+        </div>
+        {#if !isRemoteSource}
+          <Button
+            onclick={() => {
+              showClearArtConfirm = true;
+            }}
+            disabled={!hasEmbeddedArt || isSaving || isClearingArt}
+            variant="secondary"
+            size="sm"
+          >
+            {#if isClearingArt}
+              <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
+              <span>{i18n.t("albumTagEditor.clearingArt")}</span>
+            {:else}
+              <ImageOff class="w-3.5 h-3.5" />
+              <span>{i18n.t("albumTagEditor.clearArtBtn")}</span>
+            {/if}
+          </Button>
+        {/if}
+      </div>
+
+      <!-- Embedded file tags -->
+      <SharedTagFormFields {fields} disabled={isSaving} />
+    {/if}
+
+    <!-- Description / Liner Notes Field -->
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <label for="album-description" class="label-field text-brand-text-secondary">
+          {i18n.t("albumProfileEditor.description", {}, "Description & Liner Notes")}
+        </label>
+        <button
+          type="button"
+          onclick={() => {
+            isMarkdownEditorOpen = true;
+          }}
+          class="inline-flex items-center gap-1 text-xs text-brand-accent-text hover:underline cursor-pointer"
+          title={i18n.t("albumProfileEditor.editMarkdownTooltip", {}, "Open roomy Markdown editor")}
+        >
+          <Pencil class="w-3 h-3" />
+          <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
+        </button>
+      </div>
+      <textarea
+        id="album-description"
+        bind:value={description}
+        rows="4"
+        placeholder={i18n.t(
+          "albumProfileEditor.descriptionPlaceholder",
+          {},
+          "Add album background, liner notes, recording details, or reviews (Markdown links supported e.g. [Review](https://...))...",
+        )}
+        class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none transition-colors"
+      ></textarea>
     </div>
 
-    <!-- Footer Buttons -->
-    <div
-      class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-brand-border bg-brand-sidebar/80 shrink-0"
-    >
-      {#if songIds.length > 0}
-        <div class="flex items-center gap-2 text-xs font-medium text-brand-text-secondary">
-          <Layers class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-          <span>{i18n.plural("albumTagEditor.tracksAffected", songIds.length)}</span>
+    <!-- Release Website / Official Page Field -->
+    <div class="flex flex-col gap-1.5">
+      <label
+        for="album-website"
+        class="label-field text-brand-text-secondary flex items-center gap-1.5"
+      >
+        <Globe class="w-3.5 h-3.5 text-brand-accent" />
+        {i18n.t("albumProfileEditor.website", {}, "Official Page / Store")}
+      </label>
+      <input
+        id="album-website"
+        type="text"
+        bind:value={website}
+        placeholder={i18n.t(
+          "albumProfileEditor.websitePlaceholder",
+          {},
+          "https://artist.com/album or www.artist.com/album",
+        )}
+        class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+      />
+    </div>
+
+    <!-- Release Links (Bandcamp, Discogs, Spotify, etc.) -->
+    <div class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <label class="label-field text-brand-text-secondary flex items-center gap-1.5">
+          <LinkIcon class="w-3.5 h-3.5 text-brand-accent" />
+          {i18n.t("albumProfileEditor.links", {}, "Release & Source Links")}
+        </label>
+        <button
+          type="button"
+          onclick={handleAddLink}
+          class="text-xs font-medium text-brand-text-primary hover:underline flex items-center gap-1 cursor-pointer"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          {i18n.t("albumProfileEditor.addLinkBtn", {}, "Add Link")}
+        </button>
+      </div>
+
+      {#if links.length === 0}
+        <div
+          class="px-4 py-3 rounded-lg border border-dashed border-brand-border text-center text-xs text-brand-text-secondary"
+        >
+          {i18n.t(
+            "albumProfileEditor.noLinks",
+            {},
+            'No release links added yet. Click "Add Link" to attach Bandcamp, Discogs, reviews, or streaming links.',
+          )}
         </div>
       {:else}
-        <span></span>
+        <div class="flex flex-col gap-2">
+          {#each links as link, idx}
+            {@const platformInfo = getPlatformInfo(link.platform)}
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <!-- Platform Select -->
+              <div class="relative sm:w-40 shrink-0">
+                <select
+                  bind:value={link.platform}
+                  class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
+                >
+                  {#each ALBUM_LINK_PLATFORMS as p (p.id)}
+                    <option value={p.id}>
+                      {p.id === "website"
+                        ? i18n.t("albumProfileEditor.website", {}, "Official Page")
+                        : p.id === "custom"
+                          ? i18n.t("albumProfileEditor.customLink", {}, "Custom Link")
+                          : localizePlatform(p).label}
+                    </option>
+                  {/each}
+                </select>
+                <div
+                  class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
+                >
+                  <SocialIcon platform={link.platform} size={14} />
+                </div>
+              </div>
+
+              <!-- Value / URL Input and Delete Button -->
+              <div class="flex-1 flex items-center gap-2 min-w-0">
+                <input
+                  type="text"
+                  bind:value={link.handle_or_url}
+                  placeholder={platformInfo.placeholder}
+                  class="w-full min-w-0 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+                />
+                <button
+                  type="button"
+                  onclick={() => handleRemoveLink(idx)}
+                  class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 rounded-md transition-colors shrink-0 cursor-pointer"
+                  title={i18n.t("albumProfileEditor.removeLinkTooltip", {}, "Remove link")}
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          {/each}
+        </div>
       {/if}
-      <div class="flex items-center gap-3">
-        <Button onclick={onClose} disabled={isSaving} variant="secondary" size="sm">
-          {i18n.t("albumProfileEditor.cancel", {}, "Cancel")}
-        </Button>
-        <Button
-          onclick={handleSave}
-          disabled={isSaving || tagSaveBlocked}
-          variant="primary"
-          size="sm"
-        >
-          {#if isSaving}
-            <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
-            <span>{i18n.t("albumProfileEditor.saving", {}, "Saving...")}</span>
-          {:else}
-            <Save class="w-3.5 h-3.5" />
-            <span>{i18n.t("albumProfileEditor.save", {}, "Save")}</span>
-          {/if}
-        </Button>
-      </div>
     </div>
   </div>
-</div>
+
+  <!-- Footer Buttons -->
+  <div
+    class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-t border-brand-border bg-brand-sidebar/80 shrink-0"
+  >
+    {#if songIds.length > 0}
+      <div class="flex items-center gap-2 text-xs font-medium text-brand-text-secondary">
+        <Layers class="w-3.5 h-3.5 text-brand-accent shrink-0" />
+        <span>{i18n.plural("albumTagEditor.tracksAffected", songIds.length)}</span>
+      </div>
+    {:else}
+      <span></span>
+    {/if}
+    <div class="flex items-center gap-3">
+      <Button onclick={onClose} disabled={isSaving} variant="secondary" size="sm">
+        {i18n.t("albumProfileEditor.cancel", {}, "Cancel")}
+      </Button>
+      <Button
+        onclick={handleSave}
+        disabled={isSaving || tagSaveBlocked}
+        variant="primary"
+        size="sm"
+      >
+        {#if isSaving}
+          <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
+          <span>{i18n.t("albumProfileEditor.saving", {}, "Saving...")}</span>
+        {:else}
+          <Save class="w-3.5 h-3.5" />
+          <span>{i18n.t("albumProfileEditor.save", {}, "Save")}</span>
+        {/if}
+      </Button>
+    </div>
+  </div>
+</Modal>
 
 {#if showClearArtConfirm}
   <ConfirmDialog

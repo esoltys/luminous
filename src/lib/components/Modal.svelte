@@ -1,6 +1,7 @@
 <!--
   @component
   A dialog over a dimmed backdrop, portaled to the end of the page. Pass `title` (with optional `subtitle`, `icon` and `headerActions`) for the standard header with its close button; without a title the modal is body-only and `ariaLabelledby` can point at your own heading.
+  Width defaults to `size="md"` (`max-w-lg`; override via `size` or `maxWidth`), and height is automatically capped above the floating player dock so tall bodies (`flex-1 min-h-0 overflow-y-auto`) scroll internally.
   Escape and every `onKeydown` go to the top-most open Modal only, so a ConfirmDialog over an editor closes alone. A backdrop click (when `closeOnBackdropClick`) calls `onClose` too. Focus moves into the dialog on open and returns to the opener on close.
 -->
 <script lang="ts" module>
@@ -12,12 +13,26 @@
   import { onMount, type Snippet } from "svelte";
   import { portal } from "../utils/portal";
   import { i18n } from "../stores/i18n.svelte";
+  import { playerStore } from "../stores/player.svelte";
   import IconActionButton from "./IconActionButton.svelte";
   import X from "./XIcon.svelte";
+
+  type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
+
+  const SIZE_CLASSES: Record<ModalSize, string> = {
+    sm: "max-w-sm",
+    md: "max-w-lg",
+    lg: "max-w-xl",
+    xl: "max-w-4xl",
+    full: "max-w-6xl",
+  };
 
   interface Props {
     onClose: () => void;
     onKeydown?: (e: KeyboardEvent) => void;
+    /** Width preset (`sm`..`full`, defaults to `md`). */
+    size?: ModalSize;
+    /** Explicit Tailwind `max-w-*` class; overrides `size` when set. */
     maxWidth?: string;
     class?: string;
     closeOnBackdropClick?: boolean;
@@ -38,7 +53,8 @@
   let {
     onClose,
     onKeydown,
-    maxWidth = "max-w-lg",
+    size = "md",
+    maxWidth,
     class: className = "",
     closeOnBackdropClick = false,
     title,
@@ -54,6 +70,8 @@
   const uid = $props.id();
   const titleId = `${uid}-title`;
   let dialogEl: HTMLDivElement | undefined = $state();
+  const resolvedMaxWidth = $derived(maxWidth ?? SIZE_CLASSES[size]);
+  const dockClearance = $derived(playerStore.dockClearancePx);
 
   onMount(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -82,6 +100,7 @@
   use:portal
   role="presentation"
   class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim select-none"
+  style="padding-bottom: {dockClearance + 16}px"
   onclick={closeOnBackdropClick
     ? (e) => {
         if (e.target === e.currentTarget) onClose();
@@ -94,7 +113,8 @@
     aria-modal="true"
     aria-labelledby={title ? titleId : ariaLabelledby}
     tabindex="-1"
-    class="bg-brand-sidebar border border-brand-border rounded-2xl w-full {maxWidth} overflow-hidden shadow-2xl flex flex-col text-brand-text-primary outline-none {className}"
+    class="bg-brand-sidebar border border-brand-border rounded-2xl w-full {resolvedMaxWidth} overflow-hidden shadow-2xl flex flex-col text-brand-text-primary outline-none {className}"
+    style="max-height: min(90vh, calc(100vh - {dockClearance + 32}px))"
   >
     {#if title}
       <div

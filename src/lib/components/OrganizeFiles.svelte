@@ -17,7 +17,6 @@
   } from "../stores/organizer.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import { TOAST_DURATION_MS } from "../constants";
-  import { portal } from "../utils/portal";
   import {
     FolderIcon as Folder,
     SparkleIcon as Sparkles,
@@ -31,7 +30,6 @@
     PencilSimpleIcon as Edit3,
     ArrowSquareOutIcon as OpenInPicard,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import { VirtualList } from "svelte-virtual-list-ts";
   import Toggle from "./Toggle.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
@@ -69,8 +67,6 @@
   }
 
   let {
-    isOpen = false,
-    embedded = false,
     songIds = [],
     initialScope = "selection",
     refreshKey = 0,
@@ -79,30 +75,22 @@
     summaryCanApply = $bindable(false),
     summaryIsApplying = $bindable(false),
     applyRequestKey = 0,
-    onClose,
     onSuccess,
   }: {
-    isOpen?: boolean;
-    /** Render inline in the page instead of as a modal dialog — no backdrop, no close button. */
-    embedded?: boolean;
     songIds?: number[];
     initialScope?: "selection" | "library";
     /** Bump this to force the preview to refetch (e.g. after an external prune). */
     refreshKey?: number;
-    /** Embedded mode only: mirrors readyCount/canApply/isApplying so the host page can render its own Apply control. */
+    /** Mirrors readyCount/canApply/isApplying so the host page can render its own Apply control. */
     summaryReadyCount?: number;
-    /** Embedded mode only: ids of songs held back for attention that only this preview reports (see pendingSongIds). */
+    /** Ids of songs held back for attention that only this preview reports (see pendingSongIds). */
     summaryPendingSongIds?: number[];
     summaryCanApply?: boolean;
     summaryIsApplying?: boolean;
-    /** Embedded mode only: bump this from the host page to trigger handleApply. */
+    /** Bump this from the host page to trigger handleApply. */
     applyRequestKey?: number;
-    onClose?: () => void;
     onSuccess?: () => void;
   } = $props();
-
-  /** Embedded instances are always "open"; modal instances follow the isOpen prop. */
-  let effectiveOpen = $derived(embedded || isOpen);
 
   function highlightPathHtml(path: string): string {
     if (!path) return "";
@@ -326,9 +314,7 @@
   }
 
   $effect(() => {
-    if (effectiveOpen) {
-      scope = songIds.length > 0 ? initialScope : "library";
-    }
+    scope = songIds.length > 0 ? initialScope : "library";
   });
 
   let items = $state<OrganizePreviewItem[]>([]);
@@ -638,7 +624,6 @@
   // -1 sentinel: skip the initial effect run so mounting doesn't fire an apply.
   let lastAppliedRequestKey = $state(-1);
   $effect(() => {
-    if (!embedded) return;
     const key = applyRequestKey;
     if (lastAppliedRequestKey === -1) {
       lastAppliedRequestKey = key;
@@ -654,15 +639,12 @@
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       debounceTimer = null;
-      if (effectiveOpen && !isApplying) fetchPreview();
+      if (!isApplying) fetchPreview();
     }, PREVIEW_DEBOUNCE_MS);
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (!effectiveOpen) return;
-    if (e.key === "Escape") {
-      if (!embedded) onClose?.();
-    } else if (e.key === "Enter") {
+    if (e.key === "Enter") {
       const target = e.target as HTMLElement;
       if (
         target.tagName === "BUTTON" ||
@@ -692,7 +674,6 @@
   }
 
   async function fetchPreview() {
-    if (!effectiveOpen) return;
     isLoading = true;
     errorMessage = null;
 
@@ -732,12 +713,9 @@
     const _m = moveExtraFiles;
     const _s = scope;
     const _ids = activeSongIds;
-    const _open = effectiveOpen;
     const _refresh = refreshKey;
 
-    if (_open) {
-      schedulePreview();
-    }
+    schedulePreview();
     return () => {
       if (debounceTimer) clearTimeout(debounceTimer);
     };
@@ -855,7 +833,7 @@
   onMount(() => {
     window.addEventListener("keydown", handleKeydown);
     events.listen("library-changed", () => {
-      if (!effectiveOpen || isApplying) return;
+      if (isApplying) return;
       schedulePreview();
     });
     return () => {
@@ -1336,17 +1314,6 @@
   </div>
 {/snippet}
 
-{#snippet applyButton()}
-  <Button variant="primary" onclick={requestApply} disabled={!canApply}>
-    {#if isApplying}
-      <RefreshCw class="w-4 h-4 animate-spin" />
-      <span>{i18n.t("organizer.applying")}</span>
-    {:else}
-      <span>{i18n.t("organizer.applyButton")}</span>
-    {/if}
-  </Button>
-{/snippet}
-
 {#snippet actionMessages()}
   {#if errorMessage}
     <div class="text-brand-text-secondary flex items-center gap-2 font-medium text-xs">
@@ -1356,260 +1323,180 @@
   {/if}
 {/snippet}
 
-{#if effectiveOpen}
-  {#if embedded}
-    <!-- Apply action lives in the host page toolbar; this renders Preview, Template Pattern, Destination & Options -->
-    <div class="space-y-4 text-xs">
-      {#if songIds.length > 0}
-        <div class="max-w-3xl">
-          {@render scopeToggle()}
-        </div>
-      {/if}
+<!-- Apply action lives in the host page toolbar; this renders Preview, Template Pattern, Destination & Options -->
+<div class="space-y-4 text-xs">
+  {#if songIds.length > 0}
+    <div class="max-w-3xl">
+      {@render scopeToggle()}
+    </div>
+  {/if}
 
-      {#if errorMessage}
-        <div class="max-w-3xl space-y-1.5">
-          {@render actionMessages()}
-        </div>
-      {/if}
+  {#if errorMessage}
+    <div class="max-w-3xl space-y-1.5">
+      {@render actionMessages()}
+    </div>
+  {/if}
 
-      <!-- Unlike the sections below, this one isn't capped to max-w-3xl —
+  <!-- Unlike the sections below, this one isn't capped to max-w-3xl —
            the file list benefits from the extra width on wide windows.
            Hidden while it would be empty or list only duplicates (see previewHasOwnRows);
            the preview refetches by itself when the template, options or library change. -->
-      {#if previewHasOwnRows}
-        <div
-          class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
-        >
-          {@render previewSection()}
-        </div>
-      {/if}
-
-      <!-- Collapsible Template & Destination Summary Bar -->
-      <div
-        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-4 flex items-center justify-between gap-4"
-      >
-        <div class="flex flex-wrap items-start gap-x-6 gap-y-2 min-w-0 flex-1">
-          <div class="flex items-start gap-2 min-w-0">
-            <span class="label-heading text-brand-text-secondary shrink-0">
-              {i18n.t("organizer.activeTemplateLabel")}:
-            </span>
-            {#if activePreset}
-              <!-- A preset reads as its name plus outline, like its card; only Custom shows the pattern. -->
-              <span class="min-w-0 text-xs">
-                <span class="block font-medium text-brand-text-primary">
-                  {i18n.t(activePreset.labelKey)}
-                </span>
-                <span class="block mt-1 text-[11px]">{@render presetOutline(activePreset)}</span>
-              </span>
-            {:else}
-              <code
-                class="px-2 py-0.5 rounded bg-brand-main/60 border border-brand-border/60 text-xs font-mono text-brand-text-primary truncate"
-              >
-                {template}
-              </code>
-            {/if}
-          </div>
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="label-heading text-brand-text-secondary shrink-0">
-              {i18n.t("organizer.activeDestinationLabel")}:
-            </span>
-            <span class="text-xs font-medium text-brand-text-primary truncate">
-              {destinationMode === "custom" && customDestinationDir
-                ? customDestinationDir
-                : i18n.t("organizer.destinationDefault")}
-            </span>
-          </div>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onclick={() => {
-            isConfigExpanded = !isConfigExpanded;
-          }}
-        >
-          {isConfigExpanded
-            ? i18n.t("organizer.collapseSummaryBtn")
-            : i18n.t("organizer.customizeSummaryBtn")}
-        </Button>
-      </div>
-
-      {#if isConfigExpanded}
-        <div transition:slide class="space-y-4">
-          <div
-            class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
-          >
-            <h3 class="font-bold text-sm text-brand-text-primary">
-              {i18n.t("organizer.sectionTemplatePattern")}
-            </h3>
-            {@render templateSection()}
-          </div>
-
-          <div
-            class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
-          >
-            <h3 class="font-bold text-sm text-brand-text-primary">
-              {i18n.t("organizer.sectionDestinationOptions")}
-            </h3>
-            {@render destinationSection()}
-          </div>
-        </div>
-      {/if}
-    </div>
-  {:else}
+  {#if previewHasOwnRows}
     <div
-      use:portal
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim"
-      role="dialog"
-      aria-modal="true"
+      class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
     >
-      <div
-        class="w-full max-w-4xl max-h-[90vh] bg-brand-sidebar border border-brand-border/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-brand-text-primary"
-      >
-        <div
-          class="px-6 py-4 border-b border-brand-border/40 flex items-center justify-between shrink-0"
-        >
-          <div class="flex items-center gap-3">
-            <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text">
-              <Folder class="w-5 h-5" />
-            </div>
-            <div>
-              <h2 class="text-base font-bold text-brand-text-primary">
-                {i18n.t("organizer.title")}
-              </h2>
-              <p class="text-xs text-brand-text-secondary">
-                {i18n.t("organizer.subtitle")}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onclick={() => onClose?.()}
-            class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-sidebar/80 transition-colors"
-            title={i18n.t("organizer.close")}
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-6 space-y-5 overflow-y-auto flex-1 text-xs">
-          {@render scopeToggle()}
-
-          <div>
-            <h3 class="font-bold text-sm text-brand-text-primary mb-3">
-              {i18n.t("organizer.sectionTemplatePattern")}
-            </h3>
-            {@render templateSection()}
-          </div>
-
-          <div class="pt-2 border-t border-brand-border/40">
-            <h3 class="font-bold text-sm text-brand-text-primary mb-3 pt-3">
-              {i18n.t("organizer.sectionDestinationOptions")}
-            </h3>
-            {@render destinationSection()}
-          </div>
-
-          <div class="pt-2 border-t border-brand-border/40 pt-3">
-            {@render previewSection()}
-          </div>
-        </div>
-
-        <div
-          class="px-6 py-4 border-t border-brand-border/40 flex items-center justify-end shrink-0 bg-brand-sidebar/50"
-        >
-          <div class="flex items-center gap-3">
-            {@render actionMessages()}
-            <button
-              type="button"
-              onclick={() => onClose?.()}
-              class="px-4 py-2 rounded-xl border border-brand-border/80 text-brand-text-primary hover:bg-brand-sidebar transition-colors"
-            >
-              {i18n.t("organizer.cancel")}
-            </button>
-
-            {@render applyButton()}
-          </div>
-        </div>
-      </div>
+      {@render previewSection()}
     </div>
   {/if}
 
-  {#if showConfirmApply}
-    <ConfirmDialog
-      title={i18n.t("organizer.confirmApplyTitle")}
-      message={confirmApplyMessage}
-      confirmLabel={i18n.t("organizer.confirmApplyBtn")}
-      cancelLabel={i18n.t("organizer.cancel")}
-      danger={false}
-      onConfirm={() => {
-        showConfirmApply = false;
-        executeApply();
-      }}
-      onCancel={() => {
-        showConfirmApply = false;
-      }}
-    />
-  {/if}
-
-  {#if contextMenu}
-    <ContextMenu
-      x={contextMenu.x}
-      y={contextMenu.y}
-      onClose={() => {
-        contextMenu = null;
+  <!-- Collapsible Template & Destination Summary Bar -->
+  <div
+    class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-4 flex items-center justify-between gap-4"
+  >
+    <div class="flex flex-wrap items-start gap-x-6 gap-y-2 min-w-0 flex-1">
+      <div class="flex items-start gap-2 min-w-0">
+        <span class="label-heading text-brand-text-secondary shrink-0">
+          {i18n.t("organizer.activeTemplateLabel")}:
+        </span>
+        {#if activePreset}
+          <!-- A preset reads as its name plus outline, like its card; only Custom shows the pattern. -->
+          <span class="min-w-0 text-xs">
+            <span class="block font-medium text-brand-text-primary">
+              {i18n.t(activePreset.labelKey)}
+            </span>
+            <span class="block mt-1 text-[11px]">{@render presetOutline(activePreset)}</span>
+          </span>
+        {:else}
+          <code
+            class="px-2 py-0.5 rounded bg-brand-main/60 border border-brand-border/60 text-xs font-mono text-brand-text-primary truncate"
+          >
+            {template}
+          </code>
+        {/if}
+      </div>
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="label-heading text-brand-text-secondary shrink-0">
+          {i18n.t("organizer.activeDestinationLabel")}:
+        </span>
+        <span class="text-xs font-medium text-brand-text-primary truncate">
+          {destinationMode === "custom" && customDestinationDir
+            ? customDestinationDir
+            : i18n.t("organizer.destinationDefault")}
+        </span>
+      </div>
+    </div>
+    <Button
+      variant="secondary"
+      size="sm"
+      onclick={() => {
+        isConfigExpanded = !isConfigExpanded;
       }}
     >
-      {#if getItemStatus(contextMenu.item) === "duplicate" && duplicateSongIds.has(contextMenu.item.song_id)}
-        <ContextMenuItem
-          icon={Duplicate}
-          label={i18n.t("curation.compareDuplicatesBtn")}
-          onclick={() => {
-            const id = contextMenu!.item.song_id;
-            contextMenu = null;
-            handleReviewDuplicate(id);
-          }}
-        />
-      {/if}
+      {isConfigExpanded
+        ? i18n.t("organizer.collapseSummaryBtn")
+        : i18n.t("organizer.customizeSummaryBtn")}
+    </Button>
+  </div>
+
+  {#if isConfigExpanded}
+    <div transition:slide class="space-y-4">
+      <div
+        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
+      >
+        <h3 class="font-bold text-sm text-brand-text-primary">
+          {i18n.t("organizer.sectionTemplatePattern")}
+        </h3>
+        {@render templateSection()}
+      </div>
+
+      <div
+        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
+      >
+        <h3 class="font-bold text-sm text-brand-text-primary">
+          {i18n.t("organizer.sectionDestinationOptions")}
+        </h3>
+        {@render destinationSection()}
+      </div>
+    </div>
+  {/if}
+</div>
+
+{#if showConfirmApply}
+  <ConfirmDialog
+    title={i18n.t("organizer.confirmApplyTitle")}
+    message={confirmApplyMessage}
+    confirmLabel={i18n.t("organizer.confirmApplyBtn")}
+    cancelLabel={i18n.t("organizer.cancel")}
+    danger={false}
+    onConfirm={() => {
+      showConfirmApply = false;
+      executeApply();
+    }}
+    onCancel={() => {
+      showConfirmApply = false;
+    }}
+  />
+{/if}
+
+{#if contextMenu}
+  <ContextMenu
+    x={contextMenu.x}
+    y={contextMenu.y}
+    onClose={() => {
+      contextMenu = null;
+    }}
+  >
+    {#if getItemStatus(contextMenu.item) === "duplicate" && duplicateSongIds.has(contextMenu.item.song_id)}
       <ContextMenuItem
-        icon={Edit3}
-        label={i18n.t("organizer.editTags")}
+        icon={Duplicate}
+        label={i18n.t("curation.compareDuplicatesBtn")}
         onclick={() => {
           const id = contextMenu!.item.song_id;
           contextMenu = null;
-          tagEditorStore.open(id);
+          handleReviewDuplicate(id);
         }}
       />
-      {#if picardStore.available}
-        <ContextMenuItem
-          icon={OpenInPicard}
-          label={i18n.t("picard.openInPicard")}
-          onclick={() => {
-            const id = contextMenu!.item.song_id;
-            contextMenu = null;
-            handleOpenInPicard(id);
-          }}
-        />
-      {/if}
-      <ViewInFilesItem
-        songId={contextMenu.item.song_id}
-        onClose={() => {
-          contextMenu = null;
-        }}
-      />
-    </ContextMenu>
-  {/if}
-
-  {#if reviewDuplicateSongId !== null}
-    <DuplicateReviewModal
-      initialSongId={reviewDuplicateSongId}
-      onClose={() => {
-        reviewDuplicateSongId = null;
-      }}
-      onResolved={() => {
-        fetchPreview();
-      }}
-      onEditTags={(songId) => {
-        tagEditorStore.open(songId);
+    {/if}
+    <ContextMenuItem
+      icon={Edit3}
+      label={i18n.t("organizer.editTags")}
+      onclick={() => {
+        const id = contextMenu!.item.song_id;
+        contextMenu = null;
+        tagEditorStore.open(id);
       }}
     />
-  {/if}
+    {#if picardStore.available}
+      <ContextMenuItem
+        icon={OpenInPicard}
+        label={i18n.t("picard.openInPicard")}
+        onclick={() => {
+          const id = contextMenu!.item.song_id;
+          contextMenu = null;
+          handleOpenInPicard(id);
+        }}
+      />
+    {/if}
+    <ViewInFilesItem
+      songId={contextMenu.item.song_id}
+      onClose={() => {
+        contextMenu = null;
+      }}
+    />
+  </ContextMenu>
+{/if}
+
+{#if reviewDuplicateSongId !== null}
+  <DuplicateReviewModal
+    initialSongId={reviewDuplicateSongId}
+    onClose={() => {
+      reviewDuplicateSongId = null;
+    }}
+    onResolved={() => {
+      fetchPreview();
+    }}
+    onEditTags={(songId) => {
+      tagEditorStore.open(songId);
+    }}
+  />
 {/if}

@@ -7,14 +7,13 @@
     WarningCircleIcon as Warning,
     ArrowClockwiseIcon as Reload,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import Button from "./Button.svelte";
+  import Modal from "./Modal.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
-  import { portal } from "../utils/portal";
 
   let {
     isOpen = $bindable(false),
@@ -127,20 +126,6 @@
     onClose();
   }
 
-  function handleBackdropClick(e: MouseEvent) {
-    if (e.target === e.currentTarget) {
-      handleClose();
-    }
-  }
-
-  function handleKeydown(e: KeyboardEvent) {
-    if (!isOpen) return;
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      handleClose();
-    }
-  }
-
   onMount(() => {
     function onFocus() {
       if (isOpen) {
@@ -154,191 +139,165 @@
   });
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
 {#if isOpen}
-  <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2625 -->
-  <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2625 -->
-  <div
-    use:portal
-    class="fixed inset-0 z-[60] flex items-center justify-center modal-scrim p-3 sm:p-6 overflow-hidden"
-    onclick={handleBackdropClick}
+  <Modal
+    size="xl"
+    class="h-[85vh] max-h-[850px]"
+    {title}
+    onClose={handleClose}
+    closeOnBackdropClick
   >
-    <div
-      class="w-full max-w-4xl h-[85vh] max-h-[850px] bg-brand-sidebar border border-brand-border rounded-xl shadow-2xl overflow-hidden flex flex-col"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
-      <!-- Header -->
+    {#snippet icon()}
+      <Pencil class="w-4 h-4 text-brand-accent shrink-0" />
+    {/snippet}
+
+    {#snippet headerActions()}
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Edit / Preview Mode Switcher -->
+        <SegmentedToggle
+          size="sm"
+          options={[
+            { value: "edit", label: i18n.t("markdownEditor.edit", {}, "Edit"), icon: Pencil },
+            {
+              value: "preview",
+              label: i18n.t("markdownEditor.preview", {}, "Preview"),
+              icon: Eye,
+            },
+          ]}
+          value={mode}
+          onchange={(v) => {
+            mode = v;
+          }}
+          ariaLabel={`${i18n.t("markdownEditor.edit", {}, "Edit")} / ${i18n.t("markdownEditor.preview", {}, "Preview")}`}
+        />
+
+        <!-- Open in External Editor -->
+        <button
+          type="button"
+          onclick={handleOpenExternal}
+          disabled={isOpeningExternal}
+          class="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-brand-border bg-brand-main/40 hover:bg-brand-main text-brand-text-primary hover:border-brand-accent/50 transition-colors disabled:opacity-50 cursor-pointer"
+          title={i18n.t(
+            "markdownEditor.openExternalTooltip",
+            {},
+            "Open this Markdown file in your default system editor",
+          )}
+        >
+          <ExternalLink class="w-3.5 h-3.5 text-brand-accent" />
+          <span class="hidden sm:inline">
+            {i18n.t("markdownEditor.openExternal", {}, "Open in external editor")}
+          </span>
+        </button>
+      </div>
+    {/snippet}
+
+    <!-- Conflict Banner if File Changed on Disk -->
+    {#if hasConflict}
       <div
-        class="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-brand-border bg-brand-sidebar shrink-0 gap-3"
+        class="px-4 py-2.5 bg-brand-text-primary/10 border-b border-brand-border flex items-center justify-between gap-3 text-xs text-brand-text-primary shrink-0"
       >
-        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <Pencil class="w-4 h-4 text-brand-accent shrink-0" />
-          <h2 class="text-sm sm:text-base font-bold text-brand-text-primary truncate">
-            {title}
-          </h2>
-        </div>
-
-        <!-- Controls: Tabs, External Open, Close -->
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Edit / Preview Mode Switcher -->
-          <SegmentedToggle
-            size="sm"
-            options={[
-              { value: "edit", label: i18n.t("markdownEditor.edit", {}, "Edit"), icon: Pencil },
-              {
-                value: "preview",
-                label: i18n.t("markdownEditor.preview", {}, "Preview"),
-                icon: Eye,
-              },
-            ]}
-            value={mode}
-            onchange={(v) => {
-              mode = v;
-            }}
-            ariaLabel={`${i18n.t("markdownEditor.edit", {}, "Edit")} / ${i18n.t("markdownEditor.preview", {}, "Preview")}`}
-          />
-
-          <!-- Open in External Editor -->
-          <button
-            type="button"
-            onclick={handleOpenExternal}
-            disabled={isOpeningExternal}
-            class="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border border-brand-border bg-brand-main/40 hover:bg-brand-main text-brand-text-primary hover:border-brand-accent/50 transition-colors disabled:opacity-50 cursor-pointer"
-            title={i18n.t(
-              "markdownEditor.openExternalTooltip",
+        <div class="flex items-center gap-2 min-w-0">
+          <Warning class="w-4 h-4 text-brand-text-primary shrink-0" />
+          <span class="truncate">
+            {i18n.t(
+              "markdownEditor.conflictDetected",
               {},
-              "Open this Markdown file in your default system editor",
+              "This file was modified on disk by an external editor.",
             )}
-          >
-            <ExternalLink class="w-3.5 h-3.5 text-brand-accent" />
-            <span class="hidden sm:inline">
-              {i18n.t("markdownEditor.openExternal", {}, "Open in external editor")}
-            </span>
-          </button>
-
-          <!-- Close Button -->
+          </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onclick={handleClose}
-            class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 rounded-md transition-colors shrink-0 cursor-pointer"
-            aria-label={i18n.t("common.closeDialog")}
+            onclick={handleReloadFromDisk}
+            class="flex items-center gap-1 px-2 py-1 rounded bg-brand-text-primary/10 hover:bg-brand-text-primary/15 text-brand-text-primary border border-brand-border font-medium cursor-pointer transition-colors"
           >
-            <X class="w-4 h-4" />
+            <Reload class="w-3 h-3" />
+            <span>{i18n.t("markdownEditor.reloadFromDisk", {}, "Reload from disk")}</span>
+          </button>
+          <button
+            type="button"
+            onclick={handleKeepLocalEdits}
+            class="px-2 py-1 rounded bg-brand-main/60 hover:bg-brand-main text-brand-text-secondary hover:text-brand-text-primary font-medium cursor-pointer transition-colors"
+          >
+            <span>{i18n.t("markdownEditor.keepLocalEdits", {}, "Keep in-app edits")}</span>
           </button>
         </div>
       </div>
+    {/if}
 
-      <!-- Conflict Banner if File Changed on Disk -->
-      {#if hasConflict}
+    <!-- Main Body: Edit Textarea or Preview -->
+    <div class="flex-1 min-h-0 flex flex-col p-4 overflow-hidden bg-brand-main/20">
+      {#if mode === "edit"}
+        <textarea
+          bind:value={draft}
+          placeholder={i18n.t(
+            "markdownEditor.placeholder",
+            {},
+            "Write markdown bio or description here...",
+          )}
+          class="w-full h-full p-4 rounded-lg bg-brand-main/60 border border-brand-border text-brand-text-primary text-sm font-mono leading-relaxed placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none overflow-y-auto transition-colors"
+        ></textarea>
+      {:else}
         <div
-          class="px-4 py-2.5 bg-brand-text-primary/10 border-b border-brand-border flex items-center justify-between gap-3 text-xs text-brand-text-primary shrink-0"
+          class="w-full h-full p-6 rounded-lg bg-brand-main/40 border border-brand-border overflow-y-auto"
         >
-          <div class="flex items-center gap-2 min-w-0">
-            <Warning class="w-4 h-4 text-brand-text-primary shrink-0" />
-            <span class="truncate">
-              {i18n.t(
-                "markdownEditor.conflictDetected",
-                {},
-                "This file was modified on disk by an external editor.",
-              )}
-            </span>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onclick={handleReloadFromDisk}
-              class="flex items-center gap-1 px-2 py-1 rounded bg-brand-text-primary/10 hover:bg-brand-text-primary/15 text-brand-text-primary border border-brand-border font-medium cursor-pointer transition-colors"
-            >
-              <Reload class="w-3 h-3" />
-              <span>{i18n.t("markdownEditor.reloadFromDisk", {}, "Reload from disk")}</span>
-            </button>
-            <button
-              type="button"
-              onclick={handleKeepLocalEdits}
-              class="px-2 py-1 rounded bg-brand-main/60 hover:bg-brand-main text-brand-text-secondary hover:text-brand-text-primary font-medium cursor-pointer transition-colors"
-            >
-              <span>{i18n.t("markdownEditor.keepLocalEdits", {}, "Keep in-app edits")}</span>
-            </button>
-          </div>
+          {#if draft.trim()}
+            <MarkdownBio text={draft} disableClamp={true} />
+          {:else}
+            <p class="text-xs text-brand-text-secondary italic">
+              {i18n.t("markdownEditor.emptyPreview", {}, "No content to preview.")}
+            </p>
+          {/if}
         </div>
       {/if}
+    </div>
 
-      <!-- Main Body: Edit Textarea or Preview -->
-      <div class="flex-1 min-h-0 flex flex-col p-4 overflow-hidden bg-brand-main/20">
-        {#if mode === "edit"}
-          <textarea
-            bind:value={draft}
-            placeholder={i18n.t(
-              "markdownEditor.placeholder",
-              {},
-              "Write markdown bio or description here...",
-            )}
-            class="w-full h-full p-4 rounded-lg bg-brand-main/60 border border-brand-border text-brand-text-primary text-sm font-mono leading-relaxed placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none overflow-y-auto transition-colors"
-          ></textarea>
-        {:else}
-          <div
-            class="w-full h-full p-6 rounded-lg bg-brand-main/40 border border-brand-border overflow-y-auto"
-          >
-            {#if draft.trim()}
-              <MarkdownBio text={draft} disableClamp={true} />
-            {:else}
-              <p class="text-xs text-brand-text-secondary italic">
-                {i18n.t("markdownEditor.emptyPreview", {}, "No content to preview.")}
-              </p>
-            {/if}
-          </div>
-        {/if}
-      </div>
-
-      <!-- Formatting Cheatsheet -->
-      <div
-        class="px-4 sm:px-6 py-2 border-t border-brand-border/60 bg-brand-sidebar/40 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-brand-text-secondary select-none shrink-0"
+    <!-- Formatting Cheatsheet -->
+    <div
+      class="px-4 sm:px-6 py-2 border-t border-brand-border/60 bg-brand-sidebar/40 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-brand-text-secondary select-none shrink-0"
+    >
+      <span class="font-medium text-brand-text-secondary">
+        {i18n.t("markdownEditor.syntaxTitle", {}, "Formatting:")}
+      </span>
+      <code
+        class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
       >
-        <span class="font-medium text-brand-text-secondary">
-          {i18n.t("markdownEditor.syntaxTitle", {}, "Formatting:")}
-        </span>
-        <code
-          class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
-        >
-          **{i18n.t("markdownEditor.bold", {}, "bold")}**
-        </code>
-        <code
-          class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
-        >
-          *{i18n.t("markdownEditor.italic", {}, "italic")}*
-        </code>
-        <code
-          class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
-        >
-          [{i18n.t("markdownEditor.linkText", {}, "link")}](url)
-        </code>
-        <code
-          class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
-        >
-          https://...
-        </code>
-      </div>
-
-      <!-- Footer -->
-      <div
-        class="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-brand-border bg-brand-sidebar shrink-0"
+        **{i18n.t("markdownEditor.bold", {}, "bold")}**
+      </code>
+      <code
+        class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
       >
-        <div class="text-xs text-brand-text-secondary font-mono">
-          {draft.length}
-          {draft.length === 1 ? "char" : "chars"}
-        </div>
-        <div class="flex items-center gap-2">
-          <Button variant="secondary" size="sm" onclick={handleClose}>
-            {i18n.t("markdownEditor.cancel", {}, "Cancel")}
-          </Button>
-          <Button variant="primary" size="sm" onclick={handleApply}>
-            {i18n.t("markdownEditor.apply", {}, "Apply Changes")}
-          </Button>
-        </div>
+        *{i18n.t("markdownEditor.italic", {}, "italic")}*
+      </code>
+      <code
+        class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
+      >
+        [{i18n.t("markdownEditor.linkText", {}, "link")}](url)
+      </code>
+      <code
+        class="px-1.5 py-0.5 rounded bg-brand-main/60 border border-brand-border/50 text-brand-text-primary"
+      >
+        https://...
+      </code>
+    </div>
+
+    <!-- Footer -->
+    <div
+      class="flex items-center justify-between px-4 sm:px-6 py-3 border-t border-brand-border bg-brand-sidebar shrink-0"
+    >
+      <div class="text-xs text-brand-text-secondary font-mono">
+        {draft.length}
+        {draft.length === 1 ? "char" : "chars"}
+      </div>
+      <div class="flex items-center gap-2">
+        <Button variant="secondary" size="sm" onclick={handleClose}>
+          {i18n.t("markdownEditor.cancel", {}, "Cancel")}
+        </Button>
+        <Button variant="primary" size="sm" onclick={handleApply}>
+          {i18n.t("markdownEditor.apply", {}, "Apply Changes")}
+        </Button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
