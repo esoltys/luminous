@@ -37,7 +37,7 @@
       <div
         class="w-full text-left text-sm text-brand-text-primary space-y-4 mb-6 bg-brand-main/60 border border-brand-border rounded-xl p-4"
       >
-        {#each sections as section, idx (section.heading ?? idx)}
+        {#each sections as section, idx (idx)}
           {#if section.bullets.length > 0}
             <div>
               {#if section.heading}
