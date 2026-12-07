@@ -4,13 +4,26 @@ import type { StorybookConfig } from "@storybook/sveltekit";
 // the project's own vite.config.js (SvelteKit + Tailwind plugins), so stories
 // compile exactly as the app does.
 const config: StorybookConfig = {
-  stories: ["../src/**/*.stories.svelte"],
+  stories: ["./Introduction.mdx", "../src/**/*.stories.svelte"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
-  // Groups in a fixed order, building blocks first. Within a group, components
-  // are A-Z by title (not file path, so radio/ cards sort in with the rest), and
-  // each component's stories keep the order its file lists them in.
+  staticDirs: [
+    { from: "../src/lib/fonts", to: "/fonts" },
+    { from: "./assets", to: "/assets" },
+  ],
+  // Relative hrefs resolve under both localhost:6006/ and /luminous/storybook/.
+  managerHead: (head) => `
+    ${head}
+    <link rel="stylesheet" href="fonts/expose/expose.css" />
+    <link rel="stylesheet" href="fonts/fira-sans/fira-sans.css" />
+  `,
+  // Groups in a fixed order, landing page then building blocks first. Within a
+  // group, components are A-Z by title (not file path, so radio/ cards sort in
+  // with the rest), and each component's stories keep the order its file lists them in.
   storySorts: [
-    { method: "alphabetical", order: ["Foundations", "Navigation", "Primitives", "Cards"] },
+    {
+      method: "alphabetical",
+      order: ["Introduction", "Foundations", "Navigation", "Primitives", "Cards"],
+    },
   ],
   framework: {
     name: "@storybook/sveltekit",
