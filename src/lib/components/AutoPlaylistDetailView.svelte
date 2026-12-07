@@ -23,7 +23,7 @@
   import { getLanguageDisplayName } from "../utils/language";
   import { tagsStore } from "../stores/tags.svelte";
   import Tabs from "./Tabs.svelte";
-  import { populationModeOptions, populationModeAriaLabel } from "../populationModes";
+  import { populationModeTabProps } from "../populationModes";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import IconActionButton from "./IconActionButton.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -893,8 +893,7 @@
           <div class="flex flex-wrap items-center gap-2.5 mt-2.5 select-none relative z-40">
             <!-- Queue population mode tabs (#120): what bias to (re)populate this auto-playlist with -->
             <Tabs
-              options={populationModeOptions()}
-              ariaLabel={populationModeAriaLabel()}
+              {...populationModeTabProps()}
               value={populationMode}
               disabled={loading || isChangingMode}
               onChange={handleChangePopulationMode}

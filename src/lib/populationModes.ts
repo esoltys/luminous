@@ -34,20 +34,19 @@ const POPULATION_MODES: {
   },
 ];
 
-/** The fill-mode options for `Tabs`, translated in the current locale. Call inside a reactive context so a locale change re-renders. */
-export function populationModeOptions(): {
-  value: QueuePopulationMode;
-  label: string;
-  title: string;
-}[] {
-  return POPULATION_MODES.map((m) => ({
-    value: m.value,
-    label: i18n.t(m.labelKey),
-    title: i18n.t(m.tooltipKey),
-  }));
-}
-
-/** Accessible name of the fill-mode tab row. */
-export function populationModeAriaLabel(): string {
-  return i18n.t("playlists.populationModeLabel");
+/**
+ * The `options` and `ariaLabel` props of `Tabs` for the fill-mode switcher, translated in the current locale. Spread it into `<Tabs>`, inside a reactive context so a locale change re-renders.
+ */
+export function populationModeTabProps(): {
+  options: { value: QueuePopulationMode; label: string; title: string }[];
+  ariaLabel: string;
+} {
+  return {
+    options: POPULATION_MODES.map((m) => ({
+      value: m.value,
+      label: i18n.t(m.labelKey),
+      title: i18n.t(m.tooltipKey),
+    })),
+    ariaLabel: i18n.t("playlists.populationModeLabel"),
+  };
 }
