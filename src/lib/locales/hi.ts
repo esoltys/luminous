@@ -491,6 +491,13 @@ export const hi = {
     privacyPolicy: "गोपनीयता नीति से सहमत होते हैं",
     language: "भाषा",
   },
+  updateModal: {
+    title: "Luminous {version} आ गया है",
+    subtitle: "नए बदलावों पर एक नज़र:",
+    fallback: "अब आप वर्ज़न {version} पर हैं।",
+    continue: "ठीक है",
+    fullReleaseNotes: "सभी रिलीज़ नोट्स देखें (केवल अंग्रेज़ी में)",
+  },
   dbNewerThanApp: {
     title: "डेटाबेस नए संस्करण का है",
     text: "यह लाइब्रेरी पिछली बार Luminous के नए संस्करण द्वारा खोली गई थी (डेटाबेस v{dbVersion}, यह ऐप v{appVersion} का समर्थन करता है)। आपके फ़ोल्डर और गीत सुरक्षित हैं — उन्हें फिर से देखने के लिए Luminous को अपडेट करें।",
@@ -2893,8 +2900,6 @@ export const hi = {
       "माउस के साइड बटन और समर्पित ब्राउज़र बैक/फ़ॉरवर्ड कुंजियाँ भी इतिहास नेविगेट करती हैं। आपके कीबोर्ड या डिवाइस के मीडिया बटन भी प्लेबैक नियंत्रित करते हैं।",
   },
   celebrations: {
-    firstLaunch: "Luminous v{version} में आपका स्वागत है!",
-    newVersion: "Luminous अपडेट हो गया है!",
     playlistCreated: 'प्लेलिस्ट "{name}" बनाई गई',
   },
   dragDrop: {

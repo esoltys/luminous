@@ -4,6 +4,7 @@ import { stripEnclosingQuotes } from "../utils/filterParser";
 import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
 import { i18n } from "./i18n.svelte";
+import { updateModalStore } from "./updateModal.svelte";
 import type {
   AlbumArtRetrievalResult,
   Song,
@@ -418,10 +419,9 @@ class CollectionStore {
           this.lastScanTime = settings.last_scan_time;
         }
 
-        // First-launch / new-version detection (#182) — fires a Milestone-tier
-        // celebration toast when the app is launched for the first time or
-        // after a version upgrade. Stores the version string so the welcome
-        // replays on each new release, not just the very first launch.
+        // New-version detection (#2691) — persists `launched_version` on every
+        // release and opens the UpdateModal only when upgrading from a
+        // previously recorded version (never on first run).
         let appVersion = "";
         try {
           appVersion = await invoke<string>("get_app_version");
@@ -435,22 +435,9 @@ class CollectionStore {
         }
         if (appVersion && settings.launched_version !== appVersion) {
           invoke("set_app_setting", { key: "launched_version", value: appVersion });
-          // Show the welcome toast after a short delay so the UI has time to
-          // render before the celebration.
-          const isFirstEver = !settings.launched_version;
-          setTimeout(() => {
-            const msg = isFirstEver
-              ? i18n.t(
-                  "celebrations.firstLaunch",
-                  { version: appVersion },
-                  `Welcome to Luminous v${appVersion}!`,
-                )
-              : i18n.t("celebrations.newVersion", {}, "Luminous has been updated!");
-            const releaseUrl = isFirstEver
-              ? undefined
-              : "https://github.com/esoltys/luminous/releases";
-            toastStore.celebrate(msg, isFirstEver ? "star" : "sparkle", releaseUrl);
-          }, 1200);
+          if (settings.launched_version) {
+            void updateModalStore.showForVersion(appVersion, i18n.currentLocale);
+          }
         }
       }
 

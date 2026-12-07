@@ -129,6 +129,11 @@ const FIXTURES: Record<string, Fixture> = {
   // store loads) treats any version the empty settings haven't seen as a first
   // launch and raises a welcome toast in every story and test.
   get_app_version: () => null,
+  fetch_release_highlights: () => ({
+    version: "",
+    bullets: [],
+    release_url: "https://github.com/esoltys/luminous/releases",
+  }),
   // Nothing playing, so no output pipeline to describe yet.
   get_audio_pipeline_info: () => null,
   // The mini spectrum turns the backend's spectrum feed on and off as it mounts.

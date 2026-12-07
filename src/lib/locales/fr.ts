@@ -513,6 +513,13 @@ export const fr: DeepStringRecord<typeof en> = {
     privacyPolicy: "Politique de confidentialité",
     language: "Langue",
   },
+  updateModal: {
+    title: "Luminous {version} est arrivé",
+    subtitle: "Voici un aperçu des nouveautés :",
+    fallback: "Vous utilisez maintenant la version {version}.",
+    continue: "C'est noté",
+    fullReleaseNotes: "Voir toutes les notes de version (en anglais seulement)",
+  },
   dbNewerThanApp: {
     title: "Base de données d'une version plus récente",
     text: "Cette bibliothèque a été ouverte pour la dernière fois par une version plus récente de Luminous (base de données v{dbVersion}, cette application prend en charge la v{appVersion}). Vos dossiers et vos morceaux sont toujours là — mettez à jour Luminous pour les retrouver.",
@@ -3020,8 +3027,6 @@ export const fr: DeepStringRecord<typeof en> = {
       "Les boutons latéraux de la souris et les touches dédiées de navigation du navigateur permettent aussi de naviguer dans l'historique. Les boutons multimédias de votre clavier ou de votre appareil permettent aussi de contrôler la lecture.",
   },
   celebrations: {
-    firstLaunch: "Bienvenue dans Luminous v{version}!",
-    newVersion: "Luminous a été mis à jour!",
     playlistCreated: "Liste de lecture « {name} » créée",
   },
   dragDrop: {

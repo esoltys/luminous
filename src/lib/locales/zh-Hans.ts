@@ -452,6 +452,13 @@ export const zhHans = {
     privacyPolicy: "隐私政策",
     language: "语言",
   },
+  updateModal: {
+    title: "Luminous {version} 来了",
+    subtitle: "一起来看看有哪些新变化：",
+    fallback: "你已更新到 {version} 版本。",
+    continue: "知道了",
+    fullReleaseNotes: "查看完整发行说明（仅限英文）",
+  },
   dbNewerThanApp: {
     title: "数据库版本过新",
     text: "此媒体库上次由更新版本的 Luminous 打开（数据库 v{dbVersion}，当前应用仅支持至 v{appVersion}）。您的文件夹和歌曲仍完好无损——请更新 Luminous 以继续浏览。",
@@ -2750,8 +2757,6 @@ export const zhHans = {
       "鼠标侧键和专用的浏览器后退/前进键同样可用于历史记录导航。键盘或设备上的媒体键也可控制播放。",
   },
   celebrations: {
-    firstLaunch: "欢迎使用 Luminous v{version}！",
-    newVersion: "Luminous 已更新！",
     playlistCreated: "已创建播放列表“{name}”",
   },
   dragDrop: {

@@ -31,6 +31,7 @@ pub mod tageditor;
 pub use tageditor::{clear_song_tag_history, get_song_tag_history, restore_tag_history};
 pub mod tags;
 pub mod theme;
+pub mod updates;
 pub mod visualizer;
 pub mod webdav;
 pub mod window;

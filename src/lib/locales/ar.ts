@@ -621,6 +621,13 @@ export const ar = {
     privacyPolicy: "سياسة الخصوصية",
     language: "اللغة",
   },
+  updateModal: {
+    title: "وصل Luminous {version}",
+    subtitle: "إليك نظرة سريعة على الجديد:",
+    fallback: "أنت الآن على الإصدار {version}.",
+    continue: "حسنًا",
+    fullReleaseNotes: "عرض جميع ملاحظات الإصدار (بالإنجليزية فقط)",
+  },
   dbNewerThanApp: {
     title: "قاعدة بيانات من إصدار أحدث",
     text: "فُتحت هذه المكتبة آخر مرة بإصدار أحدث من Luminous (قاعدة البيانات v{dbVersion}، وهذا التطبيق يدعم حتى v{appVersion}). مجلداتك وأغانيك لا تزال موجودة — حدّث Luminous لرؤيتها مجددًا.",
@@ -3295,8 +3302,6 @@ export const ar = {
       "تتنقل أزرار الفأرة الجانبية ومفاتيح المتصفح المخصصة للخلف/للأمام عبر السجل أيضًا. كما تتحكم أزرار الوسائط على لوحة المفاتيح أو جهازك في التشغيل.",
   },
   celebrations: {
-    firstLaunch: "مرحبًا بك في Luminous v{version}!",
-    newVersion: "تم تحديث Luminous!",
     playlistCreated: "تم إنشاء قائمة التشغيل «{name}»",
   },
   dragDrop: {

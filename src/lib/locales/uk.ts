@@ -565,6 +565,13 @@ export const uk = {
     privacyPolicy: "Політикою конфіденційності",
     language: "Мова",
   },
+  updateModal: {
+    title: "Вийшов Luminous {version}",
+    subtitle: "Коротко про новинки:",
+    fallback: "Тепер у вас версія {version}.",
+    continue: "Зрозуміло",
+    fullReleaseNotes: "Усі примітки до випуску (лише англійською)",
+  },
   dbNewerThanApp: {
     title: "База даних із новішої версії",
     text: "Цю бібліотеку востаннє відкривала новіша версія Luminous (база даних v{dbVersion}, цей застосунок підтримує v{appVersion}). Ваші папки й пісні нікуди не зникли — оновіть Luminous, щоб знову їх побачити.",
@@ -3165,8 +3172,6 @@ export const uk = {
       "Бічні кнопки миші та окремі клавіші «назад/вперед» у браузері також переміщують історією. Медіакнопки на клавіатурі чи пристрої також керують відтворенням.",
   },
   celebrations: {
-    firstLaunch: "Ласкаво просимо до Luminous v{version}!",
-    newVersion: "Luminous оновлено!",
     playlistCreated: "Список відтворення «{name}» створено",
   },
   dragDrop: {

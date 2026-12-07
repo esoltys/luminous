@@ -509,6 +509,13 @@ export const de = {
     privacyPolicy: "Datenschutzerklärung",
     language: "Sprache",
   },
+  updateModal: {
+    title: "Luminous {version} ist da",
+    subtitle: "Ein kurzer Blick auf die Neuerungen:",
+    fallback: "Du nutzt jetzt Version {version}.",
+    continue: "Alles klar",
+    fullReleaseNotes: "Alle Versionshinweise ansehen (nur auf Englisch)",
+  },
   dbNewerThanApp: {
     title: "Datenbank einer neueren Version",
     text: "Diese Mediathek wurde zuletzt mit einer neueren Version von Luminous geöffnet (Datenbank v{dbVersion}, diese App unterstützt v{appVersion}). Ordner und Titel sind weiterhin vorhanden – aktualisiere Luminous, um sie wieder zu sehen.",
@@ -3012,8 +3019,6 @@ export const de = {
       "Auch die seitlichen Maustasten und die Zurück-/Vorwärts-Tasten des Browsers navigieren im Verlauf. Medientasten deiner Tastatur oder deines Geräts steuern ebenfalls die Wiedergabe.",
   },
   celebrations: {
-    firstLaunch: "Willkommen bei Luminous v{version}!",
-    newVersion: "Luminous wurde aktualisiert!",
     playlistCreated: "Wiedergabeliste „{name}“ erstellt",
   },
   dragDrop: {
