@@ -74,7 +74,6 @@
 </script>
 
 <Modal
-  size="md"
   title={i18n.t("settings.editFolderTitle")}
   subtitle={directory.path}
   {onClose}

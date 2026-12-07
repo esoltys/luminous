@@ -173,7 +173,6 @@
 </script>
 
 <Modal
-  size="md"
   title={server ? i18n.t("settings.editSubsonicServer") : i18n.t("settings.addSubsonicServer")}
   subtitle={i18n.t("settings.subsonicSubtitle")}
   {onClose}

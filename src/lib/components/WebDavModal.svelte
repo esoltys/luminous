@@ -103,7 +103,6 @@
 </script>
 
 <Modal
-  size="md"
   title={server ? i18n.t("settings.editWebdavServer") : i18n.t("settings.addWebdavServer")}
   subtitle={i18n.t("settings.webdavSubtitle")}
   {onClose}

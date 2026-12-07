@@ -1,6 +1,7 @@
 <!--
   @component
   A dialog over a dimmed backdrop, portaled to the end of the page. Pass `title` (with optional `subtitle`, `icon` and `headerActions`) for the standard header with its close button; without a title the modal is body-only and `ariaLabelledby` can point at your own heading.
+  Width defaults to `size="md"` (`max-w-lg`; override via `size` or `maxWidth`), and height is automatically capped above the floating player dock so tall bodies (`flex-1 min-h-0 overflow-y-auto`) scroll internally.
   Escape and every `onKeydown` go to the top-most open Modal only, so a ConfirmDialog over an editor closes alone. A backdrop click (when `closeOnBackdropClick`) calls `onClose` too. Focus moves into the dialog on open and returns to the opener on close.
 -->
 <script lang="ts" module>
@@ -29,7 +30,9 @@
   interface Props {
     onClose: () => void;
     onKeydown?: (e: KeyboardEvent) => void;
+    /** Width preset (`sm`..`full`, defaults to `md`). */
     size?: ModalSize;
+    /** Explicit Tailwind `max-w-*` class; overrides `size` when set. */
     maxWidth?: string;
     class?: string;
     closeOnBackdropClick?: boolean;

@@ -463,7 +463,7 @@ describe("OrganizeFiles safeguards", () => {
     expect(await findByText("Template:")).toBeInTheDocument();
     expect(await findByText("Destination:")).toBeInTheDocument();
 
-    // Full template section is collapsed by default in embedded mode
+    // Full template section is collapsed by default
     expect(queryByText("Sample output")).not.toBeInTheDocument();
 
     // Click "Customize…" button
@@ -489,7 +489,7 @@ describe("OrganizeFiles safeguards", () => {
     ["no file would move", "unchanged", [], false],
     ["the only rows are duplicates the shelf lists", "collision", [1], false],
     ["a duplicate row isn't in any duplicate group", "collision", [], true],
-  ])("embedded preview card when %s", async (_case, status, groupedSongIds, shown) => {
+  ])("preview card when %s", async (_case, status, groupedSongIds, shown) => {
     vi.mocked(invoke).mockImplementation((cmd: string) => {
       if (cmd === "get_duplicate_track_groups") {
         return Promise.resolve(
@@ -528,7 +528,7 @@ describe("OrganizeFiles safeguards", () => {
     }
   });
 
-  it("shows the embedded preview card when files would move", async () => {
+  it("shows the preview card when files would move", async () => {
     const { findByRole } = render(OrganizeFiles, { songIds: [] });
 
     // defaultInvokeHandler's preview moves two files.
