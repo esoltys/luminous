@@ -33,7 +33,19 @@ describe("IconActionButton", () => {
     expect(renderButton({ variant: "ghost" }).button).not.toHaveClass("border");
   });
 
+  it("defaults to type='button' and forwards data-testid", () => {
+    const { button } = renderButton({ "data-testid": "my-icon-btn" });
+    expect(button).toHaveAttribute("type", "button");
+    expect(button).toHaveAttribute("data-testid", "my-icon-btn");
+  });
+
   it("pressed renders aria-pressed for both states", () => {
     expect(renderButton({ pressed: true }).button).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renders aria-haspopup and aria-expanded for menu triggers", () => {
+    const { button } = renderButton({ haspopup: "menu", expanded: false });
+    expect(button).toHaveAttribute("aria-haspopup", "menu");
+    expect(button).toHaveAttribute("aria-expanded", "false");
   });
 });

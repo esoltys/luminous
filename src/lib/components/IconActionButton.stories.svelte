@@ -38,3 +38,7 @@
 </Story>
 <Story name="Pressed" args={{ variant: "ghost", pressed: true, title: "Pin" }} />
 <Story name="Pressed outlined" args={{ pressed: true, title: "Pin" }} />
+<Story
+  name="Menu trigger"
+  args={{ variant: "ghost", size: "sm", haspopup: "menu", expanded: false, title: "More actions" }}
+/>
