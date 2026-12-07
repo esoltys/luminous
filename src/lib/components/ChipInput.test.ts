@@ -150,6 +150,25 @@ describe("ChipInput.svelte", () => {
     expect(order).toEqual(["Symphonic Metal", "Metal", "Progressive Metal"]);
   });
 
+  it("reorders and removes chips via keyboard on the chip button", async () => {
+    const { getByText, queryByText } = render(ChipInput, {
+      value: "Metal; Progressive Metal; Symphonic Metal",
+    });
+
+    const chipBtn = getByText("Progressive Metal");
+    await fireEvent.keyDown(chipBtn, { key: "ArrowLeft" });
+
+    const chipTexts = Array.from(document.querySelectorAll("span"))
+      .map((el) => el.textContent?.trim())
+      .filter((t): t is string =>
+        ["Metal", "Progressive Metal", "Symphonic Metal"].includes(t ?? ""),
+      );
+    expect(chipTexts).toEqual(["Progressive Metal", "Metal", "Symphonic Metal"]);
+
+    await fireEvent.keyDown(getByText("Metal"), { key: "Delete" });
+    expect(queryByText("Metal")).not.toBeInTheDocument();
+  });
+
   it("is field-agnostic — works the same for a non-genre value list like artists", async () => {
     const { getByRole, getByText } = render(ChipInput, {
       value: "Artist A",
