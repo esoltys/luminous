@@ -147,7 +147,6 @@
         ariaLabel={i18n.t("playlists.sizeLimitTitle")}
         size="sm"
         class="grid grid-cols-3 gap-2"
-        chipClass="px-2 py-1.5 text-xs"
       />
 
       <div class="flex items-center gap-2">

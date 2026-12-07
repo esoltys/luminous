@@ -17,6 +17,7 @@
 
 <script lang="ts" generics="T extends string | number | boolean">
   import type { Snippet } from "svelte";
+  import { handleRadioGroupKeydown } from "../utils/radioKeydown";
 
   interface Props {
     options: readonly RadioOption<T>[];
@@ -76,48 +77,9 @@
     e: KeyboardEvent & { currentTarget: HTMLButtonElement },
     index: number,
   ) {
-    const isRtl =
-      typeof getComputedStyle === "function" &&
-      getComputedStyle(e.currentTarget).direction === "rtl";
-    const nextKey = isRtl ? "ArrowLeft" : "ArrowRight";
-    const prevKey = isRtl ? "ArrowRight" : "ArrowLeft";
-
-    let step = 0;
-    let targetIndex = -1;
-
-    if (e.key === "ArrowDown" || e.key === nextKey) {
-      step = 1;
-    } else if (e.key === "ArrowUp" || e.key === prevKey) {
-      step = -1;
-    } else if (e.key === "Home") {
-      targetIndex = options.findIndex((o) => !disabled && !o.disabled);
-    } else if (e.key === "End") {
-      for (let i = options.length - 1; i >= 0; i--) {
-        if (!disabled && !options[i].disabled) {
-          targetIndex = i;
-          break;
-        }
-      }
-    } else {
-      return;
-    }
-
-    e.preventDefault();
-
-    if (step !== 0 && options.length > 0) {
-      for (let offset = 1; offset <= options.length; offset++) {
-        const candidate = (index + step * offset + options.length) % options.length;
-        if (!disabled && !options[candidate].disabled) {
-          targetIndex = candidate;
-          break;
-        }
-      }
-    }
-
-    if (targetIndex >= 0) {
-      select(options[targetIndex].value);
-      buttonEls[targetIndex]?.focus();
-    }
+    handleRadioGroupKeydown(e, index, options, disabled, select, (targetIndex) =>
+      buttonEls[targetIndex]?.focus(),
+    );
   }
 </script>
 
