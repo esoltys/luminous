@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
+  import { LYRIC_LINE_BUTTON, LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
   import { playerStore } from "../stores/player.svelte";
   import { setVolumeFromSlider, volumeSliderFill } from "../volumeSlider";
   import { collectionStore } from "../stores/collection.svelte";
@@ -302,17 +302,15 @@
   ></div>
 {/snippet}
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2640 -->
-<!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2640 -->
+<svelte:window onkeydown={handleKeyDown} />
+
 <div
   role="group"
   aria-label={i18n.t("miniplayer.title")}
-  onkeydown={handleKeyDown}
   onpointerenter={showHover}
   onpointermove={showHover}
   onpointerleave={hideHover}
   onmouseleave={hideHover}
-  tabindex="0"
   class="miniplayer-surface group relative w-full h-full flex flex-col justify-between overflow-hidden bg-brand-main select-none p-3 shadow-2xl {themeStore.isGlassTheme
     ? 'glass-surface'
     : ''}"
@@ -531,30 +529,33 @@
               <div class="flex flex-col gap-4 py-16 w-full">
                 {#each parsedLines as line, idx}
                   {@const isActive = idx === activeLineIndex}
-                  <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2640 -->
-                  <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2640 -->
                   <p
                     data-index={idx}
                     dir="auto"
-                    onclick={() => playerStore.seek(line.timeMs * 1_000_000)}
-                    class="text-sm font-bold transition-all duration-300 transform px-2 text-balance leading-relaxed cursor-pointer {isActive
+                    class="text-sm font-bold transition-all duration-300 transform px-2 text-balance leading-relaxed {isActive
                       ? 'text-brand-text-primary scale-105 filter drop-shadow-[0_0_8px_var(--color-brand-accent)] font-extrabold'
                       : LYRIC_LINE_IDLE}"
                   >
-                    {#if isActive && line.words && line.words.length > 0}
-                      {#each line.words as word}
-                        {@const isWordSung = currentMs >= word.timeMs}
-                        <span
-                          class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
-                            ? 'text-brand-text-primary opacity-100 filter drop-shadow-[0_0_6px_var(--color-brand-accent)]'
-                            : LYRIC_WORD_UNSUNG}"
-                        >
-                          {word.text}
-                        </span>
-                      {/each}
-                    {:else}
-                      {line.text || "•••"}
-                    {/if}
+                    <button
+                      type="button"
+                      class={LYRIC_LINE_BUTTON}
+                      onclick={() => playerStore.seek(line.timeMs * 1_000_000)}
+                    >
+                      {#if isActive && line.words && line.words.length > 0}
+                        {#each line.words as word}
+                          {@const isWordSung = currentMs >= word.timeMs}
+                          <span
+                            class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
+                              ? 'text-brand-text-primary opacity-100 filter drop-shadow-[0_0_6px_var(--color-brand-accent)]'
+                              : LYRIC_WORD_UNSUNG}"
+                          >
+                            {word.text}
+                          </span>
+                        {/each}
+                      {:else}
+                        {line.text || "•••"}
+                      {/if}
+                    </button>
                   </p>
                 {/each}
               </div>
@@ -631,13 +632,10 @@
   {/if}
 
   {#if !isSessionCompleted}
-    <!-- FOCUSED HOVER CONTROL MASK (Revealed on mouse hover) -->
-    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2640 -->
+    <!-- FOCUSED HOVER CONTROL MASK (Revealed on mouse hover or keyboard focus). The group above
+         already tracks the pointer over this whole area; focus-within reveals it for Tab users. -->
     <div
-      onpointerenter={showHover}
-      onpointermove={showHover}
-      onpointerleave={hideHover}
-      class="absolute inset-0 z-30 flex flex-col justify-between p-3 transition-opacity duration-200 {isHovered
+      class="absolute inset-0 z-30 flex flex-col justify-between p-3 transition-opacity duration-200 focus-within:opacity-100 focus-within:pointer-events-auto {isHovered
         ? 'opacity-100 pointer-events-auto'
         : 'opacity-0 pointer-events-none'} hover-mask bg-brand-main/85 backdrop-blur-md"
     >
