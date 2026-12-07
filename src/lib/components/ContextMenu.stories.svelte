@@ -10,6 +10,7 @@
     InfoIcon,
     TrashIcon,
     MusicNotesIcon,
+    RadioIcon,
   } from "phosphor-svelte";
   import PlusIcon from "./PlusIcon.svelte";
   import ContextMenu from "./ContextMenu.svelte";
@@ -65,6 +66,25 @@
   </ContextMenu>
 {/snippet}
 
+{#snippet trailingAndChecked(args: Omit<ComponentProps<typeof ContextMenu>, "children">)}
+  <ContextMenu {...args}>
+    <ContextMenuItem icon={RadioIcon} label="Late night drives" accent truncate onclick={fn()}>
+      {#snippet trailing()}
+        <span class="label-small text-brand-accent-text px-1 py-0.5 rounded bg-brand-accent/15">
+          Active
+        </span>
+      {/snippet}
+    </ContextMenuItem>
+    <ContextMenuItem icon={MusicNotesIcon} label="Morning coffee" truncate onclick={fn()} />
+    <ContextMenuDivider />
+    <ContextMenuItem label="Show track numbers" checked onclick={fn()} />
+    <ContextMenuItem label="Show bitrate" checked={false} onclick={fn()} />
+    <ContextMenuDivider />
+    <ContextMenuItem label="Compact" radio checked onclick={fn()} />
+    <ContextMenuItem label="Comfortable" radio checked={false} onclick={fn()} />
+  </ContextMenu>
+{/snippet}
+
 <!-- Play is the menu's primary action (accent) and what Enter does (default);
      other rows can show a shortcut, be disabled with a reason, or be
      destructive. -->
@@ -80,3 +100,6 @@
     if (trigger) await userEvent.hover(trigger);
   }}
 />
+<!-- `trailing` puts a badge or count at the row's end; `checked` makes a row a
+     checkbox (or, with `radio`, one choice among several) with a check mark. -->
+<Story name="Trailing content and checked rows" template={trailingAndChecked} />

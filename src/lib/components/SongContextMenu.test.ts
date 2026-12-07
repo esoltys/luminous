@@ -499,9 +499,9 @@ describe("SongContextMenu.svelte", () => {
     const createBtn = await screen.findByRole("button", { name: "Create" });
     await fireEvent.click(createBtn);
 
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(createPlaylistSpy).toHaveBeenCalledWith("Chill Sunset");
     expect(addSongsSpy).toHaveBeenCalledWith(99, [1]);
-    expect(onClose).toHaveBeenCalled();
   });
 
   it("displays 'Include in Stats' and un-excludes album when song belongs to excluded album", async () => {

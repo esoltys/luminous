@@ -1,0 +1,20 @@
+id: menuitem-role-only-in-context-menu
+snapshots:
+  <button type="button" role="menuitem">Play</button>:
+    labels:
+      - source: role="menuitem"
+        style: primary
+        start: 22
+        end: 37
+  <button type="button" role="menuitemradio" aria-checked="true">Dark</button>:
+    labels:
+      - source: role="menuitemradio"
+        style: primary
+        start: 22
+        end: 42
+  <div role="menuitemcheckbox" aria-checked="false"></div>:
+    labels:
+      - source: role="menuitemcheckbox"
+        style: primary
+        start: 5
+        end: 28

@@ -39,7 +39,7 @@ function flyout(): HTMLElement {
 }
 
 async function openFlyout(utils: { getByRole: (role: string) => HTMLElement }) {
-  await fireEvent.mouseEnter(utils.getByRole("menuitem").parentElement!);
+  await fireEvent.mouseEnter(utils.getByRole("menuitem"));
 }
 
 describe("ContextMenuSubmenu.svelte placement", () => {
