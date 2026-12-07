@@ -1,0 +1,17 @@
+id: checkbox-radio-only-in-primitives
+language: html
+severity: error
+message: Checkboxes and radio buttons must use `Checkbox` or `RadioGroup`, not raw `type="checkbox"`, `type="radio"`, or `role="radio"`.
+note: |
+  Issue #2633: Checkbox and RadioGroup own consistent accent, focus-visible ring,
+  label association, disabled look, and RTL-aware roving focus. If a call site
+  needs a new layout or alignment, add a prop or snippet to the primitive rather
+  than hand-rolling a raw control.
+files:
+  - "**/*.svelte"
+ignores:
+  - "**/Checkbox.svelte"
+  - "**/RadioGroup.svelte"
+rule:
+  kind: attribute
+  regex: ^(?:type=["'](?:checkbox|radio)["']|role=["']radio["'])

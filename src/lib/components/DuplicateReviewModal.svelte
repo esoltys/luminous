@@ -13,6 +13,7 @@
   } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import Checkbox from "./Checkbox.svelte";
   import CoverArt from "./CoverArt.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
@@ -619,16 +620,10 @@
 
           <!-- Delete from disk toggle -->
           <div class="pt-2 border-t border-brand-accent/15 flex items-center justify-between">
-            <label class="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                bind:checked={deleteFilesFromDisk}
-                class="rounded border-brand-border text-brand-accent focus:ring-brand-accent/50"
-              />
-              <span class="text-xs font-medium text-brand-text-primary">
-                {i18n.t("curation.deleteFromDiskLabel")}
-              </span>
-            </label>
+            <Checkbox
+              bind:checked={deleteFilesFromDisk}
+              label={i18n.t("curation.deleteFromDiskLabel")}
+            />
             <span class="text-[10px] text-brand-text-secondary hidden sm:inline">
               {i18n.t("curation.deleteFromDiskHint")}
             </span>
