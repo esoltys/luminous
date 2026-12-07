@@ -39,6 +39,7 @@
     "test:run": "vitest run",
     "test:a11y": "vitest run --config vitest.storybook.config.ts",
     "test:a11y:all-themes": "A11Y_ALL_THEMES=1 vitest run --config vitest.storybook.config.ts",
+    "report:a11y": "bun run scripts/generate-a11y-report.ts",
     "lint:ast": "bunx @ast-grep/cli scan && bunx @ast-grep/cli test",
     "test:perf": "vitest run --config vite.perf.config.js",
     "release": "bun run scripts/release.ts",
