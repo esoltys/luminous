@@ -12,6 +12,7 @@
   import Plus from "./PlusIcon.svelte";
   import { untrack } from "svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import Input from "./Input.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
@@ -267,18 +268,19 @@
                   <Mic class="w-3 h-3 shrink-0 opacity-70" />
                 {/if}
                 <span class={isGenreDupe ? "line-through opacity-60" : ""}>{tag}</span>
-                <button
-                  type="button"
+                <IconActionButton
+                  variant="ghost"
+                  size="sm"
                   onclick={() => handleRemoveTag(idx)}
-                  class="hover:text-brand-text-primary focus:outline-none"
+                  class="!w-4 !h-4"
                   title={i18n.t(
                     "artistProfileEditor.removeTagTooltip",
                     { tag },
                     `Remove tag ${tag}`,
                   )}
                 >
-                  <X class="w-3 h-3" />
-                </button>
+                  {#snippet icon()}<X class="w-3 h-3" />{/snippet}
+                </IconActionButton>
               </span>
             {/each}
           </div>
@@ -438,14 +440,14 @@
                     placeholder={platformInfo.placeholder}
                     class="w-full min-w-0"
                   />
-                  <button
-                    type="button"
+                  <IconActionButton
+                    variant="ghost"
+                    size="sm"
                     onclick={() => handleRemoveSocialLink(idx)}
-                    class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 rounded-md transition-colors shrink-0"
                     title={i18n.t("artistProfileEditor.removeLinkTooltip", {}, "Remove link")}
                   >
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
+                    {#snippet icon()}<Trash2 class="w-3.5 h-3.5" />{/snippet}
+                  </IconActionButton>
                 </div>
               </div>
             {/each}

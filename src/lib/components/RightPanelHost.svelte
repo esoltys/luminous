@@ -2,6 +2,7 @@
   import { cubicOut } from "svelte/easing";
   import { InfoIcon as Info } from "phosphor-svelte";
   import RightPanel from "./RightPanel.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import AreaPatternLayer from "./AreaPatternLayer.svelte";
   import { fly, slide } from "../utils/motion";
   import { i18n } from "../stores/i18n.svelte";
@@ -227,16 +228,16 @@
     >
       <path d={notchEdgePath} fill="none" stroke="var(--color-border)" stroke-width="2" />
     </svg>
-    <button
-      type="button"
+    <IconActionButton
+      variant="ghost"
+      size="sm"
       onclick={togglePin}
-      aria-label={i18n.t("topNav.pinRightPanel", {}, "Pin info sidebar")}
       title={i18n.t("topNav.pinRightPanel", {}, "Pin info sidebar")}
-      class="relative p-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+      class="relative"
     >
       <!-- Same glyph and size as the player bar's info button. -->
-      <Info class="w-5 h-5" />
-    </button>
+      {#snippet icon()}<Info class="w-5 h-5" />{/snippet}
+    </IconActionButton>
   </div>
 {/if}
 

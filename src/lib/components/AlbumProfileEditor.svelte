@@ -17,6 +17,7 @@
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import Input from "./Input.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
@@ -452,14 +453,14 @@
                   placeholder={platformInfo.placeholder}
                   class="w-full min-w-0"
                 />
-                <button
-                  type="button"
+                <IconActionButton
+                  variant="ghost"
+                  size="sm"
                   onclick={() => handleRemoveLink(idx)}
-                  class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 rounded-md transition-colors shrink-0 cursor-pointer"
                   title={i18n.t("albumProfileEditor.removeLinkTooltip", {}, "Remove link")}
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
+                  {#snippet icon()}<Trash2 class="w-3.5 h-3.5" />{/snippet}
+                </IconActionButton>
               </div>
             </div>
           {/each}

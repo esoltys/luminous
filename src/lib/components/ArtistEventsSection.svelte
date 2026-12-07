@@ -14,6 +14,7 @@
   import { fly } from "../utils/motion";
   import { cubicOut } from "svelte/easing";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
 
   interface Props {
     events: ArtistEvent[];
@@ -353,25 +354,25 @@
                 })}
               </span>
               <div class="flex items-center gap-1">
-                <button
-                  type="button"
+                <IconActionButton
+                  variant="ghost"
+                  size="sm"
                   disabled={page === 0}
                   onclick={prevPage}
-                  class="p-1 rounded hover:bg-brand-main/60 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed text-brand-text-secondary hover:text-brand-text-primary"
-                  aria-label={i18n.t("artistEvents.previousPage", {}, "Previous page")}
+                  title={i18n.t("artistEvents.previousPage", {}, "Previous page")}
                 >
-                  <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
-                </button>
+                  {#snippet icon()}<CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+                </IconActionButton>
                 <span class="text-[10px] font-mono px-1">{page + 1} / {totalPages}</span>
-                <button
-                  type="button"
+                <IconActionButton
+                  variant="ghost"
+                  size="sm"
                   disabled={page >= totalPages - 1}
                   onclick={nextPage}
-                  class="p-1 rounded hover:bg-brand-main/60 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-not-allowed text-brand-text-secondary hover:text-brand-text-primary"
-                  aria-label={i18n.t("artistEvents.nextPage", {}, "Next page")}
+                  title={i18n.t("artistEvents.nextPage", {}, "Next page")}
                 >
-                  <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
-                </button>
+                  {#snippet icon()}<CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+                </IconActionButton>
               </div>
             </div>
           {/if}
@@ -422,14 +423,14 @@
                       {/if}
                     </div>
                     {#if linkUrl}
-                      <button
-                        type="button"
+                      <IconActionButton
+                        variant="ghost"
+                        size="sm"
                         onclick={() => onOpenUrl?.(linkUrl)}
-                        class="text-brand-text-secondary hover:text-brand-text-primary shrink-0 cursor-pointer"
                         title={linkUrl}
                       >
-                        <ExternalLink class="w-3 h-3" />
-                      </button>
+                        {#snippet icon()}<ExternalLink class="w-3 h-3" />{/snippet}
+                      </IconActionButton>
                     {/if}
                   </div>
                 {/each}

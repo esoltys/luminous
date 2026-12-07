@@ -29,6 +29,7 @@
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import TopTenList from "./TopTenList.svelte";
   import PinnedRow from "./PinnedRow.svelte";
   import CardSection from "./CardSection.svelte";
@@ -555,16 +556,17 @@
             >
               {#snippet headerExtra()}
                 {#if discoverOnline}
-                  <button
-                    type="button"
+                  <IconActionButton
+                    variant="ghost"
+                    size="md"
                     onclick={() => loadDiscover(true)}
                     disabled={discoverLoading}
-                    class="p-1.5 rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors disabled:opacity-50"
                     title={i18n.t("discover.refresh", {}, "Refresh recommendations")}
-                    aria-label={i18n.t("discover.refresh", {}, "Refresh recommendations")}
                   >
-                    <RefreshCw class="w-4 h-4 {discoverLoading ? 'animate-spin' : ''}" />
-                  </button>
+                    {#snippet icon()}
+                      <RefreshCw class="w-4 h-4 {discoverLoading ? 'animate-spin' : ''}" />
+                    {/snippet}
+                  </IconActionButton>
                 {:else}
                   <span class="text-xs text-brand-text-secondary">
                     {i18n.t("discover.offlineCached", {}, "Offline (showing last results)")}

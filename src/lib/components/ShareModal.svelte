@@ -16,6 +16,7 @@
   import Minus from "./MinusIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import Toggle from "./Toggle.svelte";
   import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -1000,15 +1001,15 @@
 
     {#if entity.kind === "lyrics"}
       {#snippet lineStep(label: string, delta: number, disabled: boolean, Icon: typeof Plus)}
-        <button
+        <IconActionButton
+          variant="outlined"
+          size="sm"
           onclick={() => (lyricLineCount = lyricExcerpt.count + delta)}
           {disabled}
           title={label}
-          aria-label={label}
-          class="flex items-center justify-center w-7 h-7 rounded-full border border-brand-border text-brand-text-secondary hover:bg-brand-main hover:text-brand-text-primary transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:hover:bg-transparent"
         >
-          <Icon class="w-3.5 h-3.5" />
-        </button>
+          {#snippet icon()}<Icon class="w-3.5 h-3.5" />{/snippet}
+        </IconActionButton>
       {/snippet}
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between gap-3">
@@ -1085,26 +1086,30 @@
           <span class="text-xs font-semibold text-brand-text-secondary me-1">
             {i18n.t("shareModal.themeLabel")}
           </span>
-          <button
+          <IconActionButton
+            variant="outlined"
+            size="md"
+            pressed={theme === "dark"}
             onclick={() => (theme = "dark")}
             title={i18n.t("shareModal.themeDark")}
-            class="flex items-center justify-center w-8 h-8 rounded-full border transition-colors cursor-pointer {theme ===
-            'dark'
-              ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent'
-              : 'border-brand-border text-brand-text-secondary hover:bg-brand-main'}"
+            class={theme === "dark"
+              ? "!bg-brand-accent !text-brand-accent-contrast !border-brand-accent"
+              : ""}
           >
-            <Moon class="w-4 h-4" />
-          </button>
-          <button
+            {#snippet icon()}<Moon class="w-4 h-4" />{/snippet}
+          </IconActionButton>
+          <IconActionButton
+            variant="outlined"
+            size="md"
+            pressed={theme === "light"}
             onclick={() => (theme = "light")}
             title={i18n.t("shareModal.themeLight")}
-            class="flex items-center justify-center w-8 h-8 rounded-full border transition-colors cursor-pointer {theme ===
-            'light'
-              ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent'
-              : 'border-brand-border text-brand-text-secondary hover:bg-brand-main'}"
+            class={theme === "light"
+              ? "!bg-brand-accent !text-brand-accent-contrast !border-brand-accent"
+              : ""}
           >
-            <Sun class="w-4 h-4" />
-          </button>
+            {#snippet icon()}<Sun class="w-4 h-4" />{/snippet}
+          </IconActionButton>
         </div>
 
         {#if shuffleableCoverCount >= 2}

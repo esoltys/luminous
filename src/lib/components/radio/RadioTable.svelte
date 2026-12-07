@@ -28,6 +28,7 @@
     ArrowSquareOutIcon as ExternalLink,
   } from "phosphor-svelte";
   import { tick, type Snippet } from "svelte";
+  import IconActionButton from "../IconActionButton.svelte";
   import {
     focusRowWhenRendered,
     isFromInnerControl,
@@ -695,48 +696,48 @@
   {:else if col.key === "saved"}
     {@const isSaved = radioStore.isSaved(station.stationuuid)}
     <div class="flex items-center justify-center">
-      <button
-        type="button"
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         data-testid="radio-table-pin-btn"
         onclick={(e) => {
           e.stopPropagation();
           toggleSave(station);
         }}
-        aria-pressed={isSaved}
+        pressed={isSaved}
         title={isSaved ? i18n.t("radio.unsaveStation") : i18n.t("radio.saveStation")}
-        class="p-1.5 rounded-lg transition-colors {isSaved
-          ? 'text-brand-accent-text hover:bg-brand-accent/15'
-          : 'text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main/60'}"
       >
-        <Pin class="w-3.5 h-3.5" weight={isSaved ? "fill" : "regular"} />
-      </button>
+        {#snippet icon()}
+          <Pin class="w-3.5 h-3.5" weight={isSaved ? "fill" : "regular"} />
+        {/snippet}
+      </IconActionButton>
     </div>
   {:else if col.key === "actions"}
     <div class="flex items-center justify-center gap-1">
-      <button
-        type="button"
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         disabled={rowDisabled(row)}
         onclick={(e) => {
           e.stopPropagation();
           if (!rowDisabled(row)) onRowDoubleClick(row);
         }}
         title={i18n.t("radio.playStationMenu")}
-        class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-main/60 disabled:opacity-40"
       >
-        <Play class="w-3.5 h-3.5 fill-current" />
-      </button>
+        {#snippet icon()}<Play class="w-3.5 h-3.5 fill-current" />{/snippet}
+      </IconActionButton>
       {#if onRemoveFromPlaylist}
-        <button
-          type="button"
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={(e) => {
             e.stopPropagation();
             onRemoveFromPlaylist(row);
           }}
           title={i18n.t("playlists.removeFromPlaylist")}
-          class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main/60"
         >
-          <Trash2 class="w-3.5 h-3.5" />
-        </button>
+          {#snippet icon()}<Trash2 class="w-3.5 h-3.5" />{/snippet}
+        </IconActionButton>
       {/if}
     </div>
   {/if}
@@ -759,28 +760,28 @@
         {displayIndex + 1}
       </span>
     {/if}
-    <button
-      type="button"
+    <IconActionButton
+      variant="ghost"
+      size="sm"
       onclick={(e) => {
         e.stopPropagation();
         if (!disabled) onRowDoubleClick(row);
       }}
       {disabled}
-      aria-label={playing
-        ? i18n.t("radio.playingLabel", { name: row.station.name })
-        : i18n.t("radio.playStation", { name: row.station.name })}
       title={row.disabledTooltip ??
         (playing
           ? i18n.t("radio.playingLabel", { name: row.station.name })
           : i18n.t("radio.playStation", { name: row.station.name }))}
-      class="absolute flex items-center justify-center opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover transition-[opacity,color] duration-150 disabled:opacity-0 disabled:cursor-not-allowed"
+      class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:opacity-0"
     >
-      {#if playing && playerStore.state === "playing"}
-        <Pause class="w-3.5 h-3.5 fill-current" />
-      {:else}
-        <Play class="w-3.5 h-3.5 fill-current" />
-      {/if}
-    </button>
+      {#snippet icon()}
+        {#if playing && playerStore.state === "playing"}
+          <Pause class="w-3.5 h-3.5 fill-current" />
+        {:else}
+          <Play class="w-3.5 h-3.5 fill-current" />
+        {/if}
+      {/snippet}
+    </IconActionButton>
   </div>
 {/snippet}
 

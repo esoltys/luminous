@@ -9,6 +9,7 @@
   import { playerStore } from "../stores/player.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import {
     SlidersIcon as Sliders,
     PulseIcon as Activity,
@@ -694,18 +695,18 @@
             onselect={selectPreset}
           />
           {#if mode === "parametric"}
-            <button
-              bind:this={presetMenuButtonEl}
-              type="button"
+            <IconActionButton
+              bind:buttonEl={presetMenuButtonEl}
+              variant="ghost"
+              size="sm"
+              class="-me-2"
               onclick={togglePresetMenu}
-              aria-label={i18n.t("equalizer.presetActions")}
               title={i18n.t("equalizer.presetActions")}
-              aria-haspopup="menu"
-              aria-expanded={presetMenuPos !== null}
-              class="flex items-center justify-center w-6 h-6 -me-2 rounded-full text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-sidebar transition-colors shrink-0 cursor-pointer"
+              haspopup="menu"
+              expanded={presetMenuPos !== null}
             >
-              <MoreIcon class="w-4 h-4" />
-            </button>
+              {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+            </IconActionButton>
           {/if}
         </div>
 
