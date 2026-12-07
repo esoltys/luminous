@@ -1,8 +1,10 @@
 <script lang="ts">
+  import IconActionButton from "./IconActionButton.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import XIcon from "./XIcon.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { musicalAnalysisStore } from "../stores/musicalAnalysis.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
@@ -655,14 +657,17 @@
       class="p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-secondary flex items-center justify-between"
     >
       <span>{syncFeedback}</span>
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={() => {
           syncFeedback = null;
         }}
-        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ms-2"
+        title={i18n.t("common.close")}
+        class="ms-2"
       >
-        ✕
-      </button>
+        {#snippet icon()}<XIcon class="w-3.5 h-3.5" />{/snippet}
+      </IconActionButton>
     </div>
   {/if}
 
@@ -813,14 +818,17 @@
       class="p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-secondary flex items-center justify-between"
     >
       <span>{subsonicSyncFeedback}</span>
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={() => {
           subsonicSyncFeedback = null;
         }}
-        class="text-brand-text-secondary hover:text-brand-text-primary font-bold ms-2"
+        title={i18n.t("common.close")}
+        class="ms-2"
       >
-        ✕
-      </button>
+        {#snippet icon()}<XIcon class="w-3.5 h-3.5" />{/snippet}
+      </IconActionButton>
     </div>
   {/if}
 

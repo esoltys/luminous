@@ -1,6 +1,7 @@
 <!--
   @component
-  A square, icon-only button for toolbars and row actions. `title` is required: it is the button's accessible name and its tooltip, since there is no visible text.
+  An icon-only button for toolbars and row actions. `title` is required: it is the button's accessible name and its tooltip, since there is no visible text.
+  `variant` picks a bordered circle ("outlined") or a borderless "ghost"; `size` is 24 / 32 / 40px. `pressed` makes it a toggle (`aria-pressed`).
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -9,6 +10,10 @@
     onclick: (e: MouseEvent) => void;
     disabled?: boolean;
     title: string;
+    variant?: "outlined" | "ghost";
+    size?: "sm" | "md" | "lg";
+    /** Present for toggles: rendered as `aria-pressed`. Leave undefined for plain actions. */
+    pressed?: boolean;
     icon: Snippet;
     class?: string;
     buttonEl?: HTMLButtonElement;
@@ -18,10 +23,20 @@
     onclick,
     disabled = false,
     title,
+    variant = "outlined",
+    size = "lg",
+    pressed,
     icon,
     class: extraClass = "",
     buttonEl = $bindable(),
   }: Props = $props();
+
+  const SIZES = { sm: "w-6 h-6", md: "w-8 h-8", lg: "w-10 h-10" } as const;
+  const VARIANTS = {
+    outlined:
+      "bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary shadow-xs",
+    ghost: "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10",
+  } as const;
 </script>
 
 <button
@@ -29,7 +44,13 @@
   {onclick}
   {disabled}
   {title}
-  class="flex items-center justify-center w-10 h-10 rounded-full bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer {extraClass}"
+  aria-label={title}
+  aria-pressed={pressed}
+  class="flex items-center justify-center shrink-0 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer {SIZES[
+    size
+  ]} {VARIANTS[variant]} {pressed && variant === 'ghost'
+    ? 'text-brand-accent-text'
+    : ''} {extraClass}"
 >
   {@render icon()}
 </button>

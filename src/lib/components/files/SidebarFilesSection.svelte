@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "../IconActionButton.svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import { EjectIcon, FoldersIcon, StopIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
@@ -181,23 +182,24 @@
             </span>
           </button>
           {#if fraction === null}
-            <button
+            <IconActionButton
+              variant="ghost"
+              size="sm"
               onclick={() => devicesStore.eject(device.id)}
-              class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
               title={i18n.t("devices.ejectNamed", { device: name })}
-              aria-label={i18n.t("devices.ejectNamed", { device: name })}
             >
-              <EjectIcon class="w-3.5 h-3.5" />
-            </button>
+              {#snippet icon()}<EjectIcon class="w-3.5 h-3.5" />{/snippet}
+            </IconActionButton>
           {:else}
-            <button
+            <IconActionButton
+              variant="ghost"
+              size="sm"
               onclick={() => devicesStore.stopSync(device.id)}
-              class="w-6 h-6 shrink-0 flex items-center justify-center rounded-md text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
               title={i18n.t("devices.stopSyncNamed", { device: name })}
-              aria-label={i18n.t("devices.stopSyncNamed", { device: name })}
+              class="text-brand-text-primary"
             >
-              <StopIcon weight="fill" class="w-3.5 h-3.5" />
-            </button>
+              {#snippet icon()}<StopIcon weight="fill" class="w-3.5 h-3.5" />{/snippet}
+            </IconActionButton>
           {/if}
         </div>
       {/each}

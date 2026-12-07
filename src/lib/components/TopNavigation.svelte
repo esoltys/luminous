@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "./IconActionButton.svelte";
   import {
     ListIcon as Menu,
     CaretLeftIcon as ChevronLeft,
@@ -504,14 +505,14 @@
           >
             {i18n.plural("topNav.tracksCount", collectionStore.searchResults.length)}
           </span>
-          <button
-            type="button"
+          <IconActionButton
+            variant="ghost"
+            size="sm"
             onclick={clearSearch}
-            class="p-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors flex-shrink-0 font-bold leading-none text-sm"
             title={i18n.t("topNav.clearSearch")}
           >
-            ✕
-          </button>
+            {#snippet icon()}<X class="w-3.5 h-3.5" />{/snippet}
+          </IconActionButton>
         {/if}
       </form>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "../IconActionButton.svelte";
   import { cubicOut } from "svelte/easing";
   import { CaretDownIcon } from "phosphor-svelte";
   import { fly } from "../../utils/motion";
@@ -89,14 +90,14 @@
         <Button size="sm" onclick={() => devicesStore.stopSync(device.id)}>
           {i18n.t("devices.stopSync")}
         </Button>
-        <button
-          class="w-8 h-8 flex items-center justify-center rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 transition-colors"
+        <IconActionButton
+          variant="ghost"
+          size="md"
           onclick={() => (devicesStore.drawerHidden = true)}
           title={i18n.t("devices.hideProgress")}
-          aria-label={i18n.t("devices.hideProgress")}
         >
-          <CaretDownIcon class="w-4 h-4" />
-        </button>
+          {#snippet icon()}<CaretDownIcon class="w-4 h-4" />{/snippet}
+        </IconActionButton>
       </div>
     </div>
     <div class="h-1.5 rounded-full bg-brand-border/40 overflow-hidden" aria-hidden="true">

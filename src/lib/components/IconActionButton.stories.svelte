@@ -21,3 +21,20 @@
 
 <Story name="Default" />
 <Story name="Disabled" args={{ disabled: true }} />
+<Story name="Ghost" args={{ variant: "ghost" }} />
+<Story name="Sizes">
+  {#snippet template()}
+    <div class="flex items-center gap-4">
+      {#each ["sm", "md", "lg"] as const as size (size)}
+        <IconActionButton onclick={() => {}} title="Edit album ({size})" {size}>
+          {#snippet icon()}<PencilSimpleIcon class="w-4 h-4" />{/snippet}
+        </IconActionButton>
+        <IconActionButton onclick={() => {}} title="Edit album ({size})" {size} variant="ghost">
+          {#snippet icon()}<PencilSimpleIcon class="w-4 h-4" />{/snippet}
+        </IconActionButton>
+      {/each}
+    </div>
+  {/snippet}
+</Story>
+<Story name="Pressed" args={{ variant: "ghost", pressed: true, title: "Pin" }} />
+<Story name="Pressed outlined" args={{ pressed: true, title: "Pin" }} />

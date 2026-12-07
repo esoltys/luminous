@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IconActionButton from "./IconActionButton.svelte";
   import { ArrowSquareOutIcon as ExternalLink, CompassIcon as Compass } from "phosphor-svelte";
   import CloseIcon from "./XIcon.svelte";
   import DiscoverFeedbackButtons from "./DiscoverFeedbackButtons.svelte";
@@ -81,15 +82,15 @@
         <h3 class="text-sm font-semibold text-brand-text-primary leading-snug line-clamp-2">
           {item.artist_name}
         </h3>
-        <button
-          type="button"
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={() => onFeedback(item, "not_interested")}
-          class="p-[5px] -me-[5px] -mt-[5px] rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10 transition-colors shrink-0"
           title={i18n.t("discover.notInterested", {}, "Not interested")}
-          aria-label={i18n.t("discover.notInterested", {}, "Not interested")}
+          class="-me-1 -mt-1"
         >
-          <CloseIcon class="w-3.5 h-3.5" />
-        </button>
+          {#snippet icon()}<CloseIcon class="w-3.5 h-3.5" />{/snippet}
+        </IconActionButton>
       </div>
       {#if reasonText}
         <p
