@@ -119,8 +119,9 @@
     // listener. Handling it here too would double-fire on every press (this
     // handler exits, then the still-bubbling event reaches the global one,
     // which sees the just-cleared isMiniplayer flag and re-enters) — so only
-    // Escape, which has no global handler, belongs here.
-    // Window-level, so yield to an inner popover or menu that already used the key.
+    // Escape, which has no global handler, belongs here. This listens on the window (so
+    // Escape works wherever focus is), hence it yields to an inner popover or menu that
+    // already used the key.
     if (e.key === "Escape" && !e.defaultPrevented) {
       e.preventDefault();
       windowLayoutStore.exitMiniplayerMode();
