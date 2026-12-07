@@ -196,7 +196,7 @@
               size="sm"
               onclick={() => devicesStore.stopSync(device.id)}
               title={i18n.t("devices.stopSyncNamed", { device: name })}
-              class="text-brand-text-primary"
+              class="text-brand-text-primary!"
             >
               {#snippet icon()}<StopIcon weight="fill" class="w-3.5 h-3.5" />{/snippet}
             </IconActionButton>

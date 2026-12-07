@@ -259,7 +259,7 @@
               size="sm"
               onclick={saveRename}
               title={i18n.t("common.save")}
-              class="text-brand-accent-text"
+              class="text-brand-accent-text!"
             >
               {#snippet icon()}<CheckIcon class="w-5 h-5" />{/snippet}
             </IconActionButton>
