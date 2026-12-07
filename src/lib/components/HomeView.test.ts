@@ -7,7 +7,7 @@ import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { MixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress } from "../types";
+import type { MixSummary, HomeItem, AlbumItem, TopAlbumItem, ScanProgress, Song } from "../types";
 
 function makeAlbum(overrides: Partial<AlbumItem> = {}): AlbumItem {
   return {
@@ -413,5 +413,40 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("Monster")).toBeInTheDocument();
       expect(screen.getByText("1994 (2000)")).toBeInTheDocument();
     });
+  });
+
+  it("opens a Mix when clicking its card button (#2669)", async () => {
+    navigationStore.selectedMixKey = null;
+    mockMixes = [
+      {
+        key: "on_repeat",
+        kind: { type: "on_repeat" },
+        seedArtists: [],
+        songCount: 15,
+        coverSongs: [
+          {
+            id: 1,
+            title: "A",
+            art_embedded: false,
+            art_automatic: "a.jpg",
+            art_manual: null,
+          } as Song,
+          {
+            id: 2,
+            title: "B",
+            art_embedded: false,
+            art_automatic: "b.jpg",
+            art_manual: null,
+          } as Song,
+        ],
+        updated: 1_700_000_000,
+      },
+    ];
+
+    render(HomeView);
+    const mixButton = await screen.findByRole("button", { name: /^On Repeat/ });
+    await fireEvent.click(mixButton);
+
+    expect(navigationStore.selectedMixKey).toBe("on_repeat");
   });
 });

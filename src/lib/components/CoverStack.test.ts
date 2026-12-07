@@ -42,6 +42,12 @@ describe("CoverStack.svelte", () => {
     expect(item.className).not.toContain("group-hover:scale-105");
   });
 
+  it("isolates its stacking context so internal cover z-indexes stay scoped (#2669)", () => {
+    const { container } = render(CoverStack, { props: { covers: mockCovers } });
+    const rootDiv = container.firstElementChild as HTMLElement;
+    expect(rootDiv.className).toContain("isolate");
+  });
+
   it("centers content by default when direction is right", () => {
     const { container } = render(CoverStack, {
       props: { covers: mockCovers, direction: "right" },
