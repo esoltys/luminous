@@ -1,6 +1,5 @@
 <script lang="ts">
   import { ListPlusIcon as ListPlus, RadioIcon as Radio, PlaylistIcon } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -127,32 +126,16 @@
 
 {#if showNewPlaylistModal}
   <Modal
+    title={i18n.t("playlists.newPlaylistModalTitle", {}, "New Playlist")}
     onClose={() => {
       showNewPlaylistModal = false;
       onClose();
     }}
     maxWidth="max-w-sm"
   >
-    <div
-      class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-    >
-      <div class="flex items-center gap-2">
-        <ListPlus class="w-4 h-4 text-brand-accent-text" />
-        <h3 class="text-sm font-bold">
-          {i18n.t("playlists.newPlaylistModalTitle", {}, "New Playlist")}
-        </h3>
-      </div>
-      <button
-        type="button"
-        onclick={() => {
-          showNewPlaylistModal = false;
-          onClose();
-        }}
-        class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-      >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
+    {#snippet icon()}
+      <ListPlus class="w-4 h-4 text-brand-accent-text" />
+    {/snippet}
 
     <div class="p-6 flex flex-col gap-4">
       <label class="text-xs text-brand-text-secondary font-medium" for="new-playlist-submenu-input">

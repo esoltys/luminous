@@ -3,7 +3,6 @@
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
-  import X from "./XIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -46,24 +45,14 @@
   }
 </script>
 
-<Modal {onClose} maxWidth="max-w-sm">
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <CustomPlaylistIcon class="w-4 h-4 text-brand-accent-text" />
-      <h3 class="text-sm font-bold text-brand-text-primary">
-        {i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as Custom Playlist")}
-      </h3>
-    </div>
-    <button
-      type="button"
-      onclick={onClose}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal
+  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as Custom Playlist")}
+  {onClose}
+  maxWidth="max-w-sm"
+>
+  {#snippet icon()}
+    <CustomPlaylistIcon class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <form
     onsubmit={(e) => {

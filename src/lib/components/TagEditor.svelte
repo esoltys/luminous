@@ -14,7 +14,6 @@
     BroomIcon as Broom,
     ProhibitIcon as Prohibit,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import SongRating from "./SongRating.svelte";
@@ -640,8 +639,6 @@
   onMount(loadMetadata);
 
   function handleKeydown(e: KeyboardEvent) {
-    // Keys pressed in the clean-up dialog stacked on top belong to it.
-    if (showTagCleanup) return;
     if (e.key === "Enter") {
       const target = e.target as HTMLElement;
       if (target.tagName === "BUTTON" || target.tagName === "TEXTAREA") return;
@@ -653,26 +650,14 @@
 </script>
 
 <Modal
-  onClose={() => {
-    if (!showTagCleanup) onClose();
-  }}
+  title={i18n.t("tagEditor.title")}
+  {onClose}
+  closeDisabled={isSaving}
   onKeydown={handleKeydown}
 >
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <Sliders class="w-4 h-4 text-brand-accent-text" />
-      <h3 class="text-sm font-bold">{i18n.t("tagEditor.title")}</h3>
-    </div>
-    <button
-      onclick={onClose}
-      disabled={isSaving}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors disabled:opacity-50"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+  {#snippet icon()}
+    <Sliders class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="flex-1 overflow-y-auto p-6 max-h-[calc(100vh-200px)]">
     {#if isLoading}

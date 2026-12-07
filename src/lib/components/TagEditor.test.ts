@@ -683,7 +683,7 @@ describe("TagEditor.svelte", () => {
     // Close the sub-dialog via its close button
     await findByText("No tag clutter found.");
     const closeButtons = getAllByRole("button", { name: "Close" });
-    await fireEvent.click(closeButtons[0]);
+    await fireEvent.click(closeButtons[closeButtons.length - 1]);
 
     await waitFor(() => {
       expect(historyCallCount).toBe(2);

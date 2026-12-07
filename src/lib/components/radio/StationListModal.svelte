@@ -127,31 +127,19 @@
     "w-full ps-2.5 pe-8 py-2 rounded-lg bg-brand-main border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary focus:outline-none focus:border-brand-accent";
 </script>
 
-<Modal {onClose} maxWidth="max-w-xl" ariaLabelledby="station-list-modal-title">
+<Modal
+  {onClose}
+  maxWidth="max-w-xl"
+  title={editing ? i18n.t("radio.editStationList") : i18n.t("radio.newSmartStationList")}
+>
+  {#snippet icon()}
+    <Radio class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
   <form
     onsubmit={handleSubmit}
     data-testid="station-list-modal"
     class="w-full max-h-[85vh] flex flex-col overflow-hidden"
   >
-    <div
-      class="flex items-center justify-between px-5 py-4 border-b border-brand-border/60 bg-brand-main/50"
-    >
-      <div class="flex items-center gap-2.5">
-        <Radio class="w-5 h-5 text-brand-accent-text" />
-        <h2 id="station-list-modal-title" class="text-base font-semibold text-brand-text-primary">
-          {editing ? i18n.t("radio.editStationList") : i18n.t("radio.newSmartStationList")}
-        </h2>
-      </div>
-      <button
-        type="button"
-        onclick={onClose}
-        aria-label={i18n.t("common.close")}
-        class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main"
-      >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
-
     <div class="flex-1 overflow-y-auto p-5 space-y-5">
       <!-- Name -->
       <div class="space-y-1.5">
