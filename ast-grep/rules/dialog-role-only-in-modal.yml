@@ -1,0 +1,18 @@
+id: dialog-role-only-in-modal
+language: html
+severity: error
+message: A dialog must use `Modal` (or `Popover` for a non-modal anchored panel), not a hand-rolled `role="dialog"` element.
+note: |
+  Issue #2625: Modal owns the portal, dimmed scrim, dock clearance, focus
+  restoration, and top-most-only Escape stacking. If a dialog needs a new
+  size or header option, add a prop to Modal rather than re-implementing
+  the dialog shell.
+files:
+  - "**/*.svelte"
+ignores:
+  - "**/Modal.svelte"
+  - "**/Popover.svelte"
+  - "**/WalkthroughOverlay.svelte"
+rule:
+  kind: attribute
+  regex: ^role=["']dialog["']

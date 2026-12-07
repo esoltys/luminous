@@ -1,0 +1,8 @@
+id: dialog-role-only-in-modal
+valid:
+  - '<Modal title="Edit" {onClose}><p>Body</p></Modal>'
+  - "<Popover {open} {anchor} {onClose}><p>Body</p></Popover>"
+  - '<div role="presentation"></div>'
+invalid:
+  - '<div role="dialog" aria-modal="true"></div>'
+  - '<div role=''dialog'' aria-labelledby="title"></div>'
