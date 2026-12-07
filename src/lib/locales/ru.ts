@@ -2711,6 +2711,7 @@ export const ru = {
     aliasesEmpty: "Псевдонимов пока нет.",
     removeAliasBtn: "Удалить псевдоним",
     aliasToMenu: "Псевдоним для…",
+    moveUnderMenu: "Переместить в…",
     manageAliases: "Управление псевдонимами",
     aliasesIncluded: "Включает псевдонимы",
     aliasReadAs: "Читается как",

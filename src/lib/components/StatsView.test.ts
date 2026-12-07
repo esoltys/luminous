@@ -124,30 +124,30 @@ describe("StatsView.svelte", () => {
 
   it("navigates to the artist detail page when a Top Artists row is clicked", async () => {
     navigationStore.selectedArtistName = null;
-    const { getAllByText } = render(StatsView);
+    const { getAllByText, getAllByRole } = render(StatsView);
     await waitFor(() => expect(getAllByText("Artist A").length).toBeGreaterThan(0));
 
-    await fireEvent.click(getAllByText("Artist A")[0].closest('[role="button"]')!);
+    await fireEvent.click(getAllByRole("button", { name: /^Artist A/ })[0]);
 
     expect(navigationStore.selectedArtistName).toBe("Artist A");
   });
 
   it("navigates to the album detail page when a Top Albums row is clicked", async () => {
     navigationStore.selectedAlbumName = null;
-    const { getByText } = render(StatsView);
+    const { getByText, getAllByRole } = render(StatsView);
     await waitFor(() => expect(getByText("Album A")).toBeInTheDocument());
 
-    await fireEvent.click(getByText("Album A").closest('[role="button"]')!);
+    await fireEvent.click(getAllByRole("button", { name: /^Album A/ })[0]);
 
     expect(navigationStore.selectedAlbumName).toBe("Album A");
   });
 
   it("navigates to the song's album when a Top Songs row is clicked", async () => {
     navigationStore.selectedAlbumName = null;
-    const { getByText } = render(StatsView);
+    const { getByText, getAllByRole } = render(StatsView);
     await waitFor(() => expect(getByText("Song A")).toBeInTheDocument());
 
-    await fireEvent.click(getByText("Song A").closest('[role="button"]')!);
+    await fireEvent.click(getAllByRole("button", { name: /^Song A/ })[0]);
 
     expect(navigationStore.selectedAlbumName).toBe("Album A");
   });

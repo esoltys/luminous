@@ -41,17 +41,17 @@ describe("PinnedSongRowCard", () => {
     expect(getByText("Unknown Artist")).toBeInTheDocument();
   });
 
-  it("opens on click and Enter, and forwards the context menu", async () => {
+  it("opens on click and forwards the context menu", async () => {
     const onclick = vi.fn();
     const oncontextmenu = vi.fn();
     const { getByRole } = render(PinnedSongRowCard, { song, onclick, oncontextmenu });
+    // A real button, so Enter and Space activate it natively (a click event).
     const row = getByRole("button");
 
     await fireEvent.click(row);
-    await fireEvent.keyDown(row, { key: "Enter" });
     await fireEvent.contextMenu(row);
 
-    expect(onclick).toHaveBeenCalledTimes(2);
+    expect(onclick).toHaveBeenCalledOnce();
     expect(oncontextmenu).toHaveBeenCalledOnce();
   });
 });

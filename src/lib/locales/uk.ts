@@ -2700,6 +2700,7 @@ export const uk = {
     aliasesEmpty: "Псевдонімів ще немає.",
     removeAliasBtn: "Видалити псевдонім",
     aliasToMenu: "Псевдонім для…",
+    moveUnderMenu: "Перемістити до…",
     manageAliases: "Керування псевдонімами",
     aliasesIncluded: "Включає псевдоніми",
     aliasReadAs: "Читається як",

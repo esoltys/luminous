@@ -9,6 +9,7 @@
     PauseIcon as Pause,
   } from "phosphor-svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
+  import CardShell from "../CardShell.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../../utils/cardAppearance";
@@ -40,30 +41,28 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<div
+<CardShell
   data-testid="radio-station-card"
   data-station-uuid={station.stationuuid}
+  label={playing
+    ? i18n.t("radio.playingLabel", { name: station.name })
+    : i18n.t("radio.playStation", { name: station.name })}
+  disabled={!station.playable}
+  onclick={() => onPlay(station)}
   oncontextmenu={(e) => {
     // Stop here so a wrapper that has its own menu (Home's pinned row) doesn't open a second one.
     e.preventDefault();
     e.stopPropagation();
     menu = { x: e.clientX, y: e.clientY };
   }}
-  class="w-full flex flex-col group relative select-none {plain
+  class="w-full flex flex-col select-none {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-b-xl overflow-hidden'}"
 >
-  <button
-    type="button"
-    disabled={!station.playable}
-    onclick={() => onPlay(station)}
-    aria-label={playing
-      ? i18n.t("radio.playingLabel", { name: station.name })
-      : i18n.t("radio.playStation", { name: station.name })}
+  <div
     class="aspect-square bg-brand-main flex items-center justify-center text-brand-accent-text relative overflow-hidden w-full {plain
       ? PLAIN_TILE_COVER
-      : ''} {station.playable ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}"
+      : ''} {station.playable ? '' : 'opacity-60'}"
   >
     {#if artworkUrl && !artFailed}
       <img
@@ -83,7 +82,7 @@
       <span
         class="absolute inset-0 flex items-center justify-center bg-brand-sidebar/65 text-brand-text-primary transition-opacity duration-150 {playing
           ? 'opacity-100'
-          : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}"
+          : 'opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100'}"
       >
         <span
           class="w-11 h-11 rounded-full bg-brand-accent text-brand-accent-contrast flex items-center justify-center shadow-lg"
@@ -100,17 +99,14 @@
     {#if plain}
       <div class={PLAIN_TILE_RING}></div>
     {/if}
-  </button>
+  </div>
 
   <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
-    <button
-      type="button"
-      disabled={!station.playable}
-      onclick={() => onPlay(station)}
+    <p
       class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0"
     >
       {station.name || i18n.t("radio.unnamedStation")}
-    </button>
+    </p>
 
     {#if formatLabel}
       <p class="mt-0.5 text-xs text-brand-text-secondary font-medium truncate">
@@ -124,7 +120,7 @@
       class="absolute inset-0 rounded-b-xl ring-2 ring-inset ring-transparent group-hover:ring-brand-accent transition-[box-shadow] duration-200 pointer-events-none"
     ></div>
   {/if}
-</div>
+</CardShell>
 
 {#if menu}
   <RadioStationContextMenu

@@ -232,7 +232,8 @@ describe("CollectionView.svelte", () => {
       prefs.artistsViewMode = mode;
       const { getByText, queryByText, findByText } = render(CollectionView);
 
-      const card = getByText("Band A").closest('[role="button"]')!;
+      // The shell listens for the context menu on the whole card, so the name is a fair target.
+      const card = getByText("Band A");
       await fireEvent.contextMenu(card);
 
       expect(getByText("Play Artist")).toBeInTheDocument();

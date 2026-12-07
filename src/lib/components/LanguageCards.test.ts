@@ -30,14 +30,14 @@ describe("LanguageCards.svelte", () => {
 
   it("calls onOpenLanguage when clicked", async () => {
     const onOpenLanguage = vi.fn();
-    const { getByText } = render(LanguageCards, {
+    const { getByRole } = render(LanguageCards, {
       props: {
         languages: mockLanguages,
         onOpenLanguage,
       },
     });
 
-    await fireEvent.click(getByText("Danish"));
+    await fireEvent.click(getByRole("button", { name: /^Danish/ }));
     expect(onOpenLanguage).toHaveBeenCalledWith("da");
   });
 });

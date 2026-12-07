@@ -8,6 +8,7 @@
   import CoverStack, { type CoverItem } from "./CoverStack.svelte";
   import { albumToCoverItem } from "../utils/covers";
   import LinkButton from "./LinkButton.svelte";
+  import CardShell from "./CardShell.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
@@ -44,6 +45,15 @@
     currentRating = album.rating;
   });
 
+  const cardLabel = $derived(
+    [
+      album.album || i18n.t("collection.unknownAlbum"),
+      showArtist ? album.artist || i18n.t("collection.variousArtists") : "",
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
+
   function openAlbum() {
     if (album.album_key) {
       navigationStore.viewAlbum(album.album || "", undefined, album.album_key);
@@ -69,13 +79,12 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<div
+<CardShell
+  label={cardLabel}
   onclick={handleCardClick}
   ondblclick={handleCardDblClick}
-  oncontextmenu={(e) => customContextMenu?.(e)}
-  class="{widthClass} flex flex-col group relative select-none {plain
+  oncontextmenu={customContextMenu}
+  class="{widthClass} flex flex-col select-none {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-b-xl overflow-hidden'}"
 >
@@ -105,7 +114,7 @@
         e.stopPropagation();
         openAlbum();
       }}
-      class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
+      class="relative z-10 font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
       title={i18n.t("collection.filterByAlbum", {
         album: album.album || i18n.t("collection.unknownAlbum"),
       })}
@@ -120,7 +129,7 @@
               e.stopPropagation();
               navigationStore.viewArtist(album.artist || "");
             }}
-            class="text-xs text-brand-text-secondary truncate min-w-0 font-medium"
+            class="relative z-10 text-xs text-brand-text-secondary truncate min-w-0 font-medium"
             title={i18n.t("collection.filterByArtist", { artist: album.artist })}
           >
             {album.artist}
@@ -143,4 +152,4 @@
       class="absolute inset-0 rounded-b-xl ring-2 ring-inset ring-transparent group-hover:ring-brand-accent transition-[box-shadow] duration-200 pointer-events-none"
     ></div>
   {/if}
-</div>
+</CardShell>

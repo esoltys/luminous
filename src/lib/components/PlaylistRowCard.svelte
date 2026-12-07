@@ -7,6 +7,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
+  import CardShell from "./CardShell.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     formatPlaylistItemCount,
@@ -39,9 +40,12 @@
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<div onclick={onClick} {oncontextmenu} class={rowClasses(appearance)}>
+<CardShell
+  label={[cardTitle, subtitleLabel].filter(Boolean).join(", ")}
+  onclick={() => onClick()}
+  {oncontextmenu}
+  class={rowClasses(appearance)}
+>
   <div
     class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {getPlaylistCardTheme(
       themeKind,
@@ -65,4 +69,4 @@
     </p>
     <p class="text-xs text-brand-text-secondary truncate">{updatedLabel}</p>
   </div>
-</div>
+</CardShell>

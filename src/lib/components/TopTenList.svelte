@@ -21,6 +21,7 @@
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { CaretRightIcon as ChevronRight, ShareNetworkIcon as Share } from "phosphor-svelte";
+  import CardShell from "./CardShell.svelte";
   import { rowListGap, useCardAppearance } from "../utils/cardAppearance";
 
   const appearance = useCardAppearance();
@@ -380,21 +381,11 @@
               onclick={() => openItem(item)}
             />
           {:else if kind === "song"}
-            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2639 -->
-            <div
-              role="button"
-              tabindex="0"
+            <CardShell
+              label={[item.label, item.secondary || secondaryFallback].filter(Boolean).join(", ")}
               onclick={() => openItem(item)}
               oncontextmenu={(e) => handleContextMenu(e, item)}
-              onkeydown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openItem(item);
-                }
-              }}
-              class="group flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none cursor-pointer w-full relative overflow-hidden"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none w-full overflow-hidden"
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
@@ -404,7 +395,7 @@
                 ></div>
               {/if}
 
-              <div class="relative z-10 shrink-0 overflow-hidden">
+              <div class="relative z-[1] shrink-0 overflow-hidden">
                 <CoverArt
                   songId={item.song_id ?? undefined}
                   artEmbedded={item.art_embedded}
@@ -417,7 +408,7 @@
                 {/if}
               </div>
 
-              <div class="relative z-10 min-w-0 flex-1 flex flex-col gap-0.5">
+              <div class="relative z-[1] min-w-0 flex-1 flex flex-col gap-0.5">
                 <div class="flex items-center justify-between gap-2">
                   <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
                     {item.label}
@@ -434,7 +425,7 @@
                   <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
                     {item.secondary || secondaryFallback || ""}
                   </p>
-                  <span class="shrink-0" onclick={(e) => e.stopPropagation()}>
+                  <span class="relative z-10 shrink-0">
                     <SongRating
                       rating={getItemRating(item)}
                       loved={getItemLoved(item)}
@@ -445,23 +436,13 @@
                   </span>
                 </div>
               </div>
-            </div>
+            </CardShell>
           {:else}
             <!-- genre -->
-            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-            <!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2639 -->
-            <div
-              role="button"
-              tabindex="0"
+            <CardShell
+              label={[item.label, item.secondary || secondaryFallback].filter(Boolean).join(", ")}
               onclick={() => openItem(item)}
-              onkeydown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openItem(item);
-                }
-              }}
-              class="group flex items-center min-h-[66px] px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none cursor-pointer w-full relative overflow-hidden"
+              class="flex items-center min-h-[66px] px-3 py-2.5 rounded-lg bg-brand-sidebar border border-brand-border/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 select-none w-full overflow-hidden"
             >
               {#if showAccentBars && itemPercent > 0}
                 <div
@@ -471,7 +452,7 @@
                 ></div>
               {/if}
 
-              <div class="relative z-10 min-w-0 flex-1 flex flex-col gap-0.5">
+              <div class="relative z-[1] min-w-0 flex-1 flex flex-col gap-0.5">
                 <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
                   {item.label}
                 </p>
@@ -481,7 +462,7 @@
                   </p>
                 {/if}
               </div>
-            </div>
+            </CardShell>
           {/if}
         </div>
 

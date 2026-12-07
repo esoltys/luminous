@@ -1,5 +1,6 @@
 <script lang="ts">
   import { TranslateIcon as Translate } from "phosphor-svelte";
+  import CardShell from "./CardShell.svelte";
   import { tagsStore } from "../stores/tags.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { getLanguageDisplayName } from "../utils/language";
@@ -42,11 +43,10 @@
 >
   {#each sortedLanguages as item (item.code)}
     {@const displayName = getLanguageDisplayName(item.code)}
-    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-    <div
+    <CardShell
+      label={`${displayName}, ${i18n.plural("playlists.songsCount", item.song_count)}`}
       onclick={() => onOpenLanguage(item.code)}
-      class="group rounded-lg bg-brand-sidebar border border-brand-border/60 hover:border-brand-accent/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 cursor-pointer overflow-hidden select-none"
+      class="rounded-lg bg-brand-sidebar border border-brand-border/60 hover:border-brand-accent/60 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200 overflow-hidden select-none"
     >
       {#if compact}
         <div class="flex items-center gap-3 px-3 py-2.5">
@@ -109,6 +109,6 @@
           </div>
         </div>
       {/if}
-    </div>
+    </CardShell>
   {/each}
 </div>

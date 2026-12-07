@@ -13,6 +13,7 @@
   import { startPointerDrag, type PointerDragHandle } from "../utils/pointerDrag";
   import { themeStore } from "../stores/theme.svelte";
   import { isLightColor } from "../utils/colorUtils";
+  import CardShell from "./CardShell.svelte";
   import GenreContextMenu from "./GenreContextMenu.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import ColorPicker from "./ColorPicker.svelte";
@@ -93,6 +94,14 @@
   function openContextMenu(e: MouseEvent, name: string, isRoot: boolean) {
     e.preventDefault();
     contextMenuTarget = { x: e.clientX, y: e.clientY, name, isRoot };
+  }
+
+  /** Cards a tag can move under: every other top-level card, minus the card it already sits in. */
+  function moveTargetsFor(name: string, isRoot: boolean): string[] {
+    const parent = isRoot
+      ? null
+      : sortedHierarchy.find((g) => g.children.some((c) => c.name === name))?.name;
+    return sortedHierarchy.map((g) => g.name).filter((n) => n !== name && n !== parent);
   }
 
   function startRename(name: string) {
@@ -249,17 +258,6 @@
     }
   }
 
-  /** Clicking anywhere on a card other than a sub-genre chip (or one of the
-   * header's own controls) opens the card's drill-down — matches the
-   * inner name/count button's action, just extended to the whole card so
-   * users don't have to aim for that one small area. */
-  function handleCardClick(e: MouseEvent, name: string) {
-    const target = e.target as HTMLElement;
-    if (target.closest("[data-chip-key], [data-color-swatch-for]")) return;
-    if (target.tagName === "INPUT") return;
-    onOpenMainTag(name);
-  }
-
   let dropApplies = $derived(
     draggedCard
       ? cardDropApplies(draggedCard, dropTarget)
@@ -316,12 +314,9 @@
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
       dropTarget.group === group.name &&
       (draggedChip || draggedCard)}
-    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
     <div
       data-card-name={group.name}
-      onclick={(e) => handleCardClick(e, group.name)}
-      class="rounded-lg bg-brand-sidebar border-2 overflow-hidden transition-[opacity,box-shadow,border-color,transform] cursor-pointer {draggedCard ===
+      class="relative rounded-lg bg-brand-sidebar border-2 overflow-hidden transition-[opacity,box-shadow,border-color,transform] {draggedCard ===
       group.name
         ? 'opacity-40'
         : ''} {cardHighlighted
@@ -329,19 +324,18 @@
         : ''}"
       style={cardHighlighted ? "" : `border-color: ${genreColorHsl(group.color_index)}`}
     >
-      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
       <div
         data-card-header={group.name}
-        oncontextmenu={(e) => openContextMenu(e, group.name, true)}
         class="flex items-center gap-2 px-3 py-2.5 transition-colors {dropTarget?.kind ===
           'header' && dropTarget.group === group.name
           ? 'bg-brand-accent/25'
           : ''}"
       >
-        <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
+        <!-- Pointer-only by design: the keyboard alternative is "Move under…" in the context menu. -->
         <span
+          role="presentation"
           onpointerdown={(e) => handleCardPointerDown(e, group.name)}
-          class="shrink-0 touch-none genre-drag-handle {draggedCard === group.name
+          class="relative z-10 shrink-0 touch-none genre-drag-handle {draggedCard === group.name
             ? 'is-dragging'
             : ''} text-brand-text-secondary hover:text-brand-text-secondary"
           title={i18n.t(
@@ -352,7 +346,7 @@
         >
           <GripVertical class="w-3.5 h-3.5" />
         </span>
-        <div class="relative shrink-0">
+        <div class="relative z-10 shrink-0">
           <button
             type="button"
             data-color-swatch-for={group.name}
@@ -372,13 +366,14 @@
               if (e.key === "Enter") commitRename();
               if (e.key === "Escape") renamingTag = null;
             }}
-            class="flex-1 min-w-0 bg-brand-main border border-brand-accent rounded px-1.5 py-0.5 text-sm font-semibold text-brand-text-primary"
+            class="relative z-10 flex-1 min-w-0 bg-brand-main border border-brand-accent rounded px-1.5 py-0.5 text-sm font-semibold text-brand-text-primary"
           />
         {:else}
           <button
             type="button"
             onclick={() => onOpenMainTag(group.name)}
-            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-start"
+            oncontextmenu={(e) => openContextMenu(e, group.name, true)}
+            class="flex-1 min-w-0 flex items-center justify-between gap-2 text-start after:content-[''] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-accent focus-visible:after:rounded-[inherit]"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
             <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
@@ -395,22 +390,14 @@
           </p>
         {/if}
         {#each group.children as child (child.name)}
-          <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-          <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-          <span
-            data-chip-key={child.name}
-            data-chip-group={group.name}
-            onpointerdown={(e) => handleChipPointerDown(e, child.name, group.name)}
-            oncontextmenu={(e) => openContextMenu(e, child.name, false)}
-            class="inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle {draggedChip?.name ===
-            child.name
-              ? 'is-dragging opacity-40'
-              : ''} {dropTarget?.kind === 'chip' && dropTarget.chip === child.name
-              ? 'ring-4 ring-brand-accent scale-110'
-              : ''}"
-            style={`border-color: ${genreColorHsl(group.color_index)};`}
-          >
-            {#if renamingTag === child.name}
+          {@const chipClass = `relative z-10 inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle ${draggedChip?.name === child.name ? "is-dragging opacity-40" : ""} ${dropTarget?.kind === "chip" && dropTarget.chip === child.name ? "ring-4 ring-brand-accent scale-110" : ""}`}
+          {#if renamingTag === child.name}
+            <span
+              data-chip-key={child.name}
+              data-chip-group={group.name}
+              class={chipClass}
+              style={`border-color: ${genreColorHsl(group.color_index)};`}
+            >
               <input
                 use:focusAndSelect
                 bind:value={renameValue}
@@ -422,27 +409,37 @@
                 onclick={(e) => e.stopPropagation()}
                 class="w-24 bg-brand-main border border-brand-accent rounded px-1 text-brand-text-primary"
               />
-            {:else}
-              <!-- Click-to-open is handled by handlePointerUp (a chip
-                   pointerdown/up with no meaningful movement) so the whole
-                   pill is grabbable for dragging, not just a <button>'s
-                   edge padding around the label. -->
+            </span>
+          {:else}
+            <!-- A real button so a keyboard reaches it. The pointer-drag helper turns a plain tap into
+                 the open action, so only a click without a pointer (Enter / Space) opens from here. -->
+            <button
+              type="button"
+              data-chip-key={child.name}
+              data-chip-group={group.name}
+              onpointerdown={(e) => handleChipPointerDown(e, child.name, group.name)}
+              oncontextmenu={(e) => openContextMenu(e, child.name, false)}
+              onclick={(e) => {
+                if (e.detail === 0) onOpenGenreEdge(group.name, child.name);
+              }}
+              class="{chipClass} focus-visible:outline-2 focus-visible:outline-brand-accent"
+              style={`border-color: ${genreColorHsl(group.color_index)};`}
+            >
               <span class="inline-flex items-baseline gap-1">
                 <span>{child.name}</span>
                 <span class="text-[0.85em] opacity-70">{child.song_count}</span>
               </span>
-            {/if}
-          </span>
+            </button>
+          {/if}
         {/each}
       </div>
     </div>
   {/each}
   {#if noGenreCount > 0}
-    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-    <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-    <div
-      onclick={onOpenNoGenre}
-      class="rounded-lg bg-brand-sidebar border-2 border-brand-border/60 hover:border-brand-accent/60 overflow-hidden transition-colors cursor-pointer"
+    <CardShell
+      label={`${i18n.t("songTags.noGenre", {}, "No Genre")}, ${i18n.plural("songTags.songCount", noGenreCount)}`}
+      onclick={() => onOpenNoGenre?.()}
+      class="rounded-lg bg-brand-sidebar border-2 border-brand-border/60 hover:border-brand-accent/60 overflow-hidden transition-colors"
     >
       <div class="flex items-center gap-2 px-3 py-2.5">
         <span class="flex-1 min-w-0 flex items-center justify-between gap-2">
@@ -455,7 +452,7 @@
         </span>
       </div>
       <div class="px-3 pb-3 min-h-9 {compact ? 'hidden' : ''}"></div>
-    </div>
+    </CardShell>
   {/if}
 </div>
 
@@ -498,6 +495,11 @@
     y={contextMenuTarget.y}
     name={contextMenuTarget.name}
     isRoot={contextMenuTarget.isRoot}
+    moveTargets={moveTargetsFor(contextMenuTarget.name, contextMenuTarget.isRoot)}
+    onMoveUnder={(group) =>
+      contextMenuTarget!.isRoot
+        ? tagsStore.demoteGroupToChild(contextMenuTarget!.name, group)
+        : tagsStore.reparentTag(contextMenuTarget!.name, group)}
     onRename={() => startRename(contextMenuTarget!.name)}
     onPromote={contextMenuTarget.isRoot
       ? undefined

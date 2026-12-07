@@ -12,7 +12,6 @@
   const { Story } = defineMeta({
     title: "Cards/AlbumRowCard",
     component: AlbumRowCard,
-    parameters: { ...a11yWaivers({ "nested-interactive": { issue: 2639 } }) },
     render: template,
     args: { album, onclick: fn() },
   });

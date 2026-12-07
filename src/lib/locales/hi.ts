@@ -2459,6 +2459,7 @@ export const hi = {
     aliasesEmpty: "अभी कोई उपनाम नहीं।",
     removeAliasBtn: "उपनाम हटाएँ",
     aliasToMenu: "उपनाम बनाएँ…",
+    moveUnderMenu: "के अंतर्गत ले जाएँ…",
     manageAliases: "उपनाम प्रबंधित करें",
     aliasesIncluded: "उपनाम शामिल",
     aliasReadAs: "इस रूप में पढ़ा गया",

@@ -2529,6 +2529,7 @@ export const ptBR = {
     aliasesEmpty: "Nenhum sinônimo ainda.",
     removeAliasBtn: "Remover sinônimo",
     aliasToMenu: "Associar como sinônimo de…",
+    moveUnderMenu: "Mover para dentro de…",
     manageAliases: "Gerenciar sinônimos",
     aliasesIncluded: "Inclui sinônimos",
     aliasReadAs: "Lido como",

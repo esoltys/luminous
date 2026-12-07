@@ -8,6 +8,7 @@
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import CoverArt from "./CoverArt.svelte";
+  import CardShell from "./CardShell.svelte";
   import SongRating from "./SongRating.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
@@ -44,6 +45,15 @@
   }: Props = $props();
 
   let yearText = $derived(formatAlbumYear(album));
+  const cardLabel = $derived(
+    [
+      album.album || i18n.t("collection.unknownAlbum"),
+      album.artist || i18n.t("collection.variousArtists"),
+      yearText,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
 
   // svelte-ignore state_referenced_locally
   let currentRating = $state(album.rating);
@@ -81,21 +91,12 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events — fix in #2639 -->
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<div
-  role="button"
-  tabindex="0"
+<CardShell
+  label={cardLabel}
   onclick={handleClick}
   ondblclick={handleDblClick}
-  oncontextmenu={(e) => customContextMenu?.(e)}
-  onkeydown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      handleClick(e as unknown as MouseEvent);
-    }
-  }}
-  class="{rowClasses(appearance)} cursor-pointer w-full relative overflow-hidden"
+  oncontextmenu={customContextMenu}
+  class="{rowClasses(appearance)} w-full overflow-hidden"
 >
   {#if typeof progressPercent === "number" && progressPercent > 0}
     <div
@@ -111,7 +112,7 @@
     </div>
   {/if}
 
-  <div class="relative z-10 shrink-0 overflow-hidden">
+  <div class="relative z-[1] shrink-0 overflow-hidden">
     <CoverArt
       songId={album.sample_song_id ?? undefined}
       artEmbedded={album.art_embedded}
@@ -124,7 +125,7 @@
     {/if}
   </div>
 
-  <div class="relative z-10 min-w-0 flex-1 flex flex-col gap-0.5">
+  <div class="relative z-[1] min-w-0 flex-1 flex flex-col gap-0.5">
     <div class="flex items-center justify-between gap-2 min-w-0">
       <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
         {album.album || i18n.t("collection.unknownAlbum")}
@@ -144,7 +145,7 @@
       <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
         {album.artist || i18n.t("collection.variousArtists")}
       </p>
-      <span class="shrink-0" onclick={(e) => e.stopPropagation()}>
+      <span class="relative z-10 shrink-0">
         <SongRating isAlbum revealOnInteract rating={currentRating} onRate={handleRate} size="sm" />
       </span>
     </div>
@@ -155,4 +156,4 @@
       {@render suffix()}
     </div>
   {/if}
-</div>
+</CardShell>

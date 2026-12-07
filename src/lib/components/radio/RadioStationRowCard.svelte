@@ -13,6 +13,7 @@
   import { rowClasses, useCardAppearance } from "../../utils/cardAppearance";
   import { radioCountryName } from "../../utils/radioNames";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
+  import CardShell from "../CardShell.svelte";
 
   const appearance = useCardAppearance();
 
@@ -56,29 +57,20 @@
   });
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<div
-  role="button"
-  tabindex="0"
+<CardShell
   data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
-  onclick={() => {
-    if (station.playable) onPlay(station);
-  }}
-  onkeydown={(e) => {
-    if ((e.key === "Enter" || e.key === " ") && station.playable) {
-      e.preventDefault();
-      onPlay(station);
-    }
-  }}
+  label={playing
+    ? i18n.t("radio.playingLabel", { name: station.name })
+    : i18n.t("radio.playStation", { name: station.name })}
+  disabled={!station.playable}
+  onclick={() => onPlay(station)}
   oncontextmenu={(e) => {
     e.preventDefault();
     e.stopPropagation();
     menu = { x: e.clientX, y: e.clientY };
   }}
-  class="{rowClasses(appearance)} group w-full {station.playable
-    ? 'cursor-pointer'
-    : 'cursor-not-allowed opacity-60'}"
+  class="{rowClasses(appearance)} w-full {station.playable ? '' : 'opacity-60'}"
 >
   {@render prefix?.()}
 
@@ -103,7 +95,7 @@
       <span
         class="absolute inset-0 flex items-center justify-center bg-brand-sidebar/70 text-brand-text-primary transition-opacity duration-150 {playing
           ? 'opacity-100'
-          : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}"
+          : 'opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100'}"
       >
         {#if playing}
           <Pause class="w-4 h-4" weight="fill" />
@@ -137,7 +129,7 @@
       {subtitle || "\u00a0"}
     </p>
   </div>
-</div>
+</CardShell>
 
 {#if menu}
   <RadioStationContextMenu

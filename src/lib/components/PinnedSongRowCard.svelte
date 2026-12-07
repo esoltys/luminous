@@ -2,6 +2,7 @@
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import CoverArt from "./CoverArt.svelte";
+  import CardShell from "./CardShell.svelte";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   const appearance = useCardAppearance();
@@ -15,19 +16,14 @@
   let { song, onclick, oncontextmenu }: Props = $props();
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2639 -->
-<div
-  role="button"
-  tabindex="0"
+<CardShell
+  label={[
+    song.title || i18n.t("collection.unknownSong"),
+    song.artist || i18n.t("collection.unknownArtist"),
+  ].join(", ")}
   {onclick}
-  oncontextmenu={(e) => oncontextmenu?.(e)}
-  onkeydown={(e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onclick?.(e as unknown as MouseEvent);
-    }
-  }}
-  class="{rowClasses(appearance)} cursor-pointer w-full relative overflow-hidden"
+  {oncontextmenu}
+  class="{rowClasses(appearance)} w-full overflow-hidden"
 >
   <div class="shrink-0 overflow-hidden">
     <CoverArt
@@ -46,4 +42,4 @@
       {song.artist || i18n.t("collection.unknownArtist")}
     </p>
   </div>
-</div>
+</CardShell>

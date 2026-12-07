@@ -2815,6 +2815,7 @@ export const ar = {
     aliasesEmpty: "لا توجد أسماء بديلة بعد.",
     removeAliasBtn: "إزالة الاسم البديل",
     aliasToMenu: "ربط كاسم بديل لـ…",
+    moveUnderMenu: "نقل تحت…",
     manageAliases: "إدارة الأسماء البديلة",
     aliasesIncluded: "يشمل الأسماء البديلة",
     aliasReadAs: "يُقرأ كـ",

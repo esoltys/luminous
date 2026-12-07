@@ -79,12 +79,11 @@ describe("AlbumCard.svelte", () => {
 
   it("calls custom click handler when passed", async () => {
     const handleClick = vi.fn();
-    const { getByText } = render(AlbumCard, {
+    const { getByRole } = render(AlbumCard, {
       props: { album: mockAlbum, onclick: handleClick },
     });
 
-    const card = getByText("Fake Nudes").closest("div.bg-brand-sidebar")!;
-    await fireEvent.click(card);
+    await fireEvent.click(getByRole("button", { name: "Fake Nudes, Barenaked Ladies" }));
 
     expect(handleClick).toHaveBeenCalled();
   });
