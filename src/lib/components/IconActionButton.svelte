@@ -56,6 +56,9 @@
   const VARIANTS = {
     outlined:
       "bg-brand-sidebar hover:bg-brand-main border border-brand-border/60 text-brand-text-primary shadow-xs",
+    // Distinct from outlined so `pressed` toggles (e.g. ShareModal theme) don't need `!` specificity overrides.
+    outlinedPressed:
+      "bg-brand-accent text-brand-accent-contrast border border-brand-accent shadow-xs",
     ghost: "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-text-primary/10",
     // Replaces the ghost text colours rather than adding to them: two competing text-* utilities are resolved by stylesheet order, not class order.
     ghostPressed: "text-brand-accent-text hover:bg-brand-text-primary/10",
@@ -75,7 +78,11 @@
   aria-expanded={expanded}
   class="flex items-center justify-center shrink-0 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer {SIZES[
     size
-  ]} {variant === 'ghost' && pressed ? VARIANTS.ghostPressed : VARIANTS[variant]} {extraClass}"
+  ]} {pressed
+    ? variant === 'ghost'
+      ? VARIANTS.ghostPressed
+      : VARIANTS.outlinedPressed
+    : VARIANTS[variant]} {extraClass}"
 >
   {@render icon()}
 </button>

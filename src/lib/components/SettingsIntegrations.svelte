@@ -281,23 +281,11 @@
               placeholder={i18n.t("listenbrainz.userTokenPlaceholder")}
               class="w-full pe-10"
             />
-            <IconActionButton
-              variant="ghost"
-              size="sm"
-              onclick={() => (showListenBrainzToken = !showListenBrainzToken)}
-              class="absolute end-2 top-1/2 -translate-y-1/2"
-              title={showListenBrainzToken
-                ? i18n.t("settings.hideToken")
-                : i18n.t("settings.showToken")}
-            >
-              {#snippet icon()}
-                {#if showListenBrainzToken}
-                  <EyeOff class="w-4 h-4" />
-                {:else}
-                  <Eye class="w-4 h-4" />
-                {/if}
-              {/snippet}
-            </IconActionButton>
+            {@render secretToggle(
+              showListenBrainzToken,
+              showListenBrainzToken ? i18n.t("settings.hideToken") : i18n.t("settings.showToken"),
+              () => (showListenBrainzToken = !showListenBrainzToken),
+            )}
           </div>
 
           <Button
@@ -570,21 +558,11 @@
               surface="sidebar"
               class="w-full pe-10"
             />
-            <IconActionButton
-              variant="ghost"
-              size="sm"
-              onclick={() => (showLastfmSecret = !showLastfmSecret)}
-              class="absolute end-2 top-1/2 -translate-y-1/2"
-              title={showLastfmSecret ? i18n.t("settings.hideToken") : i18n.t("settings.showToken")}
-            >
-              {#snippet icon()}
-                {#if showLastfmSecret}
-                  <EyeOff class="w-4 h-4" />
-                {:else}
-                  <Eye class="w-4 h-4" />
-                {/if}
-              {/snippet}
-            </IconActionButton>
+            {@render secretToggle(
+              showLastfmSecret,
+              showLastfmSecret ? i18n.t("settings.hideToken") : i18n.t("settings.showToken"),
+              () => (showLastfmSecret = !showLastfmSecret),
+            )}
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -887,21 +865,11 @@
             placeholder={i18n.t("settings.fanartPlaceholder")}
             class="w-full pe-10"
           />
-          <IconActionButton
-            variant="ghost"
-            size="sm"
-            onclick={() => (showFanartKey = !showFanartKey)}
-            class="absolute end-2 top-1/2 -translate-y-1/2"
-            title={showFanartKey ? i18n.t("settings.hideKey") : i18n.t("settings.showKey")}
-          >
-            {#snippet icon()}
-              {#if showFanartKey}
-                <EyeOff class="w-4 h-4" />
-              {:else}
-                <Eye class="w-4 h-4" />
-              {/if}
-            {/snippet}
-          </IconActionButton>
+          {@render secretToggle(
+            showFanartKey,
+            showFanartKey ? i18n.t("settings.hideKey") : i18n.t("settings.showKey"),
+            () => (showFanartKey = !showFanartKey),
+          )}
         </div>
 
         <Button
@@ -1218,3 +1186,21 @@
     </div>
   </div>
 </div>
+
+{#snippet secretToggle(shown: boolean, title: string, ontoggle: () => void)}
+  <IconActionButton
+    variant="ghost"
+    size="sm"
+    onclick={ontoggle}
+    class="absolute end-2 top-1/2 -translate-y-1/2"
+    {title}
+  >
+    {#snippet icon()}
+      {#if shown}
+        <EyeOff class="w-4 h-4" />
+      {:else}
+        <Eye class="w-4 h-4" />
+      {/if}
+    {/snippet}
+  </IconActionButton>
+{/snippet}

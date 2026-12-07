@@ -1,56 +1,56 @@
 id: icon-button-only-in-primitives
 snapshots:
-  "<button onclick={play}><Play class=\"w-4 h-4\" /></button>":
+  '<button onclick={play}><Play class="w-4 h-4" /></button>':
     labels:
-    - source: <button onclick={play}><Play class="w-4 h-4" /></button>
-      style: primary
-      start: 0
-      end: 56
-    - source: button
-      style: secondary
-      start: 1
-      end: 7
-    - source: <button onclick={play}>
-      style: secondary
-      start: 0
-      end: 23
-    - source: Play
-      style: secondary
-      start: 24
-      end: 28
-    - source: <Play class="w-4 h-4" />
-      style: secondary
-      start: 23
-      end: 47
-    - source: <Play class="w-4 h-4" />
-      style: secondary
-      start: 23
-      end: 47
-  "<button type=\"button\" onclick={close} title=\"Close\"><XIcon class=\"w-4 h-4\" /></button>":
+      - source: <button onclick={play}><Play class="w-4 h-4" /></button>
+        style: primary
+        start: 0
+        end: 56
+      - source: button
+        style: secondary
+        start: 1
+        end: 7
+      - source: <button onclick={play}>
+        style: secondary
+        start: 0
+        end: 23
+      - source: Play
+        style: secondary
+        start: 24
+        end: 28
+      - source: <Play class="w-4 h-4" />
+        style: secondary
+        start: 23
+        end: 47
+      - source: <Play class="w-4 h-4" />
+        style: secondary
+        start: 23
+        end: 47
+  '<button type="button" onclick={close} title="Close"><XIcon class="w-4 h-4" /></button>':
     labels:
-    - source: >-
-        <button type="button" onclick={close} title="Close"><XIcon class="w-4 h-4"
-        /></button>
-      style: primary
-      start: 0
-      end: 86
-    - source: button
-      style: secondary
-      start: 1
-      end: 7
-    - source: <button type="button" onclick={close} title="Close">
-      style: secondary
-      start: 0
-      end: 52
-    - source: XIcon
-      style: secondary
-      start: 53
-      end: 58
-    - source: <XIcon class="w-4 h-4" />
-      style: secondary
-      start: 52
-      end: 77
-    - source: <XIcon class="w-4 h-4" />
-      style: secondary
-      start: 52
-      end: 77
+      - source: >-
+          <button type="button" onclick={close} title="Close"><XIcon class="w-4 h-4"
+          /></button>
+        style: primary
+        start: 0
+        end: 86
+      - source: button
+        style: secondary
+        start: 1
+        end: 7
+      - source: <button type="button" onclick={close} title="Close">
+        style: secondary
+        start: 0
+        end: 52
+      - source: XIcon
+        style: secondary
+        start: 53
+        end: 58
+      - source: <XIcon class="w-4 h-4" />
+        style: secondary
+        start: 52
+        end: 77
+      - source: <XIcon class="w-4 h-4" />
+        style: secondary
+        start: 52
+        end: 77

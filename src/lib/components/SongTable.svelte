@@ -1102,7 +1102,7 @@
           e.stopPropagation();
           if (!rowDisabled(row)) onRowDoubleClick(row);
         }}
-        class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:opacity-0"
+        class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:!opacity-0"
         disabled={rowDisabled(row)}
         title={row.disabledTooltip ?? i18n.t("collection.playSong")}
       >

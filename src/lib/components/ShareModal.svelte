@@ -1092,9 +1092,6 @@
             pressed={theme === "dark"}
             onclick={() => (theme = "dark")}
             title={i18n.t("shareModal.themeDark")}
-            class={theme === "dark"
-              ? "!bg-brand-accent !text-brand-accent-contrast !border-brand-accent"
-              : ""}
           >
             {#snippet icon()}<Moon class="w-4 h-4" />{/snippet}
           </IconActionButton>
@@ -1104,9 +1101,6 @@
             pressed={theme === "light"}
             onclick={() => (theme = "light")}
             title={i18n.t("shareModal.themeLight")}
-            class={theme === "light"
-              ? "!bg-brand-accent !text-brand-accent-contrast !border-brand-accent"
-              : ""}
           >
             {#snippet icon()}<Sun class="w-4 h-4" />{/snippet}
           </IconActionButton>

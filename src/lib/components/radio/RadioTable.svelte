@@ -772,7 +772,7 @@
         (playing
           ? i18n.t("radio.playingLabel", { name: row.station.name })
           : i18n.t("radio.playStation", { name: row.station.name }))}
-      class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:opacity-0"
+      class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:!opacity-0"
     >
       {#snippet icon()}
         {#if playing && playerStore.state === "playing"}
