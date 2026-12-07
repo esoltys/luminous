@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isFromInnerControl, moveTarget, rowKeyIntent, scrollTopToReveal } from "./rowKeyboard";
+import {
+  extendedSelection,
+  isFromInnerControl,
+  moveTarget,
+  rowKeyIntent,
+  scrollTopToReveal,
+  toggledSelection,
+} from "./rowKeyboard";
 
 function key(k: string, init: KeyboardEventInit = {}) {
   return new KeyboardEvent("keydown", { key: k, ...init });
@@ -118,5 +125,21 @@ describe("scrollTopToReveal", () => {
 
   it("scrolls down just far enough", () => {
     expect(scrollTopToReveal(100, 300, 380, 430)).toBe(130);
+  });
+});
+
+describe("selection helpers", () => {
+  it("extendedSelection spans anchor to target in either direction", () => {
+    const keys = ["a", "b", "c", "d"];
+    expect([...extendedSelection(keys, "b", 3)!]).toEqual(["b", "c", "d"]);
+    expect([...extendedSelection(keys, "c", 0)!]).toEqual(["a", "b", "c"]);
+    expect(extendedSelection(keys, "zz", 1)).toBeNull();
+  });
+
+  it("toggledSelection adds or removes without mutating", () => {
+    const base = new Set(["a"]);
+    expect([...toggledSelection(base, "b")]).toEqual(["a", "b"]);
+    expect([...toggledSelection(base, "a")]).toEqual([]);
+    expect([...base]).toEqual(["a"]);
   });
 });

@@ -10,7 +10,9 @@
     menuPointForElement,
     moveTarget,
     rowKeyIntent,
-    scrollTopToReveal,
+    revealSpan,
+    extendedSelection,
+    toggledSelection,
   } from "../utils/rowKeyboard";
   import { CaretDownIcon, CaretRightIcon, ClockIcon, PlayIcon } from "phosphor-svelte";
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
@@ -285,13 +287,12 @@
     const index = target ? rows.findIndex((r) => r.key === target.key) : -1;
     if (!target || index === -1 || !tableContainer || !bodyContainer) return;
     focusKey = target.key;
-    const base = bodyOffset(tableContainer, bodyContainer);
-    tableContainer.scrollTop = scrollTopToReveal(
-      tableContainer.scrollTop,
-      tableContainer.clientHeight,
-      base + tops[index],
-      base + tops[index + 1],
-      headerEl?.offsetHeight ?? 0,
+    revealSpan(
+      tableContainer,
+      bodyOffset(tableContainer, bodyContainer),
+      tops[index],
+      tops[index + 1],
+      headerEl,
     );
     await tick();
     await focusRowWhenRendered(() => rowEl(target.key));
@@ -312,11 +313,14 @@
       case "extend": {
         e.preventDefault();
         const to = moveTarget(index, intent.to, itemRows.length, 1);
-        const anchor = itemRows.findIndex((r) => r.key === (lastSelectedKey ?? row.key));
-        if (anchor === -1) break;
-        const [lo, hi] = anchor <= to ? [anchor, to] : [to, anchor];
+        const extended = extendedSelection(
+          itemRows.map((r) => r.key),
+          lastSelectedKey ?? row.key,
+          to,
+        );
+        if (!extended) break;
         lastSelectedKey ??= row.key;
-        selectedKeys = new Set(itemRows.slice(lo, hi + 1).map((r) => r.key));
+        selectedKeys = extended;
         void focusItemAt(to);
         break;
       }
@@ -326,9 +330,7 @@
         break;
       case "toggle": {
         e.preventDefault();
-        const next = new Set(selectedKeys);
-        if (!next.delete(row.key)) next.add(row.key);
-        selectedKeys = next;
+        selectedKeys = toggledSelection(selectedKeys, row.key);
         lastSelectedKey = row.key;
         break;
       }

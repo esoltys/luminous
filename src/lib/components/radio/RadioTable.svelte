@@ -34,7 +34,9 @@
     menuPointForElement,
     moveTarget,
     rowKeyIntent,
-    scrollTopToReveal,
+    revealSpan,
+    extendedSelection,
+    toggledSelection,
   } from "../../utils/rowKeyboard";
   import { i18n } from "../../stores/i18n.svelte";
   import { playerStore } from "../../stores/player.svelte";
@@ -261,13 +263,12 @@
     if (!row || !bodyContainer) return;
     focusKey = row.key;
     const scroller = scrollParent(bodyContainer);
-    const base = bodyOffset(scroller, bodyContainer);
-    scroller.scrollTop = scrollTopToReveal(
-      scroller.scrollTop,
-      scroller.clientHeight,
-      base + tops[index],
-      base + tops[index + 1],
-      headerEl?.offsetHeight ?? 0,
+    revealSpan(
+      scroller,
+      bodyOffset(scroller, bodyContainer),
+      tops[index],
+      tops[index + 1],
+      headerEl,
     );
     await tick();
     await focusRowWhenRendered(() => rowEl(row.key));
@@ -291,11 +292,14 @@
       case "extend": {
         e.preventDefault();
         const to = moveTarget(index, intent.to, rows.length, 1);
-        const anchor = rows.findIndex((r) => r.key === (lastSelectedKey ?? row.key));
-        if (anchor === -1) break;
-        const [lo, hi] = anchor <= to ? [anchor, to] : [to, anchor];
+        const extended = extendedSelection(
+          rows.map((r) => r.key),
+          lastSelectedKey ?? row.key,
+          to,
+        );
+        if (!extended) break;
         lastSelectedKey ??= row.key;
-        selectedKeys = new Set(rows.slice(lo, hi + 1).map((r) => r.key));
+        selectedKeys = extended;
         void focusRowAt(to);
         break;
       }
@@ -306,9 +310,7 @@
       case "toggle": {
         e.preventDefault();
         if (!canSelect(row)) break;
-        const next = new Set(selectedKeys);
-        if (!next.delete(row.key)) next.add(row.key);
-        selectedKeys = next;
+        selectedKeys = toggledSelection(selectedKeys, row.key);
         lastSelectedKey = row.key;
         break;
       }

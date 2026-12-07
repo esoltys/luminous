@@ -157,3 +157,41 @@ export function scrollTopToReveal(
   if (bottom > scrollTop + viewHeight) return bottom - viewHeight;
   return scrollTop;
 }
+
+/** Scrolls `scroller` just enough to show the span `[top, bottom]`, given in content coordinates
+ * relative to `base` (the body's own offset in the scroller), clear of a sticky header. */
+export function revealSpan(
+  scroller: HTMLElement,
+  base: number,
+  top: number,
+  bottom: number,
+  stickyHeader?: HTMLElement,
+): void {
+  scroller.scrollTop = scrollTopToReveal(
+    scroller.scrollTop,
+    scroller.clientHeight,
+    base + top,
+    base + bottom,
+    stickyHeader?.offsetHeight ?? 0,
+  );
+}
+
+/** The selection after Shift+Arrow: every key from the anchor through `toIndex`, in list order.
+ * Null when the anchor isn't in the list (nothing to extend from). */
+export function extendedSelection(
+  orderedKeys: readonly string[],
+  anchorKey: string,
+  toIndex: number,
+): Set<string> | null {
+  const anchor = orderedKeys.indexOf(anchorKey);
+  if (anchor === -1) return null;
+  const [lo, hi] = anchor <= toIndex ? [anchor, toIndex] : [toIndex, anchor];
+  return new Set(orderedKeys.slice(lo, hi + 1));
+}
+
+/** A copy of `selected` with `key` added, or removed if it was there (Space). */
+export function toggledSelection(selected: ReadonlySet<string>, key: string): Set<string> {
+  const next = new Set(selected);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
