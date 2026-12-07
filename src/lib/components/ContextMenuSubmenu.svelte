@@ -5,11 +5,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { viewportBottomLimitPx } from "../utils/viewport";
   import { portal } from "../utils/portal";
-  import {
-    focusMenuItem,
-    getEnabledMenuItems,
-    handleMenuNavigationKey,
-  } from "../utils/menuKeyboard";
+  import { focusFirstMenuItem, handleMenuNavigationKey } from "../utils/menuKeyboard";
   import {
     CONTEXT_SUBMENU_WIDTH_PX,
     VIEWPORT_EDGE_PADDING_PX,
@@ -83,13 +79,7 @@
   async function openFromKeyboard() {
     open();
     await tick();
-    if (!flyoutEl) return;
-    const items = getEnabledMenuItems(flyoutEl);
-    if (items.length > 0) {
-      focusMenuItem(items[0]);
-    } else {
-      flyoutEl.focus({ preventScroll: true });
-    }
+    focusFirstMenuItem(flyoutEl);
   }
 
   // Scrolling the parent menu moves the trigger out from under the flyout.

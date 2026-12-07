@@ -13,10 +13,23 @@ export function getEnabledMenuItems(menuEl: HTMLElement): HTMLElement[] {
 }
 
 /** Focus a menu item without scrolling the viewport and keep it visible inside a scrolling menu. */
-export function focusMenuItem(item: HTMLElement | undefined): boolean {
+function focusMenuItem(item: HTMLElement | undefined): boolean {
   if (!item) return false;
   item.focus({ preventScroll: true });
   item.scrollIntoView?.({ block: "nearest" });
+  return true;
+}
+
+/**
+ * Focus the first enabled item inside `menuEl`, or `menuEl` itself if it has no enabled items.
+ */
+export function focusFirstMenuItem(menuEl: HTMLElement | null): boolean {
+  if (!menuEl) return false;
+  const items = getEnabledMenuItems(menuEl);
+  if (items.length > 0) {
+    return focusMenuItem(items[0]);
+  }
+  menuEl.focus({ preventScroll: true });
   return true;
 }
 
