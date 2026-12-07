@@ -2327,7 +2327,6 @@ export const it = {
   shareModal: {
     menuItem: "Scheda da condividere...",
     title: "Scheda da condividere",
-    closeTooltip: "Chiudi",
     previewAlt: "Anteprima della scheda da condividere",
     rendering: "Creazione dell'anteprima...",
     aspectRatioLabel: "Proporzioni",
