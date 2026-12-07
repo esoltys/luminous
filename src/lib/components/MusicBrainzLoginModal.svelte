@@ -12,7 +12,6 @@
     CheckIcon as Check,
     ShieldCheckIcon as ShieldCheck,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
 
   interface Props {
     onClose: () => void;
@@ -53,41 +52,23 @@
   }
 </script>
 
-<Modal onClose={handleClose} maxWidth="max-w-md">
+<Modal
+  onClose={handleClose}
+  maxWidth="max-w-md"
+  title={i18n.t("auth.modalTitle", {}, "Log In to MusicBrainz")}
+  subtitle={i18n.t(
+    "auth.modalSubtitle",
+    {},
+    "Connect your account to manage integrations and scrobbling",
+  )}
+>
+  {#snippet icon()}
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 28" class="w-5 h-5 shrink-0">
+      <polygon fill="#ba478f" points="12 0 0 7 0 21 12 28 12 0" />
+      <polygon fill="#eb743b" points="13 0 25 7 25 21 13 28 13 0" />
+    </svg>
+  {/snippet}
   <div class="p-6 space-y-5">
-    <!-- Header -->
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div
-          class="p-2.5 rounded-xl bg-[#ba478f]/15 border border-[#ba478f]/25 shrink-0 flex items-center justify-center"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 28" class="w-6 h-6">
-            <polygon fill="#ba478f" points="12 0 0 7 0 21 12 28 12 0" />
-            <polygon fill="#eb743b" points="13 0 25 7 25 21 13 28 13 0" />
-          </svg>
-        </div>
-        <div>
-          <h2 class="text-base font-bold text-brand-text-primary">
-            {i18n.t("auth.modalTitle", {}, "Log In to MusicBrainz")}
-          </h2>
-          <p class="text-xs text-brand-text-secondary mt-0.5">
-            {i18n.t(
-              "auth.modalSubtitle",
-              {},
-              "Connect your account to manage integrations and scrobbling",
-            )}
-          </p>
-        </div>
-      </div>
-      <button
-        onclick={handleClose}
-        class="text-brand-text-secondary hover:text-brand-text-primary p-1 rounded-lg hover:bg-white/5 transition-colors"
-        title={i18n.t("common.close", {}, "Close")}
-      >
-        <X class="w-4 h-4" />
-      </button>
-    </div>
-
     {#if musicbrainzStore.authError}
       <div
         class="flex items-start gap-2.5 p-3 rounded-lg bg-brand-text-primary/10 border border-brand-border text-brand-text-primary text-xs"

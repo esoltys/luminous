@@ -2460,7 +2460,6 @@ export const uk = {
   shareModal: {
     menuItem: "Картка для поширення…",
     title: "Картка для поширення",
-    closeTooltip: "Закрити",
     previewAlt: "Попередній перегляд картки для поширення",
     rendering: "Створення попереднього перегляду…",
     aspectRatioLabel: "Співвідношення сторін",

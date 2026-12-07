@@ -1,9 +1,7 @@
 <script lang="ts">
   import { WarningIcon as AlertTriangle } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
-  import { i18n } from "../stores/i18n.svelte";
 
   let {
     title,
@@ -36,25 +34,12 @@
   }
 </script>
 
-<Modal onClose={onCancel} onKeydown={handleKeydown} maxWidth="max-w-sm">
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      {#if danger}
-        <AlertTriangle class="w-4 h-4 text-brand-accent-text" data-testid="confirm-danger-icon" />
-      {/if}
-      <h3 class="text-sm font-bold text-balance text-brand-text-primary">{title}</h3>
-    </div>
-    <button
-      onclick={onCancel}
-      aria-label={i18n.t("common.close")}
-      title={i18n.t("common.close")}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal {title} onClose={onCancel} onKeydown={handleKeydown} maxWidth="max-w-sm">
+  {#snippet icon()}
+    {#if danger}
+      <AlertTriangle class="w-4 h-4 text-brand-accent-text" data-testid="confirm-danger-icon" />
+    {/if}
+  {/snippet}
 
   <div class="p-6">
     <p class="text-sm text-brand-text-secondary text-pretty whitespace-pre-line">{message}</p>

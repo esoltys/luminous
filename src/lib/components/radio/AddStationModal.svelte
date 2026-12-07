@@ -7,7 +7,6 @@
     PlugsConnectedIcon as PlugsConnected,
     InfoIcon as Info,
   } from "phosphor-svelte";
-  import X from "../XIcon.svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioConnectionTestResult, RadioDirectoryStation } from "../../types";
@@ -128,25 +127,15 @@
   }
 </script>
 
-<Modal {onClose} closeOnBackdropClick ariaLabelledby="add-station-title">
-  <div class="flex items-center justify-between px-5 py-4 border-b border-brand-border/50">
-    <h2 id="add-station-title" class="text-base font-semibold text-brand-text-primary">
-      {isReadOnly
-        ? i18n.t("radio.stationDetailsTitle")
-        : isEditing
-          ? i18n.t("radio.editStationTitle")
-          : i18n.t("radio.addStationTitle")}
-    </h2>
-    <button
-      type="button"
-      onclick={onClose}
-      aria-label={i18n.t("common.close")}
-      class="p-1 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
-
+<Modal
+  {onClose}
+  closeOnBackdropClick
+  title={isReadOnly
+    ? i18n.t("radio.stationDetailsTitle")
+    : isEditing
+      ? i18n.t("radio.editStationTitle")
+      : i18n.t("radio.addStationTitle")}
+>
   <form onsubmit={handleSubmit} class="p-5 space-y-4">
     {#if error}
       <div

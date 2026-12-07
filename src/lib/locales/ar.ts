@@ -2556,7 +2556,6 @@ export const ar = {
   shareModal: {
     menuItem: "بطاقة مشاركة...",
     title: "بطاقة مشاركة",
-    closeTooltip: "إغلاق",
     previewAlt: "معاينة بطاقة المشاركة",
     rendering: "جارٍ تصيير المعاينة...",
     aspectRatioLabel: "نسبة الأبعاد",

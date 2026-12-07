@@ -2,7 +2,6 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { BroomIcon as Broom, WarningIcon as AlertTriangle } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
@@ -140,22 +139,10 @@
   }
 </script>
 
-<Modal {onClose} maxWidth="max-w-xl" ariaLabelledby="tag-cleanup-title">
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <Broom class="w-4 h-4 text-brand-accent-text" />
-      <h3 id="tag-cleanup-title" class="text-sm font-bold">{i18n.t("tagCleanup.title")}</h3>
-    </div>
-    <button
-      onclick={onClose}
-      aria-label={i18n.t("tagCleanup.closeBtn")}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal title={i18n.t("tagCleanup.title")} {onClose} maxWidth="max-w-xl">
+  {#snippet icon()}
+    <Broom class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="flex-1 overflow-y-auto p-6 max-h-[calc(100vh-200px)] text-xs">
     {#if viewState === "error"}

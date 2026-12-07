@@ -2468,7 +2468,6 @@ export const ru = {
   shareModal: {
     menuItem: "Поделиться карточкой…",
     title: "Поделиться карточкой",
-    closeTooltip: "Закрыть",
     previewAlt: "Предпросмотр карточки",
     rendering: "Подготовка предпросмотра…",
     aspectRatioLabel: "Соотношение сторон",

@@ -11,7 +11,6 @@
     TagIcon as Tag,
     WarningIcon as AlertTriangle,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import CoverArt from "./CoverArt.svelte";
@@ -219,71 +218,50 @@
 </script>
 
 {#if open}
-  <Modal {onClose} maxWidth="max-w-4xl" class="h-[90vh] max-h-[850px] flex flex-col">
-    <!-- Modal Header -->
-    <div
-      class="h-16 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-sidebar"
-    >
-      <div class="flex items-center gap-3 min-w-0">
+  <Modal
+    {onClose}
+    maxWidth="max-w-4xl"
+    class="h-[90vh] max-h-[850px] flex flex-col"
+    title={i18n.t("curation.duplicateModalTitle")}
+    subtitle={i18n.t("curation.duplicateModalSubtitle")}
+  >
+    {#snippet icon()}
+      <MusicNote class="w-4 h-4 text-brand-accent-text" />
+    {/snippet}
+    {#snippet headerActions()}
+      {#if activeGroups.length > 1}
         <div
-          class="w-8 h-8 rounded-lg bg-brand-accent/15 text-brand-accent-text flex items-center justify-center shrink-0"
+          class="flex items-center gap-1.5 px-2 py-1 rounded bg-brand-main border border-brand-border text-xs text-brand-text-secondary me-2"
         >
-          <MusicNote class="w-4 h-4" />
-        </div>
-        <div class="min-w-0">
-          <h2 class="text-sm font-bold text-brand-text-primary truncate">
-            {i18n.t("curation.duplicateModalTitle")}
-          </h2>
-          <p class="text-xs text-brand-text-secondary truncate">
-            {i18n.t("curation.duplicateModalSubtitle")}
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        {#if activeGroups.length > 1}
-          <div
-            class="flex items-center gap-1.5 px-2 py-1 rounded bg-brand-main border border-brand-border text-xs text-brand-text-secondary me-2"
+          <span>
+            {i18n.t("curation.groupNavigator", {
+              current: currentGroupIndex + 1,
+              total: activeGroups.length,
+            })}
+          </span>
+          <button
+            type="button"
+            onclick={prevGroup}
+            disabled={currentGroupIndex === 0}
+            class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
+            title={i18n.t("curation.prevGroup")}
+            aria-label={i18n.t("curation.prevGroup")}
           >
-            <span>
-              {i18n.t("curation.groupNavigator", {
-                current: currentGroupIndex + 1,
-                total: activeGroups.length,
-              })}
-            </span>
-            <button
-              type="button"
-              onclick={prevGroup}
-              disabled={currentGroupIndex === 0}
-              class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
-              title={i18n.t("curation.prevGroup")}
-              aria-label={i18n.t("curation.prevGroup")}
-            >
-              <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
-            </button>
-            <button
-              type="button"
-              onclick={nextGroup}
-              disabled={currentGroupIndex === activeGroups.length - 1}
-              class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
-              title={i18n.t("curation.nextGroup")}
-              aria-label={i18n.t("curation.nextGroup")}
-            >
-              <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
-            </button>
-          </div>
-        {/if}
-
-        <button
-          type="button"
-          onclick={onClose}
-          class="p-1.5 rounded-lg text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main transition-colors"
-          aria-label={i18n.t("curation.closeBtn")}
-        >
-          <X class="w-4 h-4" />
-        </button>
-      </div>
-    </div>
+            <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
+          </button>
+          <button
+            type="button"
+            onclick={nextGroup}
+            disabled={currentGroupIndex === activeGroups.length - 1}
+            class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
+            title={i18n.t("curation.nextGroup")}
+            aria-label={i18n.t("curation.nextGroup")}
+          >
+            <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
+          </button>
+        </div>
+      {/if}
+    {/snippet}
 
     <!-- Modal Content Body -->
     <div class="flex-1 overflow-y-auto p-6 space-y-6">

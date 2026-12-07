@@ -2127,7 +2127,6 @@ export const zhHans = {
   shareModal: {
     menuItem: "分享卡片…",
     title: "分享卡片",
-    closeTooltip: "关闭",
     previewAlt: "分享卡片预览",
     rendering: "正在渲染预览…",
     aspectRatioLabel: "宽高比",

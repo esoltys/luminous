@@ -1,6 +1,5 @@
 <script lang="ts">
   import { KeyboardIcon as Keyboard } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import { i18n } from "../stores/i18n.svelte";
 
@@ -55,25 +54,10 @@
   ]);
 </script>
 
-<Modal {onClose} closeOnBackdropClick ariaLabelledby="shortcuts-modal-title" class="max-h-[85vh]">
-  <div
-    class="flex items-center justify-between px-6 py-4 border-b border-brand-border/60 bg-brand-main/50 shrink-0"
-  >
-    <div class="flex items-center gap-2.5">
-      <div class="p-2 rounded-xl bg-brand-accent/20 text-brand-accent-text">
-        <Keyboard class="w-5 h-5" />
-      </div>
-      <h2 id="shortcuts-modal-title" class="text-base font-bold text-brand-text-primary">
-        {i18n.t("shortcuts.title")}
-      </h2>
-    </div>
-    <button
-      onclick={onClose}
-      class="text-brand-text-secondary hover:text-brand-text-primary p-1.5 rounded-lg hover:bg-brand-main/80 transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal {onClose} closeOnBackdropClick title={i18n.t("shortcuts.title")} class="max-h-[85vh]">
+  {#snippet icon()}
+    <Keyboard class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
     {#each groups as group (group.title)}
