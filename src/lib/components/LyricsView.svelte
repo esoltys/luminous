@@ -19,6 +19,7 @@
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import Button from "./Button.svelte";
   import HelpTip from "./HelpTip.svelte";
+  import Textarea from "./Textarea.svelte";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -557,15 +558,18 @@
         <label for="lyrics-editor" class="label-heading text-brand-text-secondary">
           {i18n.t("lyrics.editorLabel", {}, "Lyrics Text (plain or LRC synced format)")}
         </label>
-        <textarea
+        <Textarea
           id="lyrics-editor"
           bind:value={editText}
-          class="flex-1 bg-brand-sidebar border border-brand-border rounded-xl p-4 text-sm font-mono text-brand-text-primary outline-none focus:border-brand-accent resize-none h-[calc(100vh-280px)] focus:ring-1 focus:ring-brand-accent"
+          surface="sidebar"
+          mono
+          class="flex-1 p-4 h-[calc(100vh-280px)]"
           placeholder={i18n.t(
             "lyrics.editorPlaceholder",
             {},
             "Paste synced LRC or plain text lyrics here...",
-          )}></textarea>
+          )}
+        />
       </div>
     {:else if lyricsText}
       <div class="max-w-3xl mx-auto text-center">

@@ -12,8 +12,11 @@
   import Plus from "./PlusIcon.svelte";
   import { untrack } from "svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
+  import Select from "./Select.svelte";
+  import Textarea from "./Textarea.svelte";
   import MarkdownEditor from "./MarkdownEditor.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { tagsStore } from "../stores/tags.svelte";
@@ -219,17 +222,17 @@
             <span>{i18n.t("artistProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
           </LinkButton>
         </div>
-        <textarea
+        <Textarea
           id="artist-bio"
           bind:value={bio}
-          rows="3"
+          rows={3}
           placeholder={i18n.t(
             "artistProfileEditor.bioPlaceholder",
             {},
             "Add a bio or background notes for this artist...",
           )}
-          class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none transition-colors"
-        ></textarea>
+          class="w-full"
+        />
       </div>
 
       <!-- Tags Manager -->
@@ -283,9 +286,10 @@
 
         <!-- Add Tag Input -->
         <div class="flex items-center gap-2">
-          <input
+          <Input
             id="artist-tags-input"
             type="text"
+            size="sm"
             bind:value={newTagInput}
             onkeydown={handleTagKeydown}
             placeholder={i18n.t(
@@ -293,7 +297,7 @@
               {},
               "Add a tag and press Enter...",
             )}
-            class="flex-1 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary text-xs focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+            class="flex-1"
           />
           <LinkButton
             onclick={handleAddTag}
@@ -317,7 +321,7 @@
           <Globe class="w-3.5 h-3.5 text-brand-accent" />
           {i18n.t("artistProfileEditor.website", {}, "Website")}
         </label>
-        <input
+        <Input
           id="artist-website"
           type="text"
           bind:value={website}
@@ -326,7 +330,7 @@
             {},
             "https://www.artist.com or www.artist.com",
           )}
-          class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+          class="w-full"
         />
       </div>
 
@@ -339,7 +343,7 @@
           <Globe class="w-3.5 h-3.5 text-brand-accent" />
           {i18n.t("artistInfo.country", {}, "Country")}
         </label>
-        <input
+        <Input
           id="artist-country"
           type="text"
           list="artist-country-options"
@@ -347,7 +351,7 @@
           oninput={() => (countryError = false)}
           aria-invalid={countryError}
           placeholder={i18n.t("artistProfileEditor.countryPlaceholder", {}, "e.g. Canada or CA")}
-          class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+          class="w-full"
         />
         <datalist id="artist-country-options">
           {#each countryChoices as option (option.code)}
@@ -400,9 +404,13 @@
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <!-- Platform Select -->
                 <div class="relative sm:w-40 shrink-0">
-                  <select
-                    bind:value={link.platform}
-                    class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
+                  <Select
+                    value={link.platform}
+                    onchange={(e) => {
+                      link.platform = e.currentTarget.value as typeof link.platform;
+                    }}
+                    chevronPosition="0.5rem"
+                    class="w-full ps-8 pe-6 py-1.5 rounded-lg bg-brand-main border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
                   >
                     {#each SOCIAL_PLATFORMS as p (p.id)}
                       <option value={p.id}>
@@ -413,7 +421,7 @@
                             : localizePlatform(p).label}
                       </option>
                     {/each}
-                  </select>
+                  </Select>
                   <div
                     class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
                   >
@@ -423,11 +431,12 @@
 
                 <!-- Value / Handle Input and Delete Button -->
                 <div class="flex-1 flex items-center gap-2 min-w-0">
-                  <input
+                  <Input
                     type="text"
+                    size="sm"
                     bind:value={link.handle_or_url}
                     placeholder={platformInfo.placeholder}
-                    class="w-full min-w-0 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+                    class="w-full min-w-0"
                   />
                   <button
                     type="button"

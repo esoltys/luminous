@@ -6,6 +6,7 @@
   import type { Playlist } from "../types";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuSubmenu from "./ContextMenuSubmenu.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
@@ -65,10 +66,6 @@
         i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist"),
     );
     onClose();
-  }
-
-  function autofocus(node: HTMLInputElement) {
-    setTimeout(() => node.focus(), 50);
   }
 </script>
 
@@ -141,10 +138,11 @@
       <label class="text-xs text-brand-text-secondary font-medium" for="new-playlist-submenu-input">
         {i18n.t("playlists.newPlaylistPrompt", {}, "Enter a name for the new playlist:")}
       </label>
-      <input
+      <Input
         id="new-playlist-submenu-input"
         type="text"
-        use:autofocus
+        surface="sidebar"
+        autofocus
         bind:value={newPlaylistName}
         placeholder={i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist")}
         onkeydown={(e) => {
@@ -157,7 +155,7 @@
             onClose();
           }
         }}
-        class="w-full bg-brand-sidebar border border-brand-border rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none focus:border-brand-accent transition-colors"
+        class="w-full"
       />
       <div class="flex justify-end gap-2 mt-2">
         <Button

@@ -6,6 +6,7 @@
   } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { tagsStore } from "../stores/tags.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -67,10 +68,6 @@
     if (e.key === "Enter") handleSubmit();
     else if (e.key === "Escape") onClose();
   }
-
-  function focusInput(node: HTMLInputElement) {
-    node.focus();
-  }
 </script>
 
 <Modal title={i18n.t("songTags.aliasesTitle", {}, "Genre Aliases")} {onClose} maxWidth="max-w-lg">
@@ -92,13 +89,14 @@
         <label for="genre-alias-name" class="text-xs font-medium text-brand-text-secondary">
           {i18n.t("songTags.aliasLabel", {}, "Alias")}
         </label>
-        <input
+        <Input
           id="genre-alias-name"
-          use:focusInput
+          surface="sidebar"
+          autofocus
           bind:value={alias}
           onkeydown={handleKeyDown}
           list="genre-alias-options"
-          class="w-full bg-brand-sidebar border border-brand-border focus:border-brand-accent rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none transition-colors"
+          class="w-full"
         />
       </div>
       <ArrowRight class="w-4 h-4 mb-2.5 shrink-0 text-brand-text-secondary rtl:rotate-180" />
@@ -106,12 +104,13 @@
         <label for="genre-alias-canonical" class="text-xs font-medium text-brand-text-secondary">
           {i18n.t("songTags.canonicalLabel", {}, "Treat as")}
         </label>
-        <input
+        <Input
           id="genre-alias-canonical"
+          surface="sidebar"
           bind:value={canonical}
           onkeydown={handleKeyDown}
           list="genre-canonical-options"
-          class="w-full bg-brand-sidebar border border-brand-border focus:border-brand-accent rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none transition-colors"
+          class="w-full"
         />
       </div>
       <Button variant="primary" size="sm" disabled={!canSubmit} onclick={handleSubmit}>

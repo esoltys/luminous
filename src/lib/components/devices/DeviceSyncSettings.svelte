@@ -32,6 +32,7 @@
     TranscodeCapabilities,
   } from "../../types";
   import Button from "../Button.svelte";
+  import Input from "../Input.svelte";
   import Select from "../Select.svelte";
   import TemplateInput from "../TemplateInput.svelte";
 
@@ -413,18 +414,20 @@
           role="listbox"
         >
           {#if picker === "artists"}
-            <input
+            <Input
               type="search"
+              size="sm"
               bind:value={artistQuery}
               placeholder={i18n.t("devices.searchArtists")}
-              class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
+              class="m-1"
             />
           {:else if picker === "albums"}
-            <input
+            <Input
               type="search"
+              size="sm"
               bind:value={albumQuery}
               placeholder={i18n.t("devices.searchAlbums")}
-              class="m-1 px-2.5 py-1.5 rounded-md bg-brand-main/60 border border-brand-border/60 text-sm focus:outline-none focus:border-brand-accent"
+              class="m-1"
             />
           {/if}
           <div class="overflow-y-auto">
@@ -736,7 +739,7 @@
                   {i18n.t("devices.spaceToKeepFree")}
                 </label>
                 <div class="flex items-center gap-2">
-                  <input
+                  <Input
                     id="reserve"
                     type="number"
                     min="0"
@@ -750,7 +753,7 @@
                             Math.round(Number(e.currentTarget.value) * STORAGE_GB),
                           )),
                       )}
-                    class="w-24 px-3 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm tabular-nums"
+                    class="w-24 tabular-nums"
                   />
                   <span class="text-sm text-brand-text-secondary">GB</span>
                 </div>

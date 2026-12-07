@@ -36,6 +36,7 @@
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import Button from "./Button.svelte";
   import HelpTip from "./HelpTip.svelte";
+  import Input from "./Input.svelte";
   import TemplateInput from "./TemplateInput.svelte";
   import {
     DEFAULT_ORGANIZE_TEMPLATE,
@@ -1033,12 +1034,14 @@
 
       {#if destinationMode === "custom"}
         <div class="flex items-center gap-2 mt-2">
-          <input
+          <Input
             id="dest-dir-input"
             type="text"
+            size="sm"
+            surface="sidebar"
             bind:value={customDestinationDir}
             placeholder={i18n.t("organizer.destinationDirLabel")}
-            class="flex-1 px-3 py-1.5 bg-brand-sidebar/80 border border-brand-border/80 rounded-xl text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors truncate"
+            class="flex-1 truncate"
           />
           <button
             onclick={selectDestinationDir}

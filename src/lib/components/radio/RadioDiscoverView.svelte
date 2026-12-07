@@ -5,6 +5,7 @@
   import { radioStore } from "../../stores/radio.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioDirectoryOrder } from "../../types";
+  import Input from "../Input.svelte";
   import Select from "../Select.svelte";
   import { radioCountryName, radioLanguageName } from "../../utils/radioNames";
   import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
@@ -42,29 +43,32 @@
 <div class="@container flex flex-col h-full min-h-0 gap-3" data-testid="radio-discover-view">
   <!-- Search & filter bar -->
   <div class="flex flex-wrap items-center gap-2 shrink-0">
-    <div class="relative flex-1 min-w-[12rem]">
-      <Search
-        class="w-4 h-4 text-brand-text-secondary absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
-      />
-      <input
-        type="text"
-        data-testid="radio-search-input"
-        value={radioStore.searchQuery}
-        oninput={(e) => radioStore.setSearchQuery(e.currentTarget.value)}
-        placeholder={i18n.t("radio.searchPlaceholder")}
-        class="w-full ps-9 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border/60 text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
-      />
-      {#if radioStore.searchQuery}
-        <button
-          type="button"
-          onclick={() => radioStore.setSearchQuery("", true)}
-          aria-label={i18n.t("radio.clearSearch")}
-          class="absolute end-2 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary"
-        >
-          <X class="w-3.5 h-3.5" />
-        </button>
-      {/if}
-    </div>
+    <Input
+      type="text"
+      size="sm"
+      surface="sidebar"
+      data-testid="radio-search-input"
+      value={radioStore.searchQuery}
+      oninput={(e) => radioStore.setSearchQuery(e.currentTarget.value)}
+      placeholder={i18n.t("radio.searchPlaceholder")}
+      class="flex-1 min-w-[12rem]"
+    >
+      {#snippet leading()}
+        <Search class="w-4 h-4" />
+      {/snippet}
+      {#snippet trailing()}
+        {#if radioStore.searchQuery}
+          <button
+            type="button"
+            onclick={() => radioStore.setSearchQuery("", true)}
+            aria-label={i18n.t("radio.clearSearch")}
+            class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+          >
+            <X class="w-3.5 h-3.5" />
+          </button>
+        {/if}
+      {/snippet}
+    </Input>
 
     <Select
       ariaLabel={i18n.t("radio.sortBy")}

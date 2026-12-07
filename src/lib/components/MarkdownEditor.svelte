@@ -11,6 +11,7 @@
   import Button from "./Button.svelte";
   import Modal from "./Modal.svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
+  import Textarea from "./Textarea.svelte";
   import MarkdownBio from "./MarkdownBio.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -229,15 +230,16 @@
     <!-- Main Body: Edit Textarea or Preview -->
     <div class="flex-1 min-h-0 flex flex-col p-4 overflow-hidden bg-brand-main/20">
       {#if mode === "edit"}
-        <textarea
+        <Textarea
           bind:value={draft}
+          mono
           placeholder={i18n.t(
             "markdownEditor.placeholder",
             {},
             "Write markdown bio or description here...",
           )}
-          class="w-full h-full p-4 rounded-lg bg-brand-main/60 border border-brand-border text-brand-text-primary text-sm font-mono leading-relaxed placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none overflow-y-auto transition-colors"
-        ></textarea>
+          class="w-full h-full p-4 leading-relaxed overflow-y-auto"
+        />
       {:else}
         <div
           class="w-full h-full p-6 rounded-lg bg-brand-main/40 border border-brand-border overflow-y-auto"

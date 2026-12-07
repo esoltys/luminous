@@ -29,6 +29,7 @@
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import ToggleChip from "./ToggleChip.svelte";
   import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import {
@@ -723,8 +724,9 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2" data-testid="audio-health-controls">
-          <input
+          <Input
             type="search"
+            size="sm"
             bind:value={audioHealthStore.filterQuery}
             placeholder={i18n.t(
               "curation.filterWarningsPlaceholder",
@@ -737,7 +739,7 @@
               "Filter audio health and provenance issues",
             )}
             data-testid="audio-health-search"
-            class="flex-1 min-w-[200px] px-2.5 py-1.5 text-xs rounded-lg bg-brand-main border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
+            class="flex-1 min-w-[200px]"
           />
 
           <ToggleChipGroup
