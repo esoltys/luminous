@@ -9,13 +9,20 @@ const RELEASE_NOTES_URL: &str = "https://github.com/esoltys/luminous/releases";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_BULLETS: usize = 8;
 
+/// A group of release highlight bullets, optionally introduced by a markdown heading.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct HighlightSection {
+    pub heading: Option<String>,
+    pub bullets: Vec<String>,
+}
+
 /// Release highlights payload returned to the frontend update modal.
 /// Network, timeout, and parse failures are absorbed and yield an empty
-/// `bullets` list so the modal still renders with its fallback message.
+/// `sections` list so the modal still renders with its fallback message.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct ReleaseHighlights {
     pub version: String,
-    pub bullets: Vec<String>,
+    pub sections: Vec<HighlightSection>,
     pub release_url: String,
 }
 
@@ -108,11 +115,43 @@ fn strip_inline_markdown(input: &str) -> String {
     out.trim().to_string()
 }
 
-/// Extracts top-level bullet items (`- ` or `* `) from a markdown document.
-pub(crate) fn parse_release_bullets(markdown: &str) -> Vec<String> {
-    let mut bullets = Vec::new();
+fn parse_heading(trimmed: &str) -> Option<String> {
+    let hashes = trimmed.bytes().take_while(|&b| b == b'#').count();
+    if !(1..=3).contains(&hashes) {
+        return None;
+    }
+    let after_hashes = &trimmed[hashes..];
+    let rest = after_hashes.strip_prefix([' ', '\t'])?;
+    let cleaned = strip_inline_markdown(rest);
+    if cleaned.is_empty() {
+        None
+    } else {
+        Some(cleaned)
+    }
+}
+
+/// Extracts markdown headings (`#`–`###`) and top-level bullet items (`- ` or `* `)
+/// into grouped sections, capping total bullets at `MAX_BULLETS` and omitting any
+/// heading that has no bullets.
+pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
+    let mut sections = Vec::new();
+    let mut current_heading: Option<String> = None;
+    let mut current_bullets: Vec<String> = Vec::new();
+    let mut total_bullets = 0;
+
     for line in markdown.lines() {
         let trimmed = line.trim_start();
+        if let Some(heading) = parse_heading(trimmed) {
+            if !current_bullets.is_empty() {
+                sections.push(HighlightSection {
+                    heading: current_heading.take(),
+                    bullets: std::mem::take(&mut current_bullets),
+                });
+            }
+            current_heading = Some(heading);
+            continue;
+        }
+
         let rest = if let Some(r) = trimmed.strip_prefix("- ") {
             r
         } else if let Some(r) = trimmed.strip_prefix("* ") {
@@ -120,15 +159,25 @@ pub(crate) fn parse_release_bullets(markdown: &str) -> Vec<String> {
         } else {
             continue;
         };
+
         let cleaned = strip_inline_markdown(rest);
         if !cleaned.is_empty() {
-            bullets.push(cleaned);
-            if bullets.len() >= MAX_BULLETS {
+            current_bullets.push(cleaned);
+            total_bullets += 1;
+            if total_bullets >= MAX_BULLETS {
                 break;
             }
         }
     }
-    bullets
+
+    if !current_bullets.is_empty() {
+        sections.push(HighlightSection {
+            heading: current_heading,
+            bullets: current_bullets,
+        });
+    }
+
+    sections
 }
 
 async fn fetch_markdown(client: &reqwest::Client, url: &str) -> Option<String> {
@@ -147,7 +196,7 @@ async fn fetch_markdown(client: &reqwest::Client, url: &str) -> Option<String> {
 /// Fetches hosted markdown highlights for `version` and optional `locale`
 /// (`https://esoltys.dev/luminous/updates/<version>.<locale>.md`, falling back
 /// to `<version>.md`). All network, timeout, HTTP, and parse failures are
-/// absorbed and return an empty `bullets` vec.
+/// absorbed and return an empty `sections` vec.
 #[tauri::command]
 pub async fn fetch_release_highlights(
     version: String,
@@ -156,7 +205,7 @@ pub async fn fetch_release_highlights(
     let Some(clean_version) = sanitize_version(&version) else {
         return Ok(ReleaseHighlights {
             version,
-            bullets: Vec::new(),
+            sections: Vec::new(),
             release_url: RELEASE_NOTES_URL.to_string(),
         });
     };
@@ -170,22 +219,22 @@ pub async fn fetch_release_highlights(
     else {
         return Ok(ReleaseHighlights {
             version: clean_version,
-            bullets: Vec::new(),
+            sections: Vec::new(),
             release_url: RELEASE_NOTES_URL.to_string(),
         });
     };
 
-    let mut bullets = Vec::new();
+    let mut sections = Vec::new();
     for url in candidate_urls(&clean_version, locale.as_deref()) {
         if let Some(body) = fetch_markdown(&client, &url).await {
-            bullets = parse_release_bullets(&body);
+            sections = parse_release_sections(&body);
             break;
         }
     }
 
     Ok(ReleaseHighlights {
         version: clean_version,
-        bullets,
+        sections,
         release_url: RELEASE_NOTES_URL.to_string(),
     })
 }
@@ -207,38 +256,70 @@ mod tests {
     }
 
     #[test]
-    fn parse_release_bullets_extracts_and_cleans_items() {
+    fn parse_release_sections_groups_by_heading_and_skips_empty_headings() {
         let md = "\
-# Luminous 2026.12.1
+## Empty Section
 
-- **New Update Modal:** Shows highlights after upgrading
+## Microsoft Store:
+- **Holiday Themes:** Free festive seasonal themes
+
+## All Versions:
 * Faster `library` scanning on startup
 - See [the guide](https://esoltys.dev/luminous/) for details
 
 Regular paragraph ignored.
 -   
 ";
-        let bullets = parse_release_bullets(md);
+        let sections = parse_release_sections(md);
         assert_eq!(
-            bullets,
+            sections,
             vec![
-                "New Update Modal: Shows highlights after upgrading",
-                "Faster library scanning on startup",
-                "See the guide for details",
+                HighlightSection {
+                    heading: Some("Microsoft Store:".to_string()),
+                    bullets: vec!["Holiday Themes: Free festive seasonal themes".to_string()],
+                },
+                HighlightSection {
+                    heading: Some("All Versions:".to_string()),
+                    bullets: vec![
+                        "Faster library scanning on startup".to_string(),
+                        "See the guide for details".to_string(),
+                    ],
+                },
             ]
         );
     }
 
     #[test]
-    fn parse_release_bullets_caps_at_max() {
-        let md = (0..12)
-            .map(|i| format!("- Item {i}"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let bullets = parse_release_bullets(&md);
-        assert_eq!(bullets.len(), MAX_BULLETS);
-        assert_eq!(bullets[0], "Item 0");
-        assert_eq!(bullets[7], "Item 7");
+    fn parse_release_sections_handles_unsectioned_bullets() {
+        let md = "- First item\n- Second item\n";
+        let sections = parse_release_sections(md);
+        assert_eq!(
+            sections,
+            vec![HighlightSection {
+                heading: None,
+                bullets: vec!["First item".to_string(), "Second item".to_string()],
+            }]
+        );
+    }
+
+    #[test]
+    fn parse_release_sections_caps_total_bullets_at_max() {
+        let mut lines = vec!["## First".to_string()];
+        for i in 0..3 {
+            lines.push(format!("- Item {i}"));
+        }
+        lines.push("## Second".to_string());
+        for i in 3..10 {
+            lines.push(format!("- Item {i}"));
+        }
+        lines.push("## Overflow".to_string());
+        lines.push("- Item 10".to_string());
+
+        let sections = parse_release_sections(&lines.join("\n"));
+        assert_eq!(sections.len(), 2);
+        assert_eq!(sections[0].bullets.len(), 3);
+        assert_eq!(sections[1].bullets.len(), 5);
+        assert_eq!(sections[1].bullets[4], "Item 7");
     }
 
     #[test]

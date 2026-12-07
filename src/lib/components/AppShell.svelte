@@ -448,7 +448,7 @@
   {#if updateModalStore.isOpen && welcomeStore.initialized && welcomeStore.hasSeen}
     <UpdateModal
       version={updateModalStore.version}
-      bullets={updateModalStore.bullets}
+      sections={updateModalStore.sections}
       releaseUrl={updateModalStore.releaseUrl}
       onClose={() => updateModalStore.dismiss()}
     />

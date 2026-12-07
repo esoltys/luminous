@@ -14,19 +14,28 @@ describe("UpdateModal.svelte", () => {
     vi.clearAllMocks();
   });
 
-  it("renders release bullets and release notes link", async () => {
+  it("renders release sections with headings, bullets, and release notes link", async () => {
     const { openExternalUrl } = await import("../utils/openExternalUrl");
     const onClose = vi.fn();
 
     render(UpdateModal, {
       version: "2026.12.1",
-      bullets: ["Added post-update modal", "Improved library scanning"],
+      sections: [
+        { heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
+        {
+          heading: "All Versions:",
+          bullets: ["Added post-update modal", "Improved library scanning"],
+        },
+      ],
       releaseUrl: "https://github.com/esoltys/luminous/releases",
       onClose,
     });
 
     expect(screen.getByText("Luminous 2026.12.1 is here")).toBeInTheDocument();
     expect(screen.getByText("Here's a quick look at what's new:")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Microsoft Store:" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "All Versions:" })).toBeInTheDocument();
+    expect(screen.getByText("Holiday Themes")).toBeInTheDocument();
     expect(screen.getByText("Added post-update modal")).toBeInTheDocument();
     expect(screen.getByText("Improved library scanning")).toBeInTheDocument();
 
@@ -39,10 +48,10 @@ describe("UpdateModal.svelte", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("renders fallback message when bullets are empty", () => {
+  it("renders fallback message when sections are empty", () => {
     render(UpdateModal, {
       version: "2026.12.1",
-      bullets: [],
+      sections: [],
       releaseUrl: "https://github.com/esoltys/luminous/releases",
       onClose: vi.fn(),
     });
