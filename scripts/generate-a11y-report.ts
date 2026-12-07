@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { A11Y_APPEARANCES, type A11yAppearance } from "../.storybook/a11yMatrix";
+import { findA11yIgnores, type A11yIgnoreMatch } from "./lint-a11y-ignores";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_URL = "https://github.com/esoltys/luminous";
@@ -59,12 +60,7 @@ export interface WaiverEntry {
   reason?: string;
 }
 
-export interface SvelteIgnoreEntry {
-  file: string;
-  line: number;
-  codes: string[];
-  reason: string;
-}
+export type SvelteIgnoreEntry = Omit<A11yIgnoreMatch, "raw">;
 
 export interface A11yReportData {
   generatedAt: string;
@@ -157,7 +153,6 @@ export function scanSourceInventory(rootDir: string): {
 } {
   const srcDir = path.join(rootDir, "src");
   const waivers: WaiverEntry[] = [];
-  const svelteIgnores: SvelteIgnoreEntry[] = [];
 
   for (const file of walkFiles(srcDir, ".stories.svelte").sort()) {
     const text = readFileSync(file, "utf8");
@@ -182,23 +177,7 @@ export function scanSourceInventory(rootDir: string): {
     }
   }
 
-  const ignoreRegex =
-    /<!--\s*svelte-ignore\s+((?:[\w$-]+\s*,\s*)*a11y_\w+(?:\s*,\s*[\w$-]+)*)([\s\S]*?)-->/g;
-  for (const file of walkFiles(srcDir, ".svelte").sort()) {
-    if (file.endsWith(".stories.svelte")) continue;
-    const text = readFileSync(file, "utf8");
-    const rel = toPosixRelative(rootDir, file);
-    for (const match of text.matchAll(ignoreRegex)) {
-      const line = text.slice(0, match.index).split("\n").length;
-      const codes = match[1]
-        .split(",")
-        .map((c) => c.trim())
-        .filter((c) => c.startsWith("a11y_"));
-      const reason = match[2].replace(/^\s*—\s*/, "").trim();
-      svelteIgnores.push({ file: rel, line, codes, reason });
-    }
-  }
-
+  const svelteIgnores = findA11yIgnores(rootDir).map(({ raw: _raw, ...entry }) => entry);
   return { waivers, svelteIgnores };
 }
 
@@ -348,6 +327,10 @@ export function renderReportHtml(data: A11yReportData): string {
   const statusSymbol = data.totals.hasFailures ? "✗" : "✓";
   const statusClass = data.totals.hasFailures ? "badge--fail" : "badge--pass";
   const shortCommit = data.commit.slice(0, 8);
+  const commitHtml =
+    data.commit !== "unknown"
+      ? `<a href="${REPO_URL}/commit/${escapeHtml(data.commit)}"><code>${escapeHtml(shortCommit)}</code></a>`
+      : `<code>unknown</code>`;
   const formattedDate = data.generatedAt.replace("T", " ").replace(/\.\d+Z$/, " UTC");
 
   const appearanceRows = data.appearances
@@ -652,7 +635,7 @@ export function renderReportHtml(data: A11yReportData): string {
         <p class="subtitle">
           Target: <strong>${escapeHtml(data.target)}</strong> ·
           Ref: <code>${escapeHtml(data.ref)}</code> ·
-          Commit: <a href="${REPO_URL}/commit/${escapeHtml(data.commit)}"><code>${escapeHtml(shortCommit)}</code></a> ·
+          Commit: ${commitHtml} ·
           Generated: ${escapeHtml(formattedDate)}
         </p>
       </div>
@@ -819,8 +802,9 @@ function runAppearanceVitest(
   jsonPath: string,
 ): { json: RawVitestJson; error?: string } {
   const proc = spawnSync(
-    "bunx",
+    process.execPath,
     [
+      "x",
       "vitest",
       "run",
       "--config",
@@ -835,7 +819,6 @@ function runAppearanceVitest(
       cwd: ROOT,
       env: { ...process.env, A11Y_ALL_THEMES: "1" },
       stdio: "inherit",
-      shell: process.platform === "win32",
     },
   );
 
@@ -857,6 +840,15 @@ function runAppearanceVitest(
 
 function main() {
   const { outDir, fromJsonDir, only } = parseCliArgs(process.argv.slice(2));
+  if (only) {
+    const known = new Set(A11Y_APPEARANCES.map((a) => a.name));
+    const unknown = [...only].filter((name) => !known.has(name));
+    if (unknown.length > 0) {
+      throw new Error(
+        `Unknown --only appearance(s): ${unknown.join(", ")}. Valid: ${[...known].join(", ")}`,
+      );
+    }
+  }
   const appearances = only ? A11Y_APPEARANCES.filter((a) => only.has(a.name)) : A11Y_APPEARANCES;
 
   const tempDir = fromJsonDir ? undefined : mkdtempSync(path.join(os.tmpdir(), "luminous-a11y-"));

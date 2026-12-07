@@ -140,4 +140,18 @@ describe("generate-a11y-report", () => {
     expect(inventory.svelteIgnores.length).toBeGreaterThan(0);
     expect(inventory.svelteIgnores.every((ig) => ig.reason.length > 0)).toBe(true);
   });
+
+  it("omits commit link when commit is unknown", () => {
+    const html = renderReportHtml(
+      buildReportData({
+        rootDir: path.resolve(import.meta.dirname, ".."),
+        generatedAt: "2026-12-07T18:00:00.000Z",
+        commit: "unknown",
+        ref: "main",
+        results: [{ appearance: SAMPLE_APPEARANCE, json: { success: true, testResults: [] } }],
+      }),
+    );
+    expect(html).not.toContain("/commit/unknown");
+    expect(html).toContain("<code>unknown</code>");
+  });
 });
