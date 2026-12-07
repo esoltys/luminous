@@ -22,7 +22,14 @@ const config: StorybookConfig = {
   storySorts: [
     {
       method: "alphabetical",
-      order: ["Introduction", "Foundations", "Navigation", "Primitives", "Cards"],
+      order: [
+        "Introduction",
+        "Foundations",
+        ["Tokens", "Theme", "Typography", "Icons", "Layout", "Motion"],
+        "Navigation",
+        "Primitives",
+        "Cards",
+      ],
     },
   ],
   framework: {
