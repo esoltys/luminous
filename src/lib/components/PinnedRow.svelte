@@ -175,6 +175,10 @@
   function handleCardPointerDown(e: PointerEvent, index: number) {
     cardDrag = startPointerDrag(e, {
       captureOn: "arm",
+      // CardShell's stretched primary <button data-card-primary> covers the card surface, so allow
+      // dragging from it while still ignoring nested interactive controls (links, action buttons).
+      ignoreSelector:
+        "button:not([data-card-primary]), a, input, select, textarea, [data-interactive]",
       onMove: (pos) => {
         ghostPos = pos;
         const el = document
@@ -229,7 +233,7 @@
     {#snippet children(mode)}
       {@const rows = mode === "rows"}
       {#each visibleItems as item, index (keyFor(item))}
-        <!-- [role=button] cards (ArtistCard) would otherwise show app.css's default arrow instead of
+        <!-- CardShell's primary <button data-card-primary> would otherwise show cursor-pointer instead of
              this wrapper's grab cursor. :first-child stretches the card/row to the grid row height
              without affecting the optional dragOverIndex overlay. -->
         <!-- Not a widget itself: the card inside is the control. This wrapper only adds the pointer
@@ -242,7 +246,7 @@
           onkeydown={(e) => handleCardKeyDown(e, index)}
           oncontextmenu={(e) => handleContextMenu(e, item)}
           ondragstart={(e) => e.preventDefault()}
-          class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[role=button]]:cursor-[inherit] {rows
+          class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[data-card-primary]]:cursor-[inherit] {rows
             ? 'rounded-lg'
             : 'rounded-xl'} {draggedIndex === index ? 'opacity-40' : ''}"
         >
