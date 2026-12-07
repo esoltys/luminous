@@ -58,7 +58,7 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
 - **Accessibility: WCAG 2.2 AA**, applied to the app through WCAG2ICT. `bun run test:a11y` runs axe
   on every Storybook story under System light and dark, plus System dark with motion on, and CI fails
   on any new violation; `bun run test:a11y:all-themes` covers every theme, and `bun run report:a11y`
-  builds the static report published per release at
+  builds the static report published on every push to `main` at
   [esoltys.dev/luminous/accessibility/](https://esoltys.dev/luminous/accessibility/) (#2643). The runs use Chromium,
   which stands in for WebView2 but not for WKWebView or WebKitGTK.
   - A story that breaks a rule turns it off with `a11yWaivers()` (`src/lib/testing/a11yWaivers.ts`),
