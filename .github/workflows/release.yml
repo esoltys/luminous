@@ -385,7 +385,14 @@ jobs:
           git add flatpak/repo
           if ! git diff --cached --quiet; then
             git commit -m "flatpak: publish org.luminous.music ${{ needs.create-release.outputs.tag }}"
-            git push
+            # Other workflows push to this repo too (the Storybook publish,
+            # scripts/publish-to-site.sh), so the clone above may be stale by
+            # now. Re-base onto the remote and retry rather than fail.
+            for attempt in 1 2 3 4 5; do
+              git push && break
+              [ "$attempt" -lt 5 ] || { echo "Could not push to esoltys.github.io" >&2; exit 1; }
+              git pull --rebase --quiet origin main
+            done
           else
             echo "No changes to the shared Flatpak repo, skipping push."
           fi

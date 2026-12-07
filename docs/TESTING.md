@@ -53,7 +53,10 @@ Each of these describes a test that passed while the bug it named was live.
 ## Storybook (component library)
 
 `bun run storybook` serves the component stories at http://localhost:6006; `bun run build-storybook`
-writes the static site to `storybook-static/` (CI builds it on every frontend PR). It needs no Tauri
+writes the static site to `storybook-static/` (CI builds it on every frontend PR). Every push to `main` also publishes it to
+https://esoltys.dev/luminous/storybook/ (`.github/workflows/storybook-publish.yml`); the push goes
+through `scripts/publish-to-site.sh`, which retries on a stale clone so concurrent site pushes
+(Flatpak, accessibility report) cannot fail non-fast-forward. It needs no Tauri
 backend and never touches your library, so it is safe to run while the app is open.
 
 - Stories sit beside their component as `<Name>.stories.svelte`, using Svelte CSF (`defineMeta`

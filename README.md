@@ -5,7 +5,8 @@
 <h1 align="center">Luminous</h1>
 <p align="center">Your personal home for the music you already own.</p>
 <p align="center">
-  <a href="https://esoltys.dev/luminous/"><strong>Luminous Homepage</strong></a>
+  <a href="https://esoltys.dev/luminous/"><strong>Luminous Homepage</strong></a> &middot;
+  <a href="https://esoltys.dev/luminous/storybook/"><strong>Component Library</strong></a>
 </p>
 
 <p align="center">
