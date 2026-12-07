@@ -57,7 +57,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl(primaryUrl)}
-          class="p-[5px] -m-[5px] text-brand-text-secondary hover:text-brand-accent transition-colors shrink-0"
+          class="p-[5px] -m-[5px] text-brand-text-secondary hover:text-brand-accent-text transition-colors shrink-0"
           title={primaryTitle}
           aria-label={primaryTitle}
         >
@@ -107,7 +107,7 @@
           <button
             type="button"
             onclick={() => openExternalUrl(item.official_url!)}
-            class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors cursor-pointer"
           >
             <span>{i18n.t("discover.officialLink", {}, "Official")}</span>
             <ExternalLink class="w-3 h-3" />
@@ -116,7 +116,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl(listenbrainzUrl)}
-          class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 py-1 -my-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors cursor-pointer"
         >
           <span>ListenBrainz</span>
           <ExternalLink class="w-3 h-3" />

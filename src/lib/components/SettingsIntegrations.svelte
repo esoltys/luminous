@@ -225,7 +225,7 @@
           <p class="text-xs text-brand-text-secondary leading-relaxed">
             <button
               onclick={() => openExternalUrl("https://listenbrainz.org")}
-              class="text-brand-accent hover:underline"
+              class="text-brand-accent-text hover:underline"
             >
               ListenBrainz
             </button>
@@ -262,7 +262,7 @@
           <button
             type="button"
             onclick={() => openExternalUrl("https://listenbrainz.org/profile/")}
-            class="text-xs text-brand-accent hover:underline inline-flex items-center gap-1"
+            class="text-xs text-brand-accent-text hover:underline inline-flex items-center gap-1"
           >
             {i18n.t("listenbrainz.getTokenLink")}
             <ArrowUpRight class="w-3 h-3" />
@@ -479,7 +479,7 @@
           <p class="text-xs text-brand-text-secondary leading-relaxed">
             <button
               onclick={() => openExternalUrl("https://www.last.fm")}
-              class="text-brand-accent hover:underline"
+              class="text-brand-accent-text hover:underline"
             >
               Last.fm
             </button>
@@ -538,7 +538,7 @@
           <button
             type="button"
             onclick={() => openExternalUrl("https://www.last.fm/api/account/create")}
-            class="text-brand-accent hover:underline"
+            class="text-brand-accent-text hover:underline"
           >
             {i18n.t("lastfm.createKeyLink")}
           </button>
@@ -774,7 +774,7 @@
           <p class="text-xs text-brand-text-secondary leading-relaxed">
             <button
               onclick={() => openExternalUrl("https://musicbrainz.org")}
-              class="text-brand-accent hover:underline"
+              class="text-brand-accent-text hover:underline"
             >
               MusicBrainz
             </button>
@@ -830,7 +830,7 @@
           <p class="text-xs text-brand-text-secondary leading-relaxed">
             {i18n.t("settings.fanartDesc1")}<button
               onclick={() => openExternalUrl("https://fanart.tv")}
-              class="text-brand-accent hover:underline"
+              class="text-brand-accent-text hover:underline"
             >
               fanart.tv
             </button>{i18n.t("settings.fanartDesc2")}
@@ -847,7 +847,7 @@
         <button
           type="button"
           onclick={() => openExternalUrl("https://fanart.tv/get-an-api-key/")}
-          class="text-xs text-brand-accent hover:underline inline-flex items-center gap-1"
+          class="text-xs text-brand-accent-text hover:underline inline-flex items-center gap-1"
         >
           {i18n.t("settings.fanartGetKeyLink")}
           <ArrowUpRight class="w-3 h-3" />
@@ -1060,7 +1060,7 @@
         <p class="text-xs text-brand-text-secondary leading-relaxed">
           <button
             onclick={() => openExternalUrl("https://picard.musicbrainz.org")}
-            class="text-brand-accent hover:underline"
+            class="text-brand-accent-text hover:underline"
           >
             MusicBrainz Picard
           </button>
@@ -1134,7 +1134,7 @@
   <div class="pb-3 flex justify-between items-center">
     <div class="flex items-center gap-3">
       <div
-        class="w-9 h-9 shrink-0 rounded-lg bg-brand-accent/15 text-brand-accent flex items-center justify-center"
+        class="w-9 h-9 shrink-0 rounded-lg bg-brand-accent/15 text-brand-accent-text flex items-center justify-center"
       >
         <svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor" role="img" aria-label="FFmpeg">
           <path d={siFfmpeg.path} />
@@ -1147,7 +1147,7 @@
         <p class="text-xs text-brand-text-secondary leading-relaxed">
           <button
             onclick={() => openExternalUrl("https://ffmpeg.org")}
-            class="text-brand-accent hover:underline"
+            class="text-brand-accent-text hover:underline"
           >
             FFmpeg
           </button>

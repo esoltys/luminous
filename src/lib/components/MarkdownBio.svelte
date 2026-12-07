@@ -216,7 +216,7 @@
           <button
             type="button"
             onclick={() => handleOpenUrl(segment.url!)}
-            class="inline-flex items-center gap-0.5 text-brand-accent hover:underline font-medium cursor-pointer align-baseline"
+            class="inline-flex items-center gap-0.5 text-brand-accent-text hover:underline font-medium cursor-pointer align-baseline"
             title={segment.url}
           >
             <span>{segment.content}</span>
@@ -238,7 +238,7 @@
         onclick={() => {
           isExpanded = !isExpanded;
         }}
-        class="mt-1 text-xs font-semibold text-brand-accent hover:underline inline-flex items-center gap-0.5 cursor-pointer select-none"
+        class="mt-1 text-xs font-semibold text-brand-accent-text hover:underline inline-flex items-center gap-0.5 cursor-pointer select-none"
       >
         {isExpanded
           ? (showLessLabel ?? i18n.t("artistDetail.showLess", {}, "Show less"))

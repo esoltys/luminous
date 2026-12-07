@@ -122,7 +122,11 @@ describe("Luminous design tokens", () => {
     const { accentText, accentTextHover } = accentTextColors(
       LUMINOUS_DARK_COLORS["color-accent"],
       LUMINOUS_DARK_COLORS["color-accent-hover"],
-      LUMINOUS_DARK_COLORS["bg-main"],
+      {
+        main: LUMINOUS_DARK_COLORS["bg-main"],
+        sidebar: LUMINOUS_DARK_COLORS["bg-sidebar"],
+        playerbar: LUMINOUS_DARK_COLORS["bg-playerbar"],
+      },
     );
     expect(byVar("--color-accent-text")?.css).toBe(accentText);
     expect(byVar("--color-accent-text-hover")?.css).toBe(accentTextHover);

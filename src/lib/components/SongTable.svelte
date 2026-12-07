@@ -903,7 +903,9 @@
           role="img"
           aria-label={label}
           title={label}
-          class="inline-flex shrink-0 {suspect ? 'text-brand-text-secondary' : 'text-brand-accent'}"
+          class="inline-flex shrink-0 {suspect
+            ? 'text-brand-text-secondary'
+            : 'text-brand-accent-text'}"
           data-testid="format-verdict"
         >
           {#if suspect}

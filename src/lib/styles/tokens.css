@@ -48,12 +48,12 @@
 @property --color-accent-text {
   syntax: "<color>";
   inherits: true;
-  initial-value: #707add;
+  initial-value: #909ae5;
 }
 @property --color-accent-text-hover {
   syntax: "<color>";
   inherits: true;
-  initial-value: #6b77e9;
+  initial-value: #8f97ee;
 }
 @property --color-text-primary {
   syntax: "<color>";
@@ -84,8 +84,8 @@
     --bg-playerbar: #2a2a27;
     --color-accent: #4f5bd5;
     --color-accent-hover: #626fe8;
-    --color-accent-text: #707add;
-    --color-accent-text-hover: #6b77e9;
+    --color-accent-text: #909ae5;
+    --color-accent-text-hover: #8f97ee;
     --color-text-primary: #f1f3f8;
     --color-text-secondary: #a6adc4;
     --color-border: #4f5bd5;

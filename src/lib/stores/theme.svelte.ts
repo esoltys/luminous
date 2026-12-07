@@ -6,6 +6,7 @@ import {
   rgbToHex,
   pickAccessibleOnColor,
   clampForContrast,
+  mixHex,
   ensureLightnessSeparation,
   calculateContrastRatio,
   isLightColor,
@@ -536,20 +537,56 @@ export const ACCENT_TEXT_MIN_CONTRAST = 4.5;
  */
 export const NON_TEXT_MIN_CONTRAST = 3;
 
+/** Strongest accent tint any surface uses (`bg-brand-accent/20`); the clamp covers it and every lighter one. */
+const ACCENT_TINT_ALPHA = 0.2;
+
+/** The surfaces accent text is drawn on, as hex colours. */
+export interface AccentTextSurfaces {
+  main: string;
+  sidebar: string;
+  playerbar: string;
+}
+
+/**
+ * Every background accent text can sit on: the three surfaces themselves and the
+ * accent tint (chips, soft buttons, selected rows) composited over each.
+ */
+function accentTextBackgrounds(accent: string, surfaces: AccentTextSurfaces): string[] {
+  const bases = [surfaces.main, surfaces.sidebar, surfaces.playerbar];
+  return [...bases, ...bases.map((base) => mixHex(base, accent, ACCENT_TINT_ALPHA))];
+}
+
+function clampOnAll(color: string, backgrounds: string[]): string {
+  let result = color;
+  // Clamping against one background can undo another on mixed-polarity sets,
+  // so settle over a couple of passes; same-polarity themes finish in one.
+  for (let pass = 0; pass < 3; pass++) {
+    const next = backgrounds.reduce(
+      (c, bg) => clampForContrast(c, bg, ACCENT_TEXT_MIN_CONTRAST),
+      result,
+    );
+    if (next === result) break;
+    result = next;
+  }
+  return result;
+}
+
 /**
  * "Accent Text": the accent and its hover shade as they may appear on text and
- * icons, each clamped to at least 4.5:1 against bg-main. The source of every
- * --color-accent-text / --color-accent-text-hover the store writes, so the
- * guarantee holds for any accent, including ones derived from cover art.
+ * icons, each clamped to at least 4.5:1 against every surface it is drawn on
+ * (bg-main, bg-sidebar, bg-playerbar and the accent tints over them). The source
+ * of every --color-accent-text / --color-accent-text-hover the store writes, so
+ * the guarantee holds for any accent, including ones derived from cover art.
  */
 export function accentTextColors(
   accent: string,
   accentHover: string,
-  bgMain: string,
+  surfaces: AccentTextSurfaces,
 ): { accentText: string; accentTextHover: string } {
+  const backgrounds = accentTextBackgrounds(accent, surfaces);
   return {
-    accentText: clampForContrast(accent, bgMain, ACCENT_TEXT_MIN_CONTRAST),
-    accentTextHover: clampForContrast(accentHover, bgMain, ACCENT_TEXT_MIN_CONTRAST),
+    accentText: clampOnAll(accent, backgrounds),
+    accentTextHover: clampOnAll(accentHover, backgrounds),
   };
 }
 
@@ -1234,11 +1271,11 @@ export class ThemeStore {
     const resolvedBgPlayerbar = colors["bg-playerbar"];
 
     const accentContrastText = pickAccessibleOnColor(resolvedAccent);
-    const { accentText, accentTextHover } = accentTextColors(
-      resolvedAccent,
-      resolvedAccentHover,
-      resolvedBgMain,
-    );
+    const { accentText, accentTextHover } = accentTextColors(resolvedAccent, resolvedAccentHover, {
+      main: resolvedBgMain,
+      sidebar: resolvedBgSidebar,
+      playerbar: resolvedBgPlayerbar,
+    });
 
     let styleEl = document.getElementById("luminous-theme-style");
     if (!styleEl) {
@@ -1472,11 +1509,11 @@ export class ThemeStore {
     const safeBorder = ensureLightnessSeparation(resolvedBorder, resolvedBgMain, 0.12);
 
     const accentContrastText = pickAccessibleOnColor(safeAccent);
-    const { accentText, accentTextHover } = accentTextColors(
-      resolvedAccent,
-      resolvedAccentHover,
-      resolvedBgMain,
-    );
+    const { accentText, accentTextHover } = accentTextColors(resolvedAccent, resolvedAccentHover, {
+      main: resolvedBgMain,
+      sidebar: resolvedBgSidebar,
+      playerbar: resolvedBgPlayerbar,
+    });
 
     const artworkTextColors =
       theme.id === "dynamic-artwork"

@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
-  import { a11yWaivers } from "../testing/a11yWaivers";
   import QualityBadge from "./QualityBadge.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { sampleSong } from "../testing/storyData";
@@ -22,7 +21,6 @@
   const { Story } = defineMeta({
     title: "Primitives/QualityBadge",
     component: QualityBadge,
-    parameters: { ...a11yWaivers({ "color-contrast": { issue: 2645 } }) },
     args: { interactive: true },
   });
 </script>

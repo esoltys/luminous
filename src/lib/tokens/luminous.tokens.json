@@ -135,8 +135,8 @@
       "accent-text": {
         "$value": {
           "colorSpace": "srgb",
-          "components": [0.4392, 0.4784, 0.8667],
-          "hex": "#707add"
+          "components": [0.5647, 0.6039, 0.898],
+          "hex": "#909ae5"
         },
         "$description": "The accent clamped for text: the only accent-derived colour allowed on text and icons.",
         "$extensions": {
@@ -153,8 +153,8 @@
       "accent-text-hover": {
         "$value": {
           "colorSpace": "srgb",
-          "components": [0.4196, 0.4667, 0.9137],
-          "hex": "#6b77e9"
+          "components": [0.5608, 0.5922, 0.9333],
+          "hex": "#8f97ee"
         },
         "$description": "Accent text on hover.",
         "$extensions": {

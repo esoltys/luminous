@@ -25,18 +25,18 @@
         class="inline-flex items-center gap-1.5 ps-2.5 pe-1.5 py-1 rounded-full border border-brand-accent/35 bg-brand-accent/10 text-xs text-brand-text-primary max-w-full"
       >
         <Sparkle class="w-3.5 h-3.5 text-brand-accent shrink-0" weight="fill" />
-        <span class="font-medium text-brand-accent shrink-0">
+        <span class="font-medium text-brand-accent-text shrink-0">
           {i18n.t("artistDetail.newReleaseBadge", {}, "New Release")}
         </span>
         <button
           type="button"
           onclick={() => openExternalUrl(releaseGroupUrl(release.release_group_mbid))}
-          class="inline-flex items-center gap-1 min-w-0 font-semibold text-brand-text-primary hover:text-brand-accent transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 min-w-0 font-semibold text-brand-text-primary hover:text-brand-accent-text transition-colors cursor-pointer"
           title={i18n.t("artistDetail.openReleaseMusicBrainz", {}, "Open release on MusicBrainz")}
         >
           <span class="truncate max-w-52">{release.release_name}</span>
           {#if release.release_date}
-            <span class="text-brand-text-secondary font-normal shrink-0">
+            <span class="text-brand-text-primary font-normal shrink-0">
               · {formatArtistDate(release.release_date, i18n.currentLocale, "short")}
             </span>
           {/if}

@@ -1,6 +1,5 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
-  import { a11yWaivers } from "../testing/a11yWaivers";
   import Sidebar from "./Sidebar.svelte";
 
   // The whole navigation sidebar, driven by the same stores as the app. Its
@@ -28,5 +27,5 @@
   </div>
 {/snippet}
 
-<Story name="Expanded" parameters={{ ...a11yWaivers({ "color-contrast": { issue: 2645 } }) }} />
+<Story name="Expanded" />
 <Story name="Collapsed" args={{ width: 64 }} />

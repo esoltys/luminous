@@ -618,7 +618,7 @@
           {#if isLiveSong(playerStore.currentSong)}
             <span
               data-live-badge
-              class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-brand-accent/15 text-brand-accent shrink-0"
+              class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-brand-accent/15 text-brand-accent-text shrink-0"
             >
               {i18n.t("playerBar.liveBadge", undefined, "Live")}
             </span>

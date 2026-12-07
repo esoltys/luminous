@@ -151,7 +151,7 @@
         <button
           type="button"
           onclick={() => onOpenUrl?.(musicbrainzUrl)}
-          class="group/mb flex items-center gap-2 min-w-0 hover:text-brand-accent transition-colors cursor-pointer text-start"
+          class="group/mb flex items-center gap-2 min-w-0 hover:text-brand-accent-text transition-colors cursor-pointer text-start"
           title={musicbrainzUrl}
         >
           <Ticket class="w-3.5 h-3.5 text-brand-accent shrink-0" />
@@ -220,7 +220,9 @@
                         </span>
                       {:else}
                         {#if month}
-                          <span class="label-small capitalize text-brand-accent leading-none mt-1">
+                          <span
+                            class="label-small capitalize text-brand-accent-text leading-none mt-1"
+                          >
                             {month}
                           </span>
                         {/if}
@@ -445,7 +447,7 @@
               <button
                 type="button"
                 onclick={() => onOpenUrl?.(platform.url)}
-                class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent underline decoration-brand-text-secondary/40 hover:decoration-brand-accent transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1 text-brand-text-secondary hover:text-brand-accent-text underline decoration-brand-text-secondary/40 hover:decoration-brand-accent transition-colors cursor-pointer"
                 title={platform.label}
               >
                 <span>{platform.label}</span>
