@@ -13,7 +13,7 @@
     "guide-webp": "bun run scripts/guide-assets.ts",
     "social-card": "bun run scripts/render-social-card.ts",
     "preview": "vite preview",
-    "storybook": "storybook dev -p 6006 --no-open",
+    "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "prepare": "svelte-kit sync && bun run install:git-hooks",
     "install:git-hooks": "bun run scripts/install-git-hooks.ts",
