@@ -26,6 +26,6 @@ describe("ContextMenuItem", () => {
   it("renders trailing content and needs no icon", () => {
     const trailing = createRawSnippet(() => ({ render: () => "<span>Active</span>" }));
     render(ContextMenuItem, { label: "Chill", trailing, onclick: noop });
-    expect(screen.getByRole("menuitem")).toHaveTextContent(/Chills*Active/);
+    expect(screen.getByRole("menuitem")).toHaveTextContent(/Chill Active/);
   });
 });
