@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { BroadcastIcon as Broadcast } from "phosphor-svelte";
   import { formatUpdatedAgo, radioStore } from "../../stores/radio.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
@@ -10,6 +10,7 @@
   import { provideCardAppearance, rowListGap, useCardAppearance } from "../../utils/cardAppearance";
   import { formatWeekRange } from "../../utils/date";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
+  import { focusRowControl, rowKeyIntent } from "../../utils/rowKeyboard";
   import type { Playlist, StatsTopItem, TopStation } from "../../types";
   import CardSection from "../CardSection.svelte";
   import DragGhost from "../DragGhost.svelte";
@@ -33,9 +34,14 @@
   let stationDrag: PointerDragHandle | null = null;
 
   function commitSavedReorder(targetIndex: number) {
-    if (draggedIndex === null || targetIndex === draggedIndex) return;
+    if (draggedIndex === null) return;
+    moveStation(draggedIndex, targetIndex);
+  }
+
+  function moveStation(fromIndex: number, targetIndex: number) {
+    if (targetIndex === fromIndex) return;
     const items = [...radioStore.savedStations];
-    const [moved] = items.splice(draggedIndex, 1);
+    const [moved] = items.splice(fromIndex, 1);
     if (!moved) return;
     items.splice(targetIndex, 0, moved);
     void radioStore.reorderSavedStations(items.map((s) => s.stationuuid));
@@ -46,6 +52,22 @@
     dragOverIndex = null;
     ghostPos = null;
     stationDrag = null;
+  }
+
+  // Keyboard alternative to dragging: Alt+arrow on a focused station card moves it one place
+  // (utils/rowKeyboard.ts). Key events bubble up from the card's own button to its wrapper.
+  async function handleStationKeyDown(e: KeyboardEvent, index: number) {
+    const intent = rowKeyIntent(e, {
+      axis: "both",
+      rtl: getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl",
+    });
+    if (intent?.type !== "reorder") return;
+    const to = index + intent.direction;
+    if (to < 0 || to >= radioStore.savedStations.length) return;
+    e.preventDefault();
+    moveStation(index, to);
+    await tick();
+    focusRowControl(document.querySelector<HTMLElement>(`[data-saved-station-index="${to}"]`));
   }
 
   function handleStationPointerDown(e: PointerEvent, index: number) {
@@ -159,10 +181,14 @@
         {#snippet children(mode)}
           {@const rows = mode === "rows"}
           {#each radioStore.savedStations as station, index (station.stationuuid)}
-            <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
+            <!-- Not a widget itself: the card inside is the control. This wrapper only adds the
+                 pointer drag and the Alt+arrow reorder, enhancements over the card's own keyboard
+                 support, so it is presentational. -->
             <div
+              role="presentation"
               data-saved-station-index={index}
               onpointerdown={(e) => handleStationPointerDown(e, index)}
+              onkeydown={(e) => handleStationKeyDown(e, index)}
               ondragstart={(e) => e.preventDefault()}
               class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[role=button]]:cursor-[inherit] {rows
                 ? 'rounded-lg'

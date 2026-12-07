@@ -184,6 +184,15 @@
     }
   }
 
+  // Focus normally stays on the combobox button (aria-activedescendant), which takes the keys. A
+  // mouse press can still move focus onto an option, so the list forwards its keys to the same
+  // handler, and a click is read here once for the whole list.
+  function handleListClick(e: MouseEvent) {
+    const optionEl = (e.target as HTMLElement).closest<HTMLElement>("[role='option']");
+    const item = optionEl && items.find((i) => i.id === optionEl.id);
+    if (item) selectItem(item);
+  }
+
   function handleWindowPointerDown(e: PointerEvent) {
     if (isOpen && containerEl && !containerEl.contains(e.target as Node)) {
       closeDropdown(false);
@@ -241,6 +250,8 @@
         tabindex="-1"
         aria-label={ariaLabel ?? placeholder}
         class="focus:outline-none"
+        onclick={handleListClick}
+        onkeydown={handleKeyDown}
       >
         {#if groups.length > 0}
           {#each groups as group, groupIdx (group.id)}
@@ -258,7 +269,6 @@
                     {@const selectableIdx = selectableItems.indexOf(item)}
                     {@const isFocused = focusedIndex === selectableIdx}
                     {@const isSelected = value === item.value}
-                    <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2642 -->
                     <li
                       id={item.id}
                       role="option"
@@ -274,13 +284,6 @@
                           : !item.disabled
                             ? 'text-brand-text-primary hover:bg-brand-main/80'
                             : ''}"
-                      onclick={() => selectItem(item)}
-                      onkeydown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          selectItem(item);
-                        }
-                      }}
                       onmouseenter={() => {
                         if (!item.disabled) focusedIndex = selectableIdx;
                       }}
@@ -301,7 +304,6 @@
             {@const selectableIdx = selectableItems.indexOf(item)}
             {@const isFocused = focusedIndex === selectableIdx}
             {@const isSelected = value === item.value}
-            <!-- svelte-ignore a11y_click_events_have_key_events — fix in #2642 -->
             <li
               id={item.id}
               role="option"
@@ -317,13 +319,6 @@
                   : !item.disabled
                     ? 'text-brand-text-primary hover:bg-brand-main/80'
                     : ''}"
-              onclick={() => selectItem(item)}
-              onkeydown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  selectItem(item);
-                }
-              }}
               onmouseenter={() => {
                 if (!item.disabled) focusedIndex = selectableIdx;
               }}

@@ -76,7 +76,6 @@
   const tooltipText = $derived(pin.subtitle ? `${pin.title} • ${pin.subtitle}` : pin.title);
 </script>
 
-<!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
 <div
   role="button"
   tabindex="0"

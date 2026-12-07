@@ -630,8 +630,8 @@
         {/if}
       </div>
       <!-- Drag, or focus and use the arrow keys; it sits over the column's border. -->
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex — fix in #2642 -->
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions — fix in #2642 -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex — a focusable separator is the ARIA window splitter, an interactive widget; Svelte's role table doesn't know that -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions — same: the splitter takes pointer and arrow-key input -->
       <div
         class="{visibility} relative z-10 w-2 -ms-2 shrink-0 cursor-col-resize touch-none justify-end outline-none group/resize focus-visible:bg-brand-accent/20"
         role="separator"

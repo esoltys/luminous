@@ -3,7 +3,17 @@
 </script>
 
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { tick, type Snippet } from "svelte";
+  import {
+    focusRowWhenRendered,
+    isFromInnerControl,
+    menuPointForElement,
+    moveTarget,
+    rowKeyIntent,
+    revealSpan,
+    extendedSelection,
+    toggledSelection,
+  } from "../utils/rowKeyboard";
   import { CaretDownIcon, CaretRightIcon, ClockIcon, PlayIcon } from "phosphor-svelte";
   import { audioHealthStore, type AudioIssueColumnKey } from "../stores/audioHealth.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -250,6 +260,87 @@
     }
   }
 
+  // --- Keyboard model (utils/rowKeyboard.ts, same as SongTable) ---
+  // One ARIA grid with one tab stop among the issue rows (group headers keep their own buttons):
+  // the row at `focusKey` (or the first drawn issue row when that one is scrolled out of the
+  // window) is tabbable and Arrow keys move among issue rows, skipping group headers.
+  let focusKey = $state<string | null>(null);
+  let headerEl = $state<HTMLDivElement | undefined>(undefined);
+  let tabbableKey = $derived.by(() => {
+    if (focusKey && windowRows.some((r) => r.kind === "item" && r.key === focusKey)) {
+      return focusKey;
+    }
+    return windowRows.find((r) => r.kind === "item")?.key ?? null;
+  });
+
+  function rowEl(key: string): HTMLElement | null {
+    return (
+      bodyContainer?.querySelector<HTMLElement>(
+        `[data-audio-issue-row][data-key="${CSS.escape(key)}"]`,
+      ) ?? null
+    );
+  }
+
+  /** Scrolls the issue row at `itemIndex` (in `itemRows`) into view and focuses it. */
+  async function focusItemAt(itemIndex: number) {
+    const target = itemRows[itemIndex];
+    const index = target ? rows.findIndex((r) => r.key === target.key) : -1;
+    if (!target || index === -1 || !tableContainer || !bodyContainer) return;
+    focusKey = target.key;
+    revealSpan(
+      tableContainer,
+      bodyOffset(tableContainer, bodyContainer),
+      tops[index],
+      tops[index + 1],
+      headerEl,
+    );
+    await tick();
+    await focusRowWhenRendered(() => rowEl(target.key));
+  }
+
+  function handleRowKeyDown(e: KeyboardEvent, row: Extract<AudioIssueRow, { kind: "item" }>) {
+    if (isFromInnerControl(e)) return;
+    const intent = rowKeyIntent(e);
+    if (!intent) return;
+    const index = itemRows.findIndex((r) => r.key === row.key);
+    switch (intent.type) {
+      case "move": {
+        e.preventDefault();
+        const page = Math.floor((viewBottom - viewTop) / ROW_HEIGHT_PX);
+        void focusItemAt(moveTarget(index, intent.to, itemRows.length, page));
+        break;
+      }
+      case "extend": {
+        e.preventDefault();
+        const to = moveTarget(index, intent.to, itemRows.length, 1);
+        const extended = extendedSelection(
+          itemRows.map((r) => r.key),
+          lastSelectedKey ?? row.key,
+          to,
+        );
+        if (!extended) break;
+        lastSelectedKey ??= row.key;
+        selectedKeys = extended;
+        void focusItemAt(to);
+        break;
+      }
+      case "activate":
+        e.preventDefault();
+        playerStore.playSong(row.item.song.id);
+        break;
+      case "toggle": {
+        e.preventDefault();
+        selectedKeys = toggledSelection(selectedKeys, row.key);
+        lastSelectedKey = row.key;
+        break;
+      }
+      case "menu":
+        e.preventDefault();
+        openRowContextMenuAtElement(e.currentTarget as HTMLElement, row);
+        break;
+    }
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
       if (!tableContainer?.contains(document.activeElement)) return;
@@ -307,12 +398,7 @@
       selectedKeys = new Set([row.key]);
       lastSelectedKey = row.key;
     }
-    const rect = el.getBoundingClientRect();
-    contextMenu = {
-      x: Math.round(rect.left + Math.min(rect.width * 0.25, 160)),
-      y: Math.round(rect.bottom),
-      item: row.item,
-    };
+    contextMenu = { ...menuPointForElement(el), item: row.item };
   }
 
   let contextMenuSelectedItems = $derived(
@@ -436,18 +522,24 @@
   bind:this={tableContainer}
   class="border border-brand-border/60 rounded-lg max-h-[62vh] overflow-auto bg-brand-main/40"
 >
-  <div class="min-w-full w-max">
+  <div
+    role="grid"
+    aria-multiselectable="true"
+    aria-rowcount={itemRows.length + 1}
+    class="min-w-full w-max"
+  >
     <!-- Sticky table header -->
     <div
+      bind:this={headerEl}
       role="row"
       tabindex="-1"
       oncontextmenu={handleHeaderContextMenu}
       style={gridColsStyle}
       class="grid items-center px-4 py-2 border-b border-brand-border/70 bg-brand-sidebar label-heading text-brand-text-secondary select-none sticky top-0 z-10"
     >
-      <div class="text-center">#</div>
+      <div role="columnheader" class="text-center">#</div>
       {#each visibleCols as col (col.key)}
-        {@render headerCell(col)}
+        <div role="columnheader" class="contents">{@render headerCell(col)}</div>
       {/each}
     </div>
 
@@ -474,9 +566,11 @@
               <div
                 use:measureGroupHeight={group.issueCode}
                 data-audio-issue-group={group.issueCode}
+                role="row"
                 class="border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
               >
                 <div
+                  role="gridcell"
                   class="sticky inset-s-0 flex items-start justify-between gap-3 px-4 py-2.5"
                   style:width={viewportWidth > 0 ? `${viewportWidth}px` : undefined}
                 >
@@ -532,23 +626,18 @@
             {:else}
               {@const item = row.item}
               {@const playing = isPlayingItem(item)}
-              <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
               <div
                 data-audio-issue-row="true"
                 data-key={row.key}
                 data-issue-code={item.issue_code}
                 role="row"
-                tabindex="0"
+                aria-selected={selectedKeys.has(row.key)}
+                tabindex={row.key === tabbableKey ? 0 : -1}
+                onfocusin={() => (focusKey = row.key)}
                 onclick={(e) => handleRowClick(e, row)}
                 oncontextmenu={(e) => handleRowContextMenu(e, row)}
                 ondblclick={() => playerStore.playSong(item.song.id)}
-                onkeydown={(e) => {
-                  if (e.key === "Enter") playerStore.playSong(item.song.id);
-                  else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
-                    e.preventDefault();
-                    openRowContextMenuAtElement(e.currentTarget as HTMLElement, row);
-                  }
-                }}
+                onkeydown={(e) => handleRowKeyDown(e, row)}
                 style={gridColsStyle}
                 style:height="{ROW_HEIGHT_PX}px"
                 class="grid items-center border-b border-brand-border/40 hover:bg-brand-sidebar/40 group transition-colors px-4 text-sm cursor-pointer
@@ -558,7 +647,10 @@
                     ? 'bg-brand-accent/10'
                     : ''}"
               >
-                <div class="relative flex items-center justify-center w-6 h-6 mx-auto">
+                <div
+                  role="gridcell"
+                  class="relative flex items-center justify-center w-6 h-6 mx-auto"
+                >
                   {#if playing}
                     <span
                       class="w-2 h-2 rounded-full bg-brand-accent group-hover:opacity-0 transition-opacity"
@@ -584,7 +676,7 @@
                   </button>
                 </div>
                 {#each visibleCols as col (col.key)}
-                  {@render bodyCell(col, item)}
+                  <div role="gridcell" class="contents">{@render bodyCell(col, item)}</div>
                 {/each}
               </div>
             {/if}

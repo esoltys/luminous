@@ -2,7 +2,9 @@
   import type { AutoPlaylistItem, PinnedItem, PinnedItemType } from "../types";
   import { pinnedRefKeyFor } from "../types";
   import { pinnedStore } from "../stores/pinned.svelte";
+  import { tick } from "svelte";
   import { startPointerDrag, type PointerDragHandle } from "../utils/pointerDrag";
+  import { focusRowControl, rowKeyIntent } from "../utils/rowKeyboard";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -145,12 +147,17 @@
   // Drag indices are positions in visibleItems; hidden (empty) pins keep
   // their place in the full order around the moved card.
   function commitReorder(targetIndex: number) {
-    if (draggedIndex === null || targetIndex === draggedIndex) return;
-    const moved = visibleItems[draggedIndex];
+    if (draggedIndex === null) return;
+    moveItem(draggedIndex, targetIndex);
+  }
+
+  function moveItem(fromIndex: number, targetIndex: number) {
+    if (targetIndex === fromIndex) return;
+    const moved = visibleItems[fromIndex];
     const target = visibleItems[targetIndex];
     const items = pinnedStore.items.filter((item) => item !== moved);
     const targetPos = items.indexOf(target);
-    items.splice(targetIndex > draggedIndex ? targetPos + 1 : targetPos, 0, moved);
+    items.splice(targetIndex > fromIndex ? targetPos + 1 : targetPos, 0, moved);
     const order: Array<[PinnedItemType, string]> = items.map((item) => [
       item.type,
       pinnedRefKeyFor(item),
@@ -188,6 +195,22 @@
 
   $effect(() => () => cardDrag?.cancel());
 
+  // Keyboard alternative to the drag above: Alt+arrow on a focused card moves it one place
+  // (utils/rowKeyboard.ts). Key events bubble up from the card's own button to this wrapper.
+  async function handleCardKeyDown(e: KeyboardEvent, index: number) {
+    const intent = rowKeyIntent(e, {
+      axis: "both",
+      rtl: getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl",
+    });
+    if (intent?.type !== "reorder") return;
+    const to = index + intent.direction;
+    if (to < 0 || to >= visibleItems.length) return;
+    e.preventDefault();
+    moveItem(index, to);
+    await tick();
+    focusRowControl(document.querySelector<HTMLElement>(`[data-pinned-index="${to}"]`));
+  }
+
   let contextMenuState = $state<{ x: number; y: number; item: PinnedItem } | null>(null);
 
   function handleContextMenu(e: MouseEvent, item: PinnedItem) {
@@ -209,10 +232,14 @@
         <!-- [role=button] cards (ArtistCard) would otherwise show app.css's default arrow instead of
              this wrapper's grab cursor. :first-child stretches the card/row to the grid row height
              without affecting the optional dragOverIndex overlay. -->
-        <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2642 -->
+        <!-- Not a widget itself: the card inside is the control. This wrapper only adds the pointer
+             drag and the Alt+arrow reorder, which are enhancements over the card's own keyboard
+             support, so it is presentational. -->
         <div
+          role="presentation"
           data-pinned-index={index}
           onpointerdown={(e) => handleCardPointerDown(e, index)}
+          onkeydown={(e) => handleCardKeyDown(e, index)}
           oncontextmenu={(e) => handleContextMenu(e, item)}
           ondragstart={(e) => e.preventDefault()}
           class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[role=button]]:cursor-[inherit] {rows
