@@ -12,6 +12,7 @@ files:
 ignores:
   - "**/Checkbox.svelte"
   - "**/RadioGroup.svelte"
+  - "**/ToggleChipGroup.svelte"
 rule:
   kind: attribute
   regex: ^(?:type=["'](?:checkbox|radio)["']|role=["']radio["'])

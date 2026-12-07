@@ -8,6 +8,7 @@
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import Select from "./Select.svelte";
+  import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import X from "./XIcon.svelte";
 
   interface Props {
@@ -139,20 +140,15 @@
         </p>
       {/if}
 
-      <div class="grid grid-cols-3 gap-2">
-        {#each PRESETS as bytes (bytes)}
-          <button
-            onclick={() => apply(bytes)}
-            aria-pressed={limitBytes === bytes}
-            class="rounded-full border px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer
-            {limitBytes === bytes
-              ? 'border-brand-accent bg-brand-accent/15 text-brand-accent-text'
-              : 'border-brand-border/60 hover:bg-brand-main text-brand-text-primary'}"
-          >
-            {formatStorageSize(bytes)}
-          </button>
-        {/each}
-      </div>
+      <ToggleChipGroup
+        options={PRESETS.map((bytes) => ({ value: bytes, label: formatStorageSize(bytes) }))}
+        value={limitBytes ?? -1}
+        onchange={(bytes) => apply(bytes)}
+        ariaLabel={i18n.t("playlists.sizeLimitTitle")}
+        size="sm"
+        class="grid grid-cols-3 gap-2"
+        chipClass="px-2 py-1.5 text-xs"
+      />
 
       <div class="flex items-center gap-2">
         <Input

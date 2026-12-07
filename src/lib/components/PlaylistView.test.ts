@@ -375,12 +375,12 @@ describe("PlaylistView.svelte", () => {
       const { getByRole } = render(PlaylistView);
       await openSizeLimit(getByRole);
       const dialog = getByRole("dialog", { name: "Size limit" });
-      expect(within(dialog).getByRole("button", { name: "16 GB" })).toHaveAttribute(
-        "aria-pressed",
+      expect(within(dialog).getByRole("radio", { name: "16 GB" })).toHaveAttribute(
+        "aria-checked",
         "true",
       );
 
-      await fireEvent.click(within(dialog).getByRole("button", { name: "2 GB" }));
+      await fireEvent.click(within(dialog).getByRole("radio", { name: "2 GB" }));
       expect(setLimitSpy).toHaveBeenCalledWith(1, 2_000_000_000, null);
 
       await openSizeLimit(getByRole);

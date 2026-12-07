@@ -14,6 +14,7 @@
   import Input from "../Input.svelte";
   import Modal from "../Modal.svelte";
   import Select from "../Select.svelte";
+  import ToggleChip from "../ToggleChip.svelte";
   import { radioCountryName, radioLanguageName } from "../../utils/radioNames";
 
   interface Props {
@@ -184,16 +185,10 @@
           <div class="flex flex-wrap gap-1.5" data-testid="station-list-suggestions">
             {#each radioStore.suggestedLibraryGenres as genre (genre.name)}
               {@const active = hasTag(genre.name)}
-              <button
-                type="button"
-                onclick={() => toggleTag(genre.name)}
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors {active
-                  ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent'
-                  : 'bg-brand-main/60 text-brand-text-primary border-brand-border/60 hover:bg-brand-main'}"
-              >
+              <ToggleChip size="sm" pressed={active} onclick={() => toggleTag(genre.name)}>
                 <span>{genre.name}</span>
                 <span class="opacity-70 text-[10px]">{genre.stationcount}</span>
-              </button>
+              </ToggleChip>
             {/each}
           </div>
         </div>
@@ -219,14 +214,10 @@
         {#if selectedTags.length > 0}
           <div class="flex flex-wrap gap-1.5" data-testid="station-list-selected-tags">
             {#each selectedTags as tag (tag)}
-              <button
-                type="button"
-                onclick={() => toggleTag(tag)}
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-brand-accent/20 text-brand-accent-text border border-brand-accent/40 hover:bg-brand-accent/30"
-              >
+              <ToggleChip size="sm" pressed={true} onclick={() => toggleTag(tag)}>
                 <span>{tag}</span>
                 <X class="w-3 h-3" />
-              </button>
+              </ToggleChip>
             {/each}
           </div>
         {/if}

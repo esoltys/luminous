@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import Minus from "./MinusIcon.svelte";
   import Plus from "./PlusIcon.svelte";
+  import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { playerStore } from "../stores/player.svelte";
   import {
@@ -97,23 +98,24 @@
     </button>
   </div>
 
-  <div class="flex flex-nowrap justify-center gap-1.5">
-    {#each PLAYBACK_SPEED_PRESETS as preset (preset)}
-      <button
-        type="button"
-        class="speed-preset label-small whitespace-nowrap {shown === preset
-          ? 'bg-brand-accent text-brand-accent-contrast'
-          : 'bg-brand-main text-brand-text-primary hover:bg-brand-border'}"
-        aria-pressed={shown === preset}
-        onclick={() => applyNow(preset)}
-      >
-        {formatPlaybackSpeedShort(preset)}
-        {#if preset === PLAYBACK_SPEED_NORMAL}
-          <span class="opacity-70">{i18n.t("playerBar.playbackSpeedNormal")}</span>
-        {/if}
-      </button>
-    {/each}
-  </div>
+  <ToggleChipGroup
+    options={PLAYBACK_SPEED_PRESETS.map((preset) => ({
+      value: preset,
+      label: formatPlaybackSpeedShort(preset),
+    }))}
+    value={shown}
+    onchange={(preset) => applyNow(preset)}
+    ariaLabel={i18n.t("playerBar.playbackSpeedSlider")}
+    size="sm"
+    class="flex flex-nowrap justify-center gap-1.5"
+  >
+    {#snippet option(opt)}
+      {opt.label}
+      {#if opt.value === PLAYBACK_SPEED_NORMAL}
+        <span class="opacity-70">{i18n.t("playerBar.playbackSpeedNormal")}</span>
+      {/if}
+    {/snippet}
+  </ToggleChipGroup>
 </div>
 
 <style>
@@ -129,11 +131,6 @@
   }
   .speed-step:disabled {
     opacity: 0.4;
-  }
-  .speed-preset {
-    padding: 0.25rem 0.625rem;
-    border-radius: 9999px;
-    transition: background-color 0.15s ease;
   }
 
   .speed-slider {
