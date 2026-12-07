@@ -1,26 +1,32 @@
 <!--
   @component
-  The fill-mode switcher on auto playlists: which songs the playlist is filled from (All, Favourites, Familiar, Discover, Deep Cuts). A pill-shaped tab row with a sliding accent indicator; the parent owns `mode`.
+  A pill-shaped tab row with a sliding accent indicator. The parent owns the selected `value` and passes the already-translated `options`.
 -->
-<script lang="ts">
+<script lang="ts" generics="T extends string">
   import { onMount } from "svelte";
-  import { i18n } from "../stores/i18n.svelte";
-  import type { QueuePopulationMode } from "../types";
+
+  interface TabOption {
+    value: T;
+    label: string;
+    title?: string;
+  }
 
   interface Props {
-    mode: QueuePopulationMode;
-    onChange: (mode: QueuePopulationMode) => void;
+    options: TabOption[];
+    value: T;
+    onChange: (value: T) => void;
+    ariaLabel: string;
     disabled?: boolean;
   }
 
-  let { mode, onChange, disabled = false }: Props = $props();
+  let { options, value, onChange, ariaLabel, disabled = false }: Props = $props();
 
   let tabElements = $state<Record<string, HTMLButtonElement>>({});
   let indicatorStyle = $state({ left: 2, width: 0, opacity: 0 });
   let mounted = $state(false);
 
   function updateIndicator() {
-    const el = tabElements[mode];
+    const el = tabElements[value];
     if (el) {
       indicatorStyle = {
         left: el.offsetLeft,
@@ -39,7 +45,7 @@
   });
 
   $effect(() => {
-    if (tabElements[mode]) {
+    if (tabElements[value]) {
       updateIndicator();
       if (!mounted) {
         requestAnimationFrame(() => {
@@ -48,41 +54,12 @@
       }
     }
   });
-
-  // Tab order per #120 feedback: All, Favourites, Familiar, Discover, Deep Cuts.
-  const MODES: { value: QueuePopulationMode; labelKey: string; tooltipKey: string }[] = [
-    {
-      value: "all",
-      labelKey: "playlists.populationModeAll",
-      tooltipKey: "playlists.populationModeTooltipAll",
-    },
-    {
-      value: "favourites",
-      labelKey: "playlists.populationModeFavourites",
-      tooltipKey: "playlists.populationModeTooltipFavourites",
-    },
-    {
-      value: "familiar",
-      labelKey: "playlists.populationModeFamiliar",
-      tooltipKey: "playlists.populationModeTooltipFamiliar",
-    },
-    {
-      value: "discover",
-      labelKey: "playlists.populationModeDiscover",
-      tooltipKey: "playlists.populationModeTooltipDiscover",
-    },
-    {
-      value: "deep_cuts",
-      labelKey: "playlists.populationModeDeepCuts",
-      tooltipKey: "playlists.populationModeTooltipDeepCuts",
-    },
-  ];
 </script>
 
 <div
   class="relative flex items-center gap-0.5 p-0.5 rounded-full border border-brand-border bg-brand-main/40 shrink-0 select-none"
   role="tablist"
-  aria-label={i18n.t("playlists.populationModeLabel")}
+  aria-label={ariaLabel}
 >
   <!-- Sliding active indicator -->
   <div
@@ -93,21 +70,21 @@
     aria-hidden="true"
   ></div>
 
-  {#each MODES as m (m.value)}
+  {#each options as m (m.value)}
     <button
       bind:this={tabElements[m.value]}
       type="button"
       role="tab"
-      aria-selected={mode === m.value}
+      aria-selected={value === m.value}
       {disabled}
-      title={i18n.t(m.tooltipKey)}
+      title={m.title}
       onclick={() => onChange(m.value)}
       class="relative z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed
-        {mode === m.value
+        {value === m.value
         ? 'text-brand-accent-contrast'
         : 'text-brand-text-secondary hover:text-brand-text-primary'}"
     >
-      {i18n.t(m.labelKey)}
+      {m.label}
     </button>
   {/each}
 </div>

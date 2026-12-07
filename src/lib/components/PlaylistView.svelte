@@ -94,7 +94,8 @@
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
-  import PopulationModeTabs from "./PopulationModeTabs.svelte";
+  import Tabs from "./Tabs.svelte";
+  import { populationModeTabProps } from "../populationModes";
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
 
   // Default column widths (px or fr) — used when no saved width exists for a column.
@@ -1008,8 +1009,9 @@
 
             {#if capabilities.showsPopulationMode && activePlaylist && !windowLayoutStore.isPinnedHeaderCollapsed}
               <div class="flex flex-wrap items-center gap-2.5 mt-2.5 select-none relative z-40">
-                <PopulationModeTabs
-                  mode={activePlaylist.population_mode ?? "all"}
+                <Tabs
+                  {...populationModeTabProps()}
+                  value={activePlaylist.population_mode ?? "all"}
                   disabled={isChangingMode}
                   onChange={handleChangePopulationMode}
                 />

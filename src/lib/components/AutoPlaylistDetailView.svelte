@@ -22,7 +22,8 @@
   import { countryDisplayName } from "../utils/country";
   import { getLanguageDisplayName } from "../utils/language";
   import { tagsStore } from "../stores/tags.svelte";
-  import PopulationModeTabs from "./PopulationModeTabs.svelte";
+  import Tabs from "./Tabs.svelte";
+  import { populationModeTabProps } from "../populationModes";
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import IconActionButton from "./IconActionButton.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -891,8 +892,9 @@
         {#if hasFillMode(kind) && playlistId !== undefined && !windowLayoutStore.isPinnedHeaderCollapsed}
           <div class="flex flex-wrap items-center gap-2.5 mt-2.5 select-none relative z-40">
             <!-- Queue population mode tabs (#120): what bias to (re)populate this auto-playlist with -->
-            <PopulationModeTabs
-              mode={populationMode}
+            <Tabs
+              {...populationModeTabProps()}
+              value={populationMode}
               disabled={loading || isChangingMode}
               onChange={handleChangePopulationMode}
             />
