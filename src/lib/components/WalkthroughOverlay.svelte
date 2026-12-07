@@ -4,6 +4,7 @@
   import { portal } from "../utils/portal";
   import { CaretLeftIcon as ChevronLeft, CaretRightIcon as ChevronRight } from "phosphor-svelte";
   import X from "./XIcon.svelte";
+  import Button from "./Button.svelte";
 
   const SPOTLIGHT_PADDING = 8;
   const POPOVER_GAP = 16;
@@ -209,25 +210,19 @@
         </div>
         <div class="flex items-center gap-2">
           {#if walkthroughStore.currentAvailableIndex > 0}
-            <button
-              onclick={() => walkthroughStore.prev()}
-              class="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-main/80 transition-colors"
-            >
+            <Button variant="ghost" size="sm" onclick={() => walkthroughStore.prev()}>
               <ChevronLeft class="w-3.5 h-3.5 rtl:rotate-180" />
               {i18n.t("walkthrough.back", {}, "Back")}
-            </button>
+            </Button>
           {/if}
-          <button
-            onclick={() => walkthroughStore.next()}
-            class="flex items-center gap-1 px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast transition-colors"
-          >
+          <Button variant="primary" size="sm" onclick={() => walkthroughStore.next()}>
             {walkthroughStore.currentAvailableIndex === walkthroughStore.availableSteps.length - 1
               ? i18n.t("walkthrough.finish", {}, "Finish")
               : i18n.t("walkthrough.next", {}, "Next")}
             {#if walkthroughStore.currentAvailableIndex < walkthroughStore.availableSteps.length - 1}
               <ChevronRight class="w-3.5 h-3.5 rtl:rotate-180" />
             {/if}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

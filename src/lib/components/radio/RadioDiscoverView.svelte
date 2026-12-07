@@ -7,6 +7,7 @@
   import type { RadioDirectoryOrder } from "../../types";
   import Input from "../Input.svelte";
   import Select from "../Select.svelte";
+  import Button from "../Button.svelte";
   import { radioCountryName, radioLanguageName } from "../../utils/radioNames";
   import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
 
@@ -149,13 +150,14 @@
     </Select>
 
     {#if hasActiveFilters}
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onclick={() => radioStore.clearFilters()}
-        class="px-2.5 py-1.5 rounded-lg text-xs text-brand-accent-text hover:bg-brand-accent/10 transition-colors"
+        class="text-brand-accent-text hover:text-brand-accent-text hover:bg-brand-accent/10"
       >
         {i18n.t("radio.clearFilters")}
-      </button>
+      </Button>
     {/if}
   </div>
 
@@ -165,13 +167,14 @@
       <Broadcast class="w-8 h-8 mx-auto opacity-50" />
       <p class="text-sm">{i18n.t("radio.noStationsMatch")}</p>
       {#if hasActiveFilters}
-        <button
-          type="button"
+        <Button
+          variant="accent-soft"
+          size="sm"
           onclick={() => radioStore.clearFilters()}
-          class="px-3.5 py-1.5 rounded-lg bg-brand-accent/15 text-brand-accent-text text-xs font-medium hover:bg-brand-accent/25"
+          class="mx-auto"
         >
           {i18n.t("radio.clearFilters")}
-        </button>
+        </Button>
       {/if}
     </div>
   {/snippet}

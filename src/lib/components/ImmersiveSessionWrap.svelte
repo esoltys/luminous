@@ -4,6 +4,7 @@
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { shouldSkipGlobalShortcut } from "../utils/globalShortcuts";
+  import Button from "./Button.svelte";
   import {
     CheckCircleIcon as CheckCircle,
     ShuffleIcon as Shuffle,
@@ -88,34 +89,37 @@
   <!-- Continuation Action Buttons -->
   <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-6">
     <!-- Shuffle Library (Primary Action) -->
-    <button
-      type="button"
+    <Button
+      variant="primary"
+      size="lg"
       onclick={handleShuffleLibrary}
-      class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-brand-accent hover:bg-brand-accent-hover text-brand-accent-contrast font-semibold flex items-center gap-2.5 shadow-lg shadow-brand-accent/25 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
+      class="shadow-lg shadow-brand-accent/25 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
     >
       <Shuffle class="w-4 h-4 sm:w-5 sm:h-5" weight="bold" />
       <span>{i18n.t("immersive.shuffleLibrary", {}, "Shuffle Library")}</span>
-    </button>
+    </Button>
 
     <!-- Replay Session (Secondary Action) -->
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="lg"
       onclick={handleReplay}
-      class="px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-brand-sidebar/90 hover:bg-brand-sidebar border border-brand-border/80 hover:border-brand-text-secondary/40 text-brand-text-primary font-semibold flex items-center gap-2.5 shadow-sm hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
+      class="bg-brand-sidebar/90 hover:bg-brand-sidebar border-brand-border/80 hover:border-brand-text-secondary/40 shadow-sm hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
     >
       <RotateCcw class="w-4 h-4 sm:w-5 sm:h-5" weight="bold" />
       <span>{i18n.t("immersive.replay", {}, "Replay")}</span>
-    </button>
+    </Button>
 
     <!-- Exit Immersive (Tertiary Action) -->
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="lg"
       onclick={handleExit}
-      class="px-4 py-2.5 sm:px-5 sm:py-3 rounded-full bg-brand-sidebar/40 hover:bg-brand-sidebar/80 border border-brand-border/60 text-brand-text-secondary hover:text-brand-text-primary font-medium flex items-center gap-2 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
+      class="bg-brand-sidebar/40 hover:bg-brand-sidebar/80 border border-brand-border/60 font-medium hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
     >
       <Minimize2 class="w-4 h-4" weight="bold" />
       <span>{i18n.t("immersive.exitImmersive", {}, "Exit Immersive")}</span>
-    </button>
+    </Button>
   </div>
 
   <!-- Drag-and-drop file invitation cue -->

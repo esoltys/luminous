@@ -19,6 +19,7 @@
   import { isLiveSong } from "../types";
   import { isRemoteSource } from "../utils/remoteSource";
   import LinkButton from "./LinkButton.svelte";
+  import Button from "./Button.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
@@ -237,38 +238,41 @@
       <div class="space-y-2">
         <div class="flex flex-col @sm:flex-row gap-2">
           {#if canEditTags && song}
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               onclick={() => {
                 tagEditorStore.open(song.id);
               }}
-              class="w-full @sm:flex-1 max-w-xs flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-accent text-brand-accent-contrast font-medium text-xs hover:opacity-95 active:opacity-90 transition-opacity cursor-pointer shadow-sm"
+              class="w-full @sm:flex-1 max-w-xs py-2 shadow-sm"
             >
               <Tag class="w-4 h-4 shrink-0" />
               <span>{i18n.t("playerBar.contextEditTags", {}, "Edit tags")}</span>
-            </button>
+            </Button>
           {/if}
 
           {#if picardStore.available && canOpenPicard && song}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onclick={() => openInPicard([song.id])}
-              class="w-full @sm:flex-1 max-w-xs flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-sidebar/40 hover:bg-brand-sidebar/70 text-brand-text-primary border border-brand-border/60 font-medium text-xs transition-colors cursor-pointer"
+              class="w-full @sm:flex-1 max-w-xs py-2"
             >
               <OpenInPicard class="w-4 h-4 shrink-0" />
               <span>
                 {i18n.t("playerBar.contextOpenFolderInPicard", {}, "Open folder in Picard")}
               </span>
-            </button>
+            </Button>
           {:else if !picardStore.available}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onclick={() => openExternalUrl("https://picard.musicbrainz.org")}
-              class="w-full @sm:flex-1 max-w-xs flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-sidebar/40 hover:bg-brand-sidebar/70 text-brand-text-primary border border-brand-border/60 font-medium text-xs transition-colors cursor-pointer"
+              class="w-full @sm:flex-1 max-w-xs py-2"
             >
               <Download class="w-4 h-4 shrink-0" />
               <span>{i18n.t("playerBar.contextGetPicard", {}, "Get MusicBrainz Picard")}</span>
-            </button>
+            </Button>
           {/if}
         </div>
 
