@@ -10,7 +10,7 @@ const config: StorybookConfig = {
   // are A-Z by title (not file path, so radio/ cards sort in with the rest), and
   // each component's stories keep the order its file lists them in.
   storySorts: [
-    { method: "alphabetical", order: ["Foundations", "Primitives", "Cards", "Navigation"] },
+    { method: "alphabetical", order: ["Foundations", "Navigation", "Primitives", "Cards"] },
   ],
   framework: {
     name: "@storybook/sveltekit",

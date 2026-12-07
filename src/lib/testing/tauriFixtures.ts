@@ -47,6 +47,12 @@ const EMPTY_LIST_COMMANDS = [
   "list_file_sources",
   "get_connected_devices",
   "get_pinned_items",
+  "get_artist_events",
+  "get_featured_albums",
+  "get_mixes",
+  "get_recently_added",
+  "get_suggested_library_folders",
+  "get_top_albums",
 ];
 
 type Fixture = (args: Record<string, unknown>) => unknown;
@@ -127,6 +133,16 @@ const FIXTURES: Record<string, Fixture> = {
   get_audio_pipeline_info: () => null,
   // The mini spectrum turns the backend's spectrum feed on and off as it mounts.
   set_spectrum_enabled: () => null,
+  get_startup_file: () => null,
+  get_song_context: () => null,
+  get_song_integrity: () => null,
+  get_song_provenance: () => null,
+  get_discover_recommendations: () => ({ items: [], online_enabled: false, updated_at: null }),
+  get_artist_discover_recommendations: () => ({
+    items: [],
+    online_enabled: false,
+    updated_at: null,
+  }),
   ...Object.fromEntries(EMPTY_LIST_COMMANDS.map((cmd): [string, Fixture] => [cmd, () => []])),
 };
 

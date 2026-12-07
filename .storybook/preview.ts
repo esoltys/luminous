@@ -90,14 +90,29 @@ const preview: Preview = {
     // window, and its breakpoints follow the window width.
     viewport: {
       options: {
+        miniplayer: {
+          name: "Miniplayer (300 x 360)",
+          styles: { width: "300px", height: "360px" },
+          type: "desktop",
+        },
         narrow: {
           name: "Narrow window (480)",
           styles: { width: "480px", height: "760px" },
           type: "desktop",
         },
+        compact: {
+          name: "Compact window (700, no right panel)",
+          styles: { width: "700px", height: "760px" },
+          type: "desktop",
+        },
         medium: {
           name: "Medium window (900)",
           styles: { width: "900px", height: "760px" },
+          type: "desktop",
+        },
+        expanded: {
+          name: "Expanded window (1040, no spectrum)",
+          styles: { width: "1040px", height: "760px" },
           type: "desktop",
         },
         short: {
