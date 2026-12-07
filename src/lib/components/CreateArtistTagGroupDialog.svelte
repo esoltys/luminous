@@ -2,6 +2,7 @@
   import { FolderPlusIcon as FolderPlus } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import { i18n } from "../stores/i18n.svelte";
 
   interface Props {
@@ -26,10 +27,6 @@
     } else if (e.key === "Escape") {
       onCancel();
     }
-  }
-
-  function focusInput(node: HTMLInputElement) {
-    node.focus();
   }
 </script>
 
@@ -70,13 +67,14 @@
       <label for="artist-group-name" class="text-xs font-medium text-brand-text-secondary">
         {i18n.t("songTags.createGroupPrompt", {}, "Group name")}
       </label>
-      <input
+      <Input
         id="artist-group-name"
-        use:focusInput
+        surface="sidebar"
+        autofocus
         bind:value={groupName}
         onkeydown={handleKeyDown}
         placeholder={i18n.t("songTags.groupNamePlaceholder")}
-        class="w-full bg-brand-sidebar border border-brand-border focus:border-brand-accent rounded-lg px-3 py-2 text-sm text-brand-text-primary focus:outline-none transition-colors"
+        class="w-full"
       />
     </div>
 

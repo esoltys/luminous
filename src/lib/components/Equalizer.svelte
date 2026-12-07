@@ -24,7 +24,9 @@
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import TickedRangeSlider from "./TickedRangeSlider.svelte";
   import InlineMessage from "./InlineMessage.svelte";
+  import Input from "./Input.svelte";
   import Select from "./Select.svelte";
+  import Textarea from "./Textarea.svelte";
   import Knob from "./Knob.svelte";
   import HelpTip from "./HelpTip.svelte";
   import ParametricGraph from "./ParametricGraph.svelte";
@@ -374,11 +376,6 @@
 
   /** dB between labelled ticks under the preamp slider. */
   const PREAMP_TICK_DB = 6;
-
-  function focusOnMount(node: HTMLInputElement) {
-    node.focus();
-    node.select();
-  }
 
   async function deleteActiveUserPreset() {
     confirmingDelete = false;
@@ -805,17 +802,18 @@
                 ? i18n.t("equalizer.savePresetLabel")
                 : i18n.t("equalizer.renamePresetLabel")}
             </label>
-            <input
+            <Input
               id="eq-preset-name"
               type="text"
+              size="sm"
+              autofocus
               bind:value={nameEditor.name}
-              use:focusOnMount
               onkeydown={(e) => {
                 if (e.key === "Escape") closeNameEditor();
               }}
               aria-invalid={nameError !== null}
               aria-describedby={nameError ? "eq-preset-name-error" : undefined}
-              class="bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded px-3 py-1 outline-none focus:border-brand-accent min-w-48"
+              class="min-w-48"
             />
             <button
               type="submit"
@@ -872,28 +870,31 @@
               {i18n.t("equalizer.importOrPaste")}
             </span>
           </div>
-          <textarea
+          <Textarea
             bind:value={importPanel.text}
-            rows="6"
-            spellcheck="false"
+            size="sm"
+            rows={6}
+            mono
+            resize="y"
+            spellcheck={false}
             aria-label={i18n.t("equalizer.importTextLabel")}
             placeholder={i18n.t("equalizer.importPlaceholder")}
-            class="bg-brand-main text-xs font-mono text-brand-text-primary border border-brand-border rounded px-3 py-2 outline-none focus:border-brand-accent resize-y"
-          ></textarea>
+          />
           <div class="flex items-center gap-2 flex-wrap">
             <label for="eq-import-name" class="text-xs font-semibold text-brand-text-secondary">
               {i18n.t("equalizer.savePresetLabel")}
             </label>
-            <input
+            <Input
               id="eq-import-name"
               type="text"
+              size="sm"
               bind:value={importPanel.name}
               onkeydown={(e) => {
                 if (e.key === "Escape") closeImportPanel();
               }}
               aria-invalid={importError !== null}
               aria-describedby={importError ? "eq-import-error" : undefined}
-              class="bg-brand-main text-xs text-brand-text-primary border border-brand-border rounded px-3 py-1 outline-none focus:border-brand-accent min-w-48"
+              class="min-w-48"
             />
             <button
               type="submit"

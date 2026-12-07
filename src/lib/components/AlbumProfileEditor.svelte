@@ -17,8 +17,11 @@
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
   import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Modal from "./Modal.svelte";
+  import Select from "./Select.svelte";
+  import Textarea from "./Textarea.svelte";
   import MarkdownEditor from "./MarkdownEditor.svelte";
   import CoverArt from "./CoverArt.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
@@ -348,17 +351,17 @@
           <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
         </LinkButton>
       </div>
-      <textarea
+      <Textarea
         id="album-description"
         bind:value={description}
-        rows="4"
+        rows={4}
         placeholder={i18n.t(
           "albumProfileEditor.descriptionPlaceholder",
           {},
           "Add album background, liner notes, recording details, or reviews (Markdown links supported e.g. [Review](https://...))...",
         )}
-        class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent resize-none transition-colors"
-      ></textarea>
+        class="w-full"
+      />
     </div>
 
     <!-- Release Website / Official Page Field -->
@@ -370,7 +373,7 @@
         <Globe class="w-3.5 h-3.5 text-brand-accent" />
         {i18n.t("albumProfileEditor.website", {}, "Official Page / Store")}
       </label>
-      <input
+      <Input
         id="album-website"
         type="text"
         bind:value={website}
@@ -379,7 +382,7 @@
           {},
           "https://artist.com/album or www.artist.com/album",
         )}
-        class="w-full px-3 py-2 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+        class="w-full"
       />
     </div>
 
@@ -415,9 +418,13 @@
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <!-- Platform Select -->
               <div class="relative sm:w-40 shrink-0">
-                <select
-                  bind:value={link.platform}
-                  class="w-full appearance-none ps-8 pe-6 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
+                <Select
+                  value={link.platform}
+                  onchange={(e) => {
+                    link.platform = e.currentTarget.value as typeof link.platform;
+                  }}
+                  chevronPosition="0.5rem"
+                  class="w-full ps-8 pe-6 py-1.5 rounded-lg bg-brand-main border border-brand-border text-brand-text-primary text-xs focus:outline-none focus:border-brand-accent transition-colors"
                 >
                   {#each ALBUM_LINK_PLATFORMS as p (p.id)}
                     <option value={p.id}>
@@ -428,7 +435,7 @@
                           : localizePlatform(p).label}
                     </option>
                   {/each}
-                </select>
+                </Select>
                 <div
                   class="absolute start-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-brand-text-secondary"
                 >
@@ -438,11 +445,12 @@
 
               <!-- Value / URL Input and Delete Button -->
               <div class="flex-1 flex items-center gap-2 min-w-0">
-                <input
+                <Input
                   type="text"
+                  size="sm"
                   bind:value={link.handle_or_url}
                   placeholder={platformInfo.placeholder}
-                  class="w-full min-w-0 px-3 py-1.5 rounded-lg bg-brand-main/50 border border-brand-border text-brand-text-primary text-xs placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-colors"
+                  class="w-full min-w-0"
                 />
                 <button
                   type="button"

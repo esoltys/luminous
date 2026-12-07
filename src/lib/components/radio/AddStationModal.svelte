@@ -10,6 +10,7 @@
   import { radioStore } from "../../stores/radio.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioConnectionTestResult, RadioDirectoryStation } from "../../types";
+  import Input from "../Input.svelte";
   import Modal from "../Modal.svelte";
   import { radioCountryName } from "../../utils/radioNames";
 
@@ -162,7 +163,7 @@
       <label for="station-name" class="block text-xs font-medium text-brand-text-secondary">
         {i18n.t("radio.stationNameLabel")}
       </label>
-      <input
+      <Input
         id="station-name"
         data-testid="add-station-name"
         type="text"
@@ -170,7 +171,7 @@
         required
         disabled={isReadOnly}
         placeholder={i18n.t("radio.stationNamePlaceholder")}
-        class="w-full px-3 py-2 rounded-lg bg-brand-main border border-brand-border text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent disabled:opacity-60 disabled:cursor-not-allowed"
+        class="w-full"
       />
     </div>
 
@@ -179,7 +180,7 @@
         {i18n.t("radio.stationUrlLabel")}
       </label>
       <div class="flex items-center gap-2">
-        <input
+        <Input
           id="station-url"
           data-testid="add-station-url"
           type="url"
@@ -190,7 +191,7 @@
           required
           disabled={isReadOnly}
           placeholder="https://example.com/stream.mp3"
-          class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-brand-main border border-brand-border text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent disabled:opacity-60 disabled:cursor-not-allowed"
+          class="flex-1 min-w-0"
         />
         <button
           type="button"
@@ -231,14 +232,14 @@
       <label for="station-tags" class="block text-xs font-medium text-brand-text-secondary">
         {i18n.t("radio.stationTagsLabel")}
       </label>
-      <input
+      <Input
         id="station-tags"
         data-testid="add-station-tags"
         type="text"
         bind:value={tags}
         disabled={isReadOnly}
         placeholder={i18n.t("radio.stationTagsPlaceholder")}
-        class="w-full px-3 py-2 rounded-lg bg-brand-main border border-brand-border text-sm text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent disabled:opacity-60 disabled:cursor-not-allowed"
+        class="w-full"
       />
     </div>
 

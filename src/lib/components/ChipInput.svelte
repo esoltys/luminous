@@ -75,11 +75,22 @@
   // would help. Plain pointer-event tracking sidesteps that entirely.
   function handleChipPointerDown(e: PointerEvent, index: number) {
     if (disabled) return;
-    // Let the remove button's own click handler run normally instead of
-    // hijacking it into a drag.
-    if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
     draggedIndex = index;
+  }
+
+  function handleChipKeydown(e: KeyboardEvent, index: number) {
+    if (disabled) return;
+    if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
+      reorderChip(index, index - 1);
+    } else if (e.key === "ArrowRight" && index < chips.length - 1) {
+      e.preventDefault();
+      reorderChip(index, index + 1);
+    } else if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      removeChip(index);
+    }
   }
 
   function handlePointerMove(e: PointerEvent) {
@@ -146,29 +157,35 @@
       : ''} {className}"
   >
     {#each chips as chip, i (chip)}
-      <!-- svelte-ignore a11y_no_static_element_interactions — fix in #2634 -->
       <span
         data-chip-index={i}
-        onpointerdown={(e) => handleChipPointerDown(e, i)}
-        title={i18n.t("chipInput.dragToReorder", {}, "Drag to reorder")}
-        class="inline-flex items-center gap-1 ps-2 pe-1 py-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {disabled
-          ? ''
-          : 'cursor-grab active:cursor-grabbing'} {draggedIndex === i
+        class="inline-flex items-center gap-0.5 ps-2 pe-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 text-xs font-medium select-none touch-none transition-[opacity,box-shadow] {draggedIndex ===
+        i
           ? 'opacity-40'
           : ''} {dragOverIndex === i && draggedIndex !== null && draggedIndex !== i
           ? 'ring-2 ring-brand-accent'
           : ''}"
       >
-        {chip}
         {#if !disabled}
           <button
             type="button"
+            onpointerdown={(e) => handleChipPointerDown(e, i)}
+            onkeydown={(e) => handleChipKeydown(e, i)}
+            title={i18n.t("chipInput.dragToReorder", {}, "Drag to reorder")}
+            class="min-h-6 inline-flex items-center cursor-grab active:cursor-grabbing focus:outline-none focus-visible:underline"
+          >
+            {chip}
+          </button>
+          <button
+            type="button"
             onclick={() => removeChip(i)}
-            class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
+            class="w-6 h-6 inline-flex items-center justify-center rounded-full text-brand-text-secondary hover:text-brand-text-primary transition-colors"
             aria-label={i18n.t("chipInput.removeItem", { value: chip })}
           >
             <X class="w-3 h-3" />
           </button>
+        {:else}
+          <span class="py-1 pe-1.5">{chip}</span>
         {/if}
       </span>
     {/each}
