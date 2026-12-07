@@ -2309,7 +2309,6 @@ export const ptBR = {
   shareModal: {
     menuItem: "Cartão para compartilhar...",
     title: "Cartão para compartilhar",
-    closeTooltip: "Fechar",
     previewAlt: "Pré-visualização do cartão para compartilhar",
     rendering: "Renderizando visualização...",
     aspectRatioLabel: "Proporção",

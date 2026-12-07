@@ -10,7 +10,6 @@
     ImageBrokenIcon as ImageOff,
     CloudIcon,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import { ALBUM_TAG_SAVE_TASK_ID, collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -198,21 +197,10 @@
   }
 </script>
 
-<Modal {onClose} onKeydown={handleKeydown}>
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <Sliders class="w-4 h-4 text-brand-accent-text" />
-      <h3 class="text-sm font-bold">{title || i18n.t("albumTagEditor.title")}</h3>
-    </div>
-    <button
-      onclick={onClose}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors disabled:opacity-50"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal title={title || i18n.t("albumTagEditor.title")} {onClose} onKeydown={handleKeydown}>
+  {#snippet icon()}
+    <Sliders class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="flex-1 overflow-y-auto p-6 max-h-[calc(100vh-200px)]">
     <div class="flex flex-col gap-4">

@@ -12,7 +12,6 @@
     TrashIcon as Trash,
     ShieldSlashIcon as ShieldSlash,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
 
   interface Props {
     onClose: () => void;
@@ -54,24 +53,14 @@
   onMount(loadRejections);
 </script>
 
-<Modal {onClose} maxWidth="max-w-2xl">
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <Prohibit class="w-4 h-4 text-brand-accent-text" />
-      <h3 class="text-sm font-bold">
-        {i18n.t("settings.blockedMetadataTitle", {}, "Blocked Online Metadata")}
-      </h3>
-    </div>
-    <button
-      onclick={onClose}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
-      aria-label={i18n.t("settings.cancel", {}, "Close")}
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal
+  title={i18n.t("settings.blockedMetadataTitle", {}, "Blocked Online Metadata")}
+  {onClose}
+  maxWidth="max-w-2xl"
+>
+  {#snippet icon()}
+    <Prohibit class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="flex-1 overflow-y-auto p-6 max-h-[calc(100vh-250px)]">
     {#if isLoading}

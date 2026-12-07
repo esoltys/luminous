@@ -2243,7 +2243,6 @@ export const hi = {
   shareModal: {
     menuItem: "कार्ड साझा करें...",
     title: "कार्ड साझा करें",
-    closeTooltip: "बंद करें",
     previewAlt: "शेयर कार्ड पूर्वावलोकन",
     rendering: "पूर्वावलोकन रेंडर हो रहा है...",
     aspectRatioLabel: "आस्पेक्ट अनुपात",

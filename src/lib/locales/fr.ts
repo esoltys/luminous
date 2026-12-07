@@ -2445,7 +2445,6 @@ export const fr: DeepStringRecord<typeof en> = {
   shareModal: {
     menuItem: "Partager la carte...",
     title: "Partager la carte",
-    closeTooltip: "Fermer",
     previewAlt: "Aperçu de la carte de partage",
     rendering: "Génération de l'aperçu...",
     aspectRatioLabel: "Format",

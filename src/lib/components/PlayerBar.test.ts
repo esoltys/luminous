@@ -102,7 +102,7 @@ describe("PlayerBar.svelte", () => {
     playerStore.state = "playing";
     const { getByTitle, getByText, findByTestId } = render(PlayerBar);
     await fireEvent.click(getByTitle("Song menu"));
-    await fireEvent.mouseEnter(getByText("Playback speed").closest("div")!);
+    await fireEvent.mouseEnter(getByText("Playback speed").closest("button")!);
     expect(await findByTestId("playback-speed-panel")).toBeInTheDocument();
   });
 

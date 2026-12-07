@@ -1,6 +1,5 @@
 <script lang="ts">
   import { FolderPlusIcon as FolderPlus } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -34,25 +33,16 @@
   }
 </script>
 
-<Modal onClose={onCancel} maxWidth="max-w-sm">
-  <div
-    class="h-14 flex items-center justify-between px-6 border-b border-brand-border shrink-0 bg-brand-main"
-  >
-    <div class="flex items-center gap-2">
-      <FolderPlus class="w-4 h-4 text-brand-accent-text" />
-      <h3 class="text-sm font-bold">
-        {initialTags.length > 0
-          ? i18n.t("songTags.groupSelectedTitle", {}, "Group Selected Tags")
-          : i18n.t("songTags.createGroupTitle", {}, "Create Tag Group")}
-      </h3>
-    </div>
-    <button
-      onclick={onCancel}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
+<Modal
+  title={initialTags.length > 0
+    ? i18n.t("songTags.groupSelectedTitle", {}, "Group Selected Tags")
+    : i18n.t("songTags.createGroupTitle", {}, "Create Tag Group")}
+  onClose={onCancel}
+  maxWidth="max-w-sm"
+>
+  {#snippet icon()}
+    <FolderPlus class="w-4 h-4 text-brand-accent-text" />
+  {/snippet}
 
   <div class="p-6 flex flex-col gap-4">
     {#if initialTags.length > 0}

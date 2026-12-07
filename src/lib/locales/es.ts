@@ -2326,7 +2326,6 @@ export const es = {
   shareModal: {
     menuItem: "Tarjeta para compartir...",
     title: "Tarjeta para compartir",
-    closeTooltip: "Cerrar",
     previewAlt: "Vista previa de la tarjeta para compartir",
     rendering: "Generando vista previa...",
     aspectRatioLabel: "Relación de aspecto",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { DeviceMobileSpeakerIcon, CheckIcon } from "phosphor-svelte";
+  import { DeviceMobileSpeakerIcon } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { filesStore } from "../stores/files.svelte";
   import { devicesStore } from "../stores/devices.svelte";
@@ -70,37 +70,24 @@
         {@const name = deviceName(dev)}
         {@const storage = syncStorage(dev, devicesStore.syncStates[dev.id]?.settings)}
         {@const inSync = isDeviceInSync(dev)}
-        <button
-          type="button"
+        <ContextMenuItem
+          icon={DeviceMobileSpeakerIcon}
+          label={name}
+          title={name}
+          truncate
+          checked={inSync}
           onclick={() => handleToggleDevice(dev, close)}
-          class="w-full text-start px-3 py-1.5 flex items-center justify-between gap-2 transition-colors hover:bg-brand-main hover:text-brand-text-primary group"
-          role="menuitem"
         >
-          <div class="flex items-center gap-2 truncate">
-            {#if inSync}
-              <CheckIcon class="w-3.5 h-3.5 shrink-0 text-brand-accent-text" />
-            {:else}
-              <DeviceMobileSpeakerIcon class="w-3.5 h-3.5 shrink-0 text-brand-text-secondary" />
-            {/if}
-            <span
-              class="truncate font-medium {inSync
-                ? 'text-brand-accent-text'
-                : 'text-brand-text-primary'}"
-              title={name}
-            >
-              {name}
-            </span>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          {#snippet trailing()}
             {#if inSync}
               <span class="text-[10px] text-brand-text-secondary">{i18n.t("devices.inSync")}</span>
             {:else if storage}
-              <span class="text-[10px] text-brand-text-secondary shrink-0">
+              <span class="text-[10px] text-brand-text-secondary">
                 {formatStorageSize(storage.freeBytes)}
               </span>
             {/if}
-          </div>
-        </button>
+          {/snippet}
+        </ContextMenuItem>
       {/each}
     {/snippet}
   </ContextMenuSubmenu>

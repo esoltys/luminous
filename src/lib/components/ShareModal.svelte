@@ -12,7 +12,6 @@
   } from "phosphor-svelte";
   import { clampLyricsExcerpt, extendLyricsExcerpt } from "../utils/lyricsShare";
   import { centerInScroller } from "../utils/scrollCenter";
-  import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import Minus from "./MinusIcon.svelte";
   import Modal from "./Modal.svelte";
@@ -977,21 +976,8 @@
   {onClose}
   maxWidth="max-w-2xl"
   class="max-h-[calc(100vh-2rem)]"
-  ariaLabelledby="share-modal-title"
+  title={i18n.t("shareModal.title")}
 >
-  <div class="flex shrink-0 items-center justify-between px-5 py-4 border-b border-brand-border">
-    <h2 id="share-modal-title" class="text-lg font-heading font-bold text-brand-text-primary">
-      {i18n.t("shareModal.title")}
-    </h2>
-    <button
-      onclick={onClose}
-      title={i18n.t("shareModal.closeTooltip")}
-      class="flex items-center justify-center w-8 h-8 rounded-full text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-main transition-colors cursor-pointer"
-    >
-      <X class="w-4 h-4" />
-    </button>
-  </div>
-
   <div class="min-h-0 overflow-y-auto p-5 flex flex-col gap-4">
     <div
       class="flex items-center justify-center bg-brand-main rounded-lg border border-brand-border p-4 min-h-[280px]"

@@ -2339,7 +2339,6 @@ export const de = {
   shareModal: {
     menuItem: "Teilen-Karte ...",
     title: "Teilen-Karte",
-    closeTooltip: "Schließen",
     previewAlt: "Vorschau der Teilen-Karte",
     rendering: "Vorschau wird erstellt ...",
     aspectRatioLabel: "Seitenverhältnis",

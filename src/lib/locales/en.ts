@@ -2267,7 +2267,6 @@ export const en = {
   shareModal: {
     menuItem: "Share Card...",
     title: "Share Card",
-    closeTooltip: "Close",
     previewAlt: "Share card preview",
     rendering: "Rendering preview...",
     aspectRatioLabel: "Aspect ratio",
