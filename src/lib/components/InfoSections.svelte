@@ -18,6 +18,7 @@
   import { openInPicard } from "../utils/picard";
   import { isLiveSong } from "../types";
   import { isRemoteSource } from "../utils/remoteSource";
+  import LinkButton from "./LinkButton.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import ArtistInformationPanel from "./ArtistInformationPanel.svelte";
   import ArtistEventsSection from "./ArtistEventsSection.svelte";
@@ -206,13 +207,9 @@
           "Couldn't fetch context data. Check your connection and retry.",
         )}
       </p>
-      <button
-        type="button"
-        onclick={() => view.refresh()}
-        class="text-brand-accent-text hover:underline"
-      >
+      <LinkButton tone="accent" onclick={() => view.refresh()}>
         {i18n.t("playerBar.contextRetry", {}, "Retry")}
-      </button>
+      </LinkButton>
     </div>
   {:else if sections.length === 0 && !isLive}
     <div class="space-y-3.5 py-1">
@@ -299,16 +296,18 @@
       </div>
 
       <div class="pt-1">
-        <button
-          type="button"
+        <LinkButton
+          tone="accent"
           onclick={() => navigationStore.openHelp("metadata-enrichment")}
-          class="inline-flex items-center gap-1.5 text-xs text-brand-accent-text hover:underline cursor-pointer font-medium text-start"
+          class="gap-1.5 text-xs font-medium"
         >
-          <HelpCircle class="w-4 h-4 shrink-0" />
+          {#snippet icon()}
+            <HelpCircle class="w-4 h-4 shrink-0" />
+          {/snippet}
           <span>
             {i18n.t("playerBar.contextLearnEnrichment", {}, "Learn how to get metadata & bios")}
           </span>
-        </button>
+        </LinkButton>
       </div>
     </div>
   {/if}

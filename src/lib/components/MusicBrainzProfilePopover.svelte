@@ -6,6 +6,7 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Popover from "./Popover.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Input from "./Input.svelte";
   import Toggle from "./Toggle.svelte";
   import InlineMessage from "./InlineMessage.svelte";
@@ -183,14 +184,17 @@
               </Button>
             </div>
 
-            <button
-              type="button"
+            <LinkButton
+              tone="muted"
+              iconPosition="end"
               onclick={() => openExternalUrl("https://listenbrainz.org/profile/")}
-              class="text-[11px] text-brand-text-primary hover:text-brand-accent-text-hover hover:underline underline underline-offset-2 font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+              class="text-[11px] text-brand-text-primary hover:text-brand-accent-text-hover font-medium"
             >
+              {#snippet icon()}
+                <ArrowUpRight class="w-3 h-3" />
+              {/snippet}
               {i18n.t("listenbrainz.getTokenLink", {}, "Get token on listenbrainz.org")}
-              <ArrowUpRight class="w-3 h-3" />
-            </button>
+            </LinkButton>
 
             {#if lbConnectError}
               <InlineMessage size="compact" class="pt-0.5">{lbConnectError}</InlineMessage>

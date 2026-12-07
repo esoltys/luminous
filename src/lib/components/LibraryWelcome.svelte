@@ -11,6 +11,7 @@
   import { openerStore } from "../stores/opener.svelte";
   import { walkthroughStore } from "../stores/walkthrough.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import AppLogo from "./AppLogo.svelte";
 
@@ -96,23 +97,21 @@
     </p>
 
     <div class="flex items-center gap-3 mt-3 text-xs">
-      <button
-        type="button"
+      <LinkButton
         onclick={() => {
           navigationStore.openHelp("getting-started");
         }}
-        class="text-brand-text-secondary underline-offset-2 hover:underline hover:text-brand-accent-text transition-colors"
+        class="text-brand-text-secondary underline-offset-2"
       >
         {i18n.t("sidebar.help")}
-      </button>
+      </LinkButton>
       <span class="text-brand-border" aria-hidden="true">·</span>
-      <button
-        type="button"
+      <LinkButton
         onclick={() => walkthroughStore.start()}
-        class="text-brand-text-secondary underline-offset-2 hover:underline hover:text-brand-accent-text transition-colors"
+        class="text-brand-text-secondary underline-offset-2"
       >
         {i18n.t("walkthrough.takeTour", {}, "Take a quick tour")}
-      </button>
+      </LinkButton>
     </div>
   {/if}
 </div>

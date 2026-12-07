@@ -6,6 +6,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import {
     CheckIcon as Check,
     ArrowsClockwiseIcon as RefreshCw,
@@ -514,12 +515,13 @@
                 )
               : i18n.t("settings.updateNotifyOnlyFooter")}
       </span>
-      <button
+      <LinkButton
+        tone="accent"
         onclick={() => openExternalUrl(updaterStore.releaseUrl)}
-        class="text-brand-accent-text hover:underline font-medium shrink-0"
+        class="font-medium shrink-0"
       >
         {i18n.t("settings.releaseNotesLink")}
-      </button>
+      </LinkButton>
     </div>
   </div>
 {/if}

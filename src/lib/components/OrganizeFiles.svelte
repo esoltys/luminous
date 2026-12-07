@@ -16,6 +16,7 @@
     type OrganizeConsequences,
   } from "../stores/organizer.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import { TOAST_DURATION_MS } from "../constants";
   import {
     FolderIcon as Folder,
@@ -931,23 +932,23 @@
             {i18n.t("organizer.draftModifiedBadge")}
           </span>
         </div>
-        <button
-          type="button"
+        <LinkButton
+          tone="muted"
           onclick={revertDraft}
-          class="text-xs underline hover:text-brand-text-primary text-brand-text-secondary shrink-0 ms-2 font-medium"
+          class="text-xs hover:text-brand-text-primary shrink-0 ms-2 font-medium"
         >
           {i18n.t("organizer.revertDraftBtn")}
-        </button>
+        </LinkButton>
       </div>
     {:else if isDraftModified}
       <div class="flex items-center justify-end">
-        <button
-          type="button"
+        <LinkButton
+          tone="muted"
           onclick={revertDraft}
-          class="text-xs text-brand-text-secondary hover:text-brand-text-primary underline font-medium"
+          class="text-xs hover:text-brand-text-primary font-medium"
         >
           {i18n.t("organizer.revertDraftBtn")}
-        </button>
+        </LinkButton>
       </div>
     {/if}
 

@@ -14,6 +14,7 @@
   import { CONTEXT_MENU_WIDTH_PX } from "../../constants";
   import type { DirListing, FileEntry, FileMenuTarget } from "../../types";
   import Button from "../Button.svelte";
+  import LinkButton from "../LinkButton.svelte";
   import { tagEditorStore } from "../../stores/tagEditor.svelte";
   import AlbumTagEditor from "../AlbumTagEditor.svelte";
   import FileBrowser from "./FileBrowser.svelte";
@@ -307,12 +308,13 @@
                     {:else if i === 1 && isLocal && !listing.excluded && unscannedCount > 0}
                       <span class="ms-1.5">
                         · {i18n.plural("files.summaryUnscanned", unscannedCount)}
-                        <button
-                          class="text-brand-accent-text hover:underline font-medium ms-1 cursor-pointer"
+                        <LinkButton
+                          tone="accent"
+                          class="font-medium ms-1"
                           onclick={() => scanFolder(location.source, location.path)}
                         >
                           {i18n.t("files.scanNudge")}
-                        </button>
+                        </LinkButton>
                       </span>
                     {/if}
                   </span>

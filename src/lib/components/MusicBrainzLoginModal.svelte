@@ -1,6 +1,7 @@
 <script lang="ts">
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import Input from "./Input.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { musicbrainzStore } from "../stores/musicbrainz.svelte";
@@ -163,24 +164,30 @@
         >
           <div class="inline-flex items-center gap-1.5">
             <span>{i18n.t("auth.noAccountPrompt", {}, "Don't have an account?")}</span>
-            <button
-              type="button"
+            <LinkButton
+              tone="muted"
+              iconPosition="end"
               onclick={() => openExternalUrl("https://musicbrainz.org/register")}
-              class="text-brand-text-primary hover:text-brand-accent-text-hover hover:underline underline underline-offset-2 font-semibold inline-flex items-center gap-0.5 transition-colors cursor-pointer"
+              class="text-brand-text-primary hover:text-brand-accent-text-hover font-semibold gap-0.5"
             >
+              {#snippet icon()}
+                <ArrowUpRight class="w-3 h-3" />
+              {/snippet}
               {i18n.t("auth.createAccountLink", {}, "Create an account")}
-              <ArrowUpRight class="w-3 h-3" />
-            </button>
+            </LinkButton>
           </div>
           <span class="text-brand-text-secondary select-none">•</span>
-          <button
-            type="button"
+          <LinkButton
+            tone="muted"
+            iconPosition="end"
             onclick={() => openExternalUrl("https://musicbrainz.org/doc/About")}
-            class="text-brand-text-secondary hover:text-brand-text-primary hover:underline underline underline-offset-2 inline-flex items-center gap-0.5 transition-colors cursor-pointer"
+            class="hover:text-brand-text-primary gap-0.5"
           >
+            {#snippet icon()}
+              <ArrowUpRight class="w-3 h-3" />
+            {/snippet}
             {i18n.t("auth.aboutMusicBrainz", {}, "About MusicBrainz")}
-            <ArrowUpRight class="w-3 h-3" />
-          </button>
+          </LinkButton>
         </div>
       </div>
     {/if}

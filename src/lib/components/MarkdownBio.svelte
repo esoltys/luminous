@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { ArrowSquareOut as ExternalLink } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import LinkButton from "./LinkButton.svelte";
 
   let {
     text,
@@ -213,15 +214,18 @@
     >
       {#each parsedSegments as segment}
         {#if segment.type === "link" && segment.url}
-          <button
-            type="button"
+          <LinkButton
+            tone="accent"
+            iconPosition="end"
             onclick={() => handleOpenUrl(segment.url!)}
-            class="inline-flex items-center gap-0.5 text-brand-accent-text hover:underline font-medium cursor-pointer align-baseline"
+            class="gap-0.5 font-medium align-baseline"
             title={segment.url}
           >
+            {#snippet icon()}
+              <ExternalLink class="w-3 h-3 inline-block opacity-70 shrink-0" />
+            {/snippet}
             <span>{segment.content}</span>
-            <ExternalLink class="w-3 h-3 inline-block opacity-70 shrink-0" />
-          </button>
+          </LinkButton>
         {:else if segment.type === "bold"}
           <strong class="font-semibold">{segment.content}</strong>
         {:else if segment.type === "italic"}
@@ -233,17 +237,17 @@
     </p>
 
     {#if !disableClamp && needsClamp}
-      <button
-        type="button"
+      <LinkButton
+        tone="accent"
         onclick={() => {
           isExpanded = !isExpanded;
         }}
-        class="mt-1 text-xs font-semibold text-brand-accent-text hover:underline inline-flex items-center gap-0.5 cursor-pointer select-none"
+        class="mt-1 text-xs font-semibold select-none"
       >
         {isExpanded
           ? (showLessLabel ?? i18n.t("artistDetail.showLess", {}, "Show less"))
           : (showMoreLabel ?? i18n.t("artistDetail.showMore", {}, "Show more"))}
-      </button>
+      </LinkButton>
     {/if}
   </div>
 {/if}

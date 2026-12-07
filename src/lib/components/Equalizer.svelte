@@ -7,6 +7,7 @@
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { playerStore } from "../stores/player.svelte";
+  import LinkButton from "./LinkButton.svelte";
   import {
     SlidersIcon as Sliders,
     PulseIcon as Activity,
@@ -847,14 +848,17 @@
         >
           <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
             {i18n.t("equalizer.importHint")}
-            <button
-              type="button"
-              class="inline-flex items-center gap-0.5 text-brand-accent-text hover:text-brand-accent-text-hover hover:underline"
+            <LinkButton
+              tone="accent"
+              iconPosition="end"
+              class="gap-0.5"
               onclick={() => openExternalUrl("https://autoeq.app")}
             >
+              {#snippet icon()}
+                <ExternalLink class="w-3 h-3 shrink-0" aria-hidden="true" />
+              {/snippet}
               {i18n.t("equalizer.importAutoEqLink")}
-              <ExternalLink class="w-3 h-3 shrink-0" aria-hidden="true" />
-            </button>
+            </LinkButton>
           </p>
           <div class="flex items-center gap-2 flex-wrap">
             <button

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { devicesStore } from "../../stores/devices.svelte";
+  import LinkButton from "../LinkButton.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize } from "../../utils/formatters";
@@ -360,12 +361,13 @@
               {/if}
             </ul>
             {#if !expanded[key] && list.songs > list.items.length}
-              <button
-                class="self-start mt-2 text-sm text-brand-accent-text hover:text-brand-accent-text-hover"
+              <LinkButton
+                tone="accent"
+                class="self-start mt-2 text-sm"
                 onclick={() => showAll(key)}
               >
                 {more}
-              </button>
+              </LinkButton>
             {/if}
             {#if key === "update"}
               <p class="mt-2 text-xs text-brand-text-secondary">

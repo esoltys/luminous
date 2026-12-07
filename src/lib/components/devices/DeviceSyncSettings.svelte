@@ -4,6 +4,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { CaretDownIcon, WarningIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
+  import LinkButton from "../LinkButton.svelte";
   import { devicesStore } from "../../stores/devices.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { collectionStore } from "../../stores/collection.svelte";
@@ -684,14 +685,18 @@
           </div>
 
           <div class="flex flex-col gap-3">
-            <button
-              class="self-start flex items-center gap-1 text-start text-sm text-brand-accent-text hover:text-brand-accent-text-hover"
+            <LinkButton
+              tone="accent"
+              iconPosition="end"
+              class="self-start text-sm"
               aria-expanded={moreOpen}
               onclick={() => (moreOpen = !moreOpen)}
             >
+              {#snippet icon()}
+                <CaretDownIcon class="w-3.5 h-3.5 {moreOpen ? 'rotate-180' : ''}" />
+              {/snippet}
               {i18n.t("devices.more")}
-              <CaretDownIcon class="w-3.5 h-3.5 {moreOpen ? 'rotate-180' : ''}" />
-            </button>
+            </LinkButton>
             {#if moreOpen}
               <div class="flex flex-col gap-1.5">
                 <label for="art-size" class="text-sm font-semibold text-brand-text-primary">
