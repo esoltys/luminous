@@ -53,11 +53,11 @@ const PALETTE: Record<ColorScheme, ManagerPalette> = {
   },
 };
 
-function buildBrandTitle(version: string, p: ManagerPalette): string {
+function buildBrandTitle(palette: ManagerPalette): string {
   // Relative asset path works on both localhost and /luminous/storybook/.
   // Version badge is aria-hidden so the brand link's accessible name stays "Luminous Music Player".
   return `
-    <span style="display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;color:${p.text};">
+    <span style="display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;color:${palette.text};">
       <img
         src="./assets/luminous-mark.svg"
         alt=""
@@ -66,45 +66,45 @@ function buildBrandTitle(version: string, p: ManagerPalette): string {
         style="flex-shrink:0;display:block;"
       />
       <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;">
-        <span style="font-family:${DISPLAY_FONT};font-size:19px;font-weight:700;letter-spacing:-0.01em;line-height:1.15;color:${p.text};">
+        <span style="font-family:${DISPLAY_FONT};font-size:19px;font-weight:700;letter-spacing:-0.01em;line-height:1.15;">
           Luminous Music Player
         </span>
-        <span aria-hidden="true" style="font-family:${BODY_FONT};font-size:11px;font-weight:500;line-height:1.2;color:${p.textMuted};">
-          v${version}
+        <span aria-hidden="true" style="font-family:${BODY_FONT};font-size:11px;font-weight:500;line-height:1.2;color:${palette.textMuted};">
+          v${pkg.version}
         </span>
       </span>
     </span>
   `.trim();
 }
 
-function buildManagerTheme(scheme: ColorScheme, version: string): ThemeVars {
-  const p = PALETTE[scheme];
+function buildManagerTheme(scheme: ColorScheme): ThemeVars {
+  const palette = PALETTE[scheme];
   return create({
     base: scheme,
     colorPrimary: BRAND_COLOR,
-    colorSecondary: p.link,
-    appBg: p.bg,
-    appContentBg: p.bg,
-    appHoverBg: p.surface,
-    appPreviewBg: p.surface,
-    appBorderColor: p.border,
+    colorSecondary: palette.link,
+    appBg: palette.bg,
+    appContentBg: palette.bg,
+    appHoverBg: palette.surface,
+    appPreviewBg: palette.surface,
+    appBorderColor: palette.border,
     appBorderRadius: CARD_RADIUS,
     fontBase: BODY_FONT,
-    textColor: p.text,
-    textInverseColor: p.textInverse,
-    textMutedColor: p.textMuted,
-    barTextColor: p.textMuted,
-    barHoverColor: p.linkHover,
-    barSelectedColor: p.link,
-    barBg: p.surface,
-    buttonBg: p.surfaceButton,
-    buttonBorder: p.border,
-    booleanBg: p.borderSubtle,
-    booleanSelectedBg: p.surfaceCode,
-    inputBg: p.bg,
-    inputBorder: p.border,
-    inputTextColor: p.text,
-    brandTitle: buildBrandTitle(version, p),
+    textColor: palette.text,
+    textInverseColor: palette.textInverse,
+    textMutedColor: palette.textMuted,
+    barTextColor: palette.textMuted,
+    barHoverColor: palette.linkHover,
+    barSelectedColor: palette.link,
+    barBg: palette.surface,
+    buttonBg: palette.surfaceButton,
+    buttonBorder: palette.border,
+    booleanBg: palette.borderSubtle,
+    booleanSelectedBg: palette.surfaceCode,
+    inputBg: palette.bg,
+    inputBorder: palette.border,
+    inputTextColor: palette.text,
+    brandTitle: buildBrandTitle(palette),
     brandUrl: "https://esoltys.dev/luminous/",
     brandTarget: "_self",
   });
@@ -114,7 +114,7 @@ const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
 function applySystemTheme(isDark: boolean) {
   addons.setConfig({
-    theme: buildManagerTheme(isDark ? "dark" : "light", pkg.version),
+    theme: buildManagerTheme(isDark ? "dark" : "light"),
   });
 }
 
