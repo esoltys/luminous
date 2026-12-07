@@ -1,0 +1,9 @@
+id: checkbox-radio-only-in-primitives
+valid:
+  - '<Checkbox checked={flag} onchange={(v) => (flag = v)} label="Option" />'
+  - "<RadioGroup options={opts} value={val} onchange={(v) => (val = v)} />"
+  - '<input type="text" />'
+invalid:
+  - '<input type="checkbox" checked={flag} />'
+  - '<input type="radio" name="group" value="a" />'
+  - '<button role="radio" aria-checked="true">Option</button>'

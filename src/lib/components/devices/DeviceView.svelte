@@ -1,5 +1,6 @@
 <script lang="ts">
   import IconActionButton from "../IconActionButton.svelte";
+  import RadioGroup from "../RadioGroup.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     CaretUpIcon,
@@ -335,25 +336,16 @@
         <DeviceStorageGauge {device} {storage}>
           {#snippet switcher()}
             {#if device.storages.length > 1}
-              <div
-                class="inline-flex rounded-lg bg-brand-main/60 p-0.5"
-                role="radiogroup"
-                aria-label={i18n.t("devices.storage")}
-              >
-                {#each device.storages as s (s.id)}
-                  <button
-                    class="px-3 py-1 rounded-md text-xs font-semibold transition-colors {s.id ===
-                    storage.id
-                      ? 'bg-brand-accent/20 text-brand-text-primary'
-                      : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                    role="radio"
-                    aria-checked={s.id === storage.id}
-                    onclick={() => setStorage(s.id)}
-                  >
-                    {storageName(device, s)}, {formatStorageSize(s.totalBytes)}
-                  </button>
-                {/each}
-              </div>
+              <RadioGroup
+                variant="segmented"
+                ariaLabel={i18n.t("devices.storage")}
+                value={storage.id}
+                onchange={(id) => setStorage(id)}
+                options={device.storages.map((s) => ({
+                  value: s.id,
+                  label: `${storageName(device, s)}, ${formatStorageSize(s.totalBytes)}`,
+                }))}
+              />
             {/if}
           {/snippet}
         </DeviceStorageGauge>

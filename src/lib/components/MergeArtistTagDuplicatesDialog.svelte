@@ -2,6 +2,7 @@
   import { GitMergeIcon as GitMerge } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import RadioGroup from "./RadioGroup.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import type { TagDuplicateGroup } from "../types";
 
@@ -67,22 +68,16 @@
         class="rounded-lg bg-brand-sidebar border border-brand-border p-3 flex flex-col gap-2"
         data-testid="tag-duplicate-group"
       >
-        {#each group.spellings as spelling (spelling.name)}
-          <label class="flex items-center gap-2 text-sm text-brand-text-primary cursor-pointer">
-            <input
-              type="radio"
-              name={`keep-${group.suggested}`}
-              value={spelling.name}
-              checked={target(group) === spelling.name}
-              onchange={() => (picked[group.suggested] = spelling.name)}
-              class="accent-brand-accent"
-            />
-            <span class="flex-1 min-w-0 truncate">{spelling.name}</span>
-            <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
-              {i18n.plural("songTags.artistCount", spelling.artist_count)}
-            </span>
-          </label>
-        {/each}
+        <RadioGroup
+          name={`keep-${group.suggested}`}
+          value={target(group)}
+          onchange={(v) => (picked[group.suggested] = v)}
+          options={group.spellings.map((spelling) => ({
+            value: spelling.name,
+            label: spelling.name,
+            trailing: i18n.plural("songTags.artistCount", spelling.artist_count),
+          }))}
+        />
         <div class="flex justify-end pt-1">
           <Button
             variant="primary"

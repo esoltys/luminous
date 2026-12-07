@@ -4,6 +4,8 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { CaretDownIcon, WarningIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
+  import Checkbox from "../Checkbox.svelte";
+  import RadioGroup from "../RadioGroup.svelte";
   import { devicesStore } from "../../stores/devices.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { collectionStore } from "../../stores/collection.svelte";
@@ -497,15 +499,11 @@
               {#each group.sources as source (sourceKey(source))}
                 {@const size = sizeOf(source)}
                 {@const checked = isChecked(source)}
-                <label
-                  class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-brand-accent/5 cursor-pointer"
+                <Checkbox
+                  {checked}
+                  onchange={() => toggle(source)}
+                  class="gap-3 px-2 py-2 rounded-lg hover:bg-brand-accent/5"
                 >
-                  <input
-                    type="checkbox"
-                    class="w-4 h-4 accent-[var(--color-brand-accent)] shrink-0"
-                    {checked}
-                    onchange={() => toggle(source)}
-                  />
                   <span class="flex-1 min-w-0">
                     <span class="block text-sm text-brand-text-primary truncate">
                       {title(source)}
@@ -523,7 +521,7 @@
                   <span class="text-xs tabular-nums text-brand-text-secondary shrink-0">
                     {checked && size ? formatStorageSize(size.bytes) : ""}
                   </span>
-                </label>
+                </Checkbox>
               {/each}
             </div>
           {/each}
@@ -557,27 +555,20 @@
             <span class="text-sm font-semibold text-brand-text-primary" id="unselected-label">
               {i18n.t("devices.songsYouUnselect")}
             </span>
-            <div
-              class="grid grid-cols-2 rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5"
-              role="radiogroup"
-              aria-labelledby="unselected-label"
-            >
-              {#each ["remove", "leave"] as const as mode (mode)}
-                <button
-                  class="px-3 py-1.5 rounded-md text-sm font-semibold transition-colors {settings.unselected ===
-                  mode
-                    ? 'bg-brand-accent/20 text-brand-text-primary'
-                    : 'text-brand-text-secondary hover:text-brand-text-primary'}"
-                  role="radio"
-                  aria-checked={settings.unselected === mode}
-                  onclick={() => {
-                    if (settings) settings.unselected = mode;
-                  }}
-                >
-                  {i18n.t(mode === "remove" ? "devices.removeFromDevice" : "devices.leaveOnDevice")}
-                </button>
-              {/each}
-            </div>
+            <RadioGroup
+              variant="segmented"
+              ariaLabelledby="unselected-label"
+              class="grid grid-cols-2"
+              optionClass="py-1.5 text-sm"
+              value={settings.unselected}
+              onchange={(mode) => {
+                if (settings) settings.unselected = mode;
+              }}
+              options={[
+                { value: "remove", label: i18n.t("devices.removeFromDevice") },
+                { value: "leave", label: i18n.t("devices.leaveOnDevice") },
+              ]}
+            />
             <p class="text-xs text-brand-text-secondary">
               {i18n.t(
                 settings.unselected === "remove" ? "devices.removeHint" : "devices.leaveHint",
