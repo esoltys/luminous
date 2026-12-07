@@ -54,6 +54,7 @@
   import GenreChips from "./GenreChips.svelte";
   import ArtistTagChips from "./ArtistTagChips.svelte";
   import LinkButton from "./LinkButton.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import CoverArt from "./CoverArt.svelte";
   import NowPlayingBars from "./NowPlayingBars.svelte";
   import EmptyState from "./EmptyState.svelte";
@@ -1026,41 +1027,45 @@
       {/if}
     </div>
   {:else if col.key === "actions"}
-    <div class="flex items-center justify-center gap-2.5">
+    <div class="flex items-center justify-center gap-1">
       {#if onAddToPlaylist}
-        <button
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={() => onAddToPlaylist?.(song)}
-          class="text-brand-text-secondary hover:text-brand-accent-text transition-colors"
           title={i18n.t("collection.addPlaylistTooltipDefault")}
         >
-          <Plus class="w-4 h-4" />
-        </button>
+          {#snippet icon()}<Plus class="w-4 h-4" />{/snippet}
+        </IconActionButton>
       {/if}
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={() => onEditTags(song)}
-        class="text-brand-text-secondary hover:text-brand-accent-text transition-colors"
         title={i18n.t("collection.editTagsTooltip")}
       >
-        <Edit3 class="w-4 h-4" />
-      </button>
+        {#snippet icon()}<Edit3 class="w-4 h-4" />{/snippet}
+      </IconActionButton>
       {#if onEditAlbum}
-        <button
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={() => onEditAlbum?.(song)}
-          class="text-brand-text-secondary hover:text-brand-accent-text transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           disabled={!song.album}
           title={i18n.t("songTags.editAlbumTooltip", {}, "Edit Album")}
         >
-          <DiscAlbum class="w-4 h-4" />
-        </button>
+          {#snippet icon()}<DiscAlbum class="w-4 h-4" />{/snippet}
+        </IconActionButton>
       {/if}
       {#if onRemoveFromPlaylist}
-        <button
+        <IconActionButton
+          variant="ghost"
+          size="sm"
           onclick={() => onRemoveFromPlaylist?.(row)}
-          class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
           title={removeTitle ?? i18n.t("playlists.removeFromPlaylist")}
         >
-          <Trash2 class="w-4 h-4" />
-        </button>
+          {#snippet icon()}<Trash2 class="w-4 h-4" />{/snippet}
+        </IconActionButton>
       {/if}
     </div>
   {/if}
@@ -1090,17 +1095,19 @@
       </span>
     {/if}
     {#if song}
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={(e) => {
           e.stopPropagation();
           if (!rowDisabled(row)) onRowDoubleClick(row);
         }}
-        class="absolute flex items-center justify-center opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover transition-[opacity,color] duration-150 disabled:opacity-0 disabled:cursor-not-allowed"
+        class="absolute opacity-0 group-hover:opacity-100 text-brand-text-primary hover:text-brand-accent-text-hover disabled:!opacity-0"
         disabled={rowDisabled(row)}
         title={row.disabledTooltip ?? i18n.t("collection.playSong")}
       >
-        <Play class="w-3.5 h-3.5 fill-current" />
-      </button>
+        {#snippet icon()}<Play class="w-3.5 h-3.5 fill-current" />{/snippet}
+      </IconActionButton>
     {/if}
   </div>
 {/snippet}

@@ -23,6 +23,7 @@
   import EmptyState from "./EmptyState.svelte";
   import Select from "./Select.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import {
     FolderOpenIcon as FolderInput,
     PlaylistIcon as ListMusic,
@@ -465,15 +466,17 @@
         )}
       >
         {#snippet actions()}
-          <button
+          <IconActionButton
+            variant="outlined"
+            size="md"
             onclick={handleRefreshAll}
             disabled={isRefreshingAll}
-            class="flex items-center justify-center w-9 h-9 rounded-full border border-brand-border bg-brand-sidebar text-brand-text-secondary hover:text-brand-accent-text hover:border-brand-accent/60 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
             title={i18n.t("playlists.refreshAllPlaylistsTooltip")}
-            aria-label={i18n.t("playlists.refreshAllPlaylistsTooltip")}
           >
-            <RefreshCw class="w-4 h-4 {isRefreshingAll ? 'animate-spin' : ''}" />
-          </button>
+            {#snippet icon()}
+              <RefreshCw class="w-4 h-4 {isRefreshingAll ? 'animate-spin' : ''}" />
+            {/snippet}
+          </IconActionButton>
           <ViewModeToggle mode={activeViewMode} onChange={setActiveViewMode} />
           <div class="relative">
             {#if navigationStore.playlistsSubTab === "auto"}

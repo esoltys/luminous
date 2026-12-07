@@ -7,6 +7,7 @@
     ArrowSquareOutIcon as ExternalLink,
   } from "phosphor-svelte";
   import DiscoverFeedbackButtons from "./DiscoverFeedbackButtons.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import type { DiscoverFeedbackKind, DiscoverRecommendation, DiscoverResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
@@ -88,25 +89,25 @@
       </div>
       {#if totalPages > 1}
         <div class="flex items-center gap-1 text-[11px] text-brand-text-secondary">
-          <button
-            type="button"
+          <IconActionButton
+            variant="ghost"
+            size="sm"
             onclick={() => (page = Math.max(0, page - 1))}
             disabled={page === 0}
-            class="p-0.5 rounded hover:text-brand-text-primary disabled:opacity-30"
-            aria-label={i18n.t("artistEvents.previousPage", {}, "Previous page")}
+            title={i18n.t("artistEvents.previousPage", {}, "Previous page")}
           >
-            <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
-          </button>
+            {#snippet icon()}<CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+          </IconActionButton>
           <span class="tabular-nums">{page + 1}/{totalPages}</span>
-          <button
-            type="button"
+          <IconActionButton
+            variant="ghost"
+            size="sm"
             onclick={() => (page = Math.min(totalPages - 1, page + 1))}
             disabled={page >= totalPages - 1}
-            class="p-0.5 rounded hover:text-brand-text-primary disabled:opacity-30"
-            aria-label={i18n.t("artistEvents.nextPage", {}, "Next page")}
+            title={i18n.t("artistEvents.nextPage", {}, "Next page")}
           >
-            <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
-          </button>
+            {#snippet icon()}<CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+          </IconActionButton>
         </div>
       {/if}
     </div>

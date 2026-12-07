@@ -1,0 +1,7 @@
+id: icon-button-only-in-primitives
+valid:
+  - '<IconActionButton variant="ghost" size="sm" title="Close" onclick={close}>{#snippet icon()}<XIcon class="w-4 h-4" />{/snippet}</IconActionButton>'
+  - '<button type="button" onclick={save}><Check class="w-4 h-4" /> Save</button>'
+invalid:
+  - '<button type="button" onclick={close} title="Close"><XIcon class="w-4 h-4" /></button>'
+  - '<button onclick={play}><Play class="w-4 h-4" /></button>'

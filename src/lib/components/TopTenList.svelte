@@ -22,6 +22,7 @@
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { CaretRightIcon as ChevronRight, ShareNetworkIcon as Share } from "phosphor-svelte";
   import CardShell from "./CardShell.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import { rowListGap, useCardAppearance } from "../utils/cardAppearance";
 
   const appearance = useCardAppearance();
@@ -294,14 +295,14 @@
         </h2>
       {/if}
       {#if onShareClick}
-        <button
-          type="button"
+        <IconActionButton
+          variant="ghost"
+          size="md"
           onclick={onShareClick}
           title={i18n.t("shareModal.menuItem")}
-          class="flex items-center justify-center w-8 h-8 rounded-full text-brand-text-secondary hover:text-brand-accent-text hover:bg-brand-main transition-colors cursor-pointer shrink-0"
         >
-          <Share class="w-4 h-4" />
-        </button>
+          {#snippet icon()}<Share class="w-4 h-4" />{/snippet}
+        </IconActionButton>
       {/if}
     </div>
   {/if}

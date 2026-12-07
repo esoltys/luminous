@@ -862,20 +862,23 @@
                     class="bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
                     use:focusAndSelect
                   />
-                  <button
+                  <IconActionButton
+                    variant="ghost"
+                    size="md"
                     onclick={saveRename}
-                    class="p-1.5 text-brand-accent-text hover:text-brand-accent-text"
+                    class="text-brand-accent-text hover:text-brand-accent-text"
                     title={i18n.t("playlists.saveRenameTooltip")}
                   >
-                    <Check class="w-5 h-5" />
-                  </button>
-                  <button
+                    {#snippet icon()}<Check class="w-5 h-5" />{/snippet}
+                  </IconActionButton>
+                  <IconActionButton
+                    variant="ghost"
+                    size="md"
                     onclick={cancelRename}
-                    class="p-1.5 text-brand-text-secondary hover:text-brand-text-primary"
                     title={i18n.t("playlists.cancel")}
                   >
-                    <X class="w-5 h-5" />
-                  </button>
+                    {#snippet icon()}<X class="w-5 h-5" />{/snippet}
+                  </IconActionButton>
                 </div>
               {:else}
                 <div class="flex items-center gap-3 group/title">
@@ -891,13 +894,15 @@
                     {displayTitle}
                   </h1>
                   {#if capabilities.renamable}
-                    <button
+                    <IconActionButton
+                      variant="ghost"
+                      size="sm"
                       onclick={startRename}
-                      class="opacity-0 group-hover/title:opacity-100 text-brand-text-secondary hover:text-brand-text-primary transition-opacity p-1"
+                      class="opacity-0 group-hover/title:opacity-100 transition-opacity"
                       title={i18n.t("playlists.renamePlaylistTooltip")}
                     >
-                      <Pencil class="w-4 h-4" />
-                    </button>
+                      {#snippet icon()}<Pencil class="w-4 h-4" />{/snippet}
+                    </IconActionButton>
                   {/if}
                 </div>
               {/if}

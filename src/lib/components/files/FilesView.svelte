@@ -14,6 +14,7 @@
   import { CONTEXT_MENU_WIDTH_PX } from "../../constants";
   import type { DirListing, FileEntry, FileMenuTarget } from "../../types";
   import Button from "../Button.svelte";
+  import IconActionButton from "../IconActionButton.svelte";
   import LinkButton from "../LinkButton.svelte";
   import { tagEditorStore } from "../../stores/tagEditor.svelte";
   import AlbumTagEditor from "../AlbumTagEditor.svelte";
@@ -262,18 +263,20 @@
             <PlayIcon weight="fill" class="w-4 h-4" />
             {i18n.t("files.playFolder")}
           </Button>
-          <button
-            bind:this={headerMenuButtonEl}
-            class="w-9 h-9 flex items-center justify-center rounded-full text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-accent/10 transition-colors cursor-pointer"
+          <IconActionButton
+            bind:buttonEl={headerMenuButtonEl}
+            variant="ghost"
+            size="md"
             onclick={(e) => {
               e.stopPropagation();
               toggleHeaderMenu();
             }}
             title={i18n.t("files.folderActions")}
-            aria-label={i18n.t("files.folderActions")}
+            haspopup="menu"
+            expanded={Boolean(menu?.fromHeader)}
           >
-            <MoreIcon class="w-5 h-5" />
-          </button>
+            {#snippet icon()}<MoreIcon class="w-5 h-5" />{/snippet}
+          </IconActionButton>
         </div>
       </header>
 

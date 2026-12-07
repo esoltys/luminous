@@ -26,6 +26,7 @@
   import AddStationModal from "./AddStationModal.svelte";
   import StationListModal from "./StationListModal.svelte";
   import Button from "../Button.svelte";
+  import IconActionButton from "../IconActionButton.svelte";
 
   let overflowButtonEl: HTMLButtonElement | null = $state(null);
   let showOverflowMenu = $state(false);
@@ -122,17 +123,18 @@
     <Sparkles class="w-4 h-4" />
     <span>{i18n.t("radio.newSmartStationList")}</span>
   </Button>
-  <button
-    bind:this={overflowButtonEl}
-    type="button"
+  <IconActionButton
+    bind:buttonEl={overflowButtonEl}
+    variant="outlined"
+    size="md"
     onclick={toggleOverflowMenu}
     data-testid="radio-overflow-btn"
-    aria-label={i18n.t("playlists.moreActionsTooltip")}
     title={i18n.t("playlists.moreActionsTooltip")}
-    class="flex items-center justify-center w-8 h-8 rounded-full border border-brand-border hover:border-brand-accent/60 bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary transition-colors cursor-pointer"
+    haspopup="menu"
+    expanded={showOverflowMenu}
   >
-    <MoreIcon class="w-4 h-4" />
-  </button>
+    {#snippet icon()}<MoreIcon class="w-4 h-4" />{/snippet}
+  </IconActionButton>
 {/snippet}
 
 <div class="@container flex flex-col h-full min-h-0" data-testid="radio-view">

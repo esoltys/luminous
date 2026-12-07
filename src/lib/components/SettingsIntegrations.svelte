@@ -12,6 +12,7 @@
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { isWindows } from "../platform";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Input from "./Input.svelte";
   import Toggle from "./Toggle.svelte";
@@ -280,20 +281,11 @@
               placeholder={i18n.t("listenbrainz.userTokenPlaceholder")}
               class="w-full pe-10"
             />
-            <button
-              type="button"
-              onclick={() => (showListenBrainzToken = !showListenBrainzToken)}
-              class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              title={showListenBrainzToken
-                ? i18n.t("settings.hideToken")
-                : i18n.t("settings.showToken")}
-            >
-              {#if showListenBrainzToken}
-                <EyeOff class="w-4 h-4" />
-              {:else}
-                <Eye class="w-4 h-4" />
-              {/if}
-            </button>
+            {@render secretToggle(
+              showListenBrainzToken,
+              showListenBrainzToken ? i18n.t("settings.hideToken") : i18n.t("settings.showToken"),
+              () => (showListenBrainzToken = !showListenBrainzToken),
+            )}
           </div>
 
           <Button
@@ -566,18 +558,11 @@
               surface="sidebar"
               class="w-full pe-10"
             />
-            <button
-              type="button"
-              onclick={() => (showLastfmSecret = !showLastfmSecret)}
-              class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-              title={showLastfmSecret ? i18n.t("settings.hideToken") : i18n.t("settings.showToken")}
-            >
-              {#if showLastfmSecret}
-                <EyeOff class="w-4 h-4" />
-              {:else}
-                <Eye class="w-4 h-4" />
-              {/if}
-            </button>
+            {@render secretToggle(
+              showLastfmSecret,
+              showLastfmSecret ? i18n.t("settings.hideToken") : i18n.t("settings.showToken"),
+              () => (showLastfmSecret = !showLastfmSecret),
+            )}
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -880,18 +865,11 @@
             placeholder={i18n.t("settings.fanartPlaceholder")}
             class="w-full pe-10"
           />
-          <button
-            type="button"
-            onclick={() => (showFanartKey = !showFanartKey)}
-            class="absolute end-3 top-1/2 -translate-y-1/2 text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-            title={showFanartKey ? i18n.t("settings.hideKey") : i18n.t("settings.showKey")}
-          >
-            {#if showFanartKey}
-              <EyeOff class="w-4 h-4" />
-            {:else}
-              <Eye class="w-4 h-4" />
-            {/if}
-          </button>
+          {@render secretToggle(
+            showFanartKey,
+            showFanartKey ? i18n.t("settings.hideKey") : i18n.t("settings.showKey"),
+            () => (showFanartKey = !showFanartKey),
+          )}
         </div>
 
         <Button
@@ -1114,14 +1092,18 @@
         <AlertTriangle class="w-3.5 h-3.5 text-brand-text-primary shrink-0" />
         <span class="text-brand-text-secondary">{i18n.t("picard.notFound")}</span>
       {/if}
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={handleRecheckPicard}
         disabled={isRecheckingPicard}
-        class="ms-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors disabled:opacity-50"
+        class="ms-1"
         title={i18n.t("picard.recheckTooltip")}
       >
-        <RefreshCw class="w-3.5 h-3.5 {isRecheckingPicard ? 'animate-spin' : ''}" />
-      </button>
+        {#snippet icon()}
+          <RefreshCw class="w-3.5 h-3.5 {isRecheckingPicard ? 'animate-spin' : ''}" />
+        {/snippet}
+      </IconActionButton>
     </div>
   </div>
 </div>
@@ -1189,14 +1171,36 @@
         <AlertTriangle class="w-3.5 h-3.5 text-brand-text-primary shrink-0" />
         <span class="text-brand-text-secondary">{i18n.t("ffmpeg.notFound")}</span>
       {/if}
-      <button
+      <IconActionButton
+        variant="ghost"
+        size="sm"
         onclick={handleRecheckFfmpeg}
         disabled={isRecheckingFfmpeg}
-        class="ms-1 text-brand-text-secondary hover:text-brand-accent-text transition-colors disabled:opacity-50"
+        class="ms-1"
         title={i18n.t("ffmpeg.recheckTooltip")}
       >
-        <RefreshCw class="w-3.5 h-3.5 {isRecheckingFfmpeg ? 'animate-spin' : ''}" />
-      </button>
+        {#snippet icon()}
+          <RefreshCw class="w-3.5 h-3.5 {isRecheckingFfmpeg ? 'animate-spin' : ''}" />
+        {/snippet}
+      </IconActionButton>
     </div>
   </div>
 </div>
+
+{#snippet secretToggle(shown: boolean, title: string, ontoggle: () => void)}
+  <IconActionButton
+    variant="ghost"
+    size="sm"
+    onclick={ontoggle}
+    class="absolute end-2 top-1/2 -translate-y-1/2"
+    {title}
+  >
+    {#snippet icon()}
+      {#if shown}
+        <EyeOff class="w-4 h-4" />
+      {:else}
+        <Eye class="w-4 h-4" />
+      {/if}
+    {/snippet}
+  </IconActionButton>
+{/snippet}

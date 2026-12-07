@@ -13,6 +13,7 @@
   } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
   import Button from "./Button.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Checkbox from "./Checkbox.svelte";
   import CoverArt from "./CoverArt.svelte";
@@ -241,26 +242,24 @@
               total: activeGroups.length,
             })}
           </span>
-          <button
-            type="button"
+          <IconActionButton
+            variant="ghost"
+            size="sm"
             onclick={prevGroup}
             disabled={currentGroupIndex === 0}
-            class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
             title={i18n.t("curation.prevGroup")}
-            aria-label={i18n.t("curation.prevGroup")}
           >
-            <CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />
-          </button>
-          <button
-            type="button"
+            {#snippet icon()}<CaretLeft class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+          </IconActionButton>
+          <IconActionButton
+            variant="ghost"
+            size="sm"
             onclick={nextGroup}
             disabled={currentGroupIndex === activeGroups.length - 1}
-            class="p-0.5 rounded hover:bg-brand-sidebar disabled:opacity-40 transition-colors"
             title={i18n.t("curation.nextGroup")}
-            aria-label={i18n.t("curation.nextGroup")}
           >
-            <CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />
-          </button>
+            {#snippet icon()}<CaretRight class="w-3.5 h-3.5 rtl:rotate-180" />{/snippet}
+          </IconActionButton>
         </div>
       {/if}
     {/snippet}
