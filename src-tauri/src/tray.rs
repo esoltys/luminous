@@ -7,11 +7,11 @@
 //! bring it back — the OS close button always quits normally in that case,
 //! and also quits normally whenever the setting is off.
 //!
-//! Platform note: on Linux, `tray-icon`'s `TrayIconEvent` (including left
-//! click) is not emitted at all — a libappindicator limitation, not
-//! something we can work around here. Any click on Linux falls through to
-//! the native context menu, where "Show/Hide Luminous" covers the same
-//! toggle. Left-click-to-toggle only fires on Windows/macOS.
+//! Platform note: on Linux, `tauri`'s `linux-ksni` feature uses `tray-icon`'s
+//! `ksni` StatusNotifierItem backend, which emits `TrayIconEvent::Click` for
+//! left-click (`Activate`). Some Linux tray hosts still open the context menu
+//! instead of sending `Activate`, so "Show/Hide Luminous" in the menu covers
+//! the same toggle.
 
 use crate::models::{PlayState, PlaybackState};
 use crate::AppState;
