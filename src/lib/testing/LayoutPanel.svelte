@@ -18,9 +18,6 @@
     PLAYER_DOCK_CONTENT_RESERVE_PX,
     PLAYER_DOCK_HEIGHT_PX,
   } from "../constants";
-  import { TOKENS } from "../tokens/dtcg";
-
-  const breakpointTokens = TOKENS.filter((t) => t.group === "breakpoint");
 
   const WIDTH_TIERS = [
     {
@@ -97,10 +94,9 @@
 <div class="w-[56rem] max-w-full p-5 flex flex-col gap-8 bg-brand-main text-brand-text-primary">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-brand-text-secondary">
-      Layout sources: <code>src/lib/tokens/luminous.tokens.json</code> (
-      {breakpointTokens.length} breakpoint tokens), <code>src/lib/constants.ts</code>, and
-      <code>src/app.css</code>. Resize the Storybook <strong>Viewport</strong> toolbar to watch the active
-      tier update.
+      Layout sources: <code>src/lib/tokens/luminous.tokens.json</code> (breakpoint tokens),
+      <code>src/lib/constants.ts</code>, and <code>src/app.css</code>. Resize the Storybook
+      <strong>Viewport</strong> toolbar to watch the active tier update.
     </p>
     <span class="label-small chip-neutral px-2.5 py-1 rounded-full tabular-nums">
       {viewport.width} × {viewport.height} px · {activeTier}

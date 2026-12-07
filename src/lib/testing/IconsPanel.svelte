@@ -22,6 +22,7 @@
   import MinusIcon from "../components/MinusIcon.svelte";
   import MoreIcon from "../components/MoreIcon.svelte";
   import PlaylistKindIcon from "../components/PlaylistKindIcon.svelte";
+  import type { Snippet } from "svelte";
   import type { PlaylistCardThemeKind } from "../utils/playlistCardTheme";
   import PlusIcon from "../components/PlusIcon.svelte";
   import SocialIcon from "../components/SocialIcon.svelte";
@@ -58,6 +59,16 @@
   ];
   const SOCIAL_PLATFORMS = ["bandcamp", "musicbrainz", "discogs", "lastfm", "wikipedia"] as const;
 </script>
+
+{#snippet glyphCard(name: string, note: string, icon: Snippet)}
+  <div class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center gap-3">
+    {@render icon()}
+    <div>
+      <code class="text-xs block">{name}</code>
+      <span class="text-xs text-brand-text-secondary">{note}</span>
+    </div>
+  </div>
+{/snippet}
 
 <div class="w-[56rem] max-w-full p-5 flex flex-col gap-8 bg-brand-main text-brand-text-primary">
   <p class="text-sm text-brand-text-secondary">
@@ -110,43 +121,18 @@
     </div>
 
     <div class="grid gap-3 sm:grid-cols-4">
-      <div
-        class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center gap-3"
-      >
-        <PlusIcon size={20} class="text-brand-text-primary shrink-0" />
-        <div>
-          <code class="text-xs block">PlusIcon</code>
-          <span class="text-xs text-brand-text-secondary">weight="regular"</span>
-        </div>
-      </div>
-      <div
-        class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center gap-3"
-      >
-        <MinusIcon size={20} class="text-brand-text-primary shrink-0" />
-        <div>
-          <code class="text-xs block">MinusIcon</code>
-          <span class="text-xs text-brand-text-secondary">weight="regular"</span>
-        </div>
-      </div>
-      <div
-        class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center gap-3"
-      >
-        <XIcon size={20} class="text-brand-text-primary shrink-0" />
-        <div>
-          <code class="text-xs block">XIcon</code>
-          <span class="text-xs text-brand-text-secondary">weight="regular"</span>
-        </div>
-      </div>
-      <div
-        class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center gap-3"
-      >
-        <MoreIcon class="w-5 h-5 text-brand-text-primary shrink-0" />
-        <div>
-          <code class="text-xs block">MoreIcon</code>
-          <span class="text-xs text-brand-text-secondary">weight="bold"</span>
-        </div>
-      </div>
+      {@render glyphCard("PlusIcon", 'weight="regular"', plusGlyph)}
+      {@render glyphCard("MinusIcon", 'weight="regular"', minusGlyph)}
+      {@render glyphCard("XIcon", 'weight="regular"', xGlyph)}
+      {@render glyphCard("MoreIcon", 'weight="bold"', moreGlyph)}
     </div>
+    {#snippet plusGlyph()}<PlusIcon size={20} class="text-brand-text-primary shrink-0" />{/snippet}
+    {#snippet minusGlyph()}<MinusIcon
+        size={20}
+        class="text-brand-text-primary shrink-0"
+      />{/snippet}
+    {#snippet xGlyph()}<XIcon size={20} class="text-brand-text-primary shrink-0" />{/snippet}
+    {#snippet moreGlyph()}<MoreIcon class="w-5 h-5 text-brand-text-primary shrink-0" />{/snippet}
   </section>
 
   <section class="flex flex-col gap-3">

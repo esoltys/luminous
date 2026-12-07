@@ -71,10 +71,10 @@
   let animKey = $state(0);
 
   const CSS_EFFECTS = [
-    { name: ".anim-heart-pulse", role: "Favouriting a track (explicit click only)" },
-    { name: ".anim-check-pop", role: "Completion check mark" },
-    { name: ".anim-card-materialize", role: "New item card entrance" },
-    { name: ".anim-milestone-bounce", role: "Rare milestone celebration" },
+    { className: "anim-heart-pulse", role: "Favouriting a track (explicit click only)" },
+    { className: "anim-check-pop", role: "Completion check mark" },
+    { className: "anim-card-materialize", role: "New item card entrance" },
+    { className: "anim-milestone-bounce", role: "Rare milestone celebration" },
   ] as const;
 </script>
 
@@ -204,18 +204,18 @@
 
     {#key animKey}
       <div class="grid gap-3 sm:grid-cols-2">
-        {#each CSS_EFFECTS as effect (effect.name)}
+        {#each CSS_EFFECTS as effect (effect.className)}
           <div
             class="p-3 rounded-lg bg-brand-sidebar border border-brand-border flex items-center justify-between gap-3"
           >
             <div>
-              <code class="text-xs block">{effect.name}</code>
+              <code class="text-xs block">.{effect.className}</code>
               <span class="text-xs text-brand-text-secondary">{effect.role}</span>
             </div>
             <span
               class="w-7 h-7 rounded-full bg-brand-accent text-brand-accent-contrast flex items-center justify-center text-xs font-semibold shrink-0 {animKey >
               0
-                ? effect.name.slice(1)
+                ? effect.className
                 : ''}"
               aria-hidden="true"
             >
