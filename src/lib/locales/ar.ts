@@ -3302,8 +3302,6 @@ export const ar = {
       "تتنقل أزرار الفأرة الجانبية ومفاتيح المتصفح المخصصة للخلف/للأمام عبر السجل أيضًا. كما تتحكم أزرار الوسائط على لوحة المفاتيح أو جهازك في التشغيل.",
   },
   celebrations: {
-    firstLaunch: "مرحبًا بك في Luminous v{version}!",
-    newVersion: "تم تحديث Luminous!",
     playlistCreated: "تم إنشاء قائمة التشغيل «{name}»",
   },
   dragDrop: {

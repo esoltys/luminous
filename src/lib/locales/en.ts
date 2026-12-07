@@ -2928,8 +2928,6 @@ export const en = {
       "Mouse side buttons and dedicated browser back/forward keys also navigate history. Media buttons on your keyboard or device also control playback.",
   },
   celebrations: {
-    firstLaunch: "Welcome to Luminous v{version}!",
-    newVersion: "Luminous has been updated!",
     playlistCreated: 'Playlist "{name}" created',
   },
   dragDrop: {

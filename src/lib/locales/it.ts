@@ -3004,8 +3004,6 @@ export const it = {
       "Anche i pulsanti laterali del mouse e gli appositi tasti avanti/indietro del browser scorrono la cronologia. Anche i tasti multimediali della tastiera o del dispositivo controllano la riproduzione.",
   },
   celebrations: {
-    firstLaunch: "Benvenuto in Luminous v{version}!",
-    newVersion: "Luminous è stato aggiornato!",
     playlistCreated: "Playlist «{name}» creata",
   },
   dragDrop: {

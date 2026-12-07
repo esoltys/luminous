@@ -3027,8 +3027,6 @@ export const fr: DeepStringRecord<typeof en> = {
       "Les boutons latéraux de la souris et les touches dédiées de navigation du navigateur permettent aussi de naviguer dans l'historique. Les boutons multimédias de votre clavier ou de votre appareil permettent aussi de contrôler la lecture.",
   },
   celebrations: {
-    firstLaunch: "Bienvenue dans Luminous v{version}!",
-    newVersion: "Luminous a été mis à jour!",
     playlistCreated: "Liste de lecture « {name} » créée",
   },
   dragDrop: {

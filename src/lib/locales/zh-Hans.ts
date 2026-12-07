@@ -2757,8 +2757,6 @@ export const zhHans = {
       "鼠标侧键和专用的浏览器后退/前进键同样可用于历史记录导航。键盘或设备上的媒体键也可控制播放。",
   },
   celebrations: {
-    firstLaunch: "欢迎使用 Luminous v{version}！",
-    newVersion: "Luminous 已更新！",
     playlistCreated: "已创建播放列表“{name}”",
   },
   dragDrop: {

@@ -3019,8 +3019,6 @@ export const de = {
       "Auch die seitlichen Maustasten und die Zurück-/Vorwärts-Tasten des Browsers navigieren im Verlauf. Medientasten deiner Tastatur oder deines Geräts steuern ebenfalls die Wiedergabe.",
   },
   celebrations: {
-    firstLaunch: "Willkommen bei Luminous v{version}!",
-    newVersion: "Luminous wurde aktualisiert!",
     playlistCreated: "Wiedergabeliste „{name}“ erstellt",
   },
   dragDrop: {

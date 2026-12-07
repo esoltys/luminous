@@ -2983,8 +2983,6 @@ export const ptBR = {
       "Botões laterais do mouse e teclas dedicadas de voltar/avançar do navegador também navegam no histórico. Teclas de mídia do teclado ou dispositivo também controlam a reprodução.",
   },
   celebrations: {
-    firstLaunch: "Bem-vindo ao Luminous v{version}!",
-    newVersion: "O Luminous foi atualizado!",
     playlistCreated: "Playlist “{name}” criada",
   },
   dragDrop: {

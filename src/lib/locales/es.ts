@@ -3005,8 +3005,6 @@ export const es = {
       "Los botones laterales del mouse y las teclas dedicadas de atrás y adelante del navegador también recorren el historial. Los botones multimedia del teclado o del dispositivo también controlan la reproducción.",
   },
   celebrations: {
-    firstLaunch: "¡Te damos la bienvenida a Luminous v{version}!",
-    newVersion: "¡Luminous se ha actualizado!",
     playlistCreated: "Lista de reproducción «{name}» creada",
   },
   dragDrop: {

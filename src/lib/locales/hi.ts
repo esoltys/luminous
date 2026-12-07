@@ -2900,8 +2900,6 @@ export const hi = {
       "माउस के साइड बटन और समर्पित ब्राउज़र बैक/फ़ॉरवर्ड कुंजियाँ भी इतिहास नेविगेट करती हैं। आपके कीबोर्ड या डिवाइस के मीडिया बटन भी प्लेबैक नियंत्रित करते हैं।",
   },
   celebrations: {
-    firstLaunch: "Luminous v{version} में आपका स्वागत है!",
-    newVersion: "Luminous अपडेट हो गया है!",
     playlistCreated: 'प्लेलिस्ट "{name}" बनाई गई',
   },
   dragDrop: {
