@@ -131,17 +131,17 @@ pub(crate) fn parse_release_bullets(markdown: &str) -> Vec<String> {
     bullets
 }
 
-async fn fetch_markdown(url: &str, user_agent: &str) -> Option<String> {
-    let client = reqwest::Client::builder()
-        .timeout(FETCH_TIMEOUT)
-        .user_agent(user_agent)
-        .build()
-        .ok()?;
+async fn fetch_markdown(client: &reqwest::Client, url: &str) -> Option<String> {
     let resp = client.get(url).send().await.ok()?;
     if !resp.status().is_success() {
         return None;
     }
-    resp.text().await.ok()
+    let body = resp.text().await.ok()?;
+    // Guard against HTML soft-404 pages so localized fallback still runs.
+    if body.trim_start().starts_with('<') {
+        return None;
+    }
+    Some(body)
 }
 
 /// Fetches hosted markdown highlights for `version` and optional `locale`
@@ -163,11 +163,21 @@ pub async fn fetch_release_highlights(
 
     let install_info = detect_install_format();
     let user_agent = build_user_agent(&clean_version, &install_info.format);
-    let urls = candidate_urls(&clean_version, locale.as_deref());
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(FETCH_TIMEOUT)
+        .user_agent(user_agent)
+        .build()
+    else {
+        return Ok(ReleaseHighlights {
+            version: clean_version,
+            bullets: Vec::new(),
+            release_url: RELEASE_NOTES_URL.to_string(),
+        });
+    };
 
     let mut bullets = Vec::new();
-    for url in urls {
-        if let Some(body) = fetch_markdown(&url, &user_agent).await {
+    for url in candidate_urls(&clean_version, locale.as_deref()) {
+        if let Some(body) = fetch_markdown(&client, &url).await {
             bullets = parse_release_bullets(&body);
             break;
         }
