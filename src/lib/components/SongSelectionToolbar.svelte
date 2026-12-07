@@ -9,7 +9,8 @@
   interface Props {
     count: number;
     onPlaySelected: () => void;
-    onAddToPlaylist: () => void;
+    /** When provided, renders the add-to-playlist button (labelled with the active custom playlist). */
+    onAddToPlaylist?: () => void;
     /** When provided, renders a button to remove all selected songs from the current list. */
     onRemoveSelected?: () => void;
     onClear: () => void;
@@ -33,19 +34,21 @@
     <Play class="w-3.5 h-3.5 fill-current text-brand-accent-text" />
     <span>{i18n.t("playlists.playSelected")}</span>
   </button>
-  <button
-    onclick={onAddToPlaylist}
-    class="flex items-center gap-1.5 hover:text-brand-accent-text transition-colors"
-  >
-    <Plus class="w-3.5 h-3.5 text-brand-accent-text" />
-    <span>
-      {playlistsStore.activeCustomPlaylist
-        ? i18n.t("playlists.contextMenuAddToPlaylist", {
-            name: getPlaylistDisplayName(playlistsStore.activeCustomPlaylist),
-          })
-        : i18n.t("playlists.contextMenuAddToPlaylistDefault")}
-    </span>
-  </button>
+  {#if onAddToPlaylist}
+    <button
+      onclick={onAddToPlaylist}
+      class="flex items-center gap-1.5 hover:text-brand-accent-text transition-colors"
+    >
+      <Plus class="w-3.5 h-3.5 text-brand-accent-text" />
+      <span>
+        {playlistsStore.activeCustomPlaylist
+          ? i18n.t("playlists.contextMenuAddToPlaylist", {
+              name: getPlaylistDisplayName(playlistsStore.activeCustomPlaylist),
+            })
+          : i18n.t("playlists.contextMenuAddToPlaylistDefault")}
+      </span>
+    </button>
+  {/if}
   {#if onRemoveSelected}
     <button
       onclick={onRemoveSelected}

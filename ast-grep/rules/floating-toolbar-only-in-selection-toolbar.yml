@@ -1,0 +1,16 @@
+id: floating-toolbar-only-in-selection-toolbar
+language: html
+severity: error
+message: The `data-floating-toolbar` selection bar lives only in SongSelectionToolbar.
+note: |
+  Issue #2628: views render `<SongSelectionToolbar>` instead of an inline copy of
+  the bar. If a view needs another action, add it to the component as a prop.
+  The attribute is also what SongTable/RadioTable use to ignore outside clicks,
+  so a lookalike bar elsewhere would drift from that behaviour.
+files:
+  - "**/*.svelte"
+ignores:
+  - "**/SongSelectionToolbar.svelte"
+rule:
+  kind: attribute_name
+  regex: ^data-floating-toolbar$
