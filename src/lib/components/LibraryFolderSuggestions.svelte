@@ -100,10 +100,7 @@
           {i18n.t("home.suggestHint")}
         </p>
       </div>
-      <LinkButton
-        onclick={hideAll}
-        class="shrink-0 text-xs text-brand-text-secondary underline-offset-2"
-      >
+      <LinkButton onclick={hideAll} class="shrink-0 text-xs text-brand-text-secondary">
         {i18n.t("home.suggestHide")}
       </LinkButton>
     </div>

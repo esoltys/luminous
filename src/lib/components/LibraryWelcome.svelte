@@ -101,15 +101,12 @@
         onclick={() => {
           navigationStore.openHelp("getting-started");
         }}
-        class="text-brand-text-secondary underline-offset-2"
+        class="text-brand-text-secondary"
       >
         {i18n.t("sidebar.help")}
       </LinkButton>
       <span class="text-brand-border" aria-hidden="true">·</span>
-      <LinkButton
-        onclick={() => walkthroughStore.start()}
-        class="text-brand-text-secondary underline-offset-2"
-      >
+      <LinkButton onclick={() => walkthroughStore.start()} class="text-brand-text-secondary">
         {i18n.t("walkthrough.takeTour", {}, "Take a quick tour")}
       </LinkButton>
     </div>

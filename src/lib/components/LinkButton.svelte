@@ -36,7 +36,7 @@
   const toneClasses: Record<LinkButtonTone, string> = {
     plain: "hover:underline hover:text-brand-accent-text",
     accent: "text-brand-accent-text hover:text-brand-accent-text-hover hover:underline",
-    muted: "text-brand-text-secondary underline underline-offset-2 hover:text-brand-accent-text",
+    muted: "text-brand-text-secondary underline hover:text-brand-accent-text",
   };
 </script>
 
@@ -45,7 +45,7 @@
   {onclick}
   {title}
   {...rest}
-  class="text-start py-1 transition-colors max-w-full disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed {icon
+  class="text-start py-1 underline-offset-2 transition-colors max-w-full disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed {icon
     ? 'inline-flex items-center gap-1'
     : ''} {toneClasses[tone]} {className}"
 >
