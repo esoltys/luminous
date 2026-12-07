@@ -1,0 +1,8 @@
+id: floating-toolbar-only-in-selection-toolbar
+snapshots:
+  <div data-floating-toolbar="true" class="absolute bottom-dock"></div>:
+    labels:
+      - source: data-floating-toolbar
+        style: primary
+        start: 5
+        end: 26

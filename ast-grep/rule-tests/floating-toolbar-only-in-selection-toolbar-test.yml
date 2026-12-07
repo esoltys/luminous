@@ -1,0 +1,6 @@
+id: floating-toolbar-only-in-selection-toolbar
+valid:
+  - "<SongSelectionToolbar count={3} onPlaySelected={play} onClear={clear} />"
+  - '<div data-radio-row class="row"></div>'
+invalid:
+  - '<div data-floating-toolbar="true" class="absolute bottom-dock"></div>'

@@ -13,12 +13,10 @@
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
   import {
-    PlayIcon as Play,
     MusicNotesIcon as Music,
     DiscIcon as DiscAlbum,
     MicrophoneStageIcon as Mic2,
   } from "phosphor-svelte";
-  import Plus from "./PlusIcon.svelte";
   import type { Song, AlbumItem, ArtistItem } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -41,11 +39,11 @@
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
+  import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import AlphabetScrubber from "./AlphabetScrubber.svelte";
   import { SONG_TABLE_COLUMNS } from "../utils/songColumns";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
-  import { getPlaylistDisplayName } from "../utils/playlist";
 
   // activeSubTab and activeTab are managed globally via collectionStore
 
@@ -990,44 +988,14 @@
 {/if}
 
 {#if selectedKeys.size > 0 && navigationStore.activeSubTab === "songs"}
-  <div
-    data-floating-toolbar="true"
-    class="absolute left-1/2 -translate-x-1/2 bottom-dock z-40 float-surface border border-brand-border/80 shadow-2xl rounded-full px-5 py-2.5 flex items-center gap-4 text-xs font-semibold"
-  >
-    <span class="text-brand-accent-text font-bold">
-      {i18n.t("playlists.selectedCount", { count: selectedKeys.size })}
-    </span>
-    <div class="h-4 w-px bg-brand-border/60"></div>
-    <button
-      onclick={handlePlaySelected}
-      class="flex items-center gap-1.5 hover:text-brand-accent-text transition-colors"
-    >
-      <Play class="w-3.5 h-3.5 fill-current text-brand-accent-text" />
-      <span>{i18n.t("playlists.playSelected")}</span>
-    </button>
-    <button
-      onclick={handleBulkAddToPlaylist}
-      class="flex items-center gap-1.5 hover:text-brand-accent-text transition-colors"
-    >
-      <Plus class="w-3.5 h-3.5 text-brand-accent-text" />
-      <span>
-        {playlistsStore.activeCustomPlaylist
-          ? i18n.t("playlists.contextMenuAddToPlaylist", {
-              name: getPlaylistDisplayName(playlistsStore.activeCustomPlaylist),
-            })
-          : i18n.t("playlists.contextMenuAddToPlaylistDefault")}
-      </span>
-    </button>
-    <div class="h-4 w-px bg-brand-border/60"></div>
-    <button
-      onclick={() => {
-        selectedKeys = new Set();
-      }}
-      class="text-brand-text-secondary hover:text-brand-text-primary transition-colors"
-    >
-      {i18n.t("playlists.clearSelection")}
-    </button>
-  </div>
+  <SongSelectionToolbar
+    count={selectedKeys.size}
+    onPlaySelected={handlePlaySelected}
+    onAddToPlaylist={handleBulkAddToPlaylist}
+    onClear={() => {
+      selectedKeys = new Set();
+    }}
+  />
 {/if}
 
 <style>

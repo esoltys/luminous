@@ -92,6 +92,7 @@
   import { CONTEXT_MENU_WIDTH_PX } from "../constants";
   import { compareSongs } from "../utils/songSort";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
+  import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
   import PopulationModeTabs from "./PopulationModeTabs.svelte";
   import { PlaylistSizeLimit } from "../utils/sizeFit.svelte";
@@ -1183,38 +1184,14 @@
     </div>
 
     {#if selectedUuids.size > 0}
-      <div
-        data-floating-toolbar="true"
-        class="absolute left-1/2 -translate-x-1/2 bottom-dock z-40 float-surface border border-brand-border/80 shadow-2xl rounded-full px-5 py-2.5 flex items-center gap-4 text-xs font-semibold"
-      >
-        <span class="text-brand-accent-text font-bold">
-          {i18n.t("playlists.selectedCount", { count: selectedUuids.size })}
-        </span>
-        <div class="h-4 w-px bg-brand-border/60"></div>
-        <button
-          onclick={playSelected}
-          class="flex items-center gap-1.5 hover:text-brand-accent-text transition-colors"
-        >
-          <Play class="w-3.5 h-3.5 fill-current text-brand-accent-text" />
-          <span>{i18n.t("playlists.playSelected")}</span>
-        </button>
-        <button
-          onclick={removeSelected}
-          class="flex items-center gap-1.5 text-brand-text-primary hover:text-brand-text-secondary transition-colors"
-        >
-          <Trash2 class="w-3.5 h-3.5" />
-          <span>{i18n.t("playlists.removeSelected")}</span>
-        </button>
-        <div class="h-4 w-px bg-brand-border/60"></div>
-        <button
-          onclick={() => {
-            selectedUuids = new Set();
-          }}
-          class="text-brand-text-primary hover:text-brand-text-primary transition-colors"
-        >
-          {i18n.t("playlists.clearSelection")}
-        </button>
-      </div>
+      <SongSelectionToolbar
+        count={selectedUuids.size}
+        onPlaySelected={playSelected}
+        onRemoveSelected={removeSelected}
+        onClear={() => {
+          selectedUuids = new Set();
+        }}
+      />
     {/if}
   {:else}
     <div class="flex-1 flex flex-col items-center justify-center text-brand-text-primary">
