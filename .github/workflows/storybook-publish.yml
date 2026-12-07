@@ -1,0 +1,64 @@
+# Publishes the static Storybook (component library, #2606) to
+# https://esoltys.dev/luminous/storybook/ whenever main changes, so the site
+# always matches main. The push goes through scripts/publish-to-site.sh, which
+# the accessibility report (#2643) reuses; it needs the same
+# ESOLTYS_IO_DEPLOY_TOKEN secret as the Flatpak publish in release.yml.
+name: Publish Storybook
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/**"
+      - ".storybook/**"
+      - "static/**"
+      - "package.json"
+      - "bun.lock"
+      - "vite.config.*"
+      - "scripts/publish-to-site.sh"
+      - ".github/workflows/storybook-publish.yml"
+  workflow_dispatch:
+
+# One site push at a time; a newer run replaces a queued one (it publishes a
+# later main anyway), but never cancels a push in flight.
+concurrency:
+  group: esoltys-site-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build and publish Storybook
+    runs-on: ubuntu-latest
+    env:
+      ESOLTYS_IO_DEPLOY_TOKEN: ${{ secrets.ESOLTYS_IO_DEPLOY_TOKEN }}
+    steps:
+      - name: Checkout repository
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Bun
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        run: bun install --frozen-lockfile
+
+      - name: Build Storybook
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        run: bun run build-storybook
+
+      - name: Publish to esoltys.dev
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        run: |
+          bash scripts/publish-to-site.sh storybook-static luminous/storybook \
+            "storybook: publish luminous ${GITHUB_SHA::8}"
+
+      - name: Skip without deploy token
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN == '' }}
+        run: echo "ESOLTYS_IO_DEPLOY_TOKEN is not set; skipping the Storybook publish."
