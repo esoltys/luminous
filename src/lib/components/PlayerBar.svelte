@@ -416,7 +416,7 @@
     <AreaPatternLayer area="playbar" rounded={!windowLayoutStore.isPlaybarOnlyMode} />
     <div
       data-walkthrough-target="player-bar-cover"
-      class="flex items-center gap-3 ms-3 min-w-0 flex-1 md:w-1/3 md:flex-none md:min-w-[216px] max-w-sm"
+      class="flex items-center gap-3 ms-2 min-w-0 flex-1 md:w-1/3 md:flex-none md:min-w-[216px] max-w-sm"
     >
       <button
         onclick={handleCoverClick}
