@@ -2,8 +2,9 @@
 //!
 //! Resolves up to [`MAX_SEED_ARTISTS`] unique seed artists to MusicBrainz IDs,
 //! fetches ListenBrainz Labs similar-artist scores in parallel for cache misses
-//! (within a 2.5 s timeout per request), caches per-MBID responses for the
-//! session, and merges results by keeping the highest `match` per artist.
+//! (within a 5 s timeout per request, bounded to [`MAX_CONCURRENT_REQUESTS`]
+//! in-flight requests on a shared HTTP client), caches per-MBID responses for
+//! the session, and merges results by keeping the highest `match` per artist.
 //!
 //! Callers (`radio.rs`, `continue_mix.rs`) pass seed artists and receive a
 //! merged `HashMap<String, f64>` ready for `song_mix::Profile::set_similar_artists`.
@@ -15,14 +16,18 @@ use parking_lot::Mutex;
 use rusqlite::{params, Connection};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 /// Maximum number of distinct seed artists queried per mix generation.
 pub const MAX_SEED_ARTISTS: usize = 3;
 
-const LISTENBRAINZ_TIMEOUT: Duration = Duration::from_millis(2500);
+/// Maximum simultaneous in-flight ListenBrainz Labs requests across all callers.
+const MAX_CONCURRENT_REQUESTS: usize = 4;
+
+const LISTENBRAINZ_TIMEOUT: Duration = Duration::from_millis(5000);
 
 /// Seed artist identity extracted from a song or artist name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,14 +51,43 @@ struct CachedLookup {
 /// are not re-queried on every Auto Continue top-up. Failures are kept only
 /// for [`FAILED_LOOKUP_RETRY`], so an outage neither stalls every lookup nor
 /// outlasts itself.
-#[derive(Debug, Default)]
+///
+/// Reuses a single HTTP connection pool and bounds simultaneous in-flight
+/// requests across all callers so multi-cluster lookups (such as Daily Mixes)
+/// do not open an unbounded burst of cold connections to ListenBrainz Labs.
+#[derive(Debug)]
 pub struct SimilarArtistsCache {
     entries: Mutex<HashMap<String, CachedLookup>>,
+    client: OnceLock<Option<reqwest::Client>>,
+    semaphore: Arc<Semaphore>,
+}
+
+impl Default for SimilarArtistsCache {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl SimilarArtistsCache {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            entries: Mutex::new(HashMap::new()),
+            client: OnceLock::new(),
+            semaphore: Arc::new(Semaphore::new(MAX_CONCURRENT_REQUESTS)),
+        }
+    }
+
+    fn http_client(&self) -> Option<reqwest::Client> {
+        self.client
+            .get_or_init(|| {
+                reqwest::Client::builder()
+                    .timeout(LISTENBRAINZ_TIMEOUT)
+                    .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
+                    .build()
+                    .map_err(|e| log::warn!("Failed to build ListenBrainz HTTP client: {e}"))
+                    .ok()
+            })
+            .clone()
     }
 
     /// `None` means ask ListenBrainz; `Some(None)` is a failure too recent to
@@ -105,7 +139,7 @@ fn resolve_artist_mbid(
         .filter(|s| !s.is_empty())
 }
 
-/// Fetches similar artists for one MBID from ListenBrainz Labs with a 2.5 s
+/// Fetches similar artists for one MBID from ListenBrainz Labs with a 5 s
 /// timeout. `None` means the lookup failed; callers proceed with local
 /// heuristics.
 async fn fetch_listenbrainz_similar_artists(
@@ -207,7 +241,11 @@ where
         let mut join_set = JoinSet::new();
         for mbid in misses {
             let fetch = Arc::clone(&fetch);
+            let semaphore = Arc::clone(&cache.semaphore);
             join_set.spawn(async move {
+                let Ok(_permit) = semaphore.acquire_owned().await else {
+                    return (mbid, None);
+                };
                 let answer = fetch(mbid.clone()).await;
                 (mbid, answer)
             });
@@ -275,14 +313,7 @@ pub async fn resolve_for_seeds(
         return Some(HashMap::new());
     }
 
-    let client = match reqwest::Client::builder()
-        .timeout(LISTENBRAINZ_TIMEOUT)
-        .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
-        .build()
-    {
-        Ok(c) => c,
-        Err(_) => return None,
-    };
+    let client = cache.http_client()?;
 
     resolve_for_mbids_with(cache, mbids, Instant::now(), move |mbid| {
         fetch_listenbrainz_similar_artists(client.clone(), mbid)
@@ -395,5 +426,47 @@ mod tests {
         let answered = lookup(after, Some(0.5)).await.unwrap();
         assert_eq!(answered.get("sim"), Some(&0.5));
         assert_eq!(fetch_count.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn concurrent_callers_respect_semaphore_bound() {
+        let cache = Arc::new(SimilarArtistsCache::new());
+        let in_flight = Arc::new(AtomicUsize::new(0));
+        let max_in_flight = Arc::new(AtomicUsize::new(0));
+
+        let mut tasks = JoinSet::new();
+        for cluster in 0..4 {
+            let cache = Arc::clone(&cache);
+            let in_flight = Arc::clone(&in_flight);
+            let max_in_flight = Arc::clone(&max_in_flight);
+            tasks.spawn(async move {
+                let mbids = (0..MAX_SEED_ARTISTS)
+                    .map(|i| format!("mbid-{cluster}-{i}"))
+                    .collect();
+                resolve_for_mbids_with(&cache, mbids, Instant::now(), move |_| {
+                    let in_flight = Arc::clone(&in_flight);
+                    let max_in_flight = Arc::clone(&max_in_flight);
+                    async move {
+                        let current = in_flight.fetch_add(1, Ordering::SeqCst) + 1;
+                        max_in_flight.fetch_max(current, Ordering::SeqCst);
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                        in_flight.fetch_sub(1, Ordering::SeqCst);
+                        Some(HashMap::from([("sim".to_string(), 0.9)]))
+                    }
+                })
+                .await
+            });
+        }
+
+        while let Some(res) = tasks.join_next().await {
+            assert!(res.unwrap().is_some());
+        }
+
+        let observed_max = max_in_flight.load(Ordering::SeqCst);
+        assert!(
+            observed_max <= MAX_CONCURRENT_REQUESTS,
+            "expected at most {MAX_CONCURRENT_REQUESTS} concurrent fetches, saw {observed_max}"
+        );
+        assert!(observed_max >= 2, "expected parallel fetches up to cap");
     }
 }
