@@ -1,6 +1,6 @@
 <script lang="ts">
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
-  import CardShell from "./CardShell.svelte";
+  import PlaylistRowShell from "./PlaylistRowShell.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
@@ -13,9 +13,6 @@
   import { countryDisplayName } from "../utils/country";
   import { getLanguageDisplayName } from "../utils/language";
   import { toTitleCase } from "../utils/formatters";
-  import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
-
-  const appearance = useCardAppearance();
 
   interface Props {
     label: string;
@@ -62,33 +59,16 @@
   });
 </script>
 
-<CardShell
-  label={[displayLabel, subtitleLabel].filter(Boolean).join(", ")}
-  onclick={() => onClick()}
+<PlaylistRowShell
+  {onClick}
   {oncontextmenu}
-  class={rowClasses(appearance)}
+  title={displayLabel}
+  {subtitleLabel}
+  {updatedLabel}
+  {trackCount}
+  tintClass={getPlaylistCardTheme(kind).tintClass}
 >
-  <div
-    class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {getPlaylistCardTheme(
-      kind,
-    ).tintClass}"
-  >
+  {#snippet cover()}
     <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
-  </div>
-
-  <div class="min-w-0 flex-1">
-    <p class="truncate text-sm font-semibold text-brand-text-primary" title={displayLabel}>
-      {displayLabel}
-    </p>
-    <p class="truncate text-xs text-brand-text-secondary font-medium">{subtitleLabel}</p>
-  </div>
-
-  <div class="shrink-0 max-w-40 text-end">
-    <p class="text-xs text-brand-text-secondary font-medium tabular-nums truncate">
-      {i18n.plural("playlists.songsCount", trackCount)}
-    </p>
-    {#if updatedLabel}
-      <p class="text-xs text-brand-text-secondary truncate">{updatedLabel}</p>
-    {/if}
-  </div>
-</CardShell>
+  {/snippet}
+</PlaylistRowShell>

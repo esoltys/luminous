@@ -8,15 +8,12 @@
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import CoverArt from "./CoverArt.svelte";
-  import CardShell from "./CardShell.svelte";
+  import RowCard from "./RowCard.svelte";
   import SongRating from "./SongRating.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
-  import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
   import { formatAlbumYear } from "../utils/albumYear";
-
-  const appearance = useCardAppearance();
 
   interface Props {
     album: AlbumItem;
@@ -97,28 +94,17 @@
   }
 </script>
 
-<CardShell
+<RowCard
   label={cardLabel}
   onclick={handleClick}
   ondblclick={handleDblClick}
   oncontextmenu={customContextMenu}
-  class="{rowClasses(appearance)} w-full overflow-hidden"
+  {progressPercent}
+  {prefix}
+  {suffix}
+  bodyClass="flex flex-col gap-0.5"
 >
-  {#if typeof progressPercent === "number" && progressPercent > 0}
-    <div
-      class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
-      style="width: {Math.min(100, Math.max(0, progressPercent))}%;"
-      data-testid="stats-accent-bar"
-    ></div>
-  {/if}
-
-  {#if prefix}
-    <div class="relative z-10">
-      {@render prefix()}
-    </div>
-  {/if}
-
-  <div class="relative z-[1] shrink-0 overflow-hidden">
+  {#snippet leading()}
     <CoverArt
       songId={album.sample_song_id ?? undefined}
       artEmbedded={album.art_embedded}
@@ -129,37 +115,29 @@
     {#if currentRating === 5}
       <FavouriteCornerFlag size="sm" />
     {/if}
-  </div>
+  {/snippet}
 
-  <div class="relative z-[1] min-w-0 flex-1 flex flex-col gap-0.5">
-    <div class="flex items-center justify-between gap-2 min-w-0">
-      <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
-        {album.album || i18n.t("collection.unknownAlbum")}
-      </p>
-      {#if yearText || yearNote}
-        <span class="flex items-center gap-2 shrink-0">
-          {#if yearText}
-            <span class="text-xs {subtleText} font-medium tabular-nums">
-              {yearText}
-            </span>
-          {/if}
-          {@render yearNote?.()}
-        </span>
-      {/if}
-    </div>
-    <div class="flex items-center justify-between gap-2 min-w-0">
-      <p class="truncate text-xs {subtleText} font-medium min-w-0">
-        {album.artist || i18n.t("collection.variousArtists")}
-      </p>
-      <span class="relative z-10 shrink-0">
-        <SongRating isAlbum revealOnInteract rating={currentRating} onRate={handleRate} size="sm" />
+  <div class="flex items-center justify-between gap-2 min-w-0">
+    <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
+      {album.album || i18n.t("collection.unknownAlbum")}
+    </p>
+    {#if yearText || yearNote}
+      <span class="flex items-center gap-2 shrink-0">
+        {#if yearText}
+          <span class="text-xs {subtleText} font-medium tabular-nums">
+            {yearText}
+          </span>
+        {/if}
+        {@render yearNote?.()}
       </span>
-    </div>
+    {/if}
   </div>
-
-  {#if suffix}
-    <div class="relative z-10 shrink-0 ms-auto flex items-center">
-      {@render suffix()}
-    </div>
-  {/if}
-</CardShell>
+  <div class="flex items-center justify-between gap-2 min-w-0">
+    <p class="truncate text-xs {subtleText} font-medium min-w-0">
+      {album.artist || i18n.t("collection.variousArtists")}
+    </p>
+    <span class="relative z-10 shrink-0">
+      <SongRating isAlbum revealOnInteract rating={currentRating} onRate={handleRate} size="sm" />
+    </span>
+  </div>
+</RowCard>

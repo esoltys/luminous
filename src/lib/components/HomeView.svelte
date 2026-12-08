@@ -34,7 +34,7 @@
   import PinnedRow from "./PinnedRow.svelte";
   import CardSection from "./CardSection.svelte";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
-  import CardShell from "./CardShell.svelte";
+  import PlaylistRowShell from "./PlaylistRowShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
   import CoverStack from "./CoverStack.svelte";
   import ContextMenu from "./ContextMenu.svelte";
@@ -57,7 +57,7 @@
   import { rememberScroll } from "../utils/scrollMemory";
   import { getDaypartBucket } from "../utils/daypart";
   import { formatRelativeDate, formatWeekRange } from "../utils/date";
-  import { provideCardAppearance, rowClasses, useCardAppearance } from "../utils/cardAppearance";
+  import { provideCardAppearance, useCardAppearance } from "../utils/cardAppearance";
 
   // Home drops the filled, bordered box from every tile and list row beneath it (#2044).
   provideCardAppearance("plain");
@@ -444,46 +444,24 @@
                     };
                   }}
                   {#if mode === "rows"}
-                    <CardShell
-                      label={[title, subtitle].filter(Boolean).join(", ")}
-                      onclick={() => navigationStore.viewMix(mix.key)}
+                    <PlaylistRowShell
+                      onClick={() => navigationStore.viewMix(mix.key)}
                       oncontextmenu={openMixMenu}
-                      class={rowClasses(appearance)}
+                      {title}
+                      subtitleLabel={subtitle}
+                      updatedLabel={formatRelativeDate(mix.updated)}
+                      trackCount={mix.songCount}
+                      tintClass={mixTheme.tintClass}
                     >
-                      <div
-                        class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {mixTheme.tintClass}"
-                      >
+                      {#snippet cover()}
                         {#if covers.length > 0}
                           <CoverStack {covers} sizeClass="w-full h-full" />
                         {:else}
                           {@const MixIcon = mixTheme.icon}
                           <MixIcon class="w-5 h-5 {mixTheme.iconColorClass}" />
                         {/if}
-                      </div>
-                      <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold text-brand-text-primary" {title}>
-                          {title}
-                        </p>
-                        {#if subtitle}
-                          <p
-                            class="truncate text-xs text-brand-text-secondary font-medium"
-                            title={subtitle}
-                          >
-                            {subtitle}
-                          </p>
-                        {/if}
-                      </div>
-                      <div class="shrink-0 max-w-40 text-end">
-                        <p
-                          class="text-xs text-brand-text-secondary font-medium tabular-nums truncate"
-                        >
-                          {i18n.plural("playlists.songsCount", mix.songCount)}
-                        </p>
-                        <p class="text-xs text-brand-text-secondary truncate">
-                          {formatRelativeDate(mix.updated)}
-                        </p>
-                      </div>
-                    </CardShell>
+                      {/snippet}
+                    </PlaylistRowShell>
                   {:else}
                     <PlaylistCardShell
                       onClick={() => navigationStore.viewMix(mix.key)}
