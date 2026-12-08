@@ -14,6 +14,11 @@
   let { active = true }: { active?: boolean } = $props();
 
   let detailsHeight = $state(0);
+  // Flex rows follow the reading direction but the canvas never mirrors, so a preset's physical
+  // `headerSide` reverses the row only when it differs from the reading-start side.
+  let startSide = $derived(i18n.isRtl ? "right" : "left");
+  let headerSide = $derived(visualizerStore.preset.headerSide ?? startSide);
+  let mirrorHeader = $derived(headerSide !== startSide);
   let presetMenu = $state<{ x: number; y: number } | null>(null);
 
   function openPresetMenu(e: MouseEvent) {
@@ -44,12 +49,16 @@
   </div>
 
   {#if playerStore.currentSong}
-    <!-- Floating Song Context Header: overlays the top-left of the visualizer stage.
-         The wrapper passes pointer events through to the stage except on the cover button
-         and selectable metadata lines, so right-click preset selection works anywhere else. -->
+    <!-- Floating Song Context Header: overlays the top corner on the preset's `headerSide`
+         (the reading-start corner by default). The wrapper passes pointer events through to the
+         stage except on the cover button and selectable metadata lines, so right-click preset
+         selection works anywhere else. -->
     <div
       data-testid="immersive-visualizer-header"
-      class="relative z-10 pointer-events-none flex items-end gap-4 pt-8 px-4 xs:px-8 @3xl:px-10 @6xl:px-14"
+      data-side={headerSide}
+      class="relative z-10 pointer-events-none flex {mirrorHeader
+        ? 'flex-row-reverse text-end'
+        : ''} items-end gap-4 pt-8 px-4 xs:px-8 @3xl:px-10 @6xl:px-14"
     >
       <button
         type="button"
@@ -74,22 +83,22 @@
         <div
           bind:clientHeight={detailsHeight}
           data-testid="immersive-visualizer-song-details"
-          class="flex flex-col min-w-0"
+          class="flex flex-col min-w-0 {mirrorHeader ? 'items-end' : 'items-start'}"
         >
           <h1
-            class="pointer-events-auto self-start max-w-full text-2xl @3xl:text-3xl @5xl:text-4xl font-heading font-bold text-brand-text-primary leading-none -mt-[0.12em] pb-[0.2em] -mb-[0.2em] tracking-tight truncate select-text"
+            class="pointer-events-auto max-w-full text-2xl @3xl:text-3xl @5xl:text-4xl font-heading font-bold text-brand-text-primary leading-none -mt-[0.12em] pb-[0.2em] -mb-[0.2em] tracking-tight truncate select-text"
           >
             {playerStore.currentSongDisplayTitle}
           </h1>
           {#if playerStore.currentSong.album?.trim()}
             <p
-              class="pointer-events-auto self-start max-w-full mt-1.5 text-sm @3xl:text-base @5xl:text-lg text-brand-text-secondary font-semibold leading-tight truncate select-text"
+              class="pointer-events-auto max-w-full mt-1.5 text-sm @3xl:text-base @5xl:text-lg text-brand-text-secondary font-semibold leading-tight truncate select-text"
             >
               {playerStore.currentSong.album}
             </p>
           {/if}
           <p
-            class="pointer-events-auto self-start max-w-full {playerStore.currentSong.album?.trim()
+            class="pointer-events-auto max-w-full {playerStore.currentSong.album?.trim()
               ? 'mt-1'
               : 'mt-1.5'} text-xs @3xl:text-sm @5xl:text-base text-brand-text-secondary font-medium leading-none pb-[0.2em] -mb-[0.2em] truncate select-text"
           >

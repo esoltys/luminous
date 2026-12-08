@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 
 import ImmersiveVisualizer from "./ImmersiveVisualizer.svelte";
+import { i18n } from "../stores/i18n.svelte";
 import { immersiveDock } from "../stores/immersiveDock.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { salmonRunScore } from "../stores/salmonRunScore.svelte";
@@ -151,6 +152,39 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
         "data-preset",
         "voxel-iso",
       );
+    });
+
+    describe("song header side", () => {
+      afterEach(async () => {
+        await i18n.setLocale("en-CA");
+      });
+
+      it("puts the header on the right for the voxel spectrum and the reading-start side otherwise", async () => {
+        const { getByTestId } = render(ImmersiveVisualizer, { active: true });
+        const header = getByTestId("immersive-visualizer-header");
+        expect(header).toHaveAttribute("data-side", "right");
+        expect(header).toHaveClass("flex-row-reverse");
+
+        visualizerStore.select("voxel-iso");
+        await tick();
+        expect(header).toHaveAttribute("data-side", "left");
+        expect(header).not.toHaveClass("flex-row-reverse");
+      });
+
+      it("keeps the voxel header on the right in an RTL locale without reversing the row", async () => {
+        // jsdom has no layout: an RTL row already starts at the right, so reversing it would
+        // move the header over the bass columns on the left.
+        await i18n.setLocale("ar");
+        const { getByTestId } = render(ImmersiveVisualizer, { active: true });
+        const header = getByTestId("immersive-visualizer-header");
+        expect(header).toHaveAttribute("data-side", "right");
+        expect(header).not.toHaveClass("flex-row-reverse");
+
+        visualizerStore.select("voxel-iso");
+        await tick();
+        expect(header).toHaveAttribute("data-side", "right");
+        expect(header).not.toHaveClass("flex-row-reverse");
+      });
     });
 
     it("hands the preset each frame's onset exactly once", async () => {

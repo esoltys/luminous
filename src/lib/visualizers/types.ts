@@ -82,5 +82,11 @@ export interface VisualizerPreset {
   /** i18n key of the name shown in the selector. */
   readonly labelKey: string;
   readonly needs: readonly VisualizerFeed[];
+  /**
+   * Physical screen side for the immersive song header, for a preset whose graphics crowd the
+   * other side. The canvas never mirrors for RTL locales, so this side holds in every direction.
+   * Omitted: the header follows the UI's reading direction (left in LTR, right in RTL).
+   */
+  readonly headerSide?: "left" | "right";
   create(size: VisualizerSize): VisualizerInstance;
 }
