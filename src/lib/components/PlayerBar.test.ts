@@ -1049,7 +1049,7 @@ describe("PlayerBar.svelte", () => {
     const { container } = render(PlayerBar);
     const coverCluster = container.querySelector('[data-walkthrough-target="player-bar-cover"]');
     expect(coverCluster).toBeInTheDocument();
-    const coverBox = coverCluster?.querySelector("button > div");
+    const coverBox = coverCluster?.querySelector("button")?.firstElementChild;
     expect(coverBox).toHaveClass("w-16", "h-16");
   });
 });
