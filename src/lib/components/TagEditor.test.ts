@@ -930,4 +930,32 @@ describe("TagEditor.svelte", () => {
     await fireEvent.click(rejectBtn);
     expect(invoke).toHaveBeenCalledWith("reject_album_cover", { songId: 10 });
   });
+
+  it("edits multi-value genres with ChipInput and saves the delimited string", async () => {
+    const onClose = vi.fn();
+    const { findByText, getByLabelText, getByRole, getByText } = render(TagEditor, {
+      songId: 10,
+      onClose,
+    });
+
+    await findByText("/music/rock/song.flac");
+    expect(getByText("Rock")).toBeInTheDocument();
+
+    const genreInput = getByLabelText("Genre") as HTMLInputElement;
+    await fireEvent.input(genreInput, { target: { value: "Metal" } });
+    await fireEvent.keyDown(genreInput, { key: "Enter" });
+    expect(getByText("Metal")).toBeInTheDocument();
+
+    await fireEvent.click(getByRole("button", { name: "Save Tags" }));
+
+    await waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith(
+        "save_song_tags",
+        expect.objectContaining({
+          songId: 10,
+          genre: "Rock; Metal",
+        }),
+      );
+    });
+  });
 });

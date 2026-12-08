@@ -29,7 +29,7 @@
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import ChipInput from "./ChipInput.svelte";
-  import PlainChipInput from "./PlainChipInput.svelte";
+  import { tagsStore } from "../stores/tags.svelte";
   import HelpTip from "./HelpTip.svelte";
   import { formatDate, formatFileSize } from "../utils/formatters";
   import { registerTap } from "../utils/tapTempo";
@@ -637,7 +637,10 @@
     }
   }
 
-  onMount(loadMetadata);
+  onMount(() => {
+    loadMetadata();
+    if (!tagsStore.loaded) tagsStore.load().catch(() => {});
+  });
 
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === "Enter") {
@@ -901,11 +904,12 @@
               "The first value is treated as the main genre in the Genres tab, the rest as subgenres of it.",
             )}
           >
-            <PlainChipInput
+            <ChipInput
               id="tag-genre"
               bind:value={genre}
               disabled={isSaving}
               placeholder={i18n.t("tagEditor.genrePlaceholder")}
+              suggestions={tagsStore.allTags.map((t) => t.name)}
               class="w-full"
             />
           </FormField>

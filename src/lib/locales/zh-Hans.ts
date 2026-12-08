@@ -1670,7 +1670,6 @@ export const zhHans = {
   chipInput: {
     removeItem: "移除 {value}",
     dragToReorder: "拖动以重新排序",
-    add: "添加",
   },
   tagEditor: {
     title: "编辑歌曲标签",

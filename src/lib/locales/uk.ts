@@ -1952,7 +1952,6 @@ export const uk = {
   chipInput: {
     removeItem: "Вилучити {value}",
     dragToReorder: "Перетягніть, щоб змінити порядок",
-    add: "Додати",
   },
   tagEditor: {
     title: "Редагування тегів пісні",

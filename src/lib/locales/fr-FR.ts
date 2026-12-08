@@ -1851,7 +1851,6 @@ export const frFR: DeepStringRecord<typeof en> = {
   chipInput: {
     removeItem: "Supprimer {value}",
     dragToReorder: "Glisser pour réorganiser",
-    add: "Ajouter",
   },
 
   songTags: {
