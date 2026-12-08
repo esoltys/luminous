@@ -416,7 +416,7 @@
     <AreaPatternLayer area="playbar" rounded={!windowLayoutStore.isPlaybarOnlyMode} />
     <div
       data-walkthrough-target="player-bar-cover"
-      class="flex items-center gap-3 min-w-0 flex-1 md:w-1/3 md:flex-none md:min-w-[200px] max-w-sm"
+      class="flex items-center gap-3 min-w-0 flex-1 md:w-1/3 md:flex-none md:min-w-[216px] max-w-sm"
     >
       <button
         onclick={handleCoverClick}
@@ -425,12 +425,14 @@
         title={coverTitle}
         aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode")}
       >
+        <!-- 64px (w-16 h-16) aligns top and bottom with the 3-line metadata stack
+             (title cap-top to artist descenders) inside the h-20 playbar. -->
         <CoverArt
           songId={playerStore.currentSong?.id}
           artEmbedded={playerStore.currentSong?.art_embedded}
           artAutomatic={playerStore.currentSong?.art_automatic}
           artManual={playerStore.currentSong?.art_manual}
-          sizeClass="w-12 h-12 transition-all duration-300 group-hover:scale-105"
+          sizeClass="w-16 h-16 transition-all duration-300 group-hover:scale-105"
           contain={isLiveSong(playerStore.currentSong)}
         />
       </button>
