@@ -189,26 +189,34 @@ export function scanSourceInventory(rootDir: string): {
 }
 
 /**
- * Parses one appearance's Vitest JSON output into a summary and any axe violations.
+ * Parses one appearance's Vitest JSON output into a summary, any axe violations,
+ * and non-passing assertion/runner failure details.
  */
 export function parseAppearanceJson(
   appearance: A11yAppearance,
   raw: RawVitestJson,
   rootDir: string,
   runError?: string,
-): { summary: AppearanceSummary; violations: ViolationEntry[]; axeVersion?: string } {
+): {
+  summary: AppearanceSummary;
+  violations: ViolationEntry[];
+  failures: FailedAssertionEntry[];
+  axeVersion?: string;
+} {
   let passedStories = 0;
   let failedStories = 0;
   let durationMs = 0;
   let axeVersion: string | undefined;
   const violations: ViolationEntry[] = [];
+  const failures: FailedAssertionEntry[] = [];
 
   for (const fileResult of raw.testResults ?? []) {
     if (typeof fileResult.startTime === "number" && typeof fileResult.endTime === "number") {
       durationMs += Math.max(0, fileResult.endTime - fileResult.startTime);
     }
     const relFile = fileResult.name ? toPosixRelative(rootDir, fileResult.name) : "";
-    for (const assertion of fileResult.assertionResults ?? []) {
+    const assertions = fileResult.assertionResults ?? [];
+    for (const assertion of assertions) {
       const a11yReport = assertion.meta?.reports?.find((r) => r.type === "a11y")?.result;
       if (!axeVersion && a11yReport?.testEngine?.version) {
         axeVersion = a11yReport.testEngine.version;
@@ -217,6 +225,12 @@ export function parseAppearanceJson(
         passedStories += 1;
       } else {
         failedStories += 1;
+        failures.push({
+          appearanceName: appearance.name,
+          file: relFile,
+          storyTitle: assertion.title ?? assertion.fullName ?? "(unknown)",
+          messages: assertion.failureMessages ?? [],
+        });
       }
       for (const v of a11yReport?.violations ?? []) {
         violations.push({
@@ -241,6 +255,14 @@ export function parseAppearanceJson(
         });
       }
     }
+    if (fileResult.status === "failed" && assertions.length === 0 && fileResult.message) {
+      failures.push({
+        appearanceName: appearance.name,
+        file: relFile,
+        storyTitle: "(suite)",
+        messages: [fileResult.message],
+      });
+    }
   }
 
   const totalStories = passedStories + failedStories;
@@ -249,6 +271,15 @@ export function parseAppearanceJson(
     (raw.success === false && failedStories === 0
       ? "Vitest reported a runner error before completing all stories."
       : undefined);
+
+  if (error) {
+    failures.push({
+      appearanceName: appearance.name,
+      file: "",
+      storyTitle: "(runner)",
+      messages: [error],
+    });
+  }
 
   return {
     summary: {
@@ -260,59 +291,9 @@ export function parseAppearanceJson(
       ...(error ? { error } : {}),
     },
     violations,
+    failures,
     axeVersion,
   };
-}
-
-/**
- * Collects human-readable details for every failed story or runner error in one
- * appearance's Vitest JSON output, so non-violation failures are visible in CI logs.
- */
-export function collectFailedAssertions(
-  appearance: A11yAppearance,
-  raw: RawVitestJson,
-  rootDir: string,
-  runError?: string,
-): FailedAssertionEntry[] {
-  const failures: FailedAssertionEntry[] = [];
-  for (const fileResult of raw.testResults ?? []) {
-    const relFile = fileResult.name ? toPosixRelative(rootDir, fileResult.name) : "";
-    const assertions = fileResult.assertionResults ?? [];
-    for (const assertion of assertions) {
-      if (assertion.status !== "passed") {
-        failures.push({
-          appearanceName: appearance.name,
-          file: relFile,
-          storyTitle: assertion.title ?? assertion.fullName ?? "(unknown)",
-          messages: assertion.failureMessages ?? [],
-        });
-      }
-    }
-    if (fileResult.status === "failed" && assertions.length === 0 && fileResult.message) {
-      failures.push({
-        appearanceName: appearance.name,
-        file: relFile,
-        storyTitle: "(suite)",
-        messages: [fileResult.message],
-      });
-    }
-  }
-  if (runError) {
-    failures.push({
-      appearanceName: appearance.name,
-      file: "",
-      storyTitle: "(runner)",
-      messages: [runError],
-    });
-  } else if (raw.success === false && failures.length === 0) {
-    failures.push({
-      appearanceName: appearance.name,
-      file: "",
-      storyTitle: "(runner)",
-      messages: ["Vitest reported a runner error before completing all stories."],
-    });
-  }
-  return failures;
 }
 
 function logFailedAssertions(failures: FailedAssertionEntry[]): void {
@@ -906,18 +887,6 @@ function runAppearanceVitest(
   return { json };
 }
 
-function appearanceHasFailure(json: RawVitestJson, error?: string): boolean {
-  if (error || json.success === false) return true;
-  let totalStories = 0;
-  for (const fileResult of json.testResults ?? []) {
-    for (const assertion of fileResult.assertionResults ?? []) {
-      totalStories += 1;
-      if (assertion.status !== "passed") return true;
-    }
-  }
-  return totalStories === 0;
-}
-
 /**
  * Runs one appearance and retries it once if any story or runner error occurred,
  * logging the initial failures so transient flakes are still diagnosable.
@@ -932,10 +901,15 @@ export function runAppearanceWithRetry(
   rootDir = ROOT,
 ): { json: RawVitestJson; error?: string } {
   const first = runFn(appearance, jsonPath);
-  if (!appearanceHasFailure(first.json, first.error)) {
+  const parsed = parseAppearanceJson(appearance, first.json, rootDir, first.error);
+  const hasFailure =
+    parsed.summary.failedStories > 0 ||
+    Boolean(parsed.summary.error) ||
+    parsed.summary.totalStories === 0;
+  if (!hasFailure) {
     return first;
   }
-  logFailedAssertions(collectFailedAssertions(appearance, first.json, rootDir, first.error));
+  logFailedAssertions(parsed.failures);
   console.warn(`[report:a11y] ${appearance.name} had failures; retrying once...`);
   return runFn(appearance, jsonPath);
 }
@@ -991,7 +965,7 @@ function main() {
 
     if (data.totals.hasFailures) {
       for (const r of results) {
-        logFailedAssertions(collectFailedAssertions(r.appearance, r.json, ROOT, r.error));
+        logFailedAssertions(parseAppearanceJson(r.appearance, r.json, ROOT, r.error).failures);
       }
       process.exitCode = 1;
     }

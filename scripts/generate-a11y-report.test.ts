@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { A11yAppearance } from "../.storybook/a11yMatrix";
 import {
   buildReportData,
-  collectFailedAssertions,
   parseAppearanceJson,
   renderReportHtml,
   runAppearanceWithRetry,
@@ -159,7 +158,7 @@ describe("generate-a11y-report", () => {
 
   it("collects non-violation story failure details and runner errors", () => {
     const root = process.cwd();
-    const failures = collectFailedAssertions(
+    const parsed = parseAppearanceJson(
       SAMPLE_APPEARANCE,
       {
         success: false,
@@ -179,7 +178,7 @@ describe("generate-a11y-report", () => {
       },
       root,
     );
-    expect(failures).toEqual([
+    expect(parsed.failures).toEqual([
       {
         appearanceName: "a11y:system-dark",
         file: "src/lib/components/SongRating.stories.svelte",
@@ -188,13 +187,13 @@ describe("generate-a11y-report", () => {
       },
     ]);
 
-    const runnerFailures = collectFailedAssertions(
+    const runnerParsed = parseAppearanceJson(
       SAMPLE_APPEARANCE,
       { success: false, testResults: [] },
       root,
       "Browser session timed out",
     );
-    expect(runnerFailures).toEqual([
+    expect(runnerParsed.failures).toEqual([
       {
         appearanceName: "a11y:system-dark",
         file: "",
