@@ -7,11 +7,8 @@
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import CoverArt from "./CoverArt.svelte";
-  import CardShell from "./CardShell.svelte";
+  import RowCard from "./RowCard.svelte";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
-  import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
-
-  const appearance = useCardAppearance();
 
   interface Props {
     artist: ArtistItem;
@@ -66,27 +63,15 @@
   );
 </script>
 
-<CardShell
+<RowCard
   label={artist.name || i18n.t("collection.unknownArtist")}
   onclick={customClick}
   oncontextmenu={customContextMenu}
-  class="{rowClasses(appearance)} w-full overflow-hidden"
+  {progressPercent}
+  {prefix}
+  {suffix}
 >
-  {#if typeof progressPercent === "number" && progressPercent > 0}
-    <div
-      class="accent-bar absolute inset-y-0 start-0 rounded-lg bg-brand-accent/15 pointer-events-none transition-[width] duration-300 ease-out motion-reduce:transition-none"
-      style="width: {Math.min(100, Math.max(0, progressPercent))}%;"
-      data-testid="stats-accent-bar"
-    ></div>
-  {/if}
-
-  {#if prefix}
-    <div class="relative z-10">
-      {@render prefix()}
-    </div>
-  {/if}
-
-  <div class="relative z-[1] shrink-0 overflow-hidden">
+  {#snippet leading()}
     {#if artistPortraitUrl}
       <div
         class="w-11 h-11 relative overflow-hidden bg-brand-sidebar border border-brand-border shrink-0"
@@ -107,23 +92,15 @@
         sizeClass="w-11 h-11"
       />
     {/if}
-  </div>
+  {/snippet}
 
-  <div class="relative z-[1] min-w-0 flex-1">
-    <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
-      {artist.name || i18n.t("collection.unknownArtist")}
-    </p>
-  </div>
-
-  <p
-    class="relative z-[1] text-xs text-brand-text-secondary font-medium tabular-nums truncate shrink-0 text-end"
-  >
-    {i18n.plural("playlists.songsCount", artist.song_count)}
+  <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
+    {artist.name || i18n.t("collection.unknownArtist")}
   </p>
 
-  {#if suffix}
-    <div class="relative z-10">
-      {@render suffix()}
-    </div>
-  {/if}
-</CardShell>
+  {#snippet trailing()}
+    <p class="text-xs text-brand-text-secondary font-medium tabular-nums truncate text-end">
+      {i18n.plural("playlists.songsCount", artist.song_count)}
+    </p>
+  {/snippet}
+</RowCard>

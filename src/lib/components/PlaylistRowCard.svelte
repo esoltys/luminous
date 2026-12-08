@@ -4,19 +4,15 @@
 -->
 <script lang="ts">
   import type { Playlist } from "../types";
-  import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
-  import CardShell from "./CardShell.svelte";
+  import PlaylistRowShell from "./PlaylistRowShell.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     formatPlaylistItemCount,
     getPlaylistDisplayName,
     getPlaylistKindAndSubtitle,
   } from "../utils/playlist";
-  import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
-
-  const appearance = useCardAppearance();
 
   let {
     playlist,
@@ -40,33 +36,17 @@
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>
 
-<CardShell
-  label={[cardTitle, subtitleLabel].filter(Boolean).join(", ")}
-  onclick={() => onClick()}
+<PlaylistRowShell
+  {onClick}
   {oncontextmenu}
-  class={rowClasses(appearance)}
+  title={cardTitle}
+  {subtitleLabel}
+  {updatedLabel}
+  trackCount={playlist.track_count}
+  countLabel={countLabel ?? formatPlaylistItemCount(playlist, playlist.track_count)}
+  tintClass={getPlaylistCardTheme(themeKind).tintClass}
 >
-  <div
-    class="relative shrink-0 w-11 h-11 flex items-center justify-center overflow-hidden border {getPlaylistCardTheme(
-      themeKind,
-    ).tintClass}"
-  >
+  {#snippet cover()}
     <PlaylistKindIcon kind={themeKind} sizeClass="w-5 h-5" />
-  </div>
-
-  <div class="min-w-0 flex-1">
-    <p class="truncate text-sm font-semibold text-brand-text-primary" title={cardTitle}>
-      {cardTitle}
-    </p>
-    {#if subtitleLabel}
-      <p class="truncate text-xs text-brand-text-secondary font-medium">{subtitleLabel}</p>
-    {/if}
-  </div>
-
-  <div class="shrink-0 max-w-40 text-end">
-    <p class="text-xs text-brand-text-secondary font-medium tabular-nums truncate">
-      {countLabel ?? formatPlaylistItemCount(playlist, playlist.track_count)}
-    </p>
-    <p class="text-xs text-brand-text-secondary truncate">{updatedLabel}</p>
-  </div>
-</CardShell>
+  {/snippet}
+</PlaylistRowShell>

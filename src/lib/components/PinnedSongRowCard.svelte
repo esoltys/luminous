@@ -2,10 +2,7 @@
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import CoverArt from "./CoverArt.svelte";
-  import CardShell from "./CardShell.svelte";
-  import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
-
-  const appearance = useCardAppearance();
+  import RowCard from "./RowCard.svelte";
 
   interface Props {
     song: Song;
@@ -16,16 +13,16 @@
   let { song, onclick, oncontextmenu }: Props = $props();
 </script>
 
-<CardShell
+<RowCard
   label={[
     song.title || i18n.t("collection.unknownSong"),
     song.artist || i18n.t("collection.unknownArtist"),
   ].join(", ")}
   {onclick}
   {oncontextmenu}
-  class="{rowClasses(appearance)} w-full overflow-hidden"
+  bodyClass="flex flex-col gap-0.5"
 >
-  <div class="shrink-0 overflow-hidden">
+  {#snippet leading()}
     <CoverArt
       songId={song.id}
       artEmbedded={song.art_embedded}
@@ -33,13 +30,12 @@
       artManual={song.art_manual}
       sizeClass="w-11 h-11"
     />
-  </div>
-  <div class="min-w-0 flex-1 flex flex-col gap-0.5">
-    <p class="truncate text-sm font-semibold text-brand-text-primary">
-      {song.title || i18n.t("collection.unknownSong")}
-    </p>
-    <p class="truncate text-xs text-brand-text-secondary font-medium">
-      {song.artist || i18n.t("collection.unknownArtist")}
-    </p>
-  </div>
-</CardShell>
+  {/snippet}
+
+  <p class="truncate text-sm font-semibold text-brand-text-primary">
+    {song.title || i18n.t("collection.unknownSong")}
+  </p>
+  <p class="truncate text-xs text-brand-text-secondary font-medium">
+    {song.artist || i18n.t("collection.unknownArtist")}
+  </p>
+</RowCard>

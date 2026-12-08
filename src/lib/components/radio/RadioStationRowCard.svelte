@@ -10,13 +10,10 @@
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
-  import { rowClasses, useCardAppearance } from "../../utils/cardAppearance";
   import { radioCountryName } from "../../utils/radioNames";
   import { isArtTooLowResolution } from "../../utils/covers";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
-  import CardShell from "../CardShell.svelte";
-
-  const appearance = useCardAppearance();
+  import RowCard from "../RowCard.svelte";
 
   let {
     station,
@@ -58,7 +55,7 @@
   });
 </script>
 
-<CardShell
+<RowCard
   data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
   label={playing
@@ -71,13 +68,12 @@
     e.stopPropagation();
     menu = { x: e.clientX, y: e.clientY };
   }}
-  class="{rowClasses(appearance)} w-full {station.playable ? '' : 'opacity-60'}"
+  {prefix}
+  leadingClass="w-11 h-11 bg-brand-main border border-brand-border/60 flex items-center justify-center"
+  bodyClass="flex flex-col gap-0.5"
+  class={station.playable ? "" : "opacity-60"}
 >
-  {@render prefix?.()}
-
-  <div
-    class="relative shrink-0 w-11 h-11 bg-brand-main border border-brand-border/60 flex items-center justify-center overflow-hidden"
-  >
+  {#snippet leading()}
     {#if artworkUrl && !artFailed}
       <img
         src={artworkUrl}
@@ -108,32 +104,30 @@
         {/if}
       </span>
     {/if}
-  </div>
+  {/snippet}
 
-  <div class="min-w-0 flex-1 flex flex-col gap-0.5">
-    <div class="flex items-center justify-between gap-2 min-w-0">
-      <p
-        class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors min-w-0"
-      >
-        {station.name || i18n.t("radio.unnamedStation")}
-      </p>
-      {#if station.bitrate > 0 || note}
-        <span class="flex items-center gap-2 shrink-0">
-          {#if station.bitrate > 0}
-            <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
-              {station.bitrate} kbps
-            </span>
-          {/if}
-          {@render note?.()}
-        </span>
-      {/if}
-    </div>
-    <!-- Non-breaking space keeps rows one height when a station has neither. -->
-    <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
-      {subtitle || "\u00a0"}
+  <div class="flex items-center justify-between gap-2 min-w-0">
+    <p
+      class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors min-w-0"
+    >
+      {station.name || i18n.t("radio.unnamedStation")}
     </p>
+    {#if station.bitrate > 0 || note}
+      <span class="flex items-center gap-2 shrink-0">
+        {#if station.bitrate > 0}
+          <span class="text-xs text-brand-text-secondary font-medium tabular-nums">
+            {station.bitrate} kbps
+          </span>
+        {/if}
+        {@render note?.()}
+      </span>
+    {/if}
   </div>
-</CardShell>
+  <!-- Non-breaking space keeps rows one height when a station has neither. -->
+  <p class="truncate text-xs text-brand-text-secondary font-medium min-w-0">
+    {subtitle || "\u00a0"}
+  </p>
+</RowCard>
 
 {#if menu}
   <RadioStationContextMenu
