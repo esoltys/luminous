@@ -107,4 +107,22 @@ describe("ToggleChipGroup", () => {
     await fireEvent.keyDown(first, { key: "ArrowRight" });
     expect(onchange).toHaveBeenCalledWith("low");
   });
+
+  it("forwards testIdPrefix and option title to radio buttons", () => {
+    render(ToggleChipGroup, {
+      options: [
+        { value: "all", label: "All", title: "Show all items" },
+        { value: "high", label: "High" },
+      ],
+      value: "all",
+      onchange: vi.fn(),
+      ariaLabel: "Severity",
+      testIdPrefix: "sev",
+    });
+
+    const allBtn = screen.getByTestId("sev-all");
+    expect(allBtn.getAttribute("title")).toBe("Show all items");
+    expect(allBtn.className).toContain("ring-2");
+    expect(screen.getByTestId("sev-high").className).not.toContain("ring-2");
+  });
 });
