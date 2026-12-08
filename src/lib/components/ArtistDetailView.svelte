@@ -990,13 +990,13 @@
             {#if mode === "rows"}
               <PlaylistRowCard
                 {playlist}
-                onClick={() => openPlaylist(playlist)}
+                onclick={() => openPlaylist(playlist)}
                 oncontextmenu={(e) => handlePlaylistContextMenu(e, playlist)}
               />
             {:else}
               <PlaylistCard
                 {playlist}
-                onClick={() => openPlaylist(playlist)}
+                onclick={() => openPlaylist(playlist)}
                 oncontextmenu={(e) => handlePlaylistContextMenu(e, playlist)}
               />
             {/if}

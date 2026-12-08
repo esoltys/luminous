@@ -7,7 +7,7 @@ import { UPDATE_STORY_ARGS } from "storybook/internal/core-events";
  * Storybook and the Controls panel stays in step with what it shows.
  *
  * Call it from the component's change callback in a story template, with the
- * template's story context: `onChange={(mode) => updateArgs(context, { mode })}`.
+ * template's story context: `onchange={(mode) => updateArgs(context, { mode })}`.
  */
 export function updateArgs(context: { id: string }, updatedArgs: Record<string, unknown>): void {
   addons.getChannel().emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs });

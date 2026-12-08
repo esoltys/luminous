@@ -412,7 +412,7 @@
     <ColorPicker
       choices={genreColorChoices}
       value={group ? String(group.color_index) : null}
-      onChange={(v) => {
+      onchange={(v) => {
         tagsStore.setArtistGroupColor(colorPopoverFor!, Number(v));
         colorPopoverFor = null;
       }}

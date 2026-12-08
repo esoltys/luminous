@@ -649,7 +649,7 @@
               {#snippet actions()}
                 <ViewModeToggle
                   mode={activeViewMode}
-                  onChange={setActiveViewMode}
+                  onchange={setActiveViewMode}
                   walkthroughTarget="collection-view"
                 />
                 {#if navigationStore.activeSubTab === "albums"}

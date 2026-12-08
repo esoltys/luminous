@@ -6,9 +6,8 @@
 
   let {
     widthClass = "w-full",
-    onClick,
+    onclick,
     oncontextmenu,
-    onContextMenu,
     title,
     subtitleLabel = null,
     updatedLabel,
@@ -18,9 +17,8 @@
     footer,
   }: {
     widthClass?: string;
-    onClick: () => void;
+    onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
-    onContextMenu?: (e: MouseEvent) => void;
     title: string;
     subtitleLabel?: string | null;
     updatedLabel: string;
@@ -41,10 +39,8 @@
 
 <CardShell
   label={[title, subtitleLabel].filter(Boolean).join(", ")}
-  onclick={() => onClick()}
-  oncontextmenu={(e) => {
-    (oncontextmenu || onContextMenu)?.(e);
-  }}
+  {onclick}
+  {oncontextmenu}
   class="{widthClass} h-full flex flex-col text-start {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"

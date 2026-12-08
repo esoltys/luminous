@@ -14,7 +14,7 @@ function renderShell(appearance?: CardAppearance) {
       subtitleLabel: "Moment mix",
       updatedLabel: "2 days ago",
       trackCount: 299,
-      onClick: () => {},
+      onclick: () => {},
       cover,
     },
     context: appearance ? cardAppearanceContext(appearance) : undefined,

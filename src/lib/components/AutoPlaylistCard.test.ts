@@ -20,7 +20,7 @@ describe("AutoPlaylistCard", () => {
         kind: "language",
         selector: "ja",
         trackCount: 12,
-        onClick: vi.fn(),
+        onclick: vi.fn(),
       },
     });
 

@@ -142,7 +142,7 @@
       <!-- Cards / rows toggle -->
       <ViewModeToggle
         mode={prefs.genreCardsViewMode}
-        onChange={(m) => prefs.setGenreCardsViewMode(m)}
+        onchange={(m) => prefs.setGenreCardsViewMode(m)}
       />
       <!-- Sort dropdown -->
       <div class="relative">

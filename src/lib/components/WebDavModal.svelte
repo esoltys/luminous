@@ -251,7 +251,7 @@
       <ColorPicker
         choices={BADGE_COLOR_CHOICES}
         value={selectedColor}
-        onChange={(v) => {
+        onchange={(v) => {
           selectedColor = v;
         }}
       />

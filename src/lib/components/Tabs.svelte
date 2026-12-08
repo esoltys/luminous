@@ -14,12 +14,12 @@
   interface Props {
     options: TabOption[];
     value: T;
-    onChange: (value: T) => void;
+    onchange: (value: T) => void;
     ariaLabel: string;
     disabled?: boolean;
   }
 
-  let { options, value, onChange, ariaLabel, disabled = false }: Props = $props();
+  let { options, value, onchange, ariaLabel, disabled = false }: Props = $props();
 
   let tabElements = $state<Record<string, HTMLButtonElement>>({});
   let indicatorStyle = $state({ left: 2, width: 0, opacity: 0 });
@@ -78,7 +78,7 @@
       aria-selected={value === m.value}
       {disabled}
       title={m.title}
-      onclick={() => onChange(m.value)}
+      onclick={() => onchange(m.value)}
       class="relative z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed
         {value === m.value
         ? 'text-brand-accent-contrast'

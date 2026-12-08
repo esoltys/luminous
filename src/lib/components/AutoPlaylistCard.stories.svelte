@@ -14,7 +14,7 @@
       kind: "favourites",
       trackCount: 128,
       widthClass: "w-48",
-      onClick: fn(),
+      onclick: fn(),
     },
   });
 </script>
