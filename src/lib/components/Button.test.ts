@@ -12,8 +12,8 @@ describe("Button.svelte pressed state", () => {
     const off = render(Button, { pressed: false, children }).getAllByRole("button")[1];
     expect(on).toHaveAttribute("aria-pressed", "true");
     expect(off).toHaveAttribute("aria-pressed", "false");
-    expect(on.className).toContain("ring-2");
-    expect(off.className).not.toContain("ring-2");
+    expect(on.className).toContain("pressed-ring");
+    expect(off.className).not.toContain("pressed-ring");
   });
 
   it("is not a toggle when pressed is omitted", () => {

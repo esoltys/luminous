@@ -24,13 +24,15 @@ describe("ToggleChip", () => {
   });
 
   it("includes a non-colour-only ring when pressed", () => {
-    render(ToggleChip, {
+    const { rerender } = render(ToggleChip, {
       pressed: true,
       children: textSnippet("Rock"),
     });
     const btn = screen.getByRole("button", { name: "Rock" });
-    expect(btn.className).toContain("ring-2");
-    expect(btn.className).toContain("ring-inset");
+    expect(btn.className).toContain("pressed-ring");
+
+    rerender({ pressed: false, children: textSnippet("Rock") });
+    expect(btn.className).not.toContain("pressed-ring");
   });
 
   it("calls onclick and respects disabled", async () => {
