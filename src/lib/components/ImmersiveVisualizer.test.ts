@@ -12,6 +12,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 }));
 
 import ImmersiveVisualizer from "./ImmersiveVisualizer.svelte";
+import { immersiveDock } from "../stores/immersiveDock.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { salmonRunScore } from "../stores/salmonRunScore.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
@@ -98,11 +99,20 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     }
   });
 
-  it("fills the available container without fixed pixel caps so large windows expand the stage (#2259)", () => {
+  it("renders the full-bleed stage without a card background and layers the song header on top (#2695)", () => {
     const { getByTestId } = render(ImmersiveVisualizer, { active: true });
     const root = getByTestId("immersive-visualizer");
     expect(root).toHaveClass("w-full", "h-full", "@container");
     expect(root).not.toHaveClass("max-w-5xl", "max-h-[600px]");
+
+    const stage = getByTestId("immersive-visualizer-stage");
+    expect(stage).toHaveClass("absolute", "inset-0", "z-0");
+    expect(stage.className).not.toContain("bg-brand-sidebar");
+    expect(stage.className).not.toContain("rounded-2xl");
+    expect(stage.className).not.toContain("border");
+
+    const header = getByTestId("immersive-visualizer-header");
+    expect(header).toHaveClass("relative", "z-10", "pointer-events-none");
   });
 
   it("subscribes to spectrum-data events and renders on the canvas when active", async () => {
@@ -223,6 +233,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     it("shows the Salmon Run scoreboard at bottom center, keeps score within a song, and resets + celebrates winner on next track", async () => {
       vi.useFakeTimers();
       try {
+        immersiveDock.reveal();
         salmonRunScore.reset();
         const { queryByTestId, getByTestId } = render(ImmersiveVisualizer, { active: true });
         expect(queryByTestId("salmon-run-scoreboard")).toBeNull();
@@ -231,6 +242,16 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
         await tick();
         expect(getByTestId("salmon-run-scoreboard")).toHaveTextContent("Salmon 0 • Bears 0");
         expect(queryByTestId("salmon-run-winner")).toBeNull();
+        expect(getByTestId("salmon-run-overlay")).toHaveClass("bottom-28");
+
+        // Auto-hiding the dock lets the scoreboard settle closer to the bottom edge.
+        vi.advanceTimersByTime(2500);
+        await tick();
+        expect(immersiveDock.isHidden).toBe(true);
+        expect(getByTestId("salmon-run-overlay")).toHaveClass("bottom-6");
+        immersiveDock.reveal();
+        await tick();
+        expect(getByTestId("salmon-run-overlay")).toHaveClass("bottom-28");
 
         salmonRunScore.record("salmon");
         salmonRunScore.record("bear");
