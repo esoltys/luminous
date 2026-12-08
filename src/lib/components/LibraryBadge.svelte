@@ -2,6 +2,7 @@
   import type { Component } from "svelte";
   import type { BadgeSource } from "../types";
   import { getDirectoryDisplayName } from "../utils/pathUtils";
+  import StatusPill, { type StatusPillSize } from "./StatusPill.svelte";
   import {
     FolderIcon,
     HardDriveIcon,
@@ -18,7 +19,7 @@
 
   interface Props {
     directory: BadgeSource;
-    size?: "xs" | "sm";
+    size?: StatusPillSize;
     showName?: boolean;
     class?: string;
   }
@@ -43,36 +44,26 @@
   );
 
   let displayName = $derived(getDirectoryDisplayName(directory));
-
   let isUnavailable = $derived(directory.is_available === false);
-  let customColor = $derived(directory.color?.trim() || null);
-
-  let badgeStyle = $derived(
-    customColor
-      ? `border-color: ${customColor};`
-      : `border-color: color-mix(in srgb, var(--color-brand-accent) 25%, var(--color-brand-sidebar));`,
-  );
 </script>
 
-<span
-  class="inline-flex items-center font-medium border-2 rounded-full transition-colors select-none max-w-full truncate bg-brand-accent/15 text-brand-text-primary
-    {size === 'xs' ? 'text-[10px] px-2 py-0.5 gap-1' : ''}
-    {size === 'sm' ? 'text-xs px-2.5 py-0.5 gap-1.5' : ''}
-    {isUnavailable ? 'opacity-70 border-dashed border-brand-border' : ''}
-    {className}"
-  style={badgeStyle}
+<StatusPill
+  label={showName ? displayName : undefined}
+  {size}
+  muted={isUnavailable}
+  borderColor={directory.color}
   title={isUnavailable
     ? `${displayName} (Disconnected) — ${directory.path}`
     : `${displayName} — ${directory.path}`}
+  class={className}
 >
-  {#if isUnavailable}
-    <WarningIcon
-      class="{size === 'xs' ? 'w-2.5 h-2.5' : 'w-3.5 h-3.5'} text-brand-text-primary shrink-0"
-    />
-  {:else}
-    <IconComponent class="{size === 'xs' ? 'w-2.5 h-2.5' : 'w-3 h-3'} shrink-0" />
-  {/if}
-  {#if showName}
-    <span class="truncate">{displayName}</span>
-  {/if}
-</span>
+  {#snippet icon(iconClass)}
+    {#if isUnavailable}
+      <WarningIcon
+        class="{size === 'xs' ? 'w-2.5 h-2.5' : 'w-3.5 h-3.5'} text-brand-text-primary shrink-0"
+      />
+    {:else}
+      <IconComponent class={iconClass} />
+    {/if}
+  {/snippet}
+</StatusPill>
