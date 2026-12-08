@@ -34,7 +34,7 @@
   }
 </script>
 
-<Modal {title} onClose={onCancel} onKeydown={handleKeydown} maxWidth="max-w-sm">
+<Modal {title} onClose={onCancel} onKeydown={handleKeydown} size="sm">
   {#snippet icon()}
     {#if danger}
       <AlertTriangle class="w-4 h-4 text-brand-accent-text" data-testid="confirm-danger-icon" />

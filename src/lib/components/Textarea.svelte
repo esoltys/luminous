@@ -3,7 +3,7 @@
   The app's standard multi-line text field. Mirrors `Input`'s `size` and `surface` props, with optional `mono` typography and `resize` control.
 -->
 <script lang="ts" module>
-  export type TextareaResize = "none" | "y" | "both";
+  export type TextareaResize = "none" | "y";
 </script>
 
 <script lang="ts">
@@ -59,7 +59,6 @@
   const resizeClasses: Record<TextareaResize, string> = {
     none: "resize-none",
     y: "resize-y",
-    both: "resize",
   };
 </script>
 

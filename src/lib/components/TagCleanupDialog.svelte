@@ -140,7 +140,7 @@
   }
 </script>
 
-<Modal title={i18n.t("tagCleanup.title")} {onClose} maxWidth="max-w-xl">
+<Modal title={i18n.t("tagCleanup.title")} {onClose} size="lg">
   {#snippet icon()}
     <Broom class="w-4 h-4 text-brand-accent-text" />
   {/snippet}

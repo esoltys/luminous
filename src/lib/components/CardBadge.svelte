@@ -5,8 +5,6 @@
     icon: Component<{ class?: string }>;
     label: string;
     title?: string;
-    /** Spins the icon (e.g. a refresh/auto-refill indicator). */
-    spin?: boolean;
     /** Background/text color classes — defaults to the generic accent pill when omitted. */
     colorClass?: string;
   }
@@ -15,7 +13,6 @@
     icon: Icon,
     label,
     title,
-    spin = false,
     colorClass = "bg-brand-accent text-brand-accent-contrast",
   }: Props = $props();
 </script>
@@ -24,6 +21,6 @@
   class="label-small absolute top-2 end-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full {colorClass} shadow-lg select-none"
   {title}
 >
-  <Icon class="w-2.5 h-2.5 {spin ? 'animate-spin [animation-duration:3s]' : ''}" />
+  <Icon class="w-2.5 h-2.5" />
   {label}
 </div>

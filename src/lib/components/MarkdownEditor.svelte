@@ -208,7 +208,7 @@
           </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <Button variant="warning" size="sm" onclick={handleReloadFromDisk}>
+          <Button variant="secondary" size="sm" onclick={handleReloadFromDisk}>
             <Reload class="w-3 h-3" />
             <span>{i18n.t("markdownEditor.reloadFromDisk", {}, "Reload from disk")}</span>
           </Button>

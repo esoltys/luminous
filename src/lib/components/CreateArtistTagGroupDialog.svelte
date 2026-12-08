@@ -35,7 +35,7 @@
     ? i18n.t("songTags.groupSelectedTitle", {}, "Group Selected Tags")
     : i18n.t("songTags.createGroupTitle", {}, "Create Tag Group")}
   onClose={onCancel}
-  maxWidth="max-w-sm"
+  size="sm"
 >
   {#snippet icon()}
     <FolderPlus class="w-4 h-4 text-brand-accent-text" />

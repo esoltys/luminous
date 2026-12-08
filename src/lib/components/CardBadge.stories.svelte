@@ -1,7 +1,7 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import type { ComponentProps } from "svelte";
-  import { SparkleIcon, FileAudioIcon, ArrowsClockwiseIcon } from "phosphor-svelte";
+  import { SparkleIcon, FileAudioIcon } from "phosphor-svelte";
   import CardBadge from "./CardBadge.svelte";
 
   // The small pill in a card's top corner (PlaylistCard's Smart and File
@@ -11,7 +11,7 @@
     title: "Primitives/CardBadge",
     component: CardBadge,
     render: template,
-    args: { icon: SparkleIcon, label: "Smart", spin: false },
+    args: { icon: SparkleIcon, label: "Smart" },
   });
 </script>
 
@@ -30,4 +30,3 @@
     colorClass: "bg-brand-main text-brand-text-primary border border-brand-border",
   }}
 />
-<Story name="Spinning icon" args={{ icon: ArrowsClockwiseIcon, label: "Refreshing", spin: true }} />

@@ -17,20 +17,19 @@
   import IconActionButton from "./IconActionButton.svelte";
   import X from "./XIcon.svelte";
 
-  type ModalSize = "sm" | "md" | "lg" | "xl" | "full";
+  type ModalSize = "sm" | "md" | "lg" | "xl";
 
   const SIZE_CLASSES: Record<ModalSize, string> = {
     sm: "max-w-sm",
     md: "max-w-lg",
     lg: "max-w-xl",
     xl: "max-w-4xl",
-    full: "max-w-6xl",
   };
 
   interface Props {
     onClose: () => void;
     onKeydown?: (e: KeyboardEvent) => void;
-    /** Width preset (`sm`..`full`, defaults to `md`). */
+    /** Width preset (`sm`..`xl`, defaults to `md`). */
     size?: ModalSize;
     /** Explicit Tailwind `max-w-*` class; overrides `size` when set. */
     maxWidth?: string;

@@ -210,7 +210,7 @@
         {i18n.t("settings.folderPreview")}
       </span>
       <div>
-        <LibraryBadge directory={previewSource} size="md" />
+        <LibraryBadge directory={previewSource} size="sm" />
       </div>
     </div>
 

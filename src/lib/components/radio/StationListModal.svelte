@@ -130,7 +130,7 @@
 
 <Modal
   {onClose}
-  maxWidth="max-w-xl"
+  size="lg"
   title={editing ? i18n.t("radio.editStationList") : i18n.t("radio.newSmartStationList")}
 >
   {#snippet icon()}

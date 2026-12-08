@@ -19,7 +19,7 @@
       size: "sm",
       showName: true,
     },
-    argTypes: { size: { control: "inline-radio", options: ["xs", "sm", "md"] } },
+    argTypes: { size: { control: "inline-radio", options: ["xs", "sm"] } },
   });
 </script>
 
@@ -43,4 +43,4 @@
   }}
 />
 <Story name="Icon only" args={{ showName: false }} />
-<Story name="Medium" args={{ size: "md" }} />
+<Story name="Extra small" args={{ size: "xs" }} />

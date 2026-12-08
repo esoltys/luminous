@@ -11,7 +11,7 @@
     component: Modal,
     render: template,
     parameters: { layout: "fullscreen" },
-    args: { onClose: fn(), closeOnBackdropClick: true, maxWidth: "max-w-lg" },
+    args: { onClose: fn(), closeOnBackdropClick: true },
   });
 </script>
 
@@ -34,4 +34,4 @@
 
 <Story name="Confirmation" args={{ title: "Remove from library?" }} />
 <Story name="With subtitle" args={{ title: "Edit folder", subtitle: "D:\Music\Lossless" }} />
-<Story name="Wide" args={{ title: "Remove from library?", maxWidth: "max-w-3xl" }} />
+<Story name="Wide" args={{ title: "Remove from library?", size: "xl" }} />
