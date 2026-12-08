@@ -70,7 +70,7 @@
   }
 </script>
 
-<Modal title={i18n.t("songTags.aliasesTitle", {}, "Genre Aliases")} {onClose} size="md">
+<Modal title={i18n.t("songTags.aliasesTitle", {}, "Genre Aliases")} {onClose}>
   {#snippet icon()}
     <GitMerge class="w-4 h-4 text-brand-accent-text" />
   {/snippet}

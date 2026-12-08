@@ -415,12 +415,7 @@
                     <PlayIcon weight="fill" class="w-3.5 h-3.5" />
                     {i18n.t("devices.play")}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onclick={() => (confirmingDelete = true)}
-                    disabled={syncing}
-                  >
+                  <Button size="sm" onclick={() => (confirmingDelete = true)} disabled={syncing}>
                     {i18n.t("devices.deleteFromDevice")}
                   </Button>
                 </div>
