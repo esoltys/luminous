@@ -613,7 +613,6 @@
                 icon={ListMusic}
                 title={i18n.t("playlists.noPlaylistsTitle")}
                 subtitle={i18n.t("playlists.noPlaylistsText")}
-                subtitleClass="text-xs text-brand-text-secondary font-medium"
               />
             </div>
           {:else}
