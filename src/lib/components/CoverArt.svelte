@@ -10,7 +10,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { collectionStore } from "../stores/collection.svelte";
-  import { coverRequestUrl } from "../utils/covers";
+  import { coverRequestUrl, isArtTooLowResolution } from "../utils/covers";
 
   interface Props {
     songId: number | undefined;
@@ -164,6 +164,18 @@
     return false;
   }
 
+  async function handleImageError() {
+    hasFailed = true;
+    const recovered = await triggerRemoteFetch();
+    if (!recovered) onError?.();
+  }
+
+  function handleImageLoad(e: Event) {
+    if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) {
+      void handleImageError();
+    }
+  }
+
   $effect(() => {
     const _id = songId;
     const _auto = artAutomatic;
@@ -198,11 +210,8 @@
         ? 'opacity-0'
         : 'opacity-100'} {animateSpin ? 'animate-spin' : ''}"
       style={animateSpin ? "animation-duration: 6s;" : ""}
-      onerror={async () => {
-        hasFailed = true;
-        const recovered = await triggerRemoteFetch();
-        if (!recovered) onError?.();
-      }}
+      onload={handleImageLoad}
+      onerror={handleImageError}
     />
   {:else if isLoading}
     <LoaderCircle class="w-1/2 h-1/2 animate-spin text-brand-accent-text" />

@@ -12,6 +12,7 @@
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { rowClasses, useCardAppearance } from "../../utils/cardAppearance";
   import { radioCountryName } from "../../utils/radioNames";
+  import { isArtTooLowResolution } from "../../utils/covers";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
   import CardShell from "../CardShell.svelte";
 
@@ -82,6 +83,9 @@
         src={artworkUrl}
         alt=""
         loading="lazy"
+        onload={(e) => {
+          if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) artFailed = true;
+        }}
         onerror={() => {
           artFailed = true;
         }}
