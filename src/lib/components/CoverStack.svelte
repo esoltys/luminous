@@ -13,7 +13,7 @@
     COVER_STACK_OPACITY_STEP,
   } from "../constants";
   import { HOVER_ZOOM, HOVER_ZOOM_STACKED } from "../utils/cardAppearance";
-  import type { CoverStackItem } from "../utils/covers";
+  import { coverStackItemKey, type CoverStackItem } from "../utils/covers";
 
   export type CoverItem = CoverStackItem;
 
@@ -95,10 +95,6 @@
     }
   }
 
-  function coverKey(c: CoverItem): string {
-    return `${c.songId ?? ""}|${c.artManual ?? ""}|${c.artAutomatic ?? ""}|${c.artEmbedded ? 1 : 0}`;
-  }
-
   let failedKeys = $state(new Set<string>());
 
   $effect(() => {
@@ -107,7 +103,7 @@
   });
 
   function markFailed(c: CoverItem) {
-    const key = coverKey(c);
+    const key = coverStackItemKey(c);
     if (failedKeys.has(key)) return;
     const next = new Set(failedKeys);
     next.add(key);
@@ -116,7 +112,7 @@
 
   let activeCovers = $derived.by(() => {
     if (!covers || covers.length === 0) return [];
-    return covers.filter((c) => !failedKeys.has(coverKey(c))).slice(0, maxCovers);
+    return covers.filter((c) => !failedKeys.has(coverStackItemKey(c))).slice(0, maxCovers);
   });
 
   function getTransform(i: number, count: number): string {

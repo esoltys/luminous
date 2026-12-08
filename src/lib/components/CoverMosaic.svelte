@@ -3,7 +3,7 @@
   import { HOVER_ZOOM } from "../utils/cardAppearance";
   import { getArtistGradient } from "../utils/artist";
   import { i18n } from "../stores/i18n.svelte";
-  import type { CoverStackItem } from "../utils/covers";
+  import { coverStackItemKey, type CoverStackItem } from "../utils/covers";
   import { computeMosaicLayout, MOSAIC_GAP } from "../utils/mosaicLayout";
 
   interface Props {
@@ -73,10 +73,6 @@
     spareWidth = $bindable(0),
   }: Props = $props();
 
-  function coverKey(c: CoverStackItem): string {
-    return `${c.songId ?? ""}|${c.artManual ?? ""}|${c.artAutomatic ?? ""}|${c.artEmbedded ? 1 : 0}`;
-  }
-
   let failedKeys = $state(new Set<string>());
 
   $effect(() => {
@@ -85,14 +81,14 @@
   });
 
   function markFailed(c: CoverStackItem) {
-    const key = coverKey(c);
+    const key = coverStackItemKey(c);
     if (failedKeys.has(key)) return;
     const next = new Set(failedKeys);
     next.add(key);
     failedKeys = next;
   }
 
-  let activeCovers = $derived((covers ?? []).filter((c) => !failedKeys.has(coverKey(c))));
+  let activeCovers = $derived((covers ?? []).filter((c) => !failedKeys.has(coverStackItemKey(c))));
   let hasHero = $derived(!!heroImageUrl);
   let bigCover = $derived(hasHero ? null : (activeCovers[0] ?? null));
   let hasBigTile = $derived(hasHero || !!bigCover);
@@ -240,7 +236,7 @@
         >
           {@render bigTile()}
         </div>
-        {#each quarterCovers.slice(0, fitLayout.shown) as cover (coverKey(cover))}
+        {#each quarterCovers.slice(0, fitLayout.shown) as cover (coverStackItemKey(cover))}
           <div class="min-w-0 min-h-0">
             <CoverArt
               songId={cover.songId}
@@ -294,7 +290,7 @@
       <div
         class="grid grid-rows-2 gap-0.5 h-full {quarterCols === 2 ? 'grid-cols-2' : 'grid-cols-1'}"
       >
-        {#each quarterCovers as cover (coverKey(cover))}
+        {#each quarterCovers as cover (coverStackItemKey(cover))}
           <CoverArt
             songId={cover.songId}
             artEmbedded={cover.artEmbedded}

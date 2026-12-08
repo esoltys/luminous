@@ -116,6 +116,11 @@ export interface CoverStackItem {
   contain?: boolean;
 }
 
+/** Stable identity key for a `CoverStackItem`, used by stack/mosaic components to track failed tiles. */
+export function coverStackItemKey(item: CoverStackItem): string {
+  return `${item.songId ?? ""}|${item.artManual ?? ""}|${item.artAutomatic ?? ""}|${item.artEmbedded ? 1 : 0}`;
+}
+
 /** Minimum longest edge in pixels for any loaded artwork (rejects 0x0 and tiny tracking pixels). */
 const MIN_ART_EDGE_PX = 16;
 
