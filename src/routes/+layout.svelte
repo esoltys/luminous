@@ -147,11 +147,7 @@
           if (e.defaultPrevented) return;
           if (escapeAction === "exitFullscreen" && windowLayoutStore.isFullscreen) {
             void windowLayoutStore.setFullscreenMode(false);
-          } else if (
-            escapeAction === "exitImmersive" &&
-            windowLayoutStore.immersiveMode &&
-            windowLayoutStore.canToggleImmersive
-          ) {
+          } else if (escapeAction === "exitImmersive" && windowLayoutStore.canToggleImmersive) {
             windowLayoutStore.exitImmersiveMode();
           }
         });
