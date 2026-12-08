@@ -18,7 +18,6 @@
 <Story name="Empty" />
 <Story name="With value" args={{ value: "In Rainbows" }} />
 <Story name="Small" args={{ size: "sm", value: "2007" }} />
-<Story name="Pill search" args={{ pill: true, placeholder: "Search your library" }} />
 <Story name="With icons">
   {#snippet template(args)}
     <Input {...args} value="Radio Paradise" placeholder="Search stations">

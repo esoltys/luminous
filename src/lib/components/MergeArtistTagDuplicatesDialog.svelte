@@ -45,11 +45,7 @@
   });
 </script>
 
-<Modal
-  title={i18n.t("songTags.duplicatesTitle", {}, "Merge Duplicate Tags")}
-  {onClose}
-  maxWidth="max-w-lg"
->
+<Modal title={i18n.t("songTags.duplicatesTitle", {}, "Merge Duplicate Tags")} {onClose} size="md">
   {#snippet icon()}
     <GitMerge class="w-4 h-4 text-brand-accent-text" />
   {/snippet}

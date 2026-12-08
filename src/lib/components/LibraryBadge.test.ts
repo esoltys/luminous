@@ -77,4 +77,16 @@ describe("LibraryBadge.svelte", () => {
     expect(badge?.classList.contains("text-brand-text-primary")).toBe(true);
     expect(badge?.getAttribute("style")).toContain("var(--color-brand-sidebar)");
   });
+
+  it("supports xs and sm sizes", () => {
+    const { container: smContainer } = render(LibraryBadge, {
+      props: { directory: baseDirectory, size: "sm" },
+    });
+    expect(smContainer.querySelector("span")?.classList.contains("text-xs")).toBe(true);
+
+    const { container: xsContainer } = render(LibraryBadge, {
+      props: { directory: baseDirectory, size: "xs" },
+    });
+    expect(xsContainer.querySelector("span")?.classList.contains("text-[10px]")).toBe(true);
+  });
 });

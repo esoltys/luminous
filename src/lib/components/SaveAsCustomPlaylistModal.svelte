@@ -48,7 +48,7 @@
 <Modal
   title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as Custom Playlist")}
   {onClose}
-  maxWidth="max-w-sm"
+  size="sm"
 >
   {#snippet icon()}
     <CustomPlaylistIcon class="w-4 h-4 text-brand-accent-text" />

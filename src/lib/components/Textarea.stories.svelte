@@ -18,7 +18,7 @@
     argTypes: {
       size: { control: "inline-radio", options: ["md", "sm"] },
       surface: { control: "inline-radio", options: ["main", "sidebar"] },
-      resize: { control: "inline-radio", options: ["none", "y", "both"] },
+      resize: { control: "inline-radio", options: ["none", "y"] },
     },
   });
 </script>

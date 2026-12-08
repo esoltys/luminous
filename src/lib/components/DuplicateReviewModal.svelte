@@ -223,7 +223,7 @@
 {#if open}
   <Modal
     {onClose}
-    maxWidth="max-w-4xl"
+    size="xl"
     class="h-[90vh] max-h-[850px] flex flex-col"
     title={i18n.t("curation.duplicateModalTitle")}
     subtitle={i18n.t("curation.duplicateModalSubtitle")}

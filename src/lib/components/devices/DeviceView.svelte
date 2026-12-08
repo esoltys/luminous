@@ -417,7 +417,7 @@
                   </Button>
                   <Button
                     size="sm"
-                    variant="warning"
+                    variant="secondary"
                     onclick={() => (confirmingDelete = true)}
                     disabled={syncing}
                   >

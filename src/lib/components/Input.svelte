@@ -21,8 +21,6 @@
     type?: string;
     size?: InputSize;
     surface?: InputSurface;
-    /** Rounds the field fully, matching the rounded-full buttons in compact toolbars. */
-    pill?: boolean;
     autofocus?: boolean;
     /** Optional decorative icon placed at the inline-start edge inside the field. */
     leading?: Snippet;
@@ -38,7 +36,6 @@
     disabled = false,
     size = "md",
     surface = "main",
-    pill = false,
     autofocus = false,
     leading,
     trailing,
@@ -78,9 +75,7 @@
   );
 
   let inputClasses = $derived(
-    `border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary outline-none focus:border-brand-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
-      pill ? "rounded-full" : radiusClasses[size]
-    } ${surfaceClasses[surface]} ${blockClasses[size]} ${padStart} ${padEnd}`,
+    `border border-brand-border text-brand-text-primary placeholder:text-brand-text-secondary outline-none focus:border-brand-accent disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${radiusClasses[size]} ${surfaceClasses[surface]} ${blockClasses[size]} ${padStart} ${padEnd}`,
   );
 </script>
 
