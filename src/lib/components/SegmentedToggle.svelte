@@ -3,13 +3,19 @@
   Single-choice segmented control with two or more options and a sliding pill indicator.
   Equal grid columns ensure unequal label widths (across translations) never drift the pill.
   Semantics: a `role="group"` of `aria-pressed` buttons. A tab strip that switches panels is
-  `Tabs`, not this. Options may carry an icon; the pill hides when `value` matches no option. -->
+  `Tabs`, not this. Options may carry an icon and/or label; when every option omits `label`,
+  the control renders compact square icon-only segments (`ariaLabel` provides the accessible
+  name and default `title` tooltip). The pill hides when `value` matches no option. -->
 <script lang="ts" generics="T extends string">
   import type { Component } from "svelte";
 
   interface Option<V extends string> {
     value: V;
-    label: string;
+    label?: string;
+    /** Accessible name for icon-only segments (also used as default `title` when `label` is omitted). */
+    ariaLabel?: string;
+    /** Optional hover tooltip; defaults to `ariaLabel` for icon-only segments. */
+    title?: string;
     /** Optional leading icon (a Phosphor/Lucide-style component taking `class`). */
     icon?: Component<{ class?: string }>;
   }
@@ -22,6 +28,10 @@
     disabled?: boolean;
     /** `md` is the default; `sm` is for dense rows. */
     size?: "sm" | "md";
+    /** Background surface token; `"sidebar"` gives subtle contrast on `bg-brand-main` headers. */
+    surface?: "main" | "sidebar";
+    /** Marks the control as a guided-tour anchor (`data-walkthrough-target`). */
+    walkthroughTarget?: string;
     class?: string;
   }
 
@@ -32,15 +42,31 @@
     ariaLabel,
     disabled = false,
     size = "md",
+    surface = "main",
+    walkthroughTarget,
     class: className = "",
   }: Props = $props();
 
   let activeIndex = $derived(options.findIndex((o) => o.value === value));
-  let buttonSize = $derived(size === "sm" ? "text-[11px] px-2.5 py-1" : "text-xs px-4 py-1.5");
+  let iconOnly = $derived(options.every((o) => !o.label));
+  let buttonSize = $derived(
+    iconOnly
+      ? size === "sm"
+        ? "w-6 h-6"
+        : "w-7 h-7"
+      : size === "sm"
+        ? "text-[11px] px-2.5 py-1"
+        : "text-xs px-4 py-1.5",
+  );
+  let iconSize = $derived(iconOnly && size === "md" ? "w-4 h-4" : "w-3.5 h-3.5");
+  let surfaceClass = $derived(surface === "sidebar" ? "bg-brand-sidebar" : "bg-brand-main");
 </script>
 
 <div
-  class="relative grid items-center bg-brand-main border border-brand-border rounded-[2rem] p-0.5 {className}"
+  data-walkthrough-target={walkthroughTarget}
+  class="relative {iconOnly
+    ? 'inline-grid'
+    : 'grid'} items-center {surfaceClass} border border-brand-border rounded-[2rem] p-0.5 {className}"
   style:grid-template-columns="repeat({options.length}, minmax(0, 1fr))"
   role="group"
   aria-label={ariaLabel}
@@ -64,14 +90,18 @@
         ? 'text-brand-accent-contrast'
         : 'text-brand-text-secondary hover:text-brand-text-primary'}"
       onclick={() => onchange(option.value)}
+      aria-label={option.ariaLabel}
+      title={option.title ?? (option.label ? undefined : option.ariaLabel)}
       aria-pressed={value === option.value}
       {disabled}
     >
       {#if option.icon}
         {@const Icon = option.icon}
-        <Icon class="w-3.5 h-3.5 shrink-0" />
+        <Icon class="{iconSize} shrink-0" />
       {/if}
-      {option.label}
+      {#if option.label}
+        {option.label}
+      {/if}
     </button>
   {/each}
 </div>

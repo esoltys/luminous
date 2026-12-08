@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import { SquaresFourIcon, RowsIcon } from "phosphor-svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
   import { updateArgs } from "../testing/storyArgs";
 
@@ -16,8 +17,13 @@
     { value: "month", label: "Past 28 Days" },
     { value: "year", label: "Past Year" },
   ] as const;
+  const iconOptions = [
+    { value: "cards", icon: SquaresFourIcon, ariaLabel: "Card view" },
+    { value: "rows", icon: RowsIcon, ariaLabel: "Row view" },
+  ] as const;
   type Range = (typeof ranges)[number]["value"];
   type Mode = (typeof options)[number]["value"];
+  type IconMode = (typeof iconOptions)[number]["value"];
 
   const { Story } = defineMeta({
     title: "Primitives/SegmentedToggle",
@@ -80,3 +86,16 @@
   {/snippet}
 </Story>
 <Story name="Disabled" args={{ disabled: true }} {template} />
+<Story name="Icon only" args={{ value: "cards", ariaLabel: "View mode" }}>
+  {#snippet template(args, context)}
+    <SegmentedToggle
+      options={iconOptions}
+      value={args.value as IconMode}
+      onchange={(v) => {
+        updateArgs(context, { value: v });
+        args.onchange(v);
+      }}
+      ariaLabel={args.ariaLabel}
+    />
+  {/snippet}
+</Story>
