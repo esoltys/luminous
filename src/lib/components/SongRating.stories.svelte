@@ -1,13 +1,16 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import SongRating from "./SongRating.svelte";
   import { prefs } from "../stores/prefs.svelte";
+  import { updateArgs } from "../testing/storyArgs";
 
   // The rating control in song and album rows. Songs follow the user's rating
   // style setting (heart, stars or both); albums always show stars, since they
   // have no loved state. Each story sets the style it shows, and puts the
-  // previous style back afterwards.
+  // previous style back afterwards. The parent owns rating and loved, so clicks
+  // write back to the story's args.
   function ratingStyle(style: typeof prefs.ratingStyle) {
     return () => {
       const previous = prefs.ratingStyle;
@@ -22,10 +25,45 @@
     title: "Primitives/SongRating",
     component: SongRating,
     args: { rating: 4, loved: 1, size: "sm", isAlbum: false, onRate: fn(), onSetLoved: fn() },
+    argTypes: {
+      rating: { control: { type: "range", min: -1, max: 5, step: 0.5 } },
+      loved: { control: "inline-radio", options: [1, 0, -1] },
+    },
   });
 </script>
 
-<Story name="Heart style" beforeEach={ratingStyle("heart")} />
-<Story name="Stars style" beforeEach={ratingStyle("stars")} />
-<Story name="Both styles" beforeEach={ratingStyle("both")} />
-<Story name="Album" args={{ isAlbum: true, rating: 3.5 }} beforeEach={ratingStyle("heart")} />
+{#snippet template(args: ComponentProps<typeof SongRating>, context: { id: string })}
+  <SongRating
+    {...args}
+    onRate={(rating) => {
+      updateArgs(context, { rating });
+      args.onRate?.(rating);
+    }}
+    onSetLoved={(loved) => {
+      updateArgs(context, { loved });
+      args.onSetLoved?.(loved);
+    }}
+  />
+{/snippet}
+
+<Story name="Heart style" beforeEach={ratingStyle("heart")} {template} />
+<Story name="Heart neutral" args={{ loved: 0 }} beforeEach={ratingStyle("heart")} {template} />
+<Story name="Heart hated" args={{ loved: -1 }} beforeEach={ratingStyle("heart")} {template} />
+<!-- With reduced motion, loving a song still answers the click, but gently:
+     the heart fades up over 150ms instead of pulsing, and the burst ring is
+     left out. Fewer and gentler, never zero (docs/UI_CONVENTIONS.md). -->
+<Story
+  name="Reduced motion"
+  args={{ loved: 0 }}
+  globals={{ reducedMotion: "reduce" }}
+  beforeEach={ratingStyle("heart")}
+  {template}
+/>
+<Story name="Stars style" beforeEach={ratingStyle("stars")} {template} />
+<Story name="Both styles" beforeEach={ratingStyle("both")} {template} />
+<Story
+  name="Album"
+  args={{ isAlbum: true, rating: 3.5 }}
+  beforeEach={ratingStyle("heart")}
+  {template}
+/>
