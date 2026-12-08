@@ -42,9 +42,8 @@
     /** For materialized kinds: when this playlist's songs were last (re)generated. */
     updated?: number;
     trackCount: number;
-    onClick: () => void;
+    onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
-    onContextMenu?: (e: MouseEvent) => void;
     widthClass?: string;
   }
 
@@ -55,9 +54,8 @@
     playlistId,
     updated,
     trackCount,
-    onClick,
+    onclick,
     oncontextmenu,
-    onContextMenu,
     widthClass = "w-full",
   }: Props = $props();
 
@@ -175,9 +173,8 @@
 
 <PlaylistCardShell
   {widthClass}
-  {onClick}
+  {onclick}
   {oncontextmenu}
-  {onContextMenu}
   title={displayLabel}
   {subtitleLabel}
   updatedLabel={updatedLabel ?? ""}

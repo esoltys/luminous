@@ -6,7 +6,7 @@
   interface Props {
     choices: ColorChoice[];
     value: string | null;
-    onChange: (value: string | null) => void;
+    onchange: (value: string | null) => void;
     /** "md" (default) is the 28px swatch-with-checkmark used in form
      * sections (folder/WebDAV badge colour). "sm" is a compact 20px
      * border-highlight variant sized for tight spaces like a context-menu
@@ -20,7 +20,7 @@
     columns?: number;
   }
 
-  let { choices, value, onChange, size = "md", columns }: Props = $props();
+  let { choices, value, onchange, size = "md", columns }: Props = $props();
 </script>
 
 <div
@@ -32,7 +32,7 @@
     {@const swatchColor = choice.swatchColor ?? choice.value}
     <button
       type="button"
-      onclick={() => onChange(choice.value)}
+      onclick={() => onchange(choice.value)}
       class="relative rounded-full border-2 transition-transform duration-150 flex items-center justify-center
         {size === 'sm' ? 'w-5 h-5' : 'w-7 h-7'}
         {isSelected

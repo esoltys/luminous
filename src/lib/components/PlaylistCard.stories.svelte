@@ -11,7 +11,7 @@
   const { Story } = defineMeta({
     title: "Cards/PlaylistCard",
     component: PlaylistCard,
-    args: { playlist, widthClass: "w-48", onClick: fn() },
+    args: { playlist, widthClass: "w-48", onclick: fn() },
   });
 </script>
 

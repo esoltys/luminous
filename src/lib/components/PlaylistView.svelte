@@ -1019,7 +1019,7 @@
                   {...populationModeTabProps()}
                   value={activePlaylist.population_mode ?? "all"}
                   disabled={isChangingMode}
-                  onChange={handleChangePopulationMode}
+                  onchange={handleChangePopulationMode}
                 />
               </div>
             {:else if capabilities.showsStationUpdated && stationListUpdatedLabel && !windowLayoutStore.isPinnedHeaderCollapsed}

@@ -22,7 +22,7 @@ describe("PlaylistCard file badge (#2280)", () => {
 
   it("marks a playlist kept in sync with a file and names the file", () => {
     render(PlaylistCard, {
-      props: { playlist: { ...base, source_path: "/music/Road Trip.m3u" }, onClick: () => {} },
+      props: { playlist: { ...base, source_path: "/music/Road Trip.m3u" }, onclick: () => {} },
     });
     const badge = screen.getByText("File");
     expect(badge.getAttribute("title")).toBe("Kept in sync with /music/Road Trip.m3u");
@@ -32,14 +32,14 @@ describe("PlaylistCard file badge (#2280)", () => {
     render(PlaylistCard, {
       props: {
         playlist: { ...base, source_path: "/music/Road Trip.m3u", source_conflict: true },
-        onClick: () => {},
+        onclick: () => {},
       },
     });
     expect(screen.getByText("File").getAttribute("title")).toContain("Changed in Luminous");
   });
 
   it("shows no badge on a playlist that lives only in Luminous", () => {
-    render(PlaylistCard, { props: { playlist: base, onClick: () => {} } });
+    render(PlaylistCard, { props: { playlist: base, onclick: () => {} } });
     expect(screen.queryByText("File")).toBeNull();
   });
 
@@ -52,7 +52,7 @@ describe("PlaylistCard file badge (#2280)", () => {
           source_path: "/music/soma_fm.m3u",
           track_count: 43,
         },
-        onClick: () => {},
+        onclick: () => {},
       },
     });
     expect(screen.getByText("File")).toBeTruthy();

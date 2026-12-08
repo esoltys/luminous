@@ -286,14 +286,14 @@
             {#if rows}
               <PlaylistRowCard
                 playlist={item.playlist}
-                onClick={() => openItem(item)}
+                onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
             {:else}
               <PlaylistCard
                 playlist={item.playlist}
                 widthClass="w-full"
-                onClick={() => openItem(item)}
+                onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
             {/if}
@@ -306,7 +306,7 @@
                 playlistId={item.autoPlaylist.playlistId}
                 updated={item.autoPlaylist.updated}
                 trackCount={item.autoPlaylist.trackCount}
-                onClick={() => openItem(item)}
+                onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
             {:else}
@@ -317,7 +317,7 @@
                 playlistId={item.autoPlaylist.playlistId}
                 updated={item.autoPlaylist.updated}
                 trackCount={item.autoPlaylist.trackCount}
-                onClick={() => openItem(item)}
+                onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
             {/if}

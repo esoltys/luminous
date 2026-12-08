@@ -1,11 +1,36 @@
 <!--
   @component
-  Free-standing pill toggle chip.
-  Renders `aria-pressed` by default, or `role="radio"` with `aria-checked` when used inside `ToggleChipGroup`.
-  Selected state pairs a filled accent background with an inset ring in the primary text colour so selection is never colour-only.
+  Free-standing pill toggle chip with `aria-pressed`.
+  Exports `toggleChipClasses` so `ToggleChipGroup` (composed on `RadioGroup`) shares identical chip styling.
 -->
 <script lang="ts" module>
   export type ToggleChipSize = "sm" | "md";
+
+  const sizeClasses: Record<ToggleChipSize, string> = {
+    sm: "gap-1 px-2.5 py-1 text-[11px]",
+    md: "gap-1.5 px-3 py-1.5 text-xs",
+  };
+
+  /**
+   * Shared Tailwind classes for pill toggle chips (`ToggleChip` and `ToggleChipGroup`).
+   * Selected state pairs a filled accent background with an inset ring in the primary text colour
+   * so selection is never colour-only.
+   */
+  export function toggleChipClasses({
+    size = "md",
+    pressed,
+    className = "",
+  }: {
+    size?: ToggleChipSize;
+    pressed: boolean;
+    className?: string;
+  }): string {
+    return `inline-flex items-center justify-center rounded-full border font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent ${sizeClasses[size]} ${
+      pressed
+        ? "bg-brand-accent text-brand-accent-contrast border-brand-accent pressed-ring shadow-sm"
+        : "bg-brand-main/60 text-brand-text-secondary border-brand-border hover:bg-brand-main hover:text-brand-text-primary"
+    } ${className}`.trim();
+  }
 </script>
 
 <script lang="ts">
@@ -17,10 +42,6 @@
     size?: ToggleChipSize;
     disabled?: boolean;
     title?: string;
-    /** Set to `"radio"` inside a `ToggleChipGroup` so `aria-checked` is emitted instead of `aria-pressed`. */
-    role?: "radio";
-    tabindex?: number;
-    onkeydown?: (e: KeyboardEvent & { currentTarget: HTMLButtonElement }) => void;
     "aria-label"?: string;
     "data-testid"?: string;
     class?: string;
@@ -33,45 +54,22 @@
     size = "md",
     disabled = false,
     title,
-    role,
-    tabindex,
-    onkeydown,
     "aria-label": ariaLabel,
     "data-testid": testId,
     class: className = "",
     children,
   }: Props = $props();
-
-  let buttonEl = $state<HTMLButtonElement>();
-
-  export function focus() {
-    buttonEl?.focus();
-  }
-
-  const sizeClasses: Record<ToggleChipSize, string> = {
-    sm: "gap-1 px-2.5 py-1 text-[11px]",
-    md: "gap-1.5 px-3 py-1.5 text-xs",
-  };
 </script>
 
 <button
-  bind:this={buttonEl}
   type="button"
-  {role}
-  aria-pressed={role === "radio" ? undefined : pressed}
-  aria-checked={role === "radio" ? pressed : undefined}
+  aria-pressed={pressed}
   {disabled}
   {title}
-  {tabindex}
   {onclick}
-  {onkeydown}
   aria-label={ariaLabel}
   data-testid={testId}
-  class="inline-flex items-center justify-center rounded-full border font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent {sizeClasses[
-    size
-  ]} {pressed
-    ? 'bg-brand-accent text-brand-accent-contrast border-brand-accent pressed-ring shadow-sm'
-    : 'bg-brand-main/60 text-brand-text-secondary border-brand-border hover:bg-brand-main hover:text-brand-text-primary'} {className}"
+  class={toggleChipClasses({ size, pressed, className })}
 >
   {@render children()}
 </button>

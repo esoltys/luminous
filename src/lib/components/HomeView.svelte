@@ -413,7 +413,7 @@
                       playlistId={daypartMixPlaylist.id}
                       updated={daypartMixPlaylist.updated}
                       trackCount={daypartMixPlaylist.track_count}
-                      onClick={openMomentMix}
+                      onclick={openMomentMix}
                       oncontextmenu={openMomentMenu}
                     />
                   {:else}
@@ -423,8 +423,8 @@
                       playlistId={daypartMixPlaylist.id}
                       updated={daypartMixPlaylist.updated}
                       trackCount={daypartMixPlaylist.track_count}
-                      onClick={openMomentMix}
-                      onContextMenu={openMomentMenu}
+                      onclick={openMomentMix}
+                      oncontextmenu={openMomentMenu}
                     />
                   {/if}
                 {/if}
@@ -445,7 +445,7 @@
                   }}
                   {#if mode === "rows"}
                     <PlaylistRowShell
-                      onClick={() => navigationStore.viewMix(mix.key)}
+                      onclick={() => navigationStore.viewMix(mix.key)}
                       oncontextmenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
@@ -464,8 +464,8 @@
                     </PlaylistRowShell>
                   {:else}
                     <PlaylistCardShell
-                      onClick={() => navigationStore.viewMix(mix.key)}
-                      onContextMenu={openMixMenu}
+                      onclick={() => navigationStore.viewMix(mix.key)}
+                      oncontextmenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
                       updatedLabel=""

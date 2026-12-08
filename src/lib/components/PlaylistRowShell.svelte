@@ -9,7 +9,7 @@
   import { i18n } from "../stores/i18n.svelte";
 
   interface Props {
-    onClick: () => void;
+    onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
     title: string;
     subtitleLabel?: string | null;
@@ -22,7 +22,7 @@
   }
 
   let {
-    onClick,
+    onclick,
     oncontextmenu,
     title,
     subtitleLabel = null,
@@ -40,7 +40,7 @@
 
 <RowCard
   label={[title, subtitleLabel].filter(Boolean).join(", ")}
-  onclick={() => onClick()}
+  {onclick}
   {oncontextmenu}
   leadingClass="w-11 h-11 flex items-center justify-center border {tintClass}"
 >

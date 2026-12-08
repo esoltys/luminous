@@ -10,7 +10,7 @@
   const { Story } = defineMeta({
     title: "Primitives/ViewModeToggle",
     component: ViewModeToggle,
-    args: { mode: "cards", onChange: fn() },
+    args: { mode: "cards", onchange: fn() },
     argTypes: { mode: { control: "inline-radio", options: ["cards", "rows"] } },
   });
 </script>
@@ -18,9 +18,9 @@
 {#snippet template(args: ComponentProps<typeof ViewModeToggle>, context: { id: string })}
   <ViewModeToggle
     {...args}
-    onChange={(mode) => {
+    onchange={(mode) => {
       updateArgs(context, { mode });
-      args.onChange(mode);
+      args.onchange(mode);
     }}
   />
 {/snippet}

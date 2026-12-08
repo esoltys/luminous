@@ -16,12 +16,12 @@
 
   let {
     playlist,
-    onClick,
+    onclick,
     oncontextmenu,
     countLabel,
   }: {
     playlist: Playlist;
-    onClick: () => void;
+    onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
     /** Replaces the song/item count, e.g. "43 stations" for a radio station list. */
     countLabel?: string;
@@ -37,7 +37,7 @@
 </script>
 
 <PlaylistRowShell
-  {onClick}
+  {onclick}
   {oncontextmenu}
   title={cardTitle}
   {subtitleLabel}

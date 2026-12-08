@@ -54,7 +54,7 @@
       {/if}
       {#if onViewModeChange}
         <div class="ms-auto">
-          <ViewModeToggle mode={viewMode} onChange={onViewModeChange} />
+          <ViewModeToggle mode={viewMode} onchange={onViewModeChange} />
         </div>
       {/if}
     </div>

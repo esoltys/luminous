@@ -14,7 +14,7 @@ describe("PlaylistRowShell", () => {
       updatedLabel: "2 days ago",
       trackCount: 12,
       tintClass: "bg-brand-accent/10 border-brand-accent/20",
-      onClick: () => {},
+      onclick: () => {},
       cover,
     });
 
@@ -26,17 +26,17 @@ describe("PlaylistRowShell", () => {
   });
 
   it("prefers custom countLabel and routes primary click", async () => {
-    const onClick = vi.fn();
+    const onclick = vi.fn();
     render(PlaylistRowShell, {
       title: "Radio Favorites",
       countLabel: "4 stations",
       trackCount: 4,
-      onClick,
+      onclick,
       cover,
     });
 
     expect(screen.getByText("4 stations")).toBeInTheDocument();
     await fireEvent.click(screen.getByRole("button", { name: "Radio Favorites" }));
-    expect(onClick).toHaveBeenCalledOnce();
+    expect(onclick).toHaveBeenCalledOnce();
   });
 });
