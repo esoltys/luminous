@@ -19,7 +19,7 @@
     class: className = "",
     backdropClass,
     trackClass = "stroke-brand-border",
-    fillClass = "stroke-brand-accent-text",
+    fillClass = "stroke-brand-accent-text transition-all duration-300 ease-out",
     strokeWidth = 2.5,
     "data-testid": testId,
   }: Props = $props();

@@ -152,7 +152,6 @@
                 fraction={toast.task.progress}
                 strokeWidth={2}
                 trackClass="stroke-brand-border/40"
-                fillClass="stroke-brand-accent-text transition-all duration-300 ease-out"
                 class="w-4 h-4 shrink-0"
               />
             {:else}
