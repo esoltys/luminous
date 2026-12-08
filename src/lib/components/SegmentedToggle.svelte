@@ -9,16 +9,24 @@
 <script lang="ts" generics="T extends string">
   import type { Component } from "svelte";
 
-  interface Option<V extends string> {
+  type Option<V extends string> = {
     value: V;
-    label?: string;
-    /** Accessible name for icon-only segments (also used as default `title` when `label` is omitted). */
-    ariaLabel?: string;
     /** Optional hover tooltip; defaults to `ariaLabel` for icon-only segments. */
     title?: string;
     /** Optional leading icon (a Phosphor/Lucide-style component taking `class`). */
     icon?: Component<{ class?: string }>;
-  }
+  } & (
+    | {
+        label: string;
+        /** Optional accessible override; visible `label` is used when omitted. */
+        ariaLabel?: string;
+      }
+    | {
+        label?: undefined;
+        /** Required accessible name when `label` is omitted (also used as default `title`). */
+        ariaLabel: string;
+      }
+  );
 
   interface Props {
     options: readonly Option<T>[];
