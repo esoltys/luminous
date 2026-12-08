@@ -7,6 +7,7 @@ import {
   buildReportData,
   parseAppearanceJson,
   renderReportHtml,
+  runAppearanceWithRetry,
   scanSourceInventory,
 } from "./generate-a11y-report";
 
@@ -153,5 +154,114 @@ describe("generate-a11y-report", () => {
     );
     expect(html).not.toContain("/commit/unknown");
     expect(html).toContain("<code>unknown</code>");
+  });
+
+  it("collects non-violation story failure details and runner errors", () => {
+    const root = process.cwd();
+    const parsed = parseAppearanceJson(
+      SAMPLE_APPEARANCE,
+      {
+        success: false,
+        testResults: [
+          {
+            name: path.join(root, "src", "lib", "components", "SongRating.stories.svelte"),
+            assertionResults: [
+              { title: "Heart style", status: "passed" },
+              {
+                title: "Reduced motion",
+                status: "failed",
+                failureMessages: ["Error: Test timed out in 5000ms."],
+              },
+            ],
+          },
+        ],
+      },
+      root,
+    );
+    expect(parsed.failures).toEqual([
+      {
+        appearanceName: "a11y:system-dark",
+        file: "src/lib/components/SongRating.stories.svelte",
+        storyTitle: "Reduced motion",
+        messages: ["Error: Test timed out in 5000ms."],
+      },
+    ]);
+
+    const runnerParsed = parseAppearanceJson(
+      SAMPLE_APPEARANCE,
+      { success: false, testResults: [] },
+      root,
+      "Browser session timed out",
+    );
+    expect(runnerParsed.failures).toEqual([
+      {
+        appearanceName: "a11y:system-dark",
+        file: "",
+        storyTitle: "(runner)",
+        messages: ["Browser session timed out"],
+      },
+    ]);
+  });
+
+  it("retries a failed appearance once and skips retry when passing", () => {
+    let attempts = 0;
+    const recovered = runAppearanceWithRetry(
+      SAMPLE_APPEARANCE,
+      "ignored.json",
+      () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return {
+            json: {
+              success: false,
+              testResults: [
+                {
+                  name: "SongRating.stories.svelte",
+                  assertionResults: [
+                    { title: "Heart style", status: "failed", failureMessages: ["flake"] },
+                  ],
+                },
+              ],
+            },
+          };
+        }
+        return {
+          json: {
+            success: true,
+            testResults: [
+              {
+                name: "SongRating.stories.svelte",
+                assertionResults: [{ title: "Heart style", status: "passed" }],
+              },
+            ],
+          },
+        };
+      },
+      process.cwd(),
+    );
+    expect(attempts).toBe(2);
+    expect(recovered.json.success).toBe(true);
+
+    let passAttempts = 0;
+    runAppearanceWithRetry(
+      SAMPLE_APPEARANCE,
+      "ignored.json",
+      () => {
+        passAttempts += 1;
+        return {
+          json: {
+            success: true,
+            testResults: [
+              {
+                name: "SongRating.stories.svelte",
+                assertionResults: [{ title: "Heart style", status: "passed" }],
+              },
+            ],
+          },
+        };
+      },
+      process.cwd(),
+    );
+    expect(passAttempts).toBe(1);
   });
 });
