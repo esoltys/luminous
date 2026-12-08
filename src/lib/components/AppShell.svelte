@@ -332,12 +332,10 @@
                metadata floating on top, while cover/session-wrap/empty states
                center inside outer margins and dock clearance (h-20 + bottom-4 ≈ 96px). -->
             {#if playerStore.currentSong && windowLayoutStore.immersiveView === "visualizer"}
-              <div class="relative z-10 w-full h-full">
-                <ImmersiveVisualizer
-                  active={windowLayoutStore.effectiveImmersiveMode &&
-                    windowLayoutStore.immersiveView === "visualizer"}
-                />
-              </div>
+              <ImmersiveVisualizer
+                active={windowLayoutStore.effectiveImmersiveMode &&
+                  windowLayoutStore.immersiveView === "visualizer"}
+              />
             {:else}
               <div
                 class="relative z-10 flex flex-col md:flex-row items-center gap-12 w-full h-full justify-center pt-8 px-4 xs:px-8 pb-32"

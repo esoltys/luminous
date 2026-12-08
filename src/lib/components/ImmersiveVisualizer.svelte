@@ -26,7 +26,7 @@
 <!-- Full-bleed immersive stage: all presets render edge-to-edge without a card
      background so graphics float over the ambient backdrop, while the song header
      and floating PlayerBar dock layer on top. -->
-<div data-testid="immersive-visualizer" class="@container relative w-full h-full">
+<div data-testid="immersive-visualizer" class="@container relative z-10 w-full h-full">
   <!-- Visualizer stage: fills the entire window; right-click lists the presets -->
   <div
     data-testid="immersive-visualizer-stage"
