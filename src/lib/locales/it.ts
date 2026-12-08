@@ -1833,7 +1833,6 @@ export const it = {
   chipInput: {
     removeItem: "Rimuovi {value}",
     dragToReorder: "Trascina per riordinare",
-    add: "Aggiungi",
   },
   tagEditor: {
     title: "Modifica tag del brano",

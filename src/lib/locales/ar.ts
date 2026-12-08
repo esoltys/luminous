@@ -2043,7 +2043,6 @@ export const ar = {
   chipInput: {
     removeItem: "إزالة {value}",
     dragToReorder: "اسحب لإعادة الترتيب",
-    add: "إضافة",
   },
   tagEditor: {
     title: "تحرير وسوم الأغنية",

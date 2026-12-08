@@ -1841,7 +1841,6 @@ export const de = {
   chipInput: {
     removeItem: "{value} entfernen",
     dragToReorder: "Zum Umsortieren ziehen",
-    add: "Hinzufügen",
   },
   tagEditor: {
     title: "Titel-Tags bearbeiten",

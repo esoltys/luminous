@@ -1788,7 +1788,6 @@ export const en = {
   chipInput: {
     removeItem: "Remove {value}",
     dragToReorder: "Drag to reorder",
-    add: "Add",
   },
   tagEditor: {
     title: "Edit Song Tags",

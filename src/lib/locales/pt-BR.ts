@@ -1823,7 +1823,6 @@ export const ptBR = {
   chipInput: {
     removeItem: "Remover {value}",
     dragToReorder: "Arrastar para reordenar",
-    add: "Adicionar",
   },
   tagEditor: {
     title: "Editar tags da música",

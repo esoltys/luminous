@@ -1770,7 +1770,6 @@ export const hi = {
   chipInput: {
     removeItem: "{value} हटाएँ",
     dragToReorder: "क्रम बदलने के लिए खींचें",
-    add: "जोड़ें",
   },
   tagEditor: {
     title: "गीत टैग संपादित करें",

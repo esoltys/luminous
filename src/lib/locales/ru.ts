@@ -1961,7 +1961,6 @@ export const ru = {
   chipInput: {
     removeItem: "Удалить: {value}",
     dragToReorder: "Перетащите, чтобы изменить порядок",
-    add: "Добавить",
   },
   tagEditor: {
     title: "Изменение тегов песни",
