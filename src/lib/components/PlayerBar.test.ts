@@ -1043,4 +1043,13 @@ describe("PlayerBar.svelte", () => {
         .some((el) => el.classList.contains("border-t")),
     ).toBe(true);
   });
+
+  it("sizes the playbar cover art to align with the 3-line metadata stack (#2696)", () => {
+    playerStore.currentSong = mockSong;
+    const { container } = render(PlayerBar);
+    const coverCluster = container.querySelector('[data-walkthrough-target="player-bar-cover"]');
+    expect(coverCluster).toBeInTheDocument();
+    const coverBox = coverCluster?.querySelector("button")?.firstElementChild;
+    expect(coverBox).toHaveClass("w-16", "h-16");
+  });
 });
