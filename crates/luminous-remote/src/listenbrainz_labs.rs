@@ -4,6 +4,7 @@
 //! MusicBrainz artist ID and normalizes scores to `[0.0, 1.0]`.
 
 use serde::{Deserialize, Serialize};
+use std::error::Error as _;
 
 pub const LISTENBRAINZ_LABS_BASE_URL: &str = "https://labs.api.listenbrainz.org";
 pub const DEFAULT_SIMILAR_ARTISTS_ALGORITHM: &str =
@@ -55,7 +56,7 @@ pub async fn fetch_similar_artists_from_base(
         .get(url)
         .send()
         .await
-        .map_err(|e| format!("ListenBrainz Labs request failed: {e}"))?;
+        .map_err(|e| format_reqwest_error(&e))?;
 
     if !resp.status().is_success() {
         return Err(format!("ListenBrainz Labs returned HTTP {}", resp.status()));
@@ -67,6 +68,19 @@ pub async fn fetch_similar_artists_from_base(
         .map_err(|e| format!("Unreadable ListenBrainz Labs response: {e}"))?;
 
     Ok(normalize_hits(items))
+}
+
+fn format_reqwest_error(err: &reqwest::Error) -> String {
+    let mut msg = format!("ListenBrainz Labs request failed: {err}");
+    let mut source = err.source();
+    while let Some(cause) = source {
+        msg.push_str(&format!(": {cause}"));
+        source = cause.source();
+    }
+    if err.is_timeout() && !msg.to_ascii_lowercase().contains("timed out") {
+        msg.push_str(" (timed out)");
+    }
+    msg
 }
 
 fn normalize_hits(items: Vec<SimilarArtistResponseItem>) -> Vec<SimilarArtistHit> {
@@ -147,5 +161,29 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.contains("503"));
+    }
+
+    #[tokio::test]
+    async fn timeout_error_includes_cause_beyond_url() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/similar-artists/json"))
+            .respond_with(
+                ResponseTemplate::new(200).set_delay(std::time::Duration::from_millis(250)),
+            )
+            .mount(&server)
+            .await;
+
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_millis(50))
+            .build()
+            .unwrap();
+        let err = fetch_similar_artists_from_base(&client, &server.uri(), "mbid-seed")
+            .await
+            .unwrap_err();
+        assert!(
+            err.contains("timed out"),
+            "expected timeout cause in error, got: {err}"
+        );
     }
 }
