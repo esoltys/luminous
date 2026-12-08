@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
 import DiscoverArtistCard from "./DiscoverArtistCard.svelte";
 import type { DiscoverRecommendation } from "../types";
+import { openExternalUrl } from "../utils/openExternalUrl";
 
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),
@@ -76,5 +77,19 @@ describe("DiscoverArtistCard.svelte", () => {
 
     await fireEvent.click(screen.getByLabelText("Not interested"));
     expect(onFeedback).toHaveBeenCalledWith(item, "not_interested");
+  });
+
+  it("exposes CardShell primary action opening primaryUrl in both card and row modes", async () => {
+    const onFeedback = vi.fn();
+    const item = makeItem({ official_url: "https://cocteautwins.com" });
+    const { rerender } = render(DiscoverArtistCard, { props: { item, onFeedback } });
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cocteau Twins" }));
+    expect(openExternalUrl).toHaveBeenCalledWith("https://cocteautwins.com");
+
+    vi.mocked(openExternalUrl).mockClear();
+    rerender({ item: makeItem(), mode: "rows", onFeedback });
+    await fireEvent.click(screen.getByRole("button", { name: "Cocteau Twins" }));
+    expect(openExternalUrl).toHaveBeenCalledWith("https://listenbrainz.org/artist/mbid-cocteau/");
   });
 });
