@@ -1,7 +1,7 @@
 //! Multi-seed ListenBrainz similar-artist lookup and session cache (#2289).
 //!
 //! Resolves up to [`MAX_SEED_ARTISTS`] unique seed artists to MusicBrainz IDs,
-//! Fetches ListenBrainz Labs similar-artist scores in parallel for cache misses
+//! fetches ListenBrainz Labs similar-artist scores in parallel for cache misses
 //! (within a 5 s timeout per request, bounded to [`MAX_CONCURRENT_REQUESTS`]
 //! in-flight requests on a shared HTTP client), caches per-MBID responses for
 //! the session, and merges results by keeping the highest `match` per artist.
@@ -52,8 +52,8 @@ struct CachedLookup {
 /// for [`FAILED_LOOKUP_RETRY`], so an outage neither stalls every lookup nor
 /// outlasts itself.
 ///
-/// Also owns the shared `reqwest::Client` (connection/TLS reuse) and
-/// concurrency semaphore so parallel callers (e.g. multi-cluster Daily Mixes)
+/// Reuses a single HTTP connection pool and bounds simultaneous in-flight
+/// requests across all callers so multi-cluster lookups (such as Daily Mixes)
 /// do not open an unbounded burst of cold connections to ListenBrainz Labs.
 #[derive(Debug)]
 pub struct SimilarArtistsCache {
@@ -84,6 +84,7 @@ impl SimilarArtistsCache {
                     .timeout(LISTENBRAINZ_TIMEOUT)
                     .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
                     .build()
+                    .map_err(|e| log::warn!("Failed to build ListenBrainz HTTP client: {e}"))
                     .ok()
             })
             .clone()
@@ -242,7 +243,9 @@ where
             let fetch = Arc::clone(&fetch);
             let semaphore = Arc::clone(&cache.semaphore);
             join_set.spawn(async move {
-                let _permit = semaphore.acquire_owned().await.ok();
+                let Ok(_permit) = semaphore.acquire_owned().await else {
+                    return (mbid, None);
+                };
                 let answer = fetch(mbid.clone()).await;
                 (mbid, answer)
             });
@@ -310,9 +313,7 @@ pub async fn resolve_for_seeds(
         return Some(HashMap::new());
     }
 
-    let Some(client) = cache.http_client() else {
-        return None;
-    };
+    let client = cache.http_client()?;
 
     resolve_for_mbids_with(cache, mbids, Instant::now(), move |mbid| {
         fetch_listenbrainz_similar_artists(client.clone(), mbid)
