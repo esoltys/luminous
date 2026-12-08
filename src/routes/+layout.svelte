@@ -3,7 +3,7 @@
   import AppShell from "../lib/components/AppShell.svelte";
   import { collectionStore } from "../lib/stores/collection.svelte";
   import { navigationStore } from "../lib/stores/navigation.svelte";
-  import { immersiveViewForShortcut, isFallbackEscape } from "../lib/utils/globalShortcuts";
+  import { escapeFallbackAction, immersiveViewForShortcut } from "../lib/utils/globalShortcuts";
   import { windowLayoutStore } from "../lib/stores/windowLayout.svelte";
   import { openerStore } from "../lib/stores/opener.svelte";
   import { playerStore } from "../lib/stores/player.svelte";
@@ -138,13 +138,21 @@
     }
 
     function handleGlobalHotkeys(e: KeyboardEvent) {
-      if (windowLayoutStore.isFullscreen && isFallbackEscape(e)) {
+      const escapeAction = escapeFallbackAction(e, windowLayoutStore);
+      if (escapeAction) {
         // Defer past synchronous keydown listeners on document/window so transient
         // layers mounted after +layout (modals, menus, popovers, search) get first
         // claim on Escape via e.preventDefault().
         queueMicrotask(() => {
-          if (!e.defaultPrevented && windowLayoutStore.isFullscreen) {
+          if (e.defaultPrevented) return;
+          if (escapeAction === "exitFullscreen" && windowLayoutStore.isFullscreen) {
             void windowLayoutStore.setFullscreenMode(false);
+          } else if (
+            escapeAction === "exitImmersive" &&
+            windowLayoutStore.immersiveMode &&
+            windowLayoutStore.canToggleImmersive
+          ) {
+            windowLayoutStore.exitImmersiveMode();
           }
         });
         return;

@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
+  escapeFallbackAction,
   immersiveViewForShortcut,
   isFallbackEscape,
   shouldSkipGlobalShortcut,
@@ -139,5 +140,80 @@ describe("immersiveViewForShortcut", () => {
     expect(viewFor({ key: "4" })).toBeNull();
     expect(viewFor({ key: "1", ctrlKey: true })).toBeNull();
     expect(viewFor({ key: "3", ctrlKey: true })).toBeNull();
+  });
+});
+
+describe("escapeFallbackAction", () => {
+  const esc = (init: KeyboardEventInit = {}) =>
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...init });
+
+  it("exits fullscreen when fullscreen is active", () => {
+    expect(
+      escapeFallbackAction(esc(), {
+        isFullscreen: true,
+        immersiveMode: false,
+        canToggleImmersive: true,
+      }),
+    ).toBe("exitFullscreen");
+  });
+
+  it("prioritizes exiting fullscreen over immersive mode when both are active", () => {
+    expect(
+      escapeFallbackAction(esc(), {
+        isFullscreen: true,
+        immersiveMode: true,
+        canToggleImmersive: true,
+      }),
+    ).toBe("exitFullscreen");
+  });
+
+  it("exits immersive mode when not in fullscreen and immersive can be toggled", () => {
+    expect(
+      escapeFallbackAction(esc(), {
+        isFullscreen: false,
+        immersiveMode: true,
+        canToggleImmersive: true,
+      }),
+    ).toBe("exitImmersive");
+  });
+
+  it("returns null when immersive mode is forced (canToggleImmersive is false)", () => {
+    expect(
+      escapeFallbackAction(esc(), {
+        isFullscreen: false,
+        immersiveMode: true,
+        canToggleImmersive: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("returns null when neither fullscreen nor immersive mode is active", () => {
+    expect(
+      escapeFallbackAction(esc(), {
+        isFullscreen: false,
+        immersiveMode: false,
+        canToggleImmersive: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("returns null when Escape was already prevented or modified", () => {
+    const prevented = esc();
+    prevented.preventDefault();
+    expect(
+      escapeFallbackAction(prevented, {
+        isFullscreen: false,
+        immersiveMode: true,
+        canToggleImmersive: true,
+      }),
+    ).toBeNull();
+
+    expect(
+      escapeFallbackAction(esc({ shiftKey: true }), {
+        isFullscreen: false,
+        immersiveMode: true,
+        canToggleImmersive: true,
+      }),
+    ).toBeNull();
   });
 });

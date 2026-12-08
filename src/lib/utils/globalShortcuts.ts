@@ -15,12 +15,30 @@ export function shouldSkipGlobalShortcut(event: KeyboardEvent): boolean {
 
 /**
  * Whether a keydown is an unmodified, unhandled Escape key that a window-level
- * fallback (such as exiting fullscreen) may claim.
+ * fallback (such as exiting fullscreen or immersive mode) may claim.
  */
 export function isFallbackEscape(event: KeyboardEvent): boolean {
   if (event.key !== "Escape") return false;
   if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
   return !shouldSkipGlobalShortcut(event);
+}
+
+export type EscapeFallbackAction = "exitFullscreen" | "exitImmersive" | null;
+
+/**
+ * Resolves which window-level mode an unhandled Escape keydown should exit,
+ * if any. Fullscreen takes precedence over immersive mode so a single Escape
+ * while fullscreen + immersive exits fullscreen first, and a subsequent Escape
+ * exits immersive mode.
+ */
+export function escapeFallbackAction(
+  event: KeyboardEvent,
+  state: { isFullscreen: boolean; immersiveMode: boolean; canToggleImmersive: boolean },
+): EscapeFallbackAction {
+  if (!isFallbackEscape(event)) return null;
+  if (state.isFullscreen) return "exitFullscreen";
+  if (state.immersiveMode && state.canToggleImmersive) return "exitImmersive";
+  return null;
 }
 
 /**
