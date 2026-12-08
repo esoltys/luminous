@@ -13,6 +13,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../../utils/cardAppearance";
+  import { isArtTooLowResolution } from "../../utils/covers";
 
   const plain = useCardAppearance() === "plain";
 
@@ -69,6 +70,9 @@
         src={artworkUrl}
         alt=""
         loading="lazy"
+        onload={(e) => {
+          if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) artFailed = true;
+        }}
         onerror={() => {
           artFailed = true;
         }}

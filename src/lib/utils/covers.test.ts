@@ -6,6 +6,7 @@ import {
   resolveArtistLogoUrl,
   resolveArtistBackgroundUrl,
   coverRequestUrl,
+  isArtTooLowResolution,
   type CoverSource,
 } from "./covers";
 import { prefs } from "../stores/prefs.svelte";
@@ -295,5 +296,45 @@ describe("coverRequestUrl versioning (#1755)", () => {
       "https://is1-ssl.mzstatic.com/image/600x600.jpg",
     );
     expect(coverRequestUrl("/covers/album-1.jpg", { version: 4 })).toBe("/covers/album-1.jpg");
+  });
+});
+
+describe("isArtTooLowResolution (#2713)", () => {
+  function mockImg(
+    naturalWidth: number,
+    naturalHeight: number,
+    clientWidth = 0,
+    clientHeight = 0,
+  ): HTMLImageElement {
+    return {
+      naturalWidth,
+      naturalHeight,
+      clientWidth,
+      clientHeight,
+    } as HTMLImageElement;
+  }
+
+  it("rejects zero-sized and sub-16px images even before layout", () => {
+    expect(isArtTooLowResolution(mockImg(0, 0))).toBe(true);
+    expect(isArtTooLowResolution(mockImg(1, 1))).toBe(true);
+    expect(isArtTooLowResolution(mockImg(15, 15, 32, 32))).toBe(true);
+  });
+
+  it("rejects images upscaled more than 2x in their rendered CSS box", () => {
+    expect(isArtTooLowResolution(mockImg(32, 32, 180, 180))).toBe(true);
+    expect(isArtTooLowResolution(mockImg(48, 48, 180, 180))).toBe(true);
+    expect(isArtTooLowResolution(mockImg(16, 16, 44, 44))).toBe(true);
+  });
+
+  it("accepts images within 2x of their rendered CSS box, including wide logos", () => {
+    expect(isArtTooLowResolution(mockImg(90, 90, 180, 180))).toBe(false);
+    expect(isArtTooLowResolution(mockImg(120, 120, 180, 180))).toBe(false);
+    expect(isArtTooLowResolution(mockImg(32, 32, 32, 32))).toBe(false);
+    expect(isArtTooLowResolution(mockImg(32, 32, 44, 44))).toBe(false);
+    expect(isArtTooLowResolution(mockImg(400, 80, 180, 180))).toBe(false);
+  });
+
+  it("accepts >= 16px images when layout dimensions are 0", () => {
+    expect(isArtTooLowResolution(mockImg(32, 32, 0, 0))).toBe(false);
   });
 });

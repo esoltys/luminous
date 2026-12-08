@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/svelte";
+import { render, fireEvent } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import CoverArt from "./CoverArt.svelte";
 import { prefs } from "../stores/prefs.svelte";
@@ -219,5 +219,39 @@ describe("CoverArt.svelte - manual cover size (#2372)", () => {
       expect(container.querySelector("img")?.getAttribute("src")).toContain(`/${form}/`);
       unmount();
     }
+  });
+});
+
+describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
+  it("rejects an image that is too low resolution for its rendered box and calls onError", async () => {
+    vi.mocked(invoke).mockResolvedValue(null);
+    const onError = vi.fn();
+    const { container } = render(CoverArt, {
+      props: {
+        songId: 7,
+        artManual: "https://example.com/favicon.ico",
+        onError,
+      },
+    });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    Object.defineProperties(img, {
+      naturalWidth: { value: 32, configurable: true },
+      naturalHeight: { value: 32, configurable: true },
+      clientWidth: { value: 180, configurable: true },
+      clientHeight: { value: 180, configurable: true },
+    });
+
+    await fireEvent.load(img);
+
+    await vi.waitFor(() => {
+      expect(container.querySelector("img")).toBeNull();
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
   });
 });

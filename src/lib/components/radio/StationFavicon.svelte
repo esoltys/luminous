@@ -1,6 +1,7 @@
 <script lang="ts">
   import { BroadcastIcon as Broadcast } from "phosphor-svelte";
   import { resolveArtUrl } from "../../types";
+  import { isArtTooLowResolution } from "../../utils/covers";
 
   let { favicon, sizeClass = "w-8 h-8" }: { favicon?: string | null; sizeClass?: string } =
     $props();
@@ -22,6 +23,9 @@
       src={url}
       alt=""
       loading="lazy"
+      onload={(e) => {
+        if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) failed = true;
+      }}
       onerror={() => {
         failed = true;
       }}

@@ -116,6 +116,29 @@ export interface CoverStackItem {
   contain?: boolean;
 }
 
+/** Minimum longest edge in pixels for any loaded artwork (rejects 0x0 and tiny tracking pixels). */
+const MIN_ART_EDGE_PX = 16;
+
+/** Maximum CSS-pixel upscale factor before artwork looks noticeably blurry. */
+const MAX_ART_UPSCALE_RATIO = 2;
+
+/**
+ * Returns `true` when a loaded `<img>` has degenerate dimensions or would be
+ * upscaled beyond `maxUpscaleRatio` in its rendered CSS box.
+ */
+export function isArtTooLowResolution(
+  img: HTMLImageElement,
+  maxUpscaleRatio = MAX_ART_UPSCALE_RATIO,
+): boolean {
+  const naturalMax = Math.max(img.naturalWidth, img.naturalHeight);
+  if (naturalMax < MIN_ART_EDGE_PX || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+    return true;
+  }
+  const renderedMax = Math.max(img.clientWidth, img.clientHeight);
+  if (renderedMax <= 0) return false;
+  return naturalMax * maxUpscaleRatio < renderedMax;
+}
+
 export interface AlbumCoverSource {
   sample_song_id?: number | null;
   art_manual?: string | null;

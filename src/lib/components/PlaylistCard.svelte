@@ -63,7 +63,14 @@
       });
   });
 
-  let topAlbums = $derived(songsToCoverStack(tracks.filter((t) => !!t.song).map((t) => t.song!)));
+  // Request a larger pool than CoverStack's 6 visible tiles so rejected low-res
+  // or broken covers can skip forward to sharper candidates.
+  let topAlbums = $derived(
+    songsToCoverStack(
+      tracks.filter((t) => !!t.song).map((t) => t.song!),
+      18,
+    ),
+  );
 
   let presentation = $derived(getPlaylistKindAndSubtitle(playlist));
   let themeKind = $derived(presentation.kind);
@@ -79,7 +86,11 @@
        always shows its icon rather than cover art. -->
   <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
     {#if topAlbums.length > 0 && themeKind !== "queue"}
-      <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]" />
+      <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]">
+        {#snippet fallback()}
+          <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
+        {/snippet}
+      </CoverStack>
     {:else}
       <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
     {/if}

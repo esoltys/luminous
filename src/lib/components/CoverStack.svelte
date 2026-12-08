@@ -43,6 +43,8 @@
      * without restarting the app.
      */
     refreshToken?: number;
+    /** Rendered when no covers remain (or all candidates failed/were rejected) and no `fallbackName` is set. */
+    fallback?: import("svelte").Snippet;
   }
 
   let {
@@ -54,6 +56,7 @@
     hoverEffect = false,
     extendedArtworkSongId = undefined,
     refreshToken = 0,
+    fallback,
   }: Props = $props();
 
   let extendedArtwork = $state<import("../types").ExtendedArtworkResponse | null>(null);
@@ -92,9 +95,28 @@
     }
   }
 
+  function coverKey(c: CoverItem): string {
+    return `${c.songId ?? ""}|${c.artManual ?? ""}|${c.artAutomatic ?? ""}|${c.artEmbedded ? 1 : 0}`;
+  }
+
+  let failedKeys = $state(new Set<string>());
+
+  $effect(() => {
+    void covers;
+    failedKeys = new Set();
+  });
+
+  function markFailed(c: CoverItem) {
+    const key = coverKey(c);
+    if (failedKeys.has(key)) return;
+    const next = new Set(failedKeys);
+    next.add(key);
+    failedKeys = next;
+  }
+
   let activeCovers = $derived.by(() => {
     if (!covers || covers.length === 0) return [];
-    return covers.slice(0, maxCovers);
+    return covers.filter((c) => !failedKeys.has(coverKey(c))).slice(0, maxCovers);
   });
 
   function getTransform(i: number, count: number): string {
@@ -140,6 +162,7 @@
           artManual={activeCovers[0].artManual}
           sizeClass="w-full h-full"
           contain={activeCovers[0].contain}
+          onError={() => markFailed(activeCovers[0])}
         />
         {#if showExtendedArtworkUi}
           {#if extraArtworkCount > 0}
@@ -167,6 +190,8 @@
           </button>
         {/if}
       </div>
+    {:else if fallback}
+      {@render fallback()}
     {:else}
       <div class="relative {sizeClass} rounded-[inherit] flex items-center justify-center shrink-0">
         {#each activeCovers as cover, i (i)}
@@ -190,6 +215,7 @@
               artManual={cover.artManual}
               sizeClass="w-full h-full"
               contain={cover.contain}
+              onError={() => markFailed(cover)}
             />
           </div>
         {/each}
@@ -206,6 +232,8 @@
     >
       {fallbackName ? fallbackName.charAt(0).toUpperCase() : "?"}
     </div>
+  {:else if fallback}
+    {@render fallback()}
   {:else}
     <div
       class="{sizeClass} bg-brand-main rounded-[inherit] flex items-center justify-center text-brand-accent-text border border-brand-border overflow-hidden relative {direction ===

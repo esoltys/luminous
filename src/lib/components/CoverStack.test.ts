@@ -186,4 +186,34 @@ describe("CoverStack.svelte", () => {
       expect(queryByTitle("Open 3 images")).not.toBeInTheDocument();
     });
   });
+
+  it("skips a cover that fails to load or is rejected as low resolution (#2713)", async () => {
+    const { container } = render(CoverStack, {
+      props: {
+        covers: [
+          { songId: 1, artManual: "https://example.com/tiny.ico", contain: true },
+          { songId: 2, artManual: "https://example.com/sharp.png", contain: true },
+        ],
+      },
+    });
+
+    await waitFor(() => {
+      expect(container.querySelectorAll("img")).toHaveLength(2);
+    });
+
+    const firstImg = container.querySelectorAll("img")[0];
+    Object.defineProperties(firstImg, {
+      naturalWidth: { value: 32, configurable: true },
+      naturalHeight: { value: 32, configurable: true },
+      clientWidth: { value: 180, configurable: true },
+      clientHeight: { value: 180, configurable: true },
+    });
+    await fireEvent.load(firstImg);
+
+    await waitFor(() => {
+      const imgs = container.querySelectorAll("img");
+      expect(imgs).toHaveLength(1);
+      expect(imgs[0].getAttribute("src")).toBe("https://example.com/sharp.png");
+    });
+  });
 });

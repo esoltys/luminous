@@ -44,6 +44,7 @@
   import { prefs } from "../../stores/prefs.svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import { resolveArtUrl } from "../../types";
+  import { isArtTooLowResolution } from "../../utils/covers";
   import { columnResize } from "../../utils/columnResize";
   import { formatDateAdded } from "../../utils/date";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
@@ -534,6 +535,11 @@
             src={artUrl}
             alt=""
             loading="lazy"
+            onload={(e) => {
+              if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) {
+                failedFavicons = new Set([...failedFavicons, station.stationuuid]);
+              }
+            }}
             onerror={() => {
               failedFavicons = new Set([...failedFavicons, station.stationuuid]);
             }}
