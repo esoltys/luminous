@@ -54,7 +54,6 @@
   };
 </script>
 
-<!-- Pressed cue pairs filled accent with `pressed-ring` (defined in app.css) so state is never colour-only. -->
 <button
   bind:this={buttonEl}
   type="button"

@@ -56,7 +56,6 @@
   };
 </script>
 
-<!-- Pressed cue uses `pressed-ring` (defined in app.css) so toggle state is never colour-only. -->
 <button
   {...rest}
   {onclick}
