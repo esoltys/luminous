@@ -2,7 +2,8 @@
   @component
   Single-choice group of pill toggle chips composed on `RadioGroup`.
   `RadioGroup` owns `role="radiogroup"`, `aria-checked`, roving `tabindex`, and RTL-aware arrow-key
-  navigation; `toggleChipClasses` supplies the chip styling.
+  navigation (including leaving all chips unchecked with focus on the first enabled chip when
+  `value` matches no option); `toggleChipClasses` supplies the chip styling.
 -->
 <script lang="ts" module>
   export interface ToggleChipOption<V extends string | number> {

@@ -1,7 +1,6 @@
 <!--
   @component
   Free-standing pill toggle chip with `aria-pressed`.
-  Selected state pairs a filled accent background with an inset ring in the primary text colour so selection is never colour-only.
   Exports `toggleChipClasses` so `ToggleChipGroup` (composed on `RadioGroup`) shares identical chip styling.
 -->
 <script lang="ts" module>
@@ -62,7 +61,6 @@
   }: Props = $props();
 </script>
 
-<!-- The pressed cue pairs filled accent with a heavier inset ring so state is never colour-only. -->
 <button
   type="button"
   aria-pressed={pressed}

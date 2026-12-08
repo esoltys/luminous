@@ -3,7 +3,8 @@
   Single-choice radio group supporting native radio lists (`variant="list"`), segmented pill groups
   (`variant="segmented"`), and custom card options via the `option` snippet.
   Owns `role="radiogroup"`, unique `name` generation, `aria-checked`, disabled state, and
-  RTL-aware roving-focus arrow-key navigation.
+  RTL-aware roving-focus arrow-key navigation. When `value` matches no option, all options render
+  unchecked and roving focus starts on the first enabled option.
 -->
 <script lang="ts" module>
   export interface RadioOption<V extends string | number | boolean> {
@@ -146,6 +147,7 @@
           name={groupName}
           checked={isSelected}
           disabled={isDisabled}
+          data-testid={testIdPrefix ? `${testIdPrefix}-${String(opt.value)}` : undefined}
           onchange={() => select(opt.value)}
           class="w-4 h-4 accent-brand-accent shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 focus-visible:ring-offset-1 focus-visible:ring-offset-brand-main disabled:cursor-not-allowed {opt.description
             ? 'mt-0.5'
