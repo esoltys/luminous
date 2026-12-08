@@ -152,6 +152,8 @@ export const VOXEL_PRESET: VisualizerPreset = {
   id: "voxel",
   labelKey: "visualizers.voxel",
   needs: ["spectrum"],
+  // The bass columns, usually the tallest, stand at the left edge.
+  headerSide: "right",
   create(size: VisualizerSize): VisualizerInstance {
     return size === "mini" ? new VoxelMiniInstance() : new VoxelFullInstance();
   },
