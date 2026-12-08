@@ -20,6 +20,7 @@
     GearIcon,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
+  import ProgressRing from "./ProgressRing.svelte";
   import {
     toastStore,
     followsPreferences,
@@ -147,25 +148,12 @@
         >
           {#if toast.task.status === "running"}
             {#if typeof toast.task.progress === "number"}
-              <svg class="w-4 h-4 -rotate-90 origin-center shrink-0" viewBox="0 0 20 20">
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="7.5"
-                  class="stroke-brand-border/40 fill-none"
-                  stroke-width="2.5"
-                />
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="7.5"
-                  class="stroke-brand-accent-text fill-none transition-all duration-300 ease-out"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                  stroke-dasharray="47.12"
-                  stroke-dashoffset={47.12 * (1 - Math.min(1, Math.max(0, toast.task.progress)))}
-                />
-              </svg>
+              <ProgressRing
+                fraction={toast.task.progress}
+                strokeWidth={2}
+                trackClass="stroke-brand-border/40"
+                class="w-4 h-4 shrink-0"
+              />
             {:else}
               <svg
                 class="w-4 h-4 animate-spin text-brand-accent-text shrink-0"

@@ -11,7 +11,7 @@
   import { songDrag } from "../../stores/songDrag.svelte";
   import { deviceName, syncStorage } from "../../utils/devices";
   import { formatStorageSize } from "../../utils/formatters";
-  import DeviceProgressRing from "../devices/DeviceProgressRing.svelte";
+  import ProgressRing from "../ProgressRing.svelte";
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import {
@@ -90,8 +90,10 @@
       <span class="relative">
         <FoldersIcon class="w-5 h-5" />
         {#if syncingFraction !== null}
-          <DeviceProgressRing
+          <ProgressRing
             fraction={syncingFraction}
+            backdropClass="fill-brand-sidebar"
+            data-testid="files-sync-ring"
             class="absolute -top-1.5 -end-1.5 w-3.5 h-3.5"
           />
         {:else if filesStore.devices.length > 0}

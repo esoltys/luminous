@@ -13,7 +13,10 @@
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import GenreChips from "./GenreChips.svelte";
-  import NewReleasePill from "./NewReleasePill.svelte";
+  import ActionPill from "./ActionPill.svelte";
+  import { SparkleIcon as Sparkle } from "phosphor-svelte";
+  import { formatArtistDate } from "../utils/artistInfo";
+  import { openExternalUrl } from "../utils/openExternalUrl";
   import AlbumCard from "./AlbumCard.svelte";
   import AlbumRowCard from "./AlbumRowCard.svelte";
   import PlaylistCard from "./PlaylistCard.svelte";
@@ -859,7 +862,36 @@
         {:else}
           <div></div>
         {/if}
-        <NewReleasePill releases={freshReleases} onDismiss={handleDismissFreshRelease} />
+        {#if freshReleases.length > 0}
+          <div class="flex flex-wrap items-center gap-2">
+            {#each freshReleases.slice(0, 3) as release (release.release_group_mbid)}
+              <ActionPill
+                badge={i18n.t("artistDetail.newReleaseBadge", {}, "New Release")}
+                label={release.release_name}
+                meta={release.release_date
+                  ? formatArtistDate(release.release_date, i18n.currentLocale, "short")
+                  : undefined}
+                external
+                actionTitle={i18n.t(
+                  "artistDetail.openReleaseMusicBrainz",
+                  {},
+                  "Open release on MusicBrainz",
+                )}
+                dismissTitle={i18n.t("artistDetail.dismissNewRelease", {}, "Dismiss")}
+                onclick={() =>
+                  openExternalUrl(
+                    `https://musicbrainz.org/release-group/${release.release_group_mbid}`,
+                  )}
+                onDismiss={() => handleDismissFreshRelease(release.release_group_mbid)}
+              >
+                {#snippet icon()}<Sparkle
+                    class="w-3.5 h-3.5 text-brand-accent shrink-0"
+                    weight="fill"
+                  />{/snippet}
+              </ActionPill>
+            {/each}
+          </div>
+        {/if}
       </div>
     {/if}
 
