@@ -8,16 +8,22 @@
   import RowCard from "./RowCard.svelte";
   import type { DiscoverFeedbackKind, DiscoverRecommendation } from "../types";
   import { openExternalUrl } from "../utils/openExternalUrl";
+  import {
+    discoverArtistPrimaryTitle,
+    discoverArtistPrimaryUrl,
+    discoverArtistReasonText,
+  } from "../utils/discoverLinks";
 
   interface Props {
     item: DiscoverRecommendation;
-    reasonText: string;
-    primaryUrl: string;
-    primaryTitle: string;
     onFeedback: (item: DiscoverRecommendation, kind: DiscoverFeedbackKind | null) => void;
   }
 
-  let { item, reasonText, primaryUrl, primaryTitle, onFeedback }: Props = $props();
+  let { item, onFeedback }: Props = $props();
+
+  let reasonText = $derived(discoverArtistReasonText(item));
+  let primaryUrl = $derived(discoverArtistPrimaryUrl(item));
+  let primaryTitle = $derived(discoverArtistPrimaryTitle(item));
 </script>
 
 <RowCard

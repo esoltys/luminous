@@ -11,7 +11,6 @@
   interface Props {
     onClick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
-    onContextMenu?: (e: MouseEvent) => void;
     title: string;
     subtitleLabel?: string | null;
     updatedLabel?: string | null;
@@ -25,7 +24,6 @@
   let {
     onClick,
     oncontextmenu,
-    onContextMenu,
     title,
     subtitleLabel = null,
     updatedLabel = null,
@@ -43,9 +41,7 @@
 <RowCard
   label={[title, subtitleLabel].filter(Boolean).join(", ")}
   onclick={() => onClick()}
-  oncontextmenu={(e) => {
-    (oncontextmenu || onContextMenu)?.(e);
-  }}
+  {oncontextmenu}
   leadingClass="w-11 h-11 flex items-center justify-center border {tintClass}"
 >
   {#snippet leading()}

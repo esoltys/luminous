@@ -446,7 +446,7 @@
                   {#if mode === "rows"}
                     <PlaylistRowShell
                       onClick={() => navigationStore.viewMix(mix.key)}
-                      onContextMenu={openMixMenu}
+                      oncontextmenu={openMixMenu}
                       {title}
                       subtitleLabel={subtitle}
                       updatedLabel={formatRelativeDate(mix.updated)}

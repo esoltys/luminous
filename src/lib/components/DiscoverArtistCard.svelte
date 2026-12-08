@@ -9,7 +9,11 @@
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { discoverArtistPrimaryUrl, listenbrainzArtistUrl } from "../utils/discoverLinks";
+  import {
+    discoverArtistPrimaryUrl,
+    discoverArtistReasonText,
+    listenbrainzArtistUrl,
+  } from "../utils/discoverLinks";
   import { useCardAppearance } from "../utils/cardAppearance";
 
   interface Props {
@@ -22,32 +26,13 @@
 
   const plain = useCardAppearance() === "plain";
 
-  let reasonText = $derived.by(() => {
-    const names = item.reasons.map((r) => r.artist_name).filter(Boolean);
-    if (names.length === 0) return "";
-    if (names.length === 1) {
-      return i18n.t("discover.becauseOne", { artist: names[0] }, `Because you like ${names[0]}`);
-    }
-    const last = names[names.length - 1];
-    const rest = names.slice(0, -1).join(", ");
-    return i18n.t(
-      "discover.becauseMany",
-      { artists: rest, last },
-      `Because you like ${rest} and ${last}`,
-    );
-  });
-
+  let reasonText = $derived(discoverArtistReasonText(item));
   let listenbrainzUrl = $derived(listenbrainzArtistUrl(item));
   let primaryUrl = $derived(discoverArtistPrimaryUrl(item));
-  let primaryTitle = $derived(
-    item.official_url
-      ? i18n.t("discover.officialLink", {}, "Official")
-      : i18n.t("discover.openListenBrainz", {}, "Open on ListenBrainz"),
-  );
 </script>
 
 {#if mode === "rows"}
-  <DiscoverArtistRowCard {item} {reasonText} {primaryUrl} {primaryTitle} {onFeedback} />
+  <DiscoverArtistRowCard {item} {onFeedback} />
 {:else}
   <CardShell
     label={item.artist_name}
