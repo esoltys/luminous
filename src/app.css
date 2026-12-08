@@ -34,6 +34,11 @@
      text-brand-text-secondary, which collapses when border and secondary share lightness). */
   @apply bg-brand-sidebar text-brand-text-primary border border-brand-border;
 }
+@utility pressed-ring {
+  /* Non-colour-only pressed cue for toggle pills: a heavy inset ring in the
+     primary text colour so pressed state stays distinguishable without hue alone. */
+  @apply ring-2 ring-inset ring-brand-text-primary;
+}
 
 /* Bottom padding (pb-dock) that clears the floating PlayerBar dock (see PLAYER_DOCK_* in
    constants.ts). --dock-content-inset is set on <main> by routes/+layout.svelte: the

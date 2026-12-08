@@ -24,13 +24,15 @@ describe("ToggleChip", () => {
   });
 
   it("includes a non-colour-only ring when pressed", () => {
-    render(ToggleChip, {
+    const { rerender } = render(ToggleChip, {
       pressed: true,
       children: textSnippet("Rock"),
     });
     const btn = screen.getByRole("button", { name: "Rock" });
-    expect(btn.className).toContain("ring-2");
-    expect(btn.className).toContain("ring-inset");
+    expect(btn.className).toContain("pressed-ring");
+
+    rerender({ pressed: false, children: textSnippet("Rock") });
+    expect(btn.className).not.toContain("pressed-ring");
   });
 
   it("calls onclick and respects disabled", async () => {
@@ -122,7 +124,7 @@ describe("ToggleChipGroup", () => {
 
     const allBtn = screen.getByTestId("sev-all");
     expect(allBtn.getAttribute("title")).toBe("Show all items");
-    expect(allBtn.className).toContain("ring-2");
-    expect(screen.getByTestId("sev-high").className).not.toContain("ring-2");
+    expect(allBtn.className).toContain("pressed-ring");
+    expect(screen.getByTestId("sev-high").className).not.toContain("pressed-ring");
   });
 });

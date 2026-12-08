@@ -27,7 +27,7 @@
   }): string {
     return `inline-flex items-center justify-center rounded-full border font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent ${sizeClasses[size]} ${
       pressed
-        ? "bg-brand-accent text-brand-accent-contrast border-brand-accent ring-2 ring-inset ring-brand-text-primary shadow-sm"
+        ? "bg-brand-accent text-brand-accent-contrast border-brand-accent pressed-ring shadow-sm"
         : "bg-brand-main/60 text-brand-text-secondary border-brand-border hover:bg-brand-main hover:text-brand-text-primary"
     } ${className}`.trim();
   }

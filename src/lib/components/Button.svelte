@@ -56,7 +56,6 @@
   };
 </script>
 
-<!-- The pressed cue is a shape change (a heavier ring in the text colour), never a hue change alone. -->
 <button
   {...rest}
   {onclick}
@@ -67,9 +66,7 @@
   aria-pressed={pressed}
   class="flex items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed {sizeClasses[
     size
-  ]} {variantClasses[variant]} {pressed
-    ? 'ring-2 ring-inset ring-brand-text-primary'
-    : ''} {className}"
+  ]} {variantClasses[variant]} {pressed ? 'pressed-ring' : ''} {className}"
 >
   {@render children()}
 </button>
