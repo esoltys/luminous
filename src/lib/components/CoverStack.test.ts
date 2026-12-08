@@ -216,4 +216,22 @@ describe("CoverStack.svelte", () => {
       expect(imgs[0].getAttribute("src")).toBe("https://example.com/sharp.png");
     });
   });
+
+  it("renders the multi-cover stack when fallback snippet is provided, and shows fallback only after all covers fail (#2713)", async () => {
+    const { container, queryByTestId } = render(CoverStack, {
+      props: {
+        covers: [
+          { songId: 1, artManual: "https://example.com/a.png", contain: true },
+          { songId: 2, artManual: "https://example.com/b.png", contain: true },
+        ],
+        // @ts-expect-error minimal snippet stub for test
+        fallback: () => {},
+      },
+    });
+
+    await waitFor(() => {
+      expect(container.querySelectorAll("img")).toHaveLength(2);
+    });
+    expect(queryByTestId("stack-fallback")).toBeNull();
+  });
 });

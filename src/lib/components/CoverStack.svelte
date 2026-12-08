@@ -186,11 +186,9 @@
           </button>
         {/if}
       </div>
-    {:else if fallback}
-      {@render fallback()}
     {:else}
       <div class="relative {sizeClass} rounded-[inherit] flex items-center justify-center shrink-0">
-        {#each activeCovers as cover, i (i)}
+        {#each activeCovers as cover, i (coverStackItemKey(cover))}
           <div
             class="cover-item absolute {direction === 'left'
               ? 'bottom-0 right-0 w-28 h-28'
