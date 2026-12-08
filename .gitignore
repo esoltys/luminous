@@ -57,3 +57,6 @@ storybook-static/
 
 # Accessibility report output (bun run report:a11y)
 a11y-report/
+
+# Cross-session release orchestrator checkpoints (.agents/skills/release/SKILL.md)
+/.release-state-*.md

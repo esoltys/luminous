@@ -43,6 +43,7 @@
     "lint:ast": "bunx @ast-grep/cli scan && bunx @ast-grep/cli test",
     "test:perf": "vitest run --config vite.perf.config.js",
     "release": "bun run scripts/release.ts",
+    "verify:release": "bun run scripts/verify-release.ts",
     "bump-version": "bun run scripts/bump-version.ts",
     "version:next": "bun run scripts/calver.ts",
     "tauri:windows:build": "tauri-windows-bundle build --runner bun",
