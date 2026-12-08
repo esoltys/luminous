@@ -251,9 +251,9 @@
               listMenu = { x: e.clientX, y: e.clientY, playlist: pl };
             }}
             {#if mode === "rows"}
-              <PlaylistRowCard playlist={pl} onClick={open} oncontextmenu={openMenu} />
+              <PlaylistRowCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
             {:else}
-              <PlaylistCard playlist={pl} onClick={open} oncontextmenu={openMenu} />
+              <PlaylistCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
             {/if}
           {/each}
         {/snippet}

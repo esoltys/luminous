@@ -22,7 +22,7 @@
     args: {
       options,
       value: "all",
-      onChange: fn(),
+      onchange: fn(),
       ariaLabel: "Fill mode",
       disabled: false,
     },
@@ -35,9 +35,9 @@
 {#snippet template(args: ComponentProps<typeof Tabs>, context: { id: string })}
   <Tabs
     {...args}
-    onChange={(value) => {
+    onchange={(value) => {
       updateArgs(context, { value });
-      args.onChange(value);
+      args.onchange(value);
     }}
   />
 {/snippet}

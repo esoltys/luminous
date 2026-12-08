@@ -10,7 +10,7 @@
     title: "Cards/AutoPlaylistRowCard",
     component: AutoPlaylistRowCard,
     render: template,
-    args: { label: "Favourites", kind: "favourites", trackCount: 128, onClick: fn() },
+    args: { label: "Favourites", kind: "favourites", trackCount: 128, onclick: fn() },
   });
 </script>
 

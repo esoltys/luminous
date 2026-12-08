@@ -11,11 +11,11 @@
     title: "Cards/PlaylistRowCard",
     component: PlaylistRowCard,
     render: template,
-    args: { playlist, onClick: fn() },
+    args: { playlist, onclick: fn() },
   });
 </script>
 
-{#snippet template(args: { playlist: Playlist; onClick: () => void; countLabel?: string })}
+{#snippet template(args: { playlist: Playlist; onclick: () => void; countLabel?: string })}
   <div class="w-96">
     <PlaylistRowCard {...args} />
   </div>

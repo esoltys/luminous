@@ -149,7 +149,7 @@
       <ColorPicker
         choices={COLOR_CHOICES}
         value={selectedColor}
-        onChange={(v) => {
+        onchange={(v) => {
           selectedColor = v;
         }}
       />

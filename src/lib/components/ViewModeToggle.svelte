@@ -10,12 +10,12 @@
 
   interface Props {
     mode: CollectionViewMode;
-    onChange: (mode: CollectionViewMode) => void;
+    onchange: (mode: CollectionViewMode) => void;
     /** Marks the pill as a guided-tour anchor (`data-walkthrough-target`). */
     walkthroughTarget?: string;
   }
 
-  let { mode, onChange, walkthroughTarget }: Props = $props();
+  let { mode, onchange, walkthroughTarget }: Props = $props();
 
   let options = $derived([
     { value: "cards" as const, icon: SquaresFourIcon, ariaLabel: i18n.t("collection.viewCards") },
@@ -26,7 +26,7 @@
 <SegmentedToggle
   {options}
   value={mode}
-  onchange={onChange}
+  {onchange}
   ariaLabel={`${i18n.t("collection.viewCards")} / ${i18n.t("collection.viewRows")}`}
   surface="sidebar"
   {walkthroughTarget}

@@ -896,7 +896,7 @@
               {...populationModeTabProps()}
               value={populationMode}
               disabled={loading || isChangingMode}
-              onChange={handleChangePopulationMode}
+              onchange={handleChangePopulationMode}
             />
           </div>
         {/if}

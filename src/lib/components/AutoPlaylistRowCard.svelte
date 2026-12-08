@@ -34,11 +34,11 @@
     playlistId?: number;
     updated?: number;
     trackCount: number;
-    onClick: () => void;
+    onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
   }
 
-  let { label, kind, selector, playlistId, updated, trackCount, onClick, oncontextmenu }: Props =
+  let { label, kind, selector, playlistId, updated, trackCount, onclick, oncontextmenu }: Props =
     $props();
 
   let displayLabel = $derived.by(() => {
@@ -60,7 +60,7 @@
 </script>
 
 <PlaylistRowShell
-  {onClick}
+  {onclick}
   {oncontextmenu}
   title={displayLabel}
   {subtitleLabel}

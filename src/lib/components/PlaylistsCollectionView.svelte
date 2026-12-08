@@ -477,7 +477,7 @@
               <RefreshCw class="w-4 h-4 {isRefreshingAll ? 'animate-spin' : ''}" />
             {/snippet}
           </IconActionButton>
-          <ViewModeToggle mode={activeViewMode} onChange={setActiveViewMode} />
+          <ViewModeToggle mode={activeViewMode} onchange={setActiveViewMode} />
           <div class="relative">
             {#if navigationStore.playlistsSubTab === "auto"}
               <Select
@@ -563,7 +563,7 @@
                   playlistId={def.playlistId}
                   updated={def.updated}
                   trackCount={def.trackCount}
-                  onClick={() => openAuto(def)}
+                  onclick={() => openAuto(def)}
                   oncontextmenu={(e) => handleAutoContextMenu(e, def)}
                 />
               {:else}
@@ -574,7 +574,7 @@
                   playlistId={def.playlistId}
                   updated={def.updated}
                   trackCount={def.trackCount}
-                  onClick={() => openAuto(def)}
+                  onclick={() => openAuto(def)}
                   oncontextmenu={(e) => handleAutoContextMenu(e, def)}
                 />
               {/if}
@@ -591,14 +591,14 @@
                 {#if activeViewMode === "rows"}
                   <PlaylistRowCard
                     playlist={pl}
-                    onClick={() => openPlaylist(pl)}
+                    onclick={() => openPlaylist(pl)}
                     oncontextmenu={(e) => handlePlaylistContextMenu(e, pl)}
                   />
                 {:else}
                   <PlaylistCard
                     playlist={pl}
                     widthClass="w-full"
-                    onClick={() => openPlaylist(pl)}
+                    onclick={() => openPlaylist(pl)}
                     oncontextmenu={(e) => handlePlaylistContextMenu(e, pl)}
                   />
                 {/if}

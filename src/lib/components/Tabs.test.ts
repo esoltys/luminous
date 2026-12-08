@@ -10,9 +10,9 @@ const options = [
 ];
 
 function setup(props: Partial<{ value: string; disabled: boolean }> = {}) {
-  const onChange = vi.fn();
-  render(Tabs, { options, value: "a", onChange, ariaLabel: "Letters", ...props });
-  return onChange;
+  const onchange = vi.fn();
+  render(Tabs, { options, value: "a", onchange, ariaLabel: "Letters", ...props });
+  return onchange;
 }
 
 describe("Tabs", () => {
@@ -27,10 +27,10 @@ describe("Tabs", () => {
     expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("calls onChange with the clicked option's value", async () => {
-    const onChange = setup();
+  it("calls onchange with the clicked option's value", async () => {
+    const onchange = setup();
     await fireEvent.click(screen.getByRole("tab", { name: "Gamma" }));
-    expect(onChange).toHaveBeenCalledWith("c");
+    expect(onchange).toHaveBeenCalledWith("c");
   });
 
   it("renders the optional title as a tooltip", () => {

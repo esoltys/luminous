@@ -31,16 +31,14 @@
 
   let {
     playlist,
-    onClick,
+    onclick,
     widthClass = "w-full",
     oncontextmenu,
-    onContextMenu,
   }: {
     playlist: Playlist;
-    onClick: () => void;
+    onclick: () => void;
     widthClass?: string;
     oncontextmenu?: (e: MouseEvent) => void;
-    onContextMenu?: (e: MouseEvent) => void;
   } = $props();
 
   const smartTheme = getPlaylistCardTheme("smart");
@@ -142,9 +140,8 @@
 
 <PlaylistCardShell
   {widthClass}
-  {onClick}
+  {onclick}
   {oncontextmenu}
-  {onContextMenu}
   title={cardTitle}
   {subtitleLabel}
   {updatedLabel}
