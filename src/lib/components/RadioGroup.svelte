@@ -3,7 +3,8 @@
   Single-choice radio group supporting native radio lists (`variant="list"`), segmented pill groups
   (`variant="segmented"`), and custom card options via the `option` snippet.
   Owns `role="radiogroup"`, unique `name` generation, `aria-checked`, disabled state, and
-  RTL-aware roving-focus arrow-key navigation.
+  RTL-aware roving-focus arrow-key navigation. When `value` matches no option, all options render
+  unchecked and roving focus starts on the first enabled option.
 -->
 <script lang="ts" module>
   export interface RadioOption<V extends string | number | boolean> {
@@ -12,6 +13,7 @@
     description?: string;
     trailing?: string;
     disabled?: boolean;
+    title?: string;
   }
 </script>
 
@@ -28,6 +30,7 @@
     ariaLabel?: string;
     ariaLabelledby?: string;
     disabled?: boolean;
+    testIdPrefix?: string;
     class?: string;
     /** Custom inner markup for each option button (e.g., rich cards). */
     option?: Snippet<[RadioOption<T>, { selected: boolean; disabled: boolean }]>;
@@ -45,6 +48,7 @@
     ariaLabel,
     ariaLabelledby,
     disabled = false,
+    testIdPrefix,
     class: className = "",
     option,
     optionClass,
@@ -101,12 +105,14 @@
         role="radio"
         aria-checked={isSelected}
         disabled={isDisabled}
+        title={opt.title}
         tabindex={i === focusableIndex ? 0 : -1}
+        data-testid={testIdPrefix ? `${testIdPrefix}-${String(opt.value)}` : undefined}
         onclick={() => select(opt.value)}
         onkeydown={(e) => handleRadioKeydown(e, i)}
-        class="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 {option
-          ? ''
-          : `px-3 py-1 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+        class="{option
+          ? 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent'
+          : `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 px-3 py-1 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               isSelected
                 ? 'bg-brand-accent/20 text-brand-text-primary'
                 : 'text-brand-text-secondary hover:text-brand-text-primary'
@@ -131,6 +137,7 @@
       {@const isSelected = value === opt.value}
       {@const isDisabled = disabled || Boolean(opt.disabled)}
       <label
+        title={opt.title}
         class="flex {opt.description ? 'items-start' : 'items-center'} gap-2 select-none {isDisabled
           ? 'opacity-50 cursor-not-allowed'
           : 'cursor-pointer'}"
@@ -140,6 +147,7 @@
           name={groupName}
           checked={isSelected}
           disabled={isDisabled}
+          data-testid={testIdPrefix ? `${testIdPrefix}-${String(opt.value)}` : undefined}
           onchange={() => select(opt.value)}
           class="w-4 h-4 accent-brand-accent shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 focus-visible:ring-offset-1 focus-visible:ring-offset-brand-main disabled:cursor-not-allowed {opt.description
             ? 'mt-0.5'
