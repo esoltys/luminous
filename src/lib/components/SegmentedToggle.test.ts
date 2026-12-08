@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/svelte";
+import { SquaresFourIcon, RowsIcon } from "phosphor-svelte";
 import SegmentedToggle from "./SegmentedToggle.svelte";
 
 const options = [
@@ -57,5 +58,31 @@ describe("SegmentedToggle", () => {
       ariaLabel: "Letters",
     });
     expect(container.querySelector("span[aria-hidden]")).toBeNull();
+  });
+
+  it("supports icon-only options using ariaLabel as accessible name and default title", async () => {
+    const onchange = vi.fn();
+    const iconOptions = [
+      { value: "cards", icon: SquaresFourIcon, ariaLabel: "Cards" },
+      { value: "rows", icon: RowsIcon, ariaLabel: "Rows", title: "Row layout" },
+    ] as const;
+
+    const { container } = render(SegmentedToggle, {
+      options: iconOptions,
+      value: "cards",
+      onchange,
+      ariaLabel: "View mode",
+      walkthroughTarget: "view-mode",
+    });
+
+    expect(container.querySelector('[data-walkthrough-target="view-mode"]')).toBeInTheDocument();
+    const cardsBtn = screen.getByRole("button", { name: "Cards" });
+    const rowsBtn = screen.getByRole("button", { name: "Rows" });
+    expect(cardsBtn).toHaveAttribute("title", "Cards");
+    expect(rowsBtn).toHaveAttribute("title", "Row layout");
+    expect(cardsBtn.textContent?.trim()).toBe("");
+
+    await fireEvent.click(rowsBtn);
+    expect(onchange).toHaveBeenCalledWith("rows");
   });
 });
