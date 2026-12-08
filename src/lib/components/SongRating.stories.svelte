@@ -29,6 +29,11 @@
       rating: { control: { type: "range", min: -1, max: 5, step: 0.5 } },
       loved: { control: "inline-radio", options: [1, 0, -1] },
     },
+    // Stories mutate the shared reactive prefs.ratingStyle store, so each Docs
+    // story needs its own iframe to avoid overwriting sibling stories on the page.
+    parameters: {
+      docs: { story: { inline: false, height: "72px" } },
+    },
   });
 </script>
 
