@@ -305,11 +305,8 @@
           </div>
 
           <!-- BACK FACE: Immersive Dedicated Album Artwork Screen -->
-          <!-- pb is larger than pt to offset the floating PlayerBar dock (h-20 + bottom-4 inset
-             ≈ 96px) that overlays the bottom of this face, so the content centers within the
-             visible area above the dock rather than the full face height. -->
           <div
-            class="flip-face flip-back overflow-hidden bg-brand-main flex flex-col items-center justify-center pt-8 px-4 xs:px-8 pb-32 select-none {!windowLayoutStore.effectiveImmersiveMode
+            class="flip-face flip-back overflow-hidden bg-brand-main relative select-none {!windowLayoutStore.effectiveImmersiveMode
               ? 'pointer-events-none'
               : 'pointer-events-auto'}"
           >
@@ -331,36 +328,36 @@
               {/key}
             {/if}
 
-            <!-- Center Container: the immersive cover view or visualizer stage. Each owns its
-               own width/height constraints; this wrapper only centers them within
-               .flip-back's outer margins and dock clearance. -->
-            <div
-              class="relative z-10 flex flex-col md:flex-row items-center gap-12 w-full h-full justify-center"
-            >
-              {#if playerStore.currentSong}
-                {#if windowLayoutStore.immersiveView === "visualizer"}
-                  <ImmersiveVisualizer
-                    active={windowLayoutStore.effectiveImmersiveMode &&
-                      windowLayoutStore.immersiveView === "visualizer"}
-                  />
-                {:else}
+            <!-- Immersive Views: visualizers own the full edge-to-edge stage with
+               metadata floating on top, while cover/session-wrap/empty states
+               center inside outer margins and dock clearance (h-20 + bottom-4 ≈ 96px). -->
+            {#if playerStore.currentSong && windowLayoutStore.immersiveView === "visualizer"}
+              <ImmersiveVisualizer
+                active={windowLayoutStore.effectiveImmersiveMode &&
+                  windowLayoutStore.immersiveView === "visualizer"}
+              />
+            {:else}
+              <div
+                class="relative z-10 flex flex-col md:flex-row items-center gap-12 w-full h-full justify-center pt-8 px-4 xs:px-8 pb-32"
+              >
+                {#if playerStore.currentSong}
                   <ImmersiveCover />
+                {:else if playerStore.completedSession}
+                  <!-- Immersive Session Wrap Screen (#1380) -->
+                  <ImmersiveSessionWrap session={playerStore.completedSession} />
+                {:else}
+                  <div class="flex flex-col items-center justify-center text-center">
+                    <Music class="w-16 h-16 text-brand-text-secondary mb-4 animate-pulse" />
+                    <h2 class="text-2xl font-bold text-brand-text-primary">
+                      {i18n.t("playerBar.notPlaying")}
+                    </h2>
+                    <p class="text-sm text-brand-text-secondary mt-1">
+                      {i18n.t("immersive.emptyStateText")}
+                    </p>
+                  </div>
                 {/if}
-              {:else if playerStore.completedSession}
-                <!-- Immersive Session Wrap Screen (#1380) -->
-                <ImmersiveSessionWrap session={playerStore.completedSession} />
-              {:else}
-                <div class="flex flex-col items-center justify-center text-center">
-                  <Music class="w-16 h-16 text-brand-text-secondary mb-4 animate-pulse" />
-                  <h2 class="text-2xl font-bold text-brand-text-primary">
-                    {i18n.t("playerBar.notPlaying")}
-                  </h2>
-                  <p class="text-sm text-brand-text-secondary mt-1">
-                    {i18n.t("immersive.emptyStateText")}
-                  </p>
-                </div>
-              {/if}
-            </div>
+              </div>
+            {/if}
           </div>
         </div>
       </div>

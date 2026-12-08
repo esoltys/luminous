@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
+  import { immersiveDock } from "../stores/immersiveDock.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { salmonRunScore } from "../stores/salmonRunScore.svelte";
   import { visualizerStore } from "../stores/visualizer.svelte";
@@ -22,18 +23,34 @@
   }
 </script>
 
-<!-- Fills the available immersive area without fixed pixel caps so presets scale up to
-     fullscreen; @container queries add breathing room and keep the header legible on large windows. -->
-<div
-  data-testid="immersive-visualizer"
-  class="@container relative z-10 flex flex-col w-full h-full gap-4 @3xl:gap-6 justify-center @3xl:px-6 @6xl:px-12"
->
+<!-- Full-bleed immersive stage: all presets render edge-to-edge without a card
+     background so graphics float over the ambient backdrop, while the song header
+     and floating PlayerBar dock layer on top. -->
+<div data-testid="immersive-visualizer" class="@container relative z-10 w-full h-full">
+  <!-- Visualizer stage: fills the entire window; right-click lists the presets -->
+  <div
+    data-testid="immersive-visualizer-stage"
+    oncontextmenu={openPresetMenu}
+    role="presentation"
+    class="absolute inset-0 z-0 flex items-center justify-center"
+  >
+    <VisualizerCanvas
+      preset={visualizerStore.preset}
+      size="full"
+      {active}
+      testId="immersive-visualizer-canvas"
+      class="w-full h-full block"
+    />
+  </div>
+
   {#if playerStore.currentSong}
-    <!-- Compact Song Context Header: Now playing pill sits above the heading, while the square
-         album artwork spans from the cap-top of the heading to the descender-bottom of the artist line.
-         The leading-none truncated lines carry pb/-mb 0.2em so their overflow clip box reaches below
-         the 1em line box and descenders (g, y, p) are not cut off, without changing the layout. -->
-    <div class="flex items-end gap-4 px-1">
+    <!-- Floating Song Context Header: overlays the top-left of the visualizer stage.
+         The wrapper passes pointer events through to the stage except on the cover button
+         and selectable metadata lines, so right-click preset selection works anywhere else. -->
+    <div
+      data-testid="immersive-visualizer-header"
+      class="relative z-10 pointer-events-none flex items-end gap-4 pt-8 px-4 xs:px-8 @3xl:px-10 @6xl:px-14"
+    >
       <button
         type="button"
         onclick={() => windowLayoutStore.toggleImmersiveMode("cover")}
@@ -41,7 +58,7 @@
         style={detailsHeight > 0
           ? `width: ${detailsHeight}px; height: ${detailsHeight}px;`
           : undefined}
-        class="w-16 h-16 @3xl:w-[4.5rem] @3xl:h-[4.5rem] rounded-xl overflow-hidden border border-brand-border/50 bg-brand-sidebar flex-shrink-0 shadow-md hover:scale-105 active:scale-95 transition-transform duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-accent"
+        class="pointer-events-auto w-16 h-16 @3xl:w-[4.5rem] @3xl:h-[4.5rem] rounded-xl overflow-hidden border border-brand-border/50 bg-brand-sidebar flex-shrink-0 shadow-md hover:scale-105 active:scale-95 transition-transform duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-accent"
       >
         <CoverArt
           songId={playerStore.currentSong.id}
@@ -60,19 +77,19 @@
           class="flex flex-col min-w-0"
         >
           <h1
-            class="text-2xl @3xl:text-3xl @5xl:text-4xl font-heading font-bold text-brand-text-primary leading-none -mt-[0.12em] pb-[0.2em] -mb-[0.2em] tracking-tight truncate select-text"
+            class="pointer-events-auto self-start max-w-full text-2xl @3xl:text-3xl @5xl:text-4xl font-heading font-bold text-brand-text-primary leading-none -mt-[0.12em] pb-[0.2em] -mb-[0.2em] tracking-tight truncate select-text"
           >
             {playerStore.currentSongDisplayTitle}
           </h1>
           {#if playerStore.currentSong.album?.trim()}
             <p
-              class="mt-1.5 text-sm @3xl:text-base @5xl:text-lg text-brand-text-secondary font-semibold leading-tight truncate select-text"
+              class="pointer-events-auto self-start max-w-full mt-1.5 text-sm @3xl:text-base @5xl:text-lg text-brand-text-secondary font-semibold leading-tight truncate select-text"
             >
               {playerStore.currentSong.album}
             </p>
           {/if}
           <p
-            class="{playerStore.currentSong.album?.trim()
+            class="pointer-events-auto self-start max-w-full {playerStore.currentSong.album?.trim()
               ? 'mt-1'
               : 'mt-1.5'} text-xs @3xl:text-sm @5xl:text-base text-brand-text-secondary font-medium leading-none pb-[0.2em] -mb-[0.2em] truncate select-text"
           >
@@ -83,39 +100,28 @@
     </div>
   {/if}
 
-  <!-- Visualizer stage: draws the selected preset; right-click lists the presets -->
-  <div
-    oncontextmenu={openPresetMenu}
-    role="presentation"
-    class="relative flex-1 min-h-[220px] w-full rounded-2xl border border-brand-border/40 bg-brand-sidebar/65 p-4 @3xl:p-6 flex items-center justify-center shadow-[0_25px_50px_-12px_rgba(0,0,0,0.45)]"
-  >
-    <VisualizerCanvas
-      preset={visualizerStore.preset}
-      size="full"
-      {active}
-      testId="immersive-visualizer-canvas"
-      class="w-full h-full block"
-    />
-    {#if visualizerStore.preset.id === "salmon-run"}
+  {#if visualizerStore.preset.id === "salmon-run"}
+    <div
+      data-testid="salmon-run-overlay"
+      class="pointer-events-none absolute left-1/2 -translate-x-1/2 z-10 flex flex-col items-center transition-[bottom] duration-200 ease-out {immersiveDock.isHidden
+        ? 'bottom-6'
+        : 'bottom-28'}"
+    >
+      {#if salmonRunScore.winner}
+        <SalmonRunWinner winner={salmonRunScore.winner} />
+      {/if}
       <div
-        class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center"
+        data-testid="salmon-run-scoreboard"
+        class="rounded-full border border-brand-border/40 bg-brand-sidebar/85 px-3 py-1 text-xs font-medium text-brand-text-secondary tabular-nums shadow-sm backdrop-blur-sm whitespace-nowrap"
       >
-        {#if salmonRunScore.winner}
-          <SalmonRunWinner winner={salmonRunScore.winner} />
-        {/if}
-        <div
-          data-testid="salmon-run-scoreboard"
-          class="rounded-full border border-brand-border/40 bg-brand-sidebar/85 px-3 py-1 text-xs font-medium text-brand-text-secondary tabular-nums shadow-sm backdrop-blur-sm whitespace-nowrap"
-        >
-          {i18n.t(
-            "visualizers.salmonRunScoreboard",
-            { salmon: salmonRunScore.salmon, bears: salmonRunScore.bears },
-            "Salmon {salmon} • Bears {bears}",
-          )}
-        </div>
+        {i18n.t(
+          "visualizers.salmonRunScoreboard",
+          { salmon: salmonRunScore.salmon, bears: salmonRunScore.bears },
+          "Salmon {salmon} • Bears {bears}",
+        )}
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>
 
 {#if presetMenu}
