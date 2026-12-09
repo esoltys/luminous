@@ -988,6 +988,7 @@
   {:else if col.key === "rating"}
     <div class="flex justify-center">
       <SongRating
+        revealOnInteract
         rating={song.rating}
         loved={song.loved}
         onRate={(r) => onRate(song, r)}

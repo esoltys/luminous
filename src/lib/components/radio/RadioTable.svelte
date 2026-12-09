@@ -703,6 +703,7 @@
     <div class="flex items-center justify-center">
       {#if song && onRate}
         <SongRating
+          revealOnInteract
           rating={song.rating}
           loved={song.loved}
           onRate={(r) => onRate(song, r)}

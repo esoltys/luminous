@@ -428,6 +428,7 @@
                   </p>
                   <span class="relative z-10 shrink-0">
                     <SongRating
+                      revealOnInteract
                       rating={getItemRating(item)}
                       loved={getItemLoved(item)}
                       onRate={(r) => rateSong(item, r)}

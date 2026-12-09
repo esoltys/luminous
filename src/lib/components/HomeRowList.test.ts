@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/svelte";
 import HomeRowList from "./HomeRowList.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import type { HomeItem, Song, AlbumItem, Playlist } from "../types";
 
 function makeSong(overrides: Partial<Song> = {}): Song {
@@ -108,6 +109,20 @@ describe("HomeRowList.svelte", () => {
     const control = container.querySelector('[role="group"][aria-label="Rating"]')!;
     expect(control).toHaveClass("opacity-0");
     expect(control.closest(".group")).not.toBeNull();
+  });
+
+  it("keeps unrated song rating controls hidden inside a hover/focus `group`", () => {
+    const prevStyle = prefs.ratingStyle;
+    prefs.ratingStyle = "stars";
+    try {
+      const items: HomeItem[] = [{ type: "song", song: makeSong({ rating: -1 }) }];
+      const { container } = render(HomeRowList, { props: { items, variant: "rank" } });
+      const control = container.querySelector('[role="group"][aria-label="Rating"]')!;
+      expect(control).toHaveClass("opacity-0");
+      expect(control.closest(".group")).not.toBeNull();
+    } finally {
+      prefs.ratingStyle = prevStyle;
+    }
   });
 
   it("omits the year when the album has none", () => {
