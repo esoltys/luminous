@@ -1,3 +1,8 @@
+<!--
+  @component
+  Grid card for a system-generated auto playlist (favourites, recently added, genre, decade,
+  BPM, daypart, etc.), displaying a cover stack, kind icon, localized subtitle, and track count.
+-->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import type { PlaylistItem, Song } from "../types";

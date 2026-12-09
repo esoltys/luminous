@@ -1,3 +1,7 @@
+<!--
+  @component
+  Inline spinning progress indicator paired with a muted status label.
+-->
 <script lang="ts">
   import { CircleNotchIcon as LoaderCircle } from "phosphor-svelte";
 

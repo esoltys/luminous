@@ -1,10 +1,10 @@
+<!--
+  @component
+  Storybook-only panel: the live theme's text colours on bg-main with their contrast ratios,
+  the cover the Luminous theme is reading, and two effects that change under reduced motion.
+  Colours are read back from the page, so the panel shows what ThemeStore actually painted.
+-->
 <script lang="ts">
-  /**
-   * Storybook-only panel: the live theme's text colours on bg-main with their
-   * contrast ratios, the cover the Luminous theme is reading, and two effects
-   * that change under reduced motion. Colours are read back from the page, so
-   * the panel shows what ThemeStore actually painted.
-   */
   import { onMount } from "svelte";
   import { fly } from "../utils/motion";
   import { calculateContrastRatio } from "../utils/colorUtils";

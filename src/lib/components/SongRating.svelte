@@ -1,3 +1,8 @@
+<!--
+  @component
+  Adaptive rating control that renders `StarRating`, `HeartToggle`, or both according to
+  `prefs.ratingStyle` (or always stars when `isAlbum` is `true`, since albums have no love flag).
+-->
 <script lang="ts">
   import { prefs } from "../stores/prefs.svelte";
   import HeartToggle from "./HeartToggle.svelte";

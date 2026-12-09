@@ -29,3 +29,8 @@
 <Story name="HQ" beforeEach={playing({ filetype: "FLAC", samplerate: 44100, bitdepth: 16 })} />
 <Story name="SQ" beforeEach={playing({ filetype: "MP3", bitrate: 320 })} />
 <Story name="LQ" beforeEach={playing({ filetype: "MP3", bitrate: 128 })} />
+<Story
+  name="Static (non-interactive)"
+  args={{ interactive: false }}
+  beforeEach={playing({ filetype: "FLAC", samplerate: 96000, bitdepth: 24 })}
+/>

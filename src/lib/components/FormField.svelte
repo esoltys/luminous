@@ -1,3 +1,7 @@
+<!--
+  @component
+  Labeled form field wrapper with an optional `HelpTip` tooltip icon and `col-span-2` grid support.
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import HelpTip from "./HelpTip.svelte";

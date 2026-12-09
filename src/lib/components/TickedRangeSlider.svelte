@@ -1,8 +1,11 @@
-<!-- Horizontal range slider with accent active fill and aligned numeric ticks.
-     Uses one-way `value` so off-grid backend values (e.g. an imported -3.78 dB preamp) are not
-     snapped on mount by the browser's `step` attribute. It follows the page's direction like a
-     native slider: in a right-to-left locale the minimum is at the right, and the fill
-     (`range-fill`) and the ticks (placed from the inline start) mirror with the thumb. -->
+<!--
+  @component
+  Horizontal range slider with accent active fill and aligned numeric ticks.
+  Uses one-way `value` so off-grid backend values (e.g. an imported -3.78 dB preamp) are not
+  snapped on mount by the browser's `step` attribute. It follows the page's direction like a
+  native slider: in a right-to-left locale the minimum is at the right, and the fill
+  (`range-fill`) and the ticks (placed from the inline start) mirror with the thumb.
+-->
 <script lang="ts">
   interface Props {
     id?: string;
@@ -10,9 +13,11 @@
     max: number;
     step: number | "any";
     value: number;
+    /** Number of intervals between `min` and `max` (renders `tickCount + 1` tick marks). */
     tickCount: number;
     oninput?: (value: number) => void;
     onchange?: (value: number) => void;
+    /** Formats each tick value into a display label. Defaults to `String(val)`. */
     formatTick?: (val: number) => string;
     tickRowClass?: string;
     tickBarClass?: string;

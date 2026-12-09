@@ -1,3 +1,8 @@
+<!--
+  @component
+  Small corner badge pill overlaid at the top-end of a card (e.g. PlaylistCard's Smart and File badges).
+  Positions itself relative to the nearest positioned ancestor.
+-->
 <script lang="ts">
   import type { Component } from "svelte";
 

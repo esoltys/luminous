@@ -1,3 +1,19 @@
+<!--
+  @component
+  Audio quality tier badge for the currently playing track (`Hi-Res`, `HQ`, `SQ`, `LQ`).
+
+  Unlike a generic status pill/chip, it accepts no label or colour props and renders nothing
+  when no song is loaded. Instead, it reads `playerStore.audioPipeline?.quality_tier` (falling
+  back to `playerStore.currentSong`'s format, sample rate, bit depth, and bitrate):
+  - **Hi-Res**: lossless (`flac`, `alac`, `wav`, `wave`, `aiff`, `aif`, `dsf`, `dff`) above 48 kHz or 16-bit (solid accent fill)
+  - **HQ**: standard lossless (tinted accent)
+  - **SQ**: lossy at 256 kbps or higher (neutral chip, semibold)
+  - **LQ**: lossy below 256 kbps (neutral chip, medium)
+
+  When `interactive` is `true` (default), clicking the badge opens `AudioPipelinePopover`
+  anchored to it to inspect the live signal path. When `false`, it renders a static `<span>`
+  with the tier's description as a `title` tooltip.
+-->
 <script lang="ts">
   import { playerStore } from "../stores/player.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -6,6 +22,7 @@
 
   interface Props {
     class?: string;
+    /** When true (default), renders a button that opens `AudioPipelinePopover` on click; when false, renders a static `<span>` with a tier tooltip. */
     interactive?: boolean;
   }
 

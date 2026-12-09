@@ -1,3 +1,9 @@
+<!--
+  @component
+  Storefront and selector card for a downloadable add-on theme. Adaptive overlays preview the
+  user's active theme palette; fixed themes preview their own palette. Once owned, clicking
+  anywhere on the card selects or toggles the theme.
+-->
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";

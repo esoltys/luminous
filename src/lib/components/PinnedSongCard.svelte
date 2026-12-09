@@ -1,3 +1,8 @@
+<!--
+  @component
+  Grid card for a pinned song on Home, displaying square cover art, track title, and artist
+  with plain/framed card appearance support.
+-->
 <script lang="ts">
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";

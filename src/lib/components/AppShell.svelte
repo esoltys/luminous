@@ -1,3 +1,9 @@
+<!--
+  @component
+  Top-level application shell framing the sidebar, top navigation, main route content,
+  collapsible right panel, bottom player dock (or miniplayer/immersive modes), and global
+  overlays (tag editor, welcome/walkthrough, update modal, keyboard shortcuts, and toasts).
+-->
 <script lang="ts">
   import type { Snippet } from "svelte";
   import TopNavigation from "./TopNavigation.svelte";
