@@ -523,7 +523,7 @@
 
           {#if prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading)}
             <CardSection
-              title={i18n.t("discover.homeTitle", {}, "Discover Artists")}
+              title={i18n.t("discover.title", {}, "Discover Artists")}
               viewMode={discoverViewMode}
               onViewModeChange={(mode) => {
                 discoverViewMode = mode;

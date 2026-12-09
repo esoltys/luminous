@@ -3667,8 +3667,7 @@ export const it = {
     next: "Visualizzatore successivo: {name}",
   },
   discover: {
-    homeTitle: "Scopri artisti",
-    similarTitle: "Simili fuori dalla libreria",
+    title: "Scopri artisti",
     becauseOne: "Perché ti piace {artist}",
     becauseMany: "Perché ti piacciono {artists} e {last}",
     moreLikeThis: "Più simili a questo",

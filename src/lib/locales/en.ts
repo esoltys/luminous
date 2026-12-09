@@ -3587,8 +3587,7 @@ export const en = {
     next: "Next visualizer: {name}",
   },
   discover: {
-    homeTitle: "Discover Artists",
-    similarTitle: "Similar Outside Library",
+    title: "Discover Artists",
     becauseOne: "Because you like {artist}",
     becauseMany: "Because you like {artists} and {last}",
     moreLikeThis: "More like this",

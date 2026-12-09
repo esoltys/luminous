@@ -3688,8 +3688,7 @@ export const de = {
     next: "Nächste Visualisierung: {name}",
   },
   discover: {
-    homeTitle: "Künstler entdecken",
-    similarTitle: "Ähnliche außerhalb der Mediathek",
+    title: "Künstler entdecken",
     becauseOne: "Weil dir {artist} gefällt",
     becauseMany: "Weil dir {artists} und {last} gefallen",
     moreLikeThis: "Mehr davon",

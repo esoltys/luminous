@@ -3878,8 +3878,7 @@ export const uk = {
     next: "Наступний візуалізатор: {name}",
   },
   discover: {
-    homeTitle: "Відкрити виконавців",
-    similarTitle: "Схожі поза медіатекою",
+    title: "Відкрити виконавців",
     becauseOne: "Тому що вам подобається {artist}",
     becauseMany: "Тому що вам подобаються {artists} та {last}",
     moreLikeThis: "Більше подібного",

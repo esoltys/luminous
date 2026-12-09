@@ -3372,8 +3372,7 @@ export const zhHans = {
     next: "下一个可视化效果：{name}",
   },
   discover: {
-    homeTitle: "发现艺术家",
-    similarTitle: "媒体库外相似艺术家",
+    title: "发现艺术家",
     becauseOne: "因为您喜欢 {artist}",
     becauseMany: "因为您喜欢 {artists} 和 {last}",
     moreLikeThis: "更多类似推荐",
