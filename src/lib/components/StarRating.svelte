@@ -2,6 +2,8 @@
   @component
   Half-star rating control (`0.5`–`5.0` in `0.5` steps, or `-1` unrated) with RTL-aware
   hit regions, optional read-only display when `onRate` is omitted, and hover/focus reveal.
+  The clear ("none") button stays in the DOM for accessibility but only appears on hover or
+  focus-within when a rating is set (`rating > 0`).
 -->
 <script lang="ts">
   import { StarIcon as Star, ProhibitIcon as CircleSlash } from "phosphor-svelte";
@@ -64,10 +66,16 @@
   function fillFraction(star: number): number {
     return Math.max(0, Math.min(1, shown - (star - 1)));
   }
+
+  const clearButtonClass = $derived(
+    rating > 0
+      ? "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-hover/rating:opacity-100 group-hover/rating:pointer-events-auto group-focus-within/rating:opacity-100 group-focus-within/rating:pointer-events-auto"
+      : "opacity-0 pointer-events-none",
+  );
 </script>
 
 <div
-  class="flex items-center transition-opacity {awaitingReveal
+  class="group/rating flex items-center transition-opacity {awaitingReveal
     ? 'opacity-0 pointer-events-none group-hover:opacity-40 group-hover:pointer-events-auto group-focus-within:opacity-40 group-focus-within:pointer-events-auto focus-within:opacity-40 focus-within:pointer-events-auto'
     : rating <= 0 && !hoverValue
       ? 'opacity-40'
@@ -81,7 +89,7 @@
       type="button"
       disabled={rating <= 0}
       onclick={handleClear}
-      class="{hitClass} text-brand-text-primary hover:text-brand-text-primary transition-colors disabled:cursor-default disabled:pointer-events-none"
+      class="{hitClass} text-brand-text-primary transition-opacity disabled:cursor-default disabled:pointer-events-none {clearButtonClass}"
       title={i18n.t("rating.clearTooltip")}
       aria-label={i18n.t("rating.clearTooltip")}
     >

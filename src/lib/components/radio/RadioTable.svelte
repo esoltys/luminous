@@ -46,7 +46,7 @@
   import { radioStore } from "../../stores/radio.svelte";
   import { resolveArtUrl } from "../../types";
   import { isArtTooLowResolution } from "../../utils/covers";
-  import { columnResize } from "../../utils/columnResize";
+  import { columnResize, RATING_COLUMN_WIDTH } from "../../utils/columnResize";
   import { formatDateAdded } from "../../utils/date";
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
   import {
@@ -450,8 +450,7 @@
       const saved = cw[col.key];
       let defWidth = col.defaultWidth;
       if (col.key === "rating") {
-        if (prefs.ratingStyle === "both") defWidth = "124px";
-        else if (prefs.ratingStyle === "heart") defWidth = "56px";
+        defWidth = RATING_COLUMN_WIDTH[prefs.ratingStyle];
       }
       cols.push(saved !== undefined ? `${saved}px` : defWidth);
     }
@@ -703,6 +702,7 @@
     <div class="flex items-center justify-center">
       {#if song && onRate}
         <SongRating
+          revealOnInteract
           rating={song.rating}
           loved={song.loved}
           onRate={(r) => onRate(song, r)}

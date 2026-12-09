@@ -40,7 +40,27 @@ describe("StarRating", () => {
 
   it("disables the clear button when already unrated", () => {
     const { getByLabelText } = render(StarRating, { rating: -1, onRate: vi.fn() });
-    expect(getByLabelText("Clear rating")).toBeDisabled();
+    const clear = getByLabelText("Clear rating");
+    expect(clear).toBeDisabled();
+    expect(clear).toHaveClass("opacity-0", "pointer-events-none");
+    expect(clear).not.toHaveClass("group-hover:opacity-100");
+  });
+
+  it("hides the clear button at rest when rated and reveals it on hover or focus", () => {
+    const { getByLabelText } = render(StarRating, { rating: 3, onRate: vi.fn() });
+    const clear = getByLabelText("Clear rating");
+    expect(clear).toHaveClass(
+      "opacity-0",
+      "pointer-events-none",
+      "group-hover:opacity-100",
+      "group-hover:pointer-events-auto",
+      "group-focus-within:opacity-100",
+      "group-focus-within:pointer-events-auto",
+      "group-hover/rating:opacity-100",
+      "group-hover/rating:pointer-events-auto",
+      "group-focus-within/rating:opacity-100",
+      "group-focus-within/rating:pointer-events-auto",
+    );
   });
 
   it("is inert without an onRate handler", async () => {

@@ -215,6 +215,7 @@
               <span class="relative z-10 shrink-0">
                 {#if item.type === "song"}
                   <SongRating
+                    revealOnInteract
                     rating={item.song.rating}
                     loved={item.song.loved}
                     onRate={(r) => rateSong(item.song, r)}
