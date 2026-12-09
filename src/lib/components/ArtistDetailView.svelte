@@ -69,6 +69,7 @@
   import { getArtistAlbums, classifyRelease } from "../utils/artist";
   import {
     getArtistCoverStack,
+    HEADER_MOSAIC_COVERS,
     resolveArtistPortraitUrl,
     resolveArtistLogoUrl,
     resolveArtistBackgroundUrl,
@@ -481,7 +482,7 @@
   let albums = $derived(getArtistAlbums(collectionStore.albums, artistName));
   // Artists with no proper album releases (loose singles only) have nothing
   // in `albums` to draw covers from — fall back to the songs' own art.
-  let headerCovers = $derived(getArtistCoverStack(albums, songs, 16));
+  let headerCovers = $derived(getArtistCoverStack(albums, songs, HEADER_MOSAIC_COVERS));
 
   $effect(() => {
     const requested = artistName;
@@ -840,7 +841,7 @@
               sizeClass="h-36"
               fit
               align="end"
-              maxCovers={16}
+              maxCovers={HEADER_MOSAIC_COVERS}
               bind:spareWidth={mosaicSpareWidth}
             />
           {/if}

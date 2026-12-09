@@ -222,6 +222,9 @@ function sampleRandomItems<T>(items: readonly T[], count: number, seed: number):
   return out;
 }
 
+/** Maximum number of quarter/mosaic covers requested by detail view headers (`fit` mode). */
+export const HEADER_MOSAIC_COVERS = 16;
+
 /** Picks up to `max` visually-distinct covers (deduped by art source, falling back to distinct albums/songs by id) from a song list in randomized order, for CoverStack and CoverMosaic. */
 export function songsToCoverStack(
   songs: CoverSource[],

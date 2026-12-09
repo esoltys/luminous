@@ -16,7 +16,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { songsToCoverStack } from "../utils/covers";
+  import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import { formatHoursMinutes } from "../utils/formatters";
   import { compareSongs } from "../utils/songSort";
   import { matchesSongSearch } from "../utils/songSearch";
@@ -62,7 +62,7 @@
   let isDailyMix = $derived(summary?.kind.type === "daily");
   let isSearching = $derived(collectionStore.searchQuery.trim().length > 0);
   let canReorder = $derived(isDailyMix && !isSearching && sortField === "default" && sortAsc);
-  let coverStack = $derived(songsToCoverStack(songs));
+  let coverStack = $derived(songsToCoverStack(songs, HEADER_MOSAIC_COVERS));
 
   let totalDurationLabel = $derived.by(() => {
     const totalNs = songs.reduce((acc, s) => acc + (s.length_nanosec || 0), 0);
@@ -358,8 +358,14 @@
       </div>
 
       {#if coverStack.length > 0}
-        <div class="hidden @xl:flex h-40 shrink-0">
-          <CoverMosaic covers={coverStack} />
+        <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
+          <CoverMosaic
+            covers={coverStack}
+            sizeClass="h-36"
+            fit
+            align="end"
+            maxCovers={HEADER_MOSAIC_COVERS}
+          />
         </div>
       {/if}
     </div>

@@ -703,11 +703,11 @@ describe("PlaylistView.svelte", () => {
     expect(metadataRow).not.toBeNull();
     expect(metadataRow?.firstElementChild).toBe(songsText);
 
-    // Cover mosaic container should be positioned at top-right (not bottom-right / self-stretch)
-    const coverStackContainer = document.querySelector(".shrink-0.shadow-xl");
-    expect(coverStackContainer).not.toBeNull();
-    expect(coverStackContainer).toHaveClass("items-start");
-    expect(coverStackContainer).not.toHaveClass("self-stretch");
+    // Cover mosaic should expand to fill spare header width, end-aligned at h-36 (#2753)
+    const mosaic = document.querySelector(".h-36.flex-1.justify-end");
+    expect(mosaic).not.toBeNull();
+    expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
+    expect(mosaic?.parentElement).not.toHaveClass("self-stretch");
   });
 
   it.each(["History", "Favourites", "Recently Added"])(
