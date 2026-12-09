@@ -1,14 +1,31 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import Toggle from "./Toggle.svelte";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   const { Story } = defineMeta({
     title: "Primitives/Toggle",
     component: Toggle,
+    render: template,
     args: { checked: true, onchange: fn(), label: "Crossfade between tracks", disabled: false },
   });
 </script>
+
+{#snippet template(args: ComponentProps<typeof Toggle>, context: { id: string })}
+  <ControlledStory {args} {context}>
+    {#snippet children(s, set)}
+      <Toggle
+        {...s}
+        onchange={(checked) => {
+          set({ checked });
+          s.onchange(checked);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
+{/snippet}
 
 <Story name="On" />
 <Story name="Off" args={{ checked: false }} />

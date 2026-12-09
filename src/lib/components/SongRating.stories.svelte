@@ -4,7 +4,7 @@
   import type { ComponentProps } from "svelte";
   import SongRating from "./SongRating.svelte";
   import { prefs } from "../stores/prefs.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // The rating control in song and album rows. Songs follow the user's rating
   // style setting (heart, stars or both); albums always show stars, since they
@@ -38,17 +38,21 @@
 </script>
 
 {#snippet template(args: ComponentProps<typeof SongRating>, context: { id: string })}
-  <SongRating
-    {...args}
-    onRate={(rating) => {
-      updateArgs(context, { rating });
-      args.onRate?.(rating);
-    }}
-    onSetLoved={(loved) => {
-      updateArgs(context, { loved });
-      args.onSetLoved?.(loved);
-    }}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(s, set)}
+      <SongRating
+        {...s}
+        onRate={(rating) => {
+          set({ rating });
+          s.onRate?.(rating);
+        }}
+        onSetLoved={(loved) => {
+          set({ loved });
+          s.onSetLoved?.(loved);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="Heart style" beforeEach={ratingStyle("heart")} {template} />

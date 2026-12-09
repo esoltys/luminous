@@ -3,7 +3,7 @@
   import { fn } from "storybook/test";
   import Tabs from "./Tabs.svelte";
   import type { ComponentProps } from "svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // A pill-shaped tab row with a sliding accent indicator. The parent owns the
   // selected value, so a click writes it back to the story's args (and the
@@ -33,13 +33,17 @@
 </script>
 
 {#snippet template(args: ComponentProps<typeof Tabs>, context: { id: string })}
-  <Tabs
-    {...args}
-    onchange={(value) => {
-      updateArgs(context, { value });
-      args.onchange(value);
-    }}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(s, set)}
+      <Tabs
+        {...s}
+        onchange={(value) => {
+          set({ value });
+          s.onchange(value);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="First selected" {template} />

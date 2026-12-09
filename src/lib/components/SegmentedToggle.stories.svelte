@@ -2,12 +2,13 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import { SquaresFourIcon, RowsIcon } from "phosphor-svelte";
+  import type { ComponentProps } from "svelte";
   import SegmentedToggle from "./SegmentedToggle.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // A two-option switch, as used for the loudness mode (Track / Album) beside
-  // the loudness dials. The parent owns the value, so a click writes it back to
-  // the story's args. The "Three options" and "Small" stories below pass their own options.
+  // the loudness dials. The "Three options", "Small", and "Icon only" stories
+  // override `options` (and `size` / `class`) via their own args.
   const options = [
     { value: "track", label: "Track" },
     { value: "album", label: "Album" },
@@ -21,81 +22,51 @@
     { value: "cards", icon: SquaresFourIcon, ariaLabel: "Card view" },
     { value: "rows", icon: RowsIcon, ariaLabel: "Row view" },
   ] as const;
-  type Range = (typeof ranges)[number]["value"];
-  type Mode = (typeof options)[number]["value"];
-  type IconMode = (typeof iconOptions)[number]["value"];
 
   const { Story } = defineMeta({
     title: "Primitives/SegmentedToggle",
     component: SegmentedToggle,
-    args: { options, value: "track", ariaLabel: "Loudness mode", onchange: fn(), disabled: false },
+    args: {
+      options,
+      value: "track",
+      ariaLabel: "Loudness mode",
+      onchange: fn(),
+      disabled: false,
+      class: "w-[200px]",
+    },
     argTypes: { value: { control: "inline-radio", options: ["track", "album"] } },
   });
 </script>
 
-{#snippet template(
-  args: {
-    // Storybook types the args from the `argTypes` options, which are plain strings.
-    value: string;
-    ariaLabel: string;
-    onchange: (value: Mode) => void;
-    disabled?: boolean;
-  },
-  context: { id: string },
-)}
-  <SegmentedToggle
-    {options}
-    value={args.value as Mode}
-    onchange={(v) => {
-      updateArgs(context, { value: v });
-      args.onchange(v);
-    }}
-    ariaLabel={args.ariaLabel}
-    disabled={args.disabled}
-    class="w-[200px]"
-  />
+{#snippet template(args: ComponentProps<typeof SegmentedToggle<string>>, context: { id: string })}
+  <ControlledStory {args} {context}>
+    {#snippet children(s, set)}
+      <SegmentedToggle
+        {...s}
+        onchange={(v) => {
+          set({ value: v });
+          s.onchange(v);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="First option" {template} />
 <Story name="Second option" args={{ value: "album" }} {template} />
-<Story name="Three options" args={{ value: "week", ariaLabel: "Range" }}>
-  {#snippet template(args, context)}
-    <SegmentedToggle
-      options={ranges}
-      value={args.value as Range}
-      onchange={(v) => {
-        updateArgs(context, { value: v });
-        args.onchange(v);
-      }}
-      ariaLabel={args.ariaLabel}
-    />
-  {/snippet}
-</Story>
-<Story name="Small" args={{ value: "week", ariaLabel: "Range" }}>
-  {#snippet template(args, context)}
-    <SegmentedToggle
-      size="sm"
-      options={ranges}
-      value={args.value as Range}
-      onchange={(v) => {
-        updateArgs(context, { value: v });
-        args.onchange(v);
-      }}
-      ariaLabel={args.ariaLabel}
-    />
-  {/snippet}
-</Story>
+<Story
+  name="Three options"
+  args={{ options: ranges, value: "week", ariaLabel: "Range", class: "" }}
+  {template}
+/>
+<Story
+  name="Small"
+  args={{ size: "sm", options: ranges, value: "week", ariaLabel: "Range", class: "" }}
+  {template}
+/>
 <Story name="Disabled" args={{ disabled: true }} {template} />
-<Story name="Icon only" args={{ value: "cards", ariaLabel: "View mode" }}>
-  {#snippet template(args, context)}
-    <SegmentedToggle
-      options={iconOptions}
-      value={args.value as IconMode}
-      onchange={(v) => {
-        updateArgs(context, { value: v });
-        args.onchange(v);
-      }}
-      ariaLabel={args.ariaLabel}
-    />
-  {/snippet}
-</Story>
+<Story
+  name="Icon only"
+  args={{ options: iconOptions, value: "cards", ariaLabel: "View mode", class: "" }}
+  {template}
+/>
