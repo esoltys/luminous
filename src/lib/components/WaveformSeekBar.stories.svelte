@@ -8,13 +8,13 @@
   // with playback events. With no backend, each story sets the store directly and puts it back
   // when the story is left. It is a keyboard-operable slider: Arrow keys seek 5 s, Page Up /
   // Page Down 10 s, Home / End jump to the ends.
-  function setPlayer(canSeek: boolean) {
+  function setPlayer(live: boolean) {
     const { currentSong, state, positionNanosec } = playerStore;
     const previous = { currentSong, state, positionNanosec, canSeek: playerStore.canSeek };
-    playerStore.currentSong = song;
-    playerStore.state = "paused";
+    playerStore.currentSong = live ? { ...song, isLive: true, duration: 0 } : song;
+    playerStore.state = live ? "playing" : "paused";
     playerStore.positionNanosec = 58_000_000_000;
-    playerStore.canSeek = canSeek;
+    playerStore.canSeek = !live;
     return () => {
       Object.assign(playerStore, previous);
     };
@@ -46,6 +46,7 @@
   </div>
 {/snippet}
 
-<Story name="Seekable" beforeEach={() => setPlayer(true)} />
-<!-- A track the backend can't seek: still announces the position, but is out of the tab order. -->
-<Story name="Not seekable" beforeEach={() => setPlayer(false)} />
+<Story name="Seekable" beforeEach={() => setPlayer(false)} />
+<!-- A live radio stream the backend can't seek: shows the live-stream bar,
+     still announces elapsed position, and stays out of the tab order. -->
+<Story name="Live stream (not seekable)" beforeEach={() => setPlayer(true)} />
