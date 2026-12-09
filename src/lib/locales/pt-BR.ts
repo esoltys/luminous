@@ -21,7 +21,7 @@ export const ptBR = {
     scanningPhaseLabel: "Fase: {phase}",
     musicbrainzLogin: "Entrar no MusicBrainz",
     musicbrainzProfile: "Perfil do MusicBrainz",
-    connectIntegrations: "Conectar…",
+    connectIntegrations: "Conectar",
     connected: "Conectado",
     scrobblingPaused: "Scrobbling pausado",
     pinned: "Fixados",

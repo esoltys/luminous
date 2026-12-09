@@ -21,7 +21,7 @@ export const zhHans = {
     scanningPhaseLabel: "阶段：{phase}",
     musicbrainzLogin: "登录 MusicBrainz",
     musicbrainzProfile: "MusicBrainz 个人资料",
-    connectIntegrations: "连接…",
+    connectIntegrations: "连接",
     connected: "已连接",
     scrobblingPaused: "已暂停 Scrobble",
     pinned: "已固定",

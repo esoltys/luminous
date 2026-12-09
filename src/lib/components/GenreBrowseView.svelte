@@ -172,18 +172,18 @@
             showNewGroupDialog = true;
           }}
           variant="primary"
-          title={i18n.t("songTags.newArtistGroup", {}, "New Group")}
+          title={i18n.t("songTags.newArtistGroup", {}, "New Group…")}
         >
           <Plus class="w-4 h-4" />
-          <span>{i18n.t("songTags.newArtistGroup", {}, "New Group")}</span>
+          <span>{i18n.t("songTags.newArtistGroup", {}, "New Group…")}</span>
         </Button>
       {/if}
       <Button
         onclick={() => tagsStore.openAliasDialog()}
         variant="secondary"
-        title={i18n.t("songTags.manageAliases", {}, "Manage Aliases")}
+        title={i18n.t("songTags.manageAliases", {}, "Manage Aliases…")}
       >
-        <span>{i18n.t("songTags.manageAliases", {}, "Manage Aliases")}</span>
+        <span>{i18n.t("songTags.manageAliases", {}, "Manage Aliases…")}</span>
       </Button>
     {/snippet}
   </CollectionHeader>
@@ -204,7 +204,7 @@
               {i18n.plural("songTags.duplicatesBanner", tagsStore.artistTagDuplicates.length)}
             </span>
             <Button variant="secondary" size="sm" onclick={() => (showDuplicatesDialog = true)}>
-              {i18n.t("songTags.duplicatesReview", {}, "Review")}
+              {i18n.t("songTags.duplicatesReview", {}, "Review…")}
             </Button>
           </div>
         {/if}

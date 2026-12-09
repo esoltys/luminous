@@ -21,7 +21,7 @@ export const hi = {
     scanningPhaseLabel: "चरण: {phase}",
     musicbrainzLogin: "MusicBrainz में लॉग इन करें",
     musicbrainzProfile: "MusicBrainz प्रोफ़ाइल",
-    connectIntegrations: "कनेक्ट करें…",
+    connectIntegrations: "कनेक्ट करें",
     connected: "कनेक्टेड",
     scrobblingPaused: "स्क्रॉबलिंग रुकी हुई है",
     pinned: "पिन किए गए",

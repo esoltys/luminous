@@ -537,14 +537,14 @@
           class="flex items-center gap-3 transition-colors duration-150 text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover {sidebarTopItemLayoutClass(
             layoutCollapsed,
           )}"
-          title={i18n.t("sidebar.connectIntegrations", {}, "Connect…")}
+          title={i18n.t("sidebar.connectIntegrations", {}, "Connect")}
         >
           <div class="shrink-0 flex items-center justify-center {layoutCollapsed ? '' : 'w-7 h-7'}">
             <LightningSlash class="{layoutCollapsed ? 'w-5 h-5' : 'w-4 h-4'} shrink-0" />
           </div>
           {#if !layoutCollapsed}
             <span class="truncate text-start flex-1 min-w-0">
-              {i18n.t("sidebar.connectIntegrations", {}, "Connect…")}
+              {i18n.t("sidebar.connectIntegrations", {}, "Connect")}
             </span>
           {/if}
         </button>

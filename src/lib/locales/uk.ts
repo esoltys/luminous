@@ -21,7 +21,7 @@ export const uk = {
     scanningPhaseLabel: "Етап: {phase}",
     musicbrainzLogin: "Увійти в MusicBrainz",
     musicbrainzProfile: "Профіль MusicBrainz",
-    connectIntegrations: "Підключити…",
+    connectIntegrations: "Підключити",
     connected: "Підключено",
     scrobblingPaused: "Скроблінг призупинено",
     pinned: "Закріплені",

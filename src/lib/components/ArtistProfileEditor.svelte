@@ -220,7 +220,7 @@
             {#snippet icon()}
               <Pencil class="w-3 h-3" />
             {/snippet}
-            <span>{i18n.t("artistProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
+            <span>{i18n.t("artistProfileEditor.editMarkdownBtn", {}, "Edit Markdown…")}</span>
           </LinkButton>
         </div>
         <Textarea

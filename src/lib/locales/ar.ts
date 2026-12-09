@@ -21,7 +21,7 @@ export const ar = {
     scanningPhaseLabel: "المرحلة: {phase}",
     musicbrainzLogin: "تسجيل الدخول إلى MusicBrainz",
     musicbrainzProfile: "ملف MusicBrainz",
-    connectIntegrations: "ربط…",
+    connectIntegrations: "ربط",
     connected: "متصل",
     scrobblingPaused: "تسجيل الاستماع متوقف مؤقتًا",
     pinned: "مثبّت",

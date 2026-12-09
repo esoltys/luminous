@@ -21,7 +21,7 @@ export const en = {
     scanningPhaseLabel: "Phase: {phase}",
     musicbrainzLogin: "Log In to MusicBrainz",
     musicbrainzProfile: "MusicBrainz Profile",
-    connectIntegrations: "Connect…",
+    connectIntegrations: "Connect",
     connected: "Connected",
     scrobblingPaused: "Scrobbling paused",
     pinned: "Pinned",
