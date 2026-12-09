@@ -22,6 +22,11 @@
     title: "Primitives/QualityBadge",
     component: QualityBadge,
     args: { interactive: true },
+    // Stories mutate the shared reactive playerStore.currentSong, so each Docs
+    // story needs its own iframe to avoid overwriting sibling stories on the page.
+    parameters: {
+      docs: { story: { inline: false, height: "80px" } },
+    },
   });
 </script>
 

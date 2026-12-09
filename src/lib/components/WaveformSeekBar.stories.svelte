@@ -31,7 +31,12 @@
     title: "Navigation/WaveformSeekBar",
     component: WaveformSeekBar,
     render: template,
-    parameters: { ipc: { get_waveform_data: waveform } },
+    // Stories mutate the shared reactive playerStore and set parameters.ipc, so
+    // each Docs story needs its own iframe.
+    parameters: {
+      ipc: { get_waveform_data: waveform },
+      docs: { story: { inline: false, height: "100px" } },
+    },
   });
 </script>
 
