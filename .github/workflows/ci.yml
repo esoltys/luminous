@@ -112,9 +112,15 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: bunx playwright install --with-deps chromium
 
+      # Retry once so a transient Playwright worker-connection timeout
+      # ("Cannot connect to the server in 60 seconds") doesn't fail the PR.
       - name: Accessibility checks (axe)
         if: steps.scope.outputs.run == 'true'
-        run: bun run test:a11y
+        uses: Wandalen/wretry.action@e68c23e6309f2871ca8ae4763e7629b9c258e1ea # v3.8.0
+        with:
+          command: bun run test:a11y
+          attempt_limit: 2
+          attempt_delay: 5000
 
   backend_test:
     name: Backend Tests

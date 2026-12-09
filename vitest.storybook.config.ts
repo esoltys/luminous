@@ -33,6 +33,8 @@ export default defineConfig(async (env) => {
       // all-themes run opens a browser session per project per CPU and the
       // later ones time out connecting.
       maxWorkers: 4,
+      // Retry transient headless-Chromium/theme-timing flakes once in CI.
+      retry: process.env.CI ? 1 : 0,
       projects: appearances.map((appearance) => ({
         extends: true as const,
         plugins: [
