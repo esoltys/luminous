@@ -1,8 +1,16 @@
 import type { VisibleColumns } from "../stores/collection.svelte";
+import type { RatingStyle } from "../stores/prefs.svelte";
 import { inlineResizeDelta, isElementRtl } from "./rtl";
 
 /** Minimum column width in pixels — users can intentionally squeeze columns very small. */
 const MIN_WIDTH_PX = 40;
+
+/** Default rating-column width per style, sized to `SongRating`'s 24px hit targets. */
+export const RATING_COLUMN_WIDTH: Record<RatingStyle, string> = {
+  heart: "56px",
+  stars: "152px",
+  both: "184px",
+};
 
 /** Singleton style injection so the CSS is added only once per page load. */
 let styleInjected = false;

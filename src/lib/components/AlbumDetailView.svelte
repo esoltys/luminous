@@ -457,7 +457,6 @@
     bitdepth: "65px",
     channels: "70px",
     filesize: "75px",
-    rating: "152px",
     playcount: "70px",
     skipcount: "70px",
     lastplayed: "90px",

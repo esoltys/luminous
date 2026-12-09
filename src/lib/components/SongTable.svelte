@@ -46,7 +46,7 @@
   import { formatTrackNumber } from "../utils/artist";
   import { parseMultiValue } from "../utils/multiValue";
   import { SONG_COLUMN_GROUPS, SONG_TABLE_COLUMNS } from "../utils/songColumns";
-  import { columnResize } from "../utils/columnResize";
+  import { columnResize, RATING_COLUMN_WIDTH } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
   import type { VisibleColumns } from "../stores/collection.svelte";
   import SortableHeader from "./SortableHeader.svelte";
@@ -558,13 +558,7 @@
       const saved = cw[key];
       let defWidth = colDefaults[key] ?? "80px";
       if (key === "rating") {
-        if (prefs.ratingStyle === "both") {
-          defWidth = "184px";
-        } else if (prefs.ratingStyle === "heart") {
-          defWidth = "56px";
-        } else {
-          defWidth = colDefaults["rating"] ?? "152px";
-        }
+        defWidth = RATING_COLUMN_WIDTH[prefs.ratingStyle];
       }
       cols.push(saved !== undefined ? `${saved}px` : defWidth);
     }

@@ -1,5 +1,6 @@
 import type { ColumnGroup } from "../components/ColumnSelector.svelte";
 import type { PlaylistItem, RadioDirectoryStation, Song } from "../types";
+import { RATING_COLUMN_WIDTH } from "./columnResize";
 
 export type PopularityTier = "veryHigh" | "high" | "average" | "low" | "veryLow";
 
@@ -288,7 +289,7 @@ const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
     key: "rating",
     sortField: "rating",
     label: "collection.columnRating",
-    defaultWidth: "152px",
+    defaultWidth: RATING_COLUMN_WIDTH.stars,
     group: "luminous",
     playlistOnly: true,
     align: "center",
