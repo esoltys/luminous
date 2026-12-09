@@ -701,18 +701,11 @@ describe("SongTable.svelte — keyboard model (#2642)", () => {
 });
 
 describe("SongTable.svelte — artist link routing (#2756)", () => {
-  it("displays track artist but links to album_artist when album_artist is set", async () => {
-    const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
-    const song: Song = {
-      ...baseSong,
-      id: 201,
-      artist: "Tricky & Mitch Sanders",
-      album_artist: "Tricky",
-    };
-
-    const { getByRole } = render(SongTable, {
+  function renderSong(overrides: Partial<Song>) {
+    const song: Song = { ...baseSong, ...overrides };
+    return render(SongTable, {
       props: {
-        rows: [{ key: "201", song }],
+        rows: [{ key: String(song.id), song }],
         mode: "track",
         leadingColumnWidth: "3rem",
         colDefaults: {},
@@ -725,6 +718,15 @@ describe("SongTable.svelte — artist link routing (#2756)", () => {
         onEditTags: () => {},
       },
     });
+  }
+
+  it("displays track artist but links to album_artist when album_artist is set", async () => {
+    const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const { getByRole } = renderSong({
+      id: 201,
+      artist: "Tricky & Mitch Sanders",
+      album_artist: "Tricky",
+    });
 
     const btn = getByRole("button", { name: "Tricky & Mitch Sanders" });
     expect(btn).toHaveAttribute("title", "View artist: Tricky");
@@ -735,27 +737,10 @@ describe("SongTable.svelte — artist link routing (#2756)", () => {
 
   it("falls back to per-token artist links when album_artist is empty", async () => {
     const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
-    const song: Song = {
-      ...baseSong,
+    const { getByRole } = renderSong({
       id: 202,
       artist: "Artist One; Artist Two",
       album_artist: "",
-    };
-
-    const { getByRole } = render(SongTable, {
-      props: {
-        rows: [{ key: "202", song }],
-        mode: "track",
-        leadingColumnWidth: "3rem",
-        colDefaults: {},
-        sortField: "title",
-        sortAsc: true,
-        onToggleSort: () => {},
-        onRowDoubleClick: () => {},
-        onRowContextMenu: () => {},
-        onRate: () => {},
-        onEditTags: () => {},
-      },
     });
 
     await fireEvent.click(getByRole("button", { name: "Artist Two" }));
