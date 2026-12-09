@@ -97,7 +97,7 @@
       <ContextMenuDivider />
       <ContextMenuItem
         icon={Edit3}
-        label={i18n.t("collection.editTagsTooltip")}
+        label={i18n.t("collection.editTagsMenuItem")}
         onclick={() => {
           onEditTags?.();
           onClose();
@@ -108,7 +108,7 @@
     <ContextMenuDivider />
     <ContextMenuItem
       icon={Edit3}
-      label={i18n.t("collection.editTagsTooltip")}
+      label={i18n.t("collection.editTagsMenuItem")}
       onclick={() => {
         onEditBatchTags?.();
         onClose();

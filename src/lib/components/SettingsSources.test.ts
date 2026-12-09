@@ -119,7 +119,7 @@ describe("SettingsSources.svelte - WebDAV section", () => {
   it("opens WebDavModal when clicking Add WebDAV", async () => {
     const { findByText, getByRole } = render(SettingsSources);
 
-    const addBtn = await findByText("Add WebDAV");
+    const addBtn = await findByText("Add WebDAV…");
     await fireEvent.click(addBtn);
 
     expect(await findByText("Server URL")).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("SettingsSources.svelte - Media servers section", () => {
   it("opens SubsonicModal when clicking Add Server", async () => {
     const { findByText } = render(SettingsSources);
 
-    await fireEvent.click(await findByText("Add Server"));
+    await fireEvent.click(await findByText("Add Server…"));
 
     expect(await findByText("Report Plays")).toBeInTheDocument();
   });
@@ -321,7 +321,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
   it("opens the Blocked Online Metadata modal when clicking Manage Blocklist", async () => {
     const { findByText } = render(SettingsSources);
 
-    const manageBtn = await findByText("Manage Blocklist");
+    const manageBtn = await findByText("Manage Blocklist…");
     await fireEvent.click(manageBtn);
 
     expect(await findByText("No blocked metadata matches.")).toBeInTheDocument();

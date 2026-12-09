@@ -365,7 +365,7 @@
           </h3>
           <Button onclick={handleImportTheme} variant="secondary" size="sm" class="h-7 text-xs">
             <FolderInput class="w-3.5 h-3.5 text-brand-accent-text" />
-            {i18n.t("settings.importTheme")}
+            {i18n.t("settings.importThemeBtn")}
           </Button>
         </div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
@@ -480,7 +480,7 @@
       <div class="flex items-center gap-2">
         <Button onclick={handleImportTheme} variant="secondary" size="sm" class="h-8 text-xs">
           <FolderInput class="w-3.5 h-3.5 text-brand-accent-text" />
-          {i18n.t("settings.importTheme")}
+          {i18n.t("settings.importThemeBtn")}
         </Button>
         {#if editingThemeId}
           <Button

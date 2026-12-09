@@ -764,7 +764,7 @@
           />
           <ContextMenuItem
             icon={FileExport}
-            label={i18n.t("equalizer.exportProfile")}
+            label={i18n.t("equalizer.exportProfileMenuItem")}
             onclick={() => fromPresetMenu(exportProfile)}
           />
           <ContextMenuDivider />
@@ -782,7 +782,7 @@
             <ContextMenuDivider />
             <ContextMenuItem
               icon={Trash2}
-              label={i18n.t("equalizer.deletePreset")}
+              label={i18n.t("equalizer.deletePresetMenuItem")}
               destructive
               onclick={() => fromPresetMenu(() => (confirmingDelete = true))}
             />
@@ -855,7 +855,7 @@
           </p>
           <div class="flex items-center gap-2 flex-wrap">
             <Button variant="secondary" size="sm" onclick={chooseProfileFile}>
-              {i18n.t("equalizer.importChooseFile")}
+              {i18n.t("equalizer.importChooseFileBtn")}
             </Button>
             <span class="text-xs text-brand-text-secondary">
               {i18n.t("equalizer.importOrPaste")}

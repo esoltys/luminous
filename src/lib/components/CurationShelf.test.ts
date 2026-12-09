@@ -276,7 +276,7 @@ describe("CurationShelf.svelte", () => {
     expect(await findByTestId("curation-duplicates-section")).toBeInTheDocument();
     expect(await findByText("1 duplicate recording group")).toBeInTheDocument();
 
-    const compareBtn = await findByText("Compare Duplicates");
+    const compareBtn = await findByText("Compare Duplicates…");
     await fireEvent.click(compareBtn);
 
     // Modal opens
@@ -539,7 +539,7 @@ describe("CurationShelf.svelte", () => {
     await fireEvent.click(await findByTestId("audio-health-ignored-toggle"));
     const activeRow = container.querySelector("[data-audio-issue-row]")!;
     await fireEvent.contextMenu(activeRow, { clientX: 20, clientY: 20 });
-    await fireEvent.click(getByText("Move to Trash..."));
+    await fireEvent.click(getByText("Move to Trash…"));
 
     expect(await findByText("Move Files to Trash?")).toBeInTheDocument();
     await fireEvent.click(getByText("Move to Trash"));

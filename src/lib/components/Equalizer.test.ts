@@ -271,7 +271,7 @@ describe("Equalizer.svelte", () => {
         "Export…",
         "Save as…",
         "Rename",
-        "Delete",
+        "Delete…",
       ]);
     });
 
@@ -366,7 +366,7 @@ describe("Equalizer.svelte", () => {
         },
       });
       const { picker, getByRole } = await renderPicker();
-      await choosePresetAction("Delete");
+      await choosePresetAction("Delete…");
       expect(invoke).not.toHaveBeenCalledWith("delete_eq_user_preset", expect.anything());
       await fireEvent.click(getByRole("button", { name: "Delete" }));
       expect(invoke).toHaveBeenCalledWith("delete_eq_user_preset", { id: 7 });

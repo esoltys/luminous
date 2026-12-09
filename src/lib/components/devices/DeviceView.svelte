@@ -416,7 +416,7 @@
                     {i18n.t("devices.play")}
                   </Button>
                   <Button size="sm" onclick={() => (confirmingDelete = true)} disabled={syncing}>
-                    {i18n.t("devices.deleteFromDevice")}
+                    {i18n.t("devices.deleteFromDeviceBtn")}
                   </Button>
                 </div>
               {/if}

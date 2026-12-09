@@ -322,7 +322,7 @@
               <span>{i18n.t("albumTagEditor.clearingArt")}</span>
             {:else}
               <ImageOff class="w-3.5 h-3.5" />
-              <span>{i18n.t("albumTagEditor.clearArtBtn")}</span>
+              <span>{i18n.t("albumTagEditor.clearArtTriggerBtn")}</span>
             {/if}
           </Button>
         {/if}
@@ -349,7 +349,7 @@
           {#snippet icon()}
             <Pencil class="w-3 h-3" />
           {/snippet}
-          <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown")}</span>
+          <span>{i18n.t("albumProfileEditor.editMarkdownBtn", {}, "Edit Markdown…")}</span>
         </LinkButton>
       </div>
       <Textarea

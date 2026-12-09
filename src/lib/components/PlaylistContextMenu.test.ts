@@ -58,11 +58,11 @@ describe("PlaylistContextMenu.svelte", () => {
       onClose: () => {},
     };
     const { unmount } = render(PlaylistContextMenu, base);
-    expect(screen.queryByText("Edit tags")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit tags…")).not.toBeInTheDocument();
     unmount();
 
     render(PlaylistContextMenu, { ...base, onEditBatchTags });
-    await fireEvent.click(await screen.findByText("Edit tags"));
+    await fireEvent.click(await screen.findByText("Edit tags…"));
     expect(onEditBatchTags).toHaveBeenCalled();
   });
 

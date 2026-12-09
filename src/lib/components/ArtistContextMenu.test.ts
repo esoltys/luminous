@@ -93,7 +93,7 @@ describe("ArtistContextMenu.svelte", () => {
 
     expect(getByText("Open in Picard")).toBeInTheDocument();
     expect(queryByText("Edit Artist Details")).not.toBeInTheDocument();
-    expect(getByText("Share Card...")).toBeInTheDocument();
+    expect(getByText("Share Card…")).toBeInTheDocument();
     expect(getByText("Don't Include in Stats")).toBeInTheDocument();
   });
 
@@ -143,7 +143,7 @@ describe("ArtistContextMenu.svelte", () => {
       props: { x: 100, y: 100, artistName: "Radiohead", onClose },
     });
 
-    await fireEvent.click(getByText("Share Card..."));
+    await fireEvent.click(getByText("Share Card…"));
     expect(queryByText("Play Artist")).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });

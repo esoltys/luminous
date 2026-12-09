@@ -265,7 +265,7 @@ describe("SongContextMenu.svelte", () => {
 
     expect(await screen.findByText("Indie Pop")).toBeInTheDocument();
     expect(await screen.findByText("Heavy Metal")).toBeInTheDocument();
-    expect(await screen.findByText("New Playlist...")).toBeInTheDocument();
+    expect(await screen.findByText("New Playlist…")).toBeInTheDocument();
   });
 
   it("adds song directly to a non-active custom playlist", async () => {
@@ -400,7 +400,7 @@ describe("SongContextMenu.svelte", () => {
     await fireEvent.click(addToPlaylistBtn);
 
     expect(await screen.findByText("No custom playlists")).toBeInTheDocument();
-    expect(await screen.findByText("New Playlist...")).toBeInTheDocument();
+    expect(await screen.findByText("New Playlist…")).toBeInTheDocument();
   });
 
   it("adds multiple selected songs directly to a custom playlist", async () => {
@@ -490,7 +490,7 @@ describe("SongContextMenu.svelte", () => {
     const addToPlaylistBtn = await screen.findByText("Add to Playlist");
     await fireEvent.click(addToPlaylistBtn);
 
-    const newPlBtn = await screen.findByText("New Playlist...");
+    const newPlBtn = await screen.findByText("New Playlist…");
     await fireEvent.click(newPlBtn);
 
     const input = await screen.findByLabelText("Enter a name for the new playlist:");
@@ -693,7 +693,7 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    const item = await screen.findByText("Edit tags");
+    const item = await screen.findByText("Edit tags…");
     await fireEvent.click(item);
     expect(onEditTags).toHaveBeenCalled();
   });
@@ -709,7 +709,7 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    expect(screen.queryByText("Edit tags")).toBeNull();
+    expect(screen.queryByText("Edit tags…")).toBeNull();
   });
 
   it("renders Edit tags and triggers onEditBatchTags when multiple songs are selected and onEditBatchTags is provided", async () => {
@@ -724,7 +724,7 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    const item = await screen.findByText("Edit tags");
+    const item = await screen.findByText("Edit tags…");
     await fireEvent.click(item);
     expect(onEditBatchTags).toHaveBeenCalled();
   });
@@ -787,8 +787,8 @@ describe("SongContextMenu.svelte", () => {
     expect(indexOf("Go to Album")).toBeLessThan(indexOf("Share Card"));
 
     // Group 3 before Group 4 (Tags, Files & Verification)
-    expect(indexOf("Share Card")).toBeLessThan(indexOf("Edit tags"));
-    expect(indexOf("Edit tags")).toBeLessThan(indexOf("Open in Picard"));
+    expect(indexOf("Share Card")).toBeLessThan(indexOf("Edit tags…"));
+    expect(indexOf("Edit tags…")).toBeLessThan(indexOf("Open in Picard"));
     expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Verify Audio Authenticity"));
     expect(indexOf("Verify Audio Authenticity")).toBeLessThan(indexOf("Reject Online Lyrics"));
   });

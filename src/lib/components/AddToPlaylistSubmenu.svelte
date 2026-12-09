@@ -115,7 +115,7 @@
     <ContextMenuItem
       icon={Plus}
       accent
-      label={newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist...")}
+      label={newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist…")}
       onclick={() => handleOpenNewPlaylistModal(close)}
     />
   {/snippet}

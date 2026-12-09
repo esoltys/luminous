@@ -40,12 +40,12 @@ describe("GenreBrowseView", () => {
     // Heading, view mode toggle, and sort dropdown stay in the top actions row.
     expect(within(topRow).getByRole("heading", { level: 1, name: "Genres" })).toBeInTheDocument();
     expect(topRow.querySelector("select")).not.toBeNull();
-    expect(within(topRow).queryByRole("button", { name: "New Group" })).toBeNull();
-    expect(within(topRow).queryByRole("button", { name: "Manage Aliases" })).toBeNull();
+    expect(within(topRow).queryByRole("button", { name: "New Group…" })).toBeNull();
+    expect(within(topRow).queryByRole("button", { name: "Manage Aliases…" })).toBeNull();
 
     // New Group and Manage Aliases live in the secondary toolbar row beneath title & subtitle.
-    const newGroupBtn = within(toolbarRow).getByRole("button", { name: "New Group" });
-    const manageAliasesBtn = within(toolbarRow).getByRole("button", { name: "Manage Aliases" });
+    const newGroupBtn = within(toolbarRow).getByRole("button", { name: "New Group…" });
+    const manageAliasesBtn = within(toolbarRow).getByRole("button", { name: "Manage Aliases…" });
     expect(newGroupBtn.querySelector("svg")).not.toBeNull();
     expect(manageAliasesBtn.querySelector("svg")).toBeNull();
   });
@@ -58,8 +58,8 @@ describe("GenreBrowseView", () => {
     const header = container.querySelector("header")!;
     const toolbarRow = header.children[1] as HTMLElement;
 
-    expect(within(toolbarRow).queryByRole("button", { name: "New Group" })).toBeNull();
-    const manageAliasesBtn = within(toolbarRow).getByRole("button", { name: "Manage Aliases" });
+    expect(within(toolbarRow).queryByRole("button", { name: "New Group…" })).toBeNull();
+    const manageAliasesBtn = within(toolbarRow).getByRole("button", { name: "Manage Aliases…" });
     expect(manageAliasesBtn.querySelector("svg")).toBeNull();
   });
 });

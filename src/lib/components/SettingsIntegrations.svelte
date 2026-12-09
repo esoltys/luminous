@@ -786,7 +786,7 @@
             class="shrink-0"
             aria-label={i18n.t("auth.loginWithMb", {}, "Log In with MusicBrainz")}
           >
-            {i18n.t("common.connect", {}, "Connect")}
+            {i18n.t("common.connectModal", {}, "Connect…")}
           </Button>
         {/if}
       </div>

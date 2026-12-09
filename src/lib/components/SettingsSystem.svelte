@@ -249,7 +249,7 @@
       disabled={exportingDiagnostics}
       class="shrink-0 text-xs px-3.5 py-1.5"
     >
-      {i18n.t("settings.exportDiagnosticsLabel", {}, "Export Diagnostics")}
+      {i18n.t("settings.exportDiagnosticsBtn", {}, "Export Diagnostics…")}
     </Button>
   </div>
 

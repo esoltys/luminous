@@ -99,7 +99,7 @@ describe("FilesView.svelte", () => {
     expect(screen.getByText("New playlist from folder")).toBeInTheDocument();
     expect(screen.getByText("Scan this folder")).toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
-    expect(screen.getByText("Folder settings")).toBeInTheDocument();
+    expect(screen.getByText("Folder settings…")).toBeInTheDocument();
 
     // Play folder should NOT be in the overflow menu
     const menuItems = screen.getAllByRole("menuitem");
@@ -107,7 +107,7 @@ describe("FilesView.svelte", () => {
     expect(menuItemTexts).not.toContain("Play folder");
 
     // Clicking Folder settings navigates to settings
-    await fireEvent.click(screen.getByText("Folder settings"));
+    await fireEvent.click(screen.getByText("Folder settings…"));
     expect(openSettings).toHaveBeenCalledWith("sources");
     openSettings.mockRestore();
   });

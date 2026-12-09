@@ -391,7 +391,7 @@ describe("HomeView.svelte", () => {
     await waitFor(() => {
       expect(screen.getByText("Play")).toBeInTheDocument();
       expect(screen.queryByText("Shuffle")).not.toBeInTheDocument();
-      expect(screen.getByText("Save as playlist")).toBeInTheDocument();
+      expect(screen.getByText("Save as playlist…")).toBeInTheDocument();
     });
 
     // Compact/full view toggle on Mixes section

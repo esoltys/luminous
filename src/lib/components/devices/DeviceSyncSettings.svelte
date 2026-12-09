@@ -406,7 +406,7 @@
         <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addAlbums")}
       </Button>
       <Button size="sm" onclick={addFolder}>
-        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addFolder")}
+        <PlusIcon class="w-3.5 h-3.5" />{i18n.t("devices.addFolderBtn")}
       </Button>
       {#if picker}
         <div

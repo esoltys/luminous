@@ -795,7 +795,7 @@ describe("PlaylistView.svelte", () => {
       const smart = render(PlaylistView);
       expect(smart.getByRole("tab", { name: "Deep Cuts" })).toBeInTheDocument();
       await fireEvent.click(smart.getByRole("button", { name: "More actions" }));
-      expect(smart.getByRole("menuitem", { name: "Edit Smart Playlist" })).toBeInTheDocument();
+      expect(smart.getByRole("menuitem", { name: "Edit Smart Playlist…" })).toBeInTheDocument();
 
       const refreshSpy = vi.spyOn(playlistsStore, "refreshAutoPlaylist").mockResolvedValue();
       await fireEvent.click(smart.getByRole("menuitem", { name: "Refresh Playlist" }));
@@ -858,7 +858,7 @@ describe("PlaylistView.svelte", () => {
       const { getByRole, getByDisplayValue, queryByRole } = render(PlaylistView);
       expect(queryByRole("tablist")).toBeNull();
       await fireEvent.click(getByRole("button", { name: "More actions" }));
-      await fireEvent.click(getByRole("menuitem", { name: "Edit Radio Playlist" }));
+      await fireEvent.click(getByRole("menuitem", { name: "Edit Radio Playlist…" }));
       expect(getByRole("dialog")).toBeInTheDocument();
       expect(getByDisplayValue("Jazz Radio")).toBeInTheDocument();
     });

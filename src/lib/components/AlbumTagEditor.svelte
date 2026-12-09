@@ -245,7 +245,7 @@
               <span>{i18n.t("albumTagEditor.clearingArt")}</span>
             {:else}
               <ImageOff class="w-3.5 h-3.5" />
-              <span>{i18n.t("albumTagEditor.clearArtBtn")}</span>
+              <span>{i18n.t("albumTagEditor.clearArtTriggerBtn")}</span>
             {/if}
           </Button>
         {/if}
