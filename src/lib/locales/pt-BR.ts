@@ -3531,6 +3531,7 @@ export const ptBR = {
     stationListsTitle: "Playlists de rádio",
     playStation: "Reproduzir {name}",
     playStationMenu: "Reproduzir estação",
+    stationOfflineRetryTooltip: "Rádio fora do ar — clique para tentar conectar novamente",
     playingLabel: "Reproduzindo {name}",
     saveStation: "Fixar estação",
     unsaveStation: "Desafixar estação",

@@ -3568,6 +3568,7 @@ export const de = {
     stationListsTitle: "Sender-Wiedergabelisten",
     playStation: "{name} abspielen",
     playStationMenu: "Sender abspielen",
+    stationOfflineRetryTooltip: "Sender offline — klicken, um die Verbindung erneut zu versuchen",
     playingLabel: "{name} wird abgespielt",
     saveStation: "Sender anheften",
     unsaveStation: "Sender lösen",

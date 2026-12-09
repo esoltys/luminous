@@ -3921,6 +3921,7 @@ export const ar = {
     stationListsTitle: "قوائم تشغيل الراديو",
     playStation: "تشغيل {name}",
     playStationMenu: "تشغيل المحطة",
+    stationOfflineRetryTooltip: "المحطة غير متصلة — انقر لإعادة محاولة الاتصال",
     playingLabel: "جارٍ تشغيل {name}",
     saveStation: "تثبيت المحطة",
     unsaveStation: "إلغاء تثبيت المحطة",

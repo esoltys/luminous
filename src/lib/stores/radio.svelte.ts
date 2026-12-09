@@ -326,7 +326,11 @@ class RadioStore {
         const unlistenChanged = await listen("radio-directory-changed", () => {
           void this.refreshStatusAndData();
         });
-        this.unlisteners.push(unlistenProgress, unlistenChanged);
+        const unlistenLibraryChanged = await listen("library-changed", () => {
+          if (this.savedLoaded) void this.loadMyStations();
+          if (this.discoverStations.length > 0) void this.loadDiscover();
+        });
+        this.unlisteners.push(unlistenProgress, unlistenChanged, unlistenLibraryChanged);
       } catch {
         // Non-Tauri test environments may not support event listeners.
       }
@@ -565,6 +569,9 @@ class RadioStore {
     }
     try {
       await invoke<Song>("play_radio_station", { stationuuid });
+      // Optimistically clear any stale offline flag in loaded lists while the
+      // stream connects; if it fails again, `library-changed` refreshes it.
+      this.clearStationUnavailable(stationuuid);
       void this.loadMyStations();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -578,6 +585,30 @@ class RadioStore {
             ),
         "error",
       );
+    }
+  }
+
+  private clearStationUnavailable(stationuuid: string) {
+    const clearList = (list: RadioDirectoryStation[]) =>
+      list.some((s) => s.stationuuid === stationuuid && s.unavailable)
+        ? list.map((s) => (s.stationuuid === stationuuid ? { ...s, unavailable: false } : s))
+        : list;
+    this.discoverStations = clearList(this.discoverStations);
+    this.savedStations = clearList(this.savedStations);
+    this.recentStations = clearList(this.recentStations);
+    if (
+      this.topStations.items.some(
+        (i) => i.station.stationuuid === stationuuid && i.station.unavailable,
+      )
+    ) {
+      this.topStations = {
+        ...this.topStations,
+        items: this.topStations.items.map((i) =>
+          i.station.stationuuid === stationuuid
+            ? { ...i, station: { ...i.station, unavailable: false } }
+            : i,
+        ),
+      };
     }
   }
 

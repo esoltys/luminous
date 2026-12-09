@@ -3468,6 +3468,7 @@ export const en = {
     stationListsTitle: "Radio Playlists",
     playStation: "Play {name}",
     playStationMenu: "Play station",
+    stationOfflineRetryTooltip: "Station offline — click to try connecting again",
     playingLabel: "Playing {name}",
     saveStation: "Pin station",
     unsaveStation: "Unpin station",

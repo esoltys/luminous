@@ -3548,6 +3548,7 @@ export const it = {
     stationListsTitle: "Playlist di stazioni",
     playStation: "Riproduci {name}",
     playStationMenu: "Riproduci stazione",
+    stationOfflineRetryTooltip: "Stazione offline — fai clic per riprovare a connetterti",
     playingLabel: "In riproduzione {name}",
     saveStation: "Fissa stazione",
     unsaveStation: "Rimuovi stazione fissata",

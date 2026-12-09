@@ -3,6 +3,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
 import RadioTable, { type RadioTableRow } from "./RadioTable.svelte";
+import RadioStationCard from "./RadioStationCard.svelte";
+import RadioStationRowCard from "./RadioStationRowCard.svelte";
 import StationListModal from "./StationListModal.svelte";
 import { radioStore } from "../../stores/radio.svelte";
 import { DEFAULT_RADIO_VISIBLE_COLUMNS } from "../../utils/radioColumns";
@@ -122,6 +124,93 @@ describe("RadioTable.svelte", () => {
     await fireEvent.dblClick(rows[1]);
     expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
     expect(onRowDoubleClick.mock.calls[0][0].station.stationuuid).toBe("uuid-2");
+  });
+
+  it("displays offline stations like offline songs while allowing retry (#2737)", async () => {
+    const onRowDoubleClick = vi.fn();
+    const offlineStation: RadioDirectoryStation = {
+      ...sampleStation,
+      stationuuid: "uuid-offline",
+      name: "Wild 104.7",
+      unavailable: true,
+    };
+    const unsupportedStation: RadioDirectoryStation = {
+      ...sampleStation,
+      stationuuid: "uuid-unsupported",
+      name: "Unsupported FM",
+      playable: false,
+    };
+    const rows: RadioTableRow[] = [
+      { key: "uuid-offline", station: offlineStation },
+      { key: "uuid-unsupported", station: unsupportedStation },
+    ];
+
+    const { container, getByText, getByRole } = render(RadioTable, {
+      props: {
+        rows,
+        mode: "discover",
+        onRowDoubleClick,
+      },
+    });
+
+    const renderedRows = container.querySelectorAll('[data-radio-row="true"]');
+    expect(renderedRows).toHaveLength(2);
+
+    // Offline row is dimmed and struck through with a retry warning icon, but not cursor-not-allowed.
+    expect(renderedRows[0]).toHaveClass("opacity-50");
+    expect(renderedRows[0]).not.toHaveClass("cursor-not-allowed");
+    expect(getByText("Wild 104.7")).toHaveClass("line-through");
+    expect(
+      getByRole("img", { name: "Station offline — click to try connecting again" }),
+    ).toBeInTheDocument();
+
+    // Double-clicking the offline row still retries playback.
+    await fireEvent.dblClick(renderedRows[0]);
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+    expect(onRowDoubleClick.mock.calls[0][0].station.stationuuid).toBe("uuid-offline");
+
+    // Truly unsupported row stays blocked.
+    expect(renderedRows[1]).toHaveClass("cursor-not-allowed");
+    await fireEvent.dblClick(renderedRows[1]);
+    expect(onRowDoubleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("displays offline state on RadioStationCard and RadioStationRowCard while remaining clickable (#2737)", async () => {
+    const offlineStation: RadioDirectoryStation = {
+      ...sampleStation,
+      stationuuid: "uuid-offline-card",
+      name: "Rewind Radio",
+      unavailable: true,
+    };
+    const onCardPlay = vi.fn();
+    const card = render(RadioStationCard, {
+      props: {
+        station: offlineStation,
+        onPlay: onCardPlay,
+      },
+    });
+    const cardEl = card.getByTestId("radio-station-card");
+    expect(cardEl).toHaveClass("opacity-50");
+    expect(card.getByText("Rewind Radio")).toHaveClass("line-through");
+    expect(
+      card.getByLabelText("Station offline — click to try connecting again"),
+    ).toBeInTheDocument();
+    await fireEvent.click(cardEl.querySelector("[data-card-primary]")!);
+    expect(onCardPlay).toHaveBeenCalledWith(offlineStation);
+    card.unmount();
+
+    const onRowPlay = vi.fn();
+    const rowCard = render(RadioStationRowCard, {
+      props: {
+        station: offlineStation,
+        onPlay: onRowPlay,
+      },
+    });
+    const rowCardEl = rowCard.getByTestId("radio-station-row-card");
+    expect(rowCardEl).toHaveClass("opacity-50");
+    expect(rowCard.getByText("Rewind Radio")).toHaveClass("line-through");
+    await fireEvent.click(rowCardEl.querySelector("[data-card-primary]")!);
+    expect(onRowPlay).toHaveBeenCalledWith(offlineStation);
   });
 });
 

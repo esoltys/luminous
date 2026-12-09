@@ -7,6 +7,7 @@
     BroadcastIcon as Broadcast,
     PlayIcon as Play,
     PauseIcon as Pause,
+    WarningIcon as AlertTriangle,
   } from "phosphor-svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
   import CardShell from "../CardShell.svelte";
@@ -36,6 +37,11 @@
       .join(" "),
   );
 
+  const isOffline = $derived(station.playable && station.unavailable === true);
+  const offlineTooltip = $derived(
+    isOffline ? i18n.t("radio.stationOfflineRetryTooltip") : undefined,
+  );
+
   $effect(() => {
     void station.favicon;
     artFailed = false;
@@ -47,7 +53,10 @@
   data-station-uuid={station.stationuuid}
   label={playing
     ? i18n.t("radio.playingLabel", { name: station.name })
-    : i18n.t("radio.playStation", { name: station.name })}
+    : isOffline
+      ? `${station.name} — ${offlineTooltip}`
+      : i18n.t("radio.playStation", { name: station.name })}
+  title={offlineTooltip}
   disabled={!station.playable}
   onclick={() => onPlay(station)}
   oncontextmenu={(e) => {
@@ -56,7 +65,7 @@
     e.stopPropagation();
     menu = { x: e.clientX, y: e.clientY };
   }}
-  class="w-full flex flex-col select-none {plain
+  class="w-full flex flex-col select-none {isOffline ? 'opacity-50' : ''} {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-b-xl overflow-hidden'}"
 >
@@ -106,11 +115,20 @@
   </div>
 
   <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
-    <p
-      class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0"
-    >
-      {station.name || i18n.t("radio.unnamedStation")}
-    </p>
+    <div class="flex items-center gap-1.5 min-w-0">
+      {#if isOffline}
+        <span title={offlineTooltip} role="img" aria-label={offlineTooltip}>
+          <AlertTriangle class="w-3.5 h-3.5 shrink-0 text-brand-text-primary" />
+        </span>
+      {/if}
+      <p
+        class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0 {isOffline
+          ? 'line-through'
+          : ''}"
+      >
+        {station.name || i18n.t("radio.unnamedStation")}
+      </p>
+    </div>
 
     {#if formatLabel}
       <p class="mt-0.5 text-xs text-brand-text-secondary font-medium truncate">

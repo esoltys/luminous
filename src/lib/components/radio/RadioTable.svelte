@@ -10,6 +10,9 @@
     song?: Song;
     disabled?: boolean;
     disabledTooltip?: string;
+    /** Offline station (last playback failed); rendered like an offline song but remains clickable to retry (#2737). */
+    offline?: boolean;
+    offlineTooltip?: string;
     /** Position in caller's natural (unfiltered) order — required when `onReorder` is set. */
     underlyingIndex?: number;
   }
@@ -24,6 +27,7 @@
     PushPinIcon as Pin,
     TrashIcon as Trash2,
     WarningCircleIcon as AlertCircle,
+    WarningIcon as AlertTriangle,
     CheckCircleIcon as CheckCircle,
     ArrowSquareOutIcon as ExternalLink,
   } from "phosphor-svelte";
@@ -134,6 +138,16 @@
 
   function rowDisabled(row: RadioTableRow): boolean {
     return !!row.disabled || (!row.station.playable && mode === "discover");
+  }
+
+  function rowOffline(row: RadioTableRow): boolean {
+    return !rowDisabled(row) && (!!row.offline || !!row.station.unavailable);
+  }
+
+  function rowStatusTooltip(row: RadioTableRow): string | undefined {
+    if (rowDisabled(row)) return row.disabledTooltip;
+    if (rowOffline(row)) return row.offlineTooltip ?? i18n.t("radio.stationOfflineRetryTooltip");
+    return undefined;
   }
 
   // --- Windowing (same geometry as SongTable) ---
@@ -526,6 +540,9 @@
   {#if col.key === "name"}
     {@const artUrl = resolveArtUrl(station.favicon)}
     {@const artFailed = failedFavicons.has(station.stationuuid)}
+    {@const offline = rowOffline(row)}
+    {@const disabled = rowDisabled(row)}
+    {@const statusTooltip = rowStatusTooltip(row)}
     <div class="flex items-center gap-3 min-w-0 pe-3">
       <div
         class="w-8 h-8 rounded overflow-hidden flex items-center justify-center shrink-0 bg-brand-accent/15 text-brand-accent-text"
@@ -550,7 +567,17 @@
         {/if}
       </div>
       <div class="flex items-center gap-1.5 min-w-0">
-        <span class="font-medium text-brand-text-primary truncate">
+        {#if offline || (disabled && station.playable)}
+          <span title={statusTooltip} role="img" aria-label={statusTooltip}>
+            <AlertTriangle class="w-3.5 h-3.5 shrink-0 text-brand-text-primary" />
+          </span>
+        {/if}
+        <span
+          class="font-medium text-brand-text-primary truncate {offline ||
+          (disabled && station.playable)
+            ? 'line-through'
+            : ''}"
+        >
           {station.name || i18n.t("radio.unnamedStation")}
         </span>
         {#if !station.playable}
@@ -774,7 +801,7 @@
         if (!disabled) onRowDoubleClick(row);
       }}
       {disabled}
-      title={row.disabledTooltip ??
+      title={rowStatusTooltip(row) ??
         (playing
           ? i18n.t("radio.playingLabel", { name: row.station.name })
           : i18n.t("radio.playStation", { name: row.station.name }))}
@@ -793,6 +820,7 @@
 
 {#snippet row_(row: RadioTableRow, displayIndex: number)}
   {@const disabled = rowDisabled(row)}
+  {@const offline = rowOffline(row)}
   {@const playing = rowIsPlaying(row)}
   <div
     data-radio-row="true"
@@ -811,9 +839,9 @@
     onpointerdown={(e) => handleRowPointerDown(e, row)}
     style={gridColsStyle}
     style:height="{ROW_HEIGHT_PX}px"
-    title={row.disabledTooltip}
+    title={rowStatusTooltip(row)}
     class="grid items-center border-b border-brand-border/40 hover:bg-brand-sidebar/40 group transition-colors py-2.5 px-4 text-sm
-      {disabled ? 'opacity-50 cursor-not-allowed' : ''}
+      {disabled ? 'opacity-50 cursor-not-allowed' : offline ? 'opacity-50' : ''}
       {!disabled && onReorder ? 'cursor-grab active:cursor-grabbing select-none' : ''}
       {selectedKeys.has(row.key)
       ? 'bg-brand-accent/20 border-s-2 border-brand-accent text-brand-accent-text-hover'

@@ -3758,6 +3758,8 @@ export const uk = {
     stationListsTitle: "Списки відтворення станцій",
     playStation: "Відтворити {name}",
     playStationMenu: "Відтворити станцію",
+    stationOfflineRetryTooltip:
+      "Станція не в мережі — натисніть, щоб спробувати підключитися знову",
     playingLabel: "Відтворюється {name}",
     saveStation: "Закріпити станцію",
     unsaveStation: "Відкріпити станцію",
