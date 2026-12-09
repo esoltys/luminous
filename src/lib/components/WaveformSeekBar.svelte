@@ -1,3 +1,10 @@
+<!--
+  @component
+  Canvas-backed seek bar synced to `playerStore`, rendering either a classic amplitude waveform,
+  a three-band frequency waveform, or a flat progress bar (falling back to a narrow bar below
+  450px). Supports pointer scrubbing, keyboard seeking (Arrow keys = 5s, Page Up/Down = 10s),
+  and an animated live-stream indicator when playing radio. Takes no props.
+-->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { playerStore } from "../stores/player.svelte";

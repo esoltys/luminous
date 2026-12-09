@@ -1,3 +1,8 @@
+<!--
+  @component
+  Half-star rating control (`0.5`–`5.0` in `0.5` steps, or `-1` unrated) with RTL-aware
+  hit regions, optional read-only display when `onRate` is omitted, and hover/focus reveal.
+-->
 <script lang="ts">
   import { StarIcon as Star, ProhibitIcon as CircleSlash } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Compact row variant of `PinnedSongCard`, pairing a square cover thumbnail with the track
+  title and artist.
+-->
 <script lang="ts">
   import type { Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";

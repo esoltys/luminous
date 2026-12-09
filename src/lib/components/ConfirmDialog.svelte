@@ -1,3 +1,8 @@
+<!--
+  @component
+  Confirmation modal built on `Modal` with cancel and confirm actions, Enter-to-confirm handling,
+  and an optional warning icon for destructive or risky choices (`danger`).
+-->
 <script lang="ts">
   import { WarningIcon as AlertTriangle } from "phosphor-svelte";
   import Modal from "./Modal.svelte";

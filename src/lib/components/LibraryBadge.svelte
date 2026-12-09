@@ -1,3 +1,8 @@
+<!--
+  @component
+  Music folder badge showing the directory's custom icon, colour, and nickname/path,
+  or a muted warning state when `directory.is_available` is `false`.
+-->
 <script lang="ts">
   import type { Component } from "svelte";
   import type { BadgeSource } from "../types";
@@ -20,6 +25,7 @@
   interface Props {
     directory: BadgeSource;
     size?: StatusPillSize;
+    /** Renders icon-only when `false`. */
     showName?: boolean;
     class?: string;
   }

@@ -1,3 +1,8 @@
+<!--
+  @component
+  Compact row variant of `AutoPlaylistCard`, showing the kind icon, localized title/subtitle,
+  track count, and optional last-updated date for materialized playlists.
+-->
 <script lang="ts">
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import PlaylistRowShell from "./PlaylistRowShell.svelte";
@@ -31,7 +36,9 @@
       | "language"
       | "country";
     selector?: string;
+    /** For materialized kinds: the backing playlist row id. */
     playlistId?: number;
+    /** For materialized kinds: unix timestamp when this playlist's songs were last (re)generated. */
     updated?: number;
     trackCount: number;
     onclick: () => void;

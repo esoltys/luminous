@@ -1,3 +1,8 @@
+<!--
+  @component
+  Artist recommendation card for the Discover view, showing the artist name, recommendation
+  reason, external ListenBrainz/MusicBrainz links, and feedback actions.
+-->
 <script lang="ts">
   import CardShell from "./CardShell.svelte";
   import DiscoverArtistRowCard from "./DiscoverArtistRowCard.svelte";
@@ -18,6 +23,7 @@
 
   interface Props {
     item: DiscoverRecommendation;
+    /** `"rows"` renders the compact row variant instead of a grid card. */
     mode?: CollectionViewMode;
     onFeedback: (item: DiscoverRecommendation, kind: DiscoverFeedbackKind | null) => void;
   }
