@@ -1208,6 +1208,19 @@ impl ScrobblerManager {
         }
     }
 
+    fn configured_targets(
+        settings: &ScrobblerSettings,
+    ) -> (Option<String>, Option<(LastFmClient, String)>) {
+        let lb_token =
+            if settings.listenbrainz_enabled && !settings.listenbrainz_token.trim().is_empty() {
+                Some(settings.listenbrainz_token.clone())
+            } else {
+                None
+            };
+        let lastfm_opt = active_lastfm_session(settings);
+        (lb_token, lastfm_opt)
+    }
+
     /// Spawn a flush in the background.
     pub fn trigger_flush(&self) {
         let lb = self.listenbrainz.clone();
@@ -1223,28 +1236,22 @@ impl ScrobblerManager {
                 return;
             }
 
-            let lb_token = if settings.listenbrainz_enabled
-                && !settings.listenbrainz_token.trim().is_empty()
-            {
-                Some(settings.listenbrainz_token.clone())
-            } else {
-                None
-            };
-
-            let lastfm_opt = active_lastfm_session(&settings);
-
+            let (lb_token, lastfm_opt) = Self::configured_targets(&settings);
             if lb_token.is_none() && lastfm_opt.is_none() {
                 return;
             }
 
             let _guard = flush_lock.lock().await;
+            let ctx = FlushContext {
+                db: &db,
+                retry_after: &retry_after,
+                now: crate::clock::unix_now(),
+            };
             if let Err(e) = Self::flush_cache_internal(
-                &db,
+                &ctx,
                 &lb,
                 lb_token.as_deref(),
                 lastfm_opt.as_ref().map(|(c, sk)| (c, sk.as_str())),
-                &retry_after,
-                crate::clock::unix_now(),
             )
             .await
             {
@@ -1265,27 +1272,22 @@ impl ScrobblerManager {
             return Err(crate::commands::context::OFFLINE_ERROR.into());
         }
 
-        let lb_token =
-            if settings.listenbrainz_enabled && !settings.listenbrainz_token.trim().is_empty() {
-                Some(settings.listenbrainz_token.clone())
-            } else {
-                None
-            };
-
-        let lastfm_opt = active_lastfm_session(&settings);
-
+        let (lb_token, lastfm_opt) = Self::configured_targets(&settings);
         if lb_token.is_none() && lastfm_opt.is_none() {
             return Err("Neither ListenBrainz nor Last.fm scrobbler is configured".into());
         }
 
         let _guard = self.flush_lock.lock().await;
+        let ctx = FlushContext {
+            db: &self.db,
+            retry_after: &self.retry_after,
+            now,
+        };
         Self::flush_cache_internal(
-            &self.db,
+            &ctx,
             &self.listenbrainz,
             lb_token.as_deref(),
             lastfm_opt.as_ref().map(|(c, sk)| (c, sk.as_str())),
-            &self.retry_after,
-            now,
         )
         .await
     }
@@ -1365,144 +1367,11 @@ impl ScrobblerManager {
             .min(BACKOFF_MAX_SECS)
     }
 
-    fn service_in_backoff(
-        db: &Database,
-        retry_after: &RetryAfterMap,
-        service: &'static str,
-        now: i64,
-    ) -> bool {
-        if let Some(&until) = retry_after.lock().get(service) {
-            if now < until {
-                return true;
-            }
-        }
-        let Ok(conn) = db.pool.get() else {
-            return false;
-        };
-        let row: Option<(i32, Option<i64>)> = conn
-            .query_row(
-                "SELECT attempts, last_attempt FROM scrobble_cache
-                 WHERE service = ?1
-                 ORDER BY created_at ASC
-                 LIMIT 1",
-                params![service],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )
-            .ok();
-        if let Some((attempts, Some(last_attempt))) = row {
-            let delay = Self::backoff_seconds(attempts);
-            if delay > 0 && now < last_attempt.saturating_add(delay) {
-                return true;
-            }
-        }
-        false
-    }
-
-    fn submit_with_bisection<'a>(
-        db: &'a Database,
-        target: &'a ScrobbleTarget<'a>,
-        entries: &'a [ScrobbleCacheEntry],
-        now: i64,
-        retry_after: &'a RetryAfterMap,
-    ) -> Pin<Box<dyn Future<Output = (u32, Option<String>)> + Send + 'a>> {
-        let service = target.service();
-        Box::pin(async move {
-            match target.submit(entries).await {
-                Ok(accepted) => {
-                    Self::delete_cached_entries(db, entries);
-                    retry_after.lock().remove(service);
-                    (accepted, None)
-                }
-                Err(SubmitError::Rejected { message }) => {
-                    if entries.len() <= 1 {
-                        if let Some(entry) = entries.first() {
-                            log::warn!(
-                                "Dropping rejected {service} scrobble '{} - {}': {message}",
-                                entry.artist,
-                                entry.track
-                            );
-                            Self::delete_cached_entries(db, entries);
-                        }
-                        (0, None)
-                    } else {
-                        let mid = entries.len() / 2;
-                        let (left, right) = entries.split_at(mid);
-                        let (left_flushed, left_stop) =
-                            Self::submit_with_bisection(db, target, left, now, retry_after).await;
-                        if left_stop.is_some() {
-                            return (left_flushed, left_stop);
-                        }
-                        let (right_flushed, right_stop) =
-                            Self::submit_with_bisection(db, target, right, now, retry_after).await;
-                        (left_flushed + right_flushed, right_stop)
-                    }
-                }
-                Err(SubmitError::Unauthorized { message }) => {
-                    log::warn!("{service} scrobble unauthorized (queue preserved): {message}");
-                    (0, Some(message))
-                }
-                Err(SubmitError::Transient {
-                    retry_after: hint,
-                    message,
-                }) => {
-                    if let Some(delay) = hint {
-                        let secs = i64::try_from(delay.as_secs())
-                            .unwrap_or(BACKOFF_MAX_SECS)
-                            .min(BACKOFF_MAX_SECS);
-                        retry_after.lock().insert(service, now.saturating_add(secs));
-                    }
-                    let (at_cap, retriable): (Vec<_>, Vec<_>) = entries
-                        .iter()
-                        .cloned()
-                        .partition(|e| e.attempts + 1 >= MAX_QUEUE_ATTEMPTS);
-                    for e in &at_cap {
-                        log::warn!(
-                            "Dropping {service} scrobble '{} - {}' after {MAX_QUEUE_ATTEMPTS} failed attempts: {message}",
-                            e.artist,
-                            e.track
-                        );
-                    }
-                    Self::delete_cached_entries(db, &at_cap);
-                    Self::record_cache_error(db, &retriable, now, &message);
-                    (0, Some(message))
-                }
-            }
-        })
-    }
-
-    async fn flush_service_queue(
-        db: &Database,
-        target: &ScrobbleTarget<'_>,
-        now: i64,
-        retry_after: &RetryAfterMap,
-    ) -> Result<(u32, Option<String>), String> {
-        let service = target.service();
-        if Self::service_in_backoff(db, retry_after, service, now) {
-            return Ok((0, None));
-        }
-
-        let mut total = 0u32;
-        loop {
-            let entries = Self::fetch_pending_scrobbles(db, service)?;
-            if entries.is_empty() {
-                return Ok((total, None));
-            }
-            let (flushed, stop_err) =
-                Self::submit_with_bisection(db, target, &entries, now, retry_after).await;
-            total += flushed;
-            if stop_err.is_some() {
-                return Ok((total, stop_err));
-            }
-        }
-    }
-
     async fn flush_cache_internal(
-        db: &Database,
+        ctx: &FlushContext<'_>,
         lb: &ListenBrainzClient,
         lb_token: Option<&str>,
         lastfm_opt: Option<(&LastFmClient, &str)>,
-        retry_after: &RetryAfterMap,
-        now: i64,
     ) -> Result<u32, String> {
         let mut total_flushed = 0u32;
         let mut last_err = None;
@@ -1510,7 +1379,7 @@ impl ScrobblerManager {
         // 1. Drain ListenBrainz queue
         if let Some(token) = lb_token {
             let target = ScrobbleTarget::ListenBrainz { client: lb, token };
-            let (flushed, err) = Self::flush_service_queue(db, &target, now, retry_after).await?;
+            let (flushed, err) = ctx.flush_service_queue(&target).await?;
             if flushed > 0 {
                 log::info!("Successfully flushed {flushed} scrobbles to ListenBrainz");
                 total_flushed += flushed;
@@ -1526,7 +1395,7 @@ impl ScrobblerManager {
                 client,
                 session_key,
             };
-            let (flushed, err) = Self::flush_service_queue(db, &target, now, retry_after).await?;
+            let (flushed, err) = ctx.flush_service_queue(&target).await?;
             if flushed > 0 {
                 log::info!("Successfully flushed {flushed} scrobbles to Last.fm");
                 total_flushed += flushed;
@@ -1540,6 +1409,137 @@ impl ScrobblerManager {
             Ok(total_flushed)
         } else {
             Err(last_err.unwrap_or_else(|| "Failed to flush scrobble cache".into()))
+        }
+    }
+}
+
+struct FlushContext<'a> {
+    db: &'a Database,
+    retry_after: &'a RetryAfterMap,
+    now: i64,
+}
+
+impl<'a> FlushContext<'a> {
+    fn service_in_backoff(&self, service: &'static str) -> bool {
+        if let Some(&until) = self.retry_after.lock().get(service) {
+            if self.now < until {
+                return true;
+            }
+        }
+        let Ok(conn) = self.db.pool.get() else {
+            return false;
+        };
+        let row: Option<(i32, Option<i64>)> = conn
+            .query_row(
+                "SELECT attempts, last_attempt FROM scrobble_cache
+                 WHERE service = ?1
+                 ORDER BY created_at ASC
+                 LIMIT 1",
+                params![service],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
+        if let Some((attempts, Some(last_attempt))) = row {
+            let delay = ScrobblerManager::backoff_seconds(attempts);
+            if delay > 0 && self.now < last_attempt.saturating_add(delay) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn submit_with_bisection(
+        &'a self,
+        target: &'a ScrobbleTarget<'a>,
+        entries: &'a [ScrobbleCacheEntry],
+    ) -> Pin<Box<dyn Future<Output = (u32, Option<String>)> + Send + 'a>> {
+        let service = target.service();
+        Box::pin(async move {
+            match target.submit(entries).await {
+                Ok(accepted) => {
+                    ScrobblerManager::delete_cached_entries(self.db, entries);
+                    self.retry_after.lock().remove(service);
+                    (accepted, None)
+                }
+                Err(SubmitError::Rejected { message }) => {
+                    if entries.len() <= 1 {
+                        if let Some(entry) = entries.first() {
+                            log::warn!(
+                                "Dropping rejected {service} scrobble '{} - {}': {message}",
+                                entry.artist,
+                                entry.track
+                            );
+                            ScrobblerManager::delete_cached_entries(self.db, entries);
+                        }
+                        (0, None)
+                    } else {
+                        let mid = entries.len() / 2;
+                        let (left, right) = entries.split_at(mid);
+                        let (left_flushed, left_stop) =
+                            self.submit_with_bisection(target, left).await;
+                        if left_stop.is_some() {
+                            return (left_flushed, left_stop);
+                        }
+                        let (right_flushed, right_stop) =
+                            self.submit_with_bisection(target, right).await;
+                        (left_flushed + right_flushed, right_stop)
+                    }
+                }
+                Err(SubmitError::Unauthorized { message }) => {
+                    log::warn!("{service} scrobble unauthorized (queue preserved): {message}");
+                    (0, Some(message))
+                }
+                Err(SubmitError::Transient {
+                    retry_after: hint,
+                    message,
+                }) => {
+                    if let Some(delay) = hint {
+                        let secs = i64::try_from(delay.as_secs())
+                            .unwrap_or(BACKOFF_MAX_SECS)
+                            .min(BACKOFF_MAX_SECS);
+                        self.retry_after
+                            .lock()
+                            .insert(service, self.now.saturating_add(secs));
+                    }
+                    let (at_cap, retriable): (Vec<_>, Vec<_>) = entries
+                        .iter()
+                        .cloned()
+                        .partition(|e| e.attempts + 1 >= MAX_QUEUE_ATTEMPTS);
+                    for e in &at_cap {
+                        log::warn!(
+                            "Dropping {service} scrobble '{} - {}' after {MAX_QUEUE_ATTEMPTS} failed attempts: {message}",
+                            e.artist,
+                            e.track
+                        );
+                    }
+                    ScrobblerManager::delete_cached_entries(self.db, &at_cap);
+                    ScrobblerManager::record_cache_error(self.db, &retriable, self.now, &message);
+                    (0, Some(message))
+                }
+            }
+        })
+    }
+
+    async fn flush_service_queue(
+        &self,
+        target: &ScrobbleTarget<'_>,
+    ) -> Result<(u32, Option<String>), String> {
+        let service = target.service();
+        if self.service_in_backoff(service) {
+            return Ok((0, None));
+        }
+
+        let mut total = 0u32;
+        loop {
+            let entries = ScrobblerManager::fetch_pending_scrobbles(self.db, service)?;
+            if entries.is_empty() {
+                return Ok((total, None));
+            }
+            let (flushed, stop_err) = self.submit_with_bisection(target, &entries).await;
+            total += flushed;
+            if stop_err.is_some() {
+                return Ok((total, stop_err));
+            }
         }
     }
 }
