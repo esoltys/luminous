@@ -823,17 +823,24 @@
           {song.artist || row.disabledTooltip}
         </span>
       {:else if song.artist}
-        {#each parseMultiValue(song.artist) as name, i (name)}
+        {@const albumArtist = song.album_artist?.trim()}
+        {@const artistTokens = parseMultiValue(song.artist)}
+        <!-- When album_artist is set, display the track artist while linking to
+             album_artist so collab/featured credits still resolve to a library artist page (#2756). -->
+        {@const artistLinks = albumArtist
+          ? [{ display: artistTokens.join(", "), target: albumArtist }]
+          : artistTokens.map((name) => ({ display: name, target: name }))}
+        {#each artistLinks as { display, target }, i (display)}
           {#if i > 0}<span class="{secondaryColor(song)}/50 shrink-0">,&nbsp;</span>{/if}
           <LinkButton
             onclick={(e) => {
               e.stopPropagation();
-              navigationStore.viewArtist(name);
+              navigationStore.viewArtist(target);
             }}
             class="{secondaryColor(song)} truncate min-w-0"
-            title={i18n.t("collection.filterByArtist", { artist: name })}
+            title={i18n.t("collection.filterByArtist", { artist: target })}
           >
-            {name}
+            {display}
           </LinkButton>
         {/each}
       {:else}

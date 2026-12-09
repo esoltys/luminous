@@ -8,6 +8,7 @@ import { inspectorStore } from "../stores/inspector.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { songDrag } from "../stores/songDrag.svelte";
 import { provenanceStore } from "../stores/provenance.svelte";
+import { navigationStore } from "../stores/navigation.svelte";
 import type { ProvenanceVerdict, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -696,5 +697,54 @@ describe("SongTable.svelte — keyboard model (#2642)", () => {
     expect(onReorder).toHaveBeenCalledWith(0, 1, ["1"]);
     await fireEvent.keyDown(dataRows()[0], { key: "ArrowUp", altKey: true });
     expect(onReorder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SongTable.svelte — artist link routing (#2756)", () => {
+  function renderSong(overrides: Partial<Song>) {
+    const song: Song = { ...baseSong, ...overrides };
+    return render(SongTable, {
+      props: {
+        rows: [{ key: String(song.id), song }],
+        mode: "track",
+        leadingColumnWidth: "3rem",
+        colDefaults: {},
+        sortField: "title",
+        sortAsc: true,
+        onToggleSort: () => {},
+        onRowDoubleClick: () => {},
+        onRowContextMenu: () => {},
+        onRate: () => {},
+        onEditTags: () => {},
+      },
+    });
+  }
+
+  it("displays track artist but links to album_artist when album_artist is set", async () => {
+    const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const { getByRole } = renderSong({
+      id: 201,
+      artist: "Tricky & Mitch Sanders",
+      album_artist: "Tricky",
+    });
+
+    const btn = getByRole("button", { name: "Tricky & Mitch Sanders" });
+    expect(btn).toHaveAttribute("title", "View artist: Tricky");
+    await fireEvent.click(btn);
+    expect(viewArtistSpy).toHaveBeenCalledWith("Tricky");
+    viewArtistSpy.mockRestore();
+  });
+
+  it("falls back to per-token artist links when album_artist is empty", async () => {
+    const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const { getByRole } = renderSong({
+      id: 202,
+      artist: "Artist One; Artist Two",
+      album_artist: "",
+    });
+
+    await fireEvent.click(getByRole("button", { name: "Artist Two" }));
+    expect(viewArtistSpy).toHaveBeenCalledWith("Artist Two");
+    viewArtistSpy.mockRestore();
   });
 });
