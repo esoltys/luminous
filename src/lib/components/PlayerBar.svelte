@@ -341,7 +341,8 @@
       {text}
     </LinkButton>
   {:else}
-    <span class="text-xs text-brand-text-secondary truncate" title={text}>
+    <!-- Match LinkButton's py-1 so the 3-line stack stays aligned with the w-16 cover art. -->
+    <span class="py-1 text-xs text-brand-text-secondary truncate" title={text}>
       {text}
     </span>
   {/if}
@@ -470,7 +471,7 @@
           <!-- The station's announced track: its artist and the station, not a library link (#2008). -->
           <span
             data-station-now-playing
-            class="text-xs text-brand-text-secondary truncate"
+            class="py-1 text-xs text-brand-text-secondary truncate"
             title={playerStore.currentSongDisplaySubtitle}
           >
             {playerStore.currentSongDisplaySubtitle}
@@ -489,7 +490,7 @@
               ),
           )}
         {:else}
-          <span class="text-xs text-brand-text-secondary truncate">
+          <span class="py-1 text-xs text-brand-text-secondary truncate">
             {playerStore.currentSong ? i18n.t("collection.unknownArtist") : ""}
           </span>
         {/if}

@@ -1052,4 +1052,19 @@ describe("PlayerBar.svelte", () => {
     const coverBox = coverCluster?.querySelector("button")?.firstElementChild;
     expect(coverBox).toHaveClass("w-16", "h-16");
   });
+
+  it("keeps metadata vertical padding in playbar-only mode so it aligns with cover art", () => {
+    playerStore.currentSong = mockSong;
+    windowLayoutStore.viewportWidth = 1280;
+    windowLayoutStore.viewportHeight = 140;
+    expect(windowLayoutStore.isPlaybarOnlyMode).toBe(true);
+
+    const { getByText } = render(PlayerBar);
+    const albumEl = getByText(mockSong.album!);
+    const artistEl = getByText(mockSong.artist!);
+    expect(albumEl.tagName).toBe("SPAN");
+    expect(artistEl.tagName).toBe("SPAN");
+    expect(albumEl).toHaveClass("py-1");
+    expect(artistEl).toHaveClass("py-1");
+  });
 });
