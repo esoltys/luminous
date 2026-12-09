@@ -13,9 +13,22 @@ pub use luminous_remote::lastfm::{
 pub use luminous_remote::scrobbler::*;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::Mutex;
+
+/// A cached scrobble is dropped after this many failed transient attempts
+/// (matches `subsonic::report::MAX_QUEUE_ATTEMPTS`).
+const MAX_QUEUE_ATTEMPTS: i32 = 20;
+/// Base delay for exponential backoff on transient failures (30s, doubled per attempt).
+const BACKOFF_BASE_SECS: i64 = 30;
+/// Maximum backoff delay between retries (4 hours).
+const BACKOFF_MAX_SECS: i64 = 4 * 3600;
+
+type RetryAfterMap = Arc<parking_lot::Mutex<HashMap<&'static str, i64>>>;
 
 /// User configuration for scrobbling services.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -199,11 +212,23 @@ pub struct ScrobblerManager {
     /// ListenBrainz traffic and Discord presence are suspended; the persisted
     /// per-service settings are left untouched so they resume on re-enable.
     online: Arc<std::sync::atomic::AtomicBool>,
+    /// Serializes cache flushes so concurrent triggers cannot double-submit a batch.
+    flush_lock: Arc<Mutex<()>>,
+    /// Per-service `Retry-After` deadlines (Unix seconds) from transient responses.
+    retry_after: RetryAfterMap,
 }
 
 impl ScrobblerManager {
     pub fn new(db: Arc<Database>) -> Self {
-        let listenbrainz = ListenBrainzClient::new();
+        Self::with_listenbrainz(db, ListenBrainzClient::new())
+    }
+
+    #[cfg(test)]
+    pub fn with_listenbrainz_base_url(db: Arc<Database>, api_base: impl Into<String>) -> Self {
+        Self::with_listenbrainz(db, ListenBrainzClient::with_base_url(api_base))
+    }
+
+    fn with_listenbrainz(db: Arc<Database>, listenbrainz: ListenBrainzClient) -> Self {
         let critiquebrainz = CritiqueBrainzClient::new();
 
         let initial_settings = Self::load_settings_from_db(&db);
@@ -225,6 +250,8 @@ impl ScrobblerManager {
             paused,
             discord,
             online: Arc::new(std::sync::atomic::AtomicBool::new(online)),
+            flush_lock: Arc::new(Mutex::new(())),
+            retry_after: Arc::new(parking_lot::Mutex::new(HashMap::new())),
         }
     }
 
@@ -1181,12 +1208,27 @@ impl ScrobblerManager {
         }
     }
 
+    fn configured_targets(
+        settings: &ScrobblerSettings,
+    ) -> (Option<String>, Option<(LastFmClient, String)>) {
+        let lb_token =
+            if settings.listenbrainz_enabled && !settings.listenbrainz_token.trim().is_empty() {
+                Some(settings.listenbrainz_token.clone())
+            } else {
+                None
+            };
+        let lastfm_opt = active_lastfm_session(settings);
+        (lb_token, lastfm_opt)
+    }
+
     /// Spawn a flush in the background.
     pub fn trigger_flush(&self) {
         let lb = self.listenbrainz.clone();
         let db = self.db.clone();
         let settings_arc = self.settings.clone();
         let online = self.online.clone();
+        let flush_lock = self.flush_lock.clone();
+        let retry_after = self.retry_after.clone();
 
         tauri::async_runtime::spawn(async move {
             let settings = settings_arc.lock().await.clone();
@@ -1194,22 +1236,19 @@ impl ScrobblerManager {
                 return;
             }
 
-            let lb_token = if settings.listenbrainz_enabled
-                && !settings.listenbrainz_token.trim().is_empty()
-            {
-                Some(settings.listenbrainz_token.clone())
-            } else {
-                None
-            };
-
-            let lastfm_opt = active_lastfm_session(&settings);
-
+            let (lb_token, lastfm_opt) = Self::configured_targets(&settings);
             if lb_token.is_none() && lastfm_opt.is_none() {
                 return;
             }
 
+            let _guard = flush_lock.lock().await;
+            let ctx = FlushContext {
+                db: &db,
+                retry_after: &retry_after,
+                now: crate::clock::unix_now(),
+            };
             if let Err(e) = Self::flush_cache_internal(
-                &db,
+                &ctx,
                 &lb,
                 lb_token.as_deref(),
                 lastfm_opt.as_ref().map(|(c, sk)| (c, sk.as_str())),
@@ -1223,26 +1262,29 @@ impl ScrobblerManager {
 
     /// Drain pending scrobbles from the database cache and submit them to configured services.
     pub async fn flush_cache_now(&self) -> Result<u32, String> {
+        self.flush_cache_at(crate::clock::unix_now()).await
+    }
+
+    /// Drain pending scrobbles using an explicit `now` timestamp (for deterministic tests).
+    async fn flush_cache_at(&self, now: i64) -> Result<u32, String> {
         let settings = self.effective_settings().await;
         if !self.is_online() {
             return Err(crate::commands::context::OFFLINE_ERROR.into());
         }
 
-        let lb_token =
-            if settings.listenbrainz_enabled && !settings.listenbrainz_token.trim().is_empty() {
-                Some(settings.listenbrainz_token.clone())
-            } else {
-                None
-            };
-
-        let lastfm_opt = active_lastfm_session(&settings);
-
+        let (lb_token, lastfm_opt) = Self::configured_targets(&settings);
         if lb_token.is_none() && lastfm_opt.is_none() {
             return Err("Neither ListenBrainz nor Last.fm scrobbler is configured".into());
         }
 
+        let _guard = self.flush_lock.lock().await;
+        let ctx = FlushContext {
+            db: &self.db,
+            retry_after: &self.retry_after,
+            now,
+        };
         Self::flush_cache_internal(
-            &self.db,
+            &ctx,
             &self.listenbrainz,
             lb_token.as_deref(),
             lastfm_opt.as_ref().map(|(c, sk)| (c, sk.as_str())),
@@ -1315,8 +1357,18 @@ impl ScrobblerManager {
         }
     }
 
+    fn backoff_seconds(attempts: i32) -> i64 {
+        if attempts <= 0 {
+            return 0;
+        }
+        let shift = (attempts - 1).min(16) as u32;
+        BACKOFF_BASE_SECS
+            .saturating_mul(1i64 << shift)
+            .min(BACKOFF_MAX_SECS)
+    }
+
     async fn flush_cache_internal(
-        db: &Database,
+        ctx: &FlushContext<'_>,
         lb: &ListenBrainzClient,
         lb_token: Option<&str>,
         lastfm_opt: Option<(&LastFmClient, &str)>,
@@ -1326,8 +1378,197 @@ impl ScrobblerManager {
 
         // 1. Drain ListenBrainz queue
         if let Some(token) = lb_token {
-            let entries = Self::fetch_pending_scrobbles(db, "listenbrainz")?;
-            if !entries.is_empty() {
+            let target = ScrobbleTarget::ListenBrainz { client: lb, token };
+            let (flushed, err) = ctx.flush_service_queue(&target).await?;
+            if flushed > 0 {
+                log::info!("Successfully flushed {flushed} scrobbles to ListenBrainz");
+                total_flushed += flushed;
+            }
+            if let Some(e) = err {
+                last_err = Some(e);
+            }
+        }
+
+        // 2. Drain Last.fm queue
+        if let Some((client, session_key)) = lastfm_opt {
+            let target = ScrobbleTarget::LastFm {
+                client,
+                session_key,
+            };
+            let (flushed, err) = ctx.flush_service_queue(&target).await?;
+            if flushed > 0 {
+                log::info!("Successfully flushed {flushed} scrobbles to Last.fm");
+                total_flushed += flushed;
+            }
+            if let Some(e) = err {
+                last_err = Some(e);
+            }
+        }
+
+        if total_flushed > 0 || last_err.is_none() {
+            Ok(total_flushed)
+        } else {
+            Err(last_err.unwrap_or_else(|| "Failed to flush scrobble cache".into()))
+        }
+    }
+}
+
+struct FlushContext<'a> {
+    db: &'a Database,
+    retry_after: &'a RetryAfterMap,
+    now: i64,
+}
+
+impl<'a> FlushContext<'a> {
+    fn service_in_backoff(&self, service: &'static str) -> bool {
+        if let Some(&until) = self.retry_after.lock().get(service) {
+            if self.now < until {
+                return true;
+            }
+        }
+        let Ok(conn) = self.db.pool.get() else {
+            return false;
+        };
+        let row: Option<(i32, Option<i64>)> = conn
+            .query_row(
+                "SELECT attempts, last_attempt FROM scrobble_cache
+                 WHERE service = ?1
+                 ORDER BY created_at ASC
+                 LIMIT 1",
+                params![service],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
+        if let Some((attempts, Some(last_attempt))) = row {
+            let delay = ScrobblerManager::backoff_seconds(attempts);
+            if delay > 0 && self.now < last_attempt.saturating_add(delay) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn submit_with_bisection(
+        &'a self,
+        target: &'a ScrobbleTarget<'a>,
+        entries: &'a [ScrobbleCacheEntry],
+    ) -> Pin<Box<dyn Future<Output = (u32, Option<String>)> + Send + 'a>> {
+        let service = target.service();
+        Box::pin(async move {
+            match target.submit(entries).await {
+                Ok(accepted) => {
+                    ScrobblerManager::delete_cached_entries(self.db, entries);
+                    self.retry_after.lock().remove(service);
+                    (accepted, None)
+                }
+                Err(SubmitError::Rejected { message }) => {
+                    if entries.len() <= 1 {
+                        if let Some(entry) = entries.first() {
+                            log::warn!(
+                                "Dropping rejected {service} scrobble '{} - {}': {message}",
+                                entry.artist,
+                                entry.track
+                            );
+                            ScrobblerManager::delete_cached_entries(self.db, entries);
+                        }
+                        (0, None)
+                    } else {
+                        let mid = entries.len() / 2;
+                        let (left, right) = entries.split_at(mid);
+                        let (left_flushed, left_stop) =
+                            self.submit_with_bisection(target, left).await;
+                        if left_stop.is_some() {
+                            return (left_flushed, left_stop);
+                        }
+                        let (right_flushed, right_stop) =
+                            self.submit_with_bisection(target, right).await;
+                        (left_flushed + right_flushed, right_stop)
+                    }
+                }
+                Err(SubmitError::Unauthorized { message }) => {
+                    log::warn!("{service} scrobble unauthorized (queue preserved): {message}");
+                    (0, Some(message))
+                }
+                Err(SubmitError::Transient {
+                    retry_after: hint,
+                    message,
+                }) => {
+                    if let Some(delay) = hint {
+                        let secs = i64::try_from(delay.as_secs())
+                            .unwrap_or(BACKOFF_MAX_SECS)
+                            .min(BACKOFF_MAX_SECS);
+                        self.retry_after
+                            .lock()
+                            .insert(service, self.now.saturating_add(secs));
+                    }
+                    let (at_cap, retriable): (Vec<_>, Vec<_>) = entries
+                        .iter()
+                        .cloned()
+                        .partition(|e| e.attempts + 1 >= MAX_QUEUE_ATTEMPTS);
+                    for e in &at_cap {
+                        log::warn!(
+                            "Dropping {service} scrobble '{} - {}' after {MAX_QUEUE_ATTEMPTS} failed attempts: {message}",
+                            e.artist,
+                            e.track
+                        );
+                    }
+                    ScrobblerManager::delete_cached_entries(self.db, &at_cap);
+                    ScrobblerManager::record_cache_error(self.db, &retriable, self.now, &message);
+                    (0, Some(message))
+                }
+            }
+        })
+    }
+
+    async fn flush_service_queue(
+        &self,
+        target: &ScrobbleTarget<'_>,
+    ) -> Result<(u32, Option<String>), String> {
+        let service = target.service();
+        if self.service_in_backoff(service) {
+            return Ok((0, None));
+        }
+
+        let mut total = 0u32;
+        loop {
+            let entries = ScrobblerManager::fetch_pending_scrobbles(self.db, service)?;
+            if entries.is_empty() {
+                return Ok((total, None));
+            }
+            let (flushed, stop_err) = self.submit_with_bisection(target, &entries).await;
+            total += flushed;
+            if stop_err.is_some() {
+                return Ok((total, stop_err));
+            }
+        }
+    }
+}
+
+enum ScrobbleTarget<'a> {
+    ListenBrainz {
+        client: &'a ListenBrainzClient,
+        token: &'a str,
+    },
+    LastFm {
+        client: &'a LastFmClient,
+        session_key: &'a str,
+    },
+}
+
+impl ScrobbleTarget<'_> {
+    fn service(&self) -> &'static str {
+        match self {
+            Self::ListenBrainz { .. } => "listenbrainz",
+            Self::LastFm { .. } => "lastfm",
+        }
+    }
+
+    async fn submit(
+        &self,
+        entries: &[ScrobbleCacheEntry],
+    ) -> std::result::Result<u32, SubmitError> {
+        match self {
+            Self::ListenBrainz { client, token } => {
                 let payload_items: Vec<ListenTrackInfo> = entries
                     .iter()
                     .map(|e| ListenTrackInfo {
@@ -1344,27 +1585,13 @@ impl ScrobblerManager {
                         listened_at: Some(e.listened_at),
                     })
                     .collect();
-
-                let now = crate::clock::unix_now();
-                match lb.submit_listens(token, &payload_items).await {
-                    Ok(()) => {
-                        let count = entries.len() as u32;
-                        Self::delete_cached_entries(db, &entries);
-                        log::info!("Successfully flushed {count} scrobbles to ListenBrainz");
-                        total_flushed += count;
-                    }
-                    Err(e) => {
-                        Self::record_cache_error(db, &entries, now, &e);
-                        last_err = Some(e);
-                    }
-                }
+                client.submit_listens(token, &payload_items).await?;
+                Ok(entries.len() as u32)
             }
-        }
-
-        // 2. Drain Last.fm queue
-        if let Some((client, session_key)) = lastfm_opt {
-            let entries = Self::fetch_pending_scrobbles(db, "lastfm")?;
-            if !entries.is_empty() {
+            Self::LastFm {
+                client,
+                session_key,
+            } => {
                 let lf_tracks: Vec<LastFmTrack> = entries
                     .iter()
                     .map(|e| LastFmTrack {
@@ -1377,28 +1604,9 @@ impl ScrobblerManager {
                         mbid: e.recording_mbid.clone(),
                     })
                     .collect();
-
-                let now = crate::clock::unix_now();
-                match client.scrobble_batch(session_key, &lf_tracks).await {
-                    Ok(resp) => {
-                        let count = resp.accepted;
-                        Self::delete_cached_entries(db, &entries);
-                        log::info!("Successfully flushed {count} scrobbles to Last.fm");
-                        total_flushed += count;
-                    }
-                    Err(e) => {
-                        let err_str = e.to_string();
-                        Self::record_cache_error(db, &entries, now, &err_str);
-                        last_err = Some(err_str);
-                    }
-                }
+                let resp = client.scrobble_batch(session_key, &lf_tracks).await?;
+                Ok(resp.accepted)
             }
-        }
-
-        if total_flushed > 0 || last_err.is_none() {
-            Ok(total_flushed)
-        } else {
-            Err(last_err.unwrap_or_else(|| "Failed to flush scrobble cache".into()))
         }
     }
 }
@@ -1629,5 +1837,229 @@ mod tests {
         assert!(!changed.lastfm_enabled);
         assert!(changed.lastfm_session_key.is_empty());
         assert!(changed.lastfm_username.is_none());
+    }
+
+    fn insert_cached_listenbrainz(
+        db: &Database,
+        artist: &str,
+        track: &str,
+        listened_at: i64,
+        attempts: i32,
+        created_at: i64,
+    ) {
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO scrobble_cache (service, artist, track, listened_at, attempts, created_at)
+             VALUES ('listenbrainz', ?1, ?2, ?3, ?4, ?5)",
+            params![artist, track, listened_at, attempts, created_at],
+        )
+        .unwrap();
+    }
+
+    async fn setup_lb_manager(
+        server_uri: &str,
+    ) -> (tempfile::TempDir, Arc<Database>, ScrobblerManager) {
+        let dir = tempfile::Builder::new()
+            .prefix("luminous_scrobble_flush_test_")
+            .tempdir()
+            .unwrap();
+        let db = Arc::new(Database::new(dir.path().to_path_buf()).unwrap());
+        let manager = ScrobblerManager::with_listenbrainz_base_url(Arc::clone(&db), server_uri);
+        manager
+            .save_settings(ScrobblerSettings {
+                listenbrainz_enabled: true,
+                listenbrainz_token: "valid-token".into(),
+                ..Default::default()
+            })
+            .await
+            .unwrap();
+        (dir, db, manager)
+    }
+
+    #[tokio::test]
+    async fn flush_bisects_rejected_batch_and_drops_only_invalid_listen() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
+
+        struct RejectEarlyTimestamp {
+            delivered_tracks: Arc<parking_lot::Mutex<Vec<String>>>,
+            requests: Arc<AtomicUsize>,
+        }
+
+        impl Respond for RejectEarlyTimestamp {
+            fn respond(&self, request: &Request) -> ResponseTemplate {
+                self.requests.fetch_add(1, Ordering::SeqCst);
+                let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+                let payload = body["payload"].as_array().unwrap();
+                let has_invalid = payload
+                    .iter()
+                    .any(|item| item["listened_at"].as_i64().unwrap_or(0) < 1_000_000_000);
+                if has_invalid {
+                    ResponseTemplate::new(400)
+                        .set_body_json(serde_json::json!({"error": "Invalid listened_at"}))
+                } else {
+                    let mut delivered = self.delivered_tracks.lock();
+                    for item in payload {
+                        delivered.push(
+                            item["track_metadata"]["track_name"]
+                                .as_str()
+                                .unwrap()
+                                .to_string(),
+                        );
+                    }
+                    ResponseTemplate::new(200)
+                }
+            }
+        }
+
+        let server = MockServer::start().await;
+        let delivered = Arc::new(parking_lot::Mutex::new(Vec::new()));
+        let requests = Arc::new(AtomicUsize::new(0));
+        Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(RejectEarlyTimestamp {
+                delivered_tracks: Arc::clone(&delivered),
+                requests: Arc::clone(&requests),
+            })
+            .mount(&server)
+            .await;
+
+        let (_dir, db, manager) = setup_lb_manager(&server.uri()).await;
+        insert_cached_listenbrainz(&db, "Artist", "Valid 1", 1_700_000_001, 0, 1);
+        insert_cached_listenbrainz(&db, "Artist", "Invalid", 10, 0, 2);
+        insert_cached_listenbrainz(&db, "Artist", "Valid 2", 1_700_000_002, 0, 3);
+        insert_cached_listenbrainz(&db, "Artist", "Valid 3", 1_700_000_003, 0, 4);
+
+        let flushed = manager.flush_cache_at(1_700_000_100).await.unwrap();
+        assert_eq!(flushed, 3);
+        assert_eq!(manager.get_cache_status().pending_count, 0);
+        assert_eq!(*delivered.lock(), vec!["Valid 1", "Valid 2", "Valid 3"]);
+    }
+
+    #[tokio::test]
+    async fn flush_respects_503_retry_after_backoff_and_delivers_after_expiry() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        let _guard = Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(
+                ResponseTemplate::new(503)
+                    .insert_header("Retry-After", "120")
+                    .set_body_string("Service Unavailable"),
+            )
+            .mount_as_scoped(&server)
+            .await;
+
+        let (_dir, db, manager) = setup_lb_manager(&server.uri()).await;
+        insert_cached_listenbrainz(&db, "Artist", "Track 1", 1_700_000_001, 0, 1);
+        insert_cached_listenbrainz(&db, "Artist", "Track 2", 1_700_000_002, 0, 2);
+
+        // First flush at t=1000 hits 503 with Retry-After: 120 -> increments attempts.
+        assert!(manager.flush_cache_at(1000).await.is_err());
+        assert_eq!(manager.get_cache_status().pending_count, 2);
+        let attempts: i32 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row("SELECT attempts FROM scrobble_cache LIMIT 1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(attempts, 1);
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+
+        // Second flush at t=1060 is still within Retry-After (1120) -> no HTTP request sent.
+        let skipped = manager.flush_cache_at(1060).await.unwrap();
+        assert_eq!(skipped, 0);
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+
+        // Server recovers and clock advances past 1120 -> everything is delivered.
+        drop(_guard);
+        Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+
+        let flushed = manager.flush_cache_at(1120).await.unwrap();
+        assert_eq!(flushed, 2);
+        assert_eq!(manager.get_cache_status().pending_count, 0);
+    }
+
+    #[tokio::test]
+    async fn flush_401_preserves_queue_and_attempts_until_reconnected() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        let _guard = Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(
+                ResponseTemplate::new(401)
+                    .set_body_json(serde_json::json!({"error": "Invalid authorization token"})),
+            )
+            .mount_as_scoped(&server)
+            .await;
+
+        let (_dir, db, manager) = setup_lb_manager(&server.uri()).await;
+        insert_cached_listenbrainz(&db, "Artist", "Track 1", 1_700_000_001, 0, 1);
+        insert_cached_listenbrainz(&db, "Artist", "Track 2", 1_700_000_002, 0, 2);
+
+        assert!(manager.flush_cache_at(1000).await.is_err());
+        assert_eq!(manager.get_cache_status().pending_count, 2);
+        let attempts: i32 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row("SELECT attempts FROM scrobble_cache LIMIT 1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(attempts, 0, "401 must not increment attempts");
+
+        // Token is fixed and server returns 200 -> flushes immediately without backoff.
+        drop(_guard);
+        Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+
+        let flushed = manager.flush_cache_at(1001).await.unwrap();
+        assert_eq!(flushed, 2);
+        assert_eq!(manager.get_cache_status().pending_count, 0);
+    }
+
+    #[tokio::test]
+    async fn flush_drops_row_at_max_queue_attempts() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/submit-listens"))
+            .respond_with(ResponseTemplate::new(503).set_body_string("Down"))
+            .mount(&server)
+            .await;
+
+        let (_dir, db, manager) = setup_lb_manager(&server.uri()).await;
+        insert_cached_listenbrainz(
+            &db,
+            "Artist",
+            "Doomed Track",
+            1_700_000_001,
+            MAX_QUEUE_ATTEMPTS - 1,
+            1,
+        );
+
+        assert!(manager.flush_cache_at(10_000_000).await.is_err());
+        assert_eq!(
+            manager.get_cache_status().pending_count,
+            0,
+            "row reaching MAX_QUEUE_ATTEMPTS must be dropped"
+        );
     }
 }

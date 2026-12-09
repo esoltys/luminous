@@ -17,3 +17,5 @@ pub mod radiobrowser;
 pub mod scrobbler;
 pub mod subsonic;
 pub mod webdav;
+
+pub use scrobbler::SubmitError;
