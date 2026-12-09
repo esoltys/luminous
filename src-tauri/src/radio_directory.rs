@@ -3691,6 +3691,7 @@ mod tests {
             language: None,
             codec: None,
             min_bitrate: None,
+            hls: None,
             hide_unsupported: true,
             order_by: RadioDirectoryOrder::Clickcount,
             limit: 10,
