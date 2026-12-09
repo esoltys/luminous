@@ -61,7 +61,7 @@
 
   let {
     covers = [],
-    maxCovers = 5,
+    maxCovers,
     heroImageUrl = null,
     heroImageAlt = "",
     sizeClass = "h-24",
@@ -92,14 +92,18 @@
   let hasHero = $derived(!!heroImageUrl);
   let bigCover = $derived(hasHero ? null : (activeCovers[0] ?? null));
   let hasBigTile = $derived(hasHero || !!bigCover);
+  let effectiveMaxCovers = $derived(maxCovers ?? (fit ? 16 : 5));
+
   // When a hero image supplies the big tile, every cover is a quarter-tile
   // candidate; otherwise covers[0] was already used as the big tile above.
   let quarterCovers = $derived.by(() => {
     if (fit)
-      return hasHero ? activeCovers.slice(0, maxCovers) : activeCovers.slice(1, maxCovers + 1);
+      return hasHero
+        ? activeCovers.slice(0, effectiveMaxCovers)
+        : activeCovers.slice(1, effectiveMaxCovers + 1);
     return hasHero
-      ? activeCovers.slice(0, Math.min(maxCovers, 4))
-      : activeCovers.slice(1, Math.min(maxCovers, 5));
+      ? activeCovers.slice(0, Math.min(effectiveMaxCovers, 4))
+      : activeCovers.slice(1, Math.min(effectiveMaxCovers, 5));
   });
   // 1 or 2 columns of H/2-wide quarter tiles, just enough to hold them
   // (1-2 fit a single column; 3-4 need two, with the last cell left empty

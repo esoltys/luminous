@@ -63,7 +63,7 @@
   import GenreChips from "./GenreChips.svelte";
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { tagsStore } from "../stores/tags.svelte";
-  import { songsToCoverStack } from "../utils/covers";
+  import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
@@ -353,7 +353,7 @@
     });
   });
 
-  // Sample up to 24 covers (beyond the 5 mosaic slots) so failed remote
+  // Sample up to 24 covers (beyond HEADER_MOSAIC_COVERS) so failed remote
   // station logos can fall back to the next working logo without placeholders.
   let topAlbums = $derived(
     songsToCoverStack(
@@ -1074,8 +1074,8 @@
                 <Sparkles class="w-16 h-16 text-[#F59E0B]" />
               </div>
             {:else if topAlbums.length > 0}
-              <div class="hidden @xl:flex items-start shrink-0 shadow-xl">
-                <CoverMosaic covers={topAlbums} sizeClass="h-36" />
+              <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
+                <CoverMosaic covers={topAlbums} sizeClass="h-36" fit align="end" />
               </div>
             {/if}
           {/if}

@@ -299,4 +299,13 @@ describe("MixDetailView.svelte", () => {
       songIds: [2],
     });
   });
+
+  it("renders an expanded fit-mode cover mosaic in the header (#2753)", async () => {
+    const { findByText } = render(MixDetailView, { mixKey: "daily:1" });
+    await findByText("Alpha Track");
+
+    const mosaic = document.querySelector(".h-36.flex-1.justify-end");
+    expect(mosaic).not.toBeNull();
+    expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
+  });
 });

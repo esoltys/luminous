@@ -248,4 +248,16 @@ describe("AutoPlaylistDetailView genre aliases (#1994)", () => {
     await fireEvent.click(await findByTitle("More actions"));
     expect(await findByText(/Size Limit:/i)).toBeInTheDocument();
   });
+
+  it("renders an expanded fit-mode cover mosaic without a tinted border frame (#2753)", async () => {
+    const { findByText } = render(AutoPlaylistDetailView, {
+      view: { kind: "genre" as const, selector: "Synthwave", playlistId: 5 },
+    });
+    await findByText("Track Three");
+
+    const mosaic = document.querySelector(".h-36.flex-1.justify-end");
+    expect(mosaic).not.toBeNull();
+    expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
+    expect(mosaic?.parentElement).not.toHaveClass("p-3.5", "border");
+  });
 });

@@ -10,7 +10,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
   import { autoPlaylistRefKeyFor } from "../types";
-  import { songsToCoverStack } from "../utils/covers";
+  import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverMosaic from "./CoverMosaic.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
@@ -258,11 +258,9 @@
     kind === "daypart" ? getDaypartMixSourceLabel(backingPlaylist?.dynamic_spec) : null,
   );
 
-  let topCovers = $derived(kind === "missing_metadata" ? [] : songsToCoverStack(songs));
-
-  // Whether the header badge shows the cover mosaic (auto width, via
-  // CoverMosaic's own aspect-ratio) instead of a fixed-square icon badge.
-  let hasCoverMosaic = $derived(topCovers.length > 0);
+  let topCovers = $derived(
+    kind === "missing_metadata" ? [] : songsToCoverStack(songs, HEADER_MOSAIC_COVERS),
+  );
   // Every kind except genre (per-genre hue) and no_genre (neutral) takes its frame from the shared theme.
   let heroTheme = $derived(
     kind === "genre" || kind === "no_genre" ? null : getPlaylistCardTheme(kind),
@@ -903,47 +901,34 @@
       </div>
 
       {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-        <div class="hidden @xl:flex h-40 shrink-0 {hasCoverMosaic ? '' : 'w-40'}">
-          {#if kind === "genre" && topCovers.length > 0}
-            <div
-              class="h-full p-3.5 bg-brand-main flex items-center justify-center overflow-hidden border relative"
-              style={genreTintStyle}
-            >
-              <CoverMosaic covers={topCovers} sizeClass="h-full" />
-            </div>
-          {:else if kind === "no_genre" && topCovers.length > 0}
-            <div
-              class="h-full p-3.5 bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20 relative"
-            >
-              <CoverMosaic covers={topCovers} sizeClass="h-full" />
-            </div>
-          {:else if heroTheme && topCovers.length > 0}
-            <div
-              class="h-full p-3.5 bg-brand-main bg-gradient-to-br {heroTheme.gradientClass} flex items-center justify-center overflow-hidden border relative"
-            >
-              <CoverMosaic covers={topCovers} sizeClass="h-full" />
-            </div>
-          {:else if kind === "no_genre"}
-            <div
-              class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20"
-            >
-              <Music class="w-16 h-16 text-slate-300" />
-            </div>
-          {:else if heroTheme}
-            <div
-              class="w-full h-full bg-brand-main bg-gradient-to-br {heroTheme.gradientClass} flex items-center justify-center overflow-hidden border"
-            >
-              <PlaylistKindIcon {kind} sizeClass="w-16 h-16" />
-            </div>
-          {:else}
-            <div
-              class="w-full h-full bg-brand-main flex items-center justify-center overflow-hidden border"
-              style={genreTintStyle}
-            >
-              <Tag class="w-16 h-16" style="color: {genreColor}" />
-            </div>
-          {/if}
-        </div>
+        {#if topCovers.length > 0}
+          <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
+            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
+          </div>
+        {:else}
+          <div class="hidden @xl:flex h-40 shrink-0 w-40">
+            {#if kind === "no_genre"}
+              <div
+                class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20"
+              >
+                <Music class="w-16 h-16 text-slate-300" />
+              </div>
+            {:else if heroTheme}
+              <div
+                class="w-full h-full bg-brand-main bg-gradient-to-br {heroTheme.gradientClass} flex items-center justify-center overflow-hidden border"
+              >
+                <PlaylistKindIcon {kind} sizeClass="w-16 h-16" />
+              </div>
+            {:else}
+              <div
+                class="w-full h-full bg-brand-main flex items-center justify-center overflow-hidden border"
+                style={genreTintStyle}
+              >
+                <Tag class="w-16 h-16" style="color: {genreColor}" />
+              </div>
+            {/if}
+          </div>
+        {/if}
       {/if}
     </div>
   </div>
