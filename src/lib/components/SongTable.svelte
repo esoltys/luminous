@@ -823,19 +823,35 @@
           {song.artist || row.disabledTooltip}
         </span>
       {:else if song.artist}
-        {#each parseMultiValue(song.artist) as name, i (name)}
-          {#if i > 0}<span class="{secondaryColor(song)}/50 shrink-0">,&nbsp;</span>{/if}
+        {@const albumArtist = song.album_artist?.trim()}
+        {#if albumArtist}
+          <!-- Display the track artist while linking to the album artist so
+               collab/featured credits still resolve to a library artist page (#2756). -->
           <LinkButton
             onclick={(e) => {
               e.stopPropagation();
-              navigationStore.viewArtist(name);
+              navigationStore.viewArtist(albumArtist);
             }}
             class="{secondaryColor(song)} truncate min-w-0"
-            title={i18n.t("collection.filterByArtist", { artist: name })}
+            title={i18n.t("collection.filterByArtist", { artist: albumArtist })}
           >
-            {name}
+            {parseMultiValue(song.artist).join(", ")}
           </LinkButton>
-        {/each}
+        {:else}
+          {#each parseMultiValue(song.artist) as name, i (name)}
+            {#if i > 0}<span class="{secondaryColor(song)}/50 shrink-0">,&nbsp;</span>{/if}
+            <LinkButton
+              onclick={(e) => {
+                e.stopPropagation();
+                navigationStore.viewArtist(name);
+              }}
+              class="{secondaryColor(song)} truncate min-w-0"
+              title={i18n.t("collection.filterByArtist", { artist: name })}
+            >
+              {name}
+            </LinkButton>
+          {/each}
+        {/if}
       {:else}
         <span class="{secondaryColor(song)} truncate min-w-0">
           {i18n.t("collection.unknownArtist")}

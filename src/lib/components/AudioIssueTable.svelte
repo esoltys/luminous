@@ -479,14 +479,15 @@
     </div>
   {:else if col.key === "artist" && item.song.artist?.trim()}
     {@const artist = item.song.artist.trim()}
+    {@const targetArtist = item.song.album_artist?.trim() || artist}
     <div class="min-w-0 pe-3 flex">
       <LinkButton
         onclick={(e) => {
           e.stopPropagation();
-          navigationStore.viewArtist(artist);
+          navigationStore.viewArtist(targetArtist);
         }}
         class="text-xs text-brand-text-primary truncate min-w-0 max-w-full"
-        title={i18n.t("collection.filterByArtist", { artist })}
+        title={i18n.t("collection.filterByArtist", { artist: targetArtist })}
       >
         {artist}
       </LinkButton>

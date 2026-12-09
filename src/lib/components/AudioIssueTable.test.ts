@@ -298,4 +298,34 @@ describe("AudioIssueTable.svelte", () => {
     await fireEvent.click(getByRole("button", { name: "Moral Panic" }));
     expect(albumSpy).toHaveBeenCalledWith("Moral Panic", 77);
   });
+
+  it("displays track artist but links to album_artist when album_artist is set", async () => {
+    const artistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+
+    const song = makeSong({
+      id: 78,
+      title: "Out of Place",
+      artist: "Tricky & Marta",
+      album_artist: "Tricky",
+      album: "Different When It's Silent",
+    });
+    const items: AudioIssueItem[] = [
+      makeIssue({ song, issue_code: "damaged_audio_data", severity: "high" }),
+    ];
+
+    const { getByRole } = render(AudioIssueTable, {
+      props: {
+        items,
+        filter: { query: "", severity: "all", category: "all" },
+        onReverify: vi.fn(),
+        onTrash: vi.fn(),
+      },
+    });
+
+    const btn = getByRole("button", { name: "Tricky & Marta" });
+    expect(btn).toHaveAttribute("title", "View artist: Tricky");
+    await fireEvent.click(btn);
+    expect(artistSpy).toHaveBeenCalledWith("Tricky");
+    artistSpy.mockRestore();
+  });
 });
