@@ -23,7 +23,19 @@ pub const RADIO_BROWSER_DNS_HOST: &str = "all.api.radio-browser.info";
 pub const RADIO_BROWSER_ATTRIBUTION_URL: &str = "https://www.radio-browser.info";
 
 /// Default page size when downloading the full station directory.
-pub const DEFAULT_STATION_PAGE_SIZE: usize = 10_000;
+/// Kept at 5,000 (~5–6 MB of JSON per page) rather than 10,000 (~11+ MB) so
+/// loaded mirrors are less likely to time out or drop connections mid-response.
+pub const DEFAULT_STATION_PAGE_SIZE: usize = 5_000;
+
+/// Backoff delays between full-pool retry passes when all Radio Browser mirrors
+/// fail with a transient error (e.g. HTTP 502/503/504, timeout, or truncated body).
+/// Radio Browser's `/json/servers` pool can shrink to a single active mirror, so
+/// mirror rotation alone cannot ride out transient 502s or dropped streams.
+const DEFAULT_RETRY_DELAYS: &[Duration] = &[
+    Duration::from_millis(500),
+    Duration::from_millis(1_500),
+    Duration::from_millis(3_000),
+];
 
 /// Maximum number of change events fetched in a single incremental sync pass before
 /// falling back to a full resync.
@@ -359,6 +371,9 @@ pub struct RadioBrowserClient {
     servers: Mutex<Vec<String>>,
     /// True when `servers` was explicitly provided via [`Self::with_servers`] (disables DNS re-discovery).
     pinned_servers: bool,
+    /// Delay schedule between retry passes when every mirror in the pool fails with a
+    /// transient error. Empty disables multi-pass retries.
+    retry_delays: Vec<Duration>,
 }
 
 impl RadioBrowserClient {
@@ -372,6 +387,7 @@ impl RadioBrowserClient {
             user_agent,
             servers: Mutex::new(Vec::new()),
             pinned_servers: false,
+            retry_delays: DEFAULT_RETRY_DELAYS.to_vec(),
         }
     }
 
@@ -389,7 +405,14 @@ impl RadioBrowserClient {
             user_agent,
             servers: Mutex::new(normalized),
             pinned_servers: true,
+            retry_delays: DEFAULT_RETRY_DELAYS.to_vec(),
         }
+    }
+
+    /// Overrides the backoff delays between full-pool retry passes.
+    pub fn with_retry_delays(mut self, delays: Vec<Duration>) -> Self {
+        self.retry_delays = delays;
+        self
     }
 
     /// Returns the User-Agent string sent with every request.
@@ -418,7 +441,8 @@ impl RadioBrowserClient {
         }
         Client::builder()
             .default_headers(headers)
-            .timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(60))
+            .read_timeout(Duration::from_secs(20))
             .connect_timeout(Duration::from_secs(10))
             .build()
             .unwrap_or_default()
@@ -508,53 +532,85 @@ impl RadioBrowserClient {
         Ok(guard.clone())
     }
 
+    fn is_retryable_status(status: reqwest::StatusCode) -> bool {
+        status.is_server_error()
+            || status == reqwest::StatusCode::REQUEST_TIMEOUT
+            || status == reqwest::StatusCode::TOO_MANY_REQUESTS
+    }
+
+    async fn try_get_json_once<T>(
+        &self,
+        base_url: &str,
+        path_and_query: &str,
+    ) -> Result<T, (String, bool)>
+    where
+        T: serde::de::DeserializeOwned,
+    {
+        let full_url = format!("{base_url}{path_and_query}");
+        let resp = self.client.get(&full_url).send().await.map_err(|e| {
+            let msg = format!("Request to {base_url} failed: {e}");
+            log::debug!("Radio Browser mirror unreachable ({msg}), trying next mirror");
+            (msg, true)
+        })?;
+
+        let status = resp.status();
+        if !status.is_success() {
+            let msg = format!("Server {base_url} returned HTTP {status}");
+            log::debug!("Radio Browser mirror failed ({msg}), trying next mirror");
+            return Err((msg, Self::is_retryable_status(status)));
+        }
+
+        resp.json::<T>().await.map_err(|e| {
+            let msg = format!("Failed to parse JSON from {base_url}{path_and_query}: {e}");
+            log::debug!("Radio Browser mirror returned invalid JSON ({msg}), trying next mirror");
+            (msg, true)
+        })
+    }
+
     /// Executes a JSON GET request against `path_and_query` (e.g. `"/json/tags"`),
-    /// rotating across discovered servers on transport or HTTP error.
+    /// rotating across discovered servers on transport or HTTP error, and retrying
+    /// across the pool with backoff if all mirrors fail with transient errors.
     async fn get_json_with_failover<T>(&self, path_and_query: &str) -> Result<T, String>
     where
         T: serde::de::DeserializeOwned,
     {
         let candidates = self.ensure_servers().await?;
         let mut last_err = String::from("No Radio Browser servers available");
+        let max_passes = 1 + self.retry_delays.len();
 
-        for (idx, base_url) in candidates.iter().enumerate() {
-            let full_url = format!("{base_url}{path_and_query}");
-            match self.client.get(&full_url).send().await {
-                Ok(resp) => {
-                    let status = resp.status();
-                    if !status.is_success() {
-                        last_err = format!("Server {base_url} returned HTTP {status}");
-                        log::debug!("Radio Browser mirror failed ({last_err}), trying next mirror");
-                        continue;
-                    }
-                    match resp.json::<T>().await {
-                        Ok(parsed) => {
-                            if idx > 0 {
-                                // Promote the working server to the front of the list
-                                // so subsequent calls don't keep hitting dead mirrors first.
-                                let mut guard = self.servers.lock();
-                                if let Some(pos) = guard.iter().position(|s| s == base_url) {
-                                    guard.rotate_left(pos);
-                                }
+        for pass in 0..max_passes {
+            let mut saw_retryable_error = false;
+
+            for (idx, base_url) in candidates.iter().enumerate() {
+                match self.try_get_json_once::<T>(base_url, path_and_query).await {
+                    Ok(parsed) => {
+                        if idx > 0 {
+                            // Promote the working server to the front of the list
+                            // so subsequent calls don't keep hitting dead mirrors first.
+                            let mut guard = self.servers.lock();
+                            if let Some(pos) = guard.iter().position(|s| s == base_url) {
+                                guard.rotate_left(pos);
                             }
-                            return Ok(parsed);
                         }
-                        Err(e) => {
-                            last_err = format!(
-                                "Failed to parse JSON from {base_url}{path_and_query}: {e}"
-                            );
-                            log::debug!(
-                                "Radio Browser mirror returned invalid JSON ({last_err}), trying next mirror"
-                            );
-                        }
+                        return Ok(parsed);
+                    }
+                    Err((err, retryable)) => {
+                        last_err = err;
+                        saw_retryable_error |= retryable;
                     }
                 }
-                Err(e) => {
-                    last_err = format!("Request to {base_url} failed: {e}");
-                    log::debug!(
-                        "Radio Browser mirror unreachable ({last_err}), trying next mirror"
-                    );
-                }
+            }
+
+            if !saw_retryable_error {
+                break;
+            }
+            if let Some(&delay) = self.retry_delays.get(pass) {
+                log::debug!(
+                    "All Radio Browser mirrors failed (pass {}/{max_passes}), retrying in {}ms: {last_err}",
+                    pass + 1,
+                    delay.as_millis()
+                );
+                tokio::time::sleep(delay).await;
             }
         }
 
@@ -1022,6 +1078,93 @@ mod tests {
 
         let url = client.report_station_click("station-123").await.unwrap();
         assert_eq!(url, "https://stream.example.com/live.mp3");
+    }
+
+    #[tokio::test]
+    async fn retries_transient_502_on_single_mirror_and_succeeds() {
+        let server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path("/json/tags"))
+            .respond_with(ResponseTemplate::new(502))
+            .up_to_n_times(2)
+            .expect(2)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/json/tags"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                { "name": "Ambient", "stationcount": 99 }
+            ])))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let client = RadioBrowserClient::with_servers(vec![server.uri()], "Luminous/4.0.0")
+            .with_retry_delays(vec![Duration::from_millis(1), Duration::from_millis(1)]);
+
+        let tags = client
+            .fetch_tags()
+            .await
+            .expect("retries transient 502 and succeeds");
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].name, "ambient");
+    }
+
+    #[tokio::test]
+    async fn retries_truncated_json_body_and_succeeds() {
+        let server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path("/json/tags"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_string(r#"[{"name":"Jazz","stationcount":"#),
+            )
+            .up_to_n_times(1)
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/json/tags"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                { "name": "Jazz", "stationcount": 42 }
+            ])))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let client = RadioBrowserClient::with_servers(vec![server.uri()], "Luminous/4.0.0")
+            .with_retry_delays(vec![Duration::from_millis(1)]);
+
+        let tags = client
+            .fetch_tags()
+            .await
+            .expect("retries truncated JSON body and succeeds");
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].name, "jazz");
+    }
+
+    #[tokio::test]
+    async fn does_not_retry_non_retryable_4xx() {
+        let server = MockServer::start().await;
+
+        Mock::given(method("GET"))
+            .and(path("/json/tags"))
+            .respond_with(ResponseTemplate::new(404))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let client = RadioBrowserClient::with_servers(vec![server.uri()], "Luminous/4.0.0")
+            .with_retry_delays(vec![Duration::from_millis(1), Duration::from_millis(1)]);
+
+        let err = client
+            .fetch_tags()
+            .await
+            .expect_err("404 should fail without retry");
+        assert!(err.contains("404"), "unexpected error: {err}");
     }
 
     #[test]
