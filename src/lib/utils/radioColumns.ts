@@ -90,6 +90,26 @@ export function stationForPlaylistItem(
   };
 }
 
+/** True when a playable station's last connection attempt failed (#2737). */
+export function isStationOffline(
+  station: Pick<RadioDirectoryStation, "playable" | "unavailable">,
+): boolean {
+  return station.playable && station.unavailable === true;
+}
+
+/** Accessible action label for a station card, row, or play button. */
+export function stationActionLabel(
+  station: Pick<RadioDirectoryStation, "name" | "playable" | "unavailable">,
+  playing: boolean,
+  offlineTooltip: string,
+  playingLabel: string,
+  playLabel: string,
+): string {
+  if (playing) return playingLabel;
+  if (isStationOffline(station)) return `${station.name} — ${offlineTooltip}`;
+  return playLabel;
+}
+
 /** Compares two radio rows for client-side sorting in Radio Playlists. */
 export function compareRadioRows(
   a: { station: RadioDirectoryStation; song?: Song },

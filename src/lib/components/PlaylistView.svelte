@@ -534,8 +534,6 @@
               : "playlists.fileNotFoundTooltip",
           )
         : undefined,
-      offline: isOfflineStation,
-      offlineTooltip: isOfflineStation ? i18n.t("radio.stationOfflineRetryTooltip") : undefined,
       underlyingIndex: indexByUuid.get(item.uuid) ?? -1,
     };
   }

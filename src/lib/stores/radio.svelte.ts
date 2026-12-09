@@ -224,6 +224,7 @@ class RadioStore {
   private savedUuids = $derived(new Set(this.savedStations.map((s) => s.stationuuid)));
   private unlisteners: UnlistenFn[] = [];
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private libraryRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
   private savedLoaded = false;
   /** True while `syncDirectory()` is awaiting `sync_radio_directory`, so the `done`
@@ -327,8 +328,12 @@ class RadioStore {
           void this.refreshStatusAndData();
         });
         const unlistenLibraryChanged = await listen("library-changed", () => {
-          if (this.savedLoaded) void this.loadMyStations();
-          if (this.discoverStations.length > 0) void this.loadDiscover();
+          if (this.libraryRefreshTimer) clearTimeout(this.libraryRefreshTimer);
+          this.libraryRefreshTimer = setTimeout(() => {
+            this.libraryRefreshTimer = null;
+            if (this.savedLoaded) void this.loadMyStations();
+            if (this.discoverStations.length > 0) void this.loadDiscover();
+          }, 150);
         });
         this.unlisteners.push(unlistenProgress, unlistenChanged, unlistenLibraryChanged);
       } catch {
@@ -342,6 +347,10 @@ class RadioStore {
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
       this.searchTimer = null;
+    }
+    if (this.libraryRefreshTimer) {
+      clearTimeout(this.libraryRefreshTimer);
+      this.libraryRefreshTimer = null;
     }
     for (const unlisten of this.unlisteners) {
       unlisten();
@@ -835,6 +844,10 @@ class RadioStore {
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
       this.searchTimer = null;
+    }
+    if (this.libraryRefreshTimer) {
+      clearTimeout(this.libraryRefreshTimer);
+      this.libraryRefreshTimer = null;
     }
     if (immediate) {
       this.refreshDiscoverAndFacets();

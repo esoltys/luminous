@@ -13,6 +13,7 @@
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { radioCountryName } from "../../utils/radioNames";
   import { isArtTooLowResolution } from "../../utils/covers";
+  import { isStationOffline, stationActionLabel } from "../../utils/radioColumns";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
   import RowCard from "../RowCard.svelte";
 
@@ -49,9 +50,18 @@
   let artFailed = $state(false);
   let menu = $state<{ x: number; y: number } | null>(null);
   const artworkUrl = $derived(resolveArtUrl(station.favicon));
-  const isOffline = $derived(station.playable && station.unavailable === true);
+  const isOffline = $derived(isStationOffline(station));
   const offlineTooltip = $derived(
     isOffline ? i18n.t("radio.stationOfflineRetryTooltip") : undefined,
+  );
+  const actionLabel = $derived(
+    stationActionLabel(
+      station,
+      playing,
+      offlineTooltip ?? "",
+      i18n.t("radio.playingLabel", { name: station.name }),
+      i18n.t("radio.playStation", { name: station.name }),
+    ),
   );
 
   $effect(() => {
@@ -63,11 +73,7 @@
 <RowCard
   data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
-  label={playing
-    ? i18n.t("radio.playingLabel", { name: station.name })
-    : isOffline
-      ? `${station.name} — ${offlineTooltip}`
-      : i18n.t("radio.playStation", { name: station.name })}
+  label={actionLabel}
   title={offlineTooltip}
   disabled={!station.playable}
   onclick={() => onPlay(station)}

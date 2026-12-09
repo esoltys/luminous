@@ -10,9 +10,6 @@
     song?: Song;
     disabled?: boolean;
     disabledTooltip?: string;
-    /** Offline station (last playback failed); rendered like an offline song but remains clickable to retry (#2737). */
-    offline?: boolean;
-    offlineTooltip?: string;
     /** Position in caller's natural (unfiltered) order — required when `onReorder` is set. */
     underlyingIndex?: number;
   }
@@ -54,6 +51,7 @@
   import { startPointerDrag, type PointerDragHandle } from "../../utils/pointerDrag";
   import {
     computePopularityTiers,
+    isStationOffline,
     radioColumnGroups,
     radioColumnsFor,
     type PopularityTier,
@@ -141,12 +139,12 @@
   }
 
   function rowOffline(row: RadioTableRow): boolean {
-    return !rowDisabled(row) && (!!row.offline || !!row.station.unavailable);
+    return !rowDisabled(row) && isStationOffline(row.station);
   }
 
   function rowStatusTooltip(row: RadioTableRow): string | undefined {
     if (rowDisabled(row)) return row.disabledTooltip;
-    if (rowOffline(row)) return row.offlineTooltip ?? i18n.t("radio.stationOfflineRetryTooltip");
+    if (rowOffline(row)) return i18n.t("radio.stationOfflineRetryTooltip");
     return undefined;
   }
 

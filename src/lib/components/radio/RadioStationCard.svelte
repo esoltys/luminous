@@ -15,6 +15,7 @@
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../../utils/cardAppearance";
   import { isArtTooLowResolution } from "../../utils/covers";
+  import { isStationOffline, stationActionLabel } from "../../utils/radioColumns";
 
   const plain = useCardAppearance() === "plain";
 
@@ -37,9 +38,18 @@
       .join(" "),
   );
 
-  const isOffline = $derived(station.playable && station.unavailable === true);
+  const isOffline = $derived(isStationOffline(station));
   const offlineTooltip = $derived(
     isOffline ? i18n.t("radio.stationOfflineRetryTooltip") : undefined,
+  );
+  const actionLabel = $derived(
+    stationActionLabel(
+      station,
+      playing,
+      offlineTooltip ?? "",
+      i18n.t("radio.playingLabel", { name: station.name }),
+      i18n.t("radio.playStation", { name: station.name }),
+    ),
   );
 
   $effect(() => {
@@ -51,11 +61,7 @@
 <CardShell
   data-testid="radio-station-card"
   data-station-uuid={station.stationuuid}
-  label={playing
-    ? i18n.t("radio.playingLabel", { name: station.name })
-    : isOffline
-      ? `${station.name} — ${offlineTooltip}`
-      : i18n.t("radio.playStation", { name: station.name })}
+  label={actionLabel}
   title={offlineTooltip}
   disabled={!station.playable}
   onclick={() => onPlay(station)}
