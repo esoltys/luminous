@@ -54,6 +54,10 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
   - A settings screen that shows an account handle (Integrations) is cropped at its manifest
     height; raise the scene and the manifest together when a card is cut off.
 - [ ] Write `docs/release-notes/vX.Y.Z.md` for the new version. Chores do not need to be listed in the release notes.
+- [ ] Update the What's New modal highlights in `esoltys/esoltys.github.io` (`luminous/updates/`, its own PR there):
+      - Draft `luminous/updates/X.Y.Z.md` (up to 8 bullets total) in a **non-technical, user-facing voice** (no developer jargon or GitHub issue/PR links), **sorted by user-perceived importance**, using `## Microsoft Store:` (when applicable, e.g. add-on themes) and `## All Versions:` headers with `- **Short Title:** Concise summary.` bullets.
+      - Get **user approval on the English copy** before translating.
+      - Once approved, translate into every supported locale (`X.Y.Z.{ar,de,es,fr,fr-FR,hi,it,pt-BR,ru,uk,zh-Hans}.md`) and confirm all files exist and are up to date.
 - [ ] Prepare the Microsoft Store listing in `esoltys/luminous-store` (its own PR there):
       - Render Store screenshots and artwork via Capture Studio (`bun run studio`), which drives the real app and compiles marketing composites across all supported Store languages into `assets/<locale>/screenshots/` and `assets/<locale>/artwork/`.
       - Update `ReleaseNotes` in every language column of `listing.csv`, and check that
@@ -184,7 +188,9 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       same greeting and Moment Mix as the guide.
 - [ ] Verify the in-app updater picks up the new release from an older installed version
       (the app checks for updates on launch — confirm the prompt/flow actually works end
-      to end, not just that the build has `createUpdaterArtifacts` set).
+      to end, not just that the build has `createUpdaterArtifacts` set), and confirm
+      `esoltys.dev/luminous/updates/X.Y.Z.md` and all locale variants are live and up to date for
+      the post-update What's New modal.
 - [ ] Update the [opendesktop.org listing](https://www.opendesktop.org/c/2370163/) with the
       new `.deb`/`.rpm` (via "Add URL" pointing at the GitHub release assets, not a
       re-upload) and a changelog entry. This is a manual listing with no automated sync —
