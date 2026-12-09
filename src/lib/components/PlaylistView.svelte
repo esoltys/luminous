@@ -1075,13 +1075,7 @@
               </div>
             {:else if topAlbums.length > 0}
               <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
-                <CoverMosaic
-                  covers={topAlbums}
-                  sizeClass="h-36"
-                  fit
-                  align="end"
-                  maxCovers={HEADER_MOSAIC_COVERS}
-                />
+                <CoverMosaic covers={topAlbums} sizeClass="h-36" fit align="end" />
               </div>
             {/if}
           {/if}

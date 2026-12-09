@@ -903,13 +903,7 @@
       {#if !windowLayoutStore.isPinnedHeaderCollapsed}
         {#if topCovers.length > 0}
           <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
-            <CoverMosaic
-              covers={topCovers}
-              sizeClass="h-36"
-              fit
-              align="end"
-              maxCovers={HEADER_MOSAIC_COVERS}
-            />
+            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
           </div>
         {:else}
           <div class="hidden @xl:flex h-40 shrink-0 w-40">

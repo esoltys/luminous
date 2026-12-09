@@ -152,7 +152,6 @@ describe("CoverMosaic.svelte fit mode (#1496)", () => {
       props: {
         covers: Array.from({ length: count }, (_, i) => cover(i + 1)),
         fit: true,
-        maxCovers: 16,
       },
     });
     spy.mockRestore();

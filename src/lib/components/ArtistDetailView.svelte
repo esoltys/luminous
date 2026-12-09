@@ -841,7 +841,6 @@
               sizeClass="h-36"
               fit
               align="end"
-              maxCovers={HEADER_MOSAIC_COVERS}
               bind:spareWidth={mosaicSpareWidth}
             />
           {/if}
