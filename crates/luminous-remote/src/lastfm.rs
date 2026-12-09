@@ -259,7 +259,7 @@ impl LastFmClient {
         &self,
         session_key: &str,
         tracks: &[LastFmTrack],
-    ) -> Result<LastFmScrobbleResponse> {
+    ) -> std::result::Result<LastFmScrobbleResponse, crate::SubmitError> {
         if tracks.is_empty() {
             return Ok(LastFmScrobbleResponse::default());
         }
@@ -312,10 +312,28 @@ impl LastFmClient {
             .form(&params)
             .send()
             .await
-            .context("Failed to submit scrobbles to Last.fm")?;
+            .map_err(|e| crate::SubmitError::Transient {
+                retry_after: None,
+                message: format!("Failed to submit scrobbles to Last.fm: {e}"),
+            })?;
 
+        let status = res.status();
+        let retry_after = crate::scrobbler::parse_retry_after(res.headers());
         let body = res.text().await.unwrap_or_default();
-        Self::check_api_error(&body)?;
+
+        if let Some((code, message)) = Self::parse_api_error(&body) {
+            return Err(classify_lastfm_api_error(code, &message));
+        }
+        if !status.is_success() {
+            let message = format!("Last.fm returned HTTP {status}");
+            return Err(match status.as_u16() {
+                401 | 403 => crate::SubmitError::Unauthorized { message },
+                _ => crate::SubmitError::Transient {
+                    retry_after,
+                    message,
+                },
+            });
+        }
 
         #[derive(Deserialize)]
         struct ScrobbleEnvelope {
@@ -493,19 +511,40 @@ impl LastFmClient {
         url
     }
 
-    /// Check if the Last.fm response contains an error block.
-    fn check_api_error(body: &str) -> Result<()> {
+    fn parse_api_error(body: &str) -> Option<(i32, String)> {
         #[derive(Deserialize)]
         struct ErrorEnvelope {
             error: i32,
             message: String,
         }
 
-        if let Ok(err) = serde_json::from_str::<ErrorEnvelope>(body) {
-            Err(anyhow!("Last.fm API Error {}: {}", err.error, err.message))
+        serde_json::from_str::<ErrorEnvelope>(body)
+            .ok()
+            .map(|err| (err.error, err.message))
+    }
+
+    /// Check if the Last.fm response contains an error block.
+    fn check_api_error(body: &str) -> Result<()> {
+        if let Some((code, message)) = Self::parse_api_error(body) {
+            Err(anyhow!("Last.fm API Error {code}: {message}"))
         } else {
             Ok(())
         }
+    }
+}
+
+fn classify_lastfm_api_error(code: i32, message: &str) -> crate::SubmitError {
+    let formatted = format!("Last.fm API Error {code}: {message}");
+    match code {
+        6 => crate::SubmitError::Rejected { message: formatted },
+        4 | 9 | 10 | 13 | 14 | 26 => crate::SubmitError::Unauthorized { message: formatted },
+        // 11 (Service Offline), 16 (Temporarily unavailable), 29 (Rate limit exceeded),
+        // and any unrecognised code default to Transient so we never drop a listen
+        // without positive evidence that the payload itself is invalid.
+        _ => crate::SubmitError::Transient {
+            retry_after: None,
+            message: formatted,
+        },
     }
 }
 
@@ -780,5 +819,81 @@ mod tests {
         let res = client.scrobble_batch("my_session", &tracks).await.unwrap();
         assert_eq!(res.accepted, 2);
         assert_eq!(res.ignored, 0);
+    }
+
+    #[tokio::test]
+    async fn scrobble_batch_classifies_lastfm_error_codes_and_http_statuses() {
+        let track = vec![LastFmTrack {
+            artist: "Artist".into(),
+            track: "Track".into(),
+            timestamp: 1_700_000_000,
+            ..Default::default()
+        }];
+
+        // API error codes: 6 -> Rejected; 4/9/10/13/14/26 -> Unauthorized;
+        // 11/16/29 and unknown codes -> Transient (never drops a listen).
+        for (code, expected) in [
+            (6, "rejected"),
+            (4, "unauthorized"),
+            (9, "unauthorized"),
+            (10, "unauthorized"),
+            (13, "unauthorized"),
+            (14, "unauthorized"),
+            (26, "unauthorized"),
+            (11, "transient"),
+            (16, "transient"),
+            (29, "transient"),
+            (99, "transient"),
+        ] {
+            let server = MockServer::start().await;
+            Mock::given(method("POST"))
+                .and(path("/"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                    "error": code,
+                    "message": "api error"
+                })))
+                .mount(&server)
+                .await;
+
+            let client = LastFmClient::with_endpoints(
+                "k".into(),
+                "s".into(),
+                server.uri(),
+                format!("{}/auth", server.uri()),
+            );
+            let err = client.scrobble_batch("sk", &track).await.unwrap_err();
+            match (expected, &err) {
+                ("rejected", crate::SubmitError::Rejected { .. }) => {}
+                ("unauthorized", crate::SubmitError::Unauthorized { .. }) => {}
+                ("transient", crate::SubmitError::Transient { .. }) => {}
+                _ => panic!("Unexpected SubmitError for Last.fm code {code}: {err:?}"),
+            }
+        }
+
+        // Non-JSON HTTP 503 -> Transient (must not fall back to Ok).
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/"))
+            .respond_with(
+                ResponseTemplate::new(503)
+                    .insert_header("Retry-After", "60")
+                    .set_body_string("<html>503</html>"),
+            )
+            .mount(&server)
+            .await;
+        let client = LastFmClient::with_endpoints(
+            "k".into(),
+            "s".into(),
+            server.uri(),
+            format!("{}/auth", server.uri()),
+        );
+        let err = client.scrobble_batch("sk", &track).await.unwrap_err();
+        assert_eq!(
+            err,
+            crate::SubmitError::Transient {
+                retry_after: Some(Duration::from_secs(60)),
+                message: "Last.fm returned HTTP 503 Service Unavailable".into(),
+            }
+        );
     }
 }

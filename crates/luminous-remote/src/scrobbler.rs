@@ -3,9 +3,10 @@
 //! Handles token validation, listen submission, feedback, and user ratings retrieval.
 //! SQLite caching and offline queuing remain in `src-tauri`.
 
-use reqwest::header::AUTHORIZATION;
+use reqwest::header::{HeaderMap, AUTHORIZATION, RETRY_AFTER};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
+use std::fmt;
 use std::time::Duration;
 
 pub const LISTENBRAINZ_API_BASE: &str = "https://api.listenbrainz.org/1";
@@ -34,6 +35,61 @@ pub struct CritiqueRatingItem {
     pub entity_type: String,
     pub entity_mbid: String,
     pub stars: f32,
+}
+
+/// Why a scrobble submission didn't go through, in terms the queue can act on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SubmitError {
+    /// Worth retrying later. Also the default for anything not recognised:
+    /// network failure, 5xx, 429, Last.fm 11/16/29, unknown codes.
+    /// `retry_after` is the service's own hint when it gave one.
+    Transient {
+        retry_after: Option<Duration>,
+        message: String,
+    },
+    /// The account, token or API key doesn't work (401/403, Last.fm 4/9/10/13/14/26).
+    /// Nothing in the queue is wrong; it waits until the user fixes the connection.
+    Unauthorized { message: String },
+    /// This payload will never be accepted as sent: ListenBrainz 400, Last.fm 6
+    /// (invalid parameters). Only errors that clearly blame the payload land here.
+    Rejected { message: String },
+}
+
+impl fmt::Display for SubmitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Transient { message, .. }
+            | Self::Unauthorized { message }
+            | Self::Rejected { message } => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for SubmitError {}
+
+/// Parse an integer `Retry-After` header (in seconds) into a `Duration`.
+pub fn parse_retry_after(headers: &HeaderMap) -> Option<Duration> {
+    headers
+        .get(RETRY_AFTER)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
+}
+
+fn classify_listenbrainz_error(
+    status: reqwest::StatusCode,
+    retry_after: Option<Duration>,
+    body: &str,
+) -> SubmitError {
+    let message = describe_error_response(status, body);
+    match status.as_u16() {
+        401 | 403 => SubmitError::Unauthorized { message },
+        400 => SubmitError::Rejected { message },
+        _ => SubmitError::Transient {
+            retry_after,
+            message,
+        },
+    }
 }
 
 /// One-line description of a failed ListenBrainz response.
@@ -174,6 +230,7 @@ struct FeedbackRequest {
 #[derive(Clone)]
 pub struct ListenBrainzClient {
     client: Client,
+    api_base: String,
 }
 
 impl Default for ListenBrainzClient {
@@ -184,15 +241,26 @@ impl Default for ListenBrainzClient {
 
 impl ListenBrainzClient {
     pub fn new() -> Self {
+        Self::with_base_url(LISTENBRAINZ_API_BASE)
+    }
+
+    /// Create a client targeting a custom base URL (useful for mock-server tests).
+    pub fn with_base_url(api_base: impl Into<String>) -> Self {
         let client = Client::builder()
             .timeout(Duration::from_secs(15))
             .build()
             .unwrap_or_default();
-        Self { client }
+        Self {
+            client,
+            api_base: api_base.into().trim_end_matches('/').to_string(),
+        }
     }
 
     pub fn with_client(client: Client) -> Self {
-        Self { client }
+        Self {
+            client,
+            api_base: LISTENBRAINZ_API_BASE.to_string(),
+        }
     }
 
     /// Validate a ListenBrainz user token by hitting `/1/validate-token`.
@@ -202,7 +270,7 @@ impl ListenBrainzClient {
             return Err("Token cannot be empty".into());
         }
 
-        let url = format!("{LISTENBRAINZ_API_BASE}/validate-token?token={trimmed}");
+        let url = format!("{}/validate-token?token={trimmed}", self.api_base);
         let resp = self
             .client
             .get(&url)
@@ -241,7 +309,7 @@ impl ListenBrainzClient {
 
         let resp = self
             .client
-            .post(format!("{LISTENBRAINZ_API_BASE}/submit-listens"))
+            .post(format!("{}/submit-listens", self.api_base))
             .header(AUTHORIZATION, format!("Token {token}"))
             .json(&request)
             .send()
@@ -262,7 +330,7 @@ impl ListenBrainzClient {
         &self,
         token: &str,
         listens: &[ListenTrackInfo],
-    ) -> Result<(), String> {
+    ) -> Result<(), SubmitError> {
         if listens.is_empty() {
             return Ok(());
         }
@@ -285,17 +353,21 @@ impl ListenBrainzClient {
 
         let resp = self
             .client
-            .post(format!("{LISTENBRAINZ_API_BASE}/submit-listens"))
+            .post(format!("{}/submit-listens", self.api_base))
             .header(AUTHORIZATION, format!("Token {token}"))
             .json(&request)
             .send()
             .await
-            .map_err(|e| format!("Network request failed: {e}"))?;
+            .map_err(|e| SubmitError::Transient {
+                retry_after: None,
+                message: format!("Network request failed: {e}"),
+            })?;
 
         if !resp.status().is_success() {
             let status = resp.status();
+            let retry_after = parse_retry_after(resp.headers());
             let body = resp.text().await.unwrap_or_default();
-            return Err(describe_error_response(status, &body));
+            return Err(classify_listenbrainz_error(status, retry_after, &body));
         }
 
         Ok(())
@@ -315,9 +387,7 @@ impl ListenBrainzClient {
 
         let resp = self
             .client
-            .post(format!(
-                "{LISTENBRAINZ_API_BASE}/feedback/recording-feedback"
-            ))
+            .post(format!("{}/feedback/recording-feedback", self.api_base))
             .header(AUTHORIZATION, format!("Token {token}"))
             .json(&req)
             .send()
@@ -347,7 +417,8 @@ impl ListenBrainzClient {
             let resp = self
                 .client
                 .get(format!(
-                    "{LISTENBRAINZ_API_BASE}/feedback/user/{}/get-feedback?count={PAGE}&offset={offset}",
+                    "{}/feedback/user/{}/get-feedback?count={PAGE}&offset={offset}",
+                    self.api_base,
                     percent_encoding::utf8_percent_encode(
                         username,
                         percent_encoding::NON_ALPHANUMERIC
@@ -489,5 +560,56 @@ mod tests {
     fn test_describe_error_response_handles_non_json() {
         let msg = describe_error_response(reqwest::StatusCode::BAD_GATEWAY, "Bad Gateway");
         assert_eq!(msg, "HTTP 502 Bad Gateway");
+    }
+
+    #[tokio::test]
+    async fn submit_listens_classifies_http_errors() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let sample = vec![ListenTrackInfo {
+            artist: "Artist".into(),
+            track: "Track".into(),
+            listened_at: Some(1_700_000_000),
+            ..Default::default()
+        }];
+
+        for (status, retry_after, expected_kind) in [
+            (400, None, "rejected"),
+            (401, None, "unauthorized"),
+            (403, None, "unauthorized"),
+            (429, Some("42"), "transient"),
+            (503, None, "transient"),
+        ] {
+            let server = MockServer::start().await;
+            let mut tpl = ResponseTemplate::new(status)
+                .set_body_json(serde_json::json!({"error": "test error"}));
+            if let Some(ra) = retry_after {
+                tpl = tpl.insert_header("Retry-After", ra);
+            }
+            Mock::given(method("POST"))
+                .and(path("/submit-listens"))
+                .respond_with(tpl)
+                .mount(&server)
+                .await;
+
+            let client = ListenBrainzClient::with_base_url(server.uri());
+            let err = client.submit_listens("tok", &sample).await.unwrap_err();
+            match (expected_kind, &err) {
+                ("rejected", SubmitError::Rejected { .. }) => {}
+                ("unauthorized", SubmitError::Unauthorized { .. }) => {}
+                (
+                    "transient",
+                    SubmitError::Transient {
+                        retry_after: ra, ..
+                    },
+                ) => {
+                    if retry_after.is_some() {
+                        assert_eq!(*ra, Some(Duration::from_secs(42)));
+                    }
+                }
+                _ => panic!("Unexpected SubmitError for HTTP {status}: {err:?}"),
+            }
+        }
     }
 }
