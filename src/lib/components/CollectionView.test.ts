@@ -286,13 +286,13 @@ describe("CollectionView.svelte", () => {
     expect(getByText("▼ Date Added")).toBeInTheDocument();
   });
 
-  it("renders each artist in a multi-value credit as its own clickable name", async () => {
+  it("renders each artist in a multi-value credit as its own clickable name when album_artist is empty", async () => {
     navigationStore.activeSubTab = "songs";
     collectionStore.songs = [
       {
         ...mockSongs[0],
         artist: "Evergrey; Mikael Stanne",
-        album_artist: "Evergrey",
+        album_artist: "",
       },
     ];
 
@@ -302,10 +302,27 @@ describe("CollectionView.svelte", () => {
     const stanneButton = getByText("Mikael Stanne").closest("button")!;
     expect(stanneButton).not.toBeNull();
 
-    // Clicking the second name navigates using just that name, not the
-    // album artist and not the full "Evergrey; Mikael Stanne" credit.
+    // When album_artist is unset, clicking the second name navigates using
+    // just that name, not the full "Evergrey; Mikael Stanne" credit.
     await fireEvent.click(stanneButton);
     expect(navigationStore.selectedArtistName).toBe("Mikael Stanne");
+  });
+
+  it("links multi-value track artist credit to album_artist when album_artist is set", async () => {
+    navigationStore.activeSubTab = "songs";
+    collectionStore.songs = [
+      {
+        ...mockSongs[0],
+        artist: "Evergrey; Mikael Stanne",
+        album_artist: "Evergrey",
+      },
+    ];
+
+    const { getByRole } = render(CollectionView);
+
+    const creditButton = getByRole("button", { name: "Evergrey, Mikael Stanne" });
+    await fireEvent.click(creditButton);
+    expect(navigationStore.selectedArtistName).toBe("Evergrey");
   });
 
   it("does not use font-mono for the date added column in songs view", () => {
