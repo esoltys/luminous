@@ -128,6 +128,15 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   site. Never use `uppercase` or `tracking-wide*`. Codes and abbreviations that are data rather than labels
   (hex values, language codes, file types) use `code-caps`. Enforced by `no-uppercase-label`.
 
+- **Ellipsis on modal and picker triggers**: text buttons (`Button`, `LinkButton`, raw `<button>`) and menu
+  items (`ContextMenuItem`, native menu items) that open a modal (`<Modal>`), confirmation dialog
+  (`<ConfirmDialog>`), or OS file/folder picker (`open()` / `save()`) end with the Unicode ellipsis
+  character (`…`, U+2026) — e.g. `"Open…"`, `"New Playlist…"`, `"Share Card…"`. Never use three ASCII
+  periods (`...`), and never put `…` in a shared locale key used as a modal title, confirm button inside
+  the dialog, or icon-only tooltip (split a dedicated trigger key instead). Omit `…` on icon-only buttons,
+  `<Popover>` triggers, `<ContextMenuSubmenu>` items, view/tab navigation, and immediate actions without a
+  dialog.
+
 - **A disabled or inert control is a defect**: don't ship a control whose value nothing consumes.
 
 - **Icon semantics**: Avoid icons that imply system-level tracking or achievement recording (e.g.,
