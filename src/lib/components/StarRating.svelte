@@ -66,6 +66,7 @@
   function fillFraction(star: number): number {
     return Math.max(0, Math.min(1, shown - (star - 1)));
   }
+
   const clearButtonClass = $derived(
     rating > 0
       ? "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-hover/rating:opacity-100 group-hover/rating:pointer-events-auto group-focus-within/rating:opacity-100 group-focus-within/rating:pointer-events-auto"
@@ -88,7 +89,7 @@
       type="button"
       disabled={rating <= 0}
       onclick={handleClear}
-      class="{hitClass} text-brand-text-primary hover:text-brand-text-primary transition-opacity disabled:cursor-default disabled:pointer-events-none {clearButtonClass}"
+      class="{hitClass} text-brand-text-primary transition-opacity disabled:cursor-default disabled:pointer-events-none {clearButtonClass}"
       title={i18n.t("rating.clearTooltip")}
       aria-label={i18n.t("rating.clearTooltip")}
     >
