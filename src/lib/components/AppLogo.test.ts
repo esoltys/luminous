@@ -9,7 +9,7 @@ describe("AppLogo.svelte (#2472)", () => {
     const openSettings = vi.spyOn(navigationStore, "openSettings").mockImplementation(() => {});
     const { container, getByRole } = render(AppLogo);
 
-    expect(container.querySelector("img")?.getAttribute("src")).toBe("/app-icon.svg");
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("app-icon.svg");
     await fireEvent.click(getByRole("button", { name: "About Luminous" }));
 
     expect(openSettings).toHaveBeenCalledWith("about");

@@ -18,7 +18,7 @@
     class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 flex flex-col @3xl:flex-row items-center gap-6 shadow-md"
   >
     <img
-      src="/app-icon.svg"
+      src="app-icon.svg"
       alt={i18n.t("settings.aboutLogoAlt")}
       class="w-20 h-20 shrink-0 drop-shadow-md"
     />

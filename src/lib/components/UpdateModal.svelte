@@ -21,7 +21,7 @@
 
 <Modal {onClose} size="md" closeOnBackdropClick={true} ariaLabelledby={headingId}>
   <div class="flex flex-col items-center text-center p-8 overflow-y-auto flex-1 min-h-0">
-    <img src="/app-icon.svg" alt="" class="w-14 h-14 mb-4 drop-shadow-md shrink-0" />
+    <img src="app-icon.svg" alt="" class="w-14 h-14 mb-4 drop-shadow-md shrink-0" />
 
     <h1 id={headingId} class="text-xl font-bold text-brand-text-primary mb-1.5 text-balance">
       {i18n.t("updateModal.title", { version }, `Luminous ${version} is here`)}

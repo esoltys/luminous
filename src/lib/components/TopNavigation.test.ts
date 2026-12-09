@@ -374,7 +374,7 @@ describe("TopNavigation.svelte", () => {
 
   it("shows the top-right AppLogo from the sm breakpoint upward (#2588)", () => {
     const { container } = render(TopNavigation);
-    const logoImg = container.querySelector('img[src="/app-icon.svg"]');
+    const logoImg = container.querySelector('img[src="app-icon.svg"]');
     const wrapper = logoImg?.closest("button")?.parentElement;
     expect(wrapper).toBeTruthy();
     expect(wrapper).toHaveClass("hidden", "sm:flex");
