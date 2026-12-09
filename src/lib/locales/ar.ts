@@ -4039,8 +4039,7 @@ export const ar = {
     next: "العارض المرئي التالي: {name}",
   },
   discover: {
-    homeTitle: "اكتشاف الفنانين",
-    similarTitle: "فنانون مشابهون خارج المكتبة",
+    title: "اكتشاف الفنانين",
     becauseOne: "لأنك تحب {artist}",
     becauseMany: "لأنك تحب {artists} و{last}",
     moreLikeThis: "المزيد مثل هذا",

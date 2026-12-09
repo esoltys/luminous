@@ -3650,8 +3650,7 @@ export const ptBR = {
     next: "Próximo visualizador: {name}",
   },
   discover: {
-    homeTitle: "Descobrir artistas",
-    similarTitle: "Similares fora da biblioteca",
+    title: "Descobrir artistas",
     becauseOne: "Porque você gosta de {artist}",
     becauseMany: "Porque você gosta de {artists} e {last}",
     moreLikeThis: "Mais parecidos com este",

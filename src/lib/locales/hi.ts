@@ -3552,8 +3552,7 @@ export const hi = {
     next: "अगला विज़ुअलाइज़र: {name}",
   },
   discover: {
-    homeTitle: "कलाकार खोजें",
-    similarTitle: "लाइब्रेरी से बाहर समान कलाकार",
+    title: "कलाकार खोजें",
     becauseOne: "क्योंकि आपको {artist} पसंद है",
     becauseMany: "क्योंकि आपको {artists} और {last} पसंद हैं",
     moreLikeThis: "इसके जैसे और",

@@ -3888,8 +3888,7 @@ export const ru = {
     next: "Следующий визуализатор: {name}",
   },
   discover: {
-    homeTitle: "Открыть исполнителей",
-    similarTitle: "Похожие вне медиатеки",
+    title: "Открыть исполнителей",
     becauseOne: "Потому что вам нравится {artist}",
     becauseMany: "Потому что вам нравятся {artists} и {last}",
     moreLikeThis: "Больше похожего",

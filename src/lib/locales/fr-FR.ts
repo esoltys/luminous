@@ -3696,8 +3696,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     next: "Visualiseur suivant : {name}",
   },
   discover: {
-    homeTitle: "Découvrir des artistes",
-    similarTitle: "Similaires hors bibliothèque",
+    title: "Découvrir des artistes",
     becauseOne: "Parce que vous aimez {artist}",
     becauseMany: "Parce que vous aimez {artists} et {last}",
     moreLikeThis: "Plus dans ce style",
