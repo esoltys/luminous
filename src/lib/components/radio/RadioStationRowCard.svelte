@@ -7,11 +7,13 @@
     BroadcastIcon as Broadcast,
     PlayIcon as Play,
     PauseIcon as Pause,
+    WarningIcon as AlertTriangle,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { radioCountryName } from "../../utils/radioNames";
   import { isArtTooLowResolution } from "../../utils/covers";
+  import { isStationOffline, stationActionLabel } from "../../utils/radioColumns";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
   import RowCard from "../RowCard.svelte";
 
@@ -48,6 +50,19 @@
   let artFailed = $state(false);
   let menu = $state<{ x: number; y: number } | null>(null);
   const artworkUrl = $derived(resolveArtUrl(station.favicon));
+  const isOffline = $derived(isStationOffline(station));
+  const offlineTooltip = $derived(
+    isOffline ? i18n.t("radio.stationOfflineRetryTooltip") : undefined,
+  );
+  const actionLabel = $derived(
+    stationActionLabel(
+      station,
+      playing,
+      offlineTooltip ?? "",
+      i18n.t("radio.playingLabel", { name: station.name }),
+      i18n.t("radio.playStation", { name: station.name }),
+    ),
+  );
 
   $effect(() => {
     void station.favicon;
@@ -58,9 +73,8 @@
 <RowCard
   data-testid="radio-station-row-card"
   data-station-uuid={station.stationuuid}
-  label={playing
-    ? i18n.t("radio.playingLabel", { name: station.name })
-    : i18n.t("radio.playStation", { name: station.name })}
+  label={actionLabel}
+  title={offlineTooltip}
   disabled={!station.playable}
   onclick={() => onPlay(station)}
   oncontextmenu={(e) => {
@@ -71,7 +85,7 @@
   {prefix}
   leadingClass="w-11 h-11 bg-brand-main border border-brand-border/60 flex items-center justify-center"
   bodyClass="flex flex-col gap-0.5"
-  class={station.playable ? "" : "opacity-60"}
+  class={!station.playable ? "opacity-60" : isOffline ? "opacity-50" : ""}
 >
   {#snippet leading()}
     {#if artworkUrl && !artFailed}
@@ -107,11 +121,20 @@
   {/snippet}
 
   <div class="flex items-center justify-between gap-2 min-w-0">
-    <p
-      class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors min-w-0"
-    >
-      {station.name || i18n.t("radio.unnamedStation")}
-    </p>
+    <div class="flex items-center gap-1.5 min-w-0">
+      {#if isOffline}
+        <span title={offlineTooltip} role="img" aria-label={offlineTooltip}>
+          <AlertTriangle class="w-3.5 h-3.5 shrink-0 text-brand-text-primary" />
+        </span>
+      {/if}
+      <p
+        class="truncate text-sm font-semibold text-brand-text-primary group-hover:text-brand-accent-text transition-colors min-w-0 {isOffline
+          ? 'line-through'
+          : ''}"
+      >
+        {station.name || i18n.t("radio.unnamedStation")}
+      </p>
+    </div>
     {#if station.bitrate > 0 || note}
       <span class="flex items-center gap-2 shrink-0">
         {#if station.bitrate > 0}

@@ -3254,6 +3254,7 @@ export const zhHans = {
     stationListsTitle: "电台播放列表",
     playStation: "播放 {name}",
     playStationMenu: "播放电台",
+    stationOfflineRetryTooltip: "电台离线 — 点击重试连接",
     playingLabel: "正在播放 {name}",
     saveStation: "固定电台",
     unsaveStation: "取消固定电台",

@@ -3576,6 +3576,7 @@ export const fr: DeepStringRecord<typeof en> = {
     stationListsTitle: "Listes de lecture radio",
     playStation: "Lire {name}",
     playStationMenu: "Écouter la station",
+    stationOfflineRetryTooltip: "Station hors ligne — cliquez pour réessayer de vous connecter",
     playingLabel: "Lecture de {name}",
     saveStation: "Épingler la station",
     unsaveStation: "Désépingler la station",

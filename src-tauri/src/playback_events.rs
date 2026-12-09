@@ -337,8 +337,10 @@ pub(crate) async fn apply_event(
         }
         AudioEvent::Playing { .. } => {
             let mut p = player.lock().await;
-            p.reset_playback_errors();
-            build_track_started(&mut p, audio, true).await
+            let cleared_unavailable = p.reset_playback_errors();
+            let mut change = build_track_started(&mut p, audio, true).await;
+            change.library_changed = cleared_unavailable;
+            change
         }
         AudioEvent::TrackTransitioned { track_id, .. } => {
             let mut p = player.lock().await;

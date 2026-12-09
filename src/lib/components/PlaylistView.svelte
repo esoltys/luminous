@@ -511,12 +511,17 @@
     const song = item.song;
     const uuid = stationUuidFromPath(song?.path)?.toLowerCase() ?? "";
     const trueUnavailable = isItemUnavailable(item);
+    const isOfflineStation =
+      !trueUnavailable && Boolean(song && isLiveSong(song) && song.unavailable);
     const station = stationForPlaylistItem(
       item,
       uuid,
       uuid ? stationMetaByUuid.get(uuid) : undefined,
       trueUnavailable,
     );
+    if (isOfflineStation) {
+      station.unavailable = true;
+    }
     return {
       key: item.uuid,
       station,

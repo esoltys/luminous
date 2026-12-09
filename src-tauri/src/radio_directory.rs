@@ -131,6 +131,10 @@ pub struct RadioDirectoryStation {
     /// a full decoder: no high band, HE-AACv2 in mono; #2011). Evaluated via
     /// `luminous_audio::plays_at_reduced_quality(&codec, hls)`.
     pub reduced_quality: bool,
+    /// True when the station's last playback attempt failed and flagged its
+    /// materialized `songs` row `unavailable = 1` (#2737).
+    #[serde(default)]
+    pub unavailable: bool,
 }
 
 /// Sort order for querying stations from the local directory mirror.
@@ -696,11 +700,12 @@ fn row_to_station(row: &rusqlite::Row<'_>) -> rusqlite::Result<RadioDirectorySta
         updated_at: row.get(16)?,
         playable,
         reduced_quality,
+        unavailable: row.get::<_, i32>(17)? != 0,
     })
 }
 
 const STATION_SELECT_COLS: &str =
-    "stationuuid, name, url_resolved, homepage, favicon, tags, country, countrycode, language, codec, bitrate, hls, votes, clickcount, lastcheckok, changeuuid, updated_at";
+    "stationuuid, name, url_resolved, homepage, favicon, tags, country, countrycode, language, codec, bitrate, hls, votes, clickcount, lastcheckok, changeuuid, updated_at, EXISTS(SELECT 1 FROM songs s WHERE s.path = ('radio://' || radio_directory.stationuuid) AND s.unavailable = 1)";
 
 /// Looks up a single station by `stationuuid` from the local mirror.
 pub fn get_station_by_uuid(
@@ -1476,6 +1481,7 @@ fn station_from_joined_row(
             updated_at: row.get(17)?,
             playable,
             reduced_quality,
+            unavailable: row.get::<_, Option<i32>>(26)?.unwrap_or(0) != 0,
         }));
     }
 
@@ -1507,6 +1513,7 @@ fn station_from_joined_row(
         updated_at: row.get::<_, Option<i64>>(25)?.unwrap_or(0),
         playable: true,
         reduced_quality: false,
+        unavailable: row.get::<_, Option<i32>>(26)?.unwrap_or(0) != 0,
     }))
 }
 
@@ -1516,7 +1523,8 @@ const JOINED_STATION_COLS: &str = "
     rd.bitrate, rd.hls, rd.votes, rd.clickcount, rd.lastcheckok,
     rd.changeuuid, rd.updated_at,
     s.title, s.stream_url, s.url, s.art_manual, s.genre, s.artist,
-    s.bitrate, COALESCE(s.lastplayed, s.mtime, s.added, 0)
+    s.bitrate, COALESCE(s.lastplayed, s.mtime, s.added, 0),
+    COALESCE(s.unavailable, 0)
 ";
 
 fn collect_joined_stations<I>(rows: I, hide_unsupported: bool) -> Result<Vec<RadioDirectoryStation>>
@@ -3655,5 +3663,50 @@ mod tests {
             "{:?}",
             enc_res.error
         );
+    }
+
+    #[test]
+    fn station_unavailable_reflects_songs_table_across_queries() {
+        let (_dir, db) = test_db();
+        let mut conn = db.pool.get().unwrap();
+        let stations = vec![search_station("uuid-off", "Offline FM", "rock", "MP3", 100)];
+        seed_search_directory(&mut conn, &stations);
+        save_station(&conn, "uuid-off").unwrap();
+
+        let q = RadioDirectoryQuery {
+            search: None,
+            tag: None,
+            tags: Vec::new(),
+            countrycode: None,
+            language: None,
+            codec: None,
+            min_bitrate: None,
+            hide_unsupported: true,
+            order_by: RadioDirectoryOrder::Clickcount,
+            limit: 10,
+            offset: 0,
+        };
+        assert!(!query_stations(&conn, &q).unwrap()[0].unavailable);
+        assert!(!list_saved_stations(&conn, true).unwrap()[0].unavailable);
+
+        let song = materialize_station(&conn, "uuid-off").unwrap();
+        conn.execute(
+            "UPDATE songs SET unavailable = 1, lastplayed = 1700000001 WHERE id = ?1",
+            params![song.id],
+        )
+        .unwrap();
+
+        assert!(query_stations(&conn, &q).unwrap()[0].unavailable);
+        assert!(list_saved_stations(&conn, true).unwrap()[0].unavailable);
+        assert!(list_recent_stations(&conn, 10, true).unwrap()[0].unavailable);
+        assert!(
+            find_station(&conn, "uuid-off")
+                .unwrap()
+                .unwrap()
+                .unavailable
+        );
+
+        materialize_station(&conn, "uuid-off").unwrap();
+        assert!(!query_stations(&conn, &q).unwrap()[0].unavailable);
     }
 }

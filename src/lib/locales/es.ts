@@ -3554,6 +3554,7 @@ export const es = {
     stationListsTitle: "Listas de reproducción de emisoras",
     playStation: "Reproducir {name}",
     playStationMenu: "Reproducir emisora",
+    stationOfflineRetryTooltip: "Emisora sin conexión — haz clic para intentar conectar de nuevo",
     playingLabel: "Reproduciendo {name}",
     saveStation: "Anclar emisora",
     unsaveStation: "Desanclar emisora",

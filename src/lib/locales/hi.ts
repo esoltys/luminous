@@ -3433,6 +3433,7 @@ export const hi = {
     stationListsTitle: "रेडियो प्लेलिस्ट",
     playStation: "{name} चलाएँ",
     playStationMenu: "स्टेशन चलाएँ",
+    stationOfflineRetryTooltip: "स्टेशन ऑफ़लाइन है — फिर से कनेक्ट करने के लिए क्लिक करें",
     playingLabel: "{name} चल रहा है",
     saveStation: "स्टेशन पिन करें",
     unsaveStation: "स्टेशन अनपिन करें",

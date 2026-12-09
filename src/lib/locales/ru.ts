@@ -3769,6 +3769,7 @@ export const ru = {
     stationListsTitle: "Плейлисты станций",
     playStation: "Воспроизвести {name}",
     playStationMenu: "Воспроизвести станцию",
+    stationOfflineRetryTooltip: "Станция не в сети — нажмите, чтобы попробовать подключиться снова",
     playingLabel: "Воспроизводится {name}",
     saveStation: "Закрепить станцию",
     unsaveStation: "Открепить станцию",

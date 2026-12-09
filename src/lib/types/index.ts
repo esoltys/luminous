@@ -1611,6 +1611,8 @@ export interface RadioDirectoryStation {
   playable: boolean;
   /** Playable, but only at reduced quality on this platform (HE-AAC core only, #2011). */
   reducedQuality: boolean;
+  /** True when the station's last playback attempt failed and flagged it offline (#2737). */
+  unavailable?: boolean;
 }
 
 export interface RadioConnectionTestResult {

@@ -1187,20 +1187,27 @@ impl Player {
     }
 
     /// Clears the consecutive-failure counter — called whenever the engine
-    /// confirms a track actually started playing.
-    pub fn reset_playback_errors(&mut self) {
+    /// confirms a track actually started playing. Returns `true` if a
+    /// previously `unavailable` song/station was cleared back to available in
+    /// SQLite so callers can emit `library-changed`.
+    pub fn reset_playback_errors(&mut self) -> bool {
         self.consecutive_playback_errors = 0;
+        let mut cleared = false;
         if let Some(song) = &mut self.current_song {
-            if song.unavailable {
-                if let Ok(conn) = self.db.pool.get() {
-                    let _ = conn.execute(
+            // Always check SQLite even if `song.unavailable` was already cleared in
+            // memory (e.g. by `clear_live_unavailable_for_uuid` on playlist retry).
+            if let Ok(conn) = self.db.pool.get() {
+                cleared = conn
+                    .execute(
                         "UPDATE songs SET unavailable = 0 WHERE id = ?1 AND unavailable = 1",
                         rusqlite::params![song.id],
-                    );
-                }
-                song.unavailable = false;
+                    )
+                    .map(|n| n > 0)
+                    .unwrap_or(false);
             }
+            song.unavailable = false;
         }
+        cleared
     }
 
     pub async fn stop(&mut self) -> Result<()> {
@@ -3343,5 +3350,50 @@ mod tests {
         });
         let local_state = player.get_state().await;
         assert!(local_state.can_seek);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn reset_playback_errors_clears_db_unavailable_even_when_in_memory_flag_is_false() {
+        let (_dir, db) = setup_test_db();
+        let db = Arc::new(db);
+        let station_id: i64 = {
+            let conn = db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO songs (source, filetype, path, stream_url, title, unavailable)
+                 VALUES (?1, ?2, 'radio://retry-1', 'http://127.0.0.1:9/stream', 'Retry FM', 1)",
+                rusqlite::params![
+                    crate::models::SongSource::RADIO_BROWSER_ID,
+                    crate::models::FileType::Stream as i32
+                ],
+            )
+            .unwrap();
+            conn.last_insert_rowid()
+        };
+
+        let audio = Arc::new(tokio::sync::Mutex::new(crate::audio::AudioEngine::new()));
+        let mut player = Player::new(db.clone(), audio);
+        player.current_song = Some(Song {
+            id: station_id,
+            source: crate::models::SongSource::RadioBrowser,
+            filetype: crate::models::FileType::Stream,
+            path: Some("radio://retry-1".to_string()),
+            unavailable: false,
+            ..Song::default()
+        });
+
+        assert!(player.reset_playback_errors());
+        assert!(!player.reset_playback_errors());
+
+        let unavailable: i32 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT unavailable FROM songs WHERE id = ?1",
+                rusqlite::params![station_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(unavailable, 0);
     }
 }
