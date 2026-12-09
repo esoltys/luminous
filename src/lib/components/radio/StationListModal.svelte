@@ -53,6 +53,12 @@
       : radioStore.facets,
   );
 
+  const hasCountryOption = $derived(
+    !country || modalFacets.countries.some((c) => (c.code ?? c.name) === country),
+  );
+  const hasLangOption = $derived(!lang || modalFacets.languages.some((l) => l.name === lang));
+  const hasCodecOption = $derived(!codec || modalFacets.codecs.some((c) => c.name === codec));
+
   onMount(() => {
     void radioStore.loadStationListTags?.();
     void radioStore.loadDirectoryFacets?.();
@@ -263,148 +269,166 @@
       </div>
 
       <!-- Optional Filters -->
-      <div class="grid grid-cols-2 gap-3">
-        <div class="space-y-1">
-          <label
-            for="station-list-country"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.countryFilter")}
-          </label>
-          <Select
-            id="station-list-country"
-            class={selectClass}
-            value={country}
-            onchange={(e) => (country = e.currentTarget.value)}
-          >
-            <option value="">{i18n.t("radio.anyCountry")}</option>
-            {#each modalFacets.countries as c (c.code ?? c.name)}
-              <option value={c.code ?? c.name}>
-                {radioCountryName(c.code, c.name, i18n.currentLocale)} ({c.stationcount})
-              </option>
-            {/each}
-          </Select>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label
+              for="station-list-country"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.countryFilter")}
+            </label>
+            <Select
+              id="station-list-country"
+              class={selectClass}
+              value={country}
+              onchange={(e) => (country = e.currentTarget.value)}
+            >
+              <option value="">{i18n.t("radio.anyCountry")}</option>
+              {#if !hasCountryOption}
+                <option value={country}>{country}</option>
+              {/if}
+              {#each modalFacets.countries as c (c.code ?? c.name)}
+                <option value={c.code ?? c.name}>
+                  {radioCountryName(c.code, c.name, i18n.currentLocale)} ({c.stationcount})
+                </option>
+              {/each}
+            </Select>
+          </div>
+
+          <div class="space-y-1">
+            <label
+              for="station-list-lang"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.languageFilter")}
+            </label>
+            <Select
+              id="station-list-lang"
+              class={selectClass}
+              value={lang}
+              onchange={(e) => (lang = e.currentTarget.value)}
+            >
+              <option value="">{i18n.t("radio.anyLanguage")}</option>
+              {#if !hasLangOption}
+                <option value={lang}>{lang}</option>
+              {/if}
+              {#each modalFacets.languages as l (l.name)}
+                <option value={l.name}>
+                  {radioLanguageName(l.name, i18n.currentLocale)} ({l.stationcount})
+                </option>
+              {/each}
+            </Select>
+          </div>
         </div>
 
-        <div class="space-y-1">
-          <label
-            for="station-list-lang"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.languageFilter")}
-          </label>
-          <Select
-            id="station-list-lang"
-            class={selectClass}
-            value={lang}
-            onchange={(e) => (lang = e.currentTarget.value)}
-          >
-            <option value="">{i18n.t("radio.anyLanguage")}</option>
-            {#each modalFacets.languages as l (l.name)}
-              <option value={l.name}>
-                {radioLanguageName(l.name, i18n.currentLocale)} ({l.stationcount})
-              </option>
-            {/each}
-          </Select>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label
+              for="station-list-codec"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.codecFilter")}
+            </label>
+            <Select
+              id="station-list-codec"
+              class={selectClass}
+              value={codec}
+              onchange={(e) => (codec = e.currentTarget.value)}
+            >
+              <option value="">{i18n.t("radio.anyCodec")}</option>
+              {#if !hasCodecOption}
+                <option value={codec}>{codec}</option>
+              {/if}
+              {#each modalFacets.codecs as c (c.name)}
+                <option value={c.name}>{c.name} ({c.stationcount})</option>
+              {/each}
+            </Select>
+          </div>
+
+          <div class="space-y-1">
+            <label
+              for="station-list-hls"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.hlsFilter")}
+            </label>
+            <Select
+              id="station-list-hls"
+              class={selectClass}
+              value={hls}
+              onchange={(e) => (hls = e.currentTarget.value)}
+            >
+              <option value="">{i18n.t("radio.anyHls")}</option>
+              <option value="0">{i18n.t("radio.excludeHls")}</option>
+              <option value="1">{i18n.t("radio.hlsOnly")}</option>
+            </Select>
+          </div>
+
+          <div class="space-y-1">
+            <label
+              for="station-list-bitrate"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.minBitrateFilter")}
+            </label>
+            <Select
+              id="station-list-bitrate"
+              class={selectClass}
+              value={minBitrate}
+              onchange={(e) => (minBitrate = e.currentTarget.value)}
+            >
+              <option value="">{i18n.t("radio.anyBitrate")}</option>
+              <option value="64">64+ kbps</option>
+              <option value="96">96+ kbps</option>
+              <option value="128">128+ kbps</option>
+              <option value="192">192+ kbps</option>
+              <option value="256">256+ kbps</option>
+            </Select>
+          </div>
         </div>
 
-        <div class="space-y-1">
-          <label
-            for="station-list-codec"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.codecFilter")}
-          </label>
-          <Select
-            id="station-list-codec"
-            class={selectClass}
-            value={codec}
-            onchange={(e) => (codec = e.currentTarget.value)}
-          >
-            <option value="">{i18n.t("radio.anyCodec")}</option>
-            {#each modalFacets.codecs as c (c.name)}
-              <option value={c.name}>{c.name} ({c.stationcount})</option>
-            {/each}
-          </Select>
-        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label
+              for="station-list-order"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.sortOrder")}
+            </label>
+            <Select
+              id="station-list-order"
+              class={selectClass}
+              value={order}
+              onchange={(e) => (order = e.currentTarget.value as RadioDirectoryOrder)}
+            >
+              <option value="clickcount">{i18n.t("radio.sortPopularity")}</option>
+              <option value="votes">{i18n.t("radio.sortVotes")}</option>
+              <option value="bitrate">{i18n.t("radio.sortBitrate")}</option>
+              <option value="name">{i18n.t("radio.sortName")}</option>
+            </Select>
+          </div>
 
-        <div class="space-y-1">
-          <label for="station-list-hls" class="block text-xs font-medium text-brand-text-secondary">
-            {i18n.t("radio.hlsFilter")}
-          </label>
-          <Select
-            id="station-list-hls"
-            class={selectClass}
-            value={hls}
-            onchange={(e) => (hls = e.currentTarget.value)}
-          >
-            <option value="">{i18n.t("radio.anyHls")}</option>
-            <option value="0">{i18n.t("radio.excludeHls")}</option>
-            <option value="1">{i18n.t("radio.hlsOnly")}</option>
-          </Select>
-        </div>
-
-        <div class="space-y-1">
-          <label
-            for="station-list-bitrate"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.minBitrateFilter")}
-          </label>
-          <Select
-            id="station-list-bitrate"
-            class={selectClass}
-            value={minBitrate}
-            onchange={(e) => (minBitrate = e.currentTarget.value)}
-          >
-            <option value="">{i18n.t("radio.anyBitrate")}</option>
-            <option value="64">64+ kbps</option>
-            <option value="96">96+ kbps</option>
-            <option value="128">128+ kbps</option>
-            <option value="192">192+ kbps</option>
-            <option value="256">256+ kbps</option>
-          </Select>
-        </div>
-
-        <div class="space-y-1">
-          <label
-            for="station-list-order"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.sortOrder")}
-          </label>
-          <Select
-            id="station-list-order"
-            class={selectClass}
-            value={order}
-            onchange={(e) => (order = e.currentTarget.value as RadioDirectoryOrder)}
-          >
-            <option value="clickcount">{i18n.t("radio.sortPopularity")}</option>
-            <option value="votes">{i18n.t("radio.sortVotes")}</option>
-            <option value="bitrate">{i18n.t("radio.sortBitrate")}</option>
-            <option value="name">{i18n.t("radio.sortName")}</option>
-          </Select>
-        </div>
-
-        <div class="space-y-1">
-          <label
-            for="station-list-limit"
-            class="block text-xs font-medium text-brand-text-secondary"
-          >
-            {i18n.t("radio.stationLimit")}
-          </label>
-          <Select
-            id="station-list-limit"
-            class={selectClass}
-            value={limit}
-            onchange={(e) => (limit = e.currentTarget.value)}
-          >
-            <option value="25">25</option>
-            <option value="50">50</option>
-            <option value="100">100</option>
-            <option value="200">200</option>
-            <option value="500">500</option>
-          </Select>
+          <div class="space-y-1">
+            <label
+              for="station-list-limit"
+              class="block text-xs font-medium text-brand-text-secondary"
+            >
+              {i18n.t("radio.stationLimit")}
+            </label>
+            <Select
+              id="station-list-limit"
+              class={selectClass}
+              value={limit}
+              onchange={(e) => (limit = e.currentTarget.value)}
+            >
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+              <option value="500">500</option>
+            </Select>
+          </div>
         </div>
       </div>
 
