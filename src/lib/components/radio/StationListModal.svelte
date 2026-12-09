@@ -33,6 +33,9 @@
   let country = $state(initialEditing?.spec.country ?? "");
   let lang = $state(initialEditing?.spec.lang ?? "");
   let codec = $state(initialEditing?.spec.codec ?? "");
+  let hls = $state(
+    initialEditing?.spec.hls === true ? "1" : initialEditing?.spec.hls === false ? "0" : "",
+  );
   let minBitrate = $state(
     initialEditing?.spec.minBitrate ? String(initialEditing.spec.minBitrate) : "",
   );
@@ -42,15 +45,17 @@
   let saving = $state(false);
   let errorMsg = $state<string | null>(null);
 
+  const modalFacets = $derived(
+    (radioStore.directoryFacets?.countries?.length ?? 0) > 0 ||
+      (radioStore.directoryFacets?.languages?.length ?? 0) > 0 ||
+      (radioStore.directoryFacets?.codecs?.length ?? 0) > 0
+      ? radioStore.directoryFacets
+      : radioStore.facets,
+  );
+
   onMount(() => {
-    void radioStore.loadStationListTags();
-    if (
-      radioStore.facets.countries.length === 0 ||
-      radioStore.facets.languages.length === 0 ||
-      radioStore.facets.codecs.length === 0
-    ) {
-      void radioStore.loadFacets();
-    }
+    void radioStore.loadStationListTags?.();
+    void radioStore.loadDirectoryFacets?.();
   });
 
   $effect(() => {
@@ -103,6 +108,7 @@
       country: country.trim() ? country.trim().toUpperCase() : null,
       lang: lang.trim() ? lang.trim().toLowerCase() : null,
       codec: codec.trim() ? codec.trim().toUpperCase() : null,
+      hls: hls === "1" ? true : hls === "0" ? false : null,
       minBitrate: minBitrate ? Number.parseInt(minBitrate, 10) : null,
       order,
       limit: Number.parseInt(limit, 10) || 100,
@@ -272,7 +278,7 @@
             onchange={(e) => (country = e.currentTarget.value)}
           >
             <option value="">{i18n.t("radio.anyCountry")}</option>
-            {#each radioStore.facets.countries as c (c.code ?? c.name)}
+            {#each modalFacets.countries as c (c.code ?? c.name)}
               <option value={c.code ?? c.name}>
                 {radioCountryName(c.code, c.name, i18n.currentLocale)} ({c.stationcount})
               </option>
@@ -294,7 +300,7 @@
             onchange={(e) => (lang = e.currentTarget.value)}
           >
             <option value="">{i18n.t("radio.anyLanguage")}</option>
-            {#each radioStore.facets.languages as l (l.name)}
+            {#each modalFacets.languages as l (l.name)}
               <option value={l.name}>
                 {radioLanguageName(l.name, i18n.currentLocale)} ({l.stationcount})
               </option>
@@ -316,9 +322,25 @@
             onchange={(e) => (codec = e.currentTarget.value)}
           >
             <option value="">{i18n.t("radio.anyCodec")}</option>
-            {#each radioStore.facets.codecs as c (c.name)}
+            {#each modalFacets.codecs as c (c.name)}
               <option value={c.name}>{c.name} ({c.stationcount})</option>
             {/each}
+          </Select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="station-list-hls" class="block text-xs font-medium text-brand-text-secondary">
+            {i18n.t("radio.hlsFilter")}
+          </label>
+          <Select
+            id="station-list-hls"
+            class={selectClass}
+            value={hls}
+            onchange={(e) => (hls = e.currentTarget.value)}
+          >
+            <option value="">{i18n.t("radio.anyHls")}</option>
+            <option value="0">{i18n.t("radio.excludeHls")}</option>
+            <option value="1">{i18n.t("radio.hlsOnly")}</option>
           </Select>
         </div>
 

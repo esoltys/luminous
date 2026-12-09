@@ -1631,6 +1631,7 @@ export interface RadioDirectoryQuery {
   countrycode?: string | null;
   language?: string | null;
   codec?: string | null;
+  hls?: boolean | null;
   minBitrate?: number | null;
   hideUnsupported?: boolean;
   orderBy?: RadioDirectoryOrder;
@@ -1672,6 +1673,7 @@ export interface RadioStationListSpec {
   country?: string | null;
   lang?: string | null;
   codec?: string | null;
+  hls?: boolean | null;
   minBitrate?: number | null;
   order: RadioDirectoryOrder;
   limit: number;

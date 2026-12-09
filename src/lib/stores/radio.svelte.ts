@@ -88,6 +88,7 @@ interface DiscoverFilters {
   country: string | null;
   language: string | null;
   codec: string | null;
+  hls: boolean | null;
   minBitrate: number | null;
 }
 
@@ -97,6 +98,7 @@ function readDiscoverFilters(): DiscoverFilters {
     country: null,
     language: null,
     codec: null,
+    hls: null,
     minBitrate: null,
   };
   const raw = readStorage(STORAGE_DISCOVER_FILTERS);
@@ -109,6 +111,7 @@ function readDiscoverFilters(): DiscoverFilters {
       country: str(parsed.country),
       language: str(parsed.language),
       codec: str(parsed.codec),
+      hls: typeof parsed.hls === "boolean" ? parsed.hls : null,
       minBitrate:
         typeof parsed.minBitrate === "number" && parsed.minBitrate > 0 ? parsed.minBitrate : null,
     };
@@ -191,6 +194,7 @@ class RadioStore {
   selectedCountry = $state<string | null>(this.restoredFilters.country);
   selectedLanguage = $state<string | null>(this.restoredFilters.language);
   selectedCodec = $state<string | null>(this.restoredFilters.codec);
+  selectedHls = $state<boolean | null>(this.restoredFilters.hls);
   selectedMinBitrate = $state<number | null>(this.restoredFilters.minBitrate);
   // Restored selections are checked once against the directory's facets.
   private restoredFiltersChecked = false;
@@ -199,6 +203,14 @@ class RadioStore {
   discoverLoading = $state(false);
   discoverError = $state<string | null>(null);
   facets = $state<RadioDirectoryFacets>({
+    tags: [],
+    countries: [],
+    languages: [],
+    codecs: [],
+  });
+  /** Unfiltered directory facets for the StationListModal so playlist editing
+   * never inherits RadioDiscoverView's active filters. */
+  directoryFacets = $state<RadioDirectoryFacets>({
     tags: [],
     countries: [],
     languages: [],
@@ -406,6 +418,7 @@ class RadioStore {
       country: this.selectedCountry,
       language: this.selectedLanguage,
       codec: this.selectedCodec,
+      hls: this.selectedHls,
       minBitrate: this.selectedMinBitrate,
     };
     writeStorage(STORAGE_DISCOVER_FILTERS, JSON.stringify(filters));
@@ -450,6 +463,7 @@ class RadioStore {
       countrycode: this.selectedCountry,
       language: this.selectedLanguage,
       codec: this.selectedCodec,
+      hls: this.selectedHls,
       minBitrate: this.selectedMinBitrate,
       hideUnsupported: this._hideUnsupported,
       orderBy: this._orderBy,
@@ -468,6 +482,18 @@ class RadioStore {
       if (facets) this.facets = facets;
     } catch (err) {
       console.error("Failed to load radio facets:", err);
+    }
+  }
+
+  async loadDirectoryFacets(): Promise<void> {
+    try {
+      const facets = await invoke<RadioDirectoryFacets>("get_radio_directory_facets", {
+        hideUnsupported: true,
+        tagLimit: 60,
+      });
+      if (facets) this.directoryFacets = facets;
+    } catch (err) {
+      console.error("Failed to load unfiltered radio facets:", err);
     }
   }
 
@@ -840,11 +866,17 @@ class RadioStore {
     }
   }
 
+  setHlsFilter(hls: boolean | null) {
+    this.selectedHls = hls;
+    this.refreshDiscoverAndFacets();
+  }
+
   clearFilters() {
     this.searchQuery = "";
     this.selectedCountry = null;
     this.selectedLanguage = null;
     this.selectedCodec = null;
+    this.selectedHls = null;
     this.selectedMinBitrate = null;
     this.refreshDiscoverAndFacets();
   }

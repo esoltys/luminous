@@ -165,6 +165,9 @@ pub struct RadioDirectoryQuery {
     pub language: Option<String>,
     /// Exact codec filter (e.g. `"MP3"`, `"FLAC"`, `"OGG"`).
     pub codec: Option<String>,
+    /// Optional HLS stream filter (`Some(true)` = HLS only, `Some(false)` = exclude HLS).
+    #[serde(default)]
+    pub hls: Option<bool>,
     /// Minimum bitrate in kbps.
     pub min_bitrate: Option<i32>,
     /// When true (the default in the UI), excludes stations for which
@@ -188,6 +191,7 @@ impl Default for RadioDirectoryQuery {
             countrycode: None,
             language: None,
             codec: None,
+            hls: None,
             min_bitrate: None,
             hide_unsupported: default_true(),
             order_by: RadioDirectoryOrder::default(),
@@ -812,9 +816,15 @@ fn build_where_clauses(
             if !clean_codec.is_empty() {
                 bind_params.push(Box::new(clean_codec));
                 let idx = bind_params.len();
-                clauses.push(format!("codec = ?{idx}"));
+                clauses.push(format!("UPPER(codec) = ?{idx}"));
             }
         }
+    }
+
+    if let Some(hls) = query.hls {
+        bind_params.push(Box::new(i32::from(hls)));
+        let idx = bind_params.len();
+        clauses.push(format!("hls = ?{idx}"));
     }
 
     if let Some(min_br) = query.min_bitrate.filter(|&b| b > 0) {

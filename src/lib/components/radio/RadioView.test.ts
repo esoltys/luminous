@@ -282,6 +282,18 @@ describe("RadioView", () => {
       expect(screen.getByText("Unsupported")).toBeInTheDocument();
     });
 
+    // Select "Exclude HLS" in HLS dropdown -> passes hls: false to query_radio_directory.
+    const hlsSelect = screen.getByLabelText("Filter by HLS");
+    await fireEvent.change(hlsSelect, { target: { value: "0" } });
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "query_radio_directory",
+        expect.objectContaining({
+          query: expect.objectContaining({ hls: false }),
+        }),
+      );
+    });
+
     // Save and Play actions
     const saveBtns = screen.getAllByRole("button", { name: "Pin station" });
     await fireEvent.click(saveBtns[0]);
@@ -398,6 +410,7 @@ describe("RadioView", () => {
           country: null,
           lang: null,
           codec: null,
+          hls: null,
           minBitrate: null,
           order: "clickcount",
           limit: 100,
