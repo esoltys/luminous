@@ -3,7 +3,7 @@
   import { fn } from "storybook/test";
   import type { ComponentProps } from "svelte";
   import TickedRangeSlider from "./TickedRangeSlider.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // A horizontal slider with labelled ticks, set up here as the equalizer's
   // preamp is: -24 to +12 dB, a tick every 6 dB, labelled with a sign.
@@ -28,13 +28,17 @@
   <!-- Labelled the way the equalizer labels its preamp slider. -->
   <div class="w-80 flex flex-col gap-1">
     <label for="preamp" class="text-xs font-semibold text-brand-text-secondary">Preamp</label>
-    <TickedRangeSlider
-      {...args}
-      oninput={(v) => {
-        updateArgs(context, { value: v });
-        args.oninput?.(v);
-      }}
-    />
+    <ControlledStory {args} {context}>
+      {#snippet children(props, set)}
+        <TickedRangeSlider
+          {...props}
+          oninput={(v) => {
+            set({ value: v });
+            props.oninput?.(v);
+          }}
+        />
+      {/snippet}
+    </ControlledStory>
   </div>
 {/snippet}
 

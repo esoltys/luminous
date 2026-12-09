@@ -3,7 +3,7 @@
   import { fn } from "storybook/test";
   import ToggleChip from "./ToggleChip.svelte";
   import ToggleChipGroup from "./ToggleChipGroup.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   const groupOptions = [
     { value: "all", label: "All (12)" },
@@ -30,17 +30,21 @@
 </script>
 
 {#snippet template(args: Record<string, unknown>, context: { id: string })}
-  <ToggleChip
-    pressed={Boolean(args.pressed)}
-    size={(args.size as "sm" | "md") ?? "md"}
-    disabled={Boolean(args.disabled)}
-    onclick={(e) => {
-      updateArgs(context, { pressed: !args.pressed });
-      (args.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
-    }}
-  >
-    Ignored (4)
-  </ToggleChip>
+  <ControlledStory {args} {context}>
+    {#snippet children(props, set)}
+      <ToggleChip
+        pressed={Boolean(props.pressed)}
+        size={(props.size as "sm" | "md") ?? "md"}
+        disabled={Boolean(props.disabled)}
+        onclick={(e) => {
+          set({ pressed: !props.pressed });
+          (props.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
+        }}
+      >
+        Ignored (4)
+      </ToggleChip>
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="Unpressed" args={{ pressed: false }} />

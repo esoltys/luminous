@@ -3,7 +3,7 @@
   import { fn } from "storybook/test";
   import type { ComponentProps } from "svelte";
   import ViewModeToggle from "./ViewModeToggle.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // Switches a collection between cards and compact rows. The parent owns the
   // mode; here a click writes it back to the story's args.
@@ -16,13 +16,17 @@
 </script>
 
 {#snippet template(args: ComponentProps<typeof ViewModeToggle>, context: { id: string })}
-  <ViewModeToggle
-    {...args}
-    onchange={(mode) => {
-      updateArgs(context, { mode });
-      args.onchange(mode);
-    }}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(props, set)}
+      <ViewModeToggle
+        {...props}
+        onchange={(mode) => {
+          set({ mode });
+          props.onchange(mode);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="Cards" {template} />

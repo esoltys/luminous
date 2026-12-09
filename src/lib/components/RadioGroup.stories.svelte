@@ -2,7 +2,7 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import RadioGroup from "./RadioGroup.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   const pathOptions = [
     { value: "relative", label: "Use relative paths", trailing: "Recommended" },
@@ -39,17 +39,21 @@
   },
   context: { id: string },
 )}
-  <RadioGroup
-    options={args.options}
-    value={args.value}
-    onchange={(v) => {
-      updateArgs(context, { value: v });
-      args.onchange(v);
-    }}
-    ariaLabel={args.ariaLabel}
-    variant={args.variant}
-    disabled={args.disabled}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(props, set)}
+      <RadioGroup
+        options={props.options}
+        value={props.value}
+        onchange={(v) => {
+          set({ value: v });
+          props.onchange(v);
+        }}
+        ariaLabel={props.ariaLabel}
+        variant={props.variant}
+        disabled={props.disabled}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="List" {template} />

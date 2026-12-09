@@ -2,7 +2,7 @@
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
   import Checkbox from "./Checkbox.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   const { Story } = defineMeta({
     title: "Primitives/Checkbox",
@@ -28,17 +28,21 @@
   },
   context: { id: string },
 )}
-  <Checkbox
-    checked={args.checked}
-    onchange={(v) => {
-      updateArgs(context, { checked: v });
-      args.onchange(v);
-    }}
-    label={args.label}
-    description={args.description}
-    disabled={args.disabled}
-    indeterminate={args.indeterminate}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(props, set)}
+      <Checkbox
+        checked={props.checked}
+        onchange={(v) => {
+          set({ checked: v });
+          props.onchange(v);
+        }}
+        label={props.label}
+        description={props.description}
+        disabled={props.disabled}
+        indeterminate={props.indeterminate}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="Unchecked" {template} />

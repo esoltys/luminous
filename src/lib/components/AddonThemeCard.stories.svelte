@@ -26,6 +26,11 @@
     component: AddonThemeCard,
     render: template,
     args: { entry },
+    // Stories mutate the shared reactive addonsStore.statuses map, so each Docs
+    // story needs its own iframe to avoid overwriting sibling stories on the page.
+    parameters: {
+      docs: { story: { inline: false, height: "300px" } },
+    },
   });
 </script>
 

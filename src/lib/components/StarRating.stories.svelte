@@ -3,7 +3,7 @@
   import { fn } from "storybook/test";
   import type { ComponentProps } from "svelte";
   import StarRating from "./StarRating.svelte";
-  import { updateArgs } from "../testing/storyArgs";
+  import ControlledStory from "../testing/ControlledStory.svelte";
 
   // Half-star ratings. With `onRate` the stars are interactive; the parent owns
   // the rating, so a click writes it back to the story's args.
@@ -16,13 +16,17 @@
 </script>
 
 {#snippet interactive(args: ComponentProps<typeof StarRating>, context: { id: string })}
-  <StarRating
-    {...args}
-    onRate={(rating) => {
-      updateArgs(context, { rating });
-      args.onRate?.(rating);
-    }}
-  />
+  <ControlledStory {args} {context}>
+    {#snippet children(props, set)}
+      <StarRating
+        {...props}
+        onRate={(rating) => {
+          set({ rating });
+          props.onRate?.(rating);
+        }}
+      />
+    {/snippet}
+  </ControlledStory>
 {/snippet}
 
 <Story name="Rated" template={interactive} />
