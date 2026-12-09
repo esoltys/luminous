@@ -450,7 +450,7 @@
       const saved = cw[col.key];
       let defWidth = col.defaultWidth;
       if (col.key === "rating") {
-        if (prefs.ratingStyle === "both") defWidth = "124px";
+        if (prefs.ratingStyle === "both") defWidth = "184px";
         else if (prefs.ratingStyle === "heart") defWidth = "56px";
       }
       cols.push(saved !== undefined ? `${saved}px` : defWidth);

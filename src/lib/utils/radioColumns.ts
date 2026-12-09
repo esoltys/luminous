@@ -288,7 +288,7 @@ const RADIO_TABLE_COLUMNS: RadioTableColumnDef[] = [
     key: "rating",
     sortField: "rating",
     label: "collection.columnRating",
-    defaultWidth: "96px",
+    defaultWidth: "152px",
     group: "luminous",
     playlistOnly: true,
     align: "center",

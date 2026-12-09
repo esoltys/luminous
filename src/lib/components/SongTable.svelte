@@ -559,11 +559,11 @@
       let defWidth = colDefaults[key] ?? "80px";
       if (key === "rating") {
         if (prefs.ratingStyle === "both") {
-          defWidth = "124px";
+          defWidth = "184px";
         } else if (prefs.ratingStyle === "heart") {
           defWidth = "56px";
         } else {
-          defWidth = colDefaults["rating"] ?? "96px";
+          defWidth = colDefaults["rating"] ?? "152px";
         }
       }
       cols.push(saved !== undefined ? `${saved}px` : defWidth);
