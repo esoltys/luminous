@@ -1332,7 +1332,7 @@
       {:else if capabilities.editableDefinition === "station_list"}
         <ContextMenuItem
           icon={Pencil}
-          label={i18n.t("radio.editStationList")}
+          label={i18n.t("radio.editStationListMenuItem")}
           onclick={() => {
             showStationListEditModal = true;
             showOverflowMenu = false;
@@ -1430,7 +1430,7 @@
       <ContextMenuItem
         icon={Trash2}
         destructive
-        label={i18n.t("playlists.deletePlaylistBtn")}
+        label={i18n.t("playlists.deletePlaylistMenuItem")}
         onclick={() => {
           showDeleteConfirm = true;
           showOverflowMenu = false;

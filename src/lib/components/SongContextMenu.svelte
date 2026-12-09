@@ -443,7 +443,7 @@
       {#if canEditTags}
         <ContextMenuItem
           icon={Edit3}
-          label={i18n.t("collection.editTagsTooltip")}
+          label={i18n.t("collection.editTagsMenuItem")}
           onclick={() => {
             if (selectedCount === 1) onEditTags?.();
             else onEditBatchTags?.();

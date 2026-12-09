@@ -221,7 +221,7 @@ describe("Sidebar.svelte", () => {
 
       const openSettingsSpy = vi.spyOn(navigationStore, "openSettings");
       const { getByTitle } = render(Sidebar, { props: { width: 256 } });
-      const connectBtn = getByTitle("Connect...");
+      const connectBtn = getByTitle("Connect…");
       expect(connectBtn).toBeInTheDocument();
 
       await fireEvent.click(connectBtn);
@@ -245,7 +245,7 @@ describe("Sidebar.svelte", () => {
         expect(container.querySelector('[data-testid="sidebar-footer"]')).toBeNull();
 
         const settingsBtn = getByTitle("Settings");
-        const connectBtn = getByTitle("Connect...");
+        const connectBtn = getByTitle("Connect…");
         const helpBtn = getByTitle("Help");
         for (const btn of [settingsBtn, connectBtn, helpBtn]) {
           expect(nav.contains(btn)).toBe(true);
@@ -270,7 +270,7 @@ describe("Sidebar.svelte", () => {
       const { container, getByTitle, queryByTitle } = render(Sidebar, { props: { width: 256 } });
       expect(getByTitle("Settings")).toBeInTheDocument();
       expect(getByTitle("Help")).toBeInTheDocument();
-      expect(queryByTitle("Connect...")).toBeNull();
+      expect(queryByTitle("Connect…")).toBeNull();
       expect(container.querySelector('[data-testid="sidebar-footer"]')).toBeNull();
     });
 

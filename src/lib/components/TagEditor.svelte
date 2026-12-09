@@ -740,7 +740,7 @@
               size="sm"
             >
               <ImageOff class="w-3.5 h-3.5" />
-              {i18n.t("tagEditor.clearArtBtn")}
+              {i18n.t("tagEditor.clearArtTriggerBtn")}
             </Button>
             {#if artAutomatic && artAutomatic.startsWith("album-")}
               <Button

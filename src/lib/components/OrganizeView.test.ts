@@ -309,11 +309,11 @@ describe("OrganizeView header status", () => {
     const { findByRole, queryByRole, findByText } = render(OrganizeView);
     const row = await findByRole("row");
 
-    expect(queryByRole("button", { name: "Edit Tags" })).toBeNull();
+    expect(queryByRole("button", { name: "Edit Tags…" })).toBeNull();
 
     await fireEvent.contextMenu(row);
 
-    expect(await findByText("Edit Tags")).toBeInTheDocument();
+    expect(await findByText("Edit Tags…")).toBeInTheDocument();
     expect(await findByText("View in Files")).toBeInTheDocument();
   });
 

@@ -198,7 +198,7 @@
 
     <ContextMenuItem
       icon={Edit3}
-      label={i18n.t("collection.editTagsTooltip")}
+      label={i18n.t("collection.editTagsMenuItem")}
       onclick={() => {
         if (songCount === 1) {
           onEditTags(uniqueSongs[0]);
@@ -253,7 +253,7 @@
     <ContextMenuItem
       icon={Trash2}
       destructive
-      label={i18n.t("curation.moveToTrashAction", {}, "Move to Trash...")}
+      label={i18n.t("curation.moveToTrashAction", {}, "Move to Trash…")}
       onclick={() => {
         onTrash(uniqueSongs);
         onClose();

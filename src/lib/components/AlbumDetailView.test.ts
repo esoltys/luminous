@@ -241,7 +241,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     // Album..." entries here (one writing embedded genre, one writing a
     // separate curated tag list) that silently disagreed with each other.
     // Now there's exactly one.
-    const editItems = getAllByText("Edit Album Details");
+    const editItems = getAllByText("Edit Album Details…");
     expect(editItems.length).toBe(1);
     const picardItem = getByText("Open in Picard");
     expect(picardItem).toBeInTheDocument();

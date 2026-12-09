@@ -308,7 +308,7 @@ describe("LyricsView.svelte", () => {
     playerStore.positionNanosec = 163_000_000_000;
 
     const { getByRole, findByRole } = render(LyricsView);
-    await fireEvent.click(await findByRole("button", { name: "Share Card..." }));
+    await fireEvent.click(await findByRole("button", { name: "Share Card…" }));
 
     const picker = await findByRole("list", { name: "Lyrics to share" });
     const pressed = [...picker.querySelectorAll('button[aria-pressed="true"]')].map((b) =>
@@ -331,6 +331,6 @@ describe("LyricsView.svelte", () => {
   it("offers no share button for an instrumental track", () => {
     playerStore.currentSong = { ...mockSong, is_instrumental: true };
     const { queryByRole } = render(LyricsView);
-    expect(queryByRole("button", { name: "Share Card..." })).toBeNull();
+    expect(queryByRole("button", { name: "Share Card…" })).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ describe("AddToPlaylistSubmenu.svelte", () => {
     await fireEvent.click(trigger);
     expect(getByText("Metal Favourites")).toBeInTheDocument();
     expect(getByText("Acoustic Mix")).toBeInTheDocument();
-    expect(getByText("New Playlist...")).toBeInTheDocument();
+    expect(getByText("New Playlist…")).toBeInTheDocument();
   });
 
   it("calls onSelectPlaylist and onClose when a playlist is clicked", async () => {
@@ -92,7 +92,7 @@ describe("AddToPlaylistSubmenu.svelte", () => {
     const trigger = getByText("Add to Playlist");
     await fireEvent.click(trigger);
 
-    await fireEvent.click(getByText("New Playlist..."));
+    await fireEvent.click(getByText("New Playlist…"));
 
     expect(getByText("New Playlist")).toBeInTheDocument();
     const input = getByPlaceholderText("Untitled Playlist");

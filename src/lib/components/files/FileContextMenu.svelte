@@ -268,7 +268,7 @@
       <ContextMenuDivider />
       <ContextMenuItem
         icon={PencilSimpleIcon}
-        label={i18n.t("files.editTagsForFolder")}
+        label={i18n.t("files.editTagsForFolderMenuItem")}
         onclick={() =>
           runAndClose(() => {
             const folderEntry: FileEntry = childDir ?? {
@@ -368,7 +368,7 @@
     {#if isLocal && single?.isDir && single.location}
       <ContextMenuItem
         icon={PencilSimpleIcon}
-        label={i18n.t("files.editTagsForFolder")}
+        label={i18n.t("files.editTagsForFolderMenuItem")}
         onclick={() => runAndClose(() => onEditFolderTags?.(single!, [...path, single!.name]))}
       />
       <ContextMenuItem
@@ -383,7 +383,7 @@
       <ContextMenuDivider />
       <ContextMenuItem
         icon={PencilSimpleIcon}
-        label={i18n.t("files.editTags")}
+        label={i18n.t("files.editTagsMenuItem")}
         onclick={() =>
           runAndClose(() => {
             if (single) onEditFileTags?.(single);

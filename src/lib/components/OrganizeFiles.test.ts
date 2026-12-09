@@ -346,7 +346,7 @@ describe("OrganizeFiles safeguards", () => {
 
     // Context menu includes Edit Tags
     await fireEvent.contextMenu(await findByText("track2"));
-    const editTagsOptions = await findAllByText("Edit Tags");
+    const editTagsOptions = await findAllByText("Edit Tags…");
     expect(editTagsOptions.length).toBeGreaterThanOrEqual(1);
 
     // Filter by "Needs Tags"

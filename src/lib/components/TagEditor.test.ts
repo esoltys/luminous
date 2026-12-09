@@ -252,14 +252,9 @@ describe("TagEditor.svelte", () => {
 
     await fireEvent.click(clearBtn);
 
-    // The confirm dialog's own "Clear Artwork" button is now on top of the
-    // (still-rendered, still-disabled-pending) trigger button, so there are
-    // two matches — the confirm dialog's is the one added last.
-    const confirmBtn = await waitFor(() => {
-      const btns = getAllByRole("button", { name: "Clear Artwork" });
-      expect(btns).toHaveLength(2);
-      return btns[btns.length - 1];
-    });
+    // The confirm dialog's own "Clear Artwork" button (without ellipsis, unlike
+    // the "Clear Artwork…" trigger) is now on top.
+    const confirmBtn = await waitFor(() => getByRole("button", { name: "Clear Artwork" }));
     await fireEvent.click(confirmBtn);
 
     await waitFor(() => {

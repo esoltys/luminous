@@ -126,7 +126,7 @@
   <ContextMenuItem
     icon={Trash2}
     destructive
-    label={i18n.t("songTags.deleteBtn", {}, "Delete")}
+    label={i18n.t("songTags.deleteMenuItem", {}, "Delete…")}
     onclick={() => {
       onDelete();
       onClose();

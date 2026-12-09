@@ -173,7 +173,7 @@ describe("AudioIssueTable.svelte", () => {
 
     const menu = getByRole("menu");
     expect(menu).toBeInTheDocument();
-    const fixItem = getByText("Fix File").closest("button")!;
+    const fixItem = getByText("Fix File…").closest("button")!;
     expect(fixItem).toBeDisabled();
 
     await fireEvent.click(getByText("Re-verify"));
@@ -184,7 +184,7 @@ describe("AudioIssueTable.svelte", () => {
     expect(onIgnore).toHaveBeenCalledWith([{ song_id: 42, issue_code: "empty_file" }]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Move to Trash..."));
+    await fireEvent.click(getByText("Move to Trash…"));
     expect(onTrash).toHaveBeenCalledWith([song]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
@@ -196,7 +196,7 @@ describe("AudioIssueTable.svelte", () => {
     expect(queueSpy).toHaveBeenCalledWith([42]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Edit tags"));
+    await fireEvent.click(getByText("Edit tags…"));
     expect(tagSpy).toHaveBeenCalledWith(song, expect.any(Object));
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
@@ -253,7 +253,7 @@ describe("AudioIssueTable.svelte", () => {
     );
 
     await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
-    await fireEvent.click(getByText("Move to Trash..."));
+    await fireEvent.click(getByText("Move to Trash…"));
     expect(onTrash).toHaveBeenCalledWith([song1]);
   });
 

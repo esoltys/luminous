@@ -153,7 +153,7 @@ describe("FileContextMenu.svelte", () => {
     );
 
     expect(screen.getAllByRole("menuitem").map((b) => b.textContent?.trim())).toEqual([
-      "Edit tags for folder",
+      "Edit tags for folder…",
       "Open in Picard",
       expect.stringMatching(/^Show in /),
       "Copy path",
@@ -252,10 +252,10 @@ describe("FileContextMenu.svelte", () => {
     const onEditFileTags = vi.fn();
     open([entry("13 Unfurl (bonus).flac")], { onEditFileTags });
 
-    expect(screen.getByText("Edit tags")).toBeInTheDocument();
+    expect(screen.getByText("Edit tags…")).toBeInTheDocument();
     expect(screen.getByText("Open in Picard")).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByText("Edit tags"));
+    await fireEvent.click(screen.getByText("Edit tags…"));
     expect(onEditFileTags).toHaveBeenCalledWith(
       expect.objectContaining({ name: "13 Unfurl (bonus).flac" }),
     );
@@ -275,10 +275,10 @@ describe("FileContextMenu.svelte", () => {
       { onEditFolderTags },
     );
 
-    expect(screen.getByText("Edit tags for folder")).toBeInTheDocument();
+    expect(screen.getByText("Edit tags for folder…")).toBeInTheDocument();
     expect(screen.getByText("Open in Picard")).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByText("Edit tags for folder"));
+    await fireEvent.click(screen.getByText("Edit tags for folder…"));
     expect(onEditFolderTags).toHaveBeenCalledWith(
       expect.objectContaining({ name: "2009 - Night Is the New Day" }),
       ["Live", "2009 - Night Is the New Day"],
@@ -289,10 +289,10 @@ describe("FileContextMenu.svelte", () => {
     const onEditBatchTags = vi.fn();
     open([entry("01 Track.flac"), entry("02 Track.flac")], { onEditBatchTags });
 
-    expect(screen.getByText("Edit tags")).toBeInTheDocument();
+    expect(screen.getByText("Edit tags…")).toBeInTheDocument();
     expect(screen.getByText("Open in Picard")).toBeInTheDocument();
 
-    await fireEvent.click(screen.getByText("Edit tags"));
+    await fireEvent.click(screen.getByText("Edit tags…"));
     expect(onEditBatchTags).toHaveBeenCalledWith(
       expect.arrayContaining([
         expect.objectContaining({ name: "01 Track.flac" }),
@@ -327,15 +327,15 @@ describe("FileContextMenu.svelte", () => {
       "Add to Queue",
       "New playlist from folder",
       "Scan this folder",
-      "Edit tags for folder",
+      "Edit tags for folder…",
       "Open in Picard",
       "Copy path",
-      "Folder settings",
+      "Folder settings…",
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
 
-    await fireEvent.click(screen.getByText("Folder settings"));
+    await fireEvent.click(screen.getByText("Folder settings…"));
     expect(onFolderSettings).toHaveBeenCalled();
   });
 
@@ -347,7 +347,7 @@ describe("FileContextMenu.svelte", () => {
       scannable: true,
       onEditFolderTags,
     });
-    await fireEvent.click(screen.getByText("Edit tags for folder"));
+    await fireEvent.click(screen.getByText("Edit tags for folder…"));
     expect(onEditFolderTags).toHaveBeenCalledWith(
       expect.objectContaining({ name: "Live", location: "C:/Music/Live" }),
       ["Live"],
@@ -392,7 +392,7 @@ describe("FileContextMenu.svelte", () => {
 
     expect(screen.queryByText(revealLabel())).not.toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
-    expect(screen.getByText("Folder settings")).toBeInTheDocument();
+    expect(screen.getByText("Folder settings…")).toBeInTheDocument();
 
     open(
       [

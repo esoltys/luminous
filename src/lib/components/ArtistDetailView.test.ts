@@ -130,7 +130,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const editBtn = screen.getByText("Edit Artist Details");
+    const editBtn = screen.getByText("Edit Artist Details…");
     await fireEvent.click(editBtn);
 
     expect(screen.getByRole("dialog")).toBeTruthy();

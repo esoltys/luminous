@@ -388,7 +388,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const newBtn = await screen.findByRole("button", { name: "New Smart Radio Playlist" });
+    const newBtn = await screen.findByRole("button", { name: "New Smart Radio Playlist…" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
@@ -601,7 +601,7 @@ describe("RadioView", () => {
     radioStore.subView = "discover";
 
     await fireEvent.click(await screen.findByTestId("radio-overflow-btn"));
-    const addBtn = await screen.findByRole("menuitem", { name: "Add station" });
+    const addBtn = await screen.findByRole("menuitem", { name: "Add station…" });
     await fireEvent.click(addBtn);
 
     const nameInput = await screen.findByTestId("add-station-name");
@@ -664,7 +664,7 @@ describe("RadioView", () => {
     const card = await screen.findByTestId("radio-station-card");
     await fireEvent.contextMenu(card);
 
-    const editItem = await screen.findByRole("menuitem", { name: "Edit station" });
+    const editItem = await screen.findByRole("menuitem", { name: "Edit station…" });
     await fireEvent.click(editItem);
 
     expect(radioStore.editingStation).toEqual(customStation);
@@ -871,10 +871,10 @@ describe("RadioView", () => {
     render(RadioView);
 
     const overflowBtn = await screen.findByTestId("radio-overflow-btn");
-    expect(screen.queryByText("Import Radio Playlist")).not.toBeInTheDocument();
+    expect(screen.queryByText("Import Radio Playlist…")).not.toBeInTheDocument();
 
     await fireEvent.click(overflowBtn);
-    expect(await screen.findByText("Import Radio Playlist")).toBeInTheDocument();
+    expect(await screen.findByText("Import Radio Playlist…")).toBeInTheDocument();
   });
 
   it("reserves pb-dock bottom clearance around Discover so the table clears the playbar", async () => {

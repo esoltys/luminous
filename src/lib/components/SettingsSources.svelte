@@ -649,7 +649,7 @@
       size="sm"
     >
       <Plus class="w-4 h-4" />
-      {i18n.t("settings.addWebdavServer")}
+      {i18n.t("settings.addWebdavServerBtn")}
     </Button>
   </div>
 
@@ -810,7 +810,7 @@
       size="sm"
     >
       <Plus class="w-4 h-4" />
-      {i18n.t("settings.addSubsonicServer")}
+      {i18n.t("settings.addSubsonicServerBtn")}
     </Button>
   </div>
 
@@ -1205,7 +1205,7 @@
       variant="secondary"
       size="sm"
     >
-      {i18n.t("settings.manageBlockedMetadataBtn", {}, "Manage Blocklist")}
+      {i18n.t("settings.manageBlockedMetadataBtn", {}, "Manage Blocklist…")}
     </Button>
   </div>
 </div>
