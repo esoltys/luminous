@@ -84,6 +84,20 @@ Once `scope-auditor` returns the milestone list, these text-only sub-agents may 
   `docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html` for any
   user-facing changes, editing every guide in the same change and quoting button/menu names
   exactly as that locale's catalog shows them (`docs/TRANSLATIONS.md`).
+- **Sub-agent `whats-new-writer`** (in `esoltys/esoltys.github.io`, `luminous/updates/`, its own PR):
+  - Draft the English highlights file `luminous/updates/X.Y.Z.md` from the milestone issues
+    (up to 8 bullets total for `UpdateModal`), using the What's New voice:
+    - **Non-technical, user-facing**: plain, benefit-oriented copy for listeners — no developer
+      jargon, internal component names, or GitHub issue/PR links (`#N`).
+    - **Sorted by user-perceived importance**: lead with the most noticeable, high-value
+      changes for users.
+    - **Section headers**: group under `## Microsoft Store:` (for Store-only highlights such as
+      add-on themes, when applicable) and `## All Versions:`, formatted as
+      `- **Short Title:** Concise summary.`.
+  - **STOP for user approval** of the English copy before translating.
+  - Once the user approves the English copy, translate it into every supported locale
+    (`X.Y.Z.{ar,de,es,fr,fr-FR,hi,it,pt-BR,ru,uk,zh-Hans}.md`), verify all files exist and are
+    up to date, and open a PR in `esoltys/esoltys.github.io`.
 
 ### 3b. Capture Studio & Store Listing (Serialized `target/` / Luminous window)
 Run **after** `user-guide-updater` (or with no other Cargo/Luminous task active), with the user's
@@ -181,7 +195,9 @@ Run sequentially **after** `verification-runner` completes:
      - Install the build on a real machine per platform (Windows + Linux).
      - Confirm `.flatpak` is attached and `flatpak update org.luminous.music` picks up the new
        version from the shared repo (`docs/FLATPAK.md`, ref `.../x86_64/master`).
-     - Verify the in-app updater from an older installed version.
+     - Verify the in-app updater from an older installed version and confirm the What's New modal
+       markdown files (`esoltys.dev/luminous/updates/X.Y.Z.md` and all locale variants) are live
+       and up to date.
      - Update the opendesktop.org listing (new `.deb`/`.rpm` via "Add URL" + changelog entry).
      - Close/link resolved GitHub issues and update the milestone.
 
