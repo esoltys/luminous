@@ -23,5 +23,5 @@
   title={i18n.t("settings.aboutTitle")}
   aria-label={i18n.t("settings.aboutTitle")}
 >
-  <img src="/app-icon.svg" alt="" class="{sizes[size].mark} select-none" draggable="false" />
+  <img src="app-icon.svg" alt="" class="{sizes[size].mark} select-none" draggable="false" />
 </button>

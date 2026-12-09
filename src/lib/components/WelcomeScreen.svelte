@@ -22,7 +22,7 @@
     class="flex flex-col items-center text-center max-w-sm mx-4 p-8 bg-brand-sidebar border border-brand-border rounded-2xl shadow-2xl"
     transition:scale={{ duration: 200, start: 0.97 }}
   >
-    <img src="/app-icon.svg" alt="" class="w-16 h-16 mb-5 drop-shadow-md" />
+    <img src="app-icon.svg" alt="" class="w-16 h-16 mb-5 drop-shadow-md" />
     <h1 class="text-xl font-bold text-brand-text-primary mb-2 text-balance">
       {i18n.t("welcome.title")}
     </h1>
