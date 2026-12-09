@@ -29,6 +29,24 @@
     chevronPosition = "0.625rem",
     children,
   }: Props = $props();
+
+  let selectEl = $state<HTMLSelectElement | null>(null);
+
+  // Re-apply `value` when <option> children arrive asynchronously (e.g. directory facets).
+  $effect(() => {
+    const el = selectEl;
+    const target = value;
+    if (!el) return;
+    const syncValue = () => {
+      if (el.value !== target && Array.from(el.options).some((opt) => opt.value === target)) {
+        el.value = target;
+      }
+    };
+    syncValue();
+    const observer = new MutationObserver(syncValue);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
 </script>
 
 <!--
@@ -40,6 +58,7 @@
   matching Button and Input.
 -->
 <select
+  bind:this={selectEl}
   {id}
   aria-label={ariaLabel}
   {disabled}

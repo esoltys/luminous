@@ -304,4 +304,40 @@ describe("StationListModal.svelte — keyword search (#2474)", () => {
       }),
     });
   });
+
+  it("submits selected HLS filter in RadioStationListSpec and pre-populates when editing", async () => {
+    const onClose = vi.fn();
+    const { getByTestId, getByLabelText } = render(StationListModal, {
+      props: {
+        editing: {
+          id: 9,
+          name: "Direct Streams",
+          spec: {
+            tags: [],
+            hls: false,
+            order: "clickcount",
+            limit: 100,
+          },
+        },
+        onClose,
+      },
+    });
+
+    const hlsSelect = getByLabelText("HLS streams") as HTMLSelectElement;
+    expect(hlsSelect.value).toBe("0");
+
+    await fireEvent.change(hlsSelect, { target: { value: "1" } });
+    await tick();
+
+    await fireEvent.submit(getByTestId("station-list-modal"));
+    await tick();
+
+    expect(mockInvoke).toHaveBeenCalledWith("update_radio_station_list", {
+      playlistId: 9,
+      name: "Direct Streams",
+      spec: expect.objectContaining({
+        hls: true,
+      }),
+    });
+  });
 });

@@ -29,6 +29,7 @@
       radioStore.selectedCountry ||
       radioStore.selectedLanguage ||
       radioStore.selectedCodec ||
+      radioStore.selectedHls !== null ||
       radioStore.selectedMinBitrate,
     ),
   );
@@ -135,6 +136,20 @@
           {codec.name} ({codec.stationcount})
         </option>
       {/each}
+    </Select>
+
+    <Select
+      ariaLabel={i18n.t("radio.filterHls")}
+      value={radioStore.selectedHls === true ? "1" : radioStore.selectedHls === false ? "0" : ""}
+      onchange={(e) => {
+        const val = e.currentTarget.value;
+        radioStore.setHlsFilter(val === "1" ? true : val === "0" ? false : null);
+      }}
+      class="hidden @md:block ps-2.5 pe-8 py-1.5 rounded-lg bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-xs text-brand-text-primary max-w-[9rem] focus:outline-none focus:border-brand-accent"
+    >
+      <option value="">{i18n.t("radio.anyHls")}</option>
+      <option value="0">{i18n.t("radio.excludeHls")}</option>
+      <option value="1">{i18n.t("radio.hlsOnly")}</option>
     </Select>
 
     <Select
