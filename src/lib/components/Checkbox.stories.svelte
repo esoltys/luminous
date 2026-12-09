@@ -29,17 +29,17 @@
   context: { id: string },
 )}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <Checkbox
-        checked={s.checked}
+        checked={props.checked}
         onchange={(v) => {
           set({ checked: v });
-          s.onchange(v);
+          props.onchange(v);
         }}
-        label={s.label}
-        description={s.description}
-        disabled={s.disabled}
-        indeterminate={s.indeterminate}
+        label={props.label}
+        description={props.description}
+        disabled={props.disabled}
+        indeterminate={props.indeterminate}
       />
     {/snippet}
   </ControlledStory>

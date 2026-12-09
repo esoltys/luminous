@@ -15,12 +15,12 @@
 
 {#snippet template(args: ComponentProps<typeof Toggle>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <Toggle
-        {...s}
+        {...props}
         onchange={(checked) => {
           set({ checked });
-          s.onchange(checked);
+          props.onchange(checked);
         }}
       />
     {/snippet}

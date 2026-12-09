@@ -40,12 +40,12 @@
 
 {#snippet template(args: ComponentProps<typeof SegmentedToggle<string>>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <SegmentedToggle
-        {...s}
+        {...props}
         onchange={(v) => {
           set({ value: v });
-          s.onchange(v);
+          props.onchange(v);
         }}
       />
     {/snippet}

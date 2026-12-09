@@ -27,6 +27,8 @@
   let overrides = $state<Partial<T>>({});
   let prevArgs: Record<string, unknown> = {};
 
+  // Clear any local override whose arg changed externally (e.g. Controls panel),
+  // before the child renders so Controls remain authoritative.
   $effect.pre(() => {
     const next: Partial<T> = {};
     let changed = false;

@@ -17,12 +17,12 @@
 
 {#snippet template(args: ComponentProps<typeof ViewModeToggle>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <ViewModeToggle
-        {...s}
+        {...props}
         onchange={(mode) => {
           set({ mode });
-          s.onchange(mode);
+          props.onchange(mode);
         }}
       />
     {/snippet}

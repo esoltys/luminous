@@ -4,7 +4,7 @@ import { createRawSnippet } from "svelte";
 import ControlledStory from "./ControlledStory.svelte";
 import * as storyArgs from "./storyArgs";
 
-function renderBridge(
+function renderControlledStory(
   initialArgs: { value: string; label?: string },
   context = { id: "primitives-segmentedtoggle--first-option" },
 ) {
@@ -43,7 +43,7 @@ describe("ControlledStory", () => {
 
   it("updates local state immediately even when parent args never re-render, and forwards updateArgs", async () => {
     const spy = vi.spyOn(storyArgs, "updateArgs").mockImplementation(() => {});
-    renderBridge({ value: "track" });
+    renderControlledStory({ value: "track" });
 
     const btn = screen.getByTestId("btn");
     expect(btn.textContent).toBe("track");
@@ -58,7 +58,7 @@ describe("ControlledStory", () => {
 
   it("clears the local override when external args update from Controls", async () => {
     vi.spyOn(storyArgs, "updateArgs").mockImplementation(() => {});
-    const { rerender } = renderBridge({ value: "track" });
+    const { rerender } = renderControlledStory({ value: "track" });
 
     const btn = screen.getByTestId("btn");
     await fireEvent.click(btn);

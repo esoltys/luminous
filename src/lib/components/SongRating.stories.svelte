@@ -39,16 +39,16 @@
 
 {#snippet template(args: ComponentProps<typeof SongRating>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <SongRating
-        {...s}
+        {...props}
         onRate={(rating) => {
           set({ rating });
-          s.onRate?.(rating);
+          props.onRate?.(rating);
         }}
         onSetLoved={(loved) => {
           set({ loved });
-          s.onSetLoved?.(loved);
+          props.onSetLoved?.(loved);
         }}
       />
     {/snippet}

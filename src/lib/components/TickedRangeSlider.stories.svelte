@@ -29,12 +29,12 @@
   <div class="w-80 flex flex-col gap-1">
     <label for="preamp" class="text-xs font-semibold text-brand-text-secondary">Preamp</label>
     <ControlledStory {args} {context}>
-      {#snippet children(s, set)}
+      {#snippet children(props, set)}
         <TickedRangeSlider
-          {...s}
+          {...props}
           oninput={(v) => {
             set({ value: v });
-            s.oninput?.(v);
+            props.oninput?.(v);
           }}
         />
       {/snippet}

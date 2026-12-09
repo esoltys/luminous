@@ -17,12 +17,12 @@
 
 {#snippet interactive(args: ComponentProps<typeof StarRating>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <StarRating
-        {...s}
+        {...props}
         onRate={(rating) => {
           set({ rating });
-          s.onRate?.(rating);
+          props.onRate?.(rating);
         }}
       />
     {/snippet}

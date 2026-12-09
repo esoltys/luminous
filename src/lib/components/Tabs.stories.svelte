@@ -34,12 +34,12 @@
 
 {#snippet template(args: ComponentProps<typeof Tabs>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <Tabs
-        {...s}
+        {...props}
         onchange={(value) => {
           set({ value });
-          s.onchange(value);
+          props.onchange(value);
         }}
       />
     {/snippet}

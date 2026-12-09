@@ -31,14 +31,14 @@
 
 {#snippet template(args: Record<string, unknown>, context: { id: string })}
   <ControlledStory {args} {context}>
-    {#snippet children(s, set)}
+    {#snippet children(props, set)}
       <ToggleChip
-        pressed={Boolean(s.pressed)}
-        size={(s.size as "sm" | "md") ?? "md"}
-        disabled={Boolean(s.disabled)}
+        pressed={Boolean(props.pressed)}
+        size={(props.size as "sm" | "md") ?? "md"}
+        disabled={Boolean(props.disabled)}
         onclick={(e) => {
-          set({ pressed: !s.pressed });
-          (s.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
+          set({ pressed: !props.pressed });
+          (props.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
         }}
       >
         Ignored (4)
