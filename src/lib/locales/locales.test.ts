@@ -1377,8 +1377,6 @@ const HEADING_PROPER_NOUNS = new Set([
   "ListenBrainz",
   "Last.fm",
   "Discord",
-  "Rich",
-  "Presence",
   "Windows",
   "Mac",
   "Linux",
@@ -1391,9 +1389,10 @@ const HEADING_PROPER_NOUNS = new Set([
   "Discogs",
   "Bandcamp",
   "WebDAV",
-  "Moment",
-  "Mix",
 ]);
+
+/** Multi-word product or feature names whose internal capitalization is intentional. */
+const HEADING_PROPER_PHRASES = ["Discord Rich Presence", "Moment Mix"];
 
 const HEADING_KEY_RE =
   /(?:^|\.)(?:[a-zA-Z0-9_]*(?:Title|Heading|Header|Section|Tab|Column)|tab[A-Z][a-zA-Z0-9_]*|section[A-Z][a-zA-Z0-9_]*|topArtists|topAlbums|topSongs|topGenres|recentlyAdded|dailyMixes|exploreLibrary|listeningClock|aboutInfluences|aboutLicense|aboutViewCredits|fanartIntegration|otherDatabases|filesAndFolders|albumInfo|artistInfo|queueComplete|autoFavourites|autoRecentlyAdded|autoContinue|saveQueueAsPlaylist|untitledPlaylistName|untitledStationListName|sortTitle)$|^shortcuts\.group[A-Z][a-zA-Z0-9_]*$/;
@@ -1411,7 +1410,11 @@ describe("Sentence-case headings", () => {
     ] as const) {
       for (const [key, value] of Object.entries(flatten(catalog))) {
         if (!HEADING_KEY_RE.test(key) || NON_HEADING_KEY_RE.test(key)) continue;
-        const words = value.split(/\s+/).filter(Boolean);
+        let normalized = value;
+        for (const phrase of HEADING_PROPER_PHRASES) {
+          normalized = normalized.replaceAll(phrase, phrase.toLowerCase());
+        }
+        const words = normalized.split(/\s+/).filter(Boolean);
         // Skip the first word of the heading and check subsequent words for Title Case.
         let afterSentenceEnd = false;
         for (let i = 1; i < words.length; i++) {
