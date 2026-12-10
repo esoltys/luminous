@@ -32,7 +32,7 @@ describe("LibraryWelcome.svelte", () => {
   it("shows a loading state instead of offering a library before the first load", () => {
     collectionStore.libraryLoaded = false;
     render(LibraryWelcome);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading your library...");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your library…");
     expect(screen.queryByRole("button", { name: /Add a folder/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Open files/ })).toBeNull();
   });

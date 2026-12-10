@@ -107,7 +107,7 @@ describe("I18nStore", () => {
   it("should support different translations", async () => {
     await i18n.setLocale("en-CA");
     expect(i18n.t("settings.tabGeneral")).toBe("General");
-    expect(i18n.t("lyrics.fetching")).toBe("Fetching lyrics...");
+    expect(i18n.t("lyrics.fetching")).toBe("Fetching lyrics…");
     expect(i18n.t("lyrics.plainTextNotice")).toBe(
       "Synced lyrics not available. Showing plain text.",
     );
@@ -116,7 +116,7 @@ describe("I18nStore", () => {
 
     await i18n.setLocale("fr-CA");
     expect(i18n.t("settings.tabGeneral")).toBe("Général");
-    expect(i18n.t("lyrics.fetching")).toBe("Récupération des paroles...");
+    expect(i18n.t("lyrics.fetching")).toBe("Récupération des paroles…");
     expect(i18n.t("lyrics.plainTextNotice")).toBe(
       "Paroles synchronisées non disponibles. Affichage du texte brut.",
     );
