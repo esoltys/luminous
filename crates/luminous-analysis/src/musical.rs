@@ -227,16 +227,20 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
         acf[i] * (1.0 - frac) + acf[i + 1] * frac
     };
 
+    let raw_at = |cand_bpm: f32| -> f32 {
+        let lag = fps * 60.0 / cand_bpm;
+        (1..=BEAT_HARMONICS)
+            .map(|k| at(lag * k as f32))
+            .sum::<f32>()
+            / BEAT_HARMONICS as f32
+    };
+
     let mut best: Option<(f32, f32, f32)> = None; // (weighted score, bpm, raw score)
     let mut raw_sum = 0.0f32;
     let mut count = 0.0f32;
     let mut bpm = BPM_MIN;
     while bpm <= BPM_MAX {
-        let lag = fps * 60.0 / bpm;
-        let raw = (1..=BEAT_HARMONICS)
-            .map(|k| at(lag * k as f32))
-            .sum::<f32>()
-            / BEAT_HARMONICS as f32;
+        let raw = raw_at(bpm);
         let octaves_from_centre = (bpm / 120.0).log2() / 0.8;
         let weighted = raw * (-0.5 * octaves_from_centre * octaves_from_centre).exp();
         raw_sum += raw.max(0.0);
@@ -247,7 +251,7 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
         bpm += BPM_STEP;
     }
 
-    let (_, mut bpm, mut raw) = best?;
+    let (_, mut bpm, raw) = best?;
     let mean_raw = raw_sum / count;
     if raw < MIN_PERIODICITY || raw < MIN_PEAK_RATIO * mean_raw {
         return None;
@@ -263,11 +267,7 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
         let mut cand = (target - 1.5).max(BPM_MIN);
         let end = (target + 1.5).min(BPM_MAX);
         while cand <= end {
-            let lag = fps * 60.0 / cand;
-            let cand_raw = (1..=BEAT_HARMONICS)
-                .map(|k| at(lag * k as f32))
-                .sum::<f32>()
-                / BEAT_HARMONICS as f32;
+            let cand_raw = raw_at(cand);
             if best_2x.is_none_or(|(r, _)| cand_raw > r) {
                 best_2x = Some((cand_raw, cand));
             }
@@ -282,8 +282,6 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
                 && acf_2x >= 0.55 * acf_1x
             {
                 bpm = bpm_2x;
-                raw = raw_2x;
-                let _ = raw;
             }
         }
     }

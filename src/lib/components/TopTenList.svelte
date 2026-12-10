@@ -122,6 +122,8 @@
       is_instrumental: false,
       not_included: false,
       isLive: false,
+      bpm_detected: false,
+      key_detected: false,
     };
     contextMenuState = { x: e.clientX, y: e.clientY, kind: "song", song };
   }

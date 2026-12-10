@@ -118,6 +118,10 @@ export const sampleSong: Song = {
   is_instrumental: true,
   not_included: false,
   isLive: false,
+
+  bpm_detected: false,
+
+  key_detected: false,
 };
 
 /** Fixed loudness envelope (0-255) for waveform seek bar stories. */

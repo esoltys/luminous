@@ -31,6 +31,10 @@ describe("SongContextMenu.svelte", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   };
 
   const localSong: Song = { ...baseSong, id: 1, source: "local_file" };

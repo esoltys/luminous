@@ -60,6 +60,10 @@ describe("ArtistCard.svelte", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   };
 
   beforeEach(() => {

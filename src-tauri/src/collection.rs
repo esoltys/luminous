@@ -3281,6 +3281,8 @@ pub(crate) fn apply_mode_order(
 // SQL column helpers
 // ---------------------------------------------------------------------------
 
+// Note: the `song_musical_analysis` correlated subqueries below mirror `db::sql_stamp_fresh`
+// so `bpm_detected`/`key_detected` stay invalid if the file changes on disk.
 pub(crate) const SONG_SELECT_COLS: &str = "
     id, source, filetype, path, url, stream_url,
     title, titlesort, artist, artistsort,

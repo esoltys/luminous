@@ -43,6 +43,10 @@ const baseSong: Song = {
   is_instrumental: false,
   not_included: false,
   isLive: false,
+
+  bpm_detected: false,
+
+  key_detected: false,
 };
 
 function renderTable(rows: SongTableRow[]) {
@@ -112,6 +116,10 @@ describe("SongTable.svelte — Last Played column", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   };
 
   beforeEach(() => {
@@ -292,6 +300,10 @@ describe("SongTable.svelte — windowing (#1898)", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   });
 
   function renderInScroller(rows: SongTableRow[]) {
@@ -417,6 +429,10 @@ describe("SongTable.svelte — dragging songs out (#1974)", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   });
   const rows: SongTableRow[] = [
     { key: "a", song: makeSong(1, "One"), underlyingIndex: 0 },

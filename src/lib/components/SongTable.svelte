@@ -733,6 +733,17 @@
 
   // Body cells use primary text throughout — secondary was too low-contrast
   // to read comfortably.
+  function musicalCell(
+    value: string | null | undefined,
+    detected: boolean | undefined,
+  ): { text: string; title: string | undefined } {
+    if (!value) return { text: "—", title: undefined };
+    return {
+      text: detected ? `~${value}` : value,
+      title: i18n.t(detected ? "collection.detectedValueTooltip" : "collection.taggedValueTooltip"),
+    };
+  }
+
   function secondaryColor(_song: Song): string {
     return "text-brand-text-primary";
   }
@@ -948,35 +959,20 @@
       {song.grouping || "—"}
     </div>
   {:else if col.key === "bpm"}
-    {@const bpmText = formatBpm(song.bpm)}
+    {@const cell = musicalCell(formatBpm(song.bpm), song.bpm_detected)}
     <div
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
-      title={bpmText
-        ? i18n.t(
-            song.bpm_detected ? "collection.detectedValueTooltip" : "collection.taggedValueTooltip",
-          )
-        : undefined}
+      title={cell.title}
     >
-      {#if bpmText}
-        {song.bpm_detected ? `~${bpmText}` : bpmText}
-      {:else}
-        —
-      {/if}
+      {cell.text}
     </div>
   {:else if col.key === "initial_key"}
+    {@const cell = musicalCell(song.initial_key, song.key_detected)}
     <div
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
-      title={song.initial_key
-        ? i18n.t(
-            song.key_detected ? "collection.detectedValueTooltip" : "collection.taggedValueTooltip",
-          )
-        : undefined}
+      title={cell.title}
     >
-      {#if song.initial_key}
-        {song.key_detected ? `~${song.initial_key}` : song.initial_key}
-      {:else}
-        —
-      {/if}
+      {cell.text}
     </div>
   {:else if col.key === "musicbrainz_id"}
     <div class="text-center {secondaryColor(song)} text-xs font-medium">
