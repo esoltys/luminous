@@ -160,7 +160,7 @@ export const de = {
     editTagsForFolder: "Tags für Ordner bearbeiten",
     editTagsForFolderMenuItem: "Tags für Ordner bearbeiten…",
     savedAndScanning:
-      "Tags gespeichert. {folder} wird gescannt, um {file} zu Ihrer Bibliothek hinzuzufügen.",
+      "Tags gespeichert. {folder} wird gescannt, um {file} zu deiner Mediathek hinzuzufügen.",
   },
   devices: {
     tabFiles: "Dateien",
@@ -170,8 +170,8 @@ export const de = {
     ejectNamed: "{device} auswerfen",
     ejected: "{device} kann jetzt getrennt werden.",
     ejectInUse:
-      "{device} konnte nicht ausgeworfen werden: Ein anderes Programm verwendet Dateien darauf. Schließen Sie es und versuchen Sie es erneut.",
-    ejectFailed: "{device} konnte nicht ausgeworfen werden. Versuchen Sie es gleich noch einmal.",
+      "{device} konnte nicht ausgeworfen werden: Ein anderes Programm verwendet Dateien darauf. Schließe es und versuche es erneut.",
+    ejectFailed: "{device} konnte nicht ausgeworfen werden. Versuche es gleich noch einmal.",
     stopSync: "Synchronisierung stoppen",
     stopSyncNamed: "Synchronisierung mit {device} stoppen",
     free: "{size} frei",
@@ -200,7 +200,7 @@ export const de = {
       other: "{count} ausgewählt",
     },
     onlyRemovesOwn:
-      "Die Synchronisierung entfernt nur Dateien, die sie hierher kopiert hat. Alles, was Sie anders hinzugefügt haben, bleibt.",
+      "Die Synchronisierung entfernt nur Dateien, die sie hierher kopiert hat. Alles, was du anders hinzugefügt hast, bleibt.",
     play: "Abspielen",
     notPlayable: "In diesem Tab lassen sich nur Songs abspielen, die Luminous hierher kopiert hat.",
     deleteFromDevice: "Vom Gerät löschen",
@@ -216,10 +216,9 @@ export const de = {
       other: "{count} Elemente von {device} gelöscht.",
     },
     deleteFailed: "Diese Dateien konnten nicht von {device} gelöscht werden.",
-    deleteWhileSyncing:
-      "Warten Sie, bis die Synchronisierung mit {device} fertig ist, und löschen Sie dann.",
+    deleteWhileSyncing: "Warte, bis die Synchronisierung mit {device} fertig ist, und lösche dann.",
     nothingSelected:
-      "Noch kommt nichts auf dieses Gerät. Fügen Sie Playlists, Interpreten oder einen Ordner hinzu.",
+      "Noch kommt nichts auf dieses Gerät. Füge Playlists, Interpreten oder einen Ordner hinzu.",
     groupPlaylists: "Playlists",
     groupArtists: "Interpreten und Alben",
     groupFolders: "Ordner",
@@ -298,9 +297,9 @@ export const de = {
     separatorBackslash: "Umgekehrter Schrägstrich (\\)",
     spaceToKeepFree: "Freizuhaltender Speicher",
     projectionFits: "Passt. {copy} zu kopieren, {remove} zu entfernen, danach {free} frei.",
-    projectionTooBig: "Passt nicht: {over} zu viel. Wählen Sie etwas ab.",
+    projectionTooBig: "Passt nicht: {over} zu viel. Wähle etwas ab.",
     projectionTooBigLeave:
-      "Passt nicht: {over} zu viel. Wählen Sie etwas ab oder wechseln Sie zu Vom Gerät entfernen.",
+      "Passt nicht: {over} zu viel. Wähle etwas ab oder wechsle zu Vom Gerät entfernen.",
     previewChanges: "Änderungen ansehen",
     previewFailed: "Die Synchronisierung mit {device} konnte nicht geplant werden.",
     verdictFits: "Passt, mit {free} Reserve",
@@ -318,8 +317,8 @@ export const de = {
       other: "{count} Songs verlassen das Gerät.",
     },
     fixConvertSaves: "Alles in {target} zu konvertieren spart etwa {saving}.",
-    fixUncheckLargest: "Wählen Sie {item} ab, das größte Element mit {size}.",
-    fixOrUncheckLargest: "Oder wählen Sie {item} ab, das größte Element mit {size}.",
+    fixUncheckLargest: "Wähle {item} ab, das größte Element mit {size}.",
+    fixOrUncheckLargest: "Oder wähle {item} ab, das größte Element mit {size}.",
     now: "Jetzt",
     afterSync: "Danach",
     legendStays: "Bleibt: {size}",
@@ -346,7 +345,7 @@ export const de = {
       one: "{count} Datei neu geschrieben",
       other: "{count} Dateien neu geschrieben",
     },
-    othersLeftAlone: "Dateien, die Sie anders auf {device} gebracht haben, bleiben unberührt.",
+    othersLeftAlone: "Dateien, die du anders auf {device} gebracht hast, bleiben unberührt.",
     reasonFolder: "Ordner",
     reasonRenamed: "Neben einer eigenen Datei umbenannt",
     reasonAdopted: "Schon auf dem Gerät",
@@ -370,7 +369,7 @@ export const de = {
     startSync: "Synchronisierung starten",
     convertEverything: "Alles in {target} konvertieren",
     planChanged:
-      "{device} hat sich seit der Vorschau geändert. Prüfen Sie den neuen Plan und starten Sie die Synchronisierung erneut.",
+      "{device} hat sich seit der Vorschau geändert. Prüfe den neuen Plan und starte die Synchronisierung erneut.",
     alreadySyncing: "{device} wird bereits synchronisiert.",
     startFailed: "Die Synchronisierung mit {device} konnte nicht gestartet werden.",
     songsOf: "{done} von {total} Songs",
@@ -389,7 +388,7 @@ export const de = {
       other: "Noch etwa {count} Minuten",
     },
     stoppingKeeps:
-      "Beim Stoppen bleiben alle bisher kopierten Songs erhalten. Lassen Sie {device} verbunden, bis die Synchronisierung fertig ist.",
+      "Beim Stoppen bleiben alle bisher kopierten Songs erhalten. Lass {device} verbunden, bis die Synchronisierung fertig ist.",
     syncDone: "Synchronisierung mit {device} abgeschlossen.",
     syncDoneWithFailures: {
       one: "Synchronisierung mit {device} abgeschlossen, aber {count} Song konnte nicht kopiert werden.",
@@ -462,8 +461,7 @@ export const de = {
     dailyMixSaved: "„{name}“ als Wiedergabeliste gespeichert",
     removeFromMix: "Aus Mix entfernen",
     dailyMixUnavailable: "Dieser Mix ist derzeit nicht verfügbar",
-    dailyMixUnavailableHint:
-      "Hören Sie mehr Musik oder schauen Sie nach dem Mediathek-Scan wieder vorbei.",
+    dailyMixUnavailableHint: "Hör mehr Musik oder schau nach dem Mediathek-Scan wieder vorbei.",
     topArtists: "Top-Interpreten",
     topAlbums: "Top-Alben dieser Woche",
     chartNewThisWeek: "Neu diese Woche",
@@ -1310,7 +1308,7 @@ export const de = {
     tableHeaderRemove: "Entfernen",
     confirmDeletePlaylist: "Soll die Wiedergabeliste „{name}“ wirklich gelöscht werden?",
     confirmDeleteFilePlaylist:
-      "Wiedergabeliste „{name}“ löschen? Ihre Datei {path} wird in den Papierkorb verschoben.",
+      "Wiedergabeliste „{name}“ löschen? Deine Datei {path} wird in den Papierkorb verschoben.",
     fileTrashFailed:
       "{path} konnte nicht in den Papierkorb verschoben werden, daher wurde die Wiedergabeliste nicht gelöscht. Lösche die Datei selbst und danach die Wiedergabeliste.",
     confirmDeletePlaylistTitle: "Wiedergabeliste löschen",
@@ -1583,7 +1581,7 @@ export const de = {
     rejectMatchTooltip: "Falsche Online-Songtexte ablehnen und diesen Treffer künftig verhindern",
     rejectMatchSuccess: "Songtext-Treffer abgelehnt und blockiert",
     rejectMatchConfirm:
-      "Möchten Sie diesen Songtext wirklich ablehnen? Er wird für diesen Titel nicht mehr automatisch abgerufen.",
+      "Möchtest du diesen Songtext wirklich ablehnen? Er wird für diesen Titel nicht mehr automatisch abgerufen.",
   },
   stats: {
     title: "Statistik",
@@ -1798,8 +1796,7 @@ export const de = {
     outputFallbackUnavailable:
       "{mode} konnte nicht gestartet werden. Wiedergabe vorerst über geteiltes Audio.",
     outputFallbackRetry: "Erneut versuchen",
-    outputRestored:
-      "{mode} funktioniert wieder. Prüfen Sie die Lautstärke und drücken Sie dann Wiedergabe.",
+    outputRestored: "{mode} funktioniert wieder. Prüfe die Lautstärke und drücke dann Wiedergabe.",
     tracksSkippedToast: {
       one: "{count} nicht verfügbarer Titel übersprungen.",
       other: "{count} nicht verfügbare Titel übersprungen.",
@@ -1922,7 +1919,7 @@ export const de = {
     historyFormat: "Format",
     historyFileSize: "Größe",
     historyTimestampHint:
-      "Zeitstempel und Quellen für Tag-Änderungen. Externe Bearbeitungen werden beim Scannen anhand der Änderungszeit erkannt; führen Sie einen vollständigen Rescan durch, um Änderungen mit unverändertem Zeitstempel zu erkennen.",
+      "Zeitstempel und Quellen für Tag-Änderungen. Externe Bearbeitungen werden beim Scannen anhand der Änderungszeit erkannt; führe einen vollständigen Rescan durch, um Änderungen mit unverändertem Zeitstempel zu erkennen.",
     clearHistoryBtn: "Verlauf löschen",
     historyEmptyValue: "(leer)",
     historyActorScan: "Beim Scannen erkannt",
@@ -2628,7 +2625,7 @@ export const de = {
     readyToReview: "Tag-Prüfung abgeschlossen. Titel mit überflüssigen Tags: {count}",
     reviewBtn: "Überprüfen",
     confirmMessage:
-      "Durchsuchen Sie Ihre Mediathek im Hintergrund nach Werbelinks, Encoder-Hinweisen, Signaturen von Rip-Gruppen, iTunes-Lautstärkedaten und alten ID3v1-Tags. Titel, Interpret, Album, Cover und andere Kerndaten bleiben unverändert, und Sie prüfen alle Funde, bevor etwas entfernt wird.",
+      "Durchsuche deine Mediathek im Hintergrund nach Werbelinks, Encoder-Hinweisen, Signaturen von Rip-Gruppen, iTunes-Lautstärkedaten und alten ID3v1-Tags. Titel, Interpret, Album, Cover und andere Kerndaten bleiben unverändert, und du prüfst alle Funde, bevor etwas entfernt wird.",
     confirmBtn: "Tags prüfen",
   },
   organizer: {
@@ -2772,7 +2769,7 @@ export const de = {
   },
   musicbrainz: {
     integrationDesc:
-      "ist eine kollaborative Musikdatenbank, die weltweite Veröffentlichungen erfasst und Ihren Titeln universelle Metadaten-Kennungen (MBIDs) für präzise Künstlerbiografien, Cover-Abgleiche und nahtloses Scrobbeln zuweist.",
+      "ist eine kollaborative Musikdatenbank, die weltweite Veröffentlichungen erfasst und deinen Titeln universelle Metadaten-Kennungen (MBIDs) für präzise Künstlerbiografien, Cover-Abgleiche und nahtloses Scrobbeln zuweist.",
   },
   picard: {
     openInPicard: "In Picard öffnen",
@@ -2800,11 +2797,11 @@ export const de = {
   ffmpeg: {
     integrationTitle: "FFmpeg",
     integrationDesc:
-      "ist ein kostenloses Open-Source-Multimedia-Werkzeug, mit dem Luminous abgeschnittene, beschädigte, aufgefüllte oder hochgesampelte Audiodateien unter Beibehaltung Ihrer Tags und Cover repariert.",
+      "ist ein kostenloses Open-Source-Multimedia-Werkzeug, mit dem Luminous abgeschnittene, beschädigte, aufgefüllte oder hochgesampelte Audiodateien unter Beibehaltung deiner Tags und Cover repariert.",
     foundAt: "Gefunden unter {path}",
     foundWithVersion: "Gefunden unter {path} (v{version})",
     notFound:
-      "Nicht gefunden — installieren Sie es von ffmpeg.org oder legen Sie unten einen benutzerdefinierten Pfad fest.",
+      "Nicht gefunden — installiere es von ffmpeg.org oder lege unten einen benutzerdefinierten Pfad fest.",
     customPathLabel: "Benutzerdefinierter Pfad (optional)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -2865,21 +2862,21 @@ export const de = {
   lastfm: {
     integrationTitle: "Last.fm-Scrobbler",
     integrationDesc:
-      "ist ein Musikentdeckungsdienst, der Ihre Wiedergaben erfasst, um personalisierte Hörstatistiken, wöchentliche Charts und Künstlerempfehlungen bereitzustellen.",
+      "ist ein Musikentdeckungsdienst, der deine Wiedergaben erfasst, um personalisierte Hörstatistiken, wöchentliche Charts und Künstlerempfehlungen bereitzustellen.",
     connectLabel: "Last.fm verbinden",
     connectHint:
-      "Luminous im Browser autorisieren, um Scrobbles an Ihr Last.fm-Profil zu übermitteln",
+      "Luminous im Browser autorisieren, um Scrobbles an dein Last.fm-Profil zu übermitteln",
     connectBtn: "Last.fm verbinden",
     authPendingTitle: "Warten auf Autorisierung im Browser",
     authPendingDesc:
-      "Klicken Sie auf der Last.fm-Autorisierungsseite im Browser auf „Yes, allow access“ und anschließend unten auf „Anmeldung abschließen“.",
+      "Klicke auf der Last.fm-Autorisierungsseite im Browser auf „Yes, allow access“ und anschließend unten auf „Anmeldung abschließen“.",
     finishAuthBtn: "Anmeldung abschließen",
     cancelAuthBtn: "Abbrechen",
     authFailed: "Autorisierung bei Last.fm fehlgeschlagen",
     credentialsHint:
-      "Last.fm erfordert Ihren eigenen API-Schlüssel, und ein Schlüssel setzt ein Last.fm-Pro-Abonnement für das Konto voraus, dem er gehört. Geben Sie Ihren Schlüssel unten ein, um sich zu verbinden.",
+      "Last.fm erfordert deinen eigenen API-Schlüssel, und ein Schlüssel setzt ein Last.fm-Pro-Abonnement für das Konto voraus, dem er gehört. Gib deinen Schlüssel unten ein, um dich zu verbinden.",
     connectedWithoutKey:
-      "Verbunden, aber es ist kein API-Schlüssel hinterlegt, daher wird nichts an Last.fm gesendet. Geben Sie Ihren eigenen Schlüssel ein, um die Verbindung neu herzustellen.",
+      "Verbunden, aber es ist kein API-Schlüssel hinterlegt, daher wird nichts an Last.fm gesendet. Gib deinen eigenen Schlüssel ein, um die Verbindung neu herzustellen.",
     createKeyLink: "API-Schlüssel erstellen",
     apiKeyLabel: "Last.fm-API-Schlüssel",
     apiSecretLabel: "Last.fm Shared Secret",
@@ -2887,7 +2884,7 @@ export const de = {
     credentialsFailed: "Der Last.fm-API-Schlüssel konnte nicht gespeichert werden",
     disconnectBtn: "Trennen",
     enableLabel: "Last.fm-Scrobbling aktivieren",
-    enableHint: "Vollständige Wiedergaben an Ihr Last.fm-Profil übermitteln",
+    enableHint: "Vollständige Wiedergaben an dein Last.fm-Profil übermitteln",
     lovedTracksLabel: "Lieblingstitel synchronisieren",
     lovedTracksHint: "Favoriten mit den Lieblingstiteln auf Last.fm abgleichen",
     syncLovedBtn: "Lieblingstitel synchronisieren",
@@ -3308,7 +3305,7 @@ export const de = {
       other: "{count} Gruppen doppelter Aufnahmen",
     },
     shelfDuplicatesHint:
-      "Mehrere Kopien derselben Musikaufnahme wurden in Ihrer Mediathek erkannt.",
+      "Mehrere Kopien derselben Musikaufnahme wurden in deiner Mediathek erkannt.",
     reviewDuplicatesBtn: "Duplikate vergleichen…",
     shelfProvenanceTitle: "Hinweise zur Audio-Herkunft",
     shelfProvenanceHint:
@@ -3439,7 +3436,7 @@ export const de = {
     repairingProgress: "Audiodateien werden repariert",
     reverifyingProgress: "Audiodateien werden erneut geprüft",
     fixRequiresFfmpegTooltip:
-      "Installieren oder konfigurieren Sie FFmpeg unter Einstellungen → Integrationen, um dieses Problem zu beheben",
+      "Installiere oder konfiguriere FFmpeg unter Einstellungen → Integrationen, um dieses Problem zu beheben",
     caveat_checksum_mismatch:
       "Prüft jeden Audio-Frame und aktualisiert den FLAC-STREAMINFO-MD5-Header ohne Neukodierung.",
     caveat_minor_truncation:
@@ -3499,7 +3496,7 @@ export const de = {
     discoverTab: "Entdecken",
     optInTitle: "Live-Internetradio durchsuchen",
     optInDescription:
-      "Laden Sie das öffentliche Radio-Browser-Verzeichnis herunter, um Sender offline zu suchen und zu durchsuchen. Nur Sendermetadaten werden lokal gespeichert.",
+      "Lade das öffentliche Radio-Browser-Verzeichnis herunter, um Sender offline zu suchen und zu durchsuchen. Nur Sendermetadaten werden lokal gespeichert.",
     downloadIndex: "Senderindex herunterladen",
     retryDownload: "Download wiederholen",
     syncingIndex: "Senderindex wird heruntergeladen…",
@@ -3578,12 +3575,12 @@ export const de = {
     },
     stationListImportFailed: "{name} konnte nicht importiert werden: {error}",
     showStationLists: "Anzeigen",
-    noSavedStations: "Heften Sie Sender unter Entdecken an, um sie hier griffbereit zu haben.",
+    noSavedStations: "Hefte Sender unter Entdecken an, um sie hier griffbereit zu haben.",
     browseStationsAction: "Sender durchsuchen",
     recentStationsTitle: "Zuletzt gehört",
     topStationsTitle: "Top-Sender der Woche",
     noTopStations: "Höre einen Sender, dann erscheint er hier.",
-    noRecentStations: "Spielen Sie einen Sender ab, um ihn hier zu sehen.",
+    noRecentStations: "Spiele einen Sender ab, um ihn hier zu sehen.",
     stationListsTitle: "Sender-Wiedergabelisten",
     playStation: "{name} abspielen",
     playStationMenu: "Sender abspielen",
