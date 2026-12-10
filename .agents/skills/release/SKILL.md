@@ -18,8 +18,12 @@ phase status, PR/run URLs, and concise sub-agent summaries) in this conversation
 gitignored checkpoint file (`.release-state-vX.Y.Z.md` in the release worktree root) after each
 phase so any resumed or new session can skip already-completed steps. Delegate heavy, multi-file,
 or log-heavy phases to sub-agents, and require every sub-agent to:
-- Use `Workspace: "inherit"` (edit the release worktree directly, never branched/isolated
-  workspaces; `scope-auditor` may run read-only) and verify `pwd` is the release worktree first.
+- Run on the mid-tier model (Sonnet 5.5): in Claude Code pass `model: "sonnet"` on each Agent
+  call; in Antigravity pick the same model in the sub-agent's model setting. Left unset, Claude
+  Code sub-agents inherit the orchestrator's model. The orchestrator stays on the session's model.
+- Edit the release worktree directly, never a branched/isolated workspace (Antigravity:
+  `Workspace: "inherit"`; Claude Code: omit `isolation`); `scope-auditor` may run read-only.
+  Verify `pwd` is the release worktree first.
 - Write verbose logs to a scratch file if needed and return **only** a fixed 4-field summary:
   `status` (pass/fail), `filesChanged`, `links` (PRs/issues/runs), and `blockers`.
 
