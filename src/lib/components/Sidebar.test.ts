@@ -84,7 +84,7 @@ describe("Sidebar.svelte", () => {
 
   it("renders Library, Playlists, Files, and Internet Radio headings as collapsible buttons when expanded", () => {
     const { getByRole, queryByTitle } = render(Sidebar, { props: { width: 256 } });
-    for (const name of ["Library", "Playlists", "Files", "Internet Radio"]) {
+    for (const name of ["Library", "Playlists", "Files", "Internet radio"]) {
       expect(getByRole("button", { name })).toHaveAttribute("aria-expanded", "true");
     }
     expect(queryByTitle("Library")).toBeNull();
@@ -479,7 +479,7 @@ describe("Sidebar.svelte - File Drag & Drop (#1888)", () => {
       expect(btn).toHaveClass("text-sm", "font-medium");
       expect(btn).not.toHaveClass("text-xs", "font-semibold");
     }
-    for (const heading of ["Library", "Playlists", "Files", "Internet Radio"]) {
+    for (const heading of ["Library", "Playlists", "Files", "Internet radio"]) {
       const btn = getByRole("button", { name: heading });
       expect(btn).toHaveClass("text-xs", "font-medium");
     }

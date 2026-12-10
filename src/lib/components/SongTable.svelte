@@ -1060,7 +1060,7 @@
           size="sm"
           onclick={() => onEditAlbum?.(song)}
           disabled={!song.album}
-          title={i18n.t("songTags.editAlbumTooltip", {}, "Edit Album")}
+          title={i18n.t("songTags.editAlbumTooltip", {}, "Edit album")}
         >
           {#snippet icon()}<DiscAlbum class="w-4 h-4" />{/snippet}
         </IconActionButton>

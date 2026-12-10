@@ -63,7 +63,7 @@ describe("ProvenanceRow", () => {
 
     // Raw textContent: toHaveTextContent would collapse the label's no-break space.
     expect(getByTestId("provenance-verdict").textContent).toContain(
-      "Authentic Lossless (\u2068~21.0\u00a0kHz\u2069)",
+      "Authentic lossless (\u2068~21.0\u00a0kHz\u2069)",
     );
     expect(getByTestId("provenance-detail")).toHaveTextContent(
       "Full frequency range with 16-bit precision.",

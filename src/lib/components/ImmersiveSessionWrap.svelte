@@ -96,7 +96,7 @@
       class="shadow-lg shadow-brand-accent/25 hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
     >
       <Shuffle class="w-4 h-4 sm:w-5 sm:h-5" weight="bold" />
-      <span>{i18n.t("immersive.shuffleLibrary", {}, "Shuffle Library")}</span>
+      <span>{i18n.t("immersive.shuffleLibrary", {}, "Shuffle library")}</span>
     </Button>
 
     <!-- Replay Session (Secondary Action) -->
@@ -118,7 +118,7 @@
       class="bg-brand-sidebar/40 hover:bg-brand-sidebar/80 border border-brand-border/60 font-medium hover:scale-[1.03] active:scale-[0.97] transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-accent focus:outline-none"
     >
       <Minimize2 class="w-4 h-4" weight="bold" />
-      <span>{i18n.t("immersive.exitImmersive", {}, "Exit Immersive")}</span>
+      <span>{i18n.t("immersive.exitImmersive", {}, "Exit immersive")}</span>
     </Button>
   </div>
 

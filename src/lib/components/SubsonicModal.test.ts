@@ -47,7 +47,7 @@ async function fillNewServer(
   password = "pw",
   url = "https://music.example.com",
 ) {
-  await fireEvent.input(getByPlaceholderText("e.g. Home Navidrome"), { target: { value: "Home" } });
+  await fireEvent.input(getByPlaceholderText("e.g. home Navidrome"), { target: { value: "Home" } });
   await fireEvent.input(getByPlaceholderText("https://music.example.com"), {
     target: { value: url },
   });
@@ -69,10 +69,10 @@ describe("SubsonicModal.svelte", () => {
     });
 
     await fillNewServer(getByPlaceholderText, "");
-    expect(getByRole("button", { name: "Add Server" })).toBeDisabled();
+    expect(getByRole("button", { name: "Add server" })).toBeDisabled();
 
     await fireEvent.input(getByPlaceholderText("Password"), { target: { value: "pw" } });
-    expect(getByRole("button", { name: "Add Server" })).toBeEnabled();
+    expect(getByRole("button", { name: "Add server" })).toBeEnabled();
   });
 
   it("shows the server type and version after a successful connection test", async () => {
@@ -88,7 +88,7 @@ describe("SubsonicModal.svelte", () => {
     });
 
     await fillNewServer(getByPlaceholderText);
-    await fireEvent.click(getByRole("button", { name: "Test Connection" }));
+    await fireEvent.click(getByRole("button", { name: "Test connection" }));
 
     expect(invoke).toHaveBeenCalledWith("test_subsonic_connection", {
       url: "https://music.example.com",
@@ -113,7 +113,7 @@ describe("SubsonicModal.svelte", () => {
     });
 
     await fillNewServer(getByPlaceholderText);
-    await fireEvent.click(getByRole("button", { name: "Test Connection" }));
+    await fireEvent.click(getByRole("button", { name: "Test connection" }));
 
     expect(await findByTestId("subsonic-test-failed")).toHaveTextContent(
       "Connection failed: Wrong username or password",
@@ -135,7 +135,7 @@ describe("SubsonicModal.svelte", () => {
     );
 
     await fillNewServer(getByPlaceholderText);
-    await fireEvent.click(getByRole("button", { name: "Test Connection" }));
+    await fireEvent.click(getByRole("button", { name: "Test connection" }));
     await fireEvent.click(await findByTestId("subsonic-use-password"));
 
     expect((getByLabelText("Sign-in method") as HTMLSelectElement).value).toBe("password");
@@ -195,9 +195,9 @@ describe("SubsonicModal.svelte", () => {
     await fireEvent.change(getByLabelText("Sign-in method"), { target: { value: "apiKey" } });
 
     expect(queryByPlaceholderText("Username")).toBeNull();
-    expect(getByRole("button", { name: "Add Server" })).toBeDisabled();
+    expect(getByRole("button", { name: "Add server" })).toBeDisabled();
     await fireEvent.input(getByPlaceholderText("API key"), { target: { value: "key-123" } });
-    await fireEvent.click(getByRole("button", { name: "Add Server" }));
+    await fireEvent.click(getByRole("button", { name: "Add server" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_subsonic_server")[0] as [
@@ -219,7 +219,7 @@ describe("SubsonicModal.svelte", () => {
     });
 
     await fillNewServer(getByPlaceholderText);
-    await fireEvent.click(getByRole("button", { name: "Add Server" }));
+    await fireEvent.click(getByRole("button", { name: "Add server" }));
 
     expect(await findByTestId("subsonic-save-failed")).toHaveTextContent(
       "Couldn't save server: URL must start with http:// or https://",
@@ -239,7 +239,7 @@ describe("SubsonicModal.svelte", () => {
     ) as HTMLInputElement;
     expect(password.value).toBe("");
 
-    await fireEvent.click(getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_subsonic_server")[0] as [
@@ -264,9 +264,9 @@ describe("SubsonicModal.svelte", () => {
     await findByRole("option", { name: "API key" });
     await fireEvent.change(getByLabelText("Sign-in method"), { target: { value: "apiKey" } });
 
-    expect(getByRole("button", { name: "Save Changes" })).toBeDisabled();
+    expect(getByRole("button", { name: "Save changes" })).toBeDisabled();
     await fireEvent.input(getByPlaceholderText("API key"), { target: { value: "key-123" } });
-    expect(getByRole("button", { name: "Save Changes" })).toBeEnabled();
+    expect(getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("defaults auto-sync to on for a new server and sends autoSyncEnabled: true", async () => {
@@ -276,11 +276,11 @@ describe("SubsonicModal.svelte", () => {
       props: { server: null, onClose: vi.fn(), onSaved },
     });
 
-    const toggle = getByRole("switch", { name: "Auto-Sync" });
+    const toggle = getByRole("switch", { name: "Auto-sync" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
 
     await fillNewServer(getByPlaceholderText);
-    await fireEvent.click(getByRole("button", { name: "Add Server" }));
+    await fireEvent.click(getByRole("button", { name: "Add server" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_subsonic_server")[0] as [
@@ -297,10 +297,10 @@ describe("SubsonicModal.svelte", () => {
       props: { server: existing, onClose: vi.fn(), onSaved },
     });
 
-    const toggle = getByRole("switch", { name: "Auto-Sync" });
+    const toggle = getByRole("switch", { name: "Auto-sync" });
     expect(toggle).toHaveAttribute("aria-checked", "false");
 
-    await fireEvent.click(getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_subsonic_server")[0] as [

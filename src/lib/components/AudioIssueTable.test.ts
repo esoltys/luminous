@@ -106,7 +106,7 @@ describe("AudioIssueTable.svelte", () => {
     expect(getByText("Broken Track")).toBeInTheDocument();
     expect(queryByText("Lossy Track")).toBeNull();
 
-    await fireEvent.click(getByText("Suspected Lossy"));
+    await fireEvent.click(getByText("Suspected lossy"));
     expect(getByText("Lossy Track")).toBeInTheDocument();
   });
 
@@ -173,14 +173,14 @@ describe("AudioIssueTable.svelte", () => {
 
     const menu = getByRole("menu");
     expect(menu).toBeInTheDocument();
-    const fixItem = getByText("Fix File…").closest("button")!;
+    const fixItem = getByText("Fix file…").closest("button")!;
     expect(fixItem).toBeDisabled();
 
     await fireEvent.click(getByText("Re-verify"));
     expect(onReverify).toHaveBeenCalledWith([42]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Ignore Warning"));
+    await fireEvent.click(getByText("Ignore warning"));
     expect(onIgnore).toHaveBeenCalledWith([{ song_id: 42, issue_code: "empty_file" }]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
@@ -188,11 +188,11 @@ describe("AudioIssueTable.svelte", () => {
     expect(onTrash).toHaveBeenCalledWith([song]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Play Song"));
+    await fireEvent.click(getByText("Play song"));
     expect(playSpy).toHaveBeenCalledWith(42);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Add to Queue"));
+    await fireEvent.click(getByText("Add to queue"));
     expect(queueSpy).toHaveBeenCalledWith([42]);
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
@@ -200,11 +200,11 @@ describe("AudioIssueTable.svelte", () => {
     expect(tagSpy).toHaveBeenCalledWith(song, expect.any(Object));
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Go to Artist"));
+    await fireEvent.click(getByText("Go to artist"));
     expect(artistSpy).toHaveBeenCalledWith("Artist X");
 
     await fireEvent.contextMenu(row, { clientX: 50, clientY: 60 });
-    await fireEvent.click(getByText("Go to Album"));
+    await fireEvent.click(getByText("Go to album"));
     expect(albumSpy).toHaveBeenCalledWith("Album Y", 42);
   });
 
@@ -236,15 +236,15 @@ describe("AudioIssueTable.svelte", () => {
 
     await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
 
-    expect(queryByText("Go to Artist")).toBeNull();
-    expect(queryByText("Go to Album")).toBeNull();
-    expect(getByText("Restore Warnings")).toBeInTheDocument();
+    expect(queryByText("Go to artist")).toBeNull();
+    expect(queryByText("Go to album")).toBeNull();
+    expect(getByText("Restore warnings")).toBeInTheDocument();
 
     await fireEvent.click(getByText("Re-verify"));
     expect(onReverify).toHaveBeenCalledWith([100]);
 
     await fireEvent.contextMenu(rows[1], { clientX: 40, clientY: 50 });
-    await fireEvent.click(getByText("Restore Warnings"));
+    await fireEvent.click(getByText("Restore warnings"));
     expect(onRestore).toHaveBeenCalledWith(
       expect.arrayContaining([
         { song_id: 100, issue_code: "empty_file" },

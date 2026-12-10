@@ -128,7 +128,7 @@ describe("PinnedNavList.svelte", () => {
     const albumEl = getByText("OK Computer");
     await fireEvent.contextMenu(albumEl);
 
-    expect(await screen.findByText("Play Album")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play album")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 });

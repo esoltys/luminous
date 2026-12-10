@@ -83,8 +83,8 @@ describe("SettingsAbout.svelte", () => {
 
   it("renders the Application & Updates card above the external links grid", async () => {
     const { findByRole, getByRole } = render(SettingsAbout);
-    const checkUpdatesBtn = await findByRole("button", { name: "Check for Updates" });
-    const homepageBtn = getByRole("button", { name: /Luminous Homepage/ });
+    const checkUpdatesBtn = await findByRole("button", { name: "Check for updates" });
+    const homepageBtn = getByRole("button", { name: /Luminous homepage/ });
 
     expect(
       checkUpdatesBtn.compareDocumentPosition(homepageBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -104,7 +104,7 @@ describe("SettingsAbout.svelte", () => {
     updaterStore.checkStatus = "idle";
     const { findByRole, container } = render(SettingsAbout);
 
-    await fireEvent.click(await findByRole("button", { name: "Check for Updates" }));
+    await fireEvent.click(await findByRole("button", { name: "Check for updates" }));
 
     await vi.waitFor(() => expect(container.querySelector(".anim-check-pop")).not.toBeNull());
   });

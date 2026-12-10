@@ -288,7 +288,7 @@
 
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={async () => {
         if (onAddToQueue) {
           onAddToQueue();
@@ -302,7 +302,7 @@
     {#if selectedCount === 1}
       <ContextMenuItem
         icon={Radio}
-        label={i18n.t("playlists.contextMenuStartSongRadio", {}, "Start Song Radio")}
+        label={i18n.t("playlists.contextMenuStartSongRadio", {}, "Start song radio")}
         onclick={async () => {
           await startSongRadio(song);
           onClose();
@@ -375,7 +375,7 @@
     <ContextMenuItem
       icon={song.not_included ? Eye : EyeSlash}
       label={song.not_included
-        ? i18n.t("playlists.contextMenuIncludeInPlaylists", {}, "Include in Auto-Playlists")
+        ? i18n.t("playlists.contextMenuIncludeInPlaylists", {}, "Include in auto-playlists")
         : i18n.t("playlists.contextMenuMarkNotIncluded", {}, "Don't Include in Auto-Playlists")}
       onclick={() => {
         handleToggleNotIncluded();
@@ -489,7 +489,7 @@
                 { count: selectedCount },
                 `Verify Audio Authenticity (${selectedCount})`,
               )
-            : i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+            : i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
           onclick={() => {
             handleVerifyLossless();
             onClose();
@@ -500,7 +500,7 @@
       {#if canRejectLyrics}
         <ContextMenuItem
           icon={Prohibit}
-          label={i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
+          label={i18n.t("lyrics.rejectMatch", {}, "Reject online lyrics")}
           onclick={async () => {
             const songId = song.id;
             onClose();

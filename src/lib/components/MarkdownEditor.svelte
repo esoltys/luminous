@@ -289,7 +289,7 @@
           {i18n.t("markdownEditor.cancel", {}, "Cancel")}
         </Button>
         <Button variant="primary" size="sm" onclick={handleApply}>
-          {i18n.t("markdownEditor.apply", {}, "Apply Changes")}
+          {i18n.t("markdownEditor.apply", {}, "Apply changes")}
         </Button>
       </div>
     </div>

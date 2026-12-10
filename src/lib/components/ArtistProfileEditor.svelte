@@ -203,7 +203,7 @@
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
           <label for="artist-bio" class="label-field text-brand-text-secondary">
-            {i18n.t("artistProfileEditor.bio", {}, "About / Biography")}
+            {i18n.t("artistProfileEditor.bio", {}, "About / biography")}
           </label>
           <LinkButton
             tone="accent"
@@ -385,7 +385,7 @@
             {#snippet icon()}
               <Plus class="w-3.5 h-3.5" />
             {/snippet}
-            {i18n.t("artistProfileEditor.addLinkBtn", {}, "Add Link")}
+            {i18n.t("artistProfileEditor.addLinkBtn", {}, "Add link")}
           </LinkButton>
         </div>
 
@@ -419,7 +419,7 @@
                         {p.id === "website"
                           ? i18n.t("artistProfileEditor.website", {}, "Website")
                           : p.id === "custom"
-                            ? i18n.t("artistProfileEditor.customLink", {}, "Custom Link")
+                            ? i18n.t("artistProfileEditor.customLink", {}, "Custom link")
                             : localizePlatform(p).label}
                       </option>
                     {/each}

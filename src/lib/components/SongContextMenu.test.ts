@@ -87,7 +87,7 @@ describe("SongContextMenu.svelte", () => {
       await screen.findByText("View in Files");
 
       const labels = screen.getAllByRole("menuitem").map((item) => item.textContent?.trim());
-      expect(labels[labels.indexOf("Go to Album") + 1]).toBe("View in Files");
+      expect(labels[labels.indexOf("Go to album") + 1]).toBe("View in Files");
     });
 
     it("is hidden for a song with no place in Files", async () => {
@@ -211,7 +211,7 @@ describe("SongContextMenu.svelte", () => {
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute(
       "title",
-      "MusicBrainz Picard not found. Install it from picard.musicbrainz.org, or set a custom path in Settings.",
+      "MusicBrainz Picard not found. Install it from picard.musicbrainz.org, or set a custom path in settings.",
     );
   });
 
@@ -258,14 +258,14 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     expect(addToPlaylistBtn).toBeInTheDocument();
 
     await fireEvent.click(addToPlaylistBtn);
 
     expect(await screen.findByText("Indie Pop")).toBeInTheDocument();
     expect(await screen.findByText("Heavy Metal")).toBeInTheDocument();
-    expect(await screen.findByText("New Playlist…")).toBeInTheDocument();
+    expect(await screen.findByText("New playlist…")).toBeInTheDocument();
   });
 
   it("adds song directly to a non-active custom playlist", async () => {
@@ -314,7 +314,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     await fireEvent.click(addToPlaylistBtn);
 
     const targetPlBtn = await screen.findByText("Target Playlist");
@@ -357,7 +357,7 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     await fireEvent.click(addToPlaylistBtn);
 
     expect(await screen.findByText("Active")).toBeInTheDocument();
@@ -396,11 +396,11 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     await fireEvent.click(addToPlaylistBtn);
 
     expect(await screen.findByText("No custom playlists")).toBeInTheDocument();
-    expect(await screen.findByText("New Playlist…")).toBeInTheDocument();
+    expect(await screen.findByText("New playlist…")).toBeInTheDocument();
   });
 
   it("adds multiple selected songs directly to a custom playlist", async () => {
@@ -441,7 +441,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     await fireEvent.click(addToPlaylistBtn);
 
     const favPlBtn = await screen.findByText("Favorites");
@@ -487,10 +487,10 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const addToPlaylistBtn = await screen.findByText("Add to Playlist");
+    const addToPlaylistBtn = await screen.findByText("Add to playlist");
     await fireEvent.click(addToPlaylistBtn);
 
-    const newPlBtn = await screen.findByText("New Playlist…");
+    const newPlBtn = await screen.findByText("New playlist…");
     await fireEvent.click(newPlBtn);
 
     const input = await screen.findByLabelText("Enter a name for the new playlist:");
@@ -504,7 +504,7 @@ describe("SongContextMenu.svelte", () => {
     expect(addSongsSpy).toHaveBeenCalledWith(99, [1]);
   });
 
-  it("displays 'Include in Stats' and un-excludes album when song belongs to excluded album", async () => {
+  it("displays 'Include in stats' and un-excludes album when song belongs to excluded album", async () => {
     let exclusions: [string, string][] = [["album", "OK Computer"]];
     vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
       const a = args as { entityType: string; entityKey: string; excluded: boolean } | undefined;
@@ -526,7 +526,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const item = await screen.findByText("Include in Stats");
+    const item = await screen.findByText("Include in stats");
     expect(item).toBeInTheDocument();
 
     await fireEvent.click(item);
@@ -538,7 +538,7 @@ describe("SongContextMenu.svelte", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("displays 'Include in Stats' and un-excludes artist when song belongs to excluded artist", async () => {
+  it("displays 'Include in stats' and un-excludes artist when song belongs to excluded artist", async () => {
     let exclusions: [string, string][] = [["artist", "Radiohead"]];
     vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
       const a = args as { entityType: string; entityKey: string; excluded: boolean } | undefined;
@@ -560,7 +560,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const item = await screen.findByText("Include in Stats");
+    const item = await screen.findByText("Include in stats");
     expect(item).toBeInTheDocument();
 
     await fireEvent.click(item);
@@ -657,7 +657,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const item = await screen.findByText("Start Song Radio");
+    const item = await screen.findByText("Start song radio");
     expect(item).toBeInTheDocument();
 
     await fireEvent.click(item);
@@ -678,7 +678,7 @@ describe("SongContextMenu.svelte", () => {
       onClose: () => {},
     });
 
-    expect(screen.queryByText("Start Song Radio")).toBeNull();
+    expect(screen.queryByText("Start song radio")).toBeNull();
   });
 
   it("renders Edit tags for single song when onEditTags is provided", async () => {
@@ -741,7 +741,7 @@ describe("SongContextMenu.svelte", () => {
       onClose,
     });
 
-    const item = await screen.findByText("Reject Online Lyrics");
+    const item = await screen.findByText("Reject online lyrics");
     await fireEvent.click(item);
 
     expect(invoke).toHaveBeenCalledWith("reject_song_lyrics", { songId: songWithOnlineLyrics.id });
@@ -774,23 +774,23 @@ describe("SongContextMenu.svelte", () => {
     };
 
     // Group 1 (Playback & Destinations) before Group 2 (Rating & Curation)
-    expect(indexOf("Start Song Radio")).toBeLessThan(indexOf("Add to favourites"));
-    expect(indexOf("Add to Playlist")).toBeLessThan(indexOf("Pin to Home"));
-    expect(indexOf("Pin to Home")).toBeLessThan(indexOf("Don't Include in Auto-Playlists"));
-    expect(indexOf("Don't Include in Auto-Playlists")).toBeLessThan(
-      indexOf("Don't Include in Stats"),
+    expect(indexOf("Start song radio")).toBeLessThan(indexOf("Add to favourites"));
+    expect(indexOf("Add to playlist")).toBeLessThan(indexOf("Pin to home"));
+    expect(indexOf("Pin to home")).toBeLessThan(indexOf("Don't include in auto-playlists"));
+    expect(indexOf("Don't include in auto-playlists")).toBeLessThan(
+      indexOf("Don't include in stats"),
     );
 
     // Group 2 before Group 3 (Navigation & Sharing)
-    expect(indexOf("Don't Include in Stats")).toBeLessThan(indexOf("Go to Artist"));
-    expect(indexOf("Go to Artist")).toBeLessThan(indexOf("Go to Album"));
-    expect(indexOf("Go to Album")).toBeLessThan(indexOf("Share Card"));
+    expect(indexOf("Don't include in stats")).toBeLessThan(indexOf("Go to artist"));
+    expect(indexOf("Go to artist")).toBeLessThan(indexOf("Go to album"));
+    expect(indexOf("Go to album")).toBeLessThan(indexOf("Share card"));
 
     // Group 3 before Group 4 (Tags, Files & Verification)
-    expect(indexOf("Share Card")).toBeLessThan(indexOf("Edit tags…"));
+    expect(indexOf("Share card")).toBeLessThan(indexOf("Edit tags…"));
     expect(indexOf("Edit tags…")).toBeLessThan(indexOf("Open in Picard"));
-    expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Verify Audio Authenticity"));
-    expect(indexOf("Verify Audio Authenticity")).toBeLessThan(indexOf("Reject Online Lyrics"));
+    expect(indexOf("Open in Picard")).toBeLessThan(indexOf("Verify audio authenticity"));
+    expect(indexOf("Verify audio authenticity")).toBeLessThan(indexOf("Reject online lyrics"));
   });
 
   it("omits empty-group dividers when navigation and tag/file sections are hidden", () => {

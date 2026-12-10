@@ -518,7 +518,7 @@
                   {i18n.t(
                     "settings.folderItemUnavailable",
                     {},
-                    "Unavailable (Drive disconnected?)",
+                    "Unavailable (drive disconnected?)",
                   )}
                   <LinkButton
                     tone="accent"
@@ -552,7 +552,7 @@
           <button
             onclick={() => handleCreateFolderPlaylist(dir)}
             class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors"
-            title={i18n.t("settings.folderCreatePlaylist", {}, "Create Smart Playlist from folder")}
+            title={i18n.t("settings.folderCreatePlaylist", {}, "Create smart playlist from folder")}
           >
             <ListMusic class="w-4 h-4 text-brand-accent-text" />
           </button>
@@ -1205,7 +1205,7 @@
       variant="secondary"
       size="sm"
     >
-      {i18n.t("settings.manageBlockedMetadataBtn", {}, "Manage Blocklist…")}
+      {i18n.t("settings.manageBlockedMetadataBtn", {}, "Manage blocklist…")}
     </Button>
   </div>
 </div>

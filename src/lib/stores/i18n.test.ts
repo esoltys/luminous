@@ -282,9 +282,9 @@ describe("native labels", () => {
     await i18n.setLocale("en-CA");
     expect(invoke).toHaveBeenCalledWith("set_native_labels", {
       labels: expect.objectContaining({
-        playPause: "Play/Pause",
+        playPause: "Play/pause",
         quit: "Quit",
-        unknownSong: "Unknown Song",
+        unknownSong: "Unknown song",
       }),
     });
   });

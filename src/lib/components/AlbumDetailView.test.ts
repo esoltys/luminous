@@ -153,7 +153,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
 
     expect(queryByRole("button", { name: /^Play$/i })).toBeTruthy();
     expect(queryByRole("button", { name: /^Shuffle$/i })).toBeNull();
-    expect(queryByTitle("Add all songs to Queue")).toBeNull();
+    expect(queryByTitle("Add all songs to queue")).toBeNull();
   });
 
   it("adds all album songs to Queue from the overflow menu", async () => {
@@ -167,7 +167,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     await fireEvent.click(getByTitle("More actions"));
-    const addToQueueItem = await findByText("Add to Queue");
+    const addToQueueItem = await findByText("Add to queue");
     await fireEvent.click(addToQueueItem);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -241,7 +241,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     // Album..." entries here (one writing embedded genre, one writing a
     // separate curated tag list) that silently disagreed with each other.
     // Now there's exactly one.
-    const editItems = getAllByText("Edit Album Details…");
+    const editItems = getAllByText("Edit album details…");
     expect(editItems.length).toBe(1);
     const picardItem = getByText("Open in Picard");
     expect(picardItem).toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await tick();
 
     await fireEvent.click(getByTitle("More actions"));
-    expect(queryByText("Verify Audio Authenticity")).toBeNull();
+    expect(queryByText("Verify audio authenticity")).toBeNull();
     unmount();
 
     const secondSongs = Promise.resolve([
@@ -283,7 +283,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await tick();
 
     await fireEvent.click(second.getByTitle("More actions"));
-    expect(second.getByText("Verify Audio Authenticity")).toBeInTheDocument();
+    expect(second.getByText("Verify audio authenticity")).toBeInTheDocument();
   });
 
   it("opens the album's CritiqueBrainz release group page from the overflow menu (#1387)", async () => {
@@ -488,7 +488,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await fireEvent.click(moreBtn);
     await new Promise((resolve) => setTimeout(resolve, 50));
 
-    const excludeItem = getByText("Don't Include in Stats");
+    const excludeItem = getByText("Don't include in stats");
     expect(excludeItem).toBeInTheDocument();
 
     await fireEvent.click(excludeItem);
@@ -501,10 +501,10 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
       excluded: true,
     });
 
-    // Reopen menu to verify label flips to "Include in Stats"
+    // Reopen menu to verify label flips to "Include in stats"
     await fireEvent.click(moreBtn);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(getByText("Include in Stats")).toBeInTheDocument();
+    expect(getByText("Include in stats")).toBeInTheDocument();
     expect(queryByText("Don't Include in Stats")).toBeNull();
   });
 
@@ -813,7 +813,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     await fireEvent.click(view.getByTitle("More actions"));
-    await fireEvent.click(await view.findByText("Retrieve Album Details"));
+    await fireEvent.click(await view.findByText("Retrieve album details"));
 
     await vi.waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith("retrieve_album_art", {
@@ -859,7 +859,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     await fireEvent.click(view.getByTitle("More actions"));
-    const refreshBtn = await view.findByText("Refresh Album");
+    const refreshBtn = await view.findByText("Refresh album");
     expect(refreshBtn).toBeTruthy();
     await fireEvent.click(refreshBtn);
 
@@ -905,7 +905,7 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     await fireEvent.click(view.getByTitle("More actions"));
-    await fireEvent.click(await view.findByText("Refresh Album"));
+    await fireEvent.click(await view.findByText("Refresh album"));
     await vi.waitFor(() => expect(collectionStore.refreshLibrary).toHaveBeenCalled());
 
     await view.rerender({ albumName: null as unknown as string });

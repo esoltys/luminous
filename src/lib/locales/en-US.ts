@@ -8,15 +8,15 @@ export const enUS: Messages = {
   settings: {
     ratingStyleHeart: "Heart (favorite)",
     ratingStyleHint:
-      "Choose Heart to mark songs as favorites, 5-star for half-step ratings, or Both to display hearts and star ratings side-by-side. Album ratings always use 5 stars.",
-    folderColor: "Badge Color",
+      "Choose heart to mark songs as favorites, 5-star for half-step ratings, or both to display hearts and star ratings side-by-side. Album ratings always use 5 stars.",
+    folderColor: "Badge color",
     themesSubtitle: "Customize the visual appearance and colors of Luminous.",
-    importColors: "Reset Colors",
-    accentLabel: "Accent Color",
-    accentHoverLabel: "Accent Hover Color",
-    bordersLabel: "Border Color",
-    colorPalette: "Color Palette",
-    textColors: "Text Colors",
+    importColors: "Reset colors",
+    accentLabel: "Accent color",
+    accentHoverLabel: "Accent hover color",
+    bordersLabel: "Border color",
+    colorPalette: "Color palette",
+    textColors: "Text colors",
     addonBundleHolidayDescription: "Four festive overlays that adapt to your active color theme.",
     addonDescriptionMothman:
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your color theme.",
@@ -26,7 +26,7 @@ export const enUS: Messages = {
     populationModeFavourites: "Favorites",
     populationModeTooltipFamiliar: "Favor your most-played songs",
     populationModeEmptyFavourites:
-      "No Favorite tracks found in this category. Heart some songs or switch fill mode.",
+      "No favorite tracks found in this category. Heart some songs or switch fill mode.",
   },
   artistEvents: {
     cancelled: "Canceled",

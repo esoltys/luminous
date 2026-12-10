@@ -442,14 +442,14 @@
   {/each}
   {#if noGenreCount > 0}
     <CardShell
-      label={`${i18n.t("songTags.noGenre", {}, "No Genre")}, ${i18n.plural("songTags.songCount", noGenreCount)}`}
+      label={`${i18n.t("songTags.noGenre", {}, "No genre")}, ${i18n.plural("songTags.songCount", noGenreCount)}`}
       onclick={() => onOpenNoGenre?.()}
       class="rounded-lg bg-brand-sidebar border-2 border-brand-border/60 hover:border-brand-accent/60 overflow-hidden transition-colors"
     >
       <div class="flex items-center gap-2 px-3 py-2.5">
         <span class="flex-1 min-w-0 flex items-center justify-between gap-2">
           <span class="text-sm font-semibold text-brand-text-primary truncate">
-            {i18n.t("songTags.noGenre", {}, "No Genre")}
+            {i18n.t("songTags.noGenre", {}, "No genre")}
           </span>
           <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
             {i18n.plural("songTags.songCount", noGenreCount)}

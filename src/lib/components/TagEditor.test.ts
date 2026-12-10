@@ -66,7 +66,7 @@ describe("TagEditor.svelte", () => {
       expect(getByText("/music/rock/song.flac")).toBeInTheDocument();
     });
 
-    const titleInput = getByLabelText("Song Title") as HTMLInputElement;
+    const titleInput = getByLabelText("Song title") as HTMLInputElement;
     const albumInput = getByLabelText("Album") as HTMLInputElement;
 
     expect(titleInput.value).toBe("Original Title");
@@ -127,7 +127,7 @@ describe("TagEditor.svelte", () => {
     await waitFor(() => {
       expect(getByText("Various Artists")).toBeInTheDocument();
     });
-    expect(queryByLabelText("Album Artist")).not.toBeInTheDocument();
+    expect(queryByLabelText("Album artist")).not.toBeInTheDocument();
   });
 
   it("shows the real Album Artist in the read-only pill for a compilation-flagged track whose artist isn't literally Various Artists", async () => {
@@ -146,7 +146,7 @@ describe("TagEditor.svelte", () => {
       expect(getByText("Artist A")).toBeInTheDocument();
     });
     expect(queryByText("Various Artists")).not.toBeInTheDocument();
-    expect(queryByLabelText("Album Artist")).not.toBeInTheDocument();
+    expect(queryByLabelText("Album artist")).not.toBeInTheDocument();
   });
 
   it("calls onClose when cancel button is clicked", async () => {
@@ -167,10 +167,10 @@ describe("TagEditor.svelte", () => {
     const { getByLabelText, getByRole } = render(TagEditor, { songId: 10, onClose, onSave });
 
     await waitFor(() => {
-      expect(getByLabelText("Song Title")).toBeInTheDocument();
+      expect(getByLabelText("Song title")).toBeInTheDocument();
     });
 
-    const titleInput = getByLabelText("Song Title") as HTMLInputElement;
+    const titleInput = getByLabelText("Song title") as HTMLInputElement;
     await fireEvent.input(titleInput, { target: { value: "Updated Track Title" } });
 
     const saveBtn = getByRole("button", { name: /save tags/i });
@@ -252,9 +252,9 @@ describe("TagEditor.svelte", () => {
 
     await fireEvent.click(clearBtn);
 
-    // The confirm dialog's own "Clear Artwork" button (without ellipsis, unlike
-    // the "Clear Artwork…" trigger) is now on top.
-    const confirmBtn = await waitFor(() => getByRole("button", { name: "Clear Artwork" }));
+    // The confirm dialog's own "Clear artwork" button (without ellipsis, unlike
+    // the "Clear artwork…" trigger) is now on top.
+    const confirmBtn = await waitFor(() => getByRole("button", { name: "Clear artwork" }));
     await fireEvent.click(confirmBtn);
 
     await waitFor(() => {
@@ -301,7 +301,7 @@ describe("TagEditor.svelte", () => {
       });
     });
 
-    const titleInput = getByLabelText("Song Title") as HTMLInputElement;
+    const titleInput = getByLabelText("Song title") as HTMLInputElement;
     expect(titleInput.value).toBe("Unscanned Track");
 
     await fireEvent.input(titleInput, { target: { value: "Updated Unscanned Track" } });
@@ -409,7 +409,7 @@ describe("TagEditor.svelte", () => {
     expect(getByText("(empty)")).toBeInTheDocument();
     expect(getByText("New Song Title")).toBeInTheDocument();
     expect(getByText("edited with 2 other songs")).toBeInTheDocument();
-    expect(getByText("Clear History")).toBeInTheDocument();
+    expect(getByText("Clear history")).toBeInTheDocument();
   });
 
   it("filters history entries when Detected on scan filter is toggled", async () => {
@@ -573,9 +573,9 @@ describe("TagEditor.svelte", () => {
     });
 
     await findByText("History");
-    expect(getByText("Clear History")).toBeInTheDocument();
+    expect(getByText("Clear history")).toBeInTheDocument();
 
-    await fireEvent.click(getByText("Clear History"));
+    await fireEvent.click(getByText("Clear history"));
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("clear_song_tag_history", { songId: 10 });
@@ -586,7 +586,7 @@ describe("TagEditor.svelte", () => {
         getByText(new RegExp(`No recorded changes since ${formatDate(1700000000)}`)),
       ).toBeInTheDocument();
     });
-    expect(queryByText("Clear History")).not.toBeInTheDocument();
+    expect(queryByText("Clear history")).not.toBeInTheDocument();
   });
 
   it("hides History section for remote (WebDAV/Subsonic) and CUE tracks", async () => {
@@ -672,7 +672,7 @@ describe("TagEditor.svelte", () => {
     expect(historyCallCount).toBe(1);
 
     // Open Tag Clean-up sub-dialog
-    const cleanUpBtn = getByText("Clean Up Tags…");
+    const cleanUpBtn = getByText("Clean up tags…");
     await fireEvent.click(cleanUpBtn);
 
     // Close the sub-dialog via its close button
@@ -722,7 +722,7 @@ describe("TagEditor.svelte", () => {
     const { findByText, getByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
     await findByText("History");
     expect(getByText("Restore")).toBeInTheDocument();
-    expect(getByText("Restore All")).toBeInTheDocument();
+    expect(getByText("Restore all")).toBeInTheDocument();
   });
 
   it("invokes restore_tag_history when Restore button is clicked", async () => {
@@ -813,7 +813,7 @@ describe("TagEditor.svelte", () => {
     const { findByText, getByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
     await findByText("History");
 
-    const restoreBatchBtn = getByText("Restore All");
+    const restoreBatchBtn = getByText("Restore all");
     await fireEvent.click(restoreBatchBtn);
 
     await waitFor(() => {
@@ -858,7 +858,7 @@ describe("TagEditor.svelte", () => {
 
     const { findByText, queryByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
     await findByText("History");
-    expect(queryByText("Restore All")).not.toBeInTheDocument();
+    expect(queryByText("Restore all")).not.toBeInTheDocument();
     expect(queryByText("Restore")).toBeInTheDocument();
   });
 
@@ -919,7 +919,7 @@ describe("TagEditor.svelte", () => {
     });
 
     const { findByText, getByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
-    const rejectBtn = await findByText("Reject Remote Cover");
+    const rejectBtn = await findByText("Reject remote cover");
     expect(rejectBtn).toBeInTheDocument();
 
     await fireEvent.click(rejectBtn);
@@ -941,7 +941,7 @@ describe("TagEditor.svelte", () => {
     await fireEvent.keyDown(genreInput, { key: "Enter" });
     expect(getByText("Metal")).toBeInTheDocument();
 
-    await fireEvent.click(getByRole("button", { name: "Save Tags" }));
+    await fireEvent.click(getByRole("button", { name: "Save tags" }));
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith(

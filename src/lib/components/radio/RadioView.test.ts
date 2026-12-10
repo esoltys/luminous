@@ -388,7 +388,7 @@ describe("RadioView", () => {
 
     render(RadioView);
 
-    const newBtn = await screen.findByRole("button", { name: "New Smart Radio Playlist…" });
+    const newBtn = await screen.findByRole("button", { name: "New smart radio playlist…" });
     await fireEvent.click(newBtn);
 
     const modal = await screen.findByTestId("station-list-modal");
@@ -419,7 +419,7 @@ describe("RadioView", () => {
     });
     await waitFor(() => expect(radioStore.subView).toBe("my_stations"));
     // The button and the directory's station count belong to Discover only.
-    expect(screen.queryByRole("button", { name: "New Radio Playlist" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New radio playlist" })).not.toBeInTheDocument();
     expect(screen.queryByText(/5 stations/)).not.toBeInTheDocument();
   });
 
@@ -871,10 +871,10 @@ describe("RadioView", () => {
     render(RadioView);
 
     const overflowBtn = await screen.findByTestId("radio-overflow-btn");
-    expect(screen.queryByText("Import Radio Playlist…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Import radio playlist…")).not.toBeInTheDocument();
 
     await fireEvent.click(overflowBtn);
-    expect(await screen.findByText("Import Radio Playlist…")).toBeInTheDocument();
+    expect(await screen.findByText("Import radio playlist…")).toBeInTheDocument();
   });
 
   it("reserves pb-dock bottom clearance around Discover so the table clears the playbar", async () => {

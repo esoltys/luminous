@@ -156,7 +156,7 @@
             <polygon points="12 0 0 7 0 21 12 28 12 0" />
             <polygon points="13 0 25 7 25 21 13 28 13 0" />
           </svg>
-          {i18n.t("auth.loginWithMb", {}, "Log In with MusicBrainz")}
+          {i18n.t("auth.loginWithMb", {}, "Log in with MusicBrainz")}
         </Button>
 
         <div

@@ -84,7 +84,7 @@
       </Button>
       <Button variant="primary" size="sm" disabled={!groupName.trim()} onclick={handleSubmit}>
         {initialTags.length > 0
-          ? i18n.t("songTags.groupSelected", {}, "Group Selected")
+          ? i18n.t("songTags.groupSelected", {}, "Group selected")
           : i18n.t("songTags.createGroupBtn", {}, "Create")}
       </Button>
     </div>

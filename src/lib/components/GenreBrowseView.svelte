@@ -157,9 +157,9 @@
         >
           <option value="name-true">▲ {i18n.t("songTags.sortName", {}, "Name")}</option>
           <option value="name-false">▼ {i18n.t("songTags.sortName", {}, "Name")}</option>
-          <option value="count-true">▲ {i18n.t("songTags.sortSongCount", {}, "Song Count")}</option>
+          <option value="count-true">▲ {i18n.t("songTags.sortSongCount", {}, "Song count")}</option>
           <option value="count-false">
-            ▼ {i18n.t("songTags.sortSongCount", {}, "Song Count")}
+            ▼ {i18n.t("songTags.sortSongCount", {}, "Song count")}
           </option>
         </Select>
       </div>
@@ -172,18 +172,18 @@
             showNewGroupDialog = true;
           }}
           variant="primary"
-          title={i18n.t("songTags.newArtistGroup", {}, "New Group…")}
+          title={i18n.t("songTags.newArtistGroup", {}, "New group…")}
         >
           <Plus class="w-4 h-4" />
-          <span>{i18n.t("songTags.newArtistGroup", {}, "New Group…")}</span>
+          <span>{i18n.t("songTags.newArtistGroup", {}, "New group…")}</span>
         </Button>
       {/if}
       <Button
         onclick={() => tagsStore.openAliasDialog()}
         variant="secondary"
-        title={i18n.t("songTags.manageAliases", {}, "Manage Aliases…")}
+        title={i18n.t("songTags.manageAliases", {}, "Manage aliases…")}
       >
-        <span>{i18n.t("songTags.manageAliases", {}, "Manage Aliases…")}</span>
+        <span>{i18n.t("songTags.manageAliases", {}, "Manage aliases…")}</span>
       </Button>
     {/snippet}
   </CollectionHeader>
@@ -240,7 +240,7 @@
           subtitle={i18n.t(
             "songTags.emptySubtitle",
             {},
-            "Right-click a song and choose Edit Tags to give it a genre — the first value is its main category, the rest are subgenres.",
+            "Right-click a song and choose edit tags to give it a genre — the first value is its main category, the rest are subgenres.",
           )}
         />
       </div>

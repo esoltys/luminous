@@ -121,7 +121,7 @@
 
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={() => {
         onAddToQueue(uniqueSongIds);
         onClose();
@@ -155,7 +155,7 @@
           ? i18n.t(
               "curation.fixRequiresFfmpegTooltip",
               {},
-              "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+              "Install or configure FFmpeg in settings → integrations to repair this issue",
             )
           : i18n.t(
               "curation.fixFileUnsupportedTooltip",
@@ -174,8 +174,8 @@
       <ContextMenuItem
         icon={Eye}
         label={targetItems.length > 1
-          ? i18n.t("curation.restoreWarningsAction", {}, "Restore Warnings")
-          : i18n.t("curation.restoreWarningAction", {}, "Restore Warning")}
+          ? i18n.t("curation.restoreWarningsAction", {}, "Restore warnings")
+          : i18n.t("curation.restoreWarningAction", {}, "Restore warning")}
         onclick={() => {
           onRestore(issueKeys);
           onClose();
@@ -185,8 +185,8 @@
       <ContextMenuItem
         icon={EyeSlash}
         label={targetItems.length > 1
-          ? i18n.t("curation.ignoreWarningsAction", {}, "Ignore Warnings")
-          : i18n.t("curation.ignoreWarningAction", {}, "Ignore Warning")}
+          ? i18n.t("curation.ignoreWarningsAction", {}, "Ignore warnings")
+          : i18n.t("curation.ignoreWarningAction", {}, "Ignore warning")}
         onclick={() => {
           onIgnore(issueKeys);
           onClose();

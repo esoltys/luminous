@@ -102,10 +102,10 @@ describe("formatWindowTitle", () => {
 
   it("falls back to localized Unknown Song when title is absent or whitespace", () => {
     expect(formatWindowTitle({ title: "", artist: "Queen" }, "playing")).toBe(
-      "Unknown Song - Queen - Luminous",
+      "Unknown song - Queen - Luminous",
     );
     expect(formatWindowTitle({ title: "   ", artist: null }, "playing")).toBe(
-      "Unknown Song - Luminous",
+      "Unknown song - Luminous",
     );
   });
 

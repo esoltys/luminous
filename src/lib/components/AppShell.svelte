@@ -470,8 +470,8 @@
           folder: collectionStore.activeMassRemovalIncident.directory_path,
         },
       )}
-      confirmLabel={i18n.t("safeguard.confirmRemoveBtn", {}, "Remove Songs")}
-      cancelLabel={i18n.t("safeguard.keepSongsBtn", {}, "Keep Songs")}
+      confirmLabel={i18n.t("safeguard.confirmRemoveBtn", {}, "Remove songs")}
+      cancelLabel={i18n.t("safeguard.keepSongsBtn", {}, "Keep songs")}
       danger={true}
       onConfirm={() => collectionStore.resolveActiveMassRemoval("prune")}
       onCancel={() => collectionStore.resolveActiveMassRemoval("keep")}

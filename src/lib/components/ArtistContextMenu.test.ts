@@ -23,9 +23,9 @@ describe("ArtistContextMenu.svelte", () => {
     });
 
     expect(getByText("Radiohead")).toBeInTheDocument();
-    expect(getByText("Play Artist")).toBeInTheDocument();
-    expect(getByText("Add to Queue")).toBeInTheDocument();
-    expect(getByText("Pin to Home")).toBeInTheDocument();
+    expect(getByText("Play artist")).toBeInTheDocument();
+    expect(getByText("Add to queue")).toBeInTheDocument();
+    expect(getByText("Pin to home")).toBeInTheDocument();
   });
 
   it("calls onPlay and onClose when Play Artist is clicked", async () => {
@@ -41,7 +41,7 @@ describe("ArtistContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Play Artist"));
+    await fireEvent.click(getByText("Play artist"));
     expect(onPlay).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -59,7 +59,7 @@ describe("ArtistContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Add to Queue"));
+    await fireEvent.click(getByText("Add to queue"));
     expect(onAddToQueue).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -78,7 +78,7 @@ describe("ArtistContextMenu.svelte", () => {
       },
     });
 
-    const unpinBtn = getByText("Unpin from Home");
+    const unpinBtn = getByText("Unpin from home");
     expect(unpinBtn).toBeInTheDocument();
 
     await fireEvent.click(unpinBtn);
@@ -92,9 +92,9 @@ describe("ArtistContextMenu.svelte", () => {
     });
 
     expect(getByText("Open in Picard")).toBeInTheDocument();
-    expect(queryByText("Edit Artist Details")).not.toBeInTheDocument();
-    expect(getByText("Share Card…")).toBeInTheDocument();
-    expect(getByText("Don't Include in Stats")).toBeInTheDocument();
+    expect(queryByText("Edit artist details")).not.toBeInTheDocument();
+    expect(getByText("Share card…")).toBeInTheDocument();
+    expect(getByText("Don't include in stats")).toBeInTheDocument();
   });
 
   it("Open in Picard sends every song by the artist", async () => {
@@ -130,7 +130,7 @@ describe("ArtistContextMenu.svelte", () => {
       props: { x: 100, y: 100, artistName: "Radiohead", onClose: vi.fn() },
     });
 
-    await fireEvent.click(getByText("Don't Include in Stats"));
+    await fireEvent.click(getByText("Don't include in stats"));
     await vi.waitFor(() =>
       expect(statsExclusionsStore.isExcluded("artist", "Radiohead")).toBe(true),
     );
@@ -143,8 +143,8 @@ describe("ArtistContextMenu.svelte", () => {
       props: { x: 100, y: 100, artistName: "Radiohead", onClose },
     });
 
-    await fireEvent.click(getByText("Share Card…"));
-    expect(queryByText("Play Artist")).not.toBeInTheDocument();
+    await fireEvent.click(getByText("Share card…"));
+    expect(queryByText("Play artist")).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -160,7 +160,7 @@ describe("ArtistContextMenu.svelte", () => {
       props: { x: 100, y: 100, artistName: "Radiohead", onClose },
     });
 
-    await fireEvent.click(getByText("Start Artist Radio"));
+    await fireEvent.click(getByText("Start artist radio"));
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(invoke).toHaveBeenCalledWith("start_radio", {
       seed: { type: "artist", artist: "Radiohead" },

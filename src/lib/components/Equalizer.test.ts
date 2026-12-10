@@ -679,7 +679,7 @@ describe("Equalizer.svelte", () => {
 
     const { getByText } = render(Equalizer);
     await waitFor(() => {
-      expect(getByText("10-band graphic equalizer for soundcore Liberty 5")).toBeInTheDocument();
+      expect(getByText("10-Band graphic equalizer for soundcore Liberty 5")).toBeInTheDocument();
     });
 
     const handler = eventListeners.get("equalizer-state-changed")!;

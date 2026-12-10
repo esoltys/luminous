@@ -130,14 +130,14 @@ describe("FileContextMenu.svelte", () => {
 
     for (const label of [
       "Play folder",
-      "Add to Queue",
+      "Add to queue",
       "New playlist from folder",
       "Scan this folder",
       "Copy path",
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    await fireEvent.click(screen.getByText("Add to Queue"));
+    await fireEvent.click(screen.getByText("Add to queue"));
     await waitFor(() => expect(addToQueue).toHaveBeenCalledWith([7, 8]));
     expect(invoke).toHaveBeenCalledWith("get_source_songs", {
       source: folderSource,
@@ -163,7 +163,7 @@ describe("FileContextMenu.svelte", () => {
   it("gives a library song the song menu, with the file's own actions after it", async () => {
     open([entry("01 Opening.flac", { status: "inLibrary", songId: 7 })]);
 
-    expect(await screen.findByText("Play Song")).toBeInTheDocument();
+    expect(await screen.findByText("Play song")).toBeInTheDocument();
     expect(screen.getByText("Copy path")).toBeInTheDocument();
     expect(screen.queryByText("View in Files")).not.toBeInTheDocument();
   });
@@ -179,10 +179,10 @@ describe("FileContextMenu.svelte", () => {
       entry("03 Bonus.flac"),
     ]);
 
-    await fireEvent.click(await screen.findByText("Add to Queue"));
+    await fireEvent.click(await screen.findByText("Add to queue"));
     await waitFor(() => expect(addToQueue).toHaveBeenCalledWith([7, 8]));
     expect(show).toHaveBeenCalledWith(
-      "Added 2 songs to Queue. 1 file isn't in your library yet: scan this folder to include it.",
+      "Added 2 songs to queue. 1 file isn't in your library yet: scan this folder to include it.",
     );
     addToQueue.mockRestore();
     show.mockRestore();
@@ -324,7 +324,7 @@ describe("FileContextMenu.svelte", () => {
 
     expect(screen.queryByText("Play folder")).not.toBeInTheDocument();
     for (const label of [
-      "Add to Queue",
+      "Add to queue",
       "New playlist from folder",
       "Scan this folder",
       "Edit tags for folder…",

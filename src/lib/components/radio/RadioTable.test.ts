@@ -77,8 +77,8 @@ describe("RadioTable.svelte", () => {
     expect(getByText("AAC")).toBeInTheDocument();
     expect(getByText("128 kbps")).toBeInTheDocument();
     expect(getByText("advent")).toBeInTheDocument();
-    expect(getByText("Very High")).toBeInTheDocument();
-    expect(getByText("Very Low")).toBeInTheDocument();
+    expect(getByText("Very high")).toBeInTheDocument();
+    expect(getByText("Very low")).toBeInTheDocument();
   });
 
   it("toggles columns independently via the column selector on header right-click", async () => {

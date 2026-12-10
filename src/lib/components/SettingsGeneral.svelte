@@ -252,20 +252,20 @@
   <div class="flex items-center justify-between gap-4 pt-4 mt-2 border-t border-brand-border">
     <div class="flex flex-col gap-0.5 min-w-0">
       <span class="text-sm font-medium text-brand-text-primary">
-        {i18n.t("settings.discoverEnabledLabel", {}, "Discover Artists")}
+        {i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
       </span>
       <p class="text-xs text-brand-text-secondary text-pretty">
         {i18n.t(
           "settings.discoverEnabledHint",
           {},
-          "Recommend artists outside your library on Home and in the info sidebar.",
+          "Recommend artists outside your library on home and in the info sidebar.",
         )}
       </p>
     </div>
     <Toggle
       checked={prefs.discoverEnabled}
       onchange={(v) => prefs.setDiscoverEnabled(v)}
-      label={i18n.t("settings.discoverEnabledLabel", {}, "Discover Artists")}
+      label={i18n.t("settings.discoverEnabledLabel", {}, "Discover artists")}
     />
   </div>
 </div>

@@ -640,7 +640,6 @@ const IDENTICAL_OK_UK = new Set<string>([
   "smartPlaylistBuilder.opLte", // "<="
   "smartPlaylistBuilder.opGt", // ">"
   "smartPlaylistBuilder.opLt", // "<"
-  "audioPipeline.tierHiRes", // Hi-Res Audio
   "audioPipeline.bitPerfect", // Bit-perfect
   "tagEditor.historyActorLuminous", // Luminous
 ]);
@@ -690,7 +689,6 @@ const IDENTICAL_OK_RU = new Set<string>([
   "smartPlaylistBuilder.opLte", // "<="
   "smartPlaylistBuilder.opGt", // ">"
   "smartPlaylistBuilder.opLt", // "<"
-  "audioPipeline.tierHiRes", // Hi-Res Audio
   "audioPipeline.bitPerfect", // Bit-perfect
   "tagEditor.historyActorLuminous", // Luminous
 ]);
@@ -841,7 +839,6 @@ const IDENTICAL_OK_HI = new Set<string>([
   "discord.integrationTitle",
   "themes.dynamic-artwork",
   "themes.sabrina",
-  "audioPipeline.tierHiRes",
   "tagEditor.camelotHint",
   "settings.webdavUrlPlaceholder",
   "settings.subsonicUrlPlaceholder",
@@ -882,7 +879,6 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "smartPlaylistBuilder.fieldBpm",
   "collection.columnMusicBrainzId",
   "collection.tableHeaderMusicBrainzId",
-  "audioPipeline.tierHiRes",
   "settings.badgeIconUsb",
   "settings.formatMsix",
   "settings.formatAppImage",
@@ -1154,6 +1150,21 @@ describe.each([{ name: "English", tag: "en-CA", file: "en.ts", messages: en }, .
   },
 );
 
+/** Visits every string leaf in a locale catalog, including plural category forms. */
+function walkStrings(
+  node: unknown,
+  visit: (path: string, value: string) => void,
+  prefix = "",
+): void {
+  if (typeof node === "string") {
+    visit(prefix, node);
+  } else if (node && typeof node === "object") {
+    for (const [key, value] of Object.entries(node)) {
+      walkStrings(value, visit, prefix ? `${prefix}.${key}` : key);
+    }
+  }
+}
+
 describe("Ellipsis character", () => {
   // UI_CONVENTIONS: user-visible text uses "…" (U+2026), never three ASCII periods.
   it.each([
@@ -1163,14 +1174,9 @@ describe("Ellipsis character", () => {
     ...CATALOGS,
   ])("$file has no '...' in any string, plural forms included", ({ messages }) => {
     const offenders: string[] = [];
-    const walk = (node: unknown, path: string) => {
-      if (typeof node === "string") {
-        if (node.includes("...")) offenders.push(`${path}: ${node}`);
-      } else if (node && typeof node === "object") {
-        for (const [key, value] of Object.entries(node)) walk(value, path ? `${path}.${key}` : key);
-      }
-    };
-    walk(messages, "");
+    walkStrings(messages, (path, value) => {
+      if (value.includes("...")) offenders.push(`${path}: ${value}`);
+    });
     expect(offenders).toEqual([]);
   });
 });
@@ -1369,69 +1375,225 @@ describe("Device sync preview reasons", () => {
   });
 });
 
-/** Proper nouns and brand names that legitimately stay capitalized inside sentence-case English headings. */
-const HEADING_PROPER_NOUNS = new Set([
+// Proper nouns, brand names, OS terms, and keyboard keys that legitimately stay capitalized mid-sentence.
+const SENTENCE_CASE_PROPER_WORDS = new Set([
   "Luminous",
   "MusicBrainz",
-  "Picard",
   "ListenBrainz",
-  "Last.fm",
-  "Discord",
-  "Windows",
-  "Mac",
-  "Linux",
+  "CritiqueBrainz",
+  "Discogs",
+  "AllMusic",
+  "IMDb",
+  "Wikidata",
+  "Wikipedia",
+  "Bandcamp",
+  "Genius",
+  "Musixmatch",
+  "Audacious",
+  "Elisa",
+  "KDE",
+  "MusicBee",
+  "Ko-fi",
   "GitHub",
   "Reddit",
+  "Nextcloud",
   "Navidrome",
   "Gonic",
   "OpenSubsonic",
-  "Wikipedia",
-  "Discogs",
-  "Bandcamp",
+  "Picard",
+  "FFmpeg",
+  "Discord",
+  "AutoEq",
+  "EqualizerAPO",
+  "ParametricEq",
+  "iTunes",
   "WebDAV",
+  "ReplayGain",
+  "Camelot",
+  "Sabrina",
+  "Mothman",
+  "Windows",
+  "Linux",
+  "macOS",
+  "Android",
+  "iOS",
+  "Finder",
+  "AppImage",
+  "Debian",
+  "Snap",
+  "Microsoft",
+  "Store",
+  "Trash",
+  "Internet",
+  "Markdown",
+  "Eric",
+  "Soltys",
+  "Kootenays",
+  "Canada",
+  "Nicole",
+  "Brooke",
+  "Rachel",
+  "English",
+  "Français",
+  "MIT",
+  "Ctrl",
+  "Shift",
+  "Alt",
+  "Cmd",
+  "Esc",
+  "Delete",
+  "I",
 ]);
 
-/** Multi-word product or feature names whose internal capitalization is intentional. */
-const HEADING_PROPER_PHRASES = ["Discord Rich Presence", "Moment Mix"];
+const SENTENCE_CASE_PROPER_PHRASES = [
+  "Last.fm",
+  "fanart.tv",
+  "picard.musicbrainz.org",
+  "e.g.",
+  "i.e.",
+  ".exe",
+  ".msi",
+  ".deb",
+  ".rpm",
+  ".m3u",
+  "File Explorer",
+  "View in Files",
+  "Windows Default Apps",
+  "Default Apps",
+  "GitHub Releases",
+  "Discord Rich Presence",
+  "Rich Presence",
+  "MusicBrainz Picard",
+  "Strawberry Music Player",
+  "Sound Check",
+  "Radio Browser",
+  "Microsoft Store",
+  "Equalizer APO",
+  "Page Up",
+  "Page Down",
+  "Up/Down",
+  "Hi-Res",
+  "Live at the Marquee",
+  "Beatles, The",
+  "Groove Salad",
+  "Folk Metal in Canada",
+  "Emerald Coast",
+  "My Nextcloud",
+  "Home NAS",
+  "Radio Downloads",
+  "Various Artists",
+];
 
-const HEADING_KEY_RE =
-  /(?:^|\.)(?:[a-zA-Z0-9_]*(?:Title|Heading|Header|Section|Tab|Column)|tab[A-Z][a-zA-Z0-9_]*|section[A-Z][a-zA-Z0-9_]*|topArtists|topAlbums|topSongs|topGenres|recentlyAdded|dailyMixes|exploreLibrary|listeningClock|aboutInfluences|aboutLicense|aboutViewCredits|fanartIntegration|otherDatabases|filesAndFolders|albumInfo|artistInfo|queueComplete|autoFavourites|autoRecentlyAdded|autoContinue|saveQueueAsPlaylist|untitledPlaylistName|untitledStationListName|sortTitle)$|^shortcuts\.group[A-Z][a-zA-Z0-9_]*$/;
+// Keys whose strings are config syntax, dedications, theme proper names, or sample paths rather than UI labels.
+const SENTENCE_CASE_EXEMPT_KEYS = new Set([
+  "equalizer.importPlaceholder",
+  "equalizer.importErrorUnsupportedLine",
+  "equalizer.importErrorMalformed",
+  "settings.aboutAppName",
+  "settings.aboutCreatedBy",
+  "settings.aboutDedication",
+  "settings.aboutInfluencesText",
+  "settings.aboutLicense",
+  "settings.aboutLicenseSubtitle",
+  "themes.ruby-red",
+  "themes.nordic-blue",
+  "themes.retro-amber",
+  "themes.terminal-green",
+  "themes.dynamic-artwork",
+  "themes.sabrina",
+  "visualizers.salmonRunScoreboard",
+  "organizer.outlineYearAlbum",
+  "organizer.outlineAlbumYear",
+  "organizer.chipOptionalTrack",
+  "organizer.chipOptionalTrackDot",
+  "picard.customPathPlaceholder",
+  "picard.customPathPlaceholderLinux",
+  "ffmpeg.customPathPlaceholder",
+  "ffmpeg.customPathPlaceholderLinux",
+  "settings.webdavUrlPlaceholder",
+  "listenbrainz.critiquebrainzUserPlaceholder",
+]);
 
-const NON_HEADING_KEY_RE =
-  /(?:Tooltip|Placeholder|Btn|Button|Action|Hint|Description|Toast|Error|Success|Subtitle|Help|Empty|Summary|Text)$/;
+function isAcronymOrCode(word: string): boolean {
+  if (/^[A-Z0-9][A-Z0-9.+:/-]*$/.test(word) && /[A-Z]/.test(word)) return true;
+  if (/^(kHz|dB|Hz|mHz|iOS|macOS)$/i.test(word)) return true;
+  return false;
+}
 
-describe("Sentence-case headings", () => {
-  it("English heading, title, tab, section, and column keys use sentence case", () => {
-    const violations: string[] = [];
-    for (const [localeName, catalog] of [
-      ["en", en],
-      ["en-GB", enGB],
-      ["en-US", enUS],
-    ] as const) {
-      for (const [key, value] of Object.entries(flatten(catalog))) {
-        if (!HEADING_KEY_RE.test(key) || NON_HEADING_KEY_RE.test(key)) continue;
-        let normalized = value;
-        for (const phrase of HEADING_PROPER_PHRASES) {
-          normalized = normalized.replaceAll(phrase, phrase.toLowerCase());
-        }
-        const words = normalized.split(/\s+/).filter(Boolean);
-        // Skip the first word of the heading and check subsequent words for Title Case.
-        let afterSentenceEnd = false;
-        for (let i = 1; i < words.length; i++) {
-          const prev = words[i - 1];
-          if (/[.?!]$/.test(prev)) afterSentenceEnd = true;
-          else if (/^[A-Za-z]/.test(prev)) afterSentenceEnd = false;
-          if (afterSentenceEnd) continue;
+/** Returns any mid-sentence Title Case words that violate sentence-case UI conventions. */
+function findTitleCaseViolations(input: string, keyPath: string): string[] {
+  if (SENTENCE_CASE_EXEMPT_KEYS.has(keyPath)) return [];
+  if (/^https?:\/\//.test(input) || /^[A-Z]:\\/.test(input) || input.startsWith("/")) return [];
 
-          const cleaned = words[i].replace(/^["'“‘(]+|["'”’).,?!:;\-—]+$/g, "");
-          if (!cleaned || /^\{.*\}$/.test(cleaned)) continue;
-          // Acronyms (all caps like UI, ID, BPM, FLAC, WebDAV) are allowed; Title Case ([A-Z][a-z]+) is flagged.
-          if (/^[A-Z][a-z]+/.test(cleaned) && !HEADING_PROPER_NOUNS.has(cleaned)) {
-            violations.push(`${localeName}:${key} -> ${JSON.stringify(value)} (word "${cleaned}")`);
-          }
-        }
-      }
+  let text = input;
+  for (let idx = 0; idx < SENTENCE_CASE_PROPER_PHRASES.length; idx++) {
+    text = text.split(SENTENCE_CASE_PROPER_PHRASES[idx]).join(`__PROP_${idx}__`);
+  }
+  text = text.replace(/\{[^}]+\}/g, "__PH__");
+
+  const violations: string[] = [];
+  let isStartOfSentence = true;
+  let i = 0;
+
+  while (i < text.length) {
+    const tokenMatch = text.slice(i).match(/^__(PROP_\d+|PH)__/);
+    if (tokenMatch) {
+      i += tokenMatch[0].length;
+      isStartOfSentence = false;
+      continue;
     }
-    expect(violations).toEqual([]);
+
+    const wordMatch = text.slice(i).match(/^[A-Za-z][A-Za-z0-9'-]*/);
+    if (wordMatch) {
+      const word = wordMatch[0];
+      const end = i + word.length;
+      if (!SENTENCE_CASE_PROPER_WORDS.has(word) && !isAcronymOrCode(word)) {
+        const parts = word.split("-");
+        const startIdx = isStartOfSentence ? 1 : 0;
+        const hasDisallowedCap = parts
+          .slice(startIdx)
+          .some((p) => /^[A-Z][a-z]+$/.test(p) && !SENTENCE_CASE_PROPER_WORDS.has(p));
+        if (hasDisallowedCap) violations.push(word);
+      }
+      isStartOfSentence = false;
+      i = end;
+      continue;
+    }
+
+    const ch = text[i];
+    if (ch === "." || ch === "!" || ch === "?" || ch === "\n") {
+      isStartOfSentence = true;
+    } else if (
+      ch === ":" &&
+      // A short leading label prefix like "Sort: " or "Status: " starts a new clause.
+      text.slice(0, i + 1).match(/(?:^|\n)[A-Z][a-z]+(?:\s+[a-z]+){0,2}:$/)
+    ) {
+      isStartOfSentence = true;
+    }
+    i++;
+  }
+
+  return violations;
+}
+
+describe("Sentence case", () => {
+  // UI_CONVENTIONS: English UI labels, buttons, tooltips, and menu items use sentence case.
+  it.each([
+    { file: "en.ts", messages: en },
+    { file: "en-GB.ts", messages: enGB },
+    { file: "en-US.ts", messages: enUS },
+  ])("$file uses sentence case for all strings (plural forms included)", ({ messages }) => {
+    const offenders: string[] = [];
+    walkStrings(messages, (path, value) => {
+      const bad = findTitleCaseViolations(value, path);
+      if (bad.length > 0) offenders.push(`${path} [${bad.join(", ")}]: ${value}`);
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it("every exempt key still exists in en.ts", () => {
+    const flatEn = flatten(en);
+    const stale = [...SENTENCE_CASE_EXEMPT_KEYS].filter((k) => !(k in flatEn));
+    expect(stale).toEqual([]);
   });
 });

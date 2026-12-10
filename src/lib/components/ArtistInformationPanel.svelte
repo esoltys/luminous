@@ -47,7 +47,7 @@
   let dateLabel = $derived(
     isPerson ? i18n.t("artistInfo.born", {}, "Born") : i18n.t("artistInfo.formed", {}, "Formed"),
   );
-  let cityLabel = $derived(i18n.t("artistInfo.cityRegion", {}, "City/Region"));
+  let cityLabel = $derived(i18n.t("artistInfo.cityRegion", {}, "City/region"));
   let countryLabel = $derived(i18n.t("artistInfo.country", {}, "Country"));
   let endLabel = $derived(
     isPerson

@@ -121,13 +121,13 @@ describe("PlayerBar.svelte", () => {
     expect(getByText("Test Artist")).toBeInTheDocument();
   });
 
-  it("shows 'Unknown Song', not 'Nothing playing', for a playing song with no title tag (#1246)", () => {
+  it("shows 'Unknown song', not 'Nothing playing', for a playing song with no title tag (#1246)", () => {
     playerStore.currentSong = { ...mockSong, title: "", artist: "" };
     playerStore.state = "playing";
 
     const { getByText, queryByText } = render(PlayerBar);
-    expect(getByText("Unknown Song")).toBeInTheDocument();
-    expect(getByText("Unknown Artist")).toBeInTheDocument();
+    expect(getByText("Unknown song")).toBeInTheDocument();
+    expect(getByText("Unknown artist")).toBeInTheDocument();
     expect(queryByText(/nothing playing/i)).not.toBeInTheDocument();
   });
 
@@ -161,7 +161,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewAlbumSpy).toHaveBeenCalledWith("Test Album");
   });
 
-  it("exits Immersive mode and navigates to album when album title is clicked while immersive (#909)", async () => {
+  it("exits Immersive Mode and navigates to album when album title is clicked while immersive (#909)", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "playing";
     windowLayoutStore.immersiveMode = true;
@@ -176,7 +176,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewAlbumSpy).toHaveBeenCalledWith("Test Album");
   });
 
-  it("exits Immersive mode and navigates to artist when artist title is clicked while immersive (#909)", async () => {
+  it("exits Immersive Mode and navigates to artist when artist title is clicked while immersive (#909)", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "playing";
     windowLayoutStore.immersiveMode = true;
@@ -206,7 +206,7 @@ describe("PlayerBar.svelte", () => {
   // Queue is the dedicated Queue button's job (see the "playbar button row"
   // tests below).
 
-  it("toggles Immersive mode when the album cover is clicked, regardless of the current view", async () => {
+  it("toggles Immersive Mode when the album cover is clicked, regardless of the current view", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "playing";
     windowLayoutStore.immersiveMode = false;
@@ -225,7 +225,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewPlaylistSpy).not.toHaveBeenCalled();
   });
 
-  it("exits Immersive mode when the album cover is clicked while immersive", async () => {
+  it("exits Immersive Mode when the album cover is clicked while immersive", async () => {
     playerStore.currentSong = mockSong;
     playerStore.state = "playing";
     windowLayoutStore.immersiveMode = true;
@@ -506,7 +506,7 @@ describe("PlayerBar.svelte", () => {
     windowLayoutStore.setRightPanelPinned(true);
   });
 
-  it("exits Immersive mode and opens the right panel when Info button is clicked while immersive and panel was closed (#909)", async () => {
+  it("exits Immersive Mode and opens the right panel when Info button is clicked while immersive and panel was closed (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     windowLayoutStore.rightPanelOpen = false;
@@ -520,7 +520,7 @@ describe("PlayerBar.svelte", () => {
     expect(windowLayoutStore.rightPanelOpen).toBe(true);
   });
 
-  it("exits Immersive mode and keeps the right panel open when Song info is chosen while immersive and panel was already open (#909)", async () => {
+  it("exits Immersive Mode and keeps the right panel open when Song info is chosen while immersive and panel was already open (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     windowLayoutStore.rightPanelOpen = true;
@@ -546,7 +546,7 @@ describe("PlayerBar.svelte", () => {
     expect(navigationStore.activeTab).toBe("lyrics");
   });
 
-  it("exits Immersive mode and switches to the Lyrics tab when Lyrics is chosen while immersive (#909)", async () => {
+  it("exits Immersive Mode and switches to the Lyrics tab when Lyrics is chosen while immersive (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     navigationStore.activeTab = "collection";
@@ -575,7 +575,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewPlaylistSpy).toHaveBeenCalledWith(mockQueue.id);
   });
 
-  it("exits Immersive mode and navigates to the Queue when Queue button is clicked while immersive (#909)", async () => {
+  it("exits Immersive Mode and navigates to the Queue when Queue button is clicked while immersive (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     vi.spyOn(playlistsStore, "requireQueue").mockResolvedValue(mockQueue);
@@ -603,7 +603,7 @@ describe("PlayerBar.svelte", () => {
     expect(getByText(/add to queue/i)).toBeInTheDocument();
   });
 
-  it("exits Immersive mode when 'Go to Artist' is clicked in the song context menu (#909)", async () => {
+  it("exits Immersive Mode when 'Go to artist' is clicked in the song context menu (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     const exitImmersiveSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
@@ -618,7 +618,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewArtistSpy).toHaveBeenCalledWith("Test Artist");
   });
 
-  it("exits Immersive mode when 'Go to Album' is clicked in the song context menu (#909)", async () => {
+  it("exits Immersive Mode when 'Go to album' is clicked in the song context menu (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     const exitImmersiveSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
@@ -828,9 +828,9 @@ describe("PlayerBar.svelte", () => {
     expect(queryByText("Lyrics")).toBeNull();
     expect(queryByText("Song info")).toBeNull();
     expect(queryByText("Equalizer")).toBeNull();
-    expect(queryByText("Go to Artist")).toBeNull();
-    expect(queryByText("Go to Album")).toBeNull();
-    expect(queryByText("Edit Tags")).toBeNull();
+    expect(queryByText("Go to artist")).toBeNull();
+    expect(queryByText("Go to album")).toBeNull();
+    expect(queryByText("Edit tags")).toBeNull();
     expect(getByText("Mini-player")).toBeInTheDocument();
   });
 

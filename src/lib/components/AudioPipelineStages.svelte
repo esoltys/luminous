@@ -21,7 +21,7 @@
   function eqModeLabel(mode?: string): string {
     if (mode === "Parametric") return i18n.t("equalizer.modeParametric", {}, "Parametric");
     if (mode === "10-band Graphic")
-      return i18n.t("audioPipeline.eqModeGraphic", {}, "10-band Graphic");
+      return i18n.t("audioPipeline.eqModeGraphic", {}, "10-band graphic");
     return mode || i18n.t("common.active", {}, "Active");
   }
 
@@ -53,14 +53,14 @@
   function getQualityTierLabel(tier: string): string {
     switch (tier) {
       case "hi-res":
-        return i18n.t("audioPipeline.tierHiRes", {}, "Hi-Res Audio");
+        return i18n.t("audioPipeline.tierHiRes", {}, "Hi-Res audio");
       case "hq":
-        return i18n.t("audioPipeline.tierHq", {}, "High Quality");
+        return i18n.t("audioPipeline.tierHq", {}, "High quality");
       case "sq":
-        return i18n.t("audioPipeline.tierSq", {}, "Standard Quality");
+        return i18n.t("audioPipeline.tierSq", {}, "Standard quality");
       case "lq":
       default:
-        return i18n.t("audioPipeline.tierLq", {}, "Low Quality");
+        return i18n.t("audioPipeline.tierLq", {}, "Low quality");
     }
   }
 
@@ -217,7 +217,7 @@
         <!-- Volume Normalization -->
         <div class="flex items-center justify-between gap-2">
           <span class="text-brand-text-secondary font-medium">
-            {i18n.t("audioPipeline.volumeNormalization", {}, "Volume Normalization")}
+            {i18n.t("audioPipeline.volumeNormalization", {}, "Volume normalization")}
           </span>
           <span class="font-semibold text-end text-brand-text-primary">
             {#if pipeline.loudness_source !== "disabled"}

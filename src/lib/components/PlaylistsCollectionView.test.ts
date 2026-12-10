@@ -115,7 +115,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
 
     const { getByTitle } = render(PlaylistsCollectionView);
     const refreshButton = getByTitle(
-      "Refresh all auto-playlists and Smart Playlists with the latest songs from your library",
+      "Refresh all auto-playlists and smart playlists with the latest songs from your library",
     );
 
     await fireEvent.click(refreshButton);
@@ -131,7 +131,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     playlistsStore.playlists = [
       {
         id: 99,
-        name: "Morning Mix",
+        name: "Morning mix",
         dynamic_enabled: true,
         is_queue: false,
         kind: "system_auto",
@@ -143,7 +143,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     ];
 
     const { getByText, queryByText } = render(PlaylistsCollectionView);
-    expect(queryByText("Morning Mix")).not.toBeInTheDocument();
+    expect(queryByText("Morning mix")).not.toBeInTheDocument();
     expect(getByText("Favourite songs")).toBeInTheDocument();
   });
 
@@ -154,7 +154,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
 
     const { getByText } = render(PlaylistsCollectionView);
     await fireEvent.contextMenu(getByText("Favourite songs"));
-    await fireEvent.click(getByText("Pin to Home"));
+    await fireEvent.click(getByText("Pin to home"));
 
     expect(toggleSpy).toHaveBeenCalledWith("auto_playlist", "favourites");
     toggleSpy.mockRestore();
@@ -186,7 +186,7 @@ describe("PlaylistsCollectionView.svelte - Custom Playlists", () => {
 
     const { getAllByText, getByText } = render(PlaylistsCollectionView);
     await fireEvent.contextMenu(getAllByText("Road Trip")[0]);
-    await fireEvent.click(getByText("Pin to Home"));
+    await fireEvent.click(getByText("Pin to home"));
 
     expect(toggleSpy).toHaveBeenCalledWith("playlist", "7");
     toggleSpy.mockRestore();

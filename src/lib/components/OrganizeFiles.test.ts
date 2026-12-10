@@ -112,7 +112,7 @@ describe("OrganizeFiles safeguards", () => {
     expect(invoke).not.toHaveBeenCalledWith("apply_organize", expect.anything());
 
     // Confirmation dialog should appear repeating consequences
-    const dialogTitles = await findAllByText("Organize Files");
+    const dialogTitles = await findAllByText("Organize files");
     expect(dialogTitles.length).toBeGreaterThanOrEqual(1);
 
     expect(
@@ -156,7 +156,7 @@ describe("OrganizeFiles safeguards", () => {
     await rerender({ songIds: [1, 2], applyRequestKey: 1 });
 
     // Click confirm in dialog
-    const confirmBtns = await findAllByText("Organize Files");
+    const confirmBtns = await findAllByText("Organize files");
     const confirmBtn = confirmBtns.find((el) => el.tagName === "BUTTON")!;
     await fireEvent.click(confirmBtn);
 
@@ -190,7 +190,7 @@ describe("OrganizeFiles safeguards", () => {
     await fireEvent.keyDown(window, { key: "Enter" });
 
     // Confirm dialog should be open
-    const dialogTitles = await findAllByText("Organize Files");
+    const dialogTitles = await findAllByText("Organize files");
     expect(dialogTitles.length).toBeGreaterThanOrEqual(1);
     expect(
       await findByText((content) =>
@@ -332,25 +332,25 @@ describe("OrganizeFiles safeguards", () => {
 
     // Check filter pills
     expect(await findByText("All (2)")).toBeInTheDocument();
-    expect(await findByText("Ready to Move (1)")).toBeInTheDocument();
-    expect(await findByText("Needs Tags (1)")).toBeInTheDocument();
+    expect(await findByText("Ready to move (1)")).toBeInTheDocument();
+    expect(await findByText("Needs tags (1)")).toBeInTheDocument();
 
     // 0-count pills should not be rendered
-    expect(queryByText(/Duplicate Copies/)).not.toBeInTheDocument();
+    expect(queryByText(/Duplicate copies/)).not.toBeInTheDocument();
     expect(queryByText(/Errors/)).not.toBeInTheDocument();
 
     // Both songs displayed under "All"
     expect(await findByText("Song Ready")).toBeInTheDocument();
     expect(await findByText("track2")).toBeInTheDocument();
-    expect(await findByText("Missing Tag: Title, Artist")).toBeInTheDocument();
+    expect(await findByText("Missing tag: Title, Artist")).toBeInTheDocument();
 
     // Context menu includes Edit Tags
     await fireEvent.contextMenu(await findByText("track2"));
-    const editTagsOptions = await findAllByText("Edit Tags…");
+    const editTagsOptions = await findAllByText("Edit tags…");
     expect(editTagsOptions.length).toBeGreaterThanOrEqual(1);
 
-    // Filter by "Needs Tags"
-    const needsTagsBtn = await findByRole("button", { name: "Needs Tags (1)" });
+    // Filter by "Needs tags"
+    const needsTagsBtn = await findByRole("button", { name: "Needs tags (1)" });
     await fireEvent.click(needsTagsBtn);
 
     await waitFor(() => {
@@ -358,8 +358,8 @@ describe("OrganizeFiles safeguards", () => {
       expect(queryByText("track2")).toBeInTheDocument();
     });
 
-    // Filter by "Ready to Move"
-    const readyBtn = await findByRole("button", { name: "Ready to Move (1)" });
+    // Filter by "Ready to move"
+    const readyBtn = await findByRole("button", { name: "Ready to move (1)" });
     await fireEvent.click(readyBtn);
 
     await waitFor(() => {
@@ -438,7 +438,7 @@ describe("OrganizeFiles safeguards", () => {
     ).toBeInTheDocument();
 
     // Confirm dialog applies both items
-    const confirmBtns = await findAllByText("Organize Files");
+    const confirmBtns = await findAllByText("Organize files");
     const confirmBtn = confirmBtns.find((el) => el.tagName === "BUTTON")!;
     await fireEvent.click(confirmBtn);
 
@@ -522,9 +522,9 @@ describe("OrganizeFiles safeguards", () => {
       expect(vi.mocked(invoke)).toHaveBeenCalledWith("preview_organize", expect.anything()),
     );
     if (shown) {
-      expect(await findByRole("button", { name: "Refresh Preview" })).toBeInTheDocument();
+      expect(await findByRole("button", { name: "Refresh preview" })).toBeInTheDocument();
     } else {
-      expect(queryByRole("button", { name: "Refresh Preview" })).not.toBeInTheDocument();
+      expect(queryByRole("button", { name: "Refresh preview" })).not.toBeInTheDocument();
     }
   });
 
@@ -532,7 +532,7 @@ describe("OrganizeFiles safeguards", () => {
     const { findByRole } = render(OrganizeFiles, { songIds: [] });
 
     // defaultInvokeHandler's preview moves two files.
-    expect(await findByRole("button", { name: "Refresh Preview" })).toBeInTheDocument();
+    expect(await findByRole("button", { name: "Refresh preview" })).toBeInTheDocument();
   });
 
   it("summarizes a preset as its outline and shows the raw pattern only for Custom", async () => {

@@ -383,7 +383,7 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("Mixes")).toBeInTheDocument();
       expect(screen.getByText("On repeat")).toBeInTheDocument();
       expect(screen.getByText("Rewind")).toBeInTheDocument();
-      expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
+      expect(screen.getByText("Daily mix 1")).toBeInTheDocument();
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
 

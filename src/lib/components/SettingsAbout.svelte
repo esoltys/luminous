@@ -203,7 +203,7 @@
             onclick={() =>
               openExternalUrl("https://github.com/esoltys/luminous/blob/main/TRADEMARKS.md")}
           >
-            {i18n.t("settings.aboutTrademarkPolicy", {}, "Trademark Policy")}
+            {i18n.t("settings.aboutTrademarkPolicy", {}, "Trademark policy")}
           </LinkButton>
         </p>
       </div>

@@ -116,7 +116,7 @@ describe("DeviceSyncSettings", () => {
     });
 
     await waitFor(() => {
-      expect(getByText("Country Deep Cuts")).toBeInTheDocument();
+      expect(getByText("Country Deep cuts")).toBeInTheDocument();
     });
     expect(queryByText("Country")).not.toBeInTheDocument();
 

@@ -41,13 +41,13 @@ describe("TopTenList.svelte", () => {
 
     const { getByText } = render(TopTenList, {
       props: {
-        title: "Top Songs",
+        title: "Top songs",
         items,
         kind: "song",
       },
     });
 
-    expect(getByText("Top Songs")).toBeInTheDocument();
+    expect(getByText("Top songs")).toBeInTheDocument();
     expect(getByText("01")).toBeInTheDocument();
     expect(getByText("Song One")).toBeInTheDocument();
     expect(getByText("Artist One")).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe("TopTenList.svelte", () => {
 
     const { getByText } = render(TopTenList, {
       props: {
-        title: "Top Albums",
+        title: "Top albums",
         items,
         kind: "album",
         secondaryFallback: "Various Artists",
@@ -166,14 +166,14 @@ describe("TopTenList.svelte", () => {
 
     const { getByText } = render(TopTenList, {
       props: {
-        title: "Top Albums",
+        title: "Top albums",
         items: [],
         kind: "album",
         onHeaderClick,
       },
     });
 
-    await fireEvent.click(getByText("Top Albums"));
+    await fireEvent.click(getByText("Top albums"));
     expect(onHeaderClick).toHaveBeenCalledOnce();
   });
 
@@ -539,8 +539,8 @@ describe("TopTenList.svelte", () => {
 
     await fireEvent.contextMenu(getByText("Album One"));
 
-    expect(await screen.findByText("Play Album")).toBeInTheDocument();
-    expect(await screen.findByText("Go to Artist")).toBeInTheDocument();
+    expect(await screen.findByText("Play album")).toBeInTheDocument();
+    expect(await screen.findByText("Go to artist")).toBeInTheDocument();
   });
 
   it("omits Go to Artist in AlbumContextMenu when album row uses secondaryFallback", async () => {
@@ -562,8 +562,8 @@ describe("TopTenList.svelte", () => {
 
     await fireEvent.contextMenu(getByText("Compilation Album"));
 
-    expect(await screen.findByText("Play Album")).toBeInTheDocument();
-    expect(screen.queryByText("Go to Artist")).not.toBeInTheDocument();
+    expect(await screen.findByText("Play album")).toBeInTheDocument();
+    expect(screen.queryByText("Go to artist")).not.toBeInTheDocument();
   });
 
   it("formats album rows with originalyear (year) when both are set and differ", () => {
@@ -582,7 +582,7 @@ describe("TopTenList.svelte", () => {
     ];
 
     const { getByText } = render(TopTenList, {
-      props: { title: "Top Albums", items, kind: "album" },
+      props: { title: "Top albums", items, kind: "album" },
     });
 
     expect(getByText("1994 (2000)")).toBeInTheDocument();

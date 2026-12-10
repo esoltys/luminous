@@ -821,7 +821,7 @@
           <button
             onclick={() => windowLayoutStore.exitMiniplayerMode()}
             class="p-1 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-border/40 rounded transition-colors"
-            title={i18n.t("miniplayer.exit", {}, "Restore Full Window (Ctrl+Shift+M)")}
+            title={i18n.t("miniplayer.exit", {}, "Restore full window (Ctrl+Shift+M)")}
           >
             <Maximize2 class="w-3.5 h-3.5" />
           </button>

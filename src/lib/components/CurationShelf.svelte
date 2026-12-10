@@ -847,7 +847,7 @@
                 title={i18n.t(
                   "curation.fixRequiresFfmpegTooltip",
                   {},
-                  "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+                  "Install or configure FFmpeg in settings → integrations to repair this issue",
                 )}
               >
                 {i18n.t(
@@ -970,7 +970,7 @@
       : i18n.t("curation.confirmFixAudioTitle", {}, "Repair audio files?")}
     message={pendingFixMessage}
     confirmLabel={pendingFixSongs.length === 1
-      ? i18n.t("curation.confirmFixBtn", {}, "Fix File")
+      ? i18n.t("curation.confirmFixBtn", {}, "Fix file")
       : i18n.t(
           "curation.confirmFixMultipleBtn",
           { count: pendingFixSongs.length },
@@ -987,7 +987,7 @@
 
 {#if pendingTrashSongs && pendingTrashSongs.length > 0}
   <ConfirmDialog
-    title={i18n.t("curation.confirmTrashTitle", {}, "Move files to trash?")}
+    title={i18n.t("curation.confirmTrashTitle", {}, "Move files to Trash?")}
     message={pendingTrashSongs.length === 1
       ? i18n.t(
           "curation.confirmTrashSingleMessage",
