@@ -20,6 +20,8 @@
     isAlbum?: boolean;
     /** Hide the stars while unrated until the surrounding `group` is hovered or focused (see StarRating). */
     revealOnInteract?: boolean;
+    /** Suppress star ratings (e.g. in narrow layouts) while keeping the heart toggle when active. */
+    hideStars?: boolean;
   }
 
   let {
@@ -30,10 +32,11 @@
     size = "sm",
     isAlbum = false,
     revealOnInteract = false,
+    hideStars = false,
   }: Props = $props();
 
   let showStars = $derived(
-    isAlbum || prefs.ratingStyle === "stars" || prefs.ratingStyle === "both",
+    !hideStars && (isAlbum || prefs.ratingStyle === "stars" || prefs.ratingStyle === "both"),
   );
   let showHeart = $derived(
     !isAlbum && (prefs.ratingStyle === "heart" || prefs.ratingStyle === "both"),
@@ -57,18 +60,7 @@
   }
 </script>
 
-{#if showHeart && showStars}
-  <div class="inline-flex items-center gap-1.5 shrink-0">
-    <HeartToggle
-      {loved}
-      favorite={loved === 1 || (loved === undefined && rating === 5)}
-      onToggle={handleHeartToggle}
-      onSetLoved={handleHeartSetLoved}
-      sizeClass={size === "md" ? "w-5 h-5" : "w-4 h-4"}
-    />
-    <StarRating {rating} {onRate} {size} {revealOnInteract} />
-  </div>
-{:else if showHeart}
+{#snippet heart()}
   <HeartToggle
     {loved}
     favorite={loved === 1 || (loved === undefined && rating === 5)}
@@ -76,6 +68,15 @@
     onSetLoved={handleHeartSetLoved}
     sizeClass={size === "md" ? "w-5 h-5" : "w-4 h-4"}
   />
-{:else}
+{/snippet}
+
+{#if showHeart && showStars}
+  <div class="inline-flex items-center gap-1.5 shrink-0">
+    {@render heart()}
+    <StarRating {rating} {onRate} {size} {revealOnInteract} />
+  </div>
+{:else if showHeart}
+  {@render heart()}
+{:else if showStars}
   <StarRating {rating} {onRate} {size} {revealOnInteract} />
 {/if}

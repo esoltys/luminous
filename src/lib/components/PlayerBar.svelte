@@ -458,6 +458,7 @@
                 onRate={(r) => playerStore.rateCurrent(r)}
                 onSetLoved={(l) => playerStore.setLovedCurrent(l)}
                 size="sm"
+                hideStars={windowLayoutStore.isSidebarAutoCollapsed}
               />
             {/if}
           {/if}
