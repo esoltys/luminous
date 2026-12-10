@@ -1380,6 +1380,7 @@ describe("User guide sentence case", () => {
         eager: true,
       }),
     )[0] as string;
+    // Proper nouns and acronyms that legitimately keep uppercase mid-heading.
     const allowedUppercase = new Set(["UI", "BPM", "Microsoft", "Store"]);
     const decode = (raw: string) =>
       raw
@@ -1388,18 +1389,19 @@ describe("User guide sentence case", () => {
         .replace(/\s+/g, " ")
         .trim();
 
-    const targets: string[] = [];
+    const headingsAndNavLabels: string[] = [];
     for (const m of enGuide.matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/g)) {
-      targets.push(decode(m[2]));
+      headingsAndNavLabels.push(decode(m[2]));
     }
     const navMatch = enGuide.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/);
     expect(navMatch, "sidebar <nav> not found").not.toBeNull();
     for (const m of navMatch![1].matchAll(/<a href="#[^"]+">[\s\S]*?<\/span>([\s\S]*?)<\/a>/g)) {
-      targets.push(decode(m[1]));
+      headingsAndNavLabels.push(decode(m[1]));
     }
+    expect(headingsAndNavLabels.length).toBeGreaterThan(0);
 
     const violations: string[] = [];
-    for (const text of targets) {
+    for (const text of headingsAndNavLabels) {
       const words = text.replace(/[()]/g, " ").split(/\s+/).filter(Boolean);
       for (let i = 1; i < words.length; i++) {
         const w = words[i];
