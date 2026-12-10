@@ -3308,7 +3308,7 @@ export const ar = {
     toggleRightPanel: "تبديل اللوحة الجانبية",
     toggleMiniplayer: "تبديل المشغل المصغر",
     toggleFullscreen: "تبديل ملء الشاشة",
-    exitFullscreen: "إنهاء وضع ملء الشاشة",
+    exitFullscreenOrImmersive: "إنهاء وضع ملء الشاشة أو الوضع الغامر",
     previousVisualizer: "العارض المرئي السابق",
     nextVisualizer: "العارض المرئي التالي",
     openEqualizer: "فتح إعدادات معادل الصوت",

@@ -3190,7 +3190,7 @@ export const ru = {
     toggleRightPanel: "Показать или скрыть правую панель",
     toggleMiniplayer: "Переключить мини-проигрыватель",
     toggleFullscreen: "Переключить полноэкранный режим",
-    exitFullscreen: "Выйти из полноэкранного режима",
+    exitFullscreenOrImmersive: "Выйти из полноэкранного режима или режима погружения",
     previousVisualizer: "Предыдущий визуализатор",
     nextVisualizer: "Следующий визуализатор",
     openEqualizer: "Открыть настройки эквалайзера",

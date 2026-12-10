@@ -2906,7 +2906,7 @@ export const hi = {
     toggleRightPanel: "दायाँ पैनल टॉगल करें",
     toggleMiniplayer: "मिनीप्लेयर टॉगल करें",
     toggleFullscreen: "पूर्ण स्क्रीन टॉगल करें",
-    exitFullscreen: "पूर्ण स्क्रीन से बाहर निकलें",
+    exitFullscreenOrImmersive: "पूर्ण स्क्रीन या इमर्सिव मोड से बाहर निकलें",
     previousVisualizer: "पिछला विज़ुअलाइज़र",
     nextVisualizer: "अगला विज़ुअलाइज़र",
     openEqualizer: "इक्वलाइज़र सेटिंग्स खोलें",

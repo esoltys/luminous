@@ -3025,7 +3025,7 @@ export const de = {
     toggleRightPanel: "Rechten Bereich umschalten",
     toggleMiniplayer: "Miniplayer umschalten",
     toggleFullscreen: "Vollbild umschalten",
-    exitFullscreen: "Vollbild beenden",
+    exitFullscreenOrImmersive: "Vollbild oder immersiven Modus beenden",
     previousVisualizer: "Vorherige Visualisierung",
     nextVisualizer: "Nächste Visualisierung",
     openEqualizer: "Equalizer-Einstellungen öffnen",

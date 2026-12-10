@@ -2934,7 +2934,7 @@ export const en = {
     toggleRightPanel: "Toggle right panel",
     toggleMiniplayer: "Toggle miniplayer",
     toggleFullscreen: "Toggle fullscreen",
-    exitFullscreen: "Exit fullscreen",
+    exitFullscreenOrImmersive: "Exit fullscreen or Immersive Mode",
     previousVisualizer: "Previous visualizer",
     nextVisualizer: "Next visualizer",
     openEqualizer: "Open Equalizer settings",

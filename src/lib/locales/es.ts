@@ -3011,7 +3011,7 @@ export const es = {
     toggleRightPanel: "Alternar el panel derecho",
     toggleMiniplayer: "Alternar el minirreproductor",
     toggleFullscreen: "Alternar pantalla completa",
-    exitFullscreen: "Salir de pantalla completa",
+    exitFullscreenOrImmersive: "Salir de pantalla completa o del modo inmersivo",
     previousVisualizer: "Visualizador anterior",
     nextVisualizer: "Visualizador siguiente",
     openEqualizer: "Abrir ajustes del ecualizador",

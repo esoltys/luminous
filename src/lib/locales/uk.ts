@@ -3178,7 +3178,7 @@ export const uk = {
     toggleRightPanel: "Перемкнути праву панель",
     toggleMiniplayer: "Перемкнути міні-плеєр",
     toggleFullscreen: "Перемкнути повноекранний режим",
-    exitFullscreen: "Вийти з повноекранного режиму",
+    exitFullscreenOrImmersive: "Вийти з повноекранного режиму або режиму занурення",
     previousVisualizer: "Попередній візуалізатор",
     nextVisualizer: "Наступний візуалізатор",
     openEqualizer: "Відкрити налаштування еквалайзера",

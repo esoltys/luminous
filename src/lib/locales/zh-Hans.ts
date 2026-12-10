@@ -2763,7 +2763,7 @@ export const zhHans = {
     toggleRightPanel: "切换右侧面板",
     toggleMiniplayer: "切换迷你播放器",
     toggleFullscreen: "切换全屏",
-    exitFullscreen: "退出全屏",
+    exitFullscreenOrImmersive: "退出全屏或沉浸模式",
     previousVisualizer: "上一个可视化效果",
     nextVisualizer: "下一个可视化效果",
     openEqualizer: "打开均衡器设置",

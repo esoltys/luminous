@@ -2989,7 +2989,7 @@ export const ptBR = {
     toggleRightPanel: "Alternar painel direito",
     toggleMiniplayer: "Alternar miniplayer",
     toggleFullscreen: "Alternar tela cheia",
-    exitFullscreen: "Sair da tela cheia",
+    exitFullscreenOrImmersive: "Sair da tela cheia ou do modo imersivo",
     previousVisualizer: "Visualizador anterior",
     nextVisualizer: "Próximo visualizador",
     openEqualizer: "Abrir configurações do Equalizador",
