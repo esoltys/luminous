@@ -1148,6 +1148,21 @@ describe.each([{ name: "English", tag: "en-CA", file: "en.ts", messages: en }, .
   },
 );
 
+/** Visits every string leaf in a locale catalog, including plural category forms. */
+function walkStrings(
+  node: unknown,
+  visit: (path: string, value: string) => void,
+  prefix = "",
+): void {
+  if (typeof node === "string") {
+    visit(prefix, node);
+  } else if (node && typeof node === "object") {
+    for (const [key, value] of Object.entries(node)) {
+      walkStrings(value, visit, prefix ? `${prefix}.${key}` : key);
+    }
+  }
+}
+
 describe("Ellipsis character", () => {
   // UI_CONVENTIONS: user-visible text uses "…" (U+2026), never three ASCII periods.
   it.each([
@@ -1157,14 +1172,9 @@ describe("Ellipsis character", () => {
     ...CATALOGS,
   ])("$file has no '...' in any string, plural forms included", ({ messages }) => {
     const offenders: string[] = [];
-    const walk = (node: unknown, path: string) => {
-      if (typeof node === "string") {
-        if (node.includes("...")) offenders.push(`${path}: ${node}`);
-      } else if (node && typeof node === "object") {
-        for (const [key, value] of Object.entries(node)) walk(value, path ? `${path}.${key}` : key);
-      }
-    };
-    walk(messages, "");
+    walkStrings(messages, (path, value) => {
+      if (value.includes("...")) offenders.push(`${path}: ${value}`);
+    });
     expect(offenders).toEqual([]);
   });
 });
@@ -1369,7 +1379,6 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
   "MusicBrainz",
   "ListenBrainz",
   "CritiqueBrainz",
-  "Last.fm",
   "Discogs",
   "AllMusic",
   "IMDb",
@@ -1505,7 +1514,7 @@ const SENTENCE_CASE_EXEMPT_KEYS = new Set([
 
 function isAcronymOrCode(word: string): boolean {
   if (/^[A-Z0-9][A-Z0-9.+:/-]*$/.test(word) && /[A-Z]/.test(word)) return true;
-  if (/^(kHz|dB|Hz|mHz|iOS|macOS|e\.g\.|i\.e\.)$/i.test(word)) return true;
+  if (/^(kHz|dB|Hz|mHz|iOS|macOS)$/i.test(word)) return true;
   return false;
 }
 
@@ -1536,25 +1545,15 @@ function findTitleCaseViolations(input: string, keyPath: string): string[] {
     if (wordMatch) {
       const word = wordMatch[0];
       const end = i + word.length;
-      if (isStartOfSentence) {
-        if (/^[A-Z][a-z]+(?:-[A-Z][a-z]+)+$/.test(word)) {
-          const [, ...rest] = word.split("-");
-          for (const part of rest) {
-            if (!SENTENCE_CASE_PROPER_WORDS.has(part) && !isAcronymOrCode(part)) {
-              violations.push(word);
-              break;
-            }
-          }
-        }
-        isStartOfSentence = false;
-      } else if (!SENTENCE_CASE_PROPER_WORDS.has(word) && !isAcronymOrCode(word)) {
-        if (/^[A-Z][a-z]+(?:-[A-Z][a-z]+)*$/.test(word)) {
-          const parts = word.split("-");
-          if (parts.some((p) => /^[A-Z][a-z]+$/.test(p) && !SENTENCE_CASE_PROPER_WORDS.has(p))) {
-            violations.push(word);
-          }
-        }
+      if (!SENTENCE_CASE_PROPER_WORDS.has(word) && !isAcronymOrCode(word)) {
+        const parts = word.split("-");
+        const startIdx = isStartOfSentence ? 1 : 0;
+        const hasDisallowedCap = parts
+          .slice(startIdx)
+          .some((p) => /^[A-Z][a-z]+$/.test(p) && !SENTENCE_CASE_PROPER_WORDS.has(p));
+        if (hasDisallowedCap) violations.push(word);
       }
+      isStartOfSentence = false;
       i = end;
       continue;
     }
@@ -1564,7 +1563,8 @@ function findTitleCaseViolations(input: string, keyPath: string): string[] {
       isStartOfSentence = true;
     } else if (
       ch === ":" &&
-      text.slice(0, i + 1).match(/(?:^|\n)(?:Sort|Status|Scanning [Pp]hase):$/)
+      // A short leading label prefix like "Sort: " or "Status: " starts a new clause.
+      text.slice(0, i + 1).match(/(?:^|\n)[A-Z][a-z]+(?:\s+[a-z]+){0,2}:$/)
     ) {
       isStartOfSentence = true;
     }
@@ -1582,15 +1582,16 @@ describe("Sentence case", () => {
     { file: "en-US.ts", messages: enUS },
   ])("$file uses sentence case for all strings (plural forms included)", ({ messages }) => {
     const offenders: string[] = [];
-    const walk = (node: unknown, path: string) => {
-      if (typeof node === "string") {
-        const bad = findTitleCaseViolations(node, path);
-        if (bad.length > 0) offenders.push(`${path} [${bad.join(", ")}]: ${node}`);
-      } else if (node && typeof node === "object") {
-        for (const [key, value] of Object.entries(node)) walk(value, path ? `${path}.${key}` : key);
-      }
-    };
-    walk(messages, "");
+    walkStrings(messages, (path, value) => {
+      const bad = findTitleCaseViolations(value, path);
+      if (bad.length > 0) offenders.push(`${path} [${bad.join(", ")}]: ${value}`);
+    });
     expect(offenders).toEqual([]);
+  });
+
+  it("every exempt key still exists in en.ts", () => {
+    const flatEn = flatten(en);
+    const stale = [...SENTENCE_CASE_EXEMPT_KEYS].filter((k) => !(k in flatEn));
+    expect(stale).toEqual([]);
   });
 });
