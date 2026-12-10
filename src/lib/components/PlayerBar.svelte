@@ -335,6 +335,7 @@
         windowLayoutStore.exitImmersiveMode();
         onNavigate();
       }}
+      dir="auto"
       class="text-xs text-brand-text-secondary truncate"
       title={filterTitle}
     >
@@ -342,7 +343,7 @@
     </LinkButton>
   {:else}
     <!-- Match LinkButton's py-1 so the 3-line stack stays aligned with the w-16 cover art. -->
-    <span class="py-1 text-xs text-brand-text-secondary truncate" title={text}>
+    <span dir="auto" class="py-1 text-xs text-brand-text-secondary truncate" title={text}>
       {text}
     </span>
   {/if}
@@ -440,6 +441,7 @@
       <div class="flex flex-col truncate">
         <div class="flex items-center gap-2">
           <span
+            dir="auto"
             class="text-sm font-semibold text-brand-text-primary truncate"
             title={playerStore.currentSongDisplayTitle}
           >
@@ -470,6 +472,7 @@
         {#if playerStore.stationNowPlaying}
           <!-- The station's announced track: its artist and the station, not a library link (#2008). -->
           <span
+            dir="auto"
             data-station-now-playing
             class="py-1 text-xs text-brand-text-secondary truncate"
             title={playerStore.currentSongDisplaySubtitle}

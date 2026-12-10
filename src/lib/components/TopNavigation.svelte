@@ -727,6 +727,7 @@
                           </div>
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
+                              dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
                               {artist.name}
@@ -786,6 +787,7 @@
                           </div>
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
+                              dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
                               {album.album}
@@ -843,6 +845,7 @@
                           </div>
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
+                              dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
                               {item.label}
@@ -898,6 +901,7 @@
                           />
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
+                              dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
                               {song.title || i18n.t("collection.unknownSong")}
@@ -927,6 +931,7 @@
                           <StationFavicon favicon={station.favicon} />
                           <div class="flex flex-col min-w-0 flex-1">
                             <span
+                              dir="auto"
                               class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                             >
                               {station.name || i18n.t("radio.unnamedStation")}
@@ -970,6 +975,7 @@
                               </div>
                               <div class="flex flex-col min-w-0 flex-1">
                                 <span
+                                  dir="auto"
                                   class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                                 >
                                   {folder.name}
@@ -1097,6 +1103,7 @@
 
                       <div class="flex flex-col min-w-0 flex-1">
                         <span
+                          dir="auto"
                           class="text-sm font-medium text-brand-text-primary truncate group-hover:text-brand-accent-text transition-colors"
                         >
                           {item.title}

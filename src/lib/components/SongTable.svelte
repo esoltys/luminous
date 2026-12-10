@@ -799,6 +799,7 @@
         </span>
       {/if}
       <span
+        dir="auto"
         class="truncate text-brand-text-primary {row.disabledVariant === 'strikethrough' &&
         rowDisabled(row)
           ? 'line-through'
@@ -813,7 +814,7 @@
       {#if isLiveSong(song)}
         <span class="{secondaryColor(song)} truncate min-w-0">—</span>
       {:else if disabledPlaceholder && rowDisabled(row)}
-        <span class="text-brand-text-secondary italic text-xs truncate min-w-0">
+        <span dir="auto" class="text-brand-text-secondary italic text-xs truncate min-w-0">
           {song.artist || row.disabledTooltip}
         </span>
       {:else if song.artist}
@@ -831,6 +832,7 @@
               e.stopPropagation();
               navigationStore.viewArtist(target);
             }}
+            dir="auto"
             class="{secondaryColor(song)} truncate min-w-0"
             title={i18n.t("collection.filterByArtist", { artist: target })}
           >
@@ -846,7 +848,7 @@
   {:else if col.key === "album"}
     <div class="{secondaryColor(song)} truncate pe-4 flex items-center min-w-0">
       {#if disabledPlaceholder && rowDisabled(row)}
-        <span class="text-brand-text-secondary italic text-xs truncate min-w-0">
+        <span dir="auto" class="text-brand-text-secondary italic text-xs truncate min-w-0">
           {song.album ?? ""}
         </span>
       {:else if song.album}
@@ -855,6 +857,7 @@
             e.stopPropagation();
             navigationStore.viewAlbum(song.album || "", song.id);
           }}
+          dir="auto"
           class="{secondaryColor(song)} truncate min-w-0"
           title={i18n.t("collection.filterByAlbum", { album: song.album })}
         >
@@ -866,6 +869,7 @@
     </div>
   {:else if col.key === "composer"}
     <div
+      dir="auto"
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.composer}
     >
@@ -873,6 +877,7 @@
     </div>
   {:else if col.key === "album_artist"}
     <div
+      dir="auto"
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.album_artist}
     >
@@ -936,6 +941,7 @@
     </div>
   {:else if col.key === "grouping"}
     <div
+      dir="auto"
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={song.grouping}
     >

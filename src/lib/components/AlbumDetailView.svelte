@@ -683,6 +683,7 @@
       <div class="flex flex-col justify-end min-w-0 flex-1">
         {#if !windowLayoutStore.isDetailHeaderCollapsed}
           <h1
+            dir="auto"
             class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
             title={albumName}
           >

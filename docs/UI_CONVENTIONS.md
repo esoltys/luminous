@@ -172,3 +172,11 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   (bug), *liste de lecture* (playlist), *simple* (single), *zone de notification* (system tray),
   *palmarès* (chart), *image dans l'image* (picture-in-picture). Typography: a space before `:` and
   inside « », none before `?`, `!` or `;`.
+
+- **Bidi truncation on user/library metadata**: inline truncated elements (`truncate`) displaying
+  user-supplied or library metadata (song titles, artist/album/playlist names, tags, genres) must set
+  `dir="auto"` so `text-overflow: ellipsis` clips the trailing end of the text's own script (right
+  for LTR, left for RTL) even when the app UI is in an RTL locale. `src/app.css` pairs
+  `[dir="auto"].truncate` with `text-align: match-parent` (unless explicitly aligned with
+  `text-center`/`text-end`/`text-left`/`text-right`) so items remain anchored to the parent
+  container's start edge.

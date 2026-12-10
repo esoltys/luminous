@@ -118,7 +118,7 @@
   {/snippet}
 
   <div class="flex items-center justify-between gap-2 min-w-0">
-    <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
+    <p dir="auto" class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
       {album.album || i18n.t("collection.unknownAlbum")}
     </p>
     {#if yearText || yearNote}
@@ -133,7 +133,7 @@
     {/if}
   </div>
   <div class="flex items-center justify-between gap-2 min-w-0">
-    <p class="truncate text-xs {subtleText} font-medium min-w-0">
+    <p dir="auto" class="truncate text-xs {subtleText} font-medium min-w-0">
       {album.artist || i18n.t("collection.variousArtists")}
     </p>
     <span class="relative z-10 shrink-0">

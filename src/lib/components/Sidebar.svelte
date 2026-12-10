@@ -421,7 +421,7 @@
                       : 'text-brand-text-secondary hover:bg-brand-accent/15'}"
                     onclick={() => navigationStore.viewPlaylist(pl.id)}
                   >
-                    <span class="truncate">{pl.name}</span>
+                    <span dir="auto" class="truncate">{pl.name}</span>
                   </button>
                 {/each}
               </div>

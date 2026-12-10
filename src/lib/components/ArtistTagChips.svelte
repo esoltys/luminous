@@ -32,7 +32,7 @@
       title={i18n.t("artistProfileEditor.goToTagTooltip", { tag: tags[0] }, `Browse ${tags[0]}`)}
       class="{chipClass} gap-1 min-w-0 max-w-full {className}"
     >
-      <span class="truncate min-w-0">{tags[0]}</span>
+      <span dir="auto" class="truncate min-w-0">{tags[0]}</span>
       {#if tags.length > 1}
         <span class="text-brand-text-secondary shrink-0">+{tags.length - 1}</span>
       {/if}
@@ -46,7 +46,7 @@
           title={i18n.t("artistProfileEditor.goToTagTooltip", { tag }, `Browse ${tag}`)}
           class="{chipClass} max-w-64"
         >
-          <span class="truncate">{tag}</span>
+          <span dir="auto" class="truncate">{tag}</span>
         </button>
       {/each}
     </div>
