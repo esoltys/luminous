@@ -547,7 +547,7 @@ mod tests {
             if start >= out.len() {
                 break;
             }
-            let amp = if n % 2 == 0 { 0.85 } else { 0.65 };
+            let amp = if n.is_multiple_of(2) { 0.85 } else { 0.65 };
             for i in 0..(SR as usize / 25).min(out.len() - start) {
                 let t = i as f32 / SR as f32;
                 out[start + i] += amp * (-t / 0.006).exp() * (2.0 * PI * 1000.0 * t).sin();
