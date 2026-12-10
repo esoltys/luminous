@@ -523,7 +523,7 @@
                   <Music class="w-6 h-6" />
                 </div>
                 <p class="text-xs font-semibold text-brand-text-primary">
-                  {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental Track")}
+                  {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental song")}
                 </p>
                 <p class="text-[11px] text-brand-text-secondary max-w-xs">
                   {i18n.t(

@@ -56,7 +56,7 @@ describe("ImmersiveSessionWrap.svelte (#1380)", () => {
   it("renders completion screen with milestone badge, title, and tracks count", () => {
     const { getByTestId, getByText } = render(ImmersiveSessionWrap, { session: mockSession });
     expect(getByTestId("immersive-session-wrap")).toBeInTheDocument();
-    expect(getByText("Queue Complete")).toBeInTheDocument();
+    expect(getByText("Queue complete")).toBeInTheDocument();
     expect(getByText("3 songs played")).toBeInTheDocument();
     expect(getByText("Shuffle Library")).toBeInTheDocument();
     expect(getByText("Replay")).toBeInTheDocument();

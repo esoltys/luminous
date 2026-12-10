@@ -1187,7 +1187,7 @@
       </div>
       <div class="flex flex-col gap-0.5 min-w-0">
         <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("settings.blockedMetadataTitle", {}, "Blocked Online Metadata")}
+          {i18n.t("settings.blockedMetadataTitle", {}, "Blocked online metadata")}
         </h3>
         <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
           {i18n.t(

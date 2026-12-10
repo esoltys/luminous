@@ -49,7 +49,7 @@ describe("ArtistEventsSection", () => {
       },
     });
 
-    expect(screen.getByText("Upcoming Concerts & Events")).toBeTruthy();
+    expect(screen.getByText("Upcoming concerts & events")).toBeTruthy();
     expect(screen.getByText("Music of the Spheres: London")).toBeTruthy();
     expect(screen.getByText("(night 1)")).toBeTruthy();
     expect(screen.getByText("Wembley Stadium")).toBeTruthy();
@@ -83,7 +83,7 @@ describe("ArtistEventsSection", () => {
       },
     });
 
-    expect(screen.queryByText("Upcoming Concerts & Events")).toBeNull();
+    expect(screen.queryByText("Upcoming concerts & events")).toBeNull();
     expect(container.textContent?.trim()).toBe("");
   });
 
@@ -95,7 +95,7 @@ describe("ArtistEventsSection", () => {
       },
     });
 
-    expect(screen.getByText("Upcoming Concerts & Events")).toBeTruthy();
+    expect(screen.getByText("Upcoming concerts & events")).toBeTruthy();
     expect(screen.getByText("No upcoming concerts found")).toBeTruthy();
   });
 
@@ -173,7 +173,7 @@ describe("ArtistEventsSection", () => {
       },
     });
 
-    const headerBtn = screen.getByRole("button", { name: /Upcoming Concerts & Events/i });
+    const headerBtn = screen.getByRole("button", { name: /Upcoming concerts & events/i });
     expect(headerBtn).toBeTruthy();
     await fireEvent.click(headerBtn);
     expect(handleOpenUrl).toHaveBeenCalledWith(

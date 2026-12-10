@@ -29,13 +29,13 @@ describe("SettingsView.svelte", () => {
 
   it("defaults to the General tab and renders its content", async () => {
     const { findByText } = render(SettingsView);
-    expect(await findByText("General Settings")).toBeInTheDocument();
+    expect(await findByText("General settings")).toBeInTheDocument();
   });
 
   it("does not read the saved tab from the backend on mount", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
     expect(invoke).not.toHaveBeenCalledWith("get_all_app_settings");
   });
@@ -43,7 +43,7 @@ describe("SettingsView.svelte", () => {
   it("does not save the initial tab on mount", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
     expect(invoke).not.toHaveBeenCalledWith("set_app_setting", expect.anything());
   });
@@ -51,9 +51,9 @@ describe("SettingsView.svelte", () => {
   it("persists the active tab via set_app_setting when switching tabs", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
-    await fireEvent.click(getByText("UI Themes"));
+    await fireEvent.click(getByText("UI themes"));
 
     expect(invoke).toHaveBeenCalledWith("set_app_setting", {
       key: "active_settings_tab",
@@ -64,7 +64,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as integrations when clicking Integrations tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
     await fireEvent.click(getByText("Integrations"));
 
@@ -77,7 +77,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as system when clicking System tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
     await fireEvent.click(getByText("System"));
 
@@ -90,7 +90,7 @@ describe("SettingsView.svelte", () => {
   it("persists active tab as sources when clicking Sources tab", async () => {
     const { invoke } = await import("@tauri-apps/api/core");
     const { findByText, getByText } = render(SettingsView);
-    await findByText("General Settings");
+    await findByText("General settings");
 
     await fireEvent.click(getByText("Sources"));
 

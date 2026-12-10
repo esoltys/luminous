@@ -316,7 +316,7 @@ describe("Miniplayer.svelte", () => {
 
     const { getByText, queryByText } = render(Miniplayer);
 
-    expect(getByText("Instrumental Song")).toBeInTheDocument();
+    expect(getByText("Instrumental song")).toBeInTheDocument();
     expect(queryByText("Some lyrics")).toBeNull();
   });
 
@@ -433,7 +433,7 @@ describe("Miniplayer.svelte", () => {
 
       const { getByText, queryByText, getByTitle, getAllByTitle } = render(Miniplayer);
 
-      expect(getByText("Queue Complete")).toBeInTheDocument();
+      expect(getByText("Queue complete")).toBeInTheDocument();
       expect(getByText("2 songs played")).toBeInTheDocument();
       expect(getByTitle("Shuffle Library")).toBeInTheDocument();
       expect(getByTitle("Replay")).toBeInTheDocument();

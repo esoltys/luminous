@@ -74,25 +74,25 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = null;
   });
 
-  it("renders all integration cards: Online Services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
+  it("renders all integration cards: Online services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
     const { findByText, findByRole } = render(SettingsIntegrations);
 
-    expect(await findByText("Online Services")).toBeInTheDocument();
-    expect(await findByText("ListenBrainz Scrobbler")).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "Last.fm Scrobbler" })).toBeInTheDocument();
+    expect(await findByText("Online services")).toBeInTheDocument();
+    expect(await findByText("ListenBrainz scrobbler")).toBeInTheDocument();
+    expect(await findByRole("heading", { name: "Last.fm scrobbler" })).toBeInTheDocument();
     expect(await findByRole("heading", { name: "Discord Rich Presence" })).toBeInTheDocument();
     expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "fanart.tv Integration" })).toBeInTheDocument();
+    expect(await findByRole("heading", { name: "fanart.tv integration" })).toBeInTheDocument();
   });
 
   it("hides every online integration but keeps Picard when Offline (#1398)", async () => {
     prefs.onlineEnabled = false;
     const { findByRole, findByText, queryByRole, queryByText } = render(SettingsIntegrations);
 
-    expect(await findByText("Online Services")).toBeInTheDocument();
+    expect(await findByText("Online services")).toBeInTheDocument();
     expect(await findByText("Offline")).toBeInTheDocument();
     expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(queryByText("ListenBrainz Scrobbler")).not.toBeInTheDocument();
+    expect(queryByText("ListenBrainz scrobbler")).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "Last.fm Scrobbler" })).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "Discord Rich Presence" })).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "fanart.tv Integration" })).not.toBeInTheDocument();
@@ -102,7 +102,7 @@ describe("SettingsIntegrations.svelte", () => {
     const core = await import("@tauri-apps/api/core");
     const { findByRole } = render(SettingsIntegrations);
 
-    await fireEvent.click(await findByRole("switch", { name: "Online Services" }));
+    await fireEvent.click(await findByRole("switch", { name: "Online services" }));
 
     expect(core.invoke).toHaveBeenCalledWith("set_online_enabled", { enabled: false });
   });
@@ -251,7 +251,7 @@ describe("SettingsIntegrations.svelte", () => {
 
     const { findByText, queryByLabelText, getByLabelText } = render(SettingsIntegrations);
 
-    await findByText("ListenBrainz Scrobbler");
+    await findByText("ListenBrainz scrobbler");
     expect(queryByLabelText("Enable ListenBrainz scrobbling")).not.toBeInTheDocument();
 
     // Simulate successful token validation

@@ -2808,7 +2808,7 @@ export const es = {
     flushFailed: "Error al enviar",
     syncRatingsError: "No se pudieron sincronizar las valoraciones",
     connectFailed: "No se pudo conectar con ListenBrainz",
-    integrationTitle: "ListenBrainz Scrobbler",
+    integrationTitle: "Scrobbler de ListenBrainz",
     integrationDesc:
       "es un diario musical de código abierto y sin fines de lucro que registra cada canción que escuchas en distintas aplicaciones («scrobbling») y te permite explorar tus hábitos de escucha sin vender tus datos personales.",
     enableLabel: "Activar el scrobbling de ListenBrainz",

@@ -2569,7 +2569,7 @@ export const zhHans = {
     flushFailed: "提交失败",
     syncRatingsError: "同步评分失败",
     connectFailed: "连接 ListenBrainz 失败",
-    integrationTitle: "ListenBrainz Scrobbler",
+    integrationTitle: "ListenBrainz scrobbler",
     integrationDesc:
       "是一个开源、非营利的音乐日记平台，可跨应用记录您听过的每一首歌（“Scrobble”），让您在不出售个人数据的前提下探索自己的聆听习惯。",
     enableLabel: "启用 ListenBrainz Scrobble",
@@ -2606,7 +2606,7 @@ export const zhHans = {
     syncRatingsNoCritiquebrainz: "未拉取星级评分：请在上方添加您的 CritiqueBrainz 个人资料。",
   },
   lastfm: {
-    integrationTitle: "Last.fm Scrobbler",
+    integrationTitle: "Last.fm scrobbler",
     integrationDesc:
       "是一项音乐发现服务，通过记录您的播放历史来提供个性化聆听统计、每周榜单和艺术家推荐。",
     connectLabel: "连接 Last.fm",

@@ -153,17 +153,17 @@ describe("HomeView.svelte", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
   });
 
-  it("shows the Explore Your Library row when there is no play history, and hides it once there is", async () => {
+  it("shows the Explore your library row when there is no play history, and hides it once there is", async () => {
     mockFeaturedAlbums = [{ type: "album", album: makeAlbum({ album: "Discover Me" }) }];
 
     render(HomeView);
 
     await waitFor(() => {
-      expect(screen.getByText("Explore Your Library")).toBeInTheDocument();
+      expect(screen.getByText("Explore your library")).toBeInTheDocument();
     });
   });
 
-  it("hides the Explore Your Library row in favor of Top Albums once play history exists", async () => {
+  it("hides the Explore your library row in favor of Top Albums once play history exists", async () => {
     mockTopAlbums = [makeTopAlbum({}, { album: "Chart Topper", artist: "Tom Petty" })];
     mockFeaturedAlbums = [{ type: "album", album: makeAlbum({ album: "Discover Me" }) }];
 
@@ -173,7 +173,7 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText(/^Top albums this week/)).toBeInTheDocument();
       expect(screen.getByText("Chart Topper")).toBeInTheDocument();
     });
-    expect(screen.queryByText("Explore Your Library")).not.toBeInTheDocument();
+    expect(screen.queryByText("Explore your library")).not.toBeInTheDocument();
   });
 
   it("navigates to the Stats view when the Top Albums heading is clicked", async () => {
@@ -345,7 +345,7 @@ describe("HomeView.svelte", () => {
     expect(greetingHeading?.parentElement).not.toHaveClass("pt-8");
   });
 
-  it("renders Mixes cards (On Repeat, Rewind, Daily Mixes) when returned and hides section when empty", async () => {
+  it("renders Mixes cards (On repeat, Rewind, Daily Mixes) when returned and hides section when empty", async () => {
     render(HomeView);
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("get_mixes");
@@ -381,13 +381,13 @@ describe("HomeView.svelte", () => {
     render(HomeView);
     await waitFor(() => {
       expect(screen.getByText("Mixes")).toBeInTheDocument();
-      expect(screen.getByText("On Repeat")).toBeInTheDocument();
+      expect(screen.getByText("On repeat")).toBeInTheDocument();
       expect(screen.getByText("Rewind")).toBeInTheDocument();
       expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
 
-    await fireEvent.contextMenu(screen.getByText("On Repeat"));
+    await fireEvent.contextMenu(screen.getByText("On repeat"));
     await waitFor(() => {
       expect(screen.getByText("Play")).toBeInTheDocument();
       expect(screen.queryByText("Shuffle")).not.toBeInTheDocument();
@@ -444,7 +444,7 @@ describe("HomeView.svelte", () => {
     ];
 
     render(HomeView);
-    const mixButton = await screen.findByRole("button", { name: /^On Repeat/ });
+    const mixButton = await screen.findByRole("button", { name: /^On repeat/ });
     await fireEvent.click(mixButton);
 
     expect(navigationStore.selectedMixKey).toBe("on_repeat");

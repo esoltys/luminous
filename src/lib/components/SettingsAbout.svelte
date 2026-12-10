@@ -196,7 +196,7 @@
           <LinkButton
             onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/LICENSE")}
           >
-            {i18n.t("settings.aboutLicenseSubtitle", {}, "MIT License")}
+            {i18n.t("settings.aboutLicenseSubtitle", {}, "MIT license")}
           </LinkButton>
           <span aria-hidden="true"> · </span>
           <LinkButton

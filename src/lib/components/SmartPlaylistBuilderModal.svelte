@@ -48,7 +48,7 @@
     const added = r.field === "added";
     if (choice === "within") {
       return added
-        ? i18n.t("smartPlaylistBuilder.nameRecentlyAdded", {}, "Recently Added")
+        ? i18n.t("smartPlaylistBuilder.nameRecentlyAdded", {}, "Recently added")
         : i18n.t("smartPlaylistBuilder.nameRecentlyPlayed", {}, "Recently Played");
     }
     if (choice === "outside") {
@@ -397,7 +397,7 @@
       const selected = await open({
         directory: true,
         multiple: false,
-        title: i18n.t("smartPlaylistBuilder.selectFolderTitle", {}, "Select Folder"),
+        title: i18n.t("smartPlaylistBuilder.selectFolderTitle", {}, "Select folder"),
       });
       if (selected && typeof selected === "string") {
         rule.value = stripEnclosingQuotes(selected);

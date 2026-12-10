@@ -261,7 +261,7 @@
 
 <div class="bg-brand-sidebar border border-brand-border/60 rounded-xl p-4">
   <h2 class="text-xl font-semibold text-brand-text-primary">
-    {i18n.t("stats.heatmapTitle", {}, "Listening Streak")}
+    {i18n.t("stats.heatmapTitle", {}, "Listening streak")}
   </h2>
 
   {#if events}
@@ -291,7 +291,7 @@
     {#if mode === "bar"}
       <div
         role="group"
-        aria-label={i18n.t("stats.heatmapTitle", {}, "Listening Streak")}
+        aria-label={i18n.t("stats.heatmapTitle", {}, "Listening streak")}
         class="flex items-stretch gap-2 mt-8 h-20"
         onmouseleave={() => (hovered = null)}
       >
@@ -341,7 +341,7 @@
         </div>
         <div
           role="group"
-          aria-label={i18n.t("stats.heatmapTitle", {}, "Listening Streak")}
+          aria-label={i18n.t("stats.heatmapTitle", {}, "Listening streak")}
           class="flex flex-col gap-[3px]"
           onmouseleave={() => (hovered = null)}
         >
@@ -384,7 +384,7 @@
         <div
           bind:this={gridEl}
           role="group"
-          aria-label={i18n.t("stats.heatmapTitle", {}, "Listening Streak")}
+          aria-label={i18n.t("stats.heatmapTitle", {}, "Listening streak")}
           class="flex-1 min-w-0 overflow-hidden"
           onmouseleave={() => (hovered = null)}
         >

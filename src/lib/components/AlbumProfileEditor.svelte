@@ -245,7 +245,7 @@
 
 <Modal
   size="lg"
-  title={`${i18n.t("albumProfileEditor.title", {}, "Edit Album Details")}: ${albumName}`}
+  title={`${i18n.t("albumProfileEditor.title", {}, "Edit album details")}: ${albumName}`}
   onClose={handleClose}
   closeOnBackdropClick
   closeDisabled={isSaving}

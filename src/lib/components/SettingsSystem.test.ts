@@ -122,7 +122,7 @@ describe("SettingsSystem.svelte", () => {
     platform.isWindows = true;
     const { findByText } = render(SettingsSystem);
 
-    expect(await findByText("Audio Output")).toBeInTheDocument();
+    expect(await findByText("Audio output")).toBeInTheDocument();
     expect(
       await findByText("Speakers (Realtek Audio) (Default Output Device)"),
     ).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("SettingsSystem.svelte", () => {
 
   it("offers no output mode choice where there are no bit-perfect modes", async () => {
     const { findByText, queryByLabelText } = render(SettingsSystem);
-    await findByText("Audio Output");
+    await findByText("Audio output");
 
     expect(queryByLabelText("Output Mode")).not.toBeInTheDocument();
   });

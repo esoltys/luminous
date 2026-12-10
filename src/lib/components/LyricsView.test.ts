@@ -132,7 +132,7 @@ describe("LyricsView.svelte", () => {
 
     const { getAllByText, getByText } = render(LyricsView);
 
-    expect(getByText("Instrumental Song")).toBeInTheDocument();
+    expect(getByText("Instrumental song")).toBeInTheDocument();
     expect(
       getByText("This song is marked as instrumental. Online lyrics search is bypassed."),
     ).toBeInTheDocument();

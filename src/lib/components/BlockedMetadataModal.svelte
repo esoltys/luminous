@@ -54,7 +54,7 @@
 </script>
 
 <Modal
-  title={i18n.t("settings.blockedMetadataTitle", {}, "Blocked Online Metadata")}
+  title={i18n.t("settings.blockedMetadataTitle", {}, "Blocked online metadata")}
   {onClose}
   maxWidth="max-w-2xl"
 >

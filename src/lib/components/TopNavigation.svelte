@@ -199,7 +199,7 @@
       | { type: "custom"; id: number; label: string; subtitle: string }
     > = [];
 
-    const favLabel = i18n.t("playlists.autoFavourites", {}, "Favourite Songs");
+    const favLabel = i18n.t("playlists.autoFavourites", {}, "Favourite songs");
     if (
       favLabel.toLowerCase().includes(query) ||
       "favourites".includes(query) ||
@@ -214,7 +214,7 @@
       });
     }
 
-    const recLabel = i18n.t("playlists.autoRecentlyAdded", {}, "Recently Added");
+    const recLabel = i18n.t("playlists.autoRecentlyAdded", {}, "Recently added");
     if (
       recLabel.toLowerCase().includes(query) ||
       "recently added".includes(query) ||

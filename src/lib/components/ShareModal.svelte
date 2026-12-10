@@ -779,22 +779,22 @@
       }));
     return [
       {
-        title: i18n.t("stats.topArtists", {}, "Top Artists"),
+        title: i18n.t("stats.topArtists", {}, "Top artists"),
         items: toItems(s.top_artists),
         coverStackDataUris: statsArtistsCoverStack,
       },
       {
-        title: i18n.t("stats.topAlbums", {}, "Top Albums"),
+        title: i18n.t("stats.topAlbums", {}, "Top albums"),
         items: toItems(s.top_albums),
         coverStackDataUris: statsAlbumsCoverStack,
       },
       {
-        title: i18n.t("stats.topSongs", {}, "Top Songs"),
+        title: i18n.t("stats.topSongs", {}, "Top songs"),
         items: toItems(s.top_songs),
         coverStackDataUris: statsSongsCoverStack,
       },
       {
-        title: i18n.t("stats.topGenres", {}, "Top Genres"),
+        title: i18n.t("stats.topGenres", {}, "Top genres"),
         items: toItems(s.top_genres),
         coverStackDataUris: statsGenresCoverStack,
       },

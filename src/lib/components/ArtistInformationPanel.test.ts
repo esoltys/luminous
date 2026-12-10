@@ -134,6 +134,6 @@ describe("ArtistInformationPanel", () => {
     });
 
     expect(container.querySelector("details")).toBeNull();
-    expect(screen.getByText("Artist Information")).toBeTruthy();
+    expect(screen.getByText("Artist information")).toBeTruthy();
   });
 });

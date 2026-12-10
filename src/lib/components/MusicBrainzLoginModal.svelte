@@ -56,7 +56,7 @@
 <Modal
   onClose={handleClose}
   maxWidth="max-w-md"
-  title={i18n.t("auth.modalTitle", {}, "Log In to MusicBrainz")}
+  title={i18n.t("auth.modalTitle", {}, "Log in to MusicBrainz")}
   subtitle={i18n.t(
     "auth.modalSubtitle",
     {},

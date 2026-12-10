@@ -184,7 +184,7 @@ describe("PlaylistView.svelte", () => {
     expect(queryByTitle("Rename playlist")).toBeNull();
   });
 
-  describe("Auto Continue (#1235)", () => {
+  describe("Auto continue (#1235)", () => {
     const queue: Playlist = { ...mockPlaylist, name: "Queue", is_queue: true, kind: "queue" };
     const AUTO = '{"autoContinue":true}';
 
@@ -194,29 +194,29 @@ describe("PlaylistView.svelte", () => {
 
     it("offers the toggle only on the Queue", () => {
       const { queryByRole, unmount } = render(PlaylistView);
-      expect(queryByRole("button", { name: "Auto Continue" })).toBeNull();
+      expect(queryByRole("button", { name: "Auto continue" })).toBeNull();
       unmount();
 
       playlistsStore.playlists = [queue];
       const { getByRole } = render(PlaylistView);
-      const offToggle = getByRole("button", { name: "Auto Continue" });
+      const offToggle = getByRole("button", { name: "Auto continue" });
       expect(offToggle).toHaveAttribute("aria-pressed", "false");
-      expect(offToggle).toHaveAttribute("title", "Auto Continue: Off");
+      expect(offToggle).toHaveAttribute("title", "Auto continue: Off");
     });
 
     it("reflects the backend's state and asks it to flip", async () => {
       playlistsStore.playlists = [queue];
       playerStore.autoContinue = true;
       const { getByRole } = render(PlaylistView);
-      const toggle = getByRole("button", { name: "Auto Continue" });
+      const toggle = getByRole("button", { name: "Auto continue" });
       expect(toggle).toHaveAttribute("aria-pressed", "true");
-      expect(toggle).toHaveAttribute("title", "Auto Continue: On");
+      expect(toggle).toHaveAttribute("title", "Auto continue: On");
 
       await fireEvent.click(toggle);
       expect(invoke).toHaveBeenCalledWith("set_auto_continue", { enabled: false });
     });
 
-    it("draws a divider above the songs Auto Continue added", () => {
+    it("draws a divider above the songs Auto continue added", () => {
       playlistsStore.playlists = [queue];
       playlistsStore.activePlaylistTracks = [
         mockTracks[0],
@@ -224,7 +224,7 @@ describe("PlaylistView.svelte", () => {
         { ...mockTracks[2], additional_metadata: AUTO },
       ];
       const { getAllByRole } = render(PlaylistView);
-      const dividers = getAllByRole("separator", { name: "Auto Continue" });
+      const dividers = getAllByRole("separator", { name: "Auto continue" });
       expect(dividers).toHaveLength(1);
       expect(dividers[0].nextElementSibling).toHaveTextContent("Track Two");
     });
@@ -237,7 +237,7 @@ describe("PlaylistView.svelte", () => {
       ];
       const { getByText, queryByRole } = render(PlaylistView);
       await fireEvent.click(getByText("Title").closest("button")!);
-      expect(queryByRole("separator", { name: "Auto Continue" })).toBeNull();
+      expect(queryByRole("separator", { name: "Auto continue" })).toBeNull();
     });
   });
 

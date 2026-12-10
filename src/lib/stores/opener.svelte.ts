@@ -167,7 +167,7 @@ export class OpenerStore {
         {
           multiple: true,
           directory: false,
-          title: i18n.t("topNav.openFilesTitle", {}, "Open Audio Files or Playlists"),
+          title: i18n.t("topNav.openFilesTitle", {}, "Open audio files or playlists"),
           filters: [
             {
               name: i18n.t("topNav.fileFilterSupported"),
