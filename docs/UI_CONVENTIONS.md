@@ -122,7 +122,9 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
 - **No hand-typed versions, counts or dates in the UI**: derive them from one constant or the build.
 
 - **Sentence-case labels, no tracked uppercase**: labels, headings and column headers are sentence case in
-  every locale, including the English source string ("Sample rate", not "Sample Rate"). Hierarchy comes from
+  every locale, including the English source string ("Sample rate", not "Sample Rate"). Auto-playlist,
+  mix, and population-mode suffix titles are the exception and use Title Case in English ("Daily Mix 1",
+  "On Repeat", "Deep Cuts", "Morning Mix") so they match Title Case library metadata. Hierarchy comes from
   size, weight and colour via `label-field` (form labels), `label-heading` (section and column headers) and
   `label-small` (chips, captions) in `src/app.css`, which set size and weight; add the colour at the call
   site. Never use `uppercase` or `tracking-wide*`. Codes and abbreviations that are data rather than labels

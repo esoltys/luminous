@@ -1520,9 +1520,48 @@ function isAcronymOrCode(word: string): boolean {
   return false;
 }
 
+// Auto-playlist, mix, and population-mode suffix titles use Title Case so they match
+// Title Case library metadata (genres, decades, countries, languages) when composed.
+const TITLE_CASE_PLAYLIST_KEYS = new Set([
+  "home.dailyMixName",
+  "home.onRepeatTitle",
+  "home.rewindTitle",
+  "playlists.autoFavourites",
+  "playlists.autoRecentlyAdded",
+  "playlists.autoMostPlayed",
+  "playlists.autoHistory",
+  "playlists.autoMissingMetadata",
+  "playlists.autoMissingMusicBrainz",
+  "playlists.populationModeDeepCuts",
+  "playlists.daypartMorning",
+  "playlists.daypartAfternoon",
+  "playlists.daypartEvening",
+  "playlists.daypartLateNight",
+  "playlists.bpmSlow",
+  "playlists.bpmDownTempo",
+  "playlists.bpmMidTempo",
+  "playlists.bpmUptempo",
+  "playlists.bpmHighEnergy",
+  "playlists.bpmExtreme",
+]);
+
+function findPlaylistTitleCaseViolations(input: string): string[] {
+  const cleaned = input.replace(/\{[^}]+\}/g, "");
+  const violations: string[] = [];
+  for (const token of cleaned.split(/\s+/).filter(Boolean)) {
+    for (const part of token.split("-").filter(Boolean)) {
+      if (!/^[A-Z]/.test(part)) {
+        violations.push(token);
+        break;
+      }
+    }
+  }
+  return violations;
+}
+
 /** Returns any mid-sentence Title Case words that violate sentence-case UI conventions. */
 function findTitleCaseViolations(input: string, keyPath: string): string[] {
-  if (SENTENCE_CASE_EXEMPT_KEYS.has(keyPath)) return [];
+  if (SENTENCE_CASE_EXEMPT_KEYS.has(keyPath) || TITLE_CASE_PLAYLIST_KEYS.has(keyPath)) return [];
   if (/^https?:\/\//.test(input) || /^[A-Z]:\\/.test(input) || input.startsWith("/")) return [];
 
   let text = input;
@@ -1593,8 +1632,26 @@ describe("Sentence case", () => {
 
   it("every exempt key still exists in en.ts", () => {
     const flatEn = flatten(en);
-    const stale = [...SENTENCE_CASE_EXEMPT_KEYS].filter((k) => !(k in flatEn));
+    const stale = [...SENTENCE_CASE_EXEMPT_KEYS, ...TITLE_CASE_PLAYLIST_KEYS].filter(
+      (k) => !(k in flatEn),
+    );
     expect(stale).toEqual([]);
+  });
+
+  it.each([
+    { file: "en.ts", messages: en },
+    { file: "en-GB.ts", messages: enGB },
+    { file: "en-US.ts", messages: enUS },
+  ])("$file uses Title Case for auto-playlist and mix titles (#2806)", ({ messages }) => {
+    const flat = flatten(messages);
+    const offenders: string[] = [];
+    for (const key of TITLE_CASE_PLAYLIST_KEYS) {
+      const value = flat[key];
+      if (value === undefined) continue;
+      const bad = findPlaylistTitleCaseViolations(value);
+      if (bad.length > 0) offenders.push(`${key} [${bad.join(", ")}]: ${value}`);
+    }
+    expect(offenders).toEqual([]);
   });
 });
 

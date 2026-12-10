@@ -793,7 +793,7 @@ describe("PlaylistView.svelte", () => {
         },
       ];
       const smart = render(PlaylistView);
-      expect(smart.getByRole("tab", { name: "Deep cuts" })).toBeInTheDocument();
+      expect(smart.getByRole("tab", { name: "Deep Cuts" })).toBeInTheDocument();
       await fireEvent.click(smart.getByRole("button", { name: "More actions" }));
       expect(smart.getByRole("menuitem", { name: "Edit smart playlist…" })).toBeInTheDocument();
 
@@ -814,7 +814,7 @@ describe("PlaylistView.svelte", () => {
       ];
       const modeSpy = vi.spyOn(playlistsStore, "setPlaylistPopulationMode").mockResolvedValue();
       const { getByRole } = render(PlaylistView);
-      await fireEvent.click(getByRole("tab", { name: "Deep cuts" }));
+      await fireEvent.click(getByRole("tab", { name: "Deep Cuts" }));
       expect(modeSpy).toHaveBeenCalledWith(1, "deep_cuts");
     });
 
@@ -829,7 +829,7 @@ describe("PlaylistView.svelte", () => {
         },
       ];
       const { getByRole } = render(PlaylistView);
-      expect(getByRole("heading", { level: 1 })).toHaveTextContent("My playlist Deep cuts");
+      expect(getByRole("heading", { level: 1 })).toHaveTextContent("My playlist Deep Cuts");
     });
 
     it("leaves a plain playlist's title bare", () => {

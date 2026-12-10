@@ -62,7 +62,7 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "system_auto",
     };
-    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("1980s Rock Deep cuts");
+    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("1980s Rock Deep Cuts");
 
     const playlistFavourites: Playlist = {
       id: 4,
@@ -80,7 +80,7 @@ describe("playlist utils", () => {
   });
 
   it("returns mode suffix strings correctly", () => {
-    expect(getPopulationModeSuffix("deep_cuts")).toBe("Deep cuts");
+    expect(getPopulationModeSuffix("deep_cuts")).toBe("Deep Cuts");
     expect(getPopulationModeSuffix("favourites")).toBe("Favourites");
     expect(getPopulationModeSuffix("familiar")).toBe("Essentials");
     expect(getPopulationModeSuffix("discover")).toBe("Discover");
@@ -197,7 +197,7 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "smart",
     };
-    expect(getPlaylistDisplayName(playlist)).toBe("Canadian Deep cuts");
+    expect(getPlaylistDisplayName(playlist)).toBe("Canadian Deep Cuts");
     expect(getPlaylistDisplayName({ ...playlist, population_mode: "all" })).toBe("Canadian");
   });
 
