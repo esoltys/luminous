@@ -460,3 +460,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 input[type="date"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
 }
+
+/* When dir="auto" flips an inline title or name's direction (e.g. LTR metadata
+   inside an RTL UI) so text-overflow: ellipsis clips the text's own end, keep
+   its horizontal alignment anchored to the parent container's start edge. */
+[dir="auto"].truncate:not(.text-center, .text-end, .text-left, .text-right) {
+  text-align: match-parent;
+}

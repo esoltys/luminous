@@ -604,14 +604,16 @@
         style={coverWidth > 0 ? `width: ${coverWidth}px` : undefined}
       >
         <span
-          class="text-sm font-bold text-brand-text-primary truncate w-full px-2"
+          dir="auto"
+          class="text-sm font-bold text-brand-text-primary truncate w-full px-2 text-center"
           title={playerStore.currentSongDisplayTitle}
         >
           {playerStore.currentSongDisplayTitle}
         </span>
         <div class="relative w-full flex items-center justify-center mt-0.5">
           <span
-            class="text-xs text-brand-text-secondary truncate w-full px-8"
+            dir="auto"
+            class="text-xs text-brand-text-secondary truncate w-full px-8 text-center"
             title={playerStore.currentSongDisplaySubtitle}
           >
             {playerStore.currentSongDisplaySubtitle}
@@ -653,13 +655,15 @@
         class="w-full text-center px-1 py-0.5 flex flex-col items-center justify-center flex-shrink-0 mt-auto"
       >
         <span
-          class="text-sm font-bold text-brand-text-primary truncate w-full"
+          dir="auto"
+          class="text-sm font-bold text-brand-text-primary truncate w-full text-center"
           title={playerStore.currentSongDisplayTitle}
         >
           {playerStore.currentSongDisplayTitle}
         </span>
         <span
-          class="text-xs text-brand-text-secondary truncate w-full"
+          dir="auto"
+          class="text-xs text-brand-text-secondary truncate w-full text-center"
           title={playerStore.currentSongDisplaySubtitle}
         >
           {playerStore.currentSongDisplaySubtitle}

@@ -887,6 +887,7 @@
               {:else}
                 <div class="flex items-center gap-3 group/title">
                   <h1
+                    dir="auto"
                     ondblclick={capabilities.renamable ? startRename : undefined}
                     class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary transition-colors truncate py-0.5 leading-snug {capabilities.renamable
                       ? 'hover:text-brand-accent-text'

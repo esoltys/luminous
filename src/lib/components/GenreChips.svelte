@@ -133,7 +133,7 @@
       {#if items[0].isCurated}
         <Mic class="w-3 h-3 shrink-0 opacity-70" />
       {/if}
-      <span class="truncate min-w-0">{items[0].label}</span>
+      <span dir="auto" class="truncate min-w-0">{items[0].label}</span>
       {#if items.length > 1}
         <span class="opacity-70 shrink-0 text-[0.85em]">+{items.length - 1}</span>
       {/if}
@@ -151,7 +151,7 @@
           {#if item.isCurated}
             <Mic class="w-3 h-3 shrink-0 opacity-70" />
           {/if}
-          <span class="truncate">{item.label}</span>
+          <span dir="auto" class="truncate">{item.label}</span>
         </button>
       {/each}
       {#if remainingCount > 0}

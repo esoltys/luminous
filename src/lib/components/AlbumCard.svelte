@@ -114,6 +114,7 @@
         e.stopPropagation();
         openAlbum();
       }}
+      dir="auto"
       class="relative z-10 -my-1 font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
       title={i18n.t("collection.filterByAlbum", {
         album: album.album || i18n.t("collection.unknownAlbum"),
@@ -129,6 +130,7 @@
               e.stopPropagation();
               navigationStore.viewArtist(album.artist || "");
             }}
+            dir="auto"
             class="relative z-10 -my-1 text-xs text-brand-text-secondary truncate min-w-0 font-medium"
             title={i18n.t("collection.filterByArtist", { artist: album.artist })}
           >

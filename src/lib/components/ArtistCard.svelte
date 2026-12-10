@@ -103,6 +103,7 @@
   </div>
 
   <span
+    dir="auto"
     class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
     title={i18n.t("collection.filterByArtist", {
       artist: artist.name || i18n.t("collection.unknownArtist"),

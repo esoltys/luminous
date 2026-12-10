@@ -37,10 +37,10 @@
     />
   {/snippet}
 
-  <p class="truncate text-sm font-semibold text-brand-text-primary">
+  <p dir="auto" class="truncate text-sm font-semibold text-brand-text-primary">
     {song.title || i18n.t("collection.unknownSong")}
   </p>
-  <p class="truncate text-xs text-brand-text-secondary font-medium">
+  <p dir="auto" class="truncate text-xs text-brand-text-secondary font-medium">
     {song.artist || i18n.t("collection.unknownArtist")}
   </p>
 </RowCard>

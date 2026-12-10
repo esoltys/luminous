@@ -748,3 +748,27 @@ describe("SongTable.svelte — artist link routing (#2756)", () => {
     viewArtistSpy.mockRestore();
   });
 });
+
+describe("SongTable.svelte — inline metadata bidi direction", () => {
+  beforeEach(() => {
+    collectionStore.visibleColumns.album = true;
+  });
+
+  it("sets dir='auto' on truncated title, artist, and album cells", () => {
+    const { getByText, getByRole } = renderTable([
+      {
+        key: "1",
+        song: {
+          ...baseSong,
+          title: "Always September",
+          artist: "Ashe",
+          album: "Girl of Your Dreams",
+        },
+      },
+    ]);
+
+    expect(getByText("Always September")).toHaveAttribute("dir", "auto");
+    expect(getByRole("button", { name: "Ashe" })).toHaveAttribute("dir", "auto");
+    expect(getByRole("button", { name: "Girl of Your Dreams" })).toHaveAttribute("dir", "auto");
+  });
+});
