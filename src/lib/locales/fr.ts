@@ -690,6 +690,8 @@ export const fr: DeepStringRecord<typeof en> = {
     tableHeaderLastPlayed: "Dernière lecture",
     noTracksMatchQuery: "Aucune chanson ne correspond à votre recherche :",
     resetSearchFilters: "Réinitialiser la recherche et les filtres",
+    detectedValueTooltip: "Estimé à partir de l'audio",
+    taggedValueTooltip: "Depuis les étiquettes du fichier ou modification manuelle",
   },
   settings: {
     textFilesFilter: "Texte",

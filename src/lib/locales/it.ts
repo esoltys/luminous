@@ -680,6 +680,8 @@ export const it = {
     tableHeaderLastPlayed: "Ultima riproduzione",
     noTracksMatchQuery: "Nessun brano corrisponde alla tua ricerca:",
     resetSearchFilters: "Reimposta ricerca e filtri",
+    detectedValueTooltip: "Stimato dall'audio",
+    taggedValueTooltip: "Dai tag del file o modifica manuale",
   },
   settings: {
     textFilesFilter: "Testo",

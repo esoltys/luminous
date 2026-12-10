@@ -832,6 +832,8 @@ export const ar = {
     tableHeaderLastPlayed: "آخر تشغيل",
     noTracksMatchQuery: "لا توجد أغانٍ تطابق بحثك:",
     resetSearchFilters: "إعادة تعيين البحث وعوامل التصفية",
+    detectedValueTooltip: "مقدّر من الصوت",
+    taggedValueTooltip: "من وسوم الملف أو التحرير اليدوي",
   },
   settings: {
     textFilesFilter: "نص",

@@ -678,6 +678,8 @@ export const ptBR = {
     tableHeaderLastPlayed: "Última reprodução",
     noTracksMatchQuery: "Nenhuma música corresponde à sua pesquisa:",
     resetSearchFilters: "Redefinir pesquisa e filtros",
+    detectedValueTooltip: "Estimado pelo áudio",
+    taggedValueTooltip: "Das tags do arquivo ou edição manual",
   },
   settings: {
     textFilesFilter: "Texto",

@@ -618,6 +618,8 @@ export const zhHans = {
     tableHeaderLastPlayed: "上次播放",
     noTracksMatchQuery: "没有与您的查询匹配的歌曲：",
     resetSearchFilters: "重置搜索和筛选",
+    detectedValueTooltip: "根据音频估算",
+    taggedValueTooltip: "来自文件标签或手动编辑",
   },
   settings: {
     textFilesFilter: "文本",

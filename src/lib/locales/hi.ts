@@ -666,6 +666,8 @@ export const hi = {
     tableHeaderLastPlayed: "अंतिम प्ले",
     noTracksMatchQuery: "आपकी खोज से कोई गीत मेल नहीं खाता:",
     resetSearchFilters: "खोज और फ़िल्टर रीसेट करें",
+    detectedValueTooltip: "ऑडियो से अनुमानित",
+    taggedValueTooltip: "फ़ाइल टैग या मैन्युअल संपादन से",
   },
   settings: {
     textFilesFilter: "टेक्स्ट",

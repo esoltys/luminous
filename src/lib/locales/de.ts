@@ -684,6 +684,8 @@ export const de = {
     tableHeaderLastPlayed: "Zuletzt gespielt",
     noTracksMatchQuery: "Keine Titel passen zu deiner Anfrage:",
     resetSearchFilters: "Suche und Filter zurücksetzen",
+    detectedValueTooltip: "Aus dem Audio geschätzt",
+    taggedValueTooltip: "Aus Datei-Tags oder manueller Bearbeitung",
   },
   settings: {
     textFilesFilter: "Text",

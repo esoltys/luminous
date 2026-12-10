@@ -681,6 +681,8 @@ export const es = {
     tableHeaderLastPlayed: "Última reproducción",
     noTracksMatchQuery: "Ninguna canción coincide con tu consulta:",
     resetSearchFilters: "Restablecer búsqueda y filtros",
+    detectedValueTooltip: "Estimado a partir del audio",
+    taggedValueTooltip: "De las etiquetas del archivo o edición manual",
   },
   settings: {
     textFilesFilter: "Texto",

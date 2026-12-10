@@ -948,12 +948,35 @@
       {song.grouping || "—"}
     </div>
   {:else if col.key === "bpm"}
-    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
-      {formatBpm(song.bpm) ?? "—"}
+    {@const bpmText = formatBpm(song.bpm)}
+    <div
+      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
+      title={bpmText
+        ? i18n.t(
+            song.bpm_detected ? "collection.detectedValueTooltip" : "collection.taggedValueTooltip",
+          )
+        : undefined}
+    >
+      {#if bpmText}
+        {song.bpm_detected ? `~${bpmText}` : bpmText}
+      {:else}
+        —
+      {/if}
     </div>
   {:else if col.key === "initial_key"}
-    <div class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium">
-      {song.initial_key || "—"}
+    <div
+      class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
+      title={song.initial_key
+        ? i18n.t(
+            song.key_detected ? "collection.detectedValueTooltip" : "collection.taggedValueTooltip",
+          )
+        : undefined}
+    >
+      {#if song.initial_key}
+        {song.key_detected ? `~${song.initial_key}` : song.initial_key}
+      {:else}
+        —
+      {/if}
     </div>
   {:else if col.key === "musicbrainz_id"}
     <div class="text-center {secondaryColor(song)} text-xs font-medium">

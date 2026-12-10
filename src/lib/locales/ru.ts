@@ -762,6 +762,8 @@ export const ru = {
     tableHeaderLastPlayed: "Воспроизведено",
     noTracksMatchQuery: "Нет песен, соответствующих запросу:",
     resetSearchFilters: "Сбросить поиск и фильтры",
+    detectedValueTooltip: "Определено по звуку",
+    taggedValueTooltip: "Из тегов файла или ручного редактирования",
   },
   settings: {
     textFilesFilter: "Текст",
