@@ -199,8 +199,8 @@ verify with the user, not a reason to skip telling them.
 - Use conventional commit messages: `feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`.
 - Stage all relevant files with `git add -A` before committing unless selective staging is needed.
 - Proactively search and view GitHub issues using the `gh` command tool (e.g., `gh issue list` and `gh issue view <id>`) when asked to "fix a bug" or "work on a feature".
-- As soon as you start working a tracked issue, set its Status to "In Progress" on the Project board (see [docs/ISSUE_PRIORITY.md](docs/ISSUE_PRIORITY.md) for the `gh project item-edit` command) — don't leave it sitting at "Todo" while work is underway.
-- Once a PR has merged, confirm the corresponding issues are closed and their Status is set to "Done" on the Project board.
+- As soon as you start working a tracked issue, set its Status to "In Progress" on the Project board (see [docs/ISSUE_PRIORITY.md](docs/ISSUE_PRIORITY.md) for the `gh project item-edit` command) — don't leave it sitting at "Todo" while work is underway. If the issue is a sub-issue of an epic, set the parent epic's Status to "In Progress" on the Project board as well.
+- Once a PR has merged, confirm the corresponding issues are closed and their Status is set to "Done" on the Project board. If a closed issue was the last open sub-issue of an epic, close the epic and set its Status to "Done" on the Project board as well.
 
 ### Creating Issues & Pull Requests
 
