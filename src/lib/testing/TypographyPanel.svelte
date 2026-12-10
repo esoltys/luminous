@@ -304,7 +304,7 @@
         <span class="label-heading text-brand-text-secondary">Sentence case</span>
         <p class="text-sm">
           Headings and labels use sentence case (enforced by <code>no-uppercase-label</code>).
-          Reserve
+          Auto-playlist and mix titles use Title Case. Reserve
           <code>code-caps</code> for data codes such as <code>flac</code> or <code>en-ca</code>.
         </p>
       </div>

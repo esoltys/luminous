@@ -93,7 +93,7 @@ describe("PinnedRow.svelte", () => {
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
     expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite songs")).toBeInTheDocument();
+    expect(getByText("Favourite Songs")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pinned-index]")).toHaveLength(5);
     expect(container.querySelector('[data-testid="card-section-grid"]')!.className).toContain(
       "minmax(280px,1fr)",
@@ -116,7 +116,7 @@ describe("PinnedRow.svelte", () => {
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
     expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite songs")).toBeInTheDocument();
+    expect(getByText("Favourite Songs")).toBeInTheDocument();
   });
 
   describe("drag ghost", () => {
@@ -243,7 +243,7 @@ describe("PinnedRow.svelte", () => {
     vi.spyOn(pinnedStore, "isPinned").mockReturnValue(true);
     const { getByText } = render(PinnedRow);
 
-    const autoPlEl = getByText("Favourite songs");
+    const autoPlEl = getByText("Favourite Songs");
     await fireEvent.contextMenu(autoPlEl);
 
     expect(await screen.findByText("Play playlist")).toBeInTheDocument();
@@ -274,7 +274,7 @@ describe("PinnedRow.svelte", () => {
 
     expect(getByText("OK Computer")).toBeInTheDocument();
     expect(queryByText("My Best Songs")).not.toBeInTheDocument();
-    expect(queryByText("Favourite songs")).not.toBeInTheDocument();
+    expect(queryByText("Favourite Songs")).not.toBeInTheDocument();
   });
 
   it("hides the whole row when every pin is an empty playlist", () => {

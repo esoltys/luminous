@@ -199,7 +199,7 @@
       | { type: "custom"; id: number; label: string; subtitle: string }
     > = [];
 
-    const favLabel = i18n.t("playlists.autoFavourites", {}, "Favourite songs");
+    const favLabel = i18n.t("playlists.autoFavourites", {}, "Favourite Songs");
     if (
       favLabel.toLowerCase().includes(query) ||
       "favourites".includes(query) ||
