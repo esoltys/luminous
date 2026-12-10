@@ -892,6 +892,8 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
+  "listenbrainz.integrationTitle",
+  "lastfm.integrationTitle",
   "discord.integrationTitle",
   "tagEditor.historyActorLuminous",
   "themes.dynamic-artwork",
