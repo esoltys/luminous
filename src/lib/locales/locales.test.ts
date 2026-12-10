@@ -1370,3 +1370,44 @@ describe("Device sync preview reasons", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("User guide sentence case", () => {
+  it("English user guide headings and sidebar links use sentence case (#2791)", () => {
+    const enGuide = Object.values(
+      import.meta.glob("/docs/user-guide/luminous-user-guide-EN.html", {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }),
+    )[0] as string;
+    const allowedUppercase = new Set(["UI", "BPM", "Microsoft", "Store"]);
+    const decode = (raw: string) =>
+      raw
+        .replace(/<[^>]+>/g, "")
+        .replaceAll("&amp;", "&")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const targets: string[] = [];
+    for (const m of enGuide.matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/g)) {
+      targets.push(decode(m[2]));
+    }
+    const navMatch = enGuide.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/);
+    expect(navMatch, "sidebar <nav> not found").not.toBeNull();
+    for (const m of navMatch![1].matchAll(/<a href="#[^"]+">[\s\S]*?<\/span>([\s\S]*?)<\/a>/g)) {
+      targets.push(decode(m[1]));
+    }
+
+    const violations: string[] = [];
+    for (const text of targets) {
+      const words = text.replace(/[()]/g, " ").split(/\s+/).filter(Boolean);
+      for (let i = 1; i < words.length; i++) {
+        const w = words[i];
+        if (/^[A-Z]/.test(w) && !allowedUppercase.has(w)) {
+          violations.push(`"${text}" (unexpected uppercase "${w}")`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+});
