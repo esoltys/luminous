@@ -94,4 +94,37 @@ describe("SongRating", () => {
     await fireEvent.click(btn);
     expect(onSetLoved).toHaveBeenCalledWith(0);
   });
+
+  it("hides stars when hideStars is true in stars mode", () => {
+    prefs.ratingStyle = "stars";
+    const { queryAllByRole } = render(SongRating, {
+      rating: 3,
+      onRate: vi.fn(),
+      hideStars: true,
+    });
+    expect(queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("keeps the heart toggle when hideStars is true in heart mode", () => {
+    prefs.ratingStyle = "heart";
+    const { getAllByRole } = render(SongRating, {
+      rating: 3,
+      loved: 0,
+      onRate: vi.fn(),
+      hideStars: true,
+    });
+    expect(getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("hides stars while keeping the heart toggle when hideStars is true in both mode", () => {
+    prefs.ratingStyle = "both";
+    const { getAllByRole, queryByLabelText } = render(SongRating, {
+      rating: 3,
+      loved: 0,
+      onRate: vi.fn(),
+      hideStars: true,
+    });
+    expect(getAllByRole("button")).toHaveLength(1);
+    expect(queryByLabelText("Rate 3 of 5")).toBeNull();
+  });
 });

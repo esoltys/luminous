@@ -9,6 +9,7 @@ import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import { visualizerStore } from "../stores/visualizer.svelte";
 import { DEFAULT_PRESET, listPresets, registerPreset } from "../visualizers/registry.svelte";
 import type { VisualizerPreset } from "../visualizers/types";
@@ -1066,5 +1067,34 @@ describe("PlayerBar.svelte", () => {
     expect(artistEl.tagName).toBe("SPAN");
     expect(albumEl).toHaveClass("py-1");
     expect(artistEl).toHaveClass("py-1");
+  });
+
+  it("hides star ratings when width collapses the left-side navigation (< 1024px) (#2808)", () => {
+    const previousStyle = prefs.ratingStyle;
+    try {
+      playerStore.currentSong = mockSong;
+      prefs.ratingStyle = "stars";
+
+      windowLayoutStore.viewportWidth = 1024;
+      expect(windowLayoutStore.isSidebarAutoCollapsed).toBe(false);
+      const { queryByLabelText, unmount } = render(PlayerBar);
+      expect(queryByLabelText("Rate 3 of 5")).toBeInTheDocument();
+      unmount();
+
+      windowLayoutStore.viewportWidth = 1023;
+      expect(windowLayoutStore.isSidebarAutoCollapsed).toBe(true);
+      const { queryByLabelText: queryStarsNarrow, unmount: unmountNarrow } = render(PlayerBar);
+      expect(queryStarsNarrow("Rate 3 of 5")).toBeNull();
+      unmountNarrow();
+
+      // In "both" mode, stars hide below 1024px while the compact heart toggle stays
+      prefs.ratingStyle = "both";
+      const { queryByLabelText: queryBothStars, getByLabelText: getHeartToggle } =
+        render(PlayerBar);
+      expect(queryBothStars("Rate 3 of 5")).toBeNull();
+      expect(getHeartToggle(/favourites/i)).toBeInTheDocument();
+    } finally {
+      prefs.ratingStyle = previousStyle;
+    }
   });
 });
