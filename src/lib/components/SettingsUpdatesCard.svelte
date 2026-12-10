@@ -425,7 +425,7 @@
               class="shrink-0"
             >
               <RefreshCw class="w-4 h-4" />
-              {i18n.t("settings.updateRestartBtn", {}, "Restart to Update")}
+              {i18n.t("settings.updateRestartBtn", {}, "Restart to update")}
             </Button>
           {:else if updaterStore.installStatus === "downloading"}
             <Button disabled variant="primary" size="sm" class="shrink-0">

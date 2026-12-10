@@ -899,7 +899,7 @@
   >
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={() => {
         handleAddAlbumToQueue();
         overflowMenuPos = null;
@@ -918,7 +918,7 @@
     />
     <ContextMenuItem
       icon={RefreshCw}
-      label={i18n.t("albumDetail.refresh", {}, "Refresh Album")}
+      label={i18n.t("albumDetail.refresh", {}, "Refresh album")}
       title={i18n.t("albumDetail.refreshTooltip")}
       onclick={() => {
         handleRefreshAlbum();
@@ -929,7 +929,7 @@
     {#if prefs.onlineEnabled}
       <ContextMenuItem
         icon={RetrieveDetails}
-        label={i18n.t("albumDetail.retrieveAlbumDetails", {}, "Retrieve Album Details")}
+        label={i18n.t("albumDetail.retrieveAlbumDetails", {}, "Retrieve album details")}
         title={hasReleaseGroupMbid
           ? i18n.t(
               "albumDetail.retrieveAlbumDetailsTooltip",
@@ -989,7 +989,7 @@
     {#if localLosslessSongs.length > 0}
       <ContextMenuItem
         icon={ShieldCheck}
-        label={i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+        label={i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
         onclick={() => {
           handleVerifyAlbum();
           overflowMenuPos = null;

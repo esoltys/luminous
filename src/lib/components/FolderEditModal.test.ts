@@ -38,7 +38,7 @@ describe("FolderEditModal.svelte", () => {
     const onClose = vi.fn();
     render(FolderEditModal, { directory, onClose });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(update).toHaveBeenCalledWith(7, { nickname: null, icon: "folder", color: null });
@@ -50,7 +50,7 @@ describe("FolderEditModal.svelte", () => {
     const onClose = vi.fn();
     render(FolderEditModal, { directory, onClose });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(toastStore.messages.map((m) => [m.text, m.variant])).toContainEqual([
@@ -59,14 +59,14 @@ describe("FolderEditModal.svelte", () => {
       ]),
     );
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
   it("re-links the folder from Change Location and closes once it moved (#1403)", async () => {
     const relocate = vi.spyOn(collectionStore, "relocateDirectoryDialog").mockResolvedValue(true);
     const onClose = vi.fn();
     render(FolderEditModal, { directory, onClose });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Change Location…" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Change location…" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(relocate).toHaveBeenCalledWith("Z:\\Music Library");
@@ -77,10 +77,10 @@ describe("FolderEditModal.svelte", () => {
     const onClose = vi.fn();
     render(FolderEditModal, { directory, onClose });
 
-    await fireEvent.click(screen.getByRole("button", { name: "Change Location…" }));
+    await fireEvent.click(screen.getByRole("button", { name: "Change location…" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Change Location…" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Change location…" })).toBeEnabled(),
     );
     expect(onClose).not.toHaveBeenCalled();
   });

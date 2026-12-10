@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/svelte";
 import CreateArtistTagGroupDialog from "./CreateArtistTagGroupDialog.svelte";
 
 describe("CreateArtistTagGroupDialog", () => {
-  it("renders Create tag group when no initial tags provided", () => {
+  it("renders Create Tag Group when no initial tags provided", () => {
     render(CreateArtistTagGroupDialog, {
       props: {
         onConfirm: vi.fn(),
@@ -12,10 +12,10 @@ describe("CreateArtistTagGroupDialog", () => {
     });
 
     expect(screen.getByText("Create tag group")).toBeTruthy();
-    expect(screen.getByPlaceholderText("e.g. Award-Winning")).toBeTruthy();
+    expect(screen.getByPlaceholderText("e.g. award-winning")).toBeTruthy();
   });
 
-  it("renders Group selected tags when initial tags provided", () => {
+  it("renders Group Selected Tags when initial tags provided", () => {
     render(CreateArtistTagGroupDialog, {
       props: {
         initialTags: ["Juno Award", "Grammy Award"],
@@ -27,7 +27,7 @@ describe("CreateArtistTagGroupDialog", () => {
     expect(screen.getByText("Group selected tags")).toBeTruthy();
     expect(screen.getByText("Juno Award")).toBeTruthy();
     expect(screen.getByText("Grammy Award")).toBeTruthy();
-    expect(screen.getByText("Group Selected")).toBeTruthy();
+    expect(screen.getByText("Group selected")).toBeTruthy();
   });
 
   it("calls onConfirm with trimmed group name on submit", async () => {
@@ -40,10 +40,10 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    const input = screen.getByPlaceholderText("e.g. Award-Winning");
+    const input = screen.getByPlaceholderText("e.g. award-winning");
     await fireEvent.input(input, { target: { value: "Award-Winning" } });
 
-    const submitBtn = screen.getByText("Group Selected");
+    const submitBtn = screen.getByText("Group selected");
     await fireEvent.click(submitBtn);
 
     expect(onConfirm).toHaveBeenCalledWith("Award-Winning");

@@ -139,7 +139,7 @@ describe("HomeRowList.svelte", () => {
 
     expect(getByText("Road Trip")).toBeInTheDocument();
     expect(getByText("Playlist")).toBeInTheDocument();
-    expect(getByText("Custom Playlist")).toBeInTheDocument();
+    expect(getByText("Custom playlist")).toBeInTheDocument();
     expect(getByText("5 songs")).toBeInTheDocument();
   });
 
@@ -196,8 +196,8 @@ describe("HomeRowList.svelte", () => {
 
     await fireEvent.contextMenu(getByText("Full Moon Fever"));
 
-    expect(await screen.findByText("Play Album")).toBeInTheDocument();
-    expect(await screen.findByText("Go to Artist")).toBeInTheDocument();
+    expect(await screen.findByText("Play album")).toBeInTheDocument();
+    expect(await screen.findByText("Go to artist")).toBeInTheDocument();
   });
 
   it("opens SongContextMenu on right-click on a song row", async () => {
@@ -206,6 +206,6 @@ describe("HomeRowList.svelte", () => {
 
     await fireEvent.contextMenu(getByText("Wildflowers"));
 
-    expect(await screen.findByText("Play Song")).toBeInTheDocument();
+    expect(await screen.findByText("Play song")).toBeInTheDocument();
   });
 });

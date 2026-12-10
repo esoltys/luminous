@@ -63,7 +63,7 @@ describe("TagCleanupDialog.svelte", () => {
 
     await waitFor(() => expect(getByText("LAME 3.99r")).toBeInTheDocument());
     await fireEvent.click(getAllByRole("checkbox")[1]);
-    await fireEvent.click(getByText("Remove Selected"));
+    await fireEvent.click(getByText("Remove selected"));
 
     expect(onClose).toHaveBeenCalled();
     await waitFor(() =>
@@ -82,7 +82,7 @@ describe("TagCleanupDialog.svelte", () => {
 
     await waitFor(() => expect(getByText("LAME 3.99r")).toBeInTheDocument());
     for (const box of getAllByRole("checkbox")) await fireEvent.click(box);
-    expect(getByText("Remove Selected").closest("button")).toBeDisabled();
+    expect(getByText("Remove selected").closest("button")).toBeDisabled();
   });
 
   it("groups identical values across tracks and removes them from every track", async () => {
@@ -113,7 +113,7 @@ describe("TagCleanupDialog.svelte", () => {
     expect(queryByText("Artist – Song 1")).not.toBeInTheDocument();
 
     await fireEvent.click(getAllByRole("checkbox")[1]);
-    await fireEvent.click(getByText("Remove Selected"));
+    await fireEvent.click(getByText("Remove selected"));
     expect(onClose).toHaveBeenCalled();
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("apply_tag_cleanup", {
@@ -159,7 +159,7 @@ describe("TagCleanupDialog.svelte", () => {
     expect(getByText(/Scan your library in the background/)).toBeInTheDocument();
     expect(invoke).not.toHaveBeenCalled();
 
-    await fireEvent.click(getByText("Check Tags"));
+    await fireEvent.click(getByText("Check tags"));
     expect(tagCleanupStore.reviewOpen).toBe(false);
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("preview_tag_cleanup", { songIds: [] }),
@@ -176,7 +176,7 @@ describe("TagCleanupDialog.svelte", () => {
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("preview_tag_cleanup", { songIds: [] }),
     );
-    await fireEvent.click(getByText("Run in Background"));
+    await fireEvent.click(getByText("Run in background"));
     expect(onClose).toHaveBeenCalled();
     await fireEvent.click(getByText("Cancel"));
     expect(invoke).toHaveBeenLastCalledWith("cancel_tag_cleanup");
@@ -187,6 +187,6 @@ describe("TagCleanupDialog.svelte", () => {
     const { getByText, queryByText } = render(TagCleanupDialog, { songIds: [7], onClose: vi.fn() });
 
     await waitFor(() => expect(getByText("No tag clutter found.")).toBeInTheDocument());
-    expect(queryByText("Remove Selected")).not.toBeInTheDocument();
+    expect(queryByText("Remove selected")).not.toBeInTheDocument();
   });
 });

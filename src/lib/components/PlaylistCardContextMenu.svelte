@@ -71,7 +71,7 @@
     <ContextMenuItem
       icon={Play}
       accent
-      label={i18n.t("playlists.contextMenuPlayPlaylist", {}, "Play Playlist")}
+      label={i18n.t("playlists.contextMenuPlayPlaylist", {}, "Play playlist")}
       onclick={async () => {
         if (onPlay) {
           onPlay();
@@ -84,7 +84,7 @@
 
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={async () => {
         if (onAddToQueue) {
           onAddToQueue();

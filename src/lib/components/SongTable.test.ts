@@ -375,10 +375,10 @@ describe("SongTable.svelte — windowing (#1898)", () => {
   it("draws a divider row together with its divider", () => {
     const rows: SongTableRow[] = [
       { key: "0", song: song(0) },
-      { key: "1", song: song(1), dividerBefore: "Auto Continue" },
+      { key: "1", song: song(1), dividerBefore: "Auto continue" },
     ];
     const { getByRole } = renderInScroller(rows);
-    expect(getByRole("separator", { name: "Auto Continue" })).toBeInTheDocument();
+    expect(getByRole("separator", { name: "Auto continue" })).toBeInTheDocument();
   });
 
   it("scrollToKey scrolls to a row that is not drawn yet", async () => {
@@ -574,7 +574,7 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     const { getByText, container } = renderTable([{ key: "42", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    const icon = container.querySelector('span[title="Authentic Lossless"] svg');
+    const icon = container.querySelector('span[title="Authentic lossless"] svg');
     expect(icon).not.toBeNull();
   });
 
@@ -591,8 +591,8 @@ describe("SongTable.svelte — Format column and verification icon", () => {
     const { getByText, getByRole, container } = renderTable([{ key: "42", song: flacSong }]);
 
     expect(getByText("FLAC")).toBeInTheDocument();
-    expect(container.querySelector('span[title="Authentic Lossless"]')).toBeNull();
-    expect(getByRole("img", { name: "Suspected Lossy" })).toBeInTheDocument();
+    expect(container.querySelector('span[title="Authentic lossless"]')).toBeNull();
+    expect(getByRole("img", { name: "Suspected lossy" })).toBeInTheDocument();
   });
 
   it("omits ShieldCheck icon for unverified FLAC songs", () => {

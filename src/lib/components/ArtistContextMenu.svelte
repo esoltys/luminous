@@ -95,7 +95,7 @@
     <ContextMenuItem
       icon={Play}
       accent
-      label={i18n.t("playlists.contextMenuPlayArtist", {}, "Play Artist")}
+      label={i18n.t("playlists.contextMenuPlayArtist", {}, "Play artist")}
       onclick={async () => {
         if (onPlay) {
           onPlay();
@@ -108,7 +108,7 @@
 
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={async () => {
         if (onAddToQueue) {
           onAddToQueue();
@@ -121,7 +121,7 @@
 
     <ContextMenuItem
       icon={Radio}
-      label={i18n.t("playlists.contextMenuStartArtistRadio", {}, "Start Artist Radio")}
+      label={i18n.t("playlists.contextMenuStartArtistRadio", {}, "Start artist radio")}
       onclick={async () => {
         await startArtistRadio(artistName);
         onClose();

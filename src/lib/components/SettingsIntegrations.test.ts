@@ -74,7 +74,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = null;
   });
 
-  it("renders all integration cards: Online services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
+  it("renders all integration cards: Online Services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
     const { findByText, findByRole } = render(SettingsIntegrations);
 
     expect(await findByText("Online services")).toBeInTheDocument();
@@ -93,9 +93,9 @@ describe("SettingsIntegrations.svelte", () => {
     expect(await findByText("Offline")).toBeInTheDocument();
     expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
     expect(queryByText("ListenBrainz scrobbler")).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "Last.fm Scrobbler" })).not.toBeInTheDocument();
+    expect(queryByRole("heading", { name: "Last.fm scrobbler" })).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "Discord Rich Presence" })).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "fanart.tv Integration" })).not.toBeInTheDocument();
+    expect(queryByRole("heading", { name: "fanart.tv integration" })).not.toBeInTheDocument();
   });
 
   it("persists the master toggle through set_online_enabled", async () => {
@@ -220,7 +220,7 @@ describe("SettingsIntegrations.svelte", () => {
     const { findByText, getByRole } = render(SettingsIntegrations);
     expect(await findByText("Using your personal API key")).toBeInTheDocument();
 
-    const revertBtn = getByRole("button", { name: "Revert to Default" });
+    const revertBtn = getByRole("button", { name: "Revert to default" });
     expect(revertBtn).toBeInTheDocument();
 
     await fireEvent.click(revertBtn);
@@ -264,7 +264,7 @@ describe("SettingsIntegrations.svelte", () => {
     await tick();
     expect(scrobblerStore.enabled).toBe(true);
     expect(await findByText("Synchronize song ratings")).toBeInTheDocument();
-    expect(queryByLabelText("Send Now Playing status")).not.toBeInTheDocument();
+    expect(queryByLabelText("Send now playing status")).not.toBeInTheDocument();
     expect(queryByLabelText("Pause all scrobbling")).not.toBeInTheDocument();
   });
 
@@ -305,7 +305,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = "temp-token";
     await tick();
     expect(await findByText("Waiting for authorization in browser")).toBeInTheDocument();
-    expect(getByRole("button", { name: "Finish Login" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Finish login" })).toBeInTheDocument();
 
     // Connected state
     scrobblerStore.lastfmPendingToken = null;

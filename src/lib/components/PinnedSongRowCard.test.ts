@@ -37,8 +37,8 @@ describe("PinnedSongRowCard", () => {
       song: { ...song, title: undefined, artist: undefined } as unknown as Song,
     });
 
-    expect(getByText("Unknown Song")).toBeInTheDocument();
-    expect(getByText("Unknown Artist")).toBeInTheDocument();
+    expect(getByText("Unknown song")).toBeInTheDocument();
+    expect(getByText("Unknown artist")).toBeInTheDocument();
   });
 
   it("opens on click and forwards the context menu", async () => {

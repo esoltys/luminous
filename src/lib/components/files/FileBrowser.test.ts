@@ -460,20 +460,20 @@ describe("FileBrowser.svelte", () => {
       },
     });
 
-    await findByText("Unknown Album");
+    await findByText("Unknown album");
     await waitFor(() =>
       expect(getAllByRole("listbox").map((c) => c.getAttribute("aria-label"))).toEqual([
         "Folders",
-        "Unknown Artist",
+        "Unknown artist",
       ]),
     );
-    expect(getByText("Unknown Artist").closest("[role=option]")).toHaveAttribute(
+    expect(getByText("Unknown artist").closest("[role=option]")).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(getByText("AC/DC")).toBeInTheDocument();
 
-    await fireEvent.click(getByText("Unknown Album"));
+    await fireEvent.click(getByText("Unknown album"));
     expect(onnavigate).toHaveBeenCalledWith(["", ""]);
   });
 

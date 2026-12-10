@@ -363,7 +363,7 @@
     tasksStore.startTask({
       id: taskId,
       label: i18n.t("artistDetail.retrievingDetails", {}, "Retrieving artist details..."),
-      taskName: i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve Artist Details"),
+      taskName: i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve artist details"),
       total: 1,
     });
     try {
@@ -395,7 +395,7 @@
     tasksStore.startTask({
       id: taskId,
       label: i18n.t("artistDetail.retrievingImage", {}, "Retrieving artist image..."),
-      taskName: i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve Artist Image"),
+      taskName: i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve artist image"),
       total: 1,
     });
     try {
@@ -866,7 +866,7 @@
           <div class="flex flex-wrap items-center gap-2">
             {#each freshReleases.slice(0, 3) as release (release.release_group_mbid)}
               <ActionPill
-                badge={i18n.t("artistDetail.newReleaseBadge", {}, "New Release")}
+                badge={i18n.t("artistDetail.newReleaseBadge", {}, "New release")}
                 label={release.release_name}
                 meta={release.release_date
                   ? formatArtistDate(release.release_date, i18n.currentLocale, "short")
@@ -1143,7 +1143,7 @@
   >
     <ContextMenuItem
       icon={Radio}
-      label={i18n.t("artistDetail.startArtistRadio", {}, "Start Artist Radio")}
+      label={i18n.t("artistDetail.startArtistRadio", {}, "Start artist radio")}
       onclick={() => {
         handleStartArtistRadio();
         overflowMenuPos = null;
@@ -1152,7 +1152,7 @@
     />
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={() => {
         addArtistToQueue(artistName);
         overflowMenuPos = null;
@@ -1170,7 +1170,7 @@
     />
     <ContextMenuItem
       icon={RefreshCw}
-      label={i18n.t("artistDetail.refresh", {}, "Refresh Artist")}
+      label={i18n.t("artistDetail.refresh", {}, "Refresh artist")}
       title={i18n.t("artistDetail.refreshTooltip")}
       onclick={() => {
         handleRescanArtist();
@@ -1181,7 +1181,7 @@
     {#if prefs.onlineEnabled}
       <ContextMenuItem
         icon={RetrieveDetails}
-        label={i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve Artist Details")}
+        label={i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve artist details")}
         title={hasMusicbrainzArtistId
           ? i18n.t(
               "artistDetail.retrieveArtistDetailsTooltip",
@@ -1201,7 +1201,7 @@
       />
       <ContextMenuItem
         icon={RetrieveImage}
-        label={i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve Artist Image")}
+        label={i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve artist image")}
         title={hasMusicbrainzArtistId
           ? i18n.t(
               "artistDetail.retrieveArtistImageTooltip",

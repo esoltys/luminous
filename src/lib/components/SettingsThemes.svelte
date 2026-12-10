@@ -233,7 +233,7 @@
                 options={colorSchemeOptions}
                 value={themeStore.colorSchemeMode}
                 onchange={(mode) => themeStore.setColorSchemeMode(mode)}
-                ariaLabel={i18n.t("settings.selectColorScheme", {}, "Select Theme")}
+                ariaLabel={i18n.t("settings.selectColorScheme", {}, "Select theme")}
                 class="w-full z-10"
               />
             {/if}

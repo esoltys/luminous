@@ -63,18 +63,18 @@ describe("SettingsGeneral.svelte", () => {
         "Detect tempo and key",
         "Language",
         "Country",
-        "Moment Mix",
-        "Discover Artists",
+        "Moment mix",
+        "Discover artists",
       ]);
       expect(getByRole("switch", { name: "Genre" })).toBeChecked();
       expect(getByRole("switch", { name: "Detect tempo and key" })).not.toBeChecked();
-      expect(getByRole("switch", { name: "Discover Artists" })).toBeChecked();
+      expect(getByRole("switch", { name: "Discover artists" })).toBeChecked();
     });
 
     it("persists the Discover Artists toggle (#2297)", async () => {
       prefs.discoverEnabled = true;
       const { getByRole } = render(SettingsGeneral);
-      await fireEvent.click(getByRole("switch", { name: "Discover Artists" }));
+      await fireEvent.click(getByRole("switch", { name: "Discover artists" }));
 
       expect(prefs.discoverEnabled).toBe(false);
       expect(invoke).toHaveBeenCalledWith(

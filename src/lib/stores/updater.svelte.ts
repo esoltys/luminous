@@ -307,7 +307,7 @@ class UpdaterStore {
         undefined,
         undefined,
         {
-          label: i18n.t("settings.updateRestartBtn", {}, "Restart to Update"),
+          label: i18n.t("settings.updateRestartBtn", {}, "Restart to update"),
           onClick: () => this.restartNow(),
           icon: "refresh",
         },

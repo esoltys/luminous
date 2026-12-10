@@ -32,16 +32,16 @@
   } | null>(null);
 
   const RANGES: { value: StatsRange; label: () => string }[] = [
-    { value: "7d", label: () => i18n.t("stats.range7d", {}, "Past 7 Days") },
-    { value: "28d", label: () => i18n.t("stats.range28d", {}, "Past 28 Days") },
-    { value: "1y", label: () => i18n.t("stats.range1y", {}, "Past Year") },
+    { value: "7d", label: () => i18n.t("stats.range7d", {}, "Past 7 days") },
+    { value: "28d", label: () => i18n.t("stats.range28d", {}, "Past 28 days") },
+    { value: "1y", label: () => i18n.t("stats.range1y", {}, "Past year") },
   ];
 
   const CLOCK_BUCKETS: { key: DaypartBucket; label: () => string }[] = [
     { key: "morning", label: () => i18n.t("stats.clockMorning", {}, "Morning") },
     { key: "afternoon", label: () => i18n.t("stats.clockAfternoon", {}, "Afternoon") },
     { key: "evening", label: () => i18n.t("stats.clockEvening", {}, "Evening") },
-    { key: "latenight", label: () => i18n.t("stats.clockLateNight", {}, "Late Night") },
+    { key: "latenight", label: () => i18n.t("stats.clockLateNight", {}, "Late night") },
   ];
 
   let rangeOptions = $derived(RANGES.map((r) => ({ value: r.value, label: r.label() })));

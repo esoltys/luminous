@@ -62,7 +62,7 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "system_auto",
     };
-    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("1980s Rock Deep Cuts");
+    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("1980s Rock Deep cuts");
 
     const playlistFavourites: Playlist = {
       id: 4,
@@ -80,7 +80,7 @@ describe("playlist utils", () => {
   });
 
   it("returns mode suffix strings correctly", () => {
-    expect(getPopulationModeSuffix("deep_cuts")).toBe("Deep Cuts");
+    expect(getPopulationModeSuffix("deep_cuts")).toBe("Deep cuts");
     expect(getPopulationModeSuffix("favourites")).toBe("Favourites");
     expect(getPopulationModeSuffix("familiar")).toBe("Essentials");
     expect(getPopulationModeSuffix("discover")).toBe("Discover");
@@ -197,14 +197,14 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "smart",
     };
-    expect(getPlaylistDisplayName(playlist)).toBe("Canadian Deep Cuts");
+    expect(getPlaylistDisplayName(playlist)).toBe("Canadian Deep cuts");
     expect(getPlaylistDisplayName({ ...playlist, population_mode: "all" })).toBe("Canadian");
   });
 
   it("never appends a population-mode suffix to the Missing Metadata auto-playlist (#367)", () => {
     const playlist: Playlist = {
       id: 11,
-      name: "Missing Metadata",
+      name: "Missing metadata",
       dynamic_spec: "missingmeta",
       population_mode: "favourites",
       created: 100,
@@ -214,7 +214,7 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "system_auto",
     };
-    expect(getPlaylistDisplayName(playlist)).toBe("Missing Metadata");
+    expect(getPlaylistDisplayName(playlist)).toBe("Missing metadata");
   });
 
   it("resolves language code to localized display name", () => {
@@ -278,10 +278,10 @@ describe("Moment Mix label", () => {
   it("localizes the bucket name from dynamic_spec, not the stored English name", async () => {
     await i18n.setLocale("it");
     try {
-      expect(getDaypartMixLabel("daypart:afternoon:2026-10-05:Deep Cuts", "Afternoon Mix")).toBe(
+      expect(getDaypartMixLabel("daypart:afternoon:2026-10-05:Deep Cuts", "Afternoon mix")).toBe(
         "Mix del pomeriggio",
       );
-      expect(getDaypartMixLabel("daypart:latenight:2026-10-05:", "Late Night Mix")).toBe(
+      expect(getDaypartMixLabel("daypart:latenight:2026-10-05:", "Late night mix")).toBe(
         "Mix della notte",
       );
     } finally {
@@ -382,7 +382,7 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistKindAndSubtitle", () => {
       autoPlaylistRefFromPlaylist(makePlaylist("Mine", "country:ca", true, "smart")),
     ).toBeNull();
     expect(
-      autoPlaylistRefFromPlaylist(makePlaylist("Missing Metadata", "missingmeta")),
+      autoPlaylistRefFromPlaylist(makePlaylist("Missing metadata", "missingmeta")),
     ).toMatchObject({
       kind: "missing_metadata",
     });
@@ -391,7 +391,7 @@ describe("autoPlaylistRefFromPlaylist & getPlaylistKindAndSubtitle", () => {
     });
     expect(
       autoPlaylistRefFromPlaylist(
-        makePlaylist("Afternoon Mix", "daypart:afternoon:2026-11-15:Rock"),
+        makePlaylist("Afternoon mix", "daypart:afternoon:2026-11-15:Rock"),
       ),
     ).toMatchObject({
       kind: "daypart",

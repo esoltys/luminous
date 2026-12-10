@@ -16,10 +16,10 @@ function result(overrides: Partial<SongProvenance>): SongProvenance {
 describe("describeProvenance", () => {
   it("adds the cutoff to authentic and suspected-lossy labels", () => {
     expect(describeProvenance(result({ cutoff_hz: 21_000, effective_bit_depth: 16 })).label).toBe(
-      "Authentic Lossless (\u2068~21.0\u00a0kHz\u2069)",
+      "Authentic lossless (\u2068~21.0\u00a0kHz\u2069)",
     );
     const lossy = describeProvenance(result({ verdict: "suspected_lossy", cutoff_hz: 16_000 }));
-    expect(lossy.label).toBe("Suspected Lossy (\u2068~16.0\u00a0kHz\u2069)");
+    expect(lossy.label).toBe("Suspected lossy (\u2068~16.0\u00a0kHz\u2069)");
     expect(lossy.suspect).toBe(true);
     expect(lossy.detail).toContain("lossy file");
   });
@@ -47,7 +47,7 @@ describe("describeProvenance", () => {
           effective_sample_rate: 44_100,
         }),
       ),
-    ).toMatchObject({ label: "Suspected Upsample", suspect: true });
+    ).toMatchObject({ label: "Suspected upsample", suspect: true });
   });
 
   it("leaves the detail empty when the numbers it needs are missing", () => {
@@ -62,6 +62,6 @@ describe("verdict helpers", () => {
     expect(isSuspectVerdict("padded_bit_depth")).toBe(true);
     expect(isSuspectVerdict("authentic_hires")).toBe(false);
     // A verdict the backend adds before the frontend knows it.
-    expect(provenanceVerdictLabel("something_new" as ProvenanceVerdict)).toBe("Authentic Lossless");
+    expect(provenanceVerdictLabel("something_new" as ProvenanceVerdict)).toBe("Authentic lossless");
   });
 });

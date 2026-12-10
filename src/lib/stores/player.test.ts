@@ -287,7 +287,7 @@ describe("PlayerStore", () => {
       // Replaced, not stacked, and never auto-dismissed.
       expect(toasts).toHaveLength(1);
       expect(toasts[0].text).toBe(
-        "Couldn't start Exclusive Mode (WASAPI): another app is using the device. Playing through shared audio for now.",
+        "Couldn't start Exclusive mode (WASAPI): another app is using the device. Playing through shared audio for now.",
       );
       await vi.advanceTimersByTimeAsync(60_000);
       expect(toastStore.messages).toContainEqual(expect.objectContaining({ id: toasts[0].id }));
@@ -334,7 +334,7 @@ describe("PlayerStore", () => {
       expect(fallbackToasts()).toHaveLength(0);
       expect(restoredToasts()).toHaveLength(1);
       expect(restoredToasts()[0].text).toBe(
-        "Direct Hardware (ALSA) is back. Check your volume, then press Play to resume.",
+        "Direct hardware (ALSA) is back. Check your volume, then press play to resume.",
       );
 
       // Later pipeline changes (a rate switch) don't announce it again.
@@ -791,7 +791,7 @@ describe("PlayerStore (mocked listeners)", () => {
         },
       });
       await vi.advanceTimersByTimeAsync(500);
-      expect(showSpy).toHaveBeenLastCalledWith('"Custom Stream" — Station offline.', "error");
+      expect(showSpy).toHaveBeenLastCalledWith('"Custom Stream" — station offline.', "error");
 
       errorCallback?.({
         payload: {

@@ -27,9 +27,9 @@ describe("AutoPlaylistContextMenu.svelte", () => {
     });
 
     expect(getByText("Favourites")).toBeInTheDocument();
-    expect(getByText("Play Playlist")).toBeInTheDocument();
-    expect(getByText("Add to Queue")).toBeInTheDocument();
-    expect(getByText("Pin to Home")).toBeInTheDocument();
+    expect(getByText("Play playlist")).toBeInTheDocument();
+    expect(getByText("Add to queue")).toBeInTheDocument();
+    expect(getByText("Pin to home")).toBeInTheDocument();
   });
 
   it("calls onPlay and onClose when Play Playlist is clicked", async () => {
@@ -46,7 +46,7 @@ describe("AutoPlaylistContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Play Playlist"));
+    await fireEvent.click(getByText("Play playlist"));
     expect(onPlay).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -65,7 +65,7 @@ describe("AutoPlaylistContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Add to Queue"));
+    await fireEvent.click(getByText("Add to queue"));
     expect(onAddToQueue).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -85,7 +85,7 @@ describe("AutoPlaylistContextMenu.svelte", () => {
       },
     });
 
-    const unpinBtn = getByText("Unpin from Home");
+    const unpinBtn = getByText("Unpin from home");
     expect(unpinBtn).toBeInTheDocument();
 
     await fireEvent.click(unpinBtn);

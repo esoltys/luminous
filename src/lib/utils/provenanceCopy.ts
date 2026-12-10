@@ -52,7 +52,7 @@ export function describeProvenanceCode(issueCode: string): ProvenanceGroupCopy {
   switch (issueCode) {
     case "suspected_lossy":
       return {
-        label: i18n.t("playerBar.provenanceSuspectedLossy", {}, "Suspected Lossy"),
+        label: i18n.t("playerBar.provenanceSuspectedLossy", {}, "Suspected lossy"),
         description: i18n.t(
           "playerBar.provenanceDetailSuspectedLossy",
           {},
@@ -61,7 +61,7 @@ export function describeProvenanceCode(issueCode: string): ProvenanceGroupCopy {
       };
     case "suspected_upsampled":
       return {
-        label: i18n.t("playerBar.provenanceSuspectedUpsampled", {}, "Suspected Upsample"),
+        label: i18n.t("playerBar.provenanceSuspectedUpsampled", {}, "Suspected upsample"),
         description: i18n.t(
           "curation.provenanceGroupUpsampledDesc",
           {},
@@ -70,7 +70,7 @@ export function describeProvenanceCode(issueCode: string): ProvenanceGroupCopy {
       };
     case "padded_bit_depth":
       return {
-        label: i18n.t("playerBar.provenancePaddedBitDepth", {}, "Padded Bit Depth"),
+        label: i18n.t("playerBar.provenancePaddedBitDepth", {}, "Padded bit depth"),
         description: i18n.t(
           "curation.provenanceGroupPaddedDesc",
           {},

@@ -7,9 +7,9 @@ describe("CommunityRating.svelte", () => {
   it("shows the label, stars and count as plain text, never a link", () => {
     const { getByText } = render(CommunityRating, { props: { rating: 4.5, count: 12 } });
 
-    expect(getByText("Community Rating")).toBeInTheDocument();
+    expect(getByText("Community rating")).toBeInTheDocument();
     expect(getByText("(12)")).toBeInTheDocument();
-    expect(getByText("Community Rating").closest("button, a")).toBeNull();
+    expect(getByText("Community rating").closest("button, a")).toBeNull();
   });
 
   it("omits count when count is null, undefined, or 0", () => {
@@ -17,7 +17,7 @@ describe("CommunityRating.svelte", () => {
       props: { rating: 3.0, count: 0 },
     });
 
-    expect(getByText("Community Rating")).toBeInTheDocument();
+    expect(getByText("Community rating")).toBeInTheDocument();
     expect(queryByText(/\(\d+\)/)).toBeNull();
   });
 });

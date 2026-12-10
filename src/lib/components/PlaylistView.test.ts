@@ -30,7 +30,7 @@ async function openSizeLimit(getByRole: (role: string, opts?: object) => HTMLEle
 describe("PlaylistView.svelte", () => {
   const mockPlaylist: Playlist = {
     id: 1,
-    name: "My Playlist",
+    name: "My playlist",
     track_count: 3,
     created: 1700000000,
     updated: 1700000000,
@@ -159,7 +159,7 @@ describe("PlaylistView.svelte", () => {
 
   it("renders playlist tracks", () => {
     const { getByText } = render(PlaylistView);
-    expect(getByText("My Playlist")).toBeInTheDocument();
+    expect(getByText("My playlist")).toBeInTheDocument();
     expect(getByText("Track One")).toBeInTheDocument();
     expect(getByText("Track Two")).toBeInTheDocument();
     expect(getByText("Track Three")).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe("PlaylistView.svelte", () => {
     const scroller = getByTestId("playlist-song-scroll");
     expect(scroller).toContainElement(getByText("Track One"));
     expect(scroller).not.toContainElement(getByTestId("playlist-header"));
-    expect(getByTestId("playlist-header")).toContainElement(getByText("My Playlist"));
+    expect(getByTestId("playlist-header")).toContainElement(getByText("My playlist"));
   });
 
   it("offers a rename affordance for a regular playlist", () => {
@@ -616,7 +616,7 @@ describe("PlaylistView.svelte", () => {
 
     expect(getByText("3 selected")).toBeInTheDocument();
 
-    const removeBtn = getByText("Remove Selected").closest("button")!;
+    const removeBtn = getByText("Remove selected").closest("button")!;
     const removeSpy = vi.spyOn(playlistsStore, "removeItemsFromPlaylist");
     await fireEvent.click(removeBtn);
 
@@ -629,8 +629,8 @@ describe("PlaylistView.svelte", () => {
 
     await fireEvent.contextMenu(rowOne);
 
-    expect(getAllByText("Play Selected").length).toBeGreaterThan(0);
-    expect(getByText("Remove from Playlist")).toBeInTheDocument();
+    expect(getAllByText("Play selected").length).toBeGreaterThan(0);
+    expect(getByText("Remove from playlist")).toBeInTheDocument();
   });
 
   it("sorts the Queue on the frontend by column header clicks and toggles direction", async () => {
@@ -710,7 +710,7 @@ describe("PlaylistView.svelte", () => {
     expect(mosaic?.parentElement).not.toHaveClass("self-stretch");
   });
 
-  it.each(["History", "Favourites", "Recently Added"])(
+  it.each(["History", "Favourites", "Recently added"])(
     "shows genre chips for a custom playlist named %s (#2327)",
     (name) => {
       playlistsStore.playlists = [{ ...mockPlaylist, name }];
@@ -737,7 +737,7 @@ describe("PlaylistView.svelte", () => {
     navigationStore.selectedPlaylistId = 1; // Custom playlist is selected in navigation
 
     const { getByText } = render(PlaylistView);
-    expect(getByText("My Playlist")).toBeInTheDocument();
+    expect(getByText("My playlist")).toBeInTheDocument();
   });
 
   describe("header layout", () => {
@@ -746,7 +746,7 @@ describe("PlaylistView.svelte", () => {
       expect(getByRole("button", { name: "Play" })).toBeInTheDocument();
       expect(queryByRole("button", { name: /Shuffle/ })).toBeNull();
       expect(queryByRole("button", { name: "Size limit" })).toBeNull();
-      expect(queryByRole("button", { name: "Make Active" })).toBeNull();
+      expect(queryByRole("button", { name: "Make active" })).toBeNull();
     });
 
     it("shows the current size limit on the Size limit menu item", async () => {
@@ -764,7 +764,7 @@ describe("PlaylistView.svelte", () => {
     it("keeps Make Active in the overflow menu", async () => {
       const { getByRole } = render(PlaylistView);
       await fireEvent.click(getByRole("button", { name: "More actions" }));
-      expect(getByRole("menuitem", { name: "Make Active" })).toBeInTheDocument();
+      expect(getByRole("menuitem", { name: "Make active" })).toBeInTheDocument();
     });
 
     it("puts genre chips between the header and the song table", () => {
@@ -780,7 +780,7 @@ describe("PlaylistView.svelte", () => {
       const { queryByRole, getByRole, unmount } = render(PlaylistView);
       expect(queryByRole("tablist")).toBeNull();
       await fireEvent.click(getByRole("button", { name: "More actions" }));
-      expect(queryByRole("menuitem", { name: "Refresh Playlist" })).toBeNull();
+      expect(queryByRole("menuitem", { name: "Refresh playlist" })).toBeNull();
       unmount();
 
       playlistsStore.playlists = [
@@ -793,12 +793,12 @@ describe("PlaylistView.svelte", () => {
         },
       ];
       const smart = render(PlaylistView);
-      expect(smart.getByRole("tab", { name: "Deep Cuts" })).toBeInTheDocument();
+      expect(smart.getByRole("tab", { name: "Deep cuts" })).toBeInTheDocument();
       await fireEvent.click(smart.getByRole("button", { name: "More actions" }));
-      expect(smart.getByRole("menuitem", { name: "Edit Smart Playlist…" })).toBeInTheDocument();
+      expect(smart.getByRole("menuitem", { name: "Edit smart playlist…" })).toBeInTheDocument();
 
       const refreshSpy = vi.spyOn(playlistsStore, "refreshAutoPlaylist").mockResolvedValue();
-      await fireEvent.click(smart.getByRole("menuitem", { name: "Refresh Playlist" }));
+      await fireEvent.click(smart.getByRole("menuitem", { name: "Refresh playlist" }));
       expect(refreshSpy).toHaveBeenCalledWith(1);
     });
 
@@ -814,7 +814,7 @@ describe("PlaylistView.svelte", () => {
       ];
       const modeSpy = vi.spyOn(playlistsStore, "setPlaylistPopulationMode").mockResolvedValue();
       const { getByRole } = render(PlaylistView);
-      await fireEvent.click(getByRole("tab", { name: "Deep Cuts" }));
+      await fireEvent.click(getByRole("tab", { name: "Deep cuts" }));
       expect(modeSpy).toHaveBeenCalledWith(1, "deep_cuts");
     });
 
@@ -829,12 +829,12 @@ describe("PlaylistView.svelte", () => {
         },
       ];
       const { getByRole } = render(PlaylistView);
-      expect(getByRole("heading", { level: 1 })).toHaveTextContent("My Playlist Deep Cuts");
+      expect(getByRole("heading", { level: 1 })).toHaveTextContent("My playlist Deep cuts");
     });
 
     it("leaves a plain playlist's title bare", () => {
       const { getByRole } = render(PlaylistView);
-      expect(getByRole("heading", { level: 1 })).toHaveTextContent(/^My Playlist$/);
+      expect(getByRole("heading", { level: 1 })).toHaveTextContent(/^My playlist$/);
     });
 
     it("opens StationListModal with the backend-parsed station_list_spec for station lists", async () => {
@@ -858,7 +858,7 @@ describe("PlaylistView.svelte", () => {
       const { getByRole, getByDisplayValue, queryByRole } = render(PlaylistView);
       expect(queryByRole("tablist")).toBeNull();
       await fireEvent.click(getByRole("button", { name: "More actions" }));
-      await fireEvent.click(getByRole("menuitem", { name: "Edit Radio Playlist…" }));
+      await fireEvent.click(getByRole("menuitem", { name: "Edit radio playlist…" }));
       expect(getByRole("dialog")).toBeInTheDocument();
       expect(getByDisplayValue("Jazz Radio")).toBeInTheDocument();
     });

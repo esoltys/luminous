@@ -808,7 +808,7 @@
       morning: i18n.t("stats.clockMorning", {}, "Morning"),
       afternoon: i18n.t("stats.clockAfternoon", {}, "Afternoon"),
       evening: i18n.t("stats.clockEvening", {}, "Evening"),
-      latenight: i18n.t("stats.clockLateNight", {}, "Late Night"),
+      latenight: i18n.t("stats.clockLateNight", {}, "Late night"),
     };
     const order: DaypartBucket[] = ["morning", "afternoon", "evening", "latenight"];
     return order.map((k) => ({ label: labels[k], count: counts[k] ?? 0 }));

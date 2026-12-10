@@ -46,7 +46,7 @@ describe("SettingsThemes.svelte", () => {
 
   it("renders a Light/Dark/System segmented control scoped to the System theme card", async () => {
     const { findByRole } = render(SettingsThemes);
-    const group = await findByRole("group", { name: "Select Theme" });
+    const group = await findByRole("group", { name: "Select theme" });
     expect(group).toBeInTheDocument();
 
     const scoped = within(group);
@@ -65,7 +65,7 @@ describe("SettingsThemes.svelte", () => {
     themeStore.activeThemeId = "dynamic-artwork";
 
     const { findByRole } = render(SettingsThemes);
-    const group = await findByRole("group", { name: "Select Theme" });
+    const group = await findByRole("group", { name: "Select theme" });
     const darkBtn = within(group).getByRole("button", { name: /dark/i });
     await fireEvent.click(darkBtn);
 
@@ -112,7 +112,7 @@ describe("SettingsThemes.svelte", () => {
     const exportSpy = vi.spyOn(themeStore, "exportTheme").mockResolvedValueOnce();
 
     const { getByTitle } = render(SettingsThemes);
-    const exportBtn = getByTitle("Export Theme");
+    const exportBtn = getByTitle("Export theme");
     expect(exportBtn).toBeInTheDocument();
 
     await fireEvent.click(exportBtn);
@@ -136,7 +136,7 @@ describe("SettingsThemes.svelte", () => {
 
   it("applies container-responsive grid classes to custom theme builder", async () => {
     const { findByText } = render(SettingsThemes);
-    const mainBgLabel = await findByText("Main Background");
+    const mainBgLabel = await findByText("Main background");
     const colorGrid = mainBgLabel.closest(".grid");
     expect(colorGrid).not.toBeNull();
     expect(colorGrid?.className).toContain("grid-cols-1");

@@ -202,8 +202,8 @@ describe("CollectionView.svelte", () => {
     const songRow = getByText("Alpha Song").closest("div[ondblclick], div.grid")!;
     await fireEvent.contextMenu(songRow);
 
-    expect(getByText("Play Song")).toBeInTheDocument();
-    expect(getAllByText("Add to Playlist")[0]).toBeInTheDocument();
+    expect(getByText("Play song")).toBeInTheDocument();
+    expect(getAllByText("Add to playlist")[0]).toBeInTheDocument();
   });
 
   it.each(["cards", "rows"] as const)(
@@ -236,14 +236,14 @@ describe("CollectionView.svelte", () => {
       const card = getByText("Band A");
       await fireEvent.contextMenu(card);
 
-      expect(getByText("Play Artist")).toBeInTheDocument();
-      expect(getByText("Add to Queue")).toBeInTheDocument();
-      await fireEvent.click(getByText("Pin to Home"));
-      expect(queryByText("Play Artist")).toBeNull();
+      expect(getByText("Play artist")).toBeInTheDocument();
+      expect(getByText("Add to queue")).toBeInTheDocument();
+      await fireEvent.click(getByText("Pin to home"));
+      expect(queryByText("Play artist")).toBeNull();
 
       await vi.waitFor(() => expect(pinnedStore.isPinned("artist", "Band A")).toBe(true));
       await fireEvent.contextMenu(card);
-      await fireEvent.click(await findByText("Unpin from Home"));
+      await fireEvent.click(await findByText("Unpin from home"));
 
       await vi.waitFor(() => expect(pinnedStore.isPinned("artist", "Band A")).toBe(false));
       expect(navigationStore.selectedArtistName).toBeNull();
@@ -282,8 +282,8 @@ describe("CollectionView.svelte", () => {
     navigationStore.activeSubTab = "albums";
     const { getByText } = render(CollectionView);
 
-    expect(getByText("▲ Date Added")).toBeInTheDocument();
-    expect(getByText("▼ Date Added")).toBeInTheDocument();
+    expect(getByText("▲ Date added")).toBeInTheDocument();
+    expect(getByText("▼ Date added")).toBeInTheDocument();
   });
 
   it("renders each artist in a multi-value credit as its own clickable name when album_artist is empty", async () => {

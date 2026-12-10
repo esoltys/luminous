@@ -103,7 +103,7 @@ export function formatWindowTitle(
   const rawTitle = song.title?.trim();
   const rawArtist = song.artist?.trim();
 
-  const title = rawTitle || i18n.t("collection.unknownSong", {}, "Unknown Song");
+  const title = rawTitle || i18n.t("collection.unknownSong", {}, "Unknown song");
   if (rawArtist) {
     return `${title} - ${rawArtist} - ${appName}`;
   }

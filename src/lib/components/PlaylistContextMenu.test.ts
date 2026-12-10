@@ -93,7 +93,7 @@ describe("PlaylistContextMenu.svelte", () => {
 
       const item = await screen.findByText("View in Files");
       const labels = screen.getAllByRole("menuitem").map((m) => m.textContent?.trim());
-      expect(labels[labels.indexOf("Go to Album") + 1]).toBe("View in Files");
+      expect(labels[labels.indexOf("Go to album") + 1]).toBe("View in Files");
 
       await fireEvent.click(item);
       expect(invoke).toHaveBeenCalledWith("locate_song_in_files", { songId: 7 });
