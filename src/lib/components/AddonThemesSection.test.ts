@@ -103,7 +103,7 @@ describe("AddonThemesSection.svelte", () => {
     const { findByRole, getByRole } = render(AddonThemesSection);
     expect(getByRole("alert")).toHaveTextContent("The Store couldn't confirm you own this add-on.");
 
-    await fireEvent.click(await findByRole("button", { name: "Try Again" }));
+    await fireEvent.click(await findByRole("button", { name: "Try again" }));
     expect(invoke).toHaveBeenCalledWith("refresh_addons");
   });
 
@@ -134,7 +134,7 @@ describe("AddonThemesSection.svelte", () => {
     setState("unowned");
     addonsStore.prices["mothman"] = { id: "mothman", formatted: "$0.00", isFree: true };
     const { findByRole, rerender } = render(AddonThemesSection);
-    expect(await findByRole("button", { name: "Buy for Free" })).toBeInTheDocument();
+    expect(await findByRole("button", { name: "Buy for free" })).toBeInTheDocument();
 
     addonsStore.prices = {};
     rerender({});
@@ -144,7 +144,7 @@ describe("AddonThemesSection.svelte", () => {
   it("Check Purchases asks the backend to refresh every add-on", async () => {
     setState("unowned");
     const { findByRole } = render(AddonThemesSection);
-    await fireEvent.click(await findByRole("button", { name: "Check Purchases" }));
+    await fireEvent.click(await findByRole("button", { name: "Check purchases" }));
     expect(invoke).toHaveBeenCalledWith("refresh_addons");
   });
 

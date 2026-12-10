@@ -94,7 +94,7 @@
     {/if}
   {/snippet}
 
-  <p class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
+  <p dir="auto" class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
     {artist.name || i18n.t("collection.unknownArtist")}
   </p>
 

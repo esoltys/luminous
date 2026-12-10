@@ -721,6 +721,7 @@ export const hi = {
     aboutSupportText:
       "Luminous मुफ़्त और ओपन सोर्स है। यदि यह आपके दैनिक संगीत का हिस्सा बन गया है, तो विकास का समर्थन करने पर विचार करें।",
     aboutSupportButton: "Ko-fi पर मेरा समर्थन करें",
+    aboutSponsorButton: "GitHub पर प्रायोजित करें",
     aboutLicenseSubtitle: "MIT लाइसेंस",
     aboutTrademarkPolicy: "ट्रेडमार्क नीति",
     generalTitle: "सामान्य सेटिंग्स",

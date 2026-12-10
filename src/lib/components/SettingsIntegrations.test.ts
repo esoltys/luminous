@@ -77,32 +77,32 @@ describe("SettingsIntegrations.svelte", () => {
   it("renders all integration cards: Online Services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
     const { findByText, findByRole } = render(SettingsIntegrations);
 
-    expect(await findByText("Online Services")).toBeInTheDocument();
-    expect(await findByText("ListenBrainz Scrobbler")).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "Last.fm Scrobbler" })).toBeInTheDocument();
+    expect(await findByText("Online services")).toBeInTheDocument();
+    expect(await findByText("ListenBrainz scrobbler")).toBeInTheDocument();
+    expect(await findByRole("heading", { name: "Last.fm scrobbler" })).toBeInTheDocument();
     expect(await findByRole("heading", { name: "Discord Rich Presence" })).toBeInTheDocument();
     expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "fanart.tv Integration" })).toBeInTheDocument();
+    expect(await findByRole("heading", { name: "fanart.tv integration" })).toBeInTheDocument();
   });
 
   it("hides every online integration but keeps Picard when Offline (#1398)", async () => {
     prefs.onlineEnabled = false;
     const { findByRole, findByText, queryByRole, queryByText } = render(SettingsIntegrations);
 
-    expect(await findByText("Online Services")).toBeInTheDocument();
+    expect(await findByText("Online services")).toBeInTheDocument();
     expect(await findByText("Offline")).toBeInTheDocument();
     expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(queryByText("ListenBrainz Scrobbler")).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "Last.fm Scrobbler" })).not.toBeInTheDocument();
+    expect(queryByText("ListenBrainz scrobbler")).not.toBeInTheDocument();
+    expect(queryByRole("heading", { name: "Last.fm scrobbler" })).not.toBeInTheDocument();
     expect(queryByRole("heading", { name: "Discord Rich Presence" })).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "fanart.tv Integration" })).not.toBeInTheDocument();
+    expect(queryByRole("heading", { name: "fanart.tv integration" })).not.toBeInTheDocument();
   });
 
   it("persists the master toggle through set_online_enabled", async () => {
     const core = await import("@tauri-apps/api/core");
     const { findByRole } = render(SettingsIntegrations);
 
-    await fireEvent.click(await findByRole("switch", { name: "Online Services" }));
+    await fireEvent.click(await findByRole("switch", { name: "Online services" }));
 
     expect(core.invoke).toHaveBeenCalledWith("set_online_enabled", { enabled: false });
   });
@@ -220,7 +220,7 @@ describe("SettingsIntegrations.svelte", () => {
     const { findByText, getByRole } = render(SettingsIntegrations);
     expect(await findByText("Using your personal API key")).toBeInTheDocument();
 
-    const revertBtn = getByRole("button", { name: "Revert to Default" });
+    const revertBtn = getByRole("button", { name: "Revert to default" });
     expect(revertBtn).toBeInTheDocument();
 
     await fireEvent.click(revertBtn);
@@ -251,7 +251,7 @@ describe("SettingsIntegrations.svelte", () => {
 
     const { findByText, queryByLabelText, getByLabelText } = render(SettingsIntegrations);
 
-    await findByText("ListenBrainz Scrobbler");
+    await findByText("ListenBrainz scrobbler");
     expect(queryByLabelText("Enable ListenBrainz scrobbling")).not.toBeInTheDocument();
 
     // Simulate successful token validation
@@ -264,7 +264,7 @@ describe("SettingsIntegrations.svelte", () => {
     await tick();
     expect(scrobblerStore.enabled).toBe(true);
     expect(await findByText("Synchronize song ratings")).toBeInTheDocument();
-    expect(queryByLabelText("Send Now Playing status")).not.toBeInTheDocument();
+    expect(queryByLabelText("Send now playing status")).not.toBeInTheDocument();
     expect(queryByLabelText("Pause all scrobbling")).not.toBeInTheDocument();
   });
 
@@ -305,7 +305,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = "temp-token";
     await tick();
     expect(await findByText("Waiting for authorization in browser")).toBeInTheDocument();
-    expect(getByRole("button", { name: "Finish Login" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Finish login" })).toBeInTheDocument();
 
     // Connected state
     scrobblerStore.lastfmPendingToken = null;

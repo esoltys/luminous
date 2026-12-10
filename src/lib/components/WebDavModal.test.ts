@@ -42,7 +42,7 @@ describe("WebDavModal.svelte", () => {
       props: { server: null, onClose: vi.fn(), onSaved },
     });
 
-    const toggle = getByRole("switch", { name: "Auto-Sync" });
+    const toggle = getByRole("switch", { name: "Auto-sync" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
 
     const nameInput = document.querySelector("#webdav-name") as HTMLInputElement;
@@ -66,10 +66,10 @@ describe("WebDavModal.svelte", () => {
       props: { server: existing, onClose: vi.fn(), onSaved },
     });
 
-    const toggle = getByRole("switch", { name: "Auto-Sync" });
+    const toggle = getByRole("switch", { name: "Auto-sync" });
     expect(toggle).toHaveAttribute("aria-checked", "false");
 
-    await fireEvent.click(getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_webdav_server")[0] as [
@@ -90,10 +90,10 @@ describe("WebDavModal.svelte", () => {
       props: { server: existingWithAutoSync, onClose: vi.fn(), onSaved },
     });
 
-    const toggle = getByRole("switch", { name: "Auto-Sync" });
+    const toggle = getByRole("switch", { name: "Auto-sync" });
     expect(toggle).toHaveAttribute("aria-checked", "true");
 
-    await fireEvent.click(getByRole("button", { name: "Save Changes" }));
+    await fireEvent.click(getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [, args] = callsOf("save_webdav_server")[0] as [

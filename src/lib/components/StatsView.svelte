@@ -32,16 +32,16 @@
   } | null>(null);
 
   const RANGES: { value: StatsRange; label: () => string }[] = [
-    { value: "7d", label: () => i18n.t("stats.range7d", {}, "Past 7 Days") },
-    { value: "28d", label: () => i18n.t("stats.range28d", {}, "Past 28 Days") },
-    { value: "1y", label: () => i18n.t("stats.range1y", {}, "Past Year") },
+    { value: "7d", label: () => i18n.t("stats.range7d", {}, "Past 7 days") },
+    { value: "28d", label: () => i18n.t("stats.range28d", {}, "Past 28 days") },
+    { value: "1y", label: () => i18n.t("stats.range1y", {}, "Past year") },
   ];
 
   const CLOCK_BUCKETS: { key: DaypartBucket; label: () => string }[] = [
     { key: "morning", label: () => i18n.t("stats.clockMorning", {}, "Morning") },
     { key: "afternoon", label: () => i18n.t("stats.clockAfternoon", {}, "Afternoon") },
     { key: "evening", label: () => i18n.t("stats.clockEvening", {}, "Evening") },
-    { key: "latenight", label: () => i18n.t("stats.clockLateNight", {}, "Late Night") },
+    { key: "latenight", label: () => i18n.t("stats.clockLateNight", {}, "Late night") },
   ];
 
   let rangeOptions = $derived(RANGES.map((r) => ({ value: r.value, label: r.label() })));
@@ -81,11 +81,11 @@
     {
       key: "top_artists",
       kind: "artist",
-      title: () => i18n.t("stats.topArtists", {}, "Top Artists"),
+      title: () => i18n.t("stats.topArtists", {}, "Top artists"),
     },
-    { key: "top_albums", kind: "album", title: () => i18n.t("stats.topAlbums", {}, "Top Albums") },
-    { key: "top_songs", kind: "song", title: () => i18n.t("stats.topSongs", {}, "Top Songs") },
-    { key: "top_genres", kind: "genre", title: () => i18n.t("stats.topGenres", {}, "Top Genres") },
+    { key: "top_albums", kind: "album", title: () => i18n.t("stats.topAlbums", {}, "Top albums") },
+    { key: "top_songs", kind: "song", title: () => i18n.t("stats.topSongs", {}, "Top songs") },
+    { key: "top_genres", kind: "genre", title: () => i18n.t("stats.topGenres", {}, "Top genres") },
   ];
 
   function itemsFor(key: keyof StatsSummary): StatsTopItem[] {
@@ -151,7 +151,7 @@
         <ListeningHeatmap {range} />
         <div class="bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 flex flex-col">
           <h2 class="text-xl font-semibold text-brand-text-primary mb-3 shrink-0">
-            {i18n.t("stats.listeningClock", {}, "Time of Day")}
+            {i18n.t("stats.listeningClock", {}, "Time of day")}
           </h2>
           <div class="flex flex-col">
             <TimeOfDayGraphic

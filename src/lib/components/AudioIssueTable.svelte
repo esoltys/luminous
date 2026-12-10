@@ -470,6 +470,7 @@
     </div>
   {:else if col.key === "title"}
     <div
+      dir="auto"
       class="font-medium truncate pe-3 min-w-0 {isPlayingItem(item)
         ? 'text-brand-accent-text'
         : 'text-brand-text-primary'}"
@@ -486,6 +487,7 @@
           e.stopPropagation();
           navigationStore.viewArtist(targetArtist);
         }}
+        dir="auto"
         class="text-xs text-brand-text-primary truncate min-w-0 max-w-full"
         title={i18n.t("collection.filterByArtist", { artist: targetArtist })}
       >
@@ -500,6 +502,7 @@
           e.stopPropagation();
           navigationStore.viewAlbum(album, item.song.id);
         }}
+        dir="auto"
         class="text-xs text-brand-text-primary truncate min-w-0 max-w-full"
         title={i18n.t("collection.filterByAlbum", { album })}
       >

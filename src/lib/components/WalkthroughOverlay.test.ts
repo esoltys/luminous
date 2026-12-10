@@ -50,7 +50,7 @@ describe("WalkthroughOverlay.svelte", () => {
     await waitFor(() => {
       expect(screen.getByText("Navigate your library")).toBeInTheDocument();
     });
-    expect(screen.getByText(/Jump between Home, your Library/)).toBeInTheDocument();
+    expect(screen.getByText(/Jump between home, your library/)).toBeInTheDocument();
   });
 
   it("Next advances the store to the next step", async () => {

@@ -784,7 +784,7 @@
             size="sm"
             onclick={() => (showMusicBrainzLoginModal = true)}
             class="shrink-0"
-            aria-label={i18n.t("auth.loginWithMb", {}, "Log In with MusicBrainz")}
+            aria-label={i18n.t("auth.loginWithMb", {}, "Log in with MusicBrainz")}
           >
             {i18n.t("common.connectModal", {}, "Connect…")}
           </Button>

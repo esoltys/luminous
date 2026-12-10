@@ -174,7 +174,7 @@ describe("Miniplayer.svelte", () => {
 
     const { getByTitle, getByLabelText } = render(Miniplayer);
 
-    const slider = getByLabelText("Volume Slider") as HTMLInputElement;
+    const slider = getByLabelText("Volume slider") as HTMLInputElement;
     await fireEvent.input(slider, { target: { value: "0.4" } });
     expect(setVolumeSpy).toHaveBeenCalledWith(0.4);
     // The store keeps the level the backend reports applying.
@@ -220,16 +220,16 @@ describe("Miniplayer.svelte", () => {
     playerStore.currentSong = mockSong;
     const { getByTitle } = render(Miniplayer);
 
-    const lyricsToggleBtn = getByTitle("Show Live Lyrics");
+    const lyricsToggleBtn = getByTitle("Show live lyrics");
     expect(lyricsToggleBtn).toBeInTheDocument();
 
     await fireEvent.click(lyricsToggleBtn);
     expect(localStorage.getItem("miniplayer_show_lyrics")).toBe("true");
-    expect(getByTitle("Show Cover Art")).toBeInTheDocument();
+    expect(getByTitle("Show cover art")).toBeInTheDocument();
 
-    await fireEvent.click(getByTitle("Show Cover Art"));
+    await fireEvent.click(getByTitle("Show cover art"));
     expect(localStorage.getItem("miniplayer_show_lyrics")).toBe("false");
-    expect(getByTitle("Show Live Lyrics")).toBeInTheDocument();
+    expect(getByTitle("Show live lyrics")).toBeInTheDocument();
   });
 
   it("renders synchronized live lyrics and highlights the active line", async () => {
@@ -316,7 +316,7 @@ describe("Miniplayer.svelte", () => {
 
     const { getByText, queryByText } = render(Miniplayer);
 
-    expect(getByText("Instrumental Song")).toBeInTheDocument();
+    expect(getByText("Instrumental song")).toBeInTheDocument();
     expect(queryByText("Some lyrics")).toBeNull();
   });
 
@@ -433,11 +433,11 @@ describe("Miniplayer.svelte", () => {
 
       const { getByText, queryByText, getByTitle, getAllByTitle } = render(Miniplayer);
 
-      expect(getByText("Queue Complete")).toBeInTheDocument();
+      expect(getByText("Queue complete")).toBeInTheDocument();
       expect(getByText("2 songs played")).toBeInTheDocument();
-      expect(getByTitle("Shuffle Library")).toBeInTheDocument();
+      expect(getByTitle("Shuffle library")).toBeInTheDocument();
       expect(getByTitle("Replay")).toBeInTheDocument();
-      expect(getAllByTitle("Restore Full Window (Ctrl+Shift+M)").length).toBeGreaterThan(0);
+      expect(getAllByTitle("Restore full window (Ctrl+Shift+M)").length).toBeGreaterThan(0);
       expect(queryByText("Nothing playing")).toBeNull();
     });
 
@@ -470,7 +470,7 @@ describe("Miniplayer.svelte", () => {
       const shuffleSpy = vi.spyOn(playerStore, "shuffleLibrary").mockResolvedValue();
 
       const { getByTitle } = render(Miniplayer);
-      const shuffleBtn = getByTitle("Shuffle Library");
+      const shuffleBtn = getByTitle("Shuffle library");
       await fireEvent.click(shuffleBtn);
 
       expect(shuffleSpy).toHaveBeenCalledWith([mockSong]);

@@ -43,7 +43,7 @@
   let headingLabel = $derived.by(() => {
     switch (subject?.kind === "song" ? subject.source : subject?.kind) {
       case "selection":
-        return i18n.t("playerBar.selectedTrackHeading", {}, "Selected Track");
+        return i18n.t("playerBar.selectedTrackHeading", {}, "Selected song");
       case "album":
         return i18n.t("playerBar.albumHeading", {}, "Album");
       case "artist":
@@ -136,8 +136,8 @@
               {@render returnPill(
                 () => inspectorStore.showViewed(),
                 inspectorStore.otherViewedKind === "album"
-                  ? i18n.t("albumDetail.albumInfo", {}, "Album Info")
-                  : i18n.t("artistDetail.artistInfo", {}, "Artist Info"),
+                  ? i18n.t("albumDetail.albumInfo", {}, "Album info")
+                  : i18n.t("artistDetail.artistInfo", {}, "Artist info"),
               )}
             {/if}
             {#if showPlayingPill}

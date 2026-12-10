@@ -115,7 +115,7 @@ describe("MixDetailView.svelte", () => {
     await fireEvent.click(rowOne);
     await fireEvent.click(rowThree, { ctrlKey: true });
 
-    await fireEvent.click(getByText("Remove Selected"));
+    await fireEvent.click(getByText("Remove selected"));
 
     expect(queryByText("Alpha Track")).toBeNull();
     expect(queryByText("Gamma Track")).toBeNull();
@@ -248,7 +248,7 @@ describe("MixDetailView.svelte", () => {
     const rowOne = getByText("Alpha Track").closest("[data-song-row]")! as HTMLElement;
     const rowThree = getByText("Gamma Track").closest("[data-song-row]")! as HTMLElement;
     await fireEvent.click(rowOne);
-    expect(queryByText("Remove Selected")).toBeNull();
+    expect(queryByText("Remove selected")).toBeNull();
 
     await fireEvent.contextMenu(rowOne, { clientX: 50, clientY: 50 });
     expect(queryByRole("menuitem", { name: "Remove from mix" })).toBeNull();

@@ -779,22 +779,22 @@
       }));
     return [
       {
-        title: i18n.t("stats.topArtists", {}, "Top Artists"),
+        title: i18n.t("stats.topArtists", {}, "Top artists"),
         items: toItems(s.top_artists),
         coverStackDataUris: statsArtistsCoverStack,
       },
       {
-        title: i18n.t("stats.topAlbums", {}, "Top Albums"),
+        title: i18n.t("stats.topAlbums", {}, "Top albums"),
         items: toItems(s.top_albums),
         coverStackDataUris: statsAlbumsCoverStack,
       },
       {
-        title: i18n.t("stats.topSongs", {}, "Top Songs"),
+        title: i18n.t("stats.topSongs", {}, "Top songs"),
         items: toItems(s.top_songs),
         coverStackDataUris: statsSongsCoverStack,
       },
       {
-        title: i18n.t("stats.topGenres", {}, "Top Genres"),
+        title: i18n.t("stats.topGenres", {}, "Top genres"),
         items: toItems(s.top_genres),
         coverStackDataUris: statsGenresCoverStack,
       },
@@ -808,7 +808,7 @@
       morning: i18n.t("stats.clockMorning", {}, "Morning"),
       afternoon: i18n.t("stats.clockAfternoon", {}, "Afternoon"),
       evening: i18n.t("stats.clockEvening", {}, "Evening"),
-      latenight: i18n.t("stats.clockLateNight", {}, "Late Night"),
+      latenight: i18n.t("stats.clockLateNight", {}, "Late night"),
     };
     const order: DaypartBucket[] = ["morning", "afternoon", "evening", "latenight"];
     return order.map((k) => ({ label: labels[k], count: counts[k] ?? 0 }));

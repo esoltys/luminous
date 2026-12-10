@@ -523,7 +523,7 @@
                   <Music class="w-6 h-6" />
                 </div>
                 <p class="text-xs font-semibold text-brand-text-primary">
-                  {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental Track")}
+                  {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental song")}
                 </p>
                 <p class="text-[11px] text-brand-text-secondary max-w-xs">
                   {i18n.t(
@@ -604,14 +604,16 @@
         style={coverWidth > 0 ? `width: ${coverWidth}px` : undefined}
       >
         <span
-          class="text-sm font-bold text-brand-text-primary truncate w-full px-2"
+          dir="auto"
+          class="text-sm font-bold text-brand-text-primary truncate w-full px-2 text-center"
           title={playerStore.currentSongDisplayTitle}
         >
           {playerStore.currentSongDisplayTitle}
         </span>
         <div class="relative w-full flex items-center justify-center mt-0.5">
           <span
-            class="text-xs text-brand-text-secondary truncate w-full px-8"
+            dir="auto"
+            class="text-xs text-brand-text-secondary truncate w-full px-8 text-center"
             title={playerStore.currentSongDisplaySubtitle}
           >
             {playerStore.currentSongDisplaySubtitle}
@@ -653,13 +655,15 @@
         class="w-full text-center px-1 py-0.5 flex flex-col items-center justify-center flex-shrink-0 mt-auto"
       >
         <span
-          class="text-sm font-bold text-brand-text-primary truncate w-full"
+          dir="auto"
+          class="text-sm font-bold text-brand-text-primary truncate w-full text-center"
           title={playerStore.currentSongDisplayTitle}
         >
           {playerStore.currentSongDisplayTitle}
         </span>
         <span
-          class="text-xs text-brand-text-secondary truncate w-full"
+          dir="auto"
+          class="text-xs text-brand-text-secondary truncate w-full text-center"
           title={playerStore.currentSongDisplaySubtitle}
         >
           {playerStore.currentSongDisplaySubtitle}
@@ -817,7 +821,7 @@
           <button
             onclick={() => windowLayoutStore.exitMiniplayerMode()}
             class="p-1 text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-border/40 rounded transition-colors"
-            title={i18n.t("miniplayer.exit", {}, "Restore Full Window (Ctrl+Shift+M)")}
+            title={i18n.t("miniplayer.exit", {}, "Restore full window (Ctrl+Shift+M)")}
           >
             <Maximize2 class="w-3.5 h-3.5" />
           </button>

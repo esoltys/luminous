@@ -211,7 +211,7 @@
     tasksStore.startTask({
       id: opts.id,
       label: opts.label,
-      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance"),
+      taskName: i18n.t("curation.shelfAudioHealthTitle", {}, "Audio health & provenance"),
       total: opts.total,
     });
     let unlisten: (() => void) | undefined;
@@ -703,7 +703,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="text-sm font-bold text-brand-text-primary">
-              {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio Health & Provenance")}
+              {i18n.t("curation.shelfAudioHealthTitle", {}, "Audio health & provenance")}
             </h3>
             <p class="text-xs text-brand-text-secondary mt-0.5">
               {audioHealthStore.showIgnored
@@ -847,7 +847,7 @@
                 title={i18n.t(
                   "curation.fixRequiresFfmpegTooltip",
                   {},
-                  "Install or configure FFmpeg in Settings → Integrations to repair this issue",
+                  "Install or configure FFmpeg in settings → integrations to repair this issue",
                 )}
               >
                 {i18n.t(
@@ -966,11 +966,11 @@
     pendingFixItems.every((entry) => entry.issue_code === "checksum_mismatch")}
   <ConfirmDialog
     title={onlyChecksum
-      ? i18n.t("curation.confirmFixTitle", {}, "Repair FLAC Header?")
-      : i18n.t("curation.confirmFixAudioTitle", {}, "Repair Audio Files?")}
+      ? i18n.t("curation.confirmFixTitle", {}, "Repair FLAC header?")
+      : i18n.t("curation.confirmFixAudioTitle", {}, "Repair audio files?")}
     message={pendingFixMessage}
     confirmLabel={pendingFixSongs.length === 1
-      ? i18n.t("curation.confirmFixBtn", {}, "Fix File")
+      ? i18n.t("curation.confirmFixBtn", {}, "Fix file")
       : i18n.t(
           "curation.confirmFixMultipleBtn",
           { count: pendingFixSongs.length },
@@ -987,7 +987,7 @@
 
 {#if pendingTrashSongs && pendingTrashSongs.length > 0}
   <ConfirmDialog
-    title={i18n.t("curation.confirmTrashTitle", {}, "Move Files to Trash?")}
+    title={i18n.t("curation.confirmTrashTitle", {}, "Move files to Trash?")}
     message={pendingTrashSongs.length === 1
       ? i18n.t(
           "curation.confirmTrashSingleMessage",

@@ -12,12 +12,12 @@ export const enGB: Messages = {
     systemSubtitle: "Control how Luminous starts, minimises and stores its data.",
     minimizeToTrayLabel: "Minimise to tray",
     loudnessAnalysisActive: {
-      one: "Loudness Normalisation is analysing {count} song in the background — this can look like scanning even when folder watching is off. Disable it in the Equalizer tab to stop.",
+      one: "Loudness normalisation is analysing {count} song in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
       other:
-        "Loudness Normalisation is analysing {count} songs in the background — this can look like scanning even when folder watching is off. Disable it in the Equalizer tab to stop.",
+        "Loudness normalisation is analysing {count} songs in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
     },
     themesSubtitle: "Customise the visual appearance and colours of Luminous.",
-    autoOrganizeLabel: "Auto-Organise New Files & Tag Updates",
+    autoOrganizeLabel: "Auto-organise new files & tag updates",
     autoOrganizeHint:
       "Organise files automatically in the background using your active template when new tracks arrive or tags are edited.",
   },
@@ -35,7 +35,7 @@ export const enGB: Messages = {
     isoStandardHelp: "Band centres follow the ISO 266 standard.",
   },
   loudness: {
-    title: "Loudness Normalisation",
+    title: "Loudness normalisation",
     mode: "Normalise by",
     methodHelp:
       "Volume is measured with EBU R128 analysis. ReplayGain tags are used for songs not yet analysed.",
@@ -51,13 +51,13 @@ export const enGB: Messages = {
     },
   },
   organizer: {
-    title: "Organise Files",
+    title: "Organise files",
     subtitle: "Rename and reorganise library files using tag templates",
     summaryReady: {
       one: "{count} unorganised song",
       other: "{count} unorganised songs",
     },
-    nothingToOrganize: "Nothing to Organise!",
+    nothingToOrganize: "Nothing to organise!",
     autoOrganizeToggle: "Auto-organise",
     autoOrganizeToggleTooltip:
       "Organise files automatically in the background when new tracks arrive or tags are edited",
@@ -69,7 +69,7 @@ export const enGB: Messages = {
       one: "{count} duplicate file detected during auto-organise",
       other: "{count} duplicate files detected during auto-organise",
     },
-    applyButton: "Organise Music",
+    applyButton: "Organise music",
     applySuccess: {
       one: "Successfully reorganised {count} file",
       other: "Successfully reorganised {count} files",
@@ -84,7 +84,7 @@ export const enGB: Messages = {
     ratingsLabel: "Synchronise track ratings",
   },
   audioPipeline: {
-    volumeNormalization: "Volume Normalisation",
+    volumeNormalization: "Volume normalisation",
   },
   auth: {
     waitingForBrowser: "Waiting for authorisation in browser…",

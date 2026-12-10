@@ -45,7 +45,7 @@ describe("ArtistInformationPanel", () => {
     expect(container.textContent).toContain("January 8, 1947");
 
     // Check City/Region and Country labels
-    expect(screen.getByText("City/Region")).toBeTruthy();
+    expect(screen.getByText("City/region")).toBeTruthy();
     expect(screen.getByText("Brixton")).toBeTruthy();
     expect(screen.getByText("Country")).toBeTruthy();
     expect(screen.getByText("United Kingdom")).toBeTruthy();
@@ -60,7 +60,7 @@ describe("ArtistInformationPanel", () => {
     const labels = Array.from(
       container.querySelectorAll(".flex.items-start.justify-between > span:first-child"),
     ).map((el) => el.textContent?.trim());
-    expect(labels).toEqual(["Born", "Died", "City/Region", "Country"]);
+    expect(labels).toEqual(["Born", "Died", "City/region", "Country"]);
 
     // CRITICAL: Type should NOT be rendered in the UI
     expect(screen.queryByText("Type")).toBeNull();
@@ -88,7 +88,7 @@ describe("ArtistInformationPanel", () => {
     // Group should say Formed / Disbanded / City/Region / Country
     expect(screen.getByText("Formed")).toBeTruthy();
     expect(screen.getByText("Disbanded")).toBeTruthy();
-    expect(screen.getByText("City/Region")).toBeTruthy();
+    expect(screen.getByText("City/region")).toBeTruthy();
     expect(screen.getByText("Liverpool")).toBeTruthy();
     expect(screen.getByText("Country")).toBeTruthy();
     expect(screen.getByText("United Kingdom")).toBeTruthy();
@@ -97,7 +97,7 @@ describe("ArtistInformationPanel", () => {
     const labels = Array.from(
       container.querySelectorAll(".flex.items-start.justify-between > span:first-child"),
     ).map((el) => el.textContent?.trim());
-    expect(labels).toEqual(["Formed", "Disbanded", "City/Region", "Country"]);
+    expect(labels).toEqual(["Formed", "Disbanded", "City/region", "Country"]);
 
     // No gender
     expect(screen.queryByText("Gender")).toBeNull();
@@ -134,6 +134,6 @@ describe("ArtistInformationPanel", () => {
     });
 
     expect(container.querySelector("details")).toBeNull();
-    expect(screen.getByText("Artist Information")).toBeTruthy();
+    expect(screen.getByText("Artist information")).toBeTruthy();
   });
 });

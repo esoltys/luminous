@@ -461,7 +461,7 @@
 
   {#if collectionStore.activeMassRemovalIncident}
     <ConfirmDialog
-      title={i18n.t("safeguard.dialogTitle", {}, "Folder or Drive Missing?")}
+      title={i18n.t("safeguard.dialogTitle", {}, "Folder or drive missing?")}
       message={i18n.plural(
         "safeguard.dialogMessage",
         collectionStore.activeMassRemovalIncident.missing_count,
@@ -470,8 +470,8 @@
           folder: collectionStore.activeMassRemovalIncident.directory_path,
         },
       )}
-      confirmLabel={i18n.t("safeguard.confirmRemoveBtn", {}, "Remove Songs")}
-      cancelLabel={i18n.t("safeguard.keepSongsBtn", {}, "Keep Songs")}
+      confirmLabel={i18n.t("safeguard.confirmRemoveBtn", {}, "Remove songs")}
+      cancelLabel={i18n.t("safeguard.keepSongsBtn", {}, "Keep songs")}
       danger={true}
       onConfirm={() => collectionStore.resolveActiveMassRemoval("prune")}
       onCancel={() => collectionStore.resolveActiveMassRemoval("keep")}

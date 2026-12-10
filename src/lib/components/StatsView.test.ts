@@ -106,7 +106,7 @@ describe("StatsView.svelte", () => {
       expect(invokeMock).toHaveBeenCalledWith("get_stats_summary", { range: "7d" }),
     );
 
-    await fireEvent.click(getByText("Past 28 Days"));
+    await fireEvent.click(getByText("Past 28 days"));
 
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("get_stats_summary", { range: "28d" }),

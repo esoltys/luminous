@@ -666,7 +666,7 @@ describe("Equalizer.svelte", () => {
 
     await waitFor(() => {
       expect(toggle).toHaveAttribute("aria-checked", "false");
-      expect(getByText("Parametric Equalizer")).toBeInTheDocument();
+      expect(getByText("Parametric equalizer")).toBeInTheDocument();
     });
   });
 
@@ -679,7 +679,7 @@ describe("Equalizer.svelte", () => {
 
     const { getByText } = render(Equalizer);
     await waitFor(() => {
-      expect(getByText("10-Band Graphic Equalizer for soundcore Liberty 5")).toBeInTheDocument();
+      expect(getByText("10-Band graphic equalizer for soundcore Liberty 5")).toBeInTheDocument();
     });
 
     const handler = eventListeners.get("equalizer-state-changed")!;
@@ -691,7 +691,7 @@ describe("Equalizer.svelte", () => {
     });
 
     await waitFor(() => {
-      expect(getByText("Parametric Equalizer for soundcore Liberty 5")).toBeInTheDocument();
+      expect(getByText("Parametric equalizer for soundcore Liberty 5")).toBeInTheDocument();
     });
   });
 });

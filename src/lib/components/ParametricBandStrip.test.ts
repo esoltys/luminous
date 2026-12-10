@@ -104,20 +104,20 @@ describe("ParametricBandStrip.svelte", () => {
 
   it("adds a band in the widest free gap", async () => {
     const { getByRole, props } = setup();
-    await fireEvent.click(getByRole("button", { name: "Add Band" }));
+    await fireEvent.click(getByRole("button", { name: "Add band" }));
     // Widest log gap is 1 kHz-20 kHz; its geometric midpoint is 4472 Hz.
     expect(props.onadd).toHaveBeenCalledWith(4472);
   });
 
   it("disables add at max_bands and remove at min_bands", async () => {
     const full = setup([peak(60), peak(1000), peak(8000)]);
-    expect(full.getByRole("button", { name: "Add Band" })).toBeDisabled();
+    expect(full.getByRole("button", { name: "Add band" })).toBeDisabled();
     await fireEvent.click(full.getByRole("button", { name: "Remove band 3" }));
     expect(full.props.onremove).toHaveBeenCalledWith(2);
     full.unmount();
 
     const one = setup([peak(1000)]);
     expect(one.getByRole("button", { name: "Remove band 1" })).toBeDisabled();
-    expect(one.getByRole("button", { name: "Add Band" })).toBeEnabled();
+    expect(one.getByRole("button", { name: "Add band" })).toBeEnabled();
   });
 });

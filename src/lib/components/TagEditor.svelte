@@ -693,7 +693,7 @@
               size="sm"
             >
               <FolderOpen class="w-3.5 h-3.5" />
-              {i18n.t("tagEditor.openFolderBtn", {}, "Open Folder")}
+              {i18n.t("tagEditor.openFolderBtn", {}, "Open folder")}
             </Button>
           {/if}
         </div>
@@ -755,7 +755,7 @@
                 )}
               >
                 <Prohibit class="w-3.5 h-3.5" />
-                {i18n.t("tagEditor.rejectRemoteCoverBtn", {}, "Reject Remote Cover")}
+                {i18n.t("tagEditor.rejectRemoteCoverBtn", {}, "Reject remote cover")}
               </Button>
             {/if}
           {/if}
@@ -901,7 +901,7 @@
             tooltip={i18n.t(
               "tagEditor.genreTooltip",
               {},
-              "The first value is treated as the main genre in the Genres tab, the rest as subgenres of it.",
+              "The first value is treated as the main genre in the genres tab, the rest as subgenres of it.",
             )}
           >
             <ChipInput

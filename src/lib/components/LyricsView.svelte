@@ -403,7 +403,7 @@
         {#if playerStore.currentSong.is_instrumental}
           <Button onclick={() => toggleInstrumental(false)} variant="secondary" size="sm">
             <Music2 class="w-3.5 h-3.5" />
-            {i18n.t("lyrics.unmarkInstrumental", {}, "Unmark Instrumental")}
+            {i18n.t("lyrics.unmarkInstrumental", {}, "Unmark instrumental")}
           </Button>
         {:else if !isEditing}
           {#if sourceBadgeInfo}
@@ -420,7 +420,7 @@
               </span>
               <HelpTip
                 text={sourceBadgeInfo.tip}
-                label={i18n.t("lyrics.sourceHelpLabel", {}, "Lyrics Source")}
+                label={i18n.t("lyrics.sourceHelpLabel", {}, "Lyrics source")}
                 describes="lyrics-source-value"
               />
             </div>
@@ -457,7 +457,7 @@
               </button>
               <HelpTip
                 text={i18n.t("lyrics.offsetHelp")}
-                label={i18n.t("lyrics.syncOffsetLabel", {}, "Sync Offset")}
+                label={i18n.t("lyrics.syncOffsetLabel", {}, "Sync offset")}
                 describes="lyrics-offset-value"
               />
             </div>
@@ -485,7 +485,7 @@
                 )}
               >
                 <Prohibit class="w-3.5 h-3.5" />
-                {i18n.t("lyrics.rejectMatch", {}, "Reject Online Lyrics")}
+                {i18n.t("lyrics.rejectMatch", {}, "Reject online lyrics")}
               </Button>
             {/if}
           {/if}
@@ -542,7 +542,7 @@
         </div>
         <div class="space-y-1 max-w-sm">
           <h3 class="text-base font-bold text-brand-text-primary">
-            {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental Track")}
+            {i18n.t("lyrics.instrumentalTitle", {}, "Instrumental song")}
           </h3>
           <p class="text-xs text-brand-text-secondary">
             {i18n.t(
@@ -556,7 +556,7 @@
     {:else if isEditing}
       <div class="max-w-2xl mx-auto h-full flex flex-col gap-3">
         <label for="lyrics-editor" class="label-heading text-brand-text-secondary">
-          {i18n.t("lyrics.editorLabel", {}, "Lyrics Text (plain or LRC synced format)")}
+          {i18n.t("lyrics.editorLabel", {}, "Lyrics text (plain or LRC synced format)")}
         </label>
         <Textarea
           id="lyrics-editor"
@@ -643,12 +643,12 @@
               variant="secondary"
               size="sm"
             >
-              {i18n.t("lyrics.retrySearch", {}, "Retry Search")}
+              {i18n.t("lyrics.retrySearch", {}, "Retry search")}
             </Button>
           {/if}
           {#if playerStore.currentSong}
             <Button onclick={() => toggleInstrumental(true)} variant="accent-soft" size="sm">
-              {i18n.t("lyrics.markInstrumental", {}, "Mark as Instrumental")}
+              {i18n.t("lyrics.markInstrumental", {}, "Mark as instrumental")}
             </Button>
           {/if}
         </div>
@@ -671,7 +671,7 @@
             size="sm"
             class="mt-3"
           >
-            {i18n.t("lyrics.markInstrumental", {}, "Mark as Instrumental")}
+            {i18n.t("lyrics.markInstrumental", {}, "Mark as instrumental")}
           </Button>
         {:else}
           <p class="text-sm font-semibold text-brand-text-secondary">

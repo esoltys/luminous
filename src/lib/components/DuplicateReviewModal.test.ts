@@ -211,7 +211,7 @@ describe("DuplicateReviewModal.svelte", () => {
       onEditTags,
     });
 
-    const keepBothBtn = getByText("Keep Both — Edit Tags…");
+    const keepBothBtn = getByText("Keep both — edit tags…");
     await fireEvent.click(keepBothBtn);
 
     expect(onEditTags).toHaveBeenCalledWith(1);
@@ -226,15 +226,15 @@ describe("DuplicateReviewModal.svelte", () => {
       onResolved,
     });
 
-    // Click "Preserve This Edition…"
-    const preserveBtn = getByText("Preserve This Edition…");
+    // Click "Preserve this edition…"
+    const preserveBtn = getByText("Preserve this edition…");
     await fireEvent.click(preserveBtn);
 
     // Confirm dialog should appear
-    expect(getByText("Confirm Edition Preservation")).toBeInTheDocument();
+    expect(getByText("Confirm edition preservation")).toBeInTheDocument();
 
     // Confirm dialog confirm button
-    const confirmBtn = getByText("Preserve Edition");
+    const confirmBtn = getByText("Preserve edition");
     await fireEvent.click(confirmBtn);
 
     await waitFor(() => {

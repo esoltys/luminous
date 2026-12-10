@@ -733,6 +733,7 @@ export const ptBR = {
     aboutSupportText:
       "O Luminous é gratuito e de código aberto. Se ele faz parte do seu dia a dia, considere apoiar o desenvolvimento.",
     aboutSupportButton: "Apoiar no Ko-fi",
+    aboutSponsorButton: "Patrocinar no GitHub",
     aboutLicenseSubtitle: "Licença MIT",
     aboutTrademarkPolicy: "Política de marcas registradas",
     generalTitle: "Configurações gerais",

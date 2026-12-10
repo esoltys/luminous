@@ -123,7 +123,7 @@ describe("SettingsSources.svelte - WebDAV section", () => {
     await fireEvent.click(addBtn);
 
     expect(await findByText("Server URL")).toBeInTheDocument();
-    expect(await findByText("Test Connection")).toBeInTheDocument();
+    expect(await findByText("Test connection")).toBeInTheDocument();
   });
 });
 
@@ -135,16 +135,16 @@ describe("SettingsSources.svelte - Media servers section", () => {
   it("lists configured OpenSubsonic servers with their type and a disconnected status", async () => {
     const { findByText } = render(SettingsSources);
 
-    expect(await findByText("Media Servers")).toBeInTheDocument();
+    expect(await findByText("Media servers")).toBeInTheDocument();
     expect(await findByText("https://music.example.com · navidrome 0.53.3")).toBeInTheDocument();
-    expect(await findByText("Disconnected (Server unreachable?)")).toBeInTheDocument();
+    expect(await findByText("Disconnected (server unreachable?)")).toBeInTheDocument();
   });
 
   it("syncs a server and reports the stats", async () => {
     const { findByTestId, findByText } = render(SettingsSources);
 
     const row = await findByTestId("subsonic-server-row");
-    await fireEvent.click(row.querySelector('button[aria-label="Sync Now"]')!);
+    await fireEvent.click(row.querySelector('button[aria-label="Sync now"]')!);
 
     expect(invoke).toHaveBeenCalledWith("sync_subsonic_server", { id: 7 });
     expect(
@@ -170,9 +170,9 @@ describe("SettingsSources.svelte - Media servers section", () => {
   it("opens SubsonicModal when clicking Add Server", async () => {
     const { findByText } = render(SettingsSources);
 
-    await fireEvent.click(await findByText("Add Server…"));
+    await fireEvent.click(await findByText("Add server…"));
 
-    expect(await findByText("Report Plays")).toBeInTheDocument();
+    expect(await findByText("Report plays")).toBeInTheDocument();
   });
 });
 
@@ -209,7 +209,7 @@ describe("SettingsSources.svelte - Default library", () => {
     collectionStore.directories = [{ id: 1, path: "D:\\Music", nickname: "" } as never];
     const { findByLabelText, findByRole } = render(SettingsSources);
 
-    const select = (await findByLabelText("Default Library")) as HTMLSelectElement;
+    const select = (await findByLabelText("Default library")) as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["None", "Music"]);
 
     await fireEvent.change(select, { target: { value: "D:\\Music" } });
@@ -242,15 +242,15 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     await fireEvent.click(toggle);
 
     // Modal should be visible
-    expect(await findByText("Export Artwork to Music Folders")).toBeInTheDocument();
-    expect(await findByText("Export Artwork")).toBeInTheDocument();
+    expect(await findByText("Export artwork to music folders")).toBeInTheDocument();
+    expect(await findByText("Export artwork")).toBeInTheDocument();
 
     // Confirm
-    const confirmBtn = await findByText("Export Artwork");
+    const confirmBtn = await findByText("Export artwork");
     await fireEvent.click(confirmBtn);
 
     await waitFor(() => {
-      expect(queryByText("Export Artwork to Music Folders")).not.toBeInTheDocument();
+      expect(queryByText("Export artwork to music folders")).not.toBeInTheDocument();
     });
     expect(invoke).toHaveBeenCalledWith("sweep_artwork_to_folders");
   });
@@ -260,13 +260,13 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const toggle = await findByLabelText("Save artwork next to your music");
 
     await fireEvent.click(toggle);
-    expect(await findByText("Export Artwork to Music Folders")).toBeInTheDocument();
+    expect(await findByText("Export artwork to music folders")).toBeInTheDocument();
 
     const cancelBtn = await findByText("Cancel");
     await fireEvent.click(cancelBtn);
 
     await waitFor(() => {
-      expect(queryByText("Export Artwork to Music Folders")).not.toBeInTheDocument();
+      expect(queryByText("Export artwork to music folders")).not.toBeInTheDocument();
     });
   });
 
@@ -275,13 +275,13 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const setAutoOrganizeSpy = vi.spyOn(organizeStore, "setAutoOrganize");
 
     const { findByLabelText, findByText, queryByText, findAllByText } = render(SettingsSources);
-    const toggle = await findByLabelText("Auto-Organize New Files & Tag Updates");
+    const toggle = await findByLabelText("Auto-organize new files & tag updates");
 
     // Click toggle to enable
     await fireEvent.click(toggle);
 
     // Confirmation dialog appears
-    const dialogElements = await findAllByText("Enable Auto-Organize");
+    const dialogElements = await findAllByText("Enable auto-organize");
     expect(dialogElements.length).toBeGreaterThanOrEqual(1);
     expect(setAutoOrganizeSpy).not.toHaveBeenCalled();
 
@@ -290,7 +290,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     await fireEvent.click(cancelBtn);
 
     await waitFor(() => {
-      expect(queryByText("Enable Auto-Organize")).not.toBeInTheDocument();
+      expect(queryByText("Enable auto-organize")).not.toBeInTheDocument();
     });
     expect(setAutoOrganizeSpy).not.toHaveBeenCalled();
   });
@@ -300,12 +300,12 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const setAutoOrganizeSpy = vi.spyOn(organizeStore, "setAutoOrganize");
 
     const { findByLabelText, findByText, queryByText, findAllByText } = render(SettingsSources);
-    const toggle = await findByLabelText("Auto-Organize New Files & Tag Updates");
+    const toggle = await findByLabelText("Auto-organize new files & tag updates");
 
     await fireEvent.click(toggle);
 
     // Look for confirm button in dialog
-    const confirmBtns = await findAllByText("Enable Auto-Organize");
+    const confirmBtns = await findAllByText("Enable auto-organize");
     // One is dialog title, one is confirm button
     const confirmBtn = confirmBtns.find((el) => el.tagName === "BUTTON")!;
     await fireEvent.click(confirmBtn);
@@ -321,7 +321,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
   it("opens the Blocked Online Metadata modal when clicking Manage Blocklist", async () => {
     const { findByText } = render(SettingsSources);
 
-    const manageBtn = await findByText("Manage Blocklist…");
+    const manageBtn = await findByText("Manage blocklist…");
     await fireEvent.click(manageBtn);
 
     expect(await findByText("No blocked metadata matches.")).toBeInTheDocument();

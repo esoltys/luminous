@@ -143,7 +143,7 @@ describe("CurationShelf.svelte", () => {
 
     expect(await findByTestId("curation-unillustrated-section")).toBeInTheDocument();
     expect(await findByText("Amnesiac")).toBeInTheDocument();
-    expect(await findByText("Add Artwork")).toBeInTheDocument();
+    expect(await findByText("Add artwork")).toBeInTheDocument();
 
     // Verify other 0-count sections are omitted while Audio Health shows its healthy checklist
     expect(queryByTestId("curation-incomplete-section")).toBeNull();
@@ -231,7 +231,7 @@ describe("CurationShelf.svelte", () => {
     expect(await findByTestId("curation-missing-core-section")).toBeInTheDocument();
     expect(await findByText("7 songs missing core tags")).toBeInTheDocument();
 
-    const reviewBtn = await findByText("Review Missing Tags");
+    const reviewBtn = await findByText("Review missing tags");
     await fireEvent.click(reviewBtn);
 
     expect(viewAutoPlaylistSpy).toHaveBeenCalledWith({ kind: "missing_metadata" });
@@ -276,11 +276,11 @@ describe("CurationShelf.svelte", () => {
     expect(await findByTestId("curation-duplicates-section")).toBeInTheDocument();
     expect(await findByText("1 duplicate recording group")).toBeInTheDocument();
 
-    const compareBtn = await findByText("Compare Duplicates…");
+    const compareBtn = await findByText("Compare duplicates…");
     await fireEvent.click(compareBtn);
 
     // Modal opens
-    expect(await findByText("Compare Duplicate Pressings")).toBeInTheDocument();
+    expect(await findByText("Compare duplicate pressings")).toBeInTheDocument();
   });
 
   function makeSong(overrides: Partial<Song> = {}): Song {
@@ -373,7 +373,7 @@ describe("CurationShelf.svelte", () => {
     expect(await findByTestId("curation-audio-health-section")).toBeInTheDocument();
     expect(await findByText("Broken Track")).toBeInTheDocument();
     expect(await findByText("Empty file")).toBeInTheDocument();
-    expect(await findByText("Suspected Lossy")).toBeInTheDocument();
+    expect(await findByText("Suspected lossy")).toBeInTheDocument();
 
     expect(vi.mocked(listen)).toHaveBeenCalledWith("song-provenance-changed", expect.any(Function));
   });
@@ -458,12 +458,12 @@ describe("CurationShelf.svelte", () => {
 
     await fireEvent.click(await findByTestId("audio-health-category-provenance"));
     expect(queryByText("Empty Song")).toBeNull();
-    expect(await findByText("Suspected Lossy")).toBeInTheDocument();
+    expect(await findByText("Suspected lossy")).toBeInTheDocument();
 
     await fireEvent.click(await findByTestId("audio-health-category-all"));
     await fireEvent.click(await findByTestId("audio-health-severity-high"));
     expect(await findByText("Empty Song")).toBeInTheDocument();
-    expect(queryByText("Suspected Lossy")).toBeNull();
+    expect(queryByText("Suspected lossy")).toBeNull();
 
     const searchInput = (await findByTestId("audio-health-search")) as HTMLInputElement;
     await fireEvent.input(searchInput, { target: { value: "nonexistent" } });
@@ -528,7 +528,7 @@ describe("CurationShelf.svelte", () => {
 
     const ignoredRow = container.querySelector("[data-audio-issue-row]")!;
     await fireEvent.contextMenu(ignoredRow, { clientX: 20, clientY: 20 });
-    await fireEvent.click(getByText("Restore Warning"));
+    await fireEvent.click(getByText("Restore warning"));
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith("undismiss_audio_issues", {
         items: [{ song_id: 2, issue_code: "checksum_mismatch" }],
@@ -541,7 +541,7 @@ describe("CurationShelf.svelte", () => {
     await fireEvent.contextMenu(activeRow, { clientX: 20, clientY: 20 });
     await fireEvent.click(getByText("Move to Trash…"));
 
-    expect(await findByText("Move Files to Trash?")).toBeInTheDocument();
+    expect(await findByText("Move files to Trash?")).toBeInTheDocument();
     await fireEvent.click(getByText("Move to Trash"));
 
     await waitFor(() => {
@@ -594,7 +594,7 @@ describe("CurationShelf.svelte", () => {
     });
 
     const { findByRole, findByText, getByRole } = render(CurationShelf);
-    const fixAllDisabled = await findByRole("button", { name: "Fix All (1)" });
+    const fixAllDisabled = await findByRole("button", { name: "Fix all (1)" });
     expect(fixAllDisabled).toBeDisabled();
 
     ffmpegStore.available = true;
@@ -602,18 +602,18 @@ describe("CurationShelf.svelte", () => {
 
     let fixAllEnabled!: HTMLElement;
     await waitFor(() => {
-      fixAllEnabled = getByRole("button", { name: "Fix All (1)" });
+      fixAllEnabled = getByRole("button", { name: "Fix all (1)" });
       expect(fixAllEnabled).toBeEnabled();
     });
 
     await fireEvent.click(fixAllEnabled);
 
-    expect(await findByText("Repair Audio Files?")).toBeInTheDocument();
+    expect(await findByText("Repair audio files?")).toBeInTheDocument();
     expect(await findByText(/Lossy repair — decodes with error resilience/i)).toBeInTheDocument();
     expect(await findByText(/Original files are moved to the Trash/i)).toBeInTheDocument();
 
     const startTaskSpy = vi.spyOn(tasksStore, "startTask");
-    await fireEvent.click(await findByRole("button", { name: "Fix File" }));
+    await fireEvent.click(await findByRole("button", { name: "Fix file" }));
     expect(startTaskSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "audio-health-repair",

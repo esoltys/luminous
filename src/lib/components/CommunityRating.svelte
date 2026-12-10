@@ -14,7 +14,7 @@
 
 <!-- Display only: it sits in headers where a stray click is easy, and the album menu already links to reviews. -->
 <span class="inline-flex items-center gap-1.5">
-  <span>{i18n.t("albumDetail.communityRating", {}, "Community Rating")}</span>
+  <span>{i18n.t("albumDetail.communityRating", {}, "Community rating")}</span>
   <StarRating {rating} />
   {#if count != null && count > 0}<span>({formatNumber(count)})</span>{/if}
 </span>

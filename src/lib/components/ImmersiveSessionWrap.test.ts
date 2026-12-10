@@ -56,11 +56,11 @@ describe("ImmersiveSessionWrap.svelte (#1380)", () => {
   it("renders completion screen with milestone badge, title, and tracks count", () => {
     const { getByTestId, getByText } = render(ImmersiveSessionWrap, { session: mockSession });
     expect(getByTestId("immersive-session-wrap")).toBeInTheDocument();
-    expect(getByText("Queue Complete")).toBeInTheDocument();
+    expect(getByText("Queue complete")).toBeInTheDocument();
     expect(getByText("3 songs played")).toBeInTheDocument();
-    expect(getByText("Shuffle Library")).toBeInTheDocument();
+    expect(getByText("Shuffle library")).toBeInTheDocument();
     expect(getByText("Replay")).toBeInTheDocument();
-    expect(getByText("Exit Immersive")).toBeInTheDocument();
+    expect(getByText("Exit immersive")).toBeInTheDocument();
   });
 
   it("displays context-aware title and singular track text when context is custom and 1 track", () => {
@@ -72,14 +72,14 @@ describe("ImmersiveSessionWrap.svelte (#1380)", () => {
       completedAt: Date.now(),
     };
     const { getByText } = render(ImmersiveSessionWrap, { session: singleTrackSession });
-    expect(getByText("Chill Mix Complete")).toBeInTheDocument();
+    expect(getByText("Chill Mix complete")).toBeInTheDocument();
     expect(getByText("1 song played")).toBeInTheDocument();
   });
 
   it("calls playerStore.shuffleLibrary when Shuffle Library button is clicked", async () => {
     const shuffleSpy = vi.spyOn(playerStore, "shuffleLibrary").mockResolvedValue(undefined);
     const { getByText } = render(ImmersiveSessionWrap, { session: mockSession });
-    const shuffleBtn = getByText("Shuffle Library");
+    const shuffleBtn = getByText("Shuffle library");
     await fireEvent.click(shuffleBtn);
     expect(shuffleSpy).toHaveBeenCalledWith([mockSong]);
   });
@@ -95,7 +95,7 @@ describe("ImmersiveSessionWrap.svelte (#1380)", () => {
   it("exits immersive mode and clears completedSession when Exit Immersive button is clicked", async () => {
     const exitSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
     const { getByText } = render(ImmersiveSessionWrap, { session: mockSession });
-    const exitBtn = getByText("Exit Immersive");
+    const exitBtn = getByText("Exit immersive");
     await fireEvent.click(exitBtn);
     expect(playerStore.completedSession).toBeNull();
     expect(exitSpy).toHaveBeenCalled();

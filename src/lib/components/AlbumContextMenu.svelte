@@ -208,7 +208,7 @@
 
     <ContextMenuItem
       icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to Queue")}
+      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
       onclick={async () => {
         if (onAddToQueue) {
           onAddToQueue();
@@ -275,7 +275,7 @@
       />
       <ContextMenuItem
         icon={ShieldCheck}
-        label={i18n.t("collection.verifyAuthenticity", {}, "Verify Audio Authenticity")}
+        label={i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
         onclick={() => {
           handleVerifyAlbum();
           onClose();

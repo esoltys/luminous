@@ -87,4 +87,7 @@ indicate when they should be worked on after 1.0 ships):
 An epic takes the Priority of its highest-priority sub-issue (any P1 sub-issue makes the epic P1).
 Set it once the sub-issues have priorities, and update it whenever a sub-issue is added or changes priority.
 
+When work starts on any sub-issue of an epic, set the epic's Status to "In Progress" on the Project board as well.
+When a sub-issue is closed and it was the last open sub-issue in its epic, close the epic and set its Status to "Done" on the Project board as well.
+
 Don't default new issues to P2/P3 — assign a priority using the same criteria above.

@@ -63,7 +63,7 @@
       <button
         type="button"
         onclick={() => windowLayoutStore.toggleImmersiveMode("cover")}
-        title={i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode")}
+        title={i18n.t("playerBar.immersiveTitle", {}, "Immersive mode")}
         style={detailsHeight > 0
           ? `width: ${detailsHeight}px; height: ${detailsHeight}px;`
           : undefined}

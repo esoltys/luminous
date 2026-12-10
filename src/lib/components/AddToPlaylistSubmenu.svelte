@@ -63,7 +63,7 @@
     await onCreatePlaylist(
       trimmed ||
         defaultNewName ||
-        i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist"),
+        i18n.t("playlists.untitledPlaylistName", {}, "Untitled playlist"),
     );
     onClose();
   }
@@ -71,7 +71,7 @@
 
 <ContextMenuSubmenu
   icon={ListPlus}
-  label={label ?? i18n.t("playlists.contextMenuAddToPlaylistGeneric", {}, "Add to Playlist")}
+  label={label ?? i18n.t("playlists.contextMenuAddToPlaylistGeneric", {}, "Add to playlist")}
 >
   {#snippet children(close)}
     {#if targetPlaylists.length === 0}
@@ -115,7 +115,7 @@
     <ContextMenuItem
       icon={Plus}
       accent
-      label={newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New Playlist…")}
+      label={newPlaylistLabel ?? i18n.t("playlists.contextMenuNewPlaylist", {}, "New playlist…")}
       onclick={() => handleOpenNewPlaylistModal(close)}
     />
   {/snippet}
@@ -123,7 +123,7 @@
 
 {#if showNewPlaylistModal}
   <Modal
-    title={i18n.t("playlists.newPlaylistModalTitle", {}, "New Playlist")}
+    title={i18n.t("playlists.newPlaylistModalTitle", {}, "New playlist")}
     onClose={() => {
       showNewPlaylistModal = false;
       onClose();
@@ -144,7 +144,7 @@
         surface="sidebar"
         autofocus
         bind:value={newPlaylistName}
-        placeholder={i18n.t("playlists.untitledPlaylistName", {}, "Untitled Playlist")}
+        placeholder={i18n.t("playlists.untitledPlaylistName", {}, "Untitled playlist")}
         onkeydown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();

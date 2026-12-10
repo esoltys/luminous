@@ -11,8 +11,8 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    expect(screen.getByText("Create Tag Group")).toBeTruthy();
-    expect(screen.getByPlaceholderText("e.g. Award-Winning")).toBeTruthy();
+    expect(screen.getByText("Create tag group")).toBeTruthy();
+    expect(screen.getByPlaceholderText("e.g. award-winning")).toBeTruthy();
   });
 
   it("renders Group Selected Tags when initial tags provided", () => {
@@ -24,10 +24,10 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    expect(screen.getByText("Group Selected Tags")).toBeTruthy();
+    expect(screen.getByText("Group selected tags")).toBeTruthy();
     expect(screen.getByText("Juno Award")).toBeTruthy();
     expect(screen.getByText("Grammy Award")).toBeTruthy();
-    expect(screen.getByText("Group Selected")).toBeTruthy();
+    expect(screen.getByText("Group selected")).toBeTruthy();
   });
 
   it("calls onConfirm with trimmed group name on submit", async () => {
@@ -40,10 +40,10 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    const input = screen.getByPlaceholderText("e.g. Award-Winning");
+    const input = screen.getByPlaceholderText("e.g. award-winning");
     await fireEvent.input(input, { target: { value: "Award-Winning" } });
 
-    const submitBtn = screen.getByText("Group Selected");
+    const submitBtn = screen.getByText("Group selected");
     await fireEvent.click(submitBtn);
 
     expect(onConfirm).toHaveBeenCalledWith("Award-Winning");

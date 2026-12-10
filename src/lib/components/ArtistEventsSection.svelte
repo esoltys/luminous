@@ -160,7 +160,7 @@
           <span
             class="underline decoration-brand-text-secondary/40 group-hover/mb:decoration-brand-accent"
           >
-            {i18n.t("artistEvents.panelTitle", {}, "Upcoming Concerts & Events")}
+            {i18n.t("artistEvents.panelTitle", {}, "Upcoming concerts & events")}
           </span>
           <ExternalLink
             class="w-3 h-3 text-brand-text-secondary opacity-0 group-hover/mb:opacity-100 transition-opacity shrink-0"
@@ -169,7 +169,7 @@
       {:else}
         <div class="flex items-center gap-2 min-w-0">
           <Ticket class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-          <span>{i18n.t("artistEvents.panelTitle", {}, "Upcoming Concerts & Events")}</span>
+          <span>{i18n.t("artistEvents.panelTitle", {}, "Upcoming concerts & events")}</span>
         </div>
       {/if}
     </div>

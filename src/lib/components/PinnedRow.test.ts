@@ -93,7 +93,7 @@ describe("PinnedRow.svelte", () => {
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
     expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getByText("Favourite songs")).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pinned-index]")).toHaveLength(5);
     expect(container.querySelector('[data-testid="card-section-grid"]')!.className).toContain(
       "minmax(280px,1fr)",
@@ -116,7 +116,7 @@ describe("PinnedRow.svelte", () => {
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
     expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getByText("Favourite songs")).toBeInTheDocument();
   });
 
   describe("drag ghost", () => {
@@ -202,8 +202,8 @@ describe("PinnedRow.svelte", () => {
     const albumEl = getByText("OK Computer");
     await fireEvent.contextMenu(albumEl);
 
-    expect(await screen.findByText("Play Album")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play album")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 
   it("opens SongContextMenu on right-click on song card", async () => {
@@ -213,8 +213,8 @@ describe("PinnedRow.svelte", () => {
     const songEl = getByText("Paranoid Android");
     await fireEvent.contextMenu(songEl);
 
-    expect(await screen.findByText("Play Song")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play song")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 
   it("opens ArtistContextMenu on right-click on artist card", async () => {
@@ -224,8 +224,8 @@ describe("PinnedRow.svelte", () => {
     const artistEl = getByText("Portishead");
     await fireEvent.contextMenu(artistEl);
 
-    expect(await screen.findByText("Play Artist")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play artist")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 
   it("opens PlaylistCardContextMenu on right-click on playlist card", async () => {
@@ -235,19 +235,19 @@ describe("PinnedRow.svelte", () => {
     const playlistEl = getByText("My Best Songs");
     await fireEvent.contextMenu(playlistEl);
 
-    expect(await screen.findByText("Play Playlist")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play playlist")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 
   it("opens AutoPlaylistContextMenu on right-click on auto-playlist card", async () => {
     vi.spyOn(pinnedStore, "isPinned").mockReturnValue(true);
     const { getByText } = render(PinnedRow);
 
-    const autoPlEl = getByText("Favourite Songs");
+    const autoPlEl = getByText("Favourite songs");
     await fireEvent.contextMenu(autoPlEl);
 
-    expect(await screen.findByText("Play Playlist")).toBeInTheDocument();
-    expect(await screen.findByText("Unpin from Home")).toBeInTheDocument();
+    expect(await screen.findByText("Play playlist")).toBeInTheDocument();
+    expect(await screen.findByText("Unpin from home")).toBeInTheDocument();
   });
 
   it("unpins item from Home when clicking Unpin from Home in context menu", async () => {
@@ -258,7 +258,7 @@ describe("PinnedRow.svelte", () => {
     const albumEl = getByText("OK Computer");
     await fireEvent.contextMenu(albumEl);
 
-    const unpinBtn = await screen.findByText("Unpin from Home");
+    const unpinBtn = await screen.findByText("Unpin from home");
     await fireEvent.click(unpinBtn);
 
     expect(toggleSpy).toHaveBeenCalledWith("album", "OK Computer");
@@ -274,7 +274,7 @@ describe("PinnedRow.svelte", () => {
 
     expect(getByText("OK Computer")).toBeInTheDocument();
     expect(queryByText("My Best Songs")).not.toBeInTheDocument();
-    expect(queryByText("Favourite Songs")).not.toBeInTheDocument();
+    expect(queryByText("Favourite songs")).not.toBeInTheDocument();
   });
 
   it("hides the whole row when every pin is an empty playlist", () => {

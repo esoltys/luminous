@@ -107,11 +107,11 @@ describe("StatsExclusionsStore", () => {
 
     await statsExclusionsStore.toggleWithToast("album", "Abbey Road");
     expect(statsExclusionsStore.isExcluded("album", "Abbey Road")).toBe(true);
-    expect(toastSpy).toHaveBeenCalledWith("Excluded Abbey Road from Stats");
+    expect(toastSpy).toHaveBeenCalledWith("Excluded Abbey Road from stats");
 
     await statsExclusionsStore.toggleWithToast("album", "Abbey Road");
     expect(statsExclusionsStore.isExcluded("album", "Abbey Road")).toBe(false);
-    expect(toastSpy).toHaveBeenCalledWith("Included Abbey Road in Stats again");
+    expect(toastSpy).toHaveBeenCalledWith("Included Abbey Road in stats again");
   });
 
   it("toggleWithToast uses fallback name when album name is empty", async () => {
@@ -130,7 +130,7 @@ describe("StatsExclusionsStore", () => {
     const toastSpy = vi.spyOn(toastStore, "show");
 
     await statsExclusionsStore.toggleWithToast("album", "");
-    expect(toastSpy).toHaveBeenCalledWith("Excluded Unknown Album from Stats");
+    expect(toastSpy).toHaveBeenCalledWith("Excluded Unknown album from stats");
   });
 
   it("toggleStatsExcluded helper invokes toggleWithToast", async () => {

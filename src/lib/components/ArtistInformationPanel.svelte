@@ -47,7 +47,7 @@
   let dateLabel = $derived(
     isPerson ? i18n.t("artistInfo.born", {}, "Born") : i18n.t("artistInfo.formed", {}, "Formed"),
   );
-  let cityLabel = $derived(i18n.t("artistInfo.cityRegion", {}, "City/Region"));
+  let cityLabel = $derived(i18n.t("artistInfo.cityRegion", {}, "City/region"));
   let countryLabel = $derived(i18n.t("artistInfo.country", {}, "Country"));
   let endLabel = $derived(
     isPerson
@@ -92,7 +92,7 @@
     class="border border-brand-border/60 rounded-lg bg-brand-sidebar/40 overflow-hidden {className}"
   >
     <h3 class="px-3 py-2 text-xs font-semibold text-brand-text-secondary">
-      {i18n.t("artistInfo.panelTitle", {}, "Artist Information")}
+      {i18n.t("artistInfo.panelTitle", {}, "Artist information")}
     </h3>
     <div class="px-3 pb-3 pt-2 border-t border-brand-border/40 space-y-2 text-xs">
       {@render contentRows()}

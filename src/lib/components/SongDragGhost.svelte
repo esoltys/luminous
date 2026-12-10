@@ -18,7 +18,7 @@
     testId="song-drag-ghost"
   >
     <Music class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-    <span class="max-w-[180px] truncate">{songDrag.payload.label}</span>
+    <span dir="auto" class="max-w-[180px] truncate">{songDrag.payload.label}</span>
     {#if songDrag.dropTarget}
       <span class="text-brand-text-secondary text-[10px]">→</span>
       {#if songDrag.dropTarget.kind === "queue"}
@@ -36,14 +36,14 @@
           class="inline-flex items-center gap-1 font-semibold text-brand-accent-text max-w-[140px] truncate"
         >
           <ListMusic class="w-3.5 h-3.5 shrink-0" />
-          <span class="truncate">{songDrag.dropTarget.name}</span>
+          <span dir="auto" class="truncate">{songDrag.dropTarget.name}</span>
         </span>
       {:else if songDrag.dropTarget.kind === "device"}
         <span
           class="inline-flex items-center gap-1 font-semibold text-brand-accent-text max-w-[140px] truncate"
         >
           <DeviceMobileSpeakerIcon class="w-3.5 h-3.5 shrink-0" />
-          <span class="truncate">{songDrag.dropTarget.name}</span>
+          <span dir="auto" class="truncate">{songDrag.dropTarget.name}</span>
         </span>
       {/if}
     {/if}

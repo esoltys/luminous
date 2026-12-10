@@ -121,13 +121,13 @@ describe("PlayerBar.svelte", () => {
     expect(getByText("Test Artist")).toBeInTheDocument();
   });
 
-  it("shows 'Unknown Song', not 'Nothing playing', for a playing song with no title tag (#1246)", () => {
+  it("shows 'Unknown song', not 'Nothing playing', for a playing song with no title tag (#1246)", () => {
     playerStore.currentSong = { ...mockSong, title: "", artist: "" };
     playerStore.state = "playing";
 
     const { getByText, queryByText } = render(PlayerBar);
-    expect(getByText("Unknown Song")).toBeInTheDocument();
-    expect(getByText("Unknown Artist")).toBeInTheDocument();
+    expect(getByText("Unknown song")).toBeInTheDocument();
+    expect(getByText("Unknown artist")).toBeInTheDocument();
     expect(queryByText(/nothing playing/i)).not.toBeInTheDocument();
   });
 
@@ -217,7 +217,7 @@ describe("PlayerBar.svelte", () => {
     const viewPlaylistSpy = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
 
     const { getByTitle } = render(PlayerBar);
-    const coverButton = getByTitle("Immersive Mode");
+    const coverButton = getByTitle("Immersive mode");
     await fireEvent.click(coverButton);
 
     expect(toggleImmersiveModeSpy).toHaveBeenCalled();
@@ -233,7 +233,7 @@ describe("PlayerBar.svelte", () => {
     const toggleImmersiveModeSpy = vi.spyOn(windowLayoutStore, "toggleImmersiveMode");
 
     const { getByTitle } = render(PlayerBar);
-    const coverButton = getByTitle("Immersive Mode");
+    const coverButton = getByTitle("Immersive mode");
     await fireEvent.click(coverButton);
 
     expect(toggleImmersiveModeSpy).toHaveBeenCalled();
@@ -248,7 +248,7 @@ describe("PlayerBar.svelte", () => {
 
     const { getByTestId, getByTitle } = render(PlayerBar);
     const visualizerBtn = getByTestId("player-bar-visualizer-btn");
-    const coverBtn = getByTitle("Immersive Mode");
+    const coverBtn = getByTitle("Immersive mode");
 
     expect(visualizerBtn).toHaveAttribute("aria-pressed", "false");
     expect(visualizerBtn.querySelector("canvas")).toHaveAttribute("data-preview", "false");
@@ -384,7 +384,7 @@ describe("PlayerBar.svelte", () => {
 
     const { getByTitle } = render(PlayerBar);
     expect(windowLayoutStore.isImmersiveForced).toBe(true);
-    const coverButton = getByTitle("Immersive Mode");
+    const coverButton = getByTitle("Immersive mode");
     await fireEvent.click(coverButton);
 
     expect(toggleImmersiveModeSpy).not.toHaveBeenCalled();
@@ -420,7 +420,7 @@ describe("PlayerBar.svelte", () => {
     expect(getByTitle(/previous song/i)).toHaveClass("hidden", "xs:block");
 
     // Core controls: cover art, play/pause, skip-next
-    expect(getByTitle("Immersive Mode")).toBeInTheDocument();
+    expect(getByTitle("Immersive mode")).toBeInTheDocument();
     expect(getByTitle(/^pause$/i)).toBeInTheDocument();
     expect(getByTitle(/next song/i)).toBeInTheDocument();
 
@@ -603,7 +603,7 @@ describe("PlayerBar.svelte", () => {
     expect(getByText(/add to queue/i)).toBeInTheDocument();
   });
 
-  it("exits Immersive Mode when 'Go to Artist' is clicked in the song context menu (#909)", async () => {
+  it("exits Immersive Mode when 'Go to artist' is clicked in the song context menu (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     const exitImmersiveSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
@@ -618,7 +618,7 @@ describe("PlayerBar.svelte", () => {
     expect(viewArtistSpy).toHaveBeenCalledWith("Test Artist");
   });
 
-  it("exits Immersive Mode when 'Go to Album' is clicked in the song context menu (#909)", async () => {
+  it("exits Immersive Mode when 'Go to album' is clicked in the song context menu (#909)", async () => {
     playerStore.currentSong = mockSong;
     windowLayoutStore.immersiveMode = true;
     const exitImmersiveSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
@@ -819,7 +819,7 @@ describe("PlayerBar.svelte", () => {
 
     const { getByTitle, getByText, queryByText, getByTestId } = render(PlayerBar);
 
-    expect(getByTitle("Immersive Mode")).toBeDisabled();
+    expect(getByTitle("Immersive mode")).toBeDisabled();
     expect(getByTestId("player-bar-visualizer-btn")).toBeDisabled();
     expect(getByText(mockSong.album!).closest("button")).toBeNull();
     expect(getByText(mockSong.artist!).closest("button")).toBeNull();
@@ -828,9 +828,9 @@ describe("PlayerBar.svelte", () => {
     expect(queryByText("Lyrics")).toBeNull();
     expect(queryByText("Song info")).toBeNull();
     expect(queryByText("Equalizer")).toBeNull();
-    expect(queryByText("Go to Artist")).toBeNull();
-    expect(queryByText("Go to Album")).toBeNull();
-    expect(queryByText("Edit Tags")).toBeNull();
+    expect(queryByText("Go to artist")).toBeNull();
+    expect(queryByText("Go to album")).toBeNull();
+    expect(queryByText("Edit tags")).toBeNull();
     expect(getByText("Mini-player")).toBeInTheDocument();
   });
 
@@ -840,7 +840,7 @@ describe("PlayerBar.svelte", () => {
     windowLayoutStore.viewportHeight = 800;
 
     const { getByTitle, getByText } = render(PlayerBar);
-    expect(getByTitle("Immersive Mode")).toBeDisabled();
+    expect(getByTitle("Immersive mode")).toBeDisabled();
     expect(getByText(mockSong.album!).closest("button")).toBeNull();
     expect(getByText(mockSong.artist!).closest("button")).toBeNull();
   });

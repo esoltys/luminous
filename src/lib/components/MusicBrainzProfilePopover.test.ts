@@ -141,7 +141,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     await fireEvent.click(pauseToggle);
     expect(setPausedSpy).toHaveBeenCalledWith(true);
 
-    const nowPlayingToggle = getByLabelText("Send Now Playing status");
+    const nowPlayingToggle = getByLabelText("Send now playing status");
     await fireEvent.click(nowPlayingToggle);
     expect(setNowPlayingSpy).toHaveBeenCalledWith(false);
   });

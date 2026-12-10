@@ -88,7 +88,7 @@
     {/each}
     <Button onclick={() => walkthroughStore.start()} variant="secondary" size="sm">
       <Compass class="w-3.5 h-3.5" />
-      {i18n.t("walkthrough.restartTour", {}, "Restart Feature Walkthrough")}
+      {i18n.t("walkthrough.restartTour", {}, "Restart feature walkthrough")}
     </Button>
   </div>
   <iframe

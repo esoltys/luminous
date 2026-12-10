@@ -246,7 +246,7 @@
                 ? getDaypartMixLabel(backingPlaylist.dynamic_spec, backingPlaylist.name)
                 : i18n.t("playlists.daypartAutoPlaylist")
               : kind === "no_genre"
-                ? i18n.t("songTags.noGenre", {}, "No Genre")
+                ? i18n.t("songTags.noGenre", {}, "No genre")
                 : selector || i18n.t("artistDetail.unknownGenre");
     const suffix = getPopulationModeSuffix(populationMode);
     return suffix ? i18n.t("playlists.populationModeTitleFormat", { base, suffix }) : base;
@@ -764,6 +764,7 @@
       <div class="flex flex-col justify-end gap-1.5 min-w-0 flex-1">
         {#if !windowLayoutStore.isPinnedHeaderCollapsed}
           <h1
+            dir="auto"
             class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
             title={displayName}
           >
@@ -1068,7 +1069,7 @@
       {#if hasBackingRow(kind) && playlistId !== undefined}
         <ContextMenuItem
           icon={RefreshCw}
-          label={i18n.t("playlists.refreshPlaylistBtn", {}, "Refresh Playlist")}
+          label={i18n.t("playlists.refreshPlaylistBtn", {}, "Refresh playlist")}
           onclick={() => {
             handleRefreshAutoPlaylist();
             overflowMenuPos = null;

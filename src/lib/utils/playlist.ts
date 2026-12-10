@@ -666,7 +666,7 @@ export function getAutoPlaylistSubtitle(ref: Pick<AutoPlaylistRef, "kind" | "sel
     case "missing_metadata":
       return i18n.t("playlists.missingMetadataAutoPlaylist");
     case "missing_musicbrainz":
-      return i18n.t("playlists.missingMusicBrainzAutoPlaylist", {}, "Auto-Playlist");
+      return i18n.t("playlists.missingMusicBrainzAutoPlaylist", {}, "Auto-playlist");
     case "daypart":
       return i18n.t("playlists.daypartAutoPlaylist");
     case "favourites":

@@ -85,7 +85,7 @@
     <div class="flex items-center justify-between px-3 py-2">
       <div class="flex items-center gap-1.5 text-xs font-semibold text-brand-text-secondary">
         <Compass class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-        <h3>{i18n.t("discover.title", {}, "Discover Artists")}</h3>
+        <h3>{i18n.t("discover.title", {}, "Discover artists")}</h3>
       </div>
       {#if totalPages > 1}
         <div class="flex items-center gap-1 text-[11px] text-brand-text-secondary">

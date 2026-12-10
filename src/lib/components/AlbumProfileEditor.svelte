@@ -245,7 +245,7 @@
 
 <Modal
   size="lg"
-  title={`${i18n.t("albumProfileEditor.title", {}, "Edit Album Details")}: ${albumName}`}
+  title={`${i18n.t("albumProfileEditor.title", {}, "Edit album details")}: ${albumName}`}
   onClose={handleClose}
   closeOnBackdropClick
   closeDisabled={isSaving}
@@ -284,7 +284,7 @@
             size="sm"
           >
             <FolderOpen class="w-3.5 h-3.5" />
-            {i18n.t("albumTagEditor.openFolderBtn", {}, "Open Folder")}
+            {i18n.t("albumTagEditor.openFolderBtn", {}, "Open folder")}
           </Button>
         {/if}
       </div>
@@ -336,7 +336,7 @@
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between">
         <label for="album-description" class="label-field text-brand-text-secondary">
-          {i18n.t("albumProfileEditor.description", {}, "Description & Liner Notes")}
+          {i18n.t("albumProfileEditor.description", {}, "Description & liner notes")}
         </label>
         <LinkButton
           tone="accent"
@@ -372,7 +372,7 @@
         class="label-field text-brand-text-secondary flex items-center gap-1.5"
       >
         <Globe class="w-3.5 h-3.5 text-brand-accent" />
-        {i18n.t("albumProfileEditor.website", {}, "Official Page / Store")}
+        {i18n.t("albumProfileEditor.website", {}, "Official page / store")}
       </label>
       <Input
         id="album-website"
@@ -392,13 +392,13 @@
       <div class="flex items-center justify-between">
         <label class="label-field text-brand-text-secondary flex items-center gap-1.5">
           <LinkIcon class="w-3.5 h-3.5 text-brand-accent" />
-          {i18n.t("albumProfileEditor.links", {}, "Release & Source Links")}
+          {i18n.t("albumProfileEditor.links", {}, "Release & source links")}
         </label>
         <LinkButton onclick={handleAddLink} class="text-xs font-medium text-brand-text-primary">
           {#snippet icon()}
             <Plus class="w-3.5 h-3.5" />
           {/snippet}
-          {i18n.t("albumProfileEditor.addLinkBtn", {}, "Add Link")}
+          {i18n.t("albumProfileEditor.addLinkBtn", {}, "Add link")}
         </LinkButton>
       </div>
 
@@ -432,7 +432,7 @@
                       {p.id === "website"
                         ? i18n.t("albumProfileEditor.website", {}, "Official Page")
                         : p.id === "custom"
-                          ? i18n.t("albumProfileEditor.customLink", {}, "Custom Link")
+                          ? i18n.t("albumProfileEditor.customLink", {}, "Custom link")
                           : localizePlatform(p).label}
                     </option>
                   {/each}

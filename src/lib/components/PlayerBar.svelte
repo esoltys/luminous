@@ -155,7 +155,7 @@
   }
 
   let coverTitle = $derived(
-    playerStore.currentSong ? i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode") : "",
+    playerStore.currentSong ? i18n.t("playerBar.immersiveTitle", {}, "Immersive mode") : "",
   );
 
   let visualizerTitle = $derived(
@@ -335,6 +335,7 @@
         windowLayoutStore.exitImmersiveMode();
         onNavigate();
       }}
+      dir="auto"
       class="text-xs text-brand-text-secondary truncate"
       title={filterTitle}
     >
@@ -342,7 +343,7 @@
     </LinkButton>
   {:else}
     <!-- Match LinkButton's py-1 so the 3-line stack stays aligned with the w-16 cover art. -->
-    <span class="py-1 text-xs text-brand-text-secondary truncate" title={text}>
+    <span dir="auto" class="py-1 text-xs text-brand-text-secondary truncate" title={text}>
       {text}
     </span>
   {/if}
@@ -424,7 +425,7 @@
         disabled={!playerStore.currentSong || !windowLayoutStore.canToggleImmersive}
         class="group relative overflow-hidden focus:outline-hidden flex-shrink-0 disabled:cursor-default disabled:pointer-events-none active:scale-95 transition-transform duration-200"
         title={coverTitle}
-        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode")}
+        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive mode")}
       >
         <!-- 64px (w-16 h-16) aligns top and bottom with the 3-line metadata stack
              (title cap-top to artist descenders) inside the h-20 playbar. -->
@@ -440,6 +441,7 @@
       <div class="flex flex-col truncate">
         <div class="flex items-center gap-2">
           <span
+            dir="auto"
             class="text-sm font-semibold text-brand-text-primary truncate"
             title={playerStore.currentSongDisplayTitle}
           >
@@ -470,6 +472,7 @@
         {#if playerStore.stationNowPlaying}
           <!-- The station's announced track: its artist and the station, not a library link (#2008). -->
           <span
+            dir="auto"
             data-station-now-playing
             class="py-1 text-xs text-brand-text-secondary truncate"
             title={playerStore.currentSongDisplaySubtitle}

@@ -35,7 +35,7 @@
     try {
       const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
       const exportPath = await save({
-        title: i18n.t("settings.exportDiagnosticsLabel", {}, "Export Diagnostics"),
+        title: i18n.t("settings.exportDiagnosticsLabel", {}, "Export diagnostics"),
         defaultPath: `luminous-diagnostics-${timestamp}.txt`,
         filters: [{ name: i18n.t("settings.textFilesFilter"), extensions: ["txt"] }],
       });
@@ -234,7 +234,7 @@
   <div class="flex items-center justify-between gap-4 py-4">
     <div class="flex flex-col gap-0.5 min-w-0">
       <span class="text-sm font-medium text-brand-text-primary">
-        {i18n.t("settings.exportDiagnosticsLabel", {}, "Export Diagnostics")}
+        {i18n.t("settings.exportDiagnosticsLabel", {}, "Export diagnostics")}
       </span>
       <p class="text-xs text-brand-text-secondary">
         {i18n.t(
@@ -249,7 +249,7 @@
       disabled={exportingDiagnostics}
       class="shrink-0 text-xs px-3.5 py-1.5"
     >
-      {i18n.t("settings.exportDiagnosticsBtn", {}, "Export Diagnostics…")}
+      {i18n.t("settings.exportDiagnosticsBtn", {}, "Export diagnostics…")}
     </Button>
   </div>
 
@@ -257,7 +257,7 @@
     <div class="flex flex-col gap-1 py-4 border-t border-brand-border/40">
       <div class="flex items-center gap-2">
         <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("settings.dataStorageLabel", {}, "Data Storage Location")}
+          {i18n.t("settings.dataStorageLabel", {}, "Data storage location")}
         </span>
         <span
           class="px-2 py-0.5 text-[10px] font-bold rounded-full {dataDirectory.is_portable
@@ -265,8 +265,8 @@
             : 'chip-neutral'}"
         >
           {dataDirectory.is_portable
-            ? i18n.t("settings.dataStoragePortableBadge", {}, "Portable Mode")
-            : i18n.t("settings.dataStorageStandardBadge", {}, "Standard Mode")}
+            ? i18n.t("settings.dataStoragePortableBadge", {}, "Portable mode")
+            : i18n.t("settings.dataStorageStandardBadge", {}, "Standard mode")}
         </span>
       </div>
       <p class="text-xs text-brand-text-secondary">
@@ -286,7 +286,7 @@
         <Button onclick={copyDataDirectory} class="shrink-0 text-xs px-3.5 py-1.5">
           {pathCopied
             ? i18n.t("settings.copiedLabel", {}, "Copied!")
-            : i18n.t("settings.dataStorageCopyButton", {}, "Copy Path")}
+            : i18n.t("settings.dataStorageCopyButton", {}, "Copy path")}
         </Button>
       </div>
     </div>

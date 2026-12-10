@@ -33,9 +33,9 @@ describe("PlaylistCardContextMenu.svelte", () => {
     });
 
     expect(getByText("Summer Vibes")).toBeInTheDocument();
-    expect(getByText("Play Playlist")).toBeInTheDocument();
-    expect(getByText("Add to Queue")).toBeInTheDocument();
-    expect(getByText("Pin to Home")).toBeInTheDocument();
+    expect(getByText("Play playlist")).toBeInTheDocument();
+    expect(getByText("Add to queue")).toBeInTheDocument();
+    expect(getByText("Pin to home")).toBeInTheDocument();
   });
 
   it("calls onPlay and onClose when Play Playlist is clicked", async () => {
@@ -51,7 +51,7 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Play Playlist"));
+    await fireEvent.click(getByText("Play playlist"));
     expect(onPlay).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -69,7 +69,7 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
-    await fireEvent.click(getByText("Add to Queue"));
+    await fireEvent.click(getByText("Add to queue"));
     expect(onAddToQueue).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
@@ -88,7 +88,7 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
-    const unpinBtn = getByText("Unpin from Home");
+    const unpinBtn = getByText("Unpin from home");
     expect(unpinBtn).toBeInTheDocument();
 
     await fireEvent.click(unpinBtn);
@@ -107,8 +107,8 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
-    expect(queryByText("Pin to Home")).toBeNull();
-    expect(queryByText("Unpin from Home")).toBeNull();
+    expect(queryByText("Pin to home")).toBeNull();
+    expect(queryByText("Unpin from home")).toBeNull();
   });
 
   it("offers no Pin to Home for a station list (#2470)", () => {
@@ -121,7 +121,7 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
-    expect(queryByText("Pin to Home")).toBeNull();
+    expect(queryByText("Pin to home")).toBeNull();
   });
 
   it("offers no Add to device for a station list (#2479)", () => {

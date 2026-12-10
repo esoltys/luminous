@@ -48,11 +48,12 @@
   </div>
   <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
     <p
+      dir="auto"
       class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
     >
       {song.title || i18n.t("collection.unknownSong")}
     </p>
-    <p class="text-xs text-brand-text-secondary truncate mt-0.5 font-medium">
+    <p dir="auto" class="text-xs text-brand-text-secondary truncate mt-0.5 font-medium">
       {song.artist || i18n.t("collection.unknownArtist")}
     </p>
   </div>

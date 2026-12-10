@@ -69,7 +69,7 @@ describe("ArtistDetailView", () => {
     expect(screen.getByText("Shania Twain")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Play$/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Shuffle$/i })).toBeNull();
-    expect(screen.queryByTitle("Start Artist Radio")).toBeNull();
+    expect(screen.queryByTitle("Start artist radio")).toBeNull();
     expect(screen.getByTitle("More actions")).toBeTruthy();
   });
 
@@ -78,7 +78,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = await screen.findByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const radioItem = await screen.findByText("Start Artist Radio");
+    const radioItem = await screen.findByText("Start artist radio");
     await fireEvent.click(radioItem);
     expect(invoke).toHaveBeenCalledWith("start_radio", {
       seed: { type: "artist", artist: "Shania Twain" },
@@ -92,7 +92,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    expect(screen.getByText("Add to Queue")).toBeTruthy();
+    expect(screen.getByText("Add to queue")).toBeTruthy();
   });
 
   it("renders the artist's tags in the header", async () => {
@@ -130,7 +130,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const editBtn = screen.getByText("Edit Artist Details…");
+    const editBtn = screen.getByText("Edit artist details…");
     await fireEvent.click(editBtn);
 
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -170,7 +170,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const picardBtn = screen.getByText("Open All in Picard");
+    const picardBtn = screen.getByText("Open all in Picard");
     await fireEvent.click(picardBtn);
 
     expect(invokeMock).toHaveBeenCalledWith("open_in_picard", { songIds: [10, 11] });
@@ -216,7 +216,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const refreshBtn = screen.getByText("Refresh Artist");
+    const refreshBtn = screen.getByText("Refresh artist");
     expect(refreshBtn).toBeTruthy();
     await fireEvent.click(refreshBtn);
 

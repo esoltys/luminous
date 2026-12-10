@@ -48,17 +48,17 @@
     const added = r.field === "added";
     if (choice === "within") {
       return added
-        ? i18n.t("smartPlaylistBuilder.nameRecentlyAdded", {}, "Recently Added")
-        : i18n.t("smartPlaylistBuilder.nameRecentlyPlayed", {}, "Recently Played");
+        ? i18n.t("smartPlaylistBuilder.nameRecentlyAdded", {}, "Recently added")
+        : i18n.t("smartPlaylistBuilder.nameRecentlyPlayed", {}, "Recently played");
     }
     if (choice === "outside") {
       return added
-        ? i18n.t("smartPlaylistBuilder.nameOlderAdditions", {}, "Older Additions")
-        : i18n.t("smartPlaylistBuilder.nameNotPlayedLately", {}, "Not Played Lately");
+        ? i18n.t("smartPlaylistBuilder.nameOlderAdditions", {}, "Older additions")
+        : i18n.t("smartPlaylistBuilder.nameNotPlayedLately", {}, "Not played lately");
     }
     const label = added
-      ? i18n.t("smartPlaylistBuilder.fieldAdded", {}, "Date Added")
-      : i18n.t("smartPlaylistBuilder.fieldLastPlayed", {}, "Last Played");
+      ? i18n.t("smartPlaylistBuilder.fieldAdded", {}, "Date added")
+      : i18n.t("smartPlaylistBuilder.fieldLastPlayed", {}, "Last played");
     return `${label} ${r.value}`;
   }
 
@@ -72,7 +72,7 @@
     ruleList: Array<{ field: string; op: string; value: string }>,
   ): string {
     const activeRules = ruleList.filter((r) => r.value.trim() !== "");
-    const fallbackName = i18n.t("smartPlaylistBuilder.fallbackName", {}, "Smart Playlist");
+    const fallbackName = i18n.t("smartPlaylistBuilder.fallbackName", {}, "Smart playlist");
     if (activeRules.length === 0) return fallbackName;
 
     // Detect a decade range: year >= X and year <= Y where Y - X === 9
@@ -215,12 +215,12 @@
     },
     {
       key: "artist_tag",
-      label: i18n.t("smartPlaylistBuilder.fieldArtistTag", {}, "Artist Tag"),
+      label: i18n.t("smartPlaylistBuilder.fieldArtistTag", {}, "Artist tag"),
       type: "text",
     },
     {
       key: "album_artist",
-      label: i18n.t("smartPlaylistBuilder.fieldAlbumArtist", {}, "Album Artist"),
+      label: i18n.t("smartPlaylistBuilder.fieldAlbumArtist", {}, "Album artist"),
       type: "text",
     },
     { key: "album", label: i18n.t("smartPlaylistBuilder.fieldAlbum", {}, "Album"), type: "text" },
@@ -238,7 +238,7 @@
     },
     {
       key: "folder",
-      label: i18n.t("smartPlaylistBuilder.fieldFolder", {}, "Folder / Path"),
+      label: i18n.t("smartPlaylistBuilder.fieldFolder", {}, "Folder / path"),
       type: "text",
     },
     {
@@ -252,32 +252,32 @@
     { key: "year", label: i18n.t("smartPlaylistBuilder.fieldYear", {}, "Year"), type: "number" },
     {
       key: "originalyear",
-      label: i18n.t("smartPlaylistBuilder.fieldOriginalYear", {}, "Original Year"),
+      label: i18n.t("smartPlaylistBuilder.fieldOriginalYear", {}, "Original year"),
       type: "number",
     },
     {
       key: "rating",
-      label: i18n.t("smartPlaylistBuilder.fieldRating", {}, "Rating (Stars)"),
+      label: i18n.t("smartPlaylistBuilder.fieldRating", {}, "Rating (stars)"),
       type: "number",
     },
     {
       key: "playcount",
-      label: i18n.t("smartPlaylistBuilder.fieldPlayCount", {}, "Play Count"),
+      label: i18n.t("smartPlaylistBuilder.fieldPlayCount", {}, "Play count"),
       type: "number",
     },
     {
       key: "skipcount",
-      label: i18n.t("smartPlaylistBuilder.fieldSkipCount", {}, "Skip Count"),
+      label: i18n.t("smartPlaylistBuilder.fieldSkipCount", {}, "Skip count"),
       type: "number",
     },
     {
       key: "lastplayed",
-      label: i18n.t("smartPlaylistBuilder.fieldLastPlayed", {}, "Last Played"),
+      label: i18n.t("smartPlaylistBuilder.fieldLastPlayed", {}, "Last played"),
       type: "date",
     },
     {
       key: "added",
-      label: i18n.t("smartPlaylistBuilder.fieldAdded", {}, "Date Added"),
+      label: i18n.t("smartPlaylistBuilder.fieldAdded", {}, "Date added"),
       type: "date",
     },
     {
@@ -293,12 +293,12 @@
     },
     {
       key: "samplerate",
-      label: i18n.t("smartPlaylistBuilder.fieldSampleRate", {}, "Sample Rate (Hz)"),
+      label: i18n.t("smartPlaylistBuilder.fieldSampleRate", {}, "Sample rate (Hz)"),
       type: "number",
     },
     {
       key: "bitdepth",
-      label: i18n.t("smartPlaylistBuilder.fieldBitDepth", {}, "Bit Depth"),
+      label: i18n.t("smartPlaylistBuilder.fieldBitDepth", {}, "Bit depth"),
       type: "number",
     },
     {
@@ -323,7 +323,7 @@
     },
     {
       key: "duration",
-      label: i18n.t("smartPlaylistBuilder.fieldDuration", {}, "Duration (MM:SS or Sec)"),
+      label: i18n.t("smartPlaylistBuilder.fieldDuration", {}, "Duration (MM:SS or sec)"),
       type: "text",
     },
   ];
@@ -397,7 +397,7 @@
       const selected = await open({
         directory: true,
         multiple: false,
-        title: i18n.t("smartPlaylistBuilder.selectFolderTitle", {}, "Select Folder"),
+        title: i18n.t("smartPlaylistBuilder.selectFolderTitle", {}, "Select folder"),
       });
       if (selected && typeof selected === "string") {
         rule.value = stripEnclosingQuotes(selected);

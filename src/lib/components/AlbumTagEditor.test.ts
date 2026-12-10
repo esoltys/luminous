@@ -64,13 +64,13 @@ describe("AlbumTagEditor.svelte", () => {
     });
 
     expect(getByText("Applies to 2 songs")).toBeInTheDocument();
-    expect((getByLabelText("Album Title") as HTMLInputElement).value).toBe("Test Album");
+    expect((getByLabelText("Album title") as HTMLInputElement).value).toBe("Test Album");
     // Album Artist and Genre are chip inputs — the initial values render as
     // chips, not as the value of the (empty, ready-for-new-input) labeled
     // text field.
     expect(getByText("Test Artist")).toBeInTheDocument();
     expect(getByText("Pop")).toBeInTheDocument();
-    expect((getByLabelText("Release Year") as HTMLInputElement).value).toBe("2024");
+    expect((getByLabelText("Release year") as HTMLInputElement).value).toBe("2024");
     expect((getByLabelText("Disc #") as HTMLInputElement).value).toBe("1");
   });
 
@@ -129,7 +129,7 @@ describe("AlbumTagEditor.svelte", () => {
       onSave,
     });
 
-    await fireEvent.input(getByLabelText("Album Title"), { target: { value: "New Album Title" } });
+    await fireEvent.input(getByLabelText("Album title"), { target: { value: "New Album Title" } });
     await fireEvent.click(getByRole("button", { name: /save tags/i }));
 
     await waitFor(() => {
@@ -168,7 +168,7 @@ describe("AlbumTagEditor.svelte", () => {
       onSave,
     });
 
-    await fireEvent.input(getByLabelText("Album Title"), { target: { value: "Renamed" } });
+    await fireEvent.input(getByLabelText("Album title"), { target: { value: "Renamed" } });
     await fireEvent.click(getByRole("button", { name: /save tags/i }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -230,14 +230,14 @@ describe("AlbumTagEditor.svelte", () => {
       onClose: vi.fn(),
     });
 
-    const albumInput = getByLabelText("Album Title") as HTMLInputElement;
+    const albumInput = getByLabelText("Album title") as HTMLInputElement;
     expect(albumInput.value).toBe("");
     expect(albumInput.placeholder).toBe("Mixed");
-    expect((getByLabelText("Release Year") as HTMLInputElement).placeholder).toBe("Mixed");
+    expect((getByLabelText("Release year") as HTMLInputElement).placeholder).toBe("Mixed");
     expect((getByLabelText("Genre") as HTMLInputElement).placeholder).toBe("Mixed");
     expect((getByLabelText(/compilation/i) as HTMLInputElement).indeterminate).toBe(true);
 
-    await fireEvent.input(getByLabelText("Disc Subtitle"), { target: { value: "Remixes" } });
+    await fireEvent.input(getByLabelText("Disc subtitle"), { target: { value: "Remixes" } });
     await fireEvent.click(getByRole("button", { name: /save tags/i }));
 
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("save_album_tags", expect.anything()));
@@ -326,7 +326,7 @@ describe("AlbumTagEditor.svelte", () => {
 
     expect(getByText("Artist A")).toBeInTheDocument();
 
-    const albumArtistInput = getByLabelText("Album Artist") as HTMLInputElement;
+    const albumArtistInput = getByLabelText("Album artist") as HTMLInputElement;
     await fireEvent.input(albumArtistInput, { target: { value: "Artist B" } });
     await fireEvent.keyDown(albumArtistInput, { key: "Enter" });
 
@@ -368,7 +368,7 @@ describe("AlbumTagEditor.svelte", () => {
     });
 
     const discInput = getByLabelText("Disc #") as HTMLInputElement;
-    const subtitleInput = getByLabelText("Disc Subtitle") as HTMLInputElement;
+    const subtitleInput = getByLabelText("Disc subtitle") as HTMLInputElement;
     expect(discInput.value).toBe("");
     expect(discInput.placeholder).toBe("Mixed");
     expect(subtitleInput.value).toBe("");
@@ -392,7 +392,7 @@ describe("AlbumTagEditor.svelte", () => {
       onSave,
     });
 
-    expect(getByLabelText("Album Artist")).toBeInTheDocument();
+    expect(getByLabelText("Album artist")).toBeInTheDocument();
 
     const compilationCheckbox = getByLabelText(/compilation/i) as HTMLInputElement;
     expect(compilationCheckbox.checked).toBe(false);
@@ -400,7 +400,7 @@ describe("AlbumTagEditor.svelte", () => {
     expect(compilationCheckbox.checked).toBe(true);
 
     // The editable input is gone; a static "Various Artists" pill takes its place.
-    expect(queryByLabelText("Album Artist")).not.toBeInTheDocument();
+    expect(queryByLabelText("Album artist")).not.toBeInTheDocument();
     expect(getByText("Various Artists")).toBeInTheDocument();
 
     await fireEvent.click(getByRole("button", { name: /save tags/i }));
@@ -422,7 +422,7 @@ describe("AlbumTagEditor.svelte", () => {
       onClose: vi.fn(),
     });
 
-    expect(getByLabelText("Album Artist")).toBeInTheDocument();
+    expect(getByLabelText("Album artist")).toBeInTheDocument();
     expect(getByText("Artist A")).toBeInTheDocument();
     expect(queryByText("Various Artists")).not.toBeInTheDocument();
   });
@@ -474,10 +474,10 @@ describe("AlbumTagEditor.svelte", () => {
 
     const compilationCheckbox = getByLabelText(/compilation/i) as HTMLInputElement;
     await fireEvent.click(compilationCheckbox);
-    expect(queryByLabelText("Album Artist")).not.toBeInTheDocument();
+    expect(queryByLabelText("Album artist")).not.toBeInTheDocument();
 
     await fireEvent.click(compilationCheckbox);
-    expect(getByLabelText("Album Artist")).toBeInTheDocument();
+    expect(getByLabelText("Album artist")).toBeInTheDocument();
     expect(getByText("Artist A")).toBeInTheDocument();
 
     await fireEvent.click(getByRole("button", { name: /save tags/i }));
@@ -504,7 +504,7 @@ describe("AlbumTagEditor.svelte", () => {
       onSave,
     });
 
-    const albumInput = getByLabelText("Album Title") as HTMLInputElement;
+    const albumInput = getByLabelText("Album title") as HTMLInputElement;
     await waitFor(() => expect(albumInput.value).toBe("Folder Album"));
 
     await fireEvent.input(albumInput, { target: { value: "Updated Folder Album" } });
@@ -554,11 +554,11 @@ describe("AlbumTagEditor.svelte", () => {
     });
 
     await waitFor(() => {
-      const albumInput = getByLabelText("Album Title") as HTMLInputElement;
+      const albumInput = getByLabelText("Album title") as HTMLInputElement;
       expect(albumInput.value).toBe("Punisher");
       expect(getByText("Phoebe Bridgers")).toBeInTheDocument();
       expect(getByText("Indie Rock")).toBeInTheDocument();
-      const yearInput = getByLabelText("Release Year") as HTMLInputElement;
+      const yearInput = getByLabelText("Release year") as HTMLInputElement;
       expect(yearInput.value).toBe("2020");
       const discInput = getByLabelText("Disc #") as HTMLInputElement;
       expect(discInput.value).toBe("1");
@@ -576,7 +576,7 @@ describe("AlbumTagEditor.svelte", () => {
       onClose,
     });
 
-    const originalYearInput = getByLabelText("Original Year") as HTMLInputElement;
+    const originalYearInput = getByLabelText("Original year") as HTMLInputElement;
     const groupingInput = getByLabelText("Grouping") as HTMLInputElement;
     expect(originalYearInput.value).toBe("");
     expect(originalYearInput.placeholder).toBe("Mixed");
@@ -590,7 +590,7 @@ describe("AlbumTagEditor.svelte", () => {
     await fireEvent.input(composerInput, { target: { value: "Mozart" } });
     await fireEvent.keyDown(composerInput, { key: "Enter" });
 
-    const composerSortInput = getByLabelText("Composer Sort As") as HTMLInputElement;
+    const composerSortInput = getByLabelText("Composer sort as") as HTMLInputElement;
     await fireEvent.input(composerSortInput, {
       target: { value: "Bach, Johann Sebastian; Mozart, Wolfgang Amadeus" },
     });

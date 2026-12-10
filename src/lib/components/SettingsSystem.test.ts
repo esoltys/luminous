@@ -122,9 +122,9 @@ describe("SettingsSystem.svelte", () => {
     platform.isWindows = true;
     const { findByText } = render(SettingsSystem);
 
-    expect(await findByText("Audio Output")).toBeInTheDocument();
+    expect(await findByText("Audio output")).toBeInTheDocument();
     expect(
-      await findByText("Speakers (Realtek Audio) (Default Output Device)"),
+      await findByText("Speakers (Realtek Audio) (Default output device)"),
     ).toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe("SettingsSystem.svelte", () => {
     platform.isWindows = true;
     const { findByLabelText } = render(SettingsSystem);
 
-    const backendSelect = await findByLabelText("Output Mode");
+    const backendSelect = await findByLabelText("Output mode");
     expect(backendSelect).toBeInTheDocument();
 
     await fireEvent.change(backendSelect, { target: { value: "asio" } });
@@ -147,7 +147,7 @@ describe("SettingsSystem.svelte", () => {
     await findByRole("option", { name: "USB DAC" });
     prefs.audioOutputConfig = { backend: "cpal", device_id: "usb-1" };
 
-    const backendSelect = await findByLabelText("Output Mode");
+    const backendSelect = await findByLabelText("Output mode");
     await fireEvent.change(backendSelect, { target: { value: "wasapi_exclusive" } });
 
     expect(invoke).toHaveBeenCalledWith("set_audio_output_settings", {
@@ -162,11 +162,11 @@ describe("SettingsSystem.svelte", () => {
     prefs.audioOutputConfig = { backend: "wasapi_exclusive", device_id: null };
     flushSync();
 
-    const deviceSelect = (await findByLabelText("Output Device")) as HTMLSelectElement;
+    const deviceSelect = (await findByLabelText("Output device")) as HTMLSelectElement;
     const labels = Array.from(deviceSelect.options).map((o) => o.textContent?.trim());
     expect(labels).toEqual([
-      "Default Output Device",
-      "Speakers (Realtek Audio) (Default Output Device)",
+      "Default output device",
+      "Speakers (Realtek Audio) (Default output device)",
       "USB DAC",
     ]);
   });
@@ -179,7 +179,7 @@ describe("SettingsSystem.svelte", () => {
     ];
     const { findByRole } = render(SettingsSystem);
 
-    const btn = await findByRole("button", { name: "Open Driver Control Panel" });
+    const btn = await findByRole("button", { name: "Open driver control panel" });
     await fireEvent.click(btn);
 
     expect(invoke).toHaveBeenCalledWith("open_asio_control_panel", { deviceId: "asio-1" });
@@ -190,18 +190,18 @@ describe("SettingsSystem.svelte", () => {
     prefs.audioOutputConfig = { backend: "cpal", device_id: null };
     const { findByLabelText } = render(SettingsSystem);
 
-    const backendSelect = (await findByLabelText("Output Mode")) as HTMLSelectElement;
+    const backendSelect = (await findByLabelText("Output mode")) as HTMLSelectElement;
     const modes = Array.from(backendSelect.options).map((o) => o.textContent?.trim());
-    expect(modes).toEqual(["Shared Audio (System Default)", "Direct Hardware (ALSA)"]);
+    expect(modes).toEqual(["Shared audio (system default)", "Direct hardware (ALSA)"]);
   });
 
   it("takes the first hardware device when switching to direct ALSA output", async () => {
     platform.isLinux = true;
     prefs.audioOutputConfig = { backend: "cpal", device_id: null };
     const { findByLabelText, findByRole } = render(SettingsSystem);
-    await findByRole("option", { name: "Speakers (Realtek Audio) (Default Output Device)" });
+    await findByRole("option", { name: "Speakers (Realtek Audio) (Default output device)" });
 
-    await fireEvent.change(await findByLabelText("Output Mode"), { target: { value: "alsa" } });
+    await fireEvent.change(await findByLabelText("Output mode"), { target: { value: "alsa" } });
 
     expect(invoke).toHaveBeenCalledWith("set_audio_output_settings", {
       settings: { backend: "alsa", device_id: "hw:CARD=PCH,DEV=0" },
@@ -211,11 +211,11 @@ describe("SettingsSystem.svelte", () => {
   it("lists hardware devices without a default entry in direct ALSA mode", async () => {
     platform.isLinux = true;
     const { findByLabelText, findByRole } = render(SettingsSystem);
-    await findByRole("option", { name: "Speakers (Realtek Audio) (Default Output Device)" });
+    await findByRole("option", { name: "Speakers (Realtek Audio) (Default output device)" });
     prefs.audioOutputConfig = { backend: "alsa", device_id: "hw:CARD=EarPods,DEV=0" };
     flushSync();
 
-    const deviceSelect = (await findByLabelText("Output Device")) as HTMLSelectElement;
+    const deviceSelect = (await findByLabelText("Output device")) as HTMLSelectElement;
     const labels = Array.from(deviceSelect.options).map((o) => o.textContent?.trim());
     expect(labels).toEqual(["HDA Intel PCH — ALC289 Analog", "EarPods — USB Audio"]);
     expect(deviceSelect.value).toBe("hw:CARD=EarPods,DEV=0");
@@ -224,7 +224,7 @@ describe("SettingsSystem.svelte", () => {
   it("keeps an unplugged chosen device chosen and marks it disconnected", async () => {
     platform.isLinux = true;
     const { findByLabelText, findByRole } = render(SettingsSystem);
-    await findByRole("option", { name: "Speakers (Realtek Audio) (Default Output Device)" });
+    await findByRole("option", { name: "Speakers (Realtek Audio) (Default output device)" });
     // The backend lists the chosen device under its last known name.
     prefs.audioOutputDevices = [
       {
@@ -245,7 +245,7 @@ describe("SettingsSystem.svelte", () => {
     prefs.audioOutputConfig = { backend: "alsa", device_id: "hw:CARD=EarPods,DEV=0" };
     flushSync();
 
-    const deviceSelect = (await findByLabelText("Output Device")) as HTMLSelectElement;
+    const deviceSelect = (await findByLabelText("Output device")) as HTMLSelectElement;
     const labels = Array.from(deviceSelect.options).map((o) => o.textContent?.trim());
     expect(labels).toEqual(["HDA Intel PCH — ALC289 Analog", "EarPods — USB Audio (disconnected)"]);
     expect(deviceSelect.value).toBe("hw:CARD=EarPods,DEV=0");
@@ -269,9 +269,9 @@ describe("SettingsSystem.svelte", () => {
 
   it("offers no output mode choice where there are no bit-perfect modes", async () => {
     const { findByText, queryByLabelText } = render(SettingsSystem);
-    await findByText("Audio Output");
+    await findByText("Audio output");
 
-    expect(queryByLabelText("Output Mode")).not.toBeInTheDocument();
+    expect(queryByLabelText("Output mode")).not.toBeInTheDocument();
   });
 
   it("renders the Standard Mode chip with contrast-safe chip-neutral styling", async () => {
@@ -284,7 +284,7 @@ describe("SettingsSystem.svelte", () => {
     });
 
     const { findByText } = render(SettingsSystem);
-    const chip = await findByText("Standard Mode");
+    const chip = await findByText("Standard mode");
     expect(chip).toBeInTheDocument();
     expect(chip.className).toContain("chip-neutral");
     expect(chip.className).not.toContain("text-brand-text-secondary");

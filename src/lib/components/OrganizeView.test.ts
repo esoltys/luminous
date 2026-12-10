@@ -85,7 +85,7 @@ describe("OrganizeView header status", () => {
     const { findByRole, findByText } = render(OrganizeView);
 
     expect(await findByRole("heading", { name: "Organize" })).toBeInTheDocument();
-    expect(await findByText("Nothing to Organize!")).toBeInTheDocument();
+    expect(await findByText("Nothing to organize!")).toBeInTheDocument();
   });
 
   it("renders summaryWaitingOnCuration with broom icon when ready count is 0 and pending count > 0", async () => {
@@ -309,25 +309,25 @@ describe("OrganizeView header status", () => {
     const { findByRole, queryByRole, findByText } = render(OrganizeView);
     const row = await findByRole("row");
 
-    expect(queryByRole("button", { name: "Edit Tags…" })).toBeNull();
+    expect(queryByRole("button", { name: "Edit tags…" })).toBeNull();
 
     await fireEvent.contextMenu(row);
 
-    expect(await findByText("Edit Tags…")).toBeInTheDocument();
+    expect(await findByText("Edit tags…")).toBeInTheDocument();
     expect(await findByText("View in Files")).toBeInTheDocument();
   });
 
   it("opens the overflow menu with Clean Up Library and Clean Up Tags...", async () => {
     const { findByTitle, findByText, queryByText } = render(OrganizeView);
 
-    expect(queryByText("Clean Up Library")).toBeNull();
-    expect(queryByText("Clean Up Tags…")).toBeNull();
+    expect(queryByText("Clean up library")).toBeNull();
+    expect(queryByText("Clean up tags…")).toBeNull();
 
     const moreBtn = await findByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    expect(await findByText("Clean Up Library")).toBeInTheDocument();
-    expect(await findByText("Clean Up Tags…")).toBeInTheDocument();
+    expect(await findByText("Clean up library")).toBeInTheDocument();
+    expect(await findByText("Clean up tags…")).toBeInTheDocument();
   });
 
   it("shows a natural message when Clean Up Library finds nothing to clean", async () => {
@@ -346,7 +346,7 @@ describe("OrganizeView header status", () => {
     const { findByTitle, findByText } = render(OrganizeView);
     const moreBtn = await findByTitle("More actions");
     await fireEvent.click(moreBtn);
-    await fireEvent.click(await findByText("Clean Up Library"));
+    await fireEvent.click(await findByText("Clean up library"));
 
     await waitFor(() => {
       expect(toastStore.messages).toContainEqual(

@@ -175,12 +175,12 @@ describe("RightPanel.svelte", () => {
     playerStore.currentSong = mockSong;
     const { findByText, queryByText } = render(RightPanel);
 
-    expect(await findByText("Artist Information")).toBeInTheDocument();
+    expect(await findByText("Artist information")).toBeInTheDocument();
 
     prefs.onlineEnabled = false;
     flushSync();
 
-    expect(await findByText("Artist Information")).toBeInTheDocument();
+    expect(await findByText("Artist information")).toBeInTheDocument();
     expect(queryByText(/Offline\. Turn Online on/)).not.toBeInTheDocument();
   });
 

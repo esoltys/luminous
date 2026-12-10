@@ -739,6 +739,7 @@ export const de = {
     aboutSupportText:
       "Luminous ist kostenlos und Open Source. Wenn es Teil deines täglichen Musikhörens geworden ist, unterstütze gern die Entwicklung.",
     aboutSupportButton: "Auf Ko-fi unterstützen",
+    aboutSponsorButton: "Auf GitHub sponsern",
     aboutLicenseSubtitle: "MIT-Lizenz",
     aboutTrademarkPolicy: "Markenrichtlinie",
     generalTitle: "Allgemeine Einstellungen",
@@ -2819,7 +2820,7 @@ export const de = {
     flushFailed: "Übermittlung fehlgeschlagen",
     syncRatingsError: "Bewertungen konnten nicht synchronisiert werden",
     connectFailed: "Verbindung zu ListenBrainz fehlgeschlagen",
-    integrationTitle: "ListenBrainz Scrobbler",
+    integrationTitle: "ListenBrainz-Scrobbler",
     integrationDesc:
       "ist ein gemeinnütziges Open-Source-Musiktagebuch, das jeden Titel erfasst, den du in verschiedenen Apps hörst („Scrobbling“), und dich deine Hörgewohnheiten erkunden lässt, ohne deine persönlichen Daten zu verkaufen.",
     enableLabel: "ListenBrainz-Scrobbling aktivieren",
