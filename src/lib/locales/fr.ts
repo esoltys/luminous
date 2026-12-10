@@ -745,6 +745,7 @@ export const fr: DeepStringRecord<typeof en> = {
     aboutSupportText:
       "Luminous est gratuit et à code source ouvert. S'il fait désormais partie de votre écoute quotidienne, pensez à soutenir son développement.",
     aboutSupportButton: "Me soutenir sur Ko-fi",
+    aboutSponsorButton: "Devenir sponsor sur GitHub",
     aboutLicenseSubtitle: "Licence MIT",
     aboutTrademarkPolicy: "Politique sur les marques",
     generalTitle: "Paramètres généraux",

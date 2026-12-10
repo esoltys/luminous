@@ -817,6 +817,7 @@ export const ru = {
     aboutSupportText:
       "Luminous — бесплатный плеер с открытым исходным кодом. Если он стал частью вашего ежедневного прослушивания, вы можете поддержать разработку.",
     aboutSupportButton: "Поддержать на Ko-fi",
+    aboutSponsorButton: "Спонсировать на GitHub",
     aboutLicenseSubtitle: "Лицензия MIT",
     aboutTrademarkPolicy: "Политика в отношении товарных знаков",
     generalTitle: "Общие параметры",

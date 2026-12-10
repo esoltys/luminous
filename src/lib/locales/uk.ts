@@ -815,6 +815,7 @@ export const uk = {
     aboutSupportText:
       "Luminous — безкоштовний програвач із відкритим вихідним кодом. Якщо він став частиною Вашого щоденного прослуховування, Ви можете підтримати розробку.",
     aboutSupportButton: "Підтримати на Ko-fi",
+    aboutSponsorButton: "Спонсорувати на GitHub",
     aboutLicenseSubtitle: "Ліцензія MIT",
     aboutTrademarkPolicy: "Політика щодо торговельних марок",
     generalTitle: "Загальні налаштування",
