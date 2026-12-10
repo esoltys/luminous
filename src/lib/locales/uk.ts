@@ -659,7 +659,7 @@ export const uk = {
     editTagsMenuItem: "Редагувати теги…",
     verifyAuthenticity: "Перевірити автентичність аудіо",
     verifyAuthenticityCount: "Перевірити автентичність аудіо ({count})",
-    verifyingAuthenticity: "Перевірка автентичності аудіо...",
+    verifyingAuthenticity: "Перевірка автентичності аудіо…",
     verifyAuthenticityComplete: "Перевірку автентичності аудіо завершено",
     noLosslessTracks: "Не вибрано локальних пісень без втрат",
     variousArtists: "Різні виконавці",
@@ -1831,7 +1831,7 @@ export const uk = {
     provenanceSuspectedUpsampled: "Підозра на апроксимацію частоти",
     provenancePaddedBitDepth: "Заповнена розрядність бітів",
     provenanceUnverified: "Не перевірено",
-    provenanceVerifying: "Аналіз...",
+    provenanceVerifying: "Аналіз…",
     provenanceStale: "застаріло",
     provenanceVerify: "Перевірити",
     provenanceDetailAuthentic: "Повний частотний діапазон, точність {bits} біт.",
@@ -2387,7 +2387,7 @@ export const uk = {
     websitePlaceholder: "https://artist.com/album або www.artist.com/album",
     description: "Опис і буклет",
     descriptionPlaceholder:
-      "Додайте історію альбому, текст буклета, відомості про запис або рецензії (підтримуються посилання Markdown, напр. [Рецензія](https://...))…",
+      "Додайте історію альбому, текст буклета, відомості про запис або рецензії (підтримуються посилання Markdown, напр. [Рецензія](https://…))…",
     addTagBtn: "Додати",
     removeTagTooltip: "Вилучити {tag}",
     links: "Посилання на випуск і джерела",
@@ -2558,9 +2558,9 @@ export const uk = {
   socialPlatforms: {
     lyrics: "Тексти пісень",
     otherDatabases: "Інші бази даних",
-    lyricsPlaceholder: "https://... (напр. Genius, Musixmatch)",
-    otherDatabasesPlaceholder: "https://... (напр. VGMdb)",
-    customPlaceholder: "https://... (напр. рецензія Pitchfork, буклет, блог)",
+    lyricsPlaceholder: "https://… (напр. Genius, Musixmatch)",
+    otherDatabasesPlaceholder: "https://… (напр. VGMdb)",
+    customPlaceholder: "https://… (напр. рецензія Pitchfork, буклет, блог)",
   },
   units: {
     hz: "Гц",
@@ -3002,7 +3002,7 @@ export const uk = {
     critiquebrainzUserLabel: "Профіль CritiqueBrainz",
     critiquebrainzUserHint:
       "Вставте URL вашого профілю на critiquebrainz.org або ідентифікатор користувача, щоб отримати ваші оцінки зірками",
-    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/...",
+    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/…",
     syncRatingsLabel: "Синхронізувати оцінки",
     syncRatingsHint:
       "Отримувати з ListenBrainz і CritiqueBrainz ваші вподобання, невподобання та оцінки зірками, а локальні вподобання — надсилати",
@@ -3042,7 +3042,7 @@ export const uk = {
     lovedTracksLabel: "Синхронізувати улюблені пісні",
     lovedTracksHint: "Синхронізувати обрані пісні з улюбленими на Last.fm",
     syncLovedBtn: "Синхронізувати улюблені",
-    syncingLovedBtn: "Синхронізація...",
+    syncingLovedBtn: "Синхронізація…",
     syncLovedSuccess:
       "Улюблені пісні синхронізовано з Last.fm: отримано {loved}, надіслано {pushed}",
     cacheEmpty: "Офлайн-кеш порожній",
@@ -3178,7 +3178,7 @@ export const uk = {
     toggleRightPanel: "Перемкнути праву панель",
     toggleMiniplayer: "Перемкнути міні-плеєр",
     toggleFullscreen: "Перемкнути повноекранний режим",
-    exitFullscreen: "Вийти з повноекранного режиму",
+    exitFullscreenOrImmersive: "Вийти з повноекранного режиму або режиму занурення",
     previousVisualizer: "Попередній візуалізатор",
     nextVisualizer: "Наступний візуалізатор",
     openEqualizer: "Відкрити налаштування еквалайзера",

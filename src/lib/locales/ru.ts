@@ -661,7 +661,7 @@ export const ru = {
     editTagsMenuItem: "Изменить теги…",
     verifyAuthenticity: "Проверить подлинность аудио",
     verifyAuthenticityCount: "Проверить подлинность аудио ({count})",
-    verifyingAuthenticity: "Проверка подлинности аудио...",
+    verifyingAuthenticity: "Проверка подлинности аудио…",
     verifyAuthenticityComplete: "Проверка подлинности аудио завершена",
     noLosslessTracks: "Не выбрано локальных песен без потерь",
     variousArtists: "Разные исполнители",
@@ -1839,7 +1839,7 @@ export const ru = {
     provenanceSuspectedUpsampled: "Подозрение на апскейлинг",
     provenancePaddedBitDepth: "Заполненная битовая глубина",
     provenanceUnverified: "Не проверено",
-    provenanceVerifying: "Анализ...",
+    provenanceVerifying: "Анализ…",
     provenanceStale: "устарело",
     provenanceVerify: "Проверить",
     provenanceDetailAuthentic: "Полный частотный диапазон, точность {bits} бит.",
@@ -2395,7 +2395,7 @@ export const ru = {
     websitePlaceholder: "https://artist.com/album или www.artist.com/album",
     description: "Описание и буклет",
     descriptionPlaceholder:
-      "Добавьте историю альбома, заметки из буклета, сведения о записи или рецензии (поддерживаются ссылки Markdown, например [Рецензия](https://...))…",
+      "Добавьте историю альбома, заметки из буклета, сведения о записи или рецензии (поддерживаются ссылки Markdown, например [Рецензия](https://…))…",
     addTagBtn: "Добавить",
     removeTagTooltip: "Удалить {tag}",
     links: "Ссылки на релиз и источники",
@@ -2567,9 +2567,9 @@ export const ru = {
   socialPlatforms: {
     lyrics: "Тексты песен",
     otherDatabases: "Другие базы данных",
-    lyricsPlaceholder: "https://... (напр. Genius, Musixmatch)",
-    otherDatabasesPlaceholder: "https://... (напр. VGMdb)",
-    customPlaceholder: "https://... (напр. рецензия Pitchfork, буклет, блог)",
+    lyricsPlaceholder: "https://… (напр. Genius, Musixmatch)",
+    otherDatabasesPlaceholder: "https://… (напр. VGMdb)",
+    customPlaceholder: "https://… (напр. рецензия Pitchfork, буклет, блог)",
   },
   units: {
     hz: "Гц",
@@ -3014,7 +3014,7 @@ export const ru = {
     critiquebrainzUserLabel: "Профиль CritiqueBrainz",
     critiquebrainzUserHint:
       "Вставьте URL профиля на critiquebrainz.org или идентификатор пользователя, чтобы получать ваши оценки в звёздах",
-    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/...",
+    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/…",
     syncRatingsLabel: "Синхронизировать оценки",
     syncRatingsHint:
       "Получать ваши «любимые», «нелюбимые» и оценки в звёздах из ListenBrainz и CritiqueBrainz и отправлять локальные «любимые»",
@@ -3054,7 +3054,7 @@ export const ru = {
     lovedTracksLabel: "Синхронизировать любимые песни",
     lovedTracksHint: "Синхронизировать избранные песни с любимыми на Last.fm",
     syncLovedBtn: "Синхронизировать любимые",
-    syncingLovedBtn: "Синхронизация...",
+    syncingLovedBtn: "Синхронизация…",
     syncLovedSuccess:
       "Любимые песни синхронизированы с Last.fm: получено {loved}, отправлено {pushed}",
     cacheEmpty: "Офлайн-кэш пуст",
@@ -3190,7 +3190,7 @@ export const ru = {
     toggleRightPanel: "Показать или скрыть правую панель",
     toggleMiniplayer: "Переключить мини-проигрыватель",
     toggleFullscreen: "Переключить полноэкранный режим",
-    exitFullscreen: "Выйти из полноэкранного режима",
+    exitFullscreenOrImmersive: "Выйти из полноэкранного режима или режима погружения",
     previousVisualizer: "Предыдущий визуализатор",
     nextVisualizer: "Следующий визуализатор",
     openEqualizer: "Открыть настройки эквалайзера",

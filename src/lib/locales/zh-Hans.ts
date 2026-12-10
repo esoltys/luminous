@@ -2063,7 +2063,7 @@ export const zhHans = {
     websitePlaceholder: "https://artist.com/album 或 www.artist.com/album",
     description: "简介与内页说明",
     descriptionPlaceholder:
-      "添加专辑背景、内页说明、录制详情或乐评（支持 Markdown 链接，例如 [乐评](https://...)）…",
+      "添加专辑背景、内页说明、录制详情或乐评（支持 Markdown 链接，例如 [乐评](https://…)）…",
     addTagBtn: "添加",
     removeTagTooltip: "移除 {tag}",
     links: "发行版与来源链接",
@@ -2222,9 +2222,9 @@ export const zhHans = {
   socialPlatforms: {
     lyrics: "歌词",
     otherDatabases: "其他数据库",
-    lyricsPlaceholder: "https://...（例如 Genius、Musixmatch）",
-    otherDatabasesPlaceholder: "https://...（例如 VGMdb）",
-    customPlaceholder: "https://...（例如 Pitchfork 乐评、内页说明、博客）",
+    lyricsPlaceholder: "https://…（例如 Genius、Musixmatch）",
+    otherDatabasesPlaceholder: "https://…（例如 VGMdb）",
+    customPlaceholder: "https://…（例如 Pitchfork 乐评、内页说明、博客）",
   },
   units: {
     hz: "Hz",
@@ -2593,7 +2593,7 @@ export const zhHans = {
     syncNowBtn: "立即同步",
     critiquebrainzUserLabel: "CritiqueBrainz 个人资料",
     critiquebrainzUserHint: "粘贴您的 critiquebrainz.org 个人资料 URL 或用户 ID 以拉取您的星级评分",
-    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/...",
+    critiquebrainzUserPlaceholder: "https://critiquebrainz.org/user/…",
     syncRatingsLabel: "同步评分",
     syncRatingsHint:
       "从 ListenBrainz 和 CritiqueBrainz 拉取喜欢、不喜欢和星级评分，并推送本地喜欢记录",
@@ -2763,7 +2763,7 @@ export const zhHans = {
     toggleRightPanel: "切换右侧面板",
     toggleMiniplayer: "切换迷你播放器",
     toggleFullscreen: "切换全屏",
-    exitFullscreen: "退出全屏",
+    exitFullscreenOrImmersive: "退出全屏或沉浸模式",
     previousVisualizer: "上一个可视化效果",
     nextVisualizer: "下一个可视化效果",
     openEqualizer: "打开均衡器设置",

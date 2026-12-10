@@ -1156,6 +1156,27 @@ describe.each([{ name: "English", tag: "en-CA", file: "en.ts", messages: en }, .
   },
 );
 
+describe("Ellipsis character", () => {
+  // UI_CONVENTIONS: user-visible text uses "…" (U+2026), never three ASCII periods.
+  it.each([
+    { file: "en.ts", messages: en },
+    { file: "en-GB.ts", messages: enGB },
+    { file: "en-US.ts", messages: enUS },
+    ...CATALOGS,
+  ])("$file has no '...' in any string, plural forms included", ({ messages }) => {
+    const offenders: string[] = [];
+    const walk = (node: unknown, path: string) => {
+      if (typeof node === "string") {
+        if (node.includes("...")) offenders.push(`${path}: ${node}`);
+      } else if (node && typeof node === "object") {
+        for (const [key, value] of Object.entries(node)) walk(value, path ? `${path}.${key}` : key);
+      }
+    };
+    walk(messages, "");
+    expect(offenders).toEqual([]);
+  });
+});
+
 describe("Locale validation helper functions", () => {
   it("flatten flattens nested objects into dotted key paths", () => {
     const input = {

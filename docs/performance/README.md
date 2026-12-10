@@ -346,6 +346,32 @@ Measured on 2026-12-01 in scratch profiles over the same 4,250-track library, pl
 
 **Speed.** Scans are slightly faster and use less CPU; the Albums grid scroll uses 2.6 more CPU-seconds. Binary size grew from 60.5 MB to 63.1 MB. Zero stall warnings in any scenario.
 
+### 2026.12.1 vs. 2026.12.0 (Windows)
+
+![Memory: 2026.12.1 vs. 2026.12.0](performance-2026.12.0-vs-2026.12.1.png)
+
+| Scenario | Private bytes Δ | Working set Δ | Peak private bytes Δ | Peak working set Δ |
+| --- | --- | --- | --- | --- |
+| Idle | −4.8 MB (−1.4%) | +0.1 MB (+0.0%) | +3.5 MB (+0.9%) | +15.3 MB (+2.9%) |
+| After full scan | −20.4 MB (−5.8%) | −4.7 MB (−0.8%) | −36.9 MB (−8.7%) | −17.5 MB (−2.9%) |
+| During playback (EQ + analyzer on) | +1.8 MB (+0.5%) | +0.1 MB (+0.0%) | −10.9 MB (−2.8%) | −0.4 MB (−0.1%) |
+| First scan (with artwork) | −9.0 MB (−2.5%) | +2.1 MB (+0.4%) | −25.2 MB (−6.2%) | −12.2 MB (−2.2%) |
+| Albums grid scrolled (thumbnails) | −12.3 MB (−2.3%) | −3.5 MB (−0.6%) | +23.2 MB (+4.0%) | +7.3 MB (+1.2%) |
+
+Measured on 2026-12-10 in scratch profiles over the same 4,392-track library, playing the baseline track. 2026.12.0 is the `v2026.12.0` tag (`8717ac57`) built in its own worktree and run the same day; 2026.12.1 is the release branch at `1504cbd9`, run first and again after the baseline (the table and chart use the second run; the first read within 5% of it on every steady-state scenario).
+
+**Memory.** No regression: every private-bytes delta is inside the ~3% noise band except after-full-scan (−5.8%, lower in 2026.12.1). Process count was 7 in every scenario.
+
+| Scenario | CPU, settled (% of machine) | CPU used by the work (CPU-seconds) | Time |
+| --- | --- | --- | --- |
+| Idle | 0.0 → 0.1 | | startup 0.6s → 0.6s |
+| After full scan | 0.0 → 0.0 | 31.1 → 28.4 | forced scan 132.5s → 132.8s |
+| Playback (EQ + analyzer on) | 0.6 → 0.5 | | |
+| First scan (with artwork) | 0.1 → 0.1 | 31.6 → 30.9 | 133.3s → 131.6s |
+| Albums grid scrolled | 0.0 → 0.1 | 13.4 → 13.9 | |
+
+**Speed.** Scan times match on the same day. Against the 2026-12-01 rows (2.3s) both versions are about 55x slower on this day, so the library's drive state, not the code, moved them; the first 2026.12.1 run, on a cold drive cache, took 263s for its first scan against 132s once warm. Zero stall warnings in any scenario. The binary grew from 63.1 MB to 78.5 MB, matching `docs/user-guide/assets` growing from 175 MB to 261 MB, which Tauri embeds in the exe.
+
 ### Trend across versions (Windows)
 
 ![Memory by version](performance-trend.png)
