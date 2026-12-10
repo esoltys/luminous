@@ -34,6 +34,10 @@ describe("QualityBadge.svelte", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
     bitrate: 920,
     samplerate: 96000,
     bitdepth: 24,

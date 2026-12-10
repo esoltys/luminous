@@ -1193,7 +1193,7 @@ impl CollectionScanner {
     pub fn get_recently_played_songs(&self, limit: i64) -> Result<Vec<Song>> {
         let conn = self.db.pool.get()?;
         let sql = format!(
-            "SELECT {SONG_SELECT_COLS}
+            "SELECT {SONG_SELECT_COLS_QUALIFIED}
              FROM songs s
              JOIN (
                  SELECT song_id, MAX(played_at) as last_played_at

@@ -669,6 +669,8 @@ export const en = {
     tableHeaderLastPlayed: "Last played",
     noTracksMatchQuery: "No songs match your query:",
     resetSearchFilters: "Reset search & filters",
+    detectedValueTooltip: "Estimated from audio",
+    taggedValueTooltip: "From file tags or manual edit",
   },
   settings: {
     textFilesFilter: "Text",

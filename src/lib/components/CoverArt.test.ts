@@ -124,6 +124,10 @@ describe("CoverArt.svelte - remote cover propagation (#1823)", () => {
         is_instrumental: false,
         not_included: false,
         isLive: false,
+
+        bpm_detected: false,
+
+        key_detected: false,
       },
       {
         id: 51,
@@ -147,6 +151,10 @@ describe("CoverArt.svelte - remote cover propagation (#1823)", () => {
         is_instrumental: false,
         not_included: false,
         isLive: false,
+
+        bpm_detected: false,
+
+        key_detected: false,
       },
     ];
     collectionStore.albums = [

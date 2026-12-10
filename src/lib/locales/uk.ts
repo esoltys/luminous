@@ -760,6 +760,8 @@ export const uk = {
     tableHeaderLastPlayed: "Останнє відтв.",
     noTracksMatchQuery: "Немає пісень за запитом:",
     resetSearchFilters: "Скинути пошук і фільтри",
+    detectedValueTooltip: "Визначено зі звуку",
+    taggedValueTooltip: "З тегів файлу або ручного редагування",
   },
   settings: {
     textFilesFilter: "Текст",

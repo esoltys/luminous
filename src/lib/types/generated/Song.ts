@@ -31,4 +31,14 @@ not_included: boolean,
  * Computed live-stream flag serialized to the frontend (#2320). Not stored in SQLite;
  * populated by `Song::with_derived_fields()` from `Song::compute_is_live()`.
  */
-isLive: boolean, };
+isLive: boolean, 
+/**
+ * Whether `bpm` was estimated from audio (`song_musical_analysis.bpm_detected`) rather
+ * than read from file tags or a user edit (#2810). Projected by `SONG_SELECT_COLS`.
+ */
+bpm_detected: boolean, 
+/**
+ * Whether `initial_key` was estimated from audio (`song_musical_analysis.key_detected`)
+ * rather than read from file tags or a user edit (#2810). Projected by `SONG_SELECT_COLS`.
+ */
+key_detected: boolean, };

@@ -3281,6 +3281,8 @@ pub(crate) fn apply_mode_order(
 // SQL column helpers
 // ---------------------------------------------------------------------------
 
+// Note: the `song_musical_analysis` correlated subqueries below mirror `db::sql_stamp_fresh`
+// so `bpm_detected`/`key_detected` stay invalid if the file changes on disk.
 pub(crate) const SONG_SELECT_COLS: &str = "
     id, source, filetype, path, url, stream_url,
     title, titlesort, artist, artistsort,
@@ -3303,7 +3305,9 @@ pub(crate) const SONG_SELECT_COLS: &str = "
     musicbrainz_work_id,
     musicbrainz_release_type, musicbrainz_release_country, barcode, catalog_number,
     dynamic_range, dynamic_range_peak, dynamic_range_rms, dynamic_range_album,
-    lyrics_source, disc_subtitle, language
+    lyrics_source, disc_subtitle, language,
+    COALESCE((SELECT a.bpm_detected FROM song_musical_analysis a WHERE a.song_id = songs.id AND a.mtime IS songs.mtime AND (a.filesize IS NULL OR songs.filesize IS NULL OR a.filesize = songs.filesize)), 0),
+    COALESCE((SELECT a.key_detected FROM song_musical_analysis a WHERE a.song_id = songs.id AND a.mtime IS songs.mtime AND (a.filesize IS NULL OR songs.filesize IS NULL OR a.filesize = songs.filesize)), 0)
 ";
 
 /// Same columns as `SONG_SELECT_COLS`, in the same order, qualified with the
@@ -3332,9 +3336,11 @@ pub(crate) const SONG_SELECT_COLS_QUALIFIED: &str =
     s.musicbrainz_work_id,
     s.musicbrainz_release_type, s.musicbrainz_release_country, s.barcode, s.catalog_number,
     s.dynamic_range, s.dynamic_range_peak, s.dynamic_range_rms, s.dynamic_range_album,
-    s.lyrics_source, s.disc_subtitle, s.language";
+    s.lyrics_source, s.disc_subtitle, s.language,
+    COALESCE((SELECT a.bpm_detected FROM song_musical_analysis a WHERE a.song_id = s.id AND a.mtime IS s.mtime AND (a.filesize IS NULL OR s.filesize IS NULL OR a.filesize = s.filesize)), 0),
+    COALESCE((SELECT a.key_detected FROM song_musical_analysis a WHERE a.song_id = s.id AND a.mtime IS s.mtime AND (a.filesize IS NULL OR s.filesize IS NULL OR a.filesize = s.filesize)), 0)";
 
-pub(crate) const SONG_SELECT_COL_COUNT: usize = 77;
+pub(crate) const SONG_SELECT_COL_COUNT: usize = 79;
 
 const SONG_INSERT_COLS: &str = "
     source, filetype, path, title, titlesort, artist, artistsort, album, albumsort, album_artist, album_artist_sort,
@@ -3446,6 +3452,8 @@ pub(crate) fn row_to_song_at(row: &rusqlite::Row, offset: usize) -> rusqlite::Re
         lyrics_source: row.get(col(74))?,
         disc_subtitle: row.get(col(75))?,
         language: row.get(col(76))?,
+        bpm_detected: row.get::<_, i64>(col(77))? != 0,
+        key_detected: row.get::<_, i64>(col(78))? != 0,
         ..Default::default()
     }
     .with_derived_fields())

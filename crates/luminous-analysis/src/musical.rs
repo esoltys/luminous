@@ -227,16 +227,20 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
         acf[i] * (1.0 - frac) + acf[i + 1] * frac
     };
 
+    let raw_at = |cand_bpm: f32| -> f32 {
+        let lag = fps * 60.0 / cand_bpm;
+        (1..=BEAT_HARMONICS)
+            .map(|k| at(lag * k as f32))
+            .sum::<f32>()
+            / BEAT_HARMONICS as f32
+    };
+
     let mut best: Option<(f32, f32, f32)> = None; // (weighted score, bpm, raw score)
     let mut raw_sum = 0.0f32;
     let mut count = 0.0f32;
     let mut bpm = BPM_MIN;
     while bpm <= BPM_MAX {
-        let lag = fps * 60.0 / bpm;
-        let raw = (1..=BEAT_HARMONICS)
-            .map(|k| at(lag * k as f32))
-            .sum::<f32>()
-            / BEAT_HARMONICS as f32;
+        let raw = raw_at(bpm);
         let octaves_from_centre = (bpm / 120.0).log2() / 0.8;
         let weighted = raw * (-0.5 * octaves_from_centre * octaves_from_centre).exp();
         raw_sum += raw.max(0.0);
@@ -247,11 +251,41 @@ fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
         bpm += BPM_STEP;
     }
 
-    let (_, bpm, raw) = best?;
+    let (_, mut bpm, raw) = best?;
     let mean_raw = raw_sum / count;
     if raw < MIN_PERIODICITY || raw < MIN_PEAK_RATIO * mean_raw {
         return None;
     }
+
+    // Alternating kick/snare patterns (e.g. ~176 BPM rock/pop) have slightly higher
+    // autocorrelation at even beat multiples (88 BPM) than odd ones, and the 120 BPM prior
+    // reinforces the half-tempo pick. Promote the 2x candidate when a sub-90 BPM winner
+    // has a strong 2x beat-level periodicity (works across real-world autocorrelation scales).
+    if bpm < 90.0 && bpm * 2.0 <= BPM_MAX {
+        let target = bpm * 2.0;
+        let mut best_2x: Option<(f32, f32)> = None;
+        let mut cand = (target - 1.5).max(BPM_MIN);
+        let end = (target + 1.5).min(BPM_MAX);
+        while cand <= end {
+            let cand_raw = raw_at(cand);
+            if best_2x.is_none_or(|(r, _)| cand_raw > r) {
+                best_2x = Some((cand_raw, cand));
+            }
+            cand += BPM_STEP;
+        }
+        if let Some((raw_2x, bpm_2x)) = best_2x {
+            let acf_1x = at(fps * 60.0 / bpm);
+            let acf_2x = at(fps * 60.0 / bpm_2x);
+            if raw_2x >= MIN_PERIODICITY
+                && raw_2x >= 0.85 * raw
+                && acf_1x > 0.0
+                && acf_2x >= 0.55 * acf_1x
+            {
+                bpm = bpm_2x;
+            }
+        }
+    }
+
     // Many tracks are programmed at a whole BPM; snap when the estimate is already that close.
     let snapped = bpm.round();
     let bpm = if (bpm - snapped).abs() <= 0.3 {
@@ -500,6 +534,28 @@ mod tests {
     fn detects_90_bpm() {
         let bpm = estimate_bpm(&click_track(90.0, 30), SR).expect("tempo");
         assert!((bpm - 90.0).abs() <= 1.0, "got {bpm}");
+    }
+
+    /// Alternating strong/medium beats (kick/snare backbeat) at 176 BPM must not collapse to 88 BPM.
+    #[test]
+    fn detects_176_bpm_backbeat_without_half_tempo_collapse() {
+        let mut out = vec![0.0f32; SR as usize * 30];
+        let beat = SR as f32 * 60.0 / 176.0;
+        let mut n = 0u32;
+        loop {
+            let start = (n as f32 * beat) as usize;
+            if start >= out.len() {
+                break;
+            }
+            let amp = if n.is_multiple_of(2) { 0.85 } else { 0.65 };
+            for i in 0..(SR as usize / 25).min(out.len() - start) {
+                let t = i as f32 / SR as f32;
+                out[start + i] += amp * (-t / 0.006).exp() * (2.0 * PI * 1000.0 * t).sin();
+            }
+            n += 1;
+        }
+        let bpm = estimate_bpm(&out, SR).expect("tempo");
+        assert!((bpm - 176.0).abs() <= 1.5, "expected ~176 BPM, got {bpm}");
     }
 
     #[test]

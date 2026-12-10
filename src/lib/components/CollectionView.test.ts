@@ -39,6 +39,10 @@ describe("CollectionView.svelte", () => {
       is_instrumental: false,
       not_included: false,
       isLive: false,
+
+      bpm_detected: false,
+
+      key_detected: false,
     },
     {
       id: 2,
@@ -68,6 +72,10 @@ describe("CollectionView.svelte", () => {
       is_instrumental: false,
       not_included: false,
       isLive: false,
+
+      bpm_detected: false,
+
+      key_detected: false,
     },
   ];
 

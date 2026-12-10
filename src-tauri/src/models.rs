@@ -633,6 +633,16 @@ pub struct Song {
     /// populated by `Song::with_derived_fields()` from `Song::compute_is_live()`.
     #[serde(rename = "isLive", default)]
     pub is_live: bool,
+
+    /// Whether `bpm` was estimated from audio (`song_musical_analysis.bpm_detected`) rather
+    /// than read from file tags or a user edit (#2810). Projected by `SONG_SELECT_COLS`.
+    #[serde(default)]
+    pub bpm_detected: bool,
+
+    /// Whether `initial_key` was estimated from audio (`song_musical_analysis.key_detected`)
+    /// rather than read from file tags or a user edit (#2810). Projected by `SONG_SELECT_COLS`.
+    #[serde(default)]
+    pub key_detected: bool,
 }
 
 impl Song {

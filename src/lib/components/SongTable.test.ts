@@ -43,6 +43,10 @@ const baseSong: Song = {
   is_instrumental: false,
   not_included: false,
   isLive: false,
+
+  bpm_detected: false,
+
+  key_detected: false,
 };
 
 function renderTable(rows: SongTableRow[]) {
@@ -112,6 +116,10 @@ describe("SongTable.svelte — Last Played column", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   };
 
   beforeEach(() => {
@@ -292,6 +300,10 @@ describe("SongTable.svelte — windowing (#1898)", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   });
 
   function renderInScroller(rows: SongTableRow[]) {
@@ -417,6 +429,10 @@ describe("SongTable.svelte — dragging songs out (#1974)", () => {
     is_instrumental: false,
     not_included: false,
     isLive: false,
+
+    bpm_detected: false,
+
+    key_detected: false,
   });
   const rows: SongTableRow[] = [
     { key: "a", song: makeSong(1, "One"), underlyingIndex: 0 },
@@ -770,5 +786,49 @@ describe("SongTable.svelte — inline metadata bidi direction", () => {
     expect(getByText("Always September")).toHaveAttribute("dir", "auto");
     expect(getByRole("button", { name: "Ashe" })).toHaveAttribute("dir", "auto");
     expect(getByRole("button", { name: "Girl of Your Dreams" })).toHaveAttribute("dir", "auto");
+  });
+});
+
+describe("SongTable.svelte — detected vs. tagged BPM and key (#2810)", () => {
+  beforeEach(() => {
+    collectionStore.visibleColumns.bpm = true;
+    collectionStore.visibleColumns.initial_key = true;
+  });
+
+  afterEach(() => {
+    collectionStore.visibleColumns.bpm = false;
+    collectionStore.visibleColumns.initial_key = false;
+  });
+
+  it("prefixes detected BPM/key with ~ and distinguishes tooltips from tagged values", () => {
+    const { getByText } = renderTable([
+      {
+        key: "1",
+        song: {
+          ...baseSong,
+          id: 1,
+          bpm: 88,
+          bpm_detected: true,
+          initial_key: "Am",
+          key_detected: true,
+        },
+      },
+      {
+        key: "2",
+        song: {
+          ...baseSong,
+          id: 2,
+          bpm: 176,
+          bpm_detected: false,
+          initial_key: "C",
+          key_detected: false,
+        },
+      },
+    ]);
+
+    expect(getByText("~88")).toHaveAttribute("title", "Estimated from audio");
+    expect(getByText("~Am")).toHaveAttribute("title", "Estimated from audio");
+    expect(getByText("176")).toHaveAttribute("title", "From file tags or manual edit");
+    expect(getByText("C")).toHaveAttribute("title", "From file tags or manual edit");
   });
 });
