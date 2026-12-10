@@ -27,7 +27,7 @@ pub fn detection_enabled(conn: &Connection) -> bool {
 }
 
 /// Bump when the estimators change enough that earlier results should be recomputed.
-pub const MUSICAL_ANALYSIS_VERSION: i64 = 1;
+pub const MUSICAL_ANALYSIS_VERSION: i64 = 2;
 
 /// Which of a song's values were detected rather than tagged.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -210,16 +210,18 @@ pub fn needs_analysis(conn: &Connection, song_id: i64) -> rusqlite::Result<bool>
 const MAX_BACKGROUND_TRACK_SECONDS: i64 = 10 * 60;
 
 /// The songs worth decoding for tempo/key: local songs missing a tempo or key that are not yet
-/// analysed, and short enough to decode in the background. Songs that already carry both tags are
-/// never decoded for this. Shared by the worker's queue and the remaining-count shown in Settings,
-/// so the two cannot disagree.
+/// analysed, plus songs whose existing tempo or key was detected by an older estimator version
+/// (and not user-curated), and short enough to decode in the background. Songs that already carry
+/// both tags from file metadata are never decoded for this. Shared by the worker's queue and the
+/// remaining-count shown in Settings, so the two cannot disagree.
 fn candidates_sql(select: &str, tail: &str) -> String {
     format!(
         "SELECT {select} FROM songs s
          LEFT JOIN song_musical_analysis a ON a.song_id = s.id
          WHERE {local_where} AND s.path IS NOT NULL
            AND (s.bpm IS NULL OR s.bpm <= 0
-                OR s.initial_key IS NULL OR TRIM(s.initial_key) = '')
+                OR s.initial_key IS NULL OR TRIM(s.initial_key) = ''
+                OR a.bpm_detected = 1 OR a.key_detected = 1)
            AND (s.length_nanosec IS NULL OR s.length_nanosec <= {max_nanos})
            AND {needs} {tail}",
         local_where = local_song_where("s"),
@@ -702,5 +704,46 @@ mod tests {
         .unwrap();
         assert!(needs_analysis(&conn, id).unwrap());
         assert_eq!(detected_flags(&conn, id).unwrap(), DetectedFlags::default());
+    }
+
+    #[test]
+    fn requeues_previously_detected_songs_on_version_bump() {
+        let (_dir, db) = setup();
+        let detected = add_song(&db, None, None, 10);
+        let tagged = add_song(&db, Some(120.0), Some("Cm"), 10);
+        let curated = add_song(&db, None, None, 11);
+        let conn = db.pool.get().unwrap();
+
+        record_analysis(&conn, detected, &found(88.0, "Am")).unwrap();
+        record_analysis(&conn, curated, &found(95.0, "Dm")).unwrap();
+        mark_user_curated(&conn, curated).unwrap();
+
+        // Simulate both rows having been written by an earlier MUSICAL_ANALYSIS_VERSION.
+        conn.execute(
+            "UPDATE song_musical_analysis SET version = ?1",
+            params![MUSICAL_ANALYSIS_VERSION - 1],
+        )
+        .unwrap();
+
+        assert_eq!(remaining(&conn).unwrap(), 1);
+        assert_eq!(
+            next_song_to_analyze(&conn, &Default::default())
+                .unwrap()
+                .map(|s| s.0),
+            Some(detected)
+        );
+        // Tagged and user-curated tracks are still excluded.
+        assert_ne!(
+            next_song_to_analyze(&conn, &Default::default())
+                .unwrap()
+                .map(|s| s.0),
+            Some(tagged)
+        );
+        assert_ne!(
+            next_song_to_analyze(&conn, &Default::default())
+                .unwrap()
+                .map(|s| s.0),
+            Some(curated)
+        );
     }
 }
