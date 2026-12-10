@@ -672,6 +672,7 @@ export const zhHans = {
     aboutSupportText:
       "Luminous 完全免费且开源。如果它已经成为您日常聆听的一部分，欢迎考虑支持项目开发。",
     aboutSupportButton: "在 Ko-fi 上支持我",
+    aboutSponsorButton: "在 GitHub 上赞助",
     aboutLicenseSubtitle: "MIT 许可证",
     aboutTrademarkPolicy: "商标政策",
     generalTitle: "常规设置",

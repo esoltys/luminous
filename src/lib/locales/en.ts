@@ -724,6 +724,7 @@ export const en = {
     aboutSupportText:
       "Luminous is free and open source. If it's become part of your daily listening, consider supporting development.",
     aboutSupportButton: "Support me on Ko-fi",
+    aboutSponsorButton: "Sponsor on GitHub",
     aboutLicenseSubtitle: "MIT License",
     aboutTrademarkPolicy: "Trademark Policy",
     generalTitle: "General Settings",

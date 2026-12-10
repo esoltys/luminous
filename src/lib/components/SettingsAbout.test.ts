@@ -56,6 +56,16 @@ describe("SettingsAbout.svelte", () => {
       ),
     ).toBeInTheDocument();
     expect(getByRole("button", { name: "Me soutenir sur Ko-fi" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Devenir sponsor sur GitHub" })).toBeInTheDocument();
+  });
+
+  it("renders the GitHub Sponsors button and opens GitHub Sponsors on click", async () => {
+    const { getByRole } = render(SettingsAbout);
+    const sponsorButton = getByRole("button", { name: "Sponsor on GitHub" });
+    expect(sponsorButton).toBeInTheDocument();
+
+    await fireEvent.click(sponsorButton);
+    expect(openExternalUrl).toHaveBeenCalledWith("https://github.com/sponsors/esoltys");
   });
 
   it("labels the bug link plainly and opens the bug report form", async () => {

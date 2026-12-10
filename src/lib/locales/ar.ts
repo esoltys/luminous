@@ -887,6 +887,7 @@ export const ar = {
     aboutSupportText:
       "Luminous مجاني ومفتوح المصدر. إذا أصبح جزءًا من استماعك اليومي، فكّر في دعم تطويره.",
     aboutSupportButton: "ادعمني على Ko-fi",
+    aboutSponsorButton: "ادعمني على GitHub",
     aboutLicenseSubtitle: "رخصة MIT",
     aboutTrademarkPolicy: "سياسة العلامة التجارية",
     generalTitle: "الإعدادات العامة",

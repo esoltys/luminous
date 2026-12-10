@@ -736,6 +736,7 @@ export const es = {
     aboutSupportText:
       "Luminous es gratuito y de código abierto. Si ya forma parte de tu escucha diaria, considera apoyar su desarrollo.",
     aboutSupportButton: "Apóyame en Ko-fi",
+    aboutSponsorButton: "Patrocinar en GitHub",
     aboutLicenseSubtitle: "Licencia MIT",
     aboutTrademarkPolicy: "Política de marcas",
     generalTitle: "Configuración general",
