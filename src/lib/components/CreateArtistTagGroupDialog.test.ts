@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/svelte";
 import CreateArtistTagGroupDialog from "./CreateArtistTagGroupDialog.svelte";
 
 describe("CreateArtistTagGroupDialog", () => {
-  it("renders Create Tag Group when no initial tags provided", () => {
+  it("renders Create tag group when no initial tags provided", () => {
     render(CreateArtistTagGroupDialog, {
       props: {
         onConfirm: vi.fn(),
@@ -11,11 +11,11 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    expect(screen.getByText("Create Tag Group")).toBeTruthy();
+    expect(screen.getByText("Create tag group")).toBeTruthy();
     expect(screen.getByPlaceholderText("e.g. Award-Winning")).toBeTruthy();
   });
 
-  it("renders Group Selected Tags when initial tags provided", () => {
+  it("renders Group selected tags when initial tags provided", () => {
     render(CreateArtistTagGroupDialog, {
       props: {
         initialTags: ["Juno Award", "Grammy Award"],
@@ -24,7 +24,7 @@ describe("CreateArtistTagGroupDialog", () => {
       },
     });
 
-    expect(screen.getByText("Group Selected Tags")).toBeTruthy();
+    expect(screen.getByText("Group selected tags")).toBeTruthy();
     expect(screen.getByText("Juno Award")).toBeTruthy();
     expect(screen.getByText("Grammy Award")).toBeTruthy();
     expect(screen.getByText("Group Selected")).toBeTruthy();

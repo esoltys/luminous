@@ -144,7 +144,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
 
     const { getByText, queryByText } = render(PlaylistsCollectionView);
     expect(queryByText("Morning Mix")).not.toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getByText("Favourite songs")).toBeInTheDocument();
   });
 
   it("opens a pin-able context menu when an auto-playlist card is right-clicked", async () => {
@@ -153,7 +153,7 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     const toggleSpy = vi.spyOn(pinnedStore, "toggle").mockResolvedValue();
 
     const { getByText } = render(PlaylistsCollectionView);
-    await fireEvent.contextMenu(getByText("Favourite Songs"));
+    await fireEvent.contextMenu(getByText("Favourite songs"));
     await fireEvent.click(getByText("Pin to Home"));
 
     expect(toggleSpy).toHaveBeenCalledWith("auto_playlist", "favourites");

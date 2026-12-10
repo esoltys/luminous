@@ -81,11 +81,11 @@
     {
       key: "top_artists",
       kind: "artist",
-      title: () => i18n.t("stats.topArtists", {}, "Top Artists"),
+      title: () => i18n.t("stats.topArtists", {}, "Top artists"),
     },
-    { key: "top_albums", kind: "album", title: () => i18n.t("stats.topAlbums", {}, "Top Albums") },
-    { key: "top_songs", kind: "song", title: () => i18n.t("stats.topSongs", {}, "Top Songs") },
-    { key: "top_genres", kind: "genre", title: () => i18n.t("stats.topGenres", {}, "Top Genres") },
+    { key: "top_albums", kind: "album", title: () => i18n.t("stats.topAlbums", {}, "Top albums") },
+    { key: "top_songs", kind: "song", title: () => i18n.t("stats.topSongs", {}, "Top songs") },
+    { key: "top_genres", kind: "genre", title: () => i18n.t("stats.topGenres", {}, "Top genres") },
   ];
 
   function itemsFor(key: keyof StatsSummary): StatsTopItem[] {
@@ -151,7 +151,7 @@
         <ListeningHeatmap {range} />
         <div class="bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 flex flex-col">
           <h2 class="text-xl font-semibold text-brand-text-primary mb-3 shrink-0">
-            {i18n.t("stats.listeningClock", {}, "Time of Day")}
+            {i18n.t("stats.listeningClock", {}, "Time of day")}
           </h2>
           <div class="flex flex-col">
             <TimeOfDayGraphic

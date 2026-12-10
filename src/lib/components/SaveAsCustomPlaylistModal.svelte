@@ -46,7 +46,7 @@
 </script>
 
 <Modal
-  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as Custom Playlist")}
+  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as custom playlist")}
   {onClose}
   size="sm"
 >

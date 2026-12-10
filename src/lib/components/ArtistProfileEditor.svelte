@@ -189,7 +189,7 @@
 {#if isOpen}
   <Modal
     size="lg"
-    title={`${i18n.t("artistProfileEditor.title", {}, "Edit Artist Details")}: ${artistName}`}
+    title={`${i18n.t("artistProfileEditor.title", {}, "Edit artist details")}: ${artistName}`}
     {onClose}
     closeOnBackdropClick
   >

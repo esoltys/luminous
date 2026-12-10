@@ -280,7 +280,7 @@ describe("CurationShelf.svelte", () => {
     await fireEvent.click(compareBtn);
 
     // Modal opens
-    expect(await findByText("Compare Duplicate Pressings")).toBeInTheDocument();
+    expect(await findByText("Compare duplicate pressings")).toBeInTheDocument();
   });
 
   function makeSong(overrides: Partial<Song> = {}): Song {
@@ -541,7 +541,7 @@ describe("CurationShelf.svelte", () => {
     await fireEvent.contextMenu(activeRow, { clientX: 20, clientY: 20 });
     await fireEvent.click(getByText("Move to Trash…"));
 
-    expect(await findByText("Move Files to Trash?")).toBeInTheDocument();
+    expect(await findByText("Move files to trash?")).toBeInTheDocument();
     await fireEvent.click(getByText("Move to Trash"));
 
     await waitFor(() => {
@@ -608,7 +608,7 @@ describe("CurationShelf.svelte", () => {
 
     await fireEvent.click(fixAllEnabled);
 
-    expect(await findByText("Repair Audio Files?")).toBeInTheDocument();
+    expect(await findByText("Repair audio files?")).toBeInTheDocument();
     expect(await findByText(/Lossy repair — decodes with error resilience/i)).toBeInTheDocument();
     expect(await findByText(/Original files are moved to the Trash/i)).toBeInTheDocument();
 

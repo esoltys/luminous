@@ -420,7 +420,6 @@ const IDENTICAL_OK_ES = new Set<string>([
   "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
-  "listenbrainz.integrationTitle", // "ListenBrainz Scrobbler"
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
   "discord.integrationTitle", // "Discord Rich Presence"
   "smartPlaylistBuilder.fieldBpm", // "BPM"
@@ -568,7 +567,6 @@ const IDENTICAL_OK_DE = new Set<string>([
   "ffmpeg.customPathPlaceholderLinux",
   "picard.customPathPlaceholder",
   "picard.customPathPlaceholderLinux",
-  "listenbrainz.integrationTitle",
   "listenbrainz.critiquebrainzUserPlaceholder",
   "discord.integrationTitle",
   "smartPlaylistBuilder.mixWord",
@@ -1368,5 +1366,69 @@ describe("Device sync preview reasons", () => {
     const flatEn = flatten(en);
     const missing = Object.values(UNCHECKED_REASON_KEYS).filter((key) => !flatEn[key]);
     expect(missing).toEqual([]);
+  });
+});
+
+/** Proper nouns and brand names that legitimately stay capitalized inside sentence-case English headings. */
+const HEADING_PROPER_NOUNS = new Set([
+  "Luminous",
+  "MusicBrainz",
+  "Picard",
+  "ListenBrainz",
+  "Last.fm",
+  "Discord",
+  "Rich",
+  "Presence",
+  "Windows",
+  "Mac",
+  "Linux",
+  "GitHub",
+  "Reddit",
+  "Navidrome",
+  "Gonic",
+  "OpenSubsonic",
+  "Wikipedia",
+  "Discogs",
+  "Bandcamp",
+  "WebDAV",
+  "Moment",
+  "Mix",
+]);
+
+const HEADING_KEY_RE =
+  /(?:^|\.)(?:[a-zA-Z0-9_]*(?:Title|Heading|Header|Section|Tab|Column)|tab[A-Z][a-zA-Z0-9_]*|section[A-Z][a-zA-Z0-9_]*|topArtists|topAlbums|topSongs|topGenres|recentlyAdded|dailyMixes|exploreLibrary|listeningClock|aboutInfluences|aboutLicense|aboutViewCredits|fanartIntegration|otherDatabases|filesAndFolders|albumInfo|artistInfo|queueComplete|autoFavourites|autoRecentlyAdded|autoContinue|saveQueueAsPlaylist|untitledPlaylistName|untitledStationListName|sortTitle)$|^shortcuts\.group[A-Z][a-zA-Z0-9_]*$/;
+
+const NON_HEADING_KEY_RE =
+  /(?:Tooltip|Placeholder|Btn|Button|Action|Hint|Description|Toast|Error|Success|Subtitle|Help|Empty|Summary|Text)$/;
+
+describe("Sentence-case headings", () => {
+  it("English heading, title, tab, section, and column keys use sentence case", () => {
+    const violations: string[] = [];
+    for (const [localeName, catalog] of [
+      ["en", en],
+      ["en-GB", enGB],
+      ["en-US", enUS],
+    ] as const) {
+      for (const [key, value] of Object.entries(flatten(catalog))) {
+        if (!HEADING_KEY_RE.test(key) || NON_HEADING_KEY_RE.test(key)) continue;
+        const words = value.split(/\s+/).filter(Boolean);
+        // Skip the first word of the heading and check subsequent words for Title Case.
+        let afterSentenceEnd = false;
+        for (let i = 1; i < words.length; i++) {
+          const prev = words[i - 1];
+          if (/[.?!]$/.test(prev)) afterSentenceEnd = true;
+          else if (/^[A-Za-z]/.test(prev)) afterSentenceEnd = false;
+          if (afterSentenceEnd) continue;
+
+          const cleaned = words[i].replace(/^["'“‘(]+|["'”’).,?!:;\-—]+$/g, "");
+          if (!cleaned || /^\{.*\}$/.test(cleaned)) continue;
+          // Acronyms (all caps like UI, ID, BPM, FLAC, WebDAV) are allowed; Title Case ([A-Z][a-z]+) is flagged.
+          if (/^[A-Z][a-z]+/.test(cleaned) && !HEADING_PROPER_NOUNS.has(cleaned)) {
+            violations.push(`${localeName}:${key} -> ${JSON.stringify(value)} (word "${cleaned}")`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
   });
 });

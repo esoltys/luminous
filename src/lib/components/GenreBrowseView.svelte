@@ -192,7 +192,7 @@
     {#if totalArtistTagCount > 0}
       <div class="mb-6">
         <h2 class="text-xl font-semibold text-brand-text-primary mb-2.5">
-          {i18n.t("songTags.artistTagsHeading", {}, "Artist Tags")}
+          {i18n.t("songTags.artistTagsHeading", {}, "Artist tags")}
         </h2>
         {#if tagsStore.artistTagDuplicates.length > 0}
           <div
@@ -246,7 +246,7 @@
       </div>
     {:else}
       <h2 class="text-xl font-semibold text-brand-text-primary mb-3">
-        {i18n.t("songTags.songTagsHeading", {}, "Song Tags")}
+        {i18n.t("songTags.songTagsHeading", {}, "Song tags")}
       </h2>
       <GenreCards
         onOpenMainTag={openMainTag}

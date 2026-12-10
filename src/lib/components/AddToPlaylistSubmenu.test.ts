@@ -94,8 +94,8 @@ describe("AddToPlaylistSubmenu.svelte", () => {
 
     await fireEvent.click(getByText("New Playlist…"));
 
-    expect(getByText("New Playlist")).toBeInTheDocument();
-    const input = getByPlaceholderText("Untitled Playlist");
+    expect(getByText("New playlist")).toBeInTheDocument();
+    const input = getByPlaceholderText("Untitled playlist");
     await fireEvent.input(input, { target: { value: "Roadtrip Tunes" } });
 
     await fireEvent.click(getByText("Create"));

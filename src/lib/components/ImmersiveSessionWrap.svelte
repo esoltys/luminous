@@ -22,7 +22,7 @@
           { context: session.contextName },
           `${session.contextName} Complete`,
         )
-      : i18n.t("immersive.queueComplete", {}, "Queue Complete"),
+      : i18n.t("immersive.queueComplete", {}, "Queue complete"),
   );
 
   let subtitle = $derived(i18n.plural("immersive.tracksPlayed", session.trackCount));

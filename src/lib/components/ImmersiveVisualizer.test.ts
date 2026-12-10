@@ -84,7 +84,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     expect(title.compareDocumentPosition(album) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(album.compareDocumentPosition(artist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    const thumbBtn = getByTitle("Immersive Mode");
+    const thumbBtn = getByTitle("Immersive mode");
     await fireEvent.click(thumbBtn);
 
     expect(windowLayoutStore.immersiveMode).toBe(true);

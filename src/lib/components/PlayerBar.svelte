@@ -155,7 +155,7 @@
   }
 
   let coverTitle = $derived(
-    playerStore.currentSong ? i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode") : "",
+    playerStore.currentSong ? i18n.t("playerBar.immersiveTitle", {}, "Immersive mode") : "",
   );
 
   let visualizerTitle = $derived(
@@ -425,7 +425,7 @@
         disabled={!playerStore.currentSong || !windowLayoutStore.canToggleImmersive}
         class="group relative overflow-hidden focus:outline-hidden flex-shrink-0 disabled:cursor-default disabled:pointer-events-none active:scale-95 transition-transform duration-200"
         title={coverTitle}
-        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive Mode")}
+        aria-label={i18n.t("playerBar.immersiveTitle", {}, "Immersive mode")}
       >
         <!-- 64px (w-16 h-16) aligns top and bottom with the 3-line metadata stack
              (title cap-top to artist descenders) inside the h-20 playbar. -->

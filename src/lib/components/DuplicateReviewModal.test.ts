@@ -231,7 +231,7 @@ describe("DuplicateReviewModal.svelte", () => {
     await fireEvent.click(preserveBtn);
 
     // Confirm dialog should appear
-    expect(getByText("Confirm Edition Preservation")).toBeInTheDocument();
+    expect(getByText("Confirm edition preservation")).toBeInTheDocument();
 
     // Confirm dialog confirm button
     const confirmBtn = getByText("Preserve Edition");

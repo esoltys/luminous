@@ -35,7 +35,7 @@ export const enGB: Messages = {
     isoStandardHelp: "Band centres follow the ISO 266 standard.",
   },
   loudness: {
-    title: "Loudness Normalisation",
+    title: "Loudness normalisation",
     mode: "Normalise by",
     methodHelp:
       "Volume is measured with EBU R128 analysis. ReplayGain tags are used for songs not yet analysed.",
@@ -51,7 +51,7 @@ export const enGB: Messages = {
     },
   },
   organizer: {
-    title: "Organise Files",
+    title: "Organise files",
     subtitle: "Rename and reorganise library files using tag templates",
     summaryReady: {
       one: "{count} unorganised song",

@@ -135,7 +135,7 @@ describe("SettingsSources.svelte - Media servers section", () => {
   it("lists configured OpenSubsonic servers with their type and a disconnected status", async () => {
     const { findByText } = render(SettingsSources);
 
-    expect(await findByText("Media Servers")).toBeInTheDocument();
+    expect(await findByText("Media servers")).toBeInTheDocument();
     expect(await findByText("https://music.example.com · navidrome 0.53.3")).toBeInTheDocument();
     expect(await findByText("Disconnected (Server unreachable?)")).toBeInTheDocument();
   });
@@ -242,7 +242,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     await fireEvent.click(toggle);
 
     // Modal should be visible
-    expect(await findByText("Export Artwork to Music Folders")).toBeInTheDocument();
+    expect(await findByText("Export artwork to music folders")).toBeInTheDocument();
     expect(await findByText("Export Artwork")).toBeInTheDocument();
 
     // Confirm
@@ -250,7 +250,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     await fireEvent.click(confirmBtn);
 
     await waitFor(() => {
-      expect(queryByText("Export Artwork to Music Folders")).not.toBeInTheDocument();
+      expect(queryByText("Export artwork to music folders")).not.toBeInTheDocument();
     });
     expect(invoke).toHaveBeenCalledWith("sweep_artwork_to_folders");
   });
@@ -260,13 +260,13 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const toggle = await findByLabelText("Save artwork next to your music");
 
     await fireEvent.click(toggle);
-    expect(await findByText("Export Artwork to Music Folders")).toBeInTheDocument();
+    expect(await findByText("Export artwork to music folders")).toBeInTheDocument();
 
     const cancelBtn = await findByText("Cancel");
     await fireEvent.click(cancelBtn);
 
     await waitFor(() => {
-      expect(queryByText("Export Artwork to Music Folders")).not.toBeInTheDocument();
+      expect(queryByText("Export artwork to music folders")).not.toBeInTheDocument();
     });
   });
 

@@ -214,7 +214,7 @@ describe("TopNavigation.svelte", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("renders matching folders under Files & Folders in global search suggestions and opens the clicked folder (#1886)", async () => {
+  it("renders matching folders under Files & folders in global search suggestions and opens the clicked folder (#1886)", async () => {
     collectionStore.folderSearchResults = [
       {
         source: { kind: "folder", id: 1 },
@@ -229,7 +229,7 @@ describe("TopNavigation.svelte", () => {
     collectionStore.searchQuery = "katat";
     await fireEvent.focus(input);
 
-    expect(getByText("Files & Folders")).toBeInTheDocument();
+    expect(getByText("Files & folders")).toBeInTheDocument();
     const row = getByTestId("search-folder-result");
     expect(row).toHaveTextContent("Katatonia");
     expect(row).toHaveTextContent("Lossless archive / Metal / Katatonia");

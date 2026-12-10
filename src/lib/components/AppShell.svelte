@@ -461,7 +461,7 @@
 
   {#if collectionStore.activeMassRemovalIncident}
     <ConfirmDialog
-      title={i18n.t("safeguard.dialogTitle", {}, "Folder or Drive Missing?")}
+      title={i18n.t("safeguard.dialogTitle", {}, "Folder or drive missing?")}
       message={i18n.plural(
         "safeguard.dialogMessage",
         collectionStore.activeMassRemovalIncident.missing_count,

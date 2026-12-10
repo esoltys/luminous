@@ -974,7 +974,7 @@
                 <IconActionButton
                   onclick={handleSaveQueueAsCustomPlaylist}
                   disabled={playlistsStore.activePlaylistTracks.length === 0}
-                  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as Custom Playlist")}
+                  title={i18n.t("playlists.saveQueueAsPlaylist", {}, "Save as custom playlist")}
                   class="shrink-0"
                 >
                   {#snippet icon()}<CustomPlaylistIcon class="w-4 h-4" />{/snippet}

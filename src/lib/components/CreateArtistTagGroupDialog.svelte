@@ -32,8 +32,8 @@
 
 <Modal
   title={initialTags.length > 0
-    ? i18n.t("songTags.groupSelectedTitle", {}, "Group Selected Tags")
-    : i18n.t("songTags.createGroupTitle", {}, "Create Tag Group")}
+    ? i18n.t("songTags.groupSelectedTitle", {}, "Group selected tags")
+    : i18n.t("songTags.createGroupTitle", {}, "Create tag group")}
   onClose={onCancel}
   size="sm"
 >
