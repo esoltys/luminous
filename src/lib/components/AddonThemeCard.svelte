@@ -8,11 +8,12 @@
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
-  import { SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
+  import { formatAddonName, SWATCH_KEYS, type AddonCatalogEntry } from "../addons/catalog";
   import AddonActionButton from "./AddonActionButton.svelte";
 
   let { entry }: { entry: AddonCatalogEntry } = $props();
 
+  let displayName = $derived(formatAddonName(entry.name, addonsStore.themes[entry.id]?.version));
   let isAdaptive = $derived(
     addonsStore.themes[entry.id]?.adaptToTheme ?? entry.adaptToTheme ?? false,
   );
@@ -64,7 +65,7 @@
             class="font-semibold text-sm text-brand-text-primary"
             style="text-shadow: 0 0 12px {accent}a6, 0 0 3px {accent}b3"
           >
-            {entry.name}
+            {displayName}
           </span>
           <span
             class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-accent-text"

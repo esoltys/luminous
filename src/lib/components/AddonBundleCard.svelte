@@ -2,7 +2,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
-  import type { AddonBundleEntry } from "../addons/catalog";
+  import { formatAddonName, type AddonBundleEntry } from "../addons/catalog";
   import AddonActionButton from "./AddonActionButton.svelte";
 
   let { bundle }: { bundle: AddonBundleEntry } = $props();
@@ -80,7 +80,9 @@
             class="w-11 h-11 shrink-0 object-contain"
           />
           <div class="min-w-0">
-            <div class="text-xs font-semibold text-brand-text-primary truncate">{item.name}</div>
+            <div class="text-xs font-semibold text-brand-text-primary truncate">
+              {formatAddonName(item.name, addonsStore.themes[item.id]?.version)}
+            </div>
             <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
               {i18n.t(item.descriptionKey)}
             </div>
@@ -99,7 +101,9 @@
             class="w-11 h-11 shrink-0 object-contain"
           />
           <div class="min-w-0">
-            <div class="text-xs font-semibold text-brand-text-primary truncate">{item.name}</div>
+            <div class="text-xs font-semibold text-brand-text-primary truncate">
+              {formatAddonName(item.name, addonsStore.themes[item.id]?.version)}
+            </div>
             <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
               {i18n.t(item.descriptionKey)}
             </div>
