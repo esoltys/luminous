@@ -819,7 +819,7 @@ mod tests {
     }
 
     /// A quiet sub-bass kick pulse under a loud, fluctuating mid-range pad must still be detected
-    /// via independent per-band onset normalisation.
+    /// via independent per-band trend removal.
     #[test]
     fn detects_bpm_under_sustained_midrange_pad() {
         let seconds = 30;
