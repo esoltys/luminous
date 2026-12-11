@@ -122,7 +122,8 @@ impl KeySignature {
     }
 
     fn parse_camelot(t: &str) -> Option<Self> {
-        let (digits, letter) = t.split_at(t.len().checked_sub(1)?);
+        let (last_idx, _) = t.char_indices().next_back()?;
+        let (digits, letter) = t.split_at(last_idx);
         let number: u32 = digits.parse().ok()?;
         if !(1..=12).contains(&number) {
             return None;
@@ -205,9 +206,9 @@ const BPM_STEP: f32 = 0.25;
 /// Number of beat multiples summed when scoring a candidate tempo.
 const BEAT_HARMONICS: usize = 4;
 /// Minimum mean normalised autocorrelation at the winning tempo's beat multiples.
-const MIN_PERIODICITY: f32 = 0.12;
+const MIN_PERIODICITY: f32 = 0.10;
 /// The winning tempo must beat the average candidate by this factor.
-const MIN_PEAK_RATIO: f32 = 2.0;
+const MIN_PEAK_RATIO: f32 = 1.75;
 
 fn estimate_bpm(pcm: &[f32], sample_rate: u32) -> Option<f32> {
     let pcm = middle_excerpt(pcm, sample_rate)?;
@@ -369,16 +370,16 @@ fn autocorrelation(x: &[f32], max_lag: usize) -> Option<Vec<f32>> {
 }
 
 /// Krumhansl-Schmuckler probe-tone profiles, indexed by semitones above the tonic.
-const KS_MAJOR: [f32; 12] = [
+const KEY_MAJOR: [f32; 12] = [
     6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
 ];
-const KS_MINOR: [f32; 12] = [
+const KEY_MINOR: [f32; 12] = [
     6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
 ];
 /// Minimum correlation between the track's chroma and the best key profile.
-const MIN_KEY_CORRELATION: f32 = 0.6;
+const MIN_KEY_CORRELATION: f32 = 0.55;
 /// The best key must lead the runner-up by this much, or the key is ambiguous.
-const MIN_KEY_MARGIN: f32 = 0.02;
+const MIN_KEY_MARGIN: f32 = 0.015;
 
 fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
     let pcm = middle_excerpt(pcm, sample_rate)?;
@@ -387,7 +388,7 @@ fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
     let mut scored: Vec<(f32, KeySignature)> = Vec::with_capacity(24);
     for tonic in 0..12u8 {
         for minor in [false, true] {
-            let profile = if minor { &KS_MINOR } else { &KS_MAJOR };
+            let profile = if minor { &KEY_MINOR } else { &KEY_MAJOR };
             let rotated: Vec<f32> = (0..12)
                 .map(|pc| profile[(pc + 12 - tonic as usize) % 12])
                 .collect();
@@ -403,9 +404,9 @@ fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
 /// Time-averaged pitch-class energy (C = 0). Each frame is normalised before it is added, so loud
 /// passages do not drown out quiet ones. `None` if the recording is effectively silent.
 fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
-    let win = ((sample_rate as f32 * 0.19) as usize)
+    let win = ((sample_rate as f32 * 0.35) as usize)
         .next_power_of_two()
-        .clamp(2048, 16384);
+        .clamp(4096, 16384);
     if pcm.len() < win * 4 {
         return None;
     }
@@ -414,13 +415,30 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     let fft = FftPlanner::new().plan_fft_forward(win);
     let bin_hz = sample_rate as f32 / win as f32;
 
-    // Pitch class of every FFT bin in the musical range (None outside it).
-    let pitch_class: Vec<Option<usize>> = (0..win / 2)
+    // Pitch class and weight of every FFT bin in the musical range.
+    // Normalising each bin by the number of bins in its MIDI semitone keeps white noise flat
+    // across pitch classes while compensating for linear FFT bin growth; tapering above 400 Hz
+    // attenuates 3rd (+7) and 5th (+4) harmonics so overtones do not overpower the root.
+    let midi_of = |f: f32| -> Option<i32> {
+        (75.0..=2400.0)
+            .contains(&f)
+            .then(|| (12.0 * (f / 440.0).log2()).round() as i32 + 69)
+    };
+    let mut midi_counts = std::collections::HashMap::<i32, usize>::new();
+    for k in 0..win / 2 {
+        if let Some(m) = midi_of(k as f32 * bin_hz) {
+            *midi_counts.entry(m).or_insert(0) += 1;
+        }
+    }
+    let bin_info: Vec<Option<(usize, f32)>> = (0..win / 2)
         .map(|k| {
             let f = k as f32 * bin_hz;
-            (100.0..=5000.0)
-                .contains(&f)
-                .then(|| ((12.0 * (f / 440.0).log2()).round() as i32 + 9).rem_euclid(12) as usize)
+            midi_of(f).map(|m| {
+                let pc = m.rem_euclid(12) as usize;
+                let count = midi_counts[&m] as f32;
+                let rolloff = (400.0 / f).min(1.0);
+                (pc, rolloff / count)
+            })
         })
         .collect();
 
@@ -433,9 +451,9 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
         }
         fft.process(&mut buf);
         let mut frame = [0.0f32; 12];
-        for (k, pc) in pitch_class.iter().enumerate() {
-            if let Some(pc) = pc {
-                frame[*pc] += buf[k].norm();
+        for (k, info) in bin_info.iter().enumerate() {
+            if let Some((pc, weight)) = info {
+                frame[*pc] += buf[k].norm() * weight;
             }
         }
         let energy: f32 = frame.iter().sum();
@@ -592,6 +610,31 @@ mod tests {
         assert_eq!(key.camelot(), "12B");
     }
 
+    /// Rich overtones (strong 3rd and 5th harmonics) must not pull a major key to its dominant
+    /// (+7) or mediant minor (+4).
+    #[test]
+    fn detects_g_major_with_rich_harmonics() {
+        // G-C-D-G with 6 harmonics per note
+        let chords: &[&[u8]] = &[&[7, 11, 2], &[0, 4, 7], &[2, 6, 9], &[7, 11, 2]];
+        let total = SR as usize * 24;
+        let per_chord = total / chords.len();
+        let mut pcm = vec![0.0f32; total];
+        for (c, chord) in chords.iter().enumerate() {
+            for &pc in *chord {
+                let f0 = 98.0 * 2f32.powf((pc as i32 - 7).rem_euclid(12) as f32 / 12.0);
+                for h in 1..=6 {
+                    let amp = 0.25 / (h as f32).sqrt();
+                    for i in 0..per_chord {
+                        let t = i as f32 / SR as f32;
+                        pcm[c * per_chord + i] += amp * (2.0 * PI * f0 * h as f32 * t).sin();
+                    }
+                }
+            }
+        }
+        let key = estimate_key(&pcm, SR).expect("key");
+        assert_eq!(key, KeySignature::new(7, false), "got {}", key.standard());
+    }
+
     #[test]
     fn silence_has_no_tempo_or_key() {
         let analysis = analyze_musical_properties(&vec![0.0; SR as usize * 20], SR);
@@ -679,9 +722,19 @@ mod tests {
             Some(KeySignature::new(10, false))
         );
         assert_eq!(KeySignature::parse("B"), Some(KeySignature::new(11, false)));
-        for text in ["", "H", "13A", "0B", "Am7", "hello"] {
+        for text in ["", "H", "13A", "0B", "Am7", "hello", "♭"] {
             assert_eq!(KeySignature::parse(text), None, "{text}");
         }
+        assert_eq!(
+            KeySignature::parse("B♭"),
+            Some(KeySignature::new(10, false))
+        );
+        assert_eq!(
+            KeySignature::parse("B♭m"),
+            Some(KeySignature::new(10, true))
+        );
+        assert_eq!(KeySignature::parse("E♭"), Some(KeySignature::new(3, false)));
+        assert_eq!(KeySignature::parse("F♯m"), Some(KeySignature::new(6, true)));
     }
 
     #[test]
