@@ -4,11 +4,11 @@ Tracks how `luminous_analysis::analyze_musical_properties` performs against trac
 
 ## How to Run
 
-1. Export tagged (non-detected) tracks from `luminous.db` to a tab-separated file (`id`, `artist`, `album`, `title`, `bpm`, `initial_key`, `path`).
+1. Use the reference dataset in [`docs/performance/tagged_songs.tsv`](tagged_songs.tsv) (or export fresh tagged, non-detected tracks from `luminous.db` to a tab-separated file: `id`, `artist`, `album`, `title`, `bpm`, `initial_key`, `path`).
 2. Run the comparison example in release mode:
 
 ```bash
-cargo run --release -p luminous-analysis --example compare_tags -- path/to/tagged_songs.tsv > results.tsv
+cargo run --release -p luminous-analysis --example compare_tags -- docs/performance/tagged_songs.tsv > results.tsv
 ```
 
 ## Dataset
@@ -76,5 +76,23 @@ To separate detector errors from noisy/questionable file tags, all 188 tracks we
   - **Key:** Tag & Essentia agree on **46 / 69 (66.7%)** tracks. On this high-confidence consensus subset, Luminous `v3` hits **35 / 46 (76.1%)** exact (**38 / 46 = 82.6%** including relative keys).
   - **Noisy tag example (*Mr.Kitty — Time*, 13 tracks):** Tag & Essentia agree on only **4 / 13** keys, whereas Essentia & Luminous `v3` agree on **7 / 13**.
   - ***Blue October — Sway* (13 tracks):** Tag & Essentia agree on **11 / 13** keys; Luminous `v3` matches **12 / 13** tags and **11 / 13** Essentia predictions.
+
+### Experimental Investigations (#2813, 2026-12-11 — not shipped)
+
+Several single-pass DSP variations were benchmarked against [`docs/performance/tagged_songs.tsv`](tagged_songs.tsv) and **rejected** because net accuracy gains were marginal or negative and did not justify bumping `MUSICAL_ANALYSIS_VERSION` (which triggers re-analysis of un-tagged tracks across existing libraries):
+
+| Experiment | BPM Exact+Close | BPM `NONE` | Key Exact | Key Exact+Relative | Key `NONE` | Key Miss | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `v3` (shipped baseline) | **129 / 174 (74.1%)** | **17** | 39 / 69 | 43 / 69 (62.3%) | 10 | 9 | Best overall BPM; strong consensus accuracy |
+| 3-band flux (`1/rms` per band) + HPCP + Sha'ath (`rolloff^1.0`) | 89 / 174 (51.1%) | 69 | 38 / 69 | 43 / 69 (62.3%) | 6 | 13 | `1/rms` amplified non-periodic high-freq noise, collapsing autocorrelation |
+| 3-band flux (`1/sqrt(bins)`) + HPCP + KS (`rolloff^1.0`) | 122 / 174 (70.1%) | 25 | 39 / 69 | 42 / 69 (60.9%) | 4 | 10 | Over-weighting `< 200 Hz` hurt soft-kick tracks; `1/f` peak rolloff doubled `FIFTH` errors (6 → 12) |
+| 3-band flux (`[3.0, 1.0, 0.5]`) + HPCP + Temperley (`rolloff^2.0`) | 123 / 174 (70.7%) | 23 | **43 / 69** | 47 / 69 (68.1%) | 7 | 5 | Temperley CBMS failed natural-minor progressions (`Am-Dm-Em-Am` → `C`) |
+| 3-band flux (equal `1.0`) + HPCP + Temperley (`rolloff^1.5`) | 127 / 174 (73.0%) | 18 | **43 / 69** | **48 / 69 (69.6%)** | 6 | **4** | Best real-track key score, but failed natural-minor synthetic unit tests |
+| 3-band flux (equal `1.0`) + HPCP + Sha'ath (`rolloff^1.5`) | 127 / 174 (73.0%) | 18 | 39 / 69 | 44 / 69 (63.8%) | 6 | 13 | Passes all unit tests, but only +1 key / −2 BPM vs `v3` |
+| Periodicity-weighted 3-band ACF + dual natural/harmonic Temperley | 115 / 174 (66.1%) | 34 | 39 / 69 | 46 / 69 (66.7%) | **2** | 13 | Natural-minor profile stole major keys into relative minor; `peak^2` ACF weighting increased BPM `NONE`s |
+
+**Key takeaways for future work:**
+- **BPM:** Equal-weight 3-band trend removal (`< 200 Hz`, `200–2500 Hz`, `>= 2500 Hz`) is neutral vs `v3`, while any low-band boosting (`1/rms`, `1/sqrt(bins)`, `[3.0, 1.0, 0.5]`, or `peak^2` ACF) hurts rock/acoustic tracks where bass sustain dilutes beat periodicity. Meaningful BPM improvements likely require a dedicated beat-tracker / comb-filterbank approach rather than single-envelope autocorrelation tweaks.
+- **Key:** Parabolic peak-picking + A4 tuning estimation + raised-cosine HPCP consistently reduced `NONE`s (`10 → 2–7`), and Temperley CBMS profiles hit `48/69` exact+relative on real tracks, but Temperley's heavy leading-tone weight breaks pure natural-minor progressions unless balanced without letting relative minors steal major keys.
 
 
