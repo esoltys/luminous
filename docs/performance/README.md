@@ -530,3 +530,9 @@ median of 3 unchanged scans after initial index):
 | `partition_ms` | 403 ms | 194 ms | −51.9% (2.1x faster) |
 | `total_ms` | 1,916 ms | 1,253 ms | −34.6% (1.5x faster) |
 
+## Musical analysis accuracy (BPM & key)
+
+See [musical-analysis-accuracy.md](musical-analysis-accuracy.md) for the tagged-library benchmark
+(`luminous-analysis` `compare_tags` example) and version-over-version BPM/key detection accuracy.
+
+

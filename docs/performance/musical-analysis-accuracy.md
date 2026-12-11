@@ -1,0 +1,69 @@
+# Musical Analysis Accuracy (BPM & Key)
+
+Tracks how `luminous_analysis::analyze_musical_properties` performs against tracks in a real music library that carry existing BPM and/or `initial_key` tags (excluding Luminous-detected values).
+
+## How to Run
+
+1. Export tagged (non-detected) tracks from `luminous.db` to a tab-separated file (`id`, `artist`, `album`, `title`, `bpm`, `initial_key`, `path`).
+2. Run the comparison example in release mode:
+
+```bash
+cargo run --release -p luminous-analysis --example compare_tags -- path/to/tagged_songs.tsv > results.tsv
+```
+
+## Dataset
+
+188 local tracks from the developer's library with tagged metadata:
+- **174** tracks with a `bpm` tag
+- **70** tracks with an `initial_key` tag (**69** parsed as standard/Camelot; **1** OpenKey `12m`)
+- **56** tracks with both `bpm` and `initial_key` tags
+
+Albums with key tags: *Blue October — Sway* (13), *Cannons — Shadows* (7), *Joe Satriani — The Extremist* (10), *Mr.Kitty — Time* (13), *Pom Pom Squad — Death of a Cheerleader* (13), *The Reklaws — Sophomore Slump* (12), *Trilucid — Kasamansa* (1), *Wardruna — Skald* (1).
+
+## Version History
+
+### Summary Comparison
+
+| Version | Date | BPM Exact (≤1) | BPM Close (≤2%) | BPM Half/Double | BPM `NONE` | BPM Miss | Key Exact | Key Relative | Key Fifth | Key Parallel | Key `NONE` | Key Miss |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `v2` (baseline, #2810) | 2026-12-11 | 121 / 174 (69.5%) | 6 / 174 (3.4%) | 15 / 174 (8.6%) | 19 / 174 (10.9%) | 13 / 174 (7.5%) | 23 / 69 (33.3%) | 3 / 69 (4.3%) | 11 / 69 (15.9%) | 1 / 69 (1.4%) | 14 / 69 (20.3%) | 17 / 69 (24.6%) |
+| `v3` (#2812) | 2026-12-11 | 123 / 174 (70.7%) | 6 / 174 (3.4%) | 15 / 174 (8.6%) | 17 / 174 (9.8%) | 13 / 174 (7.5%) | 39 / 69 (56.5%) | 4 / 69 (5.8%) | 6 / 69 (8.7%) | 1 / 69 (1.4%) | 10 / 69 (14.5%) | 9 / 69 (13.0%) |
+
+### `v2` Baseline Details (2026-12-11)
+
+- **Key biases observed:**
+  - **Fifth (`+7` semitones) bias:** 10 of 11 `FIFTH` results were shifted up a fifth (e.g., `C → G`, `D → A`, `Em → Bm`, `A# → F`, `Db → Ab`, `F → C`).
+  - **Mediant-minor (`+4` semitones) bias:** 10 of 17 `MISS` results were major keys detected as their mediant minor (e.g., `G → Bm` ×3, `A → C#m`, `E → G#m`, `Eb/D# → Gm` ×2, `G# → Cm` ×2, `A# → Dm`).
+  - **Unicode accidental panic:** `KeySignature::parse` panicked on `B♭`, `E♭`, `D♭` (normalized to `b`/`#` in the `v2` benchmark harness).
+- **BPM observations:**
+  - *Cannons — Shadows* (7/7) and *Mr.Kitty — Time* (13/13) were 100% exact.
+  - *The Reklaws — Sophomore Slump* had 7/12 tracks detected at `2×` (tagged 74–89 BPM, detected 148–178.5 BPM).
+  - *Wardruna* (9/10), *Blue October — Sway* (3/13), and *Leon Bridges* (3 tracks) accounted for most `NONE` results.
+
+#### Reference Album: *Blue October — Sway* (`v2`)
+
+| Track | Tag BPM | Detected BPM | BPM Status | Tag Key | Detected Key | Key Status |
+| :--- | :---: | :---: | :--- | :---: | :---: | :--- |
+| Breathe, It’s Over | 92.0 | `NONE` | `NONE` | D | D | `EXACT` |
+| Sway | 92.0 | 92.0 | `EXACT` | C# | Db | `EXACT` |
+| Angels in Everything | 145.0 | 145.0 | `EXACT` | C | G | `FIFTH` |
+| Bleed Out | 142.0 | 142.0 | `EXACT` | D# | Eb | `EXACT` |
+| Debris | 150.0 | 150.0 | `EXACT` | Bm | `NONE` | `NONE` |
+| Fear | 102.0 | 102.0 | `EXACT` | A | A | `EXACT` |
+| Things We Don’t Know About | 111.0 | 111.0 | `EXACT` | D | A | `FIFTH` |
+| Hard Candy | 119.0 | 119.0 | `EXACT` | G | `NONE` | `NONE` |
+| Put It In | 126.0 | 126.0 | `EXACT` | Em | Bm | `FIFTH` |
+| Light You Up | 130.0 | 130.0 | `EXACT` | A# | F | `FIFTH` |
+| Things We Do at Night | 96.0 | 96.0 | `EXACT` | D | D | `EXACT` |
+| Not Broken Anymore | 148.0 | `NONE` | `NONE` | C | C | `EXACT` |
+| To Be | 101.0 | `NONE` | `NONE` | A | C#m | `MISS` |
+
+### `v3` Results (#2812, 2026-12-11)
+
+- **Key detection:** Exact matches rose from **33.3% → 56.5%** (39/69; 43/69 = 62.3% including relative keys), `FIFTH` errors dropped from 11 → 6, and non-related misses dropped from 17 → 9.
+  - *Blue October — Sway*: **12 / 13** exact (up from 6 / 13).
+  - *The Reklaws — Sophomore Slump*: **11 / 12** exact (up from 6 / 12; remaining 1 is `Gm → G` parallel).
+  - *Joe Satriani — The Extremist*: **8 / 10** exact (up from 5 / 10).
+- **BPM detection:** Exact+close rose from **73.0% → 74.1%** (129/174; `NONE` dropped from 19 → 17).
+- **`KeySignature::parse`:** Fixed UTF-8 slicing panic on `B♭`, `E♭`, `D♭` (verified directly on the dataset without normalization).
+
