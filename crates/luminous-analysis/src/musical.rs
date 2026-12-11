@@ -588,6 +588,9 @@ fn estimate_tuning_offset(peaks: &[SpectralPeak]) -> f32 {
     (best_bin as f32 + 0.5) / 100.0 - 0.5
 }
 
+/// Projects tuning-corrected spectral peaks into a 12-bin HPCP vector, normalising each frame
+/// before summing so loud passages do not dominate. Requires `peaks` to be ordered by `frame`
+/// in `0..num_frames`.
 fn project_hpcp(
     peaks: &[SpectralPeak],
     num_frames: usize,
@@ -663,15 +666,17 @@ mod tests {
         }
     }
 
-    /// Plays `chords` (each a set of pitch classes) in turn, each note with three harmonics.
-    fn chord_progression(chords: &[&[u8]], seconds: usize) -> Vec<f32> {
+    /// Plays `chords` (each a set of pitch classes) in turn, each note with three harmonics,
+    /// shifted by `cents` relative to A4 = 440 Hz.
+    fn chord_progression_detuned(chords: &[&[u8]], seconds: usize, cents: f32) -> Vec<f32> {
         let total = SR as usize * seconds;
         let per_chord = total / chords.len();
+        let shift = 2f32.powf(cents / 1200.0);
         let mut out = vec![0.0f32; total];
         for (c, chord) in chords.iter().enumerate() {
             for &pc in *chord {
                 // Pitch class (C = 0) in the octave starting at C3.
-                let f0 = 130.81 * 2f32.powf(pc as f32 / 12.0);
+                let f0 = 130.81 * 2f32.powf(pc as f32 / 12.0) * shift;
                 for h in 1..=3 {
                     let amp = 0.2 / h as f32;
                     for i in 0..per_chord {
@@ -682,6 +687,11 @@ mod tests {
             }
         }
         out
+    }
+
+    /// Plays `chords` (each a set of pitch classes) in turn, each note with three harmonics.
+    fn chord_progression(chords: &[&[u8]], seconds: usize) -> Vec<f32> {
+        chord_progression_detuned(chords, seconds, 0.0)
     }
 
     fn noise(len: usize) -> Vec<f32> {
@@ -792,27 +802,9 @@ mod tests {
     /// key rather than bleeding into adjacent semitones.
     #[test]
     fn detects_detuned_keys() {
-        let detuned_progression = |chords: &[&[u8]], cents: f32| -> Vec<f32> {
-            let mut pcm = vec![0.0f32; SR as usize * 24];
-            let per_chord = pcm.len() / chords.len();
-            let shift = 2f32.powf(cents / 1200.0);
-            for (c, chord) in chords.iter().enumerate() {
-                for &pc in *chord {
-                    let f0 = 130.81 * 2f32.powf(pc as f32 / 12.0) * shift;
-                    for h in 1..=3 {
-                        let amp = 0.2 / h as f32;
-                        for i in 0..per_chord {
-                            let t = i as f32 / SR as f32;
-                            pcm[c * per_chord + i] += amp * (2.0 * PI * f0 * h as f32 * t).sin();
-                        }
-                    }
-                }
-            }
-            pcm
-        };
-
         // C-F-G-C tuned +45 cents sharp
-        let sharp = detuned_progression(&[&[0, 4, 7], &[5, 9, 0], &[7, 11, 2], &[0, 4, 7]], 45.0);
+        let sharp =
+            chord_progression_detuned(&[&[0, 4, 7], &[5, 9, 0], &[7, 11, 2], &[0, 4, 7]], 24, 45.0);
         let key_sharp = estimate_key(&sharp, SR).expect("sharp key");
         assert_eq!(
             key_sharp,
@@ -822,7 +814,11 @@ mod tests {
         );
 
         // Am-Dm-Em-Am tuned -42 cents flat
-        let flat = detuned_progression(&[&[9, 0, 4], &[2, 5, 9], &[4, 7, 11], &[9, 0, 4]], -42.0);
+        let flat = chord_progression_detuned(
+            &[&[9, 0, 4], &[2, 5, 9], &[4, 7, 11], &[9, 0, 4]],
+            24,
+            -42.0,
+        );
         let key_flat = estimate_key(&flat, SR).expect("flat key");
         assert_eq!(
             key_flat,
