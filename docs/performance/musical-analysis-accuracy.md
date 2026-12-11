@@ -67,3 +67,14 @@ Albums with key tags: *Blue October — Sway* (13), *Cannons — Shadows* (7), *
 - **BPM detection:** Exact+close rose from **73.0% → 74.1%** (129/174; `NONE` dropped from 19 → 17).
 - **`KeySignature::parse`:** Fixed UTF-8 slicing panic on `B♭`, `E♭`, `D♭` (verified directly on the dataset without normalization).
 
+### External Cross-Validation with Essentia (`2.1b6`)
+
+To separate detector errors from noisy/questionable file tags, all 188 tracks were also analyzed with Essentia (`RhythmExtractor2013(method="multifeature")` + `KeyExtractor`, the engine used by AcousticBrainz):
+
+- **Tag vs. Essentia agreement:**
+  - **BPM:** Tag & Essentia agree on **129 / 174 (74.1%)** tracks. On this high-confidence consensus subset, Luminous `v3` matches **117 / 129 (90.7%)**. On the 45 tracks where Tag & Essentia disagree, Luminous `v3` agrees with Essentia on **23 / 45 (51.1%)**.
+  - **Key:** Tag & Essentia agree on **46 / 69 (66.7%)** tracks. On this high-confidence consensus subset, Luminous `v3` hits **35 / 46 (76.1%)** exact (**38 / 46 = 82.6%** including relative keys).
+  - **Noisy tag example (*Mr.Kitty — Time*, 13 tracks):** Tag & Essentia agree on only **4 / 13** keys, whereas Essentia & Luminous `v3` agree on **7 / 13**.
+  - ***Blue October — Sway* (13 tracks):** Tag & Essentia agree on **11 / 13** keys; Luminous `v3` matches **12 / 13** tags and **11 / 13** Essentia predictions.
+
+
