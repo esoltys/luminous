@@ -4,11 +4,11 @@ Tracks how `luminous_analysis::analyze_musical_properties` performs against trac
 
 ## How to Run
 
-1. Export tagged (non-detected) tracks from `luminous.db` to a tab-separated file (`id`, `artist`, `album`, `title`, `bpm`, `initial_key`, `path`).
+1. Use the reference dataset in [`docs/performance/tagged_songs.tsv`](tagged_songs.tsv) (or export fresh tagged, non-detected tracks from `luminous.db` to a tab-separated file: `id`, `artist`, `album`, `title`, `bpm`, `initial_key`, `path`).
 2. Run the comparison example in release mode:
 
 ```bash
-cargo run --release -p luminous-analysis --example compare_tags -- path/to/tagged_songs.tsv > results.tsv
+cargo run --release -p luminous-analysis --example compare_tags -- docs/performance/tagged_songs.tsv > docs/performance/musical-analysis-v4-results.tsv
 ```
 
 ## Dataset
@@ -82,5 +82,6 @@ To separate detector errors from noisy/questionable file tags, all 188 tracks we
 
 - **Key detection:** Exact+relative matches rose from **62.3% → 63.8%** (44/69), `FIFTH` errors dropped from 6 → 4, and `NONE` dropped from 10 → 6 using single-pass parabolic peak-picking, per-track A4 tuning estimation, raised-cosine HPCP projection, and Sha'ath / EDMA polyphonic profiles.
 - **BPM detection:** 3-band onset flux with independent per-band ±0.25 s moving-average subtraction keeps overall accuracy at **73.0%** (127/174 exact+close) while preventing sustained mid-range pads from masking percussive transients.
+- Full per-track results are saved in [`docs/performance/musical-analysis-v4-results.tsv`](musical-analysis-v4-results.tsv) (evaluated against [`docs/performance/tagged_songs.tsv`](tagged_songs.tsv)).
 
 

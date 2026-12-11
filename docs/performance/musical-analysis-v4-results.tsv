@@ -1,0 +1,189 @@
+artist	album	title	tag_bpm	det_bpm	bpm_status	tag_key	det_key	key_status
+Angel Vivaldi	Away With Words, Part 1	. _ _ _ _	106.0	143.0	MISS(+37.0)	-	G	-
+Angel Vivaldi	Away With Words, Part 1	. . _ _ _	96.0	125.0	MISS(+29.0)	-	F#	-
+Angel Vivaldi	Away With Words, Part 1	. . . . _	95.0	148.0	MISS(+53.0)	-	Cm	-
+Angel Vivaldi	Away With Words, Part 1	. . . . .	122.0	120.0	CLOSE(<=2%)	-	G	-
+Angel Vivaldi feat. Fabrizio Leo	Away With Words, Part 1	. . . _ _	96.0	120.0	MISS(+24.0)	-	Fm	-
+Aukai & Richard Houghten	Exist	Exist	111.0	111.0	EXACT(<=1)	-	Gm	-
+Aukai & Richard Houghten	Exist	Slow Sun	172.0	85.0	HALF_TEMPO	-	C#m	-
+Aukai & Richard Houghten	Exist	Chacahua	102.0	102.0	EXACT(<=1)	-	Fm	-
+Aukai & Richard Houghten	Exist	Zenith	178.0	90.0	HALF_TEMPO	-	Cm	-
+Aukai & Richard Houghten	Exist	Early Crossing	108.0	108.0	EXACT(<=1)	-	Cm	-
+Blue October	Sway	Breathe, It’s Over	92.0	NONE	NONE	D	D	EXACT
+Blue October	Sway	Sway	92.0	92.0	EXACT(<=1)	C#	Db	EXACT
+Blue October	Sway	Angels in Everything	145.0	145.0	EXACT(<=1)	C	C	EXACT
+Blue October	Sway	Bleed Out	142.0	142.0	EXACT(<=1)	D#	Eb	EXACT
+Blue October	Sway	Debris	150.0	150.0	EXACT(<=1)	Bm	Bm	EXACT
+Blue October	Sway	Fear	102.0	102.0	EXACT(<=1)	A	A	EXACT
+Blue October	Sway	Things We Don’t Know About	111.0	111.0	EXACT(<=1)	D	D	EXACT
+Blue October	Sway	Hard Candy	119.0	119.0	EXACT(<=1)	G	G	EXACT
+Blue October	Sway	Put It In	126.0	126.0	EXACT(<=1)	Em	Em	EXACT
+Blue October	Sway	Light You Up	130.0	130.0	EXACT(<=1)	A#	F	FIFTH
+Blue October	Sway	Things We Do at Night	96.0	96.0	EXACT(<=1)	D	D	EXACT
+Blue October	Sway	Not Broken Anymore	148.0	NONE	NONE	C	C	EXACT
+Blue October	Sway	To Be	101.0	NONE	NONE	A	NONE	NONE
+Cannons	Shadows	Baby	91.0	92.0	EXACT(<=1)	D	D	EXACT
+Cannons	Shadows	Fire for You	101.0	102.0	EXACT(<=1)	Bm	F#m	FIFTH
+Cannons	Shadows	Talk Talk	106.0	107.0	EXACT(<=1)	A	F#m	RELATIVE
+Cannons	Shadows	Love Chained	92.0	93.0	EXACT(<=1)	C	Am	RELATIVE
+Cannons	Shadows	Bright Lights	114.0	115.0	EXACT(<=1)	F	NONE	NONE
+Cannons	Shadows	Shadows	107.0	107.0	EXACT(<=1)	F#	G#m	MISS
+Cannons	Shadows	Love on the Ground	94.0	95.0	EXACT(<=1)	G#	NONE	NONE
+Cinnamon Chasers	Doorways	Speeder	160.2	107.0	MISS(-53.2)	-	Gm	-
+Honeymoon Suite	The Big Prize	Bad Attitude	115.0	116.0	EXACT(<=1)	-	NONE	-
+Honeymoon Suite	The Big Prize	Feel It Again	120.0	122.0	CLOSE(<=2%)	-	F	-
+Honeymoon Suite	The Big Prize	Lost and Found	85.0	171.0	DOUBLE_TEMPO	-	F	-
+Honeymoon Suite	The Big Prize	What Does It Take	89.0	88.5	EXACT(<=1)	-	G	-
+Honeymoon Suite	The Big Prize	One by One	127.0	128.5	CLOSE(<=2%)	-	Em	-
+Honeymoon Suite	The Big Prize	Wounded	133.0	134.5	CLOSE(<=2%)	-	E	-
+Honeymoon Suite	The Big Prize	Words in the Wind	125.0	126.0	EXACT(<=1)	-	C	-
+Honeymoon Suite	The Big Prize	All Along You Knew	97.0	131.0	MISS(+34.0)	-	G#m	-
+Honeymoon Suite	The Big Prize	Once the Feeling	126.0	128.5	CLOSE(<=2%)	-	D	-
+Honeymoon Suite	The Big Prize	Take My Hand	60.0	127.5	MISS(+67.5)	-	Bb	-
+Joe Satriani	The Extremist	Friends	-	172.5	-	C#	Db	EXACT
+Joe Satriani	The Extremist	The Extremist	-	94.5	-	D#	Eb	EXACT
+Joe Satriani	The Extremist	War	-	126.0	-	D#m	Ebm	EXACT
+Joe Satriani	The Extremist	Cryin’	-	151.0	-	E	E	EXACT
+Joe Satriani	The Extremist	Rubina’s Blue Sky Happiness	-	97.0	-	E	E	EXACT
+Joe Satriani	The Extremist	Summer Song	-	162.0	-	A	Am	PARALLEL
+Joe Satriani	The Extremist	Tears in the Rain	-	NONE	-	Am	Am	EXACT
+Joe Satriani	The Extremist	Why	-	110.0	-	Em	Em	EXACT
+Joe Satriani	The Extremist	Motorcycle Driver	-	166.0	-	Bm	Bm	EXACT
+Joe Satriani	The Extremist	New Blues	-	118.0	-	Bm	Bm	EXACT
+Kidnap	Grow	Ursa Minor	121.0	121.0	EXACT(<=1)	-	NONE	-
+Kidnap	Grow	Sea Breeze	120.0	120.0	EXACT(<=1)	-	F#m	-
+Kidnap	Grow	This Unfriendly World	121.0	121.0	EXACT(<=1)	-	C	-
+Kidnap	Grow	Isha	123.0	123.0	EXACT(<=1)	-	Dm	-
+Kidnap	Grow	Start Again	119.0	119.0	EXACT(<=1)	-	Am	-
+Kidnap	Grow	Myo	126.0	126.0	EXACT(<=1)	-	Eb	-
+Kidnap	Grow	Birds That Fly	124.0	124.0	EXACT(<=1)	-	NONE	-
+Kidnap	Grow	Tempest	125.0	125.0	EXACT(<=1)	-	Am	-
+Kidnap	Grow	Start Again (extended dub)	122.0	122.0	EXACT(<=1)	-	Am	-
+Kidnap feat. Leo Stannard	Grow	Grow	117.0	117.0	EXACT(<=1)	-	F	-
+Kidnap feat. Leo Stannard	Grow	Moments	122.0	122.0	EXACT(<=1)	-	Gm	-
+Kidnap feat. Leo Stannard	Grow	Willow Tree	124.0	124.0	EXACT(<=1)	-	Am	-
+Kidnap feat. Leo Stannard	Grow	Grow (extended dub)	121.0	121.0	EXACT(<=1)	-	F	-
+Kings of Leon	Aha Shake Heartbreak	Slow Night, So Long	148.2	148.0	EXACT(<=1)	-	D	-
+Kings of Leon	Aha Shake Heartbreak	King of the Rodeo	150.9	152.0	CLOSE(<=2%)	-	A	-
+Kings of Leon	Aha Shake Heartbreak	Taper Jean Girl	124.2	124.0	EXACT(<=1)	-	E	-
+Kings of Leon	Aha Shake Heartbreak	Pistol of Fire	132.5	132.0	EXACT(<=1)	-	E	-
+Kings of Leon	Aha Shake Heartbreak	Milk	124.2	125.0	EXACT(<=1)	-	Bm	-
+Kings of Leon	Aha Shake Heartbreak	The Bucket	140.1	140.0	EXACT(<=1)	-	D	-
+Kings of Leon	Aha Shake Heartbreak	Soft	113.0	113.0	EXACT(<=1)	-	Am	-
+Kings of Leon	Aha Shake Heartbreak	Four Kicks	84.9	170.0	DOUBLE_TEMPO	-	F	-
+Kings of Leon	Aha Shake Heartbreak	Velvet Snow	139.2	139.0	EXACT(<=1)	-	C	-
+Kings of Leon	Aha Shake Heartbreak	Rememo	139.2	140.0	EXACT(<=1)	-	A	-
+Kings of Leon	Aha Shake Heartbreak	Where Nobody Knows	105.7	106.0	EXACT(<=1)	-	A	-
+Lacuna Coil	Dark Adrenaline	Trip the Darkness	183.0	122.5	MISS(-60.5)	-	Cm	-
+Lacuna Coil	Dark Adrenaline	Against You	99.0	100.0	EXACT(<=1)	-	Gm	-
+Lacuna Coil	Dark Adrenaline	Kill the Light	136.0	136.0	EXACT(<=1)	-	NONE	-
+Lacuna Coil	Dark Adrenaline	Give Me Something More	121.0	122.0	EXACT(<=1)	-	Dm	-
+Lacuna Coil	Dark Adrenaline	Upsidedown	102.0	103.0	EXACT(<=1)	-	Bm	-
+Lacuna Coil	Dark Adrenaline	End of Time	107.0	108.0	EXACT(<=1)	-	Em	-
+Lacuna Coil	Dark Adrenaline	I Don’t Believe in Tomorrow	99.0	100.0	EXACT(<=1)	-	Am	-
+Lacuna Coil	Dark Adrenaline	Intoxicated	172.0	172.5	EXACT(<=1)	-	Dm	-
+Lacuna Coil	Dark Adrenaline	The Army Inside	179.0	90.0	HALF_TEMPO	-	Am	-
+Lacuna Coil	Dark Adrenaline	Losing My Religion	119.0	120.0	EXACT(<=1)	-	Am	-
+Lacuna Coil	Dark Adrenaline	Fire	132.0	132.0	EXACT(<=1)	-	Am	-
+Leon Bridges	Coming Home	Coming Home	74.0	114.0	MISS(+40.0)	-	F#	-
+Leon Bridges	Coming Home	Better Man	94.0	95.0	EXACT(<=1)	-	G	-
+Leon Bridges	Coming Home	Brown Skin Girl	102.0	103.0	EXACT(<=1)	-	Am	-
+Leon Bridges	Coming Home	Smooth Sailin’	134.0	134.5	EXACT(<=1)	-	E	-
+Leon Bridges	Coming Home	Shine	130.0	129.5	EXACT(<=1)	-	G	-
+Leon Bridges	Coming Home	Lisa Sawyer	100.0	101.0	EXACT(<=1)	-	NONE	-
+Leon Bridges	Coming Home	Flowers	149.0	150.0	EXACT(<=1)	-	E	-
+Leon Bridges	Coming Home	Pull Away	97.0	98.0	EXACT(<=1)	-	F	-
+Leon Bridges	Coming Home	Twistin’ & Groovin’	118.0	118.0	EXACT(<=1)	-	E	-
+Leon Bridges	Coming Home	River	128.0	128.5	EXACT(<=1)	-	Ab	-
+Leon Bridges	Coming Home	There She Goes	145.0	145.0	EXACT(<=1)	-	G	-
+Leon Bridges	Coming Home	Daisy Mae	170.0	114.0	MISS(-56.0)	-	Am	-
+Leon Bridges	Coming Home	Mississippi Kisses	132.0	133.0	EXACT(<=1)	-	A	-
+Leon Bridges	Coming Home	Here in My Arms	110.0	NONE	NONE	-	C#m	-
+Leon Bridges	Coming Home	Outta Line	173.0	NONE	NONE	-	A	-
+Maren Morris	HERO	Sugar	150.9	151.0	EXACT(<=1)	-	E	-
+Maren Morris	HERO	Rich	149.8	150.0	EXACT(<=1)	-	F	-
+Maren Morris	HERO	My Church	153.7	154.0	EXACT(<=1)	-	A	-
+Maren Morris	HERO	I Could Use a Love Song	92.1	92.0	EXACT(<=1)	-	F#	-
+Maren Morris	HERO	How It’s Done	145.1	145.0	EXACT(<=1)	-	D	-
+Maren Morris	HERO	Just Another Thing	98.9	99.0	EXACT(<=1)	-	C#m	-
+Maren Morris	HERO	I Wish I Was	170.1	170.0	EXACT(<=1)	-	B	-
+Maren Morris	HERO	Second Wind	160.2	107.0	MISS(-53.2)	-	F#	-
+Maren Morris	HERO	Once	117.8	118.0	EXACT(<=1)	-	Ebm	-
+Mr.Kitty	Time	XIII	129.0	130.0	EXACT(<=1)	E	Bm	MISS
+Mr.Kitty	Time	Glow	125.0	125.0	EXACT(<=1)	G#	Cm	MISS
+Mr.Kitty	Time	Hollow	142.0	142.0	EXACT(<=1)	Bm	Bm	EXACT
+Mr.Kitty	Time	Devour	129.0	130.0	EXACT(<=1)	E	B	FIFTH
+Mr.Kitty	Time	Neglect	129.0	130.0	EXACT(<=1)	A#	Gm	RELATIVE
+Mr.Kitty	Time	Serenity	120.0	120.0	EXACT(<=1)	G#	Eb	FIFTH
+Mr.Kitty	Time	After Dark	139.0	140.0	EXACT(<=1)	D#	Gm	MISS
+Mr.Kitty	Time	Laceration	144.0	145.0	EXACT(<=1)	Fm	Fm	EXACT
+Mr.Kitty	Time	Black Truth	135.0	135.0	EXACT(<=1)	D#	Bbm	MISS
+Mr.Kitty	Time	Into Nothing	139.0	140.0	EXACT(<=1)	G#	Cm	MISS
+Mr.Kitty	Time	Hold Me Down	134.0	135.0	EXACT(<=1)	A#	Gm	RELATIVE
+Mr.Kitty	Time	Shadow Dancer	125.0	125.0	EXACT(<=1)	F#	C#m	MISS
+Mr.Kitty	Time	Child of the Earth	139.0	140.0	EXACT(<=1)	A#m	F#m	MISS
+Pom Pom Squad	Death of a Cheerleader	Soundcheck	92.0	NONE	NONE	B♭m	Bbm	EXACT
+Pom Pom Squad	Death of a Cheerleader	Head Cheerleader	143.0	143.0	EXACT(<=1)	G	NONE	NONE
+Pom Pom Squad	Death of a Cheerleader	Crying	-	103.5	-	Cm	Cm	EXACT
+Pom Pom Squad	Death of a Cheerleader	Second That	-	NONE	-	D	D	EXACT
+Pom Pom Squad	Death of a Cheerleader	Cake	103.0	103.0	EXACT(<=1)	-	NONE	-
+Pom Pom Squad	Death of a Cheerleader	Lux	121.0	121.0	EXACT(<=1)	C	Em	MISS
+Pom Pom Squad	Death of a Cheerleader	Crimson + Clover	84.0	84.0	EXACT(<=1)	B	NONE	NONE
+Pom Pom Squad	Death of a Cheerleader	Red with Love	-	112.0	-	G	G	EXACT
+Pom Pom Squad	Death of a Cheerleader	Forever	100.0	100.0	EXACT(<=1)	D	NONE	NONE
+Pom Pom Squad	Death of a Cheerleader	Shame Reactions	111.0	111.0	EXACT(<=1)	A	Bbm	MISS
+Pom Pom Squad	Death of a Cheerleader	Drunk Voicemail	110.0	110.0	EXACT(<=1)	G	Em	RELATIVE
+Pom Pom Squad	Death of a Cheerleader	This Couldn't Happen	88.0	NONE	NONE	E♭	Gm	MISS
+Pom Pom Squad	Death of a Cheerleader	Be Good	117.0	117.0	EXACT(<=1)	D♭	Db	EXACT
+Pom Pom Squad	Death of a Cheerleader	Thank You and Goodnight	-	NONE	-	B	Bbm	MISS
+Pray for Sound	Monophonic	Stereophonic	75.0	100.0	MISS(+25.0)	-	Am	-
+Pray for Sound	Monophonic	Tympanoplasty	100.0	100.0	EXACT(<=1)	-	Em	-
+Pray for Sound	Monophonic	Retrogression (part 1)	101.0	NONE	NONE	-	Cm	-
+Pray for Sound	Monophonic	Retrogression (part 2)	85.0	128.0	MISS(+43.0)	-	NONE	-
+Pray for Sound	Monophonic	Monophonic	109.0	110.0	EXACT(<=1)	-	Ab	-
+Stone Sour	Audio Secrecy	Audio Secrecy	84.0	85.0	EXACT(<=1)	-	D	-
+Stone Sour	Audio Secrecy	Mission Statement	170.0	170.0	EXACT(<=1)	-	D	-
+Stone Sour	Audio Secrecy	Digital (Did You Tell)	187.0	94.0	HALF_TEMPO	-	Cm	-
+Stone Sour	Audio Secrecy	Say You'll Haunt Me	140.0	140.0	EXACT(<=1)	-	Bm	-
+Stone Sour	Audio Secrecy	Dying	175.0	175.5	EXACT(<=1)	-	Eb	-
+Stone Sour	Audio Secrecy	Let's Be Honest	130.0	131.0	EXACT(<=1)	-	NONE	-
+Stone Sour	Audio Secrecy	Unfinished	153.0	154.0	EXACT(<=1)	-	Cm	-
+Stone Sour	Audio Secrecy	Hesitate	126.0	126.0	EXACT(<=1)	-	Bb	-
+Stone Sour	Audio Secrecy	Nylon 6/6	128.0	128.0	EXACT(<=1)	-	Gm	-
+Stone Sour	Audio Secrecy	Miracles	112.0	112.0	EXACT(<=1)	-	Ebm	-
+Stone Sour	Audio Secrecy	Pieces	98.0	98.0	EXACT(<=1)	-	C#m	-
+Stone Sour	Audio Secrecy	The Bitter End	147.0	147.0	EXACT(<=1)	-	B	-
+Stone Sour	Audio Secrecy	Imperfect	98.0	98.5	EXACT(<=1)	-	Db	-
+Stone Sour	Audio Secrecy	Threadbare	122.0	122.0	EXACT(<=1)	-	Cm	-
+Stone Sour	Audio Secrecy	Hate Not Gone	95.0	95.0	EXACT(<=1)	-	C#m	-
+Stone Sour	Audio Secrecy	Anna	128.0	129.0	EXACT(<=1)	-	Gm	-
+Stone Sour	Audio Secrecy	Home Again	133.0	134.0	EXACT(<=1)	-	Fm	-
+The Moth & The Flame	Young & Unafraid	Red Flag	150.0	150.0	EXACT(<=1)	-	D	-
+The Moth & The Flame	Young & Unafraid	Young & Unafraid	98.0	98.0	EXACT(<=1)	-	Am	-
+The Moth & The Flame	Young & Unafraid	Empire & The Sun	179.0	90.0	HALF_TEMPO	-	C#m	-
+The Moth & The Flame	Young & Unafraid	Live While I Breathe	162.0	162.0	EXACT(<=1)	-	Fm	-
+The Reklaws	Sophomore Slump	Gramps’ Intro	41.0	NONE	NONE	G	G	EXACT
+The Reklaws	Sophomore Slump	Not Gonna Not	78.0	156.0	DOUBLE_TEMPO	Gm	G	PARALLEL
+The Reklaws	Sophomore Slump	Got Me Missing	117.0	117.0	EXACT(<=1)	Db	Db	EXACT
+The Reklaws	Sophomore Slump	You Problem	89.0	118.5	MISS(+29.5)	Eb	Eb	EXACT
+The Reklaws	Sophomore Slump	I’m Down	74.0	148.0	DOUBLE_TEMPO	G	G	EXACT
+The Reklaws	Sophomore Slump	So Crazy It Just Might Work	74.0	148.0	DOUBLE_TEMPO	Eb	Eb	EXACT
+The Reklaws	Sophomore Slump	Your Side Of A Broken Heart	107.0	107.0	EXACT(<=1)	Db	Db	EXACT
+The Reklaws	Sophomore Slump	Where I’m From	84.0	168.0	DOUBLE_TEMPO	F	F	EXACT
+The Reklaws	Sophomore Slump	Karma	104.0	104.0	EXACT(<=1)	E	E	EXACT
+The Reklaws	Sophomore Slump	Beer Can	170.0	170.0	EXACT(<=1)	D	D	EXACT
+The Reklaws	Sophomore Slump	Godspeed	78.0	156.0	DOUBLE_TEMPO	A	A	EXACT
+The Reklaws	Sophomore Slump	Where I’m From (Acoustic Version)	84.0	168.0	DOUBLE_TEMPO	F	F	EXACT
+Trilucid	Kasamansa	Kasamansa	124.0	124.0	EXACT(<=1)	12m	Dm	UNPARSED_TAG
+Van Halen	OU812	A Apolitical Blues	106.0	105.0	EXACT(<=1)	-	Eb	-
+Wardruna	Skald	Vardlokk	49.0	NONE	NONE	-	NONE	-
+Wardruna	Skald	Skald	51.0	NONE	NONE	-	Am	-
+Wardruna	Skald	Ein sat hon uti	101.0	NONE	NONE	-	Em	-
+Wardruna	Skald	Voluspá (Skaldic version)	76.0	NONE	NONE	A	Dm	MISS
+Wardruna	Skald	Fehu (Skaldic version)	104.0	NONE	NONE	-	Am	-
+Wardruna	Skald	Vindavla	98.0	NONE	NONE	-	NONE	-
+Wardruna	Skald	Ormagardskvedi	82.0	NONE	NONE	-	NONE	-
+Wardruna	Skald	Gravbakkjen	62.0	NONE	NONE	-	C	-
+Wardruna	Skald	Sonatorrek	96.0	NONE	NONE	-	Eb	-
+Wardruna	Skald	Helvegen (Skaldic version)	84.0	102.5	MISS(+18.5)	-	Am	-
+Wintersun	Time I	Darkness and Frost	199.7	100.0	HALF_TEMPO	-	Cm	-
