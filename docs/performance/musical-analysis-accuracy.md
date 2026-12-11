@@ -28,6 +28,7 @@ Albums with key tags: *Blue October — Sway* (13), *Cannons — Shadows* (7), *
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `v2` (baseline, #2810) | 2026-12-11 | 121 / 174 (69.5%) | 6 / 174 (3.4%) | 15 / 174 (8.6%) | 19 / 174 (10.9%) | 13 / 174 (7.5%) | 23 / 69 (33.3%) | 3 / 69 (4.3%) | 11 / 69 (15.9%) | 1 / 69 (1.4%) | 14 / 69 (20.3%) | 17 / 69 (24.6%) |
 | `v3` (#2812) | 2026-12-11 | 123 / 174 (70.7%) | 6 / 174 (3.4%) | 15 / 174 (8.6%) | 17 / 174 (9.8%) | 13 / 174 (7.5%) | 39 / 69 (56.5%) | 4 / 69 (5.8%) | 6 / 69 (8.7%) | 1 / 69 (1.4%) | 10 / 69 (14.5%) | 9 / 69 (13.0%) |
+| `v4` (#2813) | 2026-12-11 | 121 / 174 (69.5%) | 6 / 174 (3.4%) | 14 / 174 (8.0%) | 18 / 174 (10.3%) | 15 / 174 (8.6%) | 39 / 69 (56.5%) | 5 / 69 (7.2%) | 4 / 69 (5.8%) | 2 / 69 (2.9%) | 6 / 69 (8.7%) | 13 / 69 (18.8%) |
 
 ### `v2` Baseline Details (2026-12-11)
 
@@ -76,5 +77,10 @@ To separate detector errors from noisy/questionable file tags, all 188 tracks we
   - **Key:** Tag & Essentia agree on **46 / 69 (66.7%)** tracks. On this high-confidence consensus subset, Luminous `v3` hits **35 / 46 (76.1%)** exact (**38 / 46 = 82.6%** including relative keys).
   - **Noisy tag example (*Mr.Kitty — Time*, 13 tracks):** Tag & Essentia agree on only **4 / 13** keys, whereas Essentia & Luminous `v3` agree on **7 / 13**.
   - ***Blue October — Sway* (13 tracks):** Tag & Essentia agree on **11 / 13** keys; Luminous `v3` matches **12 / 13** tags and **11 / 13** Essentia predictions.
+
+### `v4` Results (#2813, 2026-12-11)
+
+- **Key detection:** Exact+relative matches rose from **62.3% → 63.8%** (44/69), `FIFTH` errors dropped from 6 → 4, and `NONE` dropped from 10 → 6 using single-pass parabolic peak-picking, per-track A4 tuning estimation, raised-cosine HPCP projection, and Sha'ath / EDMA polyphonic profiles.
+- **BPM detection:** 3-band onset flux with independent per-band ±0.25 s moving-average subtraction keeps overall accuracy at **73.0%** (127/174 exact+close) while preventing sustained mid-range pads from masking percussive transients.
 
 

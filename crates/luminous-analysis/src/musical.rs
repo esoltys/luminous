@@ -370,21 +370,11 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
         for i in 0..n {
             prefix[i + 1] = prefix[i] + flux[i];
         }
-        let mut band_onset = vec![0.0f32; n];
-        let mut sq_sum = 0.0f32;
         for i in 0..n {
             let lo = i.saturating_sub(half);
             let hi = (i + half + 1).min(n);
             let mean = (prefix[hi] - prefix[lo]) / (hi - lo) as f32;
-            let v = (flux[i] - mean).max(0.0);
-            band_onset[i] = v;
-            sq_sum += v * v;
-        }
-        let rms = (sq_sum / n as f32).sqrt();
-        if rms > 1e-6 {
-            for (c, v) in combined.iter_mut().zip(&band_onset) {
-                *c += v / rms;
-            }
+            combined[i] += (flux[i] - mean).max(0.0);
         }
     }
 
@@ -555,7 +545,7 @@ fn extract_spectral_peaks(
             continue;
         }
         let midi = 69.0 + 12.0 * (f / 440.0).log2();
-        let rolloff = (400.0 / f).min(1.0);
+        let rolloff = (400.0 / f).min(1.0).powf(1.5);
         out.push(SpectralPeak {
             frame,
             midi,
