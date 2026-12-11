@@ -419,23 +419,25 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     // Normalising each bin by the number of bins in its MIDI semitone keeps white noise flat
     // across pitch classes while compensating for linear FFT bin growth; tapering above 400 Hz
     // attenuates 3rd (+7) and 5th (+4) harmonics so overtones do not overpower the root.
-    let midi_of = |f: f32| -> Option<i32> {
+    let midi_of = |f: f32| -> Option<usize> {
         (75.0..=2400.0)
             .contains(&f)
             .then(|| (12.0 * (f / 440.0).log2()).round() as i32 + 69)
+            .and_then(|m| usize::try_from(m).ok())
+            .filter(|&m| m < 128)
     };
-    let mut midi_counts = std::collections::HashMap::<i32, usize>::new();
+    let mut midi_counts = [0usize; 128];
     for k in 0..win / 2 {
         if let Some(m) = midi_of(k as f32 * bin_hz) {
-            *midi_counts.entry(m).or_insert(0) += 1;
+            midi_counts[m] += 1;
         }
     }
     let bin_info: Vec<Option<(usize, f32)>> = (0..win / 2)
         .map(|k| {
             let f = k as f32 * bin_hz;
             midi_of(f).map(|m| {
-                let pc = m.rem_euclid(12) as usize;
-                let count = midi_counts[&m] as f32;
+                let pc = m % 12;
+                let count = midi_counts[m] as f32;
                 let rolloff = (400.0 / f).min(1.0);
                 (pc, rolloff / count)
             })

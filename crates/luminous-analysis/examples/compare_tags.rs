@@ -1,3 +1,6 @@
+//! Compares tagged BPM and key values in a TSV (`id\tartist\talbum\ttitle\tbpm\tkey\tpath`)
+//! against `luminous_analysis::analyze_musical_properties`.
+
 use luminous_analysis::{analyze_musical_properties, decode_mono, KeySignature};
 use luminous_audio::OfflineDecoder;
 use std::fs::File;
