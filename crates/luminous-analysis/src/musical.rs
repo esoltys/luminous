@@ -302,7 +302,10 @@ struct OnsetEnvelope {
     frame_rate: f32,
 }
 
-/// Half-wave-rectified, log-compressed spectral flux, with its slow trend removed.
+/// Half-wave-rectified, log-compressed multi-band spectral flux, with each band's slow trend
+/// removed independently before combining. Splitting into sub/kick (< 200 Hz), mid/snare
+/// (200–2500 Hz), and high (>= 2500 Hz) bands prevents sustained guitars, synths, or vocals from
+/// washing out percussive onsets.
 fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
     let hop = ((sample_rate as f32 * 0.0116) as usize).max(64);
     let win = (hop * 2).next_power_of_two();
@@ -312,9 +315,28 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
     let window = hann(win);
     let fft = FftPlanner::new().plan_fft_forward(win);
     let bins = win / 2;
+    let bin_hz = sample_rate as f32 / win as f32;
+    let band_of: Vec<usize> = (0..bins)
+        .map(|k| {
+            let f = k as f32 * bin_hz;
+            if f < 200.0 {
+                0
+            } else if f < 2500.0 {
+                1
+            } else {
+                2
+            }
+        })
+        .collect();
+
     let mut buf = vec![Complex::new(0.0f32, 0.0); win];
     let mut prev = vec![0.0f32; bins];
-    let mut flux = Vec::with_capacity(pcm.len() / hop);
+    let num_frames = pcm.len() / hop;
+    let mut band_flux = [
+        Vec::with_capacity(num_frames),
+        Vec::with_capacity(num_frames),
+        Vec::with_capacity(num_frames),
+    ];
 
     let mut start = 0;
     while start + win <= pcm.len() {
@@ -322,34 +344,54 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
             *slot = Complex::new(pcm[start + i] * window[i], 0.0);
         }
         fft.process(&mut buf);
-        let mut sum = 0.0f32;
+        let mut sums = [0.0f32; 3];
         for (k, p) in prev.iter_mut().enumerate() {
             let mag = (1.0 + 10.0 * buf[k].norm()).ln();
-            sum += (mag - *p).max(0.0);
+            sums[band_of[k]] += (mag - *p).max(0.0);
             *p = mag;
         }
-        flux.push(sum);
+        for b in 0..3 {
+            band_flux[b].push(sums[b]);
+        }
         start += hop;
     }
     // The first frame has no predecessor and would read as one huge onset.
-    flux.remove(0);
+    for flux in &mut band_flux {
+        flux.remove(0);
+    }
 
     let frame_rate = sample_rate as f32 / hop as f32;
     let half = (frame_rate * 0.25) as usize; // ±0.25 s moving average
-    let n = flux.len();
-    let mut prefix = vec![0.0f32; n + 1];
-    for i in 0..n {
-        prefix[i + 1] = prefix[i] + flux[i];
-    }
-    let values = (0..n)
-        .map(|i| {
+    let n = band_flux[0].len();
+    let mut combined = vec![0.0f32; n];
+
+    for flux in &band_flux {
+        let mut prefix = vec![0.0f32; n + 1];
+        for i in 0..n {
+            prefix[i + 1] = prefix[i] + flux[i];
+        }
+        let mut band_onset = vec![0.0f32; n];
+        let mut sq_sum = 0.0f32;
+        for i in 0..n {
             let lo = i.saturating_sub(half);
             let hi = (i + half + 1).min(n);
             let mean = (prefix[hi] - prefix[lo]) / (hi - lo) as f32;
-            (flux[i] - mean).max(0.0)
-        })
-        .collect();
-    Some(OnsetEnvelope { values, frame_rate })
+            let v = (flux[i] - mean).max(0.0);
+            band_onset[i] = v;
+            sq_sum += v * v;
+        }
+        let rms = (sq_sum / n as f32).sqrt();
+        if rms > 1e-6 {
+            for (c, v) in combined.iter_mut().zip(&band_onset) {
+                *c += v / rms;
+            }
+        }
+    }
+
+    Some(OnsetEnvelope {
+        values: combined,
+        frame_rate,
+    })
 }
 
 /// Autocorrelation normalised so lag 0 is 1. `None` for a silent (all-zero) envelope.
@@ -369,17 +411,28 @@ fn autocorrelation(x: &[f32], max_lag: usize) -> Option<Vec<f32>> {
     )
 }
 
-/// Krumhansl-Schmuckler probe-tone profiles, indexed by semitones above the tonic.
+/// Sha'ath / EDMA polyphonic key profiles, indexed by semitones above the tonic.
+/// Compared to Krumhansl-Schmuckler monophonic profiles, these reflect modern polyphonic
+/// harmony (stronger fifth, leading tone, and minor-mode subtonic).
 const KEY_MAJOR: [f32; 12] = [
-    6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+    6.60, 2.00, 3.50, 2.30, 4.60, 4.00, 2.50, 5.20, 2.40, 3.70, 2.30, 3.40,
 ];
 const KEY_MINOR: [f32; 12] = [
-    6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
+    6.50, 2.70, 3.50, 5.40, 2.60, 3.50, 2.50, 5.20, 4.00, 2.70, 4.30, 3.20,
 ];
 /// Minimum correlation between the track's chroma and the best key profile.
 const MIN_KEY_CORRELATION: f32 = 0.55;
 /// The best key must lead the runner-up by this much, or the key is ambiguous.
 const MIN_KEY_MARGIN: f32 = 0.015;
+/// Half-width (in semitones) of the raised-cosine HPCP weighting window around each pitch class.
+const HPCP_WINDOW_SEMITONES: f32 = 0.667;
+
+struct SpectralPeak {
+    frame: usize,
+    /// Continuous MIDI note number relative to A4 = 440 Hz.
+    midi: f32,
+    weight: f32,
+}
 
 fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
     let pcm = middle_excerpt(pcm, sample_rate)?;
@@ -401,7 +454,11 @@ fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
     (best >= MIN_KEY_CORRELATION && best - runner_up >= MIN_KEY_MARGIN).then_some(key)
 }
 
-/// Time-averaged pitch-class energy (C = 0). Each frame is normalised before it is added, so loud
+/// Time-averaged Harmonic Pitch Class Profile (HPCP, C = 0).
+///
+/// Extracts local spectral peaks with parabolic frequency interpolation in a single FFT pass,
+/// estimates per-track tuning deviation from A4 = 440 Hz, and projects tuning-corrected peaks
+/// through a narrow raised-cosine window. Each frame is normalised before it is added, so loud
 /// passages do not drown out quiet ones. `None` if the recording is effectively silent.
 fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     let win = ((sample_rate as f32 * 0.35) as usize)
@@ -414,49 +471,144 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     let window = hann(win);
     let fft = FftPlanner::new().plan_fft_forward(win);
     let bin_hz = sample_rate as f32 / win as f32;
-
-    // Pitch class and weight of every FFT bin in the musical range.
-    // Normalising each bin by the number of bins in its MIDI semitone keeps white noise flat
-    // across pitch classes while compensating for linear FFT bin growth; tapering above 400 Hz
-    // attenuates 3rd (+7) and 5th (+4) harmonics so overtones do not overpower the root.
-    let midi_of = |f: f32| -> Option<usize> {
-        (75.0..=2400.0)
-            .contains(&f)
-            .then(|| (12.0 * (f / 440.0).log2()).round() as i32 + 69)
-            .and_then(|m| usize::try_from(m).ok())
-            .filter(|&m| m < 128)
-    };
-    let mut midi_counts = [0usize; 128];
-    for k in 0..win / 2 {
-        if let Some(m) = midi_of(k as f32 * bin_hz) {
-            midi_counts[m] += 1;
-        }
+    let k_min = ((75.0 / bin_hz).floor() as usize).max(1);
+    let k_max = ((2400.0 / bin_hz).ceil() as usize).min(win / 2 - 2);
+    if k_min > k_max {
+        return None;
     }
-    let bin_info: Vec<Option<(usize, f32)>> = (0..win / 2)
-        .map(|k| {
-            let f = k as f32 * bin_hz;
-            midi_of(f).map(|m| {
-                let pc = m % 12;
-                let count = midi_counts[m] as f32;
-                let rolloff = (400.0 / f).min(1.0);
-                (pc, rolloff / count)
-            })
-        })
-        .collect();
 
     let mut buf = vec![Complex::new(0.0f32, 0.0); win];
-    let mut total = [0.0f32; 12];
+    let mut mags = vec![0.0f32; k_max + 2];
+    let mut peaks = Vec::new();
+    let mut num_frames = 0usize;
     let mut start = 0;
+
     while start + win <= pcm.len() {
         for (i, slot) in buf.iter_mut().enumerate() {
             *slot = Complex::new(pcm[start + i] * window[i], 0.0);
         }
         fft.process(&mut buf);
-        let mut frame = [0.0f32; 12];
-        for (k, info) in bin_info.iter().enumerate() {
-            if let Some((pc, weight)) = info {
-                frame[*pc] += buf[k].norm() * weight;
+        extract_spectral_peaks(
+            &buf, k_min, k_max, bin_hz, num_frames, &mut mags, &mut peaks,
+        );
+        num_frames += 1;
+        start += hop;
+    }
+
+    if peaks.is_empty() {
+        return None;
+    }
+
+    let tuning_offset = estimate_tuning_offset(&peaks);
+    project_hpcp(&peaks, num_frames, tuning_offset)
+}
+
+/// Picks local magnitude maxima in `[k_min, k_max]` with log-magnitude parabolic interpolation.
+/// Tapering above 400 Hz attenuates 3rd (+7) and 5th (+4) harmonics so overtones do not overpower
+/// the root.
+fn extract_spectral_peaks(
+    buf: &[Complex<f32>],
+    k_min: usize,
+    k_max: usize,
+    bin_hz: f32,
+    frame: usize,
+    mags: &mut [f32],
+    out: &mut Vec<SpectralPeak>,
+) {
+    let mut max_mag = 0.0f32;
+    for k in (k_min - 1)..=(k_max + 1) {
+        let m = buf[k].norm();
+        mags[k] = m;
+        if (k_min..=k_max).contains(&k) && m > max_mag {
+            max_mag = m;
+        }
+    }
+    let threshold = (max_mag * 0.005).max(1e-6);
+
+    for k in k_min..=k_max {
+        let beta = mags[k];
+        if beta <= threshold {
+            continue;
+        }
+        let alpha = mags[k - 1];
+        let gamma = mags[k + 1];
+        if beta <= alpha || beta < gamma {
+            continue;
+        }
+        let (delta, mag_interp) = if alpha > 0.0 && gamma > 0.0 {
+            let la = alpha.ln();
+            let lb = beta.ln();
+            let lc = gamma.ln();
+            let denom = la - 2.0 * lb + lc;
+            if denom.abs() > 1e-12 {
+                let d = (0.5 * (la - lc) / denom).clamp(-0.5, 0.5);
+                let mag = (lb - 0.25 * (la - lc) * d).exp();
+                (d, mag)
+            } else {
+                (0.0, beta)
             }
+        } else {
+            (0.0, beta)
+        };
+        let f = (k as f32 + delta) * bin_hz;
+        if !(75.0..=2400.0).contains(&f) {
+            continue;
+        }
+        let midi = 69.0 + 12.0 * (f / 440.0).log2();
+        let rolloff = (400.0 / f).min(1.0);
+        out.push(SpectralPeak {
+            frame,
+            midi,
+            weight: mag_interp * rolloff,
+        });
+    }
+}
+
+/// Estimates global tuning deviation in semitones `[-0.5, 0.5)` relative to A4 = 440 Hz using a
+/// smoothed 100-cent circular histogram of peak offsets.
+fn estimate_tuning_offset(peaks: &[SpectralPeak]) -> f32 {
+    let mut hist = [0.0f32; 100];
+    for p in peaks {
+        let dev = p.midi - p.midi.round(); // [-0.5, 0.5]
+        let bin = ((dev + 0.5) * 100.0).floor().clamp(0.0, 99.0) as usize;
+        hist[bin] += p.weight;
+    }
+    let mut smoothed = [0.0f32; 100];
+    for i in 0..100 {
+        let prev = hist[(i + 99) % 100];
+        let next = hist[(i + 1) % 100];
+        smoothed[i] = 0.25 * prev + 0.5 * hist[i] + 0.25 * next;
+    }
+    let best_bin = smoothed
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .map(|(i, _)| i)
+        .unwrap_or(50);
+    (best_bin as f32 + 0.5) / 100.0 - 0.5
+}
+
+fn project_hpcp(
+    peaks: &[SpectralPeak],
+    num_frames: usize,
+    tuning_offset: f32,
+) -> Option<[f32; 12]> {
+    let mut total = [0.0f32; 12];
+    let mut idx = 0usize;
+    for frame_id in 0..num_frames {
+        let mut frame = [0.0f32; 12];
+        while idx < peaks.len() && peaks[idx].frame == frame_id {
+            let p = &peaks[idx];
+            let pc_float = (p.midi - tuning_offset).rem_euclid(12.0);
+            for (pc, slot) in frame.iter_mut().enumerate() {
+                let d = (pc_float - pc as f32).rem_euclid(12.0);
+                let dist = d.min(12.0 - d);
+                if dist < HPCP_WINDOW_SEMITONES {
+                    let w = 0.5 * (1.0 + (PI * dist / HPCP_WINDOW_SEMITONES).cos());
+                    *slot += p.weight * w;
+                }
+            }
+            idx += 1;
         }
         let energy: f32 = frame.iter().sum();
         if energy > 1e-3 {
@@ -464,7 +616,6 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
                 *t += f / energy;
             }
         }
-        start += hop;
     }
     (total.iter().sum::<f32>() > 0.0).then_some(total)
 }
@@ -635,6 +786,84 @@ mod tests {
         }
         let key = estimate_key(&pcm, SR).expect("key");
         assert_eq!(key, KeySignature::new(7, false), "got {}", key.standard());
+    }
+
+    /// A track tuned ~45 cents sharp or ~42 cents flat of A4 = 440 Hz must still map to its true
+    /// key rather than bleeding into adjacent semitones.
+    #[test]
+    fn detects_detuned_keys() {
+        let detuned_progression = |chords: &[&[u8]], cents: f32| -> Vec<f32> {
+            let mut pcm = vec![0.0f32; SR as usize * 24];
+            let per_chord = pcm.len() / chords.len();
+            let shift = 2f32.powf(cents / 1200.0);
+            for (c, chord) in chords.iter().enumerate() {
+                for &pc in *chord {
+                    let f0 = 130.81 * 2f32.powf(pc as f32 / 12.0) * shift;
+                    for h in 1..=3 {
+                        let amp = 0.2 / h as f32;
+                        for i in 0..per_chord {
+                            let t = i as f32 / SR as f32;
+                            pcm[c * per_chord + i] += amp * (2.0 * PI * f0 * h as f32 * t).sin();
+                        }
+                    }
+                }
+            }
+            pcm
+        };
+
+        // C-F-G-C tuned +45 cents sharp
+        let sharp = detuned_progression(&[&[0, 4, 7], &[5, 9, 0], &[7, 11, 2], &[0, 4, 7]], 45.0);
+        let key_sharp = estimate_key(&sharp, SR).expect("sharp key");
+        assert_eq!(
+            key_sharp,
+            KeySignature::new(0, false),
+            "got {}",
+            key_sharp.standard()
+        );
+
+        // Am-Dm-Em-Am tuned -42 cents flat
+        let flat = detuned_progression(&[&[9, 0, 4], &[2, 5, 9], &[4, 7, 11], &[9, 0, 4]], -42.0);
+        let key_flat = estimate_key(&flat, SR).expect("flat key");
+        assert_eq!(
+            key_flat,
+            KeySignature::new(9, true),
+            "got {}",
+            key_flat.standard()
+        );
+    }
+
+    /// A quiet sub-bass kick pulse under a loud, fluctuating mid-range pad must still be detected
+    /// via independent per-band onset normalisation.
+    #[test]
+    fn detects_bpm_under_sustained_midrange_pad() {
+        let seconds = 30;
+        let mut out = vec![0.0f32; SR as usize * seconds];
+        // Loud amplitude-modulated mid-range chord (330/440/660 Hz)
+        for (i, sample) in out.iter_mut().enumerate() {
+            let t = i as f32 / SR as f32;
+            let swell = 0.5 + 0.5 * (2.0 * PI * 0.37 * t).sin();
+            *sample += 0.45
+                * swell
+                * ((2.0 * PI * 330.0 * t).sin()
+                    + (2.0 * PI * 440.0 * t).sin()
+                    + (2.0 * PI * 660.0 * t).sin());
+        }
+        // Subtle 90 Hz kick on every beat at 110 BPM
+        let beat = SR as f32 * 60.0 / 110.0;
+        let mut n = 0u32;
+        loop {
+            let start = (n as f32 * beat) as usize;
+            if start >= out.len() {
+                break;
+            }
+            for i in 0..(SR as usize / 15).min(out.len() - start) {
+                let t = i as f32 / SR as f32;
+                out[start + i] += 0.25 * (-t / 0.02).exp() * (2.0 * PI * 90.0 * t).sin();
+            }
+            n += 1;
+        }
+        let bpm = estimate_bpm(&out, SR).expect("tempo");
+        assert!((bpm - 110.0).abs() <= 1.0, "expected ~110 BPM, got {bpm}");
     }
 
     #[test]
