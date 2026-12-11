@@ -101,3 +101,11 @@ export const SWATCH_KEYS = [
   "color-accent-hover",
   "color-border",
 ] as const;
+
+/** Formats an add-in's display title with its manifest version when loaded. */
+export function formatAddonName(name: string, version?: string): string {
+  const trimmed = version?.trim();
+  if (!trimmed) return name;
+  const normalized = /^v/i.test(trimmed) ? trimmed : `v${trimmed}`;
+  return `${name} ${normalized}`;
+}

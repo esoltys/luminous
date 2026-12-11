@@ -208,6 +208,7 @@ pub fn default_backend() -> Arc<dyn StoreBackend> {
 pub struct ThemeDefinition {
     pub id: String,
     pub name: String,
+    pub version: String,
     pub colors: verifier::Palette,
     pub overlay_entry: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -227,6 +228,7 @@ impl From<&verifier::Manifest> for ThemeDefinition {
         Self {
             id: m.id.clone(),
             name: m.name.clone(),
+            version: m.version.clone(),
             colors: m.colors.clone(),
             overlay_entry: m.overlay_entry.clone(),
             top_overlay_entry: m.top_overlay_entry.clone(),
@@ -1531,5 +1533,14 @@ mod tests {
         drop(guard);
         m.acquire("mothman", 1).await;
         assert!(!rec.trail().is_empty());
+    }
+
+    #[test]
+    fn theme_definition_preserves_manifest_version() {
+        let m = manifest("mothman");
+        let theme = ThemeDefinition::from(&m);
+        assert_eq!(theme.version, "1.0.0");
+        let json = serde_json::to_value(&theme).unwrap();
+        assert_eq!(json["version"], "1.0.0");
     }
 }

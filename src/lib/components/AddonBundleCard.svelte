@@ -2,7 +2,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { addonErrorKey, addonsStore } from "../stores/addons.svelte";
   import { themeStore } from "../stores/theme.svelte";
-  import type { AddonBundleEntry } from "../addons/catalog";
+  import { formatAddonName, type AddonBundleEntry } from "../addons/catalog";
   import AddonActionButton from "./AddonActionButton.svelte";
 
   let { bundle }: { bundle: AddonBundleEntry } = $props();
@@ -63,6 +63,23 @@
     {#each bundle.items as item (item.id)}
       {@const itemOwned = addonsStore.isUsable(item.id)}
       {@const isActive = itemOwned && themeStore.activeOverlayAddonId === item.id}
+      {#snippet itemContent()}
+        <img
+          src={item.art}
+          alt=""
+          width="44"
+          height="44"
+          class="w-11 h-11 shrink-0 object-contain"
+        />
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-brand-text-primary truncate">
+            {formatAddonName(item.name, addonsStore.themes[item.id]?.version)}
+          </div>
+          <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
+            {i18n.t(item.descriptionKey)}
+          </div>
+        </div>
+      {/snippet}
       {#if itemOwned}
         <button
           onclick={() => toggleItem(item.id)}
@@ -72,38 +89,14 @@
             ? 'border-brand-accent bg-brand-accent/10 shadow-sm shadow-brand-accent/10'
             : 'border-brand-border/50 hover:border-brand-accent/40 bg-brand-sidebar/40'}"
         >
-          <img
-            src={item.art}
-            alt=""
-            width="44"
-            height="44"
-            class="w-11 h-11 shrink-0 object-contain"
-          />
-          <div class="min-w-0">
-            <div class="text-xs font-semibold text-brand-text-primary truncate">{item.name}</div>
-            <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
-              {i18n.t(item.descriptionKey)}
-            </div>
-          </div>
+          {@render itemContent()}
         </button>
       {:else}
         <div
           data-addon-card={item.id}
           class="flex items-center gap-3 p-2.5 rounded-lg border border-brand-border/40 bg-brand-sidebar/30"
         >
-          <img
-            src={item.art}
-            alt=""
-            width="44"
-            height="44"
-            class="w-11 h-11 shrink-0 object-contain"
-          />
-          <div class="min-w-0">
-            <div class="text-xs font-semibold text-brand-text-primary truncate">{item.name}</div>
-            <div class="text-[11px] text-brand-text-secondary line-clamp-2 leading-snug">
-              {i18n.t(item.descriptionKey)}
-            </div>
-          </div>
+          {@render itemContent()}
         </div>
       {/if}
     {/each}

@@ -72,6 +72,8 @@ export interface AddonTheme {
   /** Namespaced so it can never collide with a predefined or custom theme id. */
   id: string;
   name: string;
+  /** Manifest version (e.g. `"1.1.0"`), present once the bundle manifest is loaded. */
+  version?: string;
   /**
    * Every theme colour, each `#rrggbb`: the backend refuses a manifest
    * whose palette is missing one (`Palette` in crates/luminous-addons).

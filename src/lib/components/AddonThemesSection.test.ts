@@ -269,4 +269,31 @@ describe("AddonThemesSection.svelte", () => {
     await fireEvent.click(buyBtn);
     expect(invoke).toHaveBeenCalledWith("acquire_addon", { id: "gift-wrap" });
   });
+
+  it("displays the manifest version next to the add-in name once registered", () => {
+    setState("owned");
+    addonsStore.register({
+      id: "mothman",
+      name: "Mothman",
+      version: "1.1.0",
+      overlayEntry: "overlay.html",
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+    addonsStore.applyEvent({ id: "gift-wrap", state: "owned" });
+    addonsStore.register({
+      id: "gift-wrap",
+      name: "Gift Wrap",
+      version: "v1.0.0",
+      overlayEntry: null,
+      adaptToTheme: true,
+      colors: {} as any,
+    });
+    addonsStore.applyEvent({ id: "snow-falling", state: "unowned" });
+
+    const { getByText } = render(AddonThemesSection);
+    expect(getByText("Mothman v1.1.0")).toBeInTheDocument();
+    expect(getByText("Gift Wrap v1.0.0")).toBeInTheDocument();
+    expect(getByText("Snow Falling")).toBeInTheDocument();
+  });
 });
