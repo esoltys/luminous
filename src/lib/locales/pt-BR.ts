@@ -3664,4 +3664,7 @@ export const ptBR = {
     refresh: "Atualizar recomendações",
     offlineCached: "Off-line (mostrando os últimos resultados)",
   },
+  settingsCards: {
+    openSettings: "Configurações de {title}…",
+  },
 };

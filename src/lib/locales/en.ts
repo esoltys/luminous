@@ -3601,4 +3601,7 @@ export const en = {
     refresh: "Refresh recommendations",
     offlineCached: "Offline (showing last results)",
   },
+  settingsCards: {
+    openSettings: "{title} settings…",
+  },
 };

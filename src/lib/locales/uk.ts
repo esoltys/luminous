@@ -3892,4 +3892,7 @@ export const uk = {
     refresh: "Оновити рекомендації",
     offlineCached: "Офлайн (показано останні результати)",
   },
+  settingsCards: {
+    openSettings: "Налаштування {title}…",
+  },
 };

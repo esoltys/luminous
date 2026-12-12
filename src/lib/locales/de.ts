@@ -3699,4 +3699,7 @@ export const de = {
     refresh: "Empfehlungen aktualisieren",
     offlineCached: "Offline (letzte Ergebnisse angezeigt)",
   },
+  settingsCards: {
+    openSettings: "Einstellungen für {title}…",
+  },
 };

@@ -3902,4 +3902,7 @@ export const ru = {
     refresh: "Обновить рекомендации",
     offlineCached: "Офлайн (показаны последние результаты)",
   },
+  settingsCards: {
+    openSettings: "Настройки {title}…",
+  },
 };
