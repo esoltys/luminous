@@ -91,7 +91,12 @@
 
 <SettingsDetailModal
   title={i18n.t("settingsCards.scanningTitle")}
-  status={{ kind: "ok", text: i18n.t("settingsCards.scanningHint") }}
+  status={{
+    kind: collectionStore.lastScanTime ? "ok" : "off",
+    text: collectionStore.lastScanTime
+      ? i18n.t("settings.lastScanned", { time: collectionStore.lastScanTime })
+      : "",
+  }}
   {onClose}
 >
   {#snippet icon()}
