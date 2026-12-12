@@ -152,7 +152,7 @@
       </HelpTip>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-4">
       <div class="text-xs text-brand-text-secondary font-medium min-w-0">
         {#if collectionStore.lastScanTime}
           <span class="flex items-center gap-1.5">
@@ -161,29 +161,38 @@
           </span>
         {/if}
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <Button
-          onclick={() => collectionStore.startScan(true)}
-          disabled={collectionStore.isScanning}
-          variant="secondary"
-          size="sm"
-          class="relative z-10"
-          title={i18n.t("settings.forceFullScanHint")}
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <Button
+            onclick={() => collectionStore.startScan(true)}
+            disabled={collectionStore.isScanning}
+            variant="secondary"
+            size="sm"
+            class="relative z-10"
+            title={i18n.t("settings.forceFullScanHint")}
+          >
+            <RotateCcw class="w-4 h-4 text-brand-accent-text" />
+            {i18n.t("settings.forceFullScanBtn")}
+          </Button>
+          <Button
+            onclick={() => collectionStore.startScan(false)}
+            disabled={collectionStore.isScanning}
+            variant="primary"
+            size="sm"
+            class="relative z-10"
+            title={i18n.t("settings.incrementalRescanHint")}
+          >
+            <RefreshCw class="w-4 h-4" />
+            {i18n.t("settings.incrementalRescanBtn")}
+          </Button>
+        </div>
+        <span
+          class="flex items-center gap-1 text-xs font-medium text-brand-text-secondary"
+          aria-hidden="true"
         >
-          <RotateCcw class="w-4 h-4 text-brand-accent-text" />
-          {i18n.t("settings.forceFullScanBtn")}
-        </Button>
-        <Button
-          onclick={() => collectionStore.startScan(false)}
-          disabled={collectionStore.isScanning}
-          variant="primary"
-          size="sm"
-          class="relative z-10"
-          title={i18n.t("settings.incrementalRescanHint")}
-        >
-          <RefreshCw class="w-4 h-4" />
-          {i18n.t("settings.incrementalRescanBtn")}
-        </Button>
+          {i18n.t("sidebar.settings")}…
+          <CaretRight class="w-4 h-4 rtl:rotate-180" />
+        </span>
       </div>
     </div>
 
@@ -218,14 +227,6 @@
         </p>
       </div>
     {/if}
-
-    <div
-      class="flex items-center justify-end gap-1 text-xs font-medium text-brand-text-secondary border-t border-brand-border/40 pt-4"
-      aria-hidden="true"
-    >
-      {i18n.t("settingsCards.openSettings", { title: i18n.t("settingsCards.scanningTitle") })}
-      <CaretRight class="w-4 h-4 rtl:rotate-180" />
-    </div>
   </CardShell>
 </section>
 
