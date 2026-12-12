@@ -1,9 +1,9 @@
 <!--
   @component
   Detail modal behind the Scanning card on Settings → Sources: the six scan-related toggles.
-  Owns the state behind them (the folder-suggestions flag, the artwork sweep) and the confirm
-  dialogs for auto-organize and save-artwork, which open on top of the modal. It is mounted only
-  while open, so the folder-suggestions listener runs only then.
+  Owns the artwork sweep and the confirm dialogs for auto-organize and save-artwork, which open
+  on top of the modal. The folder-suggestions flag is read by the card (always mounted) and passed
+  in, so its toggle is already settled when the modal opens.
 -->
 <script lang="ts">
   import { collectionStore } from "../stores/collection.svelte";
@@ -13,15 +13,15 @@
   import { organizeStore } from "../stores/organizer.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
-  import { onMount } from "svelte";
   import { ArrowsClockwiseIcon as RefreshCw } from "phosphor-svelte";
   import Button from "./Button.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import SettingsToggleRow from "./SettingsToggleRow.svelte";
 
-  let { onClose }: { onClose: () => void } = $props();
+  /** `null` until the card has read it; the card loads it before the modal can open, so the toggle never flips on open. */
+  let { suggestFolders, onClose }: { suggestFolders: boolean | null; onClose: () => void } =
+    $props();
 
   let showSidecarConfirmModal = $state(false);
   let isSweepingArtwork = $state(false);
@@ -78,20 +78,6 @@
     }
   }
 
-  // The backend owns this flag; the row mirrors it and refetches on the event
-  // rather than assuming the write landed (the Home card's "Hide suggestions"
-  // link changes it too).
-  // `null` until the first read lands, so the toggle never flashes a wrong state.
-  let suggestFolders = $state<boolean | null>(null);
-
-  async function refreshSuggestFolders() {
-    try {
-      suggestFolders = !(await invoke<boolean>("get_library_folder_suggestions_hidden"));
-    } catch (err) {
-      console.error("Failed to load the folder suggestions setting:", err);
-    }
-  }
-
   function handleToggleSuggestFolders(v: boolean) {
     invoke("set_library_folder_suggestions_hidden", { hidden: !v }).catch((err) =>
       console.error("Failed to change the folder suggestions setting:", err),
@@ -103,14 +89,6 @@
       .then(() => toastStore.show(i18n.t("settings.suggestFoldersResetDone"), "success"))
       .catch((err) => console.error("Failed to reset ignored folders:", err));
   }
-
-  onMount(() => {
-    refreshSuggestFolders();
-    const unlistenSuggestions = listen("library-folder-suggestions-changed", refreshSuggestFolders);
-    return () => {
-      unlistenSuggestions.then((fn) => fn());
-    };
-  });
 </script>
 
 <SettingsDetailModal

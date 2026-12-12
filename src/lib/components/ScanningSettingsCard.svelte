@@ -9,6 +9,9 @@
 <script lang="ts">
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { onMount } from "svelte";
   import { formatFileSize, formatNumber } from "../utils/formatters";
   import {
     ArrowsClockwiseIcon as RefreshCw,
@@ -22,6 +25,28 @@
   import ScanningSettingsModal from "./ScanningSettingsModal.svelte";
 
   let showSettings = $state(false);
+
+  // The backend owns this flag; the modal's row mirrors it and refetches on the event rather than
+  // assuming a write landed (the Home card's "Hide suggestions" link changes it too). It is read
+  // here, not in the modal, so it is settled before the modal opens.
+  // `null` until the first read lands, so the toggle never flashes a wrong state.
+  let suggestFolders = $state<boolean | null>(null);
+
+  async function refreshSuggestFolders() {
+    try {
+      suggestFolders = !(await invoke<boolean>("get_library_folder_suggestions_hidden"));
+    } catch (err) {
+      console.error("Failed to load the folder suggestions setting:", err);
+    }
+  }
+
+  onMount(() => {
+    refreshSuggestFolders();
+    const unlistenSuggestions = listen("library-folder-suggestions-changed", refreshSuggestFolders);
+    return () => {
+      unlistenSuggestions.then((fn) => fn());
+    };
+  });
 
   const formatDiskSize = (bytes: number) =>
     bytes >= 1073741824
@@ -205,5 +230,5 @@
 </section>
 
 {#if showSettings}
-  <ScanningSettingsModal onClose={() => (showSettings = false)} />
+  <ScanningSettingsModal {suggestFolders} onClose={() => (showSettings = false)} />
 {/if}
