@@ -1195,8 +1195,6 @@ export const ar = {
     darkBgTooltip: "خلفية داكنة - استخدم نصًا فاتحًا للتباين",
     manageLibrary: "إدارة المكتبة",
     scanProgressClickHint: "الفحص قيد التقدم — انقر لفتح إعدادات المجلدات المراقبة",
-    rescanTitle: "فحص المكتبة وصيانتها",
-    rescanSubtitle: "أجرِ فحوصات تزايدية أو كاملة واضبط الفحص التلقائي في الخلفية.",
     lastScanned: "آخر فحص: {time}",
     importFinishedToast: {
       zero: "لم تُضف أي أغنية ({count})",
@@ -4078,6 +4076,8 @@ export const ar = {
     librarySourcesTitle: "مصادر المكتبة",
     librarySourcesHint:
       "من أين يحصل Luminous على الموسيقى: مجلدات هذا الكمبيوتر، ومشاركات WebDAV، وخوادم الوسائط.",
+    scanningTitle: "الفحص",
+    scanningHint: "حافظ على تحديث مكتبتك: أعد الفحص عند الحاجة واختر ما يفعله Luminous في الخلفية.",
     folderCount: {
       zero: "{count} مجلد",
       one: "{count} مجلد",

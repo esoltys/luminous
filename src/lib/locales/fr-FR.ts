@@ -1061,9 +1061,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     manageLibrary: "Gérer la bibliothèque",
     scanProgressClickHint:
       "Analyse en cours — cliquez pour ouvrir les paramètres des dossiers surveillés",
-    rescanTitle: "Analyse & maintenance de la bibliothèque",
-    rescanSubtitle:
-      "Effectuez des rebalayages incrémentiels ou complets et configurez l'analyse automatique.",
     lastScanned: "Dernière analyse : {time}",
     importFinishedToast: {
       one: "{count} chanson ajoutée",
@@ -3733,6 +3730,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     librarySourcesTitle: "Sources de la bibliothèque",
     librarySourcesHint:
       "D'où Luminous tire la musique : dossiers de cet ordinateur, partages WebDAV et serveurs multimédias.",
+    scanningTitle: "Analyse",
+    scanningHint:
+      "Gardez votre bibliothèque à jour : relancez une analyse à la demande et choisissez ce que Luminous fait en arrière-plan.",
     folderCount: {
       one: "{count} dossier",
       other: "{count} dossiers",

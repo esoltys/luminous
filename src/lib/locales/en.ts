@@ -1021,9 +1021,6 @@ export const en = {
     darkBgTooltip: "Dark background - use light text for contrast",
     manageLibrary: "Manage library",
     scanProgressClickHint: "Scan in progress — click to open watched folders settings",
-    rescanTitle: "Library scanning & maintenance",
-    rescanSubtitle:
-      "Perform incremental or full rescans and configure automatic background scanning.",
     lastScanned: "Last scan: {time}",
     importFinishedToast: {
       one: "{count} song added",
@@ -3626,6 +3623,9 @@ export const en = {
     librarySourcesTitle: "Library sources",
     librarySourcesHint:
       "Where Luminous finds your music: folders on this computer, WebDAV shares and media servers.",
+    scanningTitle: "Scanning",
+    scanningHint:
+      "Keep your library current: rescan on demand and choose what Luminous does in the background.",
     folderCount: {
       one: "{count} folder",
       other: "{count} folders",

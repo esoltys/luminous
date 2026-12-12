@@ -1051,9 +1051,6 @@ export const de = {
     manageLibrary: "Mediathek verwalten",
     scanProgressClickHint:
       "Suche läuft – klicken, um die Einstellungen für überwachte Ordner zu öffnen",
-    rescanTitle: "Durchsuchen und Pflege der Mediathek",
-    rescanSubtitle:
-      "Inkrementelle oder vollständige erneute Suchen ausführen und die automatische Hintergrundsuche konfigurieren.",
     lastScanned: "Letzte Suche: {time}",
     importFinishedToast: {
       one: "{count} Titel hinzugefügt",
@@ -3722,6 +3719,9 @@ export const de = {
     librarySourcesTitle: "Bibliotheksquellen",
     librarySourcesHint:
       "Woher Luminous die Musik bezieht: Ordner auf diesem Computer, WebDAV-Freigaben und Medienserver.",
+    scanningTitle: "Durchsuchen",
+    scanningHint:
+      "Die Bibliothek aktuell halten: bei Bedarf neu durchsuchen und festlegen, was Luminous im Hintergrund tut.",
     folderCount: {
       one: "{count} Ordner",
       other: "{count} Ordner",

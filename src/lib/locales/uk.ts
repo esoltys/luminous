@@ -1127,9 +1127,6 @@ export const uk = {
     manageLibrary: "Керування бібліотекою",
     scanProgressClickHint:
       "Триває сканування — натисніть, щоб відкрити налаштування відстежуваних папок",
-    rescanTitle: "Сканування й обслуговування бібліотеки",
-    rescanSubtitle:
-      "Виконуйте інкрементальне або повне пересканування й налаштуйте автоматичне фонове сканування.",
     lastScanned: "Останнє сканування: {time}",
     importFinishedToast: {
       one: "Додано {count} пісню",
@@ -3917,6 +3914,9 @@ export const uk = {
     librarySourcesTitle: "Джерела бібліотеки",
     librarySourcesHint:
       "Звідки Luminous бере музику: папки на цьому комп'ютері, ресурси WebDAV і медіасервери.",
+    scanningTitle: "Сканування",
+    scanningHint:
+      "Підтримуйте бібліотеку в актуальному стані: запускайте сканування вручну та обирайте, що Luminous робить у фоновому режимі.",
     folderCount: {
       one: "{count} папка",
       few: "{count} папки",

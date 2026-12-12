@@ -1048,9 +1048,6 @@ export const it = {
     manageLibrary: "Gestisci libreria",
     scanProgressClickHint:
       "Scansione in corso: fai clic per aprire le impostazioni delle cartelle monitorate",
-    rescanTitle: "Scansione e manutenzione della libreria",
-    rescanSubtitle:
-      "Esegui scansioni incrementali o complete e configura la scansione automatica in background.",
     lastScanned: "Ultima scansione: {time}",
     importFinishedToast: {
       one: "{count} brano aggiunto",
@@ -3704,6 +3701,9 @@ export const it = {
     librarySourcesTitle: "Fonti della libreria",
     librarySourcesHint:
       "Da dove Luminous prende la musica: cartelle di questo computer, condivisioni WebDAV e server multimediali.",
+    scanningTitle: "Scansione",
+    scanningHint:
+      "Mantieni aggiornata la libreria: riesegui la scansione quando vuoi e scegli cosa fa Luminous in background.",
     folderCount: {
       one: "{count} cartella",
       other: "{count} cartelle",
