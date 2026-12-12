@@ -2710,7 +2710,6 @@ export const hi = {
     flushFailed: "भेजना विफल",
     syncRatingsError: "रेटिंग सिंक करने में विफल",
     connectFailed: "ListenBrainz कनेक्ट करने में विफल",
-    integrationTitle: "ListenBrainz स्क्रॉबलर",
     integrationDesc:
       'एक ओपन-सोर्स, गैर-लाभकारी संगीत डायरी है जो अलग-अलग ऐप पर आपके सुने हर गीत का रिकॉर्ड रखती है ("स्क्रॉबलिंग") और आपका व्यक्तिगत डेटा बेचे बिना आपको अपनी सुनने की आदतें देखने देती है।',
     enableLabel: "ListenBrainz स्क्रॉबलिंग सक्षम करें",
@@ -2749,7 +2748,6 @@ export const hi = {
     syncRatingsNoCritiquebrainz: "सितारा रेटिंग नहीं लाई गईं: ऊपर अपनी CritiqueBrainz प्रोफ़ाइल जोड़ें।",
   },
   lastfm: {
-    integrationTitle: "Last.fm स्क्रॉबलर",
     integrationDesc:
       "एक संगीत खोज सेवा है जो आपके द्वारा सुने गए गीतों को ट्रैक करके व्यक्तिगत सुनने के आँकड़े, साप्ताहिक चार्ट और कलाकार अनुशंसाएँ देती है।",
     connectLabel: "Last.fm कनेक्ट करें",
@@ -3566,6 +3564,11 @@ export const hi = {
     offlineCached: "ऑफ़लाइन (अंतिम परिणाम दिखाए जा रहे हैं)",
   },
   settingsCards: {
+    sectionAccount: "खाता",
+    sectionApiKey: "API कुंजी",
+    sectionScrobbling: "स्क्रॉबलिंग",
+    sectionRatings: "रेटिंग",
+    sectionLovedSongs: "पसंदीदा गाने",
     openSettings: "{title} सेटिंग्स…",
     onlineServicesTitle: "ऑनलाइन सेवाएँ",
     notConnected: "कनेक्ट नहीं है",

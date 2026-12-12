@@ -2986,7 +2986,6 @@ export const ru = {
     flushFailed: "Не удалось отправить",
     syncRatingsError: "Не удалось синхронизировать оценки",
     connectFailed: "Не удалось подключиться к ListenBrainz",
-    integrationTitle: "Скробблер ListenBrainz",
     integrationDesc:
       "— некоммерческий дневник прослушивания с открытым исходным кодом: он запоминает каждую песню, которую вы слушаете в разных приложениях («скробблинг»), и позволяет изучать ваши музыкальные привычки без продажи личных данных.",
     enableLabel: "Включить скробблинг в ListenBrainz",
@@ -3029,7 +3028,6 @@ export const ru = {
       "Оценки в звёздах не получены: добавьте выше свой профиль CritiqueBrainz.",
   },
   lastfm: {
-    integrationTitle: "Скробблер Last.fm",
     integrationDesc:
       "это сервис для поиска музыки, который отслеживает ваши прослушивания, составляя персональную статистику, еженедельные чарты и рекомендации артистов.",
     connectLabel: "Подключить Last.fm",
@@ -3902,6 +3900,11 @@ export const ru = {
     offlineCached: "Офлайн (показаны последние результаты)",
   },
   settingsCards: {
+    sectionAccount: "Аккаунт",
+    sectionApiKey: "API-ключ",
+    sectionScrobbling: "Скробблинг",
+    sectionRatings: "Оценки",
+    sectionLovedSongs: "Любимые треки",
     openSettings: "Настройки {title}…",
     onlineServicesTitle: "Онлайн-сервисы",
     notConnected: "Не подключено",

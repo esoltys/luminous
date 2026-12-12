@@ -3104,7 +3104,6 @@ export const ar = {
     flushFailed: "فشل التفريغ",
     syncRatingsError: "فشلت مزامنة التقييمات",
     connectFailed: "فشل الاتصال بـ ListenBrainz",
-    integrationTitle: "مسجّل ListenBrainz",
     integrationDesc:
       "مفكرة موسيقية مفتوحة المصدر وغير ربحية تتتبع كل أغنية تستمع إليها عبر تطبيقات مختلفة («scrobbling») وتتيح لك استكشاف عادات استماعك دون بيع بياناتك الشخصية.",
     enableLabel: "تفعيل تسجيل الاستماع في ListenBrainz",
@@ -3147,7 +3146,6 @@ export const ar = {
     syncRatingsNoCritiquebrainz: "لم تُسحب تقييمات النجوم: أضف ملف CritiqueBrainz الخاص بك أعلاه.",
   },
   lastfm: {
-    integrationTitle: "مسجّل Last.fm",
     integrationDesc:
       "خدمة لاكتشاف الموسيقى تتتبع ما تشغّله لتقديم إحصائيات استماع مخصصة وقوائم أسبوعية وتوصيات بالفنانين.",
     connectLabel: "ربط Last.fm",
@@ -4053,6 +4051,11 @@ export const ar = {
     offlineCached: "غير متصل (عرض آخر النتائج)",
   },
   settingsCards: {
+    sectionAccount: "الحساب",
+    sectionApiKey: "مفتاح API",
+    sectionScrobbling: "تسجيل الاستماع",
+    sectionRatings: "التقييمات",
+    sectionLovedSongs: "الأغاني المفضلة",
     openSettings: "إعدادات {title}…",
     onlineServicesTitle: "الخدمات عبر الإنترنت",
     notConnected: "غير متصل",

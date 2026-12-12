@@ -275,10 +275,11 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.username = null;
     scrobblerStore.enabled = false;
 
-    const { findByText, queryByLabelText, getByLabelText } = render(SettingsIntegrations);
+    const { findByText, findByLabelText, queryByLabelText, getByLabelText } =
+      render(SettingsIntegrations);
     await openCard("ListenBrainz");
 
-    await findByText("ListenBrainz scrobbler");
+    await findByLabelText("User token");
     expect(queryByLabelText("Enable ListenBrainz scrobbling")).not.toBeInTheDocument();
 
     // Simulate successful token validation
@@ -302,11 +303,14 @@ describe("SettingsIntegrations.svelte", () => {
     expect(await findByAltText("Picard")).toHaveAttribute("src", "/picard-icon.png");
   });
 
-  it("renders the ListenBrainz logo in its detail modal", async () => {
-    const { findByAltText } = render(SettingsIntegrations);
+  it("renders the ListenBrainz logo in its detail modal header", async () => {
+    render(SettingsIntegrations);
     await openCard("ListenBrainz");
 
-    expect(await findByAltText("ListenBrainz")).toHaveAttribute("src", "/listenbrainz-icon.png");
+    await screen.findByRole("dialog");
+    expect(
+      document.body.querySelector('[role=dialog] img[src="/listenbrainz-icon.png"]'),
+    ).not.toBeNull();
   });
 
   it("toggles the Missing MusicBrainz ID auto-playlist setting", async () => {

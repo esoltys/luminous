@@ -2788,7 +2788,6 @@ export const ptBR = {
     flushFailed: "Falha no envio",
     syncRatingsError: "Falha ao sincronizar classificações",
     connectFailed: "Falha ao conectar o ListenBrainz",
-    integrationTitle: "Scrobbler do ListenBrainz",
     integrationDesc:
       "é um diário musical sem fins lucrativos e de código aberto que registra cada música que você ouve em diferentes aplicativos (“scrobbling”) e permite explorar seus hábitos de escuta sem vender seus dados pessoais.",
     enableLabel: "Ativar scrobbling do ListenBrainz",
@@ -2829,7 +2828,6 @@ export const ptBR = {
       "As notas em estrelas não foram importadas: adicione seu perfil do CritiqueBrainz acima.",
   },
   lastfm: {
-    integrationTitle: "Scrobbler do Last.fm",
     integrationDesc:
       "é um serviço de descoberta musical que registra o que você ouve para gerar estatísticas personalizadas, paradas semanais e recomendações de artistas.",
     connectLabel: "Conectar Last.fm",
@@ -3664,6 +3662,11 @@ export const ptBR = {
     offlineCached: "Off-line (mostrando os últimos resultados)",
   },
   settingsCards: {
+    sectionAccount: "Conta",
+    sectionApiKey: "Chave de API",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Avaliações",
+    sectionLovedSongs: "Músicas curtidas",
     openSettings: "Configurações de {title}…",
     onlineServicesTitle: "Serviços on-line",
     notConnected: "Não conectado",

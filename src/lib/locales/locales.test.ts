@@ -99,6 +99,7 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.vectorscope",
@@ -241,6 +242,8 @@ const IDENTICAL_OK_FR = new Set([
 ]);
 
 const IDENTICAL_OK_IT = new Set<string>([
+  "settingsCards.sectionAccount", // loanword or brand term, spelled the same
+  "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.scope.centre",
@@ -361,6 +364,7 @@ const IDENTICAL_OK_IT = new Set<string>([
 ]);
 
 const IDENTICAL_OK_ES = new Set<string>([
+  "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.scope.centre",
@@ -439,6 +443,7 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
@@ -697,6 +702,7 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit",
   "visualizers.scope.centre",
   "playerBar.ctrlKey",
@@ -894,8 +900,6 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
-  "listenbrainz.integrationTitle",
-  "lastfm.integrationTitle",
   "discord.integrationTitle",
   "tagEditor.historyActorLuminous",
   "themes.dynamic-artwork",
