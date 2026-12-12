@@ -61,7 +61,7 @@
   </p>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionApiKey")}>
-    <div class="flex items-center justify-end">
+    <div class="flex items-center justify-start">
       <label for="fanart-key-input" class="sr-only">
         {i18n.t("settings.fanartApiKeyLabel")}
       </label>
