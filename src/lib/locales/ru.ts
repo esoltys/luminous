@@ -1339,9 +1339,8 @@ export const ru = {
     confirmRemoveSubsonicServer:
       "Удалить медиасервер «{name}»? Его песни останутся в библиотеке и будут помечены как недоступные.",
     removeSubsonicServer: "Удалить медиасервер",
+    removeWebdavServer: "Удалить сервер WebDAV",
     saving: "Сохранение",
-    watchedFoldersSubtitle:
-      "Управляйте папками, которые сканируются на наличие музыкальных файлов.",
   },
   playlists: {
     queuePlaylistDefaultName: "Плейлист из очереди",
@@ -3923,5 +3922,36 @@ export const ru = {
     blurbDiscord: "Показывайте в профиле Discord, что вы слушаете.",
     blurbPicard: "Размечайте файлы тегами с помощью MusicBrainz Picard.",
     blurbFfmpeg: "Восстановление повреждённых или усечённых аудиофайлов.",
+    noneAdded: "Ничего не добавлено",
+    librarySourcesTitle: "Источники медиатеки",
+    librarySourcesHint:
+      "Откуда Luminous берёт музыку: папки на этом компьютере, ресурсы WebDAV и медиасерверы.",
+    folderCount: {
+      one: "{count} папка",
+      few: "{count} папки",
+      many: "{count} папок",
+      other: "{count} папки",
+    },
+    serverCount: {
+      one: "{count} сервер",
+      few: "{count} сервера",
+      many: "{count} серверов",
+      other: "{count} сервера",
+    },
+    unavailableCount: {
+      one: "{count} недоступна",
+      few: "{count} недоступны",
+      many: "{count} недоступны",
+      other: "{count} недоступны",
+    },
+    unreachableCount: {
+      one: "{count} недоступен",
+      few: "{count} недоступны",
+      many: "{count} недоступны",
+      other: "{count} недоступны",
+    },
+    blurbFolders: "Поиск музыки в папках на этом компьютере.",
+    blurbWebdav: "Потоковое воспроизведение с ресурсов WebDAV, например Nextcloud.",
+    blurbSubsonic: "Подключение к Navidrome и другим серверам OpenSubsonic.",
   },
 };

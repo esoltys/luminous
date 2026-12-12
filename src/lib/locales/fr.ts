@@ -1267,8 +1267,8 @@ export const fr: DeepStringRecord<typeof en> = {
     confirmRemoveSubsonicServer:
       "Retirer le serveur multimédia « {name} »? Ses morceaux restent dans votre bibliothèque, marqués comme indisponibles.",
     removeSubsonicServer: "Retirer le serveur multimédia",
+    removeWebdavServer: "Retirer le serveur WebDAV",
     saving: "Enregistrement en cours",
-    watchedFoldersSubtitle: "Gérez les dossiers à analyser pour trouver des fichiers de musique.",
   },
   playlists: {
     queuePlaylistDefaultName: "Liste de lecture de la file",
@@ -3728,5 +3728,28 @@ export const fr: DeepStringRecord<typeof en> = {
     blurbDiscord: "Affichez ce que vous écoutez sur votre profil Discord.",
     blurbPicard: "Étiquetez vos fichiers avec MusicBrainz Picard.",
     blurbFfmpeg: "Réparer les fichiers audio endommagés ou tronqués.",
+    noneAdded: "Aucun ajout",
+    librarySourcesTitle: "Sources de la bibliothèque",
+    librarySourcesHint:
+      "D'où Luminous tire la musique : dossiers de cet ordinateur, partages WebDAV et serveurs multimédias.",
+    folderCount: {
+      one: "{count} dossier",
+      other: "{count} dossiers",
+    },
+    serverCount: {
+      one: "{count} serveur",
+      other: "{count} serveurs",
+    },
+    unavailableCount: {
+      one: "{count} indisponible",
+      other: "{count} indisponibles",
+    },
+    unreachableCount: {
+      one: "{count} injoignable",
+      other: "{count} injoignables",
+    },
+    blurbFolders: "Analyser les dossiers de cet ordinateur pour trouver de la musique.",
+    blurbWebdav: "Diffuser en continu depuis des partages WebDAV comme Nextcloud.",
+    blurbSubsonic: "Se connecter à Navidrome et aux autres serveurs OpenSubsonic.",
   },
 };
