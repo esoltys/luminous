@@ -227,9 +227,6 @@
               <span class="text-xs font-semibold text-brand-text-primary">
                 {i18n.t("lastfm.syncLovedBtn")}
               </span>
-              <p class="text-[11px] text-brand-text-secondary">
-                {i18n.t("lastfm.lovedTracksHint")}
-              </p>
               {#if scrobblerStore.syncRatingsResult}
                 {@const r = scrobblerStore.syncRatingsResult}
                 <p class="text-[11px] text-brand-text-primary font-medium">

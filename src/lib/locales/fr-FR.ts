@@ -2831,7 +2831,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     flushFailed: "Échec de l'envoi",
     syncRatingsError: "Échec de la synchronisation des cotes",
     connectFailed: "Échec de la connexion à ListenBrainz",
-    integrationTitle: "Scrobbler ListenBrainz",
     integrationDesc:
       "est un carnet d'écoute musical à code source ouvert et sans but lucratif qui garde une trace de chaque morceau écouté sur différentes applications (« scrobbling ») et vous permet d'explorer vos habitudes d'écoute sans vendre vos données personnelles.",
     enableLabel: "Activer le scrobbling ListenBrainz",
@@ -2872,7 +2871,6 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Les notes en étoiles n’ont pas été récupérées : ajoutez votre profil CritiqueBrainz ci-dessus.",
   },
   lastfm: {
-    integrationTitle: "Scrobbler Last.fm",
     integrationDesc:
       "est un service de découverte musicale qui enregistre vos écoutes pour fournir des statistiques personnalisées, des classements hebdomadaires et des recommandations d'artistes.",
     connectLabel: "Connecter Last.fm",

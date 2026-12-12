@@ -2737,7 +2737,6 @@ export const en = {
     flushFailed: "Flush failed",
     syncRatingsError: "Failed to sync ratings",
     connectFailed: "Failed to connect ListenBrainz",
-    integrationTitle: "ListenBrainz scrobbler",
     integrationDesc:
       'is an open-source, non-profit music diary that keeps track of every song you listen to across different apps ("scrobbling") and lets you explore your listening habits without selling your personal data.',
     enableLabel: "Enable ListenBrainz scrobbling",
@@ -2777,7 +2776,6 @@ export const en = {
       "Star ratings were not pulled: add your CritiqueBrainz profile above.",
   },
   lastfm: {
-    integrationTitle: "Last.fm scrobbler",
     integrationDesc:
       "is a music discovery service that tracks what you play to deliver personalized listening stats, weekly charts, and artist recommendations.",
     connectLabel: "Connect Last.fm",

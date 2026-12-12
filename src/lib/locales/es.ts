@@ -2809,7 +2809,6 @@ export const es = {
     flushFailed: "Error al enviar",
     syncRatingsError: "No se pudieron sincronizar las valoraciones",
     connectFailed: "No se pudo conectar con ListenBrainz",
-    integrationTitle: "Scrobbler de ListenBrainz",
     integrationDesc:
       "es un diario musical de código abierto y sin fines de lucro que registra cada canción que escuchas en distintas aplicaciones («scrobbling») y te permite explorar tus hábitos de escucha sin vender tus datos personales.",
     enableLabel: "Activar el scrobbling de ListenBrainz",
@@ -2850,7 +2849,6 @@ export const es = {
       "No se obtuvieron las valoraciones con estrellas: agrega arriba tu perfil de CritiqueBrainz.",
   },
   lastfm: {
-    integrationTitle: "Scrobbler de Last.fm",
     integrationDesc:
       "es un servicio de descubrimiento musical que registra lo que escuchas para ofrecer estadísticas personalizadas, listas semanales y recomendaciones de artistas.",
     connectLabel: "Conectar Last.fm",
