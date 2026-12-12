@@ -167,13 +167,21 @@
   }
 </script>
 
-{#snippet toggleRow(label: string, hint: string, control: Snippet)}
+{#snippet toggleRow(
+  label: string,
+  hint: string,
+  toggle: { checked: boolean; onchange: (v: boolean) => void; disabled?: boolean },
+  before?: Snippet,
+)}
   <div class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
     <div class="flex flex-col gap-0.5 min-w-0">
       <span class="text-sm font-medium text-brand-text-primary">{label}</span>
       <p class="text-xs text-brand-text-secondary text-pretty">{hint}</p>
     </div>
-    {@render control()}
+    <div class="flex items-center gap-3 shrink-0">
+      {#if before}{@render before()}{/if}
+      <Toggle {label} {...toggle} />
+    </div>
   </div>
 {/snippet}
 
@@ -291,94 +299,66 @@
     {/if}
 
     <div class="divide-y divide-brand-border/40 border-t border-brand-border/40 pt-4">
-      {#snippet watchControl()}
-        <Toggle
-          checked={collectionStore.watchFoldersRealtime}
-          onchange={(v) => collectionStore.setWatchFoldersRealtime(v)}
-          label={i18n.t("settings.watchRealtimeLabel")}
-        />
-      {/snippet}
       {@render toggleRow(
         i18n.t("settings.watchRealtimeLabel"),
         i18n.t("settings.watchRealtimeHint"),
-        watchControl,
+        {
+          checked: collectionStore.watchFoldersRealtime,
+          onchange: (v) => collectionStore.setWatchFoldersRealtime(v),
+        },
       )}
-
-      {#snippet startupControl()}
-        <Toggle
-          checked={collectionStore.scanOnStartup}
-          onchange={(v) => collectionStore.setScanOnStartup(v)}
-          label={i18n.t("settings.scanOnStartupLabel")}
-        />
-      {/snippet}
       {@render toggleRow(
         i18n.t("settings.scanOnStartupLabel"),
         i18n.t("settings.scanOnStartupHint"),
-        startupControl,
+        {
+          checked: collectionStore.scanOnStartup,
+          onchange: (v) => collectionStore.setScanOnStartup(v),
+        },
       )}
-
-      {#snippet organizeControl()}
-        <Toggle
-          checked={organizeStore.autoOrganize}
-          onchange={handleToggleAutoOrganize}
-          label={i18n.t("settings.autoOrganizeLabel")}
-        />
-      {/snippet}
       {@render toggleRow(
         i18n.t("settings.autoOrganizeLabel"),
         i18n.t("settings.autoOrganizeHint"),
-        organizeControl,
+        {
+          checked: organizeStore.autoOrganize,
+          onchange: handleToggleAutoOrganize,
+        },
       )}
-
-      {#snippet artworkControl()}
-        <Toggle
-          checked={prefs.saveArtworkToFolders}
-          onchange={handleToggleSaveArtwork}
-          disabled={isSweepingArtwork}
-          label={i18n.t("settings.saveArtworkToFoldersLabel")}
-        />
-      {/snippet}
       {@render toggleRow(
         i18n.t("settings.saveArtworkToFoldersLabel"),
         i18n.t("settings.saveArtworkToFoldersHint"),
-        artworkControl,
+        {
+          checked: prefs.saveArtworkToFolders,
+          onchange: handleToggleSaveArtwork,
+          disabled: isSweepingArtwork,
+        },
       )}
-
-      {#snippet verifyControl()}
-        <Toggle
-          checked={prefs.verifyAudioIntegrityAndProvenance}
-          onchange={(v) => prefs.setVerifyAudioIntegrityAndProvenance(v)}
-          label={i18n.t("settings.verifyAudioBackgroundLabel")}
-        />
-      {/snippet}
       {@render toggleRow(
         i18n.t("settings.verifyAudioBackgroundLabel"),
         i18n.t("settings.verifyAudioBackgroundHint"),
-        verifyControl,
+        {
+          checked: prefs.verifyAudioIntegrityAndProvenance,
+          onchange: (v) => prefs.setVerifyAudioIntegrityAndProvenance(v),
+        },
       )}
-
-      {#snippet suggestControl()}
-        <div class="flex items-center gap-3 shrink-0">
-          <Button
-            onclick={handleResetIgnoredFolders}
-            size="sm"
-            title={i18n.t("settings.suggestFoldersResetTitle")}
-            aria-label={i18n.t("settings.suggestFoldersResetTitle")}
-          >
-            {i18n.t("settings.suggestFoldersReset")}
-          </Button>
-          <Toggle
-            checked={suggestFolders === true}
-            disabled={suggestFolders === null}
-            onchange={handleToggleSuggestFolders}
-            label={i18n.t("settings.suggestFoldersLabel")}
-          />
-        </div>
+      {#snippet resetIgnoredFolders()}
+        <Button
+          onclick={handleResetIgnoredFolders}
+          size="sm"
+          title={i18n.t("settings.suggestFoldersResetTitle")}
+          aria-label={i18n.t("settings.suggestFoldersResetTitle")}
+        >
+          {i18n.t("settings.suggestFoldersReset")}
+        </Button>
       {/snippet}
       {@render toggleRow(
         i18n.t("settings.suggestFoldersLabel"),
         i18n.t("settings.suggestFoldersHint"),
-        suggestControl,
+        {
+          checked: suggestFolders === true,
+          disabled: suggestFolders === null,
+          onchange: handleToggleSuggestFolders,
+        },
+        resetIgnoredFolders,
       )}
     </div>
   </div>
