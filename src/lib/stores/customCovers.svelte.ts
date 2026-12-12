@@ -71,12 +71,6 @@ export class CustomCoversStore {
     return invoke<string | null>("get_custom_cover_art", { target });
   }
 
-  /** The webview URL of any target's custom cover, albums included. */
-  async currentUrl(target: CoverTarget): Promise<string | null> {
-    const filename = await this.currentFilename(target);
-    return filename ? getCoverArtUrl(`luminous-art://${filename}`) : null;
-  }
-
   /** Sets the cover from an image file; reports a failure to the user. Returns whether it worked. */
   async set(target: CoverTarget, filePath: string): Promise<boolean> {
     try {

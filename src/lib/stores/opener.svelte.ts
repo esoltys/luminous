@@ -308,10 +308,6 @@ export class OpenerStore {
         // Only "enter" and "drop" carry the paths; an image drag is cover art, so it never shows
         // the play/queue overlay, and it is judged on its paths once and remembered.
         if (payload.type === "enter") this.imageDragActive = this.isImageDrop(payload.paths);
-        if (payload.type === "leave") {
-          this.imageDragActive = false;
-          highlightCoverDropTarget(null);
-        }
 
         if (payload.type === "drop") {
           this.isDragActive = false;
@@ -322,6 +318,8 @@ export class OpenerStore {
           if (hit) void this.stageCoverDrop(hit.drop, payload.paths[0]);
           else void this.handleFilesDropped(payload.paths);
         } else if (payload.type === "leave") {
+          this.imageDragActive = false;
+          highlightCoverDropTarget(null);
           this.isDragActive = false;
           this.stopShiftPolling();
         } else if (this.imageDragActive) {

@@ -60,6 +60,14 @@ impl CoverTarget {
             CoverTarget::RadioStation { uuid } => Some(("radio_station", uuid.clone())),
         }
     }
+
+    /// The album key of an `Album` target; only called on the `table_row() == None` branch.
+    fn album_key(&self) -> &str {
+        match self {
+            CoverTarget::Album { album_key } => album_key,
+            _ => unreachable!("only album targets are stored on songs"),
+        }
+    }
 }
 
 /// One `custom_covers` row, for the frontend's lookup of artist, playlist and
@@ -73,24 +81,23 @@ pub struct CustomCover {
 
 /// The filename of `target`'s custom cover, if it has one.
 pub fn current(conn: &Connection, target: &CoverTarget) -> Result<Option<String>> {
-    if let CoverTarget::Album { album_key } = target {
-        return Ok(conn
+    Ok(match target.table_row() {
+        None => conn
             .query_row(
                 "SELECT art_manual FROM songs
                  WHERE album_key = ?1 AND art_manual LIKE 'custom-%' LIMIT 1",
-                params![album_key],
+                params![target.album_key()],
                 |row| row.get(0),
             )
-            .optional()?);
-    }
-    let (kind, key) = target.table_row().expect("non-album target has a row");
-    Ok(conn
-        .query_row(
-            "SELECT filename FROM custom_covers WHERE kind = ?1 AND key = ?2",
-            params![kind, key],
-            |row| row.get(0),
-        )
-        .optional()?)
+            .optional()?,
+        Some((kind, key)) => conn
+            .query_row(
+                "SELECT filename FROM custom_covers WHERE kind = ?1 AND key = ?2",
+                params![kind, key],
+                |row| row.get(0),
+            )
+            .optional()?,
+    })
 }
 
 /// Every artist, playlist and radio station custom cover.
@@ -125,28 +132,17 @@ pub fn set(
             bail!("album not found in the library");
         }
     }
-    if let CoverTarget::Album { album_key } = target {
-        let exists: bool = conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM songs WHERE album_key = ?1)",
-            params![album_key],
-            |row| row.get(0),
-        )?;
-        if !exists {
-            bail!("album not found in the library");
-        }
-    }
     let filename = store_image(covers_dir, source)?;
     let previous = current(conn, target)?;
 
-    match target {
-        CoverTarget::Album { album_key } => {
+    match target.table_row() {
+        None => {
             conn.execute(
                 "UPDATE songs SET art_manual = ?1 WHERE album_key = ?2",
-                params![filename, album_key],
+                params![filename, target.album_key()],
             )?;
         }
-        _ => {
-            let (kind, key) = target.table_row().expect("non-album target has a row");
+        Some((kind, key)) => {
             conn.execute(
                 "INSERT INTO custom_covers (kind, key, filename, updated_at)
                  VALUES (?1, ?2, ?3, strftime('%s', 'now'))
@@ -169,16 +165,15 @@ pub fn clear(conn: &Connection, covers_dir: &Path, target: &CoverTarget) -> Resu
     let Some(previous) = current(conn, target)? else {
         return Ok(());
     };
-    match target {
-        CoverTarget::Album { album_key } => {
+    match target.table_row() {
+        None => {
             conn.execute(
                 "UPDATE songs SET art_manual = NULL
                  WHERE album_key = ?1 AND art_manual LIKE 'custom-%'",
-                params![album_key],
+                params![target.album_key()],
             )?;
         }
-        _ => {
-            let (kind, key) = target.table_row().expect("non-album target has a row");
+        Some((kind, key)) => {
             conn.execute(
                 "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
                 params![kind, key],
