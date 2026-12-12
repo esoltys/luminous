@@ -10,6 +10,8 @@
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import CoverStack from "./CoverStack.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
@@ -156,6 +158,13 @@
   // than a set of songs whose covers say anything about the playlist.
   let topCovers = $derived(kind === "missing_metadata" ? [] : songsToCoverStack(songs));
 
+  let coverTarget = $derived(
+    hasBackingRow(kind) && playlistId !== undefined
+      ? playlistCoverTarget(playlistId, displayLabel)
+      : undefined,
+  );
+  let customCoverUrl = $derived(coverTarget ? customCoversStore.urlFor(coverTarget.target) : null);
+
   let updatedLabel = $derived.by(() => {
     if (!hasBackingRow(kind) || updated === undefined) return null;
     return formatRelativeDate(updated);
@@ -163,7 +172,14 @@
 </script>
 
 {#snippet cover()}
-  {#if topCovers.length > 0}
+  {#if customCoverUrl}
+    <img
+      src={customCoverUrl}
+      alt=""
+      loading="lazy"
+      class="w-full h-full object-cover rounded-[inherit]"
+    />
+  {:else if topCovers.length > 0}
     {@const t = getPlaylistCardTheme(kind)}
     <PlaylistCoverFrame gradientClass={t.gradientClass}>
       <CoverStack covers={topCovers} hoverEffect sizeClass="w-[82%] h-[82%]" />
@@ -180,6 +196,7 @@
   {widthClass}
   {onclick}
   {oncontextmenu}
+  {coverTarget}
   title={displayLabel}
   {subtitleLabel}
   updatedLabel={updatedLabel ?? ""}

@@ -199,7 +199,10 @@ verify with the user, not a reason to skip telling them.
 - Use conventional commit messages: `feat:`, `fix:`, `chore:`, `refactor:`, `docs:`, `test:`.
 - Stage all relevant files with `git add -A` before committing unless selective staging is needed.
 - Proactively search and view GitHub issues using the `gh` command tool (e.g., `gh issue list` and `gh issue view <id>`) when asked to "fix a bug" or "work on a feature".
-- As soon as you start working a tracked issue, set its Status to "In Progress" on the Project board (see [docs/ISSUE_PRIORITY.md](docs/ISSUE_PRIORITY.md) for the `gh project item-edit` command) — don't leave it sitting at "Todo" while work is underway. If the issue is a sub-issue of an epic, set the parent epic's Status to "In Progress" on the Project board as well.
+- **Starting a tracked issue — before any code change, do all three:**
+  1. Set the issue's Status to "In Progress" on the Project board (commands in [docs/ISSUE_PRIORITY.md](docs/ISSUE_PRIORITY.md)).
+  2. Check whether it has a parent epic (the issue body or title says "epic", or `gh issue view <N> --json parent`), and if so set the **epic's** Status to "In Progress" too. The epic is a separate board item with its own id, so setting the sub-issue does not move it.
+  3. Read both back with `gh project item-list 3 --owner esoltys --query "<N>" --format json` and confirm each shows "In Progress". Don't report the step done until you have.
 - Once a PR has merged, confirm the corresponding issues are closed and their Status is set to "Done" on the Project board. If a closed issue was the last open sub-issue of an epic, close the epic and set its Status to "Done" on the Project board as well.
 
 ### Creating Issues & Pull Requests

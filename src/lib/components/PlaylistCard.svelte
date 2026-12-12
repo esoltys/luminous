@@ -17,6 +17,8 @@
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import CoverStack from "./CoverStack.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
@@ -74,6 +76,9 @@
   let themeKind = $derived(presentation.kind);
   let subtitleLabel = $derived(presentation.subtitle);
 
+  let coverTarget = $derived(playlistCoverTarget(playlist.id, cardTitle));
+  let customCoverUrl = $derived(customCoversStore.urlFor(coverTarget.target));
+
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
 
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
@@ -82,17 +87,26 @@
 {#snippet cover()}
   <!-- Every playlist sits in its kind's tinted frame (user-made ones use `manual`). The Queue
        always shows its icon rather than cover art. -->
-  <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
-    {#if topAlbums.length > 0 && themeKind !== "queue"}
-      <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]">
-        {#snippet fallback()}
-          <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
-        {/snippet}
-      </CoverStack>
-    {:else}
-      <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
-    {/if}
-  </PlaylistCoverFrame>
+  {#if customCoverUrl}
+    <img
+      src={customCoverUrl}
+      alt=""
+      loading="lazy"
+      class="w-full h-full object-cover rounded-[inherit]"
+    />
+  {:else}
+    <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
+      {#if topAlbums.length > 0 && themeKind !== "queue"}
+        <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]">
+          {#snippet fallback()}
+            <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
+          {/snippet}
+        </CoverStack>
+      {:else}
+        <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
+      {/if}
+    </PlaylistCoverFrame>
+  {/if}
 
   {#if themeKind === "smart"}
     <CardBadge
@@ -142,6 +156,7 @@
   {widthClass}
   {onclick}
   {oncontextmenu}
+  {coverTarget}
   title={cardTitle}
   {subtitleLabel}
   {updatedLabel}

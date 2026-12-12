@@ -2987,6 +2987,20 @@ export const ptBR = {
   celebrations: {
     playlistCreated: "Playlist “{name}” criada",
   },
+  coverArt: {
+    change: "Alterar capa…",
+    reset: "Redefinir capa",
+    pickerTitle: "Escolher capa",
+    imageFilter: "Arquivos de imagem",
+    setTitle: "Definir capa?",
+    replaceTitle: "Substituir capa?",
+    setMessage: "Usar esta imagem como capa de {name}?",
+    replaceMessage: "Substituir a capa personalizada de {name} por esta imagem?",
+    setConfirm: "Usar imagem",
+    replaceConfirm: "Substituir",
+    setFailed: "Não foi possível definir a capa: {error}",
+    resetFailed: "Não foi possível redefinir a capa: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Solte para substituir a fila e reproduzir",
     overlayReplaceHint: "Segure Shift para adicionar ao fim",

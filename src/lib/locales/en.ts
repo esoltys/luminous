@@ -2933,6 +2933,20 @@ export const en = {
   celebrations: {
     playlistCreated: 'Playlist "{name}" created',
   },
+  coverArt: {
+    change: "Change cover art…",
+    reset: "Reset cover art",
+    pickerTitle: "Choose cover art",
+    imageFilter: "Image files",
+    setTitle: "Set cover art?",
+    replaceTitle: "Replace cover art?",
+    setMessage: "Use this image as the cover art for {name}?",
+    replaceMessage: "Replace the custom cover art for {name} with this image?",
+    setConfirm: "Use image",
+    replaceConfirm: "Replace",
+    setFailed: "Couldn't set the cover art: {error}",
+    resetFailed: "Couldn't reset the cover art: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Drop to replace queue & play",
     overlayReplaceHint: "Hold Shift to append instead",

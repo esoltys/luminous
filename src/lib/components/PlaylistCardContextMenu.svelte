@@ -19,6 +19,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import ShareModal from "./ShareModal.svelte";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
 
@@ -124,6 +125,8 @@
         />
       {/if}
     {/if}
+    <ContextMenuDivider />
+    <CoverArtMenuItems target={{ kind: "playlist", id: playlist.id }} {onClose} />
   </ContextMenu>
 {/if}
 

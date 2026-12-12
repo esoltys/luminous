@@ -1,5 +1,6 @@
 import { getCoverArtUrl, isLiveSong, resolveArtUrl, type SongSource } from "../types";
 import { prefs } from "../stores/prefs.svelte";
+import { customCoversStore } from "../stores/customCovers.svelte";
 import { albumKey } from "./albumKey";
 
 /** A locally-discovered image always wins; a fetched one (cache filename,
@@ -18,7 +19,8 @@ function resolveLocalOrFetched(
 }
 
 /**
- * Resolves the display URL for an artist's portrait: a locally-discovered
+ * Resolves the display URL for an artist's portrait: art the user chose
+ * for `artistName` (#2748) always wins, then a locally-discovered
  * one (artist.jpg/portrait next to the artist's music, from
  * `get_extended_artwork_for_artist`) always wins; a network-fetched one
  * (#1127, "Retrieve Artist Image") only ever fills in when no local
@@ -29,8 +31,12 @@ function resolveLocalOrFetched(
 export function resolveArtistPortraitUrl(
   localPortraitUri: string | null | undefined,
   fetchedImageFilename: string | null | undefined,
+  artistName?: string | null,
 ): string | null {
-  return resolveLocalOrFetched(localPortraitUri, fetchedImageFilename, prefs.fanartFetchPhoto);
+  const custom = artistName ? customCoversStore.urlFor({ kind: "artist", key: artistName }) : null;
+  return (
+    custom ?? resolveLocalOrFetched(localPortraitUri, fetchedImageFilename, prefs.fanartFetchPhoto)
+  );
 }
 
 /** The artist header's band logo: a local logo file, else a fanart.tv one (#1276). */

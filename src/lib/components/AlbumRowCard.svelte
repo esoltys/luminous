@@ -8,6 +8,7 @@
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import CoverArt from "./CoverArt.svelte";
+  import { albumCoverTarget } from "../utils/coverTargets";
   import RowCard from "./RowCard.svelte";
   import SongRating from "./SongRating.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -99,6 +100,7 @@
   onclick={handleClick}
   ondblclick={handleDblClick}
   oncontextmenu={customContextMenu}
+  coverTarget={albumCoverTarget(album)}
   {progressPercent}
   {prefix}
   {suffix}

@@ -22,6 +22,8 @@
   import { coverRequestUrl } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
+  import { coverDropTarget } from "../utils/coverDropTarget";
+  import { albumCoverTarget } from "../utils/coverTargets";
   import SongRating from "./SongRating.svelte";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
   import BoxSetDiscIcons from "./BoxSetDiscIcons.svelte";
@@ -40,6 +42,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import ViewInFilesItem from "./ViewInFilesItem.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import {
@@ -540,6 +543,10 @@
   }
 
   let overflowMenuPos = $state<{ x: number; y: number } | null>(null);
+  // The header cover's drop target, which the overflow menu's cover art actions share.
+  let coverTarget = $derived(
+    albumCoverTarget({ album: albumName, album_key: albumItem?.album_key ?? albumKey }),
+  );
 
   function toggleOverflowMenu(e: MouseEvent) {
     if (overflowMenuPos) {
@@ -764,7 +771,7 @@
       </div>
 
       {#if !windowLayoutStore.isDetailHeaderCollapsed}
-        <div class="relative w-40 h-40 hidden @xl:block shrink-0">
+        <div class="relative w-40 h-40 hidden @xl:block shrink-0" use:coverDropTarget={coverTarget}>
           <div class="absolute inset-0 overflow-hidden border border-brand-border/60 shadow-2xl">
             <CoverStack
               covers={[
@@ -1014,6 +1021,15 @@
         overflowMenuPos = null;
       }}
     />
+    {#if coverTarget}
+      <ContextMenuDivider />
+      <CoverArtMenuItems
+        target={coverTarget.target}
+        onClose={() => {
+          overflowMenuPos = null;
+        }}
+      />
+    {/if}
   </ContextMenu>
 {/if}
 

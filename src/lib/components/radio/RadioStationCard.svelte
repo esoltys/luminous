@@ -11,6 +11,8 @@
   } from "phosphor-svelte";
   import RadioStationContextMenu from "./RadioStationContextMenu.svelte";
   import CardShell from "../CardShell.svelte";
+  import { customCoversStore } from "../../stores/customCovers.svelte";
+  import { radioStationCoverTarget } from "../../utils/coverTargets";
   import { i18n } from "../../stores/i18n.svelte";
   import { resolveArtUrl, type RadioDirectoryStation } from "../../types";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../../utils/cardAppearance";
@@ -31,7 +33,11 @@
 
   let artFailed = $state(false);
   let menu = $state<{ x: number; y: number } | null>(null);
-  const artworkUrl = $derived(resolveArtUrl(station.favicon));
+  const customArtUrl = $derived(
+    customCoversStore.urlFor({ kind: "radio_station", uuid: station.stationuuid }),
+  );
+  // A cover the user chose beats the station's favicon (#2748).
+  const artworkUrl = $derived(customArtUrl ?? resolveArtUrl(station.favicon));
   const formatLabel = $derived(
     [station.codec?.trim(), station.bitrate > 0 ? `${station.bitrate} kbps` : ""]
       .filter(Boolean)
@@ -65,6 +71,7 @@
   title={offlineTooltip}
   disabled={!station.playable}
   onclick={() => onPlay(station)}
+  coverTarget={radioStationCoverTarget(station.stationuuid, station.name)}
   oncontextmenu={(e) => {
     // Stop here so a wrapper that has its own menu (Home's pinned row) doesn't open a second one.
     e.preventDefault();

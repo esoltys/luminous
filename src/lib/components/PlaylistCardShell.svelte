@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import CardShell from "./CardShell.svelte";
+  import type { LabelledCoverTarget } from "../types/coverTarget";
   import { i18n } from "../stores/i18n.svelte";
   import { PLAIN_TILE_COVER, useCardAppearance } from "../utils/cardAppearance";
 
@@ -8,6 +9,7 @@
     widthClass = "w-full",
     onclick,
     oncontextmenu,
+    coverTarget,
     title,
     subtitleLabel = null,
     updatedLabel,
@@ -19,6 +21,8 @@
     widthClass?: string;
     onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
+    /** Makes the card accept a dropped image as its cover art (#2748). */
+    coverTarget?: LabelledCoverTarget;
     title: string;
     subtitleLabel?: string | null;
     updatedLabel: string;
@@ -41,6 +45,7 @@
   label={[title, subtitleLabel].filter(Boolean).join(", ")}
   {onclick}
   {oncontextmenu}
+  {coverTarget}
   class="{widthClass} h-full flex flex-col text-start {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"

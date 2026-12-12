@@ -18,6 +18,8 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
+  import { coverDropTarget } from "../utils/coverDropTarget";
+  import type { LabelledCoverTarget } from "../types/coverTarget";
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onclick"> {
     /** Accessible name of the primary action, e.g. "Abbey Road, The Beatles". */
@@ -27,6 +29,8 @@
     oncontextmenu?: (e: MouseEvent) => void;
     /** Keeps the card visible but takes it out of the tab order and ignores activation. */
     disabled?: boolean;
+    /** Makes the card accept a dropped image as its cover art (#2748). */
+    coverTarget?: LabelledCoverTarget;
     children: Snippet;
   }
 
@@ -36,6 +40,7 @@
     ondblclick,
     oncontextmenu,
     disabled = false,
+    coverTarget,
     class: className = "",
     children,
     ...rest
@@ -58,7 +63,7 @@
   }
 </script>
 
-<div use:cardEvents class="group relative {className}" {...rest}>
+<div use:cardEvents use:coverDropTarget={coverTarget} class="group relative {className}" {...rest}>
   <button
     type="button"
     data-card-primary

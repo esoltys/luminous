@@ -20,6 +20,7 @@
   import { immersiveDock } from "../stores/immersiveDock.svelte";
   import { playerStore } from "../stores/player.svelte";
   import StationListImportDialog from "./radio/StationListImportDialog.svelte";
+  import CoverDropConfirmModal from "./CoverDropConfirmModal.svelte";
   import ImmersiveCover from "./ImmersiveCover.svelte";
   import Miniplayer from "./Miniplayer.svelte";
   import ImmersiveSessionWrap from "./ImmersiveSessionWrap.svelte";
@@ -479,6 +480,7 @@
   {/if}
 
   <StationListImportDialog />
+  <CoverDropConfirmModal />
 
   <Toast />
   <SongDragGhost />

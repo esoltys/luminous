@@ -2056,14 +2056,14 @@ impl CoverManager {
             },
         )?;
 
+        if let Some(manual) = art_manual {
+            return Ok(Some(self.covers_dir.join(manual)));
+        }
+
         if art_unset {
             // No embedded, folder or iTunes cover: fall back to fanart.tv's.
             let (cover, _) = self.fanart_album_art(song_id)?;
             return Ok(cover.map(|f| self.covers_dir.join(f)));
-        }
-
-        if let Some(manual) = art_manual {
-            return Ok(Some(self.covers_dir.join(manual)));
         }
 
         if let Some(auto) = art_automatic {
@@ -2103,14 +2103,14 @@ impl CoverManager {
             )?
         };
 
+        if let Some(ref manual) = art_manual {
+            return Ok(Some(format!("luminous-art://{}", manual)));
+        }
+
         if art_unset {
             // No embedded, folder or iTunes cover: fall back to fanart.tv's.
             let (cover, _) = self.fanart_album_art(song_id)?;
             return Ok(cover.map(|f| format!("luminous-art://{f}")));
-        }
-
-        if let Some(ref manual) = art_manual {
-            return Ok(Some(format!("luminous-art://{}", manual)));
         }
 
         if let Some(ref auto) = art_automatic {
@@ -2261,6 +2261,11 @@ impl CoverManager {
                 result.bytes_reclaimed += meta.len();
             }
         }
+        let conn = self.db.pool.get()?;
+        let (bytes, files) =
+            crate::custom_cover::sweep_orphans(&conn, &self.covers_dir, orphan_grace)?;
+        result.pruned += files as usize;
+        result.bytes_reclaimed += bytes;
         Ok(result)
     }
 

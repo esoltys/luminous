@@ -7,6 +7,17 @@ import { i18n } from "./i18n.svelte";
 import { playerStore } from "./player.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { toastStore } from "./toast.svelte";
+import { customCoversStore, DEFAULT_IMAGE_EXTENSIONS } from "./customCovers.svelte";
+import { coverDropTargetAt, highlightCoverDropTarget } from "../utils/coverDropTarget";
+import type { LabelledCoverTarget } from "../types/coverTarget";
+
+/** An image dropped on a card that the user has yet to confirm as its cover. */
+export interface PendingCoverDrop {
+  drop: LabelledCoverTarget;
+  path: string;
+  /** Whether the target already has custom art, which the drop would replace. */
+  hasCustom: boolean;
+}
 
 /**
  * Owns every "open external paths" workflow: file/folder dialogs, drag-and-drop
@@ -61,6 +72,46 @@ export class OpenerStore {
       );
     }
     return this.extensionsPromise;
+  }
+
+  /** An image dropped on a card, waiting for the user to confirm it is the new cover (#2748).
+   * `CoverDropConfirmModal` shows while this is set; nothing is written until `confirmCoverDrop`. */
+  pendingCoverDrop = $state<PendingCoverDrop | null>(null);
+  private imageExtensions: string[] = DEFAULT_IMAGE_EXTENSIONS;
+  private imageDragActive = false;
+
+  /** Whether every dropped path is an image, so the drop is cover art, not music. */
+  private isImageDrop(paths: string[]): boolean {
+    return (
+      paths.length > 0 &&
+      paths.every((p) => this.imageExtensions.includes(p.split(".").pop()?.toLowerCase() ?? ""))
+    );
+  }
+
+  /** The card under an OS drag position (physical pixels), highlighted as a side effect. */
+  private coverDropAt(position: { x: number; y: number }) {
+    const ratio = window.devicePixelRatio || 1;
+    const hit = coverDropTargetAt(position.x / ratio, position.y / ratio);
+    highlightCoverDropTarget(hit?.element ?? null);
+    return hit;
+  }
+
+  private async stageCoverDrop(drop: LabelledCoverTarget, path: string) {
+    const hasCustom =
+      (await customCoversStore.currentFilename(drop.target).catch(() => null)) !== null;
+    this.pendingCoverDrop = { drop, path, hasCustom };
+  }
+
+  /** Applies the staged cover drop, the user having confirmed it. */
+  async confirmCoverDrop() {
+    const pending = this.pendingCoverDrop;
+    this.pendingCoverDrop = null;
+    if (pending) await customCoversStore.set(pending.drop.target, pending.path);
+  }
+
+  /** Discards the staged cover drop; nothing was written. */
+  cancelCoverDrop() {
+    this.pendingCoverDrop = null;
   }
 
   /** Holds station-list files from an open/drop outcome for the import
@@ -244,18 +295,35 @@ export class OpenerStore {
     let disposed = false;
     let dragDropUnlisten: (() => void) | undefined;
 
+    void customCoversStore.loadImageExtensions().then((images) => {
+      this.imageExtensions = images;
+    });
+
     // Must be getCurrentWebview(), not getCurrentWindow(): the Rust side
     // (manager/webview.rs's emit_to_webview) emits drag-drop events scoped to
     // an EventTarget::Webview, so Window.onDragDropEvent() silently never fires.
     getCurrentWebview()
       .onDragDropEvent((event) => {
-        if (event.payload.type === "drop") {
+        const payload = event.payload;
+        // Only "enter" and "drop" carry the paths; an image drag is cover art, so it never shows
+        // the play/queue overlay, and it is judged on its paths once and remembered.
+        if (payload.type === "enter") this.imageDragActive = this.isImageDrop(payload.paths);
+
+        if (payload.type === "drop") {
           this.isDragActive = false;
           this.stopShiftPolling();
-          void this.handleFilesDropped(event.payload.paths);
-        } else if (event.payload.type === "leave") {
+          this.imageDragActive = false;
+          const hit = this.isImageDrop(payload.paths) ? this.coverDropAt(payload.position) : null;
+          highlightCoverDropTarget(null);
+          if (hit) void this.stageCoverDrop(hit.drop, payload.paths[0]);
+          else void this.handleFilesDropped(payload.paths);
+        } else if (payload.type === "leave") {
+          this.imageDragActive = false;
+          highlightCoverDropTarget(null);
           this.isDragActive = false;
           this.stopShiftPolling();
+        } else if (this.imageDragActive) {
+          this.coverDropAt(payload.position);
         } else if (!this.isDragActive) {
           // An OS file drag never gives the target window keyboard focus while
           // hovering, so DOM keydown/keyup listeners cannot fire; poll physical

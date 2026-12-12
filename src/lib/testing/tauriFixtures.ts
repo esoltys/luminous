@@ -17,6 +17,7 @@
 const EMPTY_LIST_COMMANDS = [
   "get_songs",
   "get_all_artist_profiles",
+  "get_custom_covers",
   "get_all_album_profiles",
   "get_directories",
   "list_webdav_servers",
@@ -83,7 +84,12 @@ const FIXTURES: Record<string, Fixture> = {
   open_and_play: () => ({ played: 1, skipped: 0, station_lists: [] }),
   add_paths_to_queue: () => ({ added: 1, skipped: 0, station_lists: [] }),
   is_shift_key_held: () => false,
-  get_supported_extensions: () => ({ audio: ["mp3", "flac"], playlists: ["m3u", "pls"] }),
+  get_supported_extensions: () => ({
+    audio: ["mp3", "flac"],
+    playlists: ["m3u", "pls"],
+    images: ["jpg", "png"],
+  }),
+  get_custom_cover_art: () => null,
   get_playlists: () => [
     {
       id: 1,

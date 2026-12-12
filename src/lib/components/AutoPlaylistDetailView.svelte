@@ -30,6 +30,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import ShareModal from "./ShareModal.svelte";
   import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
@@ -1138,6 +1139,16 @@
           : picardTargets.length > 0 && picardTargets.every(isRemoteSource)
             ? i18n.t("picard.remoteNotSupportedTooltip")
             : undefined}
+      />
+    {/if}
+
+    {#if hasBackingRow(kind) && playlistId !== undefined}
+      <ContextMenuDivider />
+      <CoverArtMenuItems
+        target={{ kind: "playlist", id: playlistId }}
+        onClose={() => {
+          overflowMenuPos = null;
+        }}
       />
     {/if}
 

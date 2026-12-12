@@ -6,6 +6,7 @@ import { OpenerStore } from "./opener.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { playerStore } from "./player.svelte";
 import { toastStore } from "./toast.svelte";
+import { coverDropTarget } from "../utils/coverDropTarget";
 
 vi.mock("@tauri-apps/api/webview", () => ({
   getCurrentWebview: vi.fn(),
@@ -212,6 +213,119 @@ describe("OpenerStore", () => {
       expect(store.isDragActive).toBe(false);
       expect(store.isShiftHeld).toBe(false);
       showSpy.mockRestore();
+    });
+  });
+
+  describe("cover art drops (#2748)", () => {
+    type Ev =
+      | { payload: { type: "enter"; paths: string[]; position: { x: number; y: number } } }
+      | { payload: { type: "over"; position: { x: number; y: number } } }
+      | { payload: { type: "leave" } }
+      | { payload: { type: "drop"; paths: string[]; position: { x: number; y: number } } };
+    const at = { x: 10, y: 20 };
+    let handler: ((event: Ev) => void) | undefined;
+    let card: HTMLElement;
+    let teardown: { destroy(): void };
+
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    beforeEach(async () => {
+      vi.mocked(getCurrentWebview).mockReturnValue({
+        onDragDropEvent: vi.fn(async (cb: (event: Ev) => void) => {
+          handler = cb;
+          return vi.fn();
+        }),
+      } as never);
+      vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+        if (cmd === "get_supported_extensions") {
+          return { audio: ["mp3"], playlists: ["m3u"], images: ["jpg", "png"] };
+        }
+        if (cmd === "get_custom_cover_art") return null;
+        if (cmd === "get_custom_covers") return [];
+        if (cmd === "is_shift_key_held") return false;
+        if (cmd === "open_and_play") return { played: 0, skipped: 1, station_lists: [] };
+        return null;
+      });
+      card = document.createElement("div");
+      document.body.appendChild(card);
+      teardown = coverDropTarget(card, {
+        target: { kind: "playlist", id: 9 },
+        label: "Road trip",
+      });
+      document.elementFromPoint = vi.fn(() => card);
+      store.attachDragDrop();
+      await flush();
+    });
+
+    afterEach(() => {
+      teardown.destroy();
+      card.remove();
+    });
+
+    it("stages an image dropped on a card and writes nothing until confirmed", async () => {
+      handler!({ payload: { type: "enter", paths: ["/art/cover.PNG"], position: at } });
+      expect(store.isDragActive).toBe(false); // no play/queue overlay for cover art
+      expect(card.classList.contains("ring-brand-accent")).toBe(true);
+
+      handler!({ payload: { type: "drop", paths: ["/art/cover.PNG"], position: at } });
+      await flush();
+
+      expect(card.classList.contains("ring-brand-accent")).toBe(false);
+      expect(store.pendingCoverDrop).toMatchObject({
+        drop: { label: "Road trip", target: { kind: "playlist", id: 9 } },
+        path: "/art/cover.PNG",
+        hasCustom: false,
+      });
+      expect(invoke).not.toHaveBeenCalledWith("set_custom_cover_art", expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith("open_and_play", expect.anything());
+
+      await store.confirmCoverDrop();
+      expect(invoke).toHaveBeenCalledWith("set_custom_cover_art", {
+        target: { kind: "playlist", id: 9 },
+        filePath: "/art/cover.PNG",
+      });
+      expect(store.pendingCoverDrop).toBeNull();
+    });
+
+    it("writes nothing when the drop is cancelled", async () => {
+      handler!({ payload: { type: "drop", paths: ["/art/cover.jpg"], position: at } });
+      await flush();
+      store.cancelCoverDrop();
+      expect(store.pendingCoverDrop).toBeNull();
+      expect(invoke).not.toHaveBeenCalledWith("set_custom_cover_art", expect.anything());
+    });
+
+    it("asks to replace when the target already has custom art", async () => {
+      vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+        cmd === "get_custom_cover_art" ? "custom-abc.jpg" : null,
+      );
+      handler!({ payload: { type: "drop", paths: ["/art/cover.jpg"], position: at } });
+      await flush();
+      expect(store.pendingCoverDrop?.hasCustom).toBe(true);
+    });
+
+    it("sends an image dropped off every card down the normal drop path", async () => {
+      document.elementFromPoint = vi.fn(() => document.body);
+      handler!({ payload: { type: "drop", paths: ["/art/cover.jpg"], position: at } });
+      await flush();
+      expect(store.pendingCoverDrop).toBeNull();
+      expect(invoke).toHaveBeenCalledWith("open_and_play", { paths: ["/art/cover.jpg"] });
+    });
+
+    it("treats a mixed drop as music, even over a card", async () => {
+      handler!({ payload: { type: "enter", paths: ["/a.jpg", "/b.mp3"], position: at } });
+      expect(store.isDragActive).toBe(true);
+      handler!({ payload: { type: "drop", paths: ["/a.jpg", "/b.mp3"], position: at } });
+      await flush();
+      expect(store.pendingCoverDrop).toBeNull();
+      expect(invoke).toHaveBeenCalledWith("open_and_play", { paths: ["/a.jpg", "/b.mp3"] });
+    });
+
+    it("clears the highlight when the drag leaves", () => {
+      handler!({ payload: { type: "enter", paths: ["/art/cover.jpg"], position: at } });
+      expect(card.classList.contains("ring-brand-accent")).toBe(true);
+      handler!({ payload: { type: "leave" } });
+      expect(card.classList.contains("ring-brand-accent")).toBe(false);
     });
   });
 });

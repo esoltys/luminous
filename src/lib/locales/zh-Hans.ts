@@ -2763,6 +2763,20 @@ export const zhHans = {
   celebrations: {
     playlistCreated: "已创建播放列表“{name}”",
   },
+  coverArt: {
+    change: "更改封面…",
+    reset: "重置封面",
+    pickerTitle: "选择封面",
+    imageFilter: "图片文件",
+    setTitle: "设置封面？",
+    replaceTitle: "替换封面？",
+    setMessage: "将此图片用作“{name}”的封面？",
+    replaceMessage: "用此图片替换“{name}”的自定义封面？",
+    setConfirm: "使用图片",
+    replaceConfirm: "替换",
+    setFailed: "无法设置封面：{error}",
+    resetFailed: "无法重置封面：{error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "拖放以替换播放队列并立即播放",
     overlayReplaceHint: "按住 Shift 则改为追加到队列末尾",

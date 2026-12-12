@@ -7,6 +7,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import CardShell from "./CardShell.svelte";
+  import { artistCoverTarget } from "../utils/coverTargets";
   import CoverStack from "./CoverStack.svelte";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
   import {
@@ -61,6 +62,7 @@
     resolveArtistPortraitUrl(
       artistArtwork?.artist_portrait_uri,
       artistProfile?.fetched_image_filename,
+      artist.name,
     ),
   );
 </script>
@@ -69,6 +71,7 @@
   label={artist.name || i18n.t("collection.unknownArtist")}
   onclick={customClick}
   oncontextmenu={customContextMenu}
+  coverTarget={artistCoverTarget(artist.name)}
   class="artist-card h-full flex flex-col items-start text-start select-none {plain
     ? 'focus-visible:outline-none'
     : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"

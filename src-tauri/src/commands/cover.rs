@@ -1,12 +1,105 @@
 use crate::covermanager::{
     local_artwork_uri, scan_extended_artwork, ArtworkCategory, ExtendedArtworkSet,
 };
+use crate::custom_cover::{self, CoverTarget};
 use crate::AppState;
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use std::path::Path;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
+
+/// Makes the image at `file_path` the custom cover of `target` (#2748),
+/// replacing any previous one. The frontend reacts to `cover-art-changed`
+/// rather than assuming the result.
+#[tauri::command]
+pub async fn set_custom_cover_art(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    target: CoverTarget,
+    file_path: String,
+) -> Result<(), String> {
+    let (db, covers_dir) = (
+        state.db.clone(),
+        state.cover_manager.covers_dir().to_path_buf(),
+    );
+    let changed = target.clone();
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get()?;
+        custom_cover::set(&conn, &covers_dir, &target, Path::new(&file_path)).map(drop)
+    })
+    .await
+    .map_err(|e| format!("Cover art task failed: {e}"))?
+    .map_err(|e| format!("{e:#}"))?;
+    notify_cover_changed(&app, &changed);
+    Ok(())
+}
+
+/// Removes `target`'s custom cover so its automatic art shows again; a no-op
+/// when it has none.
+#[tauri::command]
+pub async fn clear_custom_cover_art(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    target: CoverTarget,
+) -> Result<(), String> {
+    let (db, covers_dir) = (
+        state.db.clone(),
+        state.cover_manager.covers_dir().to_path_buf(),
+    );
+    let changed = target.clone();
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get()?;
+        custom_cover::clear(&conn, &covers_dir, &target)
+    })
+    .await
+    .map_err(|e| format!("Cover art task failed: {e}"))?
+    .map_err(|e| format!("{e:#}"))?;
+    notify_cover_changed(&app, &changed);
+    Ok(())
+}
+
+/// Every artist, playlist and radio station custom cover, for the frontend's
+/// lookup. Albums are not listed: their custom art arrives on the album item.
+#[tauri::command]
+pub async fn get_custom_covers(
+    state: State<'_, AppState>,
+) -> Result<Vec<custom_cover::CustomCover>, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get()?;
+        custom_cover::list(&conn)
+    })
+    .await
+    .map_err(|e| format!("Cover art task failed: {e}"))?
+    .map_err(|e| format!("{e:#}"))
+}
+
+/// The filename of `target`'s custom cover, if it has one. Albums need this
+/// (their art travels on the album item, which says nothing about whether it
+/// is custom); the other kinds are already in `get_custom_covers`.
+#[tauri::command]
+pub async fn get_custom_cover_art(
+    state: State<'_, AppState>,
+    target: CoverTarget,
+) -> Result<Option<String>, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get()?;
+        custom_cover::current(&conn, &target)
+    })
+    .await
+    .map_err(|e| format!("Cover art task failed: {e}"))?
+    .map_err(|e| format!("{e:#}"))
+}
+
+/// Album covers live on the songs, so the collection reloads too.
+fn notify_cover_changed(app: &AppHandle, target: &CoverTarget) {
+    let _ = app.emit("cover-art-changed", target);
+    if matches!(target, CoverTarget::Album { .. }) {
+        let _ = app.emit("library-changed", ());
+    }
+}
 
 #[tauri::command]
 pub async fn get_cover_art_uri(

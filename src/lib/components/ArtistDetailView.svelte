@@ -12,6 +12,8 @@
   import { formatDuration, formatHoursMinutes } from "../utils/formatters";
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
+  import { coverDropTarget } from "../utils/coverDropTarget";
+  import { artistCoverTarget } from "../utils/coverTargets";
   import GenreChips from "./GenreChips.svelte";
   import ActionPill from "./ActionPill.svelte";
   import { SparkleIcon as Sparkle } from "phosphor-svelte";
@@ -38,6 +40,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import {
     PlayIcon as Play,
     StackIcon as Layers,
@@ -169,6 +172,7 @@
     resolveArtistPortraitUrl(
       artistArtwork?.artist_portrait_uri,
       artistProfile?.fetched_image_filename,
+      artistName,
     ),
   );
   let mosaicSpareWidth = $state(0);
@@ -822,7 +826,10 @@
              The mosaic's box is wider than its grid, so the logo shifts right by half the empty
              width to centre between the action buttons and the covers. That is only right while
              the logo is directly left of the end-aligned mosaic and both gaps are this row's gap-6. -->
-        <div class="hidden @xl:flex items-center justify-end gap-6 min-w-0 flex-1">
+        <div
+          class="hidden @xl:flex items-center justify-end gap-6 min-w-0 flex-1"
+          use:coverDropTarget={artistCoverTarget(artistName)}
+        >
           {#if bandLogoUrl}
             <img
               src={bandLogoUrl}
@@ -1246,6 +1253,13 @@
         : i18n.t("stats.excludeFromStats")}
       onclick={() => {
         handleToggleStatsExcluded();
+        overflowMenuPos = null;
+      }}
+    />
+    <ContextMenuDivider />
+    <CoverArtMenuItems
+      target={{ kind: "artist", key: artistName }}
+      onClose={() => {
         overflowMenuPos = null;
       }}
     />

@@ -8,6 +8,7 @@
   import { collectionStore } from "../stores/collection.svelte";
   import CoverArt from "./CoverArt.svelte";
   import RowCard from "./RowCard.svelte";
+  import { artistCoverTarget } from "../utils/coverTargets";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
 
   interface Props {
@@ -59,6 +60,7 @@
     resolveArtistPortraitUrl(
       artistArtwork?.artist_portrait_uri,
       artistProfile?.fetched_image_filename,
+      artist.name,
     ),
   );
 </script>
@@ -67,6 +69,7 @@
   label={artist.name || i18n.t("collection.unknownArtist")}
   onclick={customClick}
   oncontextmenu={customContextMenu}
+  coverTarget={artistCoverTarget(artist.name)}
   {progressPercent}
   {prefix}
   {suffix}
