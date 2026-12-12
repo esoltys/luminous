@@ -96,9 +96,7 @@
             </Button>
           </div>
         </div>
-      {/if}
-
-      {#if !scrobblerStore.lastfmPendingToken}
+      {:else}
         <div class="flex justify-end">
           <Button
             onclick={() => scrobblerStore.startLastfmAuth()}
