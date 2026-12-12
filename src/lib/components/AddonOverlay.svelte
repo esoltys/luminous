@@ -48,30 +48,39 @@
     });
   }
 
-  $effect(() => {
-    // Reading every field here subscribes the effect to each of them.
-    const song = playerStore.currentSong;
+  let palette = $derived.by(() => {
     const colors = themeStore.resolvedColors;
+    return {
+      bgMain: colors["bg-main"],
+      bgSidebar: colors["bg-sidebar"],
+      bgPlayerbar: colors["bg-playerbar"],
+      accent: colors["color-accent"],
+      accentHover: colors["color-accent-hover"],
+      textPrimary: colors["color-text-primary"],
+      textSecondary: colors["color-text-secondary"],
+      border: colors["color-border"],
+      isDark: !isLightColor(colors["bg-main"]),
+    };
+  });
+
+  let track = $derived.by(() => {
+    const song = playerStore.currentSong;
+    return song
+      ? { title: song.title ?? "", artist: song.artist ?? "", album: song.album ?? "" }
+      : null;
+  });
+
+  $effect(() => {
+    // Reading every field here subscribes the effect to each of them, while
+    // palette/track stay memoized across 250ms position ticks (#2819).
     const message: OverlayMessage = {
       luminousAddon: 1,
       kind: "state",
       isPlaying: playerStore.state === "playing",
       positionMs: Math.round(playerStore.positionNanosec / 1_000_000),
-      track: song
-        ? { title: song.title ?? "", artist: song.artist ?? "", album: song.album ?? "" }
-        : null,
-      accent: colors["color-accent"],
-      palette: {
-        bgMain: colors["bg-main"],
-        bgSidebar: colors["bg-sidebar"],
-        bgPlayerbar: colors["bg-playerbar"],
-        accent: colors["color-accent"],
-        accentHover: colors["color-accent-hover"],
-        textPrimary: colors["color-text-primary"],
-        textSecondary: colors["color-text-secondary"],
-        border: colors["color-border"],
-        isDark: !isLightColor(colors["bg-main"]),
-      },
+      track,
+      accent: palette.accent,
+      palette,
       reducedMotion: prefersReducedMotion(),
     };
     if (loaded) post(message);
@@ -162,3 +171,13 @@
     ></iframe>
   {/key}
 {/if}
+
+<style>
+  /* Isolate the cross-origin overlay iframe into its own compositor layer so
+     continuous canvas animations don't stall WebView2 wheel hit-testing or
+     invalidate underlying scroll regions (#2819). */
+  iframe {
+    contain: strict;
+    will-change: transform;
+  }
+</style>

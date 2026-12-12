@@ -385,7 +385,9 @@
     duration: windowLayoutStore.isPlaybarOnlyMode ? 0 : 300,
     easing: cubicOut,
   }}
-  class={windowLayoutStore.isPlaybarOnlyMode ? "w-full h-full" : "relative max-w-[1200px] mx-auto"}
+  class={windowLayoutStore.isPlaybarOnlyMode
+    ? "relative w-full h-full"
+    : "relative max-w-[1200px] mx-auto"}
 >
   {#if !windowLayoutStore.isPlaybarOnlyMode}
     <!-- Scoped layered-ellipse SVG glow under the dock: filter-free and static
@@ -404,6 +406,11 @@
       {/key}
     </div>
   {/if}
+  <!-- Mounted outside footer.glass-surface so animated overlays never sit inside
+       a backdrop-filter subtree (#2819). -->
+  {#if themeStore.activeAddon?.overlayEntry}
+    <AddonOverlay addon={themeStore.activeAddon} slot="playbar" />
+  {/if}
   <footer
     style:--dock-rim-glow={dockRimGlow}
     class="relative z-10 bg-brand-playerbar flex items-center justify-between gap-3 px-5 md:px-8 text-brand-text-secondary select-none {themeStore.isGlassTheme
@@ -412,9 +419,6 @@
       ? 'playbar-only-mode w-full h-full rounded-none border-none shadow-none'
       : 'h-20 max-w-[1200px] mx-auto border border-brand-border rounded-full'}"
   >
-    {#if themeStore.activeAddon?.overlayEntry}
-      <AddonOverlay addon={themeStore.activeAddon} slot="playbar" />
-    {/if}
     <AreaPatternLayer area="playbar" rounded={!windowLayoutStore.isPlaybarOnlyMode} />
     <div
       data-walkthrough-target="player-bar-cover"
