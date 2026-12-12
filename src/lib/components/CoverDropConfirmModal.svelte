@@ -39,7 +39,7 @@
           data-testid="cover-drop-preview"
         />
       {/if}
-      <p class="text-sm text-brand-text-secondary text-pretty text-center">
+      <p class="text-sm text-brand-text-secondary text-balance text-center">
         {pending.hasCustom
           ? i18n.t(
               "coverArt.replaceMessage",
