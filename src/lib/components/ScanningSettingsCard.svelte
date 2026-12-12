@@ -164,17 +164,6 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <Button
-            onclick={() => collectionStore.startScan(true)}
-            disabled={collectionStore.isScanning}
-            variant="secondary"
-            size="sm"
-            class="relative z-10"
-            title={i18n.t("settings.forceFullScanHint")}
-          >
-            <RotateCcw class="w-4 h-4 text-brand-accent-text" />
-            {i18n.t("settings.forceFullScanBtn")}
-          </Button>
-          <Button
             onclick={() => collectionStore.startScan(false)}
             disabled={collectionStore.isScanning}
             variant="primary"
@@ -185,14 +174,27 @@
             <RefreshCw class="w-4 h-4" />
             {i18n.t("settings.incrementalRescanBtn")}
           </Button>
+          <Button
+            onclick={() => collectionStore.startScan(true)}
+            disabled={collectionStore.isScanning}
+            variant="secondary"
+            size="sm"
+            class="relative z-10"
+            title={i18n.t("settings.forceFullScanHint")}
+          >
+            <RotateCcw class="w-4 h-4 text-brand-accent-text" />
+            {i18n.t("settings.forceFullScanBtn")}
+          </Button>
         </div>
-        <span
-          class="flex items-center gap-1 text-xs font-medium text-brand-text-secondary"
-          aria-hidden="true"
+        <Button
+          onclick={() => (showSettings = true)}
+          variant="secondary"
+          size="sm"
+          class="relative z-10"
         >
           {i18n.t("sidebar.settings")}…
           <CaretRight class="w-4 h-4 rtl:rotate-180" />
-        </span>
+        </Button>
       </div>
     </div>
 
