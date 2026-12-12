@@ -1,6 +1,11 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { LYRIC_LINE_BUTTON, LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
+  import {
+    LYRIC_LINE_BUTTON,
+    LYRIC_LINE_IDLE,
+    LYRIC_WORD_SUNG,
+    LYRIC_WORD_UNSUNG,
+  } from "../utils/lyricsStyle";
   import InstrumentalBreakDots from "./InstrumentalBreakDots.svelte";
   import { centerInScroller } from "../utils/scrollCenter";
   import { playerStore } from "../stores/player.svelte";
@@ -595,7 +600,7 @@
                       {@const isWordSung = currentMs >= word.timeMs}
                       <span
                         class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
-                          ? 'text-brand-text-primary opacity-100 filter drop-shadow-[0_0_6px_var(--color-brand-accent)]'
+                          ? LYRIC_WORD_SUNG
                           : LYRIC_WORD_UNSUNG}"
                       >
                         {word.text}

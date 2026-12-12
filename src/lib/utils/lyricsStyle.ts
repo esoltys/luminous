@@ -11,6 +11,10 @@
 /** A line that is not the one currently being sung. */
 export const LYRIC_LINE_IDLE = "text-brand-text-secondary/35 hover:text-brand-text-secondary/60";
 
+/** A word of the current line that has already been sung (or a lit break dot). */
+export const LYRIC_WORD_SUNG =
+  "text-brand-text-primary opacity-100 filter drop-shadow-[0_0_6px_var(--color-brand-accent)]";
+
 /** A word of the current line that has not been sung yet. */
 export const LYRIC_WORD_UNSUNG = "text-brand-text-primary/40 opacity-40";
 

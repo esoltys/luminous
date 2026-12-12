@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { LYRIC_WORD_UNSUNG, litBreakDots } from "../utils/lyricsStyle";
+  import { LYRIC_WORD_SUNG, LYRIC_WORD_UNSUNG, litBreakDots } from "../utils/lyricsStyle";
 
   interface Props {
     currentMs: number;
@@ -12,18 +12,18 @@
   let litCount = $derived(litBreakDots(currentMs, startMs, nextStartMs));
 </script>
 
-{#each [0, 1, 2] as dotIdx (dotIdx)}
-  {@const isLit = dotIdx < litCount}
-  <span
-    data-break-dot={dotIdx}
-    data-lit={isLit ? "true" : "false"}
-    class="break-dot inline-block motion-reduce:transition-none {isLit
-      ? 'text-brand-text-primary opacity-100 filter drop-shadow-[0_0_6px_var(--color-brand-accent)]'
-      : LYRIC_WORD_UNSUNG}"
-  >
-    •
-  </span>
-{/each}
+<span class="inline-flex">
+  {#each [0, 1, 2] as dotIdx (dotIdx)}
+    {@const isLit = dotIdx < litCount}
+    <span
+      data-break-dot={dotIdx}
+      data-lit={isLit ? "true" : "false"}
+      class="break-dot motion-reduce:transition-none {isLit ? LYRIC_WORD_SUNG : LYRIC_WORD_UNSUNG}"
+    >
+      •
+    </span>
+  {/each}
+</span>
 
 <style>
   .break-dot {

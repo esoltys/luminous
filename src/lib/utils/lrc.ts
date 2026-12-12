@@ -1,3 +1,5 @@
+// Matches SUBTITLE_GAP_MS in src-tauri/src/lyrics.rs so word-synced breaks and
+// converted subtitle gaps share the same 4-second threshold.
 const MIN_INSTRUMENTAL_GAP_MS = 4000;
 
 interface LyricWord {
@@ -194,28 +196,22 @@ export function parseLrc(lyricsText: string, userOffsetMs: number = 0): ParsedLr
       const delta = lineRawMs - lineMatches[0].timeMs;
       const adjustedEndMs = baseEndMs !== undefined ? Math.max(0, baseEndMs + delta) : undefined;
 
-      if (baseWords && baseWords.length > 0) {
-        const adjustedWords =
-          delta === 0
+      const adjustedWords =
+        baseWords && baseWords.length > 0
+          ? delta === 0
             ? baseWords
             : baseWords.map((w) => ({
                 timeMs: Math.max(0, w.timeMs + delta),
                 text: w.text,
-              }));
+              }))
+          : undefined;
 
-        parsedLines.push({
-          timeMs: lineEffectiveMs,
-          text: cleanLineText,
-          words: adjustedWords,
-          ...(adjustedEndMs !== undefined ? { endMs: adjustedEndMs } : {}),
-        });
-      } else {
-        parsedLines.push({
-          timeMs: lineEffectiveMs,
-          text: cleanLineText,
-          ...(adjustedEndMs !== undefined ? { endMs: adjustedEndMs } : {}),
-        });
-      }
+      parsedLines.push({
+        timeMs: lineEffectiveMs,
+        text: cleanLineText,
+        ...(adjustedWords ? { words: adjustedWords } : {}),
+        ...(adjustedEndMs !== undefined ? { endMs: adjustedEndMs } : {}),
+      });
     }
   }
 
