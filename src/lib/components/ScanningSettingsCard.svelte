@@ -1,85 +1,30 @@
 <!--
   @component
-  Settings → Sources → Scanning: library stats, rescan buttons, live scan progress and the six
-  scan-related toggles, in one card under a section header. Owns the state behind them (the
-  folder-suggestions flag, the artwork sweep) and the confirm dialogs for auto-organize and
-  save-artwork, so the page that hosts it holds none of it.
+  Settings → Sources → Scanning: a wide at-a-glance card under a section header. It shows library
+  stats, the last-scan line, the rescan buttons and the live scan progress. Clicking the card, or
+  its Settings button, opens `ScanningSettingsModal` with the six scan-related toggles; the
+  rescan buttons and the disk-size tooltip keep their own actions.
 -->
 <script lang="ts">
+  import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { tasksStore } from "../stores/tasks.svelte";
-  import { prefs } from "../stores/prefs.svelte";
-  import { organizeStore } from "../stores/organizer.svelte";
-  import { toastStore } from "../stores/toast.svelte";
+  import { onMount } from "svelte";
   import { formatFileSize, formatNumber } from "../utils/formatters";
-  import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
-  import { onMount, type Snippet } from "svelte";
-  import Toggle from "./Toggle.svelte";
-  import HelpTip from "./HelpTip.svelte";
-  import Button from "./Button.svelte";
-  import ConfirmDialog from "./ConfirmDialog.svelte";
   import {
     ArrowsClockwiseIcon as RefreshCw,
     ArrowCounterClockwiseIcon as RotateCcw,
     ClockIcon as Clock,
   } from "phosphor-svelte";
+  import HelpTip from "./HelpTip.svelte";
+  import Button from "./Button.svelte";
+  import CardShell from "./CardShell.svelte";
+  import ScanningSettingsModal from "./ScanningSettingsModal.svelte";
 
-  let showSidecarConfirmModal = $state(false);
-  let isSweepingArtwork = $state(false);
-  let showAutoOrganizeConfirmModal = $state(false);
+  let showSettings = $state(false);
 
-  function handleToggleAutoOrganize(v: boolean) {
-    if (v) {
-      showAutoOrganizeConfirmModal = true;
-    } else {
-      organizeStore.setAutoOrganize(false);
-    }
-  }
-
-  function handleToggleSaveArtwork(v: boolean) {
-    if (v) {
-      showSidecarConfirmModal = true;
-    } else {
-      prefs.setSaveArtworkToFolders(false);
-    }
-  }
-
-  async function handleConfirmSaveArtwork() {
-    showSidecarConfirmModal = false;
-    await prefs.setSaveArtworkToFolders(true);
-    isSweepingArtwork = true;
-    const taskId = "artwork-sweep";
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("tasks.exportingArtwork", {}, "Exporting artwork…"),
-    });
-    try {
-      const res = await invoke<{
-        album_covers_exported: number;
-        artist_portraits_exported: number;
-        band_logos_exported: number;
-        banners_exported: number;
-      }>("sweep_artwork_to_folders");
-      const total =
-        (res?.album_covers_exported ?? 0) +
-        (res?.artist_portraits_exported ?? 0) +
-        (res?.band_logos_exported ?? 0) +
-        (res?.banners_exported ?? 0);
-      if (total > 0) {
-        tasksStore.completeTask(taskId, i18n.plural("settings.artworkSweepSuccess", total));
-      } else {
-        tasksStore.completeTask(taskId, i18n.t("settings.artworkSweepNone"));
-      }
-    } catch (e: any) {
-      console.error("Failed to sweep artwork:", e);
-      const errMsg = String(e?.message || e);
-      tasksStore.failTask(taskId, errMsg);
-    } finally {
-      isSweepingArtwork = false;
-    }
-  }
+  // Load the folder-suggestions flag now, so the modal's toggle is settled when it opens.
+  onMount(() => folderSuggestionsStore.start());
 
   const formatDiskSize = (bytes: number) =>
     bytes >= 1073741824
@@ -112,40 +57,6 @@
     ].join("\n"),
   );
 
-  // The backend owns this flag; the row mirrors it and refetches on the event
-  // rather than assuming the write landed (the Home card's "Hide suggestions"
-  // link changes it too).
-  // `null` until the first read lands, so the toggle never flashes a wrong state.
-  let suggestFolders = $state<boolean | null>(null);
-
-  async function refreshSuggestFolders() {
-    try {
-      suggestFolders = !(await invoke<boolean>("get_library_folder_suggestions_hidden"));
-    } catch (err) {
-      console.error("Failed to load the folder suggestions setting:", err);
-    }
-  }
-
-  function handleToggleSuggestFolders(v: boolean) {
-    invoke("set_library_folder_suggestions_hidden", { hidden: !v }).catch((err) =>
-      console.error("Failed to change the folder suggestions setting:", err),
-    );
-  }
-
-  function handleResetIgnoredFolders() {
-    invoke("reset_library_folder_suggestion_dismissals")
-      .then(() => toastStore.show(i18n.t("settings.suggestFoldersResetDone"), "success"))
-      .catch((err) => console.error("Failed to reset ignored folders:", err));
-  }
-
-  onMount(() => {
-    refreshSuggestFolders();
-    const unlistenSuggestions = listen("library-folder-suggestions-changed", refreshSuggestFolders);
-    return () => {
-      unlistenSuggestions.then((fn) => fn());
-    };
-  });
-
   function getPhaseDisplayName(phase: string | undefined): string {
     if (!phase) return i18n.t("sidebar.scanning");
     switch (phase) {
@@ -167,24 +78,6 @@
   }
 </script>
 
-{#snippet toggleRow(
-  label: string,
-  hint: string,
-  toggle: { checked: boolean; onchange: (v: boolean) => void; disabled?: boolean },
-  before?: Snippet,
-)}
-  <div class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-    <div class="flex flex-col gap-0.5 min-w-0">
-      <span class="text-sm font-medium text-brand-text-primary">{label}</span>
-      <p class="text-xs text-brand-text-secondary text-pretty">{hint}</p>
-    </div>
-    <div class="flex items-center gap-3 shrink-0">
-      {#if before}{@render before()}{/if}
-      <Toggle {label} {...toggle} />
-    </div>
-  </div>
-{/snippet}
-
 <section class="space-y-3">
   <div class="space-y-1">
     <h3 class="font-bold text-sm text-brand-text-primary">
@@ -195,7 +88,11 @@
     </p>
   </div>
 
-  <div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-5">
+  <CardShell
+    label={i18n.t("settingsCards.openSettings", { title: i18n.t("settingsCards.scanningTitle") })}
+    onclick={() => (showSettings = true)}
+    class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-5 ring-inset transition-shadow duration-200 ease-[ease] hover:ring-2 hover:ring-brand-accent"
+  >
     <div class="grid grid-cols-2 @3xl:grid-cols-4 gap-4 text-xs">
       <div class="bg-brand-main/40 border border-brand-border rounded-lg p-3">
         <span class="label-heading text-brand-text-secondary">{i18n.t("settings.statsSongs")}</span>
@@ -222,7 +119,7 @@
       <HelpTip
         text={diskSizeBreakdown}
         label={`${i18n.t("settings.statsSize")}: ${diskSizeLabel}`}
-        class="w-full bg-brand-main/40 border border-brand-border rounded-lg"
+        class="relative z-10 w-full bg-brand-main/40 border border-brand-border rounded-lg"
       >
         <div class="w-full p-3 text-start">
           <span class="label-heading text-brand-text-secondary">
@@ -233,7 +130,7 @@
       </HelpTip>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-4">
       <div class="text-xs text-brand-text-secondary font-medium min-w-0">
         {#if collectionStore.lastScanTime}
           <span class="flex items-center gap-1.5">
@@ -242,26 +139,40 @@
           </span>
         {/if}
       </div>
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <Button
+            onclick={() => collectionStore.startScan(false)}
+            disabled={collectionStore.isScanning}
+            variant="primary"
+            size="sm"
+            class="relative z-10"
+            title={i18n.t("settings.incrementalRescanHint")}
+          >
+            <RefreshCw class="w-4 h-4" />
+            {i18n.t("settings.incrementalRescanBtn")}
+          </Button>
+          <Button
+            onclick={() => collectionStore.startScan(true)}
+            disabled={collectionStore.isScanning}
+            variant="secondary"
+            size="sm"
+            class="relative z-10"
+            title={i18n.t("settings.forceFullScanHint")}
+          >
+            <RotateCcw class="w-4 h-4 text-brand-accent-text" />
+            {i18n.t("settings.forceFullScanBtn")}
+          </Button>
+        </div>
+        <!-- The card's own button covers pointer clicks; this one is the visible, discoverable
+             control. Both open the same modal, so a keyboard user simply meets it twice. -->
         <Button
-          onclick={() => collectionStore.startScan(true)}
-          disabled={collectionStore.isScanning}
+          onclick={() => (showSettings = true)}
           variant="secondary"
           size="sm"
-          title={i18n.t("settings.forceFullScanHint")}
+          class="relative z-10"
         >
-          <RotateCcw class="w-4 h-4 text-brand-accent-text" />
-          {i18n.t("settings.forceFullScanBtn")}
-        </Button>
-        <Button
-          onclick={() => collectionStore.startScan(false)}
-          disabled={collectionStore.isScanning}
-          variant="primary"
-          size="sm"
-          title={i18n.t("settings.incrementalRescanHint")}
-        >
-          <RefreshCw class="w-4 h-4" />
-          {i18n.t("settings.incrementalRescanBtn")}
+          {i18n.t("sidebar.settings")}…
         </Button>
       </div>
     </div>
@@ -297,96 +208,9 @@
         </p>
       </div>
     {/if}
-
-    <div class="divide-y divide-brand-border/40 border-t border-brand-border/40 pt-4">
-      {@render toggleRow(
-        i18n.t("settings.watchRealtimeLabel"),
-        i18n.t("settings.watchRealtimeHint"),
-        {
-          checked: collectionStore.watchFoldersRealtime,
-          onchange: (v) => collectionStore.setWatchFoldersRealtime(v),
-        },
-      )}
-      {@render toggleRow(
-        i18n.t("settings.scanOnStartupLabel"),
-        i18n.t("settings.scanOnStartupHint"),
-        {
-          checked: collectionStore.scanOnStartup,
-          onchange: (v) => collectionStore.setScanOnStartup(v),
-        },
-      )}
-      {@render toggleRow(
-        i18n.t("settings.autoOrganizeLabel"),
-        i18n.t("settings.autoOrganizeHint"),
-        {
-          checked: organizeStore.autoOrganize,
-          onchange: handleToggleAutoOrganize,
-        },
-      )}
-      {@render toggleRow(
-        i18n.t("settings.saveArtworkToFoldersLabel"),
-        i18n.t("settings.saveArtworkToFoldersHint"),
-        {
-          checked: prefs.saveArtworkToFolders,
-          onchange: handleToggleSaveArtwork,
-          disabled: isSweepingArtwork,
-        },
-      )}
-      {@render toggleRow(
-        i18n.t("settings.verifyAudioBackgroundLabel"),
-        i18n.t("settings.verifyAudioBackgroundHint"),
-        {
-          checked: prefs.verifyAudioIntegrityAndProvenance,
-          onchange: (v) => prefs.setVerifyAudioIntegrityAndProvenance(v),
-        },
-      )}
-      {#snippet resetIgnoredFolders()}
-        <Button
-          onclick={handleResetIgnoredFolders}
-          size="sm"
-          title={i18n.t("settings.suggestFoldersResetTitle")}
-          aria-label={i18n.t("settings.suggestFoldersResetTitle")}
-        >
-          {i18n.t("settings.suggestFoldersReset")}
-        </Button>
-      {/snippet}
-      {@render toggleRow(
-        i18n.t("settings.suggestFoldersLabel"),
-        i18n.t("settings.suggestFoldersHint"),
-        {
-          checked: suggestFolders === true,
-          disabled: suggestFolders === null,
-          onchange: handleToggleSuggestFolders,
-        },
-        resetIgnoredFolders,
-      )}
-    </div>
-  </div>
+  </CardShell>
 </section>
 
-{#if showSidecarConfirmModal}
-  <ConfirmDialog
-    title={i18n.t("settings.saveArtworkToFoldersModalTitle")}
-    message={i18n.t("settings.saveArtworkToFoldersModalMessage")}
-    confirmLabel={i18n.t("settings.saveArtworkToFoldersModalConfirm")}
-    cancelLabel={i18n.t("settings.saveArtworkToFoldersModalCancel")}
-    danger={false}
-    onConfirm={handleConfirmSaveArtwork}
-    onCancel={() => (showSidecarConfirmModal = false)}
-  />
-{/if}
-
-{#if showAutoOrganizeConfirmModal}
-  <ConfirmDialog
-    title={i18n.t("organizer.confirmAutoOrganizeTitle")}
-    message={i18n.t("organizer.confirmAutoOrganizeMessage")}
-    confirmLabel={i18n.t("organizer.confirmAutoOrganizeBtn")}
-    cancelLabel={i18n.t("organizer.cancel")}
-    danger={false}
-    onConfirm={() => {
-      showAutoOrganizeConfirmModal = false;
-      organizeStore.setAutoOrganize(true);
-    }}
-    onCancel={() => (showAutoOrganizeConfirmModal = false)}
-  />
+{#if showSettings}
+  <ScanningSettingsModal onClose={() => (showSettings = false)} />
 {/if}
