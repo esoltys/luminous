@@ -59,6 +59,11 @@ describe("AddonOverlay", () => {
     await tick();
     expect(states().at(-1)?.isPlaying).toBe(true);
     expect(states().at(-1)?.luminousAddon).toBe(1);
+    playerStore.positionNanosec = 5_000_000_000;
+    await tick();
+    expect(states().at(-1)?.positionMs).toBe(5000);
+    expect(states().at(-1)?.palette).toBeDefined();
+    playerStore.positionNanosec = 0;
     playerStore.state = "stopped";
   });
 

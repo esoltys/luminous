@@ -574,6 +574,14 @@
     --sidebar-icon-axis: 26px;
   }
 
+  /* Promote the scrollable nav to its own compositor layer so WebView2's
+     compositor thread handles wheel scrolling independently of animated
+     add-on overlays and the 3D flip-card ancestor (#2819). */
+  nav {
+    will-change: scroll-position;
+    contain: layout style;
+  }
+
   /* Nothing ever renders behind this panel but the flat bg-main canvas,
      so it paints the glass result as a solid color instead of running a
      backdrop-filter (see flatGlassColor() in theme.svelte.ts). */
