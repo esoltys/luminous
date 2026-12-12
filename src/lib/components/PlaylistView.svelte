@@ -67,9 +67,6 @@
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
-  import { customCoversStore } from "../stores/customCovers.svelte";
-  import { coverDropTarget } from "../utils/coverDropTarget";
-  import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistContextMenu from "./PlaylistContextMenu.svelte";
   import ShareModal from "./ShareModal.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -278,12 +275,6 @@
   );
 
   let capabilities = $derived(getPlaylistCapabilities(activePlaylist));
-  // The Queue's header always follows what is playing, so it never carries a custom cover.
-  let headerCustomCoverUrl = $derived(
-    activePlaylist && capabilities.artworkStyle !== "queue"
-      ? customCoversStore.urlFor({ kind: "playlist", id: activePlaylist.id })
-      : null,
-  );
 
   let showShareModal = $state(false);
   let shareSongs = $derived(
@@ -1048,14 +1039,7 @@
           </div>
 
           {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-            {#if headerCustomCoverUrl && activePlaylist}
-              <div
-                class="w-40 h-40 hidden @xl:block shrink-0 overflow-hidden border border-brand-border/60 shadow-2xl"
-                use:coverDropTarget={playlistCoverTarget(activePlaylist.id, activePlaylist.name)}
-              >
-                <img src={headerCustomCoverUrl} alt="" class="w-full h-full object-cover" />
-              </div>
-            {:else if capabilities.artworkStyle === "queue"}
+            {#if capabilities.artworkStyle === "queue"}
               <div
                 class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-brand-accent/25 to-brand-accent/15 items-center justify-center overflow-hidden border border-brand-accent/30"
               >
