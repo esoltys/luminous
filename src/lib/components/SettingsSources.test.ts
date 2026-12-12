@@ -106,6 +106,13 @@ async function openCard(
   await fireEvent.click(await utils.findByRole("button", { name: `${title} settings…` }));
 }
 
+/** Renders the page and opens the Scanning card's settings modal, where the six toggles live. */
+async function renderScanningSettings() {
+  const utils = render(SettingsSources);
+  await openCard(utils, "Scanning");
+  return utils;
+}
+
 describe("SettingsSources.svelte - overview cards", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -311,13 +318,13 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
   });
 
   it("renders the save artwork to folders toggle", async () => {
-    const { findByLabelText } = render(SettingsSources);
+    const { findByLabelText } = await renderScanningSettings();
     const toggle = await findByLabelText("Save artwork next to your music");
     expect(toggle).toBeInTheDocument();
   });
 
   it("opens confirmation dialog when toggling on and triggers sweep when confirmed", async () => {
-    const { findByLabelText, findByText, queryByText } = render(SettingsSources);
+    const { findByLabelText, findByText, queryByText } = await renderScanningSettings();
     const toggle = await findByLabelText("Save artwork next to your music");
     expect(toggle).toBeInTheDocument();
 
@@ -338,7 +345,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
   });
 
   it("closes confirmation dialog without enabling when cancelled", async () => {
-    const { findByLabelText, findByText, queryByText } = render(SettingsSources);
+    const { findByLabelText, findByText, queryByText } = await renderScanningSettings();
     const toggle = await findByLabelText("Save artwork next to your music");
 
     await fireEvent.click(toggle);
@@ -356,7 +363,8 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const { organizeStore } = await import("../stores/organizer.svelte");
     const setAutoOrganizeSpy = vi.spyOn(organizeStore, "setAutoOrganize");
 
-    const { findByLabelText, findByText, queryByText, findAllByText } = render(SettingsSources);
+    const { findByLabelText, findByText, queryByText, findAllByText } =
+      await renderScanningSettings();
     const toggle = await findByLabelText("Auto-organize new files & tag updates");
 
     // Click toggle to enable
@@ -381,7 +389,8 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const { organizeStore } = await import("../stores/organizer.svelte");
     const setAutoOrganizeSpy = vi.spyOn(organizeStore, "setAutoOrganize");
 
-    const { findByLabelText, findByText, queryByText, findAllByText } = render(SettingsSources);
+    const { findByLabelText, findByText, queryByText, findAllByText } =
+      await renderScanningSettings();
     const toggle = await findByLabelText("Auto-organize new files & tag updates");
 
     await fireEvent.click(toggle);
@@ -413,7 +422,7 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     const { prefs } = await import("../stores/prefs.svelte");
     const spy = vi.spyOn(prefs, "setVerifyAudioIntegrityAndProvenance");
 
-    const { findByLabelText } = render(SettingsSources);
+    const { findByLabelText } = await renderScanningSettings();
     const toggle = await findByLabelText(
       "Verify audio integrity and lossless provenance in the background",
     );
@@ -443,7 +452,7 @@ describe("SettingsSources.svelte - folder suggestions toggle", () => {
 
   it("reflects the hidden state and asks the backend to turn suggestions back on", async () => {
     const base = mockHidden(true);
-    const { findByLabelText } = render(SettingsSources);
+    const { findByLabelText } = await renderScanningSettings();
     const toggle = await findByLabelText(LABEL);
     await waitFor(() => expect(toggle).toBeEnabled());
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -467,7 +476,7 @@ describe("SettingsSources.svelte - folder suggestions toggle", () => {
 
   it("turns suggestions off from the toggle", async () => {
     const base = mockHidden(false);
-    const { findByLabelText } = render(SettingsSources);
+    const { findByLabelText } = await renderScanningSettings();
     const toggle = await findByLabelText(LABEL);
     await waitFor(() => expect(toggle).toBeEnabled());
     expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -481,7 +490,7 @@ describe("SettingsSources.svelte - folder suggestions toggle", () => {
 
   it("resets ignored folders without touching the on/off state", async () => {
     const base = mockHidden(false);
-    const { findByLabelText, findByRole } = render(SettingsSources);
+    const { findByLabelText, findByRole } = await renderScanningSettings();
     await waitFor(async () => expect(await findByLabelText(LABEL)).toBeEnabled());
 
     await fireEvent.click(await findByRole("button", { name: "Reset ignored folders" }));
@@ -492,5 +501,33 @@ describe("SettingsSources.svelte - folder suggestions toggle", () => {
       expect.anything(),
     );
     vi.mocked(invoke).mockImplementation(base);
+  });
+});
+
+describe("SettingsSources.svelte - Scanning card", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("keeps the toggles off the page until the card is opened", async () => {
+    const utils = render(SettingsSources);
+    await utils.findByRole("button", { name: "Scanning settings…" });
+    expect(utils.queryByLabelText("Real-time folder watching")).not.toBeInTheDocument();
+
+    await openCard(utils, "Scanning");
+
+    expect(await utils.findByLabelText("Real-time folder watching")).toBeInTheDocument();
+    expect(utils.getByLabelText("Rescan library on startup")).toBeInTheDocument();
+  });
+
+  it("runs the scan buttons without opening the settings modal", async () => {
+    const { collectionStore } = await import("../stores/collection.svelte");
+    const startScan = vi.spyOn(collectionStore, "startScan").mockResolvedValue(undefined as never);
+    const utils = render(SettingsSources);
+
+    await fireEvent.click(await utils.findByRole("button", { name: /Rescan library/ }));
+
+    expect(startScan).toHaveBeenCalledWith(false);
+    expect(utils.queryByLabelText("Real-time folder watching")).not.toBeInTheDocument();
   });
 });
