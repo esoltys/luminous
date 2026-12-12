@@ -4053,4 +4053,7 @@ export const ar = {
     refresh: "تحديث التوصيات",
     offlineCached: "غير متصل (عرض آخر النتائج)",
   },
+  settingsCards: {
+    openSettings: "إعدادات {title}…",
+  },
 };

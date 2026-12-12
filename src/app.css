@@ -19,6 +19,12 @@
   /* section headings and table column headers */
   @apply text-xs font-semibold;
 }
+@utility settings-card-grid {
+  /* overview cards on the Integrations and Sources tabs: auto-fill adapts to the container, no breakpoints */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
 @utility code-caps {
   /* The one sanctioned uppercase: codes and abbreviations that are data, not
      labels (hex values, language codes, file types, quality badges). */

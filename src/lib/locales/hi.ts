@@ -3566,4 +3566,7 @@ export const hi = {
     refresh: "अनुशंसाएँ रीफ़्रेश करें",
     offlineCached: "ऑफ़लाइन (अंतिम परिणाम दिखाए जा रहे हैं)",
   },
+  settingsCards: {
+    openSettings: "{title} सेटिंग्स…",
+  },
 };

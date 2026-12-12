@@ -3386,4 +3386,7 @@ export const zhHans = {
     refresh: "刷新推荐",
     offlineCached: "离线（显示上次结果）",
   },
+  settingsCards: {
+    openSettings: "{title} 设置…",
+  },
 };

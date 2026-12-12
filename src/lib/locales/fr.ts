@@ -3709,4 +3709,7 @@ export const fr: DeepStringRecord<typeof en> = {
     refresh: "Actualiser les recommandations",
     offlineCached: "Hors ligne (derniers résultats affichés)",
   },
+  settingsCards: {
+    openSettings: "Paramètres de {title}…",
+  },
 };

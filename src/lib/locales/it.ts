@@ -3681,4 +3681,7 @@ export const it = {
     refresh: "Aggiorna consigli",
     offlineCached: "Offline (ultimi risultati mostrati)",
   },
+  settingsCards: {
+    openSettings: "Impostazioni di {title}…",
+  },
 };

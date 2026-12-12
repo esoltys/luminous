@@ -1,0 +1,31 @@
+<!--
+  @component
+  A status as an icon plus words (never colour alone): filled check for `ok`, hollow circle for
+  `off`, warning for `attention`. Shared by the overview cards and by status lines inside detail modals.
+-->
+<script lang="ts">
+  import {
+    CheckCircleIcon as CheckCircle,
+    CircleIcon as Circle,
+    WarningIcon as Warning,
+  } from "phosphor-svelte";
+  import type { SettingsCardStatus } from "./settingsCards";
+
+  let { status, class: className = "" }: { status: SettingsCardStatus; class?: string } = $props();
+</script>
+
+<div
+  class="flex items-center gap-1.5 text-xs min-w-0 {status.kind === 'off'
+    ? 'text-brand-text-secondary'
+    : 'text-brand-text-primary'} {className}"
+  data-status-kind={status.kind}
+>
+  {#if status.kind === "ok"}
+    <CheckCircle weight="fill" class="w-4 h-4 shrink-0 text-brand-accent-text" aria-hidden="true" />
+  {:else if status.kind === "off"}
+    <Circle class="w-4 h-4 shrink-0" aria-hidden="true" />
+  {:else}
+    <Warning weight="duotone" class="w-4 h-4 shrink-0" aria-hidden="true" />
+  {/if}
+  <span class="min-w-0 break-words">{status.text}</span>
+</div>

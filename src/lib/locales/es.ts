@@ -3688,4 +3688,7 @@ export const es = {
     refresh: "Actualizar recomendaciones",
     offlineCached: "Sin conexión (mostrando últimos resultados)",
   },
+  settingsCards: {
+    openSettings: "Ajustes de {title}…",
+  },
 };
