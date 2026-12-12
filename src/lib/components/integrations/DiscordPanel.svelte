@@ -4,7 +4,7 @@
   import IconActionButton from "../IconActionButton.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import SettingsStatusLine from "../SettingsStatusLine.svelte";
-  import Toggle from "../Toggle.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import { ArrowsClockwiseIcon as RefreshCw } from "phosphor-svelte";
   import { discordStatus } from "./integrationStatus";
 
@@ -24,19 +24,12 @@
   </p>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionPresence")}>
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("discord.enableLabel")}
-        </span>
-        <p class="text-xs text-brand-text-secondary">{i18n.t("discord.enableHint")}</p>
-      </div>
-      <Toggle
-        checked={scrobblerStore.discordEnabled}
-        onchange={(v) => scrobblerStore.setDiscordEnabled(v)}
-        label={i18n.t("discord.enableLabel")}
-      />
-    </div>
+    <SettingsToggleRow
+      label={i18n.t("discord.enableLabel")}
+      hint={i18n.t("discord.enableHint")}
+      checked={scrobblerStore.discordEnabled}
+      onchange={(v) => scrobblerStore.setDiscordEnabled(v)}
+    />
 
     {#if scrobblerStore.discordEnabled}
       <div class="flex items-center justify-between gap-3">
@@ -57,33 +50,19 @@
       </div>
 
       <div class="settings-inset flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-brand-text-primary">
-              {i18n.t("discord.showAlbumLabel")}
-            </span>
-            <p class="text-xs text-brand-text-secondary">{i18n.t("discord.showAlbumHint")}</p>
-          </div>
-          <Toggle
-            checked={scrobblerStore.discordShowAlbum}
-            onchange={(v) => scrobblerStore.setDiscordShowAlbum(v)}
-            label={i18n.t("discord.showAlbumLabel")}
-          />
-        </div>
+        <SettingsToggleRow
+          label={i18n.t("discord.showAlbumLabel")}
+          hint={i18n.t("discord.showAlbumHint")}
+          checked={scrobblerStore.discordShowAlbum}
+          onchange={(v) => scrobblerStore.setDiscordShowAlbum(v)}
+        />
 
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-brand-text-primary">
-              {i18n.t("discord.showTimeLabel")}
-            </span>
-            <p class="text-xs text-brand-text-secondary">{i18n.t("discord.showTimeHint")}</p>
-          </div>
-          <Toggle
-            checked={scrobblerStore.discordShowTime}
-            onchange={(v) => scrobblerStore.setDiscordShowTime(v)}
-            label={i18n.t("discord.showTimeLabel")}
-          />
-        </div>
+        <SettingsToggleRow
+          label={i18n.t("discord.showTimeLabel")}
+          hint={i18n.t("discord.showTimeHint")}
+          checked={scrobblerStore.discordShowTime}
+          onchange={(v) => scrobblerStore.setDiscordShowTime(v)}
+        />
       </div>
     {/if}
   </SettingsDetailSection>

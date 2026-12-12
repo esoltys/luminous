@@ -4,7 +4,7 @@
   import { openExternalUrl } from "../../utils/openExternalUrl";
   import { isWindows } from "../../platform";
   import LinkButton from "../LinkButton.svelte";
-  import Toggle from "../Toggle.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import ExternalToolLocation from "./ExternalToolLocation.svelte";
   import { picardStatus } from "./integrationStatus";
@@ -35,19 +35,12 @@
   </p>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionPlaylists")}>
-    <div class="flex items-center justify-between gap-4">
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("picard.missingPlaylistLabel")}
-        </span>
-        <p class="text-xs text-brand-text-secondary">{i18n.t("picard.missingPlaylistHint")}</p>
-      </div>
-      <Toggle
-        checked={picardStore.missingPlaylistEnabled}
-        onchange={(v) => picardStore.setMissingPlaylistEnabled(v)}
-        label={i18n.t("picard.missingPlaylistLabel")}
-      />
-    </div>
+    <SettingsToggleRow
+      label={i18n.t("picard.missingPlaylistLabel")}
+      hint={i18n.t("picard.missingPlaylistHint")}
+      checked={picardStore.missingPlaylistEnabled}
+      onchange={(v) => picardStore.setMissingPlaylistEnabled(v)}
+    />
   </SettingsDetailSection>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionLocation")}>
