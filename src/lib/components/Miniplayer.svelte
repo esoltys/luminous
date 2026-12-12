@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { LYRIC_LINE_BUTTON, LYRIC_LINE_IDLE, LYRIC_WORD_UNSUNG } from "../utils/lyricsStyle";
+  import InstrumentalBreakDots from "./InstrumentalBreakDots.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { setVolumeFromSlider, volumeSliderFill } from "../volumeSlider";
   import { collectionStore } from "../stores/collection.svelte";
@@ -560,6 +561,12 @@
                             {word.text}
                           </span>
                         {/each}
+                      {:else if isActive && !line.text}
+                        <InstrumentalBreakDots
+                          {currentMs}
+                          startMs={line.timeMs}
+                          nextStartMs={parsedLines[idx + 1]?.timeMs}
+                        />
                       {:else}
                         {line.text || "•••"}
                       {/if}

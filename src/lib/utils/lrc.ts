@@ -1,3 +1,5 @@
+const MIN_INSTRUMENTAL_GAP_MS = 4000;
+
 interface LyricWord {
   timeMs: number;
   text: string;
@@ -7,6 +9,7 @@ interface LyricLine {
   timeMs: number;
   text: string;
   words?: LyricWord[];
+  endMs?: number;
 }
 
 export interface ParsedLrc {
@@ -144,6 +147,7 @@ export function parseLrc(lyricsText: string, userOffsetMs: number = 0): ParsedLr
     const cleanLineText = lineContent.replace(WORD_TIME_REGEX, "").trim();
 
     let baseWords: LyricWord[] | undefined;
+    let baseEndMs: number | undefined;
     if (wordTags.length > 0) {
       const extractedWords: LyricWord[] = [];
       const firstLineRawMs = lineMatches[0].timeMs;
@@ -176,15 +180,21 @@ export function parseLrc(lyricsText: string, userOffsetMs: number = 0): ParsedLr
       if (extractedWords.length > 0) {
         baseWords = extractedWords;
       }
+
+      const lastTag = wordTags[wordTags.length - 1];
+      if (lineContent.slice(lastTag.index + lastTag.tagLength).trim().length === 0) {
+        baseEndMs = Math.max(0, lastTag.rawMs - totalOffset);
+      }
     }
 
     // For each line timestamp tag on this line
     for (let li = 0; li < lineMatches.length; li++) {
       const lineRawMs = lineMatches[li].timeMs;
       const lineEffectiveMs = Math.max(0, lineRawMs - totalOffset);
+      const delta = lineRawMs - lineMatches[0].timeMs;
+      const adjustedEndMs = baseEndMs !== undefined ? Math.max(0, baseEndMs + delta) : undefined;
 
       if (baseWords && baseWords.length > 0) {
-        const delta = lineRawMs - lineMatches[0].timeMs;
         const adjustedWords =
           delta === 0
             ? baseWords
@@ -197,19 +207,39 @@ export function parseLrc(lyricsText: string, userOffsetMs: number = 0): ParsedLr
           timeMs: lineEffectiveMs,
           text: cleanLineText,
           words: adjustedWords,
+          ...(adjustedEndMs !== undefined ? { endMs: adjustedEndMs } : {}),
         });
       } else {
         parsedLines.push({
           timeMs: lineEffectiveMs,
           text: cleanLineText,
+          ...(adjustedEndMs !== undefined ? { endMs: adjustedEndMs } : {}),
         });
       }
     }
   }
 
   const sorted = parsedLines.sort((a, b) => a.timeMs - b.timeMs);
+  const linesWithBreaks: LyricLine[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const line = sorted[i];
+    linesWithBreaks.push(line);
+
+    const next = sorted[i + 1];
+    if (
+      next &&
+      line.text !== "" &&
+      line.endMs !== undefined &&
+      line.endMs > line.timeMs &&
+      next.text !== "" &&
+      next.timeMs - line.endMs >= MIN_INSTRUMENTAL_GAP_MS
+    ) {
+      linesWithBreaks.push({ timeMs: line.endMs, text: "" });
+    }
+  }
+
   return {
-    lines: sorted,
+    lines: linesWithBreaks,
     fileOffsetMs,
   };
 }
