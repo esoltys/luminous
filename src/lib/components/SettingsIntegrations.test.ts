@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/svelte";
+import { render, fireEvent, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import SettingsIntegrations from "./SettingsIntegrations.svelte";
 import { ffmpegStore } from "../stores/ffmpeg.svelte";
@@ -331,10 +331,11 @@ describe("SettingsIntegrations.svelte", () => {
   });
 
   it("renders the Picard logo in its detail modal", async () => {
-    const { findByAltText } = render(SettingsIntegrations);
+    render(SettingsIntegrations);
     await openCard("MusicBrainz Picard");
 
-    expect(await findByAltText("Picard")).toHaveAttribute("src", "/picard-icon.png");
+    await screen.findByRole("dialog");
+    expect(document.body.querySelector('[role=dialog] img[src="/picard-icon.png"]')).not.toBeNull();
   });
 
   it("renders the ListenBrainz logo in its detail modal header", async () => {
@@ -466,10 +467,11 @@ describe("SettingsIntegrations.svelte", () => {
     ffmpegStore.path = "/usr/bin/ffmpeg";
     ffmpegStore.version = "7.1";
 
-    const { findByText, getByRole } = render(SettingsIntegrations);
+    render(SettingsIntegrations);
     await openCard("FFmpeg");
-    expect(getByRole("img", { name: "FFmpeg" })).toBeInTheDocument();
-    expect(await findByText("Found at /usr/bin/ffmpeg (v7.1)")).toBeInTheDocument();
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getAllByText("Version 7.1").length).toBeGreaterThan(0);
+    expect(dialog.getByText("/usr/bin/ffmpeg")).toBeInTheDocument();
 
     const input = document.querySelector("#ffmpeg-custom-path-input") as HTMLInputElement;
     expect(input).toBeInTheDocument();

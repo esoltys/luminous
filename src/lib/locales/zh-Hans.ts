@@ -2531,11 +2531,8 @@ export const zhHans = {
     notFoundTooltip:
       "未找到 MusicBrainz Picard。请从 picard.musicbrainz.org 安装，或在“设置”中指定自定义路径。",
     remoteNotSupportedTooltip: "无法在 Picard 中打开位于远程服务器上的歌曲",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "是一款开源程序，可通过独特的数字音频指纹识别音乐文件，借助庞大的社区百科全书自动补全缺失的歌曲详情、封面和规范的文件名。",
-    foundAt: "已找到：{path}",
-    notFound: "未找到 — 请从 picard.musicbrainz.org 安装，或在下方设置自定义路径。",
     customPathLabel: "自定义路径（可选）",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2546,12 +2543,8 @@ export const zhHans = {
       "显示包含缺少 MusicBrainz ID 歌曲的自动播放列表，方便您在 Picard 中批量标记",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "是一款免费的开源多媒体工具，Luminous 使用它来修复截断、损坏、填充位深或升频的音频文件，同时保留您的标签和封面。",
-    foundAt: "已在 {path} 找到",
-    foundWithVersion: "已在 {path} 找到 (v{version})",
-    notFound: "未找到 — 请从 ffmpeg.org 安装，或在下方设置自定义路径。",
     customPathLabel: "自定义路径（可选）",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3385,6 +3378,8 @@ export const zhHans = {
     sectionApiKey: "API 密钥",
     sectionImages: "图片",
     sectionPresence: "活动状态",
+    sectionLocation: "位置",
+    sectionPlaylists: "播放列表",
     sectionScrobbling: "播放记录同步",
     sectionRatings: "评分",
     sectionLovedSongs: "喜爱的歌曲",

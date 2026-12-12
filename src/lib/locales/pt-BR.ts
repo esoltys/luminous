@@ -2747,12 +2747,8 @@ export const ptBR = {
       "MusicBrainz Picard não encontrado. Instale-o em picard.musicbrainz.org ou defina um caminho personalizado em Configurações.",
     remoteNotSupportedTooltip:
       "Abrir no Picard não está disponível para músicas em um servidor remoto",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "é um programa de código aberto que identifica arquivos de música por sua impressão digital acústica exclusiva, preenchendo automaticamente detalhes ausentes, capas e nomes de arquivo organizados usando uma enorme enciclopédia comunitária.",
-    foundAt: "Encontrado em {path}",
-    notFound:
-      "Não encontrado — instale-o em picard.musicbrainz.org ou defina um caminho personalizado abaixo.",
     customPathLabel: "Caminho personalizado (opcional)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2763,12 +2759,8 @@ export const ptBR = {
       "Mostra uma playlist automática de músicas da biblioteca sem IDs do MusicBrainz para etiquetá-las facilmente no Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "é uma ferramenta multimídia gratuita e de código aberto que o Luminous usa para reparar arquivos de áudio truncados, danificados, com preenchimento de bits ou sobreamostrados preservando suas tags e capas.",
-    foundAt: "Encontrado em {path}",
-    foundWithVersion: "Encontrado em {path} (v{version})",
-    notFound: "Não encontrado — instale em ffmpeg.org ou defina um caminho personalizado abaixo.",
     customPathLabel: "Caminho personalizado (opcional)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3663,6 +3655,8 @@ export const ptBR = {
     sectionApiKey: "Chave de API",
     sectionImages: "Imagens",
     sectionPresence: "Status de atividade",
+    sectionLocation: "Local",
+    sectionPlaylists: "Playlists",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Avaliações",
     sectionLovedSongs: "Músicas curtidas",

@@ -2944,11 +2944,8 @@ export const ru = {
     notFoundTooltip:
       "MusicBrainz Picard не найден. Установите его с picard.musicbrainz.org или укажите свой путь в параметрах.",
     remoteNotSupportedTooltip: "Открытие в Picard недоступно для песен на удалённом сервере",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "— программа с открытым исходным кодом, которая опознаёт музыкальные файлы по уникальному цифровому отпечатку звука и автоматически заполняет недостающие сведения о песнях, обложки и аккуратные имена файлов, используя огромную энциклопедию сообщества.",
-    foundAt: "Найдено: {path}",
-    notFound: "Не найдено — установите с picard.musicbrainz.org или укажите свой путь ниже.",
     customPathLabel: "Свой путь (необязательно)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2959,12 +2956,8 @@ export const ru = {
       "Показывать автосписок песен библиотеки без идентификаторов MusicBrainz, чтобы удобно проставить их в Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "это бесплатный инструмент с открытым исходным кодом, который Luminous использует для восстановления обрезанных, повреждённых, дополненных нулями или апсемплированных аудиофайлов с сохранением тегов и обложек.",
-    foundAt: "Найдено в {path}",
-    foundWithVersion: "Найдено в {path} (v{version})",
-    notFound: "Не найдено — установите с ffmpeg.org или укажите свой путь ниже.",
     customPathLabel: "Свой путь (необязательно)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3901,6 +3894,8 @@ export const ru = {
     sectionApiKey: "API-ключ",
     sectionImages: "Изображения",
     sectionPresence: "Статус активности",
+    sectionLocation: "Расположение",
+    sectionPlaylists: "Плейлисты",
     sectionScrobbling: "Скробблинг",
     sectionRatings: "Оценки",
     sectionLovedSongs: "Любимые треки",

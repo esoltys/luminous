@@ -2670,11 +2670,8 @@ export const hi = {
     notFoundTooltip:
       "MusicBrainz Picard नहीं मिला। इसे picard.musicbrainz.org से इंस्टॉल करें, या सेटिंग्स में कस्टम पथ सेट करें।",
     remoteNotSupportedTooltip: "रिमोट सर्वर पर मौजूद गीतों के लिए Picard में खोलना उपलब्ध नहीं है",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "एक ओपन-सोर्स प्रोग्राम है जो संगीत फ़ाइलों को उनके अनूठे डिजिटल ऑडियो फ़िंगरप्रिंट से पहचानता है, और विशाल सामुदायिक विश्वकोश का उपयोग करके छूटे हुए गीत विवरण, आर्टवर्क और साफ़ फ़ाइलनाम अपने आप भरता है।",
-    foundAt: "{path} पर मिला",
-    notFound: "नहीं मिला — picard.musicbrainz.org से इंस्टॉल करें, या नीचे कस्टम पथ सेट करें।",
     customPathLabel: "कस्टम पथ (वैकल्पिक)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2685,12 +2682,8 @@ export const hi = {
       "Picard में आसानी से टैग करने के लिए बिना MusicBrainz ID वाले लाइब्रेरी गीतों की ऑटो-प्लेलिस्ट दिखाएँ",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "एक मुफ़्त, ओपन-सोर्स मल्टीमीडिया टूल है जिसका उपयोग Luminous आपके टैग और कवर आर्ट को सुरक्षित रखते हुए कटी हुई, क्षतिग्रस्त, पैडेड या अपसैंपल्ड ऑडियो फ़ाइलों की मरम्मत के लिए करता है।",
-    foundAt: "{path} पर मिला",
-    foundWithVersion: "{path} पर मिला (v{version})",
-    notFound: "नहीं मिला — इसे ffmpeg.org से इंस्टॉल करें, या नीचे कस्टम पथ सेट करें।",
     customPathLabel: "कस्टम पथ (वैकल्पिक)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3565,6 +3558,8 @@ export const hi = {
     sectionApiKey: "API कुंजी",
     sectionImages: "छवियाँ",
     sectionPresence: "गतिविधि स्थिति",
+    sectionLocation: "स्थान",
+    sectionPlaylists: "प्लेलिस्ट",
     sectionScrobbling: "स्क्रॉबलिंग",
     sectionRatings: "रेटिंग",
     sectionLovedSongs: "पसंदीदा गाने",

@@ -2789,12 +2789,8 @@ export const fr: DeepStringRecord<typeof en> = {
       "MusicBrainz Picard introuvable. Installez-le depuis picard.musicbrainz.org, ou définissez un chemin personnalisé dans les paramètres.",
     remoteNotSupportedTooltip:
       "Ouvrir dans Picard n'est pas disponible pour les morceaux sur un serveur distant",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "est un programme open source qui identifie les fichiers musicaux grâce à leur empreinte audio numérique unique, complétant automatiquement les détails de chanson manquants, les pochettes et des noms de fichiers soignés à l'aide d'une vaste encyclopédie communautaire.",
-    foundAt: "Trouvé à {path}",
-    notFound:
-      "Introuvable — installez-le depuis picard.musicbrainz.org, ou définissez un chemin personnalisé ci-dessous.",
     customPathLabel: "Chemin personnalisé (facultatif)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2805,13 +2801,8 @@ export const fr: DeepStringRecord<typeof en> = {
       "Afficher une liste de lecture automatique des morceaux sans identifiant MusicBrainz pour les taguer facilement dans Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "est un outil multimédia libre et gratuit que Luminous utilise pour réparer les fichiers audio tronqués, endommagés, complétés ou suréchantillonnés tout en préservant vos étiquettes et pochettes.",
-    foundAt: "Trouvé à {path}",
-    foundWithVersion: "Trouvé à {path} (v{version})",
-    notFound:
-      "Introuvable — installez-le depuis ffmpeg.org ou définissez un chemin personnalisé ci-dessous.",
     customPathLabel: "Chemin personnalisé (facultatif)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3708,6 +3699,8 @@ export const fr: DeepStringRecord<typeof en> = {
     sectionApiKey: "Clé d'API",
     sectionImages: "Images",
     sectionPresence: "Statut d'activité",
+    sectionLocation: "Emplacement",
+    sectionPlaylists: "Listes de lecture",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Évaluations",
     sectionLovedSongs: "Titres aimés",

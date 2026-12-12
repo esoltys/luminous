@@ -3060,11 +3060,8 @@ export const ar = {
     notFoundTooltip:
       "لم يتم العثور على MusicBrainz Picard. ثبّته من picard.musicbrainz.org، أو حدد مسارًا مخصصًا في الإعدادات.",
     remoteNotSupportedTooltip: "خيار «فتح في Picard» غير متاح للأغاني الموجودة على خادم بعيد",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "برنامج مفتوح المصدر يتعرّف على ملفات الموسيقى عبر بصمتها الصوتية الرقمية الفريدة، فيملأ تلقائيًا تفاصيل الأغاني المفقودة وصور الأغلفة وأسماء الملفات المرتبة بالاعتماد على موسوعة مجتمعية ضخمة.",
-    foundAt: "وُجد في {path}",
-    notFound: "غير موجود — ثبّته من picard.musicbrainz.org، أو حدد مسارًا مخصصًا أدناه.",
     customPathLabel: "مسار مخصص (اختياري)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -3075,12 +3072,8 @@ export const ar = {
       "اعرض قائمة تشغيل تلقائية لأغاني المكتبة التي ينقصها معرّف MusicBrainz لتوسيمها بسهولة في Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "هي أداة وسائط متعددة مجانية ومفتوحة المصدر يستخدمها Luminous لإصلاح الملفات الصوتية المبتورة أو التالفة أو ذات الحشو الصفري أو المضخّمة مع الحفاظ على الوسوم وصور الأغلفة.",
-    foundAt: "تم العثور عليه في {path}",
-    foundWithVersion: "تم العثور عليه في {path} (v{version})",
-    notFound: "غير موجود — ثبّته من ffmpeg.org، أو حدد مسارًا مخصصًا أدناه.",
     customPathLabel: "مسار مخصص (اختياري)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -4052,6 +4045,8 @@ export const ar = {
     sectionApiKey: "مفتاح API",
     sectionImages: "الصور",
     sectionPresence: "حالة النشاط",
+    sectionLocation: "الموقع",
+    sectionPlaylists: "قوائم التشغيل",
     sectionScrobbling: "تسجيل الاستماع",
     sectionRatings: "التقييمات",
     sectionLovedSongs: "الأغاني المفضلة",

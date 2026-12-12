@@ -2697,11 +2697,8 @@ export const en = {
     notFoundTooltip:
       "MusicBrainz Picard not found. Install it from picard.musicbrainz.org, or set a custom path in settings.",
     remoteNotSupportedTooltip: "Open in Picard isn't available for songs on a remote server",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "is an open-source program that identifies music files by their unique digital audio fingerprint, automatically filling in missing song details, artwork, and tidy filenames using a massive community encyclopedia.",
-    foundAt: "Found at {path}",
-    notFound: "Not found — install it from picard.musicbrainz.org, or set a custom path below.",
     customPathLabel: "Custom path (optional)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2712,12 +2709,8 @@ export const en = {
       "Show an auto-playlist of library songs missing MusicBrainz IDs to easily tag them in Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "is a free, open-source multimedia tool that Luminous uses to repair truncated, damaged, padded, or upsampled audio files while preserving your tags and cover art.",
-    foundAt: "Found at {path}",
-    foundWithVersion: "Found at {path} (v{version})",
-    notFound: "Not found — install it from ffmpeg.org, or set a custom path below.",
     customPathLabel: "Custom path (optional)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3600,6 +3593,8 @@ export const en = {
     sectionApiKey: "API key",
     sectionImages: "Images",
     sectionPresence: "Activity status",
+    sectionLocation: "Location",
+    sectionPlaylists: "Playlists",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Ratings",
     sectionLovedSongs: "Loved songs",

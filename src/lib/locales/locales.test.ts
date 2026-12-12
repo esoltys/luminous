@@ -168,9 +168,6 @@ const IDENTICAL_OK_FR = new Set([
   "organizer.presetAlternative", // "Alternative"
   "picard.customPathPlaceholder", // "C:\\Program Files\\MusicBrainz Picard\\picard.exe"
   "picard.customPathPlaceholderLinux", // "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard"
-  "picard.integrationTitle", // "MusicBrainz Picard"
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -328,9 +325,6 @@ const IDENTICAL_OK_IT = new Set<string>([
   "markdownEditor.linkText", // "link"
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
-  "picard.integrationTitle", // "MusicBrainz Picard"
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -415,9 +409,6 @@ const IDENTICAL_OK_ES = new Set<string>([
   "miniplayer.queueProgress", // "{current}/{total}"
   "organizer.placeholders", // "Variables"
   "organizer.statusError", // "Error"
-  "picard.integrationTitle", // "MusicBrainz Picard"
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -563,9 +554,6 @@ const IDENTICAL_OK_DE = new Set<string>([
   "songTags.viewTags",
   "songTags.sortName",
   "organizer.colStatus",
-  "picard.integrationTitle",
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -626,9 +614,6 @@ const IDENTICAL_OK_UK = new Set<string>([
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
-  "picard.integrationTitle", // MusicBrainz Picard
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -674,9 +659,6 @@ const IDENTICAL_OK_RU = new Set<string>([
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
   "miniplayer.queueProgress", // "{current}/{total}"
-  "picard.integrationTitle", // MusicBrainz Picard
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -697,6 +679,7 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "settingsCards.sectionPlaylists", // "Playlists" is the usual Brazilian Portuguese word
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit",
   "visualizers.scope.centre",
@@ -744,9 +727,6 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
   "tagEditor.camelotHint",
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
-  "picard.integrationTitle",
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -831,9 +811,6 @@ const IDENTICAL_OK_HI = new Set<string>([
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
   "tagEditor.historyActorLuminous",
-  "picard.integrationTitle",
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -886,9 +863,6 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "playerBar.ctrlKey",
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
-  "picard.integrationTitle",
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
@@ -938,9 +912,6 @@ const IDENTICAL_OK_AR = new Set<string>([
   "settings.badgeIconUsb",
   "playerBar.musicbrainzSectionLabel",
   "playerBar.listenbrainzSectionLabel",
-  "picard.integrationTitle",
-
-  "ffmpeg.integrationTitle",
 
   "ffmpeg.customPathPlaceholder",
 
