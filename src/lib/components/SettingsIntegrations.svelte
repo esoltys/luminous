@@ -17,6 +17,7 @@
   import Toggle from "./Toggle.svelte";
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
+  import IntegrationLogo from "./integrations/IntegrationLogo.svelte";
   import ListenBrainzPanel from "./integrations/ListenBrainzPanel.svelte";
   import LastfmPanel from "./integrations/LastfmPanel.svelte";
   import MusicBrainzPanel from "./integrations/MusicBrainzPanel.svelte";
@@ -36,18 +37,15 @@
     type IntegrationId,
   } from "./integrations/integrationStatus";
   import type { SettingsCardStatus } from "./settingsCards";
-  import {
-    WifiHighIcon as WifiHigh,
-    WifiSlashIcon as WifiSlash,
-    DiscordLogoIcon as DiscordLogo,
-  } from "phosphor-svelte";
-  import { siFfmpeg } from "simple-icons";
+  import { WifiHighIcon as WifiHigh, WifiSlashIcon as WifiSlash } from "phosphor-svelte";
 
   interface IntegrationCard {
     id: IntegrationId;
     title: string;
     blurb: string;
     status: SettingsCardStatus;
+    /** Needs the network: disabled, and closed if open, while the app is offline. */
+    online: boolean;
   }
 
   let openId = $state<IntegrationId | null>(null);
@@ -61,12 +59,14 @@
   const onlineCards = $derived<IntegrationCard[]>([
     {
       id: "listenbrainz",
+      online: true,
       title: "ListenBrainz",
       blurb: t("settingsCards.blurbListenbrainz"),
       status: onlineStatus(listenbrainzStatus(t, scrobblerStore.username)),
     },
     {
       id: "lastfm",
+      online: true,
       title: "Last.fm",
       blurb: t("settingsCards.blurbLastfm"),
       status: onlineStatus(
@@ -79,18 +79,21 @@
     },
     {
       id: "musicbrainz",
+      online: true,
       title: "MusicBrainz",
       blurb: t("settingsCards.blurbMusicbrainz"),
       status: onlineStatus(musicbrainzStatus(t, musicbrainzStore)),
     },
     {
       id: "fanart",
+      online: true,
       title: "fanart.tv",
       blurb: t("settingsCards.blurbFanart"),
       status: onlineStatus(fanartStatus(t, fanartKeyStore.status)),
     },
     {
       id: "discord",
+      online: true,
       title: "Discord",
       blurb: t("settingsCards.blurbDiscord"),
       status: onlineStatus(
@@ -105,27 +108,29 @@
   const localCards = $derived<IntegrationCard[]>([
     {
       id: "picard",
+      online: false,
       title: "MusicBrainz Picard",
       blurb: t("settingsCards.blurbPicard"),
       status: picardStatus(t, picardStore.available),
     },
     {
       id: "ffmpeg",
+      online: false,
       title: "FFmpeg",
       blurb: t("settingsCards.blurbFfmpeg"),
       status: ffmpegStatus(t, ffmpegStore),
     },
   ]);
 
-  const openCard = $derived(
-    [...onlineCards, ...localCards].find((card) => card.id === openId) ?? null,
-  );
-  const openIsOnline = $derived(onlineCards.some((card) => card.id === openId));
-
   // The modal renders only while its card is enabled, so going offline with an online
-  // integration open closes it, and coming back online does not reopen it.
+  // integration open closes it; the effect forgets it so coming back online does not reopen it.
+  const openCard = $derived(
+    [...onlineCards, ...localCards].find(
+      (card) => card.id === openId && (online || !card.online),
+    ) ?? null,
+  );
   $effect(() => {
-    if (openIsOnline && !online) openId = null;
+    if (openId && !openCard) openId = null;
   });
 
   onMount(() => {
@@ -133,34 +138,6 @@
     fanartKeyStore.refresh();
   });
 </script>
-
-{#snippet cardIcon(id: IntegrationId)}
-  {#if id === "listenbrainz"}
-    <img src="/listenbrainz-icon.png" alt="" class="w-6 h-6 object-contain" />
-  {:else if id === "lastfm"}
-    <img src="/lastfm-icon.svg" alt="" class="w-6 h-6 object-contain rounded" />
-  {:else if id === "musicbrainz"}
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 28" class="w-5 h-5" aria-hidden="true">
-      <polygon fill="#ba478f" points="12 0 0 7 0 21 12 28 12 0" />
-      <polygon fill="#eb743b" points="13 0 25 7 25 21 13 28 13 0" />
-    </svg>
-  {:else if id === "fanart"}
-    <img src="/fanart-icon.svg" alt="" class="w-6 h-6 object-contain" />
-  {:else if id === "discord"}
-    <DiscordLogo class="w-5 h-5 text-[#5865F2]" weight="fill" />
-  {:else if id === "picard"}
-    <img src="/picard-icon.png" alt="" class="w-6 h-6 object-contain" />
-  {:else}
-    <svg
-      viewBox="0 0 24 24"
-      class="w-5 h-5 text-brand-accent-text"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d={siFfmpeg.path} />
-    </svg>
-  {/if}
-{/snippet}
 
 {#snippet cardGrid(cards: IntegrationCard[], enabled: boolean)}
   <div class="settings-card-grid">
@@ -173,7 +150,7 @@
         onclick={() => (openId = card.id)}
       >
         {#snippet icon()}
-          {@render cardIcon(card.id)}
+          <IntegrationLogo id={card.id} />
         {/snippet}
       </SettingsOverviewCard>
     {/each}
@@ -225,14 +202,14 @@
   </section>
 </div>
 
-{#if openCard && (online || !openIsOnline)}
+{#if openCard}
   <SettingsDetailModal
     title={openCard.title}
     status={openCard.status}
     onClose={() => (openId = null)}
   >
     {#snippet icon()}
-      {@render cardIcon(openCard.id)}
+      <IntegrationLogo id={openCard.id} />
     {/snippet}
     {#if openCard.id === "listenbrainz"}
       <ListenBrainzPanel />

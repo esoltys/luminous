@@ -44,7 +44,7 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: ["#5865f2"],
     reason: "the Discord logo's colour",
   },
-  "lib/components/SettingsIntegrations.svelte": {
+  "lib/components/integrations/IntegrationLogo.svelte": {
     colours: ["#ba478f", "#eb743b", "#5865f2"],
     reason: "the MusicBrainz and Discord logos' colours",
   },
