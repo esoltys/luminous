@@ -36,7 +36,15 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: ["#ba478f", "#eb743b"],
     reason: "the MusicBrainz logo's colours",
   },
-  "lib/components/SettingsIntegrations.svelte": {
+  "lib/components/integrations/MusicBrainzPanel.svelte": {
+    colours: ["#ba478f", "#eb743b"],
+    reason: "the MusicBrainz logo's colours",
+  },
+  "lib/components/integrations/DiscordPanel.svelte": {
+    colours: ["#5865f2"],
+    reason: "the Discord logo's colour",
+  },
+  "lib/components/integrations/IntegrationLogo.svelte": {
     colours: ["#ba478f", "#eb743b", "#5865f2"],
     reason: "the MusicBrainz and Discord logos' colours",
   },
