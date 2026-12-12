@@ -60,8 +60,8 @@
   </p>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionApiKey")}>
-    <div class="flex items-center justify-between">
-      <label for="fanart-key-input" class="label-field text-brand-text-secondary">
+    <div class="flex items-center justify-end">
+      <label for="fanart-key-input" class="sr-only">
         {i18n.t("settings.fanartApiKeyLabel")}
       </label>
       <LinkButton
