@@ -453,6 +453,39 @@ mod tests {
         assert!(custom_files(&covers).is_empty());
     }
 
+    /// A rescan re-upserts every song; the custom cover rides on `songs.art_manual`, which the
+    /// upsert must leave alone, or every custom album cover would vanish on the next scan.
+    #[test]
+    fn a_rescan_keeps_custom_album_art() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::db::Database::new(dir.path().join("data")).unwrap();
+        let conn = db.pool.get().unwrap();
+        let song = crate::models::Song {
+            path: Some("a.mp3".into()),
+            album: Some("Foo".into()),
+            artist: Some("The Band".into()),
+            source: crate::models::SongSource::LocalFile,
+            filetype: crate::models::FileType::Mp3,
+            ..Default::default()
+        };
+        crate::collection::upsert_song(&conn, &song).unwrap();
+        let album_key: String = conn
+            .query_row("SELECT album_key FROM songs", [], |r| r.get(0))
+            .unwrap();
+        let target = CoverTarget::Album { album_key };
+        let covers = dir.path().join("covers");
+        let name = set(&conn, &covers, &target, &write_png(dir.path(), "a.png", 3)).unwrap();
+
+        let rescanned = crate::models::Song {
+            title: Some("Renamed".into()),
+            mtime: Some(12345),
+            ..song
+        };
+        crate::collection::upsert_song(&conn, &rescanned).unwrap();
+
+        assert_eq!(current(&conn, &target).unwrap(), Some(name));
+    }
+
     #[test]
     fn sweep_keeps_young_and_referenced_files() {
         let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
