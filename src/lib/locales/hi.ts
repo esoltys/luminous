@@ -3566,6 +3566,11 @@ export const hi = {
     offlineCached: "ऑफ़लाइन (अंतिम परिणाम दिखाए जा रहे हैं)",
   },
   settingsCards: {
+    sectionAccount: "खाता",
+    sectionApiKey: "API कुंजी",
+    sectionScrobbling: "स्क्रॉबलिंग",
+    sectionRatings: "रेटिंग",
+    sectionLovedSongs: "पसंदीदा गाने",
     openSettings: "{title} सेटिंग्स…",
     onlineServicesTitle: "ऑनलाइन सेवाएँ",
     notConnected: "कनेक्ट नहीं है",

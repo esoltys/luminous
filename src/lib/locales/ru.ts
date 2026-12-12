@@ -3902,6 +3902,11 @@ export const ru = {
     offlineCached: "Офлайн (показаны последние результаты)",
   },
   settingsCards: {
+    sectionAccount: "Аккаунт",
+    sectionApiKey: "API-ключ",
+    sectionScrobbling: "Скробблинг",
+    sectionRatings: "Оценки",
+    sectionLovedSongs: "Любимые треки",
     openSettings: "Настройки {title}…",
     onlineServicesTitle: "Онлайн-сервисы",
     notConnected: "Не подключено",

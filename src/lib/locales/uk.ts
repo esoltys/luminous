@@ -3892,6 +3892,11 @@ export const uk = {
     offlineCached: "Офлайн (показано останні результати)",
   },
   settingsCards: {
+    sectionAccount: "Обліковий запис",
+    sectionApiKey: "API-ключ",
+    sectionScrobbling: "Скроблінг",
+    sectionRatings: "Оцінки",
+    sectionLovedSongs: "Улюблені пісні",
     openSettings: "Налаштування {title}…",
     onlineServicesTitle: "Онлайн-сервіси",
     notConnected: "Не підключено",

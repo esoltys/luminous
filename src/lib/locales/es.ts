@@ -3688,6 +3688,11 @@ export const es = {
     offlineCached: "Sin conexión (mostrando últimos resultados)",
   },
   settingsCards: {
+    sectionAccount: "Cuenta",
+    sectionApiKey: "Clave de API",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Valoraciones",
+    sectionLovedSongs: "Canciones favoritas",
     openSettings: "Ajustes de {title}…",
     onlineServicesTitle: "Servicios en línea",
     notConnected: "No conectado",

@@ -4053,6 +4053,11 @@ export const ar = {
     offlineCached: "غير متصل (عرض آخر النتائج)",
   },
   settingsCards: {
+    sectionAccount: "الحساب",
+    sectionApiKey: "مفتاح API",
+    sectionScrobbling: "تسجيل الاستماع",
+    sectionRatings: "التقييمات",
+    sectionLovedSongs: "الأغاني المفضلة",
     openSettings: "إعدادات {title}…",
     onlineServicesTitle: "الخدمات عبر الإنترنت",
     notConnected: "غير متصل",

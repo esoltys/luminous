@@ -3699,6 +3699,11 @@ export const de = {
     offlineCached: "Offline (letzte Ergebnisse angezeigt)",
   },
   settingsCards: {
+    sectionAccount: "Konto",
+    sectionApiKey: "API-Schlüssel",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Bewertungen",
+    sectionLovedSongs: "Lieblingssongs",
     openSettings: "Einstellungen für {title}…",
     onlineServicesTitle: "Online-Dienste",
     notConnected: "Nicht verbunden",

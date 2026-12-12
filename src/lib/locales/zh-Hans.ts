@@ -3386,6 +3386,11 @@ export const zhHans = {
     offlineCached: "离线（显示上次结果）",
   },
   settingsCards: {
+    sectionAccount: "账户",
+    sectionApiKey: "API 密钥",
+    sectionScrobbling: "播放记录同步",
+    sectionRatings: "评分",
+    sectionLovedSongs: "喜爱的歌曲",
     openSettings: "{title} 设置…",
     onlineServicesTitle: "在线服务",
     notConnected: "未连接",

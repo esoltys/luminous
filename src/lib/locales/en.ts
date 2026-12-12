@@ -3601,6 +3601,11 @@ export const en = {
     offlineCached: "Offline (showing last results)",
   },
   settingsCards: {
+    sectionAccount: "Account",
+    sectionApiKey: "API key",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Ratings",
+    sectionLovedSongs: "Loved songs",
     openSettings: "{title} settings…",
     onlineServicesTitle: "Online services",
     notConnected: "Not connected",

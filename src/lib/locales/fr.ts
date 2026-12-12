@@ -3709,6 +3709,11 @@ export const fr: DeepStringRecord<typeof en> = {
     offlineCached: "Hors ligne (derniers résultats affichés)",
   },
   settingsCards: {
+    sectionAccount: "Compte",
+    sectionApiKey: "Clé d'API",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Évaluations",
+    sectionLovedSongs: "Titres aimés",
     openSettings: "Paramètres de {title}…",
     onlineServicesTitle: "Services en ligne",
     notConnected: "Non connecté",

@@ -3664,6 +3664,11 @@ export const ptBR = {
     offlineCached: "Off-line (mostrando os últimos resultados)",
   },
   settingsCards: {
+    sectionAccount: "Conta",
+    sectionApiKey: "Chave de API",
+    sectionScrobbling: "Scrobbling",
+    sectionRatings: "Avaliações",
+    sectionLovedSongs: "Músicas curtidas",
     openSettings: "Configurações de {title}…",
     onlineServicesTitle: "Serviços on-line",
     notConnected: "Não conectado",

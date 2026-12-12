@@ -25,6 +25,10 @@
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 1rem;
 }
+@utility settings-inset {
+  /* sub-settings that belong to the control above them: an indented panel, not a left-border accent */
+  @apply ms-2 p-3 rounded-lg bg-brand-main;
+}
 @utility code-caps {
   /* The one sanctioned uppercase: codes and abbreviations that are data, not
      labels (hex values, language codes, file types, quality badges). */
