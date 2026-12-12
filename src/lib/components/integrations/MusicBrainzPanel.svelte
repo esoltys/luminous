@@ -15,7 +15,7 @@
 
 <div class="flex flex-col gap-5">
   <p class="text-xs text-brand-text-secondary leading-relaxed">
-    <LinkButton tone="accent" onclick={() => openExternalUrl("https://musicbrainz.org")}>
+    <LinkButton tone="accent" inline onclick={() => openExternalUrl("https://musicbrainz.org")}>
       MusicBrainz
     </LinkButton>
     {i18n.t("musicbrainz.integrationDesc")}

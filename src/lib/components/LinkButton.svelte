@@ -3,6 +3,7 @@
   A button styled as an inline or standalone text link. `tone` selects its visual role:
   `plain` (default, inherits text colour and turns accent on hover), `accent` (always accent-text),
   or `muted` (secondary text, always underlined). Optional `icon` renders alongside the label.
+  `inline` drops the vertical padding for a link set inside running text, so it doesn't stretch its line.
 -->
 <script lang="ts" module>
   export type LinkButtonTone = "plain" | "accent" | "muted";
@@ -17,6 +18,7 @@
     tone?: LinkButtonTone;
     icon?: Snippet;
     iconPosition?: "start" | "end";
+    inline?: boolean;
     title?: string;
     class?: string;
     children: Snippet;
@@ -27,6 +29,7 @@
     tone = "plain",
     icon,
     iconPosition = "start",
+    inline = false,
     title,
     class: className = "",
     children,
@@ -45,7 +48,9 @@
   {onclick}
   {title}
   {...rest}
-  class="text-start py-1 underline-offset-2 transition-colors max-w-full disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed {icon
+  class="text-start {inline
+    ? ''
+    : 'py-1'} underline-offset-2 transition-colors max-w-full disabled:opacity-40 disabled:hover:no-underline disabled:cursor-not-allowed {icon
     ? 'inline-flex items-center gap-1'
     : ''} {toneClasses[tone]} {className}"
 >

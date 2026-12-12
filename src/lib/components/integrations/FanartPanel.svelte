@@ -53,6 +53,7 @@
   <p class="text-xs text-brand-text-secondary leading-relaxed">
     {i18n.t("settings.fanartDesc1")}<LinkButton
       tone="accent"
+      inline
       onclick={() => openExternalUrl("https://fanart.tv")}
     >
       fanart.tv

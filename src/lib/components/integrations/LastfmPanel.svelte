@@ -37,7 +37,7 @@
 
 <div class="flex flex-col gap-5">
   <p class="text-xs text-brand-text-secondary leading-relaxed">
-    <LinkButton tone="accent" onclick={() => openExternalUrl("https://www.last.fm")}>
+    <LinkButton tone="accent" inline onclick={() => openExternalUrl("https://www.last.fm")}>
       Last.fm
     </LinkButton>
     {i18n.t("lastfm.integrationDesc")}
@@ -135,6 +135,7 @@
           {i18n.t("lastfm.credentialsHint")}
           <LinkButton
             tone="accent"
+            inline
             onclick={() => openExternalUrl("https://www.last.fm/api/account/create")}
           >
             {i18n.t("lastfm.createKeyLink")}
