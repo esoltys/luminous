@@ -337,4 +337,34 @@ describe("LyricsView.svelte", () => {
     const { queryByRole } = render(LyricsView);
     expect(queryByRole("button", { name: "Share card…" })).toBeNull();
   });
+
+  it("lights an active break's three dots in order across the break and keeps the placeholder accessible name", async () => {
+    getLyricsResult = [
+      "[00:10.00]<00:10.00>Singing <00:11.00>stops<00:12.00>",
+      "[00:24.00]<00:24.00>Singing <00:25.00>resumes",
+    ].join("\n");
+    playerStore.currentSong = mockSong;
+    // Break runs from 12s to 24s (12s total: 0-4s -> 1 dot, 4-8s -> 2 dots, 8-12s -> 3 dots).
+    playerStore.positionNanosec = 13_000_000_000;
+
+    const { getByRole } = render(LyricsView);
+
+    const breakBtn = await waitFor(() => getByRole("button", { name: "•••" }));
+    const litAtStart = () =>
+      [...breakBtn.querySelectorAll("[data-break-dot]")].map((d) => d.getAttribute("data-lit"));
+    expect(litAtStart()).toEqual(["true", "false", "false"]);
+    for (const dot of breakBtn.querySelectorAll("[data-break-dot]")) {
+      expect(dot).toHaveClass("break-dot", "motion-reduce:transition-none");
+    }
+
+    playerStore.positionNanosec = 17_000_000_000;
+    await waitFor(() => {
+      expect(litAtStart()).toEqual(["true", "true", "false"]);
+    });
+
+    playerStore.positionNanosec = 21_000_000_000;
+    await waitFor(() => {
+      expect(litAtStart()).toEqual(["true", "true", "true"]);
+    });
+  });
 });

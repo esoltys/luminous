@@ -102,4 +102,84 @@ describe("parseLrc", () => {
     expect(parseLrc("[synced:false]\nJust plain text")).toEqual({ lines: [], fileOffsetMs: 0 });
     expect(parseLrc("No timestamps here at all")).toEqual({ lines: [], fileOffsetMs: 0 });
   });
+
+  it("sets endMs from a trailing word tag and inserts a blank break line for a 4s+ gap", () => {
+    const lrc = [
+      "[01:02.10]<01:02.10>so <01:02.60>long<01:04.90>",
+      "[01:08.90]<01:08.90>back <01:09.40>again",
+    ].join("\n");
+
+    const result = parseLrc(lrc);
+    expect(result.lines).toHaveLength(3);
+    expect(result.lines[0].endMs).toBe(64900);
+    expect(result.lines[1]).toEqual({ timeMs: 64900, text: "" });
+    expect(result.lines[2].timeMs).toBe(68900);
+  });
+
+  it("does not insert a break when the gap is under 4s or when endMs is unknown", () => {
+    const shortGap = [
+      "[00:10.00]<00:10.00>short <00:10.50>line<00:12.00>",
+      "[00:15.99]<00:15.99>next",
+    ].join("\n");
+    expect(parseLrc(shortGap).lines.map((l) => l.text)).toEqual(["short line", "next"]);
+
+    const lineSynced = ["[00:10.00] Line one", "[00:40.00] Line two"].join("\n");
+    const lineSyncedResult = parseLrc(lineSynced);
+    expect(lineSyncedResult.lines).toHaveLength(2);
+    expect(lineSyncedResult.lines[0].endMs).toBeUndefined();
+  });
+
+  it("does not insert a duplicate break when the source already has a blank line in the gap", () => {
+    const lrc = [
+      "[00:10.00]<00:10.00>singing<00:12.00>",
+      "[00:13.00]",
+      "[00:25.00]<00:25.00>resumes",
+    ].join("\n");
+
+    const result = parseLrc(lrc);
+    expect(result.lines.map((l) => [l.timeMs, l.text])).toEqual([
+      [10000, "singing"],
+      [13000, ""],
+      [25000, "resumes"],
+    ]);
+  });
+
+  it("does not insert a break at the line's own start time", () => {
+    const lrc = ["[00:10.00]<00:10.00>word<00:10.00>", "[00:20.00]<00:20.00>next"].join("\n");
+
+    const result = parseLrc(lrc);
+    expect(result.lines.map((l) => l.text)).toEqual(["word", "next"]);
+  });
+
+  it("carries endMs onto each copy of a repeated-timestamp line", () => {
+    const lrc = [
+      "[00:10.00][00:50.00]<00:10.00>chorus <00:11.00>end<00:12.00>",
+      "[00:20.00]<00:20.00>verse",
+      "[01:00.00]<01:00.00>outro",
+    ].join("\n");
+
+    const result = parseLrc(lrc);
+    expect(result.lines.map((l) => [l.timeMs, l.text, l.endMs])).toEqual([
+      [10000, "chorus end", 12000],
+      [12000, "", undefined],
+      [20000, "verse", undefined],
+      [50000, "chorus end", 52000],
+      [52000, "", undefined],
+      [60000, "outro", undefined],
+    ]);
+  });
+
+  it("applies file and user offsets to endMs like word times", () => {
+    const lrc = [
+      "[offset:200]",
+      "[00:10.00]<00:10.00>word<00:12.00>",
+      "[00:16.00]<00:16.00>next",
+    ].join("\n");
+
+    const result = parseLrc(lrc, 500);
+    // Total offset = +700ms: endMs = 12000 - 700 = 11300, next = 16000 - 700 = 15300 (gap = 4000ms)
+    expect(result.lines[0].endMs).toBe(11300);
+    expect(result.lines[1]).toEqual({ timeMs: 11300, text: "" });
+    expect(result.lines[2].timeMs).toBe(15300);
+  });
 });
