@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/svelte";
+import { render, fireEvent, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import SettingsIntegrations from "./SettingsIntegrations.svelte";
 import { ffmpegStore } from "../stores/ffmpeg.svelte";
@@ -62,6 +62,13 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn().mockResolvedValue(null),
 }));
 
+async function openCard(name: string) {
+  await fireEvent.click(await screen.findByRole("button", { name: `${name} settings…` }));
+}
+
+const ONLINE_CARDS = ["ListenBrainz", "Last.fm", "MusicBrainz", "fanart.tv", "Discord"];
+const LOCAL_CARDS = ["MusicBrainz Picard", "FFmpeg"];
+
 describe("SettingsIntegrations.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -74,28 +81,43 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = null;
   });
 
-  it("renders all integration cards: Online Services, ListenBrainz, Last.fm, Discord, Picard, and fanart.tv", async () => {
-    const { findByText, findByRole } = render(SettingsIntegrations);
+  it("renders the Online services and Local tools sections with all seven cards", async () => {
+    const { findByText } = render(SettingsIntegrations);
 
     expect(await findByText("Online services")).toBeInTheDocument();
-    expect(await findByText("ListenBrainz scrobbler")).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "Last.fm scrobbler" })).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "Discord Rich Presence" })).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "fanart.tv integration" })).toBeInTheDocument();
+    expect(await findByText("Local tools")).toBeInTheDocument();
+    for (const name of [...ONLINE_CARDS, ...LOCAL_CARDS]) {
+      expect(await screen.findByRole("button", { name: `${name} settings…` })).toBeEnabled();
+    }
   });
 
-  it("hides every online integration but keeps Picard when Offline (#1398)", async () => {
+  it("disables the online cards but not the local tools when Offline (#1398)", async () => {
     prefs.onlineEnabled = false;
-    const { findByRole, findByText, queryByRole, queryByText } = render(SettingsIntegrations);
+    render(SettingsIntegrations);
 
-    expect(await findByText("Online services")).toBeInTheDocument();
-    expect(await findByText("Offline")).toBeInTheDocument();
-    expect(await findByRole("heading", { name: "MusicBrainz Picard" })).toBeInTheDocument();
-    expect(queryByText("ListenBrainz scrobbler")).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "Last.fm scrobbler" })).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "Discord Rich Presence" })).not.toBeInTheDocument();
-    expect(queryByRole("heading", { name: "fanart.tv integration" })).not.toBeInTheDocument();
+    for (const name of ONLINE_CARDS) {
+      expect(await screen.findByRole("button", { name: `${name} settings…` })).toBeDisabled();
+    }
+    for (const name of LOCAL_CARDS) {
+      expect(await screen.findByRole("button", { name: `${name} settings…` })).toBeEnabled();
+    }
+    expect((await screen.findAllByText("Offline")).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("closes an open online integration when the app goes Offline", async () => {
+    render(SettingsIntegrations);
+    await openCard("Discord");
+    expect(await screen.findByLabelText("Enable Discord Rich Presence")).toBeInTheDocument();
+
+    prefs.onlineEnabled = false;
+    await tick();
+    expect(screen.queryByLabelText("Enable Discord Rich Presence")).not.toBeInTheDocument();
+  });
+
+  it("shows each connected account on its card", async () => {
+    scrobblerStore.username = "lb_user";
+    render(SettingsIntegrations);
+    expect(await screen.findByText("Connected as lb_user")).toBeInTheDocument();
   });
 
   it("persists the master toggle through set_online_enabled", async () => {
@@ -141,6 +163,7 @@ describe("SettingsIntegrations.svelte", () => {
     });
 
     const { findByText } = render(SettingsIntegrations);
+    await openCard("fanart.tv");
     expect(
       await findByText(/found in the FANART_API_KEY environment variable/),
     ).toBeInTheDocument();
@@ -180,6 +203,7 @@ describe("SettingsIntegrations.svelte", () => {
     });
 
     const { findByText } = render(SettingsIntegrations);
+    await openCard("fanart.tv");
     expect(await findByText(/Using Luminous default fanart.tv key/)).toBeInTheDocument();
   });
 
@@ -218,6 +242,7 @@ describe("SettingsIntegrations.svelte", () => {
     });
 
     const { findByText, getByRole } = render(SettingsIntegrations);
+    await openCard("fanart.tv");
     expect(await findByText("Using your personal API key")).toBeInTheDocument();
 
     const revertBtn = getByRole("button", { name: "Revert to default" });
@@ -231,6 +256,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.discordEnabled = false;
 
     const { getByLabelText, findByText, queryByText } = render(SettingsIntegrations);
+    await openCard("Discord");
 
     const toggle = getByLabelText("Enable Discord Rich Presence");
     expect(toggle).toBeInTheDocument();
@@ -250,6 +276,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.enabled = false;
 
     const { findByText, queryByLabelText, getByLabelText } = render(SettingsIntegrations);
+    await openCard("ListenBrainz");
 
     await findByText("ListenBrainz scrobbler");
     expect(queryByLabelText("Enable ListenBrainz scrobbling")).not.toBeInTheDocument();
@@ -268,18 +295,23 @@ describe("SettingsIntegrations.svelte", () => {
     expect(queryByLabelText("Pause all scrobbling")).not.toBeInTheDocument();
   });
 
-  it("renders Picard and ListenBrainz logos", async () => {
+  it("renders the Picard logo in its detail modal", async () => {
     const { findByAltText } = render(SettingsIntegrations);
+    await openCard("MusicBrainz Picard");
 
-    const picardImg = await findByAltText("Picard");
-    expect(picardImg).toHaveAttribute("src", "/picard-icon.png");
+    expect(await findByAltText("Picard")).toHaveAttribute("src", "/picard-icon.png");
+  });
 
-    const lbImg = await findByAltText("ListenBrainz");
-    expect(lbImg).toHaveAttribute("src", "/listenbrainz-icon.png");
+  it("renders the ListenBrainz logo in its detail modal", async () => {
+    const { findByAltText } = render(SettingsIntegrations);
+    await openCard("ListenBrainz");
+
+    expect(await findByAltText("ListenBrainz")).toHaveAttribute("src", "/listenbrainz-icon.png");
   });
 
   it("toggles the Missing MusicBrainz ID auto-playlist setting", async () => {
     const { getByLabelText } = render(SettingsIntegrations);
+    await openCard("MusicBrainz Picard");
 
     const toggle = getByLabelText(/Missing MusicBrainz ID/i);
     expect(toggle).toBeInTheDocument();
@@ -296,6 +328,7 @@ describe("SettingsIntegrations.svelte", () => {
     scrobblerStore.lastfmPendingToken = null;
 
     const { findByRole, getByRole, queryByRole, findByText } = render(SettingsIntegrations);
+    await openCard("Last.fm");
 
     // Initial disconnected state: "Connect Last.fm" button is present
     const connectBtn = await findByRole("button", { name: "Connect Last.fm" });
@@ -328,6 +361,7 @@ describe("SettingsIntegrations.svelte", () => {
 
     it("cannot connect until the user has saved their own key", async () => {
       const { findByRole } = render(SettingsIntegrations);
+      await openCard("Last.fm");
       const connect = await findByRole("button", { name: "Connect Last.fm" });
       expect(connect).toBeDisabled();
 
@@ -340,6 +374,7 @@ describe("SettingsIntegrations.svelte", () => {
 
     it("saves the entered key and secret explicitly, not on every keystroke", async () => {
       const { findByLabelText, findByRole } = render(SettingsIntegrations);
+      await openCard("Last.fm");
       const keyInput = await findByLabelText("Last.fm API key");
       const secretInput = await findByLabelText("Last.fm shared secret");
       const save = await findByRole("button", { name: "Save key" });
@@ -363,6 +398,7 @@ describe("SettingsIntegrations.svelte", () => {
       scrobblerStore.lastfmEnabled = true;
       const { findByText, findByLabelText, queryByText, queryByLabelText } =
         render(SettingsIntegrations);
+      await openCard("Last.fm");
       expect(await findByText(/no API key is set/)).toBeInTheDocument();
       expect(await findByLabelText("Last.fm API key")).toBeInTheDocument();
 
@@ -375,6 +411,7 @@ describe("SettingsIntegrations.svelte", () => {
     it("keeps Connect disabled while the form holds unsaved changes", async () => {
       scrobblerStore.lastfmCredentialsConfigured = true;
       const { findByLabelText, findByRole } = render(SettingsIntegrations);
+      await openCard("Last.fm");
       const connect = await findByRole("button", { name: "Connect Last.fm" });
       expect(connect).toBeEnabled();
 
@@ -391,12 +428,12 @@ describe("SettingsIntegrations.svelte", () => {
     ffmpegStore.path = "/usr/bin/ffmpeg";
     ffmpegStore.version = "7.1";
 
-    const { findByRole, findByText, getByRole, container } = render(SettingsIntegrations);
-    expect(await findByRole("heading", { name: "FFmpeg" })).toBeInTheDocument();
+    const { findByText, getByRole } = render(SettingsIntegrations);
+    await openCard("FFmpeg");
     expect(getByRole("img", { name: "FFmpeg" })).toBeInTheDocument();
     expect(await findByText("Found at /usr/bin/ffmpeg (v7.1)")).toBeInTheDocument();
 
-    const input = container.querySelector("#ffmpeg-custom-path-input") as HTMLInputElement;
+    const input = document.querySelector("#ffmpeg-custom-path-input") as HTMLInputElement;
     expect(input).toBeInTheDocument();
     await fireEvent.input(input, { target: { value: "C:\\ffmpeg\\bin\\ffmpeg.exe" } });
     await fireEvent.change(input, { target: { value: "C:\\ffmpeg\\bin\\ffmpeg.exe" } });
