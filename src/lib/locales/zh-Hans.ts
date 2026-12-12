@@ -958,8 +958,6 @@ export const zhHans = {
     darkBgTooltip: "深色背景 - 请使用浅色文本以保证对比度",
     manageLibrary: "管理媒体库",
     scanProgressClickHint: "正在扫描 — 点击打开“监视的文件夹”设置",
-    rescanTitle: "媒体库扫描与维护",
-    rescanSubtitle: "执行增量或完整重新扫描，并配置自动后台扫描。",
     lastScanned: "上次扫描：{time}",
     importFinishedToast: {
       other: "已添加 {count} 首歌曲",
@@ -3409,6 +3407,8 @@ export const zhHans = {
     noneAdded: "尚未添加",
     librarySourcesTitle: "音乐库来源",
     librarySourcesHint: "Luminous 从哪里获取音乐：本机文件夹、WebDAV 共享和媒体服务器。",
+    scanningTitle: "扫描",
+    scanningHint: "让音乐库保持最新：随时重新扫描，并选择 Luminous 在后台执行的操作。",
     folderCount: {
       other: "{count} 个文件夹",
     },

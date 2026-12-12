@@ -1046,9 +1046,6 @@ export const es = {
     manageLibrary: "Administrar biblioteca",
     scanProgressClickHint:
       "Análisis en curso: haz clic para abrir la configuración de carpetas supervisadas",
-    rescanTitle: "Análisis y mantenimiento de la biblioteca",
-    rescanSubtitle:
-      "Realiza análisis incrementales o completos y configura el análisis automático en segundo plano.",
     lastScanned: "Último análisis: {time}",
     importFinishedToast: {
       one: "{count} canción agregada",
@@ -3711,6 +3708,9 @@ export const es = {
     librarySourcesTitle: "Fuentes de la biblioteca",
     librarySourcesHint:
       "De dónde obtiene Luminous la música: carpetas de este equipo, recursos WebDAV y servidores multimedia.",
+    scanningTitle: "Análisis",
+    scanningHint:
+      "Mantén tu biblioteca al día: vuelve a analizar cuando quieras y elige qué hace Luminous en segundo plano.",
     folderCount: {
       one: "{count} carpeta",
       other: "{count} carpetas",

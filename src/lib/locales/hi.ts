@@ -1017,8 +1017,6 @@ export const hi = {
     darkBgTooltip: "गहरी पृष्ठभूमि - स्पष्टता के लिए हल्के पाठ का उपयोग करें",
     manageLibrary: "लाइब्रेरी प्रबंधित करें",
     scanProgressClickHint: "स्कैन जारी है — निगरानी वाले फ़ोल्डर सेटिंग्स खोलने के लिए क्लिक करें",
-    rescanTitle: "लाइब्रेरी स्कैनिंग और रखरखाव",
-    rescanSubtitle: "क्रमिक या पूर्ण पुनः स्कैन करें और स्वचालित पृष्ठभूमि स्कैनिंग कॉन्फ़िगर करें।",
     lastScanned: "अंतिम स्कैन: {time}",
     importFinishedToast: {
       one: "{count} गीत जोड़ा गया",
@@ -3589,6 +3587,9 @@ export const hi = {
     noneAdded: "कोई नहीं जोड़ा गया",
     librarySourcesTitle: "लाइब्रेरी स्रोत",
     librarySourcesHint: "Luminous संगीत कहाँ से लेता है: इस कंप्यूटर के फ़ोल्डर, WebDAV शेयर और मीडिया सर्वर।",
+    scanningTitle: "स्कैनिंग",
+    scanningHint:
+      "अपनी लाइब्रेरी को अद्यतन रखें: ज़रूरत पर दोबारा स्कैन करें और चुनें कि Luminous पृष्ठभूमि में क्या करे।",
     folderCount: {
       one: "{count} फ़ोल्डर",
       other: "{count} फ़ोल्डर",

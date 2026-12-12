@@ -1041,9 +1041,6 @@ export const ptBR = {
     manageLibrary: "Gerenciar biblioteca",
     scanProgressClickHint:
       "Verificação em andamento — clique para abrir as configurações de Pastas monitoradas",
-    rescanTitle: "Verificação e manutenção da biblioteca",
-    rescanSubtitle:
-      "Execute verificações incrementais ou completas e configure o monitoramento automático em segundo plano.",
     lastScanned: "Última verificação: {time}",
     importFinishedToast: {
       one: "{count} música adicionada",
@@ -3688,6 +3685,9 @@ export const ptBR = {
     librarySourcesTitle: "Fontes da biblioteca",
     librarySourcesHint:
       "De onde o Luminous obtém a música: pastas deste computador, compartilhamentos WebDAV e servidores de mídia.",
+    scanningTitle: "Verificação",
+    scanningHint:
+      "Mantenha sua biblioteca atualizada: verifique novamente quando quiser e escolha o que o Luminous faz em segundo plano.",
     folderCount: {
       one: "{count} pasta",
       other: "{count} pastas",
