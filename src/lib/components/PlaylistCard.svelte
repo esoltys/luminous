@@ -76,7 +76,8 @@
   let themeKind = $derived(presentation.kind);
   let subtitleLabel = $derived(presentation.subtitle);
 
-  let customCoverUrl = $derived(customCoversStore.urlFor({ kind: "playlist", id: playlist.id }));
+  let coverTarget = $derived(playlistCoverTarget(playlist.id, cardTitle));
+  let customCoverUrl = $derived(customCoversStore.urlFor(coverTarget.target));
 
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
 
@@ -155,7 +156,7 @@
   {widthClass}
   {onclick}
   {oncontextmenu}
-  coverTarget={playlistCoverTarget(playlist.id, cardTitle)}
+  {coverTarget}
   title={cardTitle}
   {subtitleLabel}
   {updatedLabel}
