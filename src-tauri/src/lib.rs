@@ -23,6 +23,7 @@ pub mod context;
 pub mod continue_mix;
 pub mod covermanager;
 pub mod curation;
+pub mod custom_cover;
 pub mod db;
 pub mod default_apps;
 pub mod devices;
@@ -1220,6 +1221,10 @@ pub fn run() {
             commands::mixes::reorder_mix_songs,
             // Cover Art commands
             commands::cover::get_cover_art_uri,
+            commands::cover::set_custom_cover_art,
+            commands::cover::clear_custom_cover_art,
+            commands::cover::get_custom_covers,
+            commands::cover::get_custom_cover_art,
             commands::cover::fetch_remote_cover,
             commands::cover::get_extended_artwork_for_song,
             commands::cover::get_extended_artwork_for_artist,

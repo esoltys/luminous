@@ -1667,6 +1667,8 @@ export interface StationListFile {
 export interface SupportedExtensions {
   audio: string[];
   playlists: string[];
+  /** Image types accepted as custom cover art (#2748). */
+  images: string[];
 }
 
 export interface RadioStationListSpec {

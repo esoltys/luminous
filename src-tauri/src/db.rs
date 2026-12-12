@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 109;
+pub const CURRENT_SCHEMA_VERSION: i32 = 110;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1198,6 +1198,11 @@ const MIGRATIONS: &[Migration] = &[
         version: 109,
         description: "dismissed_audio_issues: per-issue dismissal persistence keyed on file stamp (#2560)",
         apply: |conn| Ok(conn.execute_batch(MIGRATION_109)?),
+    },
+    Migration {
+        version: 110,
+        description: "custom_covers: user-supplied artist, playlist and radio station cover art (#2748)",
+        apply: |conn| Ok(conn.execute_batch(CUSTOM_COVERS_SCHEMA)?),
     },
 ];
 
@@ -3641,6 +3646,29 @@ CREATE TABLE IF NOT EXISTS discover_recommendations (
     updated_at            INTEGER NOT NULL,
     rank                  INTEGER NOT NULL
 );
+";
+
+/// Migration 110 (#2748). `key` is the artist name (case-insensitive, like
+/// `artist_profiles`), the playlist id or the radio station uuid. Albums are not
+/// here: their custom art is `songs.art_manual` (see `custom_cover`). The
+/// triggers drop a row with its playlist or saved station; the file is removed
+/// by `custom_cover::sweep_orphans`.
+pub(crate) const CUSTOM_COVERS_SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS custom_covers (
+    kind       TEXT NOT NULL,
+    key        TEXT NOT NULL COLLATE NOCASE,
+    filename   TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (kind, key)
+);
+CREATE TRIGGER IF NOT EXISTS custom_covers_playlist_deleted AFTER DELETE ON playlists
+BEGIN
+    DELETE FROM custom_covers WHERE kind = 'playlist' AND key = CAST(OLD.id AS TEXT);
+END;
+CREATE TRIGGER IF NOT EXISTS custom_covers_station_unsaved AFTER DELETE ON radio_saved
+BEGIN
+    DELETE FROM custom_covers WHERE kind = 'radio_station' AND key = OLD.stationuuid;
+END;
 ";
 
 const MIGRATION_109: &str = "

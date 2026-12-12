@@ -820,6 +820,7 @@ pub async fn get_startup_file(state: State<'_, AppState>) -> Result<Option<Strin
 pub struct SupportedExtensions {
     pub audio: &'static [&'static str],
     pub playlists: &'static [&'static str],
+    pub images: &'static [&'static str],
 }
 
 /// Authoritative audio and playlist file extensions for the frontend file-open
@@ -829,6 +830,7 @@ pub fn get_supported_extensions() -> SupportedExtensions {
     SupportedExtensions {
         audio: crate::collection::AUDIO_EXTENSIONS,
         playlists: playlist::PlaylistFormat::EXTENSIONS,
+        images: crate::custom_cover::IMAGE_EXTENSIONS,
     }
 }
 
