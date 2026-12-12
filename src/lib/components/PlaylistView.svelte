@@ -80,6 +80,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
   import { matchesSongSearch } from "../utils/songSearch";
   import { portal } from "../utils/portal";
@@ -1433,6 +1434,15 @@
       {/if}
     {/if}
 
+    {#if capabilities.artworkStyle !== "queue"}
+      <ContextMenuDivider />
+      <CoverArtMenuItems
+        target={{ kind: "playlist", id: activePlaylist.id }}
+        onClose={() => {
+          showOverflowMenu = false;
+        }}
+      />
+    {/if}
     <ContextMenuDivider />
     <ContextMenuItem
       icon={Eraser}
