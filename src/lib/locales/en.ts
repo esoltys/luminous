@@ -3601,6 +3601,8 @@ export const en = {
   settingsCards: {
     sectionAccount: "Account",
     sectionApiKey: "API key",
+    sectionImages: "Images",
+    sectionPresence: "Activity status",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Ratings",
     sectionLovedSongs: "Loved songs",

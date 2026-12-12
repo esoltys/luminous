@@ -3709,6 +3709,8 @@ export const fr: DeepStringRecord<typeof en> = {
   settingsCards: {
     sectionAccount: "Compte",
     sectionApiKey: "Clé d'API",
+    sectionImages: "Images",
+    sectionPresence: "Statut d'activité",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Évaluations",
     sectionLovedSongs: "Titres aimés",

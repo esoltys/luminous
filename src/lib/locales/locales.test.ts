@@ -100,6 +100,7 @@ function extractPlaceholders(str: string): string[] {
  */
 const IDENTICAL_OK_FR = new Set([
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
+  "settingsCards.sectionImages", // "Images" is spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.vectorscope",

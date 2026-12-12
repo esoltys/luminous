@@ -3566,6 +3566,8 @@ export const hi = {
   settingsCards: {
     sectionAccount: "खाता",
     sectionApiKey: "API कुंजी",
+    sectionImages: "छवियाँ",
+    sectionPresence: "गतिविधि स्थिति",
     sectionScrobbling: "स्क्रॉबलिंग",
     sectionRatings: "रेटिंग",
     sectionLovedSongs: "पसंदीदा गाने",

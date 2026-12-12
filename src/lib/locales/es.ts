@@ -3688,6 +3688,8 @@ export const es = {
   settingsCards: {
     sectionAccount: "Cuenta",
     sectionApiKey: "Clave de API",
+    sectionImages: "Imágenes",
+    sectionPresence: "Estado de actividad",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Valoraciones",
     sectionLovedSongs: "Canciones favoritas",

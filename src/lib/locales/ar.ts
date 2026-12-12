@@ -4053,6 +4053,8 @@ export const ar = {
   settingsCards: {
     sectionAccount: "الحساب",
     sectionApiKey: "مفتاح API",
+    sectionImages: "الصور",
+    sectionPresence: "حالة النشاط",
     sectionScrobbling: "تسجيل الاستماع",
     sectionRatings: "التقييمات",
     sectionLovedSongs: "الأغاني المفضلة",

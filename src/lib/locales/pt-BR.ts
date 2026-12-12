@@ -3664,6 +3664,8 @@ export const ptBR = {
   settingsCards: {
     sectionAccount: "Conta",
     sectionApiKey: "Chave de API",
+    sectionImages: "Imagens",
+    sectionPresence: "Status de atividade",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Avaliações",
     sectionLovedSongs: "Músicas curtidas",

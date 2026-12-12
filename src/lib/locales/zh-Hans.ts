@@ -3386,6 +3386,8 @@ export const zhHans = {
   settingsCards: {
     sectionAccount: "账户",
     sectionApiKey: "API 密钥",
+    sectionImages: "图片",
+    sectionPresence: "活动状态",
     sectionScrobbling: "播放记录同步",
     sectionRatings: "评分",
     sectionLovedSongs: "喜爱的歌曲",

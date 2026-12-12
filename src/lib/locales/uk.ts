@@ -3892,6 +3892,8 @@ export const uk = {
   settingsCards: {
     sectionAccount: "Обліковий запис",
     sectionApiKey: "API-ключ",
+    sectionImages: "Зображення",
+    sectionPresence: "Статус активності",
     sectionScrobbling: "Скроблінг",
     sectionRatings: "Оцінки",
     sectionLovedSongs: "Улюблені пісні",

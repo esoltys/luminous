@@ -3902,6 +3902,8 @@ export const ru = {
   settingsCards: {
     sectionAccount: "Аккаунт",
     sectionApiKey: "API-ключ",
+    sectionImages: "Изображения",
+    sectionPresence: "Статус активности",
     sectionScrobbling: "Скробблинг",
     sectionRatings: "Оценки",
     sectionLovedSongs: "Любимые треки",

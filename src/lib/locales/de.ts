@@ -3699,6 +3699,8 @@ export const de = {
   settingsCards: {
     sectionAccount: "Konto",
     sectionApiKey: "API-Schlüssel",
+    sectionImages: "Bilder",
+    sectionPresence: "Aktivitätsstatus",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Bewertungen",
     sectionLovedSongs: "Lieblingstitel",
