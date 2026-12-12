@@ -18,6 +18,7 @@
   import ContextMenu from "../ContextMenu.svelte";
   import ContextMenuItem from "../ContextMenuItem.svelte";
   import ContextMenuDivider from "../ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "../CoverArtMenuItems.svelte";
 
   interface Props {
     x: number;
@@ -129,4 +130,6 @@
       }}
     />
   {/if}
+  <ContextMenuDivider />
+  <CoverArtMenuItems target={{ kind: "radio_station", uuid: station.stationuuid }} {onClose} />
 </ContextMenu>

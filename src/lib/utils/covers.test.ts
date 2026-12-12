@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   getArtistCoverStack,
   songsToCoverStack,
@@ -336,5 +336,22 @@ describe("isArtTooLowResolution (#2713)", () => {
 
   it("accepts >= 16px images when layout dimensions are 0", () => {
     expect(isArtTooLowResolution(mockImg(32, 32, 0, 0))).toBe(false);
+  });
+});
+
+describe("resolveArtistPortraitUrl with a custom cover (#2748)", () => {
+  it("puts a cover the user chose ahead of local and fetched art", async () => {
+    const { customCoversStore } = await import("../stores/customCovers.svelte");
+    const urlFor = vi.spyOn(customCoversStore, "urlFor").mockReturnValue("http://x/custom.jpg");
+    expect(resolveArtistPortraitUrl("C:/Music/Muse/artist.jpg", "abc.jpg", "Muse")).toBe(
+      "http://x/custom.jpg",
+    );
+    expect(urlFor).toHaveBeenCalledWith({ kind: "artist", key: "Muse" });
+
+    urlFor.mockReturnValue(null);
+    expect(resolveArtistPortraitUrl("C:/Music/Muse/artist.jpg", "abc.jpg", "Muse")).toContain(
+      "artist.jpg",
+    );
+    urlFor.mockRestore();
   });
 });

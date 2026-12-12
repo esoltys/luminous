@@ -3177,6 +3177,20 @@ export const uk = {
   celebrations: {
     playlistCreated: "Список відтворення «{name}» створено",
   },
+  coverArt: {
+    change: "Змінити обкладинку…",
+    reset: "Скинути обкладинку",
+    pickerTitle: "Вибрати обкладинку",
+    imageFilter: "Файли зображень",
+    setTitle: "Встановити обкладинку?",
+    replaceTitle: "Замінити обкладинку?",
+    setMessage: "Використати це зображення як обкладинку для «{name}»?",
+    replaceMessage: "Замінити власну обкладинку «{name}» цим зображенням?",
+    setConfirm: "Використати",
+    replaceConfirm: "Замінити",
+    setFailed: "Не вдалося встановити обкладинку: {error}",
+    resetFailed: "Не вдалося скинути обкладинку: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Відпустіть, щоб замінити чергу й відтворити",
     overlayReplaceHint: "Утримуйте Shift, щоб натомість додати в кінець",

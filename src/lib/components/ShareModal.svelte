@@ -309,6 +309,7 @@
         artistPortraitUrl = resolveArtistPortraitUrl(
           res?.artist_portrait_uri,
           collectionStore.getArtistProfile(name)?.fetched_image_filename,
+          name,
         );
       }
       const logoUrl = resolveArtistLogoUrl(
@@ -480,6 +481,7 @@
     const portrait = resolveArtistPortraitUrl(
       artwork?.artist_portrait_uri,
       collectionStore.getArtistProfile(name)?.fetched_image_filename,
+      name,
     );
     if (portrait) return portrait;
     const stack = getArtistCoverStack(getArtistAlbums(collectionStore.albums, name), [], 1);

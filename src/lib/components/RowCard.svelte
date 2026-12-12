@@ -8,6 +8,7 @@
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
   import CardShell from "./CardShell.svelte";
+  import type { LabelledCoverTarget } from "../types/coverTarget";
   import { rowClasses, useCardAppearance } from "../utils/cardAppearance";
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onclick" | "prefix"> {
@@ -17,6 +18,8 @@
     ondblclick?: (e: MouseEvent) => void;
     oncontextmenu?: (e: MouseEvent) => void;
     disabled?: boolean;
+    /** Makes the row accept a dropped image as its cover art (#2748). */
+    coverTarget?: LabelledCoverTarget;
     /** Proportional listening weight percentage [0, 100] for ranked charts (#1475). */
     progressPercent?: number;
     /** Leading interactive/rank element (lifted above CardShell's primary button). */
@@ -41,6 +44,7 @@
     ondblclick,
     oncontextmenu,
     disabled = false,
+    coverTarget,
     progressPercent,
     prefix,
     leading,
@@ -62,6 +66,7 @@
   {ondblclick}
   {oncontextmenu}
   {disabled}
+  {coverTarget}
   class="{rowClasses(appearance)} w-full overflow-hidden {className}"
   {...rest}
 >

@@ -59,6 +59,7 @@
       ? resolveArtistPortraitUrl(
           artistArtwork?.artist_portrait_uri,
           artistProfile?.fetched_image_filename,
+          pin.artist?.name,
         )
       : null,
   );

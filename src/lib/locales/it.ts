@@ -3007,6 +3007,20 @@ export const it = {
   celebrations: {
     playlistCreated: "Playlist «{name}» creata",
   },
+  coverArt: {
+    change: "Cambia copertina…",
+    reset: "Ripristina copertina",
+    pickerTitle: "Scegli la copertina",
+    imageFilter: "File immagine",
+    setTitle: "Impostare la copertina?",
+    replaceTitle: "Sostituire la copertina?",
+    setMessage: "Usare questa immagine come copertina di {name}?",
+    replaceMessage: "Sostituire la copertina personalizzata di {name} con questa immagine?",
+    setConfirm: "Usa immagine",
+    replaceConfirm: "Sostituisci",
+    setFailed: "Impossibile impostare la copertina: {error}",
+    resetFailed: "Impossibile ripristinare la copertina: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Rilascia per sostituire la coda e riprodurre",
     overlayReplaceHint: "Tieni premuto Maiusc per accodare invece",

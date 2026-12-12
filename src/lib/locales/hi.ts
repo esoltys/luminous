@@ -2906,6 +2906,20 @@ export const hi = {
   celebrations: {
     playlistCreated: 'प्लेलिस्ट "{name}" बनाई गई',
   },
+  coverArt: {
+    change: "कवर आर्ट बदलें…",
+    reset: "कवर आर्ट रीसेट करें",
+    pickerTitle: "कवर आर्ट चुनें",
+    imageFilter: "छवि फ़ाइलें",
+    setTitle: "कवर आर्ट सेट करें?",
+    replaceTitle: "कवर आर्ट बदलें?",
+    setMessage: "इस छवि को {name} के कवर आर्ट के रूप में उपयोग करें?",
+    replaceMessage: "{name} के कस्टम कवर आर्ट को इस छवि से बदलें?",
+    setConfirm: "छवि उपयोग करें",
+    replaceConfirm: "बदलें",
+    setFailed: "कवर आर्ट सेट नहीं हो सका: {error}",
+    resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "कतार बदलने और चलाने के लिए छोड़ें",
     overlayReplaceHint: "इसके बजाय अंत में जोड़ने के लिए Shift दबाए रखें",

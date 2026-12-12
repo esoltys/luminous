@@ -7,6 +7,7 @@
   import { navigationStore } from "../stores/navigation.svelte";
   import CoverStack, { type CoverItem } from "./CoverStack.svelte";
   import { albumToCoverItem } from "../utils/covers";
+  import { albumCoverTarget } from "../utils/coverTargets";
   import LinkButton from "./LinkButton.svelte";
   import CardShell from "./CardShell.svelte";
   import { i18n } from "../stores/i18n.svelte";
@@ -84,6 +85,7 @@
   onclick={handleCardClick}
   ondblclick={handleCardDblClick}
   oncontextmenu={customContextMenu}
+  coverTarget={albumCoverTarget(album)}
   class="{widthClass} flex flex-col select-none {plain
     ? ''
     : 'bg-brand-sidebar border border-brand-border/60 rounded-b-xl overflow-hidden'}"

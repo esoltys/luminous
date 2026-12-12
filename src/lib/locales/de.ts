@@ -3019,6 +3019,20 @@ export const de = {
   celebrations: {
     playlistCreated: "Wiedergabeliste „{name}“ erstellt",
   },
+  coverArt: {
+    change: "Cover ändern…",
+    reset: "Cover zurücksetzen",
+    pickerTitle: "Cover auswählen",
+    imageFilter: "Bilddateien",
+    setTitle: "Cover festlegen?",
+    replaceTitle: "Cover ersetzen?",
+    setMessage: "Dieses Bild als Cover für {name} verwenden?",
+    replaceMessage: "Das eigene Cover für {name} durch dieses Bild ersetzen?",
+    setConfirm: "Bild verwenden",
+    replaceConfirm: "Ersetzen",
+    setFailed: "Das Cover konnte nicht festgelegt werden: {error}",
+    resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Ablegen, um die Warteschlange zu ersetzen und abzuspielen",
     overlayReplaceHint: "Umschalttaste gedrückt halten, um stattdessen anzuhängen",

@@ -3308,6 +3308,20 @@ export const ar = {
   celebrations: {
     playlistCreated: "تم إنشاء قائمة التشغيل «{name}»",
   },
+  coverArt: {
+    change: "تغيير الغلاف…",
+    reset: "إعادة تعيين الغلاف",
+    pickerTitle: "اختيار الغلاف",
+    imageFilter: "ملفات الصور",
+    setTitle: "تعيين الغلاف؟",
+    replaceTitle: "استبدال الغلاف؟",
+    setMessage: "هل تريد استخدام هذه الصورة كغلاف لـ {name}؟",
+    replaceMessage: "هل تريد استبدال الغلاف المخصص لـ {name} بهذه الصورة؟",
+    setConfirm: "استخدام الصورة",
+    replaceConfirm: "استبدال",
+    setFailed: "تعذّر تعيين الغلاف: {error}",
+    resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "أسقط لاستبدال قائمة الانتظار والتشغيل",
     overlayReplaceHint: "اضغط باستمرار على Shift للإلحاق بدلًا من ذلك",

@@ -13,6 +13,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
 
   interface Props {
@@ -83,5 +84,9 @@
         onClose();
       }}
     />
+  {/if}
+  {#if autoPlaylist.playlistId !== undefined}
+    <ContextMenuDivider />
+    <CoverArtMenuItems target={{ kind: "playlist", id: autoPlaylist.playlistId }} {onClose} />
   {/if}
 </ContextMenu>

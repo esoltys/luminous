@@ -22,6 +22,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import ShareModal from "./ShareModal.svelte";
   import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
   import AddToPlaylistSubmenu from "./AddToPlaylistSubmenu.svelte";
@@ -183,6 +184,10 @@
           onClose();
         }}
       />
+    {/if}
+    {#if artistName}
+      <ContextMenuDivider />
+      <CoverArtMenuItems target={{ kind: "artist", key: artistName }} {onClose} />
     {/if}
   </ContextMenu>
 {/if}

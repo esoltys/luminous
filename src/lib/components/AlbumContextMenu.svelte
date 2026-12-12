@@ -29,6 +29,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import ShareModal from "./ShareModal.svelte";
   import StarRating from "./StarRating.svelte";
   import ViewInFilesItem from "./ViewInFilesItem.svelte";
@@ -311,6 +312,10 @@
           onClose();
         }}
       />
+    {/if}
+    {#if albumKey}
+      <ContextMenuDivider />
+      <CoverArtMenuItems target={{ kind: "album", album_key: albumKey }} {onClose} />
     {/if}
   </ContextMenu>
 {/if}

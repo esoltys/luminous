@@ -3008,6 +3008,20 @@ export const es = {
   celebrations: {
     playlistCreated: "Lista de reproducción «{name}» creada",
   },
+  coverArt: {
+    change: "Cambiar carátula…",
+    reset: "Restablecer carátula",
+    pickerTitle: "Elegir carátula",
+    imageFilter: "Archivos de imagen",
+    setTitle: "¿Establecer carátula?",
+    replaceTitle: "¿Reemplazar carátula?",
+    setMessage: "¿Usar esta imagen como carátula de {name}?",
+    replaceMessage: "¿Reemplazar la carátula personalizada de {name} por esta imagen?",
+    setConfirm: "Usar imagen",
+    replaceConfirm: "Reemplazar",
+    setFailed: "No se pudo establecer la carátula: {error}",
+    resetFailed: "No se pudo restablecer la carátula: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Suelta para reemplazar la cola y reproducir",
     overlayReplaceHint: "Mantén pulsada la tecla Mayús para agregar en su lugar",

@@ -3030,6 +3030,20 @@ export const fr: DeepStringRecord<typeof en> = {
   celebrations: {
     playlistCreated: "Liste de lecture « {name} » créée",
   },
+  coverArt: {
+    change: "Changer la pochette…",
+    reset: "Réinitialiser la pochette",
+    pickerTitle: "Choisir une pochette",
+    imageFilter: "Fichiers image",
+    setTitle: "Définir la pochette?",
+    replaceTitle: "Remplacer la pochette?",
+    setMessage: "Utiliser cette image comme pochette de {name}?",
+    replaceMessage: "Remplacer la pochette personnalisée de {name} par cette image?",
+    setConfirm: "Utiliser l'image",
+    replaceConfirm: "Remplacer",
+    setFailed: "Impossible de définir la pochette : {error}",
+    resetFailed: "Impossible de réinitialiser la pochette : {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Déposer pour remplacer la file d'attente et lire",
     overlayReplaceHint: "Maintenez Maj pour ajouter à la place",

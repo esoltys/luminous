@@ -707,6 +707,7 @@
                                   artwork.artist_portrait_uri,
                                   collectionStore.getArtistProfile(artist.name)
                                     ?.fetched_image_filename,
+                                  artist.name,
                                 )}
                                 {#if portraitUrl}
                                   <img
@@ -1043,6 +1044,7 @@
                           {@const portraitUrl = resolveArtistPortraitUrl(
                             artwork.artist_portrait_uri,
                             collectionStore.getArtistProfile(item.title)?.fetched_image_filename,
+                            item.title,
                           )}
                           {#if portraitUrl}
                             <div

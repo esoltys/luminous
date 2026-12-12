@@ -3188,6 +3188,20 @@ export const ru = {
   celebrations: {
     playlistCreated: "Список воспроизведения «{name}» создан",
   },
+  coverArt: {
+    change: "Изменить обложку…",
+    reset: "Сбросить обложку",
+    pickerTitle: "Выбрать обложку",
+    imageFilter: "Файлы изображений",
+    setTitle: "Установить обложку?",
+    replaceTitle: "Заменить обложку?",
+    setMessage: "Использовать это изображение как обложку для «{name}»?",
+    replaceMessage: "Заменить пользовательскую обложку «{name}» этим изображением?",
+    setConfirm: "Использовать",
+    replaceConfirm: "Заменить",
+    setFailed: "Не удалось установить обложку: {error}",
+    resetFailed: "Не удалось сбросить обложку: {error}",
+  },
   dragDrop: {
     overlayReplaceTitle: "Отпустите, чтобы заменить очередь и воспроизвести",
     overlayReplaceHint: "Удерживайте Shift, чтобы добавить в конец очереди",
