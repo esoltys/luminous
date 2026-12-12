@@ -40,6 +40,7 @@
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
+  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
   import {
     PlayIcon as Play,
     StackIcon as Layers,
@@ -1252,6 +1253,13 @@
         : i18n.t("stats.excludeFromStats")}
       onclick={() => {
         handleToggleStatsExcluded();
+        overflowMenuPos = null;
+      }}
+    />
+    <ContextMenuDivider />
+    <CoverArtMenuItems
+      target={{ kind: "artist", key: artistName }}
+      onClose={() => {
         overflowMenuPos = null;
       }}
     />
