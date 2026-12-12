@@ -3703,7 +3703,7 @@ export const de = {
     sectionApiKey: "API-Schlüssel",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Bewertungen",
-    sectionLovedSongs: "Lieblingssongs",
+    sectionLovedSongs: "Lieblingstitel",
     openSettings: "Einstellungen für {title}…",
     onlineServicesTitle: "Online-Dienste",
     notConnected: "Nicht verbunden",
