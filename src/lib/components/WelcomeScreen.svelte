@@ -26,7 +26,7 @@
     <h1 class="text-xl font-bold text-brand-text-primary mb-2 text-balance">
       {i18n.t("welcome.title")}
     </h1>
-    <p class="text-sm text-brand-text-secondary mb-6 leading-relaxed text-pretty">
+    <p class="text-sm text-brand-text-secondary mb-6 leading-relaxed text-balance">
       {i18n.t("welcome.subtitle")}
     </p>
     <Button onclick={onGetStarted} variant="primary" size="md" class="w-full">
