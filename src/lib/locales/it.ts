@@ -1080,7 +1080,6 @@ export const it = {
       "Disattiva per usare Luminous completamente offline: nessuna richiesta a servizi esterni per copertine, testi, biografie, scrobbling o aggiornamenti. Le librerie Subsonic e WebDAV continuano a funzionare.",
     onlineLabel: "Online",
     offlineLabel: "Offline",
-    fanartIntegration: "Integrazione con fanart.tv",
     fanartDesc1: "Luminous usa ",
     fanartDesc2:
       " per recuperare foto degli artisti, loghi delle band, sfondi di intestazione, copertine degli album e immagini dei dischi quando non ne trova in locale. Luminous fornisce una chiave predefinita; se non è configurata alcuna chiave, ricorre a Deezer e Wikidata per le foto degli artisti.",
@@ -1094,7 +1093,6 @@ export const it = {
       "Facoltativo: inserisci la chiave API personale per sostituire quella predefinita",
     fanartGetKeyLink: "Ottieni la tua chiave API",
     fanartValidateBtn: "Convalida e salva",
-    fanartImagesLabel: "Immagini da recuperare",
     fanartImagesHint:
       "Disattiva un tipo per smettere di recuperarlo automaticamente e nascondere le copie già recuperate. Le immagini nelle tue cartelle musicali vengono sempre mostrate.",
     fanartFetchPhoto: "Foto dell'artista",
@@ -2888,7 +2886,6 @@ export const it = {
     syncNowBtn: "Sincronizza ora",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "mostra il brano in riproduzione e il tuo stato di ascolto direttamente sul tuo profilo Discord usando la comunicazione locale tra processi (IPC).",
     enableLabel: "Attiva Discord Rich Presence",

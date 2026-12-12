@@ -1053,7 +1053,6 @@ export const en = {
       "Turn off to take Luminous completely offline: no requests to external services for cover art, lyrics, bios, scrobbling or updates. Subsonic and WebDAV libraries keep working.",
     onlineLabel: "Online",
     offlineLabel: "Offline",
-    fanartIntegration: "fanart.tv integration",
     fanartDesc1: "Luminous uses ",
     fanartDesc2:
       " to fetch artist photos, band logos, header backgrounds, album covers and disc art when none are found locally. Luminous provides a default key; if no key is configured, it falls back to deezer and Wikidata for artist photos.",
@@ -1066,7 +1065,6 @@ export const en = {
     fanartPlaceholder: "Optional: enter personal API key to override default",
     fanartGetKeyLink: "Get your API key",
     fanartValidateBtn: "Validate & save",
-    fanartImagesLabel: "Images to retrieve",
     fanartImagesHint:
       "Turn a type off to stop fetching it automatically and hide copies already fetched. Images in your music folders always show.",
     fanartFetchPhoto: "Artist photo",
@@ -2813,7 +2811,6 @@ export const en = {
     syncNowBtn: "Sync now",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "displays your currently playing song and listening status directly on your Discord profile using local inter-process communication (IPC).",
     enableLabel: "Enable Discord Rich Presence",

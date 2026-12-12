@@ -1083,7 +1083,6 @@ export const de = {
       "Ausschalten, um Luminous vollständig offline zu betreiben: keine Anfragen an externe Dienste für Cover, Songtexte, Biografien, Scrobbling oder Updates. Subsonic- und WebDAV-Bibliotheken funktionieren weiterhin.",
     onlineLabel: "Online",
     offlineLabel: "Offline",
-    fanartIntegration: "fanart.tv-Integration",
     fanartDesc1: "Luminous verwendet ",
     fanartDesc2:
       ", um Interpretenfotos, Bandlogos, Kopfzeilenhintergründe, Albumcover und Disc-Grafiken abzurufen, wenn lokal keine vorhanden sind. Luminous stellt einen Standardschlüssel bereit; ist kein Schlüssel konfiguriert, greift Luminous bei Interpretenfotos auf Deezer und Wikidata zurück.",
@@ -1097,7 +1096,6 @@ export const de = {
       "Optional: Persönlichen API-Schlüssel eingeben, um den Standard zu überschreiben",
     fanartGetKeyLink: "API-Schlüssel anfordern",
     fanartValidateBtn: "Prüfen und speichern",
-    fanartImagesLabel: "Abzurufende Bilder",
     fanartImagesHint:
       "Einen Typ deaktivieren, um ihn nicht mehr automatisch abzurufen und bereits abgerufene Kopien auszublenden. Bilder in deinen Musikordnern werden immer angezeigt.",
     fanartFetchPhoto: "Interpretenfoto",
@@ -2901,7 +2899,6 @@ export const de = {
     syncNowBtn: "Jetzt synchronisieren",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "zeigt den aktuell gespielten Titel und deinen Hörstatus über lokale Interprozesskommunikation (IPC) direkt in deinem Discord-Profil an.",
     enableLabel: "Discord Rich Presence aktivieren",

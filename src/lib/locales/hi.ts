@@ -1048,7 +1048,6 @@ export const hi = {
       "Luminous को पूरी तरह ऑफ़लाइन करने के लिए बंद करें: कवर आर्ट, बोल, जीवनियाँ, स्क्रॉबलिंग या अपडेट के लिए बाहरी सेवाओं से कोई अनुरोध नहीं किया जाएगा। Subsonic और WebDAV लाइब्रेरी काम करती रहेंगी।",
     onlineLabel: "ऑनलाइन",
     offlineLabel: "ऑफ़लाइन",
-    fanartIntegration: "fanart.tv एकीकरण",
     fanartDesc1: "Luminous ",
     fanartDesc2:
       " का उपयोग करके कलाकार फ़ोटो, बैंड लोगो, हेडर पृष्ठभूमि, एल्बम कवर और डिस्क आर्ट लाता है जब वे स्थानीय रूप से नहीं मिलते। Luminous एक डिफ़ॉल्ट कुंजी प्रदान करता है; यदि कोई कुंजी सेट नहीं है, तो कलाकार फ़ोटो के लिए Deezer और Wikidata का उपयोग होता है।",
@@ -1061,7 +1060,6 @@ export const hi = {
     fanartPlaceholder: "वैकल्पिक: डिफ़ॉल्ट को बदलने के लिए व्यक्तिगत API कुंजी दर्ज करें",
     fanartGetKeyLink: "अपनी API कुंजी प्राप्त करें",
     fanartValidateBtn: "मान्य करें और सहेजें",
-    fanartImagesLabel: "प्राप्त करने योग्य छवियाँ",
     fanartImagesHint:
       "स्वचालित रूप से लाना बंद करने और पहले से लाई गई प्रतियाँ छिपाने के लिए कोई प्रकार बंद करें। आपके संगीत फ़ोल्डर की छवियाँ हमेशा दिखती हैं।",
     fanartFetchPhoto: "कलाकार फ़ोटो",
@@ -2785,7 +2783,6 @@ export const hi = {
     syncNowBtn: "अभी सिंक करें",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "स्थानीय अंतर-प्रक्रिया संचार (IPC) का उपयोग करके सीधे आपकी Discord प्रोफ़ाइल पर अभी चल रहा गीत और सुनने की स्थिति दिखाता है।",
     enableLabel: "Discord Rich Presence सक्षम करें",

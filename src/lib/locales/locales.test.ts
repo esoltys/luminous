@@ -151,7 +151,6 @@ const IDENTICAL_OK_FR = new Set([
   "collection.tableHeaderGenre", // "Genre"
   "collection.tableHeaderMusicBrainzId", // "MBID"
   "collection.tableHeaderTrack", // "#"
-  "discord.integrationTitle", // "Discord Rich Presence"
   "equalizer.gain", // "Gain"
   "equalizer.jazzPreset", // "Jazz"
   "equalizer.modeLabel", // "Mode"
@@ -339,7 +338,6 @@ const IDENTICAL_OK_IT = new Set<string>([
   "picard.customPathPlaceholder", // "C:\\Program Files\\MusicBrainz Picard\\picard.exe"
   "picard.customPathPlaceholderLinux", // "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard"
   "listenbrainz.critiquebrainzUserPlaceholder", // "https://critiquebrainz.org/user/..."
-  "discord.integrationTitle", // "Discord Rich Presence"
   "smartPlaylistBuilder.mixWord", // "Mix"
   "smartPlaylistBuilder.playlistWord", // "Playlist"
   "smartPlaylistBuilder.fieldAlbum", // "Album"
@@ -427,7 +425,6 @@ const IDENTICAL_OK_ES = new Set<string>([
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
-  "discord.integrationTitle", // "Discord Rich Presence"
   "smartPlaylistBuilder.fieldBpm", // "BPM"
   "smartPlaylistBuilder.opEquals", // "="
   "smartPlaylistBuilder.opNotEquals", // "!="
@@ -576,7 +573,6 @@ const IDENTICAL_OK_DE = new Set<string>([
   "picard.customPathPlaceholder",
   "picard.customPathPlaceholderLinux",
   "listenbrainz.critiquebrainzUserPlaceholder",
-  "discord.integrationTitle",
   "smartPlaylistBuilder.mixWord",
   "smartPlaylistBuilder.fieldAlbum",
   "smartPlaylistBuilder.fieldGenre",
@@ -640,7 +636,6 @@ const IDENTICAL_OK_UK = new Set<string>([
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
-  "discord.integrationTitle", // Discord Rich Presence
   "smartPlaylistBuilder.fieldBpm", // BPM
   "smartPlaylistBuilder.opEquals", // "="
   "smartPlaylistBuilder.opNotEquals", // "!="
@@ -689,7 +684,6 @@ const IDENTICAL_OK_RU = new Set<string>([
   "picard.customPathPlaceholder", // a Windows path
   "picard.customPathPlaceholderLinux", // a Linux path
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
-  "discord.integrationTitle", // Discord Rich Presence
   "smartPlaylistBuilder.fieldBpm", // BPM
   "smartPlaylistBuilder.opEquals", // "="
   "smartPlaylistBuilder.opNotEquals", // "!="
@@ -757,7 +751,6 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
-  "discord.integrationTitle",
   "sidebar.playlists",
   "devices.groupPlaylists",
   "devices.playlistsRow",
@@ -845,7 +838,6 @@ const IDENTICAL_OK_HI = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
-  "discord.integrationTitle",
   "themes.dynamic-artwork",
   "themes.sabrina",
   "tagEditor.camelotHint",
@@ -901,7 +893,6 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
-  "discord.integrationTitle",
   "tagEditor.historyActorLuminous",
   "themes.dynamic-artwork",
   "themes.sabrina",
@@ -954,7 +945,6 @@ const IDENTICAL_OK_AR = new Set<string>([
   "ffmpeg.customPathPlaceholder",
 
   "ffmpeg.customPathPlaceholderLinux",
-  "discord.integrationTitle",
   "playlists.populationModeTitleFormat",
   "miniplayer.queueProgress",
   "albumDetail.statsLine",
