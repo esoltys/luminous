@@ -41,4 +41,20 @@ describe("CoverArtMenuItems.svelte", () => {
     expect(onClose).toHaveBeenCalled();
     expect(customCoversStore.chooseAndSet).toHaveBeenCalledWith(target);
   });
+
+  it("passes the target it had when clicked, even if closing the menu takes it away", async () => {
+    vi.mocked(invoke).mockResolvedValue(null);
+    let open = true;
+    const props = {
+      get target() {
+        return open ? target : (undefined as unknown as typeof target);
+      },
+      onClose: () => {
+        open = false;
+      },
+    };
+    const { getByText } = render(CoverArtMenuItems, { props });
+    await fireEvent.click(getByText("Change cover art…"));
+    expect(customCoversStore.chooseAndSet).toHaveBeenCalledWith(target);
+  });
 });

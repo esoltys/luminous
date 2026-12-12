@@ -28,14 +28,18 @@
     };
   });
 
+  // `target` is read before `onClose()`: closing the menu unmounts the parent that supplies it, and
+  // a prop read after that is undefined (the command then fails with "missing required key target").
   function change() {
+    const chosen = target;
     onClose();
-    void customCoversStore.chooseAndSet(target);
+    void customCoversStore.chooseAndSet(chosen);
   }
 
   function reset() {
+    const chosen = target;
     onClose();
-    void customCoversStore.reset(target);
+    void customCoversStore.reset(chosen);
   }
 </script>
 
