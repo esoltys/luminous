@@ -8,7 +8,7 @@
   import Button from "../Button.svelte";
   import LinkButton from "../LinkButton.svelte";
   import SecretInput from "../SecretInput.svelte";
-  import Toggle from "../Toggle.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import InlineMessage from "../InlineMessage.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import { CheckIcon as Check } from "phosphor-svelte";
@@ -136,13 +136,12 @@
   <SettingsDetailSection title={i18n.t("settingsCards.sectionImages")}>
     <p class="text-xs text-brand-text-secondary">{i18n.t("settings.fanartImagesHint")}</p>
     {#each [{ label: "settings.fanartFetchPhoto", hint: "settings.fanartFetchPhotoHint", checked: prefs.fanartFetchPhoto, set: (v: boolean) => prefs.setFanartFetchPhoto(v) }, { label: "settings.fanartFetchLogo", hint: "settings.fanartFetchLogoHint", checked: prefs.fanartFetchLogo, set: (v: boolean) => prefs.setFanartFetchLogo(v) }, { label: "settings.fanartFetchBackground", hint: "settings.fanartFetchBackgroundHint", checked: prefs.fanartFetchBackground, set: (v: boolean) => prefs.setFanartFetchBackground(v) }, { label: "settings.fanartFetchAlbumCover", hint: "settings.fanartFetchAlbumCoverHint", checked: prefs.fanartFetchAlbumCover, set: (v: boolean) => prefs.setFanartFetchAlbumCover(v) }, { label: "settings.fanartFetchDiscArt", hint: "settings.fanartFetchDiscArtHint", checked: prefs.fanartFetchDiscArt, set: (v: boolean) => prefs.setFanartFetchDiscArt(v) }] as row (row.label)}
-      <div class="flex items-center justify-between gap-4 py-1">
-        <div class="flex flex-col gap-0.5 min-w-0">
-          <span class="text-sm font-medium text-brand-text-primary">{i18n.t(row.label)}</span>
-          <p class="text-xs text-brand-text-secondary">{i18n.t(row.hint)}</p>
-        </div>
-        <Toggle checked={row.checked} onchange={row.set} label={i18n.t(row.label)} />
-      </div>
+      <SettingsToggleRow
+        label={i18n.t(row.label)}
+        hint={i18n.t(row.hint)}
+        checked={row.checked}
+        onchange={row.set}
+      />
     {/each}
   </SettingsDetailSection>
 </div>

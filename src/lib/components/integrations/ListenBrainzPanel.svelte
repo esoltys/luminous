@@ -6,7 +6,7 @@
   import LinkButton from "../LinkButton.svelte";
   import Input from "../Input.svelte";
   import SecretInput from "../SecretInput.svelte";
-  import Toggle from "../Toggle.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import InlineMessage from "../InlineMessage.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import ScrobbleCacheRow from "./ScrobbleCacheRow.svelte";
@@ -95,19 +95,12 @@
 
   {#if scrobblerStore.username}
     <SettingsDetailSection title={i18n.t("settingsCards.sectionScrobbling")}>
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex flex-col gap-0.5 min-w-0">
-          <span class="text-sm font-medium text-brand-text-primary">
-            {i18n.t("listenbrainz.enableLabel")}
-          </span>
-          <p class="text-xs text-brand-text-secondary">{i18n.t("listenbrainz.enableHint")}</p>
-        </div>
-        <Toggle
-          checked={scrobblerStore.enabled}
-          onchange={(v) => scrobblerStore.setEnabled(v)}
-          label={i18n.t("listenbrainz.enableLabel")}
-        />
-      </div>
+      <SettingsToggleRow
+        label={i18n.t("listenbrainz.enableLabel")}
+        hint={i18n.t("listenbrainz.enableHint")}
+        checked={scrobblerStore.enabled}
+        onchange={(v) => scrobblerStore.setEnabled(v)}
+      />
 
       {#if scrobblerStore.enabled}
         <ScrobbleCacheRow
@@ -120,19 +113,12 @@
 
     {#if scrobblerStore.enabled}
       <SettingsDetailSection title={i18n.t("settingsCards.sectionRatings")}>
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-brand-text-primary">
-              {i18n.t("listenbrainz.ratingsLabel")}
-            </span>
-            <p class="text-xs text-brand-text-secondary">{i18n.t("listenbrainz.ratingsHint")}</p>
-          </div>
-          <Toggle
-            checked={scrobblerStore.ratingsEnabled}
-            onchange={(v) => scrobblerStore.setRatingsEnabled(v)}
-            label={i18n.t("listenbrainz.ratingsLabel")}
-          />
-        </div>
+        <SettingsToggleRow
+          label={i18n.t("listenbrainz.ratingsLabel")}
+          hint={i18n.t("listenbrainz.ratingsHint")}
+          checked={scrobblerStore.ratingsEnabled}
+          onchange={(v) => scrobblerStore.setRatingsEnabled(v)}
+        />
 
         {#if scrobblerStore.ratingsEnabled}
           <div class="settings-inset flex flex-col gap-3">

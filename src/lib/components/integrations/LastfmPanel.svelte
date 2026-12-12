@@ -6,7 +6,7 @@
   import LinkButton from "../LinkButton.svelte";
   import Input from "../Input.svelte";
   import SecretInput from "../SecretInput.svelte";
-  import Toggle from "../Toggle.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import ScrobbleCacheRow from "./ScrobbleCacheRow.svelte";
   import InlineMessage from "../InlineMessage.svelte";
@@ -187,19 +187,12 @@
 
   {#if scrobblerStore.lastfmUsername}
     <SettingsDetailSection title={i18n.t("settingsCards.sectionScrobbling")}>
-      <div class="flex items-center justify-between gap-4">
-        <div class="flex flex-col gap-0.5 min-w-0">
-          <span class="text-sm font-medium text-brand-text-primary">
-            {i18n.t("lastfm.enableLabel")}
-          </span>
-          <p class="text-xs text-brand-text-secondary">{i18n.t("lastfm.enableHint")}</p>
-        </div>
-        <Toggle
-          checked={scrobblerStore.lastfmEnabled}
-          onchange={(v) => scrobblerStore.setLastfmEnabled(v)}
-          label={i18n.t("lastfm.enableLabel")}
-        />
-      </div>
+      <SettingsToggleRow
+        label={i18n.t("lastfm.enableLabel")}
+        hint={i18n.t("lastfm.enableHint")}
+        checked={scrobblerStore.lastfmEnabled}
+        onchange={(v) => scrobblerStore.setLastfmEnabled(v)}
+      />
 
       {#if scrobblerStore.lastfmEnabled}
         <ScrobbleCacheRow prefix="lastfm" pendingCount={scrobblerStore.lastfmPendingCount} />
@@ -208,19 +201,12 @@
 
     {#if scrobblerStore.lastfmEnabled}
       <SettingsDetailSection title={i18n.t("settingsCards.sectionLovedSongs")}>
-        <div class="flex items-center justify-between gap-4 py-1">
-          <div class="flex flex-col gap-0.5 min-w-0">
-            <span class="text-sm font-medium text-brand-text-primary">
-              {i18n.t("lastfm.lovedTracksLabel")}
-            </span>
-            <p class="text-xs text-brand-text-secondary">{i18n.t("lastfm.lovedTracksHint")}</p>
-          </div>
-          <Toggle
-            checked={scrobblerStore.ratingsEnabled}
-            onchange={(v) => scrobblerStore.setRatingsEnabled(v)}
-            label={i18n.t("lastfm.lovedTracksLabel")}
-          />
-        </div>
+        <SettingsToggleRow
+          label={i18n.t("lastfm.lovedTracksLabel")}
+          hint={i18n.t("lastfm.lovedTracksHint")}
+          checked={scrobblerStore.ratingsEnabled}
+          onchange={(v) => scrobblerStore.setRatingsEnabled(v)}
+        />
 
         {#if scrobblerStore.ratingsEnabled}
           <div class="settings-inset flex flex-wrap items-center justify-between gap-3">
