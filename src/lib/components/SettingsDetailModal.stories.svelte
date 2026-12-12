@@ -12,7 +12,7 @@
     title: "Primitives/SettingsDetailModal",
     component: SettingsDetailModal,
     render: template,
-    parameters: { layout: "fullscreen" },
+    parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "480px" } } },
     args: {
       title: "ListenBrainz",
       status: { kind: "ok", text: "Connected as eric" },
