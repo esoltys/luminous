@@ -1,11 +1,12 @@
 <!--
   @component
   Detail modal behind the Scanning card on Settings → Sources: the six scan-related toggles.
-  Owns the artwork sweep and the confirm dialogs for auto-organize and save-artwork, which open
-  on top of the modal. The folder-suggestions flag is read by the card (always mounted) and passed
-  in, so its toggle is already settled when the modal opens.
+  Owns the confirm dialogs for auto-organize and save-artwork, which open on top of the modal,
+  and starts the artwork sweep. The folder-suggestions toggle reads `folderSuggestionsStore`,
+  which the card has already loaded.
 -->
 <script lang="ts">
+  import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
@@ -19,12 +20,15 @@
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import SettingsToggleRow from "./SettingsToggleRow.svelte";
 
-  /** `null` until the card has read it; the card loads it before the modal can open, so the toggle never flips on open. */
-  let { suggestFolders, onClose }: { suggestFolders: boolean | null; onClose: () => void } =
-    $props();
+  let { onClose }: { onClose: () => void } = $props();
 
-  let showSidecarConfirmModal = $state(false);
-  let isSweepingArtwork = $state(false);
+  const ARTWORK_SWEEP_TASK_ID = "artwork-sweep";
+
+  let showSaveArtworkConfirm = $state(false);
+  // Derived from the task, not kept locally, so it survives closing and reopening the modal.
+  const isSweepingArtwork = $derived(
+    tasksStore.activeTasks.some((task) => task.id === ARTWORK_SWEEP_TASK_ID),
+  );
   let showAutoOrganizeConfirmModal = $state(false);
 
   function handleToggleAutoOrganize(v: boolean) {
@@ -37,19 +41,17 @@
 
   function handleToggleSaveArtwork(v: boolean) {
     if (v) {
-      showSidecarConfirmModal = true;
+      showSaveArtworkConfirm = true;
     } else {
       prefs.setSaveArtworkToFolders(false);
     }
   }
 
   async function handleConfirmSaveArtwork() {
-    showSidecarConfirmModal = false;
+    showSaveArtworkConfirm = false;
     await prefs.setSaveArtworkToFolders(true);
-    isSweepingArtwork = true;
-    const taskId = "artwork-sweep";
     tasksStore.startTask({
-      id: taskId,
+      id: ARTWORK_SWEEP_TASK_ID,
       label: i18n.t("tasks.exportingArtwork", {}, "Exporting artwork…"),
     });
     try {
@@ -65,27 +67,23 @@
         (res?.band_logos_exported ?? 0) +
         (res?.banners_exported ?? 0);
       if (total > 0) {
-        tasksStore.completeTask(taskId, i18n.plural("settings.artworkSweepSuccess", total));
+        tasksStore.completeTask(
+          ARTWORK_SWEEP_TASK_ID,
+          i18n.plural("settings.artworkSweepSuccess", total),
+        );
       } else {
-        tasksStore.completeTask(taskId, i18n.t("settings.artworkSweepNone"));
+        tasksStore.completeTask(ARTWORK_SWEEP_TASK_ID, i18n.t("settings.artworkSweepNone"));
       }
     } catch (e: any) {
       console.error("Failed to sweep artwork:", e);
       const errMsg = String(e?.message || e);
-      tasksStore.failTask(taskId, errMsg);
-    } finally {
-      isSweepingArtwork = false;
+      tasksStore.failTask(ARTWORK_SWEEP_TASK_ID, errMsg);
     }
   }
 
-  function handleToggleSuggestFolders(v: boolean) {
-    invoke("set_library_folder_suggestions_hidden", { hidden: !v }).catch((err) =>
-      console.error("Failed to change the folder suggestions setting:", err),
-    );
-  }
-
   function handleResetIgnoredFolders() {
-    invoke("reset_library_folder_suggestion_dismissals")
+    folderSuggestionsStore
+      .resetDismissals()
       .then(() => toastStore.show(i18n.t("settings.suggestFoldersResetDone"), "success"))
       .catch((err) => console.error("Failed to reset ignored folders:", err));
   }
@@ -134,9 +132,9 @@
     <SettingsToggleRow
       label={i18n.t("settings.suggestFoldersLabel")}
       hint={i18n.t("settings.suggestFoldersHint")}
-      checked={suggestFolders === true}
-      disabled={suggestFolders === null}
-      onchange={handleToggleSuggestFolders}
+      checked={folderSuggestionsStore.enabled === true}
+      disabled={folderSuggestionsStore.enabled === null}
+      onchange={(v) => folderSuggestionsStore.setEnabled(v)}
     >
       {#snippet before()}
         <Button
@@ -152,7 +150,7 @@
   </div>
 </SettingsDetailModal>
 
-{#if showSidecarConfirmModal}
+{#if showSaveArtworkConfirm}
   <ConfirmDialog
     title={i18n.t("settings.saveArtworkToFoldersModalTitle")}
     message={i18n.t("settings.saveArtworkToFoldersModalMessage")}
@@ -160,7 +158,7 @@
     cancelLabel={i18n.t("settings.saveArtworkToFoldersModalCancel")}
     danger={false}
     onConfirm={handleConfirmSaveArtwork}
-    onCancel={() => (showSidecarConfirmModal = false)}
+    onCancel={() => (showSaveArtworkConfirm = false)}
   />
 {/if}
 
