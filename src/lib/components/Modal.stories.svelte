@@ -10,7 +10,7 @@
     title: "Primitives/Modal",
     component: Modal,
     render: template,
-    parameters: { layout: "fullscreen" },
+    parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "480px" } } },
     args: { onClose: fn(), closeOnBackdropClick: true },
   });
 </script>
