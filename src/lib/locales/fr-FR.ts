@@ -1093,7 +1093,6 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Désactivez pour mettre Luminous entièrement hors ligne : aucune requête vers des services externes pour les pochettes, les paroles, les biographies, les scrobbles ou les mises à jour. Les bibliothèques Subsonic et WebDAV continuent de fonctionner.",
     onlineLabel: "En ligne",
     offlineLabel: "Hors ligne",
-    fanartIntegration: "Intégration fanart.tv",
     fanartDesc1: "Luminous utilise ",
     fanartDesc2:
       " pour récupérer des photos d'artiste, logos de groupe, fonds d'en-tête, pochettes d'album et visuels de disque introuvables localement. Luminous fournit une clé par défaut ; sans clé configurée, l'application se rabat sur Deezer et Wikidata pour les photos d'artiste.",
@@ -1107,7 +1106,6 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Facultatif : saisissez une clé personnelle pour remplacer la clé par défaut",
     fanartGetKeyLink: "Obtenir votre clé API",
     fanartValidateBtn: "Valider et enregistrer",
-    fanartImagesLabel: "Images à récupérer",
     fanartImagesHint:
       "Désactivez un type pour ne plus le récupérer automatiquement et masquer les copies déjà récupérées. Les images de vos dossiers musicaux restent toujours affichées.",
     fanartFetchPhoto: "Photo de l'artiste",
@@ -2911,7 +2909,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     syncNowBtn: "Synchroniser maintenant",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "affiche le morceau en cours de lecture et votre statut d'écoute directement sur votre profil Discord via communication inter-processus locale (IPC).",
     enableLabel: "Activer Discord Rich Presence",
@@ -3710,6 +3707,8 @@ export const frFR: DeepStringRecord<typeof en> = {
   settingsCards: {
     sectionAccount: "Compte",
     sectionApiKey: "Clé d'API",
+    sectionImages: "Images",
+    sectionPresence: "Statut d'activité",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Évaluations",
     sectionLovedSongs: "Titres aimés",

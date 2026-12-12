@@ -1234,7 +1234,6 @@ export const ar = {
       "أوقف هذا الخيار لجعل Luminous غير متصل بالكامل: لن تُرسل أي طلبات إلى خدمات خارجية لصور الأغلفة أو كلمات الأغاني أو السير أو تسجيل الاستماع أو التحديثات. وتواصل مكتبات Subsonic وWebDAV العمل.",
     onlineLabel: "متصل",
     offlineLabel: "غير متصل",
-    fanartIntegration: "تكامل fanart.tv",
     fanartDesc1: "يستخدم Luminous ",
     fanartDesc2:
       " لجلب صور الفنانين وشعارات الفرق وخلفيات الترويسة وأغلفة الألبومات وصور الأقراص عند عدم توفرها محليًا. يوفّر Luminous مفتاحًا افتراضيًا؛ وإذا لم يُضبط أي مفتاح، يرجع إلى Deezer وWikidata لصور الفنانين.",
@@ -1247,7 +1246,6 @@ export const ar = {
     fanartPlaceholder: "اختياري: أدخل مفتاح API شخصيًا لتجاوز الافتراضي",
     fanartGetKeyLink: "احصل على مفتاح API",
     fanartValidateBtn: "تحقق واحفظ",
-    fanartImagesLabel: "الصور المطلوب جلبها",
     fanartImagesHint:
       "أوقف أي نوع لإيقاف جلبه تلقائيًا وإخفاء النسخ المجلوبة مسبقًا. الصور الموجودة في مجلدات موسيقاك تظهر دائمًا.",
     fanartFetchPhoto: "صورة الفنان",
@@ -3187,7 +3185,6 @@ export const ar = {
     syncNowBtn: "مزامنة الآن",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "يعرض الأغنية التي تشغّلها حاليًا وحالة الاستماع مباشرة على ملفك في Discord باستخدام الاتصال المحلي بين العمليات (IPC).",
     enableLabel: "تفعيل Discord Rich Presence",
@@ -4053,6 +4050,8 @@ export const ar = {
   settingsCards: {
     sectionAccount: "الحساب",
     sectionApiKey: "مفتاح API",
+    sectionImages: "الصور",
+    sectionPresence: "حالة النشاط",
     sectionScrobbling: "تسجيل الاستماع",
     sectionRatings: "التقييمات",
     sectionLovedSongs: "الأغاني المفضلة",

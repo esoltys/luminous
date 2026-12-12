@@ -1163,7 +1163,6 @@ export const uk = {
       "Вимкніть, щоб Luminous працював повністю офлайн: жодних запитів до зовнішніх сервісів за обкладинками, текстами пісень, біографіями, скробблінгом чи оновленнями. Бібліотеки Subsonic і WebDAV продовжують працювати.",
     onlineLabel: "В мережі",
     offlineLabel: "Не в мережі",
-    fanartIntegration: "Інтеграція з fanart.tv",
     fanartDesc1: "Luminous використовує ",
     fanartDesc2:
       ", щоб отримувати фото виконавців, логотипи гуртів, фонові зображення, обкладинки альбомів і зображення дисків, коли їх не знайдено локально. Luminous надає ключ за замовчуванням; якщо ключ не налаштовано, для фотографій виконавців використовуються Deezer і Wikidata.",
@@ -1176,7 +1175,6 @@ export const uk = {
     fanartPlaceholder: "Необов'язково: введіть особистий ключ API для заміни типового",
     fanartGetKeyLink: "Отримати ключ API",
     fanartValidateBtn: "Перевірити й зберегти",
-    fanartImagesLabel: "Зображення для отримання",
     fanartImagesHint:
       "Вимкніть тип, щоб припинити його автоматичне отримання та сховати вже отримані копії. Зображення з ваших музичних папок показуються завжди.",
     fanartFetchPhoto: "Фото виконавця",
@@ -3057,7 +3055,6 @@ export const uk = {
     syncNowBtn: "Синхронізувати зараз",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "показує пісню, що зараз відтворюється, і статус прослуховування безпосередньо у вашому профілі Discord за допомогою локального міжпроцесного зв’язку (IPC).",
     enableLabel: "Увімкнути Discord Rich Presence",
@@ -3892,6 +3889,8 @@ export const uk = {
   settingsCards: {
     sectionAccount: "Обліковий запис",
     sectionApiKey: "API-ключ",
+    sectionImages: "Зображення",
+    sectionPresence: "Статус активності",
     sectionScrobbling: "Скроблінг",
     sectionRatings: "Оцінки",
     sectionLovedSongs: "Улюблені пісні",

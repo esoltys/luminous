@@ -271,6 +271,40 @@ describe("SettingsIntegrations.svelte", () => {
     expect(queryByText("1548913001715990610")).not.toBeInTheDocument();
   });
 
+  it("shows the Discord status line and puts the sub-options in an inset", async () => {
+    scrobblerStore.discordEnabled = true;
+    scrobblerStore.discordStatus = "not_running";
+
+    render(SettingsIntegrations);
+    await openCard("Discord");
+
+    const line = (await screen.findAllByText("Discord desktop app not detected")).find((el) =>
+      el.closest("[data-status-kind]"),
+    );
+    expect(line?.closest("[data-status-kind]")).toHaveAttribute("data-status-kind", "attention");
+    expect(screen.getByText("Show album name").closest(".settings-inset")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /discord connection/i })).toBeInTheDocument();
+  });
+
+  it("closes only the MusicBrainz login modal on Escape, returning focus to Connect", async () => {
+    render(SettingsIntegrations);
+    await openCard("MusicBrainz");
+
+    const connect = await screen.findByRole("button", { name: "Log in with MusicBrainz" });
+    connect.focus(); // a real click focuses the button; fireEvent does not
+    await fireEvent.click(connect);
+    expect(await screen.findAllByRole("dialog")).toHaveLength(2);
+
+    await fireEvent.keyDown(document, { key: "Escape" });
+    await tick();
+
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Log in with MusicBrainz" })).toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Log in with MusicBrainz" }),
+    );
+  });
+
   it("hides Enable toggle until user token is validated, then enables scrobbling", async () => {
     scrobblerStore.username = null;
     scrobblerStore.enabled = false;

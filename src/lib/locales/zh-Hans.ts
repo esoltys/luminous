@@ -985,7 +985,6 @@ export const zhHans = {
       "关闭后将使 Luminous 完全离线运行：不会向外部服务请求封面、歌词、简介、Scrobble 或更新。Subsonic 和 WebDAV 媒体库仍可正常工作。",
     onlineLabel: "在线",
     offlineLabel: "离线",
-    fanartIntegration: "fanart.tv 集成",
     fanartDesc1: "当本地未找到图像时，Luminous 会使用 ",
     fanartDesc2:
       " 来获取艺术家照片、乐队徽标、页眉背景、专辑封面和光盘盘面图。Luminous 已内置默认密钥；如未配置密钥，则会回退至使用 Deezer 和 Wikidata 获取艺术家照片。",
@@ -998,7 +997,6 @@ export const zhHans = {
     fanartPlaceholder: "可选：输入个人 API 密钥以覆盖默认密钥",
     fanartGetKeyLink: "获取您的 API 密钥",
     fanartValidateBtn: "验证并保存",
-    fanartImagesLabel: "要获取的图像类型",
     fanartImagesHint:
       "关闭某类图像将停止自动获取并隐藏已获取的缓存图像。音乐文件夹中的本地图像始终显示。",
     fanartFetchPhoto: "艺术家照片",
@@ -2642,7 +2640,6 @@ export const zhHans = {
     syncNowBtn: "立即同步",
   },
   discord: {
-    integrationTitle: "Discord Rich Presence",
     integrationDesc:
       "通过本地进程间通信 (IPC) 直接在您的 Discord 个人资料中显示当前正在播放的歌曲和聆听状态。",
     enableLabel: "启用 Discord Rich Presence",
@@ -3386,6 +3383,8 @@ export const zhHans = {
   settingsCards: {
     sectionAccount: "账户",
     sectionApiKey: "API 密钥",
+    sectionImages: "图片",
+    sectionPresence: "活动状态",
     sectionScrobbling: "播放记录同步",
     sectionRatings: "评分",
     sectionLovedSongs: "喜爱的歌曲",
