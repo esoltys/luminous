@@ -99,6 +99,7 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "settingsCards.version", // "Version {version}" is spelled the same
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.vectorscope",
   "visualizers.scope.centre",
@@ -438,6 +439,7 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "settingsCards.version", // "Version {version}" is spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
   "visualizers.scope.left",
