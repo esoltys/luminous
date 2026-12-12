@@ -2779,12 +2779,8 @@ export const de = {
       "MusicBrainz Picard wurde nicht gefunden. Von picard.musicbrainz.org installieren oder in den Einstellungen einen eigenen Pfad festlegen.",
     remoteNotSupportedTooltip:
       "„In Picard öffnen“ ist für Titel auf einem Remoteserver nicht verfügbar",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "ist ein Open-Source-Programm, das Musikdateien anhand ihres einzigartigen digitalen Audio-Fingerabdrucks erkennt und mithilfe einer riesigen Community-Enzyklopädie automatisch fehlende Titelangaben, Cover und saubere Dateinamen ergänzt.",
-    foundAt: "Gefunden unter {path}",
-    notFound:
-      "Nicht gefunden – von picard.musicbrainz.org installieren oder unten einen eigenen Pfad festlegen.",
     customPathLabel: "Eigener Pfad (optional)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2795,13 +2791,8 @@ export const de = {
       "Eine automatische Wiedergabeliste mit Titeln der Mediathek ohne MusicBrainz-ID anzeigen, um sie leicht in Picard zu taggen",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "ist ein kostenloses Open-Source-Multimedia-Werkzeug, mit dem Luminous abgeschnittene, beschädigte, aufgefüllte oder hochgesampelte Audiodateien unter Beibehaltung deiner Tags und Cover repariert.",
-    foundAt: "Gefunden unter {path}",
-    foundWithVersion: "Gefunden unter {path} (v{version})",
-    notFound:
-      "Nicht gefunden — installiere es von ffmpeg.org oder lege unten einen benutzerdefinierten Pfad fest.",
     customPathLabel: "Benutzerdefinierter Pfad (optional)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3698,6 +3689,8 @@ export const de = {
     sectionApiKey: "API-Schlüssel",
     sectionImages: "Bilder",
     sectionPresence: "Aktivitätsstatus",
+    sectionLocation: "Speicherort",
+    sectionPlaylists: "Wiedergabelisten",
     sectionScrobbling: "Scrobbling",
     sectionRatings: "Bewertungen",
     sectionLovedSongs: "Lieblingstitel",

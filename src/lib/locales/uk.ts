@@ -2932,11 +2932,8 @@ export const uk = {
     notFoundTooltip:
       "MusicBrainz Picard не знайдено. Установіть його з picard.musicbrainz.org або вкажіть власний шлях у налаштуваннях.",
     remoteNotSupportedTooltip: "Відкриття в Picard недоступне для пісень на віддаленому сервері",
-    integrationTitle: "MusicBrainz Picard",
     integrationDesc:
       "— програма з відкритим кодом, яка розпізнає музичні файли за їхнім унікальним цифровим аудіовідбитком і автоматично заповнює відсутні відомості про пісні, обкладинки та впорядковані імена файлів за допомогою величезної енциклопедії спільноти.",
-    foundAt: "Знайдено в {path}",
-    notFound: "Не знайдено — установіть із picard.musicbrainz.org або вкажіть власний шлях нижче.",
     customPathLabel: "Власний шлях (необов’язково)",
     customPathPlaceholder: "C:\\Program Files\\MusicBrainz Picard\\picard.exe",
     customPathPlaceholderLinux: "/var/lib/flatpak/exports/bin/org.musicbrainz.Picard",
@@ -2947,12 +2944,8 @@ export const uk = {
       "Показувати автосписок пісень бібліотеки без ідентифікаторів MusicBrainz, щоб легко позначити їх у Picard",
   },
   ffmpeg: {
-    integrationTitle: "FFmpeg",
     integrationDesc:
       "це безкоштовний інструмент з відкритим вихідним кодом, який Luminous використовує для відновлення обрізаних, пошкоджених, доповнених нулями або апсемпльованих аудіофайлів зі збереженням тегів та обкладинок.",
-    foundAt: "Знайдено в {path}",
-    foundWithVersion: "Знайдено в {path} (v{version})",
-    notFound: "Не знайдено — установіть із ffmpeg.org або вкажіть власний шлях нижче.",
     customPathLabel: "Власний шлях (необов'язково)",
     customPathPlaceholder: "C:\\Program Files\\FFmpeg\\bin\\ffmpeg.exe",
     customPathPlaceholderLinux: "/usr/bin/ffmpeg",
@@ -3891,6 +3884,8 @@ export const uk = {
     sectionApiKey: "API-ключ",
     sectionImages: "Зображення",
     sectionPresence: "Статус активності",
+    sectionLocation: "Розташування",
+    sectionPlaylists: "Плейлисти",
     sectionScrobbling: "Скроблінг",
     sectionRatings: "Оцінки",
     sectionLovedSongs: "Улюблені пісні",
