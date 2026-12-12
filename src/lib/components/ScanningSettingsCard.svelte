@@ -16,7 +16,6 @@
   import {
     ArrowsClockwiseIcon as RefreshCw,
     ArrowCounterClockwiseIcon as RotateCcw,
-    CaretRightIcon as CaretRight,
     ClockIcon as Clock,
   } from "phosphor-svelte";
   import HelpTip from "./HelpTip.svelte";
@@ -193,7 +192,6 @@
           class="relative z-10"
         >
           {i18n.t("sidebar.settings")}…
-          <CaretRight class="w-4 h-4 rtl:rotate-180" />
         </Button>
       </div>
     </div>
