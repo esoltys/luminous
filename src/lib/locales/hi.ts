@@ -1209,8 +1209,8 @@ export const hi = {
     confirmRemoveSubsonicServer:
       'मीडिया सर्वर "{name}" हटाएँ? इसके गीत आपकी लाइब्रेरी में रहेंगे, और अनुपलब्ध चिह्नित होंगे।',
     removeSubsonicServer: "मीडिया सर्वर हटाएँ",
+    removeWebdavServer: "WebDAV सर्वर हटाएँ",
     saving: "सहेजा जा रहा है",
-    watchedFoldersSubtitle: "संगीत फ़ाइलों के लिए स्कैन करने योग्य फ़ोल्डर प्रबंधित करें।",
   },
   playlists: {
     queuePlaylistDefaultName: "कतार प्लेलिस्ट",
@@ -3586,5 +3586,27 @@ export const hi = {
     blurbDiscord: "अपनी Discord प्रोफ़ाइल पर दिखाएँ कि आप क्या सुन रहे हैं।",
     blurbPicard: "MusicBrainz Picard से अपनी फ़ाइलों को टैग करें।",
     blurbFfmpeg: "क्षतिग्रस्त या कटी हुई ऑडियो फ़ाइलें ठीक करें।",
+    noneAdded: "कोई नहीं जोड़ा गया",
+    librarySourcesTitle: "लाइब्रेरी स्रोत",
+    librarySourcesHint: "Luminous संगीत कहाँ से लेता है: इस कंप्यूटर के फ़ोल्डर, WebDAV शेयर और मीडिया सर्वर।",
+    folderCount: {
+      one: "{count} फ़ोल्डर",
+      other: "{count} फ़ोल्डर",
+    },
+    serverCount: {
+      one: "{count} सर्वर",
+      other: "{count} सर्वर",
+    },
+    unavailableCount: {
+      one: "{count} अनुपलब्ध",
+      other: "{count} अनुपलब्ध",
+    },
+    unreachableCount: {
+      one: "{count} पहुँच से बाहर",
+      other: "{count} पहुँच से बाहर",
+    },
+    blurbFolders: "संगीत के लिए इस कंप्यूटर के फ़ोल्डर स्कैन करें।",
+    blurbWebdav: "Nextcloud जैसे WebDAV शेयर से स्ट्रीम करें।",
+    blurbSubsonic: "Navidrome और अन्य OpenSubsonic सर्वर से कनेक्ट करें।",
   },
 };

@@ -1,10 +1,12 @@
+<!--
+  @component
+  Settings → Sources: an overview of the library sources (watched folders, remote WebDAV, media
+  servers) as cards with a one-line status; each opens its list in a detail modal, one at a time.
+  Below sit the scanning controls and the blocked online metadata row.
+-->
 <script lang="ts">
-  import IconActionButton from "./IconActionButton.svelte";
   import { collectionStore } from "../stores/collection.svelte";
-  import { playlistsStore } from "../stores/playlists.svelte";
-  import { navigationStore } from "../stores/navigation.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import XIcon from "./XIcon.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { musicalAnalysisStore } from "../stores/musicalAnalysis.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
@@ -12,49 +14,92 @@
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { organizeStore } from "../stores/organizer.svelte";
-  import { confirm } from "@tauri-apps/plugin-dialog";
   import Toggle from "./Toggle.svelte";
-  import InlineMessage from "./InlineMessage.svelte";
-  import Select from "./Select.svelte";
   import HelpTip from "./HelpTip.svelte";
   import Button from "./Button.svelte";
-  import LinkButton from "./LinkButton.svelte";
-  import LibraryBadge from "./LibraryBadge.svelte";
-  import FolderEditModal from "./FolderEditModal.svelte";
-  import WebDavModal from "./WebDavModal.svelte";
-  import SubsonicModal from "./SubsonicModal.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import BlockedMetadataModal from "./BlockedMetadataModal.svelte";
+  import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
+  import SettingsDetailModal from "./SettingsDetailModal.svelte";
+  import FolderListPanel from "./sources/FolderListPanel.svelte";
+  import RemoteServersPanel from "./sources/RemoteServersPanel.svelte";
+  import { RemoteSourceList } from "./sources/remoteSources.svelte";
+  import { folderSourcesStatus, remoteSourcesStatus } from "./sources/sourceStatus";
+  import type { SettingsCardStatus } from "./settingsCards";
   import { toastStore } from "../stores/toast.svelte";
-  import type { MusicDirectory, SubsonicServer, SubsonicSyncStats, WebDavServer } from "../types";
-  import { combineWebdavPath } from "../webdavDisplay";
-  import { stripEnclosingQuotes } from "../utils/filterParser";
-  import { getDirectoryDisplayName } from "../utils/pathUtils";
   import { formatFileSize, formatNumber } from "../utils/formatters";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import {
     FolderIcon as Folder,
-    TrashIcon as Trash2,
-    PencilSimpleIcon as Edit3,
     ArrowsClockwiseIcon as RefreshCw,
     ArrowCounterClockwiseIcon as RotateCcw,
     ClockIcon as Clock,
     PulseIcon as Activity,
-    WarningIcon as AlertTriangle,
     CloudIcon as Cloud,
-    CircleNotchIcon as LoaderCircle,
-    PlaylistIcon as ListMusic,
+    HardDrivesIcon as HardDrives,
     ProhibitIcon as Prohibit,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
 
-  let editingDirectory = $state<MusicDirectory | null>(null);
+  type SourceId = "folders" | "webdav" | "subsonic";
+
+  /** One open detail modal at a time; child dialogs open on top of it. */
+  let openId = $state<SourceId | null>(null);
+
+  const webdav = new RemoteSourceList("webdav");
+  const subsonic = new RemoteSourceList("subsonic");
+
+  const t = (key: string, params?: Record<string, string>) => i18n.t(key, params ?? {});
+  const plural = (key: string, count: number) => i18n.plural(key, count);
+
+  const folderStatus = $derived(
+    folderSourcesStatus(t, plural, {
+      total: collectionStore.directories.length,
+      unavailable: collectionStore.directories.filter((d) => d.is_available === false).length,
+      scanning: collectionStore.isScanning,
+    }),
+  );
+  const remoteStatus = (list: RemoteSourceList): SettingsCardStatus =>
+    remoteSourcesStatus(t, plural, {
+      total: list.servers.length,
+      unavailable: list.unreachableCount,
+      syncing: list.anySyncing,
+    });
+  const webdavStatus = $derived(remoteStatus(webdav));
+  const subsonicStatus = $derived(remoteStatus(subsonic));
+
+  const cards = $derived([
+    {
+      id: "folders" as const,
+      title: i18n.t("settings.watchedFoldersTitle"),
+      blurb: i18n.t("settingsCards.blurbFolders"),
+      status: folderStatus,
+      addLabel: i18n.t("settings.addFolder"),
+    },
+    {
+      id: "webdav" as const,
+      title: i18n.t("settings.webdavTitle"),
+      blurb: i18n.t("settingsCards.blurbWebdav"),
+      status: webdavStatus,
+      addLabel: i18n.t("settings.addWebdavServerBtn"),
+    },
+    {
+      id: "subsonic" as const,
+      title: i18n.t("settings.subsonicTitle"),
+      blurb: i18n.t("settingsCards.blurbSubsonic"),
+      status: subsonicStatus,
+      addLabel: i18n.t("settings.addSubsonicServerBtn"),
+    },
+  ]);
+  const openCard = $derived(cards.find((card) => card.id === openId) ?? null);
+
+  function addSource(id: SourceId) {
+    if (id === "folders") collectionStore.addDirectoryDialog();
+    else (id === "webdav" ? webdav : subsonic).openAdd();
+  }
+
   let showBlockedMetadataModal = $state(false);
-  let isWebdavModalOpen = $state(false);
-  let editingWebdavServer = $state<WebDavServer | null>(null);
-  let syncingServerId = $state<number | null>(null);
-  let syncFeedback = $state<string | null>(null);
   let showSidecarConfirmModal = $state(false);
   let isSweepingArtwork = $state(false);
   let showAutoOrganizeConfirmModal = $state(false);
@@ -113,102 +158,6 @@
   function handleCancelSaveArtwork() {
     showSidecarConfirmModal = false;
   }
-  /** Live reachability per server id, refreshed whenever the list loads —
-   * `undefined` while the check is still in flight. This is a network call,
-   * unlike a watched folder's `is_available` (a cheap local `Path::exists()`
-   * recomputed on every fetch), so it runs async per-server rather than
-   * blocking the list render. */
-  let webdavConnected = $state<Record<number, boolean | undefined>>({});
-
-  async function loadWebdavServers() {
-    try {
-      await collectionStore.refreshWebDavServers();
-      checkWebdavConnections();
-    } catch (e) {
-      console.error("Failed to load WebDAV servers:", e);
-    }
-  }
-
-  function checkWebdavConnections() {
-    for (const server of collectionStore.webdavServers) {
-      invoke<boolean>("check_webdav_connection", { id: server.id })
-        .then((ok) => {
-          webdavConnected[server.id] = ok;
-        })
-        .catch(() => {
-          webdavConnected[server.id] = false;
-        });
-    }
-  }
-
-  async function handleRemoveWebdavServer(server: WebDavServer) {
-    if (await confirm(i18n.t("settings.confirmRemoveWebdavServer", { name: server.name }))) {
-      try {
-        await invoke("delete_webdav_server", { id: server.id });
-        await loadWebdavServers();
-        await collectionStore.refreshLibrary();
-        await collectionStore.refreshStats();
-      } catch (e) {
-        console.error("Failed to delete WebDAV server:", e);
-      }
-    }
-  }
-
-  // Fixed code from `remote_scheduler::SYNC_IN_PROGRESS`.
-  const isSyncInProgressError = (e: unknown) =>
-    String((e as any)?.message ?? e) === "sync-in-progress";
-
-  function isServerSyncing(serverId: number): boolean {
-    return syncingServerId === serverId || tasksStore.isTaskActive(`webdav-sync-${serverId}`);
-  }
-
-  async function handleSyncWebdavServer(server: WebDavServer) {
-    if (isServerSyncing(server.id)) return;
-    syncingServerId = server.id;
-    syncFeedback = null;
-    const taskId = `webdav-sync-${server.id}`;
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("tasks.syncingWebdav", { name: server.name }, `Syncing ${server.name}...`),
-      contextName: server.name,
-    });
-    try {
-      const stats = await invoke<{
-        added: number;
-        updated: number;
-        removed: number;
-        errors: number;
-      }>("sync_webdav_server", { id: server.id });
-      syncFeedback = i18n.t("settings.webdavSyncComplete", {
-        added: stats.added,
-        updated: stats.updated,
-        errors: stats.errors,
-      });
-      if (stats.errors > 0) syncFeedback += ` ${i18n.t("settings.webdavSyncErrorsHint")}`;
-      tasksStore.completeTask(taskId, `${server.name}: ${syncFeedback}`);
-      await loadWebdavServers();
-    } catch (e: any) {
-      if (isSyncInProgressError(e)) {
-        // Another sync of this server is running and owns the task row; its
-        // progress events re-create it if this clear removed it.
-        tasksStore.clearTask(taskId);
-        syncFeedback = i18n.t("settings.syncAlreadyRunning", { name: server.name });
-        toastStore.show(syncFeedback, "info");
-        return;
-      }
-      console.error("Failed to sync WebDAV server:", e);
-      const errMsg = String(e?.message || e);
-      syncFeedback = errMsg;
-      tasksStore.failTask(taskId, errMsg);
-    } finally {
-      syncingServerId = null;
-    }
-  }
-
-  // OpenSubsonic media servers (#916) — mirrors the WebDAV list above.
-  // Disk Size covers the music files plus the covers cache; the tooltip
-  // breaks the total down (values come from get_library_stats).
-  // GB at the headline's two decimals so the parts visibly add up to it.
   const formatDiskSize = (bytes: number) =>
     bytes >= 1073741824
       ? `${formatNumber(bytes / 1073741824, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} GB`
@@ -240,98 +189,6 @@
     ].join("\n"),
   );
 
-  let isSubsonicModalOpen = $state(false);
-  let editingSubsonicServer = $state<SubsonicServer | null>(null);
-  let syncingSubsonicId = $state<number | null>(null);
-  let subsonicSyncFeedback = $state<string | null>(null);
-  let subsonicConnected = $state<Record<number, boolean | undefined>>({});
-
-  async function loadSubsonicServers() {
-    await collectionStore.refreshSubsonicServers();
-    checkSubsonicConnections();
-  }
-
-  function checkSubsonicConnections() {
-    for (const server of collectionStore.subsonicServers) {
-      invoke("check_subsonic_connection", { id: server.id })
-        .then(() => {
-          subsonicConnected[server.id] = true;
-        })
-        .catch(() => {
-          subsonicConnected[server.id] = false;
-        });
-    }
-  }
-
-  function isSubsonicSyncing(server: SubsonicServer): boolean {
-    return (
-      syncingSubsonicId === server.id ||
-      server.syncStatus === "syncing" ||
-      tasksStore.isTaskActive(`subsonic-sync-${server.id}`)
-    );
-  }
-
-  async function handleSyncSubsonicServer(server: SubsonicServer) {
-    if (isSubsonicSyncing(server)) return;
-    syncingSubsonicId = server.id;
-    subsonicSyncFeedback = null;
-    // Task progress/completion is driven by the `subsonic-sync-progress`
-    // listener in collectionStore, so auto-syncs get the same task row.
-    try {
-      const stats = await invoke<SubsonicSyncStats>("sync_subsonic_server", { id: server.id });
-      subsonicSyncFeedback = `${server.name}: ${i18n.t("settings.subsonicSyncComplete", { ...stats })}`;
-    } catch (e: any) {
-      if (isSyncInProgressError(e)) {
-        subsonicSyncFeedback = i18n.t("settings.syncAlreadyRunning", { name: server.name });
-        toastStore.show(subsonicSyncFeedback, "info");
-        return;
-      }
-      console.error("Failed to sync media server:", e);
-      subsonicSyncFeedback = i18n.t("settings.subsonicSyncFailed", {
-        name: server.name,
-        error: String(e?.message || e),
-      });
-    } finally {
-      syncingSubsonicId = null;
-      await loadSubsonicServers();
-    }
-  }
-
-  async function handleRemoveSubsonicServer(server: SubsonicServer) {
-    if (!(await confirm(i18n.t("settings.confirmRemoveSubsonicServer", { name: server.name }))))
-      return;
-    try {
-      await invoke("delete_subsonic_server", { id: server.id });
-      await loadSubsonicServers();
-      await collectionStore.refreshLibrary();
-      await collectionStore.refreshStats();
-    } catch (e) {
-      console.error("Failed to delete media server:", e);
-    }
-  }
-
-  function getSubsonicStatusText(server: SubsonicServer): string {
-    if (isSubsonicSyncing(server)) return i18n.t("settings.webdavStatusSyncing");
-    if (server.lastSyncedAt) {
-      return i18n.t("settings.webdavStatusSynced", {
-        time: new Date(server.lastSyncedAt * 1000).toLocaleString(),
-      });
-    }
-    return i18n.t("settings.webdavStatusNeverSynced");
-  }
-
-  function getSubsonicNextSyncText(server: SubsonicServer): string | null {
-    if (!server.autoSyncEnabled || !server.enabled || isSubsonicSyncing(server)) return null;
-    if (!server.nextAutoSyncAt) return null;
-    const minutes = Math.max(1, Math.round((server.nextAutoSyncAt * 1000 - Date.now()) / 60000));
-    return i18n.t("settings.webdavNextSyncIn", { minutes });
-  }
-
-  function getSubsonicServerLabel(server: SubsonicServer): string {
-    const kind = [server.serverType, server.serverVersion].filter(Boolean).join(" ");
-    return kind ? `${server.url} · ${kind}` : server.url;
-  }
-
   // The backend owns this flag; the row mirrors it and refetches on the event
   // rather than assuming the write landed (the Home card's "Hide suggestions"
   // link changes it too).
@@ -361,8 +218,8 @@
   onMount(() => {
     loudnessStore.init();
     musicalAnalysisStore.init();
-    loadWebdavServers();
-    loadSubsonicServers();
+    webdav.load();
+    subsonic.load();
     hierarchySidecarStore
       .refresh()
       .catch((e) => console.error("Failed to load the default library:", e));
@@ -372,69 +229,6 @@
       unlistenSuggestions.then((fn) => fn());
     };
   });
-
-  async function handleRemoveDirectory(path: string) {
-    if (await confirm(i18n.t("settings.confirmRemoveFolder", { path }))) {
-      await collectionStore.removeDirectory(path);
-      // Removing the default library's folder unlinks it backend-side.
-      await hierarchySidecarStore.refresh().catch(() => {});
-    }
-  }
-
-  async function handleLocateDirectory(path: string) {
-    if (await collectionStore.relocateDirectoryDialog(path)) {
-      // The default library follows its folder to the new location.
-      await hierarchySidecarStore.refresh().catch(() => {});
-    }
-  }
-
-  /** A failed link says why; otherwise a linked file that can't be loaded
-   * (malformed JSON) stays flagged here until it's fixed. */
-  let linkError = $state<string | null>(null);
-  let defaultLibraryError = $derived(linkError ?? hierarchySidecarStore.errorText);
-
-  async function handleDefaultLibraryChange(select: HTMLSelectElement) {
-    linkError = null;
-    try {
-      await hierarchySidecarStore.set(select.value || null);
-    } catch (e) {
-      linkError = String(e);
-      // The link was refused — put the picker back on what's actually linked.
-      select.value = hierarchySidecarStore.path ?? "";
-    }
-  }
-
-  async function handleCreateFolderPlaylist(dir: MusicDirectory) {
-    const cleanPath = stripEnclosingQuotes(dir.path);
-    const name = getDirectoryDisplayName({ nickname: dir.nickname, path: cleanPath });
-    const escapedPath = cleanPath.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-    try {
-      const playlist = await playlistsStore.createPlaylist(name);
-      await playlistsStore.updatePlaylistSpec(playlist.id, `folder:="${escapedPath}"`);
-      navigationStore.viewPlaylist(playlist.id);
-    } catch (err) {
-      console.error("Failed to create smart playlist from folder:", err);
-    }
-  }
-
-  function getWebdavStatusText(server: WebDavServer): string {
-    if (isServerSyncing(server.id) || server.syncStatus === "syncing")
-      return i18n.t("settings.webdavStatusSyncing");
-    if (server.lastSyncedAt) {
-      return i18n.t("settings.webdavStatusSynced", {
-        time: new Date(server.lastSyncedAt * 1000).toLocaleString(),
-      });
-    }
-    return i18n.t("settings.webdavStatusNeverSynced");
-  }
-
-  function getWebdavNextSyncText(server: WebDavServer): string | null {
-    if (!server.autoSyncEnabled || !server.enabled) return null;
-    if (isServerSyncing(server.id) || server.syncStatus === "syncing") return null;
-    if (!server.nextAutoSyncAt) return null;
-    const minutes = Math.max(1, Math.round((server.nextAutoSyncAt * 1000 - Date.now()) / 60000));
-    return i18n.t("settings.webdavNextSyncIn", { minutes });
-  }
 
   function getPhaseDisplayName(phase: string | undefined): string {
     if (!phase) return i18n.t("sidebar.scanning");
@@ -457,497 +251,87 @@
   }
 </script>
 
-<div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4">
-  <div class="pb-3 flex justify-between items-center gap-4">
-    <div class="flex items-center gap-3">
-      <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text shrink-0">
-        <Folder class="w-5 h-5" />
-      </div>
-      <div class="space-y-1 min-w-0">
-        <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("settings.watchedFoldersTitle")}
-        </h3>
-        <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
-          {i18n.t("settings.watchedFoldersSubtitle")}
-        </p>
-      </div>
-    </div>
-    <Button onclick={() => collectionStore.addDirectoryDialog()} variant="primary" size="sm">
-      <Plus class="w-4 h-4" />
-      {i18n.t("settings.addFolder")}
-    </Button>
-  </div>
-
-  {#if loudnessStore.enabled && loudnessStore.analysisRemaining > 0}
-    <div
-      class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
-    >
-      <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
-      <span>{i18n.plural("settings.loudnessAnalysisActive", loudnessStore.analysisRemaining)}</span>
-    </div>
-  {/if}
-
-  {#if prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0}
-    <div
-      class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
-    >
-      <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
-      <span>{i18n.plural("settings.musicalAnalysisActive", musicalAnalysisStore.remaining)}</span>
-    </div>
-  {/if}
-
-  <div class="space-y-2">
-    {#each collectionStore.directories as dir}
+{#if (loudnessStore.enabled && loudnessStore.analysisRemaining > 0) || (prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0)}
+  <div class="space-y-3">
+    {#if loudnessStore.enabled && loudnessStore.analysisRemaining > 0}
       <div
-        class="flex items-center justify-between bg-brand-main/50 border border-brand-border/60 rounded-xl p-4 hover:border-brand-border transition-colors"
+        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
       >
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
-          <div class="min-w-0 space-y-1">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <LibraryBadge directory={dir} size="sm" />
-              <p class="text-xs text-brand-text-secondary truncate" title={dir.path}>{dir.path}</p>
-            </div>
-            <p
-              class="text-xs"
-              class:text-brand-text-secondary={dir.is_available !== false}
-              class:text-brand-text-primary={dir.is_available === false}
-            >
-              {#if dir.is_available === false}
-                <span class="flex items-center gap-1">
-                  <AlertTriangle class="w-3 h-3" />
-                  {i18n.t(
-                    "settings.folderItemUnavailable",
-                    {},
-                    "Unavailable (drive disconnected?)",
-                  )}
-                  <LinkButton
-                    tone="accent"
-                    onclick={() => handleLocateDirectory(dir.path)}
-                    class="ms-1.5 font-medium"
-                  >
-                    {i18n.t("settings.folderLocate")}
-                  </LinkButton>
-                </span>
-              {:else}
-                {collectionStore.watchFoldersRealtime
-                  ? i18n.t("settings.folderItemRecursive")
-                  : i18n.t("settings.folderItemRecursiveWatchOff")}
-              {/if}
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0 ms-3">
-          <button
-            onclick={() => collectionStore.startScan(false)}
-            disabled={collectionStore.isScanning}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors disabled:opacity-50"
-            title={i18n.t("settings.folderSyncNowHint")}
-          >
-            {#if collectionStore.isScanning}
-              <LoaderCircle class="w-4 h-4 animate-spin text-brand-accent-text" />
-            {:else}
-              <RefreshCw class="w-4 h-4 text-brand-accent-text" />
-            {/if}
-          </button>
-          <button
-            onclick={() => handleCreateFolderPlaylist(dir)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors"
-            title={i18n.t("settings.folderCreatePlaylist", {}, "Create smart playlist from folder")}
-          >
-            <ListMusic class="w-4 h-4 text-brand-accent-text" />
-          </button>
-          <button
-            onclick={() => {
-              editingDirectory = dir;
-            }}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors"
-            title={i18n.t("settings.folderItemEdit", {}, "Edit folder details")}
-          >
-            <Edit3 class="w-4 h-4" />
-          </button>
-          <button
-            onclick={() => handleRemoveDirectory(dir.path)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-text-primary/10 text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-text-secondary transition-colors"
-            title={i18n.t("settings.folderItemStopWatch")}
-          >
-            <Trash2 class="w-4 h-4 text-brand-accent-text" />
-          </button>
-        </div>
-      </div>
-    {/each}
-
-    {#if collectionStore.directories.length > 0}
-      <div class="flex items-center justify-between gap-4 pt-2">
-        <div class="flex flex-col gap-0.5 min-w-0">
-          <label for="default-library-select" class="text-sm font-medium text-brand-text-primary">
-            {i18n.t("settings.defaultLibraryLabel")}
-          </label>
-          <p class="text-xs text-brand-text-secondary">{i18n.t("settings.defaultLibraryHint")}</p>
-          {#if defaultLibraryError}
-            <InlineMessage role="alert">{defaultLibraryError}</InlineMessage>
-          {/if}
-        </div>
-        <Select
-          id="default-library-select"
-          value={hierarchySidecarStore.path ?? ""}
-          onchange={(e) => handleDefaultLibraryChange(e.currentTarget)}
-          class="shrink-0 max-w-[45%] truncate bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
-        >
-          <option value="">{i18n.t("settings.defaultLibraryNone")}</option>
-          {#each collectionStore.directories as dir (dir.path)}
-            <option value={dir.path}>{getDirectoryDisplayName(dir)}</option>
-          {/each}
-        </Select>
+        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
+        <span>
+          {i18n.plural("settings.loudnessAnalysisActive", loudnessStore.analysisRemaining)}
+        </span>
       </div>
     {/if}
 
-    {#if editingDirectory}
-      <FolderEditModal
-        directory={editingDirectory}
-        onClose={() => {
-          editingDirectory = null;
-        }}
-      />
-    {/if}
-
-    {#if collectionStore.directories.length === 0}
+    {#if prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0}
       <div
-        class="border border-dashed border-brand-border rounded-xl px-6 py-12 text-center text-brand-text-secondary"
+        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
       >
-        <Folder class="w-12 h-12 mx-auto mb-2 text-brand-text-secondary" />
-        <h4 class="font-semibold text-brand-text-primary mb-1">
-          {i18n.t("settings.noFoldersTitle")}
-        </h4>
-        <p class="text-xs text-brand-text-secondary mb-4 text-pretty">
-          {i18n.t("settings.noFoldersText")}
-        </p>
+        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
+        <span>{i18n.plural("settings.musicalAnalysisActive", musicalAnalysisStore.remaining)}</span>
       </div>
     {/if}
   </div>
-</div>
-
-<!-- WebDAV Remote Libraries (#682) -->
-<div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4">
-  <div class="pb-3 flex justify-between items-center gap-4">
-    <div class="flex items-center gap-3">
-      <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text shrink-0">
-        <Cloud class="w-5 h-5" />
-      </div>
-      <div class="space-y-1 min-w-0">
-        <h3 class="font-bold text-sm text-brand-text-primary">{i18n.t("settings.webdavTitle")}</h3>
-        <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
-          {i18n.t("settings.webdavSubtitle")}
-        </p>
-      </div>
-    </div>
-    <Button
-      onclick={() => {
-        editingWebdavServer = null;
-        isWebdavModalOpen = true;
-      }}
-      variant="primary"
-      size="sm"
-    >
-      <Plus class="w-4 h-4" />
-      {i18n.t("settings.addWebdavServerBtn")}
-    </Button>
-  </div>
-
-  {#if syncFeedback}
-    <div
-      class="p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-secondary flex items-center justify-between"
-    >
-      <span>{syncFeedback}</span>
-      <IconActionButton
-        variant="ghost"
-        size="sm"
-        onclick={() => {
-          syncFeedback = null;
-        }}
-        title={i18n.t("common.close")}
-        class="ms-2"
-      >
-        {#snippet icon()}<XIcon class="w-3.5 h-3.5" />{/snippet}
-      </IconActionButton>
-    </div>
-  {/if}
-
-  <div class="space-y-2">
-    {#each collectionStore.webdavServers as server (server.id)}
-      <div
-        class="flex items-center justify-between bg-brand-main/50 border border-brand-border/60 rounded-xl p-4 hover:border-brand-border transition-colors"
-      >
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
-          <div class="min-w-0 space-y-1">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <LibraryBadge
-                directory={{
-                  path: combineWebdavPath(server.url, server.remotePath),
-                  nickname: server.nickname,
-                  icon: server.icon,
-                  color: server.color,
-                  is_available: webdavConnected[server.id] !== false,
-                }}
-                size="sm"
-              />
-              <p
-                class="text-xs text-brand-text-secondary truncate"
-                title={combineWebdavPath(server.url, server.remotePath)}
-              >
-                {combineWebdavPath(server.url, server.remotePath)}
-              </p>
-            </div>
-            <p
-              class="text-xs"
-              class:text-brand-text-secondary={webdavConnected[server.id] !== false}
-              class:text-brand-text-primary={webdavConnected[server.id] === false}
-            >
-              {#if webdavConnected[server.id] === false}
-                <span class="flex items-center gap-1">
-                  <AlertTriangle class="w-3 h-3" />
-                  {i18n.t("settings.webdavStatusDisconnected")}
-                </span>
-              {:else}
-                <span class="flex items-center gap-1">
-                  {#if isServerSyncing(server.id) || server.syncStatus === "syncing"}
-                    <LoaderCircle class="w-3 h-3 animate-spin text-brand-accent-text" />
-                  {/if}
-                  {getWebdavStatusText(server)}
-                </span>
-              {/if}
-            </p>
-            {#if getWebdavNextSyncText(server)}
-              <p class="text-xs text-brand-text-secondary">{getWebdavNextSyncText(server)}</p>
-            {/if}
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0 ms-3">
-          <button
-            onclick={() => handleSyncWebdavServer(server)}
-            disabled={isServerSyncing(server.id)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors disabled:opacity-50"
-            title={i18n.t("settings.webdavSyncBtn")}
-          >
-            {#if isServerSyncing(server.id)}
-              <LoaderCircle class="w-4 h-4 animate-spin text-brand-accent-text" />
-            {:else}
-              <RefreshCw class="w-4 h-4 text-brand-accent-text" />
-            {/if}
-          </button>
-          <button
-            onclick={() => {
-              editingWebdavServer = server;
-              isWebdavModalOpen = true;
-            }}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors"
-            title={i18n.t("settings.webdavItemEdit")}
-          >
-            <Edit3 class="w-4 h-4" />
-          </button>
-          <button
-            onclick={() => handleRemoveWebdavServer(server)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-text-primary/10 text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-text-secondary transition-colors"
-            title={i18n.t("settings.confirmRemoveWebdavServer", { name: server.name })}
-          >
-            <Trash2 class="w-4 h-4 text-brand-accent-text" />
-          </button>
-        </div>
-      </div>
-    {/each}
-
-    {#if collectionStore.webdavServers.length === 0}
-      <div
-        class="border border-dashed border-brand-border rounded-xl px-6 py-8 text-center text-brand-text-secondary"
-      >
-        <Cloud class="w-10 h-10 mx-auto mb-2 text-brand-text-secondary" />
-        <h4 class="font-semibold text-brand-text-primary mb-1 text-xs">
-          {i18n.t("settings.webdavNoServersTitle")}
-        </h4>
-        <p class="text-xs text-brand-text-secondary text-pretty">
-          {i18n.t("settings.webdavNoServersText")}
-        </p>
-      </div>
-    {/if}
-  </div>
-</div>
-
-{#if isWebdavModalOpen}
-  <WebDavModal
-    server={editingWebdavServer}
-    onClose={() => {
-      isWebdavModalOpen = false;
-    }}
-    onSaved={() => {
-      isWebdavModalOpen = false;
-      loadWebdavServers();
-    }}
-  />
 {/if}
 
-<!-- OpenSubsonic media servers (#916) -->
-<div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4">
-  <div class="pb-3 flex justify-between items-center gap-4">
-    <div class="flex items-center gap-3">
-      <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text shrink-0">
-        <Cloud class="w-5 h-5" />
-      </div>
-      <div class="space-y-1 min-w-0">
-        <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("settings.subsonicTitle")}
-        </h3>
-        <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
-          {i18n.t("settings.subsonicSubtitle")}
-        </p>
-      </div>
-    </div>
-    <Button
-      onclick={() => {
-        editingSubsonicServer = null;
-        isSubsonicModalOpen = true;
-      }}
-      variant="primary"
-      size="sm"
-    >
-      <Plus class="w-4 h-4" />
-      {i18n.t("settings.addSubsonicServerBtn")}
-    </Button>
+<section class="space-y-3">
+  <div class="space-y-1">
+    <h3 class="font-bold text-sm text-brand-text-primary">
+      {i18n.t("settingsCards.librarySourcesTitle")}
+    </h3>
+    <p class="text-xs text-brand-text-secondary leading-relaxed">
+      {i18n.t("settingsCards.librarySourcesHint")}
+    </p>
   </div>
-
-  {#if subsonicSyncFeedback}
-    <div
-      class="p-3 bg-brand-main/60 border border-brand-border rounded-xl text-xs text-brand-text-secondary flex items-center justify-between"
-    >
-      <span>{subsonicSyncFeedback}</span>
-      <IconActionButton
-        variant="ghost"
-        size="sm"
-        onclick={() => {
-          subsonicSyncFeedback = null;
-        }}
-        title={i18n.t("common.close")}
-        class="ms-2"
+  <div class="settings-card-grid">
+    {#each cards as card (card.id)}
+      <SettingsOverviewCard
+        title={card.title}
+        blurb={card.blurb}
+        status={card.status}
+        onclick={() => (openId = card.id)}
       >
-        {#snippet icon()}<XIcon class="w-3.5 h-3.5" />{/snippet}
-      </IconActionButton>
-    </div>
-  {/if}
-
-  <div class="space-y-2">
-    {#each collectionStore.subsonicServers as server (server.id)}
-      <div
-        class="flex items-center justify-between bg-brand-main/50 border border-brand-border/60 rounded-xl p-4 hover:border-brand-border transition-colors"
-        data-testid="subsonic-server-row"
-      >
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
-          <div class="min-w-0 space-y-1">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <LibraryBadge
-                directory={{
-                  path: server.url,
-                  nickname: server.nickname || server.name,
-                  icon: server.icon,
-                  color: server.color,
-                  is_available: subsonicConnected[server.id] !== false,
-                }}
-                size="sm"
-              />
-              <p
-                class="text-xs text-brand-text-secondary truncate"
-                title={getSubsonicServerLabel(server)}
-              >
-                {getSubsonicServerLabel(server)}
-              </p>
-            </div>
-            <p
-              class="text-xs"
-              class:text-brand-text-secondary={subsonicConnected[server.id] !== false}
-              class:text-brand-text-primary={subsonicConnected[server.id] === false}
-            >
-              {#if subsonicConnected[server.id] === false}
-                <span class="flex items-center gap-1">
-                  <AlertTriangle class="w-3 h-3" />
-                  {i18n.t("settings.webdavStatusDisconnected")}
-                </span>
-              {:else}
-                <span class="flex items-center gap-1">
-                  {#if isSubsonicSyncing(server)}
-                    <LoaderCircle class="w-3 h-3 animate-spin text-brand-accent-text" />
-                  {/if}
-                  {getSubsonicStatusText(server)}
-                </span>
-              {/if}
-            </p>
-            {#if getSubsonicNextSyncText(server)}
-              <p class="text-xs text-brand-text-secondary">{getSubsonicNextSyncText(server)}</p>
-            {/if}
-          </div>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0 ms-3">
-          <button
-            onclick={() => handleSyncSubsonicServer(server)}
-            disabled={isSubsonicSyncing(server)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors disabled:opacity-50"
-            title={i18n.t("settings.webdavSyncBtn")}
-            aria-label={i18n.t("settings.webdavSyncBtn")}
-          >
-            {#if isSubsonicSyncing(server)}
-              <LoaderCircle class="w-4 h-4 animate-spin text-brand-accent-text" />
-            {:else}
-              <RefreshCw class="w-4 h-4 text-brand-accent-text" />
-            {/if}
-          </button>
-          <button
-            onclick={() => {
-              editingSubsonicServer = server;
-              isSubsonicModalOpen = true;
-            }}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-sidebar text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-accent/40 transition-colors"
-            title={i18n.t("settings.subsonicItemEdit")}
-            aria-label={i18n.t("settings.subsonicItemEdit")}
-          >
-            <Edit3 class="w-4 h-4" />
-          </button>
-          <button
-            onclick={() => handleRemoveSubsonicServer(server)}
-            class="p-2 rounded-lg bg-brand-main hover:bg-brand-text-primary/10 text-brand-text-secondary hover:text-brand-text-primary border border-brand-border hover:border-brand-text-secondary transition-colors"
-            title={i18n.t("settings.removeSubsonicServer")}
-            aria-label={i18n.t("settings.removeSubsonicServer")}
-          >
-            <Trash2 class="w-4 h-4 text-brand-accent-text" />
-          </button>
-        </div>
-      </div>
+        {#snippet icon()}
+          {@render sourceIcon(card.id, "w-5 h-5 text-brand-accent-text")}
+        {/snippet}
+      </SettingsOverviewCard>
     {/each}
-
-    {#if collectionStore.subsonicServers.length === 0}
-      <div
-        class="border border-dashed border-brand-border rounded-xl px-6 py-8 text-center text-brand-text-secondary"
-      >
-        <Cloud class="w-10 h-10 mx-auto mb-2 text-brand-text-secondary" />
-        <h4 class="font-semibold text-brand-text-primary mb-1 text-xs">
-          {i18n.t("settings.subsonicNoServersTitle")}
-        </h4>
-        <p class="text-xs text-brand-text-secondary text-pretty">
-          {i18n.t("settings.subsonicNoServersText")}
-        </p>
-      </div>
-    {/if}
   </div>
-</div>
+</section>
 
-{#if isSubsonicModalOpen}
-  <SubsonicModal
-    server={editingSubsonicServer}
-    onClose={() => {
-      isSubsonicModalOpen = false;
-    }}
-    onSaved={() => {
-      isSubsonicModalOpen = false;
-      loadSubsonicServers();
-    }}
-  />
+{#snippet sourceIcon(id: SourceId, cls: string)}
+  {#if id === "folders"}
+    <Folder class={cls} />
+  {:else if id === "webdav"}
+    <Cloud class={cls} />
+  {:else}
+    <HardDrives class={cls} />
+  {/if}
+{/snippet}
+
+{#if openCard}
+  <SettingsDetailModal
+    title={openCard.title}
+    status={openCard.status}
+    size="xl"
+    onClose={() => (openId = null)}
+  >
+    {#snippet icon()}
+      {@render sourceIcon(openCard.id, "w-5 h-5 text-brand-accent-text")}
+    {/snippet}
+    {#snippet headerActions()}
+      <Button onclick={() => addSource(openCard.id)} variant="accent-soft" size="sm">
+        <Plus class="w-4 h-4" />
+        {openCard.addLabel}
+      </Button>
+    {/snippet}
+    {#if openCard.id === "folders"}
+      <FolderListPanel />
+    {:else}
+      <RemoteServersPanel list={openCard.id === "webdav" ? webdav : subsonic} />
+    {/if}
+  </SettingsDetailModal>
 {/if}
 
 <div class="bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-5">

@@ -95,17 +95,82 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   confirm: vi.fn(),
 }));
 
+/** The card's own box: its button is an overlay sibling of the title, blurb and status. */
+const cardBox = (button: HTMLElement) => button.parentElement as HTMLElement;
+
+/** Opens a source type's detail modal from its overview card. */
+async function openCard(
+  utils: { findByRole: (role: string, options: { name: string }) => Promise<HTMLElement> },
+  title: string,
+) {
+  await fireEvent.click(await utils.findByRole("button", { name: `${title} settings…` }));
+}
+
+describe("SettingsSources.svelte - overview cards", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const { collectionStore } = await import("../stores/collection.svelte");
+    collectionStore.directories = [];
+  });
+
+  it("shows one card per source type, with its modal closed", async () => {
+    const { findByText, queryByText } = render(SettingsSources);
+
+    expect(await findByText("Library sources")).toBeInTheDocument();
+    expect(await findByText("Watched folders")).toBeInTheDocument();
+    expect(await findByText("Remote WebDAV")).toBeInTheDocument();
+    expect(await findByText("Media servers")).toBeInTheDocument();
+    expect(queryByText("https://cloud.example.com/remote.php/webdav/Music")).toBeNull();
+  });
+
+  it("says None added for watched folders when there are none", async () => {
+    const { findByRole } = render(SettingsSources);
+
+    const card = await findByRole("button", { name: "Watched folders settings…" });
+    expect(cardBox(card)).toHaveTextContent("None added");
+  });
+
+  it("counts folders and flags the unavailable ones", async () => {
+    const { collectionStore } = await import("../stores/collection.svelte");
+    collectionStore.directories = [
+      { id: 1, path: "D:\\Music", nickname: "" },
+      { id: 2, path: "E:\\Music", nickname: "", is_available: false },
+    ] as never;
+    const { findByRole } = render(SettingsSources);
+
+    const card = await findByRole("button", { name: "Watched folders settings…" });
+    expect(cardBox(card)).toHaveTextContent("2 folders, 1 unavailable");
+    expect(cardBox(card).querySelector('[data-status-kind="attention"]')).not.toBeNull();
+  });
+
+  it("counts WebDAV servers without flagging one whose check has not failed", async () => {
+    const { findByRole } = render(SettingsSources);
+
+    const card = await findByRole("button", { name: "Remote WebDAV settings…" });
+    await waitFor(() => expect(cardBox(card)).toHaveTextContent("1 server"));
+    expect(cardBox(card).querySelector('[data-status-kind="ok"]')).not.toBeNull();
+  });
+
+  it("flags a media server whose connection check failed", async () => {
+    const { findByRole } = render(SettingsSources);
+
+    const card = await findByRole("button", { name: "Media servers settings…" });
+    await waitFor(() => expect(cardBox(card)).toHaveTextContent("1 server, 1 unreachable"));
+    expect(cardBox(card).querySelector('[data-status-kind="attention"]')).not.toBeNull();
+  });
+});
+
 describe("SettingsSources.svelte - WebDAV section", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("renders the WebDAV remote libraries card and configured server", async () => {
-    const { findByText } = render(SettingsSources);
+  it("lists the configured server in the Remote WebDAV modal", async () => {
+    const utils = render(SettingsSources);
+    await openCard(utils, "Remote WebDAV");
 
-    expect(await findByText("Remote WebDAV")).toBeInTheDocument();
     expect(
-      await findByText("https://cloud.example.com/remote.php/webdav/Music"),
+      await utils.findByText("https://cloud.example.com/remote.php/webdav/Music"),
     ).toBeInTheDocument();
   });
 
@@ -116,14 +181,24 @@ describe("SettingsSources.svelte - WebDAV section", () => {
     expect(queryByText("Detect tempo and key")).toBeNull();
   });
 
-  it("opens WebDavModal when clicking Add WebDAV", async () => {
-    const { findByText, getByRole } = render(SettingsSources);
+  it("opens WebDavModal on top of the list when clicking Add WebDAV", async () => {
+    const utils = render(SettingsSources);
+    await openCard(utils, "Remote WebDAV");
 
-    const addBtn = await findByText("Add WebDAV…");
-    await fireEvent.click(addBtn);
+    await fireEvent.click(await utils.findByText("Add WebDAV…"));
 
-    expect(await findByText("Server URL")).toBeInTheDocument();
-    expect(await findByText("Test connection")).toBeInTheDocument();
+    expect(await utils.findByText("Server URL")).toBeInTheDocument();
+    expect(await utils.findByText("Test connection")).toBeInTheDocument();
+  });
+
+  it("disables Sync now while a background task is syncing the server", async () => {
+    const { tasksStore } = await import("../stores/tasks.svelte");
+    tasksStore.startTask({ id: "webdav-sync-1", label: "Syncing Nextcloud Music" });
+    const utils = render(SettingsSources);
+    await openCard(utils, "Remote WebDAV");
+
+    expect(await utils.findByRole("button", { name: "Sync now" })).toBeDisabled();
+    tasksStore.clearTask("webdav-sync-1");
   });
 });
 
@@ -133,30 +208,34 @@ describe("SettingsSources.svelte - Media servers section", () => {
   });
 
   it("lists configured OpenSubsonic servers with their type and a disconnected status", async () => {
-    const { findByText } = render(SettingsSources);
+    const utils = render(SettingsSources);
+    await openCard(utils, "Media servers");
 
-    expect(await findByText("Media servers")).toBeInTheDocument();
-    expect(await findByText("https://music.example.com · navidrome 0.53.3")).toBeInTheDocument();
-    expect(await findByText("Disconnected (server unreachable?)")).toBeInTheDocument();
+    expect(
+      await utils.findByText("https://music.example.com · navidrome 0.53.3"),
+    ).toBeInTheDocument();
+    expect(await utils.findByText("Disconnected (server unreachable?)")).toBeInTheDocument();
   });
 
   it("syncs a server and reports the stats", async () => {
-    const { findByTestId, findByText } = render(SettingsSources);
+    const utils = render(SettingsSources);
+    await openCard(utils, "Media servers");
 
-    const row = await findByTestId("subsonic-server-row");
+    const row = await utils.findByTestId("subsonic-server-row");
     await fireEvent.click(row.querySelector('button[aria-label="Sync now"]')!);
 
     expect(invoke).toHaveBeenCalledWith("sync_subsonic_server", { id: 7 });
     expect(
-      await findByText("Home Navidrome: 3 added, 1 updated, 0 removed, 0 errors"),
+      await utils.findByText("Home Navidrome: 3 added, 1 updated, 0 removed, 0 errors"),
     ).toBeInTheDocument();
   });
 
   it("removes a server only after confirmation", async () => {
     vi.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    const { findByTestId } = render(SettingsSources);
+    const utils = render(SettingsSources);
+    await openCard(utils, "Media servers");
 
-    const row = await findByTestId("subsonic-server-row");
+    const row = await utils.findByTestId("subsonic-server-row");
     const removeBtn = row.querySelector('button[aria-label="Remove media server"]')!;
 
     await fireEvent.click(removeBtn);
@@ -168,11 +247,12 @@ describe("SettingsSources.svelte - Media servers section", () => {
   });
 
   it("opens SubsonicModal when clicking Add Server", async () => {
-    const { findByText } = render(SettingsSources);
+    const utils = render(SettingsSources);
+    await openCard(utils, "Media servers");
 
-    await fireEvent.click(await findByText("Add server…"));
+    await fireEvent.click(await utils.findByText("Add server…"));
 
-    expect(await findByText("Report plays")).toBeInTheDocument();
+    expect(await utils.findByText("Report plays")).toBeInTheDocument();
   });
 });
 
@@ -207,7 +287,9 @@ describe("SettingsSources.svelte - Default library", () => {
   it("offers the watched folders and shows why a link was refused, keeping the picker on None", async () => {
     const { collectionStore } = await import("../stores/collection.svelte");
     collectionStore.directories = [{ id: 1, path: "D:\\Music", nickname: "" } as never];
-    const { findByLabelText, findByRole } = render(SettingsSources);
+    const utils = render(SettingsSources);
+    const { findByLabelText, findByRole } = utils;
+    await openCard(utils, "Watched folders");
 
     const select = (await findByLabelText("Default library")) as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["None", "Music"]);

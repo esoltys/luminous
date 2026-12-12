@@ -1138,8 +1138,8 @@ export const zhHans = {
     confirmRemoveSubsonicServer:
       "移除媒体服务器“{name}”？其中的歌曲仍将保留在您的媒体库中并标记为不可用。",
     removeSubsonicServer: "移除媒体服务器",
+    removeWebdavServer: "移除 WebDAV 服务器",
     saving: "正在保存",
-    watchedFoldersSubtitle: "管理要扫描音乐文件的文件夹。",
   },
   playlists: {
     queuePlaylistDefaultName: "播放队列",
@@ -3406,5 +3406,23 @@ export const zhHans = {
     blurbDiscord: "在 Discord 个人资料中显示你正在播放的内容。",
     blurbPicard: "使用 MusicBrainz Picard 为文件打标签。",
     blurbFfmpeg: "修复损坏或被截断的音频文件。",
+    noneAdded: "尚未添加",
+    librarySourcesTitle: "音乐库来源",
+    librarySourcesHint: "Luminous 从哪里获取音乐：本机文件夹、WebDAV 共享和媒体服务器。",
+    folderCount: {
+      other: "{count} 个文件夹",
+    },
+    serverCount: {
+      other: "{count} 个服务器",
+    },
+    unavailableCount: {
+      other: "{count} 个不可用",
+    },
+    unreachableCount: {
+      other: "{count} 个无法连接",
+    },
+    blurbFolders: "扫描本机文件夹中的音乐。",
+    blurbWebdav: "从 Nextcloud 等 WebDAV 共享串流播放。",
+    blurbSubsonic: "连接 Navidrome 及其他 OpenSubsonic 服务器。",
   },
 };

@@ -1251,8 +1251,8 @@ export const es = {
     confirmRemoveSubsonicServer:
       "¿Quitar el servidor multimedia «{name}»? Sus canciones se quedan en tu biblioteca, marcadas como no disponibles.",
     removeSubsonicServer: "Quitar servidor multimedia",
+    removeWebdavServer: "Quitar servidor WebDAV",
     saving: "Guardando",
-    watchedFoldersSubtitle: "Administra las carpetas en las que buscar archivos de música.",
   },
   playlists: {
     queuePlaylistDefaultName: "Lista de la cola",
@@ -3707,5 +3707,28 @@ export const es = {
     blurbDiscord: "Muestra lo que escuchas en tu perfil de Discord.",
     blurbPicard: "Etiqueta tus archivos con MusicBrainz Picard.",
     blurbFfmpeg: "Repara archivos de audio dañados o truncados.",
+    noneAdded: "Nada añadido",
+    librarySourcesTitle: "Fuentes de la biblioteca",
+    librarySourcesHint:
+      "De dónde obtiene Luminous la música: carpetas de este equipo, recursos WebDAV y servidores multimedia.",
+    folderCount: {
+      one: "{count} carpeta",
+      other: "{count} carpetas",
+    },
+    serverCount: {
+      one: "{count} servidor",
+      other: "{count} servidores",
+    },
+    unavailableCount: {
+      one: "{count} no disponible",
+      other: "{count} no disponibles",
+    },
+    unreachableCount: {
+      one: "{count} inaccesible",
+      other: "{count} inaccesibles",
+    },
+    blurbFolders: "Busca música en las carpetas de este equipo.",
+    blurbWebdav: "Transmite desde recursos WebDAV como Nextcloud.",
+    blurbSubsonic: "Conecta con Navidrome y otros servidores OpenSubsonic.",
   },
 };
