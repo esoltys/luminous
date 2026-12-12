@@ -1,0 +1,80 @@
+import type { SettingsCardStatus } from "../settingsCards";
+
+/** The seven cards on Settings → Integrations; also the key of the open detail modal. */
+export type IntegrationId =
+  "listenbrainz" | "lastfm" | "musicbrainz" | "fanart" | "discord" | "picard" | "ffmpeg";
+
+/** Translates a key, filling `{placeholders}` from `params`. */
+export type Translate = (key: string, params?: Record<string, string>) => string;
+
+const ok = (text: string): SettingsCardStatus => ({ kind: "ok", text });
+const off = (text: string): SettingsCardStatus => ({ kind: "off", text });
+const attention = (text: string): SettingsCardStatus => ({ kind: "attention", text });
+
+/**
+ * One-line status for each overview card, derived from plain values so every row is testable
+ * without rendering. While the app is offline the online cards show "Offline" instead; callers
+ * apply that with `offlineStatus`.
+ */
+export function offlineStatus(t: Translate): SettingsCardStatus {
+  return off(t("settings.offlineLabel"));
+}
+
+const connectedAs = (t: Translate, name: string) => ok(t("settingsCards.connectedAs", { name }));
+
+export function listenbrainzStatus(t: Translate, username: string | null): SettingsCardStatus {
+  return username ? connectedAs(t, username) : off(t("settingsCards.notConnected"));
+}
+
+export function lastfmStatus(
+  t: Translate,
+  s: { username: string | null; credentialsConfigured: boolean; pendingToken: string | null },
+): SettingsCardStatus {
+  if (s.username && s.credentialsConfigured) return connectedAs(t, s.username);
+  if (s.username) return attention(t("settingsCards.needsApiKey"));
+  if (s.pendingToken) return attention(t("settingsCards.awaitingAuth"));
+  return off(t("settingsCards.notConnected"));
+}
+
+export function musicbrainzStatus(
+  t: Translate,
+  s: { isLoggedIn: boolean; username: string | null },
+): SettingsCardStatus {
+  return s.isLoggedIn && s.username
+    ? connectedAs(t, s.username)
+    : off(t("settingsCards.notConnected"));
+}
+
+export function fanartStatus(
+  t: Translate,
+  s: { has_custom_key: boolean; has_env_key: boolean; has_build_key: boolean },
+): SettingsCardStatus {
+  if (s.has_custom_key) return ok(t("settingsCards.usingOwnKey"));
+  if (s.has_env_key) return ok(t("settingsCards.usingEnvKey"));
+  if (s.has_build_key) return ok(t("settingsCards.usingDefaultKey"));
+  return attention(t("settingsCards.noApiKey"));
+}
+
+export function discordStatus(
+  t: Translate,
+  s: { enabled: boolean; status: "connected" | "disconnected" | "not_running" },
+): SettingsCardStatus {
+  if (!s.enabled) return off(t("common.off"));
+  if (s.status === "connected") return ok(t("discord.statusConnected"));
+  if (s.status === "not_running") return attention(t("discord.statusNotRunning"));
+  return off(t("discord.statusDisconnected"));
+}
+
+export function picardStatus(t: Translate, available: boolean): SettingsCardStatus {
+  return available ? ok(t("settingsCards.found")) : attention(t("settingsCards.notFound"));
+}
+
+export function ffmpegStatus(
+  t: Translate,
+  s: { available: boolean; version: string | null },
+): SettingsCardStatus {
+  if (!s.available) return attention(t("settingsCards.notFound"));
+  return s.version
+    ? ok(t("settingsCards.version", { version: s.version }))
+    : ok(t("settingsCards.found"));
+}
