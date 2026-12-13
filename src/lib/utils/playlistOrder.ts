@@ -117,11 +117,13 @@ function autoFamilyOfPlaylist(p: Playlist): AutoPlaylistFamily {
       if (spec.startsWith(prefix)) return family;
     }
   }
+  // Fallback: place any unrecognized spec in the last sortable block before BPM.
   return "language";
 }
 
 /**
- * Groups auto-playlist items into per-family blocks (`AUTO_FAMILY_ORDER`) and sorts
+ * Groups auto-playlist items into per-family blocks (pinned singletons first, then
+ * decades, genres, countries, artist tags, languages, and BPM buckets last) and sorts
  * each per-value family block independently by `pref`. `pinned` and `bpm` preserve
  * caller order (or `fixedRank` when provided) instead of using `pref`.
  */
@@ -136,18 +138,22 @@ export function orderAutoPlaylists<T>(
     fixedRank?: number;
   },
 ): T[] {
-  const buckets = new Map<AutoPlaylistFamily, T[]>(AUTO_FAMILY_ORDER.map((f) => [f, []]));
+  type Entry = { item: T; meta: ReturnType<typeof get> };
+  const buckets = new Map<AutoPlaylistFamily, Entry[]>(AUTO_FAMILY_ORDER.map((f) => [f, []]));
   for (const item of items) {
-    buckets.get(get(item).family)!.push(item);
+    const meta = get(item);
+    buckets.get(meta.family)!.push({ item, meta });
   }
   const out: T[] = [];
   for (const family of AUTO_FAMILY_ORDER) {
     const group = buckets.get(family)!;
     if (group.length === 0) continue;
-    if (family === "pinned" || family === "bpm") {
-      out.push(...[...group].sort((a, b) => (get(a).fixedRank ?? 0) - (get(b).fixedRank ?? 0)));
-    } else {
-      out.push(...sortByPlaylistField(group, pref, get));
+    const sorted =
+      family === "pinned" || family === "bpm"
+        ? [...group].sort((a, b) => (a.meta.fixedRank ?? 0) - (b.meta.fixedRank ?? 0))
+        : sortByPlaylistField(group, pref, (entry) => entry.meta);
+    for (const entry of sorted) {
+      out.push(entry.item);
     }
   }
   return out;
