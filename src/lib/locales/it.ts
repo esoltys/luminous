@@ -3709,6 +3709,7 @@ export const it = {
     signIn: "Accedi",
     signingIn: "Accesso in corso…",
     signOut: "Esci",
+    statusConnected: "Connesso a Microsoft",
     notConfiguredHint: "L'accesso a Microsoft OneDrive non è configurato in questa build.",
     sectionFeatures: "Funzionalità di OneDrive",
     featuresHint:

@@ -3631,6 +3631,7 @@ export const en = {
     signIn: "Sign in",
     signingIn: "Signing in…",
     signOut: "Sign out",
+    statusConnected: "Connected to Microsoft",
     notConfiguredHint: "Microsoft OneDrive sign-in is not configured in this build.",
     accountPrivacyNote: "Your name and email address are not shared with Luminous.",
     sectionFeatures: "OneDrive features",

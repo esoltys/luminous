@@ -3693,6 +3693,7 @@ export const ptBR = {
     signIn: "Entrar",
     signingIn: "Entrando…",
     signOut: "Sair",
+    statusConnected: "Conectado à Microsoft",
     notConfiguredHint: "O login do Microsoft OneDrive não está configurado nesta compilação.",
     sectionFeatures: "Recursos do OneDrive",
     featuresHint:

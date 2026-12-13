@@ -3933,6 +3933,7 @@ export const ru = {
     signIn: "Войти",
     signingIn: "Вход…",
     signOut: "Выйти",
+    statusConnected: "Подключено к Microsoft",
     notConfiguredHint: "Вход в Microsoft OneDrive не настроен в этой сборке.",
     sectionFeatures: "Функции OneDrive",
     featuresHint:

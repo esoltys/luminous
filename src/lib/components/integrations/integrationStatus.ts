@@ -74,7 +74,8 @@ export function onedriveStatus(
   s: { signedIn: boolean; displayName: string | null; email: string | null },
 ): SettingsCardStatus {
   if (!s.signedIn) return off(t("settingsCards.notConnected"));
-  return connectedAs(t, s.displayName || s.email || "Microsoft");
+  const account = s.displayName || s.email;
+  return account ? connectedAs(t, account) : ok(t("onedrive.statusConnected"));
 }
 
 export function picardStatus(t: Translate, available: boolean): SettingsCardStatus {

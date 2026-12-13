@@ -3716,6 +3716,7 @@ export const es = {
     signIn: "Iniciar sesión",
     signingIn: "Iniciando sesión…",
     signOut: "Cerrar sesión",
+    statusConnected: "Conectado a Microsoft",
     notConfiguredHint:
       "El inicio de sesión de Microsoft OneDrive no está configurado en esta compilación.",
     sectionFeatures: "Funciones de OneDrive",

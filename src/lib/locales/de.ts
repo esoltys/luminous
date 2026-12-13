@@ -3727,6 +3727,7 @@ export const de = {
     signIn: "Anmelden",
     signingIn: "Anmeldung…",
     signOut: "Abmelden",
+    statusConnected: "Mit Microsoft verbunden",
     notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",
     accountPrivacyNote:
       "Dein Name und deine E-Mail-Adresse werden nicht an Luminous weitergegeben.",

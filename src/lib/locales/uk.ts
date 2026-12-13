@@ -3924,6 +3924,7 @@ export const uk = {
     signIn: "Увійти",
     signingIn: "Вхід…",
     signOut: "Вийти",
+    statusConnected: "Підключено до Microsoft",
     notConfiguredHint: "Вхід до Microsoft OneDrive не налаштовано в цій збірці.",
     sectionFeatures: "Функції OneDrive",
     featuresHint:

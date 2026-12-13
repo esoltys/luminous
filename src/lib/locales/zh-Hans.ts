@@ -3416,6 +3416,7 @@ export const zhHans = {
     signIn: "登录",
     signingIn: "正在登录…",
     signOut: "退出登录",
+    statusConnected: "已连接到 Microsoft",
     notConfiguredHint: "此构建未配置 Microsoft OneDrive 登录。",
     sectionFeatures: "OneDrive 功能",
     featuresHint:

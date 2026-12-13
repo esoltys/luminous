@@ -3737,6 +3737,7 @@ export const fr: DeepStringRecord<typeof en> = {
     signIn: "Se connecter",
     signingIn: "Connexion…",
     signOut: "Se déconnecter",
+    statusConnected: "Connecté à Microsoft",
     notConfiguredHint: "La connexion Microsoft OneDrive n'est pas configurée dans cette version.",
     accountPrivacyNote: "Votre nom et votre adresse courriel ne sont pas communiqués à Luminous.",
     sectionFeatures: "Fonctionnalités OneDrive",

@@ -4088,6 +4088,7 @@ export const ar = {
     signIn: "تسجيل الدخول",
     signingIn: "جارٍ تسجيل الدخول…",
     signOut: "تسجيل الخروج",
+    statusConnected: "متصل بـ Microsoft",
     notConfiguredHint: "تسجيل الدخول إلى Microsoft OneDrive غير مُعدّ في هذا الإصدار.",
     sectionFeatures: "ميزات OneDrive",
     featuresHint:

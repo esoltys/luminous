@@ -3597,6 +3597,7 @@ export const hi = {
     signIn: "साइन इन करें",
     signingIn: "साइन इन हो रहा है…",
     signOut: "साइन आउट करें",
+    statusConnected: "Microsoft से कनेक्टेड",
     notConfiguredHint: "इस बिल्ड में Microsoft OneDrive साइन-इन कॉन्फ़िगर नहीं है।",
     sectionFeatures: "OneDrive सुविधाएँ",
     featuresHint:
