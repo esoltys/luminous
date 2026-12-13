@@ -6,7 +6,7 @@
 //! recordings too short to judge, produce `None` for the affected field rather than a guess, so
 //! callers have no error case to handle and never persist a made-up value.
 
-use rustfft::{num_complex::Complex, FftPlanner};
+use realfft::RealFftPlanner;
 use std::f32::consts::PI;
 
 /// What could be estimated for one track. `None` means "not confident", never "failed".
@@ -310,21 +310,25 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
         return None;
     }
     let window = hann(win);
-    let fft = FftPlanner::new().plan_fft_forward(win);
+    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(win);
     let bins = win / 2;
-    let mut buf = vec![Complex::new(0.0f32, 0.0); win];
+    let mut frame = fft.make_input_vec();
+    let mut spectrum = fft.make_output_vec();
+    let mut scratch = fft.make_scratch_vec();
     let mut prev = vec![0.0f32; bins];
     let mut flux = Vec::with_capacity(pcm.len() / hop);
 
     let mut start = 0;
     while start + win <= pcm.len() {
-        for (i, slot) in buf.iter_mut().enumerate() {
-            *slot = Complex::new(pcm[start + i] * window[i], 0.0);
+        for ((slot, &s), w) in frame.iter_mut().zip(&pcm[start..start + win]).zip(&window) {
+            *slot = s * w;
         }
-        fft.process(&mut buf);
+        fft.process_with_scratch(&mut frame, &mut spectrum, &mut scratch)
+            .expect("buffer sizes come from the plan");
         let mut sum = 0.0f32;
-        for (k, p) in prev.iter_mut().enumerate() {
-            let mag = (1.0 + 10.0 * buf[k].norm()).ln();
+        for (p, bin) in prev.iter_mut().zip(&spectrum) {
+            // `norm()` is `hypot`, a scalar libm call that cost more than the FFT itself.
+            let mag = (1.0 + 10.0 * bin.norm_sqr().sqrt()).ln();
             sum += (mag - *p).max(0.0);
             *p = mag;
         }
@@ -412,7 +416,7 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     }
     let hop = win / 2;
     let window = hann(win);
-    let fft = FftPlanner::new().plan_fft_forward(win);
+    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(win);
     let bin_hz = sample_rate as f32 / win as f32;
 
     // Pitch class and weight of every FFT bin in the musical range.
@@ -444,18 +448,21 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
         })
         .collect();
 
-    let mut buf = vec![Complex::new(0.0f32, 0.0); win];
+    let mut input = fft.make_input_vec();
+    let mut spectrum = fft.make_output_vec();
+    let mut scratch = fft.make_scratch_vec();
     let mut total = [0.0f32; 12];
     let mut start = 0;
     while start + win <= pcm.len() {
-        for (i, slot) in buf.iter_mut().enumerate() {
-            *slot = Complex::new(pcm[start + i] * window[i], 0.0);
+        for ((slot, &s), w) in input.iter_mut().zip(&pcm[start..start + win]).zip(&window) {
+            *slot = s * w;
         }
-        fft.process(&mut buf);
+        fft.process_with_scratch(&mut input, &mut spectrum, &mut scratch)
+            .expect("buffer sizes come from the plan");
         let mut frame = [0.0f32; 12];
-        for (k, info) in bin_info.iter().enumerate() {
+        for (bin, info) in spectrum.iter().zip(&bin_info) {
             if let Some((pc, weight)) = info {
-                frame[*pc] += buf[k].norm() * weight;
+                frame[*pc] += bin.norm() * weight;
             }
         }
         let energy: f32 = frame.iter().sum();

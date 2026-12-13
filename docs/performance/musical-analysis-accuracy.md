@@ -11,6 +11,8 @@ Tracks how `luminous_analysis::analyze_musical_properties` performs against trac
 cargo run --release -p luminous-analysis --example compare_tags -- docs/performance/tagged_songs.tsv > results.tsv
 ```
 
+Add `--cache <dir>` to keep each decoded track on local disk, so repeat runs skip decoding, and `--threads 1` when comparing analysis times (the summary's `TIME` line).
+
 ## Dataset
 
 188 local tracks from the developer's library with tagged metadata:
@@ -95,4 +97,6 @@ Several single-pass DSP variations were benchmarked against [`docs/performance/t
 - **BPM:** Equal-weight 3-band trend removal (`< 200 Hz`, `200–2500 Hz`, `>= 2500 Hz`) is neutral vs `v3`, while any low-band boosting (`1/rms`, `1/sqrt(bins)`, `[3.0, 1.0, 0.5]`, or `peak^2` ACF) hurts rock/acoustic tracks where bass sustain dilutes beat periodicity. Meaningful BPM improvements likely require a dedicated beat-tracker / comb-filterbank approach rather than single-envelope autocorrelation tweaks.
 - **Key:** Parabolic peak-picking + A4 tuning estimation + raised-cosine HPCP consistently reduced `NONE`s (`10 → 2–7`), and Temperley CBMS profiles hit `48/69` exact+relative on real tracks, but Temperley's heavy leading-tone weight breaks pure natural-minor progressions unless balanced without letting relative minors steal major keys.
 
+### Speed (2026-12-13, output unchanged)
 
+Single-threaded analysis time on the 188 cached tracks, interleaved A/B runs: **~205 → ~111 ms/track (1.85×)**, with every per-track result identical, so `MUSICAL_ANALYSIS_VERSION` stays at `3`. Gains came from `opt-level = 3` for the analysis and FFT crates (the release profile optimises for size), real-input FFTs (`realfft`), and replacing `Complex::norm()` (a scalar `hypot` call that cost more than the onset FFT) with `norm_sqr().sqrt()`. A vectorisable custom `ln` saved a further ~15 ms/track but was dropped as not worth the code. Re-tuning the tempo prior (centre 100–140 BPM, width 0.6–1.4 octaves) gained at most one track, and lifting the BPM confidence gates turned 17 `NONE`s into 4 correct and 13 wrong tempos, so neither was changed.
