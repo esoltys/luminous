@@ -13,6 +13,10 @@
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverMosaic from "./CoverMosaic.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
+  import { prefs } from "../stores/prefs.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import SongContextMenu from "./SongContextMenu.svelte";
@@ -60,6 +64,7 @@
     getBpmBucketLabel,
     getDaypartMixLabel,
     getDaypartMixSourceLabel,
+    getDecadeDisplayLabel,
     hasBackingRow,
     hasFillMode,
     isSystemAutoPlaylist,
@@ -229,7 +234,9 @@
     }
     const base =
       kind === "decade"
-        ? selector || i18n.t("artistDetail.unknownYear")
+        ? selector
+          ? getDecadeDisplayLabel(selector)
+          : i18n.t("artistDetail.unknownYear")
         : kind === "bpm"
           ? getBpmBucketLabel(
               backingPlaylist?.dynamic_spec,
@@ -260,6 +267,11 @@
 
   let topCovers = $derived(
     kind === "missing_metadata" ? [] : songsToCoverStack(songs, HEADER_MOSAIC_COVERS),
+  );
+  let customCoverUrl = $derived(
+    hasBackingRow(kind) && playlistId !== undefined
+      ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayName).target)
+      : null,
   );
   // Every kind except genre (per-genre hue) and no_genre (neutral) takes its frame from the shared theme.
   let heroTheme = $derived(
@@ -902,7 +914,20 @@
       </div>
 
       {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-        {#if topCovers.length > 0}
+        {#if customCoverUrl}
+          <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
+            <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
+          </div>
+        {:else if prefs.cardCoverStyle === "dynamic"}
+          <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
+            <PlaylistTemplateCover
+              {kind}
+              title={displayName}
+              seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
+              variant="hero"
+            />
+          </div>
+        {:else if topCovers.length > 0}
           <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
             <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
           </div>

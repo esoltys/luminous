@@ -381,13 +381,13 @@ describe("HomeView.svelte", () => {
     render(HomeView);
     await waitFor(() => {
       expect(screen.getByText("Mixes")).toBeInTheDocument();
-      expect(screen.getByText("On Repeat")).toBeInTheDocument();
-      expect(screen.getByText("Rewind")).toBeInTheDocument();
-      expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
+      expect(screen.getAllByText("On Repeat")[0]).toBeInTheDocument();
+      expect(screen.getAllByText("Rewind")[0]).toBeInTheDocument();
+      expect(screen.getAllByText("Daily Mix 1")[0]).toBeInTheDocument();
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
 
-    await fireEvent.contextMenu(screen.getByText("On Repeat"));
+    await fireEvent.contextMenu(screen.getByRole("button", { name: /^On Repeat/ }));
     await waitFor(() => {
       expect(screen.getByText("Play")).toBeInTheDocument();
       expect(screen.queryByText("Shuffle")).not.toBeInTheDocument();

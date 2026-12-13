@@ -82,9 +82,9 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
       },
     ];
 
-    const { getByText } = render(PlaylistsCollectionView);
-    expect(getByText("1980s")).toBeInTheDocument();
-    expect(getByText("Rock")).toBeInTheDocument();
+    const { getAllByText } = render(PlaylistsCollectionView);
+    expect(getAllByText("80s")[0]).toBeInTheDocument();
+    expect(getAllByText("Rock")[0]).toBeInTheDocument();
   });
 
   it("refreshes auto-playlists and Smart Playlists when the refresh-all button is clicked", async () => {
@@ -142,9 +142,9 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
       },
     ];
 
-    const { getByText, queryByText } = render(PlaylistsCollectionView);
+    const { getAllByText, queryByText } = render(PlaylistsCollectionView);
     expect(queryByText("Morning mix")).not.toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getAllByText("Favourite Songs")[0]).toBeInTheDocument();
   });
 
   it("opens a pin-able context menu when an auto-playlist card is right-clicked", async () => {
@@ -152,8 +152,8 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     playlistsStore.playlists = [];
     const toggleSpy = vi.spyOn(pinnedStore, "toggle").mockResolvedValue();
 
-    const { getByText } = render(PlaylistsCollectionView);
-    await fireEvent.contextMenu(getByText("Favourite Songs"));
+    const { getByText, getByRole } = render(PlaylistsCollectionView);
+    await fireEvent.contextMenu(getByRole("button", { name: /^Favourite Songs/ }));
     await fireEvent.click(getByText("Pin to home"));
 
     expect(toggleSpy).toHaveBeenCalledWith("auto_playlist", "favourites");

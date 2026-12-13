@@ -10,7 +10,9 @@
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import CoverStack from "./CoverStack.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
+  import { prefs } from "../stores/prefs.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
@@ -19,6 +21,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import {
     getAutoPlaylistSubtitle,
+    getDecadeDisplayLabel,
     getPlaylistDisplayName,
     hasBackingRow,
     hasFillMode,
@@ -73,6 +76,7 @@
     }
     if (kind === "language") return getLanguageDisplayName(selector || label);
     if (kind === "country") return countryDisplayName(selector, i18n.currentLocale) || label;
+    if (kind === "decade") return getDecadeDisplayLabel(selector || label);
     if (kind === "daypart") return label || i18n.t("playlists.daypartAutoPlaylist");
     return kind === "artist_tag" ? toTitleCase(label) : label;
   });
@@ -178,6 +182,13 @@
       alt=""
       loading="lazy"
       class="w-full h-full object-cover rounded-[inherit]"
+    />
+  {:else if prefs.cardCoverStyle === "dynamic"}
+    <PlaylistTemplateCover
+      {kind}
+      title={displayLabel}
+      seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
+      hoverEffect
     />
   {:else if topCovers.length > 0}
     {@const t = getPlaylistCardTheme(kind)}

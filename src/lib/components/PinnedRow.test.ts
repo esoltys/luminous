@@ -91,13 +91,13 @@ describe("PinnedRow.svelte", () => {
 
   it("renders every pinned item type as a row when the pinned view mode is rows", () => {
     prefs.pinnedViewMode = "rows";
-    const { getByText, container } = render(PinnedRow);
+    const { getByText, getAllByText, container } = render(PinnedRow);
 
     expect(getByText("OK Computer")).toBeInTheDocument();
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
-    expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getAllByText("My Best Songs")[0]).toBeInTheDocument();
+    expect(getAllByText("Favourite Songs")[0]).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pinned-index]")).toHaveLength(5);
     expect(container.querySelector('[data-testid="card-section-grid"]')!.className).toContain(
       "minmax(280px,1fr)",
@@ -114,13 +114,13 @@ describe("PinnedRow.svelte", () => {
   });
 
   it("renders pinned cards when items exist", () => {
-    const { getByText } = render(PinnedRow);
+    const { getByText, getAllByText } = render(PinnedRow);
 
     expect(getByText("OK Computer")).toBeInTheDocument();
     expect(getByText("Paranoid Android")).toBeInTheDocument();
     expect(getByText("Portishead")).toBeInTheDocument();
-    expect(getByText("My Best Songs")).toBeInTheDocument();
-    expect(getByText("Favourite Songs")).toBeInTheDocument();
+    expect(getAllByText("My Best Songs")[0]).toBeInTheDocument();
+    expect(getAllByText("Favourite Songs")[0]).toBeInTheDocument();
   });
 
   describe("drag ghost", () => {
@@ -234,9 +234,9 @@ describe("PinnedRow.svelte", () => {
 
   it("opens PlaylistCardContextMenu on right-click on playlist card", async () => {
     vi.spyOn(pinnedStore, "isPinned").mockReturnValue(true);
-    const { getByText } = render(PinnedRow);
+    const { getByRole } = render(PinnedRow);
 
-    const playlistEl = getByText("My Best Songs");
+    const playlistEl = getByRole("button", { name: /^My Best Songs/ });
     await fireEvent.contextMenu(playlistEl);
 
     expect(await screen.findByText("Play playlist")).toBeInTheDocument();
@@ -245,9 +245,9 @@ describe("PinnedRow.svelte", () => {
 
   it("opens AutoPlaylistContextMenu on right-click on auto-playlist card", async () => {
     vi.spyOn(pinnedStore, "isPinned").mockReturnValue(true);
-    const { getByText } = render(PinnedRow);
+    const { getByRole } = render(PinnedRow);
 
-    const autoPlEl = getByText("Favourite Songs");
+    const autoPlEl = getByRole("button", { name: /^Favourite Songs/ });
     await fireEvent.contextMenu(autoPlEl);
 
     expect(await screen.findByText("Play playlist")).toBeInTheDocument();

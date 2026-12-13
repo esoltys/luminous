@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, within } from "@testing-library/svelte";
 import PlaylistView from "./PlaylistView.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { playerStore } from "../stores/player.svelte";
@@ -170,19 +171,21 @@ describe("PlaylistView.svelte", () => {
   });
 
   it("renders playlist tracks", () => {
-    const { getByText } = render(PlaylistView);
-    expect(getByText("My playlist")).toBeInTheDocument();
+    const { getByRole, getByText } = render(PlaylistView);
+    expect(getByRole("heading", { level: 1, name: "My playlist" })).toBeInTheDocument();
     expect(getByText("Track One")).toBeInTheDocument();
     expect(getByText("Track Two")).toBeInTheDocument();
     expect(getByText("Track Three")).toBeInTheDocument();
   });
 
   it("scrolls only the song table, so the header and column headings stay put (#2273)", () => {
-    const { getByTestId, getByText } = render(PlaylistView);
+    const { getByTestId, getByRole, getByText } = render(PlaylistView);
     const scroller = getByTestId("playlist-song-scroll");
     expect(scroller).toContainElement(getByText("Track One"));
     expect(scroller).not.toContainElement(getByTestId("playlist-header"));
-    expect(getByTestId("playlist-header")).toContainElement(getByText("My playlist"));
+    expect(getByTestId("playlist-header")).toContainElement(
+      getByRole("heading", { level: 1, name: "My playlist" }),
+    );
   });
 
   it("offers a rename affordance for a regular playlist", () => {
@@ -695,31 +698,37 @@ describe("PlaylistView.svelte", () => {
       mockTracks[2],
     ];
 
-    const { getByText, getByTitle } = render(PlaylistView);
+    const prev = prefs.cardCoverStyle;
+    prefs.cardCoverStyle = "stack";
+    try {
+      const { getByText, getByTitle } = render(PlaylistView);
 
-    // Genre chips should be rendered
-    const rockChip = getByTitle("Browse Rock");
-    expect(rockChip).toBeInTheDocument();
-    expect(getByTitle("Browse Pop")).toBeInTheDocument();
-    expect(getByTitle("Browse Jazz")).toBeInTheDocument();
+      // Genre chips should be rendered
+      const rockChip = getByTitle("Browse Rock");
+      expect(rockChip).toBeInTheDocument();
+      expect(getByTitle("Browse Pop")).toBeInTheDocument();
+      expect(getByTitle("Browse Jazz")).toBeInTheDocument();
 
-    // Verify genre container is distinct from the metadata container with songs count
-    const genreContainer = rockChip.closest("div.flex.flex-wrap.gap-1");
-    expect(genreContainer).not.toBeNull();
+      // Verify genre container is distinct from the metadata container with songs count
+      const genreContainer = rockChip.closest("div.flex.flex-wrap.gap-1");
+      expect(genreContainer).not.toBeNull();
 
-    const songsText = getByText("3 songs");
-    expect(songsText).toBeInTheDocument();
-    expect(genreContainer?.contains(songsText)).toBe(false);
+      const songsText = getByText("3 songs");
+      expect(songsText).toBeInTheDocument();
+      expect(genreContainer?.contains(songsText)).toBe(false);
 
-    const metadataRow = songsText.closest("div.flex.flex-wrap.items-center");
-    expect(metadataRow).not.toBeNull();
-    expect(metadataRow?.firstElementChild).toBe(songsText);
+      const metadataRow = songsText.closest("div.flex.flex-wrap.items-center");
+      expect(metadataRow).not.toBeNull();
+      expect(metadataRow?.firstElementChild).toBe(songsText);
 
-    // Cover mosaic should expand to fill spare header width, end-aligned at h-36 (#2753)
-    const mosaic = document.querySelector(".h-36.flex-1.justify-end");
-    expect(mosaic).not.toBeNull();
-    expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
-    expect(mosaic?.parentElement).not.toHaveClass("self-stretch");
+      // Cover mosaic should expand to fill spare header width, end-aligned at h-36 (#2753)
+      const mosaic = document.querySelector(".h-36.flex-1.justify-end");
+      expect(mosaic).not.toBeNull();
+      expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
+      expect(mosaic?.parentElement).not.toHaveClass("self-stretch");
+    } finally {
+      prefs.cardCoverStyle = prev;
+    }
   });
 
   it.each(["History", "Favourites", "Recently added"])(
@@ -748,8 +757,8 @@ describe("PlaylistView.svelte", () => {
     playlistsStore.activePlaylistId = 99; // Queue was previously active
     navigationStore.selectedPlaylistId = 1; // Custom playlist is selected in navigation
 
-    const { getByText } = render(PlaylistView);
-    expect(getByText("My playlist")).toBeInTheDocument();
+    const { getByRole } = render(PlaylistView);
+    expect(getByRole("heading", { level: 1, name: "My playlist" })).toBeInTheDocument();
   });
 
   describe("header layout", () => {

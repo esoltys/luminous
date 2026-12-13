@@ -14,9 +14,11 @@
   import type { Playlist, PlaylistItem } from "../types";
   import { songsToCoverStack } from "../utils/covers";
   import { playlistsStore } from "../stores/playlists.svelte";
+  import { prefs } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import CoverStack from "./CoverStack.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
@@ -93,6 +95,13 @@
       alt=""
       loading="lazy"
       class="w-full h-full object-cover rounded-[inherit]"
+    />
+  {:else if prefs.cardCoverStyle === "dynamic"}
+    <PlaylistTemplateCover
+      kind={themeKind}
+      title={cardTitle}
+      seed={String(playlist.id)}
+      hoverEffect
     />
   {:else}
     <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>

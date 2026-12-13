@@ -2,6 +2,7 @@ import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/svelte";
 import AutoPlaylistDetailView from "./AutoPlaylistDetailView.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { tagsStore } from "../stores/tags.svelte";
@@ -254,14 +255,20 @@ describe("AutoPlaylistDetailView genre aliases (#1994)", () => {
   });
 
   it("renders an expanded fit-mode cover mosaic without a tinted border frame (#2753)", async () => {
-    const { findByText } = render(AutoPlaylistDetailView, {
-      view: { kind: "genre" as const, selector: "Synthwave", playlistId: 5 },
-    });
-    await findByText("Track Three");
+    const prev = prefs.cardCoverStyle;
+    prefs.cardCoverStyle = "stack";
+    try {
+      const { findByText } = render(AutoPlaylistDetailView, {
+        view: { kind: "genre" as const, selector: "Synthwave", playlistId: 5 },
+      });
+      await findByText("Track Three");
 
-    const mosaic = document.querySelector(".h-36.flex-1.justify-end");
-    expect(mosaic).not.toBeNull();
-    expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
-    expect(mosaic?.parentElement).not.toHaveClass("p-3.5", "border");
+      const mosaic = document.querySelector(".h-36.flex-1.justify-end");
+      expect(mosaic).not.toBeNull();
+      expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
+      expect(mosaic?.parentElement).not.toHaveClass("p-3.5", "border");
+    } finally {
+      prefs.cardCoverStyle = prev;
+    }
   });
 });

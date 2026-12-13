@@ -45,6 +45,7 @@
     formatPlaylistItemCount,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
+    getPlaylistKindAndSubtitle,
     isStationList,
   } from "../utils/playlist";
   import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
@@ -67,6 +68,10 @@
   import CoverArt from "./CoverArt.svelte";
   import CoverStack from "./CoverStack.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
+  import { prefs } from "../stores/prefs.svelte";
   import PlaylistContextMenu from "./PlaylistContextMenu.svelte";
   import ShareModal from "./ShareModal.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -291,6 +296,14 @@
   // Title shown everywhere (header, sidebar, Home): a smart playlist's carries its
   // population mode ("Canadian Deep Cuts"). Display only: rename edits the bare name.
   let displayTitle = $derived(getPlaylistDisplayName(activePlaylist));
+  let themeKind = $derived(
+    activePlaylist ? getPlaylistKindAndSubtitle(activePlaylist).kind : "manual",
+  );
+  let customCoverUrl = $derived(
+    activePlaylist
+      ? customCoversStore.urlFor(playlistCoverTarget(activePlaylist.id, displayTitle).target)
+      : null,
+  );
 
   function handleEditSmartPlaylist() {
     if (!activePlaylist) return;
@@ -1061,6 +1074,19 @@
                     {/if}
                   </div>
                 {/key}
+              </div>
+            {:else if customCoverUrl}
+              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
+                <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
+              </div>
+            {:else if prefs.cardCoverStyle === "dynamic"}
+              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
+                <PlaylistTemplateCover
+                  kind={themeKind}
+                  title={displayTitle}
+                  seed={String(activePlaylist?.id ?? displayTitle)}
+                  variant="hero"
+                />
               </div>
             {:else if capabilities.artworkStyle === "smart" && topAlbums.length > 0}
               <div
