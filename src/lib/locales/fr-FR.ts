@@ -3774,6 +3774,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     suggestionsAudioLabel: "Restaurer la préférence de sortie audio",
     applySuggestions: "Appliquer la sélection",
     dismissSuggestions: "Ignorer",
+    restoreSuggestionsToast:
+      "Bibliothèque restaurée depuis OneDrive. Vérifiez les dossiers et paramètres audio suggérés.",
+    restoreSuggestionsToastAction: "Vérifier",
   },
   settingsCards: {
     sectionAccount: "Compte",

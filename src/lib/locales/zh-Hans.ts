@@ -3449,6 +3449,8 @@ export const zhHans = {
     suggestionsAudioLabel: "恢复音频输出偏好设置",
     applySuggestions: "应用所选",
     dismissSuggestions: "忽略",
+    restoreSuggestionsToast: "已从 OneDrive 恢复媒体库。请查看建议的文件夹和音频设置。",
+    restoreSuggestionsToastAction: "查看设置",
   },
   settingsCards: {
     sectionAccount: "账户",

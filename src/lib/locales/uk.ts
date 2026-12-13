@@ -3959,6 +3959,9 @@ export const uk = {
     suggestionsAudioLabel: "Відновити налаштування аудіовиходу",
     applySuggestions: "Застосувати вибране",
     dismissSuggestions: "Відхилити",
+    restoreSuggestionsToast:
+      "Медіатеку відновлено з OneDrive. Перевірте запропоновані папки та налаштування звуку.",
+    restoreSuggestionsToastAction: "Перевірити",
   },
   settingsCards: {
     sectionAccount: "Обліковий запис",

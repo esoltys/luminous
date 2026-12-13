@@ -16,6 +16,7 @@
   import { picardStore } from "../lib/stores/picard.svelte";
   import { ffmpegStore } from "../lib/stores/ffmpeg.svelte";
   import { scrobblerStore } from "../lib/stores/scrobbler.svelte";
+  import { onedriveStore } from "../lib/stores/onedrive.svelte";
   import { organizeStore } from "../lib/stores/organizer.svelte";
   import { walkthroughStore } from "../lib/stores/walkthrough.svelte";
   import { welcomeStore } from "../lib/stores/welcome.svelte";
@@ -93,6 +94,17 @@
     hierarchySidecarStore
       .init()
       .catch((err) => console.error("Failed to load the default library:", err));
+    void onedriveStore.init().then(() => {
+      if (onedriveStore.pendingSuggestions) {
+        toastStore.show(i18n.t("onedrive.restoreSuggestionsToast"), "info", 0, undefined, {
+          label: i18n.t("onedrive.restoreSuggestionsToastAction"),
+          onClick: () => {
+            onedriveStore.panelOpenRequested = true;
+            navigationStore.openSettings("integrations");
+          },
+        });
+      }
+    });
     updaterStore.init();
     picardStore.init();
     ffmpegStore.init();

@@ -3666,6 +3666,9 @@ export const en = {
     suggestionsAudioLabel: "Restore audio output backend & device preference",
     applySuggestions: "Apply selected",
     dismissSuggestions: "Dismiss",
+    restoreSuggestionsToast:
+      "Library restored from OneDrive. Review your suggested folders and audio settings.",
+    restoreSuggestionsToastAction: "Review settings",
   },
   settingsCards: {
     sectionAccount: "Account",

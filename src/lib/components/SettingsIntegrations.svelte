@@ -150,6 +150,12 @@
   $effect(() => {
     if (openId && !openCard) openId = null;
   });
+  $effect(() => {
+    if (onedriveStore.panelOpenRequested && online) {
+      openId = "onedrive";
+      onedriveStore.panelOpenRequested = false;
+    }
+  });
 
   // Blocked online metadata: the card shows the backend's count, read on mount and again whenever
   // the list dialog closes, so an unblock is reflected from what the backend holds rather than

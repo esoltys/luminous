@@ -3745,6 +3745,9 @@ export const it = {
     suggestionsAudioLabel: "Ripristina preferenza di uscita audio",
     applySuggestions: "Applica selezionati",
     dismissSuggestions: "Ignora",
+    restoreSuggestionsToast:
+      "Libreria ripristinata da OneDrive. Controlla le cartelle e le impostazioni audio suggerite.",
+    restoreSuggestionsToastAction: "Controlla",
   },
   settingsCards: {
     sectionAccount: "Account",

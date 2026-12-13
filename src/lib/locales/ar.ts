@@ -4122,6 +4122,9 @@ export const ar = {
     suggestionsAudioLabel: "استعادة تفضيل إخراج الصوت",
     applySuggestions: "تطبيق المحدد",
     dismissSuggestions: "تجاهل",
+    restoreSuggestionsToast:
+      "تمت استعادة المكتبة من OneDrive. راجع المجلدات وإعدادات الصوت المقترحة.",
+    restoreSuggestionsToastAction: "مراجعة الإعدادات",
   },
   settingsCards: {
     sectionAccount: "الحساب",

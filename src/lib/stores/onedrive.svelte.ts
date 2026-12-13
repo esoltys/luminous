@@ -77,6 +77,7 @@ class OneDriveStore {
   restoreProgress = $state<RestoreProgress | null>(null);
   restoreReady = $state(false);
   pendingSuggestions = $state<RestoreSuggestions | null>(null);
+  panelOpenRequested = $state(false);
 
   private initialized = false;
   private unlisten: UnlistenFn | null = null;

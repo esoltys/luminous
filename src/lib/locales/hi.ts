@@ -3630,6 +3630,9 @@ export const hi = {
     suggestionsAudioLabel: "ऑडियो आउटपुट प्राथमिकता पुनर्स्थापित करें",
     applySuggestions: "चयनित लागू करें",
     dismissSuggestions: "ख़ारिज करें",
+    restoreSuggestionsToast:
+      "लाइब्रेरी OneDrive से पुनर्स्थापित हो गई। सुझाए गए फ़ोल्डर और ऑडियो सेटिंग्स की समीक्षा करें।",
+    restoreSuggestionsToastAction: "समीक्षा करें",
   },
   settingsCards: {
     sectionAccount: "खाता",

@@ -3729,6 +3729,9 @@ export const ptBR = {
     suggestionsAudioLabel: "Restaurar preferência de saída de áudio",
     applySuggestions: "Aplicar selecionados",
     dismissSuggestions: "Dispensar",
+    restoreSuggestionsToast:
+      "Biblioteca restaurada do OneDrive. Revise as pastas e configurações de áudio sugeridas.",
+    restoreSuggestionsToastAction: "Revisar",
   },
   settingsCards: {
     sectionAccount: "Conta",

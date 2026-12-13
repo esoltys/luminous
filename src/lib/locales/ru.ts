@@ -3969,6 +3969,9 @@ export const ru = {
     suggestionsAudioLabel: "Восстановить настройки аудиовыхода",
     applySuggestions: "Применить выбранное",
     dismissSuggestions: "Отклонить",
+    restoreSuggestionsToast:
+      "Медиатека восстановлена из OneDrive. Проверьте предложенные папки и настройки звука.",
+    restoreSuggestionsToastAction: "Проверить",
   },
   settingsCards: {
     sectionAccount: "Аккаунт",

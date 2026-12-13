@@ -3765,6 +3765,9 @@ export const de = {
     suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
     applySuggestions: "Auswahl übernehmen",
     dismissSuggestions: "Verwerfen",
+    restoreSuggestionsToast:
+      "Mediathek aus OneDrive wiederhergestellt. Prüfe die vorgeschlagenen Ordner und Audioeinstellungen.",
+    restoreSuggestionsToastAction: "Einstellungen prüfen",
   },
   settingsCards: {
     sectionAccount: "Konto",
