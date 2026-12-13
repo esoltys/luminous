@@ -361,16 +361,14 @@ pub fn extract_and_strip_machine_state(
         .filter(|s: &String| !s.is_empty());
 
     // Strip machine-specific paths, audio device bindings, window geometry, and
-    // local OneDrive backup state so the restored profile starts clean.
+    // transient upload/error state while preserving `onedrive_backup_enabled`
+    // and last-backup metadata so backups continue seamlessly after restore.
     conn.execute_batch(
         "DELETE FROM subdirectories;
          DELETE FROM directories;
          DELETE FROM app_state WHERE key IN (
              'audio_output_backend',
              'audio_output_device_id',
-             'onedrive_backup_enabled',
-             'onedrive_backup_last_at',
-             'onedrive_backup_last_size',
              'onedrive_backup_last_error',
              'onedrive_backup_last_song_count',
              'onedrive_backup_pending_session'
