@@ -3747,7 +3747,7 @@ export const es = {
     metadataHint:
       "Decisiones sobre las coincidencias en línea que Luminous aplica a tu biblioteca.",
     blurbBlockedMetadata:
-      "Coincidencias en línea que rechazaste. Desbloquéalas para permitir que se vuelvan a asociar.",
+      "Revisa las coincidencias en línea que ocultaste para que Luminous pueda sugerirlas de nuevo.",
     noneBlocked: "Ninguna bloqueada",
     blockedCount: {
       one: "{count} bloqueada",
@@ -3759,16 +3759,18 @@ export const es = {
     usingOwnKey: "Usando tu clave de API",
     usingEnvKey: "Usando la clave del entorno",
     usingDefaultKey: "Usando la clave predeterminada",
-    blurbListenbrainz: "Registra tus reproducciones en un historial de escucha de código abierto.",
-    blurbLastfm: "Registra tus reproducciones y obtén estadísticas y recomendaciones.",
-    blurbMusicbrainz: "Inicia sesión con tu cuenta de MusicBrainz.",
-    blurbFanart: "Obtén imágenes y fondos de artistas.",
+    blurbListenbrainz:
+      "Guarda tu historial de escucha, obtén recomendaciones y sincroniza favoritos.",
+    blurbLastfm: "Registra lo que escuchas para obtener estadísticas, listas y recomendaciones.",
+    blurbMusicbrainz:
+      "Obtén datos precisos de álbumes, biografías, portadas y conciertos para tu biblioteca.",
+    blurbFanart: "Añade fotos, logotipos y fondos de artistas en alta resolución a tu biblioteca.",
     onedriveTitle: "Microsoft OneDrive (Vista previa)",
     blurbOnedrive:
       "Inicia sesión con Microsoft para usar copias de seguridad, sincronización y reproducción en OneDrive.",
     blurbDiscord: "Muestra lo que escuchas en tu perfil de Discord.",
-    blurbPicard: "Etiqueta tus archivos con MusicBrainz Picard.",
-    blurbFfmpeg: "Repara archivos de audio dañados o truncados.",
+    blurbPicard: "Identifica y corrige datos, portadas y nombres de archivo faltantes.",
+    blurbFfmpeg: "Repara archivos de audio dañados o cortados sin perder datos ni portadas.",
     noneAdded: "Nada añadido",
     librarySourcesTitle: "Fuentes de la biblioteca",
     librarySourcesHint:
@@ -3792,9 +3794,10 @@ export const es = {
       one: "{count} inaccesible",
       other: "{count} inaccesibles",
     },
-    blurbFolders: "Busca música en las carpetas de este equipo.",
-    blurbWebdav: "Transmite desde recursos WebDAV como Nextcloud.",
-    blurbSubsonic: "Conecta con Navidrome y otros servidores OpenSubsonic.",
+    blurbFolders: "Añade carpetas de música de este equipo a tu biblioteca y mantenlas al día.",
+    blurbWebdav: "Reproduce tu música desde tu nube personal como Nextcloud u ownCloud.",
+    blurbSubsonic:
+      "Reproduce tu colección desde un servidor de música en casa como Navidrome o Airsonic.",
     accessReadWrite: "Lectura/escritura",
     accessReadOnly: "Solo lectura",
   },

@@ -3738,7 +3738,7 @@ export const it = {
     metadataTitle: "Metadati",
     metadataHint: "Scelte sulle corrispondenze online che Luminous applica alla tua libreria.",
     blurbBlockedMetadata:
-      "Corrispondenze online che hai rifiutato. Sbloccale per consentire di nuovo l'associazione.",
+      "Rivedi le corrispondenze online che hai nascosto così Luminous può proporle di nuovo.",
     noneBlocked: "Nessuna bloccata",
     blockedCount: {
       one: "{count} bloccata",
@@ -3750,16 +3750,17 @@ export const it = {
     usingOwnKey: "Uso della tua chiave API",
     usingEnvKey: "Uso della chiave dell'ambiente",
     usingDefaultKey: "Uso della chiave predefinita",
-    blurbListenbrainz: "Registra i tuoi ascolti in una cronologia open source.",
-    blurbLastfm: "Registra i tuoi ascolti e ricevi statistiche e consigli.",
-    blurbMusicbrainz: "Accedi con il tuo account MusicBrainz.",
-    blurbFanart: "Recupera immagini e sfondi degli artisti.",
+    blurbListenbrainz:
+      "Salva la cronologia d'ascolto, ricevi consigli musicali e sincronizza i preferiti.",
+    blurbLastfm: "Registra ciò che ascolti per statistiche, classifiche e consigli musicali.",
+    blurbMusicbrainz: "Ottieni info su album, biografie, copertine e concerti per la tua libreria.",
+    blurbFanart: "Aggiungi foto, loghi e sfondi degli artisti in alta risoluzione alla libreria.",
     onedriveTitle: "Microsoft OneDrive (Anteprima)",
     blurbOnedrive:
       "Accedi con Microsoft per usare backup, sincronizzazione e streaming su OneDrive.",
     blurbDiscord: "Mostra cosa stai ascoltando sul tuo profilo Discord.",
-    blurbPicard: "Etichetta i tuoi file con MusicBrainz Picard.",
-    blurbFfmpeg: "Ripara file audio danneggiati o troncati.",
+    blurbPicard: "Identifica e correggi dettagli, copertine e nomi dei file mancanti.",
+    blurbFfmpeg: "Ripara file audio danneggiati o interrotti senza perdere info o copertine.",
     noneAdded: "Nessuno aggiunto",
     librarySourcesTitle: "Fonti della libreria",
     librarySourcesHint:
@@ -3783,9 +3784,12 @@ export const it = {
       one: "{count} non raggiungibile",
       other: "{count} non raggiungibili",
     },
-    blurbFolders: "Cerca musica nelle cartelle di questo computer.",
-    blurbWebdav: "Riproduci in streaming da condivisioni WebDAV come Nextcloud.",
-    blurbSubsonic: "Connettiti a Navidrome e ad altri server OpenSubsonic.",
+    blurbFolders:
+      "Aggiungi cartelle musicali di questo computer alla libreria e tienile aggiornate.",
+    blurbWebdav:
+      "Ascolta la tua musica in streaming dal cloud personale come Nextcloud o ownCloud.",
+    blurbSubsonic:
+      "Ascolta la tua collezione da un server musicale domestico come Navidrome o Airsonic.",
     accessReadWrite: "Lettura/scrittura",
     accessReadOnly: "Sola lettura",
   },

@@ -3757,7 +3757,7 @@ export const de = {
     metadataHint:
       "Entscheidungen zu den Online-Treffern, die Luminous auf deine Bibliothek anwendet.",
     blurbBlockedMetadata:
-      "Online-Treffer, die du abgelehnt hast. Hebe die Blockierung auf, um sie wieder zuzulassen.",
+      "Ausgeblendete Online-Treffer prüfen, damit Luminous sie wieder vorschlagen kann.",
     noneBlocked: "Nichts blockiert",
     blockedCount: {
       one: "{count} blockiert",
@@ -3769,16 +3769,19 @@ export const de = {
     usingOwnKey: "Eigener API-Schlüssel wird verwendet",
     usingEnvKey: "Schlüssel aus der Umgebung wird verwendet",
     usingDefaultKey: "Standardschlüssel wird verwendet",
-    blurbListenbrainz: "Scrobble deine Wiedergaben in einen Open-Source-Hörverlauf.",
-    blurbLastfm: "Scrobble deine Wiedergaben und erhalte Statistiken und Empfehlungen.",
-    blurbMusicbrainz: "Melde dich mit deinem MusicBrainz-Konto an.",
-    blurbFanart: "Künstlerbilder und Hintergründe abrufen.",
+    blurbListenbrainz:
+      "Hörverlauf speichern, Musikempfehlungen erhalten und Favoriten synchronisieren.",
+    blurbLastfm: "Gespielte Songs für Hörstatistiken, Charts und Musikempfehlungen erfassen.",
+    blurbMusicbrainz:
+      "Genaue Albuminfos, Künstlerbiografien, Cover und Konzerte für deine Bibliothek.",
+    blurbFanart: "Hochauflösende Künstlerfotos, Logos und Hintergründe für deine Bibliothek.",
     onedriveTitle: "Microsoft OneDrive (Vorschau)",
     blurbOnedrive:
       "Mit Microsoft anmelden, um OneDrive-Backups, Synchronisierung und Streaming zu nutzen.",
     blurbDiscord: "Zeige in deinem Discord-Profil, was du gerade hörst.",
-    blurbPicard: "Tagge deine Dateien mit MusicBrainz Picard.",
-    blurbFfmpeg: "Beschädigte oder abgeschnittene Audiodateien reparieren.",
+    blurbPicard: "Fehlende Songinfos, Cover und Dateinamen erkennen und ergänzen.",
+    blurbFfmpeg:
+      "Beschädigte oder abgeschnittene Audiodateien ohne Verlust von Infos oder Covern reparieren.",
     noneAdded: "Keine hinzugefügt",
     librarySourcesTitle: "Bibliotheksquellen",
     librarySourcesHint:
@@ -3802,9 +3805,9 @@ export const de = {
       one: "{count} nicht erreichbar",
       other: "{count} nicht erreichbar",
     },
-    blurbFolders: "Ordner auf diesem Computer nach Musik durchsuchen.",
-    blurbWebdav: "Von WebDAV-Freigaben wie Nextcloud streamen.",
-    blurbSubsonic: "Mit Navidrome und anderen OpenSubsonic-Servern verbinden.",
+    blurbFolders: "Musikordner auf diesem Computer zur Bibliothek hinzufügen und aktuell halten.",
+    blurbWebdav: "Musik aus deinem eigenen Cloud-Speicher wie Nextcloud oder ownCloud streamen.",
+    blurbSubsonic: "Sammlung von einem privaten Musikserver wie Navidrome oder Airsonic streamen.",
     accessReadWrite: "Lesen/Schreiben",
     accessReadOnly: "Schreibgeschützt",
   },
