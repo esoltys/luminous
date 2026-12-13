@@ -20,7 +20,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const DEFAULT_AUTHORITY: &str = "https://login.microsoftonline.com/common/oauth2/v2.0";
+pub const DEFAULT_AUTHORITY: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
 pub const DEFAULT_GRAPH_BASE_URL: &str = "https://graph.microsoft.com/v1.0";
 pub const SIGN_IN_SCOPES: &[&str] = &["openid", "offline_access"];
 pub const APP_FOLDER_SCOPE: &str = "Files.ReadWrite.AppFolder";
