@@ -3767,7 +3767,7 @@ export const fr: DeepStringRecord<typeof en> = {
     metadataHint:
       "Choix concernant les correspondances en ligne que Luminous applique à votre bibliothèque.",
     blurbBlockedMetadata:
-      "Correspondances en ligne que vous avez rejetées. Débloquez-les pour les autoriser à nouveau.",
+      "Passez en revue les correspondances en ligne masquées pour que Luminous puisse les proposer à nouveau.",
     noneBlocked: "Aucune bloquée",
     blockedCount: {
       one: "{count} bloquée",
@@ -3779,16 +3779,21 @@ export const fr: DeepStringRecord<typeof en> = {
     usingOwnKey: "Utilisation de votre clé API",
     usingEnvKey: "Utilisation de la clé d'environnement",
     usingDefaultKey: "Utilisation de la clé par défaut",
-    blurbListenbrainz: "Scrobblez vos écoutes dans un historique d'écoute open source.",
-    blurbLastfm: "Scrobblez vos écoutes et obtenez des statistiques et des recommandations.",
-    blurbMusicbrainz: "Connectez-vous avec votre compte MusicBrainz.",
-    blurbFanart: "Récupérer les images et les fonds d'artistes.",
+    blurbListenbrainz:
+      "Enregistrez votre historique d'écoute, recevez des recommandations et synchronisez vos favoris.",
+    blurbLastfm:
+      "Enregistrez ce que vous écoutez pour obtenir des statistiques, palmarès et recommandations.",
+    blurbMusicbrainz:
+      "Obtenez des fiches d'albums, biographies d'artistes, pochettes et concerts fiables pour votre bibliothèque.",
+    blurbFanart: "Ajoutez des photos, logos et arrière-plans d'artistes en haute résolution.",
     onedriveTitle: "Microsoft OneDrive (Aperçu)",
     blurbOnedrive:
       "Connectez-vous avec Microsoft pour utiliser les sauvegardes, la synchro et la lecture OneDrive.",
     blurbDiscord: "Affichez ce que vous écoutez sur votre profil Discord.",
-    blurbPicard: "Étiquetez vos fichiers avec MusicBrainz Picard.",
-    blurbFfmpeg: "Réparer les fichiers audio endommagés ou tronqués.",
+    blurbPicard:
+      "Identifiez et corrigez automatiquement les infos de chansons, pochettes et noms de fichiers manquants.",
+    blurbFfmpeg:
+      "Réparez les fichiers audio corrompus ou coupés sans perdre vos infos ni vos pochettes.",
     noneAdded: "Aucun ajout",
     librarySourcesTitle: "Sources de la bibliothèque",
     librarySourcesHint:
@@ -3812,9 +3817,12 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "{count} injoignable",
       other: "{count} injoignables",
     },
-    blurbFolders: "Analyser les dossiers de cet ordinateur pour trouver de la musique.",
-    blurbWebdav: "Diffuser en continu depuis des partages WebDAV comme Nextcloud.",
-    blurbSubsonic: "Se connecter à Navidrome et aux autres serveurs OpenSubsonic.",
+    blurbFolders:
+      "Ajoutez des dossiers de musique de cet ordinateur à votre bibliothèque et gardez-les à jour.",
+    blurbWebdav:
+      "Diffusez votre musique en continu depuis un nuage personnel comme Nextcloud ou ownCloud.",
+    blurbSubsonic:
+      "Diffusez votre collection depuis un serveur musical maison comme Navidrome ou Airsonic.",
     accessReadWrite: "Lecture/écriture",
     accessReadOnly: "Lecture seule",
   },
