@@ -45,7 +45,7 @@
   import AutoPlaylistCard from "./AutoPlaylistCard.svelte";
   import AutoPlaylistRowCard from "./AutoPlaylistRowCard.svelte";
   import { songsToCoverStack } from "../utils/covers";
-  import { getMixSubtitle, getMixTitle } from "../utils/mixes";
+  import { getMixSubtitle, getMixThemeKind, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     getPlaylistDisplayName,
@@ -431,7 +431,8 @@
                 {/if}
                 {#each mixes as mix (mix.key)}
                   {@const covers = songsToCoverStack(mix.coverSongs)}
-                  {@const mixTheme = getPlaylistCardTheme("daypart")}
+                  {@const mixThemeKind = getMixThemeKind(mix.kind)}
+                  {@const mixTheme = getPlaylistCardTheme(mixThemeKind)}
                   {@const title = getMixTitle(mix.kind)}
                   {@const subtitle = getMixSubtitle(mix)}
                   {@const openMixMenu = (e: MouseEvent) => {
@@ -476,7 +477,7 @@
                       {#snippet cover()}
                         {#if prefs.cardCoverStyle === "dynamic"}
                           <PlaylistTemplateCover
-                            kind="daypart"
+                            kind={mixThemeKind}
                             {title}
                             seed={mix.key}
                             hoverEffect
