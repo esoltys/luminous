@@ -1,7 +1,7 @@
 <!--
   @component
   Reactive dynamic cover for playlists and auto-playlists. Renders a seeded
-  layered-ellipse gradient backdrop with a category-specific editorial motif
+  layered-ellipse gradient backdrop with abstract geometric linework
   and the playlist title in app typography (no footnotes, no corner chips).
 -->
 <script lang="ts">
@@ -48,38 +48,19 @@
     });
   });
 
-  // Deterministic variation so cards of the same kind don't share identical line art.
-  let artVariant = $derived.by(() => {
+  // Deterministic abstract composition index + orientation so every card looks distinct.
+  let artHash = $derived.by(() => {
     const s = `${resolvedKind}:${seed || title}`;
     let h = 2166136261;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
-    return (h >>> 0) % 3;
+    return h >>> 0;
   });
 
-  // Category-specific graphic motif family.
-  let motif = $derived.by(() => {
-    switch (resolvedKind) {
-      case "decade":
-        return "editorial";
-      case "bpm":
-        return "waveform";
-      case "country":
-      case "language":
-        return "orbital";
-      case "smart":
-        return "prism";
-      case "daypart":
-        return "horizon";
-      case "genre":
-      case "artist_tag":
-        return "vinyl";
-      default:
-        return "bauhaus";
-    }
-  });
+  let composition = $derived(artHash % 6);
+  let flipX = $derived((artHash >>> 3) % 2 === 1);
 </script>
 
 <div
@@ -94,195 +75,228 @@
     aria-hidden="true"
   ></div>
 
-  <!-- Category-specific layered geometric art -->
+  <!-- Abstract graphic linework varying stroke weight, dash style, curves, and repetition -->
   <svg
     viewBox="0 0 200 200"
     class="absolute inset-0 w-full h-full pointer-events-none"
     aria-hidden="true"
   >
-    {#if motif === "editorial"}
-      <g transform="rotate({artVariant * 90} 100 100)">
-        <path d="M 100 16 A 84 84 0 0 1 184 100 L 100 100 Z" fill="white" fill-opacity="0.12" />
-        <circle cx="142" cy="58" r="24" fill="white" fill-opacity="0.09" />
-        <line
-          x1="0"
-          y1="100"
-          x2="200"
-          y2="100"
+    <g transform={flipX ? "translate(200 0) scale(-1 1)" : undefined}>
+      {#if composition === 0}
+        <!-- Cascading sweeping ribbons with progressive weights and dashed echo -->
+        <path
+          d="M 40 -10 C 90 50, 140 20, 215 75"
+          fill="none"
           stroke="white"
-          stroke-opacity="0.26"
-          stroke-width="1.5"
+          stroke-opacity="0.34"
+          stroke-width="3.2"
+          stroke-linecap="round"
         />
-        <line
-          x1="100"
-          y1="0"
-          x2="100"
-          y2="200"
+        <path
+          d="M 56 -10 C 102 60, 146 36, 215 95"
+          fill="none"
           stroke="white"
-          stroke-opacity="0.2"
-          stroke-width="1.25"
+          stroke-opacity="0.24"
+          stroke-width="1.6"
         />
-        <circle cx="100" cy="100" r="6" fill="white" fill-opacity="0.35" />
-      </g>
-    {:else if motif === "waveform"}
-      {@const heights =
-        artVariant === 0
-          ? [24, 52, 38, 76, 48, 86, 40, 66, 32, 54, 28]
-          : artVariant === 1
-            ? [40, 28, 64, 44, 82, 56, 70, 34, 58, 42, 24]
-            : [20, 44, 68, 36, 60, 88, 52, 42, 74, 30, 46]}
-      <line
-        x1="20"
-        y1="104"
-        x2="180"
-        y2="104"
-        stroke="white"
-        stroke-opacity="0.22"
-        stroke-width="1.25"
-      />
-      {#each heights as h, i}
-        <rect
-          x={24 + i * 14}
-          y={104 - h / 2}
-          width="7"
-          height={h}
-          rx="3.5"
-          fill="white"
-          fill-opacity={i % 2 === 0 ? "0.26" : "0.15"}
-        />
-      {/each}
-    {:else if motif === "orbital"}
-      {@const tilt = artVariant === 0 ? -26 : artVariant === 1 ? 22 : -12}
-      <circle cx="136" cy="70" r="40" fill="white" fill-opacity="0.08" />
-      <circle
-        cx="136"
-        cy="70"
-        r="40"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.26"
-        stroke-width="1.5"
-      />
-      <ellipse
-        cx="136"
-        cy="70"
-        rx="74"
-        ry="24"
-        transform="rotate({tilt} 136 70)"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.32"
-        stroke-width="1.5"
-      />
-      <ellipse
-        cx="136"
-        cy="70"
-        rx="22"
-        ry="40"
-        transform="rotate({tilt * 0.5} 136 70)"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.18"
-        stroke-width="1.25"
-      />
-      <circle cx="80" cy="100" r="4" fill="white" fill-opacity="0.45" />
-    {:else if motif === "prism"}
-      {@const rot = artVariant * 30}
-      <g transform="rotate({rot} 138 66)">
-        <polygon points="138,16 184,92 92,92" fill="white" fill-opacity="0.1" />
-        <polygon
-          points="138,16 184,92 92,92"
+        <path
+          d="M 72 -10 C 114 70, 152 52, 215 115"
           fill="none"
           stroke="white"
           stroke-opacity="0.28"
-          stroke-width="1.5"
+          stroke-width="1.2"
+          stroke-dasharray="4 5"
         />
-        <polygon
-          points="138,108 172,50 104,50"
+        <path
+          d="M 88 -10 C 126 80, 158 68, 215 135"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.18"
+          stroke-width="0.8"
+        />
+        <path
+          d="M 104 -10 C 138 90, 164 84, 215 155"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.22"
+          stroke-width="2.2"
+          stroke-linecap="round"
+        />
+      {:else if composition === 1}
+        <!-- Eccentric concentric ripples with mixed weights and dash rhythm -->
+        <circle cx="152" cy="52" r="22" fill="white" fill-opacity="0.12" />
+        <circle
+          cx="152"
+          cy="52"
+          r="22"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.38"
+          stroke-width="2.5"
+        />
+        <circle
+          cx="146"
+          cy="56"
+          r="40"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.26"
+          stroke-width="1.2"
+          stroke-dasharray="6 4"
+        />
+        <circle
+          cx="138"
+          cy="62"
+          r="60"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.22"
+          stroke-width="3.5"
+        />
+        <circle
+          cx="130"
+          cy="68"
+          r="84"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.16"
+          stroke-width="0.9"
+        />
+        <circle
+          cx="122"
+          cy="74"
+          r="108"
           fill="none"
           stroke="white"
           stroke-opacity="0.2"
-          stroke-width="1.25"
+          stroke-width="1.5"
+          stroke-dasharray="2 6"
         />
-      </g>
-      <circle cx="138" cy="66" r="10" fill="white" fill-opacity="0.22" />
-    {:else if motif === "horizon"}
-      {@const sunX = artVariant === 0 ? 136 : artVariant === 1 ? 100 : 150}
-      <circle cx={sunX} cy="72" r="34" fill="white" fill-opacity="0.13" />
-      <circle
-        cx={sunX}
-        cy="72"
-        r="52"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.22"
-        stroke-width="1.25"
-      />
-      <path d="M 0 98 Q 100 76 200 98 L 200 200 L 0 200 Z" fill="white" fill-opacity="0.06" />
-      <path
-        d="M 0 98 Q 100 76 200 98"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.3"
-        stroke-width="1.5"
-      />
-    {:else if motif === "vinyl"}
-      {@const cx = artVariant === 0 ? 156 : artVariant === 1 ? 142 : 164}
-      {@const cy = artVariant === 0 ? 52 : artVariant === 1 ? 68 : 40}
-      <circle {cx} {cy} r="68" fill="white" fill-opacity="0.07" />
-      <circle
-        {cx}
-        {cy}
-        r="68"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.24"
-        stroke-width="1.5"
-      />
-      <circle
-        {cx}
-        {cy}
-        r="50"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.2"
-        stroke-width="1.25"
-      />
-      <circle
-        {cx}
-        {cy}
-        r="32"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.28"
-        stroke-width="1.5"
-      />
-      <circle {cx} {cy} r="14" fill="white" fill-opacity="0.22" />
-    {:else}
-      {@const shift = artVariant * 18}
-      <circle cx={148 - shift} cy={52 + shift * 0.5} r="46" fill="white" fill-opacity="0.11" />
-      <circle
-        cx={148 - shift}
-        cy={52 + shift * 0.5}
-        r="62"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.24"
-        stroke-width="1.5"
-      />
-      <rect
-        x={96 - shift}
-        y={24 + shift}
-        width="64"
-        height="64"
-        rx="14"
-        transform="rotate({18 + artVariant * 20} {128 - shift} {56 + shift})"
-        fill="none"
-        stroke="white"
-        stroke-opacity="0.22"
-        stroke-width="1.5"
-      />
-    {/if}
+      {:else if composition === 2}
+        <!-- Diagonal rhythmic bars of varied thickness + intersecting fine arc -->
+        <g stroke="white" stroke-linecap="round">
+          <line x1="128" y1="-8" x2="212" y2="76" stroke-opacity="0.28" stroke-width="6" />
+          <line x1="106" y1="-8" x2="212" y2="98" stroke-opacity="0.2" stroke-width="2" />
+          <line x1="84" y1="-8" x2="212" y2="120" stroke-opacity="0.3" stroke-width="4" />
+          <line
+            x1="62"
+            y1="-8"
+            x2="212"
+            y2="142"
+            stroke-opacity="0.22"
+            stroke-width="1.2"
+            stroke-dasharray="5 5"
+          />
+          <line x1="40" y1="-8" x2="212" y2="164" stroke-opacity="0.15" stroke-width="1" />
+        </g>
+        <path
+          d="M 80 140 A 90 90 0 0 1 190 20"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.32"
+          stroke-width="1.8"
+        />
+      {:else if composition === 3}
+        <!-- Bold S-curve + dotted parallel echo + hairline chord -->
+        <path
+          d="M 10 115 C 65 40, 125 145, 205 30"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.34"
+          stroke-width="4.5"
+          stroke-linecap="round"
+        />
+        <path
+          d="M 10 128 C 65 53, 125 158, 205 43"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.28"
+          stroke-width="1.8"
+          stroke-dasharray="2 7"
+          stroke-linecap="round"
+        />
+        <path
+          d="M 10 102 C 65 27, 125 132, 205 17"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.18"
+          stroke-width="1"
+        />
+        <line
+          x1="0"
+          y1="72"
+          x2="200"
+          y2="72"
+          stroke="white"
+          stroke-opacity="0.14"
+          stroke-width="0.9"
+        />
+      {:else if composition === 4}
+        <!-- Repeated nested geometric arches with alternating solid/dashed strokes -->
+        <path
+          d="M 88 190 L 88 78 A 56 56 0 0 1 200 78"
+          fill="white"
+          fill-opacity="0.06"
+          stroke="white"
+          stroke-opacity="0.3"
+          stroke-width="3"
+        />
+        <path
+          d="M 104 190 L 104 82 A 40 40 0 0 1 184 82 L 184 190"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.24"
+          stroke-width="1.4"
+          stroke-dasharray="5 4"
+        />
+        <path
+          d="M 120 190 L 120 86 A 24 24 0 0 1 168 86 L 168 190"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.34"
+          stroke-width="2"
+        />
+        <path
+          d="M 72 190 L 72 74 A 72 72 0 0 1 216 74"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.16"
+          stroke-width="1"
+        />
+      {:else}
+        <!-- Intersecting swept arcs + subtle dot matrix -->
+        <g fill="white" fill-opacity="0.28">
+          {#each [0, 1, 2, 3] as row}
+            {#each [0, 1, 2, 3] as col}
+              <circle cx={128 + col * 16} cy={22 + row * 16} r="1.4" />
+            {/each}
+          {/each}
+        </g>
+        <path
+          d="M 20 -10 Q 110 115 215 65"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.34"
+          stroke-width="3.6"
+          stroke-linecap="round"
+        />
+        <path
+          d="M 65 205 Q 115 80 210 10"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.24"
+          stroke-width="1.4"
+        />
+        <path
+          d="M 45 205 Q 98 76 196 0"
+          fill="none"
+          stroke="white"
+          stroke-opacity="0.2"
+          stroke-width="1"
+          stroke-dasharray="3 5"
+        />
+      {/if}
+    </g>
   </svg>
 
   <!-- Legibility scrim -->
