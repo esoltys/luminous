@@ -65,25 +65,25 @@
     aria-hidden="true"
   ></div>
 
-  {#if customCoverUrl}
+  {#if customCoverUrl || covers.length > 0}
     <div class="relative z-10 w-full h-full flex items-center justify-center">
-      <div
-        class="w-[78%] h-[78%] rounded-[inherit] overflow-hidden border border-brand-border/60 shadow-xl {hoverEffect
-          ? HOVER_ZOOM
-          : ''}"
-      >
-        <img
-          src={customCoverUrl}
-          alt=""
-          loading="lazy"
-          class="w-full h-full object-cover"
-          data-testid="playlist-template-custom-cover"
-        />
-      </div>
-    </div>
-  {:else if covers.length > 0}
-    <div class="relative z-10 w-full h-full flex items-center justify-center">
-      <CoverStack {covers} {hoverEffect} sizeClass="w-[78%] h-[78%]" />
+      {#if customCoverUrl}
+        <div
+          class="w-[78%] h-[78%] rounded-[inherit] overflow-hidden border border-brand-border/60 shadow-xl {hoverEffect
+            ? HOVER_ZOOM
+            : ''}"
+        >
+          <img
+            src={customCoverUrl}
+            alt=""
+            loading="lazy"
+            class="w-full h-full object-cover"
+            data-testid="playlist-template-custom-cover"
+          />
+        </div>
+      {:else}
+        <CoverStack {covers} {hoverEffect} sizeClass="w-[78%] h-[78%]" />
+      {/if}
     </div>
   {/if}
 
