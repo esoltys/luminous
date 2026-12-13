@@ -26,7 +26,7 @@ use tauri::{AppHandle, Emitter};
 use self::token_store::StoredTokens;
 
 const REFRESH_MARGIN_SECS: u64 = 300;
-const DEFAULT_CLIENT_ID: &str = "";
+const DEFAULT_CLIENT_ID: &str = "ae1c7b07-8b1b-4672-b769-ce742f72563a";
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
