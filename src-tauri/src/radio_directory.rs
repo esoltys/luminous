@@ -1438,12 +1438,7 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
                     homepage: (!homepage.is_empty()).then_some(homepage),
                     favicon: (!favicon.is_empty()).then_some(favicon),
                     country: (!country.is_empty()).then_some(country),
-                    tags: tags_csv
-                        .split(',')
-                        .map(str::trim)
-                        .filter(|s| !s.is_empty())
-                        .map(str::to_string)
-                        .collect(),
+                    tags: crate::sync::parse_radio_tags(&tags_csv),
                     custom_cover_hash: None,
                 })
             },

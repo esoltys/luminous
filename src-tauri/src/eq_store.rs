@@ -345,7 +345,7 @@ pub fn create(
             preset_id: sync_id,
             preset: Some(luminous_sync::EqPresetSnapshot {
                 name: name.to_string(),
-                mode: "parametric".to_string(),
+                mode: crate::sync::EQ_PRESET_MODE.to_string(),
                 bands_json: bands,
                 preamp_db: preamp,
             }),
@@ -383,7 +383,7 @@ pub fn rename(conn: &Connection, id: i64, name: &str) -> Result<(), String> {
                     preset_id,
                     preset: Some(luminous_sync::EqPresetSnapshot {
                         name: name.to_string(),
-                        mode: "parametric".to_string(),
+                        mode: crate::sync::EQ_PRESET_MODE.to_string(),
                         bands_json,
                         preamp_db: preamp as f32,
                     }),

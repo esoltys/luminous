@@ -6,16 +6,16 @@
 //! without blocking playback or the UI.
 
 use super::{
-    get_meta, is_enabled, rating_to_u8, record, set_meta,
-    settings_allowlist::is_syncable_setting_key,
+    build_playlist_snapshot, get_meta, is_enabled, parse_radio_tags, rating_to_u8, record,
+    set_meta, settings_allowlist::is_syncable_setting_key, EQ_PRESET_MODE,
 };
 use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, PlaylistSnapshot,
-    RadioStationSnapshot, SmartPlaylistSnapshot,
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, RadioStationSnapshot,
+    SmartPlaylistSnapshot,
 };
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -473,38 +473,12 @@ fn export_domain_batch(
                         )?;
                     }
                 } else {
-                    let mut items_stmt = conn.prepare(
-                        "SELECT s.sync_key
-                         FROM playlist_items pi
-                         JOIN songs s ON s.id = pi.song_id
-                         WHERE pi.playlist_id = ?1
-                           AND s.sync_key IS NOT NULL AND s.sync_key != ''
-                         ORDER BY pi.position ASC",
-                    )?;
-                    let song_keys: Vec<String> = items_stmt
-                        .query_map(params![id], |r| r.get(0))?
-                        .collect::<rusqlite::Result<Vec<_>>>()?
-                        .into_iter()
-                        .filter(|k| !colliding_keys.contains(k))
-                        .collect();
-                    let is_pinned: bool = conn
-                        .query_row(
-                            "SELECT 1 FROM pinned_items WHERE item_type = 'playlist' AND ref_key = ?1",
-                            params![id.to_string()],
-                            |_| Ok(true),
-                        )
-                        .unwrap_or(false);
+                    let snapshot = build_playlist_snapshot(conn, id, name, Some(colliding_keys));
                     record(
                         conn,
                         LocalChange::PutPlaylist {
                             playlist_id,
-                            snapshot: PlaylistSnapshot {
-                                name,
-                                description: None,
-                                song_keys,
-                                is_pinned,
-                                custom_cover_hash: None,
-                            },
+                            snapshot,
                         },
                     )?;
                 }
@@ -671,7 +645,7 @@ fn export_domain_batch(
                         preset_id,
                         preset: Some(EqPresetSnapshot {
                             name,
-                            mode: "graphic".to_string(),
+                            mode: EQ_PRESET_MODE.to_string(),
                             bands_json,
                             preamp_db: preamp as f32,
                         }),
@@ -729,12 +703,7 @@ fn export_domain_batch(
             } in rows.into_iter().take(limit)
             {
                 count += 1;
-                let tags = tags_csv
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string)
-                    .collect();
+                let tags = parse_radio_tags(&tags_csv);
                 record(
                     conn,
                     LocalChange::SetRadioStation {
@@ -793,6 +762,7 @@ fn export_domain_batch(
                 "SELECT 'discover:' || artist_key FROM discover_feedback WHERE kind = 'not_interested'
                  UNION ALL
                  SELECT 'fresh:' || release_group_mbid FROM fresh_releases_dismissed
+                 ORDER BY 1 ASC
                  LIMIT ?1 OFFSET ?2",
             )?;
             let rows: Vec<String> = stmt

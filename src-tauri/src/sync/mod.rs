@@ -106,10 +106,15 @@ fn next_hlc(conn: &Connection) -> Result<Hlc> {
     Ok(next)
 }
 
+/// Returns `true` if sync is enabled and not suppressed on this thread.
+pub fn should_record(conn: &Connection) -> bool {
+    !SyncSuppressGuard::is_suppressed() && is_enabled(conn)
+}
+
 /// Records a [`LocalChange`] as a pending [`SyncOp`] in `sync_pending_ops`
 /// when sync is enabled and not suppressed.
 pub fn record(conn: &Connection, change: LocalChange) -> Result<()> {
-    if SyncSuppressGuard::is_suppressed() || !is_enabled(conn) {
+    if !should_record(conn) {
         return Ok(());
     }
     let Some(payload) = SyncPayload::from_local_change(&change) else {
@@ -288,11 +293,134 @@ pub(crate) fn set_meta(conn: &Connection, key: &str, value: &str) -> Result<()> 
     Ok(())
 }
 
+/// Mode tag recorded on [`luminous_sync::EqPresetSnapshot`] for user presets.
+pub const EQ_PRESET_MODE: &str = "parametric";
+
+/// Splits a comma-separated radio station tag string into trimmed non-empty tags.
+pub fn parse_radio_tags(tags_csv: &str) -> Vec<String> {
+    tags_csv
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// Builds a [`luminous_sync::PlaylistSnapshot`] for a regular playlist.
+pub fn build_playlist_snapshot(
+    conn: &Connection,
+    playlist_id: i64,
+    name: String,
+    colliding_keys: Option<&std::collections::HashSet<String>>,
+) -> luminous_sync::PlaylistSnapshot {
+    let song_keys: Vec<String> = conn
+        .prepare(
+            "SELECT s.sync_key
+             FROM playlist_items pi
+             JOIN songs s ON s.id = pi.song_id
+             WHERE pi.playlist_id = ?1
+               AND s.sync_key IS NOT NULL AND s.sync_key != ''
+             ORDER BY pi.position ASC",
+        )
+        .and_then(|mut stmt| {
+            stmt.query_map(params![playlist_id], |r| r.get::<_, String>(0))
+                .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|k| match colliding_keys {
+            Some(set) => !set.contains(k),
+            None => !(k.starts_with("tag:") && is_colliding_tag_key(conn, k)),
+        })
+        .collect();
+
+    let is_pinned: bool = conn
+        .query_row(
+            "SELECT 1 FROM pinned_items WHERE item_type = 'playlist' AND ref_key = ?1",
+            params![playlist_id.to_string()],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+
+    luminous_sync::PlaylistSnapshot {
+        name,
+        description: None,
+        song_keys,
+        is_pinned,
+        custom_cover_hash: None,
+    }
+}
+
+/// Records per-field and tag-membership diffs for an artist profile update.
+pub fn record_artist_profile_diff(
+    conn: &Connection,
+    prev: Option<&crate::models::ArtistProfile>,
+    next: &crate::models::ArtistProfile,
+) {
+    if !should_record(conn) {
+        return;
+    }
+    if prev.and_then(|p| p.bio.as_ref()) != next.bio.as_ref() {
+        record_best_effort(
+            conn,
+            LocalChange::SetArtistProfileField {
+                artist_key: next.artist_key.clone(),
+                field: luminous_sync::ArtistProfileField::Bio,
+                value: next.bio.clone(),
+            },
+        );
+    }
+    if prev.and_then(|p| p.country.as_ref()) != next.country.as_ref() {
+        record_best_effort(
+            conn,
+            LocalChange::SetArtistProfileField {
+                artist_key: next.artist_key.clone(),
+                field: luminous_sync::ArtistProfileField::Country,
+                value: next.country.clone(),
+            },
+        );
+    }
+    if prev.and_then(|p| p.musicbrainz_artist_id.as_ref()) != next.musicbrainz_artist_id.as_ref() {
+        record_best_effort(
+            conn,
+            LocalChange::SetArtistProfileField {
+                artist_key: next.artist_key.clone(),
+                field: luminous_sync::ArtistProfileField::MusicBrainzId,
+                value: next.musicbrainz_artist_id.clone(),
+            },
+        );
+    }
+    let prev_tags: std::collections::HashSet<&str> = prev
+        .map(|p| p.tags.iter().map(String::as_str).collect())
+        .unwrap_or_default();
+    let next_tags: std::collections::HashSet<&str> = next.tags.iter().map(String::as_str).collect();
+    for added in next_tags.difference(&prev_tags) {
+        record_best_effort(
+            conn,
+            LocalChange::SetArtistTag {
+                artist_key: next.artist_key.clone(),
+                tag: (*added).to_string(),
+                present: true,
+            },
+        );
+    }
+    for removed in prev_tags.difference(&next_tags) {
+        record_best_effort(
+            conn,
+            LocalChange::SetArtistTag {
+                artist_key: next.artist_key.clone(),
+                tag: (*removed).to_string(),
+                present: false,
+            },
+        );
+    }
+}
+
 /// Snapshots a regular or smart playlist by local `playlist_id` and records a
 /// `PutPlaylist` or `PutSmartPlaylist` op when sync is enabled and the playlist
 /// is not the built-in Queue.
 pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
-    if SyncSuppressGuard::is_suppressed() || !is_enabled(conn) {
+    if !should_record(conn) {
         return;
     }
     let row: Option<(Option<String>, String, bool, Option<String>)> = conn
@@ -331,43 +459,12 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         return;
     }
 
-    let song_keys: Vec<String> = conn
-        .prepare(
-            "SELECT s.sync_key
-             FROM playlist_items pi
-             JOIN songs s ON s.id = pi.song_id
-             WHERE pi.playlist_id = ?1
-               AND s.sync_key IS NOT NULL AND s.sync_key != ''
-             ORDER BY pi.position ASC",
-        )
-        .and_then(|mut stmt| {
-            stmt.query_map(params![playlist_id], |r| r.get::<_, String>(0))
-                .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
-        })
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|k| !(k.starts_with("tag:") && is_colliding_tag_key(conn, k)))
-        .collect();
-
-    let is_pinned: bool = conn
-        .query_row(
-            "SELECT 1 FROM pinned_items WHERE item_type = 'playlist' AND ref_key = ?1",
-            params![playlist_id.to_string()],
-            |_| Ok(true),
-        )
-        .unwrap_or(false);
-
+    let snapshot = build_playlist_snapshot(conn, playlist_id, name, None);
     record_best_effort(
         conn,
         LocalChange::PutPlaylist {
             playlist_id: sync_id,
-            snapshot: luminous_sync::PlaylistSnapshot {
-                name,
-                description: None,
-                song_keys,
-                is_pinned,
-                custom_cover_hash: None,
-            },
+            snapshot,
         },
     );
 }
