@@ -2128,57 +2128,47 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
     })
 }
 
-/// Retries a filesystem operation briefly when Windows reports a sharing
-/// violation (`ERROR_SHARING_VIOLATION`, os error 32) — e.g., when `relaunch()`
-/// spawns the new process milliseconds before the exiting process releases its
-/// SQLite WAL/DB file handles.
-fn retry_sharing_violation<F>(mut op: F) -> std::io::Result<()>
-where
-    F: FnMut() -> std::io::Result<()>,
-{
-    for attempt in 0..50 {
-        match op() {
-            Ok(()) => return Ok(()),
-            Err(e)
-                if attempt < 49
-                    && (e.raw_os_error() == Some(32)
-                        || e.kind() == std::io::ErrorKind::PermissionDenied) =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-            Err(e) => return Err(e),
-        }
-    }
-    unreachable!()
-}
-
 /// Swaps a staged OneDrive restore (`luminous.db.pending-restore`) into place
-/// before the connection pool opens `luminous.db`, clearing any stale WAL/SHM
-/// sidecars so SQLite never replays old frames onto the restored snapshot.
+/// before the connection pool opens `luminous.db`.
+///
+/// When `luminous.db` already exists, uses SQLite's online backup API to
+/// overwrite its pages through SQLite's pager rather than deleting `-wal` /
+/// renaming at the OS level, which avoids Windows sharing violations
+/// (`os error 32`) when external tools (such as `luminous-mcp`) or an exiting
+/// relaunch process still hold `-wal` open.
 fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Path) -> Result<()> {
     let pending = app_data_dir.join("luminous.db.pending-restore");
     if !pending.exists() {
         return Ok(());
     }
-    for suffix in ["-wal", "-shm"] {
-        let sidecar = std::path::PathBuf::from(format!("{}{}", db_path.display(), suffix));
-        if sidecar.exists() {
-            retry_sharing_violation(|| {
-                if !sidecar.exists() {
-                    return Ok(());
-                }
-                std::fs::remove_file(&sidecar)
-            })
-            .with_context(|| format!("failed to remove stale {}", sidecar.display()))?;
-        }
+    if !db_path.exists() {
+        std::fs::rename(&pending, db_path).with_context(|| {
+            format!(
+                "failed to activate restored database {} -> {}",
+                pending.display(),
+                db_path.display()
+            )
+        })?;
+        log::info!("Activated pending OneDrive database restore (fresh profile)");
+        return Ok(());
     }
-    retry_sharing_violation(|| std::fs::rename(&pending, db_path)).with_context(|| {
-        format!(
-            "failed to activate restored database {} -> {}",
-            pending.display(),
-            db_path.display()
+
+    {
+        let src = rusqlite::Connection::open_with_flags(
+            &pending,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )
-    })?;
+        .with_context(|| format!("failed to open staged restore {}", pending.display()))?;
+        let mut dst = rusqlite::Connection::open(db_path)
+            .with_context(|| format!("failed to open target database {}", db_path.display()))?;
+        dst.busy_timeout(std::time::Duration::from_secs(5))?;
+        let backup = rusqlite::backup::Backup::new(&src, &mut dst)
+            .context("failed to initialize SQLite restore backup")?;
+        backup
+            .run_to_completion(256, std::time::Duration::from_millis(5), None)
+            .context("failed to apply staged OneDrive database restore")?;
+    }
+    let _ = std::fs::remove_file(&pending);
     log::info!("Activated pending OneDrive database restore");
     Ok(())
 }
