@@ -193,10 +193,32 @@ fn middle_excerpt(pcm: &[f32], sample_rate: u32) -> Option<&[f32]> {
     Some(&pcm[start..start + max])
 }
 
-fn hann(n: usize) -> Vec<f32> {
-    (0..n)
-        .map(|i| 0.5 - 0.5 * (2.0 * PI * i as f32 / n as f32).cos())
-        .collect()
+/// Calls `each` with the magnitude spectrum of every Hann-windowed `win`-sample frame of `pcm`,
+/// taken every `hop` samples. A spectrum has `win / 2` bins, DC up to but excluding Nyquist; bin
+/// `k` is centred on `k * sample_rate / win` Hz.
+fn for_each_magnitude_spectrum(pcm: &[f32], win: usize, hop: usize, mut each: impl FnMut(&[f32])) {
+    let window: Vec<f32> = (0..win)
+        .map(|i| 0.5 - 0.5 * (2.0 * PI * i as f32 / win as f32).cos())
+        .collect();
+    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(win);
+    let mut frame = fft.make_input_vec();
+    let mut spectrum = fft.make_output_vec();
+    let mut scratch = fft.make_scratch_vec();
+    let mut magnitudes = vec![0.0f32; win / 2];
+    let mut start = 0;
+    while start + win <= pcm.len() {
+        for ((slot, &s), w) in frame.iter_mut().zip(&pcm[start..start + win]).zip(&window) {
+            *slot = s * w;
+        }
+        fft.process_with_scratch(&mut frame, &mut spectrum, &mut scratch)
+            .expect("buffer sizes come from the plan");
+        for (m, bin) in magnitudes.iter_mut().zip(&spectrum) {
+            // Not `norm()`: that is `hypot`, a scalar libm call that cost more than the FFT.
+            *m = bin.norm_sqr().sqrt();
+        }
+        each(&magnitudes);
+        start += hop;
+    }
 }
 
 const BPM_MIN: f32 = 60.0;
@@ -309,32 +331,17 @@ fn onset_envelope(pcm: &[f32], sample_rate: u32) -> Option<OnsetEnvelope> {
     if pcm.len() < win * 4 {
         return None;
     }
-    let window = hann(win);
-    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(win);
-    let bins = win / 2;
-    let mut frame = fft.make_input_vec();
-    let mut spectrum = fft.make_output_vec();
-    let mut scratch = fft.make_scratch_vec();
-    let mut prev = vec![0.0f32; bins];
+    let mut prev = vec![0.0f32; win / 2];
     let mut flux = Vec::with_capacity(pcm.len() / hop);
-
-    let mut start = 0;
-    while start + win <= pcm.len() {
-        for ((slot, &s), w) in frame.iter_mut().zip(&pcm[start..start + win]).zip(&window) {
-            *slot = s * w;
-        }
-        fft.process_with_scratch(&mut frame, &mut spectrum, &mut scratch)
-            .expect("buffer sizes come from the plan");
+    for_each_magnitude_spectrum(pcm, win, hop, |magnitudes| {
         let mut sum = 0.0f32;
-        for (p, bin) in prev.iter_mut().zip(&spectrum) {
-            // `norm()` is `hypot`, a scalar libm call that cost more than the FFT itself.
-            let mag = (1.0 + 10.0 * bin.norm_sqr().sqrt()).ln();
+        for (p, &m) in prev.iter_mut().zip(magnitudes) {
+            let mag = (1.0 + 10.0 * m).ln();
             sum += (mag - *p).max(0.0);
             *p = mag;
         }
         flux.push(sum);
-        start += hop;
-    }
+    });
     // The first frame has no predecessor and would read as one huge onset.
     flux.remove(0);
 
@@ -414,9 +421,6 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     if pcm.len() < win * 4 {
         return None;
     }
-    let hop = win / 2;
-    let window = hann(win);
-    let fft = RealFftPlanner::<f32>::new().plan_fft_forward(win);
     let bin_hz = sample_rate as f32 / win as f32;
 
     // Pitch class and weight of every FFT bin in the musical range.
@@ -448,31 +452,21 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
         })
         .collect();
 
-    let mut input = fft.make_input_vec();
-    let mut spectrum = fft.make_output_vec();
-    let mut scratch = fft.make_scratch_vec();
     let mut total = [0.0f32; 12];
-    let mut start = 0;
-    while start + win <= pcm.len() {
-        for ((slot, &s), w) in input.iter_mut().zip(&pcm[start..start + win]).zip(&window) {
-            *slot = s * w;
-        }
-        fft.process_with_scratch(&mut input, &mut spectrum, &mut scratch)
-            .expect("buffer sizes come from the plan");
-        let mut frame = [0.0f32; 12];
-        for (bin, info) in spectrum.iter().zip(&bin_info) {
+    for_each_magnitude_spectrum(pcm, win, win / 2, |magnitudes| {
+        let mut chroma = [0.0f32; 12];
+        for (&m, info) in magnitudes.iter().zip(&bin_info) {
             if let Some((pc, weight)) = info {
-                frame[*pc] += bin.norm() * weight;
+                chroma[*pc] += m * weight;
             }
         }
-        let energy: f32 = frame.iter().sum();
+        let energy: f32 = chroma.iter().sum();
         if energy > 1e-3 {
-            for (t, f) in total.iter_mut().zip(frame) {
-                *t += f / energy;
+            for (t, c) in total.iter_mut().zip(chroma) {
+                *t += c / energy;
             }
         }
-        start += hop;
-    }
+    });
     (total.iter().sum::<f32>() > 0.0).then_some(total)
 }
 
