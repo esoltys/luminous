@@ -43,8 +43,10 @@
   import {
     BPM_BUCKET_ORDER,
     loadPlaylistSortPref,
+    orderAutoPlaylists,
     savePlaylistSortPref,
     sortByPlaylistField,
+    type AutoPlaylistFamily,
     type PlaylistSortField,
   } from "../utils/playlistOrder";
 
@@ -307,40 +309,29 @@
   let autoSortField = $state<PlaylistSortField>(initialAutoSort.field);
   let autoSortAsc = $state(initialAutoSort.asc);
 
-  // Moment Mix and Favourites/Recently Added are always pinned first, ahead of the sort
-  // order applied to decade, genre & artist tag auto-playlists. BPM auto-playlists always
-  // sort last, in their fixed intensity order (Down-Tempo → Extreme, set by
-  // BPM_BUCKET_ORDER in utils/playlistOrder) — never interleaved into the name/track_count/
-  // updated sort applied to genre/decade/artist tag, which would otherwise scramble them
-  // (e.g. "High Energy BPM" sorting alphabetically between two genres).
-  let sortedAutoDefs = $derived.by(() => {
-    const field = autoSortField;
-    const asc = autoSortAsc;
-    const pinned = autoDefs.filter(
-      (d) =>
-        d.kind !== "genre" &&
-        d.kind !== "decade" &&
-        d.kind !== "artist_tag" &&
-        d.kind !== "bpm" &&
-        d.kind !== "language" &&
-        d.kind !== "country",
-    );
-    const rest = autoDefs.filter(
-      (d) =>
-        d.kind === "genre" ||
-        d.kind === "decade" ||
-        d.kind === "artist_tag" ||
-        d.kind === "language" ||
-        d.kind === "country",
-    );
-    const sortedRest = sortByPlaylistField(rest, { field, asc }, (d) => ({
+  const AUTO_KIND_FAMILY: Record<AutoDef["kind"], AutoPlaylistFamily> = {
+    favourites: "pinned",
+    recently_added: "pinned",
+    most_played: "pinned",
+    history: "pinned",
+    missing_metadata: "pinned",
+    missing_musicbrainz: "pinned",
+    decade: "decade",
+    genre: "genre",
+    country: "country",
+    artist_tag: "artist_tag",
+    language: "language",
+    bpm: "bpm",
+  };
+
+  let sortedAutoDefs = $derived(
+    orderAutoPlaylists(autoDefs, { field: autoSortField, asc: autoSortAsc }, (d) => ({
+      family: AUTO_KIND_FAMILY[d.kind],
       label: d.label,
       trackCount: d.trackCount,
       updated: d.updated ?? 0,
-    }));
-    const bpmBlock = autoDefs.filter((d) => d.kind === "bpm");
-    return [...pinned, ...sortedRest, ...bpmBlock];
-  });
+    })),
+  );
 
   // ---- Custom grid sort ----
   const initialCustomSort = loadPlaylistSortPref("custom");

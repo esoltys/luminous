@@ -159,6 +159,77 @@ describe("PlaylistsCollectionView.svelte - Decades Auto Playlists", () => {
     expect(toggleSpy).toHaveBeenCalledWith("auto_playlist", "favourites");
     toggleSpy.mockRestore();
   });
+
+  it("groups each auto-playlist family into its own block with country after genre", async () => {
+    playlistsStore.playlists = [
+      {
+        id: 1,
+        name: "CA",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "artistcountry:CA",
+        track_count: 15,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+      {
+        id: 2,
+        name: "Rock",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "tag:Rock",
+        track_count: 20,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+      {
+        id: 3,
+        name: "Ambient",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "artisttag:Ambient",
+        track_count: 12,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+      {
+        id: 4,
+        name: "1980s",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "decade:1980s",
+        track_count: 10,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+      {
+        id: 5,
+        name: "Jazz",
+        dynamic_enabled: true,
+        is_queue: false,
+        kind: "system_auto",
+        dynamic_spec: "tag:Jazz",
+        track_count: 18,
+        created: 1700000000,
+        updated: 1700000000,
+      },
+    ];
+
+    const { getAllByRole } = render(PlaylistsCollectionView);
+    const titles = getAllByRole("button").map(
+      (el) => el.getAttribute("aria-label") ?? el.textContent ?? "",
+    );
+    const idx = (needle: string) => titles.findIndex((t) => t.includes(needle));
+    expect(idx("80s")).toBeGreaterThanOrEqual(0);
+    expect(idx("Jazz")).toBeGreaterThan(idx("80s"));
+    expect(idx("Rock")).toBeGreaterThan(idx("Jazz"));
+    expect(idx("Canada")).toBeGreaterThan(idx("Rock"));
+    expect(idx("Ambient")).toBeGreaterThan(idx("Canada"));
+  });
 });
 
 describe("PlaylistsCollectionView.svelte - Custom Playlists", () => {
