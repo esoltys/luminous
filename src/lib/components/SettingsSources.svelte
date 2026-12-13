@@ -62,6 +62,7 @@
       title: i18n.t("settings.watchedFoldersTitle"),
       blurb: i18n.t("settingsCards.blurbFolders"),
       status: folderStatus,
+      badge: i18n.t("settingsCards.accessReadWrite"),
       addLabel: i18n.t("settings.addFolder"),
     },
     {
@@ -69,6 +70,7 @@
       title: i18n.t("settings.webdavTitle"),
       blurb: i18n.t("settingsCards.blurbWebdav"),
       status: webdavStatus,
+      badge: i18n.t("settingsCards.accessReadOnly"),
       addLabel: i18n.t("settings.addWebdavServerBtn"),
     },
     {
@@ -76,6 +78,7 @@
       title: i18n.t("settings.subsonicTitle"),
       blurb: i18n.t("settingsCards.blurbSubsonic"),
       status: subsonicStatus,
+      badge: i18n.t("settingsCards.accessReadOnly"),
       addLabel: i18n.t("settings.addSubsonicServerBtn"),
     },
   ]);
@@ -136,6 +139,7 @@
         title={card.title}
         blurb={card.blurb}
         status={card.status}
+        badge={card.badge}
         onclick={() => (openId = card.id)}
       >
         {#snippet icon()}

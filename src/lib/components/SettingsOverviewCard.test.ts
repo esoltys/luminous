@@ -53,4 +53,9 @@ describe("SettingsOverviewCard", () => {
     button.click();
     expect(onclick).not.toHaveBeenCalled();
   });
+
+  it("renders an optional badge in the footer", () => {
+    renderCard({ kind: "ok", text: "2 folders" }, { badge: "Read/write" });
+    expect(screen.getByText("Read/write")).toBeInTheDocument();
+  });
 });

@@ -1,8 +1,9 @@
 <!--
   @component
   Overview card for one service or source type on a Settings tab: a logo tile, the title, a short
-  blurb and a one-line status. Clicking it opens that service's `SettingsDetailModal`. The status
-  is passed in (see `SettingsCardStatus`), so the same object can feed the modal subtitle.
+  blurb, a one-line status, and an optional footer badge. Clicking it opens that service's
+  `SettingsDetailModal`. The status is passed in (see `SettingsCardStatus`), so the same object
+  can feed the modal subtitle.
   The `icon` snippet renders only the logo or glyph; the card draws the 40px tile around it.
   Lay cards out with the `settings-card-grid` utility.
 -->
@@ -19,11 +20,12 @@
     blurb: string;
     status: SettingsCardStatus;
     icon: Snippet;
+    badge?: string;
     disabled?: boolean;
     onclick?: (e: MouseEvent) => void;
   }
 
-  let { title, blurb, status, icon, disabled = false, onclick }: Props = $props();
+  let { title, blurb, status, icon, badge, disabled = false, onclick }: Props = $props();
 </script>
 
 <CardShell
@@ -49,5 +51,16 @@
     />
   </div>
   <p class="text-xs text-brand-text-secondary line-clamp-2">{blurb}</p>
-  <SettingsStatusLine {status} />
+  <div class="mt-auto flex items-center justify-between gap-2 min-w-0">
+    <div class="min-w-0">
+      <SettingsStatusLine {status} />
+    </div>
+    {#if badge}
+      <span
+        class="shrink-0 rounded-full border border-brand-border/45 bg-brand-main px-2 py-0.5 text-[11px] font-medium text-brand-text-secondary"
+      >
+        {badge}
+      </span>
+    {/if}
+  </div>
 </CardShell>

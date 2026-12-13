@@ -3993,5 +3993,7 @@ export const ru = {
     blurbFolders: "Поиск музыки в папках на этом компьютере.",
     blurbWebdav: "Потоковое воспроизведение с ресурсов WebDAV, например Nextcloud.",
     blurbSubsonic: "Подключение к Navidrome и другим серверам OpenSubsonic.",
+    accessReadWrite: "Чтение/запись",
+    accessReadOnly: "Только чтение",
   },
 };

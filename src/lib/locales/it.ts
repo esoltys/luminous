@@ -3761,5 +3761,7 @@ export const it = {
     blurbFolders: "Cerca musica nelle cartelle di questo computer.",
     blurbWebdav: "Riproduci in streaming da condivisioni WebDAV come Nextcloud.",
     blurbSubsonic: "Connettiti a Navidrome e ad altri server OpenSubsonic.",
+    accessReadWrite: "Lettura/scrittura",
+    accessReadOnly: "Sola lettura",
   },
 };

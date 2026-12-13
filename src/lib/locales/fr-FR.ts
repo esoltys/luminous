@@ -3791,5 +3791,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     blurbFolders: "Analyser les dossiers de cet ordinateur pour trouver de la musique.",
     blurbWebdav: "Lire en streaming depuis des partages WebDAV comme Nextcloud.",
     blurbSubsonic: "Se connecter à Navidrome et aux autres serveurs OpenSubsonic.",
+    accessReadWrite: "Lecture/écriture",
+    accessReadOnly: "Lecture seule",
   },
 };

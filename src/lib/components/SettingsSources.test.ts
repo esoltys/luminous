@@ -121,12 +121,21 @@ describe("SettingsSources.svelte - overview cards", () => {
   });
 
   it("shows one card per source type, with its modal closed", async () => {
-    const { findByText, queryByText } = render(SettingsSources);
+    const { findByRole, findByText, queryByText } = render(SettingsSources);
 
     expect(await findByText("Library sources")).toBeInTheDocument();
     expect(await findByText("Watched folders")).toBeInTheDocument();
     expect(await findByText("Remote WebDAV")).toBeInTheDocument();
     expect(await findByText("Media servers")).toBeInTheDocument();
+    expect(
+      cardBox(await findByRole("button", { name: "Watched folders settings…" })),
+    ).toHaveTextContent("Read/write");
+    expect(
+      cardBox(await findByRole("button", { name: "Remote WebDAV settings…" })),
+    ).toHaveTextContent("Read-only");
+    expect(
+      cardBox(await findByRole("button", { name: "Media servers settings…" })),
+    ).toHaveTextContent("Read-only");
     expect(queryByText("https://cloud.example.com/remote.php/webdav/Music")).toBeNull();
   });
 

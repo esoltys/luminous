@@ -3984,5 +3984,7 @@ export const uk = {
     blurbFolders: "Пошук музики в папках на цьому комп'ютері.",
     blurbWebdav: "Потокове відтворення з ресурсів WebDAV, наприклад Nextcloud.",
     blurbSubsonic: "Підключення до Navidrome та інших серверів OpenSubsonic.",
+    accessReadWrite: "Читання/запис",
+    accessReadOnly: "Лише читання",
   },
 };

@@ -3460,5 +3460,7 @@ export const zhHans = {
     blurbFolders: "扫描本机文件夹中的音乐。",
     blurbWebdav: "从 Nextcloud 等 WebDAV 共享串流播放。",
     blurbSubsonic: "连接 Navidrome 及其他 OpenSubsonic 服务器。",
+    accessReadWrite: "读写",
+    accessReadOnly: "只读",
   },
 };

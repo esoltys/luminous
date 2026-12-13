@@ -3682,5 +3682,7 @@ export const en = {
     blurbFolders: "Scan folders on this computer for music.",
     blurbWebdav: "Stream from WebDAV shares such as Nextcloud.",
     blurbSubsonic: "Connect to Navidrome and other OpenSubsonic servers.",
+    accessReadWrite: "Read/write",
+    accessReadOnly: "Read-only",
   },
 };

@@ -3647,5 +3647,7 @@ export const hi = {
     blurbFolders: "संगीत के लिए इस कंप्यूटर के फ़ोल्डर स्कैन करें।",
     blurbWebdav: "Nextcloud जैसे WebDAV शेयर से स्ट्रीम करें।",
     blurbSubsonic: "Navidrome और अन्य OpenSubsonic सर्वर से कनेक्ट करें।",
+    accessReadWrite: "पढ़ना/लिखना",
+    accessReadOnly: "केवल पढ़ने के लिए",
   },
 };
