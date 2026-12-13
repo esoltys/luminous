@@ -125,6 +125,30 @@ struct EventPayload {
     data: Option<serde_json::Value>,
 }
 
+/// Body of `POST /covers/custom`: the cover's owner and the image to use, or
+/// `null` to remove the custom cover.
+#[derive(serde::Deserialize)]
+struct CoverPayload {
+    target: crate::custom_cover::CoverTarget,
+    file_path: Option<String>,
+}
+
+/// `{"error": message}`, escaped by serde so quotes and Windows path
+/// backslashes in `message` can't break the JSON.
+fn error_body(message: &str) -> String {
+    serde_json::json!({ "error": message }).to_string()
+}
+
+/// Whether the raw request head carries header `name`. Browsers always attach
+/// `Origin` to a cross-site request and scripts can't remove it, whereas the
+/// MCP server and other local tools don't send one.
+fn has_header(head: &str, name: &str) -> bool {
+    head.lines()
+        .skip(1)
+        .filter_map(|line| line.split_once(':'))
+        .any(|(key, _)| key.trim().eq_ignore_ascii_case(name))
+}
+
 fn http_response(code: u16, status: &str, body: &str) -> Vec<u8> {
     format!(
         "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n\r\n{}",
@@ -464,6 +488,40 @@ async fn handle_connection(mut stream: TcpStream, app: AppHandle) {
             }
         }
 
+        ("POST", "/covers/custom") | ("POST", "/api/covers/custom") => {
+            // The bridge answers every CORS preflight with `*`, so a web page
+            // in the user's browser could otherwise change covers (and make
+            // the app read a local path). Only non-browser callers get in.
+            if has_header(header_str, "origin") {
+                http_response(
+                    403,
+                    "Forbidden",
+                    &error_body("Browser requests are not allowed"),
+                )
+            } else {
+                match serde_json::from_slice::<CoverPayload>(&body_bytes) {
+                    Err(e) => http_response(
+                        400,
+                        "Bad Request",
+                        &error_body(&format!("Invalid JSON payload: {e}")),
+                    ),
+                    Ok(payload) => {
+                        match crate::commands::cover::change_custom_cover(
+                            &app,
+                            &app_state,
+                            payload.target,
+                            payload.file_path,
+                        )
+                        .await
+                        {
+                            Err(e) => http_response(400, "Bad Request", &error_body(&e)),
+                            Ok(()) => http_response(200, "OK", "{\"success\":true}"),
+                        }
+                    }
+                }
+            }
+        }
+
         _ => http_response(404, "Not Found", "{\"error\":\"Not Found\"}"),
     };
 
@@ -546,6 +604,50 @@ mod tests {
         assert!(s.contains("Content-Length: 15\r\n"));
         assert!(s.contains("Access-Control-Allow-Origin: *\r\n"));
         assert!(s.ends_with("\r\n\r\n{\"status\":\"ok\"}"));
+    }
+
+    #[test]
+    fn cover_payload_accepts_a_path_or_null() {
+        let set: CoverPayload = serde_json::from_str(
+            r#"{"target":{"kind":"playlist","id":237},"file_path":"C:\\covers\\a.jpg"}"#,
+        )
+        .expect("set payload");
+        assert_eq!(
+            set.target,
+            crate::custom_cover::CoverTarget::Playlist { id: 237 }
+        );
+        assert_eq!(set.file_path.as_deref(), Some("C:\\covers\\a.jpg"));
+
+        let clear: CoverPayload =
+            serde_json::from_str(r#"{"target":{"kind":"artist","key":"X"},"file_path":null}"#)
+                .expect("clear payload");
+        assert_eq!(clear.file_path, None);
+        let omitted: CoverPayload =
+            serde_json::from_str(r#"{"target":{"kind":"album","album_key":"k"}}"#)
+                .expect("file_path may be omitted");
+        assert_eq!(omitted.file_path, None);
+
+        assert!(serde_json::from_str::<CoverPayload>(r#"{"file_path":"x"}"#).is_err());
+        assert!(serde_json::from_str::<CoverPayload>(r#"{"target":{"kind":"bogus"}}"#).is_err());
+    }
+
+    #[test]
+    fn error_body_escapes_quotes_and_backslashes() {
+        let body = error_body(r#"cannot read "C:\x.png""#);
+        let v: serde_json::Value = serde_json::from_str(&body).expect("valid json");
+        assert_eq!(v["error"], r#"cannot read "C:\x.png""#);
+    }
+
+    #[test]
+    fn has_header_matches_case_insensitively_and_skips_the_request_line() {
+        let head = "POST /covers/custom HTTP/1.1\r\nHost: 127.0.0.1\r\nORIGIN: https://evil.example\r\n\r\n";
+        assert!(has_header(head, "origin"));
+        assert!(!has_header(
+            "POST /covers/custom HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\n\r\n",
+            "origin"
+        ));
+        // The request line is not a header, even if it contains a colon.
+        assert!(!has_header("GET /origin:x HTTP/1.1\r\n\r\n", "origin"));
     }
 
     #[test]

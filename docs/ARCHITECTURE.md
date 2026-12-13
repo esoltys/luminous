@@ -25,6 +25,19 @@ SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_reader_version';
 
 If that is greater than N, warn that the database has changed in a way the reader may not handle; otherwise carry on, however much newer `schema_version` is. It starts at 85 and only ever increases; a missing row means a database older than migration 111. For app authors: a breaking migration is flagged by adding its version to `READER_BREAKING` in `db.rs`, and the migration runner raises the value when it applies it.
 
+## Custom cover art: `POST /covers/custom` (#2856)
+
+Custom covers (#2748) are files in the covers directory plus a filename in the database, and no tool should write either itself: the app downscales the image, names it by content hash, upserts the row, removes the old file and notifies the UI, and only the running app can do the last step. An external tool asks the desktop bridge instead (`127.0.0.1:21849`, or `LUMINOUS_BRIDGE_PORT`; the route is also served under `/api`):
+
+```json
+{ "target": { "kind": "playlist", "id": 237 }, "file_path": "C:\\path\\cover.jpg" }
+```
+
+- `target` is `{"kind":"playlist","id":N}`, `{"kind":"album","album_key":"…"}`, `{"kind":"artist","key":"name"}` or `{"kind":"radio_station","uuid":"…"}`.
+- `file_path` is an absolute path on the machine the app runs on (jpg, jpeg, png, webp, gif or bmp, at most 40 MiB); `null` removes the custom cover. Setting the same image again and clearing an unset cover both succeed.
+- Success is `200 {"success":true}`; a bad body, a missing or non-image file, an oversized file or an unknown album is `400 {"error":"…"}`. The response carries no state: the UI reloads on the `cover-art-changed` event.
+- A request carrying an `Origin` header is refused with `403`, because the bridge answers every CORS preflight and a web page could otherwise change covers. Non-browser callers send no `Origin`.
+
 ## `artist_profiles`
 
 - `artist_key` — the artist name, `COLLATE NOCASE` (migration 83, #2097): one row per artist whatever the casing.

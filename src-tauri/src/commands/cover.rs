@@ -19,6 +19,18 @@ pub async fn set_custom_cover_art(
     target: CoverTarget,
     file_path: String,
 ) -> Result<(), String> {
+    change_custom_cover(&app, &state, target, Some(file_path)).await
+}
+
+/// Sets (`Some(path)`) or clears (`None`) `target`'s custom cover, then tells
+/// the UI. Shared by the Tauri commands and the desktop bridge so the change
+/// and the `cover-art-changed` notification can't drift apart.
+pub(crate) async fn change_custom_cover(
+    app: &AppHandle,
+    state: &AppState,
+    target: CoverTarget,
+    file_path: Option<String>,
+) -> Result<(), String> {
     let (db, covers_dir) = (
         state.db.clone(),
         state.cover_manager.covers_dir().to_path_buf(),
@@ -26,12 +38,17 @@ pub async fn set_custom_cover_art(
     let changed = target.clone();
     tokio::task::spawn_blocking(move || {
         let conn = db.pool.get()?;
-        custom_cover::set(&conn, &covers_dir, &target, Path::new(&file_path)).map(drop)
+        custom_cover::set_or_clear(
+            &conn,
+            &covers_dir,
+            &target,
+            file_path.as_deref().map(Path::new),
+        )
     })
     .await
     .map_err(|e| format!("Cover art task failed: {e}"))?
     .map_err(|e| format!("{e:#}"))?;
-    notify_cover_changed(&app, &changed);
+    notify_cover_changed(app, &changed);
     Ok(())
 }
 
@@ -43,20 +60,7 @@ pub async fn clear_custom_cover_art(
     state: State<'_, AppState>,
     target: CoverTarget,
 ) -> Result<(), String> {
-    let (db, covers_dir) = (
-        state.db.clone(),
-        state.cover_manager.covers_dir().to_path_buf(),
-    );
-    let changed = target.clone();
-    tokio::task::spawn_blocking(move || {
-        let conn = db.pool.get()?;
-        custom_cover::clear(&conn, &covers_dir, &target)
-    })
-    .await
-    .map_err(|e| format!("Cover art task failed: {e}"))?
-    .map_err(|e| format!("{e:#}"))?;
-    notify_cover_changed(&app, &changed);
-    Ok(())
+    change_custom_cover(&app, &state, target, None).await
 }
 
 /// Every artist, playlist and radio station custom cover, for the frontend's
