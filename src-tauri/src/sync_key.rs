@@ -1,0 +1,533 @@
+//! Stable cross-machine song identity for library sync (#2798).
+//!
+//! Two-tier key scheme:
+//! - **Local library files (`aud:<sha256>`):** SHA-256 of the demuxed compressed
+//!   audio packets via `luminous-audio`. Immune to tag edits, Picard MBID
+//!   additions, embedded cover-art changes, and folder moves; distinct encodings
+//!   (e.g. FLAC vs. MP3) intentionally produce distinct keys.
+//! - **Remote-only tracks (`tag:<sha256>`):** Subsonic and WebDAV tracks where
+//!   local audio bytes are not on disk use a SHA-256 of normalized metadata and
+//!   duration rounded to the nearest second.
+
+use crate::background_reads::{BackgroundRead, ReadOutcome, Skipped};
+use crate::db::Database;
+use crate::models::{library_song_where, local_song_where, SongSource};
+use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
+use std::path::Path;
+use std::sync::Arc;
+
+/// A `sync_key` shared by more than one library song where the match is a
+/// metadata collision rather than an intentional duplicate of the same audio.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncKeyCollision {
+    pub sync_key: String,
+    pub song_ids: Vec<i64>,
+}
+
+/// Normalizes a single tag string for `tag:<sha256>` hashing: lowercases,
+/// collapses whitespace, normalizes `featuring`/`ft.`/`feat` to `feat.`, and
+/// strips a leading `"the "` prefix.
+pub fn normalize_tag_component(raw: &str) -> String {
+    let collapsed: String = raw
+        .trim()
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if collapsed.is_empty() {
+        return String::new();
+    }
+
+    // Normalize featuring variants token-by-token so "(ft. X)", "featuring X",
+    // and "feat X" all canonicalize to the same form.
+    let normalized_feat: String = collapsed
+        .split(' ')
+        .map(|tok| match tok {
+            "featuring" | "ft." | "ft" | "feat" => "feat.",
+            "(featuring" | "(ft." | "(ft" | "(feat" => "(feat.",
+            "[featuring" | "[ft." | "[ft" | "[feat" => "[feat.",
+            other => other,
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    normalized_feat
+        .strip_prefix("the ")
+        .unwrap_or(&normalized_feat)
+        .trim()
+        .to_string()
+}
+
+/// Computes the `tag:<sha256>` sync key for a remote-only track (Subsonic /
+/// WebDAV). Falls back to `artist` when `album_artist` is absent/blank, and
+/// rounds `length_nanosec` to the nearest second.
+pub fn compute_remote_sync_key(
+    album_artist: Option<&str>,
+    artist: Option<&str>,
+    album: Option<&str>,
+    disc: Option<i32>,
+    track: Option<i32>,
+    title: Option<&str>,
+    length_nanosec: Option<i64>,
+) -> String {
+    let effective_artist = album_artist
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| artist.map(str::trim).filter(|s| !s.is_empty()))
+        .unwrap_or("");
+    let norm_artist = normalize_tag_component(effective_artist);
+    let norm_album = normalize_tag_component(album.unwrap_or(""));
+    let norm_title = normalize_tag_component(title.unwrap_or(""));
+    let disc_num = disc.unwrap_or(0).max(0);
+    let track_num = track.unwrap_or(0).max(0);
+    let duration_secs = length_nanosec
+        .map(|ns| (ns.max(0) + 500_000_000) / 1_000_000_000)
+        .unwrap_or(0);
+
+    let mut hasher = Sha256::new();
+    for part in [
+        norm_artist.as_str(),
+        norm_album.as_str(),
+        &disc_num.to_string(),
+        &track_num.to_string(),
+        norm_title.as_str(),
+        &duration_secs.to_string(),
+    ] {
+        hasher.update(part.as_bytes());
+        hasher.update([0u8]);
+    }
+    let digest = hasher.finalize();
+    format!("tag:{}", hex_lower(&digest))
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+/// Computes the `aud:<sha256>` key for a local audio file on disk.
+pub fn compute_local_sync_key(
+    path: &Path,
+    beginning_nanosec: i64,
+    end_nanosec: i64,
+) -> Result<String, String> {
+    let range = if beginning_nanosec > 0 || end_nanosec > 0 {
+        Some((beginning_nanosec.max(0) as u64, end_nanosec.max(0) as u64))
+    } else {
+        None
+    };
+    let digest = luminous_audio::compute_audio_stream_hash(path, range)?;
+    Ok(format!("aud:{}", hex_lower(&digest)))
+}
+
+/// Computes and persists `song_audio_hashes` + `songs.sync_key` for `song_id`.
+pub fn compute_and_store_audio_hash(db: &Database, song_id: i64) -> Result<String, String> {
+    let (path, mtime, filesize, begin_ns, end_ns): (String, Option<i64>, Option<i64>, i64, i64) = {
+        let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
+        conn.query_row(
+            "SELECT path, mtime, filesize, beginning_nanosec, end_nanosec
+             FROM songs WHERE id = ?1",
+            [song_id],
+            |row| {
+                Ok((
+                    row.get::<_, Option<String>>(0)?
+                        .ok_or(rusqlite::Error::QueryReturnedNoRows)?,
+                    row.get(1)?,
+                    row.get(2)?,
+                    row.get(3)?,
+                    row.get(4)?,
+                ))
+            },
+        )
+        .map_err(|e| format!("Failed to load song {song_id} for sync_key: {e}"))?
+    };
+
+    let key = compute_local_sync_key(Path::new(&path), begin_ns, end_ns)?;
+    let hash_hex = key.strip_prefix("aud:").unwrap_or(&key);
+    let stamp_mtime = mtime.unwrap_or(0);
+
+    let mut conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Failed to start transaction: {e}"))?;
+    tx.execute(
+        "INSERT OR REPLACE INTO song_audio_hashes (song_id, mtime, filesize, hash)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![song_id, stamp_mtime, filesize, hash_hex],
+    )
+    .map_err(|e| format!("Failed to store song_audio_hashes: {e}"))?;
+    tx.execute(
+        "UPDATE songs SET sync_key = ?2 WHERE id = ?1",
+        params![song_id, key],
+    )
+    .map_err(|e| format!("Failed to update songs.sync_key: {e}"))?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit sync_key: {e}"))?;
+
+    Ok(key)
+}
+
+/// Returns `song_id`'s `sync_key`, computing and storing it on demand if the
+/// background reader has not reached it yet. Returns `Ok(None)` for non-library
+/// / live-stream sources (`RadioBrowser`, `CustomStream`, `OpenedFile`).
+pub fn ensure_song_sync_key(db: &Database, song_id: i64) -> Result<Option<String>, String> {
+    #[allow(clippy::type_complexity)]
+    let row: Option<(
+        Option<String>,
+        i64,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<i32>,
+        Option<i32>,
+        Option<String>,
+        Option<i64>,
+    )> = {
+        let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
+        conn.query_row(
+            "SELECT sync_key, source, album_artist, artist, album, disc, track, title, length_nanosec
+             FROM songs WHERE id = ?1",
+            [song_id],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                    r.get(8)?,
+                ))
+            },
+        )
+        .optional()
+        .map_err(|e| format!("Failed to query song {song_id}: {e}"))?
+    };
+
+    let Some((existing, source_raw, album_artist, artist, album, disc, track, title, length_ns)) =
+        row
+    else {
+        return Ok(None);
+    };
+
+    if let Some(key) = existing.filter(|k| !k.is_empty()) {
+        return Ok(Some(key));
+    }
+
+    match SongSource::from(source_raw) {
+        SongSource::LocalFile | SongSource::Collection => {
+            compute_and_store_audio_hash(db, song_id).map(Some)
+        }
+        SongSource::WebDav | SongSource::Subsonic => {
+            let key = compute_remote_sync_key(
+                album_artist.as_deref(),
+                artist.as_deref(),
+                album.as_deref(),
+                disc,
+                track,
+                title.as_deref(),
+                length_ns,
+            );
+            let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
+            conn.execute(
+                "UPDATE songs SET sync_key = ?2 WHERE id = ?1",
+                params![song_id, key],
+            )
+            .map_err(|e| format!("Failed to store remote sync_key: {e}"))?;
+            Ok(Some(key))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// Returns `tag:<sha256>` collisions among active library songs. Local `aud:`
+/// duplicates share a key intentionally so stats across duplicate copies merge;
+/// remote `tag:` collisions represent distinct tracks that share normalized
+/// metadata and cannot be synced safely until disambiguated.
+pub fn find_sync_key_collisions(conn: &Connection) -> rusqlite::Result<Vec<SyncKeyCollision>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT s.sync_key, s.id
+         FROM songs s
+         WHERE {lib_where}
+           AND s.sync_key LIKE 'tag:%'
+           AND s.sync_key IN (
+               SELECT s2.sync_key
+               FROM songs s2
+               WHERE {lib_where2}
+                 AND s2.sync_key LIKE 'tag:%'
+               GROUP BY s2.sync_key
+               HAVING COUNT(*) > 1
+           )
+         ORDER BY s.sync_key, s.id",
+        lib_where = library_song_where("s"),
+        lib_where2 = library_song_where("s2"),
+    ))?;
+
+    let mut out: Vec<SyncKeyCollision> = Vec::new();
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let key: String = row.get(0)?;
+        let id: i64 = row.get(1)?;
+        if let Some(last) = out.last_mut().filter(|c| c.sync_key == key) {
+            last.song_ids.push(id);
+        } else {
+            out.push(SyncKeyCollision {
+                sync_key: key,
+                song_ids: vec![id],
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Background reader that backfills `aud:<sha256>` sync keys after scans
+/// settle (#2798).
+pub struct AudioHashReader {
+    db: Arc<Database>,
+}
+
+impl AudioHashReader {
+    pub fn new(db: Arc<Database>) -> Self {
+        Self { db }
+    }
+}
+
+impl BackgroundRead for AudioHashReader {
+    fn name(&self) -> &'static str {
+        "sync_key"
+    }
+
+    fn next(
+        &mut self,
+        conn: &Connection,
+        skipped: &Skipped,
+    ) -> rusqlite::Result<Option<(i64, String)>> {
+        conn.query_row(
+            &format!(
+                "SELECT s.id, s.path FROM songs s
+                 LEFT JOIN song_audio_hashes h ON s.id = h.song_id
+                 WHERE {local_where} AND s.path IS NOT NULL
+                   AND ({stale} OR s.sync_key IS NULL)
+                   AND {skip}
+                 ORDER BY s.added DESC, s.id DESC LIMIT 1",
+                local_where = local_song_where("s"),
+                stale = crate::db::sql_stamp_stale("h"),
+                skip = skipped.sql_excluding("s.id")
+            ),
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+    }
+
+    fn read(&mut self, song_id: i64, _path: &Path) -> ReadOutcome {
+        match compute_and_store_audio_hash(&self.db, song_id) {
+            Ok(_) => ReadOutcome::Stored,
+            Err(e) => {
+                log::debug!("Background sync_key hash skipped song {song_id}: {e}");
+                ReadOutcome::NothingStored
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn test_db() -> (tempfile::TempDir, Arc<Database>) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(Database::new(dir.path().to_path_buf()).unwrap());
+        (dir, db)
+    }
+
+    #[test]
+    fn normalize_tag_component_handles_case_whitespace_the_and_feat() {
+        let cases = [
+            ("  The   Beatles ", "beatles"),
+            ("THE  WHO", "who"),
+            ("Artist  Featuring  Guest", "artist feat. guest"),
+            ("Artist ft. Guest", "artist feat. guest"),
+            ("Artist ft Guest", "artist feat. guest"),
+            ("Song (feat.   Guest)", "song (feat. guest)"),
+            ("Song [ft. Guest]", "song [feat. guest]"),
+            ("", ""),
+        ];
+        for (input, expected) in cases {
+            assert_eq!(normalize_tag_component(input), expected, "input={input:?}");
+        }
+    }
+
+    #[test]
+    fn remote_sync_key_rounds_duration_and_falls_back_to_artist() {
+        let k1 = compute_remote_sync_key(
+            None,
+            Some("The National"),
+            Some("Boxer"),
+            Some(1),
+            Some(3),
+            Some("Fake Empire"),
+            Some(205_400_000_000), // 205.4s -> 205s
+        );
+        let k2 = compute_remote_sync_key(
+            Some("   "),
+            Some("national"),
+            Some("Boxer"),
+            Some(1),
+            Some(3),
+            Some("fake  empire"),
+            Some(204_600_000_000), // 204.6s -> 205s
+        );
+        assert!(k1.starts_with("tag:"));
+        assert_eq!(k1, k2);
+
+        let k_different_sec = compute_remote_sync_key(
+            None,
+            Some("The National"),
+            Some("Boxer"),
+            Some(1),
+            Some(3),
+            Some("Fake Empire"),
+            Some(205_600_000_000), // 205.6s -> 206s
+        );
+        assert_ne!(k1, k_different_sec);
+    }
+
+    #[test]
+    fn local_audio_hash_is_stored_and_survives_record_tag_write() {
+        let (dir, db) = test_db();
+        let fixture =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/audio/song_gamma.flac");
+        let audio_copy = dir.path().join("song_gamma.flac");
+        std::fs::copy(&fixture, &audio_copy).unwrap();
+
+        let (mtime, filesize) = crate::tag_history::file_mtime_and_size(&audio_copy);
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, filetype, path, title, mtime, filesize, beginning_nanosec, end_nanosec, unavailable)
+             VALUES (?1, 0, ?2, 'Gamma', ?3, ?4, 0, 0, 0)",
+            params![
+                SongSource::Collection as i32,
+                audio_copy.to_string_lossy().as_ref(),
+                mtime,
+                filesize
+            ],
+        )
+        .unwrap();
+        let song_id = conn.last_insert_rowid();
+        drop(conn);
+
+        let key = compute_and_store_audio_hash(&db, song_id).unwrap();
+        assert!(key.starts_with("aud:"));
+
+        // Simulate a local tag edit changing mtime/filesize via record_tag_write.
+        std::fs::write(&audio_copy, std::fs::read(&audio_copy).unwrap()).unwrap();
+        let conn = db.pool.get().unwrap();
+        crate::db::record_tag_write(&conn, &audio_copy);
+
+        // Background reader should NOT consider this song stale after Luminous's own tag write.
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+        let next = reader.next(&conn, &Skipped::default()).unwrap();
+        assert_eq!(next, None);
+    }
+
+    #[test]
+    fn find_sync_key_collisions_reports_only_remote_tag_collisions() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        // Two local copies sharing an aud: key are intentional duplicates, not collisions.
+        conn.execute(
+            "INSERT INTO songs (source, path, sync_key, unavailable) VALUES (?1, '/a/1.flac', 'aud:same', 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, sync_key, unavailable) VALUES (?1, '/b/1.flac', 'aud:same', 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+
+        // Two remote tracks sharing a tag: key ARE a collision.
+        conn.execute(
+            "INSERT INTO songs (source, path, sync_key, unavailable) VALUES (?1, 'subsonic://1/a', 'tag:dup', 0)",
+            [SongSource::Subsonic as i32],
+        )
+        .unwrap();
+        let id1 = conn.last_insert_rowid();
+        conn.execute(
+            "INSERT INTO songs (source, path, sync_key, unavailable) VALUES (?1, 'subsonic://1/b', 'tag:dup', 0)",
+            [SongSource::Subsonic as i32],
+        )
+        .unwrap();
+        let id2 = conn.last_insert_rowid();
+
+        let collisions = find_sync_key_collisions(&conn).unwrap();
+        assert_eq!(
+            collisions,
+            vec![SyncKeyCollision {
+                sync_key: "tag:dup".to_string(),
+                song_ids: vec![id1, id2],
+            }]
+        );
+    }
+
+    #[test]
+    fn ensure_song_sync_key_computes_local_and_remote_on_demand_and_skips_radio() {
+        let (dir, db) = test_db();
+        let fixture =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/audio/song_gamma.flac");
+        let audio_copy = dir.path().join("on_demand.flac");
+        std::fs::copy(&fixture, &audio_copy).unwrap();
+
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, title, beginning_nanosec, end_nanosec, unavailable)
+             VALUES (?1, ?2, 'Gamma', 0, 0, 0)",
+            params![
+                SongSource::LocalFile as i32,
+                audio_copy.to_string_lossy().as_ref()
+            ],
+        )
+        .unwrap();
+        let local_id = conn.last_insert_rowid();
+
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, unavailable)
+             VALUES (?1, 'webdav://1/track.flac', 'Artist', 'Album', 'Title', 120000000000, 0)",
+            [SongSource::WebDav as i32],
+        )
+        .unwrap();
+        let remote_id = conn.last_insert_rowid();
+
+        conn.execute(
+            "INSERT INTO songs (source, path, title, unavailable)
+             VALUES (?1, 'radio://station-1', 'Radio', 0)",
+            [SongSource::RadioBrowser as i32],
+        )
+        .unwrap();
+        let radio_id = conn.last_insert_rowid();
+        drop(conn);
+
+        let local_key = ensure_song_sync_key(&db, local_id).unwrap().unwrap();
+        assert!(local_key.starts_with("aud:"));
+        // Second call returns the persisted key directly.
+        assert_eq!(
+            ensure_song_sync_key(&db, local_id).unwrap(),
+            Some(local_key)
+        );
+
+        let remote_key = ensure_song_sync_key(&db, remote_id).unwrap().unwrap();
+        assert!(remote_key.starts_with("tag:"));
+
+        assert_eq!(ensure_song_sync_key(&db, radio_id).unwrap(), None);
+    }
+}

@@ -3062,6 +3062,24 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
         ],
     )?;
 
+    if matches!(song.source, SongSource::WebDav | SongSource::Subsonic) {
+        if let Some(path) = song.path.as_deref() {
+            let sync_key = crate::sync_key::compute_remote_sync_key(
+                song.album_artist.as_deref(),
+                song.artist.as_deref(),
+                song.album.as_deref(),
+                song.disc,
+                song.track,
+                song.title.as_deref(),
+                song.length_nanosec,
+            );
+            conn.execute(
+                "UPDATE songs SET sync_key = ?1 WHERE path = ?2 AND beginning_nanosec = ?3",
+                params![sync_key, path, song.beginning_nanosec],
+            )?;
+        }
+    }
+
     let changed = crate::tag_history::record_diff_after_update(
         conn,
         before.as_ref(),
