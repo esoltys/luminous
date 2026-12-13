@@ -247,7 +247,10 @@ fn load_pcm(row: &Row, cache: Option<&Path>) -> Option<(Vec<f32>, u32)> {
         for s in &samples {
             bytes.extend_from_slice(&s.to_le_bytes());
         }
-        fs::write(path, bytes).expect("write cache");
+        // Write then rename, so an interrupted run never leaves a truncated track behind.
+        let partial = path.with_extension("partial");
+        fs::write(&partial, bytes).expect("write cache");
+        fs::rename(&partial, path).expect("finish cache entry");
     }
     Some((samples, sr))
 }

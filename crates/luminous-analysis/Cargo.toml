@@ -12,7 +12,7 @@ license.workspace = true
 luminous-audio = { path = "../luminous-audio" }
 bs1770 = "1"
 rustfft.workspace = true
-realfft = "3"
+realfft.workspace = true
 serde = { workspace = true, features = ["derive"] }
 log.workspace = true
 

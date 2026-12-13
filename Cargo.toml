@@ -12,6 +12,7 @@ serde_json = "1"
 # `all` enables every codec and format symphonia supports.
 symphonia = { version = "0.6", features = ["all"] }
 rustfft = "6"
+realfft = "3"
 parking_lot = "0.12"
 log = "0.4"
 anyhow = "1"
@@ -37,15 +38,4 @@ opt-level = 2
 
 # WSOLA is a per-sample hot loop; keep it optimized in debug builds too.
 [profile.dev.package.wsola]
-opt-level = 3
-
-# The release profile optimises for size, which costs offline analysis DSP (FFT-heavy tempo/key
-# detection) about a fifth of its speed; these crates are small, so optimise them for speed.
-[profile.release.package.luminous-analysis]
-opt-level = 3
-
-[profile.release.package.rustfft]
-opt-level = 3
-
-[profile.release.package.realfft]
 opt-level = 3
