@@ -118,6 +118,7 @@
     seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
     covers={topCovers}
     {customCoverUrl}
+    countryCode={kind === "country" ? selector : undefined}
     hoverEffect
   />
 {/snippet}

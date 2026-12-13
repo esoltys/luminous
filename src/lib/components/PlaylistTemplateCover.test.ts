@@ -81,4 +81,34 @@ describe("PlaylistTemplateCover.svelte", () => {
     // CoverStack is not rendered when customCoverUrl is set
     expect(cover.querySelector(".cover-item")).not.toBeInTheDocument();
   });
+
+  it("renders the circular country flag instead of the globe icon when kind is country and countryCode is valid", () => {
+    const { getByTestId } = render(PlaylistTemplateCover, {
+      props: {
+        kind: "country",
+        seed: "nl",
+        countryCode: "NL",
+      },
+    });
+
+    const cover = getByTestId("playlist-template-cover");
+    const flag = getByTestId("playlist-template-country-flag") as HTMLImageElement;
+    expect(flag).toBeInTheDocument();
+    expect(flag.getAttribute("src")).toBeTruthy();
+    expect(cover.querySelector(".z-20 svg")).not.toBeInTheDocument();
+  });
+
+  it("falls back to the globe icon when kind is country without a matching flag", () => {
+    const { getByTestId, queryByTestId } = render(PlaylistTemplateCover, {
+      props: {
+        kind: "country",
+        seed: "zz",
+        countryCode: "ZZ",
+      },
+    });
+
+    const cover = getByTestId("playlist-template-cover");
+    expect(queryByTestId("playlist-template-country-flag")).not.toBeInTheDocument();
+    expect(cover.querySelector(".z-20 svg")).toBeInTheDocument();
+  });
 });

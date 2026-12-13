@@ -237,7 +237,11 @@
           sizeClass={collapsed ? "w-8 h-8" : "w-7 h-7"}
         />
       {:else if autoKind}
-        <PlaylistKindIcon kind={autoKind} sizeClass={collapsed ? "w-4 h-4" : "w-3.5 h-3.5"} />
+        <PlaylistKindIcon
+          kind={autoKind}
+          sizeClass={collapsed ? "w-4 h-4" : "w-3.5 h-3.5"}
+          countryCode={autoKind === "country" ? pin.autoPlaylist?.selector : undefined}
+        />
       {:else}
         <IconComponent
           class={collapsed
