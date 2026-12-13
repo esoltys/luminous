@@ -1,3 +1,4 @@
+use crate::onedrive::backup::{self, BackupSnapshotInfo, OneDriveBackupStatus, RestoreSuggestions};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use tauri::{AppHandle, State};
@@ -27,4 +28,87 @@ pub async fn onedrive_ensure_scope(
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
     state.onedrive.sign_out(&app)
+}
+
+#[tauri::command]
+pub fn onedrive_backup_status(state: State<'_, AppState>) -> OneDriveBackupStatus {
+    state.onedrive_backup.status(&state.db)
+}
+
+#[tauri::command]
+pub async fn onedrive_set_backup_enabled(
+    enabled: bool,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<OneDriveBackupStatus, String> {
+    state
+        .onedrive_backup
+        .set_enabled(&app, &state.db, &state.onedrive, enabled)
+        .await
+}
+
+#[tauri::command]
+pub async fn onedrive_backup_now(
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<OneDriveBackupStatus, String> {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    state
+        .onedrive_backup
+        .backup_now(&app, &state.db, &state.onedrive, &app_data_dir)
+        .await
+}
+
+#[tauri::command]
+pub async fn onedrive_list_backups(
+    state: State<'_, AppState>,
+) -> Result<Vec<BackupSnapshotInfo>, String> {
+    state.onedrive_backup.list_backups(&state.onedrive).await
+}
+
+#[tauri::command]
+pub async fn onedrive_restore_backup(
+    item_id: String,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<RestoreSuggestions, String> {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    state
+        .onedrive_backup
+        .restore_backup(&app_data_dir, &state.onedrive, &item_id)
+        .await
+}
+
+#[tauri::command]
+pub fn onedrive_get_restore_suggestions(app: AppHandle) -> Option<RestoreSuggestions> {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    backup::load_pending_suggestions(&app_data_dir)
+}
+
+#[tauri::command]
+pub fn onedrive_apply_restore_suggestions(
+    folders: Vec<String>,
+    audio_output_backend: Option<String>,
+    audio_output_device_id: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    backup::apply_restore_suggestions(
+        &state.db,
+        &app_data_dir,
+        &folders,
+        audio_output_backend.as_deref(),
+        audio_output_device_id.as_deref(),
+    )?;
+    if !folders.is_empty() {
+        crate::collection::library_folders_changed(app, &state);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn onedrive_dismiss_restore_suggestions(app: AppHandle) {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    backup::clear_pending_suggestions(&app_data_dir);
 }

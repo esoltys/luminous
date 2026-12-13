@@ -135,6 +135,7 @@ pub struct AppState {
     pub scrobbler: Arc<scrobbler::ScrobblerManager>,
     pub musicbrainz: Arc<musicbrainz::MusicBrainzManager>,
     pub onedrive: Arc<onedrive::OneDriveManager>,
+    pub onedrive_backup: Arc<onedrive::backup::BackupCoordinator>,
     /// Per-server periodic auto-sync timers for remote servers (WebDAV #1082, OpenSubsonic #1162).
     pub remote_auto_sync: Arc<remote_scheduler::AutoSyncScheduler>,
     /// Portable Genres/Artist Tags hierarchy in the default library (#1312).
@@ -913,6 +914,7 @@ pub fn run() {
             let watcher_paused = Arc::new(std::sync::atomic::AtomicU32::new(0));
             let musicbrainz = Arc::new(musicbrainz::MusicBrainzManager::new(Arc::clone(&db)));
             let onedrive = Arc::new(onedrive::OneDriveManager::new());
+            let onedrive_backup = Arc::new(onedrive::backup::BackupCoordinator::new());
             let device_monitor = Arc::new(devices::DeviceMonitor::new());
             let transcoder = Arc::new(luminous_transcode::Transcoder::new(
                 crate::paths::resolve_cache_dir(app).join("transcode"),
@@ -941,6 +943,7 @@ pub fn run() {
                 scrobbler,
                 musicbrainz,
                 onedrive,
+                onedrive_backup,
                 remote_auto_sync: Arc::new(remote_scheduler::AutoSyncScheduler::new()),
                 hierarchy_sidecar: Arc::new(hierarchy_sidecar::HierarchySidecar::new()),
                 addons: commands::addons::build_manager(app.handle()),
@@ -1023,6 +1026,14 @@ pub fn run() {
                 app.handle().clone(),
                 Arc::clone(&managed_state.db),
                 Arc::clone(&managed_state.cover_manager),
+            );
+
+            onedrive::backup::spawn_scheduler(
+                app.handle().clone(),
+                Arc::clone(&managed_state.db),
+                Arc::clone(&managed_state.onedrive),
+                Arc::clone(&managed_state.audio),
+                Arc::clone(&managed_state.onedrive_backup),
             );
 
             // Self-healing sidecar artwork sweep resume (#1274): if the user has
@@ -1399,11 +1410,19 @@ pub fn run() {
             commands::musicbrainz::logout_musicbrainz,
             commands::musicbrainz::get_musicbrainz_app_credentials,
             commands::musicbrainz::set_musicbrainz_app_credentials,
-            // Microsoft OneDrive commands (#2822)
+            // Microsoft OneDrive commands (#2822, #2823)
             commands::onedrive::onedrive_status,
             commands::onedrive::onedrive_sign_in,
             commands::onedrive::onedrive_ensure_scope,
             commands::onedrive::onedrive_sign_out,
+            commands::onedrive::onedrive_backup_status,
+            commands::onedrive::onedrive_set_backup_enabled,
+            commands::onedrive::onedrive_backup_now,
+            commands::onedrive::onedrive_list_backups,
+            commands::onedrive::onedrive_restore_backup,
+            commands::onedrive::onedrive_get_restore_suggestions,
+            commands::onedrive::onedrive_apply_restore_suggestions,
+            commands::onedrive::onedrive_dismiss_restore_suggestions,
             // Stats commands
             commands::stats::set_song_rating,
             commands::stats::set_song_loved,

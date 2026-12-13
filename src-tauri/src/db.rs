@@ -2128,6 +2128,32 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
     })
 }
 
+/// Swaps a staged OneDrive restore (`luminous.db.pending-restore`) into place
+/// before the connection pool opens `luminous.db`, clearing any stale WAL/SHM
+/// sidecars so SQLite never replays old frames onto the restored snapshot.
+fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Path) -> Result<()> {
+    let pending = app_data_dir.join("luminous.db.pending-restore");
+    if !pending.exists() {
+        return Ok(());
+    }
+    for suffix in ["-wal", "-shm"] {
+        let sidecar = std::path::PathBuf::from(format!("{}{}", db_path.display(), suffix));
+        if sidecar.exists() {
+            std::fs::remove_file(&sidecar)
+                .with_context(|| format!("failed to remove stale {}", sidecar.display()))?;
+        }
+    }
+    std::fs::rename(&pending, db_path).with_context(|| {
+        format!(
+            "failed to activate restored database {} -> {}",
+            pending.display(),
+            db_path.display()
+        )
+    })?;
+    log::info!("Activated pending OneDrive database restore");
+    Ok(())
+}
+
 impl Database {
     /// True when this database's schema is ahead of what this build knows how to
     /// read/write — e.g. a newer build ran migrations this older binary has never
@@ -2144,6 +2170,7 @@ impl Database {
         std::fs::create_dir_all(&app_data_dir).context("failed to create app data directory")?;
 
         let db_path = app_data_dir.join("luminous.db");
+        apply_pending_restore(&app_data_dir, &db_path)?;
         log::info!("Opening database: {}", db_path.display());
 
         let pool = build_pool(r2d2::Pool::builder(), &db_path)?;

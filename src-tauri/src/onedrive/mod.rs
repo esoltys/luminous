@@ -7,6 +7,7 @@
 mod auth_pkce;
 #[cfg(windows)]
 mod auth_wam;
+pub mod backup;
 pub mod token_store;
 
 use std::sync::Arc;
@@ -219,9 +220,15 @@ impl OneDriveManager {
     }
 
     /// Shared Graph client for OneDrive features (#2823–#2826).
-    #[allow(dead_code)]
     pub fn graph(&self) -> &GraphClient {
         &self.graph
+    }
+
+    pub fn has_scope(&self, scope: &str) -> bool {
+        let guard = self.tokens.lock();
+        guard
+            .as_ref()
+            .is_some_and(|tok| tok.scopes.iter().any(|s| s.eq_ignore_ascii_case(scope)))
     }
 
     pub fn status(&self) -> OneDriveAccountStatus {

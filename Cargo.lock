@@ -3326,6 +3326,7 @@ dependencies = [
  "base64 0.23.1",
  "deunicode",
  "env_logger",
+ "flate2",
  "icu_normalizer",
  "image",
  "jiff 1.0.1",
