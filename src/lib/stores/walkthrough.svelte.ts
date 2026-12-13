@@ -168,6 +168,10 @@ class WalkthroughStore {
   seenStepIds = $state<Set<string>>(new Set());
   /** True once init() has settled (saved progress loaded, or loading failed). Auto-resume must wait for it: before then seenStepIds is empty and every step looks unseen. */
   initialized = $state(false);
+  /** Suppresses auto-resume for the rest of the session after the user
+   * explicitly dismisses the tour via skip() (closebox or Escape), so
+   * reactive effects don't immediately reopen the next unseen step. */
+  dismissedThisSession = $state(false);
 
   private runMode: WalkthroughRunMode = "full";
   private visitedThisRun = new Set<string>();
@@ -241,6 +245,9 @@ class WalkthroughStore {
    * manual "Take a quick tour" entry points. "resume" only offers steps not
    * yet seen — used to auto-continue the tour across launches. */
   start(mode: WalkthroughRunMode = "full") {
+    if (mode === "full") {
+      this.dismissedThisSession = false;
+    }
     this.runMode = mode;
     this.visitedThisRun = new Set();
     openedRightPanelForTour = false;
@@ -273,10 +280,24 @@ class WalkthroughStore {
     this.currentStep.beforeStep?.();
   }
 
+  /** Auto-resumes unseen available steps unless the tour is already
+   * active, hasn't finished loading progress, or was dismissed during
+   * this session. */
+  resumeIfNeeded() {
+    if (!this.initialized || this.isActive || this.dismissedThisSession) return;
+    if (this.hasPendingSteps) {
+      this.start("resume");
+    }
+  }
+
+  /** Stops the tour and records only the steps shown so far, while
+   * suppressing auto-resume for the rest of this session so closing one
+   * card doesn't immediately reopen the next unseen step. */
   skip() {
     if (!this.isActive) return;
     this.currentStep.afterStep?.();
     this.isActive = false;
+    this.dismissedThisSession = true;
     this.commitVisited();
   }
 

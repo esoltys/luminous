@@ -56,20 +56,14 @@
   // collectionStore.statsLoaded (not the moment welcomeStore/walkthroughStore
   // resolve) since those are single settings round-trips that finish well
   // before a freshly-scanned library's stats do — checking earlier would see
-  // a stale total_songs === 0. The `isActive` guard keeps this from
-  // re-triggering while a resumed run is already showing, and it's
-  // otherwise self-limiting: once every currently-available step has been
-  // seen, hasPendingSteps goes false and this becomes a no-op until
-  // something new (more songs, playback) makes another step reachable.
+  // a stale total_songs === 0. WalkthroughStore.resumeIfNeeded() handles
+  // initialization, active state, session dismissal (after skip/closebox),
+  // and pending-step checks internally.
   $effect(() => {
-    if (walkthroughStore.isActive) return;
     if (!welcomeStore.initialized || !welcomeStore.hasSeen) return;
-    if (!walkthroughStore.initialized) return;
     if (!collectionStore.statsLoaded) return;
     void playerStore.currentSong;
-    if (walkthroughStore.hasPendingSteps) {
-      walkthroughStore.start("resume");
-    }
+    walkthroughStore.resumeIfNeeded();
   });
 
   $effect(() => {
