@@ -2128,6 +2128,30 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
     })
 }
 
+/// Retries a filesystem operation briefly when Windows reports a sharing
+/// violation (`ERROR_SHARING_VIOLATION`, os error 32) — e.g., when `relaunch()`
+/// spawns the new process milliseconds before the exiting process releases its
+/// SQLite WAL/DB file handles.
+fn retry_sharing_violation<F>(mut op: F) -> std::io::Result<()>
+where
+    F: FnMut() -> std::io::Result<()>,
+{
+    for attempt in 0..50 {
+        match op() {
+            Ok(()) => return Ok(()),
+            Err(e)
+                if attempt < 49
+                    && (e.raw_os_error() == Some(32)
+                        || e.kind() == std::io::ErrorKind::PermissionDenied) =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    unreachable!()
+}
+
 /// Swaps a staged OneDrive restore (`luminous.db.pending-restore`) into place
 /// before the connection pool opens `luminous.db`, clearing any stale WAL/SHM
 /// sidecars so SQLite never replays old frames onto the restored snapshot.
@@ -2139,11 +2163,16 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
     for suffix in ["-wal", "-shm"] {
         let sidecar = std::path::PathBuf::from(format!("{}{}", db_path.display(), suffix));
         if sidecar.exists() {
-            std::fs::remove_file(&sidecar)
-                .with_context(|| format!("failed to remove stale {}", sidecar.display()))?;
+            retry_sharing_violation(|| {
+                if !sidecar.exists() {
+                    return Ok(());
+                }
+                std::fs::remove_file(&sidecar)
+            })
+            .with_context(|| format!("failed to remove stale {}", sidecar.display()))?;
         }
     }
-    std::fs::rename(&pending, db_path).with_context(|| {
+    retry_sharing_violation(|| std::fs::rename(&pending, db_path)).with_context(|| {
         format!(
             "failed to activate restored database {} -> {}",
             pending.display(),
