@@ -692,7 +692,6 @@ export const en = {
     blockedMetadataSubtitle:
       "Online matches you previously rejected. Unblocking allows the engine to associate them again.",
     blockedMetadataEmpty: "No blocked metadata matches.",
-    manageBlockedMetadataBtn: "Manage blocklist…",
     unblockBtn: "Unblock",
     unblockSuccess: "Metadata match unblocked",
     title: "Settings",
@@ -3620,6 +3619,14 @@ export const en = {
       "Turn off to take Luminous fully offline: no requests to external services.",
     localToolsTitle: "Local tools",
     localToolsHint: "Programs on this computer that Luminous can use.",
+    metadataTitle: "Metadata",
+    metadataHint: "Choices about the online matches Luminous applies to your library.",
+    blurbBlockedMetadata: "Online matches you rejected. Unblock them to allow matching again.",
+    noneBlocked: "None blocked",
+    blockedCount: {
+      one: "{count} blocked",
+      other: "{count} blocked",
+    },
     awaitingAuth: "Waiting for authorization",
     needsApiKey: "Needs an API key",
     noApiKey: "No API key",

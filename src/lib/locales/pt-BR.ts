@@ -701,7 +701,6 @@ export const ptBR = {
     blockedMetadataSubtitle:
       "Correspondências on-line que você rejeitou anteriormente. Desbloquear permite que o mecanismo volte a associá-las.",
     blockedMetadataEmpty: "Nenhuma correspondência de metadados bloqueada.",
-    manageBlockedMetadataBtn: "Gerenciar lista de bloqueio…",
     unblockBtn: "Desbloquear",
     unblockSuccess: "Correspondência de metadados desbloqueada",
     title: "Configurações",
@@ -3682,6 +3681,16 @@ export const ptBR = {
       "Desative para usar o Luminous totalmente offline: sem solicitações a serviços externos.",
     localToolsTitle: "Ferramentas locais",
     localToolsHint: "Programas neste computador que o Luminous pode usar.",
+    metadataTitle: "Metadados",
+    metadataHint:
+      "Escolhas sobre as correspondências on-line que o Luminous aplica à sua biblioteca.",
+    blurbBlockedMetadata:
+      "Correspondências on-line que você rejeitou. Desbloqueie para permitir a associação novamente.",
+    noneBlocked: "Nenhuma bloqueada",
+    blockedCount: {
+      one: "{count} bloqueada",
+      other: "{count} bloqueadas",
+    },
     awaitingAuth: "Aguardando autorização",
     needsApiKey: "Requer uma chave de API",
     noApiKey: "Sem chave de API",

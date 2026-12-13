@@ -783,7 +783,6 @@ export const uk = {
     blockedMetadataSubtitle:
       "Раніше відхилені онлайн-збіги. Розблокування дозволить знову автоматично пов'язувати їх.",
     blockedMetadataEmpty: "Немає заблокованих метаданих.",
-    manageBlockedMetadataBtn: "Керувати списком блокування…",
     unblockBtn: "Розблокувати",
     unblockSuccess: "Збіг метаданих розблоковано",
     title: "Налаштування",
@@ -3911,6 +3910,17 @@ export const uk = {
       "Вимкніть, щоб Luminous працював повністю офлайн: без запитів до зовнішніх сервісів.",
     localToolsTitle: "Локальні інструменти",
     localToolsHint: "Програми на цьому комп'ютері, які може використовувати Luminous.",
+    metadataTitle: "Метадані",
+    metadataHint: "Ваш вибір щодо онлайн-збігів, які Luminous застосовує до вашої бібліотеки.",
+    blurbBlockedMetadata:
+      "Онлайн-збіги, які ви відхилили. Розблокуйте їх, щоб знову дозволити зіставлення.",
+    noneBlocked: "Нічого не заблоковано",
+    blockedCount: {
+      one: "{count} заблоковано",
+      few: "{count} заблоковано",
+      many: "{count} заблоковано",
+      other: "{count} заблоковано",
+    },
     awaitingAuth: "Очікування авторизації",
     needsApiKey: "Потрібен ключ API",
     noApiKey: "Немає ключа API",

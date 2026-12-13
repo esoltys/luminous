@@ -4,3 +4,9 @@ export interface SettingsCardStatus {
   kind: "ok" | "off" | "attention";
   text: string;
 }
+
+/** Translates a key, filling `{placeholders}` from `params`. */
+export type Translate = (key: string, params?: Record<string, string>) => string;
+
+/** Picks the plural form of a counted string for `count`. */
+export type PluralTranslate = (key: string, count: number) => string;

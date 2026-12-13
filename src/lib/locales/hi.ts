@@ -689,7 +689,6 @@ export const hi = {
     blockedMetadataSubtitle:
       "वे ऑनलाइन मिलान जिन्हें आपने पहले अस्वीकार किया था। अनब्लॉक करने से इंजन उन्हें फिर से जोड़ सकेगा।",
     blockedMetadataEmpty: "कोई अवरुद्ध मेटाडेटा मिलान नहीं।",
-    manageBlockedMetadataBtn: "ब्लॉकलिस्ट प्रबंधित करें…",
     unblockBtn: "अनब्लॉक करें",
     unblockSuccess: "मेटाडेटा मिलान अनब्लॉक किया गया",
     title: "सेटिंग्स",
@@ -3585,6 +3584,15 @@ export const hi = {
     onlineServicesHint: "Luminous को पूरी तरह ऑफ़लाइन करने के लिए बंद करें: बाहरी सेवाओं को कोई अनुरोध नहीं।",
     localToolsTitle: "स्थानीय टूल",
     localToolsHint: "इस कंप्यूटर के प्रोग्राम जिन्हें Luminous उपयोग कर सकता है।",
+    metadataTitle: "मेटाडेटा",
+    metadataHint: "ऑनलाइन मिलान के बारे में आपके विकल्प, जिन्हें Luminous आपकी लाइब्रेरी पर लागू करता है।",
+    blurbBlockedMetadata:
+      "वे ऑनलाइन मिलान जिन्हें आपने अस्वीकार किया था। फिर से मिलान की अनुमति देने के लिए अनब्लॉक करें।",
+    noneBlocked: "कुछ भी अवरुद्ध नहीं",
+    blockedCount: {
+      one: "{count} अवरुद्ध",
+      other: "{count} अवरुद्ध",
+    },
     awaitingAuth: "अनुमति की प्रतीक्षा है",
     needsApiKey: "API कुंजी चाहिए",
     noApiKey: "कोई API कुंजी नहीं",

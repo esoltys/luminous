@@ -3,10 +3,12 @@
   Settings → Integrations: an overview of every online service and local tool as a card with a
   one-line status. Clicking a card opens that integration's panel (`integrations/*Panel.svelte`)
   in a detail modal, so only one is open at a time. While offline the online cards stay visible
-  but disabled.
+  but disabled. A last "Metadata" section holds the Blocked online metadata card, which opens its
+  list dialog directly and works offline because it only lists local decisions.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -15,6 +17,7 @@
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import { fanartKeyStore } from "../stores/fanartKey.svelte";
   import Toggle from "./Toggle.svelte";
+  import BlockedMetadataModal from "./BlockedMetadataModal.svelte";
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import IntegrationLogo from "./integrations/IntegrationLogo.svelte";
@@ -26,6 +29,7 @@
   import PicardPanel from "./integrations/PicardPanel.svelte";
   import FfmpegPanel from "./integrations/FfmpegPanel.svelte";
   import {
+    blockedMetadataStatus,
     discordStatus,
     fanartStatus,
     ffmpegStatus,
@@ -37,7 +41,11 @@
     type IntegrationId,
   } from "./integrations/integrationStatus";
   import type { SettingsCardStatus } from "./settingsCards";
-  import { WifiHighIcon as WifiHigh, WifiSlashIcon as WifiSlash } from "phosphor-svelte";
+  import {
+    ProhibitIcon as Prohibit,
+    WifiHighIcon as WifiHigh,
+    WifiSlashIcon as WifiSlash,
+  } from "phosphor-svelte";
 
   interface IntegrationCard {
     id: IntegrationId;
@@ -133,9 +141,29 @@
     if (openId && !openCard) openId = null;
   });
 
+  // Blocked online metadata: the card shows the backend's count, read on mount and again whenever
+  // the list dialog closes, so an unblock is reflected from what the backend holds rather than
+  // assumed. `null` until the first read settles, so the card does not flash "None blocked" while
+  // loading. A failed read is logged and shown as empty; the dialog reports its own load error.
+  let blockedCount = $state<number | null>(null);
+  let showBlockedMetadata = $state(false);
+
+  async function refreshBlockedCount() {
+    try {
+      const rejections = await invoke<unknown[] | null>("list_metadata_rejections");
+      blockedCount = rejections?.length ?? 0;
+    } catch (e) {
+      console.error("Failed to count blocked metadata:", e);
+      blockedCount ??= 0;
+    }
+  }
+
+  const plural = (key: string, count: number) => i18n.plural(key, count);
+
   onMount(() => {
     scrobblerStore.init();
     fanartKeyStore.refresh();
+    refreshBlockedCount();
   });
 </script>
 
@@ -200,7 +228,41 @@
     </div>
     {@render cardGrid(localCards, true)}
   </section>
+
+  <section class="space-y-3">
+    <div class="space-y-1">
+      <h3 class="font-bold text-sm text-brand-text-primary">
+        {i18n.t("settingsCards.metadataTitle")}
+      </h3>
+      <p class="text-xs text-brand-text-secondary leading-relaxed">
+        {i18n.t("settingsCards.metadataHint")}
+      </p>
+    </div>
+    <div class="settings-card-grid">
+      {#if blockedCount !== null}
+        <SettingsOverviewCard
+          title={i18n.t("settings.blockedMetadataTitle")}
+          blurb={i18n.t("settingsCards.blurbBlockedMetadata")}
+          status={blockedMetadataStatus(t, plural, blockedCount)}
+          onclick={() => (showBlockedMetadata = true)}
+        >
+          {#snippet icon()}
+            <Prohibit class="w-5 h-5 text-brand-accent-text" />
+          {/snippet}
+        </SettingsOverviewCard>
+      {/if}
+    </div>
+  </section>
 </div>
+
+{#if showBlockedMetadata}
+  <BlockedMetadataModal
+    onClose={() => {
+      showBlockedMetadata = false;
+      refreshBlockedCount();
+    }}
+  />
+{/if}
 
 {#if openCard}
   <SettingsDetailModal

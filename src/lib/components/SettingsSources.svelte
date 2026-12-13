@@ -2,7 +2,7 @@
   @component
   Settings → Sources: an overview of the library sources (watched folders, remote WebDAV, media
   servers) as cards with a one-line status; each opens its list in a detail modal, one at a time.
-  Below sit the scanning card (`ScanningSettingsCard`) and the blocked online metadata row.
+  Below sits the scanning card (`ScanningSettingsCard`).
 -->
 <script lang="ts">
   import { collectionStore } from "../stores/collection.svelte";
@@ -14,7 +14,6 @@
   import { prefs } from "../stores/prefs.svelte";
   import Button from "./Button.svelte";
   import ScanningSettingsCard from "./ScanningSettingsCard.svelte";
-  import BlockedMetadataModal from "./BlockedMetadataModal.svelte";
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import FolderListPanel from "./sources/FolderListPanel.svelte";
@@ -27,7 +26,6 @@
     PulseIcon as Activity,
     CloudIcon as Cloud,
     HardDrivesIcon as HardDrives,
-    ProhibitIcon as Prohibit,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
 
@@ -87,8 +85,6 @@
     if (id === "folders") collectionStore.addDirectoryDialog();
     else (id === "webdav" ? webdav : subsonic).openAdd();
   }
-
-  let showBlockedMetadataModal = $state(false);
 
   onMount(() => {
     loudnessStore.init();
@@ -185,44 +181,3 @@
 {/if}
 
 <ScanningSettingsCard />
-
-<div class="bg-brand-sidebar border border-brand-border rounded-2xl p-6 space-y-4">
-  <div class="flex items-center justify-between gap-4">
-    <div class="flex items-center gap-3 min-w-0">
-      <div
-        class="w-9 h-9 rounded-xl bg-brand-main border border-brand-border flex items-center justify-center shrink-0"
-      >
-        <Prohibit class="w-4 h-4 text-brand-accent-text" />
-      </div>
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("settings.blockedMetadataTitle", {}, "Blocked online metadata")}
-        </h3>
-        <p class="text-xs text-brand-text-secondary leading-relaxed text-pretty">
-          {i18n.t(
-            "settings.blockedMetadataSubtitle",
-            {},
-            "Online matches you previously rejected. Unblocking allows the engine to associate them again.",
-          )}
-        </p>
-      </div>
-    </div>
-    <Button
-      onclick={() => {
-        showBlockedMetadataModal = true;
-      }}
-      variant="secondary"
-      size="sm"
-    >
-      {i18n.t("settings.manageBlockedMetadataBtn", {}, "Manage blocklist…")}
-    </Button>
-  </div>
-</div>
-
-{#if showBlockedMetadataModal}
-  <BlockedMetadataModal
-    onClose={() => {
-      showBlockedMetadataModal = false;
-    }}
-  />
-{/if}

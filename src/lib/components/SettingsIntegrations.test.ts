@@ -120,6 +120,49 @@ describe("SettingsIntegrations.svelte", () => {
     expect(await screen.findByText("Connected as lb_user")).toBeInTheDocument();
   });
 
+  it("opens the Blocked online metadata list from its card in the Metadata section", async () => {
+    render(SettingsIntegrations);
+
+    expect(await screen.findByText("Metadata")).toBeInTheDocument();
+    expect(await screen.findByText("None blocked")).toBeInTheDocument();
+    await openCard("Blocked online metadata");
+
+    expect(await screen.findByText("No blocked metadata matches.")).toBeInTheDocument();
+  });
+
+  it("keeps the Blocked online metadata card usable while Offline", async () => {
+    prefs.onlineEnabled = false;
+    render(SettingsIntegrations);
+
+    expect(
+      await screen.findByRole("button", { name: "Blocked online metadata settings…" }),
+    ).toBeEnabled();
+  });
+
+  it("counts blocked matches on the card and refreshes it after the modal closes", async () => {
+    const core = await import("@tauri-apps/api/core");
+    let rejections = [
+      { id: 1, kind: "artist", key: "a" },
+      { id: 2, kind: "album", key: "b" },
+    ];
+    // Only the rejection list changes; every other command keeps the file-level mock.
+    const base = vi.mocked(core.invoke).getMockImplementation()!;
+    vi.mocked(core.invoke).mockImplementation((cmd: string, args?: unknown) =>
+      cmd === "list_metadata_rejections" ? Promise.resolve(rejections) : base(cmd, args as never),
+    );
+    render(SettingsIntegrations);
+    expect(await screen.findByText("2 blocked")).toBeInTheDocument();
+
+    await openCard("Blocked online metadata");
+    await screen.findByRole("dialog");
+    // The backend drops one while the dialog is open; the card reads it back on close.
+    rejections = rejections.slice(1);
+    await fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(await screen.findByText("1 blocked")).toBeInTheDocument();
+    vi.mocked(core.invoke).mockImplementation(base);
+  });
+
   it("persists the master toggle through set_online_enabled", async () => {
     const core = await import("@tauri-apps/api/core");
     const { findByRole } = render(SettingsIntegrations);

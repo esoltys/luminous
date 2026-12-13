@@ -707,7 +707,6 @@ export const de = {
     blockedMetadataSubtitle:
       "Zuvor abgelehnte Online-Treffer. Durch das Aufheben der Blockierung kann die Engine sie wieder zuordnen.",
     blockedMetadataEmpty: "Keine blockierten Metadaten-Treffer.",
-    manageBlockedMetadataBtn: "Blockierliste verwalten…",
     unblockBtn: "Freigeben",
     unblockSuccess: "Metadaten-Treffer freigegeben",
     title: "Einstellungen",
@@ -3716,6 +3715,16 @@ export const de = {
       "Ausschalten, um Luminous komplett offline zu betreiben: keine Anfragen an externe Dienste.",
     localToolsTitle: "Lokale Tools",
     localToolsHint: "Programme auf diesem Computer, die Luminous nutzen kann.",
+    metadataTitle: "Metadaten",
+    metadataHint:
+      "Entscheidungen zu den Online-Treffern, die Luminous auf deine Bibliothek anwendet.",
+    blurbBlockedMetadata:
+      "Online-Treffer, die du abgelehnt hast. Hebe die Blockierung auf, um sie wieder zuzulassen.",
+    noneBlocked: "Nichts blockiert",
+    blockedCount: {
+      one: "{count} blockiert",
+      other: "{count} blockiert",
+    },
     awaitingAuth: "Warte auf Autorisierung",
     needsApiKey: "API-Schlüssel erforderlich",
     noApiKey: "Kein API-Schlüssel",
