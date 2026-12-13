@@ -2,10 +2,12 @@ import { describe, it, expect } from "vitest";
 import {
   autoContinueRunStarts,
   autoPlaylistRefFromPlaylist,
+  extractDecadeNumber,
   hasBackingRow,
   hasFillMode,
   getDaypartMixLabel,
   getDaypartMixSourceLabel,
+  getDecadeDisplayLabel,
   getPlaylistKindAndSubtitle,
   getPlaylistCapabilities,
   getPlaylistDisplayName,
@@ -52,7 +54,7 @@ describe("playlist utils", () => {
   it("appends mode suffix for dynamic auto-playlist when mode is set", () => {
     const playlistDeepCuts: Playlist = {
       id: 3,
-      name: "1980s Rock",
+      name: "1980s",
       dynamic_spec: "decade:1980s",
       population_mode: "deep_cuts",
       created: 100,
@@ -62,7 +64,7 @@ describe("playlist utils", () => {
       is_queue: false,
       kind: "system_auto",
     };
-    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("1980s Rock Deep Cuts");
+    expect(getPlaylistDisplayName(playlistDeepCuts)).toBe("80s Deep Cuts");
 
     const playlistFavourites: Playlist = {
       id: 4,
@@ -522,6 +524,53 @@ describe("auto-playlist kind capabilities", () => {
     for (const kind of ["favourites", "recently_added", "most_played", "history"]) {
       expect(hasBackingRow(kind), kind).toBe(false);
       expect(hasFillMode(kind), kind).toBe(false);
+    }
+  });
+});
+
+describe("decade & diagnostic auto-playlist localization", () => {
+  it("extracts short decade numbers for 1910-1999 and 4-digit numbers otherwise", () => {
+    expect(extractDecadeNumber("1970s")).toBe("70");
+    expect(extractDecadeNumber("decade:1980s")).toBe("80");
+    expect(extractDecadeNumber("2000s")).toBe("2000");
+    expect(extractDecadeNumber("2020s")).toBe("2020");
+    expect(extractDecadeNumber("1900s")).toBe("1900");
+    expect(extractDecadeNumber("invalid")).toBeNull();
+  });
+
+  it("localizes decade and diagnostic auto-playlist names across EN and FR", async () => {
+    const prev = i18n.currentLocale;
+    try {
+      await i18n.setLocale("en-CA");
+      expect(getDecadeDisplayLabel("1970s")).toBe("70s");
+      expect(getDecadeDisplayLabel("2000s")).toBe("2000s");
+      expect(
+        getPlaylistDisplayName({
+          name: "1970s",
+          dynamic_enabled: true,
+          dynamic_spec: "decade:1970s",
+        }),
+      ).toBe("70s");
+
+      await i18n.setLocale("fr");
+      expect(getDecadeDisplayLabel("1970s")).toBe("Années 70");
+      expect(getDecadeDisplayLabel("2000s")).toBe("Années 2000");
+      expect(
+        getPlaylistDisplayName({
+          name: "Missing Metadata",
+          dynamic_enabled: true,
+          dynamic_spec: "missingmeta",
+        }),
+      ).toBe("Métadonnées manquantes");
+      expect(
+        getPlaylistDisplayName({
+          name: "Missing MusicBrainz ID",
+          dynamic_enabled: true,
+          dynamic_spec: "missingmbid",
+        }),
+      ).toBe("ID MusicBrainz manquant");
+    } finally {
+      await i18n.setLocale(prev);
     }
   });
 });

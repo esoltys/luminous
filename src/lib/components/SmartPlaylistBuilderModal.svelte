@@ -14,6 +14,7 @@
   import X from "./XIcon.svelte";
   import Plus from "./PlusIcon.svelte";
   import { stripEnclosingQuotes, type Rule } from "../utils/filterParser";
+  import { extractDecadeNumber } from "../utils/playlist";
   import type { QueuePopulationMode } from "../types";
   import Toggle from "./Toggle.svelte";
   import Select from "./Select.svelte";
@@ -93,7 +94,7 @@
       const loAdj = yearGte.op === ">" ? lo + 1 : lo;
       const hiAdj = yearLte.op === "<" ? hi - 1 : hi;
       if (!isNaN(loAdj) && !isNaN(hiAdj) && hiAdj - loAdj === 9 && loAdj % 10 === 0) {
-        decadeToken = `${loAdj}s`;
+        decadeToken = extractDecadeNumber(String(loAdj)) ?? `${loAdj}`;
         consumedIndices.add(yearGteIdx);
         consumedIndices.add(yearLteIdx);
       }
@@ -144,7 +145,13 @@
 
     if (parts.length === 1) {
       const single = parts[0];
-      if (decadeToken && single === decadeToken) return `${decadeToken} ${mixWord}`;
+      if (decadeToken && single === decadeToken) {
+        return i18n.t(
+          "smartPlaylistBuilder.decadeMixSingle",
+          { decade: decadeToken, mix: mixWord },
+          `${decadeToken}s ${mixWord}`,
+        );
+      }
       const firstNonYear = activeRules.find((r) => r.field !== "year");
       const firstField = firstNonYear?.field ?? activeRules[0].field;
       if (["folder", "subfolder", "directory", "path"].includes(firstField)) return single;
@@ -166,7 +173,11 @@
 
     if (decadeToken) {
       const rest = parts.filter((p) => p !== decadeToken);
-      return `${decadeToken} ${rest.join(" · ")} ${mixWord}`;
+      return i18n.t(
+        "smartPlaylistBuilder.decadeMixCompound",
+        { decade: decadeToken, qualifiers: rest.join(" · "), mix: mixWord },
+        `${decadeToken}s ${rest.join(" · ")} ${mixWord}`,
+      );
     }
 
     return `${parts.join(" · ")} ${mixWord}`;

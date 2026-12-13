@@ -12,6 +12,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import {
     getAutoPlaylistSubtitle,
+    getDecadeDisplayLabel,
     getPlaylistDisplayName,
     hasBackingRow,
   } from "../utils/playlist";
@@ -55,6 +56,7 @@
     }
     if (kind === "language") return getLanguageDisplayName(selector || label);
     if (kind === "country") return countryDisplayName(selector, i18n.currentLocale) || label;
+    if (kind === "decade") return getDecadeDisplayLabel(selector || label);
     return kind === "artist_tag" ? toTitleCase(label) : label;
   });
 
