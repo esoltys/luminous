@@ -946,11 +946,6 @@ export const es = {
     predefinedThemes: "Temas predefinidos",
     customThemes: "Temas personalizados",
     themesSubtitle: "Personaliza el aspecto visual y los colores de Luminous.",
-    cardCoverStyleLabel: "Portadas de tarjetas",
-    cardCoverStyleDescription:
-      "Elige entre portadas dinámicas generadas y pilas de carátulas de álbumes para las listas.",
-    cardCoverDynamic: "Portada dinámica",
-    cardCoverStack: "Pila de carátulas",
     addonThemes: "Temas complementarios para colaboradores",
     addonBadge: "Complemento",
     addonCheckPurchases: "Comprobar compras",

@@ -949,11 +949,6 @@ export const de = {
     predefinedThemes: "Vordefinierte Designs",
     customThemes: "Eigene Designs",
     themesSubtitle: "Aussehen und Farben von Luminous anpassen.",
-    cardCoverStyleLabel: "Karten-Cover",
-    cardCoverStyleDescription:
-      "Wähle zwischen generierten dynamischen Covern und Albumcover-Stapeln für Wiedergabelisten.",
-    cardCoverDynamic: "Dynamisches Cover",
-    cardCoverStack: "Cover-Stapel",
     addonThemes: "Designs für Unterstützer (Add-ons)",
     addonBadge: "Add-on",
     addonCheckPurchases: "Käufe prüfen",

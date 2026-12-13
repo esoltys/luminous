@@ -4,8 +4,8 @@ import { render } from "@testing-library/svelte";
 import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
 
 describe("PlaylistTemplateCover.svelte", () => {
-  it("renders the playlist title in app typography with no footnotes or corner chips", () => {
-    const { getByText, getByTestId } = render(PlaylistTemplateCover, {
+  it("renders a seeded gradient backdrop and double-sized icon with no title text or lineart", () => {
+    const { getByTestId, queryByText, container } = render(PlaylistTemplateCover, {
       props: {
         kind: "decade",
         title: "70s",
@@ -18,7 +18,8 @@ describe("PlaylistTemplateCover.svelte", () => {
     expect(cover).toHaveAttribute("aria-hidden", "true");
     expect(cover.className).toContain("isolate");
     expect(cover.className).toContain("pointer-events-none");
-    expect(getByText("70s")).toBeInTheDocument();
+    expect(queryByText("70s")).not.toBeInTheDocument();
+    expect(container.querySelector("[style*='background-image']")).toBeInTheDocument();
   });
 
   it("produces varying gradient backgrounds for different seeds", () => {
@@ -40,7 +41,7 @@ describe("PlaylistTemplateCover.svelte", () => {
   });
 
   it("maps no_genre to missing_metadata safely", () => {
-    const { getByTestId, getByText } = render(PlaylistTemplateCover, {
+    const { getByTestId } = render(PlaylistTemplateCover, {
       props: { kind: "no_genre", title: "No genre", seed: "no_genre" },
     });
 
@@ -48,6 +49,5 @@ describe("PlaylistTemplateCover.svelte", () => {
       "data-playlist-kind",
       "missing_metadata",
     );
-    expect(getByText("No genre")).toBeInTheDocument();
   });
 });

@@ -1030,11 +1030,6 @@ export const uk = {
     predefinedThemes: "Готові теми",
     customThemes: "Власні теми",
     themesSubtitle: "Налаштуйте зовнішній вигляд і кольори Luminous.",
-    cardCoverStyleLabel: "Обкладинки карток",
-    cardCoverStyleDescription:
-      "Оберіть між динамічними обкладинками та стопками обкладинок альбомів для списків відтворення.",
-    cardCoverDynamic: "Динамічна обкладинка",
-    cardCoverStack: "Стопка обкладинок",
     addonThemes: "Теми для прихильників (доповнення)",
     addonBadge: "Доповнення",
     addonCheckPurchases: "Перевірити покупки",

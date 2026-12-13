@@ -1034,11 +1034,6 @@ export const ru = {
     predefinedThemes: "Готовые темы",
     customThemes: "Свои темы",
     themesSubtitle: "Настройте внешний вид и цвета Luminous.",
-    cardCoverStyleLabel: "Обложки карточек",
-    cardCoverStyleDescription:
-      "Выберите между динамическими обложками и стопками обложек альбомов для плейлистов.",
-    cardCoverDynamic: "Динамическая обложка",
-    cardCoverStack: "Стопка обложек",
     addonThemes: "Темы-дополнения для сторонников",
     addonBadge: "Дополнение",
     addonCheckPurchases: "Проверить покупки",

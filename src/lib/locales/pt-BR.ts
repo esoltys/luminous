@@ -942,11 +942,6 @@ export const ptBR = {
     predefinedThemes: "Temas predefinidos",
     customThemes: "Temas personalizados",
     themesSubtitle: "Personalize a aparência visual e as cores do Luminous.",
-    cardCoverStyleLabel: "Capas dos cartões",
-    cardCoverStyleDescription:
-      "Escolha entre capas dinâmicas geradas e pilhas de capas de álbuns para playlists.",
-    cardCoverDynamic: "Capa dinâmica",
-    cardCoverStack: "Pilha de capas",
     addonThemes: "Temas de apoio (complementos)",
     addonBadge: "Complemento",
     addonCheckPurchases: "Verificar compras",

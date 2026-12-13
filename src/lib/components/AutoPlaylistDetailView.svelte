@@ -12,11 +12,9 @@
   import { autoPlaylistRefKeyFor } from "../types";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverMosaic from "./CoverMosaic.svelte";
-  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
-  import { prefs } from "../stores/prefs.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import SongContextMenu from "./SongContextMenu.svelte";
@@ -918,41 +916,18 @@
           <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
             <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
           </div>
-        {:else if prefs.cardCoverStyle === "dynamic"}
-          <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
+        {:else if topCovers.length > 0}
+          <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
+            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
+          </div>
+        {:else}
+          <div class="hidden @xl:flex h-40 shrink-0 w-40 overflow-hidden">
             <PlaylistTemplateCover
               {kind}
               title={displayName}
               seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
               variant="hero"
             />
-          </div>
-        {:else if topCovers.length > 0}
-          <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
-            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
-          </div>
-        {:else}
-          <div class="hidden @xl:flex h-40 shrink-0 w-40">
-            {#if kind === "no_genre"}
-              <div
-                class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20"
-              >
-                <Music class="w-16 h-16 text-slate-300" />
-              </div>
-            {:else if heroTheme}
-              <div
-                class="w-full h-full bg-brand-main bg-gradient-to-br {heroTheme.gradientClass} flex items-center justify-center overflow-hidden border"
-              >
-                <PlaylistKindIcon {kind} sizeClass="w-16 h-16" />
-              </div>
-            {:else}
-              <div
-                class="w-full h-full bg-brand-main flex items-center justify-center overflow-hidden border"
-                style={genreTintStyle}
-              >
-                <Tag class="w-16 h-16" style="color: {genreColor}" />
-              </div>
-            {/if}
           </div>
         {/if}
       {/if}

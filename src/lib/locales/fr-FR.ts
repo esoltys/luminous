@@ -958,11 +958,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     predefinedThemes: "Thèmes prédéfinis",
     customThemes: "Thèmes personnalisés",
     themesSubtitle: "Personnalisez l'apparence et les couleurs de Luminous.",
-    cardCoverStyleLabel: "Pochettes des cartes",
-    cardCoverStyleDescription:
-      "Choisissez entre les pochettes dynamiques générées et les piles de pochettes d'albums pour les listes de lecture.",
-    cardCoverDynamic: "Pochette dynamique",
-    cardCoverStack: "Pile de pochettes",
     addonThemes: "Thèmes additionnels de soutien",
     addonBadge: "Additionnel",
     addonCheckPurchases: "Vérifier les achats",

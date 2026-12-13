@@ -947,11 +947,6 @@ export const it = {
     predefinedThemes: "Temi predefiniti",
     customThemes: "Temi personalizzati",
     themesSubtitle: "Personalizza l'aspetto e i colori di Luminous.",
-    cardCoverStyleLabel: "Copertine delle schede",
-    cardCoverStyleDescription:
-      "Scegli tra copertine dinamiche generate e pile di copertine degli album per le playlist.",
-    cardCoverDynamic: "Copertina dinamica",
-    cardCoverStack: "Pila di copertine",
     addonThemes: "Temi aggiuntivi per sostenitori",
     addonBadge: "Componente aggiuntivo",
     addonCheckPurchases: "Verifica acquisti",

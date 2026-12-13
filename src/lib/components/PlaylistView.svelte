@@ -66,12 +66,10 @@
   import { tagsStore } from "../stores/tags.svelte";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
-  import CoverStack from "./CoverStack.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
   import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
-  import { prefs } from "../stores/prefs.svelte";
   import PlaylistContextMenu from "./PlaylistContextMenu.svelte";
   import ShareModal from "./ShareModal.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -1079,26 +1077,15 @@
               <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
                 <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
               </div>
-            {:else if prefs.cardCoverStyle === "dynamic"}
+            {:else if capabilities.artworkStyle === "smart"}
               <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
                 <PlaylistTemplateCover
                   kind={themeKind}
                   title={displayTitle}
                   seed={String(activePlaylist?.id ?? displayTitle)}
+                  covers={topAlbums}
                   variant="hero"
                 />
-              </div>
-            {:else if capabilities.artworkStyle === "smart" && topAlbums.length > 0}
-              <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
-              >
-                <CoverStack covers={topAlbums} sizeClass="w-[82%] h-[82%]" />
-              </div>
-            {:else if capabilities.artworkStyle === "smart"}
-              <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
-              >
-                <Sparkles class="w-16 h-16 text-[#F59E0B]" />
               </div>
             {:else if topAlbums.length > 0}
               <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">

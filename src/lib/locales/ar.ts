@@ -1101,11 +1101,6 @@ export const ar = {
     predefinedThemes: "السمات المحددة مسبقًا",
     customThemes: "السمات المخصصة",
     themesSubtitle: "خصّص المظهر المرئي وألوان Luminous.",
-    cardCoverStyleLabel: "أغلفة البطاقات",
-    cardCoverStyleDescription:
-      "اختر بين الأغلفة الديناميكية المُنشأة وأكوام أغلفة الألبومات لقوائم التشغيل.",
-    cardCoverDynamic: "غلاف ديناميكي",
-    cardCoverStack: "كومة الأغلفة",
     addonThemes: "سمات الداعمين الإضافية",
     addonBadge: "إضافة",
     addonCheckPurchases: "التحقق من المشتريات",

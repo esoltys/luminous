@@ -9,12 +9,11 @@
     ShareNetworkIcon as Share,
   } from "phosphor-svelte";
   import type { MixSummary, Playlist, Song } from "../types";
-  import { getMixSubtitle, getMixThemeKind, getMixTitle } from "../utils/mixes";
+  import { getMixSubtitle, getMixTitle } from "../utils/mixes";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
-  import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
@@ -25,7 +24,6 @@
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import Button from "./Button.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
-  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import EmptyState from "./EmptyState.svelte";
   import IconActionButton from "./IconActionButton.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
@@ -360,16 +358,7 @@
         </div>
       </div>
 
-      {#if prefs.cardCoverStyle === "dynamic" && summary}
-        <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
-          <PlaylistTemplateCover
-            kind={getMixThemeKind(summary.kind)}
-            title={mixTitle}
-            seed={summary.key}
-            variant="hero"
-          />
-        </div>
-      {:else if coverStack.length > 0}
+      {#if coverStack.length > 0}
         <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
           <CoverMosaic covers={coverStack} sizeClass="h-36" fit align="end" />
         </div>

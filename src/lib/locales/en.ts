@@ -926,11 +926,6 @@ export const en = {
     predefinedThemes: "Predefined themes",
     customThemes: "Custom themes",
     themesSubtitle: "Customize the visual appearance and colours of Luminous.",
-    cardCoverStyleLabel: "Card covers",
-    cardCoverStyleDescription:
-      "Choose between generated dynamic covers and album cover stacks for playlists.",
-    cardCoverDynamic: "Dynamic cover",
-    cardCoverStack: "Cover stack",
     addonThemes: "Add-on supporter themes",
     addonBadge: "Add-on",
     addonCheckPurchases: "Check purchases",

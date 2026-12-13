@@ -52,10 +52,6 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: ["#ffffff"],
     reason: "the speed slider's white thumb, ringed in the accent",
   },
-  "lib/components/PlaylistView.svelte": {
-    colours: ["#c2410c", "#f59e0b"],
-    reason: "the Smart playlist artwork's amber tint, the same in every theme",
-  },
   "lib/components/AutoPlaylistDetailView.svelte": {
     colours: ["#4ade80"],
     reason: "the genre artwork's green tint when the genre has no colour of its own",

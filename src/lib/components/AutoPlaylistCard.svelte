@@ -9,15 +9,10 @@
   import { songsToCoverStack } from "../utils/covers";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
-  import CoverStack from "./CoverStack.svelte";
   import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
-  import { prefs } from "../stores/prefs.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
-  import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
-  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
-  import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { playlistsStore } from "../stores/playlists.svelte";
   import {
     getAutoPlaylistSubtitle,
@@ -183,23 +178,14 @@
       loading="lazy"
       class="w-full h-full object-cover rounded-[inherit]"
     />
-  {:else if prefs.cardCoverStyle === "dynamic"}
+  {:else}
     <PlaylistTemplateCover
       {kind}
       title={displayLabel}
       seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
+      covers={topCovers}
       hoverEffect
     />
-  {:else if topCovers.length > 0}
-    {@const t = getPlaylistCardTheme(kind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
-      <CoverStack covers={topCovers} hoverEffect sizeClass="w-[82%] h-[82%]" />
-    </PlaylistCoverFrame>
-  {:else}
-    {@const t = getPlaylistCardTheme(kind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
-      <PlaylistKindIcon {kind} sizeClass="w-10 h-10" />
-    </PlaylistCoverFrame>
   {/if}
 {/snippet}
 
