@@ -1,8 +1,9 @@
 <!--
   @component
   Overview card for one service or source type on a Settings tab: a logo tile, the title, a short
-  blurb and a one-line status. Clicking it opens that service's `SettingsDetailModal`. The status
-  is passed in (see `SettingsCardStatus`), so the same object can feed the modal subtitle.
+  blurb, a one-line status, and an optional footer badge. Clicking it opens that service's
+  `SettingsDetailModal`. The status is passed in (see `SettingsCardStatus`), so the same object
+  can feed the modal subtitle.
   The `icon` snippet renders only the logo or glyph; the card draws the 40px tile around it.
   Lay cards out with the `settings-card-grid` utility.
 -->
