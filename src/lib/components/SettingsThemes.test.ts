@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, within } from "@testing-library/svelte";
 import SettingsThemes from "./SettingsThemes.svelte";
 import { themeStore, LUMINOUS_DARK_COLORS, type Theme } from "../stores/theme.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { addonsStore } from "../stores/addons.svelte";
 
@@ -142,5 +143,22 @@ describe("SettingsThemes.svelte", () => {
     expect(colorGrid?.className).toContain("grid-cols-1");
     expect(colorGrid?.className).toContain("@md:grid-cols-2");
     expect(colorGrid?.className).toContain("@2xl:grid-cols-3");
+  });
+
+  it("renders Card covers segmented control defaulting to Dynamic cover and updates prefs on click", async () => {
+    prefs.cardCoverStyle = "dynamic";
+    const setSpy = vi.spyOn(prefs, "setCardCoverStyle");
+
+    const { findByRole } = render(SettingsThemes);
+    const group = await findByRole("group", { name: "Card covers" });
+    const dynamicBtn = within(group).getByRole("button", { name: "Dynamic cover" });
+    const stackBtn = within(group).getByRole("button", { name: "Cover stack" });
+
+    expect(dynamicBtn).toHaveAttribute("aria-pressed", "true");
+    expect(stackBtn).toHaveAttribute("aria-pressed", "false");
+
+    await fireEvent.click(stackBtn);
+    expect(setSpy).toHaveBeenCalledWith("stack");
+    expect(prefs.cardCoverStyle).toBe("stack");
   });
 });

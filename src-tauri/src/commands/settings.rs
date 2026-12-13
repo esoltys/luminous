@@ -57,6 +57,9 @@ pub struct UiPreferences {
     pub genre_sort_field: String,
     pub genre_sort_asc: bool,
     pub week_start: String,
+    /// Card cover presentation across playlists and artists: `"dynamic"` (default)
+    /// renders reactive generated/editorial covers, `"stack"` renders CoverStack.
+    pub card_cover_style: String,
     /// Which fanart.tv artist image types "Retrieve Artist Image" and the
     /// artist view's automatic batch fetch (#1276). Unchecking one also hides
     /// an already-fetched image of that type; local files are always shown.
@@ -112,6 +115,7 @@ impl Default for UiPreferences {
             genre_sort_field: "name".into(),
             genre_sort_asc: true,
             week_start: "sunday".into(),
+            card_cover_style: "dynamic".into(),
             fanart_fetch_photo: true,
             fanart_fetch_logo: true,
             fanart_fetch_background: true,
@@ -135,13 +139,14 @@ impl Default for UiPreferences {
 impl UiPreferences {
     /// Field ↔ app_state key mapping, shared by load and store so the two
     /// can't drift.
-    fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 16] {
+    fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 17] {
         const RATING: &[&str] = &["heart", "stars", "both"];
         const SEEKBAR: &[&str] = &["waveform", "bands"];
         const VIEW: &[&str] = &["cards", "rows"];
         const GENRE_VIEW: &[&str] = &["genre", "tags"];
         const GENRE_SORT: &[&str] = &["name", "count"];
         const WEEK_START: &[&str] = &["sunday", "monday"];
+        const CARD_COVER_STYLE: &[&str] = &["dynamic", "stack"];
         const ANY: &[&str] = &[];
         [
             ("rating_style", &mut self.rating_style, RATING),
@@ -184,6 +189,11 @@ impl UiPreferences {
             ),
             ("genre_sort_field", &mut self.genre_sort_field, GENRE_SORT),
             ("week_start", &mut self.week_start, WEEK_START),
+            (
+                "card_cover_style",
+                &mut self.card_cover_style,
+                CARD_COVER_STYLE,
+            ),
         ]
     }
 
@@ -565,6 +575,23 @@ mod tests {
         let prefs = load_ui_preferences(&conn);
         assert_eq!(prefs.pinned_view_mode, "rows");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
+    }
+
+    #[test]
+    fn card_cover_style_defaults_to_dynamic_and_rejects_unknown_values() {
+        let prefs = load_ui_preferences(&app_state_conn());
+        assert_eq!(prefs.card_cover_style, "dynamic");
+
+        let conn = app_state_conn();
+        conn.execute_batch("INSERT INTO app_state VALUES ('card_cover_style', 'stack');")
+            .unwrap();
+        assert_eq!(load_ui_preferences(&conn).card_cover_style, "stack");
+
+        let conn_bad = app_state_conn();
+        conn_bad
+            .execute_batch("INSERT INTO app_state VALUES ('card_cover_style', 'bogus');")
+            .unwrap();
+        assert_eq!(load_ui_preferences(&conn_bad).card_cover_style, "dynamic");
     }
 
     #[test]

@@ -7,6 +7,7 @@ type SeekBarMode = "waveform" | "bands";
 export type CollectionViewMode = "cards" | "rows";
 export type GenreSortField = "name" | "count";
 export type WeekStart = "sunday" | "monday";
+export type CardCoverStyle = "dynamic" | "stack";
 /** The families of generated auto-playlists the user can switch off (#2131); the
  * backend's `auto_playlists_<family>` preferences, which it enforces in its sync. */
 export type AutoPlaylistFamily =
@@ -48,6 +49,7 @@ interface UiPreferences {
   genre_sort_field: GenreSortField;
   genre_sort_asc: boolean;
   week_start: WeekStart;
+  card_cover_style: CardCoverStyle;
 }
 
 class PrefsStore {
@@ -100,6 +102,7 @@ class PrefsStore {
   genreSortField = $state<GenreSortField>("name");
   genreSortAsc = $state<boolean>(true);
   weekStart = $state<WeekStart>("sunday");
+  cardCoverStyle = $state<CardCoverStyle>("dynamic");
   /** Off by default — closing the window quits unless explicitly opted in. */
   minimizeToTray = $state<boolean>(false);
   /** Off by default; mirrors the OS's actual registration, queried fresh on init. */
@@ -153,6 +156,7 @@ class PrefsStore {
     this.genreSortField = prefs.genre_sort_field;
     this.genreSortAsc = prefs.genre_sort_asc;
     this.weekStart = prefs.week_start;
+    this.cardCoverStyle = prefs.card_cover_style ?? "dynamic";
     try {
       this.onlineEnabled = await invoke<boolean>("is_context_enrichment_enabled");
       await this.events.listen<boolean>("online-mode-changed", (event) => {
@@ -228,12 +232,18 @@ class PrefsStore {
       genre_sort_field: this.genreSortField,
       genre_sort_asc: this.genreSortAsc,
       week_start: this.weekStart,
+      card_cover_style: this.cardCoverStyle,
     };
     return invoke("set_ui_preferences", { prefs });
   }
 
   setRatingStyle(style: RatingStyle) {
     this.ratingStyle = style;
+    this.save();
+  }
+
+  setCardCoverStyle(style: CardCoverStyle) {
+    this.cardCoverStyle = style;
     this.save();
   }
 

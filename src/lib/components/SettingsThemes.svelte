@@ -9,6 +9,7 @@
     type Theme,
   } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { prefs, type CardCoverStyle } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { onDestroy } from "svelte";
   import Button from "./Button.svelte";
@@ -25,6 +26,8 @@
     SlidersHorizontalIcon as SlidersHorizontal,
     FolderOpenIcon as FolderInput,
     ExportIcon as FileOutput,
+    SparkleIcon,
+    StackIcon,
   } from "phosphor-svelte";
 
   const COLOR_SCHEME_MODES = ["light", "dark", "system"] as const;
@@ -36,6 +39,21 @@
       label: i18n.t("settings.colorScheme" + mode.charAt(0).toUpperCase() + mode.slice(1)),
     })),
   );
+
+  let cardCoverStyleOptions = $derived<
+    { value: CardCoverStyle; icon: typeof SparkleIcon; label: string }[]
+  >([
+    {
+      value: "dynamic",
+      icon: SparkleIcon,
+      label: i18n.t("settings.cardCoverDynamic", {}, "Dynamic cover"),
+    },
+    {
+      value: "stack",
+      icon: StackIcon,
+      label: i18n.t("settings.cardCoverStack", {}, "Cover stack"),
+    },
+  ]);
 
   let editingThemeId = $state<string | null>(null);
 
@@ -197,6 +215,31 @@
           </p>
         </div>
       </div>
+    </div>
+
+    <div
+      class="flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 py-3 px-4 rounded-xl bg-brand-main/50 border border-brand-border/60"
+    >
+      <div class="space-y-0.5 min-w-0">
+        <span class="font-semibold text-sm text-brand-text-primary">
+          {i18n.t("settings.cardCoverStyleLabel", {}, "Card covers")}
+        </span>
+        <p class="text-xs text-brand-text-secondary leading-relaxed">
+          {i18n.t(
+            "settings.cardCoverStyleDescription",
+            {},
+            "Choose between generated dynamic covers and album cover stacks for playlists.",
+          )}
+        </p>
+      </div>
+      <SegmentedToggle
+        size="sm"
+        options={cardCoverStyleOptions}
+        value={prefs.cardCoverStyle}
+        onchange={(style) => prefs.setCardCoverStyle(style)}
+        ariaLabel={i18n.t("settings.cardCoverStyleLabel", {}, "Card covers")}
+        class="shrink-0"
+      />
     </div>
 
     <div>
