@@ -97,11 +97,11 @@ impl ApplyReport {
     }
 }
 
-/// Applies `changes` on `conn` inside [`SyncSuppressGuard`].
+/// Applies `changes` on `conn` without echoing them back to the local
+/// pending-op queue.
 ///
-/// Song-keyed changes for songs not yet present on this PC are persisted in
-/// `sync_unapplied_changes` and applied automatically when those songs are
-/// scanned later.
+/// Song-keyed changes for songs not yet in the library are deferred and applied
+/// automatically when those songs are scanned later.
 pub fn apply_changes_on_conn(conn: &Connection, changes: &[LocalChange]) -> Result<ApplyReport> {
     let _suppress = SyncSuppressGuard::enter();
     let mut report = ApplyReport::default();
@@ -214,10 +214,20 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
     Ok(report)
 }
 
-/// Applies `changes` in background `run_blocking` batches, yielding between
-/// batches so playback and UI queries remain responsive, and emits coalesced
-/// Tauri events when done.
+/// Applies `changes` in bounded background batches using
+/// [`DEFAULT_APPLY_BATCH_SIZE`] so playback and UI queries remain responsive,
+/// and emits coalesced Tauri events when done.
 pub async fn apply_changes_batched(
+    db: &Arc<Database>,
+    app: Option<&tauri::AppHandle>,
+    changes: Vec<LocalChange>,
+) -> Result<ApplyReport> {
+    apply_changes_batched_with_size(db, app, changes, DEFAULT_APPLY_BATCH_SIZE).await
+}
+
+/// Variant of [`apply_changes_batched`] with an explicit batch size (primarily
+/// for testing).
+pub async fn apply_changes_batched_with_size(
     db: &Arc<Database>,
     app: Option<&tauri::AppHandle>,
     changes: Vec<LocalChange>,
@@ -309,20 +319,21 @@ fn apply_one(
 ) -> Result<()> {
     match change {
         LocalChange::SetSongRating { sync_key, rating } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "song_rating", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
             let target = u8_to_rating(*rating);
-            for song_id in song_ids {
-                crate::stats::set_rating(conn, song_id, target)?;
-                report.push_song_id(song_id);
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "song_rating",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    crate::stats::set_rating(conn, song_id, target)?;
+                    rep.push_song_id(song_id);
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::SetAlbumRating { album_key, rating } => {
             let target = u8_to_rating(*rating);
@@ -334,125 +345,131 @@ fn apply_one(
             sync_key,
             total_plays,
         } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "total_play_count", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
-            for song_id in song_ids {
-                if crate::stats::apply_synced_play_count(conn, song_id, *total_plays)? {
-                    report.push_song_id(song_id);
-                }
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "total_play_count",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    if crate::stats::apply_synced_play_count(conn, song_id, *total_plays)? {
+                        rep.push_song_id(song_id);
+                    }
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::AddPlays { sync_key, delta } => {
             if *delta == 0 {
                 return Ok(());
             }
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "add_plays", change, false)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
             let delta_i64 = i64::try_from(*delta).unwrap_or(i64::MAX);
-            for song_id in song_ids {
-                conn.execute(
-                    "UPDATE songs SET playcount = playcount + ?1 WHERE id = ?2",
-                    params![delta_i64, song_id],
-                )?;
-                report.push_song_id(song_id);
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "add_plays",
+                change,
+                DeferPolicy::AppendAlways,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    conn.execute(
+                        "UPDATE songs SET playcount = playcount + ?1 WHERE id = ?2",
+                        params![delta_i64, song_id],
+                    )?;
+                    rep.push_song_id(song_id);
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::SetTotalSkipCount {
             sync_key,
             total_skips,
         } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "total_skip_count", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
-            for song_id in song_ids {
-                if crate::stats::apply_synced_skip_count(conn, song_id, *total_skips)? {
-                    report.push_song_id(song_id);
-                }
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "total_skip_count",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    if crate::stats::apply_synced_skip_count(conn, song_id, *total_skips)? {
+                        rep.push_song_id(song_id);
+                    }
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::AddSkips { sync_key, delta } => {
             if *delta == 0 {
                 return Ok(());
             }
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "add_skips", change, false)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
             let delta_i64 = i64::try_from(*delta).unwrap_or(i64::MAX);
-            for song_id in song_ids {
-                conn.execute(
-                    "UPDATE songs SET skipcount = skipcount + ?1 WHERE id = ?2",
-                    params![delta_i64, song_id],
-                )?;
-                report.push_song_id(song_id);
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "add_skips",
+                change,
+                DeferPolicy::AppendAlways,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    conn.execute(
+                        "UPDATE songs SET skipcount = skipcount + ?1 WHERE id = ?2",
+                        params![delta_i64, song_id],
+                    )?;
+                    rep.push_song_id(song_id);
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::SetLastPlayed {
             sync_key,
             played_at_ms,
         } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "last_played", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
-            for song_id in song_ids {
-                if crate::stats::apply_synced_last_played(conn, song_id, *played_at_ms)? {
-                    report.push_song_id(song_id);
-                }
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "last_played",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    if crate::stats::apply_synced_last_played(conn, song_id, *played_at_ms)? {
+                        rep.push_song_id(song_id);
+                    }
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::AddPlayHistory {
             sync_key,
             played_at_ms,
             duration_played_ms,
         } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "play_history", change, false)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
-            for song_id in song_ids {
-                crate::stats::apply_synced_play_history(
-                    conn,
-                    song_id,
-                    *played_at_ms,
-                    *duration_played_ms,
-                )?;
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "play_history",
+                change,
+                DeferPolicy::AppendUnique,
+                report,
+                defer_if_missing,
+                |song_id, _| {
+                    crate::stats::apply_synced_play_history(
+                        conn,
+                        song_id,
+                        *played_at_ms,
+                        *duration_played_ms,
+                    )?;
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::PutPlaylist {
             playlist_id,
@@ -553,38 +570,45 @@ fn apply_one(
             sync_key,
             offset_ms,
         } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "lyric_offset", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
             let offset = i32::try_from(*offset_ms).unwrap_or(0);
-            for song_id in song_ids {
-                conn.execute(
-                    "INSERT INTO song_lyrics_offsets (song_id, offset_ms) VALUES (?1, ?2)
-                     ON CONFLICT(song_id) DO UPDATE SET offset_ms = excluded.offset_ms",
-                    params![song_id, offset],
-                )?;
-            }
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "lyric_offset",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, _| {
+                    conn.execute(
+                        "INSERT INTO song_lyrics_offsets (song_id, offset_ms) VALUES (?1, ?2)
+                         ON CONFLICT(song_id) DO UPDATE SET offset_ms = excluded.offset_ms",
+                        params![song_id, offset],
+                    )?;
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::SetStatsExclusion { sync_key, excluded } => {
-            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
-            if song_ids.is_empty() {
-                if defer_if_missing {
-                    queue_unapplied_change(conn, sync_key, "stats_exclusion", change, true)?;
-                    report.queued_for_missing_song += 1;
-                }
-                return Ok(());
-            }
-            for song_id in song_ids {
-                crate::stats::set_stats_excluded(conn, "song", &song_id.to_string(), *excluded)?;
-            }
-            report.emit_stats_exclusions_changed = true;
-            report.applied += 1;
+            apply_to_songs_or_defer(
+                conn,
+                sync_key,
+                "stats_exclusion",
+                change,
+                DeferPolicy::ReplaceLatest,
+                report,
+                defer_if_missing,
+                |song_id, rep| {
+                    crate::stats::set_stats_excluded(
+                        conn,
+                        "song",
+                        &song_id.to_string(),
+                        *excluded,
+                    )?;
+                    rep.emit_stats_exclusions_changed = true;
+                    Ok(())
+                },
+            )?;
         }
         LocalChange::SetDismissal {
             dismissal_key,
@@ -614,6 +638,39 @@ fn apply_one(
     Ok(())
 }
 
+#[derive(Copy, Clone)]
+enum DeferPolicy {
+    ReplaceLatest,
+    AppendUnique,
+    AppendAlways,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn apply_to_songs_or_defer(
+    conn: &Connection,
+    sync_key: &str,
+    change_kind: &str,
+    change: &LocalChange,
+    policy: DeferPolicy,
+    report: &mut ApplyReport,
+    defer_if_missing: bool,
+    mut apply_song: impl FnMut(i64, &mut ApplyReport) -> Result<()>,
+) -> Result<()> {
+    let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+    if song_ids.is_empty() {
+        if defer_if_missing {
+            queue_unapplied_change(conn, sync_key, change_kind, change, policy)?;
+            report.queued_for_missing_song += 1;
+        }
+        return Ok(());
+    }
+    for song_id in song_ids {
+        apply_song(song_id, report)?;
+    }
+    report.applied += 1;
+    Ok(())
+}
+
 /// Resolves all non-colliding library `songs.id`s matching `sync_key`.
 fn resolve_song_ids_for_sync_key(conn: &Connection, sync_key: &str) -> Result<Vec<i64>> {
     let sql = format!(
@@ -636,27 +693,31 @@ fn queue_unapplied_change(
     sync_key: &str,
     change_kind: &str,
     change: &LocalChange,
-    replace_existing: bool,
+    policy: DeferPolicy,
 ) -> Result<()> {
     let payload_json = serde_json::to_string(change)?;
     let now = crate::clock::unix_now();
-    if replace_existing {
-        conn.execute(
-            "DELETE FROM sync_unapplied_changes WHERE sync_key = ?1 AND change_kind = ?2",
-            params![sync_key, change_kind],
-        )?;
-    } else {
-        let exists: bool = conn.query_row(
-            "SELECT EXISTS(
-                 SELECT 1 FROM sync_unapplied_changes
-                 WHERE sync_key = ?1 AND change_kind = ?2 AND payload_json = ?3
-             )",
-            params![sync_key, change_kind, payload_json],
-            |r| r.get(0),
-        )?;
-        if exists {
-            return Ok(());
+    match policy {
+        DeferPolicy::ReplaceLatest => {
+            conn.execute(
+                "DELETE FROM sync_unapplied_changes WHERE sync_key = ?1 AND change_kind = ?2",
+                params![sync_key, change_kind],
+            )?;
         }
+        DeferPolicy::AppendUnique => {
+            let exists: bool = conn.query_row(
+                "SELECT EXISTS(
+                     SELECT 1 FROM sync_unapplied_changes
+                     WHERE sync_key = ?1 AND change_kind = ?2 AND payload_json = ?3
+                 )",
+                params![sync_key, change_kind, payload_json],
+                |r| r.get(0),
+            )?;
+            if exists {
+                return Ok(());
+            }
+        }
+        DeferPolicy::AppendAlways => {}
     }
     conn.execute(
         "INSERT INTO sync_unapplied_changes (sync_key, change_kind, payload_json, updated_at)
@@ -1406,7 +1467,9 @@ mod tests {
             }
         }
 
-        let report = apply_changes_batched(&db, None, changes, 50).await.unwrap();
+        let report = apply_changes_batched_with_size(&db, None, changes, 50)
+            .await
+            .unwrap();
         assert_eq!(report.applied, 250);
         // Coalesced to the 50 unique songs rather than 250 duplicate entries.
         assert_eq!(report.changed_song_ids.len(), 50);
