@@ -5,7 +5,10 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { WarningCircleIcon as WarningCircle } from "phosphor-svelte";
+  import {
+    CircleNotchIcon as LoaderCircle,
+    WarningCircleIcon as WarningCircle,
+  } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { onedriveStore, type BackupSnapshotInfo } from "../../stores/onedrive.svelte";
   import { formatFileSize } from "../../utils/formatters";
@@ -43,7 +46,7 @@
   title={i18n.t("onedrive.restoreModalTitle")}
   subtitle={i18n.t("onedrive.restoreModalSubtitle")}
 >
-  <div class="flex flex-col gap-4">
+  <div class="p-6 flex flex-col gap-4 overflow-y-auto min-h-0 flex-1">
     {#if onedriveStore.backupError}
       <p
         class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
@@ -55,9 +58,10 @@
     {/if}
 
     {#if onedriveStore.loadingSnapshots}
-      <p class="text-xs text-brand-text-secondary py-4">
-        {i18n.t("onedrive.loadingBackups")}
-      </p>
+      <div class="flex items-center gap-2 text-xs text-brand-text-secondary py-2">
+        <LoaderCircle class="w-4 h-4 shrink-0 animate-spin text-brand-accent-text" />
+        <span>{i18n.t("onedrive.loadingBackups")}</span>
+      </div>
     {:else if onedriveStore.snapshots.length === 0}
       <p class="text-xs text-brand-text-secondary py-4">
         {i18n.t("onedrive.noBackupsFound")}
