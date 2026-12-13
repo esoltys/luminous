@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 110;
+pub const CURRENT_SCHEMA_VERSION: i32 = 111;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -98,6 +98,10 @@ impl Migration {
 /// on disk, in this array's order, then records it in `schema_version` —
 /// exactly as if each were still its own `if version < N` block. Add new
 /// migrations at the end and bump `CURRENT_SCHEMA_VERSION` to match.
+///
+/// If a migration drops or renames a table or column an external reader could
+/// use, or changes what a column means, also add its version to
+/// `READER_BREAKING`. Additive migrations stay out of that list.
 const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -1204,7 +1208,40 @@ const MIGRATIONS: &[Migration] = &[
         description: "custom_covers: user-supplied artist, playlist and radio station cover art (#2748)",
         apply: |conn| Ok(conn.execute_batch(CUSTOM_COVERS_SCHEMA)?),
     },
+    Migration {
+        version: 111,
+        description: "app_state.min_reader_version: schema floor for external readers (#2854)",
+        apply: |conn| raise_min_reader_version(conn, MIN_READER_BASELINE),
+    },
 ];
+
+/// Migrations that break external readers of `luminous.db` (tools such as
+/// luminous-mcp that open it directly): they drop or rename a table or column,
+/// or change what one means. Applying one raises `app_state.min_reader_version`
+/// to its version, so a reader written against schema N warns exactly when that
+/// value exceeds N. Additive migrations never belong here. Documented for
+/// third-party readers in docs/ARCHITECTURE.md ("External readers").
+const READER_BREAKING: &[i32] = &[];
+
+/// `min_reader_version` for a database that has none: the schema version
+/// luminous-mcp targets. Migrations 86–110 were audited and none removed or
+/// reinterpreted anything readers use (90 retired the unused `radio_channels`
+/// scaffolding), so 85 is the floor.
+const MIN_READER_BASELINE: i32 = 85;
+
+/// Raises `app_state.min_reader_version` to `version` unless it is already
+/// higher; the value only ever increases. Migration 111 uses it to seed the
+/// baseline, which also keeps a higher value a `READER_BREAKING` migration
+/// already set earlier in the same run.
+fn raise_min_reader_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
+    conn.execute(
+        "INSERT INTO app_state (key, value) VALUES ('min_reader_version', ?1)
+         ON CONFLICT(key) DO UPDATE SET value =
+             MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER))",
+        params![version],
+    )?;
+    Ok(())
+}
 
 /// Migration 99: previously materialized Radio Browser and custom stream
 /// stations stored raw comma-delimited `tags` in `songs.genre`, whereas
@@ -2103,6 +2140,9 @@ impl Database {
                         "INSERT OR REPLACE INTO schema_version (version) VALUES (?1)",
                         params![migration.version],
                     )?;
+                    if READER_BREAKING.contains(&migration.version) {
+                        raise_min_reader_version(&conn, migration.version)?;
+                    }
                     applied_versions.insert(migration.version);
                 }
             }
@@ -5012,6 +5052,83 @@ mod tests {
         assert!(!row.2 && !row.3, "attempted flags default to not attempted");
 
         let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    fn min_reader_version(conn: &rusqlite::Connection) -> i32 {
+        conn.query_row(
+            "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_reader_version'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn min_reader_version_is_seeded_at_the_baseline_and_never_exceeds_the_schema() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+
+        let floor = min_reader_version(&conn);
+        assert_eq!(
+            floor,
+            READER_BREAKING
+                .iter()
+                .copied()
+                .fold(MIN_READER_BASELINE, i32::max)
+        );
+        assert!(floor <= CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn min_reader_version_survives_an_upgrade_from_before_it_existed() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().to_path_buf();
+        {
+            let db = Database::new(path.clone()).unwrap();
+            let conn = db.pool.get().unwrap();
+            conn.execute_batch(
+                "DELETE FROM app_state WHERE key = 'min_reader_version';
+                 DELETE FROM schema_version WHERE version >= 111;",
+            )
+            .unwrap();
+        }
+        let db = Database::new(path).unwrap();
+        assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
+        let conn = db.pool.get().unwrap();
+        assert_eq!(min_reader_version(&conn), MIN_READER_BASELINE);
+    }
+
+    #[test]
+    fn raising_min_reader_version_only_ever_increases_it() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+
+        raise_min_reader_version(&conn, 120).unwrap();
+        assert_eq!(min_reader_version(&conn), 120);
+        raise_min_reader_version(&conn, 100).unwrap();
+        assert_eq!(
+            min_reader_version(&conn),
+            120,
+            "a lower version must not lower it"
+        );
+        raise_min_reader_version(&conn, MIN_READER_BASELINE).unwrap();
+        assert_eq!(
+            min_reader_version(&conn),
+            120,
+            "re-seeding keeps a higher value"
+        );
+    }
+
+    #[test]
+    fn reader_breaking_lists_only_real_migrations() {
+        for v in READER_BREAKING {
+            assert!(
+                MIGRATIONS.iter().any(|m| m.version == *v),
+                "READER_BREAKING names migration {v}, which does not exist"
+            );
+        }
     }
 
     #[test]

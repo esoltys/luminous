@@ -15,6 +15,16 @@ Moved out of `AGENTS.md`. Each crate in `crates/` is an engine with no Tauri or 
 
 External tools (the Luminous MCP server) read and write columns of the app's SQLite database directly, so a column they rely on is documented here and changes only through a numbered migration in `db.rs`.
 
+## External readers: `min_reader_version`
+
+`schema_version` (a table with one row per applied migration; the schema version is `MAX(version)`) says how new the database is, not whether a migration broke anything a reader uses. `app_state` holds a second integer, `min_reader_version` (migration 111, #2854), for that. It is the newest migration that dropped or renamed a table or column, or changed what one means; additive migrations leave it alone. Rule for a reader written against schema N:
+
+```sql
+SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_reader_version';
+```
+
+If that is greater than N, warn that the database has changed in a way the reader may not handle; otherwise carry on, however much newer `schema_version` is. It starts at 85 and only ever increases; a missing row means a database older than migration 111. For app authors: a breaking migration is flagged by adding its version to `READER_BREAKING` in `db.rs`, and the migration runner raises the value when it applies it.
+
 ## `artist_profiles`
 
 - `artist_key` — the artist name, `COLLATE NOCASE` (migration 83, #2097): one row per artist whatever the casing.
