@@ -47,7 +47,7 @@
     onclick={() => onchange(!checked)}
     class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed {checked
       ? 'bg-brand-accent'
-      : 'bg-brand-border'}"
+      : 'bg-brand-text-secondary/40'}"
   >
     <span
       class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform {checked
