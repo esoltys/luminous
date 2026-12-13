@@ -685,6 +685,7 @@ impl GraphClient {
         existing_upload_url: Option<&str>,
         chunk_size: usize,
         mut on_session: impl FnMut(&str),
+        mut on_progress: impl FnMut(u64, u64),
     ) -> Result<DriveItem, GraphError> {
         if data.is_empty() {
             return Err(GraphError::Http {
@@ -712,6 +713,7 @@ impl GraphClient {
             }
         };
 
+        on_progress(offset as u64, total_len);
         while offset < data.len() {
             let end = (offset + chunk_size).min(data.len());
             let chunk = &data[offset..end];
@@ -719,9 +721,11 @@ impl GraphClient {
                 .upload_chunk(&upload_url, chunk, offset as u64, total_len)
                 .await?
             {
+                on_progress(total_len, total_len);
                 return Ok(item);
             }
             offset = end;
+            on_progress(offset as u64, total_len);
         }
 
         Err(GraphError::Http {
@@ -991,9 +995,16 @@ mod tests {
             GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok2")), server.uri());
         let mut recorded_session = String::new();
         let item = client
-            .upload_resumable("backups/test.lbak", b"12345678", None, 4, |url| {
-                recorded_session = url.to_string();
-            })
+            .upload_resumable(
+                "backups/test.lbak",
+                b"12345678",
+                None,
+                4,
+                |url| {
+                    recorded_session = url.to_string();
+                },
+                |_, _| {},
+            )
             .await
             .expect("upload succeeds");
         assert_eq!(recorded_session, upload_url);
@@ -1028,6 +1039,7 @@ mod tests {
                 Some(&resume_url),
                 4,
                 |_| panic!("should reuse active session"),
+                |_, _| {},
             )
             .await
             .expect("resume succeeds");

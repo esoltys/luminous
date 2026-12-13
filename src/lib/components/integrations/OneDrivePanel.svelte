@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { CheckIcon as Check, WarningCircleIcon as WarningCircle } from "phosphor-svelte";
+  import {
+    CheckIcon as Check,
+    CircleNotchIcon as LoaderCircle,
+    WarningCircleIcon as WarningCircle,
+  } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { formatFileSize } from "../../utils/formatters";
@@ -41,6 +45,25 @@
         ? formatFileSize(onedriveStore.lastBackupSizeBytes)
         : "";
     return size ? i18n.t("onedrive.backupLastSummary", { when, size }) : when;
+  });
+
+  const progressPercent = $derived.by(() => {
+    const p = onedriveStore.backupProgress;
+    if (!p || p.phase !== "uploading" || p.totalBytes <= 0) return null;
+    return Math.min(100, Math.round((p.uploadedBytes / p.totalBytes) * 100));
+  });
+
+  const progressLabel = $derived.by(() => {
+    const p = onedriveStore.backupProgress;
+    if (!p || p.phase === "snapshot") {
+      return i18n.t("onedrive.backupProgressSnapshot");
+    }
+    if (progressPercent !== null) {
+      return i18n.t("onedrive.backupProgressUploadingPct", {
+        percent: String(progressPercent),
+      });
+    }
+    return i18n.t("onedrive.backupProgressUploading");
   });
 
   async function applySuggestions() {
@@ -142,6 +165,25 @@
           </Button>
         </div>
       </div>
+
+      {#if onedriveStore.backupBusy}
+        <div class="flex flex-col gap-1.5 pt-1" role="status" aria-live="polite">
+          <div class="flex items-center gap-2 text-xs text-brand-text-secondary">
+            <LoaderCircle class="w-3.5 h-3.5 shrink-0 animate-spin text-brand-accent-text" />
+            <span>{progressLabel}</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-brand-surface-3">
+            {#if progressPercent !== null}
+              <div
+                class="h-full rounded-full bg-brand-accent transition-[width] duration-200"
+                style="width: {progressPercent}%"
+              ></div>
+            {:else}
+              <div class="h-full w-1/3 animate-pulse rounded-full bg-brand-accent"></div>
+            {/if}
+          </div>
+        </div>
+      {/if}
 
       {#if onedriveStore.restoreReady}
         <div

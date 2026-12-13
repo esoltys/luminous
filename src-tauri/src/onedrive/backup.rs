@@ -62,6 +62,14 @@ pub struct BackupHeader {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct BackupProgress {
+    pub phase: String,
+    pub uploaded_bytes: u64,
+    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct OneDriveBackupStatus {
     pub enabled: bool,
     pub busy: bool,
@@ -493,6 +501,14 @@ impl BackupCoordinator {
         }
         onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
         emit_backup_status(app, db, true);
+        let _ = app.emit(
+            "onedrive-backup-progress",
+            Some(BackupProgress {
+                phase: "snapshot".to_string(),
+                uploaded_bytes: 0,
+                total_bytes: 0,
+            }),
+        );
 
         let result = run_backup_with_graph(
             onedrive.graph(),
@@ -501,9 +517,13 @@ impl BackupCoordinator {
             env!("CARGO_PKG_VERSION"),
             DEFAULT_UPLOAD_CHUNK_SIZE,
             DEFAULT_RETENTION_COUNT,
+            |progress| {
+                let _ = app.emit("onedrive-backup-progress", Some(progress));
+            },
         )
         .await;
 
+        let _ = app.emit("onedrive-backup-progress", Option::<BackupProgress>::None);
         if let Ok(conn) = db.pool.get() {
             match &result {
                 Ok(_) => write_app_state(&conn, KEY_LAST_ERROR, None),
@@ -605,7 +625,13 @@ pub async fn run_backup_with_graph(
     app_version: &str,
     chunk_size: usize,
     retention_count: usize,
+    mut on_progress: impl FnMut(BackupProgress),
 ) -> Result<DriveItem, String> {
+    on_progress(BackupProgress {
+        phase: "snapshot".to_string(),
+        uploaded_bytes: 0,
+        total_bytes: 0,
+    });
     let pending_file_path = app_data_dir.join(PENDING_BACKUP_FILE);
     let pending_session = db
         .pool
@@ -646,6 +672,13 @@ pub async fn run_backup_with_graph(
                         write_app_state(&conn, KEY_PENDING_SESSION, Some(&json));
                     }
                 }
+            },
+            |uploaded_bytes, total_bytes| {
+                on_progress(BackupProgress {
+                    phase: "uploading".to_string(),
+                    uploaded_bytes,
+                    total_bytes,
+                });
             },
         )
         .await
@@ -991,7 +1024,8 @@ mod tests {
             .await;
 
         let graph = GraphClient::with_base_url(Arc::new(StaticTokenSource), server.uri());
-        let first = run_backup_with_graph(&graph, &db, dir.path(), "2027.1.0", 512, 7).await;
+        let first =
+            run_backup_with_graph(&graph, &db, dir.path(), "2027.1.0", 512, 7, |_| {}).await;
         assert!(first.is_err(), "first attempt should fail on chunk 2");
         assert!(dir.path().join(PENDING_BACKUP_FILE).exists());
 
@@ -1012,9 +1046,10 @@ mod tests {
             .mount(&server)
             .await;
 
-        let resumed = run_backup_with_graph(&graph, &db, dir.path(), "2027.1.0", 1024 * 1024, 7)
-            .await
-            .expect("resumed upload succeeds");
+        let resumed =
+            run_backup_with_graph(&graph, &db, dir.path(), "2027.1.0", 1024 * 1024, 7, |_| {})
+                .await
+                .expect("resumed upload succeeds");
         assert_eq!(resumed.id, "remote-1");
         assert!(!dir.path().join(PENDING_BACKUP_FILE).exists());
     }
