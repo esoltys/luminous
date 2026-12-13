@@ -4,12 +4,18 @@
   track count, and optional last-updated date for materialized playlists.
 -->
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import type { PlaylistItem, Song } from "../types";
+  import CoverStack from "./CoverStack.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import PlaylistRowShell from "./PlaylistRowShell.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import { playlistsStore } from "../stores/playlists.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
+  import { songsToCoverStack } from "../utils/covers";
   import {
     getAutoPlaylistSubtitle,
     hasBackingRow,
@@ -61,6 +67,39 @@
     if (!hasBackingRow(kind) || updated === undefined) return null;
     return formatRelativeDate(updated);
   });
+
+  let customCoverUrl = $derived(
+    kind === "daypart" && playlistId !== undefined
+      ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayLabel).target)
+      : null,
+  );
+
+  let daypartSongs = $state<Song[]>([]);
+
+  $effect(() => {
+    if (kind !== "daypart" || playlistId === undefined || customCoverUrl) {
+      daypartSongs = [];
+      return;
+    }
+    const pid = playlistId;
+    let cancelled = false;
+    invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: pid })
+      .then((items) => {
+        if (!cancelled && playlistId === pid) {
+          daypartSongs = (items ?? [])
+            .filter((item) => !!item.song)
+            .map((item) => item.song as Song);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load Moment Mix tracks for row cover:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  let covers = $derived(kind === "daypart" ? songsToCoverStack(daypartSongs) : []);
 </script>
 
 <PlaylistRowShell
@@ -73,6 +112,12 @@
   tintClass={getPlaylistCardTheme(kind).tintClass}
 >
   {#snippet cover()}
-    <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
+    {#if customCoverUrl}
+      <img src={customCoverUrl} alt="" loading="lazy" class="w-full h-full object-cover" />
+    {:else if covers.length > 0}
+      <CoverStack {covers} sizeClass="w-full h-full" />
+    {:else}
+      <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
+    {/if}
   {/snippet}
 </PlaylistRowShell>
