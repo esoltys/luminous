@@ -1501,6 +1501,7 @@ const TITLE_CASE_PLAYLIST_KEYS = new Set([
   "playlists.autoMissingMetadata",
   "playlists.autoMissingMusicBrainz",
   "playlists.populationModeDeepCuts",
+  "playlists.daypartAutoPlaylist",
   "playlists.daypartMorning",
   "playlists.daypartAfternoon",
   "playlists.daypartEvening",

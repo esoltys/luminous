@@ -1353,7 +1353,7 @@ export const en = {
     missingMetadataAutoPlaylist: "Missing metadata",
     missingMusicBrainzAutoPlaylist: "Auto-playlist",
     missingMusicBrainzTitle: "Missing MusicBrainz ID",
-    daypartAutoPlaylist: "Moment mix",
+    daypartAutoPlaylist: "Moment Mix",
     daypartMorning: "Morning Mix",
     daypartAfternoon: "Afternoon Mix",
     daypartEvening: "Evening Mix",
