@@ -73,6 +73,42 @@ describe("orderPlaylists", () => {
     expect(names(out)).toEqual(["Big", "Small", "Old", "New"]);
   });
 
+  it("groups each auto-playlist family into its own block with country after genre", () => {
+    const out = orderPlaylists([
+      auto("Down-Tempo BPM", "bpmrange:down"),
+      auto("French", "language:fr"),
+      auto("Canada", "artistcountry:CA"),
+      auto("Rock", "tag:Rock"),
+      auto("Ambient", "artisttag:Ambient"),
+      auto("1990s", "decade:1990s"),
+      auto("Jazz", "tag:Jazz"),
+      auto("United States", "artistcountry:US"),
+      auto("Missing Metadata", "missingmeta"),
+    ]);
+    expect(names(out)).toEqual([
+      "Missing Metadata",
+      "1990s",
+      "Jazz",
+      "Rock",
+      "Canada",
+      "United States",
+      "Ambient",
+      "French",
+      "Down-Tempo BPM",
+    ]);
+  });
+
+  it("sorts within each family block without interleaving families", () => {
+    savePlaylistSortPref("auto", { field: "track_count", asc: false });
+    const out = orderPlaylists([
+      auto("Canada", "artistcountry:CA", { track_count: 5 }),
+      auto("Japan", "artistcountry:JP", { track_count: 50 }),
+      auto("Jazz", "tag:Jazz", { track_count: 10 }),
+      auto("Rock", "tag:Rock", { track_count: 30 }),
+    ]);
+    expect(names(out)).toEqual(["Rock", "Jazz", "Japan", "Canada"]);
+  });
+
   it("defaults to name ascending when nothing is saved", () => {
     expect(loadPlaylistSortPref("custom")).toEqual({ field: "name", asc: true });
   });

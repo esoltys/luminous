@@ -84,37 +84,104 @@ function pinnedRank(p: Playlist): number {
   return PINNED_AUTO_SPECS.findIndex((s) => p.dynamic_spec?.startsWith(s));
 }
 
+export type AutoPlaylistFamily =
+  "pinned" | "decade" | "genre" | "country" | "artist_tag" | "language" | "bpm";
+
+// Family blocks in display order: pinned singletons first, each per-value family grouped
+// into its own contiguous block (Country right after Genre), and BPM buckets last in
+// fixed intensity order.
+const AUTO_FAMILY_ORDER: readonly AutoPlaylistFamily[] = [
+  "pinned",
+  "decade",
+  "genre",
+  "country",
+  "artist_tag",
+  "language",
+  "bpm",
+];
+
+const SPEC_FAMILY_PREFIXES: readonly [string, AutoPlaylistFamily][] = [
+  ["decade:", "decade"],
+  ["tag:", "genre"],
+  ["artistcountry:", "country"],
+  ["artisttag:", "artist_tag"],
+  ["language:", "language"],
+  ["bpmrange:", "bpm"],
+];
+
+function autoFamilyOfPlaylist(p: Playlist): AutoPlaylistFamily {
+  if (pinnedRank(p) >= 0) return "pinned";
+  const spec = p.dynamic_spec;
+  if (spec) {
+    for (const [prefix, family] of SPEC_FAMILY_PREFIXES) {
+      if (spec.startsWith(prefix)) return family;
+    }
+  }
+  return "language";
+}
+
+/**
+ * Groups auto-playlist items into per-family blocks (`AUTO_FAMILY_ORDER`) and sorts
+ * each per-value family block independently by `pref`. `pinned` and `bpm` preserve
+ * caller order (or `fixedRank` when provided) instead of using `pref`.
+ */
+export function orderAutoPlaylists<T>(
+  items: readonly T[],
+  pref: PlaylistSortPref,
+  get: (item: T) => {
+    family: AutoPlaylistFamily;
+    label: string;
+    trackCount: number;
+    updated: number;
+    fixedRank?: number;
+  },
+): T[] {
+  const buckets = new Map<AutoPlaylistFamily, T[]>(AUTO_FAMILY_ORDER.map((f) => [f, []]));
+  for (const item of items) {
+    buckets.get(get(item).family)!.push(item);
+  }
+  const out: T[] = [];
+  for (const family of AUTO_FAMILY_ORDER) {
+    const group = buckets.get(family)!;
+    if (group.length === 0) continue;
+    if (family === "pinned" || family === "bpm") {
+      out.push(...[...group].sort((a, b) => (get(a).fixedRank ?? 0) - (get(b).fixedRank ?? 0)));
+    } else {
+      out.push(...sortByPlaylistField(group, pref, get));
+    }
+  }
+  return out;
+}
+
 // The Playlists view sorts the Custom tab by the raw `name` and the Auto tab by the display name
 // (which carries population-mode suffixes and locale-specific labels); mirror that exactly.
 const byName = (p: Playlist) => ({ label: p.name, trackCount: p.track_count, updated: p.updated });
-const byDisplayName = (p: Playlist) => ({
-  label: getPlaylistDisplayName(p),
-  trackCount: p.track_count,
-  updated: p.updated,
-});
 
 /**
  * Orders playlists as the Playlists view does, for surfaces that mix both kinds in one list:
  * the user's own playlists first (Custom tab order), then system auto-playlists (Auto tab order:
- * pinned singletons, then the sorted per-value ones, BPM buckets last in intensity order).
+ * pinned singletons, each per-value family in its own sorted block, BPM buckets last).
  */
 export function orderPlaylists(playlists: readonly Playlist[]): Playlist[] {
   const custom = playlists.filter((p) => !isSystemAutoPlaylist(p));
   const auto = playlists.filter(isSystemAutoPlaylist);
-  const isBpm = (p: Playlist) => p.dynamic_spec?.startsWith("bpmrange:") === true;
-
-  const pinned = auto
-    .filter((p) => pinnedRank(p) >= 0)
-    .sort((a, b) => pinnedRank(a) - pinnedRank(b));
-  const rest = auto.filter((p) => pinnedRank(p) < 0 && !isBpm(p));
-  const bpm = auto
-    .filter(isBpm)
-    .sort((a, b) => BPM_BUCKET_ORDER.indexOf(a.name) - BPM_BUCKET_ORDER.indexOf(b.name));
 
   return [
     ...sortByPlaylistField(custom, loadPlaylistSortPref("custom"), byName),
-    ...pinned,
-    ...sortByPlaylistField(rest, loadPlaylistSortPref("auto"), byDisplayName),
-    ...bpm,
+    ...orderAutoPlaylists(auto, loadPlaylistSortPref("auto"), (p) => {
+      const family = autoFamilyOfPlaylist(p);
+      return {
+        family,
+        label: getPlaylistDisplayName(p),
+        trackCount: p.track_count,
+        updated: p.updated,
+        fixedRank:
+          family === "pinned"
+            ? pinnedRank(p)
+            : family === "bpm"
+              ? BPM_BUCKET_ORDER.indexOf(p.name)
+              : undefined,
+      };
+    }),
   ];
 }
