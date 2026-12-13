@@ -431,6 +431,38 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     await fireEvent.click(toggle);
     expect(spy).toHaveBeenCalledWith(true);
   });
+
+  it("toggles background sync_key hashing", async () => {
+    const { prefs } = await import("../stores/prefs.svelte");
+    const spy = vi.spyOn(prefs, "setBackgroundSyncKeyHashing");
+
+    const { findByLabelText } = await renderScanningSettings();
+    const toggle = await findByLabelText("Compute sync keys in the background");
+
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await fireEvent.click(toggle);
+    expect(spy).toHaveBeenCalledWith(true);
+  });
+
+  it("shows sync_key hashing progress banner only when enabled and songs remain", async () => {
+    const { prefs } = await import("../stores/prefs.svelte");
+    const { syncKeyHashStore } = await import("../stores/syncKeyHash.svelte");
+    prefs.backgroundSyncKeyHashing = true;
+    syncKeyHashStore.remaining = 3;
+
+    const { findByText, queryByText } = render(SettingsSources);
+    expect(
+      await findByText(/Hashing audio streams for 3 songs in the background to compute sync keys/),
+    ).toBeInTheDocument();
+
+    prefs.backgroundSyncKeyHashing = false;
+    await waitFor(() => {
+      expect(
+        queryByText(/Hashing audio streams for 3 songs in the background to compute sync keys/),
+      ).not.toBeInTheDocument();
+    });
+    syncKeyHashStore.remaining = 0;
+  });
 });
 
 describe("SettingsSources.svelte - folder suggestions toggle", () => {

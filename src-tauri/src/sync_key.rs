@@ -327,8 +327,39 @@ pub fn find_sync_key_collisions(conn: &Connection) -> rusqlite::Result<Vec<SyncK
     Ok(out)
 }
 
+/// Payload emitted on `"sync-key-hash-progress"` after each background hash (#2880).
+#[derive(Clone, serde::Serialize)]
+pub struct SyncKeyHashProgress {
+    pub remaining: u64,
+}
+
+fn pending_audio_hash_where(skip_clause: Option<&str>) -> String {
+    let skip = skip_clause.unwrap_or("1");
+    format!(
+        "{local_where} AND s.path IS NOT NULL
+         AND ({stale} OR s.sync_key IS NULL)
+         AND {skip}",
+        local_where = local_song_where("s"),
+        stale = crate::db::sql_stamp_stale("h"),
+    )
+}
+
+/// Number of local library songs still needing a background `aud:<sha256>` hash.
+pub fn remaining(conn: &Connection) -> rusqlite::Result<u64> {
+    conn.query_row(
+        &format!(
+            "SELECT COUNT(*) FROM songs s
+             LEFT JOIN song_audio_hashes h ON s.id = h.song_id
+             WHERE {where_clause}",
+            where_clause = pending_audio_hash_where(None),
+        ),
+        [],
+        |row| row.get::<_, i64>(0).map(|n| n.max(0) as u64),
+    )
+}
+
 /// Background reader that backfills `aud:<sha256>` sync keys after scans
-/// settle (#2798).
+/// settle (#2798). Gated by `background_sync_key_hashing` (#2880).
 pub struct AudioHashReader {
     db: Arc<Database>,
     app: Option<tauri::AppHandle>,
@@ -354,17 +385,16 @@ impl BackgroundRead for AudioHashReader {
         conn: &Connection,
         skipped: &Skipped,
     ) -> rusqlite::Result<Option<(i64, String)>> {
+        if !crate::commands::settings::background_sync_key_hashing_enabled(conn) {
+            return Ok(None);
+        }
         conn.query_row(
             &format!(
                 "SELECT s.id, s.path FROM songs s
                  LEFT JOIN song_audio_hashes h ON s.id = h.song_id
-                 WHERE {local_where} AND s.path IS NOT NULL
-                   AND ({stale} OR s.sync_key IS NULL)
-                   AND {skip}
+                 WHERE {where_clause}
                  ORDER BY s.added DESC, s.id DESC LIMIT 1",
-                local_where = local_song_where("s"),
-                stale = crate::db::sql_stamp_stale("h"),
-                skip = skipped.sql_excluding("s.id")
+                where_clause = pending_audio_hash_where(Some(&skipped.sql_excluding("s.id"))),
             ),
             [],
             |row| Ok((row.get(0)?, row.get(1)?)),
@@ -373,10 +403,17 @@ impl BackgroundRead for AudioHashReader {
     }
 
     fn read(&mut self, song_id: i64, _path: &Path) -> ReadOutcome {
+        use tauri::Emitter;
         match compute_and_store_audio_hash_with_report(&self.db, song_id) {
             Ok((_, report)) => {
-                if report.applied > 0 {
-                    if let Some(app) = self.app.clone() {
+                if let Some(app) = self.app.clone() {
+                    if let Some(left) = self.db.pool.get().ok().and_then(|c| remaining(&c).ok()) {
+                        let _ = app.emit(
+                            "sync-key-hash-progress",
+                            SyncKeyHashProgress { remaining: left },
+                        );
+                    }
+                    if report.applied > 0 {
                         let db = Arc::clone(&self.db);
                         tauri::async_runtime::spawn(async move {
                             crate::sync::apply::emit_apply_events(&app, &db, &report).await;
@@ -490,9 +527,44 @@ mod tests {
         crate::db::record_tag_write(&conn, &audio_copy);
 
         // Background reader should NOT consider this song stale after Luminous's own tag write.
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')",
+            [],
+        )
+        .unwrap();
         let mut reader = AudioHashReader::new(Arc::clone(&db));
         let next = reader.next(&conn, &Skipped::default()).unwrap();
         assert_eq!(next, None);
+    }
+
+    #[test]
+    fn audio_hash_reader_respects_background_sync_key_hashing_setting() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, title, unavailable)
+             VALUES (?1, '/music/track.flac', 'Track', 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+        let song_id = conn.last_insert_rowid();
+
+        assert_eq!(remaining(&conn).unwrap(), 1);
+
+        // Off by default: AudioHashReader::next must return None.
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+        assert_eq!(reader.next(&conn, &Skipped::default()).unwrap(), None);
+
+        // Once enabled, the reader picks up the pending song.
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(
+            reader.next(&conn, &Skipped::default()).unwrap(),
+            Some((song_id, "/music/track.flac".to_string()))
+        );
     }
 
     #[test]

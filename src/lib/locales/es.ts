@@ -933,6 +933,11 @@ export const es = {
       other:
         "Detectando el tempo y la tonalidad en segundo plano de las canciones pendientes: {count}. Puede parecer un análisis de la biblioteca aunque la supervisión de carpetas esté desactivada. Solo completa etiquetas de BPM y tonalidad vacías. Desactiva «Detectar tempo y tonalidad» para detenerlo.",
     },
+    syncKeyHashActive: {
+      one: "Calculando el hash del flujo de audio de {count} canción en segundo plano para obtener claves de sincronización — puede parecer un escaneo incluso con la vigilancia de carpetas desactivada. Desactiva el cálculo en segundo plano para detenerlo.",
+      other:
+        "Calculando el hash de los flujos de audio de {count} canciones en segundo plano para obtener claves de sincronización — puede parecer un escaneo incluso con la vigilancia de carpetas desactivada. Desactiva el cálculo en segundo plano para detenerlo.",
+    },
     detectTempoKeyLabel: "Detectar tempo y tonalidad",
     detectTempoKeyHint:
       "Completa las etiquetas de BPM y tonalidad que faltan analizando las canciones en segundo plano. Lee cada canción una vez, lo que puede tardar en bibliotecas grandes o unidades de red.",
@@ -1138,6 +1143,9 @@ export const es = {
       "Verificar la integridad del audio y la procedencia sin pérdida en segundo plano",
     verifyAudioBackgroundHint:
       "Decodifica los archivos de la biblioteca en segundo plano para detectar corrupción y posibles transcodificaciones con pérdida. Desactivado por defecto para evitar actividad continua en disco en unidades grandes o externas; las comprobaciones manuales siguen funcionando.",
+    backgroundSyncKeyLabel: "Calcular claves de sincronización en segundo plano",
+    backgroundSyncKeyHint:
+      "Calcula el hash de los flujos de audio en segundo plano para generar claves de sincronización entre dispositivos. Desactivado por defecto hasta activar un servicio de sincronización, para evitar lecturas adicionales de disco o red en bibliotecas grandes.",
     saveArtworkToFoldersModalTitle: "Exportar carátulas a las carpetas de música",
     saveArtworkToFoldersModalMessage:
       "Al activar esta opción se exportarán a tus carpetas de música locales las carátulas de álbumes (cover.jpg), fotos de artistas (artist.jpg), logotipos de bandas (logo.png) y banners (banner.jpg) que ya están en caché. No se sobrescribirán las carpetas compartidas ni las carátulas existentes. ¿Quieres continuar?",
@@ -1911,6 +1919,8 @@ export const es = {
     historyImported: "Importado",
     historyFormat: "Formato",
     historyFileSize: "Tamaño",
+    historySyncKey: "Clave de sincronización",
+    historyCopySyncKey: "Copiar clave de sincronización",
     historyTimestampHint:
       "Marcas temporales y fuentes de los cambios de etiquetas. Las modificaciones externas se detectan por la fecha de modificación del archivo durante el análisis; ejecuta un reanálisis completo para detectar ediciones que preservaron la fecha.",
     clearHistoryBtn: "Borrar historial",

@@ -27,6 +27,7 @@ interface UiPreferences {
   detect_tempo_and_key: boolean;
   discover_enabled: boolean;
   verify_audio_integrity_and_provenance: boolean;
+  background_sync_key_hashing: boolean;
   auto_playlists_genre: boolean;
   auto_playlists_decade: boolean;
   auto_playlists_artist_tag: boolean;
@@ -72,6 +73,8 @@ class PrefsStore {
   discoverEnabled = $state<boolean>(true);
   /** Verify audio file integrity and lossless provenance in the background (#2189). Off by default. */
   verifyAudioIntegrityAndProvenance = $state<boolean>(false);
+  /** Compute cross-machine `aud:<sha256>` sync keys in the background (#2880). Off by default. */
+  backgroundSyncKeyHashing = $state<boolean>(false);
   /** Which families of auto-playlists the library keeps; all on by default. */
   autoPlaylists = $state<Record<AutoPlaylistFamily, boolean>>({
     genre: true,
@@ -131,6 +134,7 @@ class PrefsStore {
     this.detectTempoAndKey = prefs.detect_tempo_and_key ?? false;
     this.discoverEnabled = prefs.discover_enabled ?? true;
     this.verifyAudioIntegrityAndProvenance = prefs.verify_audio_integrity_and_provenance ?? false;
+    this.backgroundSyncKeyHashing = prefs.background_sync_key_hashing ?? false;
     this.autoPlaylists = {
       genre: prefs.auto_playlists_genre ?? true,
       decade: prefs.auto_playlists_decade ?? true,
@@ -207,6 +211,7 @@ class PrefsStore {
       detect_tempo_and_key: this.detectTempoAndKey,
       discover_enabled: this.discoverEnabled,
       verify_audio_integrity_and_provenance: this.verifyAudioIntegrityAndProvenance,
+      background_sync_key_hashing: this.backgroundSyncKeyHashing,
       auto_playlists_genre: this.autoPlaylists.genre,
       auto_playlists_decade: this.autoPlaylists.decade,
       auto_playlists_artist_tag: this.autoPlaylists.artist_tag,
@@ -284,6 +289,11 @@ class PrefsStore {
 
   setVerifyAudioIntegrityAndProvenance(enabled: boolean) {
     this.verifyAudioIntegrityAndProvenance = enabled;
+    this.save();
+  }
+
+  setBackgroundSyncKeyHashing(enabled: boolean) {
+    this.backgroundSyncKeyHashing = enabled;
     this.save();
   }
 

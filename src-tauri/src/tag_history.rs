@@ -48,6 +48,8 @@ pub struct SongHistorySource {
     pub is_remote: bool,
     /// True if this track belongs to a multi-track CUE sheet.
     pub is_cue_track: bool,
+    /// Cross-machine sync identity (`aud:<sha256>` or `tag:<sha256>`), if computed.
+    pub sync_key: Option<String>,
 }
 
 /// A single recorded field-level tag modification event.
@@ -395,32 +397,32 @@ pub fn get_song_history(
     conn: &rusqlite::Connection,
     song_id: i64,
 ) -> Result<SongTagHistory, String> {
-    let (path, filesize, filetype, added, source, cue_path): (
-        String,
-        Option<i64>,
-        i64,
-        Option<i64>,
-        i64,
-        Option<String>,
-    ) = conn
+    let source = conn
         .query_row(
-            "SELECT COALESCE(path, ''), filesize, filetype, added, source, cue_path FROM songs WHERE id = ?1",
+            "SELECT COALESCE(path, ''), filesize, filetype, added, source, cue_path, sync_key FROM songs WHERE id = ?1",
             params![song_id],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?)),
+            |row| {
+                let path: String = row.get(0)?;
+                let filesize: Option<i64> = row.get(1)?;
+                let filetype: i64 = row.get(2)?;
+                let added: Option<i64> = row.get(3)?;
+                let source: i64 = row.get(4)?;
+                let cue_path: Option<String> = row.get(5)?;
+                let sync_key: Option<String> = row.get(6)?;
+                let song_source = crate::models::SongSource::from(source);
+                let song_filetype = crate::models::FileType::from(filetype);
+                Ok(SongHistorySource {
+                    path,
+                    filesize,
+                    format: song_filetype.display_name().to_string(),
+                    added,
+                    is_remote: song_source.is_remote(),
+                    is_cue_track: cue_path.is_some(),
+                    sync_key: sync_key.filter(|k| !k.is_empty()),
+                })
+            },
         )
         .map_err(|e| format!("Song not found: {song_id} ({e})"))?;
-
-    let song_source = crate::models::SongSource::from(source);
-    let song_filetype = crate::models::FileType::from(filetype);
-
-    let source = SongHistorySource {
-        path,
-        filesize,
-        format: song_filetype.display_name().to_string(),
-        added,
-        is_remote: song_source.is_remote(),
-        is_cue_track: cue_path.is_some(),
-    };
 
     let mut stmt = conn
         .prepare(

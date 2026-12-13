@@ -936,6 +936,11 @@ export const de = {
       other:
         "Tempo und Tonart werden im Hintergrund für noch {count} Titel erkannt. Das kann wie eine Suche aussehen, auch wenn die Ordnerüberwachung aus ist. Es werden nur leere BPM- und Tonart-Tags ergänzt. Zum Beenden „Tempo und Tonart erkennen“ deaktivieren.",
     },
+    syncKeyHashActive: {
+      one: "Audio-Stream für {count} Titel wird im Hintergrund gehasht, um Synchronisierungsschlüssel zu berechnen — dies kann wie ein Scan aussehen, selbst wenn die Ordnerüberwachung deaktiviert ist. Deaktivieren Sie die Hintergrundberechnung der Synchronisierungsschlüssel, um zu stoppen.",
+      other:
+        "Audio-Streams für {count} Titel werden im Hintergrund gehasht, um Synchronisierungsschlüssel zu berechnen — dies kann wie ein Scan aussehen, selbst wenn die Ordnerüberwachung deaktiviert ist. Deaktivieren Sie die Hintergrundberechnung der Synchronisierungsschlüssel, um zu stoppen.",
+    },
     detectTempoKeyLabel: "Tempo und Tonart erkennen",
     detectTempoKeyHint:
       "Fehlende BPM- und Tonart-Tags durch eine Analyse der Titel im Hintergrund ergänzen. Jeder Titel wird einmal gelesen, das kann bei großen Bibliotheken oder Netzlaufwerken dauern.",
@@ -1141,6 +1146,9 @@ export const de = {
     verifyAudioBackgroundLabel: "Audio-Integrität und Lossless-Herkunft im Hintergrund prüfen",
     verifyAudioBackgroundHint:
       "Dekodiert Bibliotheksdateien im Hintergrund, um Beschädigungen und mutmaßliche verlustbehaftete Transkodierungen zu erkennen. Standardmäßig deaktiviert, um dauerhafte Festplattenaktivität bei großen oder externen Laufwerken zu vermeiden; manuelle Prüfungen funktionieren weiterhin.",
+    backgroundSyncKeyLabel: "Synchronisierungsschlüssel im Hintergrund berechnen",
+    backgroundSyncKeyHint:
+      "Hasht Audio-Streams im Hintergrund, um geräteübergreifende Synchronisierungsschlüssel zu berechnen. Standardmäßig deaktiviert, bis ein Synchronisierungsdienst aktiviert wird, um zusätzliche Festplatten- oder Netzwerkzugriffe in großen Bibliotheken zu vermeiden.",
     saveArtworkToFoldersModalTitle: "Cover in Musikordner exportieren",
     saveArtworkToFoldersModalMessage:
       "Wenn du dies aktivierst, werden vorhandene zwischengespeicherte Albumcover (cover.jpg), Interpretenfotos (artist.jpg), Bandlogos (logo.png) und Banner (banner.jpg) direkt in deine lokalen Musikordner exportiert. Freigegebene Ordner und vorhandene Cover werden nicht überschrieben. Fortfahren?",
@@ -1916,6 +1924,8 @@ export const de = {
     historyImported: "Importiert",
     historyFormat: "Format",
     historyFileSize: "Größe",
+    historySyncKey: "Sync-Schlüssel",
+    historyCopySyncKey: "Sync-Schlüssel kopieren",
     historyTimestampHint:
       "Zeitstempel und Quellen für Tag-Änderungen. Externe Bearbeitungen werden beim Scannen anhand der Änderungszeit erkannt; führe einen vollständigen Rescan durch, um Änderungen mit unverändertem Zeitstempel zu erkennen.",
     clearHistoryBtn: "Verlauf löschen",

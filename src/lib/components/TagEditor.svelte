@@ -14,6 +14,8 @@
     FolderOpenIcon as FolderOpen,
     BroomIcon as Broom,
     ProhibitIcon as Prohibit,
+    CopyIcon as Copy,
+    CheckIcon as Check,
   } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
@@ -186,6 +188,40 @@
     if (result.bpm !== null) {
       bpm = result.bpm;
       bpmDetected = false;
+    }
+  }
+
+  let copiedSyncKey = $state(false);
+  let copySyncKeyTimer: ReturnType<typeof setTimeout> | null = null;
+
+  $effect(() => {
+    return () => {
+      if (copySyncKeyTimer) clearTimeout(copySyncKeyTimer);
+    };
+  });
+
+  async function copySyncKey(key: string) {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(key);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = key;
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand("copy");
+        textArea.remove();
+      }
+      if (copySyncKeyTimer) clearTimeout(copySyncKeyTimer);
+      copiedSyncKey = true;
+      copySyncKeyTimer = setTimeout(() => {
+        copiedSyncKey = false;
+      }, 1500);
+    } catch (e) {
+      console.error("Failed to copy sync key:", e);
     }
   }
 
@@ -1160,6 +1196,35 @@
                       <span class="ms-1 text-brand-text-primary font-mono text-[11px]">
                         {tagHistory.source.path}
                       </span>
+                    </div>
+                    <div class="col-span-2 flex items-start justify-between gap-2">
+                      <div class="min-w-0 break-all">
+                        <span class="text-brand-text-secondary">
+                          {i18n.t("tagEditor.historySyncKey")}:
+                        </span>
+                        <span class="ms-1 text-brand-text-primary font-mono text-[11px]">
+                          {tagHistory.source.syncKey ?? "—"}
+                        </span>
+                      </div>
+                      {#if tagHistory.source.syncKey}
+                        <button
+                          type="button"
+                          onclick={() => copySyncKey(tagHistory!.source.syncKey!)}
+                          aria-label={copiedSyncKey
+                            ? i18n.t("toast.copied")
+                            : i18n.t("tagEditor.historyCopySyncKey")}
+                          title={copiedSyncKey
+                            ? i18n.t("toast.copied")
+                            : i18n.t("tagEditor.historyCopySyncKey")}
+                          class="p-1 rounded text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-border/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 transition-colors shrink-0 cursor-pointer"
+                        >
+                          {#if copiedSyncKey}
+                            <Check class="w-3.5 h-3.5 text-brand-accent-text" aria-hidden="true" />
+                          {:else}
+                            <Copy class="w-3.5 h-3.5" aria-hidden="true" />
+                          {/if}
+                        </button>
+                      {/if}
                     </div>
                   </div>
                 </div>

@@ -944,6 +944,11 @@ export const frFR: DeepStringRecord<typeof en> = {
       other:
         "Détection du tempo et de la tonalité de {count} chansons en arrière-plan — cela peut ressembler à une analyse même lorsque la surveillance des dossiers est désactivée. Seules les étiquettes BPM et tonalité vides sont remplies. Désactivez « Détecter le tempo et la tonalité » pour l'arrêter.",
     },
+    syncKeyHashActive: {
+      one: "Hachage du flux audio pour {count} morceau en arrière-plan pour calculer les clés de synchronisation — cela peut ressembler à une analyse même si la surveillance des dossiers est désactivée. Désactivez le calcul des clés de synchronisation en arrière-plan pour arrêter.",
+      other:
+        "Hachage des flux audio pour {count} morceaux en arrière-plan pour calculer les clés de synchronisation — cela peut ressembler à une analyse même si la surveillance des dossiers est désactivée. Désactivez le calcul des clés de synchronisation en arrière-plan pour arrêter.",
+    },
     detectTempoKeyLabel: "Détecter le tempo et la tonalité",
     detectTempoKeyHint:
       "Complète les étiquettes BPM et tonalité manquantes en analysant vos chansons en arrière-plan. Chaque chanson est lue une fois, ce qui peut prendre du temps sur une grande bibliothèque ou un lecteur réseau.",
@@ -1153,6 +1158,9 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Vérifier l'intégrité audio et la provenance sans perte en arrière-plan",
     verifyAudioBackgroundHint:
       "Décode les fichiers de la bibliothèque en arrière-plan pour détecter la corruption et les transcodages avec perte suspects. Désactivé par défaut pour éviter l'activité disque continue sur les grandes bibliothèques ou disques externes ; les vérifications manuelles restent actives.",
+    backgroundSyncKeyLabel: "Calculer les clés de synchronisation en arrière-plan",
+    backgroundSyncKeyHint:
+      "Hache les flux audio en arrière-plan pour calculer les clés de synchronisation entre appareils. Désactivé par défaut tant qu'un service de synchronisation n'est pas activé, pour éviter des lectures disque ou réseau supplémentaires sur les grandes bibliothèques.",
     saveArtworkToFoldersModalTitle: "Exporter les pochettes dans les dossiers musicaux",
     saveArtworkToFoldersModalMessage:
       "L'activation de cette option exportera les pochettes d'albums (cover.jpg), photos d'artistes (artist.jpg), logos de groupes (logo.png) et bannières (banner.jpg) en cache directement dans vos dossiers de musique locaux. Les dossiers partagés et les illustrations existantes ne seront pas écrasés. Voulez-vous continuer ?",
@@ -2033,6 +2041,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     historyImported: "Importé",
     historyFormat: "Format",
     historyFileSize: "Taille",
+    historySyncKey: "Clé de synchronisation",
+    historyCopySyncKey: "Copier la clé de synchronisation",
     historyTimestampHint:
       "Horodatage et sources des modifications d'étiquettes. Les modifications externes sont détectées grâce à l'horodatage des fichiers lors des analyses ; lancez une réanalyse complète pour détecter celles qui ont conservé la date du fichier.",
     clearHistoryBtn: "Effacer l'historique",

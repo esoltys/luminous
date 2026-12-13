@@ -333,9 +333,16 @@ describe("TagEditor.svelte", () => {
         added: 1700000000,
         isRemote: false,
         isCueTrack: false,
+        syncKey: "aud:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       },
       entries: [],
     };
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
 
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === "get_song_details") return mockSongDetails;
@@ -344,12 +351,22 @@ describe("TagEditor.svelte", () => {
       return null;
     });
 
-    const { getByText, findByText } = render(TagEditor, { songId: 10, onClose: vi.fn() });
+    const { getByText, findByText, getByRole } = render(TagEditor, {
+      songId: 10,
+      onClose: vi.fn(),
+    });
 
     await findByText("History");
     expect(getByText("Source")).toBeInTheDocument();
     expect(getByText("FLAC")).toBeInTheDocument();
     expect(getByText("12.0 MB")).toBeInTheDocument();
+    expect(
+      getByText("aud:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),
+    ).toBeInTheDocument();
+    await fireEvent.click(getByRole("button", { name: "Copy sync key" }));
+    expect(writeText).toHaveBeenCalledWith(
+      "aud:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    );
     expect(
       getByText(new RegExp(`No recorded changes since ${formatDate(1700000000)}`)),
     ).toBeInTheDocument();

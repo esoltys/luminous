@@ -9,6 +9,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { musicalAnalysisStore } from "../stores/musicalAnalysis.svelte";
+  import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
   import { onMount } from "svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
   import { prefs } from "../stores/prefs.svelte";
@@ -92,6 +93,7 @@
   onMount(() => {
     loudnessStore.init();
     musicalAnalysisStore.init();
+    syncKeyHashStore.init();
     webdav.load();
     subsonic.load();
     hierarchySidecarStore
@@ -100,7 +102,7 @@
   });
 </script>
 
-{#if (loudnessStore.enabled && loudnessStore.analysisRemaining > 0) || (prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0)}
+{#if (loudnessStore.enabled && loudnessStore.analysisRemaining > 0) || (prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0) || (prefs.backgroundSyncKeyHashing && syncKeyHashStore.remaining > 0)}
   <div class="space-y-3">
     {#if loudnessStore.enabled && loudnessStore.analysisRemaining > 0}
       <div
@@ -119,6 +121,15 @@
       >
         <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
         <span>{i18n.plural("settings.musicalAnalysisActive", musicalAnalysisStore.remaining)}</span>
+      </div>
+    {/if}
+
+    {#if prefs.backgroundSyncKeyHashing && syncKeyHashStore.remaining > 0}
+      <div
+        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
+      >
+        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
+        <span>{i18n.plural("settings.syncKeyHashActive", syncKeyHashStore.remaining)}</span>
       </div>
     {/if}
   </div>

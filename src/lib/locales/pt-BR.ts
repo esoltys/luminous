@@ -929,6 +929,11 @@ export const ptBR = {
       other:
         "Detectando andamento e tonalidade de {count} músicas em segundo plano — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Apenas preenche tags de BPM e tonalidade vazias. Desative Detectar andamento e tonalidade para parar.",
     },
+    syncKeyHashActive: {
+      one: "Calculando o hash do fluxo de áudio de {count} música em segundo plano para gerar chaves de sincronização — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative o cálculo em segundo plano para parar.",
+      other:
+        "Calculando o hash dos fluxos de áudio de {count} músicas em segundo plano para gerar chaves de sincronização — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative o cálculo em segundo plano para parar.",
+    },
     detectTempoKeyLabel: "Detectar andamento e tonalidade",
     detectTempoKeyHint:
       "Preencha tags de BPM e tonalidade ausentes analisando suas músicas em segundo plano. Lê cada música uma vez, o que pode demorar em bibliotecas grandes ou unidades de rede.",
@@ -1131,6 +1136,9 @@ export const ptBR = {
       "Verificar integridade do áudio e autenticidade sem perdas em segundo plano",
     verifyAudioBackgroundHint:
       "Decodifica arquivos da biblioteca em segundo plano para detectar corrupção e suspeitas de transcodificação com perdas. Desativado por padrão para evitar atividade contínua em discos grandes ou externos; verificações manuais por álbum ou faixa continuam funcionando.",
+    backgroundSyncKeyLabel: "Calcular chaves de sincronização em segundo plano",
+    backgroundSyncKeyHint:
+      "Calcula o hash dos fluxos de áudio em segundo plano para gerar chaves de sincronização entre dispositivos. Desativado por padrão até que um serviço de sincronização seja ativado, para evitar leituras extras de disco ou rede em bibliotecas grandes.",
     saveArtworkToFoldersModalTitle: "Exportar imagens para as pastas de música",
     saveArtworkToFoldersModalMessage:
       "Ativar esta opção exportará as capas de álbuns (cover.jpg), fotos de artistas (artist.jpg), logotipos (logo.png) e banners (banner.jpg) em cache diretamente para suas pastas locais de música. Pastas compartilhadas e imagens existentes não serão substituídas. Deseja continuar?",
@@ -1899,6 +1907,8 @@ export const ptBR = {
     historyImported: "Importado",
     historyFormat: "Formato",
     historyFileSize: "Tamanho",
+    historySyncKey: "Chave de sincronização",
+    historyCopySyncKey: "Copiar chave de sincronização",
     historyTimestampHint:
       "Datas e origens das alterações de tags. Edições externas são detectadas pela data de modificação durante verificações; execute uma verificação completa para detectar edições que preservaram a data do arquivo.",
     clearHistoryBtn: "Limpar histórico",

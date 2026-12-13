@@ -933,6 +933,11 @@ export const it = {
       other:
         "Rilevamento di tempo e tonalità per {count} brani in background: può sembrare una scansione anche quando il monitoraggio delle cartelle è disattivato. Compila solo i tag BPM e tonalità vuoti. Disattiva «Rileva tempo e tonalità» per interromperlo.",
     },
+    syncKeyHashActive: {
+      one: "Calcolo dell'hash del flusso audio per {count} brano in background per le chiavi di sincronizzazione — può sembrare una scansione anche con il monitoraggio delle cartelle disattivato. Disattiva il calcolo in background per fermare.",
+      other:
+        "Calcolo dell'hash dei flussi audio per {count} brani in background per le chiavi di sincronizzazione — può sembrare una scansione anche con il monitoraggio delle cartelle disattivato. Disattiva il calcolo in background per fermare.",
+    },
     detectTempoKeyLabel: "Rileva tempo e tonalità",
     detectTempoKeyHint:
       "Compila i tag BPM e tonalità mancanti analizzando i brani in background. Legge ogni brano una volta, e può richiedere tempo con raccolte grandi o unità di rete.",
@@ -1139,6 +1144,9 @@ export const it = {
       "Verifica l'integrità audio e la provenienza lossless in background",
     verifyAudioBackgroundHint:
       "Decodifica i file della libreria in background per rilevare file corrotti e possibili transcodifiche lossy. Disattivato per impostazione predefinita per evitare attività continua su disco su unità grandi o esterne; i controlli manuali continuano a funzionare.",
+    backgroundSyncKeyLabel: "Calcola le chiavi di sincronizzazione in background",
+    backgroundSyncKeyHint:
+      "Calcola l'hash dei flussi audio in background per generare le chiavi di sincronizzazione tra dispositivi. Disattivato per impostazione predefinita finché non viene attivato un servizio di sincronizzazione, per evitare letture extra su disco o rete nelle librerie grandi.",
     saveArtworkToFoldersModalTitle: "Esporta le copertine nelle cartelle musicali",
     saveArtworkToFoldersModalMessage:
       "Attivando questa opzione, le copertine degli album (cover.jpg), le foto degli artisti (artist.jpg), i loghi delle band (logo.png) e i banner (banner.jpg) presenti nella cache verranno esportati direttamente nelle tue cartelle musicali locali. Le cartelle condivise e le immagini esistenti non verranno sovrascritte. Vuoi procedere?",
@@ -1911,6 +1919,8 @@ export const it = {
     historyImported: "Importato",
     historyFormat: "Formato",
     historyFileSize: "Dimensione",
+    historySyncKey: "Chiave di sincronizzazione",
+    historyCopySyncKey: "Copia chiave di sincronizzazione",
     historyTimestampHint:
       "Timestamp e origini delle modifiche ai tag. Le modifiche esterne vengono rilevate tramite la data di modifica del file durante la scansione; esegui una scansione completa per rilevare le modifiche che hanno mantenuto la data del file.",
     clearHistoryBtn: "Cancella cronologia",
