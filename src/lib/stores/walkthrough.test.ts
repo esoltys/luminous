@@ -12,6 +12,8 @@ describe("WalkthroughStore", () => {
     walkthroughStore.isActive = false;
     walkthroughStore.currentStepIndex = 0;
     walkthroughStore.seenStepIds = new Set();
+    walkthroughStore.dismissedThisSession = false;
+    walkthroughStore.initialized = true;
     // Full-tour tests opt into a populated library + active playback so
     // every step is available; availability-specific tests below override
     // these back down to the empty/nothing-playing state they're testing.
@@ -328,6 +330,47 @@ describe("WalkthroughStore", () => {
 
       expect(walkthroughStore.currentStep.id).toBe("sidebar");
       expect(walkthroughStore.availableSteps.map((s) => s.id)).toContain("sidebar");
+    });
+
+    it("resumeIfNeeded() starts resume mode when initialized and steps are pending", () => {
+      walkthroughStore.resumeIfNeeded();
+
+      expect(walkthroughStore.isActive).toBe(true);
+      expect(walkthroughStore.currentStep.id).toBe("sidebar");
+    });
+
+    it("resumeIfNeeded() does not restart after skip(), even when new steps become available", () => {
+      walkthroughStore.start("resume");
+      walkthroughStore.skip();
+
+      expect(walkthroughStore.isActive).toBe(false);
+      expect(walkthroughStore.hasPendingSteps).toBe(true);
+
+      walkthroughStore.resumeIfNeeded();
+      expect(walkthroughStore.isActive).toBe(false);
+
+      // Even if a new step becomes available later in the same session, stay dismissed.
+      playerStore.currentSong = { id: 2 } as any;
+      walkthroughStore.resumeIfNeeded();
+      expect(walkthroughStore.isActive).toBe(false);
+    });
+
+    it("manual start('full') clears session dismissal", () => {
+      walkthroughStore.start("resume");
+      walkthroughStore.skip();
+      expect(walkthroughStore.dismissedThisSession).toBe(true);
+
+      collectionStore.stats.total_songs = 0;
+      playerStore.currentSong = undefined;
+      walkthroughStore.start("full");
+      expect(walkthroughStore.dismissedThisSession).toBe(false);
+      while (walkthroughStore.isActive) walkthroughStore.next();
+
+      // Now that the manual tour finished on an empty library, adding songs later can auto-resume.
+      collectionStore.stats.total_songs = 5;
+      walkthroughStore.resumeIfNeeded();
+      expect(walkthroughStore.isActive).toBe(true);
+      expect(walkthroughStore.currentStep.id).toBe("collection-view");
     });
   });
 });
