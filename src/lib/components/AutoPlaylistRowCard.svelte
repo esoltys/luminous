@@ -126,7 +126,11 @@
     {:else if covers.length > 0}
       <CoverStack {covers} sizeClass="w-full h-full" />
     {:else}
-      <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
+      <PlaylistKindIcon
+        {kind}
+        sizeClass="w-5 h-5"
+        countryCode={kind === "country" ? selector : undefined}
+      />
     {/if}
   {/snippet}
 </PlaylistRowShell>

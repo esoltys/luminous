@@ -894,6 +894,7 @@
               {kind}
               seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
               {customCoverUrl}
+              countryCode={kind === "country" ? selector : undefined}
               variant="hero"
             />
           </div>

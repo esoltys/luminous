@@ -7,19 +7,20 @@
 <script lang="ts">
   import { ellipseGradientDataUri } from "../utils/ellipseGradient";
   import {
-    getPlaylistCardTheme,
     getPlaylistGradientColors,
     type PlaylistCardThemeKind,
   } from "../utils/playlistCardTheme";
   import type { CoverStackItem } from "../utils/covers";
   import { HOVER_ZOOM } from "../utils/cardAppearance";
   import CoverStack from "./CoverStack.svelte";
+  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
 
   interface Props {
     kind: PlaylistCardThemeKind | "no_genre";
     seed?: string;
     covers?: CoverStackItem[];
     customCoverUrl?: string | null;
+    countryCode?: string | null;
     variant?: "card" | "hero";
     hoverEffect?: boolean;
     class?: string;
@@ -30,6 +31,7 @@
     seed = "",
     covers = [],
     customCoverUrl = null,
+    countryCode = null,
     variant = "card",
     hoverEffect = false,
     class: className = "",
@@ -38,8 +40,6 @@
   let resolvedKind = $derived<PlaylistCardThemeKind>(
     kind === "no_genre" ? "missing_metadata" : kind,
   );
-  let theme = $derived(getPlaylistCardTheme(resolvedKind));
-  let KindIcon = $derived(theme.icon);
 
   let backgroundUri = $derived.by(() => {
     const effectiveSeed = `${resolvedKind}:${seed}`;
@@ -87,11 +87,14 @@
     </div>
   {/if}
 
-  <!-- Double-sized kind glyph in top-left corner -->
+  <!-- Double-sized kind glyph (or circular country flag) in top-left corner -->
   <div class="absolute top-1 left-1 z-20 pointer-events-none">
-    <KindIcon
-      class="{variant === 'hero' ? 'w-9 h-9' : 'w-8 h-8'} text-white drop-shadow-md"
-      aria-hidden="true"
+    <PlaylistKindIcon
+      kind={resolvedKind}
+      {countryCode}
+      sizeClass={variant === "hero" ? "w-9 h-9" : "w-8 h-8"}
+      variant="overlay"
+      flagTestId="playlist-template-country-flag"
     />
   </div>
 </div>
