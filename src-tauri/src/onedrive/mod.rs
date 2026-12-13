@@ -18,7 +18,9 @@ use luminous_remote::onedrive::{
 };
 use parking_lot::Mutex;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+#[cfg(windows)]
+use tauri::Manager;
+use tauri::{AppHandle, Emitter};
 
 use self::token_store::StoredTokens;
 
@@ -342,6 +344,12 @@ fn main_window_hwnd(app: &AppHandle) -> Option<isize> {
     let win = app.get_webview_window("main")?;
     let hwnd = win.hwnd().ok()?;
     Some(hwnd.0 as isize)
+}
+
+impl Default for OneDriveManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 pub fn format_graph_error(err: &GraphError) -> String {
