@@ -336,6 +336,20 @@ mod tests {
     }
 
     #[test]
+    fn setting_the_same_image_twice_keeps_one_file() {
+        let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
+        let covers = dir.path().join("covers");
+        let target = CoverTarget::Playlist { id: 4 };
+        let img = write_png(dir.path(), "a.png", 7);
+
+        let first = set(&conn, &covers, &target, &img).unwrap();
+        let second = set(&conn, &covers, &target, &img).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(custom_files(&covers), vec![first.clone()]);
+        assert_eq!(current(&conn, &target).unwrap(), Some(first));
+    }
+
+    #[test]
     fn album_art_goes_on_every_song_of_the_album() {
         let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
         let covers = dir.path().join("covers");
