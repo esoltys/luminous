@@ -2128,6 +2128,51 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
     })
 }
 
+/// Swaps a staged OneDrive restore (`luminous.db.pending-restore`) into place
+/// before the connection pool opens `luminous.db`.
+///
+/// When `luminous.db` already exists, uses SQLite's online backup API to
+/// overwrite its pages through SQLite's pager rather than deleting `-wal` /
+/// renaming at the OS level, which avoids Windows sharing violations
+/// (`os error 32`) when external tools (such as `luminous-mcp`) or an exiting
+/// relaunch process still hold `-wal` open.
+fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Path) -> Result<()> {
+    let pending = app_data_dir.join("luminous.db.pending-restore");
+    if !pending.exists() {
+        return Ok(());
+    }
+    if !db_path.exists() {
+        std::fs::rename(&pending, db_path).with_context(|| {
+            format!(
+                "failed to activate restored database {} -> {}",
+                pending.display(),
+                db_path.display()
+            )
+        })?;
+        log::info!("Activated pending OneDrive database restore (fresh profile)");
+        return Ok(());
+    }
+
+    {
+        let src = rusqlite::Connection::open_with_flags(
+            &pending,
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .with_context(|| format!("failed to open staged restore {}", pending.display()))?;
+        let mut dst = rusqlite::Connection::open(db_path)
+            .with_context(|| format!("failed to open target database {}", db_path.display()))?;
+        dst.busy_timeout(std::time::Duration::from_secs(5))?;
+        let backup = rusqlite::backup::Backup::new(&src, &mut dst)
+            .context("failed to initialize SQLite restore backup")?;
+        backup
+            .run_to_completion(256, std::time::Duration::from_millis(5), None)
+            .context("failed to apply staged OneDrive database restore")?;
+    }
+    let _ = std::fs::remove_file(&pending);
+    log::info!("Activated pending OneDrive database restore");
+    Ok(())
+}
+
 impl Database {
     /// True when this database's schema is ahead of what this build knows how to
     /// read/write — e.g. a newer build ran migrations this older binary has never
@@ -2144,6 +2189,7 @@ impl Database {
         std::fs::create_dir_all(&app_data_dir).context("failed to create app data directory")?;
 
         let db_path = app_data_dir.join("luminous.db");
+        apply_pending_restore(&app_data_dir, &db_path)?;
         log::info!("Opening database: {}", db_path.display());
 
         let pool = build_pool(r2d2::Pool::builder(), &db_path)?;

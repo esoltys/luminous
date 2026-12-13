@@ -3711,16 +3711,53 @@ export const es = {
   },
   onedrive: {
     integrationDesc:
-      "Conecta tu cuenta de Microsoft para usar funciones de OneDrive como copias de seguridad, sincronización de biblioteca y reproducción.",
+      "Conecta tu cuenta personal de Microsoft para usar funciones de OneDrive como copias de seguridad en la nube, sincronización de la biblioteca y reproducción en streaming. No se admiten cuentas laborales ni educativas.",
     notSignedIn: "Sin iniciar sesión",
     signIn: "Iniciar sesión",
     signingIn: "Iniciando sesión…",
     signOut: "Cerrar sesión",
+    statusConnected: "Conectado a Microsoft",
     notConfiguredHint:
       "El inicio de sesión de Microsoft OneDrive no está configurado en esta compilación.",
     sectionFeatures: "Funciones de OneDrive",
     featuresHint:
       "Funciones como copias de seguridad automáticas, sincronización y OneDrive como fuente de música aparecerán aquí y solo pedirán permiso al activarlas.",
+    accountPrivacyNote: "Tu nombre y dirección de correo no se comparten con Luminous.",
+    sectionBackups: "Copias automáticas de la biblioteca",
+    autoBackupLabel: "Hacer copia automática de la biblioteca",
+    autoBackupHint:
+      "Guarda una instantánea diaria y tras importaciones grandes en reposo, conservando las últimas 7.",
+    backupNever: "Aún no hay copias",
+    backupLastSummary: "Última copia: {when} ({size})",
+    backupNow: "Hacer copia ahora",
+    backingUp: "Haciendo copia…",
+    backupProgressSnapshot: "Preparando instantánea…",
+    backupProgressUploading: "Subiendo a OneDrive…",
+    backupProgressUploadingPct: "Subiendo a OneDrive… {percent}%",
+    restoreFromOneDrive: "Restaurar desde OneDrive…",
+    restoreModalTitle: "Restaurar desde OneDrive",
+    restoreModalSubtitle: "Elige una instantánea de tu carpeta de la aplicación en OneDrive.",
+    loadingBackups: "Cargando instantáneas…",
+    noBackupsFound: "No se encontraron copias en tu carpeta de OneDrive.",
+    newerSchemaWarning:
+      "Creada por una versión más reciente de Luminous. Actualiza la aplicación antes de restaurar.",
+    restoreBtn: "Restaurar",
+    restoring: "Restaurando…",
+    restoreProgressDownloading: "Descargando copia de seguridad…",
+    restoreProgressDownloadingPct: "Descargando copia de seguridad… {percent}%",
+    restoreProgressVerifying: "Verificando y preparando la restauración…",
+    restoreRestartPrompt:
+      "Copia preparada. Reinicia Luminous para terminar de restaurar tu biblioteca.",
+    restartNow: "Reiniciar ahora",
+    suggestionsTitle: "Carpetas y ajustes sugeridos de tu copia",
+    suggestionsHint:
+      "Selecciona las carpetas o ajustes de audio de tu equipo anterior que quieras aplicar aquí.",
+    suggestionsAudioLabel: "Restaurar preferencia de salida de audio",
+    applySuggestions: "Aplicar selección",
+    dismissSuggestions: "Descartar",
+    restoreSuggestionsToast:
+      "Biblioteca restaurada desde OneDrive. Revisa las carpetas y ajustes de audio sugeridos.",
+    restoreSuggestionsToastAction: "Revisar ajustes",
   },
   settingsCards: {
     sectionAccount: "Cuenta",

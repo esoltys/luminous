@@ -20,9 +20,12 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub const DEFAULT_AUTHORITY: &str = "https://login.microsoftonline.com/common/oauth2/v2.0";
+pub const DEFAULT_AUTHORITY: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
 pub const DEFAULT_GRAPH_BASE_URL: &str = "https://graph.microsoft.com/v1.0";
 pub const SIGN_IN_SCOPES: &[&str] = &["openid", "offline_access"];
+pub const APP_FOLDER_SCOPE: &str = "Files.ReadWrite.AppFolder";
+/// 5 MiB — an exact multiple of Graph's 320 KiB upload chunk alignment.
+pub const DEFAULT_UPLOAD_CHUNK_SIZE: usize = 5 * 1024 * 1024;
 
 const MAX_THROTTLE_RETRIES: usize = 3;
 const MAX_RETRY_AFTER_SECS: u64 = 60;
@@ -338,6 +341,31 @@ struct PagedResponse<T> {
     next_link: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveItem {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub size: u64,
+    #[serde(default)]
+    pub last_modified_date_time: Option<String>,
+    #[serde(default)]
+    pub folder: Option<serde_json::Value>,
+    #[serde(default)]
+    pub file: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UploadSession {
+    pub upload_url: String,
+    #[serde(default)]
+    pub expiration_date_time: Option<String>,
+    #[serde(default)]
+    pub next_expected_ranges: Vec<String>,
+}
+
 /// Shared Microsoft Graph client used by all OneDrive features.
 ///
 /// Owns bearer token injection, silent `401` refresh + retry, `Retry-After`
@@ -383,14 +411,31 @@ impl GraphClient {
         }
     }
 
-    /// Sends an authenticated request, transparently handling `401` token
-    /// refresh (once) and `429`/`503` `Retry-After` throttling.
-    pub async fn send(
+    fn throttle_backoff(
+        &self,
+        status: StatusCode,
+        headers: &reqwest::header::HeaderMap,
+        attempt: &mut usize,
+    ) -> Result<Option<Duration>, GraphError> {
+        if status != StatusCode::TOO_MANY_REQUESTS && status != StatusCode::SERVICE_UNAVAILABLE {
+            return Ok(None);
+        }
+        if *attempt >= MAX_THROTTLE_RETRIES {
+            return Err(GraphError::Throttled);
+        }
+        let delay = parse_retry_after(headers)
+            .unwrap_or_else(|| self.default_retry_delay * (1u32 << *attempt as u32));
+        *attempt += 1;
+        Ok(Some(delay))
+    }
+
+    async fn send_with_headers(
         &self,
         method: Method,
         path_or_url: &str,
         body: Option<Vec<u8>>,
         content_type: Option<&str>,
+        range: Option<&str>,
     ) -> Result<reqwest::Response, GraphError> {
         let url = self.resolve_url(path_or_url);
         let mut token = self.token_source.access_token().await?;
@@ -401,6 +446,9 @@ impl GraphClient {
             let mut req = self.http.request(method.clone(), &url).bearer_auth(&token);
             if let Some(ct) = content_type {
                 req = req.header(reqwest::header::CONTENT_TYPE, ct);
+            }
+            if let Some(r) = range {
+                req = req.header(reqwest::header::RANGE, r);
             }
             if let Some(ref bytes) = body {
                 req = req.body(bytes.clone());
@@ -415,21 +463,11 @@ impl GraphClient {
                 continue;
             }
 
-            if (status == StatusCode::TOO_MANY_REQUESTS
-                || status == StatusCode::SERVICE_UNAVAILABLE)
-                && throttle_attempt < MAX_THROTTLE_RETRIES
+            if let Some(delay) =
+                self.throttle_backoff(status, resp.headers(), &mut throttle_attempt)?
             {
-                let delay = parse_retry_after(resp.headers()).unwrap_or_else(|| {
-                    self.default_retry_delay * (1u32 << throttle_attempt as u32)
-                });
-                throttle_attempt += 1;
                 tokio::time::sleep(delay).await;
                 continue;
-            }
-
-            if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::SERVICE_UNAVAILABLE
-            {
-                return Err(GraphError::Throttled);
             }
 
             if !status.is_success() {
@@ -439,6 +477,19 @@ impl GraphClient {
 
             return Ok(resp);
         }
+    }
+
+    /// Sends an authenticated request, transparently handling `401` token
+    /// refresh (once) and `429`/`503` `Retry-After` throttling.
+    pub async fn send(
+        &self,
+        method: Method,
+        path_or_url: &str,
+        body: Option<Vec<u8>>,
+        content_type: Option<&str>,
+    ) -> Result<reqwest::Response, GraphError> {
+        self.send_with_headers(method, path_or_url, body, content_type, None)
+            .await
     }
 
     /// Performs an authenticated `GET` and deserializes the JSON body.
@@ -463,6 +514,250 @@ impl GraphClient {
         }
         Ok(items)
     }
+
+    /// Lists children of a folder under the app's OneDrive AppFolder
+    /// (`special/approot`). Returns an empty list if the folder does not exist yet.
+    pub async fn list_approot_children(
+        &self,
+        folder_path: &str,
+    ) -> Result<Vec<DriveItem>, GraphError> {
+        let trimmed = folder_path.trim_matches('/');
+        let path = if trimmed.is_empty() {
+            "/me/drive/special/approot/children".to_string()
+        } else {
+            format!("/me/drive/special/approot:/{trimmed}:/children")
+        };
+        match self.get_paged::<DriveItem>(&path).await {
+            Ok(items) => Ok(items),
+            Err(GraphError::Http { status: 404, .. }) => Ok(Vec::new()),
+            Err(err) => Err(err),
+        }
+    }
+
+    /// Downloads the full content of a drive item by ID.
+    pub async fn download_item(&self, item_id: &str) -> Result<Vec<u8>, GraphError> {
+        self.download_item_with_progress(item_id, |_, _| {}).await
+    }
+
+    /// Downloads the full content of a drive item by ID, reporting
+    /// `(downloaded_bytes, total_bytes)` as chunks arrive (`total_bytes` is 0
+    /// when `Content-Length` is omitted).
+    pub async fn download_item_with_progress(
+        &self,
+        item_id: &str,
+        mut on_progress: impl FnMut(u64, u64),
+    ) -> Result<Vec<u8>, GraphError> {
+        let path = format!("/me/drive/items/{item_id}/content");
+        let mut resp = self.send(Method::GET, &path, None, None).await?;
+        let total = resp.content_length().unwrap_or(0);
+        let mut out = Vec::with_capacity(total as usize);
+        on_progress(0, total);
+        while let Some(chunk) = resp.chunk().await.map_err(map_reqwest_error)? {
+            out.extend_from_slice(&chunk);
+            on_progress(out.len() as u64, total);
+        }
+        Ok(out)
+    }
+
+    /// Downloads a byte range (`bytes=start-end_inclusive`) of a drive item.
+    /// Useful for reading a small header without downloading the full file.
+    pub async fn download_item_range(
+        &self,
+        item_id: &str,
+        start: u64,
+        end_inclusive: u64,
+    ) -> Result<Vec<u8>, GraphError> {
+        let path = format!("/me/drive/items/{item_id}/content");
+        let range = format!("bytes={start}-{end_inclusive}");
+        let resp = self
+            .send_with_headers(Method::GET, &path, None, None, Some(&range))
+            .await?;
+        let bytes = resp.bytes().await.map_err(map_reqwest_error)?;
+        Ok(bytes.to_vec())
+    }
+
+    /// Deletes a drive item by ID. Missing items (`404`) succeed idempotently.
+    pub async fn delete_item(&self, item_id: &str) -> Result<(), GraphError> {
+        let path = format!("/me/drive/items/{item_id}");
+        match self.send(Method::DELETE, &path, None, None).await {
+            Ok(_) | Err(GraphError::Http { status: 404, .. }) => Ok(()),
+            Err(err) => Err(err),
+        }
+    }
+
+    /// Creates a resumable upload session for `item_path` under `special/approot`.
+    pub async fn create_upload_session(
+        &self,
+        item_path: &str,
+    ) -> Result<UploadSession, GraphError> {
+        let trimmed = item_path.trim_matches('/');
+        let path = format!("/me/drive/special/approot:/{trimmed}:/createUploadSession");
+        let body = serde_json::to_vec(&serde_json::json!({
+            "item": {
+                "@microsoft.graph.conflictBehavior": "replace"
+            }
+        }))
+        .map_err(|e| GraphError::Http {
+            status: 0,
+            message: format!("Failed to serialize upload session body: {e}"),
+        })?;
+        let resp = self
+            .send(Method::POST, &path, Some(body), Some("application/json"))
+            .await?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(map_reqwest_error)?;
+        serde_json::from_str::<UploadSession>(&text).map_err(|e| GraphError::Http {
+            status: status.as_u16(),
+            message: format!("Invalid upload session JSON: {e}"),
+        })
+    }
+
+    /// Queries an existing pre-authenticated upload session URL. Returns
+    /// `Ok(None)` if the session has expired or been cancelled (`404`/`410`).
+    pub async fn get_upload_session(
+        &self,
+        upload_url: &str,
+    ) -> Result<Option<UploadSession>, GraphError> {
+        let resp = self
+            .http
+            .get(upload_url)
+            .send()
+            .await
+            .map_err(map_reqwest_error)?;
+        let status = resp.status();
+        if status == StatusCode::NOT_FOUND || status == StatusCode::GONE {
+            return Ok(None);
+        }
+        let text = resp.text().await.map_err(map_reqwest_error)?;
+        if !status.is_success() {
+            return Err(map_graph_error(status, &text));
+        }
+        let session =
+            serde_json::from_str::<UploadSession>(&text).map_err(|e| GraphError::Http {
+                status: status.as_u16(),
+                message: format!("Invalid upload session JSON: {e}"),
+            })?;
+        Ok(Some(session))
+    }
+
+    /// Uploads one byte range to a pre-authenticated Graph `uploadUrl`.
+    /// Returns `Ok(Some(DriveItem))` when the final chunk completes the file,
+    /// or `Ok(None)` when the chunk was accepted (`202 Accepted`).
+    pub async fn upload_chunk(
+        &self,
+        upload_url: &str,
+        chunk: &[u8],
+        start: u64,
+        total_len: u64,
+    ) -> Result<Option<DriveItem>, GraphError> {
+        let end = start + chunk.len() as u64 - 1;
+        let content_range = format!("bytes {start}-{end}/{total_len}");
+        let mut throttle_attempt = 0usize;
+
+        loop {
+            let resp = self
+                .http
+                .put(upload_url)
+                .header(reqwest::header::CONTENT_LENGTH, chunk.len())
+                .header(reqwest::header::CONTENT_RANGE, &content_range)
+                .body(chunk.to_vec())
+                .send()
+                .await
+                .map_err(map_reqwest_error)?;
+            let status = resp.status();
+
+            if let Some(delay) =
+                self.throttle_backoff(status, resp.headers(), &mut throttle_attempt)?
+            {
+                tokio::time::sleep(delay).await;
+                continue;
+            }
+
+            if status == StatusCode::ACCEPTED {
+                return Ok(None);
+            }
+
+            let text = resp.text().await.unwrap_or_default();
+            if status.is_success() {
+                let item =
+                    serde_json::from_str::<DriveItem>(&text).map_err(|e| GraphError::Http {
+                        status: status.as_u16(),
+                        message: format!("Invalid DriveItem JSON: {e}"),
+                    })?;
+                return Ok(Some(item));
+            }
+
+            return Err(map_graph_error(status, &text));
+        }
+    }
+
+    /// Uploads `data` to `item_path` under `special/approot` using a Graph
+    /// resumable upload session. If `existing_upload_url` is provided and still
+    /// active, resumes from its `nextExpectedRanges`; otherwise creates a new
+    /// session and notifies `on_session` so callers can persist the URL.
+    pub async fn upload_resumable(
+        &self,
+        item_path: &str,
+        data: &[u8],
+        existing_upload_url: Option<&str>,
+        chunk_size: usize,
+        mut on_session: impl FnMut(&str),
+        mut on_progress: impl FnMut(u64, u64),
+    ) -> Result<DriveItem, GraphError> {
+        if data.is_empty() {
+            return Err(GraphError::Http {
+                status: 400,
+                message: "Cannot upload an empty payload".to_string(),
+            });
+        }
+        let chunk_size = chunk_size.max(1);
+        let total_len = data.len() as u64;
+
+        let resumed = match existing_upload_url {
+            Some(url) => self.get_upload_session(url).await?.map(|session| {
+                let start = parse_next_expected_offset(&session.next_expected_ranges)
+                    .min(data.len() as u64);
+                (url.to_string(), start as usize)
+            }),
+            None => None,
+        };
+        let (upload_url, mut offset) = match resumed {
+            Some(pair) => pair,
+            None => {
+                let session = self.create_upload_session(item_path).await?;
+                on_session(&session.upload_url);
+                (session.upload_url, 0)
+            }
+        };
+
+        on_progress(offset as u64, total_len);
+        while offset < data.len() {
+            let end = (offset + chunk_size).min(data.len());
+            let chunk = &data[offset..end];
+            if let Some(item) = self
+                .upload_chunk(&upload_url, chunk, offset as u64, total_len)
+                .await?
+            {
+                on_progress(total_len, total_len);
+                return Ok(item);
+            }
+            offset = end;
+            on_progress(offset as u64, total_len);
+        }
+
+        Err(GraphError::Http {
+            status: 500,
+            message: "Upload session ended without returning DriveItem".to_string(),
+        })
+    }
+}
+
+fn parse_next_expected_offset(ranges: &[String]) -> u64 {
+    let Some(first) = ranges.first() else {
+        return 0;
+    };
+    let start_str = first.split('-').next().unwrap_or("");
+    start_str.trim().parse::<u64>().unwrap_or(0)
 }
 
 fn parse_retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
@@ -671,5 +966,127 @@ mod tests {
             ),
             GraphError::NoOneDrive
         );
+    }
+
+    #[tokio::test]
+    async fn upload_resumable_uploads_in_chunks_and_resumes_interrupted_session() {
+        use wiremock::matchers::header;
+
+        let server = MockServer::start().await;
+        let upload_url = format!("{}/upload-session/abc", server.uri());
+
+        // Fresh session creation
+        Mock::given(method("POST"))
+            .and(path(
+                "/me/drive/special/approot:/backups/test.lbak:/createUploadSession",
+            ))
+            .and(bearer_token("tok"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "uploadUrl": upload_url,
+                "nextExpectedRanges": ["0-"]
+            })))
+            .mount(&server)
+            .await;
+
+        // Chunk 1: bytes 0-3/8 -> 202 Accepted
+        Mock::given(method("PUT"))
+            .and(path("/upload-session/abc"))
+            .and(header("Content-Range", "bytes 0-3/8"))
+            .respond_with(ResponseTemplate::new(202))
+            .mount(&server)
+            .await;
+
+        // Chunk 2: bytes 4-7/8 -> 201 Created with DriveItem
+        Mock::given(method("PUT"))
+            .and(path("/upload-session/abc"))
+            .and(header("Content-Range", "bytes 4-7/8"))
+            .respond_with(ResponseTemplate::new(201).set_body_json(serde_json::json!({
+                "id": "item-1",
+                "name": "test.lbak",
+                "size": 8
+            })))
+            .mount(&server)
+            .await;
+
+        let client =
+            GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok2")), server.uri());
+        let mut recorded_session = String::new();
+        let item = client
+            .upload_resumable(
+                "backups/test.lbak",
+                b"12345678",
+                None,
+                4,
+                |url| {
+                    recorded_session = url.to_string();
+                },
+                |_, _| {},
+            )
+            .await
+            .expect("upload succeeds");
+        assert_eq!(recorded_session, upload_url);
+        assert_eq!(item.id, "item-1");
+
+        // Now simulate resuming an interrupted upload at offset 4:
+        // GET upload_url returns nextExpectedRanges: ["4-7"], so chunk 1 is NOT re-sent.
+        let resume_url = format!("{}/upload-session/resume", server.uri());
+        Mock::given(method("GET"))
+            .and(path("/upload-session/resume"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "uploadUrl": resume_url,
+                "nextExpectedRanges": ["4-7"]
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("PUT"))
+            .and(path("/upload-session/resume"))
+            .and(header("Content-Range", "bytes 4-7/8"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": "item-2",
+                "name": "test.lbak",
+                "size": 8
+            })))
+            .mount(&server)
+            .await;
+
+        let resumed = client
+            .upload_resumable(
+                "backups/test.lbak",
+                b"12345678",
+                Some(&resume_url),
+                4,
+                |_| panic!("should reuse active session"),
+                |_, _| {},
+            )
+            .await
+            .expect("resume succeeds");
+        assert_eq!(resumed.id, "item-2");
+    }
+
+    #[tokio::test]
+    async fn list_approot_and_delete_treat_404_as_empty_and_idempotent() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/me/drive/special/approot:/backups:/children"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+        Mock::given(method("DELETE"))
+            .and(path("/me/drive/items/missing-id"))
+            .respond_with(ResponseTemplate::new(404))
+            .mount(&server)
+            .await;
+
+        let client =
+            GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok2")), server.uri());
+        assert!(client
+            .list_approot_children("backups")
+            .await
+            .expect("empty")
+            .is_empty());
+        client
+            .delete_item("missing-id")
+            .await
+            .expect("404 delete is idempotent");
     }
 }

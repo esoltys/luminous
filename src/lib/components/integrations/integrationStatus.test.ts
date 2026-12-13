@@ -127,6 +127,9 @@ describe("integration card status", () => {
       expect(
         onedriveStatus(t, { signedIn: true, displayName: null, email: "eric@example.com" }),
       ).toEqual(ok("settingsCards.connectedAs:eric@example.com"));
+      expect(onedriveStatus(t, { signedIn: true, displayName: null, email: null })).toEqual(
+        ok("onedrive.statusConnected"),
+      );
     });
     it("is not connected when signed out", () => {
       expect(onedriveStatus(t, { signedIn: false, displayName: null, email: null })).toEqual(

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { relaunch } from "@tauri-apps/plugin-process";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -7,6 +8,50 @@ interface OneDriveAccountStatus {
   email: string | null;
   grantedScopes: string[];
   clientConfigured: boolean;
+}
+
+interface OneDriveBackupStatus {
+  enabled: boolean;
+  busy: boolean;
+  lastBackupAtEpoch: number | null;
+  lastBackupSizeBytes: number | null;
+  lastError: string | null;
+  retentionCount: number;
+}
+
+export interface BackupSnapshotInfo {
+  itemId: string;
+  fileName: string;
+  sizeBytes: number;
+  createdAtEpoch: number | null;
+  createdAtIso: string | null;
+  appVersion: string | null;
+  schemaVersion: number | null;
+  compatible: boolean;
+}
+
+interface RestoreSuggestions {
+  folders: string[];
+  audioOutputBackend: string | null;
+  audioOutputDeviceId: string | null;
+  sourceAppVersion: string;
+  sourceCreatedAtIso: string;
+}
+
+interface BackupProgress {
+  phase: "snapshot" | "uploading";
+  uploadedBytes: number;
+  totalBytes: number;
+}
+
+interface RestoreProgress {
+  phase: "downloading" | "verifying";
+  downloadedBytes: number;
+  totalBytes: number;
+}
+
+function formatError(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
 }
 
 class OneDriveStore {
@@ -18,8 +63,27 @@ class OneDriveStore {
   busy = $state(false);
   error = $state<string | null>(null);
 
+  backupEnabled = $state(false);
+  backupBusy = $state(false);
+  backupProgress = $state<BackupProgress | null>(null);
+  lastBackupAtEpoch = $state<number | null>(null);
+  lastBackupSizeBytes = $state<number | null>(null);
+  backupError = $state<string | null>(null);
+  retentionCount = $state(7);
+
+  snapshots = $state<BackupSnapshotInfo[]>([]);
+  loadingSnapshots = $state(false);
+  restoringId = $state<string | null>(null);
+  restoreProgress = $state<RestoreProgress | null>(null);
+  restoreReady = $state(false);
+  pendingSuggestions = $state<RestoreSuggestions | null>(null);
+  panelOpenRequested = $state(false);
+
   private initialized = false;
   private unlisten: UnlistenFn | null = null;
+  private unlistenBackup: UnlistenFn | null = null;
+  private unlistenProgress: UnlistenFn | null = null;
+  private unlistenRestoreProgress: UnlistenFn | null = null;
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
@@ -30,6 +94,16 @@ class OneDriveStore {
     this.clientConfigured = status.clientConfigured;
   }
 
+  private applyBackupStatus(status: OneDriveBackupStatus | null | undefined) {
+    if (!status) return;
+    this.backupEnabled = status.enabled;
+    this.backupBusy = status.busy;
+    this.lastBackupAtEpoch = status.lastBackupAtEpoch;
+    this.lastBackupSizeBytes = status.lastBackupSizeBytes;
+    this.backupError = status.lastError;
+    this.retentionCount = status.retentionCount;
+  }
+
   async init(): Promise<void> {
     if (!this.initialized) {
       this.initialized = true;
@@ -37,6 +111,24 @@ class OneDriveStore {
         this.unlisten = await listen<OneDriveAccountStatus>("onedrive-state-changed", (event) => {
           this.applyStatus(event.payload);
         });
+        this.unlistenBackup = await listen<OneDriveBackupStatus>(
+          "onedrive-backup-state-changed",
+          (event) => {
+            this.applyBackupStatus(event.payload);
+          },
+        );
+        this.unlistenProgress = await listen<BackupProgress | null>(
+          "onedrive-backup-progress",
+          (event) => {
+            this.backupProgress = event.payload;
+          },
+        );
+        this.unlistenRestoreProgress = await listen<RestoreProgress | null>(
+          "onedrive-restore-progress",
+          (event) => {
+            this.restoreProgress = event.payload;
+          },
+        );
       } catch {
         // Event listener unavailable in non-Tauri test environments
       }
@@ -47,6 +139,29 @@ class OneDriveStore {
     } catch (e) {
       console.error("Failed to load OneDrive status:", e);
     }
+    try {
+      const backupStatus = await invoke<OneDriveBackupStatus>("onedrive_backup_status");
+      this.applyBackupStatus(backupStatus);
+    } catch {
+      // Optional in tests
+    }
+    try {
+      const suggestions = await invoke<RestoreSuggestions | null>(
+        "onedrive_get_restore_suggestions",
+      );
+      if (
+        suggestions &&
+        (suggestions.folders.length > 0 ||
+          suggestions.audioOutputBackend ||
+          suggestions.audioOutputDeviceId)
+      ) {
+        this.pendingSuggestions = suggestions;
+      } else {
+        this.pendingSuggestions = null;
+      }
+    } catch {
+      // Optional in tests
+    }
   }
 
   private async runCommand(cmd: string): Promise<void> {
@@ -55,7 +170,7 @@ class OneDriveStore {
       const status = await invoke<OneDriveAccountStatus>(cmd);
       this.applyStatus(status);
     } catch (e) {
-      this.error = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+      this.error = formatError(e);
     }
   }
 
@@ -73,9 +188,101 @@ class OneDriveStore {
     await this.runCommand("onedrive_sign_out");
   }
 
+  async setBackupEnabled(enabled: boolean): Promise<void> {
+    if (this.backupBusy) return;
+    this.backupError = null;
+    try {
+      const status = await invoke<OneDriveBackupStatus>("onedrive_set_backup_enabled", {
+        enabled,
+      });
+      this.applyBackupStatus(status);
+    } catch (e) {
+      this.backupError = formatError(e);
+    }
+  }
+
+  async backupNow(): Promise<void> {
+    if (this.backupBusy) return;
+    this.backupBusy = true;
+    this.backupProgress = { phase: "snapshot", uploadedBytes: 0, totalBytes: 0 };
+    this.backupError = null;
+    try {
+      const status = await invoke<OneDriveBackupStatus>("onedrive_backup_now");
+      this.applyBackupStatus(status);
+    } catch (e) {
+      this.backupError = formatError(e);
+    } finally {
+      this.backupBusy = false;
+      this.backupProgress = null;
+    }
+  }
+
+  async listBackups(quiet = false): Promise<void> {
+    if (!quiet) {
+      this.loadingSnapshots = true;
+      this.backupError = null;
+    }
+    try {
+      this.snapshots = await invoke<BackupSnapshotInfo[]>("onedrive_list_backups");
+    } catch (e) {
+      if (!quiet) {
+        this.backupError = formatError(e);
+      }
+    } finally {
+      if (!quiet) {
+        this.loadingSnapshots = false;
+      }
+    }
+  }
+
+  async restoreBackup(itemId: string): Promise<boolean> {
+    this.restoringId = itemId;
+    this.restoreProgress = { phase: "downloading", downloadedBytes: 0, totalBytes: 0 };
+    this.backupError = null;
+    try {
+      const suggestions = await invoke<RestoreSuggestions>("onedrive_restore_backup", {
+        itemId,
+      });
+      this.pendingSuggestions = suggestions;
+      this.restoreReady = true;
+      return true;
+    } catch (e) {
+      this.backupError = formatError(e);
+      return false;
+    } finally {
+      this.restoringId = null;
+      this.restoreProgress = null;
+    }
+  }
+
+  async relaunchAfterRestore(): Promise<void> {
+    await relaunch();
+  }
+
+  async applyRestoreSuggestions(folders: string[], applyAudio: boolean): Promise<void> {
+    const s = this.pendingSuggestions;
+    await invoke("onedrive_apply_restore_suggestions", {
+      folders,
+      audioOutputBackend: applyAudio ? (s?.audioOutputBackend ?? null) : null,
+      audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
+    });
+    this.pendingSuggestions = null;
+  }
+
+  async dismissRestoreSuggestions(): Promise<void> {
+    await invoke("onedrive_dismiss_restore_suggestions");
+    this.pendingSuggestions = null;
+  }
+
   destroy() {
     this.unlisten?.();
     this.unlisten = null;
+    this.unlistenBackup?.();
+    this.unlistenBackup = null;
+    this.unlistenProgress?.();
+    this.unlistenProgress = null;
+    this.unlistenRestoreProgress?.();
+    this.unlistenRestoreProgress = null;
     this.initialized = false;
   }
 }

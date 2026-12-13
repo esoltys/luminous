@@ -1,9 +1,42 @@
 <script lang="ts">
-  import { CheckIcon as Check, WarningCircleIcon as WarningCircle } from "phosphor-svelte";
+  import { onMount } from "svelte";
+  import {
+    CheckIcon as Check,
+    CircleNotchIcon as LoaderCircle,
+    WarningCircleIcon as WarningCircle,
+  } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
+  import { formatFileSize } from "../../utils/formatters";
   import Button from "../Button.svelte";
+  import Checkbox from "../Checkbox.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
+  import SettingsToggleRow from "../SettingsToggleRow.svelte";
+  import OneDriveRestoreModal from "./OneDriveRestoreModal.svelte";
+
+  let showRestoreModal = $state(false);
+  let selectedFolders = $state<Record<string, boolean>>({});
+  let applyAudioSetting = $state(true);
+
+  onMount(() => {
+    if (
+      onedriveStore.signedIn &&
+      onedriveStore.lastBackupAtEpoch == null &&
+      onedriveStore.snapshots.length === 0
+    ) {
+      void onedriveStore.listBackups(true);
+    }
+  });
+
+  $effect(() => {
+    const s = onedriveStore.pendingSuggestions;
+    if (s) {
+      const next: Record<string, boolean> = {};
+      for (const f of s.folders) next[f] = true;
+      selectedFolders = next;
+      applyAudioSetting = Boolean(s.audioOutputBackend || s.audioOutputDeviceId);
+    }
+  });
 
   const accountLabel = $derived(
     onedriveStore.displayName &&
@@ -12,6 +45,44 @@
       ? `${onedriveStore.displayName} (${onedriveStore.email})`
       : (onedriveStore.displayName ?? onedriveStore.email ?? "Microsoft"),
   );
+
+  const lastBackupSummary = $derived.by(() => {
+    const latestRemote = onedriveStore.snapshots[0];
+    const epoch = onedriveStore.lastBackupAtEpoch ?? latestRemote?.createdAtEpoch ?? null;
+    const sizeBytes = onedriveStore.lastBackupSizeBytes ?? latestRemote?.sizeBytes ?? null;
+    if (!epoch) {
+      return i18n.t("onedrive.backupNever");
+    }
+    const when = new Date(epoch * 1000).toLocaleString();
+    const size = sizeBytes != null ? formatFileSize(sizeBytes) : "";
+    return size ? i18n.t("onedrive.backupLastSummary", { when, size }) : when;
+  });
+
+  const progressPercent = $derived.by(() => {
+    const p = onedriveStore.backupProgress;
+    if (!p || p.phase !== "uploading" || p.totalBytes <= 0) return null;
+    return Math.min(100, Math.round((p.uploadedBytes / p.totalBytes) * 100));
+  });
+
+  const progressLabel = $derived.by(() => {
+    const p = onedriveStore.backupProgress;
+    if (!p || p.phase === "snapshot") {
+      return i18n.t("onedrive.backupProgressSnapshot");
+    }
+    if (progressPercent !== null) {
+      return i18n.t("onedrive.backupProgressUploadingPct", {
+        percent: String(progressPercent),
+      });
+    }
+    return i18n.t("onedrive.backupProgressUploading");
+  });
+
+  async function applySuggestions() {
+    const folders = Object.entries(selectedFolders)
+      .filter(([, checked]) => checked)
+      .map(([folder]) => folder);
+    await onedriveStore.applyRestoreSuggestions(folders, applyAudioSetting);
+  }
 </script>
 
 <div class="flex flex-col gap-5">
@@ -53,6 +124,12 @@
         {/if}
       </div>
 
+      {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
+        <p class="text-[11px] text-brand-text-secondary">
+          {i18n.t("onedrive.accountPrivacyNote")}
+        </p>
+      {/if}
+
       {#if !onedriveStore.signedIn && !onedriveStore.clientConfigured}
         <p class="text-[11px] text-brand-text-secondary">
           {i18n.t("onedrive.notConfiguredHint")}
@@ -74,9 +151,131 @@
     </div>
   </SettingsDetailSection>
 
-  <SettingsDetailSection title={i18n.t("onedrive.sectionFeatures")}>
-    <p class="text-xs text-brand-text-secondary leading-relaxed">
-      {i18n.t("onedrive.featuresHint")}
-    </p>
+  <SettingsDetailSection title={i18n.t("onedrive.sectionBackups")}>
+    <div class="flex flex-col gap-3">
+      <SettingsToggleRow
+        label={i18n.t("onedrive.autoBackupLabel")}
+        hint={i18n.t("onedrive.autoBackupHint")}
+        checked={onedriveStore.backupEnabled}
+        disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
+        onchange={(v) => onedriveStore.setBackupEnabled(v)}
+      />
+
+      <div class="flex items-center justify-between gap-4 pt-1">
+        <span class="text-xs text-brand-text-secondary">{lastBackupSummary}</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
+            onclick={() => onedriveStore.backupNow()}
+          >
+            {onedriveStore.backupBusy ? i18n.t("onedrive.backingUp") : i18n.t("onedrive.backupNow")}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
+            onclick={() => (showRestoreModal = true)}
+          >
+            {i18n.t("onedrive.restoreFromOneDrive")}
+          </Button>
+        </div>
+      </div>
+
+      {#if onedriveStore.backupBusy}
+        <div class="flex flex-col gap-1.5 pt-1" role="status" aria-live="polite">
+          <div class="flex items-center gap-2 text-xs text-brand-text-secondary">
+            <LoaderCircle class="w-3.5 h-3.5 shrink-0 animate-spin text-brand-accent-text" />
+            <span>{progressLabel}</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-brand-surface-3">
+            {#if progressPercent !== null}
+              <div
+                class="h-full rounded-full bg-brand-accent transition-[width] duration-200"
+                style="width: {progressPercent}%"
+              ></div>
+            {:else}
+              <div class="h-full w-1/3 animate-pulse rounded-full bg-brand-accent"></div>
+            {/if}
+          </div>
+        </div>
+      {/if}
+
+      {#if onedriveStore.restoreReady}
+        <div
+          class="flex items-center justify-between gap-3 rounded-lg border border-brand-accent/30 bg-brand-accent/10 px-3 py-2"
+        >
+          <span class="text-xs text-brand-text-primary">
+            {i18n.t("onedrive.restoreRestartPrompt")}
+          </span>
+          <Button
+            variant="primary"
+            size="sm"
+            onclick={() => onedriveStore.relaunchAfterRestore()}
+            class="shrink-0"
+          >
+            {i18n.t("onedrive.restartNow")}
+          </Button>
+        </div>
+      {/if}
+
+      {#if !onedriveStore.restoreReady && onedriveStore.pendingSuggestions}
+        <div
+          class="flex flex-col gap-2.5 rounded-lg border border-brand-border/70 bg-brand-surface-2/60 p-3"
+        >
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-medium text-brand-text-primary">
+              {i18n.t("onedrive.suggestionsTitle")}
+            </span>
+            <p class="text-[11px] text-brand-text-secondary">
+              {i18n.t("onedrive.suggestionsHint")}
+            </p>
+          </div>
+          {#each onedriveStore.pendingSuggestions.folders as folder (folder)}
+            <Checkbox
+              checked={selectedFolders[folder] ?? true}
+              label={folder}
+              onchange={(checked) => (selectedFolders = { ...selectedFolders, [folder]: checked })}
+            />
+          {/each}
+          {#if onedriveStore.pendingSuggestions.audioOutputBackend || onedriveStore.pendingSuggestions.audioOutputDeviceId}
+            <Checkbox
+              bind:checked={applyAudioSetting}
+              label={i18n.t("onedrive.suggestionsAudioLabel")}
+            />
+          {/if}
+          <div class="flex items-center gap-2 pt-1">
+            <Button variant="primary" size="sm" onclick={applySuggestions}>
+              {i18n.t("onedrive.applySuggestions")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onclick={() => onedriveStore.dismissRestoreSuggestions()}
+            >
+              {i18n.t("onedrive.dismissSuggestions")}
+            </Button>
+          </div>
+        </div>
+      {/if}
+
+      {#if onedriveStore.backupError}
+        <p
+          class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
+          role="alert"
+        >
+          <WarningCircle
+            class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
+            aria-hidden="true"
+          />
+          <span>{onedriveStore.backupError}</span>
+        </p>
+      {/if}
+    </div>
   </SettingsDetailSection>
 </div>
+
+{#if showRestoreModal}
+  <OneDriveRestoreModal onClose={() => (showRestoreModal = false)} />
+{/if}

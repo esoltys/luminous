@@ -3722,15 +3722,53 @@ export const de = {
   },
   onedrive: {
     integrationDesc:
-      "Verbinde dein Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen.",
+      "Verbinde dein persönliches Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen. Geschäfts- oder Schulkonten werden nicht unterstützt.",
     notSignedIn: "Nicht angemeldet",
     signIn: "Anmelden",
     signingIn: "Anmeldung…",
     signOut: "Abmelden",
+    statusConnected: "Mit Microsoft verbunden",
     notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",
+    accountPrivacyNote:
+      "Dein Name und deine E-Mail-Adresse werden nicht an Luminous weitergegeben.",
     sectionFeatures: "OneDrive-Funktionen",
     featuresHint:
       "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
+    sectionBackups: "Automatische Bibliothekssicherungen",
+    autoBackupLabel: "Bibliothek automatisch sichern",
+    autoBackupHint:
+      "Erstellt täglich und nach großen Importen im Leerlauf einen Schnappschuss (behält die letzten 7).",
+    backupNever: "Noch keine Sicherungen",
+    backupLastSummary: "Letzte Sicherung: {when} ({size})",
+    backupNow: "Jetzt sichern",
+    backingUp: "Sichert…",
+    backupProgressSnapshot: "Schnappschuss wird vorbereitet…",
+    backupProgressUploading: "Wird auf OneDrive hochgeladen…",
+    backupProgressUploadingPct: "Wird auf OneDrive hochgeladen… {percent} %",
+    restoreFromOneDrive: "Aus OneDrive wiederherstellen…",
+    restoreModalTitle: "Aus OneDrive wiederherstellen",
+    restoreModalSubtitle: "Wählen Sie einen Schnappschuss aus Ihrem OneDrive-App-Ordner.",
+    loadingBackups: "Schnappschüsse werden geladen…",
+    noBackupsFound: "Keine Sicherungen im OneDrive-App-Ordner gefunden.",
+    newerSchemaWarning:
+      "Von einer neueren Luminous-Version erstellt. Bitte aktualisieren Sie die App zuerst.",
+    restoreBtn: "Wiederherstellen",
+    restoring: "Stellt wieder her…",
+    restoreProgressDownloading: "Sicherung wird heruntergeladen…",
+    restoreProgressDownloadingPct: "Sicherung wird heruntergeladen… {percent} %",
+    restoreProgressVerifying: "Wird überprüft & vorbereitet…",
+    restoreRestartPrompt:
+      "Sicherung vorbereitet. Starten Sie Luminous neu, um die Wiederherstellung abzuschließen.",
+    restartNow: "Jetzt neu starten",
+    suggestionsTitle: "Vorgeschlagene Ordner & Einstellungen aus der Sicherung",
+    suggestionsHint:
+      "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
+    suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    applySuggestions: "Auswahl übernehmen",
+    dismissSuggestions: "Verwerfen",
+    restoreSuggestionsToast:
+      "Mediathek aus OneDrive wiederhergestellt. Prüfe die vorgeschlagenen Ordner und Audioeinstellungen.",
+    restoreSuggestionsToastAction: "Einstellungen prüfen",
   },
   settingsCards: {
     sectionAccount: "Konto",
