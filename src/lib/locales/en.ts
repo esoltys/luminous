@@ -3632,6 +3632,7 @@ export const en = {
     signingIn: "Signing in…",
     signOut: "Sign out",
     notConfiguredHint: "Microsoft OneDrive sign-in is not configured in this build.",
+    accountPrivacyNote: "Your name and email address are not shared with Luminous.",
     sectionFeatures: "OneDrive features",
     featuresHint:
       "Features such as automatic backups, library sync, and OneDrive as a music source will appear here and ask for permission only when turned on.",

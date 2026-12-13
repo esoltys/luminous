@@ -113,6 +113,12 @@
         {/if}
       </div>
 
+      {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
+        <p class="text-[11px] text-brand-text-secondary">
+          {i18n.t("onedrive.accountPrivacyNote")}
+        </p>
+      {/if}
+
       {#if !onedriveStore.signedIn && !onedriveStore.clientConfigured}
         <p class="text-[11px] text-brand-text-secondary">
           {i18n.t("onedrive.notConfiguredHint")}

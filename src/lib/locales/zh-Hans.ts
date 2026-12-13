@@ -3420,6 +3420,7 @@ export const zhHans = {
     sectionFeatures: "OneDrive 功能",
     featuresHint:
       "自动备份、音乐库同步以及将 OneDrive 作为音乐来源等功能将显示在此处，并仅在开启时请求权限。",
+    accountPrivacyNote: "您的姓名和电子邮件地址不会共享给 Luminous。",
     sectionBackups: "自动媒体库备份",
     autoBackupLabel: "自动备份媒体库",
     autoBackupHint: "在空闲时每日保存快照并在大型导入后备份，保留最近 7 份。",

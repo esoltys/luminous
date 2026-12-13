@@ -3697,6 +3697,7 @@ export const ptBR = {
     sectionFeatures: "Recursos do OneDrive",
     featuresHint:
       "Recursos como backups automáticos, sincronização da biblioteca e OneDrive como fonte de música aparecerão aqui e pedirão permissão apenas quando ativados.",
+    accountPrivacyNote: "Seu nome e endereço de e-mail não são compartilhados com o Luminous.",
     sectionBackups: "Backups automáticos da biblioteca",
     autoBackupLabel: "Fazer backup automático da biblioteca",
     autoBackupHint:

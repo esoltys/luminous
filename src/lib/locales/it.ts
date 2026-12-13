@@ -3713,6 +3713,7 @@ export const it = {
     sectionFeatures: "Funzionalità di OneDrive",
     featuresHint:
       "Funzionalità come backup automatici, sincronizzazione della libreria e OneDrive come sorgente musicale appariranno qui e richiederanno l'autorizzazione solo all'attivazione.",
+    accountPrivacyNote: "Il tuo nome e indirizzo e-mail non vengono condivisi con Luminous.",
     sectionBackups: "Backup automatici della libreria",
     autoBackupLabel: "Esegui backup automatico della libreria",
     autoBackupHint:

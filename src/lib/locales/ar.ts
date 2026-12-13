@@ -4092,6 +4092,7 @@ export const ar = {
     sectionFeatures: "ميزات OneDrive",
     featuresHint:
       "ستظهر هنا ميزات مثل النسخ الاحتياطي التلقائي ومزامنة المكتبة وOneDrive كمصدر للموسيقى ولن تطلب الإذن إلا عند تفعيلها.",
+    accountPrivacyNote: "لا تتم مشاركة اسمك وعنوان بريدك الإلكتروني مع Luminous.",
     sectionBackups: "النسخ الاحتياطي التلقائي للمكتبة",
     autoBackupLabel: "نسخ المكتبة احتياطيًا تلقائيًا",
     autoBackupHint:

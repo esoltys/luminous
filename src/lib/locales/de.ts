@@ -3728,6 +3728,8 @@ export const de = {
     signingIn: "Anmeldung…",
     signOut: "Abmelden",
     notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",
+    accountPrivacyNote:
+      "Dein Name und deine E-Mail-Adresse werden nicht an Luminous weitergegeben.",
     sectionFeatures: "OneDrive-Funktionen",
     featuresHint:
       "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
