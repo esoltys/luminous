@@ -76,6 +76,7 @@ pub mod stall_monitor;
 pub mod stats;
 pub mod stats_summary;
 pub mod subsonic;
+pub mod sync;
 pub mod sync_key;
 pub mod tag_cleanup;
 pub mod tag_history;

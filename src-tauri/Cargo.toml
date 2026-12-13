@@ -73,6 +73,7 @@ luminous-metadata = { path = "../crates/luminous-metadata" }
 luminous-remote = { path = "../crates/luminous-remote" }
 luminous-devices = { path = "../crates/luminous-devices" }
 luminous-transcode = { path = "../crates/luminous-transcode" }
+luminous-sync = { path = "../crates/luminous-sync" }
 
 # --- Serialization ---
 serde.workspace = true

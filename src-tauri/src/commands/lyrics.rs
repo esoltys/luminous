@@ -118,6 +118,15 @@ pub async fn set_lyrics_offset(
              ON CONFLICT(song_id) DO UPDATE SET offset_ms = ?2",
             rusqlite::params![song_id, offset_ms],
         )?;
+        if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetLyricOffset {
+                    sync_key,
+                    offset_ms: i64::from(offset_ms),
+                },
+            );
+        }
         Ok(())
     })
     .await;

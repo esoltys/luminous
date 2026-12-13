@@ -1,0 +1,390 @@
+//! Local sync edge module (#2800, epic #2872).
+//!
+//! Hooks owning write modules (ratings, plays, skips, playlists, tags,
+//! profiles, pins, EQ presets, radio stations, lyric offsets, dismissals, and
+//! allowlisted settings) and records each local mutation as a [`SyncOp`] in
+//! `sync_pending_ops` without blocking on the network.
+
+pub mod export;
+pub mod settings_allowlist;
+
+use crate::models::library_song_where;
+use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
+use anyhow::Result;
+use luminous_sync::{
+    DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload, CURRENT_SCHEMA_VERSION,
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use std::cell::Cell;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const META_SYNC_ENABLED: &str = "sync_enabled";
+const META_DEVICE_ID: &str = "device_id";
+const META_HLC_WALL_MS: &str = "hlc_last_wall_ms";
+const META_HLC_LOGICAL: &str = "hlc_last_logical";
+
+thread_local! {
+    static SUPPRESS_DEPTH: Cell<u32> = const { Cell::new(0) };
+}
+
+/// RAII guard that suppresses local sync op recording on the current thread
+/// while applying remote ops (#2801) or running internal migrations/reconciles.
+pub struct SyncSuppressGuard;
+
+impl SyncSuppressGuard {
+    /// Suppresses sync recording on the current thread until dropped.
+    pub fn enter() -> Self {
+        SUPPRESS_DEPTH.with(|d| d.set(d.get().saturating_add(1)));
+        Self
+    }
+
+    /// Returns `true` if sync recording is currently suppressed on this thread.
+    pub fn is_suppressed() -> bool {
+        SUPPRESS_DEPTH.with(|d| d.get() > 0)
+    }
+}
+
+impl Drop for SyncSuppressGuard {
+    fn drop(&mut self) {
+        SUPPRESS_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
+
+/// Returns `true` if library sync is currently enabled in `sync_meta`.
+pub fn is_enabled(conn: &Connection) -> bool {
+    conn.query_row(
+        "SELECT value FROM sync_meta WHERE key = ?1",
+        params![META_SYNC_ENABLED],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()
+    .ok()
+    .flatten()
+    .is_some_and(|v| v == "1")
+}
+
+/// Enables or disables library sync in `sync_meta`.
+pub fn set_enabled(conn: &Connection, enabled: bool) -> Result<()> {
+    let val = if enabled { "1" } else { "0" };
+    conn.execute(
+        "INSERT INTO sync_meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![META_SYNC_ENABLED, val],
+    )?;
+    Ok(())
+}
+
+/// Returns this installation's persistent [`DeviceId`], generating and saving
+/// one on first access.
+pub fn device_id(conn: &Connection) -> Result<DeviceId> {
+    if let Some(existing) = get_meta(conn, META_DEVICE_ID)? {
+        if !existing.is_empty() {
+            return Ok(DeviceId::new(existing));
+        }
+    }
+    let generated = DeviceId::generate();
+    set_meta(conn, META_DEVICE_ID, generated.as_str())?;
+    Ok(generated)
+}
+
+/// Advances the persistent HLC clock for a local event and saves the new
+/// `(wall_ms, logical)` state into `sync_meta`.
+fn next_hlc(conn: &Connection) -> Result<Hlc> {
+    let dev = device_id(conn)?;
+    let last_wall = get_meta(conn, META_HLC_WALL_MS)?
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0);
+    let last_logical = get_meta(conn, META_HLC_LOGICAL)?
+        .and_then(|s| s.parse::<u16>().ok())
+        .unwrap_or(0);
+    let last =
+        (last_wall > 0 || last_logical > 0).then(|| Hlc::new(last_wall, last_logical, dev.clone()));
+    let clock = HlcClock::new(dev, last.as_ref());
+    let next = clock.tick();
+    set_meta(conn, META_HLC_WALL_MS, &next.wall_ms.to_string())?;
+    set_meta(conn, META_HLC_LOGICAL, &next.counter.to_string())?;
+    Ok(next)
+}
+
+/// Records a [`LocalChange`] as a pending [`SyncOp`] in `sync_pending_ops`
+/// when sync is enabled and not suppressed.
+pub fn record(conn: &Connection, change: LocalChange) -> Result<()> {
+    if SyncSuppressGuard::is_suppressed() || !is_enabled(conn) {
+        return Ok(());
+    }
+    let Some(payload) = SyncPayload::from_local_change(&change) else {
+        return Ok(());
+    };
+    let hlc = next_hlc(conn)?;
+    let op_id = OpId::generate();
+    let payload_json = serde_json::to_string(&payload)?;
+    let now_secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
+
+    conn.execute(
+        "INSERT INTO sync_pending_ops
+             (op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, payload_json, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            op_id.as_str(),
+            hlc.device_id.as_str(),
+            hlc.wall_ms as i64,
+            i64::from(hlc.counter),
+            i64::from(CURRENT_SCHEMA_VERSION),
+            payload_json,
+            now_secs,
+        ],
+    )?;
+    Ok(())
+}
+
+/// Best-effort wrapper around [`record`] that logs failures instead of failing
+/// the caller's local database write.
+pub fn record_best_effort(conn: &Connection, change: LocalChange) {
+    if let Err(e) = record(conn, change) {
+        log::warn!("sync::record failed (local write preserved): {e}");
+    }
+}
+
+/// Resolves a song's `sync_key` if present and not in a `tag:` collision.
+///
+/// Unkeyed songs or colliding `tag:` keys return `None` so callers skip sync
+/// recording without failing the local write.
+pub fn resolve_song_sync_key(conn: &Connection, song_id: i64) -> Option<String> {
+    let key: Option<String> = conn
+        .query_row(
+            "SELECT sync_key FROM songs WHERE id = ?1",
+            params![song_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten()
+        .flatten();
+    let key = key.filter(|k| !k.is_empty())?;
+    if key.starts_with("tag:") && is_colliding_tag_key(conn, &key) {
+        log::warn!("Skipping sync recording for colliding sync_key {key} (song_id={song_id})");
+        return None;
+    }
+    Some(key)
+}
+
+fn is_colliding_tag_key(conn: &Connection, key: &str) -> bool {
+    let sql = format!(
+        "SELECT COUNT(*) FROM songs s WHERE {} AND s.sync_key = ?1",
+        library_song_where("s")
+    );
+    conn.query_row(&sql, params![key], |r| r.get::<_, i64>(0))
+        .unwrap_or(0)
+        > 1
+}
+
+/// Returns all active `tag:` `sync_key` collisions in the library.
+pub fn collision_report(conn: &Connection) -> Result<Vec<SyncKeyCollision>> {
+    Ok(find_sync_key_collisions(conn)?)
+}
+
+/// Converts Luminous's float rating (`-1.0` unrated, `0.5..=5.0` half-stars)
+/// into the `Option<u8>` half-star scale (`1..=10`) used by [`LocalChange`].
+pub fn rating_to_u8(rating: f32) -> Option<u8> {
+    if rating < 0.0 {
+        None
+    } else {
+        Some((rating * 2.0).round().clamp(1.0, 10.0) as u8)
+    }
+}
+
+/// Converts a synced `Option<u8>` half-star rating (`1..=10`) back to
+/// Luminous's float rating (`-1.0` or `0.5..=5.0`).
+pub fn u8_to_rating(rating: Option<u8>) -> f32 {
+    match rating {
+        Some(v) => (f32::from(v.clamp(1, 10))) / 2.0,
+        None => crate::stats::RATING_UNRATED,
+    }
+}
+
+/// Returns the number of queued local operations in `sync_pending_ops`.
+pub fn pending_count(conn: &Connection) -> Result<usize> {
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM sync_pending_ops", [], |r| r.get(0))?;
+    Ok(count.max(0) as usize)
+}
+
+/// Reads up to `limit` queued operations from `sync_pending_ops` in FIFO
+/// (`seq ASC`) order, returning `(seq, SyncOp)` pairs.
+pub fn pending_ops(conn: &Connection, limit: usize) -> Result<Vec<(i64, SyncOp)>> {
+    let mut stmt = conn.prepare(
+        "SELECT seq, op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, payload_json
+         FROM sync_pending_ops
+         ORDER BY seq ASC
+         LIMIT ?1",
+    )?;
+    let rows = stmt.query_map(params![limit as i64], |r| {
+        let seq: i64 = r.get(0)?;
+        let op_id: String = r.get(1)?;
+        let device_id: String = r.get(2)?;
+        let hlc_wall_ms: i64 = r.get(3)?;
+        let hlc_logical: i64 = r.get(4)?;
+        let schema_version: i64 = r.get(5)?;
+        let payload_json: String = r.get(6)?;
+        Ok((
+            seq,
+            op_id,
+            device_id,
+            hlc_wall_ms,
+            hlc_logical,
+            schema_version,
+            payload_json,
+        ))
+    })?;
+
+    let mut out = Vec::new();
+    for row in rows {
+        let (seq, op_id, device_id, wall_ms, logical, schema_version, payload_json) = row?;
+        let payload: SyncPayload = serde_json::from_str(&payload_json)?;
+        let mut op = SyncOp::new(
+            OpId::new(op_id),
+            DeviceId::new(device_id.clone()),
+            Hlc::new(
+                wall_ms.max(0) as u64,
+                logical.max(0) as u16,
+                DeviceId::new(device_id),
+            ),
+            payload,
+        );
+        op.schema_version = schema_version.max(1) as u32;
+        out.push((seq, op));
+    }
+    Ok(out)
+}
+
+/// Removes queued operations up to and including `up_to_seq` after they have
+/// been pushed to the remote sync service.
+pub fn clear_pending_through(conn: &Connection, up_to_seq: i64) -> Result<usize> {
+    let deleted = conn.execute(
+        "DELETE FROM sync_pending_ops WHERE seq <= ?1",
+        params![up_to_seq],
+    )?;
+    Ok(deleted)
+}
+
+pub(crate) fn get_meta(conn: &Connection, key: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT value FROM sync_meta WHERE key = ?1",
+            params![key],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+
+pub(crate) fn set_meta(conn: &Connection, key: &str, value: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO sync_meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
+/// Snapshots a regular or smart playlist by local `playlist_id` and records a
+/// `PutPlaylist` or `PutSmartPlaylist` op when sync is enabled and the playlist
+/// is not the built-in Queue.
+pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
+    if SyncSuppressGuard::is_suppressed() || !is_enabled(conn) {
+        return;
+    }
+    let row: Option<(Option<String>, String, bool, Option<String>)> = conn
+        .query_row(
+            "SELECT sync_id, name, dynamic_enabled, dynamic_spec
+             FROM playlists
+             WHERE id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            params![playlist_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()
+        .ok()
+        .flatten();
+    let Some((Some(sync_id), name, dynamic_enabled, dynamic_spec)) = row else {
+        return;
+    };
+    if sync_id.is_empty() {
+        return;
+    }
+    if dynamic_enabled {
+        if let Some(rules_json) = dynamic_spec {
+            record_best_effort(
+                conn,
+                LocalChange::PutSmartPlaylist {
+                    playlist_id: sync_id,
+                    snapshot: luminous_sync::SmartPlaylistSnapshot {
+                        name,
+                        rules_json,
+                        sort_by: None,
+                        sort_dir: None,
+                        limit: None,
+                    },
+                },
+            );
+        }
+        return;
+    }
+
+    let song_keys: Vec<String> = conn
+        .prepare(
+            "SELECT s.sync_key
+             FROM playlist_items pi
+             JOIN songs s ON s.id = pi.song_id
+             WHERE pi.playlist_id = ?1
+               AND s.sync_key IS NOT NULL AND s.sync_key != ''
+             ORDER BY pi.position ASC",
+        )
+        .and_then(|mut stmt| {
+            stmt.query_map(params![playlist_id], |r| r.get::<_, String>(0))
+                .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|k| !(k.starts_with("tag:") && is_colliding_tag_key(conn, k)))
+        .collect();
+
+    let is_pinned: bool = conn
+        .query_row(
+            "SELECT 1 FROM pinned_items WHERE item_type = 'playlist' AND ref_key = ?1",
+            params![playlist_id.to_string()],
+            |_| Ok(true),
+        )
+        .unwrap_or(false);
+
+    record_best_effort(
+        conn,
+        LocalChange::PutPlaylist {
+            playlist_id: sync_id,
+            snapshot: luminous_sync::PlaylistSnapshot {
+                name,
+                description: None,
+                song_keys,
+                is_pinned,
+                custom_cover_hash: None,
+            },
+        },
+    );
+}
+
+/// Records deletion of a regular or smart playlist by its stable `sync_id`.
+pub fn record_playlist_deleted(conn: &Connection, sync_id: &str, is_dynamic: bool) {
+    if sync_id.is_empty() {
+        return;
+    }
+    let change = if is_dynamic {
+        LocalChange::DeleteSmartPlaylist {
+            playlist_id: sync_id.to_string(),
+        }
+    } else {
+        LocalChange::DeletePlaylist {
+            playlist_id: sync_id.to_string(),
+        }
+    };
+    record_best_effort(conn, change);
+}

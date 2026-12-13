@@ -1422,6 +1422,58 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
         params![uuid, now],
     )?;
     let _ = materialize_station(conn, uuid);
+    if let Ok(Some(snapshot)) = conn
+        .query_row(
+            "SELECT name, url_resolved, homepage, favicon, country, tags
+             FROM radio_directory WHERE stationuuid = ?1",
+            params![uuid],
+            |r| {
+                let tags_csv: String = r.get(5)?;
+                let homepage: String = r.get(2)?;
+                let favicon: String = r.get(3)?;
+                let country: String = r.get(4)?;
+                Ok(luminous_sync::RadioStationSnapshot {
+                    name: r.get(0)?,
+                    stream_url: r.get(1)?,
+                    homepage: (!homepage.is_empty()).then_some(homepage),
+                    favicon: (!favicon.is_empty()).then_some(favicon),
+                    country: (!country.is_empty()).then_some(country),
+                    tags: tags_csv
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string)
+                        .collect(),
+                    custom_cover_hash: None,
+                })
+            },
+        )
+        .optional()
+    {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetRadioStation {
+                station_uuid: uuid.to_string(),
+                station: Some(snapshot),
+            },
+        );
+    } else {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetRadioStation {
+                station_uuid: uuid.to_string(),
+                station: Some(luminous_sync::RadioStationSnapshot {
+                    name: uuid.to_string(),
+                    stream_url: String::new(),
+                    homepage: None,
+                    favicon: None,
+                    country: None,
+                    tags: Vec::new(),
+                    custom_cover_hash: None,
+                }),
+            },
+        );
+    }
     Ok(())
 }
 
@@ -1453,10 +1505,20 @@ pub fn find_station(conn: &Connection, stationuuid: &str) -> Result<Option<Radio
 
 /// Removes a station from `radio_saved` (idempotent) (#2005).
 pub fn unsave_station(conn: &Connection, stationuuid: &str) -> Result<()> {
-    conn.execute(
+    let uuid = stationuuid.trim();
+    let changed = conn.execute(
         "DELETE FROM radio_saved WHERE stationuuid = ?1",
-        params![stationuuid.trim()],
+        params![uuid],
     )?;
+    if changed > 0 {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetRadioStation {
+                station_uuid: uuid.to_string(),
+                station: None,
+            },
+        );
+    }
     Ok(())
 }
 

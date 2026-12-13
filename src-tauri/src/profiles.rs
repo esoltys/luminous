@@ -135,6 +135,7 @@ pub fn set_artist_profile(conn: &Connection, profile: &ArtistProfile) -> Result<
         ..profile.clone()
     };
     let profile = &profile;
+    let prev_profile = get_artist_profile(conn, &profile.artist_key).ok();
     let tags_json = serde_json::to_string(&profile.tags)?;
     let social_links_json = serde_json::to_string(&profile.social_links)?;
 
@@ -180,33 +181,113 @@ pub fn set_artist_profile(conn: &Connection, profile: &ArtistProfile) -> Result<
         canonicalize_artist_tag_casing(conn, &profile.artist_key, tag)?;
     }
 
+    if crate::sync::is_enabled(conn) && !crate::sync::SyncSuppressGuard::is_suppressed() {
+        let prev_bio = prev_profile.as_ref().and_then(|p| p.bio.as_ref());
+        if prev_bio != profile.bio.as_ref() {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistProfileField {
+                    artist_key: profile.artist_key.clone(),
+                    field: luminous_sync::ArtistProfileField::Bio,
+                    value: profile.bio.clone(),
+                },
+            );
+        }
+        let prev_country = prev_profile.as_ref().and_then(|p| p.country.as_ref());
+        if prev_country != profile.country.as_ref() {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistProfileField {
+                    artist_key: profile.artist_key.clone(),
+                    field: luminous_sync::ArtistProfileField::Country,
+                    value: profile.country.clone(),
+                },
+            );
+        }
+        let prev_mbid = prev_profile
+            .as_ref()
+            .and_then(|p| p.musicbrainz_artist_id.as_ref());
+        if prev_mbid != profile.musicbrainz_artist_id.as_ref() {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistProfileField {
+                    artist_key: profile.artist_key.clone(),
+                    field: luminous_sync::ArtistProfileField::MusicBrainzId,
+                    value: profile.musicbrainz_artist_id.clone(),
+                },
+            );
+        }
+        let prev_tags: std::collections::HashSet<String> = prev_profile
+            .map(|p| p.tags.into_iter().collect())
+            .unwrap_or_default();
+        let next_tags: std::collections::HashSet<String> = profile.tags.iter().cloned().collect();
+        for added in next_tags.difference(&prev_tags) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistTag {
+                    artist_key: profile.artist_key.clone(),
+                    tag: added.clone(),
+                    present: true,
+                },
+            );
+        }
+        for removed in prev_tags.difference(&next_tags) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistTag {
+                    artist_key: profile.artist_key.clone(),
+                    tag: removed.clone(),
+                    present: false,
+                },
+            );
+        }
+    }
+
     Ok(profile.clone())
 }
 
 /// Update only `artist_profiles.bio` (inserting a minimal row if absent),
 /// leaving `tags`, links, and enrichment columns untouched.
 pub fn set_artist_bio(conn: &Connection, artist: &str, bio: Option<&str>) -> Result<()> {
+    let key = canonical_artist_key(conn, artist)?;
     conn.execute(
         "INSERT INTO artist_profiles (artist_key, bio)
          VALUES (?1, ?2)
          ON CONFLICT(artist_key) DO UPDATE SET
             artist_key = excluded.artist_key, bio = excluded.bio",
-        params![canonical_artist_key(conn, artist)?, bio],
+        params![key, bio],
     )?;
+    crate::sync::record_best_effort(
+        conn,
+        luminous_sync::LocalChange::SetArtistProfileField {
+            artist_key: key,
+            field: luminous_sync::ArtistProfileField::Bio,
+            value: bio.map(str::to_string),
+        },
+    );
     Ok(())
 }
 
 /// Update only `artist_profiles.musicbrainz_artist_id` (inserting a minimal
 /// row if absent), leaving `tags`, bio, and other columns untouched.
 pub fn set_artist_mbid(conn: &Connection, artist: &str, mbid: &str) -> Result<()> {
+    let key = canonical_artist_key(conn, artist)?;
     conn.execute(
         "INSERT INTO artist_profiles (artist_key, musicbrainz_artist_id)
          VALUES (?1, ?2)
          ON CONFLICT(artist_key) DO UPDATE SET
             artist_key = excluded.artist_key,
             musicbrainz_artist_id = excluded.musicbrainz_artist_id",
-        params![canonical_artist_key(conn, artist)?, mbid],
+        params![key, mbid],
     )?;
+    crate::sync::record_best_effort(
+        conn,
+        luminous_sync::LocalChange::SetArtistProfileField {
+            artist_key: key,
+            field: luminous_sync::ArtistProfileField::MusicBrainzId,
+            value: Some(mbid.to_string()),
+        },
+    );
     Ok(())
 }
 
@@ -363,6 +444,15 @@ pub fn set_album_profile(conn: &Connection, profile: &AlbumProfile) -> Result<Al
             profile.disc_fetched as i32
         ],
     )?;
+
+    crate::sync::record_best_effort(
+        conn,
+        luminous_sync::LocalChange::SetAlbumProfileField {
+            album_key: resolved_key,
+            field: luminous_sync::AlbumProfileField::Notes,
+            value: profile.description.clone(),
+        },
+    );
 
     Ok(profile.clone())
 }

@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 /// A `sync_key` shared by more than one library song where the match is a
 /// metadata collision rather than an intentional duplicate of the same audio.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SyncKeyCollision {
     pub sync_key: String,
     pub song_ids: Vec<i64>,

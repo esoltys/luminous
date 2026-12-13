@@ -19,6 +19,15 @@ pub async fn set_app_setting(
             "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
             rusqlite::params![key, value],
         )?;
+        if crate::sync::settings_allowlist::is_syncable_setting_key(&key) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetSetting {
+                    key,
+                    value: serde_json::Value::String(value),
+                },
+            );
+        }
         Ok(())
     })
     .await;
