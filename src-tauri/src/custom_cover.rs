@@ -159,21 +159,6 @@ pub fn set(
     Ok(filename)
 }
 
-/// `set` when `source` is given, `clear` when it is `None`. The one entry point
-/// for callers whose request carries an optional image path (the desktop
-/// bridge), so none of them repeats the branching.
-pub fn set_or_clear(
-    conn: &Connection,
-    covers_dir: &Path,
-    target: &CoverTarget,
-    source: Option<&Path>,
-) -> Result<()> {
-    match source {
-        Some(source) => set(conn, covers_dir, target, source).map(drop),
-        None => clear(conn, covers_dir, target),
-    }
-}
-
 /// Removes `target`'s custom cover so its automatic art shows again. Clearing
 /// a target that has none is a no-op, so callers never check first.
 pub fn clear(conn: &Connection, covers_dir: &Path, target: &CoverTarget) -> Result<()> {
@@ -351,24 +336,17 @@ mod tests {
     }
 
     #[test]
-    fn set_or_clear_sets_with_a_path_and_clears_without_one() {
+    fn setting_the_same_image_twice_keeps_one_file() {
         let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
         let covers = dir.path().join("covers");
         let target = CoverTarget::Playlist { id: 4 };
         let img = write_png(dir.path(), "a.png", 7);
 
-        set_or_clear(&conn, &covers, &target, Some(&img)).unwrap();
-        assert!(current(&conn, &target).unwrap().is_some());
-        set_or_clear(&conn, &covers, &target, Some(&img)).unwrap();
-        assert_eq!(
-            custom_files(&covers).len(),
-            1,
-            "same image twice is a no-op"
-        );
-
-        set_or_clear(&conn, &covers, &target, None).unwrap();
-        assert_eq!(current(&conn, &target).unwrap(), None);
-        set_or_clear(&conn, &covers, &target, None).unwrap();
+        let first = set(&conn, &covers, &target, &img).unwrap();
+        let second = set(&conn, &covers, &target, &img).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(custom_files(&covers), vec![first.clone()]);
+        assert_eq!(current(&conn, &target).unwrap(), Some(first));
     }
 
     #[test]

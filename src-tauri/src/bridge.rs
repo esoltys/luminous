@@ -149,6 +149,29 @@ fn has_header(head: &str, name: &str) -> bool {
         .any(|(key, _)| key.trim().eq_ignore_ascii_case(name))
 }
 
+/// Admits a `POST /covers/custom` request or returns the ready-to-send
+/// rejection: `403` for a browser request, `400` for a body that isn't a
+/// `CoverPayload`. The bridge answers every CORS preflight with `*`, so
+/// without the `Origin` check any web page open in the user's browser could
+/// change covers (and make the app read a local path); only non-browser
+/// callers get in.
+fn parse_cover_request(head: &str, body: &[u8]) -> Result<CoverPayload, Vec<u8>> {
+    if has_header(head, "origin") {
+        return Err(http_response(
+            403,
+            "Forbidden",
+            &error_body("Browser requests are not allowed"),
+        ));
+    }
+    serde_json::from_slice(body).map_err(|e| {
+        http_response(
+            400,
+            "Bad Request",
+            &error_body(&format!("Invalid JSON payload: {e}")),
+        )
+    })
+}
+
 fn http_response(code: u16, status: &str, body: &str) -> Vec<u8> {
     format!(
         "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\n\r\n{}",
@@ -489,34 +512,19 @@ async fn handle_connection(mut stream: TcpStream, app: AppHandle) {
         }
 
         ("POST", "/covers/custom") | ("POST", "/api/covers/custom") => {
-            // The bridge answers every CORS preflight with `*`, so a web page
-            // in the user's browser could otherwise change covers (and make
-            // the app read a local path). Only non-browser callers get in.
-            if has_header(header_str, "origin") {
-                http_response(
-                    403,
-                    "Forbidden",
-                    &error_body("Browser requests are not allowed"),
-                )
-            } else {
-                match serde_json::from_slice::<CoverPayload>(&body_bytes) {
-                    Err(e) => http_response(
-                        400,
-                        "Bad Request",
-                        &error_body(&format!("Invalid JSON payload: {e}")),
-                    ),
-                    Ok(payload) => {
-                        match crate::commands::cover::change_custom_cover(
-                            &app,
-                            &app_state,
-                            payload.target,
-                            payload.file_path,
-                        )
-                        .await
-                        {
-                            Err(e) => http_response(400, "Bad Request", &error_body(&e)),
-                            Ok(()) => http_response(200, "OK", "{\"success\":true}"),
-                        }
+            match parse_cover_request(header_str, &body_bytes) {
+                Err(rejection) => rejection,
+                Ok(payload) => {
+                    match crate::commands::cover::change_custom_cover(
+                        &app,
+                        &app_state,
+                        payload.target,
+                        payload.file_path,
+                    )
+                    .await
+                    {
+                        Err(e) => http_response(400, "Bad Request", &error_body(&e)),
+                        Ok(()) => http_response(200, "OK", "{\"success\":true}"),
                     }
                 }
             }
@@ -648,6 +656,30 @@ mod tests {
         ));
         // The request line is not a header, even if it contains a colon.
         assert!(!has_header("GET /origin:x HTTP/1.1\r\n\r\n", "origin"));
+    }
+
+    #[test]
+    fn cover_request_from_a_browser_is_refused_even_with_a_valid_body() {
+        let body = br#"{"target":{"kind":"playlist","id":1},"file_path":null}"#;
+        let browser = "POST /covers/custom HTTP/1.1\r\nOrigin: https://evil.example\r\n\r\n";
+        let rejection = parse_cover_request(browser, body).err().expect("rejected");
+        assert!(String::from_utf8(rejection)
+            .unwrap()
+            .starts_with("HTTP/1.1 403 Forbidden\r\n"));
+
+        let local = "POST /covers/custom HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+        assert!(parse_cover_request(local, body).is_ok());
+    }
+
+    #[test]
+    fn cover_request_with_a_bad_body_is_a_400() {
+        let local = "POST /covers/custom HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
+        let rejection = parse_cover_request(local, b"{nope")
+            .err()
+            .expect("rejected");
+        assert!(String::from_utf8(rejection)
+            .unwrap()
+            .starts_with("HTTP/1.1 400 Bad Request\r\n"));
     }
 
     #[test]

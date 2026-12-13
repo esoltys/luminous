@@ -38,12 +38,12 @@ pub(crate) async fn change_custom_cover(
     let changed = target.clone();
     tokio::task::spawn_blocking(move || {
         let conn = db.pool.get()?;
-        custom_cover::set_or_clear(
-            &conn,
-            &covers_dir,
-            &target,
-            file_path.as_deref().map(Path::new),
-        )
+        match file_path {
+            Some(path) => {
+                custom_cover::set(&conn, &covers_dir, &target, Path::new(&path)).map(drop)
+            }
+            None => custom_cover::clear(&conn, &covers_dir, &target),
+        }
     })
     .await
     .map_err(|e| format!("Cover art task failed: {e}"))?
