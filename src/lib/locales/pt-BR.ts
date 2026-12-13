@@ -3697,6 +3697,31 @@ export const ptBR = {
     sectionFeatures: "Recursos do OneDrive",
     featuresHint:
       "Recursos como backups automáticos, sincronização da biblioteca e OneDrive como fonte de música aparecerão aqui e pedirão permissão apenas quando ativados.",
+    sectionBackups: "Backups automáticos da biblioteca",
+    autoBackupLabel: "Fazer backup automático da biblioteca",
+    autoBackupHint:
+      "Salva um instantâneo diário e após grandes importações quando ocioso, mantendo os últimos 7.",
+    backupNever: "Nenhum backup ainda",
+    backupLastSummary: "Último backup: {when} ({size})",
+    backupNow: "Fazer backup agora",
+    backingUp: "Fazendo backup…",
+    restoreFromOneDrive: "Restaurar do OneDrive…",
+    restoreModalTitle: "Restaurar do OneDrive",
+    restoreModalSubtitle: "Escolha um instantâneo da pasta do aplicativo no OneDrive.",
+    loadingBackups: "Carregando instantâneos…",
+    noBackupsFound: "Nenhum backup encontrado na pasta do OneDrive.",
+    newerSchemaWarning:
+      "Criado por uma versão mais recente do Luminous. Atualize o app antes de restaurar.",
+    restoreBtn: "Restaurar",
+    restoring: "Restaurando…",
+    restoreRestartPrompt: "Backup preparado. Reinicie o Luminous para concluir a restauração.",
+    restartNow: "Reiniciar agora",
+    suggestionsTitle: "Pastas e configurações sugeridas do backup",
+    suggestionsHint:
+      "Selecione pastas ou configurações de áudio do seu PC anterior para aplicar aqui.",
+    suggestionsAudioLabel: "Restaurar preferência de saída de áudio",
+    applySuggestions: "Aplicar selecionados",
+    dismissSuggestions: "Dispensar",
   },
   settingsCards: {
     sectionAccount: "Conta",

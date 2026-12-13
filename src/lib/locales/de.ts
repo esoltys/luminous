@@ -3731,6 +3731,32 @@ export const de = {
     sectionFeatures: "OneDrive-Funktionen",
     featuresHint:
       "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
+    sectionBackups: "Automatische Bibliothekssicherungen",
+    autoBackupLabel: "Bibliothek automatisch sichern",
+    autoBackupHint:
+      "Erstellt täglich und nach großen Importen im Leerlauf einen Schnappschuss (behält die letzten 7).",
+    backupNever: "Noch keine Sicherungen",
+    backupLastSummary: "Letzte Sicherung: {when} ({size})",
+    backupNow: "Jetzt sichern",
+    backingUp: "Sichert…",
+    restoreFromOneDrive: "Aus OneDrive wiederherstellen…",
+    restoreModalTitle: "Aus OneDrive wiederherstellen",
+    restoreModalSubtitle: "Wählen Sie einen Schnappschuss aus Ihrem OneDrive-App-Ordner.",
+    loadingBackups: "Schnappschüsse werden geladen…",
+    noBackupsFound: "Keine Sicherungen im OneDrive-App-Ordner gefunden.",
+    newerSchemaWarning:
+      "Von einer neueren Luminous-Version erstellt. Bitte aktualisieren Sie die App zuerst.",
+    restoreBtn: "Wiederherstellen",
+    restoring: "Stellt wieder her…",
+    restoreRestartPrompt:
+      "Sicherung vorbereitet. Starten Sie Luminous neu, um die Wiederherstellung abzuschließen.",
+    restartNow: "Jetzt neu starten",
+    suggestionsTitle: "Vorgeschlagene Ordner & Einstellungen aus der Sicherung",
+    suggestionsHint:
+      "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
+    suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    applySuggestions: "Auswahl übernehmen",
+    dismissSuggestions: "Verwerfen",
   },
   settingsCards: {
     sectionAccount: "Konto",

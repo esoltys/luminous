@@ -1,0 +1,100 @@
+<!--
+  @component
+  Lists OneDrive library backup snapshots (date, app version, size) and lets
+  the user stage one for restore, refusing snapshots from newer schemas.
+-->
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { WarningCircleIcon as WarningCircle } from "phosphor-svelte";
+  import { i18n } from "../../stores/i18n.svelte";
+  import { onedriveStore, type BackupSnapshotInfo } from "../../stores/onedrive.svelte";
+  import { formatFileSize } from "../../utils/formatters";
+  import Button from "../Button.svelte";
+  import Modal from "../Modal.svelte";
+
+  let { onClose }: { onClose: () => void } = $props();
+
+  onMount(() => {
+    onedriveStore.listBackups();
+  });
+
+  function formatDate(snap: BackupSnapshotInfo): string {
+    if (snap.createdAtEpoch) {
+      return new Date(snap.createdAtEpoch * 1000).toLocaleString();
+    }
+    if (snap.createdAtIso) {
+      const parsed = Date.parse(snap.createdAtIso);
+      if (!Number.isNaN(parsed)) return new Date(parsed).toLocaleString();
+    }
+    return snap.fileName;
+  }
+
+  async function handleRestore(snap: BackupSnapshotInfo) {
+    const ok = await onedriveStore.restoreBackup(snap.itemId);
+    if (ok) {
+      onClose();
+    }
+  }
+</script>
+
+<Modal
+  {onClose}
+  size="lg"
+  title={i18n.t("onedrive.restoreModalTitle")}
+  subtitle={i18n.t("onedrive.restoreModalSubtitle")}
+>
+  <div class="flex flex-col gap-4">
+    {#if onedriveStore.backupError}
+      <p
+        class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
+        role="alert"
+      >
+        <WarningCircle class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text" aria-hidden="true" />
+        <span>{onedriveStore.backupError}</span>
+      </p>
+    {/if}
+
+    {#if onedriveStore.loadingSnapshots}
+      <p class="text-xs text-brand-text-secondary py-4">
+        {i18n.t("onedrive.loadingBackups")}
+      </p>
+    {:else if onedriveStore.snapshots.length === 0}
+      <p class="text-xs text-brand-text-secondary py-4">
+        {i18n.t("onedrive.noBackupsFound")}
+      </p>
+    {:else}
+      <ul
+        class="flex flex-col divide-y divide-brand-border/60 rounded-lg border border-brand-border/60"
+      >
+        {#each onedriveStore.snapshots as snap (snap.itemId)}
+          <li class="flex items-center justify-between gap-4 px-3.5 py-3">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="text-sm font-medium text-brand-text-primary truncate">
+                {formatDate(snap)}
+              </span>
+              <span class="text-xs text-brand-text-secondary">
+                {snap.appVersion ? `v${snap.appVersion} · ` : ""}{formatFileSize(snap.sizeBytes)}
+              </span>
+              {#if !snap.compatible}
+                <span class="text-[11px] text-brand-accent-text">
+                  {i18n.t("onedrive.newerSchemaWarning")}
+                </span>
+              {/if}
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!snap.compatible || onedriveStore.restoringId !== null}
+              onclick={() => handleRestore(snap)}
+              class="shrink-0"
+            >
+              {onedriveStore.restoringId === snap.itemId
+                ? i18n.t("onedrive.restoring")
+                : i18n.t("onedrive.restoreBtn")}
+            </Button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</Modal>

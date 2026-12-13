@@ -3741,6 +3741,31 @@ export const fr: DeepStringRecord<typeof en> = {
     sectionFeatures: "Fonctionnalités OneDrive",
     featuresHint:
       "Les fonctionnalités comme les sauvegardes automatiques, la synchronisation et OneDrive comme source musicale apparaîtront ici et ne demanderont l'autorisation qu'à l'activation.",
+    sectionBackups: "Sauvegardes automatiques de la bibliothèque",
+    autoBackupLabel: "Sauvegarder la bibliothèque automatiquement",
+    autoBackupHint:
+      "Enregistre un instantané quotidien et après les importations importantes au repos, en conservant les 7 derniers.",
+    backupNever: "Aucune sauvegarde pour le moment",
+    backupLastSummary: "Dernière sauvegarde : {when} ({size})",
+    backupNow: "Sauvegarder maintenant",
+    backingUp: "Sauvegarde…",
+    restoreFromOneDrive: "Restaurer depuis OneDrive…",
+    restoreModalTitle: "Restaurer depuis OneDrive",
+    restoreModalSubtitle: "Choisissez un instantané dans le dossier de l’application OneDrive.",
+    loadingBackups: "Chargement des instantanés…",
+    noBackupsFound: "Aucune sauvegarde trouvée dans votre dossier OneDrive.",
+    newerSchemaWarning:
+      "Créée par une version plus récente de Luminous. Mettez l’application à jour avant de restaurer.",
+    restoreBtn: "Restaurer",
+    restoring: "Restauration…",
+    restoreRestartPrompt: "Sauvegarde prête. Redémarrez Luminous pour terminer la restauration.",
+    restartNow: "Redémarrer maintenant",
+    suggestionsTitle: "Dossiers et réglages suggérés depuis votre sauvegarde",
+    suggestionsHint:
+      "Sélectionnez les dossiers ou réglages audio de votre ancien PC à appliquer ici.",
+    suggestionsAudioLabel: "Restaurer la préférence de sortie audio",
+    applySuggestions: "Appliquer la sélection",
+    dismissSuggestions: "Ignorer",
   },
   settingsCards: {
     sectionAccount: "Compte",

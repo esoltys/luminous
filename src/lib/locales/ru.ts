@@ -3937,6 +3937,31 @@ export const ru = {
     sectionFeatures: "Функции OneDrive",
     featuresHint:
       "Такие функции, как автоматические резервные копии, синхронизация медиатеки и OneDrive как источник музыки, появятся здесь и запросят разрешение только при включении.",
+    sectionBackups: "Автоматическое резервное копирование библиотеки",
+    autoBackupLabel: "Автоматически создавать резервные копии",
+    autoBackupHint:
+      "Сохраняет ежедневный снимок и после крупного импорта в режиме простоя (хранит последние 7).",
+    backupNever: "Резервных копий пока нет",
+    backupLastSummary: "Последняя копия: {when} ({size})",
+    backupNow: "Создать копию сейчас",
+    backingUp: "Копирование…",
+    restoreFromOneDrive: "Восстановить из OneDrive…",
+    restoreModalTitle: "Восстановление из OneDrive",
+    restoreModalSubtitle: "Выберите снимок из папки приложения в OneDrive.",
+    loadingBackups: "Загрузка снимков…",
+    noBackupsFound: "В папке приложения OneDrive резервных копий не найдено.",
+    newerSchemaWarning:
+      "Создано в более новой версии Luminous. Обновите приложение перед восстановлением.",
+    restoreBtn: "Восстановить",
+    restoring: "Восстановление…",
+    restoreRestartPrompt:
+      "Копия подготовлена. Перезапустите Luminous для завершения восстановления.",
+    restartNow: "Перезапустить сейчас",
+    suggestionsTitle: "Предложенные папки и настройки из копии",
+    suggestionsHint: "Выберите папки или настройки звука с прежнего ПК, чтобы применить их здесь.",
+    suggestionsAudioLabel: "Восстановить настройки аудиовыхода",
+    applySuggestions: "Применить выбранное",
+    dismissSuggestions: "Отклонить",
   },
   settingsCards: {
     sectionAccount: "Аккаунт",
