@@ -37,8 +37,8 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     reason: "the MusicBrainz logo's colours",
   },
   "lib/components/integrations/IntegrationLogo.svelte": {
-    colours: ["#ba478f", "#eb743b", "#5865f2", "#0364b8", "#0078d4", "#1490df", "#28a8ea"],
-    reason: "the MusicBrainz, Discord, and OneDrive logos' colours",
+    colours: ["#ba478f", "#eb743b", "#5865f2"],
+    reason: "the MusicBrainz and Discord logos' colours",
   },
   "lib/components/PlayerBar.svelte": {
     colours: ["#ffffff"],
