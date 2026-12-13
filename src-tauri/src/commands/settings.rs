@@ -89,6 +89,10 @@ pub struct UiPreferences {
     /// Off by default: decoding every track once is costly on large or external libraries.
     /// Manual context-menu verification stays available regardless of this setting.
     pub verify_audio_integrity_and_provenance: bool,
+    /// Compute cross-machine `aud:<sha256>` sync keys in the background (#2880).
+    /// Off by default until a sync service is enabled; `ensure_song_sync_key`
+    /// still computes keys on demand when needed.
+    pub background_sync_key_hashing: bool,
     /// Which families of system-generated auto-playlists the library keeps (#2131). A family that is
     /// off has its playlists deleted and is not regenerated (`PlaylistManager::family_enabled`).
     /// All on by default, so existing libraries are unchanged.
@@ -130,6 +134,7 @@ impl Default for UiPreferences {
             detect_tempo_and_key: false,
             discover_enabled: true,
             verify_audio_integrity_and_provenance: false,
+            background_sync_key_hashing: false,
             auto_playlists_genre: true,
             auto_playlists_decade: true,
             auto_playlists_artist_tag: true,
@@ -199,7 +204,7 @@ impl UiPreferences {
     /// Bool fields, persisted as a literal "true"/"false" string the same
     /// way the FadeSettings bools are — not part of `fields()` since they
     /// aren't domain-checked Strings.
-    fn bool_fields(&mut self) -> [(&'static str, &mut bool); 17] {
+    fn bool_fields(&mut self) -> [(&'static str, &mut bool); 18] {
         [
             ("genre_sort_asc", &mut self.genre_sort_asc),
             ("fanart_fetch_photo", &mut self.fanart_fetch_photo),
@@ -216,6 +221,10 @@ impl UiPreferences {
             (
                 "verify_audio_integrity_and_provenance",
                 &mut self.verify_audio_integrity_and_provenance,
+            ),
+            (
+                "background_sync_key_hashing",
+                &mut self.background_sync_key_hashing,
             ),
             ("auto_playlists_genre", &mut self.auto_playlists_genre),
             ("auto_playlists_decade", &mut self.auto_playlists_decade),
@@ -246,6 +255,25 @@ pub(crate) fn read_bool_pref(conn: &rusqlite::Connection, key: &str, default: bo
 /// Off by default to avoid continuous disk reads on large or external libraries (#2189).
 pub fn background_verification_enabled(conn: &rusqlite::Connection) -> bool {
     read_bool_pref(conn, "verify_audio_integrity_and_provenance", false)
+}
+
+/// Whether background `sync_key` audio-packet hashing is enabled (#2880).
+/// Off by default to avoid silent disk/network I/O on large or external libraries.
+pub fn background_sync_key_hashing_enabled(conn: &rusqlite::Connection) -> bool {
+    read_bool_pref(conn, "background_sync_key_hashing", false)
+}
+
+/// Songs still waiting for background `sync_key` audio-packet hashing (#2880),
+/// for the Settings → Sources activity banner.
+#[tauri::command]
+pub async fn get_sync_key_hash_remaining(
+    state: tauri::State<'_, crate::AppState>,
+) -> Result<u64, String> {
+    crate::db::run_blocking(&state.db, |conn| {
+        crate::sync_key::remaining(conn).map_err(anyhow::Error::from)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Reads every UI preference from `app_state`, falling back to the default

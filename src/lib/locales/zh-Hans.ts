@@ -854,6 +854,10 @@ export const zhHans = {
       other:
         "正在后台检测 {count} 首歌曲的节拍速度和调性 — 即使关闭了文件夹监视，这也可能看起来像在扫描。此操作仅填充空白的 BPM 和调性标签。关闭“检测节拍速度和调性”即可停止。",
     },
+    syncKeyHashActive: {
+      other:
+        "正在后台为 {count} 首歌曲计算音频流哈希以生成同步密钥 — 即使关闭了文件夹监视，这也可能看起来像在扫描。关闭后台同步密钥哈希即可停止。",
+    },
     detectTempoKeyLabel: "检测节拍速度和调性",
     detectTempoKeyHint:
       "通过在后台分析歌曲来填充缺失的 BPM 和调性标签。每首歌曲仅读取一次，在大型媒体库或网络驱动器上可能需要较长时间。",
@@ -1036,6 +1040,9 @@ export const zhHans = {
     verifyAudioBackgroundLabel: "在后台验证音频完整性和无损来源真实性",
     verifyAudioBackgroundHint:
       "在后台解码媒体库文件以检查是否损坏或疑似有损转码。默认关闭，以免在大型或外接驱动器上产生持续的磁盘读写；手动检查专辑和单曲仍可正常使用。",
+    backgroundSyncKeyLabel: "在后台计算同步密钥",
+    backgroundSyncKeyHint:
+      "在后台对音频流进行哈希处理以计算跨设备同步密钥。在启用同步服务前默认关闭，以避免在大型媒体库中产生额外的磁盘或网络读取。",
     saveArtworkToFoldersModalTitle: "导出封面到音乐文件夹",
     saveArtworkToFoldersModalMessage:
       "启用此项后，会将当前缓存的专辑封面 (cover.jpg)、艺术家照片 (artist.jpg)、乐队徽标 (logo.png) 和横幅 (banner.jpg) 直接导出到本地音乐文件夹中。共享文件夹和已有图像不会被覆盖。确定要继续吗？",
@@ -1742,6 +1749,8 @@ export const zhHans = {
     historyImported: "导入时间",
     historyFormat: "格式",
     historyFileSize: "大小",
+    historySyncKey: "同步密钥",
+    historyCopySyncKey: "复制同步密钥",
     historyTimestampHint:
       "标签更改的时间戳和来源。外部修改是在扫描时通过文件修改时间检测到的；如需检测保留了原时间戳的修改，请运行完整重扫。",
     clearHistoryBtn: "清除历史记录",

@@ -1533,6 +1533,7 @@ export interface SongHistorySource {
   added: number | null;
   isRemote: boolean;
   isCueTrack: boolean;
+  syncKey?: string | null;
 }
 
 export interface SongHistoryEntry {

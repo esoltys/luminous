@@ -135,6 +135,12 @@
       onchange={(v) => prefs.setVerifyAudioIntegrityAndProvenance(v)}
     />
     <SettingsToggleRow
+      label={i18n.t("settings.backgroundSyncKeyLabel")}
+      hint={i18n.t("settings.backgroundSyncKeyHint")}
+      checked={prefs.backgroundSyncKeyHashing}
+      onchange={(v) => prefs.setBackgroundSyncKeyHashing(v)}
+    />
+    <SettingsToggleRow
       label={i18n.t("settings.suggestFoldersLabel")}
       hint={i18n.t("settings.suggestFoldersHint")}
       checked={folderSuggestionsStore.enabled === true}

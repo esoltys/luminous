@@ -914,6 +914,11 @@ export const en = {
       other:
         "Detecting tempo and key for {count} songs in the background — this can look like scanning even when folder watching is off. It only fills in empty BPM and key tags. Turn off detect tempo and key to stop.",
     },
+    syncKeyHashActive: {
+      one: "Hashing audio stream for {count} song in the background to compute sync keys — this can look like scanning even when folder watching is off. Turn off background sync key hashing to stop.",
+      other:
+        "Hashing audio streams for {count} songs in the background to compute sync keys — this can look like scanning even when folder watching is off. Turn off background sync key hashing to stop.",
+    },
     detectTempoKeyLabel: "Detect tempo and key",
     detectTempoKeyHint:
       "Fill in missing BPM and key tags by analyzing your songs in the background. Reads each song once, which can take a while on large libraries or network drives.",
@@ -1109,6 +1114,9 @@ export const en = {
     verifyAudioBackgroundLabel: "Verify audio integrity and lossless provenance in the background",
     verifyAudioBackgroundHint:
       "Decode library files in the background to check for corruption and suspected lossy transcodes. Off by default to avoid continuous disk activity on large or external drives; manual album and track checks still work.",
+    backgroundSyncKeyLabel: "Compute sync keys in the background",
+    backgroundSyncKeyHint:
+      "Hash audio streams in the background to compute cross-machine sync keys. Off by default until a sync service is enabled, to avoid extra disk or network reads on large libraries.",
     saveArtworkToFoldersModalTitle: "Export artwork to music folders",
     saveArtworkToFoldersModalMessage:
       "Enabling this will export existing cached album covers (cover.jpg), artist photos (artist.jpg), band logos (logo.png), and banners (banner.jpg) directly into your local music folders. Shared folders and existing artwork will not be overwritten. Do you want to proceed?",
@@ -1864,6 +1872,8 @@ export const en = {
     historyImported: "Imported",
     historyFormat: "Format",
     historyFileSize: "Size",
+    historySyncKey: "Sync key",
+    historyCopySyncKey: "Copy sync key",
     historyTimestampHint:
       "Tag change timestamps and sources. External edits are detected via file modification time during scans; run a full rescan to detect edits that preserved file timestamps.",
     clearHistoryBtn: "Clear history",
