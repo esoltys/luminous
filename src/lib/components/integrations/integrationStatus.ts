@@ -1,8 +1,15 @@
 import type { PluralTranslate, SettingsCardStatus, Translate } from "../settingsCards";
 
-/** The seven cards on Settings → Integrations; also the key of the open detail modal. */
+/** The eight cards on Settings → Integrations; also the key of the open detail modal. */
 export type IntegrationId =
-  "listenbrainz" | "lastfm" | "musicbrainz" | "fanart" | "discord" | "picard" | "ffmpeg";
+  | "listenbrainz"
+  | "lastfm"
+  | "musicbrainz"
+  | "fanart"
+  | "discord"
+  | "onedrive"
+  | "picard"
+  | "ffmpeg";
 
 const ok = (text: string): SettingsCardStatus => ({ kind: "ok", text });
 const off = (text: string): SettingsCardStatus => ({ kind: "off", text });
@@ -60,6 +67,14 @@ export function discordStatus(
   if (s.status === "connected") return ok(t("discord.statusConnected"));
   if (s.status === "not_running") return attention(t("discord.statusNotRunning"));
   return off(t("discord.statusDisconnected"));
+}
+
+export function onedriveStatus(
+  t: Translate,
+  s: { signedIn: boolean; displayName: string | null; email: string | null },
+): SettingsCardStatus {
+  if (!s.signedIn) return off(t("settingsCards.notConnected"));
+  return connectedAs(t, s.displayName || s.email || "Microsoft");
 }
 
 export function picardStatus(t: Translate, available: boolean): SettingsCardStatus {

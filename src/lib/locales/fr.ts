@@ -3730,6 +3730,18 @@ export const fr: DeepStringRecord<typeof en> = {
     refresh: "Actualiser les recommandations",
     offlineCached: "Hors ligne (derniers résultats affichés)",
   },
+  onedrive: {
+    integrationDesc:
+      "Connectez votre compte Microsoft pour utiliser les fonctionnalités OneDrive comme les sauvegardes, la synchronisation de la bibliothèque et la lecture en continu.",
+    notSignedIn: "Non connecté",
+    signIn: "Se connecter",
+    signingIn: "Connexion…",
+    signOut: "Se déconnecter",
+    notConfiguredHint: "La connexion Microsoft OneDrive n'est pas configurée dans cette version.",
+    sectionFeatures: "Fonctionnalités OneDrive",
+    featuresHint:
+      "Les fonctionnalités comme les sauvegardes automatiques, la synchronisation et OneDrive comme source musicale apparaîtront ici et ne demanderont l'autorisation qu'à l'activation.",
+  },
   settingsCards: {
     sectionAccount: "Compte",
     sectionApiKey: "Clé d'API",
@@ -3771,6 +3783,9 @@ export const fr: DeepStringRecord<typeof en> = {
     blurbLastfm: "Scrobblez vos écoutes et obtenez des statistiques et des recommandations.",
     blurbMusicbrainz: "Connectez-vous avec votre compte MusicBrainz.",
     blurbFanart: "Récupérer les images et les fonds d'artistes.",
+    onedriveTitle: "Microsoft OneDrive (Aperçu)",
+    blurbOnedrive:
+      "Connectez-vous avec Microsoft pour utiliser les sauvegardes, la synchro et la lecture OneDrive.",
     blurbDiscord: "Affichez ce que vous écoutez sur votre profil Discord.",
     blurbPicard: "Étiquetez vos fichiers avec MusicBrainz Picard.",
     blurbFfmpeg: "Réparer les fichiers audio endommagés ou tronqués.",

@@ -3409,6 +3409,18 @@ export const zhHans = {
     refresh: "刷新推荐",
     offlineCached: "离线（显示上次结果）",
   },
+  onedrive: {
+    integrationDesc:
+      "连接您的 Microsoft 账户以使用 OneDrive 功能，例如云端备份、音乐库同步和音乐流媒体播放。",
+    notSignedIn: "未登录",
+    signIn: "登录",
+    signingIn: "正在登录…",
+    signOut: "退出登录",
+    notConfiguredHint: "此构建未配置 Microsoft OneDrive 登录。",
+    sectionFeatures: "OneDrive 功能",
+    featuresHint:
+      "自动备份、音乐库同步以及将 OneDrive 作为音乐来源等功能将显示在此处，并仅在开启时请求权限。",
+  },
   settingsCards: {
     sectionAccount: "账户",
     sectionApiKey: "API 密钥",
@@ -3446,6 +3458,8 @@ export const zhHans = {
     blurbLastfm: "上传你的播放记录，获取统计和推荐。",
     blurbMusicbrainz: "使用你的 MusicBrainz 账户登录。",
     blurbFanart: "获取艺术家图片和背景。",
+    onedriveTitle: "Microsoft OneDrive（预览）",
+    blurbOnedrive: "使用 Microsoft 账户登录以启用 OneDrive 备份、同步和流媒体播放。",
     blurbDiscord: "在 Discord 个人资料中显示你正在播放的内容。",
     blurbPicard: "使用 MusicBrainz Picard 为文件打标签。",
     blurbFfmpeg: "修复损坏或被截断的音频文件。",

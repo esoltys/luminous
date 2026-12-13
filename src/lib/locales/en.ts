@@ -3624,6 +3624,18 @@ export const en = {
     refresh: "Refresh recommendations",
     offlineCached: "Offline (showing last results)",
   },
+  onedrive: {
+    integrationDesc:
+      "Connect your Microsoft account to use OneDrive features such as cloud backups, library sync, and music streaming.",
+    notSignedIn: "Not signed in",
+    signIn: "Sign in",
+    signingIn: "Signing in…",
+    signOut: "Sign out",
+    notConfiguredHint: "Microsoft OneDrive sign-in is not configured in this build.",
+    sectionFeatures: "OneDrive features",
+    featuresHint:
+      "Features such as automatic backups, library sync, and OneDrive as a music source will appear here and ask for permission only when turned on.",
+  },
   settingsCards: {
     sectionAccount: "Account",
     sectionApiKey: "API key",
@@ -3663,6 +3675,8 @@ export const en = {
     blurbLastfm: "Scrobble your plays and get stats and recommendations.",
     blurbMusicbrainz: "Sign in to use your MusicBrainz account.",
     blurbFanart: "Fetch artist images and backgrounds.",
+    onedriveTitle: "Microsoft OneDrive (preview)",
+    blurbOnedrive: "Sign in with Microsoft to use OneDrive backups, sync, and streaming.",
     blurbDiscord: "Show what you're playing on your Discord profile.",
     blurbPicard: "Tag your files with the MusicBrainz Picard app.",
     blurbFfmpeg: "Repair damaged or truncated audio files.",

@@ -3720,6 +3720,18 @@ export const de = {
     refresh: "Empfehlungen aktualisieren",
     offlineCached: "Offline (letzte Ergebnisse angezeigt)",
   },
+  onedrive: {
+    integrationDesc:
+      "Verbinde dein Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen.",
+    notSignedIn: "Nicht angemeldet",
+    signIn: "Anmelden",
+    signingIn: "Anmeldung…",
+    signOut: "Abmelden",
+    notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",
+    sectionFeatures: "OneDrive-Funktionen",
+    featuresHint:
+      "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
+  },
   settingsCards: {
     sectionAccount: "Konto",
     sectionApiKey: "API-Schlüssel",
@@ -3761,6 +3773,9 @@ export const de = {
     blurbLastfm: "Scrobble deine Wiedergaben und erhalte Statistiken und Empfehlungen.",
     blurbMusicbrainz: "Melde dich mit deinem MusicBrainz-Konto an.",
     blurbFanart: "Künstlerbilder und Hintergründe abrufen.",
+    onedriveTitle: "Microsoft OneDrive (Vorschau)",
+    blurbOnedrive:
+      "Mit Microsoft anmelden, um OneDrive-Backups, Synchronisierung und Streaming zu nutzen.",
     blurbDiscord: "Zeige in deinem Discord-Profil, was du gerade hörst.",
     blurbPicard: "Tagge deine Dateien mit MusicBrainz Picard.",
     blurbFfmpeg: "Beschädigte oder abgeschnittene Audiodateien reparieren.",

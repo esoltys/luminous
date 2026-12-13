@@ -54,6 +54,15 @@ vi.mock("@tauri-apps/api/core", () => ({
         has_custom_key: false,
       });
     }
+    if (cmd === "onedrive_status") {
+      return Promise.resolve({
+        signedIn: false,
+        displayName: null,
+        email: null,
+        grantedScopes: [],
+        clientConfigured: true,
+      });
+    }
     return Promise.resolve(null);
   }),
 }));
@@ -66,7 +75,14 @@ async function openCard(name: string) {
   await fireEvent.click(await screen.findByRole("button", { name: `${name} settings…` }));
 }
 
-const ONLINE_CARDS = ["ListenBrainz", "Last.fm", "MusicBrainz", "fanart.tv", "Discord"];
+const ONLINE_CARDS = [
+  "ListenBrainz",
+  "Last.fm",
+  "MusicBrainz",
+  "fanart.tv",
+  "Discord",
+  "Microsoft OneDrive (preview)",
+];
 const LOCAL_CARDS = ["MusicBrainz Picard", "FFmpeg"];
 
 describe("SettingsIntegrations.svelte", () => {

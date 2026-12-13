@@ -3702,6 +3702,18 @@ export const it = {
     refresh: "Aggiorna consigli",
     offlineCached: "Offline (ultimi risultati mostrati)",
   },
+  onedrive: {
+    integrationDesc:
+      "Collega il tuo account Microsoft per usare le funzionalità di OneDrive come backup cloud, sincronizzazione della libreria e streaming musicale.",
+    notSignedIn: "Accesso non effettuato",
+    signIn: "Accedi",
+    signingIn: "Accesso in corso…",
+    signOut: "Esci",
+    notConfiguredHint: "L'accesso a Microsoft OneDrive non è configurato in questa build.",
+    sectionFeatures: "Funzionalità di OneDrive",
+    featuresHint:
+      "Funzionalità come backup automatici, sincronizzazione della libreria e OneDrive come sorgente musicale appariranno qui e richiederanno l'autorizzazione solo all'attivazione.",
+  },
   settingsCards: {
     sectionAccount: "Account",
     sectionApiKey: "Chiave API",
@@ -3742,6 +3754,9 @@ export const it = {
     blurbLastfm: "Registra i tuoi ascolti e ricevi statistiche e consigli.",
     blurbMusicbrainz: "Accedi con il tuo account MusicBrainz.",
     blurbFanart: "Recupera immagini e sfondi degli artisti.",
+    onedriveTitle: "Microsoft OneDrive (Anteprima)",
+    blurbOnedrive:
+      "Accedi con Microsoft per usare backup, sincronizzazione e streaming su OneDrive.",
     blurbDiscord: "Mostra cosa stai ascoltando sul tuo profilo Discord.",
     blurbPicard: "Etichetta i tuoi file con MusicBrainz Picard.",
     blurbFfmpeg: "Ripara file audio danneggiati o troncati.",

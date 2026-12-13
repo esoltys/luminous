@@ -3709,6 +3709,19 @@ export const es = {
     refresh: "Actualizar recomendaciones",
     offlineCached: "Sin conexión (mostrando últimos resultados)",
   },
+  onedrive: {
+    integrationDesc:
+      "Conecta tu cuenta de Microsoft para usar funciones de OneDrive como copias de seguridad, sincronización de biblioteca y reproducción.",
+    notSignedIn: "Sin iniciar sesión",
+    signIn: "Iniciar sesión",
+    signingIn: "Iniciando sesión…",
+    signOut: "Cerrar sesión",
+    notConfiguredHint:
+      "El inicio de sesión de Microsoft OneDrive no está configurado en esta compilación.",
+    sectionFeatures: "Funciones de OneDrive",
+    featuresHint:
+      "Funciones como copias de seguridad automáticas, sincronización y OneDrive como fuente de música aparecerán aquí y solo pedirán permiso al activarlas.",
+  },
   settingsCards: {
     sectionAccount: "Cuenta",
     sectionApiKey: "Clave de API",
@@ -3750,6 +3763,9 @@ export const es = {
     blurbLastfm: "Registra tus reproducciones y obtén estadísticas y recomendaciones.",
     blurbMusicbrainz: "Inicia sesión con tu cuenta de MusicBrainz.",
     blurbFanart: "Obtén imágenes y fondos de artistas.",
+    onedriveTitle: "Microsoft OneDrive (Vista previa)",
+    blurbOnedrive:
+      "Inicia sesión con Microsoft para usar copias de seguridad, sincronización y reproducción en OneDrive.",
     blurbDiscord: "Muestra lo que escuchas en tu perfil de Discord.",
     blurbPicard: "Etiqueta tus archivos con MusicBrainz Picard.",
     blurbFfmpeg: "Repara archivos de audio dañados o truncados.",
