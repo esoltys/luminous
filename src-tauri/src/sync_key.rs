@@ -128,6 +128,13 @@ pub fn compute_local_sync_key(
 
 /// Computes and persists `song_audio_hashes` + `songs.sync_key` for `song_id`.
 pub fn compute_and_store_audio_hash(db: &Database, song_id: i64) -> Result<String, String> {
+    compute_and_store_audio_hash_with_report(db, song_id).map(|(key, _)| key)
+}
+
+fn compute_and_store_audio_hash_with_report(
+    db: &Database,
+    song_id: i64,
+) -> Result<(String, crate::sync::apply::ApplyReport), String> {
     let (path, mtime, filesize, begin_ns, end_ns): (String, Option<i64>, Option<i64>, i64, i64) = {
         let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
         conn.query_row(
@@ -167,10 +174,12 @@ pub fn compute_and_store_audio_hash(db: &Database, song_id: i64) -> Result<Strin
         params![song_id, key],
     )
     .map_err(|e| format!("Failed to update songs.sync_key: {e}"))?;
+    let report = crate::sync::apply::apply_pending_for_sync_key(&tx, &key)
+        .map_err(|e| format!("Failed to replay pending sync ops: {e}"))?;
     tx.commit()
         .map_err(|e| format!("Failed to commit sync_key: {e}"))?;
 
-    Ok(key)
+    Ok((key, report))
 }
 
 /// Persists the `tag:<sha256>` sync key for a remote-only library song
@@ -195,6 +204,9 @@ pub(crate) fn sync_remote_song_key(conn: &Connection, song: &Song) -> rusqlite::
         "UPDATE songs SET sync_key = ?1 WHERE path = ?2 AND beginning_nanosec = ?3",
         params![sync_key, path, song.beginning_nanosec],
     )?;
+    if let Err(e) = crate::sync::apply::apply_pending_for_sync_key(conn, &sync_key) {
+        log::warn!("Failed to replay pending sync ops for remote song {sync_key}: {e}");
+    }
     Ok(())
 }
 
@@ -266,6 +278,9 @@ pub fn ensure_song_sync_key(db: &Database, song_id: i64) -> Result<Option<String
                 params![song_id, key],
             )
             .map_err(|e| format!("Failed to store remote sync_key: {e}"))?;
+            if let Err(e) = crate::sync::apply::apply_pending_for_sync_key(&conn, &key) {
+                log::warn!("Failed to replay pending sync ops for {key}: {e}");
+            }
             Ok(Some(key))
         }
         _ => Ok(None),
@@ -316,11 +331,16 @@ pub fn find_sync_key_collisions(conn: &Connection) -> rusqlite::Result<Vec<SyncK
 /// settle (#2798).
 pub struct AudioHashReader {
     db: Arc<Database>,
+    app: Option<tauri::AppHandle>,
 }
 
 impl AudioHashReader {
     pub fn new(db: Arc<Database>) -> Self {
-        Self { db }
+        Self { db, app: None }
+    }
+
+    pub fn with_app(db: Arc<Database>, app: tauri::AppHandle) -> Self {
+        Self { db, app: Some(app) }
     }
 }
 
@@ -353,8 +373,18 @@ impl BackgroundRead for AudioHashReader {
     }
 
     fn read(&mut self, song_id: i64, _path: &Path) -> ReadOutcome {
-        match compute_and_store_audio_hash(&self.db, song_id) {
-            Ok(_) => ReadOutcome::Stored,
+        match compute_and_store_audio_hash_with_report(&self.db, song_id) {
+            Ok((_, report)) => {
+                if report.applied > 0 {
+                    if let Some(app) = self.app.clone() {
+                        let db = Arc::clone(&self.db);
+                        tauri::async_runtime::spawn(async move {
+                            crate::sync::apply::emit_apply_events(&app, &db, &report).await;
+                        });
+                    }
+                }
+                ReadOutcome::Stored
+            }
             Err(e) => {
                 log::debug!("Background sync_key hash skipped song {song_id}: {e}");
                 ReadOutcome::NothingStored

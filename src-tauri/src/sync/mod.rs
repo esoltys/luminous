@@ -5,6 +5,7 @@
 //! allowlisted settings) and records each local mutation as a [`SyncOp`] in
 //! `sync_pending_ops` without blocking on the network.
 
+pub mod apply;
 pub mod export;
 pub mod settings_allowlist;
 

@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 113;
+pub const CURRENT_SCHEMA_VERSION: i32 = 114;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1293,6 +1293,29 @@ const MIGRATIONS: &[Migration] = &[
                     "CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_sync_id ON {table}(sync_id);"
                 ))?;
             }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 114,
+        description: "sync_unapplied_changes and sync_unapplied_playlist_songs for deferred remote ops (#2801)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_unapplied_changes (
+                     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                     sync_key     TEXT NOT NULL,
+                     change_kind  TEXT NOT NULL,
+                     payload_json TEXT NOT NULL,
+                     updated_at   INTEGER NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS idx_sync_unapplied_changes_key
+                     ON sync_unapplied_changes(sync_key);
+                 CREATE TABLE IF NOT EXISTS sync_unapplied_playlist_songs (
+                     playlist_sync_id TEXT PRIMARY KEY,
+                     song_keys_json   TEXT NOT NULL,
+                     updated_at       INTEGER NOT NULL
+                 );",
+            )?;
             Ok(())
         },
     },

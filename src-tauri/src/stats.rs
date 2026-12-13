@@ -98,6 +98,72 @@ pub fn record_skip(conn: &Connection, song_id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Apply a merged total play count from remote sync (#2801) without recording
+/// a new local op or triggering any scrobble.
+pub fn apply_synced_play_count(conn: &Connection, song_id: i64, total_plays: u64) -> Result<bool> {
+    let target = i64::try_from(total_plays).unwrap_or(i64::MAX);
+    let changed = conn.execute(
+        "UPDATE songs SET playcount = MAX(playcount, ?1) WHERE id = ?2 AND playcount < ?1",
+        params![target, song_id],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Apply a merged total skip count from remote sync (#2801) without recording
+/// a new local op.
+pub fn apply_synced_skip_count(conn: &Connection, song_id: i64, total_skips: u64) -> Result<bool> {
+    let target = i64::try_from(total_skips).unwrap_or(i64::MAX);
+    let changed = conn.execute(
+        "UPDATE songs SET skipcount = MAX(skipcount, ?1) WHERE id = ?2 AND skipcount < ?1",
+        params![target, song_id],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Apply a merged `last_played` timestamp (epoch ms) from remote sync (#2801).
+pub fn apply_synced_last_played(
+    conn: &Connection,
+    song_id: i64,
+    played_at_ms: u64,
+) -> Result<bool> {
+    let played_at_secs = i64::try_from(played_at_ms / 1000).unwrap_or(i64::MAX);
+    let changed = conn.execute(
+        "UPDATE songs
+         SET lastplayed = MAX(COALESCE(lastplayed, 0), ?1)
+         WHERE id = ?2 AND COALESCE(lastplayed, 0) < ?1",
+        params![played_at_secs, song_id],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Insert an idempotent play-history entry from remote sync (#2801).
+/// Never triggers Last.fm, ListenBrainz, or Subsonic scrobbling.
+pub fn apply_synced_play_history(
+    conn: &Connection,
+    song_id: i64,
+    played_at_ms: u64,
+    duration_played_ms: Option<u64>,
+) -> Result<bool> {
+    let played_at_secs = i64::try_from(played_at_ms / 1000).unwrap_or(i64::MAX);
+    let duration_secs = duration_played_ms
+        .map(|ms| i64::try_from(ms / 1000).unwrap_or(i64::MAX))
+        .unwrap_or(0);
+    let exists: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM play_history WHERE song_id = ?1 AND played_at = ?2)",
+        params![song_id, played_at_secs],
+        |r| r.get(0),
+    )?;
+    if exists {
+        return Ok(false);
+    }
+    conn.execute(
+        "INSERT INTO play_history (context_type, song_id, playlist_id, played_at, duration_secs)
+         VALUES ('song', ?1, NULL, ?2, ?3)",
+        params![song_id, played_at_secs, duration_secs],
+    )?;
+    Ok(true)
+}
+
 /// Persist a rating for a song, returning the normalized value actually stored.
 pub fn set_rating(conn: &Connection, song_id: i64, rating: f32) -> Result<f32> {
     let normalized = normalize_rating(rating);
