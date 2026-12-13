@@ -1,0 +1,112 @@
+use crate::clock::{DeviceId, Hlc};
+use crate::ops::{
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, OpId, PlaylistSnapshot,
+    RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp,
+};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A Last-Writer-Wins register ordered by [`Hlc`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LwwRegister<T> {
+    pub value: T,
+    pub hlc: Hlc,
+}
+
+/// An append-only play history entry.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+pub struct PlayHistoryEntry {
+    pub sync_key: SyncKey,
+    pub device_id: DeviceId,
+    pub played_at_ms: u64,
+    pub duration_played_ms: Option<u64>,
+}
+
+/// Complete, serialisable synced state maintained by `luminous-sync`.
+///
+/// Every collection is ordered (`BTreeMap` / `BTreeSet`) so state equality and
+/// serialisation are deterministic regardless of operation delivery order.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SyncedState {
+    pub seen_op_ids: BTreeSet<OpId>,
+    pub deferred_ops: BTreeMap<OpId, SyncOp>,
+
+    #[serde(with = "tuple_map")]
+    pub device_plays: BTreeMap<(SyncKey, DeviceId), u64>,
+    #[serde(with = "tuple_map")]
+    pub device_skips: BTreeMap<(SyncKey, DeviceId), u64>,
+
+    pub play_history: BTreeSet<PlayHistoryEntry>,
+    pub last_played: BTreeMap<SyncKey, LwwRegister<u64>>,
+    pub song_ratings: BTreeMap<SyncKey, LwwRegister<Option<u8>>>,
+    pub album_ratings: BTreeMap<String, LwwRegister<Option<u8>>>,
+
+    pub playlists: BTreeMap<String, LwwRegister<Option<PlaylistSnapshot>>>,
+    pub smart_playlists: BTreeMap<String, LwwRegister<Option<SmartPlaylistSnapshot>>>,
+
+    #[serde(with = "tuple_map")]
+    pub song_tags: BTreeMap<(SyncKey, String), LwwRegister<bool>>,
+    #[serde(with = "tuple_map")]
+    pub artist_tags: BTreeMap<(String, String), LwwRegister<bool>>,
+
+    #[serde(with = "tuple_map")]
+    pub artist_profiles: BTreeMap<(String, ArtistProfileField), LwwRegister<Option<String>>>,
+    #[serde(with = "tuple_map")]
+    pub album_profiles: BTreeMap<(String, AlbumProfileField), LwwRegister<Option<String>>>,
+
+    #[serde(with = "tuple_map")]
+    pub pinned_items: BTreeMap<(String, String), LwwRegister<bool>>,
+    pub eq_presets: BTreeMap<String, LwwRegister<Option<EqPresetSnapshot>>>,
+    pub radio_stations: BTreeMap<String, LwwRegister<Option<RadioStationSnapshot>>>,
+    pub lyric_offsets: BTreeMap<SyncKey, LwwRegister<i64>>,
+    pub stats_exclusions: BTreeMap<SyncKey, LwwRegister<bool>>,
+    pub dismissals: BTreeMap<String, LwwRegister<bool>>,
+    pub settings: BTreeMap<String, LwwRegister<serde_json::Value>>,
+}
+
+impl SyncedState {
+    /// Returns the total play count for `sync_key` summed across all devices.
+    pub fn total_plays(&self, sync_key: &str) -> u64 {
+        self.device_plays
+            .range((sync_key.to_string(), DeviceId::new(""))..)
+            .take_while(|((k, _), _)| k == sync_key)
+            .map(|(_, count)| *count)
+            .sum()
+    }
+
+    /// Returns the total skip count for `sync_key` summed across all devices.
+    pub fn total_skips(&self, sync_key: &str) -> u64 {
+        self.device_skips
+            .range((sync_key.to_string(), DeviceId::new(""))..)
+            .take_while(|((k, _), _)| k == sync_key)
+            .map(|(_, count)| *count)
+            .sum()
+    }
+}
+
+/// Serializes `BTreeMap<K, V>` as a JSON array of `[K, V]` pairs so tuple keys
+/// remain valid JSON while preserving `BTreeMap` ordering and lookup.
+mod tuple_map {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::BTreeMap;
+
+    pub fn serialize<K, V, S>(map: &BTreeMap<K, V>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        K: Serialize,
+        V: Serialize,
+        S: Serializer,
+    {
+        let pairs: Vec<(&K, &V)> = map.iter().collect();
+        pairs.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, K, V, D>(deserializer: D) -> Result<BTreeMap<K, V>, D::Error>
+    where
+        K: Ord + Deserialize<'de>,
+        V: Deserialize<'de>,
+        D: Deserializer<'de>,
+    {
+        let pairs = Vec::<(K, V)>::deserialize(deserializer)?;
+        Ok(pairs.into_iter().collect())
+    }
+}

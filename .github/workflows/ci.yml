@@ -178,6 +178,7 @@ jobs:
           check_boundary luminous-equalizer '^(tauri|rusqlite|reqwest|tokio)[ -]'
           check_boundary luminous-metadata  '^(tauri|rusqlite|reqwest|tokio)[ -]'
           check_boundary luminous-remote    '^(tauri|rusqlite)[ -]'
+          check_boundary luminous-sync      '^(tauri|rusqlite)[ -]'
           check_boundary luminous-devices   '^(tauri|rusqlite|reqwest)[ -]'
           # tokio arrives on Linux through luminous-devices (zbus for udisks2).
           check_boundary luminous-transcode '^(tauri|rusqlite|reqwest)[ -]'

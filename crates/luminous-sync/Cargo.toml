@@ -1,0 +1,28 @@
+[package]
+name = "luminous-sync"
+version = "0.1.0"
+description = "Library sync engine: versioned operations, hybrid logical clock ordering, pure CRDT/LWW merge rules, optional XChaCha20-Poly1305 E2EE, and hosted sync client"
+edition = "2021"
+publish = false
+license.workspace = true
+
+# Must never depend on tauri or rusqlite: CI checks
+# `cargo tree -p luminous-sync -e normal` for them (#2799, epic #2872).
+[dependencies]
+argon2 = "0.5"
+base64 = "0.23"
+chacha20poly1305 = "0.11"
+log.workspace = true
+parking_lot.workspace = true
+rand = "0.10"
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "time", "rt"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+proptest = "1.11.0"
+tokio = { version = "1", features = ["full"] }
+wiremock = "0.6"

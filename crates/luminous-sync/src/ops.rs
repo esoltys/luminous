@@ -1,0 +1,551 @@
+use crate::clock::{DeviceId, Hlc};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::fmt;
+
+/// Current operation schema version understood by this build of `luminous-sync`.
+pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+
+/// Globally unique identifier for a single sync operation (used for idempotent deduplication).
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+pub struct OpId(pub String);
+
+impl OpId {
+    /// Creates an [`OpId`] from a string.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    /// Generates a fresh random UUID v4 [`OpId`].
+    pub fn generate() -> Self {
+        Self(uuid::Uuid::new_v4().to_string())
+    }
+
+    /// Returns the underlying string slice.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for OpId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// Stable cross-machine song key (`aud:<sha256>` or `tag:<sha256>`).
+pub type SyncKey = String;
+
+/// Snapshot of a regular (manual) playlist for LWW per-playlist sync in v1.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlaylistSnapshot {
+    pub name: String,
+    pub description: Option<String>,
+    pub song_keys: Vec<SyncKey>,
+    pub is_pinned: bool,
+    pub custom_cover_hash: Option<String>,
+}
+
+/// Snapshot of a smart playlist definition for LWW per-playlist sync in v1.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmartPlaylistSnapshot {
+    pub name: String,
+    pub rules_json: String,
+    pub sort_by: Option<String>,
+    pub sort_dir: Option<String>,
+    pub limit: Option<u32>,
+}
+
+/// Fields of an artist profile synced individually via LWW.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArtistProfileField {
+    Bio,
+    Country,
+    MusicBrainzId,
+    CustomCoverHash,
+}
+
+/// Fields of an album profile synced individually via LWW.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlbumProfileField {
+    Notes,
+    MusicBrainzId,
+    CustomCoverHash,
+}
+
+/// Snapshot of a user-defined equalizer preset.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EqPresetSnapshot {
+    pub name: String,
+    pub mode: String,
+    pub bands_json: String,
+    pub preamp_db: f32,
+}
+
+/// Snapshot of a saved radio station.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RadioStationSnapshot {
+    pub name: String,
+    pub stream_url: String,
+    pub homepage: Option<String>,
+    pub favicon: Option<String>,
+    pub country: Option<String>,
+    pub tags: Vec<String>,
+    pub custom_cover_hash: Option<String>,
+}
+
+/// A domain-level change produced locally (passed to `SyncEngine::record`) or
+/// emitted from `merge` for the app edge to apply to SQLite.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum LocalChange {
+    /// Set or clear a song's rating (e.g., 1..=5 or half-stars scaled).
+    SetSongRating {
+        sync_key: SyncKey,
+        rating: Option<u8>,
+    },
+    /// Set or clear an album's rating.
+    SetAlbumRating {
+        album_key: String,
+        rating: Option<u8>,
+    },
+    /// Record one or more plays for a song on the local device.
+    AddPlays { sync_key: SyncKey, delta: u64 },
+    /// Apply the merged total play count for a song across all devices.
+    SetTotalPlayCount { sync_key: SyncKey, total_plays: u64 },
+    /// Record one or more skips for a song on the local device.
+    AddSkips { sync_key: SyncKey, delta: u64 },
+    /// Apply the merged total skip count for a song across all devices.
+    SetTotalSkipCount { sync_key: SyncKey, total_skips: u64 },
+    /// Update the last-played timestamp (epoch milliseconds) for a song.
+    SetLastPlayed {
+        sync_key: SyncKey,
+        played_at_ms: u64,
+    },
+    /// Append a play history entry (never scrobbled when applied remotely).
+    AddPlayHistory {
+        sync_key: SyncKey,
+        played_at_ms: u64,
+        duration_played_ms: Option<u64>,
+    },
+    /// Create or update a regular playlist.
+    PutPlaylist {
+        playlist_id: String,
+        snapshot: PlaylistSnapshot,
+    },
+    /// Delete a regular playlist.
+    DeletePlaylist { playlist_id: String },
+    /// Create or update a smart playlist definition.
+    PutSmartPlaylist {
+        playlist_id: String,
+        snapshot: SmartPlaylistSnapshot,
+    },
+    /// Delete a smart playlist definition.
+    DeleteSmartPlaylist { playlist_id: String },
+    /// Add or remove a user tag on a song.
+    SetSongTag {
+        sync_key: SyncKey,
+        tag: String,
+        present: bool,
+    },
+    /// Add or remove a tag on an artist.
+    SetArtistTag {
+        artist_key: String,
+        tag: String,
+        present: bool,
+    },
+    /// Set or clear a single field on an artist profile.
+    SetArtistProfileField {
+        artist_key: String,
+        field: ArtistProfileField,
+        value: Option<String>,
+    },
+    /// Set or clear a single field on an album profile.
+    SetAlbumProfileField {
+        album_key: String,
+        field: AlbumProfileField,
+        value: Option<String>,
+    },
+    /// Pin or unpin an item (`kind`: `"song"`, `"album"`, `"artist"`, `"playlist"`, etc.).
+    SetPinnedItem {
+        kind: String,
+        item_key: String,
+        pinned: bool,
+    },
+    /// Create, update, or delete (`preset: None`) a user EQ preset.
+    SetEqPreset {
+        preset_id: String,
+        preset: Option<EqPresetSnapshot>,
+    },
+    /// Save or remove (`station: None`) a radio station.
+    SetRadioStation {
+        station_uuid: String,
+        station: Option<RadioStationSnapshot>,
+    },
+    /// Set the lyric timing offset (in milliseconds) for a song.
+    SetLyricOffset { sync_key: SyncKey, offset_ms: i64 },
+    /// Exclude or include a song in listening statistics.
+    SetStatsExclusion { sync_key: SyncKey, excluded: bool },
+    /// Dismiss or restore a Discover / Fresh Releases item.
+    SetDismissal {
+        dismissal_key: String,
+        dismissed: bool,
+    },
+    /// Set an allowlisted application setting.
+    SetSetting {
+        key: String,
+        value: serde_json::Value,
+    },
+}
+
+/// Versioned wire payload of a [`SyncOp`].
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum SyncPayload {
+    SetSongRating {
+        sync_key: SyncKey,
+        rating: Option<u8>,
+    },
+    SetAlbumRating {
+        album_key: String,
+        rating: Option<u8>,
+    },
+    AddPlays {
+        sync_key: SyncKey,
+        delta: u64,
+    },
+    AddSkips {
+        sync_key: SyncKey,
+        delta: u64,
+    },
+    SetLastPlayed {
+        sync_key: SyncKey,
+        played_at_ms: u64,
+    },
+    AddPlayHistory {
+        sync_key: SyncKey,
+        played_at_ms: u64,
+        duration_played_ms: Option<u64>,
+    },
+    PutPlaylist {
+        playlist_id: String,
+        snapshot: PlaylistSnapshot,
+    },
+    DeletePlaylist {
+        playlist_id: String,
+    },
+    PutSmartPlaylist {
+        playlist_id: String,
+        snapshot: SmartPlaylistSnapshot,
+    },
+    DeleteSmartPlaylist {
+        playlist_id: String,
+    },
+    SetSongTag {
+        sync_key: SyncKey,
+        tag: String,
+        present: bool,
+    },
+    SetArtistTag {
+        artist_key: String,
+        tag: String,
+        present: bool,
+    },
+    SetArtistProfileField {
+        artist_key: String,
+        field: ArtistProfileField,
+        value: Option<String>,
+    },
+    SetAlbumProfileField {
+        album_key: String,
+        field: AlbumProfileField,
+        value: Option<String>,
+    },
+    SetPinnedItem {
+        kind: String,
+        item_key: String,
+        pinned: bool,
+    },
+    SetEqPreset {
+        preset_id: String,
+        preset: Option<EqPresetSnapshot>,
+    },
+    SetRadioStation {
+        station_uuid: String,
+        station: Option<RadioStationSnapshot>,
+    },
+    SetLyricOffset {
+        sync_key: SyncKey,
+        offset_ms: i64,
+    },
+    SetStatsExclusion {
+        sync_key: SyncKey,
+        excluded: bool,
+    },
+    SetDismissal {
+        dismissal_key: String,
+        dismissed: bool,
+    },
+    SetSetting {
+        key: String,
+        value: serde_json::Value,
+    },
+    /// Preserved operation from a newer schema version that this build cannot interpret yet.
+    #[serde(skip)]
+    Unknown {
+        schema_version: u32,
+        raw: serde_json::Value,
+    },
+}
+
+impl SyncPayload {
+    /// Converts a [`LocalChange`] produced by the app into a [`SyncPayload`].
+    ///
+    /// Returns `None` for merge-output-only variants (`SetTotalPlayCount`, `SetTotalSkipCount`).
+    pub fn from_local_change(change: &LocalChange) -> Option<Self> {
+        Some(match change {
+            LocalChange::SetSongRating { sync_key, rating } => Self::SetSongRating {
+                sync_key: sync_key.clone(),
+                rating: *rating,
+            },
+            LocalChange::SetAlbumRating { album_key, rating } => Self::SetAlbumRating {
+                album_key: album_key.clone(),
+                rating: *rating,
+            },
+            LocalChange::AddPlays { sync_key, delta } => Self::AddPlays {
+                sync_key: sync_key.clone(),
+                delta: *delta,
+            },
+            LocalChange::AddSkips { sync_key, delta } => Self::AddSkips {
+                sync_key: sync_key.clone(),
+                delta: *delta,
+            },
+            LocalChange::SetLastPlayed {
+                sync_key,
+                played_at_ms,
+            } => Self::SetLastPlayed {
+                sync_key: sync_key.clone(),
+                played_at_ms: *played_at_ms,
+            },
+            LocalChange::AddPlayHistory {
+                sync_key,
+                played_at_ms,
+                duration_played_ms,
+            } => Self::AddPlayHistory {
+                sync_key: sync_key.clone(),
+                played_at_ms: *played_at_ms,
+                duration_played_ms: *duration_played_ms,
+            },
+            LocalChange::PutPlaylist {
+                playlist_id,
+                snapshot,
+            } => Self::PutPlaylist {
+                playlist_id: playlist_id.clone(),
+                snapshot: snapshot.clone(),
+            },
+            LocalChange::DeletePlaylist { playlist_id } => Self::DeletePlaylist {
+                playlist_id: playlist_id.clone(),
+            },
+            LocalChange::PutSmartPlaylist {
+                playlist_id,
+                snapshot,
+            } => Self::PutSmartPlaylist {
+                playlist_id: playlist_id.clone(),
+                snapshot: snapshot.clone(),
+            },
+            LocalChange::DeleteSmartPlaylist { playlist_id } => Self::DeleteSmartPlaylist {
+                playlist_id: playlist_id.clone(),
+            },
+            LocalChange::SetSongTag {
+                sync_key,
+                tag,
+                present,
+            } => Self::SetSongTag {
+                sync_key: sync_key.clone(),
+                tag: tag.clone(),
+                present: *present,
+            },
+            LocalChange::SetArtistTag {
+                artist_key,
+                tag,
+                present,
+            } => Self::SetArtistTag {
+                artist_key: artist_key.clone(),
+                tag: tag.clone(),
+                present: *present,
+            },
+            LocalChange::SetArtistProfileField {
+                artist_key,
+                field,
+                value,
+            } => Self::SetArtistProfileField {
+                artist_key: artist_key.clone(),
+                field: field.clone(),
+                value: value.clone(),
+            },
+            LocalChange::SetAlbumProfileField {
+                album_key,
+                field,
+                value,
+            } => Self::SetAlbumProfileField {
+                album_key: album_key.clone(),
+                field: field.clone(),
+                value: value.clone(),
+            },
+            LocalChange::SetPinnedItem {
+                kind,
+                item_key,
+                pinned,
+            } => Self::SetPinnedItem {
+                kind: kind.clone(),
+                item_key: item_key.clone(),
+                pinned: *pinned,
+            },
+            LocalChange::SetEqPreset { preset_id, preset } => Self::SetEqPreset {
+                preset_id: preset_id.clone(),
+                preset: preset.clone(),
+            },
+            LocalChange::SetRadioStation {
+                station_uuid,
+                station,
+            } => Self::SetRadioStation {
+                station_uuid: station_uuid.clone(),
+                station: station.clone(),
+            },
+            LocalChange::SetLyricOffset {
+                sync_key,
+                offset_ms,
+            } => Self::SetLyricOffset {
+                sync_key: sync_key.clone(),
+                offset_ms: *offset_ms,
+            },
+            LocalChange::SetStatsExclusion { sync_key, excluded } => Self::SetStatsExclusion {
+                sync_key: sync_key.clone(),
+                excluded: *excluded,
+            },
+            LocalChange::SetDismissal {
+                dismissal_key,
+                dismissed,
+            } => Self::SetDismissal {
+                dismissal_key: dismissal_key.clone(),
+                dismissed: *dismissed,
+            },
+            LocalChange::SetSetting { key, value } => Self::SetSetting {
+                key: key.clone(),
+                value: value.clone(),
+            },
+            LocalChange::SetTotalPlayCount { .. } | LocalChange::SetTotalSkipCount { .. } => {
+                return None;
+            }
+        })
+    }
+}
+
+/// A single versioned, causally ordered sync operation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SyncOp {
+    pub op_id: OpId,
+    pub schema_version: u32,
+    pub device_id: DeviceId,
+    pub hlc: Hlc,
+    pub payload: SyncPayload,
+}
+
+impl SyncOp {
+    /// Creates a new v1 [`SyncOp`].
+    pub fn new(op_id: OpId, device_id: DeviceId, hlc: Hlc, payload: SyncPayload) -> Self {
+        let schema_version = match &payload {
+            SyncPayload::Unknown { schema_version, .. } => *schema_version,
+            _ => CURRENT_SCHEMA_VERSION,
+        };
+        Self {
+            op_id,
+            schema_version,
+            device_id,
+            hlc,
+            payload,
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct SyncOpWire {
+    op_id: OpId,
+    schema_version: u32,
+    device_id: DeviceId,
+    hlc: Hlc,
+    payload: serde_json::Value,
+}
+
+impl Serialize for SyncOp {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let payload_value = match &self.payload {
+            SyncPayload::Unknown { raw, .. } => raw.clone(),
+            other => serde_json::to_value(other).map_err(serde::ser::Error::custom)?,
+        };
+        let wire = SyncOpWire {
+            op_id: self.op_id.clone(),
+            schema_version: self.schema_version,
+            device_id: self.device_id.clone(),
+            hlc: self.hlc.clone(),
+            payload: payload_value,
+        };
+        wire.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for SyncOp {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let wire = SyncOpWire::deserialize(deserializer)?;
+        let payload = if wire.schema_version > CURRENT_SCHEMA_VERSION {
+            SyncPayload::Unknown {
+                schema_version: wire.schema_version,
+                raw: wire.payload,
+            }
+        } else {
+            serde_json::from_value::<SyncPayload>(wire.payload.clone()).unwrap_or(
+                SyncPayload::Unknown {
+                    schema_version: wire.schema_version,
+                    raw: wire.payload,
+                },
+            )
+        };
+        Ok(Self {
+            op_id: wire.op_id,
+            schema_version: wire.schema_version,
+            device_id: wire.device_id,
+            hlc: wire.hlc,
+            payload,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_future_schema_version_round_trips_without_error() {
+        let raw_json = r#"{
+            "op_id": "op-future-1",
+            "schema_version": 99,
+            "device_id": "dev-future",
+            "hlc": { "wall_ms": 12345, "counter": 0, "device_id": "dev-future" },
+            "payload": { "op": "quantum_mood_ring", "color": "indigo" }
+        }"#;
+
+        let op: SyncOp = serde_json::from_str(raw_json).expect("future op must deserialize");
+        assert_eq!(op.schema_version, 99);
+        assert!(matches!(
+            op.payload,
+            SyncPayload::Unknown {
+                schema_version: 99,
+                ..
+            }
+        ));
+
+        let reserialized = serde_json::to_value(&op).expect("re-serialize unknown op");
+        assert_eq!(reserialized["payload"]["op"], "quantum_mood_ring");
+        assert_eq!(reserialized["payload"]["color"], "indigo");
+    }
+}
