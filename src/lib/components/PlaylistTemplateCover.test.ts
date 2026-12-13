@@ -48,4 +48,37 @@ describe("PlaylistTemplateCover.svelte", () => {
       "missing_metadata",
     );
   });
+
+  it("replaces CoverStack with customCoverUrl while keeping gradient backdrop and icon", () => {
+    const { getByTestId, container } = render(PlaylistTemplateCover, {
+      props: {
+        kind: "manual",
+        seed: "7",
+        covers: [
+          {
+            songId: 101,
+            artEmbedded: true,
+            artAutomatic: null,
+            artManual: null,
+          },
+        ],
+        customCoverUrl: "https://example.com/custom-cover.png",
+        hoverEffect: true,
+      },
+    });
+
+    const cover = getByTestId("playlist-template-cover");
+    expect(container.querySelector("[style*='background-image']")).toBeInTheDocument();
+    // Top-left kind icon stays rendered in the z-20 overlay
+    expect(cover.querySelector(".z-20 svg")).toBeInTheDocument();
+
+    const customImg = getByTestId("playlist-template-custom-cover") as HTMLImageElement;
+    expect(customImg).toHaveAttribute("src", "https://example.com/custom-cover.png");
+    const frame = customImg.parentElement;
+    expect(frame?.className).toContain("w-[78%]");
+    expect(frame?.className).toContain("h-[78%]");
+    expect(frame?.className).toContain("group-hover:scale-105");
+    // CoverStack is not rendered when customCoverUrl is set
+    expect(cover.querySelector(".cover-item")).not.toBeInTheDocument();
+  });
 });

@@ -1072,16 +1072,13 @@
                   </div>
                 {/key}
               </div>
-            {:else if customCoverUrl}
-              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
-                <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
-              </div>
-            {:else if capabilities.artworkStyle === "smart"}
+            {:else if customCoverUrl || capabilities.artworkStyle === "smart"}
               <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
                 <PlaylistTemplateCover
                   kind={themeKind}
                   seed={String(activePlaylist?.id ?? displayTitle)}
                   covers={topAlbums}
+                  {customCoverUrl}
                   variant="hero"
                 />
               </div>

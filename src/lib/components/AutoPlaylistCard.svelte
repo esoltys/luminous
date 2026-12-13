@@ -165,21 +165,13 @@
 </script>
 
 {#snippet cover()}
-  {#if customCoverUrl}
-    <img
-      src={customCoverUrl}
-      alt=""
-      loading="lazy"
-      class="w-full h-full object-cover rounded-[inherit]"
-    />
-  {:else}
-    <PlaylistTemplateCover
-      {kind}
-      seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
-      covers={topCovers}
-      hoverEffect
-    />
-  {/if}
+  <PlaylistTemplateCover
+    {kind}
+    seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
+    covers={topCovers}
+    {customCoverUrl}
+    hoverEffect
+  />
 {/snippet}
 
 <PlaylistCardShell

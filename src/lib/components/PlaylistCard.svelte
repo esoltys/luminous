@@ -85,21 +85,13 @@
 {#snippet cover()}
   <!-- Every playlist sits in its kind's tinted frame (user-made ones use `manual`). The Queue
        always shows its icon rather than cover art. -->
-  {#if customCoverUrl}
-    <img
-      src={customCoverUrl}
-      alt=""
-      loading="lazy"
-      class="w-full h-full object-cover rounded-[inherit]"
-    />
-  {:else}
-    <PlaylistTemplateCover
-      kind={themeKind}
-      seed={String(playlist.id)}
-      covers={themeKind === "queue" ? [] : topAlbums}
-      hoverEffect
-    />
-  {/if}
+  <PlaylistTemplateCover
+    kind={themeKind}
+    seed={String(playlist.id)}
+    covers={themeKind === "queue" ? [] : topAlbums}
+    {customCoverUrl}
+    hoverEffect
+  />
 
   {#if themeKind === "smart"}
     <CardBadge

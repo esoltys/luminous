@@ -888,21 +888,18 @@
       </div>
 
       {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-        {#if customCoverUrl}
-          <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
-            <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
-          </div>
-        {:else if topCovers.length > 0}
-          <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
-            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
-          </div>
-        {:else}
+        {#if customCoverUrl || topCovers.length === 0}
           <div class="hidden @xl:flex h-40 shrink-0 w-40 overflow-hidden">
             <PlaylistTemplateCover
               {kind}
               seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
+              {customCoverUrl}
               variant="hero"
             />
+          </div>
+        {:else}
+          <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
+            <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
           </div>
         {/if}
       {/if}
