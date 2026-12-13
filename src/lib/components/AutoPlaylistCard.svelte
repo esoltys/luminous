@@ -9,23 +9,17 @@
   import { songsToCoverStack } from "../utils/covers";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
-  import CoverStack from "./CoverStack.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
-  import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
-  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
-  import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { playlistsStore } from "../stores/playlists.svelte";
   import {
     getAutoPlaylistSubtitle,
-    getPlaylistDisplayName,
     hasBackingRow,
     hasFillMode,
+    resolveAutoPlaylistLabel,
   } from "../utils/playlist";
-  import { countryDisplayName } from "../utils/country";
-  import { getLanguageDisplayName } from "../utils/language";
-  import { toTitleCase } from "../utils/formatters";
 
   interface Props {
     label: string;
@@ -66,16 +60,15 @@
     widthClass = "w-full",
   }: Props = $props();
 
-  let displayLabel = $derived.by(() => {
-    if (hasBackingRow(kind) && playlistId !== undefined) {
-      const pl = playlistsStore.playlists.find((p) => p.id === playlistId);
-      if (pl) return getPlaylistDisplayName(pl);
-    }
-    if (kind === "language") return getLanguageDisplayName(selector || label);
-    if (kind === "country") return countryDisplayName(selector, i18n.currentLocale) || label;
-    if (kind === "daypart") return label || i18n.t("playlists.daypartAutoPlaylist");
-    return kind === "artist_tag" ? toTitleCase(label) : label;
-  });
+  let displayLabel = $derived(
+    resolveAutoPlaylistLabel({
+      kind,
+      label,
+      selector,
+      playlistId,
+      playlists: playlistsStore.playlists,
+    }),
+  );
 
   let subtitleLabel = $derived(getAutoPlaylistSubtitle({ kind, selector }));
 
@@ -179,16 +172,13 @@
       loading="lazy"
       class="w-full h-full object-cover rounded-[inherit]"
     />
-  {:else if topCovers.length > 0}
-    {@const t = getPlaylistCardTheme(kind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
-      <CoverStack covers={topCovers} hoverEffect sizeClass="w-[82%] h-[82%]" />
-    </PlaylistCoverFrame>
   {:else}
-    {@const t = getPlaylistCardTheme(kind)}
-    <PlaylistCoverFrame gradientClass={t.gradientClass}>
-      <PlaylistKindIcon {kind} sizeClass="w-10 h-10" />
-    </PlaylistCoverFrame>
+    <PlaylistTemplateCover
+      {kind}
+      seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
+      covers={topCovers}
+      hoverEffect
+    />
   {/if}
 {/snippet}
 

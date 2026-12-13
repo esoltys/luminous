@@ -25,7 +25,6 @@
     BroadcastIcon as Radio,
     StackIcon as Layers,
     EraserIcon as Eraser,
-    SparkleIcon as Sparkles,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     ShareNetworkIcon as Share,
@@ -45,6 +44,7 @@
     formatPlaylistItemCount,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
+    getPlaylistKindAndSubtitle,
     isStationList,
   } from "../utils/playlist";
   import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
@@ -65,8 +65,10 @@
   import { tagsStore } from "../stores/tags.svelte";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverArt from "./CoverArt.svelte";
-  import CoverStack from "./CoverStack.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistContextMenu from "./PlaylistContextMenu.svelte";
   import ShareModal from "./ShareModal.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
@@ -291,6 +293,14 @@
   // Title shown everywhere (header, sidebar, Home): a smart playlist's carries its
   // population mode ("Canadian Deep Cuts"). Display only: rename edits the bare name.
   let displayTitle = $derived(getPlaylistDisplayName(activePlaylist));
+  let themeKind = $derived(
+    activePlaylist ? getPlaylistKindAndSubtitle(activePlaylist).kind : "manual",
+  );
+  let customCoverUrl = $derived(
+    activePlaylist
+      ? customCoversStore.urlFor(playlistCoverTarget(activePlaylist.id, displayTitle).target)
+      : null,
+  );
 
   function handleEditSmartPlaylist() {
     if (!activePlaylist) return;
@@ -1062,17 +1072,18 @@
                   </div>
                 {/key}
               </div>
-            {:else if capabilities.artworkStyle === "smart" && topAlbums.length > 0}
-              <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
-              >
-                <CoverStack covers={topAlbums} sizeClass="w-[82%] h-[82%]" />
+            {:else if customCoverUrl}
+              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
+                <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
               </div>
             {:else if capabilities.artworkStyle === "smart"}
-              <div
-                class="w-40 h-40 hidden @xl:flex shrink-0 bg-brand-main bg-gradient-to-br from-[#C2410C]/25 to-[#F59E0B]/15 items-center justify-center overflow-hidden border border-[#F59E0B]/30"
-              >
-                <Sparkles class="w-16 h-16 text-[#F59E0B]" />
+              <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
+                <PlaylistTemplateCover
+                  kind={themeKind}
+                  seed={String(activePlaylist?.id ?? displayTitle)}
+                  covers={topAlbums}
+                  variant="hero"
+                />
               </div>
             {:else if topAlbums.length > 0}
               <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">

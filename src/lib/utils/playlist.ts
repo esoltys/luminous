@@ -12,7 +12,7 @@ import { i18n } from "../stores/i18n.svelte";
 import type { AutoPlaylistRef } from "../stores/navigation.svelte";
 import { countryDisplayName } from "./country";
 import { getLanguageDisplayName } from "./language";
-import { formatBpmRange } from "./formatters";
+import { formatBpmRange, toTitleCase } from "./formatters";
 import type { PlaylistCardThemeKind } from "./playlistCardTheme";
 import { collectionStore } from "../stores/collection.svelte";
 import { playerStore } from "../stores/player.svelte";
@@ -106,6 +106,65 @@ export function getDaypartMixSourceLabel(dynamicSpec: string | undefined | null)
   return parsed ? parsed.genre || i18n.t("home.exploreLibrary") : null;
 }
 
+/**
+ * Extracts a display-ready decade number from a spec or label like `"1970s"`,
+ * `"1970"`, or `"70s"`. Returns `"70"` for 1910–1999 and the 4-digit decade
+ * (`"1900"`, `"2000"`, `"2010"`, `"2020"`) for all others, or `null` if unparseable.
+ */
+export function extractDecadeNumber(specOrLabel: string | undefined | null): string | null {
+  if (!specOrLabel) return null;
+  const clean = specOrLabel
+    .trim()
+    .replace(/^decade:/i, "")
+    .replace(/s$/i, "");
+  if (!/^\d{2,4}$/.test(clean)) return null;
+  const parsed = parseInt(clean, 10);
+  if (Number.isNaN(parsed)) return null;
+  if (clean.length <= 2) {
+    return String(Math.floor(parsed / 10) * 10);
+  }
+  const decadeStart = Math.floor(parsed / 10) * 10;
+  if (decadeStart >= 1910 && decadeStart <= 1999) {
+    return String(decadeStart - 1900);
+  }
+  return String(decadeStart);
+}
+
+/**
+ * Localizes a decade auto-playlist's display name (e.g. `"1970s"` -> `"70s"` in EN,
+ * `"Années 70"` in FR), falling back to `specOrLabel` if unparseable.
+ */
+export function getDecadeDisplayLabel(specOrLabel: string | undefined | null): string {
+  const raw = specOrLabel?.trim().replace(/^decade:/i, "") ?? "";
+  const decade = extractDecadeNumber(raw);
+  if (!decade) return raw;
+  return i18n.t("playlists.decadeAutoPlaylistTitle", { decade }, `${decade}s`);
+}
+
+/**
+ * Resolves the localized display label for an auto-playlist card or row,
+ * preferring the backing playlist row's display name when materialized.
+ */
+export function resolveAutoPlaylistLabel(opts: {
+  kind: string;
+  label: string;
+  selector?: string;
+  playlistId?: number;
+  playlists?: Playlist[];
+}): string {
+  if (hasBackingRow(opts.kind) && opts.playlistId !== undefined) {
+    const pl = opts.playlists?.find((p) => p.id === opts.playlistId);
+    if (pl) return getPlaylistDisplayName(pl);
+  }
+  if (opts.kind === "language") return getLanguageDisplayName(opts.selector || opts.label);
+  if (opts.kind === "country") {
+    return countryDisplayName(opts.selector, i18n.currentLocale) || opts.label;
+  }
+  if (opts.kind === "decade") return getDecadeDisplayLabel(opts.selector || opts.label);
+  if (opts.kind === "daypart") return opts.label || i18n.t("playlists.daypartAutoPlaylist");
+  return opts.kind === "artist_tag" ? toTitleCase(opts.label) : opts.label;
+}
+
 export function getPlaylistDisplayName(
   playlist:
     | Playlist
@@ -115,6 +174,7 @@ export function getPlaylistDisplayName(
         population_mode?: QueuePopulationMode;
         dynamic_enabled?: boolean;
         dynamic_spec?: string;
+        kind?: PlaylistKind;
       }
     | undefined
     | null,
@@ -131,13 +191,24 @@ export function getPlaylistDisplayName(
     playlist.dynamic_spec,
     getBpmBucketLabel(playlist.dynamic_spec, playlist.name),
   );
-  if (playlist.dynamic_spec?.startsWith("language:")) {
-    const code = playlist.dynamic_spec.replace(/^language:/, "");
-    baseName = getLanguageDisplayName(code) || playlist.name;
-  }
-  if (playlist.dynamic_spec?.startsWith("artistcountry:")) {
-    const code = playlist.dynamic_spec.replace(/^artistcountry:/, "");
-    baseName = countryDisplayName(code, i18n.currentLocale) || playlist.name;
+  if (playlist.kind !== "smart") {
+    if (playlist.dynamic_spec?.startsWith("language:")) {
+      const code = playlist.dynamic_spec.replace(/^language:/, "");
+      baseName = getLanguageDisplayName(code) || playlist.name;
+    }
+    if (playlist.dynamic_spec?.startsWith("artistcountry:")) {
+      const code = playlist.dynamic_spec.replace(/^artistcountry:/, "");
+      baseName = countryDisplayName(code, i18n.currentLocale) || playlist.name;
+    }
+    if (playlist.dynamic_spec?.startsWith("decade:")) {
+      baseName = getDecadeDisplayLabel(playlist.dynamic_spec) || playlist.name;
+    }
+    if (playlist.dynamic_spec === "missingmeta") {
+      baseName = i18n.t("playlists.missingMetadataAutoPlaylist", {}, playlist.name);
+    }
+    if (playlist.dynamic_spec === "missingmbid") {
+      baseName = i18n.t("playlists.missingMusicBrainzTitle", {}, playlist.name);
+    }
   }
   // Missing Metadata (#367) is a diagnostic singleton, not a library-data
   // category — a population-mode suffix ("Missing Metadata (Favourites)")

@@ -1,5 +1,19 @@
 import type { MixKind, MixSummary } from "../types";
 import { i18n } from "../stores/i18n.svelte";
+import type { PlaylistCardThemeKind } from "./playlistCardTheme";
+
+/** Maps each computed mix kind to a distinct playlist card theme so Moment mix,
+ * On Repeat, Rewind, and Daily Mixes each have their own colour and icon. */
+export function getMixThemeKind(kind: MixKind): PlaylistCardThemeKind {
+  switch (kind.type) {
+    case "on_repeat":
+      return "most_played";
+    case "rewind":
+      return "history";
+    case "daily":
+      return "smart";
+  }
+}
 
 /** Derives the localized display title for a computed mix. */
 export function getMixTitle(kind: MixKind): string {

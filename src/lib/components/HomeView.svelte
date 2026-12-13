@@ -35,7 +35,7 @@
   import CardSection from "./CardSection.svelte";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import PlaylistRowShell from "./PlaylistRowShell.svelte";
-  import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import CoverStack from "./CoverStack.svelte";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
@@ -44,7 +44,7 @@
   import AutoPlaylistCard from "./AutoPlaylistCard.svelte";
   import AutoPlaylistRowCard from "./AutoPlaylistRowCard.svelte";
   import { songsToCoverStack } from "../utils/covers";
-  import { getMixSubtitle, getMixTitle } from "../utils/mixes";
+  import { getMixSubtitle, getMixThemeKind, getMixTitle } from "../utils/mixes";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import {
     getPlaylistDisplayName,
@@ -430,7 +430,8 @@
                 {/if}
                 {#each mixes as mix (mix.key)}
                   {@const covers = songsToCoverStack(mix.coverSongs)}
-                  {@const mixTheme = getPlaylistCardTheme("daypart")}
+                  {@const mixThemeKind = getMixThemeKind(mix.kind)}
+                  {@const mixTheme = getPlaylistCardTheme(mixThemeKind)}
                   {@const title = getMixTitle(mix.kind)}
                   {@const subtitle = getMixSubtitle(mix)}
                   {@const openMixMenu = (e: MouseEvent) => {
@@ -473,14 +474,12 @@
                       countLabel=""
                     >
                       {#snippet cover()}
-                        <PlaylistCoverFrame gradientClass={mixTheme.gradientClass}>
-                          {#if covers.length > 0}
-                            <CoverStack {covers} hoverEffect sizeClass="w-[82%] h-[82%]" />
-                          {:else}
-                            {@const MixIcon = mixTheme.icon}
-                            <MixIcon class="w-10 h-10 {mixTheme.iconColorClass}" />
-                          {/if}
-                        </PlaylistCoverFrame>
+                        <PlaylistTemplateCover
+                          kind={mixThemeKind}
+                          seed={mix.key}
+                          {covers}
+                          hoverEffect
+                        />
                       {/snippet}
                     </PlaylistCardShell>
                   {/if}

@@ -16,12 +16,10 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
-  import CoverStack from "./CoverStack.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
-  import PlaylistCoverFrame from "./PlaylistCoverFrame.svelte";
-  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
 
   import {
@@ -95,17 +93,12 @@
       class="w-full h-full object-cover rounded-[inherit]"
     />
   {:else}
-    <PlaylistCoverFrame gradientClass={getPlaylistCardTheme(themeKind).gradientClass}>
-      {#if topAlbums.length > 0 && themeKind !== "queue"}
-        <CoverStack covers={topAlbums} hoverEffect sizeClass="w-[82%] h-[82%]">
-          {#snippet fallback()}
-            <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
-          {/snippet}
-        </CoverStack>
-      {:else}
-        <PlaylistKindIcon kind={themeKind} sizeClass="w-10 h-10" />
-      {/if}
-    </PlaylistCoverFrame>
+    <PlaylistTemplateCover
+      kind={themeKind}
+      seed={String(playlist.id)}
+      covers={themeKind === "queue" ? [] : topAlbums}
+      hoverEffect
+    />
   {/if}
 
   {#if themeKind === "smart"}

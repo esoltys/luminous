@@ -196,3 +196,99 @@ const THEMES: Record<PlaylistCardThemeKind, PlaylistCardTheme> = {
 export function getPlaylistCardTheme(kind: PlaylistCardThemeKind): PlaylistCardTheme {
   return THEMES[kind];
 }
+
+/**
+ * Curated 4-stop palettes per playlist kind for `generateEllipseGradientSvg`.
+ * Each kind offers multiple palettes so cards in the same category still have
+ * varying gradients while keeping the category's signature hue family.
+ */
+const DYNAMIC_PALETTES: Record<PlaylistCardThemeKind, string[][]> = {
+  queue: [
+    ["#1E3A8A", "#2563EB", "#3B82F6", "#0EA5E9"],
+    ["#1D4ED8", "#312E81", "#60A5FA", "#0284C7"],
+  ],
+  decade: [
+    ["#0E7490", "#0891B2", "#22D3EE", "#6366F1"],
+    ["#155E75", "#0284C7", "#38BDF8", "#2DD4BF"],
+    ["#164E63", "#0D9488", "#06B6D4", "#818CF8"],
+  ],
+  genre: [
+    ["#15803D", "#16A34A", "#4ADE80", "#0D9488"],
+    ["#166534", "#059669", "#34D399", "#22C55E"],
+    ["#14532D", "#10B981", "#84CC16", "#0F766E"],
+  ],
+  smart: [
+    ["#6B21A8", "#7E22CE", "#A855F7", "#EC4899"],
+    ["#581C87", "#9333EA", "#C084FC", "#6366F1"],
+    ["#4C1D95", "#7C3AED", "#D946EF", "#3B82F6"],
+  ],
+  manual: [
+    ["#5B21B6", "#7C3AED", "#A78BFA", "#EC4899"],
+    ["#4338CA", "#6D28D9", "#8B5CF6", "#0EA5E9"],
+    ["#6D28D9", "#BE185D", "#C084FC", "#F59E0B"],
+    ["#0F766E", "#4F46E5", "#8B5CF6", "#06B6D4"],
+  ],
+  file: [
+    ["#9D174D", "#DB2777", "#EC4899", "#F43F5E"],
+    ["#831843", "#BE185D", "#F472B6", "#A855F7"],
+  ],
+  bpm: [
+    ["#86198F", "#C026D3", "#E879F9", "#F43F5E"],
+    ["#701A75", "#A21CAF", "#D946EF", "#8B5CF6"],
+    ["#9D174D", "#C026D3", "#F472B6", "#FB7185"],
+  ],
+  artist_tag: [
+    ["#3F6212", "#65A30D", "#84CC16", "#10B981"],
+    ["#365314", "#4D7C0F", "#A3E635", "#0D9488"],
+    ["#166534", "#65A30D", "#22C55E", "#14B8A6"],
+  ],
+  favourites: [
+    ["#9F1239", "#E11D48", "#F43F5E", "#FB7185"],
+    ["#881337", "#BE123C", "#F43F5E", "#EC4899"],
+  ],
+  recently_added: [
+    ["#854D0E", "#CA8A04", "#EAB308", "#F97316"],
+    ["#713F12", "#D97706", "#FACC15", "#EA580C"],
+  ],
+  most_played: [
+    ["#9A3412", "#EA580C", "#F97316", "#F59E0B"],
+    ["#7C2D12", "#DC2626", "#FB923C", "#EAB308"],
+  ],
+  history: [
+    ["#1E40AF", "#2563EB", "#60A5FA", "#6366F1"],
+    ["#1D4ED8", "#3B82F6", "#93C5FD", "#0EA5E9"],
+  ],
+  missing_metadata: [["#334155", "#475569", "#64748B", "#94A3B8"]],
+  missing_musicbrainz: [["#475569", "#64748B", "#94A3B8", "#6366F1"]],
+  daypart: [
+    ["#312E81", "#3A45B0", "#4F5BD5", "#818CF8"],
+    ["#1E1B4B", "#4338CA", "#6366F1", "#38BDF8"],
+  ],
+  language: [
+    ["#115E59", "#0D9488", "#14B8A6", "#0284C7"],
+    ["#134E4A", "#0F766E", "#2DD4BF", "#3B82F6"],
+  ],
+  country: [
+    ["#92400E", "#B45309", "#D97706", "#F59E0B"],
+    ["#78350F", "#D97706", "#FBBF24", "#EA580C"],
+  ],
+};
+
+function hashSeed(seed: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Returns a deterministic 4-color gradient palette for a playlist's dynamic cover,
+ * varying across playlists of the same kind via `seed`.
+ */
+export function getPlaylistGradientColors(kind: PlaylistCardThemeKind, seed: string): string[] {
+  const palettes = DYNAMIC_PALETTES[kind] ?? DYNAMIC_PALETTES.manual;
+  const idx = hashSeed(seed || kind) % palettes.length;
+  return palettes[idx];
+}

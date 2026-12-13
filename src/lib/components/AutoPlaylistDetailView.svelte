@@ -12,7 +12,9 @@
   import { autoPlaylistRefKeyFor } from "../types";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import CoverMosaic from "./CoverMosaic.svelte";
-  import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
+  import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import SongContextMenu from "./SongContextMenu.svelte";
@@ -43,7 +45,6 @@
     ArrowCounterClockwiseIcon as RotateCcw,
     ArrowClockwiseIcon as RotateCw,
     EraserIcon as Eraser,
-    TagIcon as Tag,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     ArrowSquareOutIcon as OpenInPicard,
@@ -60,11 +61,11 @@
     getBpmBucketLabel,
     getDaypartMixLabel,
     getDaypartMixSourceLabel,
+    getDecadeDisplayLabel,
     hasBackingRow,
     hasFillMode,
     isSystemAutoPlaylist,
   } from "../utils/playlist";
-  import { genreColorHsl, resolveGenreColorIndex } from "../utils/genrePalette";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { picardStore } from "../stores/picard.svelte";
@@ -229,7 +230,9 @@
     }
     const base =
       kind === "decade"
-        ? selector || i18n.t("artistDetail.unknownYear")
+        ? selector
+          ? getDecadeDisplayLabel(selector)
+          : i18n.t("artistDetail.unknownYear")
         : kind === "bpm"
           ? getBpmBucketLabel(
               backingPlaylist?.dynamic_spec,
@@ -261,27 +264,10 @@
   let topCovers = $derived(
     kind === "missing_metadata" ? [] : songsToCoverStack(songs, HEADER_MOSAIC_COVERS),
   );
-  // Every kind except genre (per-genre hue) and no_genre (neutral) takes its frame from the shared theme.
-  let heroTheme = $derived(
-    kind === "genre" || kind === "no_genre" ? null : getPlaylistCardTheme(kind),
-  );
-
-  /** Genre auto-playlist header color (#548): follows the curated tag's own
-   * color — a chip's playlist uses its parent card's color — instead of the
-   * fixed teal gradient every other genre playlist used to share. Falls back
-   * to `undefined` (the fixed teal gradient) when the tag isn't found in the
-   * hierarchy at all (e.g. a fresh sub-threshold tag the hierarchy hasn't
-   * caught up to yet). */
-  let genreColorIndex = $derived.by(() => {
-    if (kind !== "genre" || !selector) return undefined;
-    return resolveGenreColorIndex(tagsStore.hierarchy, selector);
-  });
-  /** The genre's palette colour, or plain green for a genre the hierarchy doesn't know. */
-  let genreColor = $derived(
-    genreColorIndex !== undefined ? genreColorHsl(genreColorIndex) : "#4ade80",
-  );
-  let genreTintStyle = $derived(
-    `background-image: linear-gradient(to bottom right, color-mix(in srgb, ${genreColor} 25%, transparent), color-mix(in srgb, ${genreColor} 15%, transparent)); border-color: color-mix(in srgb, ${genreColor} 30%, transparent);`,
+  let customCoverUrl = $derived(
+    hasBackingRow(kind) && playlistId !== undefined
+      ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayName).target)
+      : null,
   );
 
   $effect(() => {
@@ -902,32 +888,21 @@
       </div>
 
       {#if !windowLayoutStore.isPinnedHeaderCollapsed}
-        {#if topCovers.length > 0}
+        {#if customCoverUrl}
+          <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden bg-brand-main">
+            <img src={customCoverUrl} alt="" class="w-full h-full object-cover" />
+          </div>
+        {:else if topCovers.length > 0}
           <div class="hidden @xl:flex items-center justify-end min-w-0 flex-1">
             <CoverMosaic covers={topCovers} sizeClass="h-36" fit align="end" />
           </div>
         {:else}
-          <div class="hidden @xl:flex h-40 shrink-0 w-40">
-            {#if kind === "no_genre"}
-              <div
-                class="w-full h-full bg-brand-main bg-gradient-to-br from-slate-700/40 to-slate-900/30 flex items-center justify-center overflow-hidden border border-slate-400/20"
-              >
-                <Music class="w-16 h-16 text-slate-300" />
-              </div>
-            {:else if heroTheme}
-              <div
-                class="w-full h-full bg-brand-main bg-gradient-to-br {heroTheme.gradientClass} flex items-center justify-center overflow-hidden border"
-              >
-                <PlaylistKindIcon {kind} sizeClass="w-16 h-16" />
-              </div>
-            {:else}
-              <div
-                class="w-full h-full bg-brand-main flex items-center justify-center overflow-hidden border"
-                style={genreTintStyle}
-              >
-                <Tag class="w-16 h-16" style="color: {genreColor}" />
-              </div>
-            {/if}
+          <div class="hidden @xl:flex h-40 shrink-0 w-40 overflow-hidden">
+            <PlaylistTemplateCover
+              {kind}
+              seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
+              variant="hero"
+            />
           </div>
         {/if}
       {/if}
