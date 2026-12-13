@@ -78,8 +78,9 @@ impl SyncEngine {
         } else {
             SyncStatus::Idle
         };
+        let last_hlc = initial_state.max_hlc();
         Ok(Self {
-            clock: HlcClock::new(config.device_id, None),
+            clock: HlcClock::new(config.device_id, last_hlc.as_ref()),
             client,
             inner: Mutex::new(EngineState {
                 synced: initial_state,
@@ -128,10 +129,9 @@ impl SyncEngine {
         let outcome = merge(&guard.synced, std::slice::from_ref(&op));
         guard.synced = outcome.state;
         guard.pending.push_back(op);
-        if matches!(guard.status, SyncStatus::Idle | SyncStatus::Offline { .. }) {
-            guard.status = SyncStatus::Offline {
-                pending: guard.pending.len(),
-            };
+        let pending_len = guard.pending.len();
+        if let SyncStatus::Offline { pending } = &mut guard.status {
+            *pending = pending_len;
         }
         Ok(())
     }

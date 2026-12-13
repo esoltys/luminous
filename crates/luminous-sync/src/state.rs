@@ -82,6 +82,37 @@ impl SyncedState {
             .map(|(_, count)| *count)
             .sum()
     }
+
+    /// Returns the maximum [`Hlc`] across all LWW registers and deferred ops,
+    /// used to seed [`crate::clock::HlcClock`] across restarts.
+    pub fn max_hlc(&self) -> Option<Hlc> {
+        fn max_in<K, V>(map: &BTreeMap<K, LwwRegister<V>>) -> Option<&Hlc> {
+            map.values().map(|r| &r.hlc).max()
+        }
+        [
+            max_in(&self.last_played),
+            max_in(&self.song_ratings),
+            max_in(&self.album_ratings),
+            max_in(&self.playlists),
+            max_in(&self.smart_playlists),
+            max_in(&self.song_tags),
+            max_in(&self.artist_tags),
+            max_in(&self.artist_profiles),
+            max_in(&self.album_profiles),
+            max_in(&self.pinned_items),
+            max_in(&self.eq_presets),
+            max_in(&self.radio_stations),
+            max_in(&self.lyric_offsets),
+            max_in(&self.stats_exclusions),
+            max_in(&self.dismissals),
+            max_in(&self.settings),
+            self.deferred_ops.values().map(|op| &op.hlc).max(),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .cloned()
+    }
 }
 
 /// Serializes `BTreeMap<K, V>` as a JSON array of `[K, V]` pairs so tuple keys

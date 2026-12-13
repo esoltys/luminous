@@ -3,6 +3,7 @@ use crate::crypto::EncryptedOp;
 use crate::error::SyncError;
 use crate::ops::{OpId, SyncOp};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -97,34 +98,12 @@ impl SyncClient {
             device_id: device_id.clone(),
             ops: ops.to_vec(),
         };
-        let mut req = self
+        let req = self
             .http
             .post(&url)
             .header(CONTENT_TYPE, "application/json")
             .json(&req_body);
-        if let Some(token) = &self.auth_token {
-            req = req.header(AUTHORIZATION, format!("Bearer {token}"));
-        }
-
-        let resp = req
-            .send()
-            .await
-            .map_err(|e| SyncError::Network(e.to_string()))?;
-        let status = resp.status();
-        if !status.is_success() {
-            let msg = resp.text().await.unwrap_or_default();
-            if status.is_server_error() {
-                return Err(SyncError::Network(format!("HTTP {status}: {msg}")));
-            }
-            return Err(SyncError::Server {
-                status: status.as_u16(),
-                message: msg,
-            });
-        }
-
-        resp.json::<PushResponse>()
-            .await
-            .map_err(|e| SyncError::Network(e.to_string()))
+        self.send_json(req).await
     }
 
     /// Pulls operations after `cursor` from `/v1/ops/pull`.
@@ -136,8 +115,13 @@ impl SyncClient {
                 url.push_str(c);
             }
         }
+        self.send_json(self.http.get(&url)).await
+    }
 
-        let mut req = self.http.get(&url);
+    async fn send_json<T: DeserializeOwned>(
+        &self,
+        mut req: reqwest::RequestBuilder,
+    ) -> Result<T, SyncError> {
         if let Some(token) = &self.auth_token {
             req = req.header(AUTHORIZATION, format!("Bearer {token}"));
         }
@@ -158,7 +142,7 @@ impl SyncClient {
             });
         }
 
-        resp.json::<PullResponse>()
+        resp.json::<T>()
             .await
             .map_err(|e| SyncError::Network(e.to_string()))
     }
