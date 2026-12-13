@@ -1211,7 +1211,7 @@ const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 111,
         description: "app_state.min_reader_version: schema floor for external readers (#2854)",
-        apply: seed_min_reader_version,
+        apply: |conn| raise_min_reader_version(conn, MIN_READER_BASELINE),
     },
 ];
 
@@ -1229,18 +1229,10 @@ const READER_BREAKING: &[i32] = &[];
 /// scaffolding), so 85 is the floor.
 const MIN_READER_BASELINE: i32 = 85;
 
-/// Migration 111 seeds `min_reader_version`. `OR IGNORE` keeps a higher value
-/// if a `READER_BREAKING` migration already raised it earlier in the same run.
-fn seed_min_reader_version(conn: &rusqlite::Connection) -> Result<()> {
-    conn.execute(
-        "INSERT OR IGNORE INTO app_state (key, value) VALUES ('min_reader_version', ?1)",
-        params![MIN_READER_BASELINE],
-    )?;
-    Ok(())
-}
-
 /// Raises `app_state.min_reader_version` to `version` unless it is already
-/// higher. The value only ever increases.
+/// higher; the value only ever increases. Migration 111 uses it to seed the
+/// baseline, which also keeps a higher value a `READER_BREAKING` migration
+/// already set earlier in the same run.
 fn raise_min_reader_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
     conn.execute(
         "INSERT INTO app_state (key, value) VALUES ('min_reader_version', ?1)
@@ -5092,7 +5084,6 @@ mod tests {
     fn min_reader_version_survives_an_upgrade_from_before_it_existed() {
         let temp_dir = tempfile::tempdir().unwrap();
         let path = temp_dir.path().to_path_buf();
-        drop(Database::new(path.clone()).unwrap());
         {
             let db = Database::new(path.clone()).unwrap();
             let conn = db.pool.get().unwrap();
@@ -5122,7 +5113,7 @@ mod tests {
             120,
             "a lower version must not lower it"
         );
-        seed_min_reader_version(&conn).unwrap();
+        raise_min_reader_version(&conn, MIN_READER_BASELINE).unwrap();
         assert_eq!(
             min_reader_version(&conn),
             120,
