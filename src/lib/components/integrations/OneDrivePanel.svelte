@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import {
     CheckIcon as Check,
     CircleNotchIcon as LoaderCircle,
@@ -16,6 +17,16 @@
   let showRestoreModal = $state(false);
   let selectedFolders = $state<Record<string, boolean>>({});
   let applyAudioSetting = $state(true);
+
+  onMount(() => {
+    if (
+      onedriveStore.signedIn &&
+      onedriveStore.lastBackupAtEpoch == null &&
+      onedriveStore.snapshots.length === 0
+    ) {
+      void onedriveStore.listBackups(true);
+    }
+  });
 
   $effect(() => {
     const s = onedriveStore.pendingSuggestions;
@@ -36,14 +47,14 @@
   );
 
   const lastBackupSummary = $derived.by(() => {
-    if (!onedriveStore.lastBackupAtEpoch) {
+    const latestRemote = onedriveStore.snapshots[0];
+    const epoch = onedriveStore.lastBackupAtEpoch ?? latestRemote?.createdAtEpoch ?? null;
+    const sizeBytes = onedriveStore.lastBackupSizeBytes ?? latestRemote?.sizeBytes ?? null;
+    if (!epoch) {
       return i18n.t("onedrive.backupNever");
     }
-    const when = new Date(onedriveStore.lastBackupAtEpoch * 1000).toLocaleString();
-    const size =
-      onedriveStore.lastBackupSizeBytes != null
-        ? formatFileSize(onedriveStore.lastBackupSizeBytes)
-        : "";
+    const when = new Date(epoch * 1000).toLocaleString();
+    const size = sizeBytes != null ? formatFileSize(sizeBytes) : "";
     return size ? i18n.t("onedrive.backupLastSummary", { when, size }) : when;
   });
 

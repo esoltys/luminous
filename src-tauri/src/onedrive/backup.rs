@@ -639,11 +639,18 @@ impl BackupCoordinator {
             let header = decode_and_verify_snapshot(&bytes, &staged_path)?;
             let suggestions = extract_and_strip_machine_state(&staged_path, &header)?;
 
-            let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
-            let json = serde_json::to_string_pretty(&suggestions)
-                .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
-            std::fs::write(&suggestions_path, json)
-                .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
+            let has_suggestions = !suggestions.folders.is_empty()
+                || suggestions.audio_output_backend.is_some()
+                || suggestions.audio_output_device_id.is_some();
+            if has_suggestions {
+                let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
+                let json = serde_json::to_string_pretty(&suggestions)
+                    .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
+                std::fs::write(&suggestions_path, json)
+                    .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
+            } else {
+                clear_pending_suggestions(app_data_dir);
+            }
             Ok(suggestions)
         }
         .await;

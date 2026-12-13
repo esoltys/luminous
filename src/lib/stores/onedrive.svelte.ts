@@ -149,8 +149,15 @@ class OneDriveStore {
       const suggestions = await invoke<RestoreSuggestions | null>(
         "onedrive_get_restore_suggestions",
       );
-      if (suggestions) {
+      if (
+        suggestions &&
+        (suggestions.folders.length > 0 ||
+          suggestions.audioOutputBackend ||
+          suggestions.audioOutputDeviceId)
+      ) {
         this.pendingSuggestions = suggestions;
+      } else {
+        this.pendingSuggestions = null;
       }
     } catch {
       // Optional in tests
@@ -210,15 +217,21 @@ class OneDriveStore {
     }
   }
 
-  async listBackups(): Promise<void> {
-    this.loadingSnapshots = true;
-    this.backupError = null;
+  async listBackups(quiet = false): Promise<void> {
+    if (!quiet) {
+      this.loadingSnapshots = true;
+      this.backupError = null;
+    }
     try {
       this.snapshots = await invoke<BackupSnapshotInfo[]>("onedrive_list_backups");
     } catch (e) {
-      this.backupError = formatError(e);
+      if (!quiet) {
+        this.backupError = formatError(e);
+      }
     } finally {
-      this.loadingSnapshots = false;
+      if (!quiet) {
+        this.loadingSnapshots = false;
+      }
     }
   }
 
