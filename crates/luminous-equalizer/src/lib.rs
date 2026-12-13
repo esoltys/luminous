@@ -560,20 +560,19 @@ pub fn parametric_preset(name: &str) -> Option<Vec<ParametricBand>> {
             .iter()
             .zip(preset_gains(canonical))
             .enumerate()
-            .map(|(idx, (&freq, gain_db))| ParametricBand {
-                kind: match idx {
-                    0 => ParametricKind::LowShelf,
-                    i if i == last => ParametricKind::HighShelf,
-                    _ => ParametricKind::Peak,
-                },
-                freq,
-                gain_db,
-                q: if idx == 0 || idx == last {
-                    SHELF_Q
-                } else {
-                    GRAPHIC_Q
-                },
-                enabled: true,
+            .map(|(idx, (&freq, gain_db))| {
+                let (kind, q) = match idx {
+                    0 => (ParametricKind::LowShelf, SHELF_Q),
+                    i if i == last => (ParametricKind::HighShelf, SHELF_Q),
+                    _ => (ParametricKind::Peak, GRAPHIC_Q),
+                };
+                ParametricBand {
+                    kind,
+                    freq,
+                    gain_db,
+                    q,
+                    enabled: true,
+                }
             })
             .collect(),
     )
@@ -1316,8 +1315,31 @@ mod tests {
 
     #[test]
     fn builtins_are_flat_plus_the_classic_set_and_stay_in_range() {
-        assert_eq!(BUILTIN_PRESETS.len(), 18);
-        assert_eq!(BUILTIN_PRESETS[0], "Flat");
+        // Pinned: `src/lib/utils/eqPresets.test.ts` lists the same names to
+        // check each has a locale label, so change both together.
+        assert_eq!(
+            BUILTIN_PRESETS,
+            [
+                "Flat",
+                "Classical",
+                "Club",
+                "Dance",
+                "Full Bass",
+                "Full Bass & Treble",
+                "Full Treble",
+                "Laptop Speakers/Headphones",
+                "Large Hall",
+                "Live",
+                "Party",
+                "Pop",
+                "Reggae",
+                "Rock",
+                "Ska",
+                "Soft",
+                "Soft Rock",
+                "Techno",
+            ]
+        );
         let classic = &BUILTIN_PRESETS[1..];
         let mut sorted = classic.to_vec();
         sorted.sort_unstable();
@@ -1540,12 +1562,12 @@ mod tests {
             20.0 * (rms(&processed[8192..]) / rms(&probe[8192..])).log10()
         };
 
-        let bass_low = level_db(&mut eq, "Full Bass", 60.0);
-        let vocal_low = level_db(&mut eq, "Full Treble", 60.0);
+        let full_bass_low = level_db(&mut eq, "Full Bass", 60.0);
+        let full_treble_low = level_db(&mut eq, "Full Treble", 60.0);
         let flat_low = level_db(&mut eq, "Flat", 60.0);
         assert!(
-            bass_low - vocal_low > 3.0,
-            "Full Bass should lift 60 Hz well above Full Treble: {bass_low} vs {vocal_low} dB"
+            full_bass_low - full_treble_low > 3.0,
+            "Full Bass should lift 60 Hz well above Full Treble: {full_bass_low} vs {full_treble_low} dB"
         );
         assert!(
             flat_low.abs() < 0.1,
