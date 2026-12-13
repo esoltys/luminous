@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  blockedMetadataStatus,
   discordStatus,
   fanartStatus,
   ffmpegStatus,
@@ -132,6 +133,16 @@ describe("integration card status", () => {
       expect(ffmpegStatus(t, { available: false, version: "7.1" })).toEqual(
         attention("settingsCards.notFound"),
       );
+    });
+  });
+
+  describe("blockedMetadataStatus", () => {
+    const p = (key: string, count: number) => `${key}:${count}`;
+    it("is off when nothing is blocked", () => {
+      expect(blockedMetadataStatus(t, p, 0)).toEqual(off("settingsCards.noneBlocked"));
+    });
+    it("counts the blocked matches", () => {
+      expect(blockedMetadataStatus(t, p, 3)).toEqual(ok("settingsCards.blockedCount:3"));
     });
   });
 });

@@ -704,7 +704,6 @@ export const es = {
     blockedMetadataSubtitle:
       "Coincidencias en línea rechazadas anteriormente. Desbloquearlas permite que el motor las asocie de nuevo.",
     blockedMetadataEmpty: "No hay metadatos bloqueados.",
-    manageBlockedMetadataBtn: "Gestionar lista de bloqueo…",
     unblockBtn: "Desbloquear",
     unblockSuccess: "Coincidencia de metadatos desbloqueada",
     title: "Configuración",
@@ -3705,6 +3704,16 @@ export const es = {
       "Desactívalo para usar Luminous totalmente sin conexión: sin solicitudes a servicios externos.",
     localToolsTitle: "Herramientas locales",
     localToolsHint: "Programas de este equipo que Luminous puede usar.",
+    metadataTitle: "Metadatos",
+    metadataHint:
+      "Decisiones sobre las coincidencias en línea que Luminous aplica a tu biblioteca.",
+    blurbBlockedMetadata:
+      "Coincidencias en línea que rechazaste. Desbloquéalas para permitir que se vuelvan a asociar.",
+    noneBlocked: "Ninguna bloqueada",
+    blockedCount: {
+      one: "{count} bloqueada",
+      other: "{count} bloqueadas",
+    },
     awaitingAuth: "Esperando autorización",
     needsApiKey: "Requiere una clave de API",
     noApiKey: "Sin clave de API",

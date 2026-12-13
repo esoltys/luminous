@@ -703,7 +703,6 @@ export const it = {
     blockedMetadataSubtitle:
       "Corrispondenze online rifiutate in precedenza. Lo sblocco consente nuovamente l'associazione automatica.",
     blockedMetadataEmpty: "Nessun metadato bloccato.",
-    manageBlockedMetadataBtn: "Gestisci elenco di blocco…",
     unblockBtn: "Sblocca",
     unblockSuccess: "Corrispondenza metadati sbloccata",
     title: "Impostazioni",
@@ -3698,6 +3697,15 @@ export const it = {
       "Disattiva per usare Luminous completamente offline: nessuna richiesta a servizi esterni.",
     localToolsTitle: "Strumenti locali",
     localToolsHint: "Programmi su questo computer che Luminous può usare.",
+    metadataTitle: "Metadati",
+    metadataHint: "Scelte sulle corrispondenze online che Luminous applica alla tua libreria.",
+    blurbBlockedMetadata:
+      "Corrispondenze online che hai rifiutato. Sbloccale per consentire di nuovo l'associazione.",
+    noneBlocked: "Nessuna bloccata",
+    blockedCount: {
+      one: "{count} bloccata",
+      other: "{count} bloccate",
+    },
     awaitingAuth: "In attesa di autorizzazione",
     needsApiKey: "Richiede una chiave API",
     noApiKey: "Nessuna chiave API",

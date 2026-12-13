@@ -78,3 +78,17 @@ export function ffmpegStatus(
     ? ok(t("settingsCards.version", { version: s.version }))
     : ok(t("settingsCards.found"));
 }
+
+/** Picks the plural form of a counted string for `count`. */
+export type PluralTranslate = (key: string, count: number) => string;
+
+/** Status of the Blocked online metadata card: how many online matches are never applied. */
+export function blockedMetadataStatus(
+  t: Translate,
+  p: PluralTranslate,
+  count: number,
+): SettingsCardStatus {
+  return count === 0
+    ? off(t("settingsCards.noneBlocked"))
+    : ok(p("settingsCards.blockedCount", count));
+}

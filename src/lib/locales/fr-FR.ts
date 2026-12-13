@@ -713,7 +713,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     blockedMetadataSubtitle:
       "Correspondances en ligne précédemment rejetées. Débloquez-les pour permettre à nouveau leur association.",
     blockedMetadataEmpty: "Aucune métadonnée bloquée.",
-    manageBlockedMetadataBtn: "Gérer la liste de blocage…",
     unblockBtn: "Débloquer",
     unblockSuccess: "Correspondance débloquée",
     title: "Paramètres",
@@ -3727,6 +3726,16 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Désactivez pour utiliser Luminous entièrement hors ligne : aucune requête vers des services externes.",
     localToolsTitle: "Outils locaux",
     localToolsHint: "Programmes de cet ordinateur que Luminous peut utiliser.",
+    metadataTitle: "Métadonnées",
+    metadataHint:
+      "Choix concernant les correspondances en ligne que Luminous applique à votre bibliothèque.",
+    blurbBlockedMetadata:
+      "Correspondances en ligne que vous avez rejetées. Débloquez-les pour les autoriser à nouveau.",
+    noneBlocked: "Aucune bloquée",
+    blockedCount: {
+      one: "{count} bloquée",
+      other: "{count} bloquées",
+    },
     awaitingAuth: "En attente d'autorisation",
     needsApiKey: "Clé API requise",
     noApiKey: "Aucune clé API",
