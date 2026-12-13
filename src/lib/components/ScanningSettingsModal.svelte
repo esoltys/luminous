@@ -1,6 +1,6 @@
 <!--
   @component
-  Detail modal behind the Scanning card on Settings → Sources: the six scan-related toggles.
+  Detail modal behind the Scanning card on Settings → Sources: the seven scan-related toggles.
   Owns the confirm dialogs for auto-organize and save-artwork, which open on top of the modal,
   and starts the artwork sweep. The folder-suggestions toggle reads `folderSuggestionsStore`,
   which the card has already loaded.

@@ -194,6 +194,12 @@
   let copiedSyncKey = $state(false);
   let copySyncKeyTimer: ReturnType<typeof setTimeout> | null = null;
 
+  $effect(() => {
+    return () => {
+      if (copySyncKeyTimer) clearTimeout(copySyncKeyTimer);
+    };
+  });
+
   async function copySyncKey(key: string) {
     try {
       if (navigator?.clipboard?.writeText) {

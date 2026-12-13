@@ -2,7 +2,7 @@
   @component
   Settings → Sources → Scanning: a wide at-a-glance card under a section header. It shows library
   stats, the last-scan line, the rescan buttons and the live scan progress. Clicking the card, or
-  its Settings button, opens `ScanningSettingsModal` with the six scan-related toggles; the
+  its Settings button, opens `ScanningSettingsModal` with the seven scan-related toggles; the
   rescan buttons and the disk-size tooltip keep their own actions.
 -->
 <script lang="ts">
