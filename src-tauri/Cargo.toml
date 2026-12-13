@@ -170,7 +170,12 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    # --- Microsoft OneDrive auth: Credential Manager + Web Account Manager (#2822) ---
+    "Win32_Security_Credentials",
+    "Security_Authentication_Web_Core",
+    "Security_Credentials",
 ] }
+windows-future = "0.3"
 # tauri-plugin-notification hardcodes the toast's AppUserModelID to the Tauri
 # `identifier` config value, which Windows only accepts for apps registered
 # under that exact AUMID — an MSIX/Store install's real AUMID is

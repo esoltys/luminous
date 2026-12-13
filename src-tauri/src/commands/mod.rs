@@ -15,6 +15,7 @@ pub mod lyrics;
 pub mod metadata_blocklist;
 pub mod mixes;
 pub mod musicbrainz;
+pub mod onedrive;
 pub mod organizer;
 pub mod picard;
 pub mod pins;
