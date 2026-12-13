@@ -26,6 +26,7 @@ image = "0.25"
 # ASCII device playlists (#837): folds names and titles to ASCII look-alikes
 # ("Сплин" -> "Splin").
 deunicode = "1.6"
+icu_normalizer = "2.3"
 # --- Tauri ---
 # "unstable" gates `Manager::get_window`, needed to reach the lower-level
 # `Window::start_resize_dragging` from a `WebviewWindow` command handler.

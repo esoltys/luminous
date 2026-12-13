@@ -11,7 +11,8 @@
 
 use crate::background_reads::{BackgroundRead, ReadOutcome, Skipped};
 use crate::db::Database;
-use crate::models::{library_song_where, local_song_where, SongSource};
+use crate::models::{library_song_where, local_song_where, Song, SongSource};
+use icu_normalizer::ComposingNormalizerBorrowed;
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -25,12 +26,12 @@ pub struct SyncKeyCollision {
     pub song_ids: Vec<i64>,
 }
 
-/// Normalizes a single tag string for `tag:<sha256>` hashing: lowercases,
-/// collapses whitespace, normalizes `featuring`/`ft.`/`feat` to `feat.`, and
-/// strips a leading `"the "` prefix.
+/// Normalizes a single tag string for `tag:<sha256>` hashing: converts to
+/// Unicode NFC, lowercases, collapses whitespace, normalizes
+/// `featuring`/`ft.`/`feat` to `feat.`, and strips a leading `"the "` prefix.
 pub fn normalize_tag_component(raw: &str) -> String {
-    let collapsed: String = raw
-        .trim()
+    let nfc = ComposingNormalizerBorrowed::new_nfc().normalize(raw.trim());
+    let collapsed: String = nfc
         .to_lowercase()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -172,68 +173,92 @@ pub fn compute_and_store_audio_hash(db: &Database, song_id: i64) -> Result<Strin
     Ok(key)
 }
 
+/// Persists the `tag:<sha256>` sync key for a remote-only library song
+/// (`WebDav` / `Subsonic`) during scan upsert. No-op for all other sources.
+pub(crate) fn sync_remote_song_key(conn: &Connection, song: &Song) -> rusqlite::Result<()> {
+    if !matches!(song.source, SongSource::WebDav | SongSource::Subsonic) {
+        return Ok(());
+    }
+    let Some(path) = song.path.as_deref() else {
+        return Ok(());
+    };
+    let sync_key = compute_remote_sync_key(
+        song.album_artist.as_deref(),
+        song.artist.as_deref(),
+        song.album.as_deref(),
+        song.disc,
+        song.track,
+        song.title.as_deref(),
+        song.length_nanosec,
+    );
+    conn.execute(
+        "UPDATE songs SET sync_key = ?1 WHERE path = ?2 AND beginning_nanosec = ?3",
+        params![sync_key, path, song.beginning_nanosec],
+    )?;
+    Ok(())
+}
+
+struct SongSyncRow {
+    existing_key: Option<String>,
+    source_raw: i64,
+    album_artist: Option<String>,
+    artist: Option<String>,
+    album: Option<String>,
+    disc: Option<i32>,
+    track: Option<i32>,
+    title: Option<String>,
+    length_nanosec: Option<i64>,
+}
+
 /// Returns `song_id`'s `sync_key`, computing and storing it on demand if the
 /// background reader has not reached it yet. Returns `Ok(None)` for non-library
 /// / live-stream sources (`RadioBrowser`, `CustomStream`, `OpenedFile`).
 pub fn ensure_song_sync_key(db: &Database, song_id: i64) -> Result<Option<String>, String> {
-    #[allow(clippy::type_complexity)]
-    let row: Option<(
-        Option<String>,
-        i64,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        Option<i32>,
-        Option<i32>,
-        Option<String>,
-        Option<i64>,
-    )> = {
+    let row: Option<SongSyncRow> = {
         let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
         conn.query_row(
             "SELECT sync_key, source, album_artist, artist, album, disc, track, title, length_nanosec
              FROM songs WHERE id = ?1",
             [song_id],
             |r| {
-                Ok((
-                    r.get(0)?,
-                    r.get(1)?,
-                    r.get(2)?,
-                    r.get(3)?,
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get(6)?,
-                    r.get(7)?,
-                    r.get(8)?,
-                ))
+                Ok(SongSyncRow {
+                    existing_key: r.get(0)?,
+                    source_raw: r.get(1)?,
+                    album_artist: r.get(2)?,
+                    artist: r.get(3)?,
+                    album: r.get(4)?,
+                    disc: r.get(5)?,
+                    track: r.get(6)?,
+                    title: r.get(7)?,
+                    length_nanosec: r.get(8)?,
+                })
             },
         )
         .optional()
         .map_err(|e| format!("Failed to query song {song_id}: {e}"))?
     };
 
-    let Some((existing, source_raw, album_artist, artist, album, disc, track, title, length_ns)) =
-        row
-    else {
+    let Some(row) = row else {
         return Ok(None);
     };
 
-    if let Some(key) = existing.filter(|k| !k.is_empty()) {
+    if let Some(key) = row.existing_key.filter(|k| !k.is_empty()) {
         return Ok(Some(key));
     }
 
-    match SongSource::from(source_raw) {
+    match SongSource::from(row.source_raw) {
         SongSource::LocalFile | SongSource::Collection => {
             compute_and_store_audio_hash(db, song_id).map(Some)
         }
         SongSource::WebDav | SongSource::Subsonic => {
             let key = compute_remote_sync_key(
-                album_artist.as_deref(),
-                artist.as_deref(),
-                album.as_deref(),
-                disc,
-                track,
-                title.as_deref(),
-                length_ns,
+                row.album_artist.as_deref(),
+                row.artist.as_deref(),
+                row.album.as_deref(),
+                row.disc,
+                row.track,
+                row.title.as_deref(),
+                row.length_nanosec,
             );
             let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
             conn.execute(
@@ -359,6 +384,7 @@ mod tests {
             ("Artist ft Guest", "artist feat. guest"),
             ("Song (feat.   Guest)", "song (feat. guest)"),
             ("Song [ft. Guest]", "song [feat. guest]"),
+            ("Cafe\u{0301} Tacvba", "caf\u{00e9} tacvba"),
             ("", ""),
         ];
         for (input, expected) in cases {
