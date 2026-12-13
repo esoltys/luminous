@@ -843,7 +843,7 @@ describe("ArtistDetailView", () => {
 
     render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
     const [alpha, zed, rock] = await Promise.all(
-      ["Alpha Mix", "Zed Mix", "Rock"].map(async (n) => (await screen.findAllByText(n))[0]),
+      ["Alpha Mix", "Zed Mix", "Rock"].map((n) => screen.findByText(n)),
     );
     const before = (a: Node, b: Node) =>
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -875,8 +875,8 @@ describe("ArtistDetailView", () => {
     });
 
     render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
-    expect((await screen.findAllByText("Playlist 01")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Playlist 08").length).toBeGreaterThan(0);
+    expect(await screen.findByText("Playlist 01")).toBeTruthy();
+    expect(screen.getByText("Playlist 08")).toBeTruthy();
     expect(screen.queryByText("Playlist 09")).toBeNull();
     expect(screen.queryByText("Playlist 10")).toBeNull();
   });

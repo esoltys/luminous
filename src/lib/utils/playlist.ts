@@ -12,7 +12,7 @@ import { i18n } from "../stores/i18n.svelte";
 import type { AutoPlaylistRef } from "../stores/navigation.svelte";
 import { countryDisplayName } from "./country";
 import { getLanguageDisplayName } from "./language";
-import { formatBpmRange } from "./formatters";
+import { formatBpmRange, toTitleCase } from "./formatters";
 import type { PlaylistCardThemeKind } from "./playlistCardTheme";
 import { collectionStore } from "../stores/collection.svelte";
 import { playerStore } from "../stores/player.svelte";
@@ -139,6 +139,30 @@ export function getDecadeDisplayLabel(specOrLabel: string | undefined | null): s
   const decade = extractDecadeNumber(raw);
   if (!decade) return raw;
   return i18n.t("playlists.decadeAutoPlaylistTitle", { decade }, `${decade}s`);
+}
+
+/**
+ * Resolves the localized display label for an auto-playlist card or row,
+ * preferring the backing playlist row's display name when materialized.
+ */
+export function resolveAutoPlaylistLabel(opts: {
+  kind: string;
+  label: string;
+  selector?: string;
+  playlistId?: number;
+  playlists?: Playlist[];
+}): string {
+  if (hasBackingRow(opts.kind) && opts.playlistId !== undefined) {
+    const pl = opts.playlists?.find((p) => p.id === opts.playlistId);
+    if (pl) return getPlaylistDisplayName(pl);
+  }
+  if (opts.kind === "language") return getLanguageDisplayName(opts.selector || opts.label);
+  if (opts.kind === "country") {
+    return countryDisplayName(opts.selector, i18n.currentLocale) || opts.label;
+  }
+  if (opts.kind === "decade") return getDecadeDisplayLabel(opts.selector || opts.label);
+  if (opts.kind === "daypart") return opts.label || i18n.t("playlists.daypartAutoPlaylist");
+  return opts.kind === "artist_tag" ? toTitleCase(opts.label) : opts.label;
 }
 
 export function getPlaylistDisplayName(

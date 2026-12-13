@@ -52,10 +52,6 @@ const ALLOWED: Record<string, { colours: string[] | "any"; reason: string }> = {
     colours: ["#ffffff"],
     reason: "the speed slider's white thumb, ringed in the accent",
   },
-  "lib/components/AutoPlaylistDetailView.svelte": {
-    colours: ["#4ade80"],
-    reason: "the genre artwork's green tint when the genre has no colour of its own",
-  },
 };
 
 /** `#` + 3, 4, 6 or 8 hex digits, not part of a longer word or an HTML entity (`&#123;`). */

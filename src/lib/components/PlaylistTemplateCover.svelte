@@ -16,7 +16,6 @@
 
   interface Props {
     kind: PlaylistCardThemeKind | "no_genre";
-    title?: string;
     seed?: string;
     covers?: CoverStackItem[];
     variant?: "card" | "hero";
@@ -26,7 +25,6 @@
 
   let {
     kind,
-    title = "",
     seed = "",
     covers = [],
     variant = "card",
@@ -41,7 +39,7 @@
   let KindIcon = $derived(theme.icon);
 
   let backgroundUri = $derived.by(() => {
-    const effectiveSeed = `${resolvedKind}:${seed || title}`;
+    const effectiveSeed = `${resolvedKind}:${seed}`;
     const colors = getPlaylistGradientColors(resolvedKind, effectiveSeed);
     return ellipseGradientDataUri({
       seed: effectiveSeed,

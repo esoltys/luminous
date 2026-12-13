@@ -491,8 +491,7 @@ describe("RadioView", () => {
       radioStore.subView = "my_stations";
 
       const section = await screen.findByTestId("radio-station-lists-section");
-      const names = await within(section).findAllByText("soma_fm");
-      expect(names.length).toBeGreaterThan(0);
+      const name = await within(section).findByText("soma_fm");
       expect(section).toHaveTextContent("43 stations");
       await fireEvent.click(within(section).getByRole("button", { name: /^soma_fm/ }));
       expect(viewPlaylist).toHaveBeenCalledWith(4);

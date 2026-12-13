@@ -45,7 +45,6 @@
     ArrowCounterClockwiseIcon as RotateCcw,
     ArrowClockwiseIcon as RotateCw,
     EraserIcon as Eraser,
-    TagIcon as Tag,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     ArrowSquareOutIcon as OpenInPicard,
@@ -67,7 +66,6 @@
     hasFillMode,
     isSystemAutoPlaylist,
   } from "../utils/playlist";
-  import { genreColorHsl, resolveGenreColorIndex } from "../utils/genrePalette";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { picardStore } from "../stores/picard.svelte";
@@ -270,28 +268,6 @@
     hasBackingRow(kind) && playlistId !== undefined
       ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayName).target)
       : null,
-  );
-  // Every kind except genre (per-genre hue) and no_genre (neutral) takes its frame from the shared theme.
-  let heroTheme = $derived(
-    kind === "genre" || kind === "no_genre" ? null : getPlaylistCardTheme(kind),
-  );
-
-  /** Genre auto-playlist header color (#548): follows the curated tag's own
-   * color — a chip's playlist uses its parent card's color — instead of the
-   * fixed teal gradient every other genre playlist used to share. Falls back
-   * to `undefined` (the fixed teal gradient) when the tag isn't found in the
-   * hierarchy at all (e.g. a fresh sub-threshold tag the hierarchy hasn't
-   * caught up to yet). */
-  let genreColorIndex = $derived.by(() => {
-    if (kind !== "genre" || !selector) return undefined;
-    return resolveGenreColorIndex(tagsStore.hierarchy, selector);
-  });
-  /** The genre's palette colour, or plain green for a genre the hierarchy doesn't know. */
-  let genreColor = $derived(
-    genreColorIndex !== undefined ? genreColorHsl(genreColorIndex) : "#4ade80",
-  );
-  let genreTintStyle = $derived(
-    `background-image: linear-gradient(to bottom right, color-mix(in srgb, ${genreColor} 25%, transparent), color-mix(in srgb, ${genreColor} 15%, transparent)); border-color: color-mix(in srgb, ${genreColor} 30%, transparent);`,
   );
 
   $effect(() => {
@@ -924,7 +900,6 @@
           <div class="hidden @xl:flex h-40 shrink-0 w-40 overflow-hidden">
             <PlaylistTemplateCover
               {kind}
-              title={displayName}
               seed={playlistId !== undefined ? String(playlistId) : selector || displayName}
               variant="hero"
             />

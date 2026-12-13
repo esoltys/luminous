@@ -95,7 +95,6 @@
   {:else}
     <PlaylistTemplateCover
       kind={themeKind}
-      title={cardTitle}
       seed={String(playlist.id)}
       covers={themeKind === "queue" ? [] : topAlbums}
       hoverEffect

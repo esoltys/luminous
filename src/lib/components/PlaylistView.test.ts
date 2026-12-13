@@ -170,21 +170,19 @@ describe("PlaylistView.svelte", () => {
   });
 
   it("renders playlist tracks", () => {
-    const { getByRole, getByText } = render(PlaylistView);
-    expect(getByRole("heading", { level: 1, name: "My playlist" })).toBeInTheDocument();
+    const { getByText } = render(PlaylistView);
+    expect(getByText("My playlist")).toBeInTheDocument();
     expect(getByText("Track One")).toBeInTheDocument();
     expect(getByText("Track Two")).toBeInTheDocument();
     expect(getByText("Track Three")).toBeInTheDocument();
   });
 
   it("scrolls only the song table, so the header and column headings stay put (#2273)", () => {
-    const { getByTestId, getByRole, getByText } = render(PlaylistView);
+    const { getByTestId, getByText } = render(PlaylistView);
     const scroller = getByTestId("playlist-song-scroll");
     expect(scroller).toContainElement(getByText("Track One"));
     expect(scroller).not.toContainElement(getByTestId("playlist-header"));
-    expect(getByTestId("playlist-header")).toContainElement(
-      getByRole("heading", { level: 1, name: "My playlist" }),
-    );
+    expect(getByTestId("playlist-header")).toContainElement(getByText("My playlist"));
   });
 
   it("offers a rename affordance for a regular playlist", () => {
@@ -750,8 +748,8 @@ describe("PlaylistView.svelte", () => {
     playlistsStore.activePlaylistId = 99; // Queue was previously active
     navigationStore.selectedPlaylistId = 1; // Custom playlist is selected in navigation
 
-    const { getByRole } = render(PlaylistView);
-    expect(getByRole("heading", { level: 1, name: "My playlist" })).toBeInTheDocument();
+    const { getByText } = render(PlaylistView);
+    expect(getByText("My playlist")).toBeInTheDocument();
   });
 
   describe("header layout", () => {

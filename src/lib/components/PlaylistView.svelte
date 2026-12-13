@@ -25,7 +25,6 @@
     BroadcastIcon as Radio,
     StackIcon as Layers,
     EraserIcon as Eraser,
-    SparkleIcon as Sparkles,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     ShareNetworkIcon as Share,
@@ -1081,7 +1080,6 @@
               <div class="w-40 h-40 hidden @xl:flex shrink-0 overflow-hidden">
                 <PlaylistTemplateCover
                   kind={themeKind}
-                  title={displayTitle}
                   seed={String(activePlaylist?.id ?? displayTitle)}
                   covers={topAlbums}
                   variant="hero"

@@ -476,7 +476,6 @@
                       {#snippet cover()}
                         <PlaylistTemplateCover
                           kind={mixThemeKind}
-                          {title}
                           seed={mix.key}
                           {covers}
                           hoverEffect

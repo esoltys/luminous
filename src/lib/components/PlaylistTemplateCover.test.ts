@@ -5,10 +5,9 @@ import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
 
 describe("PlaylistTemplateCover.svelte", () => {
   it("renders a seeded gradient backdrop and double-sized icon with no title text or lineart", () => {
-    const { getByTestId, queryByText, container } = render(PlaylistTemplateCover, {
+    const { getByTestId, container } = render(PlaylistTemplateCover, {
       props: {
         kind: "decade",
-        title: "70s",
         seed: "42",
       },
     });
@@ -18,16 +17,15 @@ describe("PlaylistTemplateCover.svelte", () => {
     expect(cover).toHaveAttribute("aria-hidden", "true");
     expect(cover.className).toContain("isolate");
     expect(cover.className).toContain("pointer-events-none");
-    expect(queryByText("70s")).not.toBeInTheDocument();
     expect(container.querySelector("[style*='background-image']")).toBeInTheDocument();
   });
 
   it("produces varying gradient backgrounds for different seeds", () => {
     const first = render(PlaylistTemplateCover, {
-      props: { kind: "genre", title: "Rock", seed: "1" },
+      props: { kind: "genre", seed: "1" },
     });
     const second = render(PlaylistTemplateCover, {
-      props: { kind: "genre", title: "Jazz", seed: "2" },
+      props: { kind: "genre", seed: "2" },
     });
 
     const bg1 = first.container.querySelector("[style*='background-image']")?.getAttribute("style");
@@ -42,7 +40,7 @@ describe("PlaylistTemplateCover.svelte", () => {
 
   it("maps no_genre to missing_metadata safely", () => {
     const { getByTestId } = render(PlaylistTemplateCover, {
-      props: { kind: "no_genre", title: "No genre", seed: "no_genre" },
+      props: { kind: "no_genre", seed: "no_genre" },
     });
 
     expect(getByTestId("playlist-template-cover")).toHaveAttribute(
