@@ -245,8 +245,6 @@
             : "w-3.5 h-3.5 text-brand-accent-text"}
         />
       {/if}
-    {:else if autoKind}
-      <PlaylistKindIcon kind={autoKind} sizeClass={collapsed ? "w-4 h-4" : "w-3.5 h-3.5"} />
     {:else}
       <IconComponent
         class={collapsed ? "w-4 h-4 text-brand-accent-text" : "w-3.5 h-3.5 text-brand-accent-text"}
