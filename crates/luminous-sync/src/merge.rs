@@ -1,0 +1,752 @@
+use crate::clock::Hlc;
+use crate::ops::{LocalChange, OpId, SyncOp, SyncPayload, CURRENT_SCHEMA_VERSION};
+use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
+use std::collections::BTreeMap;
+
+/// Result of a pure [`merge`] call.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MergeOutcome {
+    /// Updated synced state after applying all known operations.
+    pub state: SyncedState,
+    /// Concrete domain changes the app edge should apply to local storage.
+    pub changes: Vec<LocalChange>,
+    /// IDs of newly applied operations (excludes duplicates and deferred unknown ops).
+    pub applied_op_ids: Vec<OpId>,
+    /// Number of operations deferred due to an unknown/newer schema version.
+    pub deferred_count: usize,
+}
+
+/// Pure, deterministic merge of `incoming` operations into `state`.
+///
+/// Guarantees:
+/// - **Commutative:** any delivery order of the same ops produces the identical `SyncedState`.
+/// - **Associative:** grouping ops into arbitrary batches produces the identical `SyncedState`.
+/// - **Idempotent:** duplicate `op_id`s and repeated ops are silent no-ops.
+/// - **Forward-compatible:** ops with `schema_version > CURRENT_SCHEMA_VERSION` or
+///   [`SyncPayload::Unknown`] are preserved in `state.deferred_ops` rather than dropped.
+pub fn merge(state: &SyncedState, incoming: &[SyncOp]) -> MergeOutcome {
+    let mut next = state.clone();
+    let mut changes = Vec::new();
+    let mut applied_op_ids = Vec::new();
+    let mut deferred_count = 0usize;
+
+    for op in incoming {
+        if next.seen_op_ids.contains(&op.op_id) || next.deferred_ops.contains_key(&op.op_id) {
+            continue;
+        }
+
+        if op.schema_version > CURRENT_SCHEMA_VERSION
+            || matches!(op.payload, SyncPayload::Unknown { .. })
+        {
+            next.deferred_ops.insert(op.op_id.clone(), op.clone());
+            deferred_count += 1;
+            continue;
+        }
+
+        next.seen_op_ids.insert(op.op_id.clone());
+        applied_op_ids.push(op.op_id.clone());
+
+        if let Some(change) = apply_payload(&mut next, op) {
+            changes.push(change);
+        }
+    }
+
+    MergeOutcome {
+        state: next,
+        changes,
+        applied_op_ids,
+        deferred_count,
+    }
+}
+
+fn apply_lww<K: Ord, V: Clone + PartialEq>(
+    map: &mut BTreeMap<K, LwwRegister<V>>,
+    key: K,
+    value: V,
+    hlc: &Hlc,
+) -> bool {
+    match map.get_mut(&key) {
+        Some(existing) if existing.hlc >= *hlc => false,
+        Some(existing) => {
+            let changed = existing.value != value;
+            existing.value = value;
+            existing.hlc = hlc.clone();
+            changed
+        }
+        None => {
+            map.insert(
+                key,
+                LwwRegister {
+                    value,
+                    hlc: hlc.clone(),
+                },
+            );
+            true
+        }
+    }
+}
+
+fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
+    let hlc = &op.hlc;
+    match &op.payload {
+        SyncPayload::SetSongRating { sync_key, rating } => {
+            if apply_lww(&mut state.song_ratings, sync_key.clone(), *rating, hlc) {
+                Some(LocalChange::SetSongRating {
+                    sync_key: sync_key.clone(),
+                    rating: *rating,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetAlbumRating { album_key, rating } => {
+            if apply_lww(&mut state.album_ratings, album_key.clone(), *rating, hlc) {
+                Some(LocalChange::SetAlbumRating {
+                    album_key: album_key.clone(),
+                    rating: *rating,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::AddPlays { sync_key, delta } => {
+            let entry = state
+                .device_plays
+                .entry((sync_key.clone(), op.device_id.clone()))
+                .or_insert(0);
+            *entry = entry.saturating_add(*delta);
+            if *delta > 0 {
+                Some(LocalChange::SetTotalPlayCount {
+                    sync_key: sync_key.clone(),
+                    total_plays: state.total_plays(sync_key),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::AddSkips { sync_key, delta } => {
+            let entry = state
+                .device_skips
+                .entry((sync_key.clone(), op.device_id.clone()))
+                .or_insert(0);
+            *entry = entry.saturating_add(*delta);
+            if *delta > 0 {
+                Some(LocalChange::SetTotalSkipCount {
+                    sync_key: sync_key.clone(),
+                    total_skips: state.total_skips(sync_key),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetLastPlayed {
+            sync_key,
+            played_at_ms,
+        } => {
+            if apply_lww(&mut state.last_played, sync_key.clone(), *played_at_ms, hlc) {
+                Some(LocalChange::SetLastPlayed {
+                    sync_key: sync_key.clone(),
+                    played_at_ms: *played_at_ms,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::AddPlayHistory {
+            sync_key,
+            played_at_ms,
+            duration_played_ms,
+        } => {
+            let inserted = state.play_history.insert(PlayHistoryEntry {
+                sync_key: sync_key.clone(),
+                device_id: op.device_id.clone(),
+                played_at_ms: *played_at_ms,
+                duration_played_ms: *duration_played_ms,
+            });
+            if inserted {
+                Some(LocalChange::AddPlayHistory {
+                    sync_key: sync_key.clone(),
+                    played_at_ms: *played_at_ms,
+                    duration_played_ms: *duration_played_ms,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::PutPlaylist {
+            playlist_id,
+            snapshot,
+        } => {
+            if apply_lww(
+                &mut state.playlists,
+                playlist_id.clone(),
+                Some(snapshot.clone()),
+                hlc,
+            ) {
+                Some(LocalChange::PutPlaylist {
+                    playlist_id: playlist_id.clone(),
+                    snapshot: snapshot.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::DeletePlaylist { playlist_id } => {
+            if apply_lww(&mut state.playlists, playlist_id.clone(), None, hlc) {
+                Some(LocalChange::DeletePlaylist {
+                    playlist_id: playlist_id.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::PutSmartPlaylist {
+            playlist_id,
+            snapshot,
+        } => {
+            if apply_lww(
+                &mut state.smart_playlists,
+                playlist_id.clone(),
+                Some(snapshot.clone()),
+                hlc,
+            ) {
+                Some(LocalChange::PutSmartPlaylist {
+                    playlist_id: playlist_id.clone(),
+                    snapshot: snapshot.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::DeleteSmartPlaylist { playlist_id } => {
+            if apply_lww(&mut state.smart_playlists, playlist_id.clone(), None, hlc) {
+                Some(LocalChange::DeleteSmartPlaylist {
+                    playlist_id: playlist_id.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetSongTag {
+            sync_key,
+            tag,
+            present,
+        } => {
+            if apply_lww(
+                &mut state.song_tags,
+                (sync_key.clone(), tag.clone()),
+                *present,
+                hlc,
+            ) {
+                Some(LocalChange::SetSongTag {
+                    sync_key: sync_key.clone(),
+                    tag: tag.clone(),
+                    present: *present,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetArtistTag {
+            artist_key,
+            tag,
+            present,
+        } => {
+            if apply_lww(
+                &mut state.artist_tags,
+                (artist_key.clone(), tag.clone()),
+                *present,
+                hlc,
+            ) {
+                Some(LocalChange::SetArtistTag {
+                    artist_key: artist_key.clone(),
+                    tag: tag.clone(),
+                    present: *present,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetArtistProfileField {
+            artist_key,
+            field,
+            value,
+        } => {
+            if apply_lww(
+                &mut state.artist_profiles,
+                (artist_key.clone(), field.clone()),
+                value.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetArtistProfileField {
+                    artist_key: artist_key.clone(),
+                    field: field.clone(),
+                    value: value.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetAlbumProfileField {
+            album_key,
+            field,
+            value,
+        } => {
+            if apply_lww(
+                &mut state.album_profiles,
+                (album_key.clone(), field.clone()),
+                value.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetAlbumProfileField {
+                    album_key: album_key.clone(),
+                    field: field.clone(),
+                    value: value.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetPinnedItem {
+            kind,
+            item_key,
+            pinned,
+        } => {
+            if apply_lww(
+                &mut state.pinned_items,
+                (kind.clone(), item_key.clone()),
+                *pinned,
+                hlc,
+            ) {
+                Some(LocalChange::SetPinnedItem {
+                    kind: kind.clone(),
+                    item_key: item_key.clone(),
+                    pinned: *pinned,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetEqPreset { preset_id, preset } => {
+            if apply_lww(
+                &mut state.eq_presets,
+                preset_id.clone(),
+                preset.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetEqPreset {
+                    preset_id: preset_id.clone(),
+                    preset: preset.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetRadioStation {
+            station_uuid,
+            station,
+        } => {
+            if apply_lww(
+                &mut state.radio_stations,
+                station_uuid.clone(),
+                station.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetRadioStation {
+                    station_uuid: station_uuid.clone(),
+                    station: station.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetLyricOffset {
+            sync_key,
+            offset_ms,
+        } => {
+            if apply_lww(&mut state.lyric_offsets, sync_key.clone(), *offset_ms, hlc) {
+                Some(LocalChange::SetLyricOffset {
+                    sync_key: sync_key.clone(),
+                    offset_ms: *offset_ms,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetStatsExclusion { sync_key, excluded } => {
+            if apply_lww(
+                &mut state.stats_exclusions,
+                sync_key.clone(),
+                *excluded,
+                hlc,
+            ) {
+                Some(LocalChange::SetStatsExclusion {
+                    sync_key: sync_key.clone(),
+                    excluded: *excluded,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetDismissal {
+            dismissal_key,
+            dismissed,
+        } => {
+            if apply_lww(
+                &mut state.dismissals,
+                dismissal_key.clone(),
+                *dismissed,
+                hlc,
+            ) {
+                Some(LocalChange::SetDismissal {
+                    dismissal_key: dismissal_key.clone(),
+                    dismissed: *dismissed,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetSetting { key, value } => {
+            if apply_lww(&mut state.settings, key.clone(), value.clone(), hlc) {
+                Some(LocalChange::SetSetting {
+                    key: key.clone(),
+                    value: value.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::Unknown { .. } => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clock::DeviceId;
+    use crate::ops::{
+        AlbumProfileField, ArtistProfileField, EqPresetSnapshot, PlaylistSnapshot,
+        RadioStationSnapshot, SmartPlaylistSnapshot,
+    };
+    use proptest::prelude::*;
+
+    fn arb_device() -> impl Strategy<Value = DeviceId> {
+        prop_oneof![
+            Just(DeviceId::new("dev-a")),
+            Just(DeviceId::new("dev-b")),
+            Just(DeviceId::new("dev-c")),
+        ]
+    }
+
+    fn arb_hlc() -> impl Strategy<Value = Hlc> {
+        (1_000u64..10_000u64, 0u16..5u16, arb_device())
+            .prop_map(|(wall_ms, counter, device_id)| Hlc::new(wall_ms, counter, device_id))
+    }
+
+    fn arb_payload() -> impl Strategy<Value = SyncPayload> {
+        let song_key = prop_oneof![Just("aud:111".to_string()), Just("aud:222".to_string())];
+        let rating = prop_oneof![Just(None), (1u8..=5u8).prop_map(Some)];
+        prop_oneof![
+            (song_key.clone(), rating.clone())
+                .prop_map(|(sync_key, rating)| SyncPayload::SetSongRating { sync_key, rating }),
+            (
+                prop_oneof![Just("alb:1".to_string()), Just("alb:2".to_string())],
+                rating
+            )
+                .prop_map(|(album_key, rating)| SyncPayload::SetAlbumRating { album_key, rating }),
+            (song_key.clone(), 1u64..5u64)
+                .prop_map(|(sync_key, delta)| SyncPayload::AddPlays { sync_key, delta }),
+            (song_key.clone(), 1u64..5u64)
+                .prop_map(|(sync_key, delta)| SyncPayload::AddSkips { sync_key, delta }),
+            (song_key.clone(), 1000u64..9999u64).prop_map(|(sync_key, played_at_ms)| {
+                SyncPayload::SetLastPlayed {
+                    sync_key,
+                    played_at_ms,
+                }
+            }),
+            (song_key.clone(), 1000u64..9999u64, Just(Some(180_000u64))).prop_map(
+                |(sync_key, played_at_ms, duration_played_ms)| SyncPayload::AddPlayHistory {
+                    sync_key,
+                    played_at_ms,
+                    duration_played_ms,
+                }
+            ),
+            (
+                prop_oneof![Just("pl-1".to_string()), Just("pl-2".to_string())],
+                prop_oneof![Just("Road Trip".to_string()), Just("Chill".to_string())],
+                any::<bool>(),
+            )
+                .prop_map(|(playlist_id, name, is_pinned)| SyncPayload::PutPlaylist {
+                    playlist_id,
+                    snapshot: PlaylistSnapshot {
+                        name,
+                        description: None,
+                        song_keys: vec!["aud:111".to_string()],
+                        is_pinned,
+                        custom_cover_hash: None,
+                    },
+                }),
+            Just(SyncPayload::DeletePlaylist {
+                playlist_id: "pl-1".to_string()
+            }),
+            Just(SyncPayload::PutSmartPlaylist {
+                playlist_id: "spl-1".to_string(),
+                snapshot: SmartPlaylistSnapshot {
+                    name: "Top".to_string(),
+                    rules_json: "[]".to_string(),
+                    sort_by: None,
+                    sort_dir: None,
+                    limit: Some(50),
+                },
+            }),
+            Just(SyncPayload::DeleteSmartPlaylist {
+                playlist_id: "spl-1".to_string()
+            }),
+            (
+                song_key.clone(),
+                Just("shoegaze".to_string()),
+                any::<bool>()
+            )
+                .prop_map(|(sync_key, tag, present)| SyncPayload::SetSongTag {
+                    sync_key,
+                    tag,
+                    present,
+                }),
+            (
+                Just("Slowdive".to_string()),
+                Just("british".to_string()),
+                any::<bool>(),
+            )
+                .prop_map(|(artist_key, tag, present)| SyncPayload::SetArtistTag {
+                    artist_key,
+                    tag,
+                    present,
+                }),
+            (
+                Just("Slowdive".to_string()),
+                Just(ArtistProfileField::Bio),
+                prop_oneof![Just(None), Just(Some("Band bio".to_string()))],
+            )
+                .prop_map(|(artist_key, field, value)| {
+                    SyncPayload::SetArtistProfileField {
+                        artist_key,
+                        field,
+                        value,
+                    }
+                }),
+            (
+                Just("alb:1".to_string()),
+                Just(AlbumProfileField::Notes),
+                prop_oneof![Just(None), Just(Some("Remaster".to_string()))],
+            )
+                .prop_map(|(album_key, field, value)| {
+                    SyncPayload::SetAlbumProfileField {
+                        album_key,
+                        field,
+                        value,
+                    }
+                }),
+            (
+                Just("album".to_string()),
+                Just("alb:1".to_string()),
+                any::<bool>()
+            )
+                .prop_map(|(kind, item_key, pinned)| SyncPayload::SetPinnedItem {
+                    kind,
+                    item_key,
+                    pinned,
+                }),
+            (Just("eq-1".to_string()), any::<bool>()).prop_map(|(preset_id, keep)| {
+                SyncPayload::SetEqPreset {
+                    preset_id,
+                    preset: keep.then(|| EqPresetSnapshot {
+                        name: "Warm".to_string(),
+                        mode: "graphic".to_string(),
+                        bands_json: "[1,0]".to_string(),
+                        preamp_db: -1.5,
+                    }),
+                }
+            }),
+            (Just("rad-1".to_string()), any::<bool>()).prop_map(|(station_uuid, keep)| {
+                SyncPayload::SetRadioStation {
+                    station_uuid,
+                    station: keep.then(|| RadioStationSnapshot {
+                        name: "KEXP".to_string(),
+                        stream_url: "https://example.org/stream".to_string(),
+                        homepage: None,
+                        favicon: None,
+                        country: Some("US".to_string()),
+                        tags: vec!["indie".to_string()],
+                        custom_cover_hash: None,
+                    }),
+                }
+            }),
+            (song_key.clone(), -500i64..500i64).prop_map(|(sync_key, offset_ms)| {
+                SyncPayload::SetLyricOffset {
+                    sync_key,
+                    offset_ms,
+                }
+            }),
+            (song_key, any::<bool>()).prop_map(|(sync_key, excluded)| {
+                SyncPayload::SetStatsExclusion { sync_key, excluded }
+            }),
+            (Just("disc-1".to_string()), any::<bool>()).prop_map(|(dismissal_key, dismissed)| {
+                SyncPayload::SetDismissal {
+                    dismissal_key,
+                    dismissed,
+                }
+            }),
+            (Just("replaygain_mode".to_string()), any::<bool>()).prop_map(|(key, b)| {
+                SyncPayload::SetSetting {
+                    key,
+                    value: serde_json::json!(b),
+                }
+            }),
+            Just(SyncPayload::Unknown {
+                schema_version: 99,
+                raw: serde_json::json!({ "kind": "future_op", "v": 1 }),
+            }),
+        ]
+    }
+
+    fn arb_ops() -> impl Strategy<Value = Vec<SyncOp>> {
+        proptest::collection::vec((any::<u32>(), arb_hlc(), arb_payload()), 1..25).prop_map(
+            |items| {
+                items
+                    .into_iter()
+                    .enumerate()
+                    .map(|(idx, (salt, hlc, payload))| {
+                        let device_id = hlc.device_id.clone();
+                        SyncOp::new(
+                            OpId::new(format!("op-{idx}-{salt}")),
+                            device_id,
+                            hlc,
+                            payload,
+                        )
+                    })
+                    .collect()
+            },
+        )
+    }
+
+    proptest! {
+        #[test]
+        fn merge_is_commutative(ops in arb_ops(), idx_seed in any::<u64>()) {
+            let mut reversed = ops.clone();
+            reversed.reverse();
+
+            // Also test a deterministic rotation based on idx_seed.
+            let mut rotated = ops.clone();
+            let rot = (idx_seed as usize) % ops.len().max(1);
+            rotated.rotate_left(rot);
+
+            let s1 = merge(&SyncedState::default(), &ops).state;
+            let s2 = merge(&SyncedState::default(), &reversed).state;
+            let s3 = merge(&SyncedState::default(), &rotated).state;
+
+            prop_assert_eq!(&s1, &s2);
+            prop_assert_eq!(&s1, &s3);
+        }
+
+        #[test]
+        fn merge_is_associative(ops in arb_ops(), split in 0usize..25) {
+            let split_at = split % (ops.len() + 1);
+            let (first, second) = ops.split_at(split_at);
+
+            let all_at_once = merge(&SyncedState::default(), &ops).state;
+            let step1 = merge(&SyncedState::default(), first).state;
+            let step2 = merge(&step1, second).state;
+
+            prop_assert_eq!(all_at_once, step2);
+        }
+
+        #[test]
+        fn merge_is_idempotent(ops in arb_ops()) {
+            let once = merge(&SyncedState::default(), &ops);
+            let twice = merge(&once.state, &ops);
+
+            prop_assert_eq!(&once.state, &twice.state);
+            prop_assert!(twice.changes.is_empty());
+            prop_assert!(twice.applied_op_ids.is_empty());
+            prop_assert_eq!(twice.deferred_count, 0);
+        }
+
+        #[test]
+        fn merge_handles_arbitrary_permutations_with_duplicates(
+            ops in arb_ops(),
+            dup_indices in proptest::collection::vec(0usize..25, 0..10)
+        ) {
+            let mut with_dups = ops.clone();
+            for idx in dup_indices {
+                with_dups.push(ops[idx % ops.len()].clone());
+            }
+            let mut reversed_dups = with_dups.clone();
+            reversed_dups.reverse();
+
+            let s_orig = merge(&SyncedState::default(), &ops).state;
+            let s_dups = merge(&SyncedState::default(), &with_dups).state;
+            let s_rev = merge(&SyncedState::default(), &reversed_dups).state;
+
+            prop_assert_eq!(&s_orig, &s_dups);
+            prop_assert_eq!(&s_orig, &s_rev);
+        }
+    }
+
+    #[test]
+    fn deleting_non_existent_playlist_is_valid_tombstone_not_error() {
+        let hlc_delete = Hlc::new(2000, 0, DeviceId::new("dev-a"));
+        let hlc_stale_put = Hlc::new(1000, 0, DeviceId::new("dev-b"));
+
+        let delete_op = SyncOp::new(
+            OpId::new("op-del"),
+            DeviceId::new("dev-a"),
+            hlc_delete,
+            SyncPayload::DeletePlaylist {
+                playlist_id: "pl-missing".to_string(),
+            },
+        );
+        let stale_put = SyncOp::new(
+            OpId::new("op-put"),
+            DeviceId::new("dev-b"),
+            hlc_stale_put,
+            SyncPayload::PutPlaylist {
+                playlist_id: "pl-missing".to_string(),
+                snapshot: PlaylistSnapshot {
+                    name: "Ghost".to_string(),
+                    description: None,
+                    song_keys: vec![],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                },
+            },
+        );
+
+        let out = merge(&SyncedState::default(), &[delete_op, stale_put]);
+        assert_eq!(out.state.playlists["pl-missing"].value, None);
+    }
+
+    #[test]
+    fn per_device_play_counters_sum_across_devices() {
+        let op_a = SyncOp::new(
+            OpId::new("op-a"),
+            DeviceId::new("dev-a"),
+            Hlc::new(1000, 0, DeviceId::new("dev-a")),
+            SyncPayload::AddPlays {
+                sync_key: "aud:abc".to_string(),
+                delta: 3,
+            },
+        );
+        let op_b = SyncOp::new(
+            OpId::new("op-b"),
+            DeviceId::new("dev-b"),
+            Hlc::new(1001, 0, DeviceId::new("dev-b")),
+            SyncPayload::AddPlays {
+                sync_key: "aud:abc".to_string(),
+                delta: 2,
+            },
+        );
+
+        let out = merge(&SyncedState::default(), &[op_a, op_b]);
+        assert_eq!(out.state.total_plays("aud:abc"), 5);
+    }
+}
