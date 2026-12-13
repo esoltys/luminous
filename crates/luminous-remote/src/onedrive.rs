@@ -411,14 +411,31 @@ impl GraphClient {
         }
     }
 
-    /// Sends an authenticated request, transparently handling `401` token
-    /// refresh (once) and `429`/`503` `Retry-After` throttling.
-    pub async fn send(
+    fn throttle_backoff(
+        &self,
+        status: StatusCode,
+        headers: &reqwest::header::HeaderMap,
+        attempt: &mut usize,
+    ) -> Result<Option<Duration>, GraphError> {
+        if status != StatusCode::TOO_MANY_REQUESTS && status != StatusCode::SERVICE_UNAVAILABLE {
+            return Ok(None);
+        }
+        if *attempt >= MAX_THROTTLE_RETRIES {
+            return Err(GraphError::Throttled);
+        }
+        let delay = parse_retry_after(headers)
+            .unwrap_or_else(|| self.default_retry_delay * (1u32 << *attempt as u32));
+        *attempt += 1;
+        Ok(Some(delay))
+    }
+
+    async fn send_with_headers(
         &self,
         method: Method,
         path_or_url: &str,
         body: Option<Vec<u8>>,
         content_type: Option<&str>,
+        range: Option<&str>,
     ) -> Result<reqwest::Response, GraphError> {
         let url = self.resolve_url(path_or_url);
         let mut token = self.token_source.access_token().await?;
@@ -429,6 +446,9 @@ impl GraphClient {
             let mut req = self.http.request(method.clone(), &url).bearer_auth(&token);
             if let Some(ct) = content_type {
                 req = req.header(reqwest::header::CONTENT_TYPE, ct);
+            }
+            if let Some(r) = range {
+                req = req.header(reqwest::header::RANGE, r);
             }
             if let Some(ref bytes) = body {
                 req = req.body(bytes.clone());
@@ -443,21 +463,11 @@ impl GraphClient {
                 continue;
             }
 
-            if (status == StatusCode::TOO_MANY_REQUESTS
-                || status == StatusCode::SERVICE_UNAVAILABLE)
-                && throttle_attempt < MAX_THROTTLE_RETRIES
+            if let Some(delay) =
+                self.throttle_backoff(status, resp.headers(), &mut throttle_attempt)?
             {
-                let delay = parse_retry_after(resp.headers()).unwrap_or_else(|| {
-                    self.default_retry_delay * (1u32 << throttle_attempt as u32)
-                });
-                throttle_attempt += 1;
                 tokio::time::sleep(delay).await;
                 continue;
-            }
-
-            if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::SERVICE_UNAVAILABLE
-            {
-                return Err(GraphError::Throttled);
             }
 
             if !status.is_success() {
@@ -467,6 +477,19 @@ impl GraphClient {
 
             return Ok(resp);
         }
+    }
+
+    /// Sends an authenticated request, transparently handling `401` token
+    /// refresh (once) and `429`/`503` `Retry-After` throttling.
+    pub async fn send(
+        &self,
+        method: Method,
+        path_or_url: &str,
+        body: Option<Vec<u8>>,
+        content_type: Option<&str>,
+    ) -> Result<reqwest::Response, GraphError> {
+        self.send_with_headers(method, path_or_url, body, content_type, None)
+            .await
     }
 
     /// Performs an authenticated `GET` and deserializes the JSON body.
@@ -527,33 +550,13 @@ impl GraphClient {
         start: u64,
         end_inclusive: u64,
     ) -> Result<Vec<u8>, GraphError> {
-        let url = self.resolve_url(&format!("/me/drive/items/{item_id}/content"));
-        let mut token = self.token_source.access_token().await?;
-        let mut refreshed = false;
+        let path = format!("/me/drive/items/{item_id}/content");
         let range = format!("bytes={start}-{end_inclusive}");
-
-        loop {
-            let resp = self
-                .http
-                .get(&url)
-                .bearer_auth(&token)
-                .header(reqwest::header::RANGE, &range)
-                .send()
-                .await
-                .map_err(map_reqwest_error)?;
-            let status = resp.status();
-            if status == StatusCode::UNAUTHORIZED && !refreshed {
-                refreshed = true;
-                token = self.token_source.force_refresh().await?;
-                continue;
-            }
-            if !status.is_success() {
-                let text = resp.text().await.unwrap_or_default();
-                return Err(map_graph_error(status, &text));
-            }
-            let bytes = resp.bytes().await.map_err(map_reqwest_error)?;
-            return Ok(bytes.to_vec());
-        }
+        let resp = self
+            .send_with_headers(Method::GET, &path, None, None, Some(&range))
+            .await?;
+        let bytes = resp.bytes().await.map_err(map_reqwest_error)?;
+        Ok(bytes.to_vec())
     }
 
     /// Deletes a drive item by ID. Missing items (`404`) succeed idempotently.
@@ -646,21 +649,11 @@ impl GraphClient {
                 .map_err(map_reqwest_error)?;
             let status = resp.status();
 
-            if (status == StatusCode::TOO_MANY_REQUESTS
-                || status == StatusCode::SERVICE_UNAVAILABLE)
-                && throttle_attempt < MAX_THROTTLE_RETRIES
+            if let Some(delay) =
+                self.throttle_backoff(status, resp.headers(), &mut throttle_attempt)?
             {
-                let delay = parse_retry_after(resp.headers()).unwrap_or_else(|| {
-                    self.default_retry_delay * (1u32 << throttle_attempt as u32)
-                });
-                throttle_attempt += 1;
                 tokio::time::sleep(delay).await;
                 continue;
-            }
-
-            if status == StatusCode::TOO_MANY_REQUESTS || status == StatusCode::SERVICE_UNAVAILABLE
-            {
-                return Err(GraphError::Throttled);
             }
 
             if status == StatusCode::ACCEPTED {
@@ -702,19 +695,16 @@ impl GraphClient {
         let chunk_size = chunk_size.max(1);
         let total_len = data.len() as u64;
 
-        let (upload_url, mut offset) = match existing_upload_url {
-            Some(url) => match self.get_upload_session(url).await? {
-                Some(session) => {
-                    let start = parse_next_expected_offset(&session.next_expected_ranges)
-                        .min(data.len() as u64);
-                    (url.to_string(), start as usize)
-                }
-                None => {
-                    let session = self.create_upload_session(item_path).await?;
-                    on_session(&session.upload_url);
-                    (session.upload_url, 0)
-                }
-            },
+        let resumed = match existing_upload_url {
+            Some(url) => self.get_upload_session(url).await?.map(|session| {
+                let start = parse_next_expected_offset(&session.next_expected_ranges)
+                    .min(data.len() as u64);
+                (url.to_string(), start as usize)
+            }),
+            None => None,
+        };
+        let (upload_url, mut offset) = match resumed {
+            Some(pair) => pair,
             None => {
                 let session = self.create_upload_session(item_path).await?;
                 on_session(&session.upload_url);

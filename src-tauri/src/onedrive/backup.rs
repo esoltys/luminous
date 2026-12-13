@@ -521,7 +521,45 @@ impl BackupCoordinator {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive to view backups.".to_string());
         }
-        list_remote_backups(onedrive.graph()).await
+        let graph = onedrive.graph();
+        let mut items: Vec<DriveItem> = graph
+            .list_approot_children(BACKUP_FOLDER)
+            .await
+            .map_err(|e| format_graph_error(&e))?
+            .into_iter()
+            .filter(|i| i.name.ends_with(".lbak"))
+            .collect();
+        items.sort_by(|a, b| b.name.cmp(&a.name));
+
+        let mut out = Vec::with_capacity(items.len());
+        for item in items {
+            let header = graph
+                .download_item_range(&item.id, 0, HEADER_PEEK_BYTES - 1)
+                .await
+                .ok()
+                .and_then(|bytes| parse_snapshot_header(&bytes).ok())
+                .map(|(h, _)| h);
+
+            let compatible = header
+                .as_ref()
+                .map(|h| h.schema_version <= CURRENT_SCHEMA_VERSION)
+                .unwrap_or(true);
+
+            out.push(BackupSnapshotInfo {
+                item_id: item.id,
+                file_name: item.name,
+                size_bytes: item.size,
+                created_at_epoch: header.as_ref().map(|h| h.created_at_epoch),
+                created_at_iso: header
+                    .as_ref()
+                    .map(|h| h.created_at_iso.clone())
+                    .or(item.last_modified_date_time),
+                app_version: header.as_ref().map(|h| h.app_version.clone()),
+                schema_version: header.as_ref().map(|h| h.schema_version),
+                compatible,
+            });
+        }
+        Ok(out)
     }
 
     pub async fn restore_backup(
@@ -534,7 +572,21 @@ impl BackupCoordinator {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive to restore a backup.".to_string());
         }
-        download_and_stage_restore(onedrive.graph(), app_data_dir, item_id).await
+        let bytes = onedrive
+            .graph()
+            .download_item(item_id)
+            .await
+            .map_err(|e| format_graph_error(&e))?;
+        let staged_path = app_data_dir.join(PENDING_RESTORE_DB);
+        let header = decode_and_verify_snapshot(&bytes, &staged_path)?;
+        let suggestions = extract_and_strip_machine_state(&staged_path, &header)?;
+
+        let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
+        let json = serde_json::to_string_pretty(&suggestions)
+            .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
+        std::fs::write(&suggestions_path, json)
+            .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
+        Ok(suggestions)
     }
 }
 
@@ -648,68 +700,6 @@ async fn prune_old_backups(graph: &GraphClient, retention_count: usize) -> Resul
         let _ = graph.delete_item(&stale.id).await;
     }
     Ok(())
-}
-
-pub async fn list_remote_backups(graph: &GraphClient) -> Result<Vec<BackupSnapshotInfo>, String> {
-    let mut items: Vec<DriveItem> = graph
-        .list_approot_children(BACKUP_FOLDER)
-        .await
-        .map_err(|e| format_graph_error(&e))?
-        .into_iter()
-        .filter(|i| i.name.ends_with(".lbak"))
-        .collect();
-    items.sort_by(|a, b| b.name.cmp(&a.name));
-
-    let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        let header = graph
-            .download_item_range(&item.id, 0, HEADER_PEEK_BYTES - 1)
-            .await
-            .ok()
-            .and_then(|bytes| parse_snapshot_header(&bytes).ok())
-            .map(|(h, _)| h);
-
-        let compatible = header
-            .as_ref()
-            .map(|h| h.schema_version <= CURRENT_SCHEMA_VERSION)
-            .unwrap_or(true);
-
-        out.push(BackupSnapshotInfo {
-            item_id: item.id,
-            file_name: item.name,
-            size_bytes: item.size,
-            created_at_epoch: header.as_ref().map(|h| h.created_at_epoch),
-            created_at_iso: header
-                .as_ref()
-                .map(|h| h.created_at_iso.clone())
-                .or(item.last_modified_date_time),
-            app_version: header.as_ref().map(|h| h.app_version.clone()),
-            schema_version: header.as_ref().map(|h| h.schema_version),
-            compatible,
-        });
-    }
-    Ok(out)
-}
-
-pub async fn download_and_stage_restore(
-    graph: &GraphClient,
-    app_data_dir: &Path,
-    item_id: &str,
-) -> Result<RestoreSuggestions, String> {
-    let bytes = graph
-        .download_item(item_id)
-        .await
-        .map_err(|e| format_graph_error(&e))?;
-    let staged_path = app_data_dir.join(PENDING_RESTORE_DB);
-    let header = decode_and_verify_snapshot(&bytes, &staged_path)?;
-    let suggestions = extract_and_strip_machine_state(&staged_path, &header)?;
-
-    let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
-    let json = serde_json::to_string_pretty(&suggestions)
-        .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
-    std::fs::write(&suggestions_path, json)
-        .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
-    Ok(suggestions)
 }
 
 pub fn load_pending_suggestions(app_data_dir: &Path) -> Option<RestoreSuggestions> {
