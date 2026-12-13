@@ -13,6 +13,7 @@ pub mod lastfm;
 pub mod listenbrainz_labs;
 pub mod lyrics;
 pub mod musicbrainz;
+pub mod onedrive;
 pub mod radiobrowser;
 pub mod scrobbler;
 pub mod subsonic;

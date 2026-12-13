@@ -3590,6 +3590,18 @@ export const hi = {
     refresh: "अनुशंसाएँ रीफ़्रेश करें",
     offlineCached: "ऑफ़लाइन (अंतिम परिणाम दिखाए जा रहे हैं)",
   },
+  onedrive: {
+    integrationDesc:
+      "क्लाउड बैकअप, लाइब्रेरी सिंक और संगीत स्ट्रीमिंग जैसी OneDrive सुविधाओं का उपयोग करने के लिए अपना Microsoft खाता कनेक्ट करें।",
+    notSignedIn: "साइन इन नहीं है",
+    signIn: "साइन इन करें",
+    signingIn: "साइन इन हो रहा है…",
+    signOut: "साइन आउट करें",
+    notConfiguredHint: "इस बिल्ड में Microsoft OneDrive साइन-इन कॉन्फ़िगर नहीं है।",
+    sectionFeatures: "OneDrive सुविधाएँ",
+    featuresHint:
+      "स्वचालित बैकअप, लाइब्रेरी सिंक और संगीत स्रोत के रूप में OneDrive जैसी सुविधाएँ यहाँ दिखाई देंगी और केवल चालू करने पर ही अनुमति माँगेंगी।",
+  },
   settingsCards: {
     sectionAccount: "खाता",
     sectionApiKey: "API कुंजी",
@@ -3629,6 +3641,8 @@ export const hi = {
     blurbLastfm: "अपने सुने गाने स्क्रॉबल करें और आँकड़े व सुझाव पाएँ।",
     blurbMusicbrainz: "अपने MusicBrainz खाते से साइन इन करें।",
     blurbFanart: "कलाकारों की तस्वीरें और बैकग्राउंड लाएँ।",
+    onedriveTitle: "Microsoft OneDrive (पूर्वावलोकन)",
+    blurbOnedrive: "OneDrive बैकअप, सिंक और स्ट्रीमिंग का उपयोग करने के लिए Microsoft से साइन इन करें।",
     blurbDiscord: "अपनी Discord प्रोफ़ाइल पर दिखाएँ कि आप क्या सुन रहे हैं।",
     blurbPicard: "MusicBrainz Picard से अपनी फ़ाइलों को टैग करें।",
     blurbFfmpeg: "क्षतिग्रस्त या कटी हुई ऑडियो फ़ाइलें ठीक करें।",

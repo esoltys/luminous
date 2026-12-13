@@ -3926,6 +3926,18 @@ export const ru = {
     refresh: "Обновить рекомендации",
     offlineCached: "Офлайн (показаны последние результаты)",
   },
+  onedrive: {
+    integrationDesc:
+      "Подключите учётную запись Microsoft, чтобы использовать функции OneDrive: облачные резервные копии, синхронизацию медиатеки и потоковое воспроизведение.",
+    notSignedIn: "Вход не выполнен",
+    signIn: "Войти",
+    signingIn: "Вход…",
+    signOut: "Выйти",
+    notConfiguredHint: "Вход в Microsoft OneDrive не настроен в этой сборке.",
+    sectionFeatures: "Функции OneDrive",
+    featuresHint:
+      "Такие функции, как автоматические резервные копии, синхронизация медиатеки и OneDrive как источник музыки, появятся здесь и запросят разрешение только при включении.",
+  },
   settingsCards: {
     sectionAccount: "Аккаунт",
     sectionApiKey: "API-ключ",
@@ -3968,6 +3980,9 @@ export const ru = {
     blurbLastfm: "Скробблите прослушивания и получайте статистику и рекомендации.",
     blurbMusicbrainz: "Войдите в свою учётную запись MusicBrainz.",
     blurbFanart: "Загружать изображения и фоны исполнителей.",
+    onedriveTitle: "Microsoft OneDrive (Предпросмотр)",
+    blurbOnedrive:
+      "Войдите с учётной записью Microsoft для резервного копирования, синхронизации и воспроизведения из OneDrive.",
     blurbDiscord: "Показывайте в профиле Discord, что вы слушаете.",
     blurbPicard: "Размечайте файлы тегами с помощью MusicBrainz Picard.",
     blurbFfmpeg: "Восстановление повреждённых или усечённых аудиофайлов.",

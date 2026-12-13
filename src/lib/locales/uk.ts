@@ -3917,6 +3917,18 @@ export const uk = {
     refresh: "Оновити рекомендації",
     offlineCached: "Офлайн (показано останні результати)",
   },
+  onedrive: {
+    integrationDesc:
+      "Підключіть обліковий запис Microsoft для використання функцій OneDrive: хмарних резервних копій, синхронізації медіатеки та потокового відтворення.",
+    notSignedIn: "Вхід не виконано",
+    signIn: "Увійти",
+    signingIn: "Вхід…",
+    signOut: "Вийти",
+    notConfiguredHint: "Вхід до Microsoft OneDrive не налаштовано в цій збірці.",
+    sectionFeatures: "Функції OneDrive",
+    featuresHint:
+      "Такі функції, як автоматичне резервне копіювання, синхронізація медіатеки та OneDrive як джерело музики, з'являться тут і запитуватимуть дозвіл лише під час увімкнення.",
+  },
   settingsCards: {
     sectionAccount: "Обліковий запис",
     sectionApiKey: "API-ключ",
@@ -3959,6 +3971,9 @@ export const uk = {
     blurbLastfm: "Скроблте прослуховування й отримуйте статистику та рекомендації.",
     blurbMusicbrainz: "Увійдіть у свій обліковий запис MusicBrainz.",
     blurbFanart: "Завантажувати зображення та тла виконавців.",
+    onedriveTitle: "Microsoft OneDrive (Попередній перегляд)",
+    blurbOnedrive:
+      "Увійдіть через Microsoft, щоб використовувати резервні копії, синхронізацію та відтворення з OneDrive.",
     blurbDiscord: "Показуйте у профілі Discord, що ви слухаєте.",
     blurbPicard: "Позначайте файли тегами за допомогою MusicBrainz Picard.",
     blurbFfmpeg: "Відновлення пошкоджених або обрізаних аудіофайлів.",

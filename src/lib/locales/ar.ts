@@ -4081,6 +4081,18 @@ export const ar = {
     refresh: "تحديث التوصيات",
     offlineCached: "غير متصل (عرض آخر النتائج)",
   },
+  onedrive: {
+    integrationDesc:
+      "اربط حساب Microsoft الخاص بك لاستخدام ميزات OneDrive مثل النسخ الاحتياطي السحابي ومزامنة المكتبة وبث الموسيقى.",
+    notSignedIn: "لم يتم تسجيل الدخول",
+    signIn: "تسجيل الدخول",
+    signingIn: "جارٍ تسجيل الدخول…",
+    signOut: "تسجيل الخروج",
+    notConfiguredHint: "تسجيل الدخول إلى Microsoft OneDrive غير مُعدّ في هذا الإصدار.",
+    sectionFeatures: "ميزات OneDrive",
+    featuresHint:
+      "ستظهر هنا ميزات مثل النسخ الاحتياطي التلقائي ومزامنة المكتبة وOneDrive كمصدر للموسيقى ولن تطلب الإذن إلا عند تفعيلها.",
+  },
   settingsCards: {
     sectionAccount: "الحساب",
     sectionApiKey: "مفتاح API",
@@ -4124,6 +4136,9 @@ export const ar = {
     blurbLastfm: "سجّل مقاطعك المشغّلة واحصل على إحصاءات وتوصيات.",
     blurbMusicbrainz: "سجّل الدخول بحسابك في MusicBrainz.",
     blurbFanart: "جلب صور الفنانين وخلفياتهم.",
+    onedriveTitle: "Microsoft OneDrive (معاينة)",
+    blurbOnedrive:
+      "سجّل الدخول بحساب Microsoft لاستخدام النسخ الاحتياطي والمزامنة والبث عبر OneDrive.",
     blurbDiscord: "اعرض ما تستمع إليه في ملفك على Discord.",
     blurbPicard: "ضع الوسوم على ملفاتك باستخدام MusicBrainz Picard.",
     blurbFfmpeg: "إصلاح ملفات الصوت التالفة أو المقطوعة.",

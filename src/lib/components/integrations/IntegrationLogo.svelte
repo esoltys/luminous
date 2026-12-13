@@ -24,6 +24,8 @@
   <img src="/fanart-icon.svg" alt="" class="w-6 h-6 object-contain" />
 {:else if id === "discord"}
   <DiscordLogo class="w-5 h-5 text-[#5865F2]" weight="fill" />
+{:else if id === "onedrive"}
+  <img src="/onedrive-icon.svg" alt="" class="w-6 h-6 object-contain" />
 {:else if id === "picard"}
   <img src="/picard-icon.png" alt="" class="w-6 h-6 object-contain" />
 {:else}

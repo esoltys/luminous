@@ -16,6 +16,7 @@
   import { musicbrainzStore } from "../stores/musicbrainz.svelte";
   import { scrobblerStore } from "../stores/scrobbler.svelte";
   import { fanartKeyStore } from "../stores/fanartKey.svelte";
+  import { onedriveStore } from "../stores/onedrive.svelte";
   import Toggle from "./Toggle.svelte";
   import BlockedMetadataModal from "./BlockedMetadataModal.svelte";
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
@@ -26,6 +27,7 @@
   import MusicBrainzPanel from "./integrations/MusicBrainzPanel.svelte";
   import FanartPanel from "./integrations/FanartPanel.svelte";
   import DiscordPanel from "./integrations/DiscordPanel.svelte";
+  import OneDrivePanel from "./integrations/OneDrivePanel.svelte";
   import PicardPanel from "./integrations/PicardPanel.svelte";
   import FfmpegPanel from "./integrations/FfmpegPanel.svelte";
   import {
@@ -37,6 +39,7 @@
     listenbrainzStatus,
     musicbrainzStatus,
     offlineStatus,
+    onedriveStatus,
     picardStatus,
     type IntegrationId,
   } from "./integrations/integrationStatus";
@@ -111,6 +114,13 @@
         }),
       ),
     },
+    {
+      id: "onedrive",
+      online: true,
+      title: t("settingsCards.onedriveTitle"),
+      blurb: t("settingsCards.blurbOnedrive"),
+      status: onlineStatus(onedriveStatus(t, onedriveStore)),
+    },
   ]);
 
   const localCards = $derived<IntegrationCard[]>([
@@ -163,6 +173,7 @@
   onMount(() => {
     scrobblerStore.init();
     fanartKeyStore.refresh();
+    onedriveStore.init();
     refreshBlockedCount();
   });
 </script>
@@ -283,6 +294,8 @@
       <FanartPanel />
     {:else if openCard.id === "discord"}
       <DiscordPanel />
+    {:else if openCard.id === "onedrive"}
+      <OneDrivePanel />
     {:else if openCard.id === "picard"}
       <PicardPanel />
     {:else}

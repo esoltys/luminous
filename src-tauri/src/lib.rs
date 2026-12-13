@@ -53,6 +53,7 @@ pub mod musical;
 pub mod musicbrainz;
 pub mod native_labels;
 pub mod now_playing;
+pub mod onedrive;
 pub mod organizer;
 pub mod paths;
 pub mod picard;
@@ -133,6 +134,7 @@ pub struct AppState {
     pub minimize_to_tray: Arc<std::sync::atomic::AtomicBool>,
     pub scrobbler: Arc<scrobbler::ScrobblerManager>,
     pub musicbrainz: Arc<musicbrainz::MusicBrainzManager>,
+    pub onedrive: Arc<onedrive::OneDriveManager>,
     /// Per-server periodic auto-sync timers for remote servers (WebDAV #1082, OpenSubsonic #1162).
     pub remote_auto_sync: Arc<remote_scheduler::AutoSyncScheduler>,
     /// Portable Genres/Artist Tags hierarchy in the default library (#1312).
@@ -910,6 +912,7 @@ pub fn run() {
 
             let watcher_paused = Arc::new(std::sync::atomic::AtomicU32::new(0));
             let musicbrainz = Arc::new(musicbrainz::MusicBrainzManager::new(Arc::clone(&db)));
+            let onedrive = Arc::new(onedrive::OneDriveManager::new());
             let device_monitor = Arc::new(devices::DeviceMonitor::new());
             let transcoder = Arc::new(luminous_transcode::Transcoder::new(
                 crate::paths::resolve_cache_dir(app).join("transcode"),
@@ -937,6 +940,7 @@ pub fn run() {
                 minimize_to_tray,
                 scrobbler,
                 musicbrainz,
+                onedrive,
                 remote_auto_sync: Arc::new(remote_scheduler::AutoSyncScheduler::new()),
                 hierarchy_sidecar: Arc::new(hierarchy_sidecar::HierarchySidecar::new()),
                 addons: commands::addons::build_manager(app.handle()),
@@ -1395,6 +1399,11 @@ pub fn run() {
             commands::musicbrainz::logout_musicbrainz,
             commands::musicbrainz::get_musicbrainz_app_credentials,
             commands::musicbrainz::set_musicbrainz_app_credentials,
+            // Microsoft OneDrive commands (#2822)
+            commands::onedrive::onedrive_status,
+            commands::onedrive::onedrive_sign_in,
+            commands::onedrive::onedrive_ensure_scope,
+            commands::onedrive::onedrive_sign_out,
             // Stats commands
             commands::stats::set_song_rating,
             commands::stats::set_song_loved,

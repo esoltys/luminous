@@ -8,6 +8,7 @@ import {
   listenbrainzStatus,
   musicbrainzStatus,
   offlineStatus,
+  onedriveStatus,
   picardStatus,
 } from "./integrationStatus";
 
@@ -115,6 +116,22 @@ describe("integration card status", () => {
     it("is found or needs attention", () => {
       expect(picardStatus(t, true)).toEqual(ok("settingsCards.found"));
       expect(picardStatus(t, false)).toEqual(attention("settingsCards.notFound"));
+    });
+  });
+
+  describe("OneDrive", () => {
+    it("is connected with display name or email", () => {
+      expect(
+        onedriveStatus(t, { signedIn: true, displayName: "Eric", email: "eric@example.com" }),
+      ).toEqual(ok("settingsCards.connectedAs:Eric"));
+      expect(
+        onedriveStatus(t, { signedIn: true, displayName: null, email: "eric@example.com" }),
+      ).toEqual(ok("settingsCards.connectedAs:eric@example.com"));
+    });
+    it("is not connected when signed out", () => {
+      expect(onedriveStatus(t, { signedIn: false, displayName: null, email: null })).toEqual(
+        off("settingsCards.notConnected"),
+      );
     });
   });
 
