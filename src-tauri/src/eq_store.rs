@@ -485,6 +485,29 @@ mod tests {
         assert_eq!(load_state(&conn).unwrap().parametric_settings.preset, None);
     }
 
+    /// Bass Boost and Vocal Boost were retired in #2864: a state naming one
+    /// keeps its gains and preamp (the sound doesn't change) and just loses
+    /// the name, instead of falling back to Flat.
+    #[test]
+    fn a_retired_builtin_loads_as_custom_with_its_gains_kept() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        for retired in ["Bass Boost", "Vocal Boost"] {
+            let mut state = Equalizer::new().state();
+            state.gains = [9.0, 7.0, 4.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+            state.graphic_settings = ModeSettings {
+                preamp: -3.0,
+                preset: Some(retired.into()),
+            };
+            save_state(&conn, &state);
+
+            let loaded = load_state(&conn).unwrap();
+            assert_eq!(loaded.graphic_settings.preset, None, "{retired}");
+            assert_eq!(loaded.graphic_settings.preamp, -3.0);
+            assert_eq!(loaded.gains, state.gains);
+        }
+    }
+
     #[test]
     fn device_eq_state_is_isolated_per_device_and_migrates_legacy_once() {
         let (_dir, db) = test_db();

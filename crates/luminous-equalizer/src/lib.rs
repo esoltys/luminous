@@ -438,13 +438,90 @@ impl EqualizerState {
     }
 }
 
-/// The built-in preset names, in picker order. Each has a 10-band graphic
-/// version (`preset_gains`) and a parametric filter list
-/// (`parametric_preset`); these are also the canonical `active_preset` values.
-pub const BUILTIN_PRESETS: [&str; 5] = ["Flat", "Rock", "Pop", "Bass Boost", "Vocal Boost"];
+/// Every built-in preset as its 10 graphic band gains (dB, bass to treble),
+/// in picker order: Flat first, then the classic set alphabetically. This is
+/// the one definition: the parametric version (`parametric_preset`) and the
+/// preamp (`builtin_preamp`) are both derived from these gains, so the three
+/// can never disagree.
+const BUILTIN_TABLE: [(&str, [f32; 10]); 18] = [
+    ("Flat", [0.0; 10]),
+    (
+        "Classical",
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -4.5, -4.5, -4.5, -6.0],
+    ),
+    ("Club", [0.0, 0.0, 2.0, 3.5, 3.5, 3.5, 2.0, 0.0, 0.0, 0.0]),
+    (
+        "Dance",
+        [6.0, 4.5, 1.0, -0.5, -0.5, -4.0, -4.5, -4.5, -0.5, -0.5],
+    ),
+    (
+        "Full Bass",
+        [6.0, 6.0, 6.0, 3.5, 1.0, -3.0, -5.5, -6.5, -7.0, -7.0],
+    ),
+    (
+        "Full Bass & Treble",
+        [4.5, 3.5, 0.0, -4.5, -3.5, 1.0, 5.0, 7.0, 7.5, 7.5],
+    ),
+    (
+        "Full Treble",
+        [-6.0, -6.0, -6.0, -3.0, 1.5, 7.0, 10.0, 10.0, 10.0, 11.0],
+    ),
+    (
+        "Laptop Speakers/Headphones",
+        [3.0, 7.0, 3.0, -2.5, -2.0, 1.0, 3.0, 6.0, 8.0, 9.0],
+    ),
+    (
+        "Large Hall",
+        [6.5, 6.5, 3.5, 3.5, 0.0, -3.5, -3.5, -3.5, 0.0, 0.0],
+    ),
+    ("Live", [-3.5, 0.0, 2.5, 3.0, 3.5, 3.5, 2.5, 1.5, 1.5, 1.0]),
+    ("Party", [4.5, 4.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.5, 4.5]),
+    (
+        "Pop",
+        [-1.5, 3.0, 4.5, 5.0, 3.0, -1.0, -2.0, -2.0, -1.5, -1.5],
+    ),
+    (
+        "Reggae",
+        [0.0, 0.0, -0.5, -4.0, 0.0, 4.0, 4.0, 0.0, 0.0, 0.0],
+    ),
+    (
+        "Rock",
+        [5.0, 3.0, -3.5, -5.0, -2.5, 2.5, 5.5, 7.0, 7.0, 7.0],
+    ),
+    (
+        "Ska",
+        [-2.0, -3.5, -3.0, -0.5, 2.5, 3.5, 5.5, 6.0, 7.0, 6.0],
+    ),
+    (
+        "Soft",
+        [3.0, 1.0, -1.0, -2.0, -1.0, 2.5, 5.0, 6.0, 7.0, 7.5],
+    ),
+    (
+        "Soft Rock",
+        [2.5, 2.5, 1.0, -0.5, -3.0, -3.5, -2.5, -0.5, 1.5, 5.5],
+    ),
+    (
+        "Techno",
+        [5.0, 3.5, 0.0, -3.5, -3.5, 0.0, 5.0, 6.0, 6.0, 5.5],
+    ),
+];
+
+/// The built-in preset names, in picker order; also the canonical
+/// `active_preset` values. Every one has a graphic version (`preset_gains`)
+/// and a parametric one (`parametric_preset`).
+pub const BUILTIN_PRESETS: [&str; BUILTIN_TABLE.len()] = {
+    let mut names = [""; BUILTIN_TABLE.len()];
+    let mut i = 0;
+    while i < names.len() {
+        names[i] = BUILTIN_TABLE[i].0;
+        i += 1;
+    }
+    names
+};
 
 /// The canonical `BUILTIN_PRESETS` spelling of `name` (case-insensitive,
-/// spaces optional), or `None` if it isn't a built-in.
+/// spaces optional), or `None` if it isn't a built-in. A retired name (Bass
+/// Boost, Vocal Boost) is `None`: a stored state naming one loads as custom.
 pub fn builtin_preset_name(name: &str) -> Option<&'static str> {
     let key = name.to_lowercase().replace(' ', "");
     BUILTIN_PRESETS
@@ -452,56 +529,50 @@ pub fn builtin_preset_name(name: &str) -> Option<&'static str> {
         .find(|p| p.to_lowercase().replace(' ', "") == key)
 }
 
-/// Named 10-band graphic presets. The parametric mode has its own filter-list
-/// versions of the same names (`parametric_preset`). Unknown names fall back
-/// to flat.
+/// Named 10-band graphic presets. Unknown names fall back to flat.
 pub fn preset_gains(name: &str) -> [f32; 10] {
-    match builtin_preset_name(name).unwrap_or("Flat") {
-        "Rock" => [4.0, 3.0, 1.0, -1.0, -2.0, -1.0, 1.0, 3.0, 3.5, 3.5],
-        "Pop" => [1.5, 2.5, 1.0, -1.0, -0.5, 1.0, 2.5, 3.0, 2.5, 2.0],
-        "Bass Boost" => [9.0, 7.0, 4.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        "Vocal Boost" => [-3.0, -2.0, -1.0, 0.0, 2.0, 4.0, 4.5, 3.5, 1.0, -1.0],
-        _ => [0.0; 10], // Flat
-    }
+    let canonical = builtin_preset_name(name).unwrap_or("Flat");
+    BUILTIN_TABLE
+        .iter()
+        .find(|(n, _)| *n == canonical)
+        .map_or([0.0; 10], |(_, gains)| *gains)
 }
 
-/// Named presets for the parametric mode, written the way a parametric EQ is
-/// used: an explicit filter list of a few broad moves (wide Q, shelves at the
-/// edges) rather than every band nudged to trace the 10-band curve. Flat is
-/// the neutral default layout. `None` for a name that isn't a built-in.
+/// The preamp (dB) a built-in loads with: minus its largest boost, as an
+/// AutoEq profile does, so the preset never clips. Flat, and any preset that
+/// only cuts, gets 0.
+pub fn builtin_preamp(name: &str) -> f32 {
+    -preset_gains(name).into_iter().fold(0.0, f32::max)
+}
+
+/// A built-in as a parametric filter list. Flat is the default 20-band
+/// layout; every other preset is the graphic version's own ten filters (edge
+/// shelves, peaks between) carrying its gains, so both modes sound alike.
+/// `None` for a name that isn't a built-in.
 pub fn parametric_preset(name: &str) -> Option<Vec<ParametricBand>> {
-    use ParametricKind::{HighShelf as HS, LowShelf as LS, Peak as PK};
-    let list: &[(ParametricKind, f32, f32, f32)] = match builtin_preset_name(name)? {
-        "Flat" => return Some(default_parametric_bands()),
-        "Rock" => &[
-            (LS, 31.0, 4.0, SHELF_Q),
-            (PK, 60.0, 2.5, 0.7),
-            (PK, 600.0, -2.0, 0.7),
-            (PK, 6000.0, 3.0, 0.6),
-            (HS, 16000.0, 4.0, SHELF_Q),
-        ],
-        "Pop" => &[
-            (PK, 60.0, 2.5, 0.6),
-            (PK, 311.0, -1.0, 0.8),
-            (PK, 3100.0, 2.5, 0.5),
-            (HS, 16000.0, 2.5, SHELF_Q),
-        ],
-        "Bass Boost" => &[(LS, 31.0, 9.0, SHELF_Q), (PK, 60.0, 4.5, 0.6)],
-        "Vocal Boost" => &[
-            (LS, 31.0, -2.0, SHELF_Q),
-            (PK, 84.0, -2.0, 0.6),
-            (PK, 1600.0, 4.5, 0.6),
-            (HS, 16000.0, -2.0, SHELF_Q),
-        ],
-        _ => return None,
-    };
+    let canonical = builtin_preset_name(name)?;
+    if canonical == "Flat" {
+        return Some(default_parametric_bands());
+    }
+    let last = EQ_BANDS.len() - 1;
     Some(
-        list.iter()
-            .map(|&(kind, freq, gain_db, q)| ParametricBand {
-                kind,
+        EQ_BANDS
+            .iter()
+            .zip(preset_gains(canonical))
+            .enumerate()
+            .map(|(idx, (&freq, gain_db))| ParametricBand {
+                kind: match idx {
+                    0 => ParametricKind::LowShelf,
+                    i if i == last => ParametricKind::HighShelf,
+                    _ => ParametricKind::Peak,
+                },
                 freq,
                 gain_db,
-                q,
+                q: if idx == 0 || idx == last {
+                    SHELF_Q
+                } else {
+                    GRAPHIC_Q
+                },
                 enabled: true,
             })
             .collect(),
@@ -752,8 +823,9 @@ impl Equalizer {
 
     /// Load a built-in preset into the active mode only: its 10-band gains in
     /// graphic mode, its filter list in parametric mode. The other mode's
-    /// bands are left as they are. Returns `false` (and changes nothing) for
-    /// a name that isn't a built-in.
+    /// bands are left as they are. The active mode's preamp becomes the
+    /// preset's headroom (`builtin_preamp`). Returns `false` (and changes
+    /// nothing) for a name that isn't a built-in.
     pub fn load_builtin_preset(&mut self, name: &str) -> bool {
         let (Some(canonical), Some(bands)) = (builtin_preset_name(name), parametric_preset(name))
         else {
@@ -763,6 +835,7 @@ impl Equalizer {
             EqMode::Graphic10 => self.load_preset(preset_gains(canonical)),
             EqMode::Parametric => self.load_parametric(&bands),
         }
+        self.set_preamp(builtin_preamp(canonical));
         self.active_preset = Some(canonical.to_string());
         true
     }
@@ -1242,39 +1315,82 @@ mod tests {
     }
 
     #[test]
-    fn parametric_presets_are_a_few_broad_moves() {
-        for name in ["rock", "pop", "bass boost", "vocal boost"] {
-            let bands = parametric_preset(name).unwrap();
-            let moved: Vec<_> = bands.iter().filter(|b| b.gain_db != 0.0).collect();
-            assert!(
-                (2..=5).contains(&moved.len()),
-                "{name}: {} bands moved",
-                moved.len()
-            );
-            for band in moved {
+    fn builtins_are_flat_plus_the_classic_set_and_stay_in_range() {
+        assert_eq!(BUILTIN_PRESETS.len(), 18);
+        assert_eq!(BUILTIN_PRESETS[0], "Flat");
+        let classic = &BUILTIN_PRESETS[1..];
+        let mut sorted = classic.to_vec();
+        sorted.sort_unstable();
+        assert_eq!(
+            classic,
+            sorted.as_slice(),
+            "classic presets are alphabetical"
+        );
+        for name in BUILTIN_PRESETS {
+            for gain in preset_gains(name) {
                 assert!(
-                    band.q <= 1.2,
-                    "{name}: {} Hz has narrow Q {}",
-                    band.freq,
-                    band.q
+                    (EQ_GAIN_RANGE.min..=EQ_GAIN_RANGE.max).contains(&gain),
+                    "{name}: {gain} dB is outside the graphic range"
                 );
             }
         }
-        assert!(parametric_preset("flat")
-            .unwrap()
-            .iter()
-            .all(|b| b.gain_db == 0.0));
+    }
+
+    #[test]
+    fn retired_presets_are_no_longer_builtins() {
+        for name in ["Bass Boost", "Vocal Boost"] {
+            assert_eq!(builtin_preset_name(name), None);
+            assert!(parametric_preset(name).is_none());
+            assert!(!Equalizer::new().load_builtin_preset(name));
+        }
+    }
+
+    #[test]
+    fn every_builtin_loads_in_both_modes_with_matching_gains() {
+        for name in BUILTIN_PRESETS {
+            let mut eq = parametric_eq_48k();
+            assert!(eq.load_builtin_preset(name), "{name} (parametric)");
+            assert_eq!(eq.active_preset.as_deref(), Some(name));
+            eq.set_mode(EqMode::Graphic10);
+            assert!(eq.load_builtin_preset(name), "{name} (graphic)");
+            assert_eq!(eq.gains, preset_gains(name));
+        }
+        for name in &BUILTIN_PRESETS[1..] {
+            let bands = parametric_preset(name).unwrap();
+            let gains: Vec<f32> = bands.iter().map(|b| b.gain_db).collect();
+            assert_eq!(gains, preset_gains(name), "{name}: parametric gains");
+        }
+    }
+
+    #[test]
+    fn a_builtin_loads_with_minus_its_largest_boost_as_preamp() {
+        assert_eq!(builtin_preamp("Flat"), 0.0);
+        assert_eq!(builtin_preamp("Full Treble"), -11.0);
+        assert_eq!(
+            builtin_preamp("Classical"),
+            0.0,
+            "a cut-only preset needs no headroom"
+        );
+        for name in BUILTIN_PRESETS {
+            for mode in [EqMode::Graphic10, EqMode::Parametric] {
+                let mut eq = Equalizer::new();
+                eq.set_mode(mode);
+                eq.load_builtin_preset(name);
+                let peak = preset_gains(name).into_iter().fold(0.0, f32::max);
+                assert_eq!(eq.preamp, -peak, "{name} in {mode:?}");
+            }
+        }
     }
 
     #[test]
     fn loading_a_builtin_names_it_and_editing_the_shape_makes_it_custom() {
         let mut eq = parametric_eq_48k();
-        assert!(eq.load_builtin_preset("bass boost"));
-        assert_eq!(eq.active_preset.as_deref(), Some("Bass Boost"));
+        assert!(eq.load_builtin_preset("soft rock"));
+        assert_eq!(eq.active_preset.as_deref(), Some("Soft Rock"));
         assert_eq!(eq.gains, [0.0; 10], "only the active mode's bands load");
         assert_eq!(
             eq.parametric_bands(),
-            parametric_preset("Bass Boost").unwrap().as_slice()
+            parametric_preset("Soft Rock").unwrap().as_slice()
         );
 
         // Toggling and preamp are not shape: the preset name survives.
@@ -1283,7 +1399,7 @@ mod tests {
         config.preamp = -3.0;
         assert_eq!(
             eq.apply(&config).active_preset.as_deref(),
-            Some("Bass Boost")
+            Some("Soft Rock")
         );
 
         // The frontend echoes an incoming name; apply ignores it.
@@ -1379,15 +1495,17 @@ mod tests {
     }
 
     #[test]
-    fn parametric_presets_track_their_graphic_counterparts() {
-        for name in ["rock", "pop", "bass boost", "vocal boost"] {
+    fn parametric_presets_sound_like_their_graphic_counterparts() {
+        for name in BUILTIN_PRESETS {
             let mut eq = parametric_eq_48k();
+            eq.load_preset(preset_gains(name));
+            let graphic = eq.graphic_response_db(&EQ_BANDS);
             eq.load_parametric(&parametric_preset(name).unwrap());
-            let response = eq.parametric_response_db(&EQ_BANDS);
-            for ((freq, got), want) in EQ_BANDS.iter().zip(response).zip(preset_gains(name)) {
+            let parametric = eq.parametric_response_db(&EQ_BANDS);
+            for ((freq, p), g) in EQ_BANDS.iter().zip(parametric).zip(graphic) {
                 assert!(
-                    (got - want).abs() <= 2.0,
-                    "{name} @ {freq} Hz: parametric {got:.1} dB vs graphic {want:.1} dB"
+                    (p - g).abs() <= 0.5,
+                    "{name} @ {freq} Hz: parametric {p:.1} dB vs graphic {g:.1} dB"
                 );
             }
         }
@@ -1422,12 +1540,12 @@ mod tests {
             20.0 * (rms(&processed[8192..]) / rms(&probe[8192..])).log10()
         };
 
-        let bass_low = level_db(&mut eq, "Bass Boost", 60.0);
-        let vocal_low = level_db(&mut eq, "Vocal Boost", 60.0);
+        let bass_low = level_db(&mut eq, "Full Bass", 60.0);
+        let vocal_low = level_db(&mut eq, "Full Treble", 60.0);
         let flat_low = level_db(&mut eq, "Flat", 60.0);
         assert!(
             bass_low - vocal_low > 3.0,
-            "Bass Boost should lift 60 Hz well above Vocal Boost: {bass_low} vs {vocal_low} dB"
+            "Full Bass should lift 60 Hz well above Full Treble: {bass_low} vs {vocal_low} dB"
         );
         assert!(
             flat_low.abs() < 0.1,
@@ -1462,7 +1580,7 @@ mod tests {
         // the Q-form shelf at SHELF_Q; the two must be the same filter.
         let fs = 48000.0;
         let freqs = log_freqs(64);
-        for name in ["rock", "bass boost", "vocal boost"] {
+        for name in ["rock", "full bass", "full treble"] {
             let mut eq = Equalizer::new();
             eq.update_format(48000, 2);
             eq.load_preset(preset_gains(name));
@@ -1610,7 +1728,7 @@ mod tests {
             assert!(db.abs() < 1e-3, "flat graphic EQ read {db} dB");
         }
 
-        eq.load_preset(preset_gains("Bass Boost"));
+        eq.load_preset(preset_gains("Full Bass"));
         let sub_bass = eq.graphic_response_db(&[31.5])[0];
         let treble = eq.graphic_response_db(&[16000.0])[0];
         assert!(sub_bass > 3.0, "bass boost at 31.5Hz was {sub_bass} dB");
@@ -1691,7 +1809,7 @@ mod tests {
     fn active_band_count_counts_only_bands_that_change_the_sound() {
         let mut eq = Equalizer::new();
         assert_eq!(eq.active_band_count(), 0);
-        eq.load_builtin_preset("Bass Boost"); // four non-zero graphic bands
+        eq.load_builtin_preset("Reggae"); // four non-zero graphic bands
         assert_eq!(eq.active_band_count(), 4);
         let off = ParametricBand {
             enabled: false,

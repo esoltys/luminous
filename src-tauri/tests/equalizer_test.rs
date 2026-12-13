@@ -115,7 +115,7 @@ fn test_load_builtin_preset() {
 
     assert!(env.equalizer.load_builtin_preset("Rock"));
 
-    let expected_gains = [4.0, 3.0, 1.0, -1.0, -2.0, -1.0, 1.0, 3.0, 3.5, 3.5];
+    let expected_gains = [5.0, 3.0, -3.5, -5.0, -2.5, 2.5, 5.5, 7.0, 7.0, 7.0];
     for (i, &expected) in expected_gains.iter().enumerate() {
         let actual = env.equalizer.config().gains[i];
         assert!(
@@ -123,6 +123,9 @@ fn test_load_builtin_preset() {
             "Band {i} expected gain {expected}, got {actual}"
         );
     }
+
+    // A built-in loads with headroom for its largest boost, so it can't clip.
+    assert_eq!(env.equalizer.config().preamp, -7.0);
 
     // Process samples and verify filter coefficients recalculate
     let samples = vec![0.5f32; 100];

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
   import { splinePath } from "../utils/eqScale";
+  import { builtinPresetLabel } from "../utils/eqPresets";
   import Listbox, { type ListboxGroup, type ListboxItem } from "./Listbox.svelte";
   import {
     userPresetKey,
@@ -16,7 +17,6 @@
     mode: EqMode;
     previews: Map<string, number[]>;
     gainRange?: SettingRange;
-    getLabel?: (name: string) => string;
     onselect: (presetKey: string) => void;
     class?: string;
   }
@@ -28,27 +28,9 @@
     mode,
     previews,
     gainRange = { min: -20, max: 20 },
-    getLabel,
     onselect,
     class: className = "",
   }: Props = $props();
-
-  function defaultLabel(name: string): string {
-    const keyMap: Record<string, string> = {
-      Flat: "flatPreset",
-      Pop: "popPreset",
-      Rock: "rockPreset",
-      Classical: "classicalPreset",
-      Jazz: "jazzPreset",
-      "Bass Boost": "bassBoostPreset",
-      "Vocal Boost": "vocalBoostPreset",
-      "Treble Boost": "trebleBoostPreset",
-    };
-    const key = keyMap[name];
-    return key ? i18n.t(`equalizer.${key}`) : name;
-  }
-
-  const resolveLabel = (name: string) => (getLabel ? getLabel(name) : defaultLabel(name));
 
   function curvePathForKey(key: string): string {
     const response = previews.get(key);
@@ -83,7 +65,7 @@
       result.push({
         id: `${id}-opt-builtin-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
         value: name,
-        label: resolveLabel(name),
+        label: builtinPresetLabel(name),
         group: "builtin",
         data: {
           curvePath: curvePathForKey(name),

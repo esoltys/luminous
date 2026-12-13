@@ -157,8 +157,9 @@ Moved out of `AGENTS.md`; read this before any UI, animation, copy or locale cha
   are fine as descriptive text.
 
 - **i18n is not optional**: every new user-facing string key added to `src/lib/locales/en.ts` must be
-  added to every other base locale file in `src/lib/locales/` (`fr`, `de`, `es`, `it`, `ru`, `uk`;
-  list the directory, since the set grows), including the full-file `fr-FR`, with an actual translation,
+  added to every other base locale file in `src/lib/locales/` (`ar`, `de`, `es`, `fr`, `hi`, `it`,
+  `pt-BR`, `ru`, `uk`, `zh-Hans`; list the directory, since the set grows), including the full-file
+  `fr-FR`, with an actual translation,
   not a copy of the English text, in the same change. The partial `en-US` / `en-GB` variants fall back
   to their base and only carry keys that differ. `i18n.t()` falls back to English when a key is missing,
   but this is strictly a runtime fallback for safety — never a substitute for translating. Completeness

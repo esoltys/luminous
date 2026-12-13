@@ -155,6 +155,10 @@ const IDENTICAL_OK_FR = new Set([
   "equalizer.jazzPreset", // "Jazz"
   "equalizer.modeLabel", // "Mode"
   "equalizer.popPreset", // "Pop"
+  "equalizer.clubPreset",
+  "equalizer.reggaePreset",
+  "equalizer.skaPreset",
+  "equalizer.technoPreset",
   "equalizer.qFactor", // "Q"
   "equalizer.rockPreset", // "Rock"
   "radio.columnName", // "Station"
@@ -310,6 +314,12 @@ const IDENTICAL_OK_IT = new Set<string>([
   "tagEditor.camelotHint", // "Camelot {code}"
   "equalizer.presetLabel", // "Preset"
   "equalizer.popPreset", // "Pop"
+  "equalizer.clubPreset",
+  "equalizer.dancePreset",
+  "equalizer.reggaePreset",
+  "equalizer.skaPreset",
+  "equalizer.softRockPreset",
+  "equalizer.technoPreset",
   "equalizer.rockPreset", // "Rock"
   "equalizer.jazzPreset", // "Jazz"
   "equalizer.importPlaceholder", // "Preamp: -6.2 dB\nFilter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0
@@ -398,6 +408,11 @@ const IDENTICAL_OK_ES = new Set<string>([
   "tagEditor.bpmField", // "BPM"
   "tagEditor.camelotHint", // "Camelot {code}"
   "equalizer.popPreset", // "Pop"
+  "equalizer.clubPreset",
+  "equalizer.dancePreset",
+  "equalizer.reggaePreset",
+  "equalizer.skaPreset",
+  "equalizer.technoPreset",
   "equalizer.rockPreset", // "Rock"
   "equalizer.jazzPreset", // "Jazz"
   "equalizer.importPlaceholder", // Equalizer APO sample lines, same syntax in every language
@@ -530,6 +545,13 @@ const IDENTICAL_OK_DE = new Set<string>([
   "tagEditor.camelotHint", // "Camelot {code}"
   "albumTagEditor.genreField",
   "equalizer.popPreset",
+  "equalizer.clubPreset",
+  "equalizer.dancePreset",
+  "equalizer.livePreset",
+  "equalizer.partyPreset",
+  "equalizer.reggaePreset",
+  "equalizer.skaPreset",
+  "equalizer.technoPreset",
   "equalizer.rockPreset",
   "equalizer.jazzPreset",
   "equalizer.importPlaceholder",
@@ -765,6 +787,10 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
   "playerBar.playbackSpeedNormal",
   "miniplayer.title",
   "equalizer.popPreset",
+  "equalizer.dancePreset",
+  "equalizer.reggaePreset",
+  "equalizer.skaPreset",
+  "equalizer.technoPreset",
   "equalizer.rockPreset",
   "equalizer.jazzPreset",
   "artistDetail.epsFilter",
