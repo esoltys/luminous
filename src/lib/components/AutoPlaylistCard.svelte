@@ -4,8 +4,7 @@
   BPM, daypart, etc.), displaying a cover stack, kind icon, localized subtitle, and track count.
 -->
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
-  import type { PlaylistItem, Song } from "../types";
+  import type { Song } from "../types";
   import { songsToCoverStack } from "../utils/covers";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
@@ -15,9 +14,9 @@
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import {
+    fetchAutoPlaylistCoverSongs,
     getAutoPlaylistSubtitle,
     hasBackingRow,
-    hasFillMode,
     resolveAutoPlaylistLabel,
   } from "../utils/playlist";
 
@@ -80,58 +79,7 @@
     const pid = playlistId;
     const currentTrackCount = trackCount;
 
-    const request =
-      hasFillMode(k) && pid !== undefined
-        ? invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: pid }).then((items) =>
-            items.filter((item) => !!item.song).map((item) => item.song as Song),
-          )
-        : k === "daypart"
-          ? Promise.resolve([])
-          : k === "missing_musicbrainz"
-            ? pid !== undefined
-              ? invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: pid }).then((items) =>
-                  items.filter((item) => !!item.song).map((item) => item.song as Song),
-                )
-              : invoke<Song[]>("get_songs_missing_musicbrainz_id", { limit: 50 })
-            : k === "missing_metadata"
-              ? pid !== undefined
-                ? invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: pid }).then((items) =>
-                    items.filter((item) => !!item.song).map((item) => item.song as Song),
-                  )
-                : invoke<Song[]>("get_songs_missing_metadata", { limit: 50 })
-              : k === "favourites"
-                ? invoke<Song[]>("get_favourite_songs")
-                : k === "recently_added"
-                  ? invoke<Song[]>("get_recently_added_songs", { limit: 50 })
-                  : k === "most_played"
-                    ? invoke<Song[]>("get_most_played_songs", { limit: 50 })
-                    : k === "history"
-                      ? invoke<Song[]>("get_recently_played_songs", { limit: 50 })
-                      : k === "decade"
-                        ? invoke<Song[]>("get_songs_by_decade", { decade: s ?? "", limit: 50 })
-                        : k === "bpm"
-                          ? invoke<Song[]>("get_songs_by_bpm", { spec: s ?? "", limit: 50 })
-                          : k === "artist_tag"
-                            ? invoke<Song[]>("get_songs_by_artist_tag", {
-                                tag: s ?? "",
-                                limit: 50,
-                              })
-                            : k === "country"
-                              ? invoke<Song[]>("get_songs_by_artist_country", {
-                                  country: s ?? "",
-                                  limit: 50,
-                                })
-                              : k === "language"
-                                ? invoke<Song[]>("get_songs_by_language", {
-                                    language: s ?? "",
-                                    limit: 50,
-                                  })
-                                : invoke<Song[]>("get_songs_by_curated_tag", {
-                                    tagName: s ?? "",
-                                    limit: 50,
-                                  });
-
-    request
+    fetchAutoPlaylistCoverSongs({ kind: k, selector: s, playlistId: pid })
       .then((res) => {
         if (
           kind === k &&
@@ -165,21 +113,13 @@
 </script>
 
 {#snippet cover()}
-  {#if customCoverUrl}
-    <img
-      src={customCoverUrl}
-      alt=""
-      loading="lazy"
-      class="w-full h-full object-cover rounded-[inherit]"
-    />
-  {:else}
-    <PlaylistTemplateCover
-      {kind}
-      seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
-      covers={topCovers}
-      hoverEffect
-    />
-  {/if}
+  <PlaylistTemplateCover
+    {kind}
+    seed={playlistId !== undefined ? String(playlistId) : selector || displayLabel}
+    covers={topCovers}
+    {customCoverUrl}
+    hoverEffect
+  />
 {/snippet}
 
 <PlaylistCardShell

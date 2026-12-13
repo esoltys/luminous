@@ -721,6 +721,78 @@ export function hasFillMode(kind: string): boolean {
   return FILL_MODE_KINDS.has(kind);
 }
 
+/**
+ * Fetches the songs used to build cover art for an auto-playlist card or row.
+ * Row-backed fill-mode kinds read their materialized tracks; dynamic kinds
+ * query their respective backend song list.
+ */
+export async function fetchAutoPlaylistCoverSongs({
+  kind,
+  selector,
+  playlistId,
+}: {
+  kind:
+    | "favourites"
+    | "recently_added"
+    | "most_played"
+    | "history"
+    | "genre"
+    | "decade"
+    | "bpm"
+    | "artist_tag"
+    | "missing_metadata"
+    | "missing_musicbrainz"
+    | "daypart"
+    | "language"
+    | "country";
+  selector?: string;
+  playlistId?: number;
+}): Promise<Song[]> {
+  if (hasFillMode(kind) && playlistId !== undefined) {
+    const items = await invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId });
+    return (items ?? []).filter((item) => !!item.song).map((item) => item.song as Song);
+  }
+  switch (kind) {
+    case "daypart":
+      return [];
+    case "missing_musicbrainz":
+      if (playlistId !== undefined) {
+        const items = await invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId });
+        return (items ?? []).filter((item) => !!item.song).map((item) => item.song as Song);
+      }
+      return invoke<Song[]>("get_songs_missing_musicbrainz_id", { limit: 50 });
+    case "missing_metadata":
+      if (playlistId !== undefined) {
+        const items = await invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId });
+        return (items ?? []).filter((item) => !!item.song).map((item) => item.song as Song);
+      }
+      return invoke<Song[]>("get_songs_missing_metadata", { limit: 50 });
+    case "favourites":
+      return invoke<Song[]>("get_favourite_songs");
+    case "recently_added":
+      return invoke<Song[]>("get_recently_added_songs", { limit: 50 });
+    case "most_played":
+      return invoke<Song[]>("get_most_played_songs", { limit: 50 });
+    case "history":
+      return invoke<Song[]>("get_recently_played_songs", { limit: 50 });
+    case "decade":
+      return invoke<Song[]>("get_songs_by_decade", { decade: selector ?? "", limit: 50 });
+    case "bpm":
+      return invoke<Song[]>("get_songs_by_bpm", { spec: selector ?? "", limit: 50 });
+    case "artist_tag":
+      return invoke<Song[]>("get_songs_by_artist_tag", { tag: selector ?? "", limit: 50 });
+    case "country":
+      return invoke<Song[]>("get_songs_by_artist_country", {
+        country: selector ?? "",
+        limit: 50,
+      });
+    case "language":
+      return invoke<Song[]>("get_songs_by_language", { language: selector ?? "", limit: 50 });
+    default:
+      return invoke<Song[]>("get_songs_by_curated_tag", { tagName: selector ?? "", limit: 50 });
+  }
+}
+
 /** Localized type subtitle for an auto-playlist card or search result. */
 export function getAutoPlaylistSubtitle(ref: Pick<AutoPlaylistRef, "kind" | "selector">): string {
   switch (ref.kind) {

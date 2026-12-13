@@ -1,13 +1,22 @@
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
   import type { NavigablePin } from "../utils/pinnedNav";
   import CoverArt from "./CoverArt.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { collectionStore } from "../stores/collection.svelte";
-  import { resolveArtistPortraitUrl, getArtistCoverStack } from "../utils/covers";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
+  import {
+    resolveArtistPortraitUrl,
+    getArtistCoverStack,
+    songsToCoverStack,
+    type CoverStackItem,
+  } from "../utils/covers";
   import { getArtistAlbums, getArtistSongs } from "../utils/artist";
+  import { fetchAutoPlaylistCoverSongs, hasBackingRow } from "../utils/playlist";
   import { SIDEBAR_CAPTION_TEXT_CLASS, SIDEBAR_NAV_TEXT_CLASS } from "../utils/sidebarNav";
-  import { type ExtendedArtworkResponse } from "../types";
+  import { type ExtendedArtworkResponse, type PlaylistItem } from "../types";
 
   interface Props {
     pin: NavigablePin;
@@ -75,6 +84,70 @@
   const autoKind = $derived(pin.type === "auto_playlist" ? pin.autoPlaylist?.kind : undefined);
   const tintClass = $derived(autoKind ? getPlaylistCardTheme(autoKind).tintClass : null);
   const tooltipText = $derived(pin.subtitle ? `${pin.title} • ${pin.subtitle}` : pin.title);
+
+  let playlistCustomCoverUrl = $derived.by(() => {
+    if (pin.type === "playlist" && pin.playlist && !pin.playlist.is_queue) {
+      return customCoversStore.urlFor(playlistCoverTarget(pin.playlist.id, pin.title).target);
+    }
+    if (
+      pin.type === "auto_playlist" &&
+      pin.autoPlaylist?.playlistId !== undefined &&
+      hasBackingRow(pin.autoPlaylist.kind)
+    ) {
+      return customCoversStore.urlFor(
+        playlistCoverTarget(pin.autoPlaylist.playlistId, pin.title).target,
+      );
+    }
+    return null;
+  });
+
+  let playlistFrontCover = $state<CoverStackItem | null>(null);
+
+  $effect(() => {
+    if (playlistCustomCoverUrl) {
+      playlistFrontCover = null;
+      return;
+    }
+
+    if (pin.type === "playlist" && pin.playlist && !pin.playlist.is_queue) {
+      const playlistId = pin.playlist.id;
+      let cancelled = false;
+      invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId })
+        .then((items) => {
+          if (cancelled) return;
+          const songs = (items ?? []).filter((t) => !!t.song).map((t) => t.song!);
+          playlistFrontCover = songsToCoverStack(songs, 18)[0] ?? null;
+        })
+        .catch(() => {
+          if (!cancelled) playlistFrontCover = null;
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (
+      pin.type === "auto_playlist" &&
+      pin.autoPlaylist &&
+      pin.autoPlaylist.kind !== "missing_metadata"
+    ) {
+      const { kind, selector, playlistId } = pin.autoPlaylist;
+      let cancelled = false;
+      fetchAutoPlaylistCoverSongs({ kind, selector, playlistId })
+        .then((songs) => {
+          if (cancelled) return;
+          playlistFrontCover = songsToCoverStack(songs)[0] ?? null;
+        })
+        .catch(() => {
+          if (!cancelled) playlistFrontCover = null;
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    playlistFrontCover = null;
+  });
 </script>
 
 <div
@@ -147,8 +220,31 @@
             : "w-3.5 h-3.5 text-brand-text-secondary"}
         />
       {/if}
-    {:else if autoKind}
-      <PlaylistKindIcon kind={autoKind} sizeClass={collapsed ? "w-4 h-4" : "w-3.5 h-3.5"} />
+    {:else if pin.type === "playlist" || pin.type === "auto_playlist"}
+      {#if playlistCustomCoverUrl}
+        <img
+          src={playlistCustomCoverUrl}
+          alt={pin.title}
+          loading="lazy"
+          class="w-full h-full object-cover"
+        />
+      {:else if playlistFrontCover}
+        <CoverArt
+          songId={playlistFrontCover.songId}
+          artEmbedded={playlistFrontCover.artEmbedded}
+          artAutomatic={playlistFrontCover.artAutomatic}
+          artManual={playlistFrontCover.artManual}
+          sizeClass={collapsed ? "w-8 h-8" : "w-7 h-7"}
+        />
+      {:else if autoKind}
+        <PlaylistKindIcon kind={autoKind} sizeClass={collapsed ? "w-4 h-4" : "w-3.5 h-3.5"} />
+      {:else}
+        <IconComponent
+          class={collapsed
+            ? "w-4 h-4 text-brand-accent-text"
+            : "w-3.5 h-3.5 text-brand-accent-text"}
+        />
+      {/if}
     {:else}
       <IconComponent
         class={collapsed ? "w-4 h-4 text-brand-accent-text" : "w-3.5 h-3.5 text-brand-accent-text"}

@@ -4,13 +4,19 @@
   track count, and optional last-updated date for materialized playlists.
 -->
 <script lang="ts">
+  import type { Song } from "../types";
+  import CoverStack from "./CoverStack.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import PlaylistRowShell from "./PlaylistRowShell.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import { i18n } from "../stores/i18n.svelte";
   import { formatRelativeDate } from "../utils/date";
   import { playlistsStore } from "../stores/playlists.svelte";
+  import { customCoversStore } from "../stores/customCovers.svelte";
+  import { playlistCoverTarget } from "../utils/coverTargets";
+  import { songsToCoverStack } from "../utils/covers";
   import {
+    fetchAutoPlaylistCoverSongs,
     getAutoPlaylistSubtitle,
     hasBackingRow,
     resolveAutoPlaylistLabel,
@@ -61,6 +67,48 @@
     if (!hasBackingRow(kind) || updated === undefined) return null;
     return formatRelativeDate(updated);
   });
+
+  let customCoverUrl = $derived(
+    hasBackingRow(kind) && playlistId !== undefined
+      ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayLabel).target)
+      : null,
+  );
+
+  let songs = $state<Song[]>([]);
+
+  $effect(() => {
+    const k = kind;
+    const s = selector;
+    const pid = playlistId;
+    const currentTrackCount = trackCount;
+
+    if (k === "missing_metadata" || customCoverUrl) {
+      songs = [];
+      return;
+    }
+
+    let cancelled = false;
+    fetchAutoPlaylistCoverSongs({ kind: k, selector: s, playlistId: pid })
+      .then((res) => {
+        if (
+          !cancelled &&
+          kind === k &&
+          selector === s &&
+          playlistId === pid &&
+          trackCount === currentTrackCount
+        ) {
+          songs = res;
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load auto-playlist songs for row cover:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  let covers = $derived(kind === "missing_metadata" ? [] : songsToCoverStack(songs));
 </script>
 
 <PlaylistRowShell
@@ -73,6 +121,12 @@
   tintClass={getPlaylistCardTheme(kind).tintClass}
 >
   {#snippet cover()}
-    <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
+    {#if customCoverUrl}
+      <img src={customCoverUrl} alt="" loading="lazy" class="w-full h-full object-cover" />
+    {:else if covers.length > 0}
+      <CoverStack {covers} sizeClass="w-full h-full" />
+    {:else}
+      <PlaylistKindIcon {kind} sizeClass="w-5 h-5" />
+    {/if}
   {/snippet}
 </PlaylistRowShell>
