@@ -76,6 +76,7 @@ pub mod stall_monitor;
 pub mod stats;
 pub mod stats_summary;
 pub mod subsonic;
+pub mod sync_key;
 pub mod tag_cleanup;
 pub mod tag_history;
 pub mod tags;
@@ -991,6 +992,8 @@ pub fn run() {
                             handle.clone(),
                             Arc::clone(db),
                         )),
+                        // Cross-machine sync_key audio stream hash (#2798)
+                        Box::new(crate::sync_key::AudioHashReader::new(Arc::clone(db))),
                     ],
                 )
                 // Correct the codec of tracks scanned when it came from the extension (#1866).

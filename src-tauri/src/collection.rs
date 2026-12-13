@@ -3062,6 +3062,8 @@ pub(crate) fn upsert_song(conn: &rusqlite::Connection, song: &Song) -> Result<bo
         ],
     )?;
 
+    crate::sync_key::sync_remote_song_key(conn, song)?;
+
     let changed = crate::tag_history::record_diff_after_update(
         conn,
         before.as_ref(),

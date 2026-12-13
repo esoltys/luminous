@@ -3,6 +3,7 @@
 
 use crate::codecs::CODEC_REGISTRY;
 use md5::{Digest, Md5};
+use sha2::Sha256;
 use std::ops::ControlFlow;
 use symphonia::core::{
     audio::GenericAudioBufferRef,
@@ -650,6 +651,101 @@ fn hash_decoded_pcm(
     hasher.update(pcm_bytes);
 }
 
+/// Computes the SHA-256 of the demuxed compressed audio packets in `path` (#2798).
+///
+/// Container metadata, tags, and embedded artwork blocks are skipped by the
+/// demuxer without decoding PCM, so tag edits and artwork changes leave the
+/// hash unchanged. When `range_nanosec` is `Some((start, end))` (for CUE-sheet
+/// tracks, where `end > 0` bounds the track), only packets whose presentation
+/// timestamp falls inside `[start, end]` are hashed.
+pub fn compute_audio_stream_hash(
+    path: &std::path::Path,
+    range_nanosec: Option<(u64, u64)>,
+) -> Result<[u8; 32], String> {
+    let file = std::fs::File::open(path).map_err(|e| format!("Failed to open audio file: {e}"))?;
+    let ext = path.extension().and_then(|e| e.to_str());
+    compute_audio_stream_hash_from_source(Box::new(file), ext, range_nanosec)
+}
+
+/// Variant of [`compute_audio_stream_hash`] over an arbitrary [`MediaSource`].
+pub fn compute_audio_stream_hash_from_source(
+    source: Box<dyn MediaSource>,
+    extension: Option<&str>,
+    range_nanosec: Option<(u64, u64)>,
+) -> Result<[u8; 32], String> {
+    let mut hint = Hint::new();
+    if let Some(ext) = extension.filter(|e| !e.is_empty()) {
+        hint.with_extension(ext);
+    }
+
+    let mss = MediaSourceStream::new(source, Default::default());
+    let mut format = symphonia::default::get_probe()
+        .probe(
+            &hint,
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .map_err(|e| format!("Format probe failed: {e}"))?;
+
+    let mut track = format
+        .default_track(TrackType::Audio)
+        .ok_or_else(|| "No audio track found".to_string())?;
+    let mut track_id = track.id;
+    let mut time_base = track.time_base;
+
+    let mut hasher = Sha256::new();
+    let mut packets_hashed = 0u64;
+
+    loop {
+        let packet = match format.next_packet() {
+            Ok(Some(packet)) => packet,
+            Ok(None) => break,
+            Err(SymphoniaError::IoError(err))
+                if err.kind() == std::io::ErrorKind::UnexpectedEof =>
+            {
+                break;
+            }
+            Err(SymphoniaError::ResetRequired) => {
+                if let Some(next_track) = format.default_track(TrackType::Audio) {
+                    track = next_track;
+                    track_id = track.id;
+                    time_base = track.time_base;
+                }
+                continue;
+            }
+            Err(e) => return Err(format!("Failed to read audio packet: {e}")),
+        };
+
+        if packet.track_id != track_id {
+            continue;
+        }
+
+        if let Some((start_ns, end_ns)) = range_nanosec {
+            if let Some(tb) = time_base {
+                if let Some(t) = tb.calc_time(packet.pts) {
+                    let pts_ns = u64::try_from(t.as_nanos().max(0)).unwrap_or(0);
+                    if pts_ns < start_ns {
+                        continue;
+                    }
+                    if end_ns > 0 && pts_ns > end_ns {
+                        break;
+                    }
+                }
+            }
+        }
+
+        hasher.update(&packet.data);
+        packets_hashed += 1;
+    }
+
+    if packets_hashed == 0 {
+        return Err("No audio packets found in stream".to_string());
+    }
+
+    Ok(hasher.finalize().into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -794,5 +890,49 @@ mod tests {
         let expected_md5: [u8; 16] = bytes[4 + 4 + 18..4 + 4 + 34].try_into().unwrap();
         let computed = compute_verified_flac_md5(&path).expect("compute md5");
         assert_eq!(computed, expected_md5);
+    }
+
+    #[test]
+    fn audio_stream_hash_ignores_flac_metadata_blocks_and_slices_cue_ranges() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../src-tauri/tests/fixtures/audio/song_gamma.flac");
+        let original = std::fs::read(&path).expect("read song_gamma.flac");
+        assert_eq!(&original[0..4], b"fLaC");
+
+        let hash_from_file = compute_audio_stream_hash(&path, None).expect("hash file");
+        let hash_from_bytes = compute_audio_stream_hash_from_source(
+            Box::new(Cursor::new(original.clone())),
+            Some("flac"),
+            None,
+        )
+        .expect("hash bytes");
+        assert_eq!(hash_from_file, hash_from_bytes);
+
+        // Insert a PADDING metadata block right after STREAMINFO (offset 4 + 4 + 34 = 42),
+        // clearing the last-metadata-block flag on STREAMINFO if set, to simulate tag/art edits.
+        let mut with_extra_meta = original.clone();
+        let was_last = (with_extra_meta[4] & 0x80) != 0;
+        with_extra_meta[4] &= 0x7F;
+        let pad_len = 32usize;
+        let mut pad_block = Vec::with_capacity(4 + pad_len);
+        pad_block.push(if was_last { 0x81 } else { 0x01 }); // type 1 = PADDING
+        pad_block.extend_from_slice(&(pad_len as u32).to_be_bytes()[1..]);
+        pad_block.resize(4 + pad_len, 0xAB);
+        with_extra_meta.splice(42..42, pad_block);
+
+        let hash_after_meta = compute_audio_stream_hash_from_source(
+            Box::new(Cursor::new(with_extra_meta)),
+            Some("flac"),
+            None,
+        )
+        .expect("hash after metadata edit");
+        assert_eq!(
+            hash_from_bytes, hash_after_meta,
+            "metadata/padding edits must not change the audio stream hash"
+        );
+
+        // CUE-style time range slicing produces a distinct hash from the full stream.
+        let slice_hash = compute_audio_stream_hash(&path, Some((0, 50_000_000))).expect("slice");
+        assert_ne!(hash_from_file, slice_hash);
     }
 }

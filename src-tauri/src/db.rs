@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 111;
+pub const CURRENT_SCHEMA_VERSION: i32 = 112;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -34,8 +34,12 @@ pub(crate) fn sql_stamp_stale(alias: &str) -> String {
 /// the song's file stamp by [`sql_stamp_fresh`] / [`sql_stamp_stale`]. A new
 /// table of that kind belongs here, so [`record_tag_write`] keeps it fresh
 /// too.
-const AUDIO_ANALYSIS_TABLES: [&str; 3] =
-    ["song_provenance", "song_integrity", "song_musical_analysis"];
+const AUDIO_ANALYSIS_TABLES: [&str; 4] = [
+    "song_provenance",
+    "song_integrity",
+    "song_musical_analysis",
+    "song_audio_hashes",
+];
 
 /// Records the file stamp `path` has after Luminous wrote tags or embedded
 /// art to it, on every song row of that file, keeping their audio analysis
@@ -1212,6 +1216,28 @@ const MIGRATIONS: &[Migration] = &[
         version: 111,
         description: "app_state.min_reader_version: schema floor for external readers (#2854)",
         apply: |conn| raise_min_reader_version(conn, MIN_READER_BASELINE),
+    },
+    Migration {
+        version: 112,
+        description: "sync_key column on songs and song_audio_hashes table (#2798)",
+        apply: |conn| {
+            let has_sync_key: bool = conn
+                .prepare("SELECT 1 FROM pragma_table_info('songs') WHERE name = 'sync_key'")?
+                .exists([])?;
+            if !has_sync_key {
+                conn.execute_batch("ALTER TABLE songs ADD COLUMN sync_key TEXT;")?;
+            }
+            conn.execute_batch(
+                "CREATE INDEX IF NOT EXISTS idx_songs_sync_key ON songs(sync_key);
+                 CREATE TABLE IF NOT EXISTS song_audio_hashes (
+                     song_id  INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+                     mtime    INTEGER NOT NULL,
+                     filesize INTEGER,
+                     hash     TEXT NOT NULL
+                 );",
+            )?;
+            Ok(())
+        },
     },
 ];
 
