@@ -1,0 +1,1425 @@
+//! Applies merged remote [`LocalChange`]s to the local SQLite database (#2801).
+//!
+//! Every write runs under [`SyncSuppressGuard`] through the owning domain
+//! modules (`stats`, `profiles`, `pins`, `eq_store`, `radio_directory`, etc.)
+//! so existing invariants hold, nothing is echoed back into `sync_pending_ops`,
+//! and remote plays/ratings never trigger Last.fm, ListenBrainz, or Subsonic
+//! scrobbling.
+
+use super::{settings_allowlist::is_syncable_setting_key, u8_to_rating, SyncSuppressGuard};
+use crate::db::{run_blocking, Database};
+use crate::models::library_song_where;
+use anyhow::Result;
+use luminous_sync::{
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, PlaylistSnapshot,
+    RadioStationSnapshot, SmartPlaylistSnapshot,
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use std::sync::Arc;
+use tauri::Emitter;
+
+/// Default number of remote changes applied per SQLite `run_blocking` batch.
+pub const DEFAULT_APPLY_BATCH_SIZE: usize = 100;
+
+/// Coalesced summary of changes applied to local SQLite and the Tauri events
+/// that should be emitted to keep open views and dynamic playlists in sync.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ApplyReport {
+    pub applied: usize,
+    pub queued_for_missing_song: usize,
+    pub skipped: usize,
+    pub changed_song_ids: Vec<i64>,
+    pub changed_playlist_ids: Vec<i64>,
+    pub changed_artist_profiles: Vec<String>,
+    pub emit_library_changed: bool,
+    pub emit_tags_changed: bool,
+    pub emit_artist_tags_changed: bool,
+    pub emit_pinned_changed: bool,
+    pub emit_stats_exclusions_changed: bool,
+    pub emit_eq_changed: bool,
+}
+
+impl ApplyReport {
+    /// Merges `other` into `self`, deduplicating IDs and artist keys so event
+    /// emissions stay coalesced across batches.
+    pub fn merge(&mut self, other: ApplyReport) {
+        self.applied += other.applied;
+        self.queued_for_missing_song += other.queued_for_missing_song;
+        self.skipped += other.skipped;
+        self.emit_library_changed |= other.emit_library_changed;
+        self.emit_tags_changed |= other.emit_tags_changed;
+        self.emit_artist_tags_changed |= other.emit_artist_tags_changed;
+        self.emit_pinned_changed |= other.emit_pinned_changed;
+        self.emit_stats_exclusions_changed |= other.emit_stats_exclusions_changed;
+        self.emit_eq_changed |= other.emit_eq_changed;
+
+        for id in other.changed_song_ids {
+            if !self.changed_song_ids.contains(&id) {
+                self.changed_song_ids.push(id);
+            }
+        }
+        for id in other.changed_playlist_ids {
+            if !self.changed_playlist_ids.contains(&id) {
+                self.changed_playlist_ids.push(id);
+            }
+        }
+        for key in other.changed_artist_profiles {
+            if !self
+                .changed_artist_profiles
+                .iter()
+                .any(|k| k.eq_ignore_ascii_case(&key))
+            {
+                self.changed_artist_profiles.push(key);
+            }
+        }
+    }
+
+    fn push_song_id(&mut self, id: i64) {
+        if !self.changed_song_ids.contains(&id) {
+            self.changed_song_ids.push(id);
+        }
+    }
+
+    fn push_playlist_id(&mut self, id: i64) {
+        if !self.changed_playlist_ids.contains(&id) {
+            self.changed_playlist_ids.push(id);
+        }
+    }
+
+    fn push_artist_profile(&mut self, key: String) {
+        if !self
+            .changed_artist_profiles
+            .iter()
+            .any(|k| k.eq_ignore_ascii_case(&key))
+        {
+            self.changed_artist_profiles.push(key);
+        }
+    }
+}
+
+/// Applies `changes` on `conn` inside [`SyncSuppressGuard`].
+///
+/// Song-keyed changes for songs not yet present on this PC are persisted in
+/// `sync_unapplied_changes` and applied automatically when those songs are
+/// scanned later.
+pub fn apply_changes_on_conn(conn: &Connection, changes: &[LocalChange]) -> Result<ApplyReport> {
+    let _suppress = SyncSuppressGuard::enter();
+    let mut report = ApplyReport::default();
+
+    for change in changes {
+        if let Err(e) = apply_one(conn, change, &mut report, true) {
+            log::warn!("sync::apply failed for {change:?}: {e}");
+            report.skipped += 1;
+        }
+    }
+
+    Ok(report)
+}
+
+/// Replays any deferred remote changes and playlist memberships waiting for
+/// `sync_key` once a song with that `sync_key` appears in `songs`.
+pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<ApplyReport> {
+    if sync_key.is_empty() {
+        return Ok(ApplyReport::default());
+    }
+    let _suppress = SyncSuppressGuard::enter();
+    let mut report = ApplyReport::default();
+
+    // Verify the song exists (and isn't a colliding tag: key) before draining.
+    let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+    if song_ids.is_empty() {
+        return Ok(report);
+    }
+
+    let pending: Vec<(i64, String)> = {
+        let mut stmt = conn.prepare(
+            "SELECT id, payload_json
+             FROM sync_unapplied_changes
+             WHERE sync_key = ?1
+             ORDER BY id ASC",
+        )?;
+        let rows = stmt.query_map(params![sync_key], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    for (row_id, payload_json) in pending {
+        match serde_json::from_str::<LocalChange>(&payload_json) {
+            Ok(change) => {
+                if let Err(e) = apply_one(conn, &change, &mut report, false) {
+                    log::warn!("sync::apply_pending failed for {sync_key}: {e}");
+                    report.skipped += 1;
+                } else {
+                    conn.execute(
+                        "DELETE FROM sync_unapplied_changes WHERE id = ?1",
+                        params![row_id],
+                    )?;
+                }
+            }
+            Err(e) => {
+                log::warn!("sync::apply_pending corrupt payload id={row_id}: {e}");
+                conn.execute(
+                    "DELETE FROM sync_unapplied_changes WHERE id = ?1",
+                    params![row_id],
+                )?;
+                report.skipped += 1;
+            }
+        }
+    }
+
+    // Reconcile any playlists waiting on this sync_key.
+    let waiting_playlists: Vec<(String, String)> = {
+        let mut stmt = conn.prepare(
+            "SELECT playlist_sync_id, song_keys_json
+             FROM sync_unapplied_playlist_songs
+             WHERE song_keys_json LIKE '%' || ?1 || '%'",
+        )?;
+        let rows = stmt.query_map(params![sync_key], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()?
+    };
+
+    for (playlist_sync_id, song_keys_json) in waiting_playlists {
+        let Ok(song_keys) = serde_json::from_str::<Vec<String>>(&song_keys_json) else {
+            continue;
+        };
+        if !song_keys.iter().any(|k| k == sync_key) {
+            continue;
+        }
+        let local_id: Option<i64> = conn
+            .query_row(
+                "SELECT id FROM playlists WHERE sync_id = ?1",
+                params![playlist_sync_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(playlist_id) = local_id else {
+            conn.execute(
+                "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
+                params![playlist_sync_id],
+            )?;
+            continue;
+        };
+
+        let missing = rebuild_playlist_items(conn, playlist_id, &song_keys)?;
+        if missing == 0 {
+            conn.execute(
+                "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
+                params![playlist_sync_id],
+            )?;
+        }
+        report.applied += 1;
+        report.push_playlist_id(playlist_id);
+        report.emit_library_changed = true;
+    }
+
+    Ok(report)
+}
+
+/// Applies `changes` in background `run_blocking` batches, yielding between
+/// batches so playback and UI queries remain responsive, and emits coalesced
+/// Tauri events when done.
+pub async fn apply_changes_batched(
+    db: &Arc<Database>,
+    app: Option<&tauri::AppHandle>,
+    changes: Vec<LocalChange>,
+    batch_size: usize,
+) -> Result<ApplyReport> {
+    if changes.is_empty() {
+        return Ok(ApplyReport::default());
+    }
+
+    let chunk_size = batch_size.max(1);
+    let mut combined = ApplyReport::default();
+    let total = changes.len();
+    let mut offset = 0;
+
+    while offset < total {
+        let end = (offset + chunk_size).min(total);
+        let chunk: Vec<LocalChange> = changes[offset..end].to_vec();
+        let batch_report = run_blocking(db, move |conn| apply_changes_on_conn(conn, &chunk))
+            .await
+            .map_err(|e| anyhow::anyhow!("sync apply batch failed: {e}"))?;
+        combined.merge(batch_report);
+        offset = end;
+
+        if offset < total {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    if let Some(app_handle) = app {
+        emit_apply_events(app_handle, db, &combined).await;
+    }
+
+    Ok(combined)
+}
+
+/// Emits coalesced Tauri events for an [`ApplyReport`] so the frontend and
+/// dynamic-playlist reconciler react as if the user made the changes locally.
+pub async fn emit_apply_events(app: &tauri::AppHandle, db: &Arc<Database>, report: &ApplyReport) {
+    if !report.changed_song_ids.is_empty() {
+        let song_ids = report.changed_song_ids.clone();
+        if let Ok(payloads) = run_blocking(db, move |conn| {
+            let mut out = Vec::with_capacity(song_ids.len());
+            for id in song_ids {
+                out.push(crate::stats::stats_payload(conn, id));
+            }
+            Ok(out)
+        })
+        .await
+        {
+            for payload in payloads {
+                let _ = app.emit("song-stats-changed", payload);
+            }
+        }
+    }
+
+    if !report.changed_playlist_ids.is_empty() {
+        let _ = app.emit("playlists-changed", report.changed_playlist_ids.clone());
+    }
+
+    for artist_key in &report.changed_artist_profiles {
+        let _ = app.emit("artist-profile-changed", artist_key.clone());
+    }
+
+    if report.emit_tags_changed {
+        let _ = app.emit("tags-changed", ());
+    }
+    if report.emit_artist_tags_changed {
+        let _ = app.emit("artist-tags-changed", ());
+    }
+    if report.emit_pinned_changed {
+        let _ = app.emit("pinned-items-changed", ());
+    }
+    if report.emit_stats_exclusions_changed {
+        let _ = app.emit("stats-exclusions-changed", ());
+    }
+    if report.emit_eq_changed {
+        let _ = app.emit("equalizer-state-changed", ());
+    }
+    if report.emit_library_changed {
+        let _ = app.emit("library-changed", ());
+    }
+}
+
+fn apply_one(
+    conn: &Connection,
+    change: &LocalChange,
+    report: &mut ApplyReport,
+    defer_if_missing: bool,
+) -> Result<()> {
+    match change {
+        LocalChange::SetSongRating { sync_key, rating } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "song_rating", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            let target = u8_to_rating(*rating);
+            for song_id in song_ids {
+                crate::stats::set_rating(conn, song_id, target)?;
+                report.push_song_id(song_id);
+            }
+            report.applied += 1;
+        }
+        LocalChange::SetAlbumRating { album_key, rating } => {
+            let target = u8_to_rating(*rating);
+            crate::stats::set_album_rating(conn, album_key, target)?;
+            report.applied += 1;
+            report.emit_library_changed = true;
+        }
+        LocalChange::SetTotalPlayCount {
+            sync_key,
+            total_plays,
+        } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "total_play_count", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            for song_id in song_ids {
+                if crate::stats::apply_synced_play_count(conn, song_id, *total_plays)? {
+                    report.push_song_id(song_id);
+                }
+            }
+            report.applied += 1;
+        }
+        LocalChange::AddPlays { sync_key, delta } => {
+            if *delta == 0 {
+                return Ok(());
+            }
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "add_plays", change, false)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            let delta_i64 = i64::try_from(*delta).unwrap_or(i64::MAX);
+            for song_id in song_ids {
+                conn.execute(
+                    "UPDATE songs SET playcount = playcount + ?1 WHERE id = ?2",
+                    params![delta_i64, song_id],
+                )?;
+                report.push_song_id(song_id);
+            }
+            report.applied += 1;
+        }
+        LocalChange::SetTotalSkipCount {
+            sync_key,
+            total_skips,
+        } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "total_skip_count", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            for song_id in song_ids {
+                if crate::stats::apply_synced_skip_count(conn, song_id, *total_skips)? {
+                    report.push_song_id(song_id);
+                }
+            }
+            report.applied += 1;
+        }
+        LocalChange::AddSkips { sync_key, delta } => {
+            if *delta == 0 {
+                return Ok(());
+            }
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "add_skips", change, false)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            let delta_i64 = i64::try_from(*delta).unwrap_or(i64::MAX);
+            for song_id in song_ids {
+                conn.execute(
+                    "UPDATE songs SET skipcount = skipcount + ?1 WHERE id = ?2",
+                    params![delta_i64, song_id],
+                )?;
+                report.push_song_id(song_id);
+            }
+            report.applied += 1;
+        }
+        LocalChange::SetLastPlayed {
+            sync_key,
+            played_at_ms,
+        } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "last_played", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            for song_id in song_ids {
+                if crate::stats::apply_synced_last_played(conn, song_id, *played_at_ms)? {
+                    report.push_song_id(song_id);
+                }
+            }
+            report.applied += 1;
+        }
+        LocalChange::AddPlayHistory {
+            sync_key,
+            played_at_ms,
+            duration_played_ms,
+        } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "play_history", change, false)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            for song_id in song_ids {
+                crate::stats::apply_synced_play_history(
+                    conn,
+                    song_id,
+                    *played_at_ms,
+                    *duration_played_ms,
+                )?;
+            }
+            report.applied += 1;
+        }
+        LocalChange::PutPlaylist {
+            playlist_id,
+            snapshot,
+        } => {
+            if apply_put_playlist(conn, playlist_id, snapshot, report)? {
+                report.applied += 1;
+            }
+        }
+        LocalChange::DeletePlaylist { playlist_id }
+        | LocalChange::DeleteSmartPlaylist { playlist_id } => {
+            if apply_delete_playlist(conn, playlist_id, report)? {
+                report.applied += 1;
+            }
+        }
+        LocalChange::PutSmartPlaylist {
+            playlist_id,
+            snapshot,
+        } => {
+            if apply_put_smart_playlist(conn, playlist_id, snapshot, report)? {
+                report.applied += 1;
+            }
+        }
+        LocalChange::SetSongTag { .. } => {
+            // Song user tags (#224) are not yet present in the local schema;
+            // treat as a forward-compatible no-op.
+            report.skipped += 1;
+        }
+        LocalChange::SetArtistTag {
+            artist_key,
+            tag,
+            present,
+        } => {
+            let mut profile = crate::profiles::get_artist_profile(conn, artist_key)?;
+            let changed = if *present {
+                if profile.tags.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+                    false
+                } else {
+                    profile.tags.push(tag.clone());
+                    true
+                }
+            } else {
+                let before = profile.tags.len();
+                profile.tags.retain(|t| !t.eq_ignore_ascii_case(tag));
+                profile.tags.len() != before
+            };
+            if changed {
+                let saved = crate::profiles::set_artist_profile(conn, &profile)?;
+                report.push_artist_profile(saved.artist_key);
+                report.emit_artist_tags_changed = true;
+                report.emit_library_changed = true;
+            }
+            report.applied += 1;
+        }
+        LocalChange::SetArtistProfileField {
+            artist_key,
+            field,
+            value,
+        } => {
+            apply_artist_profile_field(conn, artist_key, field, value.as_deref(), report)?;
+            report.applied += 1;
+        }
+        LocalChange::SetAlbumProfileField {
+            album_key,
+            field,
+            value,
+        } => {
+            apply_album_profile_field(conn, album_key, field, value.as_deref(), report)?;
+            report.applied += 1;
+        }
+        LocalChange::SetPinnedItem {
+            kind,
+            item_key,
+            pinned,
+        } => {
+            if *pinned {
+                crate::pins::pin(conn, kind, item_key)?;
+            } else {
+                crate::pins::unpin(conn, kind, item_key)?;
+            }
+            report.emit_pinned_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetEqPreset { preset_id, preset } => {
+            apply_eq_preset(conn, preset_id, preset.as_ref())?;
+            report.emit_eq_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetRadioStation {
+            station_uuid,
+            station,
+        } => {
+            apply_radio_station(conn, station_uuid, station.as_ref())?;
+            report.emit_library_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetLyricOffset {
+            sync_key,
+            offset_ms,
+        } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "lyric_offset", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            let offset = i32::try_from(*offset_ms).unwrap_or(0);
+            for song_id in song_ids {
+                conn.execute(
+                    "INSERT INTO song_lyrics_offsets (song_id, offset_ms) VALUES (?1, ?2)
+                     ON CONFLICT(song_id) DO UPDATE SET offset_ms = excluded.offset_ms",
+                    params![song_id, offset],
+                )?;
+            }
+            report.applied += 1;
+        }
+        LocalChange::SetStatsExclusion { sync_key, excluded } => {
+            let song_ids = resolve_song_ids_for_sync_key(conn, sync_key)?;
+            if song_ids.is_empty() {
+                if defer_if_missing {
+                    queue_unapplied_change(conn, sync_key, "stats_exclusion", change, true)?;
+                    report.queued_for_missing_song += 1;
+                }
+                return Ok(());
+            }
+            for song_id in song_ids {
+                crate::stats::set_stats_excluded(conn, "song", &song_id.to_string(), *excluded)?;
+            }
+            report.emit_stats_exclusions_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetDismissal {
+            dismissal_key,
+            dismissed,
+        } => {
+            apply_dismissal(conn, dismissal_key, *dismissed)?;
+            report.applied += 1;
+        }
+        LocalChange::SetSetting { key, value } => {
+            if !is_syncable_setting_key(key) {
+                report.skipped += 1;
+                return Ok(());
+            }
+            let val_str = match value {
+                serde_json::Value::String(s) => s.clone(),
+                serde_json::Value::Bool(b) => b.to_string(),
+                serde_json::Value::Number(n) => n.to_string(),
+                other => other.to_string(),
+            };
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                params![key, val_str],
+            )?;
+            report.applied += 1;
+        }
+    }
+    Ok(())
+}
+
+/// Resolves all non-colliding library `songs.id`s matching `sync_key`.
+fn resolve_song_ids_for_sync_key(conn: &Connection, sync_key: &str) -> Result<Vec<i64>> {
+    let sql = format!(
+        "SELECT s.id FROM songs s WHERE {} AND s.sync_key = ?1",
+        library_song_where("s")
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let ids: Vec<i64> = stmt
+        .query_map(params![sync_key], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    if sync_key.starts_with("tag:") && ids.len() > 1 {
+        log::warn!("Skipping remote apply for colliding tag sync_key {sync_key}");
+        return Ok(Vec::new());
+    }
+    Ok(ids)
+}
+
+fn queue_unapplied_change(
+    conn: &Connection,
+    sync_key: &str,
+    change_kind: &str,
+    change: &LocalChange,
+    replace_existing: bool,
+) -> Result<()> {
+    let payload_json = serde_json::to_string(change)?;
+    let now = crate::clock::unix_now();
+    if replace_existing {
+        conn.execute(
+            "DELETE FROM sync_unapplied_changes WHERE sync_key = ?1 AND change_kind = ?2",
+            params![sync_key, change_kind],
+        )?;
+    } else {
+        let exists: bool = conn.query_row(
+            "SELECT EXISTS(
+                 SELECT 1 FROM sync_unapplied_changes
+                 WHERE sync_key = ?1 AND change_kind = ?2 AND payload_json = ?3
+             )",
+            params![sync_key, change_kind, payload_json],
+            |r| r.get(0),
+        )?;
+        if exists {
+            return Ok(());
+        }
+    }
+    conn.execute(
+        "INSERT INTO sync_unapplied_changes (sync_key, change_kind, payload_json, updated_at)
+         VALUES (?1, ?2, ?3, ?4)",
+        params![sync_key, change_kind, payload_json, now],
+    )?;
+    Ok(())
+}
+
+fn apply_put_playlist(
+    conn: &Connection,
+    sync_id: &str,
+    snapshot: &PlaylistSnapshot,
+    report: &mut ApplyReport,
+) -> Result<bool> {
+    if snapshot.name.trim().eq_ignore_ascii_case("queue") {
+        report.skipped += 1;
+        return Ok(false);
+    }
+
+    let now = crate::clock::unix_now();
+    let existing: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            params![sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+
+    let local_id = if let Some(id) = existing {
+        conn.execute(
+            "UPDATE playlists
+             SET name = ?1, dynamic_enabled = 0, dynamic_spec = NULL, updated = ?2
+             WHERE id = ?3",
+            params![snapshot.name, now, id],
+        )?;
+        id
+    } else {
+        conn.execute(
+            "INSERT INTO playlists (name, dynamic_enabled, created, updated, sync_id)
+             VALUES (?1, 0, ?2, ?2, ?3)",
+            params![snapshot.name, now, sync_id],
+        )?;
+        conn.last_insert_rowid()
+    };
+
+    let missing_count = rebuild_playlist_items(conn, local_id, &snapshot.song_keys)?;
+    if missing_count > 0 {
+        let keys_json = serde_json::to_string(&snapshot.song_keys)?;
+        conn.execute(
+            "INSERT INTO sync_unapplied_playlist_songs (playlist_sync_id, song_keys_json, updated_at)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(playlist_sync_id) DO UPDATE SET
+                song_keys_json = excluded.song_keys_json,
+                updated_at = excluded.updated_at",
+            params![sync_id, keys_json, now],
+        )?;
+    } else {
+        conn.execute(
+            "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
+            params![sync_id],
+        )?;
+    }
+
+    if snapshot.is_pinned {
+        crate::pins::pin(conn, "playlist", &local_id.to_string())?;
+    } else {
+        crate::pins::unpin(conn, "playlist", &local_id.to_string())?;
+    }
+    report.emit_pinned_changed = true;
+    report.push_playlist_id(local_id);
+    report.emit_library_changed = true;
+    Ok(true)
+}
+
+fn rebuild_playlist_items(
+    conn: &Connection,
+    playlist_id: i64,
+    song_keys: &[String],
+) -> Result<usize> {
+    conn.execute(
+        "DELETE FROM playlist_items WHERE playlist_id = ?1",
+        params![playlist_id],
+    )?;
+
+    let mut missing = 0usize;
+    let mut pos = 0i64;
+    let mut stmt = conn.prepare(
+        "INSERT INTO playlist_items (playlist_id, song_id, position, uuid)
+         VALUES (?1, ?2, ?3, ?4)",
+    )?;
+
+    for key in song_keys {
+        let ids = resolve_song_ids_for_sync_key(conn, key)?;
+        if let Some(&song_id) = ids.first() {
+            let item_uuid = uuid::Uuid::new_v4().to_string();
+            stmt.execute(params![playlist_id, song_id, pos, item_uuid])?;
+            pos += 1;
+        } else {
+            missing += 1;
+        }
+    }
+    Ok(missing)
+}
+
+fn apply_put_smart_playlist(
+    conn: &Connection,
+    sync_id: &str,
+    snapshot: &SmartPlaylistSnapshot,
+    report: &mut ApplyReport,
+) -> Result<bool> {
+    if snapshot.name.trim().eq_ignore_ascii_case("queue") {
+        report.skipped += 1;
+        return Ok(false);
+    }
+    let now = crate::clock::unix_now();
+    let existing: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            params![sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+
+    let local_id = if let Some(id) = existing {
+        conn.execute(
+            "UPDATE playlists
+             SET name = ?1, dynamic_enabled = 1, dynamic_spec = ?2, updated = ?3
+             WHERE id = ?4",
+            params![snapshot.name, snapshot.rules_json, now, id],
+        )?;
+        id
+    } else {
+        conn.execute(
+            "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+             VALUES (?1, 1, ?2, ?3, ?3, ?4)",
+            params![snapshot.name, snapshot.rules_json, now, sync_id],
+        )?;
+        conn.last_insert_rowid()
+    };
+
+    report.push_playlist_id(local_id);
+    report.emit_library_changed = true;
+    Ok(true)
+}
+
+fn apply_delete_playlist(
+    conn: &Connection,
+    sync_id: &str,
+    report: &mut ApplyReport,
+) -> Result<bool> {
+    let existing: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            params![sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+
+    conn.execute(
+        "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
+        params![sync_id],
+    )?;
+
+    let Some(local_id) = existing else {
+        return Ok(false);
+    };
+
+    conn.execute("DELETE FROM playlists WHERE id = ?1", params![local_id])?;
+    let _ = crate::pins::unpin(conn, "playlist", &local_id.to_string());
+    report.emit_pinned_changed = true;
+    report.push_playlist_id(local_id);
+    report.emit_library_changed = true;
+    Ok(true)
+}
+
+fn apply_artist_profile_field(
+    conn: &Connection,
+    artist_key: &str,
+    field: &ArtistProfileField,
+    value: Option<&str>,
+    report: &mut ApplyReport,
+) -> Result<()> {
+    match field {
+        ArtistProfileField::Bio => {
+            crate::profiles::set_artist_bio(conn, artist_key, value)?;
+            report.push_artist_profile(artist_key.to_string());
+        }
+        ArtistProfileField::MusicBrainzId => {
+            if let Some(mbid) = value.filter(|s| !s.trim().is_empty()) {
+                crate::profiles::set_artist_mbid(conn, artist_key, mbid)?;
+                report.push_artist_profile(artist_key.to_string());
+            } else {
+                let mut profile = crate::profiles::get_artist_profile(conn, artist_key)?;
+                profile.musicbrainz_artist_id = None;
+                let saved = crate::profiles::set_artist_profile(conn, &profile)?;
+                report.push_artist_profile(saved.artist_key);
+            }
+        }
+        ArtistProfileField::Country => {
+            let mut profile = crate::profiles::get_artist_profile(conn, artist_key)?;
+            profile.country = value.map(str::to_string);
+            let saved = crate::profiles::set_artist_profile(conn, &profile)?;
+            report.push_artist_profile(saved.artist_key);
+            report.emit_library_changed = true;
+        }
+        ArtistProfileField::CustomCoverHash => {
+            // Artwork binary transfer is out of scope in v1.
+        }
+    }
+    Ok(())
+}
+
+fn apply_album_profile_field(
+    conn: &Connection,
+    album_key: &str,
+    field: &AlbumProfileField,
+    value: Option<&str>,
+    report: &mut ApplyReport,
+) -> Result<()> {
+    match field {
+        AlbumProfileField::Notes => {
+            let mut profile = crate::profiles::get_album_profile(conn, album_key)?;
+            profile.description = value.map(str::to_string);
+            crate::profiles::set_album_profile(conn, &profile)?;
+            report.emit_library_changed = true;
+        }
+        AlbumProfileField::MusicBrainzId | AlbumProfileField::CustomCoverHash => {
+            // No local column / binary artwork sync in v1.
+        }
+    }
+    Ok(())
+}
+
+fn apply_eq_preset(
+    conn: &Connection,
+    sync_id: &str,
+    preset: Option<&EqPresetSnapshot>,
+) -> Result<()> {
+    match preset {
+        Some(snap) => {
+            let existing: Option<i64> = conn
+                .query_row(
+                    "SELECT id FROM eq_user_presets WHERE sync_id = ?1",
+                    params![sync_id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if let Some(id) = existing {
+                conn.execute(
+                    "UPDATE eq_user_presets SET name = ?1, bands = ?2, preamp = ?3 WHERE id = ?4",
+                    params![snap.name, snap.bands_json, f64::from(snap.preamp_db), id],
+                )?;
+            } else {
+                // If a local preset already shares this case-insensitive name without
+                // this sync_id, adopt it rather than failing on UNIQUE(name).
+                let by_name: Option<i64> = conn
+                    .query_row(
+                        "SELECT id FROM eq_user_presets WHERE name = ?1 COLLATE NOCASE",
+                        params![snap.name],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                if let Some(id) = by_name {
+                    conn.execute(
+                        "UPDATE eq_user_presets
+                         SET name = ?1, bands = ?2, preamp = ?3, sync_id = ?4
+                         WHERE id = ?5",
+                        params![
+                            snap.name,
+                            snap.bands_json,
+                            f64::from(snap.preamp_db),
+                            sync_id,
+                            id
+                        ],
+                    )?;
+                } else {
+                    conn.execute(
+                        "INSERT INTO eq_user_presets (name, bands, preamp, sync_id)
+                         VALUES (?1, ?2, ?3, ?4)",
+                        params![
+                            snap.name,
+                            snap.bands_json,
+                            f64::from(snap.preamp_db),
+                            sync_id
+                        ],
+                    )?;
+                }
+            }
+        }
+        None => {
+            let existing: Option<i64> = conn
+                .query_row(
+                    "SELECT id FROM eq_user_presets WHERE sync_id = ?1",
+                    params![sync_id],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if let Some(id) = existing {
+                crate::eq_store::delete(conn, id).map_err(|e| anyhow::anyhow!(e))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn apply_radio_station(
+    conn: &Connection,
+    station_uuid: &str,
+    station: Option<&RadioStationSnapshot>,
+) -> Result<()> {
+    let uuid = station_uuid.trim();
+    if uuid.is_empty() {
+        return Ok(());
+    }
+    match station {
+        Some(snap) => {
+            if !snap.stream_url.trim().is_empty() {
+                let now = crate::clock::unix_now();
+                let tags_csv = snap.tags.join(", ");
+                conn.execute(
+                    "INSERT INTO radio_directory
+                         (stationuuid, name, url, url_resolved, homepage, favicon, country, countrycode, tags, codec, bitrate, votes, clickcount, updated_at)
+                     VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, '', ?7, '', 0, 0, 0, ?8)
+                     ON CONFLICT(stationuuid) DO UPDATE SET
+                         name = excluded.name,
+                         url = excluded.url,
+                         url_resolved = excluded.url_resolved,
+                         homepage = excluded.homepage,
+                         favicon = excluded.favicon,
+                         country = excluded.country,
+                         tags = excluded.tags,
+                         updated_at = excluded.updated_at",
+                    params![
+                        uuid,
+                        snap.name,
+                        snap.stream_url,
+                        snap.homepage.as_deref().unwrap_or(""),
+                        snap.favicon.as_deref().unwrap_or(""),
+                        snap.country.as_deref().unwrap_or(""),
+                        tags_csv,
+                        now,
+                    ],
+                )?;
+            }
+            let now = crate::clock::unix_now();
+            conn.execute(
+                "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at) VALUES (?1, ?2)",
+                params![uuid, now],
+            )?;
+        }
+        None => {
+            crate::radio_directory::unsave_station(conn, uuid)?;
+        }
+    }
+    Ok(())
+}
+
+fn apply_dismissal(conn: &Connection, dismissal_key: &str, dismissed: bool) -> Result<()> {
+    if let Some(mbid) = dismissal_key.strip_prefix("fresh:") {
+        let norm = mbid.trim().to_lowercase();
+        if norm.is_empty() {
+            return Ok(());
+        }
+        if dismissed {
+            let now = crate::clock::unix_now();
+            conn.execute(
+                "INSERT OR IGNORE INTO fresh_releases_dismissed (release_group_mbid, dismissed_at)
+                 VALUES (?1, ?2)",
+                params![norm, now],
+            )?;
+        } else {
+            conn.execute(
+                "DELETE FROM fresh_releases_dismissed WHERE release_group_mbid = ?1",
+                params![norm],
+            )?;
+        }
+    } else if let Some(artist_key) = dismissal_key.strip_prefix("discover:") {
+        let key = artist_key.trim().to_lowercase();
+        if key.is_empty() {
+            return Ok(());
+        }
+        if dismissed {
+            let now = crate::clock::unix_now();
+            let ttl: i64 = 180 * 86_400;
+            conn.execute(
+                "INSERT INTO discover_feedback (artist_key, artist_name, musicbrainz_artist_id, kind, created_at, expires_at)
+                 VALUES (?1, ?2, NULL, 'not_interested', ?3, ?4)
+                 ON CONFLICT(artist_key) DO UPDATE SET
+                    kind = 'not_interested',
+                    created_at = excluded.created_at,
+                    expires_at = excluded.expires_at",
+                params![key, artist_key.trim(), now, now + ttl],
+            )?;
+        } else {
+            conn.execute(
+                "DELETE FROM discover_feedback WHERE artist_key = ?1 COLLATE NOCASE",
+                params![key],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::ArtistProfile;
+    use crate::sync::{pending_count, set_enabled};
+
+    fn test_db() -> (tempfile::TempDir, Arc<Database>) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(Database::new(dir.path().to_path_buf()).unwrap());
+        let conn = db.pool.get().unwrap();
+        set_enabled(&conn, true).unwrap();
+        drop(conn);
+        (dir, db)
+    }
+
+    fn insert_song(conn: &Connection, path: &str, title: &str, sync_key: Option<&str>) -> i64 {
+        conn.execute(
+            "INSERT INTO songs (path, title, artist, album, source, unavailable, sync_key)
+             VALUES (?1, ?2, 'Test Artist', 'Test Album', 1, 0, ?3)",
+            params![path, title, sync_key],
+        )
+        .unwrap();
+        conn.last_insert_rowid()
+    }
+
+    #[test]
+    fn remote_play_updates_counts_and_history_without_scrobble_or_echo() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let song_id = insert_song(&conn, "/music/a.flac", "Song A", Some("aud:song_a"));
+
+        let changes = vec![
+            LocalChange::SetTotalPlayCount {
+                sync_key: "aud:song_a".into(),
+                total_plays: 5,
+            },
+            LocalChange::SetLastPlayed {
+                sync_key: "aud:song_a".into(),
+                played_at_ms: 1_700_000_000_000,
+            },
+            LocalChange::AddPlayHistory {
+                sync_key: "aud:song_a".into(),
+                played_at_ms: 1_700_000_000_000,
+                duration_played_ms: Some(180_000),
+            },
+        ];
+
+        let report = apply_changes_on_conn(&conn, &changes).unwrap();
+        assert_eq!(report.applied, 3);
+        assert_eq!(report.changed_song_ids, vec![song_id]);
+
+        let (playcount, lastplayed): (i64, Option<i64>) = conn
+            .query_row(
+                "SELECT playcount, lastplayed FROM songs WHERE id = ?1",
+                params![song_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(playcount, 5);
+        assert_eq!(lastplayed, Some(1_700_000_000));
+
+        let history_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM play_history WHERE song_id = ?1",
+                params![song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(history_count, 1);
+
+        // Must never scrobble to ListenBrainz/Last.fm or Subsonic.
+        let scrobble_cache_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM scrobble_cache", [], |r| r.get(0))
+            .unwrap();
+        let subsonic_scrobble_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM subsonic_scrobble_queue", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(scrobble_cache_count, 0);
+        assert_eq!(subsonic_scrobble_count, 0);
+
+        // Must never echo remote changes back to sync_pending_ops.
+        assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+
+    #[test]
+    fn remote_rating_and_artist_tag_emit_expected_signals_and_no_echo() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let song_id = insert_song(&conn, "/music/b.flac", "Song B", Some("aud:song_b"));
+
+        // Seed an artist profile with different casing to verify COLLATE NOCASE.
+        crate::profiles::set_artist_profile(
+            &conn,
+            &ArtistProfile {
+                artist_key: "The War on Drugs".into(),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        conn.execute("DELETE FROM sync_pending_ops", []).unwrap();
+
+        let changes = vec![
+            LocalChange::SetSongRating {
+                sync_key: "aud:song_b".into(),
+                rating: Some(9), // 4.5 stars
+            },
+            LocalChange::SetArtistTag {
+                artist_key: "the war on drugs".into(),
+                tag: "Indie Rock".into(),
+                present: true,
+            },
+            LocalChange::SetArtistProfileField {
+                artist_key: "the war on drugs".into(),
+                field: ArtistProfileField::Bio,
+                value: Some("Synced bio".into()),
+            },
+        ];
+
+        let report = apply_changes_on_conn(&conn, &changes).unwrap();
+        assert_eq!(report.changed_song_ids, vec![song_id]);
+        assert!(report.emit_artist_tags_changed);
+        assert!(report.emit_library_changed);
+        assert_eq!(report.changed_artist_profiles.len(), 1);
+
+        let rating: f32 = conn
+            .query_row(
+                "SELECT rating FROM songs WHERE id = ?1",
+                params![song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!((rating - 4.5).abs() < f32::EPSILON);
+
+        let profile = crate::profiles::get_artist_profile(&conn, "The War On Drugs").unwrap();
+        assert_eq!(profile.bio.as_deref(), Some("Synced bio"));
+        assert!(profile.tags.iter().any(|t| t == "Indie Rock"));
+        assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+
+    #[test]
+    fn dynamic_playlist_reconciles_after_remote_rating_change() {
+        let (_dir, db) = test_db();
+        let mut mgr = crate::playlist::PlaylistManager::new(Arc::clone(&db)).unwrap();
+        let conn = db.pool.get().unwrap();
+        let song_id = insert_song(&conn, "/music/c.flac", "Song C", Some("aud:song_c"));
+
+        let pl = mgr.create_playlist("Top Rated").unwrap();
+        mgr.set_playlist_dynamic_spec(pl.id, "rating:>=4").unwrap();
+        mgr.reconcile_dynamic_playlists().unwrap();
+        assert!(mgr.get_playlist_tracks(pl.id).unwrap().is_empty());
+        conn.execute("DELETE FROM sync_pending_ops", []).unwrap();
+
+        // Apply remote rating = 5.0 (10 half-stars) under SyncSuppressGuard.
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetSongRating {
+                sync_key: "aud:song_c".into(),
+                rating: Some(10),
+            }],
+        )
+        .unwrap();
+
+        let deltas = mgr.reconcile_dynamic_playlists().unwrap();
+        assert_eq!(deltas.len(), 1);
+        assert_eq!(deltas[0].added.len(), 1);
+        let tracks = mgr.get_playlist_tracks(pl.id).unwrap();
+        assert_eq!(tracks.len(), 1);
+        assert_eq!(tracks[0].song.as_ref().map(|s| s.id), Some(song_id));
+        assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+
+    #[test]
+    fn missing_song_ops_and_playlist_membership_apply_when_song_appears_later() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        // Song "aud:later" does not exist yet on this PC.
+        let changes = vec![
+            LocalChange::SetSongRating {
+                sync_key: "aud:later".into(),
+                rating: Some(8), // 4.0 stars
+            },
+            LocalChange::SetTotalPlayCount {
+                sync_key: "aud:later".into(),
+                total_plays: 7,
+            },
+            LocalChange::AddPlayHistory {
+                sync_key: "aud:later".into(),
+                played_at_ms: 1_700_000_123_000,
+                duration_played_ms: Some(210_000),
+            },
+            LocalChange::SetLyricOffset {
+                sync_key: "aud:later".into(),
+                offset_ms: -450,
+            },
+            LocalChange::SetStatsExclusion {
+                sync_key: "aud:later".into(),
+                excluded: true,
+            },
+            LocalChange::PutPlaylist {
+                playlist_id: "pl-sync-1".into(),
+                snapshot: PlaylistSnapshot {
+                    name: "Roadtrip".into(),
+                    description: None,
+                    song_keys: vec!["aud:later".into()],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                },
+            },
+        ];
+
+        let first_report = apply_changes_on_conn(&conn, &changes).unwrap();
+        assert_eq!(first_report.queued_for_missing_song, 5);
+        assert_eq!(first_report.applied, 1); // PutPlaylist created the empty playlist
+
+        // Now the song is scanned locally and gets its sync_key.
+        let song_id = insert_song(&conn, "/music/later.flac", "Later Song", Some("aud:later"));
+        let replay = apply_pending_for_sync_key(&conn, "aud:later").unwrap();
+        assert_eq!(replay.applied, 6); // 5 song ops + 1 playlist rebuild
+        assert_eq!(replay.changed_song_ids, vec![song_id]);
+
+        let (rating, playcount): (f32, i64) = conn
+            .query_row(
+                "SELECT rating, playcount FROM songs WHERE id = ?1",
+                params![song_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!((rating - 4.0).abs() < f32::EPSILON);
+        assert_eq!(playcount, 7);
+
+        let offset: i32 = conn
+            .query_row(
+                "SELECT offset_ms FROM song_lyrics_offsets WHERE song_id = ?1",
+                params![song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(offset, -450);
+
+        let excluded: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM stats_exclusions WHERE entity_type = 'song' AND entity_key = ?1",
+                params![song_id.to_string()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(excluded, 1);
+
+        let playlist_tracks: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM playlist_items pi
+                 JOIN playlists p ON p.id = pi.playlist_id
+                 WHERE p.sync_id = 'pl-sync-1' AND pi.song_id = ?1",
+                params![song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(playlist_tracks, 1);
+
+        // Unapplied tables must be drained cleanly and nothing echoed.
+        let remaining: i64 = conn
+            .query_row("SELECT COUNT(*) FROM sync_unapplied_changes", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        let remaining_pl: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sync_unapplied_playlist_songs",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(remaining, 0);
+        assert_eq!(remaining_pl, 0);
+        assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+
+    #[test]
+    fn settings_allowlist_is_enforced_on_remote_apply() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        let report = apply_changes_on_conn(
+            &conn,
+            &[
+                LocalChange::SetSetting {
+                    key: "theme".into(),
+                    value: serde_json::json!("midnight"),
+                },
+                LocalChange::SetSetting {
+                    key: "lastfm_session_key".into(),
+                    value: serde_json::json!("attacker-injected"),
+                },
+            ],
+        )
+        .unwrap();
+        assert_eq!(report.applied, 1);
+        assert_eq!(report.skipped, 1);
+
+        let theme: String = conn
+            .query_row("SELECT value FROM app_state WHERE key = 'theme'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(theme, "midnight");
+        let leaked: Option<String> = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'lastfm_session_key'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()
+            .unwrap();
+        assert!(leaked.is_none());
+    }
+
+    #[tokio::test]
+    async fn batched_catchup_applies_in_chunks_and_coalesces_events() {
+        let (_dir, db) = test_db();
+        {
+            let conn = db.pool.get().unwrap();
+            for i in 0..50 {
+                insert_song(
+                    &conn,
+                    &format!("/music/batch_{i}.flac"),
+                    &format!("Batch {i}"),
+                    Some(&format!("aud:batch_{i}")),
+                );
+            }
+        }
+
+        // 250 changes touching 50 songs (5 changes per song).
+        let mut changes = Vec::new();
+        for round in 1..=5u64 {
+            for i in 0..50 {
+                changes.push(LocalChange::SetTotalPlayCount {
+                    sync_key: format!("aud:batch_{i}"),
+                    total_plays: round,
+                });
+            }
+        }
+
+        let report = apply_changes_batched(&db, None, changes, 50).await.unwrap();
+        assert_eq!(report.applied, 250);
+        // Coalesced to the 50 unique songs rather than 250 duplicate entries.
+        assert_eq!(report.changed_song_ids.len(), 50);
+
+        let conn = db.pool.get().unwrap();
+        let max_plays: i64 = conn
+            .query_row(
+                "SELECT MIN(playcount) FROM songs WHERE sync_key LIKE 'aud:batch_%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(max_plays, 5);
+        assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+}

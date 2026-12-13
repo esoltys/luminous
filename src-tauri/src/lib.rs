@@ -994,7 +994,10 @@ pub fn run() {
                             Arc::clone(db),
                         )),
                         // Cross-machine sync_key audio stream hash (#2798)
-                        Box::new(crate::sync_key::AudioHashReader::new(Arc::clone(db))),
+                        Box::new(crate::sync_key::AudioHashReader::with_app(
+                            Arc::clone(db),
+                            handle.clone(),
+                        )),
                     ],
                 )
                 // Correct the codec of tracks scanned when it came from the extension (#1866).

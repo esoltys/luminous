@@ -1296,6 +1296,29 @@ const MIGRATIONS: &[Migration] = &[
             Ok(())
         },
     },
+    Migration {
+        version: 114,
+        description: "sync_unapplied_changes and sync_unapplied_playlist_songs for deferred remote ops (#2801)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_unapplied_changes (
+                     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                     sync_key     TEXT NOT NULL,
+                     change_kind  TEXT NOT NULL,
+                     payload_json TEXT NOT NULL,
+                     updated_at   INTEGER NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS idx_sync_unapplied_changes_key
+                     ON sync_unapplied_changes(sync_key);
+                 CREATE TABLE IF NOT EXISTS sync_unapplied_playlist_songs (
+                     playlist_sync_id TEXT PRIMARY KEY,
+                     song_keys_json   TEXT NOT NULL,
+                     updated_at       INTEGER NOT NULL
+                 );",
+            )?;
+            Ok(())
+        },
+    },
 ];
 
 /// Migrations that break external readers of `luminous.db` (tools such as
