@@ -51,7 +51,7 @@
     />
   </div>
   <p class="text-xs text-brand-text-secondary line-clamp-2">{blurb}</p>
-  <div class="flex items-center justify-between gap-2 min-w-0">
+  <div class="mt-auto flex items-center justify-between gap-2 min-w-0">
     <div class="min-w-0">
       <SettingsStatusLine {status} />
     </div>
