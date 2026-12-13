@@ -143,7 +143,8 @@
 
   // Blocked online metadata: the card shows the backend's count, read on mount and again whenever
   // the list dialog closes, so an unblock is reflected from what the backend holds rather than
-  // assumed. `null` until the first read settles, so the card never claims "None blocked" early.
+  // assumed. `null` until the first read settles, so the card does not flash "None blocked" while
+  // loading. A failed read is logged and shown as empty; the dialog reports its own load error.
   let blockedCount = $state<number | null>(null);
   let showBlockedMetadata = $state(false);
 
@@ -152,7 +153,6 @@
       const rejections = await invoke<unknown[] | null>("list_metadata_rejections");
       blockedCount = rejections?.length ?? 0;
     } catch (e) {
-      // The dialog reports the failure itself when opened; the card falls back to the empty state.
       console.error("Failed to count blocked metadata:", e);
       blockedCount ??= 0;
     }

@@ -1,10 +1,4 @@
-import type { SettingsCardStatus } from "../settingsCards";
-
-/** Translates a key, filling `{placeholders}` from `params`. */
-export type Translate = (key: string, params?: Record<string, string>) => string;
-
-/** Picks the plural form of a counted string for `count`. */
-export type PluralTranslate = (key: string, count: number) => string;
+import type { PluralTranslate, SettingsCardStatus, Translate } from "../settingsCards";
 
 const ok = (text: string): SettingsCardStatus => ({ kind: "ok", text });
 const off = (text: string): SettingsCardStatus => ({ kind: "off", text });

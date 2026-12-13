@@ -1,11 +1,8 @@
-import type { SettingsCardStatus } from "../settingsCards";
+import type { PluralTranslate, SettingsCardStatus, Translate } from "../settingsCards";
 
 /** The seven cards on Settings → Integrations; also the key of the open detail modal. */
 export type IntegrationId =
   "listenbrainz" | "lastfm" | "musicbrainz" | "fanart" | "discord" | "picard" | "ffmpeg";
-
-/** Translates a key, filling `{placeholders}` from `params`. */
-export type Translate = (key: string, params?: Record<string, string>) => string;
 
 const ok = (text: string): SettingsCardStatus => ({ kind: "ok", text });
 const off = (text: string): SettingsCardStatus => ({ kind: "off", text });
@@ -78,9 +75,6 @@ export function ffmpegStatus(
     ? ok(t("settingsCards.version", { version: s.version }))
     : ok(t("settingsCards.found"));
 }
-
-/** Picks the plural form of a counted string for `count`. */
-export type PluralTranslate = (key: string, count: number) => string;
 
 /** Status of the Blocked online metadata card: how many online matches are never applied. */
 export function blockedMetadataStatus(
