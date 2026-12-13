@@ -88,7 +88,7 @@
   {/if}
 
   <!-- Double-sized kind glyph in top-left corner -->
-  <div class="absolute top-1.5 left-1.5 z-20 pointer-events-none">
+  <div class="absolute top-0.5 left-0.5 z-20 pointer-events-none">
     <KindIcon
       class="{variant === 'hero' ? 'w-9 h-9' : 'w-8 h-8'} text-white drop-shadow-md"
       aria-hidden="true"
