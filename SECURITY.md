@@ -37,3 +37,11 @@ To ensure the security and integrity of Luminous and its dependencies, we mainta
 - **CodeQL Analysis**: Continuous static application security testing (SAST) across Rust, JavaScript/TypeScript, and GitHub Actions code.
 - **Dependabot Security & Version Updates**: Automated dependency tracking and security alerts for Rust (`cargo`) and frontend (`npm`) packages.
 
+## Post-Quantum Cryptography (PQC)
+
+New networking and cryptographic features in Luminous must be post-quantum safe:
+
+- **In transit (TLS):** Use `rustls` with the process-wide `aws-lc-rs` `prefer-post-quantum` provider (installed by `ensure_pqc_tls_provider()`) so TLS 1.3 connections advertise `X25519MLKEM768` hybrid post-quantum key exchange. Do not introduce `native-tls` or separate non-PQC TLS stacks.
+- **At rest & E2EE:** Prefer 256-bit symmetric authenticated encryption (e.g., `XChaCha20-Poly1305`) and memory-hard passphrase KDFs (`Argon2id`) over classical asymmetric key exchange or signatures where symmetric primitives suffice; if asymmetric primitives are required, use post-quantum or hybrid constructions.
+
+
