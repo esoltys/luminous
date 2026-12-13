@@ -3746,5 +3746,7 @@ export const ptBR = {
     blurbFolders: "Procure música nas pastas deste computador.",
     blurbWebdav: "Transmita de compartilhamentos WebDAV, como o Nextcloud.",
     blurbSubsonic: "Conecte-se ao Navidrome e a outros servidores OpenSubsonic.",
+    accessReadWrite: "Leitura/gravação",
+    accessReadOnly: "Somente leitura",
   },
 };

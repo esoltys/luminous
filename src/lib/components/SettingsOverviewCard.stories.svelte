@@ -33,6 +33,7 @@
 <Story name="Off" args={{ status: { kind: "off", text: "Not connected" } }} />
 <Story name="Attention" args={{ status: { kind: "attention", text: "Sign in again" } }} />
 <Story name="Disabled" args={{ disabled: true }} />
+<Story name="With badge" args={{ badge: "Read/write" }} />
 <Story
   name="Long text (German)"
   args={{

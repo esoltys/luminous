@@ -4154,5 +4154,7 @@ export const ar = {
     blurbFolders: "فحص المجلدات على هذا الكمبيوتر بحثًا عن الموسيقى.",
     blurbWebdav: "البثّ من مشاركات WebDAV مثل Nextcloud.",
     blurbSubsonic: "الاتصال بـ Navidrome وخوادم OpenSubsonic الأخرى.",
+    accessReadWrite: "قراءة/كتابة",
+    accessReadOnly: "للقراءة فقط",
   },
 };
