@@ -613,6 +613,7 @@ impl PlaylistManager {
             "UPDATE playlists SET dynamic_spec = ?1, dynamic_enabled = ?2 WHERE id = ?3",
             params![spec, enabled, id],
         )?;
+        crate::sync::record_playlist_snapshot(&conn, id);
         // Populating takes its own connection; holding this one meanwhile
         // needs two at once and can exhaust the pool under load.
         drop(conn);

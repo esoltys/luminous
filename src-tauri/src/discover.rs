@@ -1343,11 +1343,29 @@ pub async fn record_feedback(
                     now + ttl,
                 ],
             )?;
+            if kind == FeedbackKind::NotInterested {
+                crate::sync::record_best_effort(
+                    conn,
+                    luminous_sync::LocalChange::SetDismissal {
+                        dismissal_key: format!("discover:{key}"),
+                        dismissed: true,
+                    },
+                );
+            }
         } else {
-            conn.execute(
+            let deleted = conn.execute(
                 "DELETE FROM discover_feedback WHERE artist_key = ?1 COLLATE NOCASE",
                 params![key],
             )?;
+            if deleted > 0 {
+                crate::sync::record_best_effort(
+                    conn,
+                    luminous_sync::LocalChange::SetDismissal {
+                        dismissal_key: format!("discover:{key}"),
+                        dismissed: false,
+                    },
+                );
+            }
         }
 
         let online = crate::commands::context::is_online_enabled(conn);

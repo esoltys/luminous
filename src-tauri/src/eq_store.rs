@@ -332,12 +332,26 @@ pub fn create(
 ) -> Result<i64, String> {
     let name = clean_name(name)?;
     let bands = serde_json::to_string(bands).map_err(|e| e.to_string())?;
+    let sync_id = uuid::Uuid::new_v4().to_string();
     conn.execute(
-        "INSERT INTO eq_user_presets (name, bands, preamp) VALUES (?1, ?2, ?3)",
-        params![name, bands, preamp as f64],
+        "INSERT INTO eq_user_presets (name, bands, preamp, sync_id) VALUES (?1, ?2, ?3, ?4)",
+        params![name, bands, preamp as f64, sync_id],
     )
     .map_err(map_write_err)?;
-    Ok(conn.last_insert_rowid())
+    let id = conn.last_insert_rowid();
+    crate::sync::record_best_effort(
+        conn,
+        luminous_sync::LocalChange::SetEqPreset {
+            preset_id: sync_id,
+            preset: Some(luminous_sync::EqPresetSnapshot {
+                name: name.to_string(),
+                mode: crate::sync::EQ_PRESET_MODE.to_string(),
+                bands_json: bands,
+                preamp_db: preamp,
+            }),
+        },
+    );
+    Ok(id)
 }
 
 pub fn rename(conn: &Connection, id: i64, name: &str) -> Result<(), String> {
@@ -351,12 +365,58 @@ pub fn rename(conn: &Connection, id: i64, name: &str) -> Result<(), String> {
     if changed == 0 {
         return Err(ERR_NOT_FOUND.into());
     }
+    if let Ok((sync_id, bands_json, preamp)) = conn.query_row(
+        "SELECT sync_id, bands, preamp FROM eq_user_presets WHERE id = ?1",
+        params![id],
+        |r| {
+            Ok((
+                r.get::<_, Option<String>>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, f64>(2)?,
+            ))
+        },
+    ) {
+        if let Some(preset_id) = sync_id.filter(|s| !s.is_empty()) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetEqPreset {
+                    preset_id,
+                    preset: Some(luminous_sync::EqPresetSnapshot {
+                        name: name.to_string(),
+                        mode: crate::sync::EQ_PRESET_MODE.to_string(),
+                        bands_json,
+                        preamp_db: preamp as f32,
+                    }),
+                },
+            );
+        }
+    }
     Ok(())
 }
 
 pub fn delete(conn: &Connection, id: i64) -> Result<(), String> {
-    conn.execute("DELETE FROM eq_user_presets WHERE id = ?1", params![id])
+    let sync_id: Option<String> = conn
+        .query_row(
+            "SELECT sync_id FROM eq_user_presets WHERE id = ?1",
+            params![id],
+            |r| r.get(0),
+        )
+        .ok()
+        .flatten();
+    let changed = conn
+        .execute("DELETE FROM eq_user_presets WHERE id = ?1", params![id])
         .map_err(|e| e.to_string())?;
+    if changed > 0 {
+        if let Some(preset_id) = sync_id.filter(|s| !s.is_empty()) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetEqPreset {
+                    preset_id,
+                    preset: None,
+                },
+            );
+        }
+    }
     let key = user_preset_key(id);
     for table in ["eq_device_settings", "equalizer_settings"] {
         let _ = conn.execute(

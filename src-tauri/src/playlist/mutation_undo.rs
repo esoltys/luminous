@@ -257,6 +257,7 @@ impl PlaylistManager {
             "UPDATE playlists SET updated = ?1 WHERE id = ?2",
             params![crate::clock::unix_now(), playlist_id],
         )?;
+        crate::sync::record_playlist_snapshot(conn, playlist_id);
         self.nudge_writer();
         Ok(())
     }

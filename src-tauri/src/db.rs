@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 112;
+pub const CURRENT_SCHEMA_VERSION: i32 = 113;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1236,6 +1236,63 @@ const MIGRATIONS: &[Migration] = &[
                      hash     TEXT NOT NULL
                  );",
             )?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 113,
+        description: "sync_pending_ops, sync_meta, and sync_id on playlists/eq_user_presets (#2800)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_pending_ops (
+                     seq            INTEGER PRIMARY KEY AUTOINCREMENT,
+                     op_id          TEXT NOT NULL UNIQUE,
+                     device_id      TEXT NOT NULL,
+                     hlc_wall_ms    INTEGER NOT NULL,
+                     hlc_logical    INTEGER NOT NULL,
+                     schema_version INTEGER NOT NULL,
+                     payload_json   TEXT NOT NULL,
+                     created_at     INTEGER NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS idx_sync_pending_ops_hlc
+                     ON sync_pending_ops(hlc_wall_ms, hlc_logical);
+                 CREATE TABLE IF NOT EXISTS sync_meta (
+                     key   TEXT PRIMARY KEY,
+                     value TEXT NOT NULL
+                 );",
+            )?;
+
+            for table in ["playlists", "eq_user_presets"] {
+                let has_sync_id: bool = conn
+                    .prepare(&format!(
+                        "SELECT 1 FROM pragma_table_info('{table}') WHERE name = 'sync_id'"
+                    ))?
+                    .exists([])?;
+                if !has_sync_id {
+                    conn.execute_batch(&format!(
+                        "ALTER TABLE {table} ADD COLUMN sync_id TEXT;"
+                    ))?;
+                }
+                let missing_ids: Vec<i64> = {
+                    let mut stmt = conn.prepare(&format!(
+                        "SELECT id FROM {table} WHERE sync_id IS NULL OR sync_id = ''"
+                    ))?;
+                    let rows = stmt.query_map([], |r| r.get(0))?;
+                    rows.collect::<rusqlite::Result<Vec<_>>>()?
+                };
+                if !missing_ids.is_empty() {
+                    let mut upd = conn.prepare(&format!(
+                        "UPDATE {table} SET sync_id = ?1 WHERE id = ?2"
+                    ))?;
+                    for id in missing_ids {
+                        let new_uuid = uuid::Uuid::new_v4().to_string();
+                        upd.execute(rusqlite::params![new_uuid, id])?;
+                    }
+                }
+                conn.execute_batch(&format!(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_{table}_sync_id ON {table}(sync_id);"
+                ))?;
+            }
             Ok(())
         },
     },

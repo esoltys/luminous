@@ -389,12 +389,16 @@ impl PlaylistManager {
             }
         }
         let now = crate::clock::unix_now();
+        let sync_id = uuid::Uuid::new_v4().to_string();
         conn.execute(
-            "INSERT INTO playlists (name, updated) VALUES (?1, ?2)",
-            params![name, now],
+            "INSERT INTO playlists (name, updated, sync_id) VALUES (?1, ?2, ?3)",
+            params![name, now, sync_id],
         )?;
         let id = conn.last_insert_rowid();
         let kind = crate::models::Playlist::classify_row(name, false, false, None, false);
+        if kind != crate::models::PlaylistKind::Queue {
+            crate::sync::record_playlist_snapshot(&conn, id);
+        }
         Ok(Playlist {
             id,
             name: name.to_string(),
@@ -459,6 +463,7 @@ impl PlaylistManager {
             "UPDATE playlists SET name = ?1, updated = ?2 WHERE id = ?3",
             params![name, crate::clock::unix_now(), id],
         )?;
+        crate::sync::record_playlist_snapshot(&conn, id);
         self.rename_linked_file(&conn, id, name)
     }
 
@@ -466,9 +471,23 @@ impl PlaylistManager {
     /// first (see `file_sync`), and if that fails nothing is deleted.
     pub fn delete_playlist(&self, id: i64) -> Result<()> {
         let conn = self.db.pool.get()?;
+        let info: Option<(Option<String>, bool, String)> = conn
+            .query_row(
+                "SELECT sync_id, dynamic_enabled, name FROM playlists WHERE id = ?1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .ok();
         self.trash_linked_file(&conn, id)?;
         // Cascade deletes playlist_items too (via FK)
-        conn.execute("DELETE FROM playlists WHERE id = ?1", params![id])?;
+        let deleted = conn.execute("DELETE FROM playlists WHERE id = ?1", params![id])?;
+        if deleted > 0 {
+            if let Some((Some(sync_id), is_dynamic, name)) = info {
+                if !name.trim().eq_ignore_ascii_case("queue") {
+                    crate::sync::record_playlist_deleted(&conn, &sync_id, is_dynamic);
+                }
+            }
+        }
         Ok(())
     }
 

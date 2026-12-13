@@ -17,6 +17,33 @@ pub fn record_play(conn: &Connection, song_id: i64) -> Result<()> {
          WHERE id = ?1",
         params![song_id],
     )?;
+    if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+        let lastplayed_ms = conn
+            .query_row(
+                "SELECT lastplayed FROM songs WHERE id = ?1",
+                params![song_id],
+                |r| r.get::<_, Option<i64>>(0),
+            )
+            .ok()
+            .flatten()
+            .filter(|v| *v > 0)
+            .map(|s| (s as u64).saturating_mul(1000))
+            .unwrap_or_else(|| (crate::clock::unix_now().max(0) as u64).saturating_mul(1000));
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::AddPlays {
+                sync_key: sync_key.clone(),
+                delta: 1,
+            },
+        );
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetLastPlayed {
+                sync_key,
+                played_at_ms: lastplayed_ms,
+            },
+        );
+    }
     Ok(())
 }
 
@@ -40,6 +67,19 @@ pub fn record_play_context(
          VALUES (?1, ?2, ?3, strftime('%s','now'), ?4)",
         params![context_type, song_id, playlist_id, duration_secs],
     )?;
+    if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+        let played_at_ms = (crate::clock::unix_now().max(0) as u64).saturating_mul(1000);
+        let duration_played_ms =
+            (duration_secs > 0).then(|| (duration_secs as u64).saturating_mul(1000));
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::AddPlayHistory {
+                sync_key,
+                played_at_ms,
+                duration_played_ms,
+            },
+        );
+    }
     Ok(())
 }
 
@@ -49,6 +89,12 @@ pub fn record_skip(conn: &Connection, song_id: i64) -> Result<()> {
         "UPDATE songs SET skipcount = skipcount + 1 WHERE id = ?1",
         params![song_id],
     )?;
+    if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::AddSkips { sync_key, delta: 1 },
+        );
+    }
     Ok(())
 }
 
@@ -59,6 +105,15 @@ pub fn set_rating(conn: &Connection, song_id: i64, rating: f32) -> Result<f32> {
         "UPDATE songs SET rating = ?1 WHERE id = ?2",
         params![normalized, song_id],
     )?;
+    if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetSongRating {
+                sync_key,
+                rating: crate::sync::rating_to_u8(normalized),
+            },
+        );
+    }
     Ok(normalized)
 }
 
@@ -139,6 +194,13 @@ pub fn set_album_rating(conn: &Connection, album: &str, rating: f32) -> Result<f
          ON CONFLICT(album_key) DO UPDATE SET rating = excluded.rating",
         params![resolved_key, normalized],
     )?;
+    crate::sync::record_best_effort(
+        conn,
+        luminous_sync::LocalChange::SetAlbumRating {
+            album_key: resolved_key,
+            rating: crate::sync::rating_to_u8(normalized),
+        },
+    );
     Ok(normalized)
 }
 
@@ -226,6 +288,16 @@ pub fn set_stats_excluded(
             "DELETE FROM stats_exclusions WHERE entity_type = ?1 AND entity_key = ?2",
             params![entity_type, entity_key],
         )?;
+    }
+    if entity_type == "song" {
+        if let Ok(song_id) = entity_key.parse::<i64>() {
+            if let Some(sync_key) = crate::sync::resolve_song_sync_key(conn, song_id) {
+                crate::sync::record_best_effort(
+                    conn,
+                    luminous_sync::LocalChange::SetStatsExclusion { sync_key, excluded },
+                );
+            }
+        }
     }
     Ok(())
 }

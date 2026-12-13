@@ -478,11 +478,20 @@ pub async fn dismiss_release(db: &Arc<Database>, release_group_mbid: &str) -> Re
     }
     let now = crate::clock::unix_now();
     crate::db::run_blocking(db, move |conn| {
-        conn.execute(
+        let changed = conn.execute(
             "INSERT OR IGNORE INTO fresh_releases_dismissed (release_group_mbid, dismissed_at)
              VALUES (?1, ?2)",
             params![norm, now],
         )?;
+        if changed > 0 {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetDismissal {
+                    dismissal_key: format!("fresh:{norm}"),
+                    dismissed: true,
+                },
+            );
+        }
         Ok(())
     })
     .await
