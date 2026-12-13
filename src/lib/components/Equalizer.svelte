@@ -39,6 +39,7 @@
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
   import { logSpacedFreqs } from "../utils/eqScale";
+  import { builtinPresetLabel } from "../utils/eqPresets";
   import { importErrorMessage, profileNameFromPath } from "../utils/eqImport";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import { toastStore } from "../stores/toast.svelte";
@@ -89,19 +90,6 @@
     ...[31.5, 63, 125, 250, 500].map((f) => `${formatNumber(f)} ${i18n.t("units.hz")}`),
     ...[1, 2, 4, 8, 16].map((f) => `${formatNumber(f)} ${i18n.t("units.khz")}`),
   ]);
-
-  function presetLabel(presetName: string): string {
-    const keyMap: Record<string, string> = {
-      Flat: "flatPreset",
-      Pop: "popPreset",
-      Rock: "rockPreset",
-      "Bass Boost": "bassBoostPreset",
-      "Vocal Boost": "vocalBoostPreset",
-      "Treble Boost": "trebleBoostPreset",
-    };
-    const key = keyMap[presetName];
-    return key ? i18n.t(`equalizer.${key}`) : presetName;
-  }
 
   /** Take every field of a backend echo, including which preset it is. */
   function assignConfig(config: EqConfig) {
@@ -340,7 +328,7 @@
   async function exportProfile() {
     const name =
       activeUserPreset?.name ??
-      (activePreset ? presetLabel(activePreset) : i18n.t("equalizer.customPreset"));
+      (activePreset ? builtinPresetLabel(activePreset) : i18n.t("equalizer.customPreset"));
     try {
       const path = await save({
         title: i18n.t("equalizer.exportProfile"),
@@ -691,7 +679,6 @@
             {mode}
             previews={presetPreviews}
             gainRange={ranges?.eq?.gain_db}
-            getLabel={presetLabel}
             onselect={selectPreset}
           />
           {#if mode === "parametric"}

@@ -1904,6 +1904,8 @@ fn migrate_eq_presets(conn: &rusqlite::Connection) -> Result<()> {
 }
 
 /// The built-in whose 10-band gains match a stored `gains` string, if any.
+/// Matches against the current built-in set, so gains that only an
+/// since-retired preset (or the old Rock/Pop) produced stay unnamed (custom).
 fn builtin_matching_gains(gains_str: &str) -> Option<&'static str> {
     let gains: Vec<f32> = gains_str
         .split(',')
