@@ -15,6 +15,9 @@ describe("PlaylistTemplateCover.svelte", () => {
 
     const cover = getByTestId("playlist-template-cover");
     expect(cover).toHaveAttribute("data-playlist-kind", "decade");
+    expect(cover).toHaveAttribute("aria-hidden", "true");
+    expect(cover.className).toContain("isolate");
+    expect(cover.className).toContain("pointer-events-none");
     expect(getByText("70s")).toBeInTheDocument();
   });
 

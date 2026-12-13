@@ -68,7 +68,7 @@
 </script>
 
 <div
-  class="w-full h-full relative overflow-hidden rounded-[inherit] select-none {className}"
+  class="w-full h-full relative isolate pointer-events-none overflow-hidden rounded-[inherit] select-none {className}"
   aria-hidden="true"
   data-testid="playlist-template-cover"
   data-playlist-kind={resolvedKind}
@@ -178,7 +178,7 @@
   ></div>
 
   <!-- Kind glyph (top-left, borderless) + Title (bottom-left, app font styling) -->
-  <div class="relative z-10 w-full h-full flex flex-col justify-between p-3.5">
+  <div class="relative z-[1] w-full h-full flex flex-col justify-between p-3.5">
     <div class="flex items-start">
       <KindIcon class="w-4 h-4 text-white drop-shadow-sm" aria-hidden="true" />
     </div>
