@@ -96,13 +96,16 @@
       .catch((err) => console.error("Failed to load the default library:", err));
     void onedriveStore.init().then(() => {
       if (onedriveStore.pendingSuggestions) {
-        toastStore.show(i18n.t("onedrive.restoreSuggestionsToast"), "info", 0, undefined, {
-          label: i18n.t("onedrive.restoreSuggestionsToastAction"),
-          onClick: () => {
-            onedriveStore.panelOpenRequested = true;
-            navigationStore.openSettings("integrations");
-          },
-        });
+        const toastId = toastStore
+          .channel("devices")
+          .show(i18n.t("onedrive.restoreSuggestionsToast"), "info", 0, undefined, {
+            label: i18n.t("onedrive.restoreSuggestionsToastAction"),
+            onClick: () => {
+              toastStore.dismiss(toastId);
+              onedriveStore.panelOpenRequested = true;
+              navigationStore.openSettings("integrations");
+            },
+          });
       }
     });
     updaterStore.init();
