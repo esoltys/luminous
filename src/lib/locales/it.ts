@@ -3759,8 +3759,7 @@ export const it = {
     blurbOnedrive:
       "Accedi con Microsoft per usare backup, sincronizzazione e streaming su OneDrive.",
     blurbDiscord: "Mostra cosa stai ascoltando sul tuo profilo Discord.",
-    blurbPicard:
-      "Identifica e correggi automaticamente dettagli, copertine e nomi dei file mancanti.",
+    blurbPicard: "Identifica e correggi dettagli, copertine e nomi dei file mancanti.",
     blurbFfmpeg: "Ripara file audio danneggiati o interrotti senza perdere info o copertine.",
     noneAdded: "Nessuno aggiunto",
     librarySourcesTitle: "Fonti della libreria",

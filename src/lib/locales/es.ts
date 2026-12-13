@@ -3769,8 +3769,7 @@ export const es = {
     blurbOnedrive:
       "Inicia sesión con Microsoft para usar copias de seguridad, sincronización y reproducción en OneDrive.",
     blurbDiscord: "Muestra lo que escuchas en tu perfil de Discord.",
-    blurbPicard:
-      "Identifica y corrige automáticamente datos, portadas y nombres de archivo faltantes.",
+    blurbPicard: "Identifica y corrige datos, portadas y nombres de archivo faltantes.",
     blurbFfmpeg: "Repara archivos de audio dañados o cortados sin perder datos ni portadas.",
     noneAdded: "Nada añadido",
     librarySourcesTitle: "Fuentes de la biblioteca",

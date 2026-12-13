@@ -3779,7 +3779,7 @@ export const de = {
     blurbOnedrive:
       "Mit Microsoft anmelden, um OneDrive-Backups, Synchronisierung und Streaming zu nutzen.",
     blurbDiscord: "Zeige in deinem Discord-Profil, was du gerade hörst.",
-    blurbPicard: "Fehlende Songinfos, Cover und Dateinamen automatisch erkennen und ergänzen.",
+    blurbPicard: "Fehlende Songinfos, Cover und Dateinamen erkennen und ergänzen.",
     blurbFfmpeg:
       "Beschädigte oder abgeschnittene Audiodateien ohne Verlust von Infos oder Covern reparieren.",
     noneAdded: "Keine hinzugefügt",

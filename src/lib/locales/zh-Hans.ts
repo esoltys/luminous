@@ -3461,7 +3461,7 @@ export const zhHans = {
     onedriveTitle: "Microsoft OneDrive（预览）",
     blurbOnedrive: "使用 Microsoft 账户登录以启用 OneDrive 备份、同步和流媒体播放。",
     blurbDiscord: "在 Discord 个人资料中显示你正在播放的内容。",
-    blurbPicard: "自动识别并补全缺失的歌曲信息、封面和文件名。",
+    blurbPicard: "识别并补全缺失的歌曲信息、封面和文件名。",
     blurbFfmpeg: "修复损坏或被截断的音频文件，同时保留歌曲信息和封面。",
     noneAdded: "尚未添加",
     librarySourcesTitle: "音乐库来源",

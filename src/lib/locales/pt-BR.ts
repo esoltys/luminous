@@ -3744,8 +3744,7 @@ export const ptBR = {
     blurbOnedrive:
       "Entre com a Microsoft para usar backups, sincronização e streaming no OneDrive.",
     blurbDiscord: "Mostre o que você está ouvindo no seu perfil do Discord.",
-    blurbPicard:
-      "Identifique e corrija automaticamente detalhes, capas e nomes de arquivos ausentes.",
+    blurbPicard: "Identifique e corrija detalhes, capas e nomes de arquivos ausentes.",
     blurbFfmpeg: "Recupere arquivos de áudio corrompidos ou cortados sem perder dados ou capas.",
     noneAdded: "Nenhum adicionado",
     librarySourcesTitle: "Fontes da biblioteca",

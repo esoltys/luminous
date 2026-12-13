@@ -3681,7 +3681,7 @@ export const en = {
     onedriveTitle: "Microsoft OneDrive (preview)",
     blurbOnedrive: "Sign in with Microsoft to use OneDrive backups, sync, and streaming.",
     blurbDiscord: "Show what you're playing on your Discord profile.",
-    blurbPicard: "Automatically identify and fix missing song details, covers, and filenames.",
+    blurbPicard: "Identify and fix missing song details, covers, and filenames.",
     blurbFfmpeg: "Fix corrupted or cut-off audio files without losing your song info or artwork.",
     noneAdded: "None added",
     librarySourcesTitle: "Library sources",

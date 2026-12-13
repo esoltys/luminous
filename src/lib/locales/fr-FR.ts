@@ -3792,7 +3792,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Connectez-vous avec Microsoft pour utiliser les sauvegardes, la synchro et le streaming OneDrive.",
     blurbDiscord: "Affichez ce que vous écoutez sur votre profil Discord.",
     blurbPicard:
-      "Identifiez et corrigez automatiquement les infos de morceaux, pochettes et noms de fichiers manquants.",
+      "Identifiez et corrigez les infos de morceaux, pochettes et noms de fichiers manquants.",
     blurbFfmpeg:
       "Réparez les fichiers audio corrompus ou coupés sans perdre vos infos ni vos pochettes.",
     noneAdded: "Aucun ajout",
