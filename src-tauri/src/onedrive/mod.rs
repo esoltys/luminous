@@ -71,14 +71,20 @@ impl OneDriveTokenSource {
         #[cfg(windows)]
         if current.via_wam {
             if let Some(ref account_id) = current.account_id {
-                let scope_refs: Vec<&str> = if current.scopes.is_empty() {
-                    SIGN_IN_SCOPES.to_vec()
+                let client_id = self.client_id.clone();
+                let account_id = account_id.clone();
+                let owned_scopes: Vec<String> = if current.scopes.is_empty() {
+                    SIGN_IN_SCOPES.iter().map(|s| (*s).to_string()).collect()
                 } else {
-                    current.scopes.iter().map(String::as_str).collect()
+                    current.scopes.clone()
                 };
-                if let Some(wam) =
-                    auth_wam::try_silent_token(&self.client_id, account_id, &scope_refs)?
-                {
+                let wam_res = tokio::task::spawn_blocking(move || {
+                    let scope_refs: Vec<&str> = owned_scopes.iter().map(String::as_str).collect();
+                    auth_wam::try_silent_token(&client_id, &account_id, &scope_refs)
+                })
+                .await
+                .map_err(|_| GraphError::AuthRequired)??;
+                if let Some(wam) = wam_res {
                     let mut updated = current.clone();
                     updated.access_token = wam.access_token.clone();
                     updated.expires_at_epoch = now_epoch() + 3600;
@@ -243,6 +249,16 @@ impl OneDriveManager {
         status
     }
 
+    fn save_and_emit(
+        &self,
+        app: &AppHandle,
+        stored: StoredTokens,
+    ) -> Result<OneDriveAccountStatus, String> {
+        token_store::save(&stored)?;
+        *self.tokens.lock() = Some(stored);
+        Ok(self.emit_status(app))
+    }
+
     pub async fn sign_in(&self, app: &AppHandle) -> Result<OneDriveAccountStatus, String> {
         if self.client_id.is_empty() {
             return Err(
@@ -252,10 +268,14 @@ impl OneDriveManager {
 
         #[cfg(windows)]
         if let Some(hwnd) = main_window_hwnd(app) {
-            if let Some(wam) =
-                auth_wam::try_interactive_sign_in(hwnd, &self.client_id, SIGN_IN_SCOPES)
-                    .map_err(|e| format_graph_error(&e))?
-            {
+            let client_id = self.client_id.clone();
+            let wam_res = tokio::task::spawn_blocking(move || {
+                auth_wam::try_interactive_sign_in(hwnd, &client_id, SIGN_IN_SCOPES)
+            })
+            .await
+            .map_err(|e| format!("Windows sign-in task failed: {e}"))?
+            .map_err(|e| format_graph_error(&e))?;
+            if let Some(wam) = wam_res {
                 let stored = StoredTokens {
                     access_token: wam.access_token,
                     refresh_token: None,
@@ -266,9 +286,7 @@ impl OneDriveManager {
                     account_id: wam.account_id,
                     via_wam: true,
                 };
-                token_store::save(&stored)?;
-                *self.tokens.lock() = Some(stored);
-                return Ok(self.emit_status(app));
+                return self.save_and_emit(app, stored);
             }
         }
 
@@ -276,9 +294,7 @@ impl OneDriveManager {
             .await
             .map_err(|e| format_graph_error(&e))?;
         let stored = merge_token_response(None, resp, false, None);
-        token_store::save(&stored)?;
-        *self.tokens.lock() = Some(stored);
-        Ok(self.emit_status(app))
+        self.save_and_emit(app, stored)
     }
 
     /// Ensures `scope` is granted for the signed-in account, prompting only if
@@ -311,9 +327,7 @@ impl OneDriveManager {
         .await
         .map_err(|e| format_graph_error(&e))?;
         let updated = merge_token_response(Some(&current), resp, false, None);
-        token_store::save(&updated)?;
-        *self.tokens.lock() = Some(updated);
-        Ok(self.emit_status(app))
+        self.save_and_emit(app, updated)
     }
 
     pub fn sign_out(&self, app: &AppHandle) -> OneDriveAccountStatus {

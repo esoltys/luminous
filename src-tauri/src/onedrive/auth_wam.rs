@@ -79,12 +79,23 @@ fn extract_result(result: WebTokenRequestResult) -> Result<Option<WamToken>, Gra
     }
 }
 
+fn build_request(
+    client_id: &str,
+    scopes: &[&str],
+) -> Option<(WebAccountProvider, WebTokenRequest)> {
+    let provider = find_microsoft_provider()?;
+    let scope_str = HSTRING::from(scopes.join(" "));
+    let client_h = HSTRING::from(client_id);
+    let request = WebTokenRequest::Create(&provider, &scope_str, &client_h).ok()?;
+    Some((provider, request))
+}
+
 pub fn try_silent_token(
     client_id: &str,
     account_id: &str,
     scopes: &[&str],
 ) -> Result<Option<WamToken>, GraphError> {
-    let Some(provider) = find_microsoft_provider() else {
+    let Some((provider, request)) = build_request(client_id, scopes) else {
         return Ok(None);
     };
     let account =
@@ -96,11 +107,6 @@ pub fn try_silent_token(
             },
             Err(_) => return Ok(None),
         };
-    let scope_str = HSTRING::from(scopes.join(" "));
-    let client_h = HSTRING::from(client_id);
-    let Ok(request) = WebTokenRequest::Create(&provider, &scope_str, &client_h) else {
-        return Ok(None);
-    };
     let Ok(op) =
         WebAuthenticationCoreManager::GetTokenSilentlyWithWebAccountAsync(&request, &account)
     else {
@@ -117,12 +123,7 @@ pub fn try_interactive_sign_in(
     client_id: &str,
     scopes: &[&str],
 ) -> Result<Option<WamToken>, GraphError> {
-    let Some(provider) = find_microsoft_provider() else {
-        return Ok(None);
-    };
-    let scope_str = HSTRING::from(scopes.join(" "));
-    let client_h = HSTRING::from(client_id);
-    let Ok(request) = WebTokenRequest::Create(&provider, &scope_str, &client_h) else {
+    let Some((_provider, request)) = build_request(client_id, scopes) else {
         return Ok(None);
     };
 

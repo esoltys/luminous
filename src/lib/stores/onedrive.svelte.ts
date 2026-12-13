@@ -49,28 +49,28 @@ class OneDriveStore {
     }
   }
 
-  async signIn(): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
+  private async runCommand(cmd: string): Promise<void> {
     this.error = null;
     try {
-      const status = await invoke<OneDriveAccountStatus>("onedrive_sign_in");
+      const status = await invoke<OneDriveAccountStatus>(cmd);
       this.applyStatus(status);
     } catch (e) {
       this.error = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async signIn(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await this.runCommand("onedrive_sign_in");
     } finally {
       this.busy = false;
     }
   }
 
   async signOut(): Promise<void> {
-    this.error = null;
-    try {
-      const status = await invoke<OneDriveAccountStatus>("onedrive_sign_out");
-      this.applyStatus(status);
-    } catch (e) {
-      this.error = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-    }
+    await this.runCommand("onedrive_sign_out");
   }
 
   destroy() {

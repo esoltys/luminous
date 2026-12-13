@@ -543,4 +543,14 @@ describe("SettingsIntegrations.svelte", () => {
       value: "C:\\ffmpeg\\bin\\ffmpeg.exe",
     });
   });
+
+  it("opens Microsoft OneDrive (preview) panel and invokes sign-in", async () => {
+    render(SettingsIntegrations);
+    await openCard("Microsoft OneDrive (preview)");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("Not signed in")).toBeInTheDocument();
+
+    await fireEvent.click(dialog.getByRole("button", { name: "Sign in" }));
+    expect(invoke).toHaveBeenCalledWith("onedrive_sign_in");
+  });
 });

@@ -310,7 +310,7 @@ fn map_graph_error(status: StatusCode, body: &str) -> GraphError {
         if code_lower == "accessdenied" {
             return GraphError::ConsentDeclined;
         }
-        if code_lower == "itemnotfound" && msg_lower.contains("onedrive")
+        if (code_lower == "itemnotfound" && msg_lower.contains("onedrive"))
             || msg_lower.contains("site could not be found")
             || msg_lower.contains("my site")
         {
