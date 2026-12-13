@@ -1393,6 +1393,7 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
   "Nextcloud",
   "Navidrome",
   "Gonic",
+  "Airsonic",
   "OpenSubsonic",
   "Picard",
   "FFmpeg",

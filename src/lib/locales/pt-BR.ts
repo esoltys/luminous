@@ -3755,7 +3755,7 @@ export const ptBR = {
     metadataHint:
       "Escolhas sobre as correspondências on-line que o Luminous aplica à sua biblioteca.",
     blurbBlockedMetadata:
-      "Correspondências on-line que você rejeitou. Desbloqueie para permitir a associação novamente.",
+      "Revise correspondências on-line que você ocultou para que o Luminous possa sugeri-las novamente.",
     noneBlocked: "Nenhuma bloqueada",
     blockedCount: {
       one: "{count} bloqueada",
@@ -3767,16 +3767,17 @@ export const ptBR = {
     usingOwnKey: "Usando sua chave de API",
     usingEnvKey: "Usando a chave do ambiente",
     usingDefaultKey: "Usando a chave padrão",
-    blurbListenbrainz: "Registre suas reproduções em um histórico de audição de código aberto.",
-    blurbLastfm: "Registre suas reproduções e receba estatísticas e recomendações.",
-    blurbMusicbrainz: "Entre com sua conta do MusicBrainz.",
-    blurbFanart: "Buscar imagens e planos de fundo de artistas.",
+    blurbListenbrainz:
+      "Salve seu histórico, receba recomendações musicais e sincronize seus favoritos.",
+    blurbLastfm: "Registre o que você ouve para obter estatísticas, paradas e recomendações.",
+    blurbMusicbrainz: "Obtenha dados de álbuns, biografias, capas e shows para sua biblioteca.",
+    blurbFanart: "Adicione fotos, logotipos e planos de fundo em alta resolução à sua biblioteca.",
     onedriveTitle: "Microsoft OneDrive (Prévia)",
     blurbOnedrive:
       "Entre com a Microsoft para usar backups, sincronização e streaming no OneDrive.",
     blurbDiscord: "Mostre o que você está ouvindo no seu perfil do Discord.",
-    blurbPicard: "Etiquete seus arquivos com o MusicBrainz Picard.",
-    blurbFfmpeg: "Repare arquivos de áudio danificados ou truncados.",
+    blurbPicard: "Identifique e corrija detalhes, capas e nomes de arquivos ausentes.",
+    blurbFfmpeg: "Recupere arquivos de áudio corrompidos ou cortados sem perder dados ou capas.",
     noneAdded: "Nenhum adicionado",
     librarySourcesTitle: "Fontes da biblioteca",
     librarySourcesHint:
@@ -3800,9 +3801,10 @@ export const ptBR = {
       one: "{count} inacessível",
       other: "{count} inacessíveis",
     },
-    blurbFolders: "Procure música nas pastas deste computador.",
-    blurbWebdav: "Transmita de compartilhamentos WebDAV, como o Nextcloud.",
-    blurbSubsonic: "Conecte-se ao Navidrome e a outros servidores OpenSubsonic.",
+    blurbFolders:
+      "Adicione pastas de música deste computador à biblioteca e mantenha-as atualizadas.",
+    blurbWebdav: "Ouça suas músicas da sua nuvem pessoal, como Nextcloud ou ownCloud.",
+    blurbSubsonic: "Ouça sua coleção de um servidor musical doméstico, como Navidrome ou Airsonic.",
     accessReadWrite: "Leitura/gravação",
     accessReadOnly: "Somente leitura",
   },

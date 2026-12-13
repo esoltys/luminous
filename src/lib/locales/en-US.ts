@@ -45,4 +45,8 @@ export const enUS: Messages = {
     favouriteLabel: "Favorite",
     reassuranceLoved: "Favorite heart will carry over",
   },
+  settingsCards: {
+    blurbListenbrainz:
+      "Save your listening history, get music recommendations, and sync favorites.",
+  },
 };
