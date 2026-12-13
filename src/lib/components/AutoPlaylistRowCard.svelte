@@ -4,8 +4,7 @@
   track count, and optional last-updated date for materialized playlists.
 -->
 <script lang="ts">
-  import { invoke } from "@tauri-apps/api/core";
-  import type { PlaylistItem, Song } from "../types";
+  import type { Song } from "../types";
   import CoverStack from "./CoverStack.svelte";
   import PlaylistKindIcon from "./PlaylistKindIcon.svelte";
   import PlaylistRowShell from "./PlaylistRowShell.svelte";
@@ -17,6 +16,7 @@
   import { playlistCoverTarget } from "../utils/coverTargets";
   import { songsToCoverStack } from "../utils/covers";
   import {
+    fetchAutoPlaylistCoverSongs,
     getAutoPlaylistSubtitle,
     hasBackingRow,
     resolveAutoPlaylistLabel,
@@ -69,37 +69,46 @@
   });
 
   let customCoverUrl = $derived(
-    kind === "daypart" && playlistId !== undefined
+    hasBackingRow(kind) && playlistId !== undefined
       ? customCoversStore.urlFor(playlistCoverTarget(playlistId, displayLabel).target)
       : null,
   );
 
-  let daypartSongs = $state<Song[]>([]);
+  let songs = $state<Song[]>([]);
 
   $effect(() => {
-    if (kind !== "daypart" || playlistId === undefined || customCoverUrl) {
-      daypartSongs = [];
+    const k = kind;
+    const s = selector;
+    const pid = playlistId;
+    const currentTrackCount = trackCount;
+
+    if (k === "missing_metadata" || customCoverUrl) {
+      songs = [];
       return;
     }
-    const pid = playlistId;
+
     let cancelled = false;
-    invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: pid })
-      .then((items) => {
-        if (!cancelled && playlistId === pid) {
-          daypartSongs = (items ?? [])
-            .filter((item) => !!item.song)
-            .map((item) => item.song as Song);
+    fetchAutoPlaylistCoverSongs({ kind: k, selector: s, playlistId: pid })
+      .then((res) => {
+        if (
+          !cancelled &&
+          kind === k &&
+          selector === s &&
+          playlistId === pid &&
+          trackCount === currentTrackCount
+        ) {
+          songs = res;
         }
       })
       .catch((err) => {
-        console.error("Failed to load Moment Mix tracks for row cover:", err);
+        console.error("Failed to load auto-playlist songs for row cover:", err);
       });
     return () => {
       cancelled = true;
     };
   });
 
-  let covers = $derived(kind === "daypart" ? songsToCoverStack(daypartSongs) : []);
+  let covers = $derived(kind === "missing_metadata" ? [] : songsToCoverStack(songs));
 </script>
 
 <PlaylistRowShell
