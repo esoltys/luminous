@@ -3626,7 +3626,7 @@ export const en = {
   },
   onedrive: {
     integrationDesc:
-      "Connect your Microsoft account to use OneDrive features such as cloud backups, library sync, and music streaming.",
+      "Connect your personal Microsoft account to use OneDrive features such as cloud backups, library sync, and music streaming. Work or school accounts are not supported.",
     notSignedIn: "Not signed in",
     signIn: "Sign in",
     signingIn: "Signing in…",

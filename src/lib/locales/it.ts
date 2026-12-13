@@ -3704,7 +3704,7 @@ export const it = {
   },
   onedrive: {
     integrationDesc:
-      "Collega il tuo account Microsoft per usare le funzionalità di OneDrive come backup cloud, sincronizzazione della libreria e streaming musicale.",
+      "Collega il tuo account Microsoft personale per usare le funzionalità di OneDrive come backup cloud, sincronizzazione della libreria e streaming musicale. Gli account aziendali o scolastici non sono supportati.",
     notSignedIn: "Accesso non effettuato",
     signIn: "Accedi",
     signingIn: "Accesso in corso…",

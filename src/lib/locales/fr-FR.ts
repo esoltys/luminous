@@ -3733,7 +3733,7 @@ export const frFR: DeepStringRecord<typeof en> = {
   },
   onedrive: {
     integrationDesc:
-      "Connectez votre compte Microsoft pour utiliser les fonctionnalités OneDrive telles que les sauvegardes, la synchronisation de la bibliothèque et le streaming.",
+      "Connectez votre compte Microsoft personnel pour utiliser les fonctionnalités OneDrive comme les sauvegardes, la synchronisation de la bibliothèque et la lecture en continu. Les comptes professionnels ou scolaires ne sont pas pris en charge.",
     notSignedIn: "Non connecté",
     signIn: "Se connecter",
     signingIn: "Connexion…",

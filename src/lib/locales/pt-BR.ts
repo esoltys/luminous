@@ -3688,7 +3688,7 @@ export const ptBR = {
   },
   onedrive: {
     integrationDesc:
-      "Conecte sua conta da Microsoft para usar recursos do OneDrive como backups na nuvem, sincronização da biblioteca e streaming de música.",
+      "Conecte sua conta pessoal da Microsoft para usar recursos do OneDrive como backups na nuvem, sincronização da biblioteca e streaming de música. Contas corporativas ou escolares não são compatíveis.",
     notSignedIn: "Não conectado",
     signIn: "Entrar",
     signingIn: "Entrando…",

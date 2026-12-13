@@ -3722,7 +3722,7 @@ export const de = {
   },
   onedrive: {
     integrationDesc:
-      "Verbinde dein Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen.",
+      "Verbinde dein persönliches Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen. Geschäfts- oder Schulkonten werden nicht unterstützt.",
     notSignedIn: "Nicht angemeldet",
     signIn: "Anmelden",
     signingIn: "Anmeldung…",

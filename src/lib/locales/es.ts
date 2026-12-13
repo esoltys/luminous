@@ -3711,7 +3711,7 @@ export const es = {
   },
   onedrive: {
     integrationDesc:
-      "Conecta tu cuenta de Microsoft para usar funciones de OneDrive como copias de seguridad, sincronización de biblioteca y reproducción.",
+      "Conecta tu cuenta personal de Microsoft para usar funciones de OneDrive como copias de seguridad en la nube, sincronización de la biblioteca y reproducción en streaming. No se admiten cuentas laborales ni educativas.",
     notSignedIn: "Sin iniciar sesión",
     signIn: "Iniciar sesión",
     signingIn: "Iniciando sesión…",

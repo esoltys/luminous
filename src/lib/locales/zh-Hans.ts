@@ -3411,7 +3411,7 @@ export const zhHans = {
   },
   onedrive: {
     integrationDesc:
-      "连接您的 Microsoft 账户以使用 OneDrive 功能，例如云端备份、音乐库同步和音乐流媒体播放。",
+      "连接您的个人 Microsoft 账户以使用云端备份、音乐库同步和流媒体播放等 OneDrive 功能。不支持工作或学校账户。",
     notSignedIn: "未登录",
     signIn: "登录",
     signingIn: "正在登录…",
