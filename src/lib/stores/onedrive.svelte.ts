@@ -44,6 +44,12 @@ interface BackupProgress {
   totalBytes: number;
 }
 
+interface RestoreProgress {
+  phase: "downloading" | "verifying";
+  downloadedBytes: number;
+  totalBytes: number;
+}
+
 function formatError(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
 }
@@ -68,6 +74,7 @@ class OneDriveStore {
   snapshots = $state<BackupSnapshotInfo[]>([]);
   loadingSnapshots = $state(false);
   restoringId = $state<string | null>(null);
+  restoreProgress = $state<RestoreProgress | null>(null);
   restoreReady = $state(false);
   pendingSuggestions = $state<RestoreSuggestions | null>(null);
 
@@ -75,6 +82,7 @@ class OneDriveStore {
   private unlisten: UnlistenFn | null = null;
   private unlistenBackup: UnlistenFn | null = null;
   private unlistenProgress: UnlistenFn | null = null;
+  private unlistenRestoreProgress: UnlistenFn | null = null;
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
@@ -112,6 +120,12 @@ class OneDriveStore {
           "onedrive-backup-progress",
           (event) => {
             this.backupProgress = event.payload;
+          },
+        );
+        this.unlistenRestoreProgress = await listen<RestoreProgress | null>(
+          "onedrive-restore-progress",
+          (event) => {
+            this.restoreProgress = event.payload;
           },
         );
       } catch {
@@ -209,6 +223,7 @@ class OneDriveStore {
 
   async restoreBackup(itemId: string): Promise<boolean> {
     this.restoringId = itemId;
+    this.restoreProgress = { phase: "downloading", downloadedBytes: 0, totalBytes: 0 };
     this.backupError = null;
     try {
       const suggestions = await invoke<RestoreSuggestions>("onedrive_restore_backup", {
@@ -222,6 +237,7 @@ class OneDriveStore {
       return false;
     } finally {
       this.restoringId = null;
+      this.restoreProgress = null;
     }
   }
 
@@ -251,6 +267,8 @@ class OneDriveStore {
     this.unlistenBackup = null;
     this.unlistenProgress?.();
     this.unlistenProgress = null;
+    this.unlistenRestoreProgress?.();
+    this.unlistenRestoreProgress = null;
     this.initialized = false;
   }
 }

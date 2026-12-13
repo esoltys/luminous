@@ -3958,6 +3958,9 @@ export const ru = {
       "Создано в более новой версии Luminous. Обновите приложение перед восстановлением.",
     restoreBtn: "Восстановить",
     restoring: "Восстановление…",
+    restoreProgressDownloading: "Загрузка резервной копии…",
+    restoreProgressDownloadingPct: "Загрузка резервной копии… {percent}%",
+    restoreProgressVerifying: "Проверка и подготовка восстановления…",
     restoreRestartPrompt:
       "Копия подготовлена. Перезапустите Luminous для завершения восстановления.",
     restartNow: "Перезапустить сейчас",

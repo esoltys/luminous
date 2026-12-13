@@ -38,6 +38,27 @@
       onClose();
     }
   }
+
+  const restorePercent = $derived.by(() => {
+    const p = onedriveStore.restoreProgress;
+    if (!p) return null;
+    if (p.phase === "verifying") return 100;
+    if (p.totalBytes <= 0) return null;
+    return Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100));
+  });
+
+  const restoreLabel = $derived.by(() => {
+    const p = onedriveStore.restoreProgress;
+    if (p?.phase === "verifying") {
+      return i18n.t("onedrive.restoreProgressVerifying");
+    }
+    if (restorePercent !== null) {
+      return i18n.t("onedrive.restoreProgressDownloadingPct", {
+        percent: String(restorePercent),
+      });
+    }
+    return i18n.t("onedrive.restoreProgressDownloading");
+  });
 </script>
 
 <Modal
@@ -55,6 +76,25 @@
         <WarningCircle class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text" aria-hidden="true" />
         <span>{onedriveStore.backupError}</span>
       </p>
+    {/if}
+
+    {#if onedriveStore.restoringId !== null}
+      <div class="flex flex-col gap-1.5" role="status" aria-live="polite">
+        <div class="flex items-center gap-2 text-xs text-brand-text-secondary">
+          <LoaderCircle class="w-3.5 h-3.5 shrink-0 animate-spin text-brand-accent-text" />
+          <span>{restoreLabel}</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full bg-brand-surface-3">
+          {#if restorePercent !== null}
+            <div
+              class="h-full rounded-full bg-brand-accent transition-[width] duration-200"
+              style="width: {restorePercent}%"
+            ></div>
+          {:else}
+            <div class="h-full w-1/3 animate-pulse rounded-full bg-brand-accent"></div>
+          {/if}
+        </div>
+      </div>
     {/if}
 
     {#if onedriveStore.loadingSnapshots}

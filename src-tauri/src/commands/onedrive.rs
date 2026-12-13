@@ -75,7 +75,7 @@ pub async fn onedrive_restore_backup(
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     state
         .onedrive_backup
-        .restore_backup(&app_data_dir, &state.onedrive, &item_id)
+        .restore_backup(&app, &app_data_dir, &state.onedrive, &item_id)
         .await
 }
 

@@ -536,10 +536,27 @@ impl GraphClient {
 
     /// Downloads the full content of a drive item by ID.
     pub async fn download_item(&self, item_id: &str) -> Result<Vec<u8>, GraphError> {
+        self.download_item_with_progress(item_id, |_, _| {}).await
+    }
+
+    /// Downloads the full content of a drive item by ID, reporting
+    /// `(downloaded_bytes, total_bytes)` as chunks arrive (`total_bytes` is 0
+    /// when `Content-Length` is omitted).
+    pub async fn download_item_with_progress(
+        &self,
+        item_id: &str,
+        mut on_progress: impl FnMut(u64, u64),
+    ) -> Result<Vec<u8>, GraphError> {
         let path = format!("/me/drive/items/{item_id}/content");
-        let resp = self.send(Method::GET, &path, None, None).await?;
-        let bytes = resp.bytes().await.map_err(map_reqwest_error)?;
-        Ok(bytes.to_vec())
+        let mut resp = self.send(Method::GET, &path, None, None).await?;
+        let total = resp.content_length().unwrap_or(0);
+        let mut out = Vec::with_capacity(total as usize);
+        on_progress(0, total);
+        while let Some(chunk) = resp.chunk().await.map_err(map_reqwest_error)? {
+            out.extend_from_slice(&chunk);
+            on_progress(out.len() as u64, total);
+        }
+        Ok(out)
     }
 
     /// Downloads a byte range (`bytes=start-end_inclusive`) of a drive item.

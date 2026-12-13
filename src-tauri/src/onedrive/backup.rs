@@ -70,6 +70,14 @@ pub struct BackupProgress {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct RestoreProgress {
+    pub phase: String,
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct OneDriveBackupStatus {
     pub enabled: bool,
     pub busy: bool,
@@ -584,6 +592,7 @@ impl BackupCoordinator {
 
     pub async fn restore_backup(
         &self,
+        app: &AppHandle,
         app_data_dir: &Path,
         onedrive: &OneDriveManager,
         item_id: &str,
@@ -592,21 +601,55 @@ impl BackupCoordinator {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive to restore a backup.".to_string());
         }
-        let bytes = onedrive
-            .graph()
-            .download_item(item_id)
-            .await
-            .map_err(|e| format_graph_error(&e))?;
-        let staged_path = app_data_dir.join(PENDING_RESTORE_DB);
-        let header = decode_and_verify_snapshot(&bytes, &staged_path)?;
-        let suggestions = extract_and_strip_machine_state(&staged_path, &header)?;
+        let _ = app.emit(
+            "onedrive-restore-progress",
+            Some(RestoreProgress {
+                phase: "downloading".to_string(),
+                downloaded_bytes: 0,
+                total_bytes: 0,
+            }),
+        );
 
-        let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
-        let json = serde_json::to_string_pretty(&suggestions)
-            .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
-        std::fs::write(&suggestions_path, json)
-            .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
-        Ok(suggestions)
+        let result: Result<RestoreSuggestions, String> = async {
+            let bytes = onedrive
+                .graph()
+                .download_item_with_progress(item_id, |downloaded_bytes, total_bytes| {
+                    let _ = app.emit(
+                        "onedrive-restore-progress",
+                        Some(RestoreProgress {
+                            phase: "downloading".to_string(),
+                            downloaded_bytes,
+                            total_bytes,
+                        }),
+                    );
+                })
+                .await
+                .map_err(|e| format_graph_error(&e))?;
+
+            let _ = app.emit(
+                "onedrive-restore-progress",
+                Some(RestoreProgress {
+                    phase: "verifying".to_string(),
+                    downloaded_bytes: bytes.len() as u64,
+                    total_bytes: bytes.len() as u64,
+                }),
+            );
+
+            let staged_path = app_data_dir.join(PENDING_RESTORE_DB);
+            let header = decode_and_verify_snapshot(&bytes, &staged_path)?;
+            let suggestions = extract_and_strip_machine_state(&staged_path, &header)?;
+
+            let suggestions_path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
+            let json = serde_json::to_string_pretty(&suggestions)
+                .map_err(|e| format!("Failed to serialize restore suggestions: {e}"))?;
+            std::fs::write(&suggestions_path, json)
+                .map_err(|e| format!("Failed to save restore suggestions: {e}"))?;
+            Ok(suggestions)
+        }
+        .await;
+
+        let _ = app.emit("onedrive-restore-progress", Option::<RestoreProgress>::None);
+        result
     }
 }
 

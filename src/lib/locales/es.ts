@@ -3742,6 +3742,9 @@ export const es = {
       "Creada por una versión más reciente de Luminous. Actualiza la aplicación antes de restaurar.",
     restoreBtn: "Restaurar",
     restoring: "Restaurando…",
+    restoreProgressDownloading: "Descargando copia de seguridad…",
+    restoreProgressDownloadingPct: "Descargando copia de seguridad… {percent}%",
+    restoreProgressVerifying: "Verificando y preparando la restauración…",
     restoreRestartPrompt:
       "Copia preparada. Reinicia Luminous para terminar de restaurar tu biblioteca.",
     restartNow: "Reiniciar ahora",

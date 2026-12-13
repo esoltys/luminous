@@ -3753,6 +3753,9 @@ export const de = {
       "Von einer neueren Luminous-Version erstellt. Bitte aktualisieren Sie die App zuerst.",
     restoreBtn: "Wiederherstellen",
     restoring: "Stellt wieder her…",
+    restoreProgressDownloading: "Sicherung wird heruntergeladen…",
+    restoreProgressDownloadingPct: "Sicherung wird heruntergeladen… {percent} %",
+    restoreProgressVerifying: "Wird überprüft & vorbereitet…",
     restoreRestartPrompt:
       "Sicherung vorbereitet. Starten Sie Luminous neu, um die Wiederherstellung abzuschließen.",
     restartNow: "Jetzt neu starten",
