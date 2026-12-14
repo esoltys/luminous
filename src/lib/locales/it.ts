@@ -285,7 +285,15 @@ export const it = {
       pls: "PLS nella cartella {folder}",
       none: "Nessun file di playlist",
     },
-    more: "Altro: dimensione delle copertine, separatori di percorso, spazio da lasciare libero",
+    syncSettings: "Impostazioni di sincronizzazione",
+    syncSettingsBlurb:
+      "Conversione, cartelle su {device}, file delle playlist e spazio da lasciare libero.",
+    statusCopyAsIs: "Copiati così come sono",
+    statusConvertsWhenNeeded: "{format} quando serve",
+    statusConvertsToSaveSpace: "{format} per risparmiare spazio",
+    statusKeptFree: "{size} lasciati liberi",
+    convertTo: "Converti in",
+    convertBitrate: "Bitrate",
     artSize: "Dimensione delle copertine",
     artKeep: "Lascia com'è",
     artPx: "Riduci a {px} px",
@@ -293,6 +301,8 @@ export const it = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra rovesciata (\\)",
     spaceToKeepFree: "Spazio da lasciare libero",
+    spaceToKeepFreeHint:
+      "Lascia spazio su {device} per i suoi file, come il database o le registrazioni.",
     projectionFits: "Ci sta. {copy} da copiare, {remove} da rimuovere, {free} liberi dopo.",
     projectionTooBig: "Non ci sta: {over} di troppo. Deseleziona qualcosa.",
     projectionTooBigLeave:
@@ -2376,6 +2386,7 @@ export const it = {
     shuffleCovers: "Mescola copertine",
     themeDark: "Scuro",
     trackListToggle: "Info sul brano",
+    artistListToggle: "Artisti",
     libraryToggle: "Info sulla libreria",
     logoToggle: "Usa il logo",
     barsToggle: "Barre",

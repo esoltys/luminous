@@ -26,10 +26,11 @@ export type ShareCardTheme = "light" | "dark";
 export interface ShareCardTrack {
   number?: number | null;
   title: string;
-  /** Shown as "Title — Secondary" (e.g. the track's artist on a playlist
-   * card, where tracks span multiple artists) — matches the "Label —
+  /** Shown as "Title — Secondary" (e.g. an artist on a Top Songs stats
+   * card, where rows span multiple artists) — matches the "Label —
    * Secondary" convention already used by the stats card's own rows. Album
-   * cards omit it since every track already shares the card's one artist. */
+   * and playlist cards omit it (albums have one artist; playlists list
+   * artists directly). */
   secondary?: string | null;
   /** 0-100 share of the list's leader; draws the proportional bar behind the
    * row (#1475). Omit for lists with no ranking metric (albums, playlists). */

@@ -1,12 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
-import type {
-  AlbumItem,
-  AutoPlaylistItem,
-  Playlist,
-  PlaylistItem,
-  PlaylistKind,
-  QueuePopulationMode,
-  Song,
+import {
+  isLiveSong,
+  type AlbumItem,
+  type AutoPlaylistItem,
+  type Playlist,
+  type PlaylistItem,
+  type PlaylistKind,
+  type QueuePopulationMode,
+  type Song,
 } from "../types";
 import { i18n } from "../stores/i18n.svelte";
 import type { AutoPlaylistRef } from "../stores/navigation.svelte";
@@ -851,4 +852,31 @@ export function getPlaylistKindAndSubtitle(playlist: Playlist): {
     }
   }
   return { kind: "manual", subtitle: i18n.t("playlists.customPlaylistLabel") };
+}
+
+/**
+ * Extracts a deduplicated list of artist names from a playlist's songs,
+ * ordered by track count descending (ties broken by first appearance).
+ * Prefers `album_artist` (falling back to `artist`) so guest collaborations
+ * group under the primary artist. Skips live/radio streams and songs without
+ * artist metadata.
+ */
+export function playlistArtistNames(songs: Song[]): string[] {
+  const counts = new Map<string, { name: string; count: number; firstIndex: number }>();
+  for (let i = 0; i < songs.length; i++) {
+    const song = songs[i];
+    if (isLiveSong(song)) continue;
+    const raw = (song.album_artist || song.artist || "").trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase();
+    const existing = counts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(key, { name: raw, count: 1, firstIndex: i });
+    }
+  }
+  return Array.from(counts.values())
+    .sort((a, b) => b.count - a.count || a.firstIndex - b.firstIndex)
+    .map((entry) => entry.name);
 }

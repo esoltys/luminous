@@ -7,7 +7,7 @@
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { portal } from "../utils/portal";
-  import { prefersReducedMotion } from "../utils/motion";
+  import { prefersReducedMotion, springOut } from "../utils/motion";
   import { viewportBottomLimitPx } from "../utils/viewport";
   import {
     computePopoverGeometry,
@@ -81,13 +81,14 @@
   function bloom(t: number, above: boolean) {
     if (prefersReducedMotion()) return `opacity: ${t};`;
     const y = (above ? 8 : -8) * (1 - t);
-    return `transform: scale(${0.9 + 0.1 * t}) translateY(${y}px); opacity: ${t};`;
+    const opacity = Math.min(1, Math.max(0, t));
+    return `transform: scale(${0.9 + 0.1 * t}) translateY(${y}px); opacity: ${opacity};`;
   }
 
   // `global`: the parent unmounts this component, not an enclosing block here.
   function bloomIn(_node: HTMLElement) {
     const above = geometry.placement === "top";
-    return { duration: 180, easing: cubicOut, css: (t: number) => bloom(t, above) };
+    return { duration: 180, easing: springOut, css: (t: number) => bloom(t, above) };
   }
 
   function bloomOut(_node: HTMLElement) {

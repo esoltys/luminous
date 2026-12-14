@@ -9,6 +9,7 @@ import {
 } from "../src/lib/stores/theme.svelte";
 import type { Locale } from "../src/lib/locales";
 import { ARTWORK_FIXTURES } from "../src/lib/testing/artworkFixtures";
+import { isLightColor } from "../src/lib/utils/colorUtils";
 import { REDUCED_MOTION_ATTRIBUTE } from "../src/lib/utils/motion";
 
 /**
@@ -169,4 +170,9 @@ export async function applyAppearance(globals: Partial<AppearanceGlobals>) {
   if (firstRun || themeStore.activeThemeId !== theme.id) await themeStore.setTheme(theme.id);
 
   applied = next;
+}
+
+/** True when the currently active Luminous theme's main surface is light. */
+export function isLightThemeActive(): boolean {
+  return isLightColor(themeStore.resolvedColors["bg-main"]);
 }
