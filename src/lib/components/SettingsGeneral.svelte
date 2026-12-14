@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { tick } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { focusSettingToggle } from "../utils/focusSetting";
   import {
     prefs,
     type AutoPlaylistFamily,
@@ -28,11 +28,7 @@
 
   $effect(() => {
     if (navigationStore.consumeSettingsTarget("detect-tempo-key") && detectTempoKeyEl) {
-      const el = detectTempoKeyEl;
-      tick().then(() => {
-        el.scrollIntoView({ block: "center" });
-        el.querySelector<HTMLButtonElement>("button[role='switch']")?.focus();
-      });
+      focusSettingToggle(detectTempoKeyEl);
     }
   });
 

@@ -2,11 +2,12 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { open, save } from "@tauri-apps/plugin-dialog";
-  import { onMount, tick } from "svelte";
+  import { onMount } from "svelte";
   import { onDevScreenHooks } from "../scripting/devHooks";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { focusSettingToggle } from "../utils/focusSetting";
   import { playerStore } from "../stores/player.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Button from "./Button.svelte";
@@ -60,11 +61,7 @@
 
   $effect(() => {
     if (navigationStore.consumeSettingsTarget("loudness") && loudnessSectionEl) {
-      const el = loudnessSectionEl;
-      tick().then(() => {
-        el.scrollIntoView({ block: "center" });
-        el.querySelector<HTMLButtonElement>("button[role='switch']")?.focus();
-      });
+      focusSettingToggle(loudnessSectionEl);
     }
   });
 

@@ -6,8 +6,8 @@
   which the card has already loaded.
 -->
 <script lang="ts">
-  import { onMount, tick } from "svelte";
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
+  import { focusSettingToggle } from "../utils/focusSetting";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
@@ -24,15 +24,11 @@
   let { onClose, focusTarget = null }: { onClose: () => void; focusTarget?: string | null } =
     $props();
 
-  onMount(() => {
+  $effect(() => {
     if (!focusTarget) return;
-    tick().then(() => {
-      requestAnimationFrame(() => {
-        const row = document.querySelector<HTMLElement>(`[data-setting-target="${focusTarget}"]`);
-        row?.scrollIntoView({ block: "center" });
-        row?.querySelector<HTMLButtonElement>("button[role='switch']")?.focus();
-      });
-    });
+    focusSettingToggle(
+      document.querySelector<HTMLElement>(`[data-setting-target="${focusTarget}"]`),
+    );
   });
 
   const ARTWORK_SWEEP_TASK_ID = "artwork-sweep";
