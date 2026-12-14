@@ -42,6 +42,9 @@
   let waveformRequestId = 0;
   let bandRequestId = 0;
 
+  /** Height (0-255) of each bar of the flat strip shown for a song with no waveform. */
+  const NO_WAVEFORM_BAR = 60;
+
   let isLoadingWaveform = $state(false);
   let isLoadingBands = $state(false);
   let pulseAngle = $state(0);
@@ -179,8 +182,15 @@
     hoverColor: string,
     borderCol: string,
   ) {
-    const isPlaceholder = isLoadingWaveform || waveformData.length === 0;
-    const data = isPlaceholder ? Array(150).fill(0) : waveformData;
+    // The scan animation is for a waveform that is on its way. A song that
+    // will never have one (a streamed OneDrive, WebDAV or Subsonic song) gets
+    // a flat strip that still shows how far along it is.
+    const isPlaceholder = isLoadingWaveform;
+    const data = isPlaceholder
+      ? Array(150).fill(0)
+      : waveformData.length > 0
+        ? waveformData
+        : Array(150).fill(NO_WAVEFORM_BAR);
     const barGap = width < NARROW_WIDTH_BREAKPOINT_PX ? 0.5 : 1.0;
     const minBarWidth = 1.0;
 
@@ -261,6 +271,11 @@
     // Still decoding/generating (or nothing loaded yet for this track): show
     // the same pulsing scan animation as drawWaveform's placeholder, instead
     // of silently rendering nothing (all-zero bands) while data is in flight.
+    if (!isLoadingBands && bandData.length === 0) {
+      // No bands will arrive (a streamed song): the flat progress strip.
+      drawWaveform(ctx, width, height, progressPct, accentColor, accentColor, accentColor);
+      return;
+    }
     const isPlaceholder = isLoadingBands || bandData.length === 0;
 
     for (let s = 0; s < totalPoints; s++) {
