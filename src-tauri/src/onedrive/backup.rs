@@ -47,7 +47,7 @@ const KEY_MACHINE_NICKNAME: &str = "onedrive_machine_nickname";
 
 const PENDING_BACKUP_FILE: &str = "onedrive-backup-pending.lbak";
 const PENDING_RESTORE_DB: &str = "luminous.db.pending-restore";
-const PENDING_COVERS_DIR: &str = "covers.pending-restore";
+pub(crate) const PENDING_COVERS_DIR: &str = "covers.pending-restore";
 const PENDING_SUGGESTIONS_FILE: &str = "onedrive-restore-suggestions.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -307,6 +307,16 @@ fn decode_custom_covers_archive(raw: &[u8], dest_dir: &Path) -> Result<(), Strin
     Ok(())
 }
 
+fn gzip_compress(bytes: &[u8], label: &str) -> Result<Vec<u8>, String> {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder
+        .write_all(bytes)
+        .map_err(|e| format!("Failed to compress {label}: {e}"))?;
+    encoder
+        .finish()
+        .map_err(|e| format!("Failed to finish {label} compression: {e}"))
+}
+
 /// Takes a consistent snapshot of `db` using SQLite's online backup API,
 /// compresses it (plus any referenced `custom-*` cover files) with gzip,
 /// and returns the header + `.lbak` envelope bytes.
@@ -341,26 +351,14 @@ pub fn create_snapshot_bytes(
     let uncompressed_sha256 = sha256_hex(&raw_bytes);
     let uncompressed_size = raw_bytes.len() as u64;
 
-    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-    encoder
-        .write_all(&raw_bytes)
-        .map_err(|e| format!("Failed to compress snapshot: {e}"))?;
-    let mut payload_bytes = encoder
-        .finish()
-        .map_err(|e| format!("Failed to finish snapshot compression: {e}"))?;
+    let mut payload_bytes = gzip_compress(&raw_bytes, "snapshot")?;
 
     let (db_compressed_size, custom_covers_uncompressed_size, custom_covers_sha256) =
         if let Some(raw_covers) = covers_raw {
             let db_gz_len = payload_bytes.len() as u64;
             let covers_sha = sha256_hex(&raw_covers);
             let covers_len = raw_covers.len() as u64;
-            let mut c_enc = GzEncoder::new(Vec::new(), Compression::default());
-            c_enc
-                .write_all(&raw_covers)
-                .map_err(|e| format!("Failed to compress custom covers: {e}"))?;
-            let covers_gz = c_enc
-                .finish()
-                .map_err(|e| format!("Failed to finish custom covers compression: {e}"))?;
+            let covers_gz = gzip_compress(&raw_covers, "custom covers")?;
             payload_bytes.extend_from_slice(&covers_gz);
             (Some(db_gz_len), Some(covers_len), Some(covers_sha))
         } else {
@@ -489,6 +487,9 @@ pub fn decode_and_verify_snapshot(
 
     if let Err(err) = check_result {
         let _ = std::fs::remove_file(dest_db_path);
+        if let Some(parent) = dest_db_path.parent() {
+            let _ = std::fs::remove_dir_all(parent.join(PENDING_COVERS_DIR));
+        }
         return Err(err);
     }
 

@@ -2131,7 +2131,7 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
 /// Moves any staged custom cover files (`covers.pending-restore/`) into
 /// `covers/` when a OneDrive restore is activated at startup.
 fn activate_pending_covers(app_data_dir: &std::path::Path) {
-    let pending_covers = app_data_dir.join("covers.pending-restore");
+    let pending_covers = app_data_dir.join(crate::onedrive::backup::PENDING_COVERS_DIR);
     if !pending_covers.is_dir() {
         return;
     }
