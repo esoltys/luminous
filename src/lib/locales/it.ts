@@ -3750,6 +3750,7 @@ export const it = {
     suggestionsBrowseFolder: "Abbina a cartella locale…",
     deviceNameLabel: "Nome di questo dispositivo",
     deviceNamePlaceholder: "es. Desktop Windows",
+    suggestionsAppliedToast: "Impostazioni di ripristino applicate",
     applySuggestions: "Applica selezionati",
     dismissSuggestions: "Ignora",
     restoreSuggestionsToast:

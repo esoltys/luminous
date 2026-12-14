@@ -3964,6 +3964,7 @@ export const uk = {
     suggestionsBrowseFolder: "Зіставити з локальною текою…",
     deviceNameLabel: "Назва цього пристрою",
     deviceNamePlaceholder: "напр. Домашній ПК",
+    suggestionsAppliedToast: "Налаштування відновлення застосовано",
     applySuggestions: "Застосувати вибране",
     dismissSuggestions: "Відхилити",
     restoreSuggestionsToast:

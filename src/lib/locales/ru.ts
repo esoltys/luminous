@@ -3974,6 +3974,7 @@ export const ru = {
     suggestionsBrowseFolder: "Сопоставить с локальной папкой…",
     deviceNameLabel: "Имя этого устройства",
     deviceNamePlaceholder: "напр. Домашний ПК",
+    suggestionsAppliedToast: "Настройки восстановления применены",
     applySuggestions: "Применить выбранное",
     dismissSuggestions: "Отклонить",
     restoreSuggestionsToast:

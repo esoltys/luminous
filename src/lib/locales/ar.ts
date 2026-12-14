@@ -4127,6 +4127,7 @@ export const ar = {
     suggestionsBrowseFolder: "مطابقة مع مجلد محلي…",
     deviceNameLabel: "اسم هذا الجهاز",
     deviceNamePlaceholder: "مثلاً كمبيوتر Windows",
+    suggestionsAppliedToast: "تم تطبيق إعدادات الاستعادة",
     applySuggestions: "تطبيق المحدد",
     dismissSuggestions: "تجاهل",
     restoreSuggestionsToast:

@@ -3671,6 +3671,7 @@ export const en = {
     suggestionsBrowseFolder: "Match to local folder…",
     deviceNameLabel: "This device name",
     deviceNamePlaceholder: "e.g. Windows desktop",
+    suggestionsAppliedToast: "Applied restore settings",
     applySuggestions: "Apply selected",
     dismissSuggestions: "Dismiss",
     restoreSuggestionsToast:

@@ -3454,6 +3454,7 @@ export const zhHans = {
     suggestionsBrowseFolder: "匹配本地文件夹…",
     deviceNameLabel: "此设备名称",
     deviceNamePlaceholder: "例如 Windows 台式机",
+    suggestionsAppliedToast: "已应用恢复设置",
     applySuggestions: "应用所选",
     dismissSuggestions: "忽略",
     restoreSuggestionsToast: "已从 OneDrive 恢复媒体库。请查看建议的文件夹和音频设置。",

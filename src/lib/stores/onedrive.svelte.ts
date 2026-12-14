@@ -292,16 +292,21 @@ class OneDriveStore {
     await relaunch();
   }
 
-  async applyRestoreSuggestions(folders: string[], applyAudio: boolean): Promise<void> {
+  async applyRestoreSuggestions(
+    folders: string[],
+    mappings: Array<{ from: string; to: string }>,
+    applyAudio: boolean,
+  ): Promise<void> {
     const s = this.pendingSuggestions;
     await invoke("onedrive_apply_restore_suggestions", {
       folders,
+      mappings,
       audioOutputBackend: applyAudio ? (s?.audioOutputBackend ?? null) : null,
       audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
     });
     this.pendingSuggestions = null;
     await collectionStore.refreshDirectories();
-    if (folders.length > 0) {
+    if (folders.length > 0 || mappings.length > 0) {
       collectionStore.startScan(false, "manual");
     }
   }

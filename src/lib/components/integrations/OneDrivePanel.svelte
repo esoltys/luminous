@@ -9,6 +9,7 @@
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
+  import { toastStore } from "../../stores/toast.svelte";
   import { formatFileSize } from "../../utils/formatters";
   import Button from "../Button.svelte";
   import Checkbox from "../Checkbox.svelte";
@@ -23,6 +24,7 @@
   let selectedFolders = $state<Record<string, boolean>>({});
   let mappedFolders = $state<Record<string, string>>({});
   let applyAudioSetting = $state(true);
+  let applyingSuggestions = $state(false);
   let nicknameDraft = $state("");
 
   const missingSet = $derived(new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []));
@@ -116,19 +118,29 @@
   }
 
   async function applySuggestions() {
-    const missing = new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []);
-    const folders = new Set<string>();
-    for (const [folder, checked] of Object.entries(selectedFolders)) {
-      if (checked && !missing.has(folder)) {
-        folders.add(folder);
+    if (applyingSuggestions) return;
+    applyingSuggestions = true;
+    try {
+      const missing = new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []);
+      const folders = new Set<string>();
+      const mappings: Array<{ from: string; to: string }> = [];
+      for (const [folder, checked] of Object.entries(selectedFolders)) {
+        if (checked && !missing.has(folder)) {
+          folders.add(folder);
+        }
       }
-    }
-    for (const [folder, target] of Object.entries(mappedFolders)) {
-      if (missing.has(folder) && target.trim()) {
-        folders.add(target.trim());
+      for (const [folder, target] of Object.entries(mappedFolders)) {
+        if (missing.has(folder) && target.trim()) {
+          mappings.push({ from: folder, to: target.trim() });
+        }
       }
+      await onedriveStore.applyRestoreSuggestions([...folders], mappings, applyAudioSetting);
+      toastStore.show(i18n.t("onedrive.suggestionsAppliedToast"), "success");
+    } catch (e) {
+      onedriveStore.backupError = String(e);
+    } finally {
+      applyingSuggestions = false;
     }
-    await onedriveStore.applyRestoreSuggestions([...folders], applyAudioSetting);
   }
 </script>
 
@@ -354,12 +366,21 @@
             />
           {/if}
           <div class="flex items-center gap-2 pt-1">
-            <Button variant="primary" size="sm" onclick={applySuggestions}>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={applyingSuggestions}
+              onclick={applySuggestions}
+            >
+              {#if applyingSuggestions}
+                <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
+              {/if}
               {i18n.t("onedrive.applySuggestions")}
             </Button>
             <Button
               variant="secondary"
               size="sm"
+              disabled={applyingSuggestions}
               onclick={() => onedriveStore.dismissRestoreSuggestions()}
             >
               {i18n.t("onedrive.dismissSuggestions")}

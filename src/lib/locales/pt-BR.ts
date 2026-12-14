@@ -3734,6 +3734,7 @@ export const ptBR = {
     suggestionsBrowseFolder: "Associar à pasta local…",
     deviceNameLabel: "Nome deste dispositivo",
     deviceNamePlaceholder: "ex. Desktop Windows",
+    suggestionsAppliedToast: "Configurações de restauração aplicadas",
     applySuggestions: "Aplicar selecionados",
     dismissSuggestions: "Dispensar",
     restoreSuggestionsToast:

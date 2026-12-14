@@ -3770,6 +3770,7 @@ export const de = {
     suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",
     deviceNameLabel: "Gerätename",
     deviceNamePlaceholder: "z. B. Windows-Desktop",
+    suggestionsAppliedToast: "Wiederherstellungseinstellungen angewendet",
     applySuggestions: "Auswahl übernehmen",
     dismissSuggestions: "Verwerfen",
     restoreSuggestionsToast:

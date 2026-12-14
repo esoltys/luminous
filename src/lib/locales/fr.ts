@@ -3778,6 +3778,7 @@ export const fr: DeepStringRecord<typeof en> = {
     suggestionsBrowseFolder: "Associer à un dossier local…",
     deviceNameLabel: "Nom de cet appareil",
     deviceNamePlaceholder: "ex. Bureau Windows",
+    suggestionsAppliedToast: "Paramètres de restauration appliqués",
     applySuggestions: "Appliquer la sélection",
     dismissSuggestions: "Ignorer",
     restoreSuggestionsToast:

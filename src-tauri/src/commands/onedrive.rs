@@ -1,4 +1,6 @@
-use crate::onedrive::backup::{self, BackupSnapshotInfo, OneDriveBackupStatus, RestoreSuggestions};
+use crate::onedrive::backup::{
+    self, BackupSnapshotInfo, FolderMapping, OneDriveBackupStatus, RestoreSuggestions,
+};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use tauri::{AppHandle, State};
@@ -99,20 +101,24 @@ pub fn onedrive_get_restore_suggestions(
 #[tauri::command]
 pub fn onedrive_apply_restore_suggestions(
     folders: Vec<String>,
+    mappings: Option<Vec<FolderMapping>>,
     audio_output_backend: Option<String>,
     audio_output_device_id: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<(), String> {
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    let mappings = mappings.unwrap_or_default();
+    let has_folder_changes = !folders.is_empty() || !mappings.is_empty();
     backup::apply_restore_suggestions(
         &state.db,
         &app_data_dir,
         &folders,
+        &mappings,
         audio_output_backend.as_deref(),
         audio_output_device_id.as_deref(),
     )?;
-    if !folders.is_empty() {
+    if has_folder_changes {
         crate::collection::library_folders_changed(app, &state);
     }
     Ok(())

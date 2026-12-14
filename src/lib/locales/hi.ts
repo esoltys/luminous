@@ -3635,6 +3635,7 @@ export const hi = {
     suggestionsBrowseFolder: "स्थानीय फ़ोल्डर से मिलाएँ…",
     deviceNameLabel: "इस डिवाइस का नाम",
     deviceNamePlaceholder: "जैसे Windows डेस्कटॉप",
+    suggestionsAppliedToast: "पुनर्स्थापना सेटिंग्स लागू की गईं",
     applySuggestions: "चयनित लागू करें",
     dismissSuggestions: "ख़ारिज करें",
     restoreSuggestionsToast:

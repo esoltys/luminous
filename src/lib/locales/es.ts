@@ -3759,6 +3759,7 @@ export const es = {
     suggestionsBrowseFolder: "Asociar con carpeta local…",
     deviceNameLabel: "Nombre de este dispositivo",
     deviceNamePlaceholder: "p. ej. PC de escritorio",
+    suggestionsAppliedToast: "Ajustes de restauración aplicados",
     applySuggestions: "Aplicar selección",
     dismissSuggestions: "Descartar",
     restoreSuggestionsToast:

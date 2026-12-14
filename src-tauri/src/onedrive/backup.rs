@@ -117,6 +117,13 @@ pub struct BackupSnapshotInfo {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct FolderMapping {
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct RestoreSuggestions {
     pub folders: Vec<String>,
     /// Subset of `folders` that do not exist on this machine (e.g. Windows paths
@@ -1079,10 +1086,56 @@ pub fn clear_pending_suggestions(app_data_dir: &Path) {
     let _ = std::fs::remove_file(app_data_dir.join(PENDING_SUGGESTIONS_FILE));
 }
 
+fn repath_mapped_folder(conn: &Connection, from: &str, to: &str) {
+    let from_prefix = from.trim().trim_end_matches(['/', '\\']);
+    let to_prefix = to.trim().trim_end_matches(['/', '\\']);
+    if from_prefix.is_empty() || to_prefix.is_empty() {
+        return;
+    }
+    let windows_origin = from_prefix.contains('\\') || from_prefix.as_bytes().get(1) == Some(&b':');
+    let from_lower = from_prefix.to_lowercase();
+
+    let Ok(mut stmt) = conn.prepare("SELECT id, path FROM songs WHERE path IS NOT NULL") else {
+        return;
+    };
+    let rows: Vec<(i64, String)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .ok()
+        .map(|it| it.filter_map(Result::ok).collect())
+        .unwrap_or_default();
+    drop(stmt);
+
+    let sep = std::path::MAIN_SEPARATOR_STR;
+    for (song_id, song_path) in rows {
+        let matches = if windows_origin {
+            song_path.len() > from_prefix.len()
+                && song_path
+                    .get(..from_prefix.len())
+                    .is_some_and(|p| p.to_lowercase() == from_lower)
+        } else {
+            song_path.len() > from_prefix.len() && song_path.starts_with(from_prefix)
+        };
+        if !matches {
+            continue;
+        }
+        let rest = &song_path[from_prefix.len()..];
+        let Some(rel) = rest.strip_prefix('/').or_else(|| rest.strip_prefix('\\')) else {
+            continue;
+        };
+        let normalized_rel = rel.replace(['/', '\\'], sep);
+        let new_path = format!("{to_prefix}{sep}{normalized_rel}");
+        let _ = conn.execute(
+            "UPDATE OR IGNORE songs SET path = ?1, unavailable = 0 WHERE id = ?2",
+            params![new_path, song_id],
+        );
+    }
+}
+
 pub fn apply_restore_suggestions(
     db: &Database,
     app_data_dir: &Path,
     folders: &[String],
+    mappings: &[FolderMapping],
     audio_output_backend: Option<&str>,
     audio_output_device_id: Option<&str>,
 ) -> Result<(), String> {
@@ -1099,6 +1152,17 @@ pub fn apply_restore_suggestions(
             "INSERT OR IGNORE INTO directories (path) VALUES (?1)",
             params![trimmed],
         );
+    }
+    for mapping in mappings {
+        let to_trimmed = mapping.to.trim();
+        if to_trimmed.is_empty() {
+            continue;
+        }
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO directories (path) VALUES (?1)",
+            params![to_trimmed],
+        );
+        repath_mapped_folder(&conn, &mapping.from, to_trimmed);
     }
     if let Some(backend) = audio_output_backend.filter(|s| !s.is_empty()) {
         write_app_state(&conn, "audio_output_backend", Some(backend));
@@ -1507,5 +1571,51 @@ mod tests {
         let loaded = load_pending_suggestions_for_db(&restored_db, dst_dir.path()).unwrap();
         assert_eq!(loaded.folders, vec![r"D:\OldPcMusic".to_string()]);
         assert_eq!(loaded.missing_folders, vec![r"D:\OldPcMusic".to_string()]);
+    }
+
+    #[test]
+    fn apply_restore_suggestions_repaths_mapped_cross_platform_songs() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        {
+            let conn = db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO songs (path, title, unavailable) VALUES (?1, ?2, 1)",
+                params![
+                    r"G:\Network Drive\Music Library\Phoebe Bridgers\2026 - Lost Weekend\1-07 Haunted.flac",
+                    "Haunted",
+                ],
+            )
+            .unwrap();
+        }
+        let target_root = dir.path().join("EMMA").join("Music Library");
+        let target_root_str = target_root.to_string_lossy().to_string();
+        apply_restore_suggestions(
+            &db,
+            dir.path(),
+            &[],
+            &[FolderMapping {
+                from: r"G:\Network Drive\Music Library".to_string(),
+                to: target_root_str.clone(),
+            }],
+            None,
+            None,
+        )
+        .unwrap();
+
+        let conn = db.pool.get().unwrap();
+        let (path, unavailable): (String, i64) = conn
+            .query_row("SELECT path, unavailable FROM songs LIMIT 1", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        let expected = target_root
+            .join("Phoebe Bridgers")
+            .join("2026 - Lost Weekend")
+            .join("1-07 Haunted.flac")
+            .to_string_lossy()
+            .to_string();
+        assert_eq!(path, expected);
+        assert_eq!(unavailable, 0);
     }
 }
