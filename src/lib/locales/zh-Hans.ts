@@ -3459,6 +3459,7 @@ export const zhHans = {
     suggestionsTitle: "来自备份的建议文件夹和设置",
     suggestionsHint: "选择要在此处应用的旧电脑文件夹或音频设置，未勾选项将被跳过。",
     suggestionsAudioLabel: "恢复音频输出偏好设置",
+    suggestionsDefaultLibraryLabel: "将 {path} 设为默认媒体库",
     suggestionsMissingFolder: "在此电脑上未找到",
     suggestionsSkipFolder: "跳过（不添加）",
     suggestionsBrowseFolder: "匹配本地文件夹…",

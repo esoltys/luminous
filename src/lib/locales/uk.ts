@@ -3965,6 +3965,7 @@ export const uk = {
     suggestionsHint:
       "Виберіть папки або налаштування звуку з попереднього ПК для застосування тут.",
     suggestionsAudioLabel: "Відновити налаштування аудіовиходу",
+    suggestionsDefaultLibraryLabel: "Зробити {path} бібліотекою за замовчуванням",
     suggestionsMissingFolder: "не знайдено на цьому комп’ютері",
     suggestionsSkipFolder: "Пропустити (не додавати)",
     suggestionsBrowseFolder: "Зіставити з локальною текою…",

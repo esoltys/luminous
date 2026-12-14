@@ -37,6 +37,7 @@ export interface BackupSnapshotInfo {
 interface RestoreSuggestions {
   folders: string[];
   missingFolders?: string[];
+  defaultLibraryPath?: string | null;
   audioOutputBackend: string | null;
   audioOutputDeviceId: string | null;
   sourceAppVersion: string;
@@ -296,6 +297,7 @@ class OneDriveStore {
     folders: string[],
     mappings: Array<{ from: string; to: string }>,
     applyAudio: boolean,
+    defaultLibraryPath: string | null = null,
   ): Promise<boolean> {
     const s = this.pendingSuggestions;
     this.backupError = null;
@@ -303,6 +305,7 @@ class OneDriveStore {
       await invoke("onedrive_apply_restore_suggestions", {
         folders,
         mappings,
+        defaultLibraryPath,
         audioOutputBackend: applyAudio ? (s?.audioOutputBackend ?? null) : null,
         audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
       });

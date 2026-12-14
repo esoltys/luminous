@@ -3676,6 +3676,7 @@ export const en = {
     suggestionsHint:
       "Select any folders or audio settings from your previous PC to apply here. Unchecked items are skipped.",
     suggestionsAudioLabel: "Restore audio output backend & device preference",
+    suggestionsDefaultLibraryLabel: "Set {path} as the default library",
     suggestionsMissingFolder: "not found on this computer",
     suggestionsSkipFolder: "Skip (don't add)",
     suggestionsBrowseFolder: "Match to local folder…",
