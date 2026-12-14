@@ -270,19 +270,19 @@ export const fr: DeepStringRecord<typeof en> = {
     removeFromDevice: "Retirer de l'appareil",
     leaveOnDevice: "Laisser sur l'appareil",
     removeHint:
-      "{device} contient exactement ce qui est coché. Les chansons retirées d'une liste de lecture quittent l'appareil à la prochaine synchronisation.",
+      "L'appareil contient exactement ce qui est coché. Les chansons retirées d'une liste de lecture quittent l'appareil à la prochaine synchronisation.",
     leaveHint:
-      "Les chansons décochées restent sur {device}. Seules les nouvelles chansons sont copiées.",
+      "Les chansons décochées restent sur l'appareil. Seules les nouvelles chansons sont copiées.",
     convert: "Convertir",
     convertMode: {
-      unsupported: "Seulement ce que {device} ne peut pas lire",
+      unsupported: "Seulement ce que l'appareil ne peut pas lire",
       saveSpace: "Aussi tout ce qui devient plus petit",
       never: "Rien, copier tel quel",
     },
     convertCacheHint:
       "Les copies converties sont gardées sur cet ordinateur : la prochaine synchronisation est rapide.",
     convertNeverHint:
-      "Les fichiers sont copiés tels quels. {device} pourrait ne pas en lire certains.",
+      "Les fichiers sont copiés tels quels. L'appareil pourrait ne pas en lire certains.",
     convertSubstituted:
       "{format} n'est pas offert sur cet ordinateur : les fichiers sont convertis en {actual}.",
     convertDeviceMayNotPlay: "{device} pourrait ne pas lire le {format}.",
@@ -312,7 +312,7 @@ export const fr: DeepStringRecord<typeof en> = {
     separatorBackslash: "Barre oblique inverse (\\)",
     spaceToKeepFree: "Espace à garder libre",
     spaceToKeepFreeHint:
-      "Laissez de la place sur {device} pour ses propres fichiers, comme sa base de données ou ses enregistrements.",
+      "Laissez de la place sur l'appareil pour ses propres fichiers, comme sa base de données ou ses enregistrements.",
     projectionFits: "Ça tient. {copy} à copier, {remove} à retirer, {free} libres ensuite.",
     projectionTooBig: "Ça ne tient pas : {over} de trop. Décochez quelque chose.",
     projectionTooBigLeave:

@@ -23,7 +23,6 @@
   import type { SettingsCardStatus } from "../settingsCards";
 
   let {
-    device,
     profile,
     status,
     warning,
@@ -31,8 +30,6 @@
     edit,
     onClose,
   }: {
-    /** The device's shown name. */
-    device: string;
     /** The profile as edited, including edits not saved yet. */
     profile: DeviceProfile;
     status: SettingsCardStatus;
@@ -56,8 +53,7 @@
     formats.find((f) => f.format === profile.convert.format)?.bitratesKbps ?? [],
   );
   const convertHint = $derived(
-    warning ??
-      i18n.t(converting ? "devices.convertCacheHint" : "devices.convertNeverHint", { device }),
+    warning ?? i18n.t(converting ? "devices.convertCacheHint" : "devices.convertNeverHint"),
   );
   const playlistFolder = $derived(`/${profile.playlistsPath.replace(/^[/\\]+/, "")}`);
   const reserveGb = $derived(Math.round((profile.reserveBytes / STORAGE_GB) * 10) / 10);
@@ -82,7 +78,7 @@
         class={SELECT_CLASS}
       >
         {#each CONVERT_MODES as mode (mode)}
-          <option value={mode}>{i18n.t(`devices.convertMode.${mode}`, { device })}</option>
+          <option value={mode}>{i18n.t(`devices.convertMode.${mode}`)}</option>
         {/each}
       </Select>
     </SettingsRow>
@@ -185,7 +181,7 @@
     <SettingsRow
       label={i18n.t("devices.spaceToKeepFree")}
       for="reserve"
-      hint={i18n.t("devices.spaceToKeepFreeHint", { device })}
+      hint={i18n.t("devices.spaceToKeepFreeHint")}
     >
       <Input
         id="reserve"

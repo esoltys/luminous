@@ -263,18 +263,19 @@ export const es = {
     removeFromDevice: "Quitar del dispositivo",
     leaveOnDevice: "Dejar en el dispositivo",
     removeHint:
-      "{device} contiene exactamente lo que está marcado. Las canciones que salen de una lista de reproducción salen del dispositivo en la próxima sincronización.",
+      "El dispositivo contiene exactamente lo que está marcado. Las canciones que salen de una lista de reproducción salen del dispositivo en la próxima sincronización.",
     leaveHint:
-      "Las canciones que desmarques se quedan en {device}. Solo se copian las canciones nuevas.",
+      "Las canciones que desmarques se quedan en el dispositivo. Solo se copian las canciones nuevas.",
     convert: "Convertir",
     convertMode: {
-      unsupported: "Solo lo que {device} no puede reproducir",
+      unsupported: "Solo lo que el dispositivo no puede reproducir",
       saveSpace: "También todo lo que quede más pequeño",
       never: "Nada, copiar tal cual",
     },
     convertCacheHint:
       "Las copias convertidas se guardan en este equipo, así la próxima sincronización es rápida.",
-    convertNeverHint: "Los archivos se copian tal cual. Puede que {device} no reproduzca algunos.",
+    convertNeverHint:
+      "Los archivos se copian tal cual. Puede que el dispositivo no reproduzca algunos.",
     convertSubstituted:
       "{format} no está disponible en este equipo, así que los archivos se convierten a {actual}.",
     convertDeviceMayNotPlay: "Puede que {device} no reproduzca {format}.",
@@ -304,7 +305,7 @@ export const es = {
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espacio que dejar libre",
     spaceToKeepFreeHint:
-      "Deja espacio en {device} para sus propios archivos, como su base de datos o grabaciones.",
+      "Deja espacio en el dispositivo para sus propios archivos, como su base de datos o grabaciones.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para quitar, {free} libres después.",
     projectionTooBig: "No cabe: sobran {over}. Desmarca algo.",
     projectionTooBigLeave:

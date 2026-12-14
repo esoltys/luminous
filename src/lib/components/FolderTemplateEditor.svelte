@@ -1,9 +1,9 @@
 <!--
   @component
-  Shared folder-template selector and live sample preview used by Organize Files and
-  Device Sync's "Folders on the device" modal. Renders built-in preset cards (with
-  word outlines via `PresetOutline`), a Custom card revealing `TemplateInput`, and a
-  live sample tree expanded by the backend `expand_template_samples` command.
+  Folder-template selector and live sample preview: presents built-in presets as
+  plain-language folder outlines alongside a Custom pattern editor and a sample
+  output tree. Callers supply `presets`, `value`, and `onchange`, and may
+  optionally control the active `preset` id directly.
 -->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";

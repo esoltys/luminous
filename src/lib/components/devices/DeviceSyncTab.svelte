@@ -545,7 +545,6 @@
             <p class="text-xs text-brand-text-secondary">
               {i18n.t(
                 settings.unselected === "remove" ? "devices.removeHint" : "devices.leaveHint",
-                { device: name },
               )}
             </p>
           </div>
@@ -580,7 +579,6 @@
 
 {#if settingsOpen}
   <DeviceSyncSettingsModal
-    device={name}
     profile={draft}
     status={profileStatus}
     {warning}
