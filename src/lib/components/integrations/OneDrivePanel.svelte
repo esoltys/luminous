@@ -171,9 +171,16 @@
 </script>
 
 <div class="flex flex-col gap-5">
-  <p class="text-xs text-brand-text-secondary leading-relaxed">
-    {i18n.t("onedrive.integrationDesc")}
-  </p>
+  <div class="space-y-1.5">
+    <p class="text-xs text-brand-text-secondary leading-relaxed">
+      {i18n.t("onedrive.integrationDesc")}
+    </p>
+    {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
+      <p class="text-xs text-brand-text-secondary leading-relaxed">
+        {i18n.t("onedrive.accountPrivacyNote")}
+      </p>
+    {/if}
+  </div>
 
   <SettingsDetailSection title={i18n.t("settingsCards.sectionAccount")}>
     <div class="flex flex-col gap-3">
@@ -220,19 +227,13 @@
         </div>
       {/if}
 
-      {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
-        <p class="text-[11px] text-brand-text-secondary">
-          {i18n.t("onedrive.accountPrivacyNote")}
-        </p>
-      {/if}
-
       {#if !onedriveStore.signedIn && !onedriveStore.clientConfigured}
         <p class="text-[11px] text-brand-text-secondary">
           {i18n.t("onedrive.notConfiguredHint")}
         </p>
       {/if}
 
-      {#if onedriveStore.error}
+      {#if onedriveStore.error || onedriveStore.syncError}
         <p
           class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
           role="alert"
@@ -241,7 +242,7 @@
             class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
             aria-hidden="true"
           />
-          <span>{onedriveStore.error}</span>
+          <span>{onedriveStore.error ?? onedriveStore.syncError}</span>
         </p>
       {/if}
     </div>
@@ -479,7 +480,10 @@
             <div>
               {i18n.t("onedrive.syncStatsLine", {
                 pending: String(onedriveStore.pendingOpsCount),
-                size: formatFileSize(onedriveStore.remoteBytesUsed),
+                size:
+                  onedriveStore.remoteBytesUsed > 0
+                    ? formatFileSize(onedriveStore.remoteBytesUsed)
+                    : "0 B",
               })}
             </div>
           </div>
@@ -501,19 +505,6 @@
 
         <p class="text-xs text-brand-text-secondary leading-relaxed">
           {i18n.t("onedrive.syncSourceNote")}
-        </p>
-      {/if}
-
-      {#if onedriveStore.syncError}
-        <p
-          class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
-          role="alert"
-        >
-          <WarningCircle
-            class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
-            aria-hidden="true"
-          />
-          <span>{onedriveStore.syncError}</span>
         </p>
       {/if}
     </div>
