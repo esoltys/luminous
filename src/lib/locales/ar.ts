@@ -358,13 +358,11 @@ export const ar = {
     syncSettings: "إعدادات المزامنة",
     syncSettingsBlurb:
       "التحويل والمجلدات على {device} وملفات قوائم التشغيل والمساحة المطلوب إبقاؤها فارغة.",
-    sectionConversion: "التحويل",
-    sectionFolders: "المجلدات وملفات قوائم التشغيل",
-    sectionSpace: "المساحة وصورة الغلاف",
     statusCopyAsIs: "تُنسخ كما هي",
     statusConvertsWhenNeeded: "{format} عند الحاجة",
     statusConvertsToSaveSpace: "{format} لتوفير المساحة",
     statusKeptFree: "تبقى {size} فارغة",
+    convertTo: "التحويل إلى",
     convertFormat: "الصيغة",
     convertBitrate: "معدل البت",
     artSize: "حجم صورة الغلاف",
@@ -374,6 +372,7 @@ export const ar = {
     separatorSlash: "شرطة مائلة (/)",
     separatorBackslash: "شرطة مائلة معكوسة (\\)",
     spaceToKeepFree: "المساحة المطلوب إبقاؤها فارغة",
+    spaceToKeepFreeHint: "اترك مساحة على {device} لملفاته الخاصة، مثل قاعدة بياناته أو تسجيلاته.",
     projectionFits: "يتّسع. للنسخ: {copy}، للإزالة: {remove}، المتاح بعد ذلك: {free}.",
     projectionTooBig: "لا يتّسع: زيادة بمقدار {over}. ألغِ تحديد بعض العناصر.",
     projectionTooBigLeave:

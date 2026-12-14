@@ -288,13 +288,11 @@ export const ptBR = {
     syncSettings: "Configurações de sincronização",
     syncSettingsBlurb:
       "Conversão, pastas em {device}, arquivos de playlist e espaço livre a manter.",
-    sectionConversion: "Conversão",
-    sectionFolders: "Pastas e arquivos de playlist",
-    sectionSpace: "Espaço e capas",
     statusCopyAsIs: "Copiados como estão",
     statusConvertsWhenNeeded: "{format} quando necessário",
     statusConvertsToSaveSpace: "{format} para economizar espaço",
     statusKeptFree: "{size} mantidos livres",
+    convertTo: "Converter para",
     convertFormat: "Formato",
     convertBitrate: "Taxa de bits",
     artSize: "Tamanho da capa do álbum",
@@ -304,6 +302,8 @@ export const ptBR = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espaço livre a manter",
+    spaceToKeepFreeHint:
+      "Deixe espaço em {device} para os arquivos dele, como o banco de dados ou gravações.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para remover, {free} livres depois.",
     projectionTooBig: "Não cabe: faltam {over}. Desmarque alguma coisa.",
     projectionTooBigLeave:

@@ -288,13 +288,11 @@ export const it = {
     syncSettings: "Impostazioni di sincronizzazione",
     syncSettingsBlurb:
       "Conversione, cartelle su {device}, file delle playlist e spazio da lasciare libero.",
-    sectionConversion: "Conversione",
-    sectionFolders: "Cartelle e file delle playlist",
-    sectionSpace: "Spazio e copertine",
     statusCopyAsIs: "Copiati così come sono",
     statusConvertsWhenNeeded: "{format} quando serve",
     statusConvertsToSaveSpace: "{format} per risparmiare spazio",
     statusKeptFree: "{size} lasciati liberi",
+    convertTo: "Converti in",
     convertFormat: "Formato",
     convertBitrate: "Bitrate",
     artSize: "Dimensione delle copertine",
@@ -304,6 +302,8 @@ export const it = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra rovesciata (\\)",
     spaceToKeepFree: "Spazio da lasciare libero",
+    spaceToKeepFreeHint:
+      "Lascia spazio su {device} per i suoi file, come il database o le registrazioni.",
     projectionFits: "Ci sta. {copy} da copiare, {remove} da rimuovere, {free} liberi dopo.",
     projectionTooBig: "Non ci sta: {over} di troppo. Deseleziona qualcosa.",
     projectionTooBigLeave:

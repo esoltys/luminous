@@ -322,13 +322,11 @@ export const uk = {
     },
     syncSettings: "Налаштування синхронізації",
     syncSettingsBlurb: "Перетворення, папки на {device}, файли списків відтворення і вільне місце.",
-    sectionConversion: "Перетворення",
-    sectionFolders: "Папки і файли списків",
-    sectionSpace: "Місце й обкладинки",
     statusCopyAsIs: "Копіюються як є",
     statusConvertsWhenNeeded: "{format}, коли потрібно",
     statusConvertsToSaveSpace: "{format} для економії місця",
     statusKeptFree: "Вільно: {size}",
+    convertTo: "Перетворювати на",
     convertFormat: "Формат",
     convertBitrate: "Бітрейт",
     artSize: "Розмір обкладинок",
@@ -338,6 +336,8 @@ export const uk = {
     separatorSlash: "Скісна риска (/)",
     separatorBackslash: "Обернена скісна риска (\\)",
     spaceToKeepFree: "Залишати вільним",
+    spaceToKeepFreeHint:
+      "Залиште на {device} місце для його власних файлів, наприклад бази даних або записів.",
     projectionFits:
       "Вміщується. Скопіювати {copy}, видалити {remove}, після цього залишиться {free}.",
     projectionTooBig: "Не вміщується: зайві {over}. Зніміть вибір із чогось.",

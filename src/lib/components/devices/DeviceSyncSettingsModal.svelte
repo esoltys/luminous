@@ -1,9 +1,10 @@
 <!--
   @component
   A device's Sync settings (#2896): its saved profile, the settings that are set once and rarely
-  changed. Conversion, the folder layout and playlist files, album art size and the space to keep
-  free. A view of a profile the Sync tab owns: every change goes through `edit`, which saves it,
-  so closing the modal straight after an edit never drops it.
+  changed. Conversion and album art, the folder layout and playlist files, and the space to keep
+  free, laid out as the other settings modals are: a label and hint on the left, a compact control
+  on the right. A view of a profile the Sync tab owns: every change goes through `edit`, which
+  saves it, so closing the modal straight after an edit never drops it.
 -->
 <script lang="ts">
   import { SlidersHorizontalIcon, WarningIcon } from "phosphor-svelte";
@@ -20,7 +21,6 @@
   import Select from "../Select.svelte";
   import TemplateInput from "../TemplateInput.svelte";
   import SettingsDetailModal from "../SettingsDetailModal.svelte";
-  import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import type { SettingsCardStatus } from "../settingsCards";
 
   let {
@@ -51,34 +51,40 @@
 
   const CONVERT_MODES: ConvertMode[] = ["unsupported", "saveSpace", "never"];
   const ART_SIZES = [null, 1000, 500, 300];
+  // The compact pill dropdown of the other settings rows (Settings → General).
   const SELECT_CLASS =
-    "w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm";
+    "max-w-full bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium";
+  // A control that wraps under its label stays at the inline end, as it sits when it fits.
+  const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>:last-child]:ms-auto";
+  const LABEL = "text-sm font-medium text-brand-text-primary";
+  const HINT = "text-xs text-brand-text-secondary";
 
+  const converting = $derived(profile.convert.mode !== "never");
   const bitrates = $derived(
     formats.find((f) => f.format === profile.convert.format)?.bitratesKbps ?? [],
   );
   const convertHint = $derived(
     warning ??
-      i18n.t(
-        profile.convert.mode === "never" ? "devices.convertNeverHint" : "devices.convertCacheHint",
-        { device },
-      ),
+      i18n.t(converting ? "devices.convertCacheHint" : "devices.convertNeverHint", { device }),
   );
   const playlistFolder = $derived(`/${profile.playlistsPath.replace(/^[/\\]+/, "")}`);
   const reserveGb = $derived(Math.round((profile.reserveBytes / STORAGE_GB) * 10) / 10);
 </script>
 
 <SettingsDetailModal title={i18n.t("devices.syncSettings")} {status} {onClose}>
-  {#snippet icon()}<SlidersHorizontalIcon
-      class="w-5 h-5 text-brand-accent-text"
-      aria-hidden="true"
-    />{/snippet}
+  {#snippet icon()}
+    <SlidersHorizontalIcon class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
+  {/snippet}
 
-  <SettingsDetailSection title={i18n.t("devices.sectionConversion")}>
-    <div class="flex flex-col gap-1.5">
-      <label for="convert-mode" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.convert")}
-      </label>
+  <div class="flex flex-col gap-5">
+    <div class={ROW}>
+      <div class="flex flex-col gap-0.5 min-w-0 flex-1 basis-56">
+        <label for="convert-mode" class={LABEL}>{i18n.t("devices.convert")}</label>
+        <p class="{HINT} flex gap-1.5 {warning ? 'text-brand-text-primary!' : ''}">
+          {#if warning}<WarningIcon class="w-3.5 h-3.5 shrink-0 mt-px" />{/if}
+          <span>{convertHint}</span>
+        </p>
+      </div>
       <Select
         id="convert-mode"
         value={profile.convert.mode}
@@ -89,8 +95,12 @@
           <option value={mode}>{i18n.t(`devices.convertMode.${mode}`, { device })}</option>
         {/each}
       </Select>
-      {#if profile.convert.mode !== "never"}
-        <div class="grid grid-cols-2 gap-2">
+    </div>
+
+    {#if converting}
+      <div class={ROW}>
+        <span class={LABEL} id="convert-to-label">{i18n.t("devices.convertTo")}</span>
+        <div class="flex items-center gap-2" role="group" aria-labelledby="convert-to-label">
           <Select
             value={profile.convert.format}
             ariaLabel={i18n.t("devices.convertFormat")}
@@ -119,36 +129,47 @@
             {/each}
           </Select>
         </div>
-      {/if}
-      <p
-        class="text-xs flex gap-1.5 {warning
-          ? 'text-brand-text-primary'
-          : 'text-brand-text-secondary'}"
-      >
-        {#if warning}<WarningIcon class="w-3.5 h-3.5 shrink-0 mt-px" />{/if}
-        <span>{convertHint}</span>
-      </p>
-    </div>
-  </SettingsDetailSection>
+      </div>
+    {/if}
 
-  <SettingsDetailSection title={i18n.t("devices.sectionFolders")}>
-    <div class="flex flex-col gap-1.5">
-      <label for="device-folder-template" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.foldersOnDevice")}
-      </label>
+    <div class={ROW}>
+      <label for="art-size" class={LABEL}>{i18n.t("devices.artSize")}</label>
+      <Select
+        id="art-size"
+        value={String(profile.convert.maxArtPx ?? "")}
+        onchange={(e) =>
+          edit(
+            (p) =>
+              (p.convert.maxArtPx = e.currentTarget.value ? Number(e.currentTarget.value) : null),
+          )}
+        class={SELECT_CLASS}
+      >
+        {#each ART_SIZES as px (px ?? "keep")}
+          <option value={String(px ?? "")}>
+            {px === null ? i18n.t("devices.artKeep") : i18n.t("devices.artPx", { px })}
+          </option>
+        {/each}
+      </Select>
+    </div>
+
+    <div class="flex flex-col gap-2 border-t border-brand-border/40 pt-5">
+      <div class="flex flex-col gap-0.5 min-w-0">
+        <label for="device-folder-template" class={LABEL}>
+          {i18n.t("devices.foldersOnDevice")}
+        </label>
+        {#if examplePath}
+          <p class="{HINT} break-all">{examplePath}</p>
+        {/if}
+      </div>
       <TemplateInput
         id="device-folder-template"
         value={profile.layout.folderTemplate}
         onchange={(v) => edit((p) => (p.layout.folderTemplate = v))}
       />
-      {#if examplePath}
-        <p class="text-xs text-brand-text-secondary break-all">{examplePath}</p>
-      {/if}
     </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="playlist-files" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.playlistFiles")}
-      </label>
+
+    <div class={ROW}>
+      <label for="playlist-files" class={LABEL}>{i18n.t("devices.playlistFiles")}</label>
       <Select
         id="playlist-files"
         value={profile.layout.playlistFormat}
@@ -167,36 +188,37 @@
         {/each}
       </Select>
     </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="path-separator" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.pathSeparator")}
-      </label>
-      <Select
-        id="path-separator"
-        value={profile.layout.pathSeparator}
-        onchange={(e) =>
-          edit(
-            (p) =>
-              (p.layout.pathSeparator = e.currentTarget
-                .value as DeviceProfile["layout"]["pathSeparator"]),
-          )}
-        class={SELECT_CLASS}
-      >
-        <option value="slash">{i18n.t("devices.separatorSlash")}</option>
-        <option value="backslash">{i18n.t("devices.separatorBackslash")}</option>
-      </Select>
-    </div>
-  </SettingsDetailSection>
 
-  <SettingsDetailSection title={i18n.t("devices.sectionSpace")}>
-    <div class="flex flex-col gap-1.5">
-      <label for="reserve" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.spaceToKeepFree")}
-      </label>
+    {#if profile.layout.playlistFormat !== "none"}
+      <div class={ROW}>
+        <label for="path-separator" class={LABEL}>{i18n.t("devices.pathSeparator")}</label>
+        <Select
+          id="path-separator"
+          value={profile.layout.pathSeparator}
+          onchange={(e) =>
+            edit(
+              (p) =>
+                (p.layout.pathSeparator = e.currentTarget
+                  .value as DeviceProfile["layout"]["pathSeparator"]),
+            )}
+          class={SELECT_CLASS}
+        >
+          <option value="slash">{i18n.t("devices.separatorSlash")}</option>
+          <option value="backslash">{i18n.t("devices.separatorBackslash")}</option>
+        </Select>
+      </div>
+    {/if}
+
+    <div class="{ROW} border-t border-brand-border/40 pt-5">
+      <div class="flex flex-col gap-0.5 min-w-0 flex-1 basis-56">
+        <label for="reserve" class={LABEL}>{i18n.t("devices.spaceToKeepFree")}</label>
+        <p class={HINT}>{i18n.t("devices.spaceToKeepFreeHint", { device })}</p>
+      </div>
       <div class="flex items-center gap-2">
         <Input
           id="reserve"
           type="number"
+          size="sm"
           min="0"
           step="0.5"
           value={reserveGb}
@@ -208,31 +230,10 @@
                   Math.round(Number(e.currentTarget.value) * STORAGE_GB),
                 )),
             )}
-          class="w-24 tabular-nums"
+          class="w-20 tabular-nums"
         />
         <span class="text-sm text-brand-text-secondary">GB</span>
       </div>
     </div>
-    <div class="flex flex-col gap-1.5">
-      <label for="art-size" class="text-sm font-semibold text-brand-text-primary">
-        {i18n.t("devices.artSize")}
-      </label>
-      <Select
-        id="art-size"
-        value={String(profile.convert.maxArtPx ?? "")}
-        onchange={(e) =>
-          edit(
-            (p) =>
-              (p.convert.maxArtPx = e.currentTarget.value ? Number(e.currentTarget.value) : null),
-          )}
-        class={SELECT_CLASS}
-      >
-        {#each ART_SIZES as px (px ?? "keep")}
-          <option value={String(px ?? "")}>
-            {px === null ? i18n.t("devices.artKeep") : i18n.t("devices.artPx", { px })}
-          </option>
-        {/each}
-      </Select>
-    </div>
-  </SettingsDetailSection>
+  </div>
 </SettingsDetailModal>

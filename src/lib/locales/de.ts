@@ -291,13 +291,11 @@ export const de = {
     syncSettings: "Sync-Einstellungen",
     syncSettingsBlurb:
       "Konvertierung, Ordner auf {device}, Playlist-Dateien und freizuhaltender Speicher.",
-    sectionConversion: "Konvertierung",
-    sectionFolders: "Ordner und Playlist-Dateien",
-    sectionSpace: "Speicher und Cover",
     statusCopyAsIs: "Unverändert kopiert",
     statusConvertsWhenNeeded: "{format} bei Bedarf",
     statusConvertsToSaveSpace: "{format}, um Platz zu sparen",
     statusKeptFree: "{size} bleiben frei",
+    convertTo: "Konvertieren in",
     convertFormat: "Format",
     convertBitrate: "Bitrate",
     artSize: "Covergröße",
@@ -307,6 +305,8 @@ export const de = {
     separatorSlash: "Schrägstrich (/)",
     separatorBackslash: "Umgekehrter Schrägstrich (\\)",
     spaceToKeepFree: "Freizuhaltender Speicher",
+    spaceToKeepFreeHint:
+      "Lass auf {device} Platz für eigene Dateien, etwa seine Datenbank oder Aufnahmen.",
     projectionFits: "Passt. {copy} zu kopieren, {remove} zu entfernen, danach {free} frei.",
     projectionTooBig: "Passt nicht: {over} zu viel. Wähle etwas ab.",
     projectionTooBigLeave:

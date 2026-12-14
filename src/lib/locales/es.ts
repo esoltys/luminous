@@ -289,13 +289,11 @@ export const es = {
     syncSettings: "Ajustes de sincronización",
     syncSettingsBlurb:
       "Conversión, carpetas en {device}, archivos de listas de reproducción y espacio que dejar libre.",
-    sectionConversion: "Conversión",
-    sectionFolders: "Carpetas y archivos de listas",
-    sectionSpace: "Espacio y carátulas",
     statusCopyAsIs: "Se copian tal cual",
     statusConvertsWhenNeeded: "{format} cuando haga falta",
     statusConvertsToSaveSpace: "{format} para ahorrar espacio",
     statusKeptFree: "{size} libres",
+    convertTo: "Convertir a",
     convertFormat: "Formato",
     convertBitrate: "Tasa de bits",
     artSize: "Tamaño de las carátulas",
@@ -305,6 +303,8 @@ export const es = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espacio que dejar libre",
+    spaceToKeepFreeHint:
+      "Deja espacio en {device} para sus propios archivos, como su base de datos o grabaciones.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para quitar, {free} libres después.",
     projectionTooBig: "No cabe: sobran {over}. Desmarca algo.",
     projectionTooBigLeave:

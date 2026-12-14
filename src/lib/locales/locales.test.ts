@@ -99,7 +99,6 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
-  "devices.sectionConversion", // Same word in this language
   "devices.convertFormat", // Same word in this language
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.sectionImages", // "Images" is spelled the same

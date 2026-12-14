@@ -326,13 +326,11 @@ export const ru = {
     syncSettings: "Настройки синхронизации",
     syncSettingsBlurb:
       "Преобразование, папки на {device}, файлы списков воспроизведения и свободное место.",
-    sectionConversion: "Преобразование",
-    sectionFolders: "Папки и файлы списков",
-    sectionSpace: "Место и обложки",
     statusCopyAsIs: "Копируются как есть",
     statusConvertsWhenNeeded: "{format}, когда нужно",
     statusConvertsToSaveSpace: "{format} для экономии места",
     statusKeptFree: "Свободно: {size}",
+    convertTo: "Преобразовывать в",
     convertFormat: "Формат",
     convertBitrate: "Битрейт",
     artSize: "Размер обложек",
@@ -342,6 +340,8 @@ export const ru = {
     separatorSlash: "Косая черта (/)",
     separatorBackslash: "Обратная косая черта (\\)",
     spaceToKeepFree: "Оставлять свободным",
+    spaceToKeepFreeHint:
+      "Оставьте на {device} место для его собственных файлов, например базы данных или записей.",
     projectionFits: "Помещается. Скопировать {copy}, удалить {remove}, после останется {free}.",
     projectionTooBig: "Не помещается: лишние {over}. Снимите что-нибудь с выбора.",
     projectionTooBigLeave:

@@ -297,13 +297,11 @@ export const frFR: DeepStringRecord<typeof en> = {
     syncSettings: "Paramètres de synchronisation",
     syncSettingsBlurb:
       "Conversion, dossiers sur {device}, fichiers de listes de lecture et espace à garder libre.",
-    sectionConversion: "Conversion",
-    sectionFolders: "Dossiers et fichiers de listes",
-    sectionSpace: "Espace et pochettes",
     statusCopyAsIs: "Copiés tels quels",
     statusConvertsWhenNeeded: "{format} si nécessaire",
     statusConvertsToSaveSpace: "{format} pour gagner de la place",
     statusKeptFree: "{size} gardés libres",
+    convertTo: "Convertir en",
     convertFormat: "Format",
     convertBitrate: "Débit",
     artSize: "Taille des pochettes",
@@ -313,6 +311,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     separatorSlash: "Barre oblique (/)",
     separatorBackslash: "Barre oblique inverse (\\)",
     spaceToKeepFree: "Espace à garder libre",
+    spaceToKeepFreeHint:
+      "Laissez de la place sur {device} pour ses propres fichiers, comme sa base de données ou ses enregistrements.",
     projectionFits: "Ça tient. {copy} à copier, {remove} à retirer, {free} libres ensuite.",
     projectionTooBig: "Ça ne tient pas : {over} de trop. Décochez quelque chose.",
     projectionTooBigLeave:

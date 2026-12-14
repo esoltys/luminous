@@ -278,13 +278,11 @@ export const en = {
     },
     syncSettings: "Sync settings",
     syncSettingsBlurb: "Conversion, folders on {device}, playlist files and space to keep free.",
-    sectionConversion: "Conversion",
-    sectionFolders: "Folders and playlist files",
-    sectionSpace: "Space and album art",
     statusCopyAsIs: "Copied as is",
     statusConvertsWhenNeeded: "{format} when needed",
     statusConvertsToSaveSpace: "{format} to save space",
     statusKeptFree: "{size} kept free",
+    convertTo: "Convert to",
     convertFormat: "Format",
     convertBitrate: "Bitrate",
     artSize: "Album art size",
@@ -294,6 +292,8 @@ export const en = {
     separatorSlash: "Slash (/)",
     separatorBackslash: "Backslash (\\)",
     spaceToKeepFree: "Space to keep free",
+    spaceToKeepFreeHint:
+      "Leave room on {device} for its own files, such as its database or recordings.",
     projectionFits: "Fits. {copy} to copy, {remove} to remove, {free} free afterwards.",
     projectionTooBig: "Doesn't fit: {over} too much. Unselect something.",
     projectionTooBigLeave:
