@@ -409,7 +409,9 @@
       };
     }
     const destinationLabel =
-      destinationMode === "custom" ? customDestinationDir : i18n.t("organizer.destinationDefault");
+      destinationMode === "custom"
+        ? customDestinationDir.trim()
+        : i18n.t("organizer.destinationDefault");
     return {
       kind: "ok",
       text: i18n.t("organizer.configStatus", {
@@ -761,6 +763,7 @@
 {/snippet}
 
 {#snippet templateSection()}
+  <!-- @container: SettingsDetailModal portals outside OrganizeView's container, so @xl:grid-cols-3 needs a local container. -->
   <div class="@container space-y-4">
     {#if isDraftModified && organizeStore.autoOrganize}
       <div

@@ -112,7 +112,6 @@ const IDENTICAL_OK_FR = new Set([
   "playerBar.ctrlKey", // "Ctrl"
   "smartPlaylistBuilder.fieldTempo", // "Tempo"
   "smartPlaylistBuilder.fieldFormat", // "Format"
-  "organizer.configStatus", // "{template} · {destination}"
   "organizer.chipAlbum", // Same word in this language
   "organizer.outlineAlbum", // "Album"
   "playerBar.albumHeading", // "Album"
