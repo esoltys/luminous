@@ -857,14 +857,16 @@ export function getPlaylistKindAndSubtitle(playlist: Playlist): {
 /**
  * Extracts a deduplicated list of artist names from a playlist's songs,
  * ordered by track count descending (ties broken by first appearance).
- * Skips live/radio streams and songs without artist metadata.
+ * Prefers `album_artist` (falling back to `artist`) so guest collaborations
+ * group under the primary artist. Skips live/radio streams and songs without
+ * artist metadata.
  */
 export function playlistArtistNames(songs: Song[]): string[] {
   const counts = new Map<string, { name: string; count: number; firstIndex: number }>();
   for (let i = 0; i < songs.length; i++) {
     const song = songs[i];
     if (isLiveSong(song)) continue;
-    const raw = (song.artist || song.album_artist || "").trim();
+    const raw = (song.album_artist || song.artist || "").trim();
     if (!raw) continue;
     const key = raw.toLowerCase();
     const existing = counts.get(key);

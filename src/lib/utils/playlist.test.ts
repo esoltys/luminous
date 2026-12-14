@@ -593,12 +593,13 @@ describe("playlistArtistNames", () => {
     expect(playlistArtistNames(songs)).toEqual(["Gamma", "Alpha", "Beta"]);
   });
 
-  it("falls back to album_artist, trims whitespace, and skips empty or live-stream entries", () => {
+  it("prefers album_artist over artist, trims whitespace, and skips empty or live-stream entries", () => {
     const songs = [
       song({ id: 1, artist: "  " }),
-      song({ id: 2, album_artist: "  Album Artist  " }),
-      song({ id: 3, artist: "Live Host", isLive: true }),
+      song({ id: 2, artist: "Olivia Rodrigo & Robert Smith", album_artist: "  Olivia Rodrigo  " }),
+      song({ id: 3, artist: "Tinashe" }),
+      song({ id: 4, artist: "Live Host", isLive: true }),
     ];
-    expect(playlistArtistNames(songs)).toEqual(["Album Artist"]);
+    expect(playlistArtistNames(songs)).toEqual(["Olivia Rodrigo", "Tinashe"]);
   });
 });
