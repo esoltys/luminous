@@ -354,7 +354,7 @@ impl ScopeAnalyzer {
         if read.gap {
             self.clear_meters();
         }
-        if self.unread.is_empty() {
+        if self.unread.len() < 2 {
             return None;
         }
         let mut unread = std::mem::take(&mut self.unread);

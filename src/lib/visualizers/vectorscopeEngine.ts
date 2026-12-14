@@ -71,9 +71,14 @@ export class ScopeTrace {
   gain = 1;
   private envelope = 0;
 
-  /** Replace the trace with `pairs` (interleaved L/R, as the backend sends them). */
-  set(pairs: readonly number[]): void {
+  /**
+   * Replace the trace with `pairs` (interleaved L/R, as the backend sends them).
+   * Returns `false` and leaves the previous trace intact when `pairs` has no complete
+   * L/R pairs; use `clear()` when playback pauses or stops.
+   */
+  set(pairs: readonly number[]): boolean {
     const n = Math.min(MAX_TRACE_POINTS, pairs.length >> 1);
+    if (n === 0) return false;
     let peak = 0;
     for (let i = 0; i < n; i++) {
       const l = pairs[2 * i];
@@ -90,6 +95,7 @@ export class ScopeTrace {
     this.envelope = Math.max(peak, this.envelope * 0.97);
     this.gain = this.envelope > 0 ? Math.min(4, Math.max(1, 0.9 / this.envelope)) : 1;
     for (let i = 0; i < 2 * n; i++) this.points[i] *= this.gain;
+    return true;
   }
 
   clear(): void {
