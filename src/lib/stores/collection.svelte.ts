@@ -35,7 +35,7 @@ import type {
   MassRemovalIncident,
   FolderSearchResult,
 } from "../types";
-import { parseSubsonicPath } from "../utils/remoteSource";
+import { isOneDrivePath, parseSubsonicPath } from "../utils/remoteSource";
 import {
   applySongStats,
   type SongStatsPayload,
@@ -821,7 +821,28 @@ class CollectionStore {
     }
     if (bestMatch) return bestMatch;
 
-    return this.getWebDavServerForPath(path) ?? this.getSubsonicServerForPath(path);
+    return (
+      this.getWebDavServerForPath(path) ??
+      this.getSubsonicServerForPath(path) ??
+      this.getOneDriveForPath(path)
+    );
+  }
+
+  /**
+   * The badge for a song streamed from OneDrive: one badge for the whole
+   * source, since the song's path names a drive item, not a folder. Its
+   * negative id keeps clear of watched directories and the servers above.
+   */
+  getOneDriveForPath(path: string | null | undefined): MusicDirectory | undefined {
+    if (!isOneDrivePath(path)) return undefined;
+    return {
+      id: -2_000_000,
+      path: "OneDrive",
+      nickname: "OneDrive",
+      icon: "cloud",
+      color: null,
+      is_available: true,
+    };
   }
 
   /**

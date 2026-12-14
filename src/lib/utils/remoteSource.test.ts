@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { isRemotePath, isRemoteSource, parseSubsonicPath } from "./remoteSource";
+import { isOneDrivePath, describe, it, expect } from "vitest";
+import { isOneDrivePath, isRemotePath, isRemoteSource, parseSubsonicPath } from "./remoteSource";
 
 describe("remoteSource", () => {
   describe("isRemotePath", () => {
@@ -49,5 +49,13 @@ describe("remoteSource", () => {
       expect(parseSubsonicPath("https://x/1/2")).toBeNull();
       expect(parseSubsonicPath(null)).toBeNull();
     });
+  });
+});
+
+describe("isOneDrivePath", () => {
+  it("matches onedrive:// song locations only", () => {
+    expect(isOneDrivePath("onedrive://d!1/i!2")).toBe(true);
+    expect(isOneDrivePath("subsonic://1/2")).toBe(false);
+    expect(isOneDrivePath(null)).toBe(false);
   });
 });

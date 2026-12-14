@@ -31,6 +31,11 @@ export function isRemoteSource(
   return isRemotePath(song.path);
 }
 
+/** True for a song streamed from OneDrive (`onedrive://{drive}/{item}`). */
+export function isOneDrivePath(path: string | null | undefined): boolean {
+  return !!path && /^onedrive:\/\//i.test(path);
+}
+
 /** Parses a `subsonic://{serverId}/{trackId}` path; `null` for anything else. */
 export function parseSubsonicPath(
   path: string | null | undefined,
