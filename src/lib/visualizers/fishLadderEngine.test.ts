@@ -125,11 +125,15 @@ describe("FishLadder layout", () => {
     ladder.setTrack("b");
     expect(ladder.leafActive).toBe(true);
     let lowest = ladder.leafZ;
+    let rose: string | null = null;
     for (let t = 0; t < 30 * 60 && ladder.leafActive; t++) {
       ladder.step(FRAME_MS, false);
-      expect(ladder.leafZ).toBeLessThanOrEqual(lowest + 1e-6);
+      if (rose === null && ladder.leafZ > lowest + 1e-6) {
+        rose = `frame ${t}: ${ladder.leafZ} > ${lowest}`;
+      }
       lowest = ladder.leafZ;
     }
+    expect(rose).toBeNull();
     expect(ladder.leafActive).toBe(false);
     expect(lowest).toBe(ladder.poolSurface[ladder.poolCount - 1]);
   });
@@ -273,15 +277,21 @@ describe("FishLadder climbing", () => {
     // The starting leap lands at once rather than being shown in flight.
     expect(leapers(ladder)).toEqual([]);
     start[0]--;
+    const broken: string[] = [];
     for (let s = 0; s < 20; s++) {
       ladder.push(frame(LOUD_TREBLE, 1));
       ladder.step(FRAME_MS, true);
-      expect(ladder.glow).toBeGreaterThan(0);
+      if (ladder.glow <= 0 && broken.length < 10) broken.push(`s=${s}: glow ${ladder.glow} <= 0`);
       ladder.push(frame(QUIET));
       run(ladder, 1, true);
-      expect(leapers(ladder)).toEqual([]);
-      expect(activeRipples(ladder)).toBe(0);
+      const leaping = leapers(ladder);
+      if (leaping.length > 0 && broken.length < 10) {
+        broken.push(`s=${s}: leaping ${leaping.join(",")}`);
+      }
+      const ripples = activeRipples(ladder);
+      if (ripples !== 0 && broken.length < 10) broken.push(`s=${s}: ripples ${ripples}`);
     }
+    expect(broken).toEqual([]);
     for (let i = 0; i < ladder.fishCount; i++) {
       // A salmon may only have left the top pool to rejoin at the foot.
       if (ladder.fishPool[i] !== start[i]) expect(start[i]).toBe(0);

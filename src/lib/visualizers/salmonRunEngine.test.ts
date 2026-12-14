@@ -90,14 +90,18 @@ describe("LoneSalmon", () => {
     const scene = new LoneSalmon(LONE);
     scene.setAspect(96 / 28);
     scene.setTrack("a");
+    const broken: string[] = [];
     for (let s = 0; s < 30; s++) {
       scene.push(frame(s % 3 === 0 ? LOUD_TREBLE : QUIET, s % 2));
       run(scene, 1);
-      expect(scene.fishX).toBeGreaterThan(0);
-      expect(scene.fishX).toBeLessThan(scene.aspect);
-      expect(scene.fishY).toBeGreaterThan(0);
-      expect(scene.fishY).toBeLessThan(1);
+      if (
+        (scene.fishX <= 0 || scene.fishX >= scene.aspect || scene.fishY <= 0 || scene.fishY >= 1) &&
+        broken.length < 10
+      ) {
+        broken.push(`s=${s}: (${scene.fishX}, ${scene.fishY}) outside [0,${scene.aspect}]x[0,1]`);
+      }
     }
+    expect(broken).toEqual([]);
   });
 
   it("darts forward on a transient, but not under reduced motion", () => {
