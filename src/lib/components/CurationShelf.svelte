@@ -31,7 +31,7 @@
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import ToggleChip from "./ToggleChip.svelte";
-  import ToggleChipGroup from "./ToggleChipGroup.svelte";
+  import SegmentedToggle from "./SegmentedToggle.svelte";
   import {
     CheckCircleIcon as CheckCircle,
     ClipboardTextIcon as ClipboardText,
@@ -750,11 +750,10 @@
           />
 
           <div class="flex flex-wrap items-center gap-2">
-            <ToggleChipGroup
+            <SegmentedToggle
               ariaLabel={i18n.t("curation.filterBySeverity", {}, "Filter by severity")}
-              testIdPrefix="audio-health-severity"
               size="sm"
-              class="flex flex-wrap items-center gap-1.5 shrink-0"
+              class="shrink-0"
               value={audioHealthStore.filterSeverity}
               options={[
                 {
@@ -778,11 +777,10 @@
                 audioHealthStore.setFilterSeverity(id as "all" | AudioIssueSeverity)}
             />
 
-            <ToggleChipGroup
+            <SegmentedToggle
               ariaLabel={i18n.t("curation.filterByCategory", {}, "Filter by category")}
-              testIdPrefix="audio-health-category"
               size="sm"
-              class="flex flex-wrap items-center gap-1.5 shrink-0"
+              class="shrink-0"
               value={audioHealthStore.filterCategory}
               options={[
                 { value: "all", label: i18n.t("curation.filterAll", {}, "All") },
