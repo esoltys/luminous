@@ -72,7 +72,7 @@
 </script>
 
 <Modal {onClose} title={i18n.t("settingsCards.onedrivePickerTitle")} size="md">
-  <div class="flex flex-col gap-3 min-h-0">
+  <div class="p-6 flex flex-col gap-3 min-h-0">
     <nav
       class="flex flex-wrap items-center gap-1 text-xs text-brand-text-secondary"
       aria-label={i18n.t("settingsCards.onedrivePickerTitle")}
