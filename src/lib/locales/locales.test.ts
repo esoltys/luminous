@@ -112,7 +112,6 @@ const IDENTICAL_OK_FR = new Set([
   "playerBar.ctrlKey", // "Ctrl"
   "smartPlaylistBuilder.fieldTempo", // "Tempo"
   "smartPlaylistBuilder.fieldFormat", // "Format"
-  "organizer.activeDestinationLabel", // "Destination"
   "organizer.chipAlbum", // Same word in this language
   "organizer.outlineAlbum", // "Album"
   "playerBar.albumHeading", // "Album"
@@ -125,6 +124,7 @@ const IDENTICAL_OK_FR = new Set([
   "equalizer.importPlaceholder", // Equalizer APO sample lines, same syntax in every language
   "listenbrainz.critiquebrainzUserPlaceholder", // a URL
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
+  "organizer.configStatus", // "{template} · {destination}"
   "miniplayer.queueProgress", // "{current}/{total}"
   "albumTagEditor.genreField", // "Genre"
   "artistDetail.albumsFilter", // "Albums ({count})"
@@ -338,6 +338,7 @@ const IDENTICAL_OK_IT = new Set<string>([
   "artistEvents.tour", // "Tour"
   "markdownEditor.linkText", // "link"
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
+  "organizer.configStatus", // "{template} · {destination}"
   "miniplayer.queueProgress", // "{current}/{total}"
 
   "ffmpeg.customPathPlaceholder",
@@ -426,6 +427,7 @@ const IDENTICAL_OK_ES = new Set<string>([
   "themes.sabrina", // "Sabrina"
   "artistEvents.festival", // "Festival"
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
+  "organizer.configStatus", // "{template} · {destination}"
   "miniplayer.queueProgress", // "{current}/{total}"
   "organizer.placeholders", // "Variables"
   "organizer.statusError", // "Error"
@@ -578,6 +580,7 @@ const IDENTICAL_OK_DE = new Set<string>([
   "artistProfileEditor.website",
   "artistProfileEditor.socialLinks",
   "albumDetail.statsLine",
+  "organizer.configStatus",
   "miniplayer.queueProgress",
   "songTags.viewGenre",
   "songTags.viewTags",
@@ -643,6 +646,7 @@ const IDENTICAL_OK_UK = new Set<string>([
   "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
+  "organizer.configStatus", // "{template} · {destination}"
   "miniplayer.queueProgress", // "{current}/{total}"
 
   "ffmpeg.customPathPlaceholder",
@@ -689,6 +693,7 @@ const IDENTICAL_OK_RU = new Set<string>([
   "themes.dynamic-artwork", // "Luminous"
   "themes.sabrina", // a theme name
   "albumDetail.statsLine", // "{genre} · {year} · {duration}"
+  "organizer.configStatus", // "{template} · {destination}"
   "miniplayer.queueProgress", // "{current}/{total}"
 
   "ffmpeg.customPathPlaceholder",
@@ -727,6 +732,7 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
   "miniplayer.queueProgress",
   "playlists.populationModeTitleFormat",
   "albumDetail.statsLine",
+  "organizer.configStatus",
   "audioPipeline.normalizationGain",
   "playerBar.dynamicRangeRms",
   "stats.heatmapStatus",
@@ -863,6 +869,7 @@ const IDENTICAL_OK_HI = new Set<string>([
   "equalizer.importPlaceholder",
   "playlists.populationModeTitleFormat",
   "albumDetail.statsLine",
+  "organizer.configStatus",
   "miniplayer.queueProgress",
   "playerBar.dynamicRangeRms",
   "audioPipeline.normalizationGain",
@@ -909,6 +916,7 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
   "themes.dynamic-artwork",
   "themes.sabrina",
   "albumDetail.statsLine",
+  "organizer.configStatus",
   "miniplayer.queueProgress",
   "playlists.populationModeTitleFormat",
   "tagEditor.camelotHint",
@@ -958,6 +966,7 @@ const IDENTICAL_OK_AR = new Set<string>([
   "playlists.populationModeTitleFormat",
   "miniplayer.queueProgress",
   "albumDetail.statsLine",
+  "organizer.configStatus",
   "settings.webdavUrlPlaceholder",
   "settings.subsonicUrlPlaceholder",
   "listenbrainz.critiquebrainzUserPlaceholder",

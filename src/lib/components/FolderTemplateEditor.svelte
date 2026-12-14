@@ -236,7 +236,7 @@
 
   {#if activePresetId === "custom"}
     <div>
-      <label for={inputId} class="font-semibold text-brand-text-primary block mb-1.5">
+      <label for={inputId} class="text-sm font-medium text-brand-text-primary block mb-1.5">
         {i18n.t("organizer.templateLabel")}
       </label>
 

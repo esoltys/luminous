@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/svelte";
+import { render, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import CurationShelf from "./CurationShelf.svelte";
@@ -453,15 +453,18 @@ describe("CurationShelf.svelte", () => {
       return Promise.resolve(null);
     });
 
-    const { findByTestId, findByText, queryByText } = render(CurationShelf);
+    const { findByRole, findByTestId, findByText, queryByText } = render(CurationShelf);
     expect(await findByText("Empty Song")).toBeInTheDocument();
 
-    await fireEvent.click(await findByTestId("audio-health-category-provenance"));
+    const categoryGroup = within(await findByRole("group", { name: "Filter by category" }));
+    const severityGroup = within(await findByRole("group", { name: "Filter by severity" }));
+
+    await fireEvent.click(categoryGroup.getByRole("button", { name: "Provenance" }));
     expect(queryByText("Empty Song")).toBeNull();
     expect(await findByText("Suspected lossy")).toBeInTheDocument();
 
-    await fireEvent.click(await findByTestId("audio-health-category-all"));
-    await fireEvent.click(await findByTestId("audio-health-severity-high"));
+    await fireEvent.click(categoryGroup.getByRole("button", { name: "All" }));
+    await fireEvent.click(severityGroup.getByRole("button", { name: /^High/ }));
     expect(await findByText("Empty Song")).toBeInTheDocument();
     expect(queryByText("Suspected lossy")).toBeNull();
 
@@ -664,17 +667,30 @@ describe("CurationShelf.svelte", () => {
     const first = render(CurationShelf);
     const search = (await first.findByTestId("audio-health-search")) as HTMLInputElement;
     await fireEvent.input(search, { target: { value: "Evolution" } });
-    await fireEvent.click(first.getByTestId("audio-health-severity-low"));
-    await fireEvent.click(first.getByTestId("audio-health-category-provenance"));
+    await fireEvent.click(
+      within(first.getByRole("group", { name: "Filter by severity" })).getByRole("button", {
+        name: /^Low/,
+      }),
+    );
+    await fireEvent.click(
+      within(first.getByRole("group", { name: "Filter by category" })).getByRole("button", {
+        name: "Provenance",
+      }),
+    );
     first.unmount();
 
     const second = render(CurationShelf);
     const remountedSearch = (await second.findByTestId("audio-health-search")) as HTMLInputElement;
     expect(remountedSearch.value).toBe("Evolution");
-    expect(second.getByTestId("audio-health-severity-low")).toHaveAttribute("aria-checked", "true");
-    expect(second.getByTestId("audio-health-category-provenance")).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(
+      within(second.getByRole("group", { name: "Filter by severity" })).getByRole("button", {
+        name: /^Low/,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(second.getByRole("group", { name: "Filter by category" })).getByRole("button", {
+        name: "Provenance",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });

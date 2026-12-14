@@ -204,7 +204,7 @@ describe("OrganizeFiles safeguards", () => {
       songIds: [1],
     });
 
-    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
+    await fireEvent.click(await findByRole("button", { name: "Naming & destination settings…" }));
 
     const defaultCard = await findByRole("button", { name: "Default" });
     expect(defaultCard).toHaveAccessibleDescription(
@@ -229,7 +229,7 @@ describe("OrganizeFiles safeguards", () => {
       songIds: [1],
     });
 
-    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
+    await fireEvent.click(await findByRole("button", { name: "Naming & destination settings…" }));
 
     await fireEvent.click(await findByRole("button", { name: "Alternative" }));
     await fireEvent.click(await findByRole("button", { name: "Custom" }));
@@ -266,7 +266,7 @@ describe("OrganizeFiles safeguards", () => {
       songIds: [1],
     });
 
-    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
+    await fireEvent.click(await findByRole("button", { name: "Naming & destination settings…" }));
 
     expect(organizeStore.isDraftActive).toBe(false);
 
@@ -425,7 +425,6 @@ describe("OrganizeFiles safeguards", () => {
     await fireEvent.click(cancelBtns[cancelBtns.length - 1]);
 
     // Turn on the "Include songs with missing tags" toggle
-    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
     const toggle = await findByLabelText("Include songs with missing tags");
     await fireEvent.click(toggle);
 
@@ -454,32 +453,37 @@ describe("OrganizeFiles safeguards", () => {
     });
   });
 
-  it("collapses template and destination by default and expands on Customize", async () => {
-    const { findByText, queryByText, findByRole } = render(OrganizeFiles, {
+  it("opens template and destination settings in a detail modal from the overview card", async () => {
+    const { findByText, queryByText, findByRole, queryByRole } = render(OrganizeFiles, {
       songIds: [],
     });
 
-    // Summary bar displays active template and destination
-    expect(await findByText("Template:")).toBeInTheDocument();
-    expect(await findByText("Destination:")).toBeInTheDocument();
+    // Overview card displays title, blurb, and active template · destination status
+    const cardBtn = await findByRole("button", { name: "Naming & destination settings…" });
+    const card = cardBtn.parentElement!;
+    expect(card).toHaveTextContent("Naming & destination");
+    expect(card).toHaveTextContent("Default · Same library");
 
-    // Full template section is collapsed by default
-    expect(queryByText("Sample output")).not.toBeInTheDocument();
+    // Modal is closed by default
+    expect(queryByRole("dialog")).not.toBeInTheDocument();
+    expect(queryByText("Examples")).not.toBeInTheDocument();
 
-    // Click "Customize…" button
-    const customizeBtn = await findByRole("button", { name: "Customize…" });
-    await fireEvent.click(customizeBtn);
+    // Clicking the card opens SettingsDetailModal with template and destination controls
+    await fireEvent.click(cardBtn);
 
-    // Full section should now be visible
-    expect(await findByText("Sample output")).toBeInTheDocument();
-    expect(await findByText("Done")).toBeInTheDocument();
+    const dialog = await findByRole("dialog", { name: "Naming & destination" });
+    expect(dialog).toBeInTheDocument();
+    expect(await findByText("Template pattern")).toBeInTheDocument();
+    expect(queryByText("Destination & options")).not.toBeInTheDocument();
+    expect(await findByText("Move sidecar files")).toBeInTheDocument();
+    expect(await findByText("Examples")).toBeInTheDocument();
 
-    // Click "Done" collapses it back
-    const doneBtn = await findByRole("button", { name: "Done" });
-    await fireEvent.click(doneBtn);
+    // Closing the modal returns to the overview card
+    await fireEvent.click(await findByRole("button", { name: "Close" }));
 
     await waitFor(() => {
-      expect(queryByText("Sample output")).not.toBeInTheDocument();
+      expect(queryByRole("dialog")).not.toBeInTheDocument();
+      expect(queryByText("Examples")).not.toBeInTheDocument();
     });
   });
 
@@ -516,8 +520,8 @@ describe("OrganizeFiles safeguards", () => {
       songIds: [],
     });
 
-    // The summary bar renders, and the preview has had time to resolve.
-    await findByText("Template:");
+    // The overview card renders, and the preview has had time to resolve.
+    await findByRole("button", { name: "Naming & destination settings…" });
     await waitFor(() =>
       expect(vi.mocked(invoke)).toHaveBeenCalledWith("preview_organize", expect.anything()),
     );
@@ -535,26 +539,38 @@ describe("OrganizeFiles safeguards", () => {
     expect(await findByRole("button", { name: "Refresh preview" })).toBeInTheDocument();
   });
 
-  it("summarizes a preset as its outline and shows the raw pattern only for Custom", async () => {
-    const { findByText, findByRole, queryByText } = render(OrganizeFiles, {
+  it("summarizes a preset by name and shows the raw pattern only for Custom", async () => {
+    const { findByRole, queryByRole } = render(OrganizeFiles, {
       songIds: [],
     });
 
-    const summaryBar = (await findByText("Template:")).parentElement!;
-    expect(summaryBar).toHaveTextContent("Default");
-    expect(summaryBar).toHaveTextContent("Album artist");
-    expect(summaryBar).toHaveTextContent("Track and title");
-    expect(summaryBar.textContent).not.toContain("%");
+    const cardBtn = await findByRole("button", { name: "Naming & destination settings…" });
+    const card = cardBtn.parentElement!;
+    expect(card).toHaveTextContent("Default · Same library");
+    expect(card.textContent).not.toContain("%");
 
-    await fireEvent.click(await findByRole("button", { name: "Customize…" }));
+    await fireEvent.click(cardBtn);
     await fireEvent.click(await findByRole("button", { name: "Custom" }));
-    await fireEvent.click(await findByRole("button", { name: "Done" }));
-    await waitFor(() => expect(queryByText("Sample output")).not.toBeInTheDocument());
+    await fireEvent.click(await findByRole("button", { name: "Close" }));
+    await waitFor(() => expect(queryByRole("dialog")).not.toBeInTheDocument());
 
-    const customBar = (await findByText("Template:")).parentElement!;
-    expect(customBar.querySelector("code")).toHaveTextContent(
-      "%albumartist/{%year - }{%album/}{%disc-}{%track }%title",
+    expect(card).toHaveTextContent(
+      "%albumartist/{%year - }{%album/}{%disc-}{%track }%title · Same library",
     );
+  });
+
+  it("shows attention status when custom destination is selected without a folder", async () => {
+    const { findByRole } = render(OrganizeFiles, {
+      songIds: [],
+    });
+
+    const cardBtn = await findByRole("button", { name: "Naming & destination settings…" });
+    const card = cardBtn.parentElement!;
+    await fireEvent.click(cardBtn);
+    await fireEvent.click(await findByRole("button", { name: "Custom…" }));
+
+    expect(card).toHaveTextContent("Default · choose a destination folder");
+    expect(card.querySelector('[data-status-kind="attention"]')).toBeInTheDocument();
   });
 
   it("refreshes preview when library-changed fires while open", async () => {
