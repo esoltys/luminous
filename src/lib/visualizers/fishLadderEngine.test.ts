@@ -125,15 +125,15 @@ describe("FishLadder layout", () => {
     ladder.setTrack("b");
     expect(ladder.leafActive).toBe(true);
     let lowest = ladder.leafZ;
-    let rose: string | null = null;
+    let firstRise: string | null = null;
     for (let t = 0; t < 30 * 60 && ladder.leafActive; t++) {
       ladder.step(FRAME_MS, false);
-      if (rose === null && ladder.leafZ > lowest + 1e-6) {
-        rose = `frame ${t}: ${ladder.leafZ} > ${lowest}`;
+      if (firstRise === null && ladder.leafZ > lowest + 1e-6) {
+        firstRise = `frame ${t}: ${ladder.leafZ} > ${lowest}`;
       }
       lowest = ladder.leafZ;
     }
-    expect(rose).toBeNull();
+    expect(firstRise).toBeNull();
     expect(ladder.leafActive).toBe(false);
     expect(lowest).toBe(ladder.poolSurface[ladder.poolCount - 1]);
   });
