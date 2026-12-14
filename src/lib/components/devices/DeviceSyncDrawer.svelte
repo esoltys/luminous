@@ -2,7 +2,7 @@
   import IconActionButton from "../IconActionButton.svelte";
   import { cubicOut } from "svelte/easing";
   import { CaretDownIcon } from "phosphor-svelte";
-  import { fly } from "../../utils/motion";
+  import { fly, springOut } from "../../utils/motion";
   import { devicesStore } from "../../stores/devices.svelte";
   import { playerStore } from "../../stores/player.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
@@ -68,7 +68,8 @@
     class="absolute start-6 end-[calc(1.5rem+var(--scrollbar-width,0px))] z-30 rounded-2xl border border-brand-border float-surface shadow-2xl px-4 py-3 flex flex-col gap-2 {playerStore.currentSong
       ? 'bottom-[6.5rem]'
       : 'bottom-4'}"
-    transition:fly={{ y: 16, duration: DRAWER_MS, easing: cubicOut }}
+    in:fly={{ y: 16, duration: DRAWER_MS, easing: springOut }}
+    out:fly={{ y: 16, duration: DRAWER_MS, easing: cubicOut }}
     role="status"
     data-testid="device-sync-drawer"
   >

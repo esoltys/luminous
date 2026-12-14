@@ -1,12 +1,62 @@
 // First: installs the fake backend before the store modules below load.
 import { setStoryReplies } from "./tauriMock";
+import { DocsContainer, type DocsContainerProps } from "@storybook/addon-docs/blocks";
 import type { Preview } from "@storybook/sveltekit";
+import { createElement, useEffect, useState, type ReactNode } from "react";
+import { GLOBALS_UPDATED } from "storybook/internal/core-events";
 import { themes } from "storybook/theming";
-import { appearanceGlobalTypes, appearanceInitialGlobals, applyAppearance } from "./appearance";
+import {
+  appearanceGlobalTypes,
+  appearanceInitialGlobals,
+  applyAppearance,
+  isLightThemeActive,
+} from "./appearance";
 import { windowLayoutStore } from "../src/lib/stores/windowLayout.svelte";
 import IconDefaults from "../src/lib/components/IconDefaults.svelte";
 import "../src/app.css";
 import "./preview.css";
+
+/**
+ * Syncs Storybook Docs's theme polarity (`themes.light` vs `themes.dark`) to
+ * the active Luminous theme so headings, arg tables, and code blocks stay
+ * legible when the Theme toolbar switches between light and dark themes.
+ */
+function LuminousDocsContainer({
+  context,
+  children,
+}: DocsContainerProps & { children?: ReactNode }) {
+  const [isLight, setIsLight] = useState(() => isLightThemeActive());
+
+  useEffect(() => {
+    let active = true;
+    const syncPolarity = () => {
+      if (active) setIsLight(isLightThemeActive());
+    };
+    const onGlobalsUpdated = ({ globals }: { globals: Record<string, unknown> }) => {
+      // Storyless MDX pages (e.g. Introduction) don't rerun story loaders on
+      // toolbar changes, so applyAppearance here as well (idempotent).
+      void applyAppearance(globals).then(syncPolarity);
+    };
+    syncPolarity();
+    const observer = new MutationObserver(syncPolarity);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    context.channel.on(GLOBALS_UPDATED, onGlobalsUpdated);
+    return () => {
+      active = false;
+      observer.disconnect();
+      context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
+    };
+  }, [context.channel]);
+
+  return createElement(
+    DocsContainer,
+    { context, theme: isLight ? themes.light : themes.dark },
+    children,
+  );
+}
 
 /**
  * Shrinks a story's own frame on its Docs page to the window size the story
@@ -127,9 +177,9 @@ const preview: Preview = {
         },
       },
     },
-    // Docs pages in Storybook's dark theme, close to Luminous's default
-    // surface, so components drawn for a dark window don't sit on white.
-    docs: { theme: themes.dark },
+    // Docs pages follow the active Luminous theme's polarity so components and
+    // Docs chrome stay legible on both light and dark themes.
+    docs: { container: LuminousDocsContainer },
     layout: "centered",
     backgrounds: { disable: true },
     controls: { expanded: true },

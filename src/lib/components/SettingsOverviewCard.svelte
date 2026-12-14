@@ -21,15 +21,17 @@
     status: SettingsCardStatus;
     icon: Snippet;
     badge?: string;
+    /** Accessible name of the card's button; defaults to "{title} settings…". Pass one when the title already says "settings". */
+    label?: string;
     disabled?: boolean;
     onclick?: (e: MouseEvent) => void;
   }
 
-  let { title, blurb, status, icon, badge, disabled = false, onclick }: Props = $props();
+  let { title, blurb, status, icon, badge, label, disabled = false, onclick }: Props = $props();
 </script>
 
 <CardShell
-  label={i18n.t("settingsCards.openSettings", { title })}
+  label={label ?? i18n.t("settingsCards.openSettings", { title })}
   {disabled}
   {onclick}
   class="bg-brand-sidebar border border-brand-border/45 rounded-xl p-4 flex flex-col gap-3 text-start ring-inset transition-shadow duration-200 ease-[ease] {disabled

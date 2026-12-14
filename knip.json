@@ -3,6 +3,6 @@
   "entry": ["scripts/throwaway-profile.ts"],
   "ignore": ["docs/**", "scripts/cdp-pane-client.js"],
   "ignoreDependencies": ["circle-flags"],
-  "ignoreIssues": { "tsconfig.json": ["unlisted"] },
+  "ignoreIssues": { "tsconfig.json": ["unlisted"], ".storybook/preview.ts": ["unlisted"] },
   "ignoreBinaries": ["magick", "zsyncmake"]
 }
