@@ -875,4 +875,88 @@ describe("PlaylistView.svelte", () => {
       expect(getByDisplayValue("Jazz Radio")).toBeInTheDocument();
     });
   });
+
+  describe("Queue-synced playlist playback (#2913)", () => {
+    const queuePlaylist: Playlist = {
+      id: 99,
+      name: "Queue",
+      track_count: 0,
+      created: 1700000000,
+      updated: 1700000000,
+      dynamic_enabled: false,
+      is_queue: true,
+      kind: "queue",
+    };
+
+    beforeEach(() => {
+      playlistsStore.playlists = [mockPlaylist, queuePlaylist];
+      playlistsStore.activePlaylistId = mockPlaylist.id;
+      navigationStore.selectedPlaylistId = mockPlaylist.id;
+      playlistsStore.activePlaylistTracks = [...mockTracks];
+    });
+
+    it("replaces the Queue starting at the clicked row when playing a custom playlist row", async () => {
+      const playSongsSpy = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      const playUuidSpy = vi.spyOn(playerStore, "playPlaylistItemByUuid").mockResolvedValue();
+      try {
+        const { getByText } = render(PlaylistView);
+        await fireEvent.dblClick(getByText("Track Two"));
+
+        expect(playUuidSpy).not.toHaveBeenCalled();
+        expect(playSongsSpy).toHaveBeenCalledWith(
+          [101, 102, 103],
+          1,
+          queuePlaylist.id,
+          undefined,
+          "My playlist",
+        );
+        expect(navigationStore.selectedPlaylistId).toBe(mockPlaylist.id);
+      } finally {
+        playSongsSpy.mockRestore();
+        playUuidSpy.mockRestore();
+      }
+    });
+
+    it("keeps UUID jumping in place when clicking a row inside the Queue", async () => {
+      playlistsStore.activePlaylistId = queuePlaylist.id;
+      navigationStore.selectedPlaylistId = queuePlaylist.id;
+      playlistsStore.activePlaylistTracks = mockTracks.map((t) => ({
+        ...t,
+        playlist_id: queuePlaylist.id,
+      }));
+      const playSongsSpy = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      const playUuidSpy = vi.spyOn(playerStore, "playPlaylistItemByUuid").mockResolvedValue();
+      try {
+        const { getByText } = render(PlaylistView);
+        await fireEvent.dblClick(getByText("Track Two"));
+
+        expect(playSongsSpy).not.toHaveBeenCalled();
+        expect(playUuidSpy).toHaveBeenCalledWith(queuePlaylist.id, "uuid-2");
+      } finally {
+        playSongsSpy.mockRestore();
+        playUuidSpy.mockRestore();
+      }
+    });
+
+    it("replaces the Queue with only the selected tracks on Play Selected", async () => {
+      const playSongsSpy = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      try {
+        const { getByText } = render(PlaylistView);
+        const rowTwo = getByText("Track Two").closest("[data-song-row]")!;
+        await fireEvent.click(rowTwo);
+        const playBtn = getByText("Play selected").closest("button")!;
+        await fireEvent.click(playBtn);
+
+        expect(playSongsSpy).toHaveBeenCalledWith(
+          [102],
+          0,
+          queuePlaylist.id,
+          undefined,
+          "My playlist",
+        );
+      } finally {
+        playSongsSpy.mockRestore();
+      }
+    });
+  });
 });

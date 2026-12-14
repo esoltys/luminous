@@ -576,11 +576,36 @@
     navigationStore.selectedPlaylistId = null;
   }
 
-  /** Plays the playlist in place, starting at the clicked row (looked up by
-   * item uuid on the backend). The Queue is left as it is. */
-  function handlePlayPlaylistItem(item: PlaylistItem) {
-    if (!item || isItemUnavailable(item) || !activePlaylist) return;
-    playerStore.playPlaylistItemByUuid(activePlaylist.id, item.uuid);
+  /** Plays a clicked/double-clicked row. Inside the Queue, jumps directly by
+   * item UUID so duplicate tracks stay distinct; in any other playlist,
+   * replaces the Queue with the playlist's playable tracks (in the current
+   * displayed order) starting at the clicked row. */
+  async function playRow(uuid: string) {
+    if (!activePlaylist) return;
+    if (activePlaylist.is_queue) {
+      await playerStore.playPlaylistItemByUuid(activePlaylist.id, uuid);
+      return;
+    }
+
+    const orderedPlayable = isStationPlaylist
+      ? radioTableRows
+          .filter((r) => r.song && !r.disabled)
+          .map((r) => ({ uuid: r.key, songId: r.song!.id }))
+      : sortedTracks
+          .filter((t) => t.song && !isItemUnavailable(t))
+          .map((t) => ({ uuid: t.uuid, songId: t.song!.id }));
+
+    const startIndex = orderedPlayable.findIndex((entry) => entry.uuid === uuid);
+    if (startIndex < 0) return;
+
+    const queuePl = await playlistsStore.requireQueue();
+    await playerStore.playSongs(
+      orderedPlayable.map((entry) => entry.songId),
+      startIndex,
+      queuePl?.id,
+      undefined,
+      getPlaylistDisplayName(activePlaylist),
+    );
   }
 
   /** Returns true if the item's song is missing from disk or has no song data.
@@ -684,14 +709,21 @@
   }));
   let breakBefore = $derived(sizeLimit.breakBefore(sortedTracks.map((t) => t.uuid)));
 
-  function playSelected() {
+  async function playSelected() {
     if (selectedUuids.size === 0 || !activePlaylist) return;
     const selectedTracks = playlistsStore.activePlaylistTracks.filter(
       (t) => selectedUuids.has(t.uuid) && t.song && !isItemUnavailable(t),
     );
     const songIds = selectedTracks.map((t) => t.song!.id);
     if (songIds.length > 0) {
-      playerStore.playSongs(songIds, 0, activePlaylist.id);
+      const queuePl = await playlistsStore.requireQueue();
+      await playerStore.playSongs(
+        songIds,
+        0,
+        queuePl?.id,
+        undefined,
+        getPlaylistDisplayName(activePlaylist),
+      );
     }
   }
 
@@ -1155,8 +1187,7 @@
               positionSortField="position"
               bind:selectedKeys={selectedUuids}
               emptyState={playlistEmptyState}
-              onRowDoubleClick={(row) =>
-                activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
+              onRowDoubleClick={(row) => playRow(row.key)}
               onRowContextMenu={(e, row) => {
                 stationContextMenu = { x: e.clientX, y: e.clientY, row };
               }}
@@ -1184,8 +1215,7 @@
               positionSortField="position"
               bind:selectedKeys={selectedUuids}
               emptyState={playlistEmptyState}
-              onRowDoubleClick={(row) =>
-                activePlaylist && playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)}
+              onRowDoubleClick={(row) => playRow(row.key)}
               onRowContextMenu={handleRowContextMenu}
               onRate={rateSong}
               onEditTags={(song) => openTagEditor(song)}
@@ -1232,9 +1262,7 @@
     x={stationContextMenu.x}
     y={stationContextMenu.y}
     station={row.station}
-    onPlay={activePlaylist
-      ? () => playerStore.playPlaylistItemByUuid(activePlaylist.id, row.key)
-      : undefined}
+    onPlay={activePlaylist ? () => playRow(row.key) : undefined}
     onRemove={activePlaylist && !activePlaylist.dynamic_enabled
       ? () => handleRemoveItem(row.key)
       : undefined}

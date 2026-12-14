@@ -812,4 +812,47 @@ describe("PlayerStore (mocked listeners)", () => {
       if (originalListenImpl) vi.mocked(listen).mockImplementation(originalListenImpl);
     }
   });
+
+  it("refreshes Queue tracks on playSongs only when Queue is active, preserving custom playlist selection (#2913)", async () => {
+    const store = new PlayerStore();
+    playlistsStore.playlists = [
+      {
+        id: 1,
+        name: "Queue",
+        dynamic_enabled: false,
+        created: 0,
+        updated: 0,
+        track_count: 1,
+        is_queue: true,
+        kind: "queue",
+      },
+      {
+        id: 2,
+        name: "AOTY 2026",
+        dynamic_enabled: false,
+        created: 0,
+        updated: 0,
+        track_count: 2,
+        is_queue: false,
+        kind: "custom",
+      },
+    ];
+    const selectSpy = vi.spyOn(playlistsStore, "selectPlaylist").mockResolvedValue();
+    const refreshSpy = vi.spyOn(playlistsStore, "refreshPlaylists").mockResolvedValue();
+    try {
+      playlistsStore.activePlaylistId = 2;
+      await store.playSongs([10, 20], 0, 1, undefined, "AOTY 2026");
+      expect(selectSpy).not.toHaveBeenCalled();
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+      expect(playlistsStore.activePlaylistId).toBe(2);
+
+      playlistsStore.activePlaylistId = 1;
+      await store.playSongs([10, 20], 0, 1, undefined, "Queue");
+      expect(selectSpy).toHaveBeenCalledWith(1);
+      expect(refreshSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      selectSpy.mockRestore();
+      refreshSpy.mockRestore();
+    }
+  });
 });

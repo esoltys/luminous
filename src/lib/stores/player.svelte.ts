@@ -484,7 +484,11 @@ export class PlayerStore {
     });
 
     if (queuePl) {
-      await playlistsStore.selectPlaylist(queuePl.id);
+      // Only reload activePlaylistTracks when the Queue is currently open;
+      // otherwise we'd clobber the user's open custom playlist view.
+      if (playlistsStore.activePlaylistId === queuePl.id) {
+        await playlistsStore.selectPlaylist(queuePl.id);
+      }
       await playlistsStore.refreshPlaylists();
     }
   }
@@ -523,7 +527,11 @@ export class PlayerStore {
 
     const queuePl = playlistsStore.queuePlaylist;
     if (queuePl) {
-      await playlistsStore.selectPlaylist(queuePl.id);
+      // Only reload activePlaylistTracks when the Queue is currently open;
+      // otherwise we'd clobber the user's open custom playlist view.
+      if (playlistsStore.activePlaylistId === queuePl.id) {
+        await playlistsStore.selectPlaylist(queuePl.id);
+      }
       await playlistsStore.refreshPlaylists();
     }
     toastStore.show(
