@@ -2292,6 +2292,7 @@ export const hi = {
     shuffleCovers: "कवर फेरबदल करें",
     themeDark: "गहरा",
     trackListToggle: "गीत जानकारी",
+    artistListToggle: "कलाकार",
     libraryToggle: "लाइब्रेरी जानकारी",
     logoToggle: "लोगो उपयोग करें",
     barsToggle: "बार्स",

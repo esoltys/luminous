@@ -2316,6 +2316,7 @@ export const en = {
     shuffleCovers: "Shuffle covers",
     themeDark: "Dark",
     trackListToggle: "Song info",
+    artistListToggle: "Artists",
     libraryToggle: "Library info",
     logoToggle: "Use logo",
     barsToggle: "Bars",

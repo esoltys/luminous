@@ -2495,6 +2495,7 @@ export const fr: DeepStringRecord<typeof en> = {
     shuffleCovers: "Mélanger les pochettes",
     themeDark: "Sombre",
     trackListToggle: "Infos sur la chanson",
+    artistListToggle: "Artistes",
     libraryToggle: "Infos bibliothèque",
     logoToggle: "Utiliser le logo",
     barsToggle: "Barres",

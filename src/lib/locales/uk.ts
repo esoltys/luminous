@@ -2507,6 +2507,7 @@ export const uk = {
     shuffleCovers: "Перемішати обкладинки",
     themeDark: "Темна",
     trackListToggle: "Відомості про пісню",
+    artistListToggle: "Виконавці",
     libraryToggle: "Відомості про бібліотеку",
     logoToggle: "Використовувати логотип",
     barsToggle: "Смуги",
