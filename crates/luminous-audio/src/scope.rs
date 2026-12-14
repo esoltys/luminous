@@ -19,6 +19,12 @@ const STEREO_CAPACITY: usize = 1 << 18;
 /// evenly thinned to this many for the scope trace. Mirrored by
 /// `MAX_TRACE_POINTS` in `src/lib/visualizers/vectorscopeEngine.ts`.
 const MAX_POINTS: usize = 512;
+/// Target frame span (~33 ms) when pacing large audio callbacks into steady
+/// 30 FPS scope frames so transient RMS matches smaller-buffer backends.
+const SCOPE_FPS: u32 = 30;
+/// If unread audio exceeds this (~250 ms), process it in one frame so the
+/// visualizer catches up immediately instead of lagging behind playback.
+const MAX_PACED_BACKLOG_MS: u32 = 250;
 /// Meter blocks: BS.1770 gates and windows in 100 ms steps.
 const BLOCKS_PER_SECOND: u32 = 10;
 /// Momentary loudness spans 400 ms.
@@ -350,15 +356,34 @@ impl ScopeAnalyzer {
             None => buffer.written(),
         };
         let read = buffer.read_since(pos, STEREO_CAPACITY, &mut self.unread);
-        self.read_pos = Some(read.next);
         if read.gap {
             self.clear_meters();
         }
         if self.unread.len() < 2 {
+            self.read_pos = Some(read.next);
             return None;
         }
+        // Large device buffers (e.g. 4096 frames on Linux CPAL = ~85-93 ms)
+        // arrive in one burst every ~3 ticks. Pace bursts (> 1.5 frames, up to
+        // 250 ms) into ~33 ms chunks so the VU meter and vectorscope see the
+        // same 30 FPS cadence and transient RMS as smaller-buffer backends.
+        let frame_floats = ((self.sample_rate / SCOPE_FPS).max(1) as usize) * 2;
+        let max_paced_floats =
+            ((self.sample_rate * MAX_PACED_BACKLOG_MS / 1000).max(1) as usize) * 2;
+        let take = if self.unread.len() > frame_floats + frame_floats / 2
+            && self.unread.len() <= max_paced_floats
+        {
+            frame_floats
+        } else {
+            self.unread.len()
+        };
+        self.read_pos = Some(if take < self.unread.len() {
+            pos + take as u64
+        } else {
+            read.next
+        });
         let mut unread = std::mem::take(&mut self.unread);
-        let frame = self.measure(&unread);
+        let frame = self.measure(&unread[..take]);
         unread.clear();
         self.unread = unread;
         Some(frame)
@@ -643,6 +668,29 @@ mod tests {
         let after_gap = analyzer.frame(&buf, RATE, 0).expect("post-gap samples");
         assert!(after_gap.restarted);
         assert_eq!(after_gap.points, vec![0.3, -0.3]);
+    }
+
+    #[test]
+    fn large_callback_bursts_are_paced_into_33ms_frames() {
+        let buf = AudioVisualizerBuffer::with_capacity(1 << 16);
+        let mut analyzer = ScopeAnalyzer::new();
+        assert_eq!(analyzer.frame(&buf, RATE, 0), None);
+
+        // Simulate one 4096-frame CPAL callback (~85.3 ms at 48 kHz): a loud 33 ms
+        // transient followed by quiet tail. Pacing yields 3 frames so the transient
+        // is not diluted across the full 85 ms.
+        let mut burst = vec![0.5f32; 1600 * 2];
+        burst.extend(vec![0.05f32; (4096 - 1600) * 2]);
+        buf.push(&burst);
+
+        let f1 = analyzer.frame(&buf, RATE, 0).expect("first 33 ms chunk");
+        let f2 = analyzer.frame(&buf, RATE, 0).expect("second 33 ms chunk");
+        let f3 = analyzer.frame(&buf, RATE, 0).expect("final remainder");
+        assert_eq!(analyzer.frame(&buf, RATE, 0), None);
+
+        assert!(f1.points.iter().all(|&s| (s - 0.5).abs() < 0.01));
+        assert!(f2.points.iter().all(|&s| (s - 0.05).abs() < 0.01));
+        assert!(f3.points.iter().all(|&s| (s - 0.05).abs() < 0.01));
     }
 
     #[test]
