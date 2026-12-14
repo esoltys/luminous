@@ -172,6 +172,95 @@ describe("getArtistCoverStack", () => {
     expect(result[0].artManual).toBe("covers/rare.jpg");
   });
 
+  it("deduplicates multi-disc albums with per-disc folder art in songsToCoverStack (#2899)", () => {
+    const result = songsToCoverStack([
+      {
+        id: 1,
+        album: "Lost Weekend",
+        album_artist: "Phoebe Bridgers",
+        art_manual: null,
+        art_automatic: "file:///Music/Phoebe Bridgers/Lost Weekend/Disc 1/cover.jpg",
+        art_embedded: false,
+      },
+      {
+        id: 2,
+        album: "Lost Weekend",
+        album_artist: "Phoebe Bridgers",
+        art_manual: null,
+        art_automatic: "file:///Music/Phoebe Bridgers/Lost Weekend/Disc 2/cover.jpg",
+        art_embedded: false,
+      },
+      {
+        id: 3,
+        album: "Another Album",
+        album_artist: "Other Artist",
+        art_manual: null,
+        art_automatic: "file:///Music/Other Artist/Another Album/cover.jpg",
+        art_embedded: false,
+      },
+    ]);
+
+    expect(result).toHaveLength(2);
+    expect(result.filter((c) => c.songId === 1 || c.songId === 2)).toHaveLength(1);
+    expect(result.some((c) => c.songId === 3)).toBe(true);
+  });
+
+  it("deduplicates tracks from the same album with per-track embedded art in songsToCoverStack (#2899)", () => {
+    const result = songsToCoverStack([
+      {
+        id: 10,
+        album: "Lost Weekend",
+        artist: "Phoebe Bridgers",
+        art_manual: null,
+        art_automatic: null,
+        art_embedded: true,
+      },
+      {
+        id: 11,
+        album: "Lost Weekend",
+        artist: "Phoebe Bridgers",
+        art_manual: null,
+        art_automatic: null,
+        art_embedded: true,
+      },
+      {
+        id: 12,
+        album: "Different Record",
+        artist: "Other Artist",
+        art_manual: null,
+        art_automatic: null,
+        art_embedded: true,
+      },
+    ]);
+
+    expect(result).toHaveLength(2);
+    expect(result.filter((c) => c.songId === 10 || c.songId === 11)).toHaveLength(1);
+    expect(result.some((c) => c.songId === 12)).toBe(true);
+  });
+
+  it("keeps distinct artists with the same album title in songsToCoverStack (#2899)", () => {
+    const result = songsToCoverStack([
+      {
+        id: 20,
+        album: "Greatest Hits",
+        album_artist: "Artist A",
+        art_manual: null,
+        art_automatic: null,
+        art_embedded: true,
+      },
+      {
+        id: 21,
+        album: "Greatest Hits",
+        album_artist: "Artist B",
+        art_manual: null,
+        art_automatic: null,
+        art_embedded: true,
+      },
+    ]);
+
+    expect(result).toHaveLength(2);
+  });
+
   it("randomizes getArtistCoverStack across seeds and keeps max=1 aligned with max=6 (#2530)", () => {
     const albums = Array.from({ length: 10 }, (_, i) => ({
       sample_song_id: i + 1,

@@ -294,7 +294,15 @@ export const frFR: DeepStringRecord<typeof en> = {
       pls: "PLS dans {folder}",
       none: "Aucun fichier de liste de lecture",
     },
-    more: "Plus : taille des pochettes, séparateurs de chemin, espace à garder libre",
+    syncSettings: "Paramètres de synchronisation",
+    syncSettingsBlurb:
+      "Conversion, dossiers sur {device}, fichiers de listes de lecture et espace à garder libre.",
+    statusCopyAsIs: "Copiés tels quels",
+    statusConvertsWhenNeeded: "{format} si nécessaire",
+    statusConvertsToSaveSpace: "{format} pour gagner de la place",
+    statusKeptFree: "{size} gardés libres",
+    convertTo: "Convertir en",
+    convertBitrate: "Débit",
     artSize: "Taille des pochettes",
     artKeep: "Garder telle quelle",
     artPx: "Réduire à {px} px",
@@ -302,6 +310,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     separatorSlash: "Barre oblique (/)",
     separatorBackslash: "Barre oblique inverse (\\)",
     spaceToKeepFree: "Espace à garder libre",
+    spaceToKeepFreeHint:
+      "Laissez de la place sur {device} pour ses propres fichiers, comme sa base de données ou ses enregistrements.",
     projectionFits: "Ça tient. {copy} à copier, {remove} à retirer, {free} libres ensuite.",
     projectionTooBig: "Ça ne tient pas : {over} de trop. Décochez quelque chose.",
     projectionTooBigLeave:
@@ -2495,6 +2505,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     shuffleCovers: "Mélanger les pochettes",
     themeDark: "Sombre",
     trackListToggle: "Infos sur la chanson",
+    artistListToggle: "Artistes",
     libraryToggle: "Infos bibliothèque",
     logoToggle: "Utiliser le logo",
     barsToggle: "Barres",
@@ -3774,6 +3785,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     suggestionsHint:
       "Sélectionnez les dossiers ou paramètres audio de votre ancien PC à appliquer ici.",
     suggestionsAudioLabel: "Restaurer la préférence de sortie audio",
+    suggestionsDefaultLibraryLabel: "Définir {path} comme bibliothèque par défaut",
     suggestionsMissingFolder: "introuvable sur cet ordinateur",
     suggestionsSkipFolder: "Ignorer (ne pas ajouter)",
     suggestionsBrowseFolder: "Associer à un dossier local…",

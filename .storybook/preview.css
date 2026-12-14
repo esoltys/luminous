@@ -10,3 +10,19 @@ body:not(.sb-main-fullscreen),
 body:has(> #storybook-docs:not([hidden])) {
   overflow: auto;
 }
+
+/* Docs pages and their inline story boxes must use Luminous's live theme
+   surface instead of Storybook's static appContentBg, so translucent surfaces
+   (bg-brand-main/60, bg-brand-accent/10) composite against the active theme
+   and stay legible when switching light/dark themes. Specificity >= (1, 1, 0)
+   beats Emotion's single-class styles without !important. */
+#storybook-docs .sbdocs-wrapper,
+#storybook-docs .sbdocs-preview,
+#storybook-docs .docs-story {
+  background-color: var(--bg-main);
+  color: var(--color-text-primary);
+}
+
+#storybook-docs .sbdocs-preview {
+  border-color: var(--color-border);
+}

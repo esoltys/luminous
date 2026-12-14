@@ -3,7 +3,7 @@
   The playback bar docked at the bottom of the window: the current song, transport controls, the waveform seek bar, volume and the player menu. Its layout follows the window size, from a compact row in a narrow window to a full bar with the live spectrum in a wide one, and it fills the window edge to edge when the window is too short for anything else.
 -->
 <script lang="ts">
-  import { fade, fly, prefersReducedMotion } from "../utils/motion";
+  import { fade, fly, prefersReducedMotion, springOut } from "../utils/motion";
   import { cubicOut } from "svelte/easing";
   import { untrack } from "svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -380,9 +380,14 @@
 {/snippet}
 
 <div
-  transition:fly={{
+  in:fly={{
     y: 40,
     duration: windowLayoutStore.isPlaybarOnlyMode ? 0 : 300,
+    easing: springOut,
+  }}
+  out:fly={{
+    y: 40,
+    duration: windowLayoutStore.isPlaybarOnlyMode ? 0 : 250,
     easing: cubicOut,
   }}
   class={windowLayoutStore.isPlaybarOnlyMode

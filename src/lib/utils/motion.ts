@@ -78,3 +78,25 @@ export function scale(node: Element, params: ScaleParams = {}): TransitionConfig
 export function slide(node: Element, params: SlideParams = {}): TransitionConfig {
   return svelteSlide(node, prefersReducedMotion() ? { ...params, duration: 0 } : params);
 }
+
+// Damped harmonic spring (stiffness 380, damping 26, mass 1) over a 450ms
+// settling window, matching `--ease-spring` in animations.css.
+const SPRING_SETTLE_S = 0.45;
+const SPRING_STIFFNESS = 380;
+const SPRING_DAMPING = 26;
+const SPRING_W0 = Math.sqrt(SPRING_STIFFNESS);
+const SPRING_ZETA = SPRING_DAMPING / (2 * SPRING_W0);
+const SPRING_WD = SPRING_W0 * Math.sqrt(1 - SPRING_ZETA * SPRING_ZETA);
+const SPRING_GAMMA = SPRING_ZETA * SPRING_W0;
+
+/** Snappy spring easing (`spring(380, 26)`) for Svelte entrance transitions. */
+export function springOut(t: number): number {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const time = t * SPRING_SETTLE_S;
+  return (
+    1 -
+    Math.exp(-SPRING_GAMMA * time) *
+      (Math.cos(SPRING_WD * time) + (SPRING_GAMMA / SPRING_WD) * Math.sin(SPRING_WD * time))
+  );
+}

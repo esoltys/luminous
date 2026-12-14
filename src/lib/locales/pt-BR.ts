@@ -285,7 +285,15 @@ export const ptBR = {
       pls: "PLS em {folder}",
       none: "Sem arquivos de playlist",
     },
-    more: "Mais: tamanho da capa, separadores de caminho, espaço livre a manter",
+    syncSettings: "Configurações de sincronização",
+    syncSettingsBlurb:
+      "Conversão, pastas em {device}, arquivos de playlist e espaço livre a manter.",
+    statusCopyAsIs: "Copiados como estão",
+    statusConvertsWhenNeeded: "{format} quando necessário",
+    statusConvertsToSaveSpace: "{format} para economizar espaço",
+    statusKeptFree: "{size} mantidos livres",
+    convertTo: "Converter para",
+    convertBitrate: "Taxa de bits",
     artSize: "Tamanho da capa do álbum",
     artKeep: "Manter como está",
     artPx: "Reduzir para {px} px",
@@ -293,6 +301,8 @@ export const ptBR = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espaço livre a manter",
+    spaceToKeepFreeHint:
+      "Deixe espaço em {device} para os arquivos dele, como o banco de dados ou gravações.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para remover, {free} livres depois.",
     projectionTooBig: "Não cabe: faltam {over}. Desmarque alguma coisa.",
     projectionTooBigLeave:
@@ -2358,6 +2368,7 @@ export const ptBR = {
     shuffleCovers: "Embaralhar capas",
     themeDark: "Escuro",
     trackListToggle: "Informações da música",
+    artistListToggle: "Artistas",
     libraryToggle: "Informações da biblioteca",
     logoToggle: "Usar logotipo",
     barsToggle: "Barras",
@@ -3729,6 +3740,7 @@ export const ptBR = {
     suggestionsHint:
       "Selecione pastas ou configurações de áudio do seu PC anterior para aplicar aqui.",
     suggestionsAudioLabel: "Restaurar preferência de saída de áudio",
+    suggestionsDefaultLibraryLabel: "Definir {path} como biblioteca padrão",
     suggestionsMissingFolder: "não encontrado neste computador",
     suggestionsSkipFolder: "Ignorar (não adicionar)",
     suggestionsBrowseFolder: "Associar à pasta local…",

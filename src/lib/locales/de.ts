@@ -288,7 +288,15 @@ export const de = {
       pls: "PLS im Ordner {folder}",
       none: "Keine Playlist-Dateien",
     },
-    more: "Mehr: Covergröße, Pfadtrenner, freizuhaltender Speicher",
+    syncSettings: "Sync-Einstellungen",
+    syncSettingsBlurb:
+      "Konvertierung, Ordner auf {device}, Playlist-Dateien und freizuhaltender Speicher.",
+    statusCopyAsIs: "Unverändert kopiert",
+    statusConvertsWhenNeeded: "{format} bei Bedarf",
+    statusConvertsToSaveSpace: "{format}, um Platz zu sparen",
+    statusKeptFree: "{size} bleiben frei",
+    convertTo: "Konvertieren in",
+    convertBitrate: "Bitrate",
     artSize: "Covergröße",
     artKeep: "Unverändert lassen",
     artPx: "Auf {px} px verkleinern",
@@ -296,6 +304,8 @@ export const de = {
     separatorSlash: "Schrägstrich (/)",
     separatorBackslash: "Umgekehrter Schrägstrich (\\)",
     spaceToKeepFree: "Freizuhaltender Speicher",
+    spaceToKeepFreeHint:
+      "Lass auf {device} Platz für eigene Dateien, etwa seine Datenbank oder Aufnahmen.",
     projectionFits: "Passt. {copy} zu kopieren, {remove} zu entfernen, danach {free} frei.",
     projectionTooBig: "Passt nicht: {over} zu viel. Wähle etwas ab.",
     projectionTooBigLeave:
@@ -2385,6 +2395,7 @@ export const de = {
     shuffleCovers: "Cover neu mischen",
     themeDark: "Dunkel",
     trackListToggle: "Titelinfo",
+    artistListToggle: "Künstler",
     libraryToggle: "Mediathekinfo",
     logoToggle: "Logo verwenden",
     barsToggle: "Balken",
@@ -3765,6 +3776,7 @@ export const de = {
     suggestionsHint:
       "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
     suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    suggestionsDefaultLibraryLabel: "{path} als Standardmediathek festlegen",
     suggestionsMissingFolder: "auf diesem Computer nicht gefunden",
     suggestionsSkipFolder: "Überspringen (nicht hinzufügen)",
     suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",

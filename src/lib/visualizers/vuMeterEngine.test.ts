@@ -140,10 +140,12 @@ describe("Needle", () => {
     needle.setTarget(0.8);
     settle(needle, 600);
     needle.setTarget(0);
+    let minPosition = needle.position;
     for (let t = 0; t < 1500; t += 5) {
       needle.step(5, false);
-      expect(needle.position).toBeGreaterThanOrEqual(0);
+      if (needle.position < minPosition) minPosition = needle.position;
     }
+    expect(minPosition).toBeGreaterThanOrEqual(0);
   });
 
   it("jumps straight to the target when motion is reduced", () => {

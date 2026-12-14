@@ -551,7 +551,9 @@ pub fn init(app: &AppHandle) {
         .and_then(|conn| default_library(&conn).ok().flatten());
     let Some(dir) = dir else { return };
     sync_from_disk(app, true);
-    state.hierarchy_sidecar.start_watching(app, &dir);
+    if Path::new(&dir).is_dir() {
+        state.hierarchy_sidecar.start_watching(app, &dir);
+    }
 }
 
 /// Spawns [`init`] on a dedicated OS thread so loading a slow network-share

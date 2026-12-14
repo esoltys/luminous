@@ -286,7 +286,15 @@ export const es = {
       pls: "PLS en {folder}",
       none: "Sin archivos de listas",
     },
-    more: "Más: tamaño de las carátulas, separadores de ruta, espacio que dejar libre",
+    syncSettings: "Ajustes de sincronización",
+    syncSettingsBlurb:
+      "Conversión, carpetas en {device}, archivos de listas de reproducción y espacio que dejar libre.",
+    statusCopyAsIs: "Se copian tal cual",
+    statusConvertsWhenNeeded: "{format} cuando haga falta",
+    statusConvertsToSaveSpace: "{format} para ahorrar espacio",
+    statusKeptFree: "{size} libres",
+    convertTo: "Convertir a",
+    convertBitrate: "Tasa de bits",
     artSize: "Tamaño de las carátulas",
     artKeep: "Dejar como está",
     artPx: "Reducir a {px} px",
@@ -294,6 +302,8 @@ export const es = {
     separatorSlash: "Barra (/)",
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espacio que dejar libre",
+    spaceToKeepFreeHint:
+      "Deja espacio en {device} para sus propios archivos, como su base de datos o grabaciones.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para quitar, {free} libres después.",
     projectionTooBig: "No cabe: sobran {over}. Desmarca algo.",
     projectionTooBigLeave:
@@ -2375,6 +2385,7 @@ export const es = {
     shuffleCovers: "Mezclar portadas",
     themeDark: "Oscuro",
     trackListToggle: "Información de la canción",
+    artistListToggle: "Artistas",
     libraryToggle: "Información de la biblioteca",
     logoToggle: "Usar logo",
     barsToggle: "Barras",
@@ -3754,6 +3765,7 @@ export const es = {
     suggestionsHint:
       "Selecciona las carpetas o ajustes de audio de tu equipo anterior que quieras aplicar aquí.",
     suggestionsAudioLabel: "Restaurar preferencia de salida de audio",
+    suggestionsDefaultLibraryLabel: "Establecer {path} como biblioteca predeterminada",
     suggestionsMissingFolder: "no se encontró en este equipo",
     suggestionsSkipFolder: "Omitir (no añadir)",
     suggestionsBrowseFolder: "Asociar con carpeta local…",
