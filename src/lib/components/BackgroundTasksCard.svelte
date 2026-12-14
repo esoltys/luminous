@@ -69,7 +69,7 @@
 {#if activeTasks.length > 0}
   <section
     aria-label={i18n.t("settings.backgroundTasksTitle")}
-    class="bg-brand-accent/10 border border-brand-accent/30 rounded-xl p-4 space-y-3"
+    class="bg-brand-main/60 border border-brand-accent/30 rounded-xl p-4 space-y-3"
   >
     <div class="space-y-1">
       <div class="flex items-center gap-2">
@@ -89,7 +89,7 @@
         {@const completed = safeTotal - task.remaining}
         {@const percent =
           safeTotal > 0 ? Math.min(100, Math.round((completed / safeTotal) * 100)) : 0}
-        <div class="bg-brand-main/60 border border-brand-border/60 rounded-lg p-3 space-y-2">
+        <div class="bg-brand-main border border-brand-border/60 rounded-lg p-3 space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <div class="min-w-0 flex flex-wrap items-baseline gap-x-2">
               <span class="text-xs font-medium text-brand-text-primary">{task.label}</span>
