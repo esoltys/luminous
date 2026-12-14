@@ -3421,6 +3421,7 @@ dependencies = [
  "bs1770",
  "log",
  "luminous-audio",
+ "realfft",
  "rustfft",
  "serde",
  "tempfile",
