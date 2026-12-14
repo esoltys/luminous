@@ -18,6 +18,7 @@
   import LinkButton from "./LinkButton.svelte";
   import { TOAST_DURATION_MS } from "../constants";
   import {
+    FolderIcon as Folder,
     SparkleIcon as Sparkles,
     CheckIcon as Check,
     WarningIcon as AlertTriangle,
