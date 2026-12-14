@@ -4229,5 +4229,34 @@ export const ar = {
     blurbSubsonic: "بثّ مجموعتك من خادم موسيقى منزلي مثل Navidrome أو Airsonic.",
     accessReadWrite: "قراءة/كتابة",
     accessReadOnly: "للقراءة فقط",
+    onedriveMusicTitle: "موسيقى OneDrive",
+    blurbOnedriveMusic:
+      "استمع إلى الموسيقى في مجلدات OneDrive عبر البث دون تنزيلها على هذا الكمبيوتر.",
+    onedriveSignInFirst: "سجّل الدخول بحساب Microsoft أولًا",
+    onedriveAddFolder: "إضافة مجلد OneDrive",
+    onedriveEmptyTitle: "لا توجد مجلدات OneDrive بعد",
+    onedriveEmptyText: "أضف مجلدًا لبث موسيقاه من OneDrive. لا يُنزَّل أي شيء على هذا الكمبيوتر.",
+    onedriveSignedOutText:
+      "سجّل الدخول بحساب Microsoft من الإعدادات ← التكاملات لاستخدام OneDrive مصدرًا للموسيقى.",
+    onedriveOpenIntegrations: "فتح التكاملات",
+    onedriveSongCount: {
+      zero: "{count} أغنية",
+      one: "{count} أغنية",
+      two: "{count} أغنيتان",
+      few: "{count} أغانٍ",
+      many: "{count} أغنية",
+      other: "{count} أغنية",
+    },
+    onedriveScanNow: "افحص الآن",
+    onedriveRemoveFolder: "إيقاف استخدام هذا المجلد",
+    onedriveConfirmRemove:
+      "هل تريد إيقاف استخدام «{name}»؟ ستُزال أغانيه من مكتبتك وتبقى ملفاتك في OneDrive.",
+    onedriveScanProgress: "جارٍ قراءة الأغاني: {read} من {total}…",
+    onedriveReadOnlyNote:
+      "للقراءة فقط: لا يغيّر Luminous ملفات OneDrive الخاصة بك أبدًا. لتعديل الوسوم، أضف مجلد OneDrive المحلي بدلًا من ذلك كمجلد مراقَب.",
+    onedrivePickerTitle: "اختيار مجلد OneDrive",
+    onedrivePickerSelect: "استخدام هذا المجلد",
+    onedrivePickerEmpty: "لا توجد مجلدات هنا",
+    onedrivePickerRoot: "المستوى الأعلى",
   },
 };

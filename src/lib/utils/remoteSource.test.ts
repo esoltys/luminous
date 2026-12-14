@@ -7,6 +7,7 @@ describe("remoteSource", () => {
       expect(isRemotePath("https://cloud.example.com/webdav/a.flac")).toBe(true);
       expect(isRemotePath("http://nas.local/a.mp3")).toBe(true);
       expect(isRemotePath("subsonic://1/tr-1")).toBe(true);
+      expect(isRemotePath("onedrive://d!1/i!2")).toBe(true);
       expect(isRemotePath("SUBSONIC://1/tr-1")).toBe(true);
     });
 
@@ -22,6 +23,7 @@ describe("remoteSource", () => {
   describe("isRemoteSource", () => {
     it("trusts the source when present", () => {
       expect(isRemoteSource({ source: "subsonic", path: "/weird/local-looking" })).toBe(true);
+      expect(isRemoteSource({ source: "one_drive", path: "/weird/local-looking" })).toBe(true);
       expect(isRemoteSource({ source: "web_dav" })).toBe(true);
       expect(isRemoteSource({ source: "local_file", path: "/home/me/a.flac" })).toBe(false);
     });

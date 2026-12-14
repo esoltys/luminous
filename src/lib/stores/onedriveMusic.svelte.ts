@@ -1,0 +1,141 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+/** A OneDrive folder the user picked as a music source. */
+export interface OneDriveMusicFolder {
+  id: number;
+  driveId: string;
+  itemId: string;
+  name: string;
+  /** Display path inside the drive, e.g. `/Music/Rock`. */
+  path: string;
+  /** Songs currently available from this folder. */
+  songCount: number;
+}
+
+/** A folder listed in the picker. */
+export interface OneDriveBrowseFolder {
+  id: string;
+  name: string;
+  childCount: number;
+}
+
+/** Progress of a scan; `done` marks its last event. */
+interface OneDriveMusicProgress {
+  toRead: number;
+  read: number;
+  added: number;
+  updated: number;
+  removed: number;
+  errors: number;
+  done: boolean;
+}
+
+/** The permission the music source needs, asked for when the first folder is added. */
+const FILES_READ_SCOPE = "Files.Read";
+
+function formatError(e: unknown): string {
+  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * The OneDrive music source (#2824): picked folders, scan progress and the folder picker. The
+ * backend owns scanning and streaming; this mirrors its state through events and never assumes a
+ * result after a command.
+ */
+class OneDriveMusicStore {
+  folders = $state<OneDriveMusicFolder[]>([]);
+  progress = $state<OneDriveMusicProgress | null>(null);
+  syncing = $state(false);
+  error = $state<string | null>(null);
+  pickerOpen = $state(false);
+
+  private initialized = false;
+  private unlisten: UnlistenFn[] = [];
+
+  async init(): Promise<void> {
+    if (!this.initialized) {
+      this.initialized = true;
+      try {
+        this.unlisten.push(
+          await listen("onedrive-music-folders-changed", () => void this.load()),
+          await listen<OneDriveMusicProgress>("onedrive-music-sync-progress", (event) => {
+            this.progress = event.payload;
+            this.syncing = !event.payload.done;
+            if (event.payload.done) this.progress = null;
+          }),
+        );
+      } catch {
+        // Event listeners are unavailable outside Tauri (tests).
+      }
+    }
+    await this.load();
+    try {
+      this.syncing = (await invoke<boolean | null>("onedrive_music_syncing")) ?? false;
+    } catch {
+      // Optional in tests
+    }
+  }
+
+  async load(): Promise<void> {
+    try {
+      this.folders = (await invoke<OneDriveMusicFolder[] | null>("onedrive_music_folders")) ?? [];
+    } catch (e) {
+      console.error("Failed to load OneDrive music folders:", e);
+    }
+  }
+
+  /** The folders inside `folderId` of the user's drive, or its top level. */
+  browse(folderId: string | null): Promise<OneDriveBrowseFolder[]> {
+    return invoke<OneDriveBrowseFolder[]>("onedrive_browse_folders", { folderId });
+  }
+
+  /** Asks Microsoft for read access to the user's files if it hasn't been granted. */
+  async ensureAccess(): Promise<void> {
+    await invoke("onedrive_ensure_scope", { scope: FILES_READ_SCOPE });
+  }
+
+  async add(item: OneDriveBrowseFolder, path: string): Promise<boolean> {
+    this.error = null;
+    try {
+      await invoke("onedrive_add_music_folder", { itemId: item.id, name: item.name, path });
+      return true;
+    } catch (e) {
+      this.error = formatError(e);
+      return false;
+    }
+  }
+
+  async remove(folder: OneDriveMusicFolder): Promise<void> {
+    this.error = null;
+    try {
+      await invoke("onedrive_remove_music_folder", { id: folder.id });
+    } catch (e) {
+      this.error = formatError(e);
+    }
+  }
+
+  async syncNow(): Promise<void> {
+    if (this.syncing) return;
+    this.error = null;
+    this.syncing = true;
+    try {
+      await invoke("onedrive_sync_music");
+    } catch (e) {
+      this.error = formatError(e);
+    } finally {
+      this.syncing = false;
+      this.progress = null;
+    }
+  }
+
+  openPicker() {
+    this.pickerOpen = true;
+  }
+
+  closePicker() {
+    this.pickerOpen = false;
+  }
+}
+
+export const onedriveMusicStore = new OneDriveMusicStore();

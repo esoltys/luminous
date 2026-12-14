@@ -1,14 +1,18 @@
 /**
- * Remote-source detection (#916). Songs synced from a WebDAV share or an
- * OpenSubsonic server have no local file: their tags can't be written, they
+ * Remote-source detection (#916). Songs synced from a WebDAV share, an
+ * OpenSubsonic server or a OneDrive folder (#2824) have no local file: their tags can't be written, they
  * can't be opened in Picard, organized on disk, or revealed in a file manager.
  */
 import type { SongSource } from "../types";
 
-const REMOTE_SOURCES: ReadonlySet<SongSource> = new Set<SongSource>(["web_dav", "subsonic"]);
+const REMOTE_SOURCES: ReadonlySet<SongSource> = new Set<SongSource>([
+  "web_dav",
+  "subsonic",
+  "one_drive",
+]);
 
-/** Matches a WebDAV playback URL (`http(s)://…`) or a `subsonic://{server}/{track}` path. */
-const REMOTE_PATH = /^(?:https?|subsonic):\/\//i;
+/** Matches a WebDAV playback URL (`http(s)://…`), a `subsonic://{server}/{track}` path or a `onedrive://{drive}/{item}` path. */
+const REMOTE_PATH = /^(?:https?|subsonic|onedrive):\/\//i;
 
 /** True when `path` points at a remote source rather than a local file. */
 export function isRemotePath(path: string | null | undefined): boolean {

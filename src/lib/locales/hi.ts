@@ -3721,5 +3721,30 @@ export const hi = {
     blurbSubsonic: "Navidrome या Airsonic जैसे घरेलू संगीत सर्वर से अपना संग्रह स्ट्रीम करें।",
     accessReadWrite: "पढ़ना/लिखना",
     accessReadOnly: "केवल पढ़ने के लिए",
+    onedriveMusicTitle: "OneDrive संगीत",
+    blurbOnedriveMusic: "अपने OneDrive फ़ोल्डरों का संगीत इस कंप्यूटर पर डाउनलोड किए बिना स्ट्रीम करें।",
+    onedriveSignInFirst: "पहले Microsoft से साइन इन करें",
+    onedriveAddFolder: "OneDrive फ़ोल्डर जोड़ें",
+    onedriveEmptyTitle: "अभी कोई OneDrive फ़ोल्डर नहीं है",
+    onedriveEmptyText:
+      "किसी फ़ोल्डर का संगीत OneDrive से स्ट्रीम करने के लिए उसे जोड़ें। इस कंप्यूटर पर कुछ भी डाउनलोड नहीं होता।",
+    onedriveSignedOutText:
+      "OneDrive को संगीत स्रोत के रूप में उपयोग करने के लिए सेटिंग → इंटीग्रेशन में Microsoft से साइन इन करें।",
+    onedriveOpenIntegrations: "इंटीग्रेशन खोलें",
+    onedriveSongCount: {
+      one: "{count} गाना",
+      other: "{count} गाने",
+    },
+    onedriveScanNow: "अभी स्कैन करें",
+    onedriveRemoveFolder: "इस फ़ोल्डर का उपयोग बंद करें",
+    onedriveConfirmRemove:
+      "“{name}” का उपयोग बंद करें? इसके गाने आपकी लाइब्रेरी से हट जाएँगे, और आपकी फ़ाइलें OneDrive में ही रहेंगी।",
+    onedriveScanProgress: "गाने पढ़े जा रहे हैं: {total} में से {read}…",
+    onedriveReadOnlyNote:
+      "केवल पढ़ने के लिए: Luminous आपकी OneDrive फ़ाइलों को कभी नहीं बदलता। टैग बदलने के लिए इसके बजाय अपना स्थानीय OneDrive फ़ोल्डर निगरानी वाले फ़ोल्डर के रूप में जोड़ें।",
+    onedrivePickerTitle: "OneDrive फ़ोल्डर चुनें",
+    onedrivePickerSelect: "यह फ़ोल्डर उपयोग करें",
+    onedrivePickerEmpty: "यहाँ कोई फ़ोल्डर नहीं है",
+    onedrivePickerRoot: "शीर्ष स्तर",
   },
 };

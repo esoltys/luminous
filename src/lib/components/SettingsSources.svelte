@@ -1,7 +1,7 @@
 <!--
   @component
   Settings → Sources: an overview of the library sources (watched folders, remote WebDAV, media
-  servers) as cards with a one-line status; each opens its list in a detail modal, one at a time.
+  servers, OneDrive) as cards with a one-line status; each opens its list in a detail modal, one at a time.
   Below sits the scanning card (`ScanningSettingsCard`).
 -->
 <script lang="ts">
@@ -9,6 +9,8 @@
   import { i18n } from "../stores/i18n.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { musicalAnalysisStore } from "../stores/musicalAnalysis.svelte";
+  import { onedriveStore } from "../stores/onedrive.svelte";
+  import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
   import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
   import { onMount } from "svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
@@ -18,18 +20,24 @@
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import FolderListPanel from "./sources/FolderListPanel.svelte";
+  import OneDriveMusicPanel from "./sources/OneDriveMusicPanel.svelte";
   import RemoteServersPanel from "./sources/RemoteServersPanel.svelte";
   import { RemoteSourceList } from "./sources/remoteSources.svelte";
-  import { folderSourcesStatus, remoteSourcesStatus } from "./sources/sourceStatus";
+  import {
+    folderSourcesStatus,
+    onedriveSourcesStatus,
+    remoteSourcesStatus,
+  } from "./sources/sourceStatus";
   import type { SettingsCardStatus } from "./settingsCards";
   import {
     FolderIcon as Folder,
     CloudIcon as Cloud,
+    CloudArrowDownIcon as CloudArrowDown,
     HardDrivesIcon as HardDrives,
   } from "phosphor-svelte";
   import Plus from "./PlusIcon.svelte";
 
-  type SourceId = "folders" | "webdav" | "subsonic";
+  type SourceId = "folders" | "webdav" | "subsonic" | "onedrive";
 
   /** One open detail modal at a time; child dialogs open on top of it. */
   let openId = $state<SourceId | null>(null);
@@ -55,6 +63,13 @@
     });
   const webdavStatus = $derived(remoteStatus(webdav));
   const subsonicStatus = $derived(remoteStatus(subsonic));
+  const onedriveStatus = $derived(
+    onedriveSourcesStatus(t, plural, {
+      signedIn: onedriveStore.signedIn,
+      total: onedriveMusicStore.folders.length,
+      syncing: onedriveMusicStore.syncing,
+    }),
+  );
 
   const cards = $derived([
     {
@@ -81,11 +96,20 @@
       badge: i18n.t("settingsCards.accessReadOnly"),
       addLabel: i18n.t("settings.addSubsonicServerBtn"),
     },
+    {
+      id: "onedrive" as const,
+      title: i18n.t("settingsCards.onedriveMusicTitle"),
+      blurb: i18n.t("settingsCards.blurbOnedriveMusic"),
+      status: onedriveStatus,
+      badge: i18n.t("settingsCards.accessReadOnly"),
+      addLabel: i18n.t("settingsCards.onedriveAddFolder"),
+    },
   ]);
   const openCard = $derived(cards.find((card) => card.id === openId) ?? null);
 
   function addSource(id: SourceId) {
     if (id === "folders") collectionStore.addDirectoryDialog();
+    else if (id === "onedrive") onedriveMusicStore.openPicker();
     else (id === "webdav" ? webdav : subsonic).openAdd();
   }
 
@@ -93,6 +117,8 @@
     loudnessStore.init();
     musicalAnalysisStore.init();
     syncKeyHashStore.init();
+    void onedriveStore.init();
+    void onedriveMusicStore.init();
     webdav.load();
     subsonic.load();
     hierarchySidecarStore
@@ -134,6 +160,8 @@
     <Folder class={cls} />
   {:else if id === "webdav"}
     <Cloud class={cls} />
+  {:else if id === "onedrive"}
+    <CloudArrowDown class={cls} />
   {:else}
     <HardDrives class={cls} />
   {/if}
@@ -150,13 +178,20 @@
       {@render sourceIcon(openCard.id, "w-5 h-5 text-brand-accent-text")}
     {/snippet}
     {#snippet headerActions()}
-      <Button onclick={() => addSource(openCard.id)} variant="accent-soft" size="sm">
+      <Button
+        onclick={() => addSource(openCard.id)}
+        variant="accent-soft"
+        size="sm"
+        disabled={openCard.id === "onedrive" && !onedriveStore.signedIn}
+      >
         <Plus class="w-4 h-4" />
         {openCard.addLabel}
       </Button>
     {/snippet}
     {#if openCard.id === "folders"}
       <FolderListPanel />
+    {:else if openCard.id === "onedrive"}
+      <OneDriveMusicPanel />
     {:else}
       <RemoteServersPanel list={openCard.id === "webdav" ? webdav : subsonic} />
     {/if}

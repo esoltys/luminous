@@ -3847,5 +3847,31 @@ export const it = {
       "Ascolta la tua collezione da un server musicale domestico come Navidrome o Airsonic.",
     accessReadWrite: "Lettura/scrittura",
     accessReadOnly: "Sola lettura",
+    onedriveMusicTitle: "Musica da OneDrive",
+    blurbOnedriveMusic:
+      "Ascolta in streaming la musica delle tue cartelle OneDrive, senza scaricarla su questo computer.",
+    onedriveSignInFirst: "Accedi prima con Microsoft",
+    onedriveAddFolder: "Aggiungi cartella OneDrive",
+    onedriveEmptyTitle: "Ancora nessuna cartella OneDrive",
+    onedriveEmptyText:
+      "Aggiungi una cartella per ascoltarne la musica da OneDrive. Su questo computer non viene scaricato nulla.",
+    onedriveSignedOutText:
+      "Accedi con Microsoft in Impostazioni → Integrazioni per usare OneDrive come sorgente musicale.",
+    onedriveOpenIntegrations: "Apri Integrazioni",
+    onedriveSongCount: {
+      one: "{count} brano",
+      other: "{count} brani",
+    },
+    onedriveScanNow: "Scansiona ora",
+    onedriveRemoveFolder: "Non usare più questa cartella",
+    onedriveConfirmRemove:
+      "Non usare più «{name}»? I suoi brani usciranno dalla tua libreria e i tuoi file resteranno su OneDrive.",
+    onedriveScanProgress: "Lettura dei brani: {read} di {total}…",
+    onedriveReadOnlyNote:
+      "Sola lettura: Luminous non modifica mai i tuoi file OneDrive. Per modificare i tag, aggiungi invece la tua cartella OneDrive locale come cartella osservata.",
+    onedrivePickerTitle: "Scegli una cartella OneDrive",
+    onedrivePickerSelect: "Usa questa cartella",
+    onedrivePickerEmpty: "Nessuna cartella qui",
+    onedrivePickerRoot: "Livello principale",
   },
 };

@@ -39,6 +39,21 @@ export function folderSourcesStatus(
 }
 
 /**
+ * One-line status of the OneDrive card. Without a Microsoft sign-in there is nothing to scan, and
+ * the card says where to start.
+ */
+export function onedriveSourcesStatus(
+  t: Translate,
+  p: PluralTranslate,
+  s: { signedIn: boolean; total: number; syncing: boolean },
+): SettingsCardStatus {
+  if (!s.signedIn) return off(t("settingsCards.onedriveSignInFirst"));
+  if (s.total === 0) return off(t("settingsCards.noneAdded"));
+  if (s.syncing) return ok(t("settings.webdavStatusSyncing"));
+  return ok(p("settingsCards.folderCount", s.total));
+}
+
+/**
  * One-line status of the Remote WebDAV and Media servers cards. `unavailable` counts servers whose
  * connection check failed; a check still in flight is not a failure, so cards don't flash
  * "attention" while the page loads.

@@ -4066,5 +4066,33 @@ export const uk = {
       "Слухайте колекцію з домашнього музичного сервера, як-от Navidrome або Airsonic.",
     accessReadWrite: "Читання/запис",
     accessReadOnly: "Лише читання",
+    onedriveMusicTitle: "Музика з OneDrive",
+    blurbOnedriveMusic:
+      "Слухайте музику з папок OneDrive потоком, не завантажуючи її на цей комп’ютер.",
+    onedriveSignInFirst: "Спершу увійдіть через Microsoft",
+    onedriveAddFolder: "Додати папку OneDrive",
+    onedriveEmptyTitle: "Папок OneDrive ще немає",
+    onedriveEmptyText:
+      "Додайте папку, щоб слухати її музику з OneDrive. На цей комп’ютер нічого не завантажується.",
+    onedriveSignedOutText:
+      "Увійдіть через Microsoft у розділі «Налаштування → Інтеграції», щоб використовувати OneDrive як джерело музики.",
+    onedriveOpenIntegrations: "Відкрити «Інтеграції»",
+    onedriveSongCount: {
+      one: "{count} пісня",
+      few: "{count} пісні",
+      many: "{count} пісень",
+      other: "{count} пісні",
+    },
+    onedriveScanNow: "Сканувати зараз",
+    onedriveRemoveFolder: "Більше не використовувати цю папку",
+    onedriveConfirmRemove:
+      "Більше не використовувати «{name}»? Її пісні зникнуть із вашої бібліотеки, а файли залишаться в OneDrive.",
+    onedriveScanProgress: "Читання пісень: {read} з {total}…",
+    onedriveReadOnlyNote:
+      "Лише читання: Luminous ніколи не змінює ваші файли в OneDrive. Щоб редагувати теги, додайте натомість локальну папку OneDrive як відстежувану.",
+    onedrivePickerTitle: "Виберіть папку OneDrive",
+    onedrivePickerSelect: "Використовувати цю папку",
+    onedrivePickerEmpty: "Тут немає папок",
+    onedrivePickerRoot: "Верхній рівень",
   },
 };
