@@ -450,6 +450,16 @@ export class PlayerStore {
     await playlistsStore.selectPlaylist(queuePl.id);
   }
 
+  private async syncQueuePlaylist(queuePl: { id: number } | null | undefined) {
+    if (!queuePl) return;
+    // Only reload activePlaylistTracks when the Queue is currently open;
+    // otherwise we'd clobber the user's open custom playlist view.
+    if (playlistsStore.activePlaylistId === queuePl.id) {
+      await playlistsStore.selectPlaylist(queuePl.id);
+    }
+    await playlistsStore.refreshPlaylists();
+  }
+
   async playSongs(
     songIds: number[],
     startIndex: number,
@@ -483,14 +493,7 @@ export class PlayerStore {
       context: context ?? null,
     });
 
-    if (queuePl) {
-      // Only reload activePlaylistTracks when the Queue is currently open;
-      // otherwise we'd clobber the user's open custom playlist view.
-      if (playlistsStore.activePlaylistId === queuePl.id) {
-        await playlistsStore.selectPlaylist(queuePl.id);
-      }
-      await playlistsStore.refreshPlaylists();
-    }
+    await this.syncQueuePlaylist(queuePl);
   }
 
   /** Replay the tracks from the just-finished queue/playlist session (#1379) */
@@ -526,14 +529,7 @@ export class PlayerStore {
     this.activeContextName = result.contextName;
 
     const queuePl = playlistsStore.queuePlaylist;
-    if (queuePl) {
-      // Only reload activePlaylistTracks when the Queue is currently open;
-      // otherwise we'd clobber the user's open custom playlist view.
-      if (playlistsStore.activePlaylistId === queuePl.id) {
-        await playlistsStore.selectPlaylist(queuePl.id);
-      }
-      await playlistsStore.refreshPlaylists();
-    }
+    await this.syncQueuePlaylist(queuePl);
     toastStore.show(
       i18n.t(
         "playlists.startRadioToast",

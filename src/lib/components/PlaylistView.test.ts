@@ -906,7 +906,7 @@ describe("PlaylistView.svelte", () => {
         expect(playSongsSpy).toHaveBeenCalledWith(
           [101, 102, 103],
           1,
-          queuePlaylist.id,
+          undefined,
           undefined,
           "My playlist",
         );
@@ -947,13 +947,7 @@ describe("PlaylistView.svelte", () => {
         const playBtn = getByText("Play selected").closest("button")!;
         await fireEvent.click(playBtn);
 
-        expect(playSongsSpy).toHaveBeenCalledWith(
-          [102],
-          0,
-          queuePlaylist.id,
-          undefined,
-          "My playlist",
-        );
+        expect(playSongsSpy).toHaveBeenCalledWith([102], 0, undefined, undefined, "My playlist");
       } finally {
         playSongsSpy.mockRestore();
       }

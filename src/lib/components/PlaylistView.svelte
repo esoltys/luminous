@@ -598,11 +598,10 @@
     const startIndex = orderedPlayable.findIndex((entry) => entry.uuid === uuid);
     if (startIndex < 0) return;
 
-    const queuePl = await playlistsStore.requireQueue();
     await playerStore.playSongs(
       orderedPlayable.map((entry) => entry.songId),
       startIndex,
-      queuePl?.id,
+      undefined,
       undefined,
       getPlaylistDisplayName(activePlaylist),
     );
@@ -716,11 +715,10 @@
     );
     const songIds = selectedTracks.map((t) => t.song!.id);
     if (songIds.length > 0) {
-      const queuePl = await playlistsStore.requireQueue();
       await playerStore.playSongs(
         songIds,
         0,
-        queuePl?.id,
+        undefined,
         undefined,
         getPlaylistDisplayName(activePlaylist),
       );
