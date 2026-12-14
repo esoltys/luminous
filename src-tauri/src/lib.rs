@@ -1029,6 +1029,13 @@ pub fn run() {
                 Arc::clone(&managed_state.cover_manager),
             );
 
+            onedrive::stream::install(managed_state.onedrive.graph().clone());
+            onedrive::music_source::spawn_scheduler(
+                app.handle().clone(),
+                Arc::clone(&managed_state.db),
+                Arc::clone(&managed_state.onedrive),
+                Arc::clone(&managed_state.cover_manager),
+            );
             onedrive::backup::spawn_scheduler(
                 app.handle().clone(),
                 Arc::clone(&managed_state.db),
@@ -1416,6 +1423,12 @@ pub fn run() {
             commands::onedrive::onedrive_sign_in,
             commands::onedrive::onedrive_ensure_scope,
             commands::onedrive::onedrive_sign_out,
+            commands::onedrive::onedrive_music_folders,
+            commands::onedrive::onedrive_browse_folders,
+            commands::onedrive::onedrive_add_music_folder,
+            commands::onedrive::onedrive_remove_music_folder,
+            commands::onedrive::onedrive_sync_music,
+            commands::onedrive::onedrive_music_syncing,
             commands::onedrive::onedrive_backup_status,
             commands::onedrive::onedrive_set_backup_enabled,
             commands::onedrive::onedrive_backup_now,

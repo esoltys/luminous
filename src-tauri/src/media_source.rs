@@ -2,7 +2,8 @@
 //! offline analysis. `luminous_audio` only ever sees a `Box<dyn MediaSource>`:
 //! everything about where the bytes come from — local files, WebDAV/HTTP
 //! Range requests (#682), `subsonic://` paths signed into stream URLs at open
-//! time (#1163), saved-server credentials (#1492) — lives here, so signed URLs,
+//! time (#1163), saved-server credentials (#1492), `onedrive://` items resolved
+//! to short-lived download links (#2824) — lives here, so signed URLs,
 //! credentials and the HTTP client never cross into the engine crate.
 
 use crate::db::Database;
@@ -43,6 +44,11 @@ static LIVE_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
         .expect("Failed to build live stream HTTP client")
 });
 
+/// Resolves a `onedrive://` location to a download link; `true` asks for a
+/// fresh link instead of a recently resolved one. A plain function pointer so
+/// a reader can keep it for re-resolving an expired link mid-track.
+pub type OneDriveResolver = fn(&str, bool) -> Result<String, String>;
+
 /// The opener handed to `AudioEngine::with_source_opener`: the same lookup
 /// as [`open_for_engine`], owning its database handle.
 pub fn opener(
@@ -64,13 +70,15 @@ pub fn open_for_engine(db: &Database, location: &str) -> Result<OpenedSource, St
             let conn = db.pool.get().ok()?;
             crate::webdav::resolve_auth_header(&conn, url)
         },
+        crate::onedrive::stream::resolve_download_url,
         |loc| lookup_filesize(db, loc),
         |loc| resolve_live_stream_url(db, loc),
     )
 }
 
 /// Open a stored song location: a local path, an `http(s)://` URL (WebDAV
-/// or remote stream), a `subsonic://` path, or a `radio://` URI. Errors name
+/// or remote stream), a `subsonic://` path, a `onedrive://` item, or a
+/// `radio://` URI. Errors name
 /// the location the user knows, never a signed URL.
 pub fn open(db: &Database, location: &str) -> Result<Box<dyn MediaSource>, String> {
     open_for_engine(db, location).map(|opened| opened.reader)
@@ -181,6 +189,7 @@ fn open_with(
         location,
         sign_subsonic,
         webdav_auth,
+        |_, _| Err("no OneDrive in tests".into()),
         lookup_filesize,
         |_| Ok(None),
     )
@@ -191,6 +200,7 @@ fn open_with_options(
     location: &str,
     sign_subsonic: impl FnOnce(&str) -> Result<String, String>,
     webdav_auth: impl FnOnce(&str) -> Option<String>,
+    resolve_onedrive: OneDriveResolver,
     lookup_filesize: impl FnOnce(&str) -> Option<u64>,
     resolve_live: impl FnOnce(&str) -> Result<Option<String>, String>,
 ) -> Result<OpenedSource, String> {
@@ -212,6 +222,20 @@ fn open_with_options(
         Ok(OpenedSource::new(Box::new(
             HttpRangeReader::new_with_options(&url, Some(location), None, known_length)?,
         )))
+    } else if location.starts_with(crate::onedrive::music_source::URI_SCHEME) {
+        // Like Subsonic: resolved on every open, and the link never leaves the
+        // reader. A link that expires mid-track is resolved again.
+        let known_length = lookup_filesize(location);
+        let url = resolve_onedrive(location, false)?;
+        let owned = location.to_string();
+        let refresh: LinkRefresher = Box::new(move || resolve_onedrive(&owned, true));
+        Ok(OpenedSource::new(Box::new(HttpRangeReader::open(
+            url,
+            location.to_string(),
+            None,
+            known_length,
+            Some(refresh),
+        )?)))
     } else if location.starts_with("http://") || location.starts_with("https://") {
         let known_length = lookup_filesize(location);
         let (url, embedded) = extract_basic_auth(location);
@@ -257,14 +281,40 @@ fn extract_basic_auth(url: &str) -> (String, Option<String>) {
     (parsed.to_string(), Some(format!("Basic {encoded}")))
 }
 
+/// Produces a fresh URL for a source whose signed link has expired.
+type LinkRefresher = Box<dyn Fn() -> Result<String, String> + Send + Sync>;
+
 struct HttpChunkSource {
-    url: String,
+    /// Behind a lock only so an expired link can be swapped for a fresh one.
+    url: Mutex<String>,
     /// Names the source in error messages instead of `url`, which for
-    /// Subsonic carries a password-equivalent auth token.
+    /// Subsonic and OneDrive carries a password-equivalent credential.
     label: String,
     auth_header: Option<String>,
     client: reqwest::blocking::Client,
     content_length: std::sync::atomic::AtomicU64,
+    /// Re-resolves a short-lived link the server refused (OneDrive, #2824).
+    refresh: Option<LinkRefresher>,
+}
+
+impl HttpChunkSource {
+    fn fetch_once(
+        &self,
+        start: u64,
+        len: usize,
+        known_len: u64,
+    ) -> Result<PrefetchedChunk, RangeError> {
+        let url = self.url.lock().clone();
+        fetch_range(
+            &self.client,
+            &url,
+            self.auth_header.as_deref(),
+            &self.label,
+            start,
+            len,
+            known_len,
+        )
+    }
 }
 
 impl ChunkSource for HttpChunkSource {
@@ -272,15 +322,17 @@ impl ChunkSource for HttpChunkSource {
         let known_len = self
             .content_length
             .load(std::sync::atomic::Ordering::Relaxed);
-        let chunk = fetch_range(
-            &self.client,
-            &self.url,
-            self.auth_header.as_deref(),
-            &self.label,
-            start,
-            len,
-            known_len,
-        )?;
+        let chunk = match self.fetch_once(start, len, known_len) {
+            Err(err) if err.link_refused => match &self.refresh {
+                Some(refresh) => {
+                    *self.url.lock() = refresh()?;
+                    self.fetch_once(start, len, known_len)
+                        .map_err(|e| e.message)?
+                }
+                None => return Err(err.message),
+            },
+            other => other.map_err(|e| e.message)?,
+        };
         if let Some(total) = chunk.total_length {
             if known_len == 0 && total > 0 {
                 self.content_length
@@ -297,7 +349,8 @@ impl ChunkSource for HttpChunkSource {
         if current > 0 {
             return Some(current);
         }
-        let mut req = self.client.get(&self.url);
+        let url = self.url.lock().clone();
+        let mut req = self.client.get(&url);
         if let Some(ref h) = self.auth_header {
             req = req.header(reqwest::header::AUTHORIZATION, h);
         }
@@ -369,18 +422,18 @@ impl HttpRangeReader {
     pub fn new(url: &str) -> Result<Self, String> {
         let (url, auth_header) = extract_basic_auth(url);
         let label = url.clone();
-        Self::open(url, label, auth_header, None)
+        Self::open(url, label, auth_header, None, None)
     }
 
     /// Like `new`, but sends `auth_header` as the `Authorization` value.
     pub fn new_with_auth(url: &str, auth_header: Option<String>) -> Result<Self, String> {
-        Self::open(url.to_string(), url.to_string(), auth_header, None)
+        Self::open(url.to_string(), url.to_string(), auth_header, None, None)
     }
 
     /// Like `new`, but error messages name the source as `label` rather than
     /// quoting `url` — for signed URLs that must never reach logs or the UI.
     pub fn new_with_label(url: &str, label: &str) -> Result<Self, String> {
-        Self::open(url.to_string(), label.to_string(), None, None)
+        Self::open(url.to_string(), label.to_string(), None, None, None)
     }
 
     /// Opens an HTTP range reader with an explicit label for errors, optional authorization,
@@ -396,6 +449,7 @@ impl HttpRangeReader {
             label.unwrap_or(url).to_string(),
             auth_header,
             known_length,
+            None,
         )
     }
 
@@ -410,6 +464,7 @@ impl HttpRangeReader {
         label: String,
         auth_header: Option<String>,
         known_length: Option<u64>,
+        refresh: Option<LinkRefresher>,
     ) -> Result<Self, String> {
         let client = SHARED_CLIENT.clone();
 
@@ -439,11 +494,12 @@ impl HttpRangeReader {
         };
 
         let source = HttpChunkSource {
-            url,
+            url: Mutex::new(url),
             label,
             auth_header,
             client,
             content_length: std::sync::atomic::AtomicU64::new(content_length),
+            refresh,
         };
         let inner = ChunkedPrefetchReader::open(
             source,
@@ -451,6 +507,23 @@ impl HttpRangeReader {
             (content_length > 0).then_some(content_length),
         )?;
         Ok(Self { inner })
+    }
+}
+
+/// A failed Range read. `link_refused` marks a reply that means the URL itself
+/// is no longer valid (an expired signed link), so a fresh one may succeed.
+#[derive(Debug)]
+struct RangeError {
+    message: String,
+    link_refused: bool,
+}
+
+impl From<String> for RangeError {
+    fn from(message: String) -> Self {
+        Self {
+            message,
+            link_refused: false,
+        }
     }
 }
 
@@ -462,7 +535,7 @@ fn fetch_range(
     start: u64,
     chunk_size: usize,
     content_length: u64,
-) -> Result<PrefetchedChunk, String> {
+) -> Result<PrefetchedChunk, RangeError> {
     if content_length > 0 && start >= content_length {
         return Ok(PrefetchedChunk {
             data: Vec::new(),
@@ -497,18 +570,24 @@ fn fetch_range(
     }
 
     if !resp.status().is_success() {
-        return Err(format!(
-            "HTTP error {} when accessing '{}'",
-            resp.status(),
-            label
-        ));
+        use reqwest::StatusCode;
+        return Err(RangeError {
+            message: format!("HTTP error {} when accessing '{}'", resp.status(), label),
+            link_refused: matches!(
+                resp.status(),
+                StatusCode::UNAUTHORIZED
+                    | StatusCode::FORBIDDEN
+                    | StatusCode::NOT_FOUND
+                    | StatusCode::GONE
+            ),
+        });
     }
 
     if is_error_content_type(resp.headers()) {
         let body = resp.text().unwrap_or_default();
         let reason = crate::subsonic::describe_error_body(&body)
             .unwrap_or_else(|| "the server sent an error page instead of audio".into());
-        return Err(format!("Can't play '{}': {reason}", label));
+        return Err(format!("Can't play '{}': {reason}", label).into());
     }
 
     let partial = resp.status() == reqwest::StatusCode::PARTIAL_CONTENT;
@@ -1410,6 +1489,68 @@ mod tests {
             err,
             "The Subsonic server for 'subsonic://4/abc' has been removed"
         );
+    }
+
+    /// A OneDrive download link that has expired (403) is resolved again and
+    /// the read carries on, without the link ever reaching the error text (#2824).
+    #[tokio::test]
+    async fn http_range_reader_re_resolves_a_refused_link() {
+        use wiremock::matchers::{method, path};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/expired"))
+            .respond_with(ResponseTemplate::new(403))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/fresh"))
+            .respond_with(ranged_response)
+            .mount(&server)
+            .await;
+
+        let expired = format!("{}/expired", server.uri());
+        let fresh = format!("{}/fresh", server.uri());
+        tokio::task::spawn_blocking(move || {
+            let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let counted = Arc::clone(&calls);
+            let refresh: LinkRefresher = Box::new(move || {
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(fresh.clone())
+            });
+            let mut reader = HttpRangeReader::open(
+                expired,
+                "onedrive://d/i".into(),
+                None,
+                Some(RANGE_TEST_DATA.len() as u64),
+                Some(refresh),
+            )
+            .unwrap();
+            let mut all = Vec::new();
+            reader.read_to_end(&mut all).unwrap();
+            assert_eq!(all, RANGE_TEST_DATA);
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        })
+        .await
+        .unwrap();
+
+        // Without a refresher the refusal surfaces, naming the label only.
+        let expired = format!("{}/expired", server.uri());
+        let err = tokio::task::spawn_blocking(move || {
+            HttpRangeReader::new_with_options(
+                &expired,
+                Some("onedrive://d/i"),
+                None,
+                Some(RANGE_TEST_DATA.len() as u64),
+            )
+            .err()
+        })
+        .await
+        .unwrap()
+        .expect("a refused link must fail without a refresher");
+        assert!(err.contains("onedrive://d/i"), "{err}");
+        assert!(!err.contains("/expired"), "{err}");
     }
 
     /// Answers `Range` GETs with 206 but NO `Content-Range` header (like Files.fm / SabreDAV).

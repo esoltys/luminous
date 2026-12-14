@@ -24,6 +24,9 @@ pub const DEFAULT_AUTHORITY: &str = "https://login.microsoftonline.com/consumers
 pub const DEFAULT_GRAPH_BASE_URL: &str = "https://graph.microsoft.com/v1.0";
 pub const SIGN_IN_SCOPES: &[&str] = &["openid", "offline_access"];
 pub const APP_FOLDER_SCOPE: &str = "Files.ReadWrite.AppFolder";
+/// Read access to the user's own files, asked for when a OneDrive music source
+/// is first added (#2824).
+pub const FILES_READ_SCOPE: &str = "Files.Read";
 /// 5 MiB — an exact multiple of Graph's 320 KiB upload chunk alignment.
 pub const DEFAULT_UPLOAD_CHUNK_SIZE: usize = 5 * 1024 * 1024;
 
@@ -58,6 +61,9 @@ pub enum GraphError {
     AuthRequired,
     /// Throttled repeatedly beyond the retry budget.
     Throttled,
+    /// A saved delta link is no longer valid (`410 Gone`): the caller must
+    /// enumerate the drive again from scratch and reconcile.
+    ResyncRequired,
     /// Other Graph / OAuth error with a human-readable detail.
     Http { status: u16, message: String },
 }
@@ -73,6 +79,7 @@ impl fmt::Display for GraphError {
             Self::NoOneDrive => write!(f, "No OneDrive is available on this Microsoft account"),
             Self::AuthRequired => write!(f, "Microsoft sign-in is required"),
             Self::Throttled => write!(f, "Microsoft Graph rate limit exceeded"),
+            Self::ResyncRequired => write!(f, "OneDrive change tracking must start over"),
             Self::Http { status, message } => write!(f, "HTTP {status}: {message}"),
         }
     }
@@ -282,6 +289,11 @@ async fn send_token_request(
     })
 }
 
+/// Percent-encodes one URL path segment (drive and item ids may contain `!`).
+fn encode_segment(segment: &str) -> String {
+    utf8_percent_encode(segment, NON_ALPHANUMERIC).to_string()
+}
+
 fn map_reqwest_error(err: reqwest::Error) -> GraphError {
     if err.is_connect() || err.is_timeout() {
         GraphError::Offline
@@ -354,6 +366,81 @@ pub struct DriveItem {
     pub folder: Option<serde_json::Value>,
     #[serde(default)]
     pub file: Option<serde_json::Value>,
+}
+
+/// Where a drive item sits: its parent folder's id and its drive.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ParentReference {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub drive_id: Option<String>,
+}
+
+/// One entry of a drive delta feed: the item's latest state, not each change.
+/// Graph omits some fields depending on the account type and operation (`name`
+/// and `cTag` on deletions, `cTag` on OneDrive for Business modifications), so
+/// all but `id` are optional.
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeltaItem {
+    pub id: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub size: Option<u64>,
+    #[serde(default)]
+    pub c_tag: Option<String>,
+    #[serde(default)]
+    pub e_tag: Option<String>,
+    #[serde(default)]
+    pub folder: Option<serde_json::Value>,
+    #[serde(default)]
+    pub file: Option<serde_json::Value>,
+    #[serde(default)]
+    pub deleted: Option<serde_json::Value>,
+    #[serde(default)]
+    pub root: Option<serde_json::Value>,
+    #[serde(default)]
+    pub parent_reference: Option<ParentReference>,
+}
+
+impl DeltaItem {
+    /// The content version: `cTag` where Graph sends it, else `eTag` (which also
+    /// changes on a rename, costing at most one extra tag read).
+    pub fn content_version(&self) -> Option<&str> {
+        self.c_tag.as_deref().or(self.e_tag.as_deref())
+    }
+}
+
+/// Every change since a delta link (or the whole drive, without one), plus the
+/// delta link to save for the next call.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeltaChanges {
+    pub items: Vec<DeltaItem>,
+    pub delta_link: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct DeltaPage {
+    #[serde(default)]
+    value: Vec<DeltaItem>,
+    #[serde(rename = "@odata.nextLink", default)]
+    next_link: Option<String>,
+    #[serde(rename = "@odata.deltaLink", default)]
+    delta_link: Option<String>,
+}
+
+/// A folder in the user's drive, for the music-source folder picker.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveFolder {
+    pub id: String,
+    pub name: String,
+    /// Number of direct children (files and folders), when Graph reports it.
+    #[serde(default)]
+    pub child_count: u64,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
@@ -513,6 +600,108 @@ impl GraphClient {
             next = page.next_link;
         }
         Ok(items)
+    }
+
+    /// Every change to the signed-in user's drive since `delta_link`, or the
+    /// whole drive's current state when `delta_link` is `None`, following every
+    /// page. Items are tracked by id: delta responses carry no folder paths.
+    /// An expired link yields [`GraphError::ResyncRequired`].
+    pub async fn drive_delta(&self, delta_link: Option<&str>) -> Result<DeltaChanges, GraphError> {
+        const INITIAL: &str = "/me/drive/root/delta?$select=id,name,size,cTag,eTag,folder,file,deleted,root,parentReference";
+        let mut next = delta_link.unwrap_or(INITIAL).to_string();
+        let mut items = Vec::new();
+        loop {
+            let page: DeltaPage = match self.get_json(&next).await {
+                Ok(page) => page,
+                Err(GraphError::Http { status: 410, .. }) => {
+                    return Err(GraphError::ResyncRequired)
+                }
+                Err(err) => return Err(err),
+            };
+            items.extend(page.value);
+            match (page.next_link, page.delta_link) {
+                (Some(link), _) => next = link,
+                (None, Some(delta_link)) => return Ok(DeltaChanges { items, delta_link }),
+                (None, None) => {
+                    return Err(GraphError::Http {
+                        status: 200,
+                        message: "Delta response carried neither a next nor a delta link".into(),
+                    })
+                }
+            }
+        }
+    }
+
+    /// The id of the signed-in user's own drive.
+    pub async fn my_drive_id(&self) -> Result<String, GraphError> {
+        #[derive(Deserialize)]
+        struct Drive {
+            id: String,
+        }
+        Ok(self.get_json::<Drive>("/me/drive?$select=id").await?.id)
+    }
+
+    /// A short-lived, pre-authenticated URL for a file's content. It acts as a
+    /// credential: never store or log it.
+    pub async fn download_url(&self, drive_id: &str, item_id: &str) -> Result<String, GraphError> {
+        #[derive(Deserialize)]
+        struct WithUrl {
+            #[serde(rename = "@microsoft.graph.downloadUrl", default)]
+            download_url: Option<String>,
+        }
+        let path = format!(
+            "/drives/{}/items/{}?$select=id,@microsoft.graph.downloadUrl",
+            encode_segment(drive_id),
+            encode_segment(item_id)
+        );
+        self.get_json::<WithUrl>(&path)
+            .await?
+            .download_url
+            .ok_or_else(|| GraphError::Http {
+                status: 404,
+                message: "OneDrive returned no download link for this file".into(),
+            })
+    }
+
+    /// The folders directly inside `folder_id` of the user's drive, or inside the
+    /// drive root when `folder_id` is `None`, sorted by name.
+    pub async fn list_child_folders(
+        &self,
+        folder_id: Option<&str>,
+    ) -> Result<Vec<DriveFolder>, GraphError> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Child {
+            id: String,
+            name: String,
+            #[serde(default)]
+            folder: Option<FolderFacet>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct FolderFacet {
+            #[serde(default)]
+            child_count: u64,
+        }
+        let base = match folder_id {
+            Some(id) => format!("/me/drive/items/{}/children", encode_segment(id)),
+            None => "/me/drive/root/children".to_string(),
+        };
+        let path = format!("{base}?$select=id,name,folder&$top=200");
+        let mut folders: Vec<DriveFolder> = self
+            .get_paged::<Child>(&path)
+            .await?
+            .into_iter()
+            .filter_map(|c| {
+                c.folder.map(|f| DriveFolder {
+                    id: c.id,
+                    name: c.name,
+                    child_count: f.child_count,
+                })
+            })
+            .collect();
+        folders.sort_by_key(|f| f.name.to_lowercase());
+        Ok(folders)
     }
 
     /// Lists children of a folder under the app's OneDrive AppFolder
@@ -807,6 +996,98 @@ mod tests {
     #[derive(Debug, Deserialize, PartialEq, Eq)]
     struct Item {
         id: String,
+    }
+
+    fn client_for(server: &MockServer) -> GraphClient {
+        GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok")), server.uri())
+    }
+
+    #[tokio::test]
+    async fn drive_delta_follows_pages_and_returns_the_delta_link() {
+        let server = MockServer::start().await;
+        let page2 = format!("{}/page2", server.uri());
+        let delta_link = format!("{}/me/drive/root/delta?token=abc", server.uri());
+        Mock::given(method("GET"))
+            .and(path("/me/drive/root/delta"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "value": [{"id": "f1", "name": "Music", "folder": {}, "parentReference": {"id": "root"}}],
+                "@odata.nextLink": page2
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/page2"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "value": [
+                    {"id": "a1", "name": "a.mp3", "size": 9, "cTag": "c1", "file": {}, "parentReference": {"id": "f1", "driveId": "d1"}},
+                    {"id": "gone", "deleted": {}}
+                ],
+                "@odata.deltaLink": delta_link
+            })))
+            .mount(&server)
+            .await;
+
+        let changes = client_for(&server).drive_delta(None).await.unwrap();
+        assert_eq!(changes.delta_link, delta_link);
+        let ids: Vec<&str> = changes.items.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids, ["f1", "a1", "gone"]);
+        assert_eq!(changes.items[1].content_version(), Some("c1"));
+        assert!(changes.items[2].deleted.is_some());
+        assert!(changes.items[2].name.is_none());
+    }
+
+    #[tokio::test]
+    async fn drive_delta_maps_gone_to_resync_required() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/expired"))
+            .respond_with(ResponseTemplate::new(410).set_body_json(serde_json::json!({
+                "error": {"code": "resyncRequired", "message": "Resync required"}
+            })))
+            .mount(&server)
+            .await;
+        let link = format!("{}/expired", server.uri());
+        assert_eq!(
+            client_for(&server).drive_delta(Some(&link)).await,
+            Err(GraphError::ResyncRequired)
+        );
+    }
+
+    #[tokio::test]
+    async fn download_url_reads_the_annotation() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/drives/d1/items/i%211"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": "i!1",
+                "@microsoft.graph.downloadUrl": "https://cdn.example/file?sig=x"
+            })))
+            .mount(&server)
+            .await;
+        assert_eq!(
+            client_for(&server).download_url("d1", "i!1").await.unwrap(),
+            "https://cdn.example/file?sig=x"
+        );
+    }
+
+    #[tokio::test]
+    async fn list_child_folders_keeps_folders_only_sorted_by_name() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/me/drive/root/children"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "value": [
+                    {"id": "2", "name": "rock", "folder": {"childCount": 3}},
+                    {"id": "3", "name": "notes.txt", "file": {}},
+                    {"id": "1", "name": "Jazz", "folder": {"childCount": 0}}
+                ]
+            })))
+            .mount(&server)
+            .await;
+        let folders = client_for(&server).list_child_folders(None).await.unwrap();
+        let names: Vec<&str> = folders.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["Jazz", "rock"]);
+        assert_eq!(folders[1].child_count, 3);
     }
 
     #[tokio::test]

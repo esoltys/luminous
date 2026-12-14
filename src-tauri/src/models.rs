@@ -38,6 +38,9 @@ pub enum SongSource {
     /// `LIBRARY_SOURCES_SQL` and `LOCAL_SOURCES_SQL`. A scan that later finds
     /// the same path in a watched folder upgrades the row to `LocalFile`.
     OpenedFile = 12,
+    /// A file in a OneDrive folder the user picked as a music source (#2824).
+    /// Streamed, never stored on the PC; `path` is `onedrive://<driveId>/<itemId>`.
+    OneDrive = 13,
 }
 
 impl SongSource {
@@ -46,6 +49,7 @@ impl SongSource {
     pub const COLLECTION_ID: i32 = Self::Collection as i32;
     pub const WEBDAV_ID: i32 = Self::WebDav as i32;
     pub const SUBSONIC_ID: i32 = Self::Subsonic as i32;
+    pub const ONEDRIVE_ID: i32 = Self::OneDrive as i32;
     pub const STREAM_ID: i32 = Self::Stream as i32;
     pub const SOMAFM_ID: i32 = Self::SomaFm as i32;
     pub const RADIO_PARADISE_ID: i32 = Self::RadioParadise as i32;
@@ -69,12 +73,12 @@ impl SongSource {
         matches!(self, Self::Subsonic)
     }
 
-    /// True for synced remote-server library sources (WebDAV, OpenSubsonic).
+    /// True for synced remote library sources (WebDAV, OpenSubsonic, OneDrive).
     /// Their `path` is a URL/URI, not a filesystem path: there's no local file
     /// to `Path::exists()`, write tags to, clear embedded art from, or hand to
     /// Picard, and their availability is owned by the server sync instead.
     pub fn is_remote(&self) -> bool {
-        matches!(self, Self::WebDav | Self::Subsonic)
+        matches!(self, Self::WebDav | Self::Subsonic | Self::OneDrive)
     }
 
     /// True for live internet radio streams (#2002, #2004, #2009).
@@ -111,23 +115,25 @@ impl From<i64> for SongSource {
             10 => Self::RadioBrowser,
             11 => Self::WebDav,
             12 => Self::OpenedFile,
+            13 => Self::OneDrive,
             _ => Self::Unknown,
         }
     }
 }
 
 /// SQL `IN (...)` fragment listing the source IDs that make up the browsable
-/// library (local files, managed collection folders, WebDAV mounts, and
-/// OpenSubsonic servers). Derived from `SongSource` discriminants so it can't
+/// library (local files, managed collection folders, WebDAV mounts,
+/// OpenSubsonic servers and OneDrive folders). Derived from `SongSource` discriminants so it can't
 /// silently drift from the enum. Kept private so callers go through
 /// [`library_song_where`] and its variants instead of assembling predicates by hand.
 static LIBRARY_SOURCES_SQL: LazyLock<String> = LazyLock::new(|| {
     format!(
-        "{}, {}, {}, {}",
+        "{}, {}, {}, {}, {}",
         SongSource::LocalFile as i32,
         SongSource::Collection as i32,
         SongSource::WebDav as i32,
         SongSource::Subsonic as i32,
+        SongSource::OneDrive as i32,
     )
 });
 
