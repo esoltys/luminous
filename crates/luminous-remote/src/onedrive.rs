@@ -649,18 +649,26 @@ impl GraphClient {
             #[serde(rename = "@microsoft.graph.downloadUrl", default)]
             download_url: Option<String>,
         }
-        let path = format!(
-            "/drives/{}/items/{}?$select=id,@microsoft.graph.downloadUrl",
+        let item = format!(
+            "/drives/{}/items/{}",
             encode_segment(drive_id),
             encode_segment(item_id)
         );
-        self.get_json::<WithUrl>(&path)
-            .await?
-            .download_url
-            .ok_or_else(|| GraphError::Http {
-                status: 404,
-                message: "OneDrive returned no download link for this file".into(),
-            })
+        // Graph includes the link by default, but some accounts drop it when
+        // it is `$select`ed, so ask for the whole item if the narrow request
+        // comes back without one.
+        for path in [
+            format!("{item}?$select=id,@microsoft.graph.downloadUrl"),
+            item,
+        ] {
+            if let Some(url) = self.get_json::<WithUrl>(&path).await?.download_url {
+                return Ok(url);
+            }
+        }
+        Err(GraphError::Http {
+            status: 404,
+            message: "OneDrive returned no download link for this file".into(),
+        })
     }
 
     /// The folders directly inside `folder_id` of the user's drive, or inside the
@@ -1067,6 +1075,32 @@ mod tests {
         assert_eq!(
             client_for(&server).download_url("d1", "i!1").await.unwrap(),
             "https://cdn.example/file?sig=x"
+        );
+    }
+
+    #[tokio::test]
+    async fn download_url_asks_for_the_whole_item_when_select_drops_the_link() {
+        use wiremock::matchers::query_param_is_missing;
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/drives/d1/items/i%211"))
+            .and(query_param_is_missing("$select"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": "i!1",
+                "@microsoft.graph.downloadUrl": "https://cdn.example/whole?sig=y"
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/drives/d1/items/i%211"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"id": "i!1"})),
+            )
+            .mount(&server)
+            .await;
+        assert_eq!(
+            client_for(&server).download_url("d1", "i!1").await.unwrap(),
+            "https://cdn.example/whole?sig=y"
         );
     }
 
