@@ -773,10 +773,17 @@ impl BackupCoordinator {
 
     pub async fn list_backups(
         &self,
+        app: &AppHandle,
         onedrive: &OneDriveManager,
+        interactive: bool,
     ) -> Result<Vec<BackupSnapshotInfo>, String> {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive to view backups.".to_string());
+        }
+        if interactive {
+            onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
+        } else if !onedrive.has_scope(APP_FOLDER_SCOPE) {
+            return Ok(Vec::new());
         }
         let graph = onedrive.graph();
         let mut items: Vec<DriveItem> = graph
@@ -831,6 +838,7 @@ impl BackupCoordinator {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive to restore a backup.".to_string());
         }
+        onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
         let _ = app.emit(
             "onedrive-restore-progress",
             Some(RestoreProgress {

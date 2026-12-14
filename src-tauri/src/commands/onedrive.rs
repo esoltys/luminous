@@ -64,9 +64,14 @@ pub async fn onedrive_backup_now(
 
 #[tauri::command]
 pub async fn onedrive_list_backups(
+    interactive: Option<bool>,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<Vec<BackupSnapshotInfo>, String> {
-    state.onedrive_backup.list_backups(&state.onedrive).await
+    state
+        .onedrive_backup
+        .list_backups(&app, &state.onedrive, interactive.unwrap_or(true))
+        .await
 }
 
 #[tauri::command]

@@ -246,7 +246,9 @@ class OneDriveStore {
       this.backupError = null;
     }
     try {
-      this.snapshots = await invoke<BackupSnapshotInfo[]>("onedrive_list_backups");
+      this.snapshots = await invoke<BackupSnapshotInfo[]>("onedrive_list_backups", {
+        interactive: !quiet,
+      });
     } catch (e) {
       if (!quiet) {
         this.backupError = formatError(e);
