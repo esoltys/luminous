@@ -1,5 +1,6 @@
 import type { DeviceProfile, TargetFormat } from "../../types";
 import { conversionLabel, FORMAT_LABELS } from "../../utils/devices";
+import { DEVICE_FOLDER_PRESETS, findMatchingPreset } from "../../utils/organizePresets";
 import type { SettingsCardStatus, Translate } from "../settingsCards";
 
 /** What conversion actually uses on this computer (`get_conversion_target`); null while it loads. */
@@ -83,4 +84,16 @@ export function deviceSyncSettingsStatus(
     parts.push(t("devices.statusKeptFree", { size: formatSize(profile.reserveBytes) }));
   }
   return { kind: "ok", text: parts.join(" · ") };
+}
+
+/**
+ * One-line status of a device's Folders on the device card, also its modal's subtitle.
+ * Shows the built-in preset name when the pattern matches one, or the custom pattern itself.
+ */
+export function deviceFolderLayoutStatus(t: Translate, profile: DeviceProfile): SettingsCardStatus {
+  const matched = findMatchingPreset(DEVICE_FOLDER_PRESETS, profile.layout.folderTemplate);
+  return {
+    kind: "ok",
+    text: matched ? t(matched.labelKey) : profile.layout.folderTemplate,
+  };
 }

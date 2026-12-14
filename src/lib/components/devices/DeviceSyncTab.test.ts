@@ -191,4 +191,60 @@ describe("DeviceSyncTab", () => {
       }
     });
   });
+
+  describe("Folders on the device card", () => {
+    beforeEach(() => {
+      playlistsStore.playlists = [];
+      vi.spyOn(devicesStore, "refreshSyncState").mockResolvedValue({
+        settings: { storageId: null, sources: [], unselected: "remove" },
+        lastSummary: null,
+        running: false,
+      });
+      vi.spyOn(devicesStore, "planSync").mockResolvedValue(null as never);
+    });
+
+    it("opens the Folders on the device modal with Default, Alternative, and Custom options", async () => {
+      const { findByRole, getByRole, getByLabelText, queryByLabelText } = render(DeviceSyncTab, {
+        props: { device: makeDevice() },
+      });
+
+      const card = await findByRole("button", { name: "Folders on the device settings…" });
+      expect(queryByLabelText("Filename template pattern")).not.toBeInTheDocument();
+
+      await fireEvent.click(card);
+
+      expect(getByRole("dialog", { name: "Folders on the device" })).toBeInTheDocument();
+      expect(getByRole("button", { name: /Default/ })).toBeInTheDocument();
+      expect(getByRole("button", { name: /Alternative/ })).toBeInTheDocument();
+      expect(getByRole("button", { name: "Custom" })).toBeInTheDocument();
+      // makeDevice() has a custom folderTemplate, so Custom's input is shown immediately.
+      expect(getByLabelText("Filename template pattern")).toBeInTheDocument();
+    });
+
+    it("saves a preset choice when switching from Custom to Alternative", async () => {
+      vi.useFakeTimers();
+      try {
+        const { findByRole, getByRole } = render(DeviceSyncTab, {
+          props: { device: makeDevice() },
+        });
+        await fireEvent.click(
+          await findByRole("button", { name: "Folders on the device settings…" }),
+        );
+
+        await fireEvent.click(getByRole("button", { name: /Alternative/ }));
+        await vi.advanceTimersByTimeAsync(400);
+
+        expect(invoke).toHaveBeenCalledWith("update_device_profile", {
+          id: "E:\\",
+          profile: expect.objectContaining({
+            layout: expect.objectContaining({
+              folderTemplate: "%albumartist/{%album/}{%disc-}{%track }%title",
+            }),
+          }),
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });

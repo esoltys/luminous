@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ORGANIZE_PRESETS } from "./organizePresets";
+import { DEVICE_FOLDER_PRESETS, ORGANIZE_PRESETS, findMatchingPreset } from "./organizePresets";
 import { en } from "../locales/en";
 
 /**
@@ -15,8 +15,11 @@ function lookup(key: string): unknown {
   return key.split(".").reduce<unknown>((node, part) => (node as any)?.[part], en);
 }
 
-describe("ORGANIZE_PRESETS outlines", () => {
-  for (const preset of ORGANIZE_PRESETS) {
+describe.each([
+  { name: "ORGANIZE_PRESETS", presets: ORGANIZE_PRESETS },
+  { name: "DEVICE_FOLDER_PRESETS", presets: DEVICE_FOLDER_PRESETS },
+])("$name outlines", ({ presets }) => {
+  for (const preset of presets) {
     describe(preset.id, () => {
       it("has one folder row per separator in its pattern, then a single file row", () => {
         const folders = preset.outline.filter((r) => r.kind === "folder");
@@ -32,4 +35,16 @@ describe("ORGANIZE_PRESETS outlines", () => {
       });
     });
   }
+});
+
+describe("findMatchingPreset", () => {
+  it("matches built-in device presets and returns undefined for custom patterns", () => {
+    expect(findMatchingPreset(DEVICE_FOLDER_PRESETS, DEVICE_FOLDER_PRESETS[0].template)?.id).toBe(
+      "default",
+    );
+    expect(findMatchingPreset(DEVICE_FOLDER_PRESETS, DEVICE_FOLDER_PRESETS[1].template)?.id).toBe(
+      "alternative",
+    );
+    expect(findMatchingPreset(DEVICE_FOLDER_PRESETS, "%artist/%title")).toBeUndefined();
+  });
 });

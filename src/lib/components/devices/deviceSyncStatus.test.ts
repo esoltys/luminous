@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceProfile } from "../../types";
+import { DEVICE_FOLDER_PRESETS } from "../../utils/organizePresets";
 import {
   conversionWarning,
+  deviceFolderLayoutStatus,
   deviceSyncSettingsStatus,
   type ConversionTarget,
 } from "./deviceSyncStatus";
@@ -14,6 +16,7 @@ const size = (bytes: number) => `${bytes / 1e9} GB`;
 function profile(
   overrides: {
     mode?: DeviceProfile["convert"]["mode"];
+    folderTemplate?: string;
     playlistFormat?: DeviceProfile["layout"]["playlistFormat"];
     reserveBytes?: number;
   } = {},
@@ -35,7 +38,7 @@ function profile(
       maxArtPx: null,
     },
     layout: {
-      folderTemplate: "%artist/%title",
+      folderTemplate: overrides.folderTemplate ?? "%artist/%title",
       playlistFormat: overrides.playlistFormat ?? "m3u8",
       pathSeparator: "slash",
       folderArt: "none",
@@ -117,5 +120,23 @@ describe("conversionWarning", () => {
 
   it("has nothing to warn about while the target loads", () => {
     expect(conversionWarning(t, profile(), null, "R1")).toBeNull();
+  });
+});
+
+describe("deviceFolderLayoutStatus", () => {
+  it("names the built-in preset when the template matches Default or Alternative", () => {
+    expect(
+      deviceFolderLayoutStatus(t, profile({ folderTemplate: DEVICE_FOLDER_PRESETS[0].template })),
+    ).toEqual({ kind: "ok", text: "organizer.presetDefault" });
+    expect(
+      deviceFolderLayoutStatus(t, profile({ folderTemplate: DEVICE_FOLDER_PRESETS[1].template })),
+    ).toEqual({ kind: "ok", text: "organizer.presetAlternative" });
+  });
+
+  it("shows the custom template when it does not match a built-in preset", () => {
+    expect(deviceFolderLayoutStatus(t, profile({ folderTemplate: "%artist/%title" }))).toEqual({
+      kind: "ok",
+      text: "%artist/%title",
+    });
   });
 });
