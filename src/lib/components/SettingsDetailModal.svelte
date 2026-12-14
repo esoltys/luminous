@@ -12,6 +12,8 @@
 
   interface Props {
     title: string;
+    /** Short tag beside the title, matching the overview card's badge. */
+    badge?: string;
     status: SettingsCardStatus;
     /** Renders only the logo or glyph; the modal draws the 32px tile. */
     icon: Snippet;
@@ -23,6 +25,7 @@
 
   let {
     title,
+    badge,
     status,
     icon: logo,
     size = "lg",
@@ -32,7 +35,7 @@
   }: Props = $props();
 </script>
 
-<Modal {onClose} {size} {title} subtitle={status.text} {headerActions}>
+<Modal {onClose} {size} {title} titleBadge={badge} subtitle={status.text} {headerActions}>
   {#snippet icon()}
     <div
       class="w-8 h-8 shrink-0 rounded-lg bg-brand-sidebar flex items-center justify-center overflow-hidden"

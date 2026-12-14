@@ -2,7 +2,6 @@
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import {
-    CheckIcon as Check,
     CircleNotchIcon as LoaderCircle,
     WarningCircleIcon as WarningCircle,
   } from "phosphor-svelte";
@@ -14,7 +13,6 @@
   import Button from "../Button.svelte";
   import Checkbox from "../Checkbox.svelte";
   import Select from "../Select.svelte";
-  import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import OneDriveRestoreModal from "./OneDriveRestoreModal.svelte";
 
@@ -73,13 +71,13 @@
     }
   });
 
-  const accountLabel = $derived(
-    onedriveStore.displayName &&
-      onedriveStore.email &&
-      onedriveStore.displayName !== onedriveStore.email
-      ? `${onedriveStore.displayName} (${onedriveStore.email})`
-      : (onedriveStore.displayName ?? onedriveStore.email ?? "Microsoft"),
-  );
+  /** Date and time without seconds, in the user's locale. */
+  function formatWhen(epochSeconds: number): string {
+    return new Date(epochSeconds * 1000).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  }
 
   const lastBackupSummary = $derived.by(() => {
     const latestRemote = onedriveStore.snapshots[0];
@@ -88,7 +86,7 @@
     if (!epoch) {
       return i18n.t("onedrive.backupNever");
     }
-    const when = new Date(epoch * 1000).toLocaleString();
+    const when = formatWhen(epoch);
     const size = sizeBytes != null ? formatFileSize(sizeBytes) : "";
     return size ? i18n.t("onedrive.backupLastSummary", { when, size }) : when;
   });
@@ -97,8 +95,22 @@
     if (!onedriveStore.lastSyncAtEpoch) {
       return i18n.t("onedrive.syncNever");
     }
-    return new Date(onedriveStore.lastSyncAtEpoch * 1000).toLocaleString();
+    return formatWhen(onedriveStore.lastSyncAtEpoch);
   });
+
+  /** "Last sync: … · Up to date · 458 KB on OneDrive" on one line. */
+  const syncStatusLine = $derived(
+    [
+      i18n.t("onedrive.syncLastLabel", { when: lastSyncSummary }),
+      onedriveStore.pendingOpsCount > 0
+        ? i18n.plural("onedrive.syncPending", onedriveStore.pendingOpsCount)
+        : i18n.t("onedrive.syncUpToDate"),
+      i18n.t("onedrive.syncStorageUsed", {
+        size:
+          onedriveStore.remoteBytesUsed > 0 ? formatFileSize(onedriveStore.remoteBytesUsed) : "0 B",
+      }),
+    ].join(" · "),
+  );
 
   const progressPercent = $derived.by(() => {
     const p = onedriveStore.backupProgress;
@@ -171,26 +183,21 @@
 </script>
 
 <div class="flex flex-col gap-5">
-  <div class="space-y-1.5">
+  {#if !onedriveStore.signedIn}
     <p class="text-xs text-brand-text-secondary leading-relaxed">
       {i18n.t("onedrive.integrationDesc")}
     </p>
-    {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
-      <p class="text-xs text-brand-text-secondary leading-relaxed">
-        {i18n.t("onedrive.accountPrivacyNote")}
-      </p>
-    {/if}
-  </div>
+  {/if}
 
-  <SettingsDetailSection title={i18n.t("settingsCards.sectionAccount")}>
+  <div>
     <div class="flex flex-col gap-3">
       <div class="flex items-center justify-between gap-4">
         {#if onedriveStore.signedIn}
-          <span
-            class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium min-w-0"
-          >
-            <Check class="w-3 h-3 shrink-0" />
-            <span class="truncate">{accountLabel}</span>
+          <!-- The dialog subtitle names the account when Microsoft shares it. -->
+          <span class="text-xs text-brand-text-secondary leading-relaxed min-w-0">
+            {#if !onedriveStore.displayName && !onedriveStore.email}
+              {i18n.t("onedrive.accountPrivacyNote")}
+            {/if}
           </span>
           <Button
             variant="secondary"
@@ -246,7 +253,7 @@
         </p>
       {/if}
     </div>
-  </SettingsDetailSection>
+  </div>
 
   <div class="border-t border-brand-border/40 pt-5">
     <div class="flex flex-col gap-3">
@@ -259,12 +266,18 @@
       />
 
       <div class="flex items-center justify-between gap-4">
-        <label for="onedrive-machine-nickname" class="text-xs text-brand-text-secondary shrink-0">
-          {i18n.t("onedrive.deviceNameLabel")}
-        </label>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <label for="onedrive-machine-nickname" class="text-xs text-brand-text-primary">
+            {i18n.t("onedrive.deviceNameLabel")}
+          </label>
+          <span id="onedrive-machine-nickname-hint" class="text-[11px] text-brand-text-secondary">
+            {i18n.t("onedrive.deviceNameHint")}
+          </span>
+        </div>
         <input
           id="onedrive-machine-nickname"
           type="text"
+          aria-describedby="onedrive-machine-nickname-hint"
           bind:value={nicknameDraft}
           onblur={saveNickname}
           onkeydown={(e) => {
@@ -279,20 +292,20 @@
         <span class="text-xs text-brand-text-secondary">{lastBackupSummary}</span>
         <div class="flex items-center gap-2 shrink-0">
           <Button
+            variant="ghost"
+            size="sm"
+            disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
+            onclick={() => (showRestoreModal = true)}
+          >
+            {i18n.t("onedrive.restoreFromOneDrive")}
+          </Button>
+          <Button
             variant="secondary"
             size="sm"
             disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
             onclick={() => onedriveStore.backupNow()}
           >
             {onedriveStore.backupBusy ? i18n.t("onedrive.backingUp") : i18n.t("onedrive.backupNow")}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!onedriveStore.signedIn || onedriveStore.backupBusy}
-            onclick={() => (showRestoreModal = true)}
-          >
-            {i18n.t("onedrive.restoreFromOneDrive")}
           </Button>
         </div>
       </div>
@@ -473,20 +486,7 @@
         </p>
       {:else if onedriveStore.signedIn && onedriveStore.syncEnabled}
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="text-xs text-brand-text-secondary space-y-1">
-            <div>
-              {i18n.t("onedrive.syncLastLabel", { when: lastSyncSummary })}
-            </div>
-            <div>
-              {i18n.t("onedrive.syncStatsLine", {
-                pending: String(onedriveStore.pendingOpsCount),
-                size:
-                  onedriveStore.remoteBytesUsed > 0
-                    ? formatFileSize(onedriveStore.remoteBytesUsed)
-                    : "0 B",
-              })}
-            </div>
-          </div>
+          <span class="text-xs text-brand-text-secondary min-w-0">{syncStatusLine}</span>
 
           <Button
             variant="secondary"

@@ -55,6 +55,8 @@
     title: string;
     blurb: string;
     status: SettingsCardStatus;
+    /** Short tag on the card and beside the dialog title, e.g. "Preview". */
+    badge?: string;
     /** Needs the network: disabled, and closed if open, while the app is offline. */
     online: boolean;
   }
@@ -117,8 +119,9 @@
     {
       id: "onedrive",
       online: true,
-      title: t("settingsCards.onedriveTitle"),
+      title: "Microsoft OneDrive",
       blurb: t("settingsCards.blurbOnedrive"),
+      badge: t("settingsCards.previewBadge"),
       status: onlineStatus(onedriveStatus(t, onedriveStore)),
     },
   ]);
@@ -191,6 +194,7 @@
         title={card.title}
         blurb={card.blurb}
         status={card.status}
+        badge={card.badge}
         disabled={!enabled}
         onclick={() => (openId = card.id)}
       >
@@ -284,6 +288,7 @@
 {#if openCard}
   <SettingsDetailModal
     title={openCard.title}
+    badge={openCard.badge}
     status={openCard.status}
     onClose={() => (openId = null)}
   >
