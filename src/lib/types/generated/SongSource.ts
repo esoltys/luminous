@@ -4,4 +4,4 @@
  * Where a Song originates. Determines URL resolution, scrobbling eligibility,
  * and display appearance.
  */
-export type SongSource = "unknown" | "local_file" | "collection" | "stream" | "tidal" | "subsonic" | "qobuz" | "soma_fm" | "radio_paradise" | "spotify" | "radio_browser" | "web_dav" | "opened_file";
+export type SongSource = "unknown" | "local_file" | "collection" | "stream" | "tidal" | "subsonic" | "qobuz" | "soma_fm" | "radio_paradise" | "spotify" | "radio_browser" | "web_dav" | "opened_file" | "one_drive";

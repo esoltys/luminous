@@ -269,6 +269,15 @@ impl FieldFilter {
                 Op::Contains => format!("language LIKE ?{param_idx}"),
                 _ => format!("language {} ?{param_idx}", self.op.to_sql()),
             }
+        } else if self.sql_column == "onedrive_folder" {
+            // OneDrive songs are located by drive item, not by path, so the folder
+            // is its item and everything below it.
+            let membership = if self.op == Op::Neq { "NOT IN" } else { "IN" };
+            format!(
+                "path {membership} (WITH RECURSIVE {} SELECT {} FROM under)",
+                crate::onedrive::music_source::items_under_source(&format!("?{param_idx}")),
+                crate::onedrive::music_source::location_sql("drive_id", "item_id"),
+            )
         } else if self.sql_column == "path" {
             match self.op {
                 Op::Eq => format!(
@@ -565,6 +574,8 @@ fn resolve_field(field: &str) -> Option<(&'static str, bool)> {
         "language" | "lang" => ("language", false),
         "lyrics" | "lyric" => ("lyrics", false),
         "folder" | "subfolder" | "directory" | "path" => ("path", false),
+        // A picked OneDrive folder, by its id in `onedrive_sources` (#2824).
+        "onedrive" | "onedrive_folder" => ("onedrive_folder", true),
         "format" | "codec" => ("filetype", false),
         "lossless" => ("filetype", false),
         _ => return None,
@@ -1081,6 +1092,21 @@ mod tests {
 
         assert_eq!(q.field_filters[1].field, "tag");
         assert_eq!(q.field_filters[1].sql_column, "artist_tag");
+    }
+
+    #[test]
+    fn test_parse_onedrive_folder_filter() {
+        let q = parse_query("onedrive:=5");
+        assert_eq!(q.field_filters.len(), 1);
+        assert_eq!(q.field_filters[0].sql_column, "onedrive_folder");
+        assert_eq!(q.field_filters[0].value, FilterValue::Int(5));
+        assert!(q.field_filters[0]
+            .to_sql_clause(1)
+            .starts_with("path IN (WITH RECURSIVE under"));
+        let q = parse_query("onedrive:!=5");
+        assert!(q.field_filters[0]
+            .to_sql_clause(1)
+            .starts_with("path NOT IN (WITH RECURSIVE under"));
     }
 
     #[test]

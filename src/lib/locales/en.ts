@@ -2868,6 +2868,7 @@ export const en = {
     fieldLanguage: "Language",
     fieldCountry: "Country (2-letter code)",
     fieldFolder: "Folder / path",
+    fieldOnedrive: "OneDrive folder",
     fieldComposer: "Composer",
     fieldYear: "Year",
     fieldRating: "Rating (stars)",
@@ -3766,5 +3767,35 @@ export const en = {
     blurbSubsonic: "Stream your collection from a home music server like Navidrome or Airsonic.",
     accessReadWrite: "Read/write",
     accessReadOnly: "Read-only",
+    onedriveMusicTitle: "OneDrive",
+    blurbOnedriveMusic:
+      "Stream music from your OneDrive folders without downloading it to this computer.",
+    onedriveSignInFirst: "Sign in with Microsoft first",
+    onedriveAddFolder: "Add OneDrive folder",
+    onedriveEmptyTitle: "No OneDrive folders yet",
+    onedriveEmptyText:
+      "Add a folder to stream its music from OneDrive. Nothing is downloaded to this computer.",
+    onedriveSignedOutText:
+      "Sign in with Microsoft in settings → integrations to use OneDrive as a music source.",
+    onedriveOpenIntegrations: "Open integrations",
+    onedriveSongCount: {
+      one: "{count} song",
+      other: "{count} songs",
+    },
+    onedriveScanNow: "Scan now",
+    onedriveRemoveFolder: "Stop using this folder",
+    onedriveConfirmRemove:
+      "Stop using “{name}”? Its songs leave your library, and your files stay in OneDrive.",
+    onedriveScanProgress: "Reading songs: {read} of {total}…",
+    onedriveReadOnlyNote:
+      "Read-only: Luminous never changes your OneDrive files. To edit tags, add your local OneDrive folder as a watched folder instead.",
+    onedrivePickerTitle: "Choose a OneDrive folder",
+    onedrivePickerSelect: "Use this folder",
+    onedrivePickerEmpty: "No folders here",
+    onedrivePickerRoot: "Top level",
+    onedriveReadErrors: {
+      one: "{count} file couldn't be read. Scan again later.",
+      other: "{count} files couldn't be read. Scan again later.",
+    },
   },
 };

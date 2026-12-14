@@ -2955,6 +2955,7 @@ export const de = {
     fieldLanguage: "Sprache",
     fieldCountry: "Land (2-Buchstaben-Code)",
     fieldFolder: "Ordner / Pfad",
+    fieldOnedrive: "OneDrive-Ordner",
     fieldComposer: "Komponist",
     fieldYear: "Jahr",
     fieldRating: "Bewertung (Sterne)",
@@ -3869,5 +3870,35 @@ export const de = {
     blurbSubsonic: "Sammlung von einem privaten Musikserver wie Navidrome oder Airsonic streamen.",
     accessReadWrite: "Lesen/Schreiben",
     accessReadOnly: "Schreibgeschützt",
+    onedriveMusicTitle: "OneDrive-Musik",
+    blurbOnedriveMusic:
+      "Streame Musik aus deinen OneDrive-Ordnern, ohne sie auf diesen Computer herunterzuladen.",
+    onedriveSignInFirst: "Zuerst mit Microsoft anmelden",
+    onedriveAddFolder: "OneDrive-Ordner hinzufügen",
+    onedriveEmptyTitle: "Noch keine OneDrive-Ordner",
+    onedriveEmptyText:
+      "Füge einen Ordner hinzu, um seine Musik aus OneDrive zu streamen. Auf diesen Computer wird nichts heruntergeladen.",
+    onedriveSignedOutText:
+      "Melde dich unter Einstellungen → Integrationen bei Microsoft an, um OneDrive als Musikquelle zu nutzen.",
+    onedriveOpenIntegrations: "Integrationen öffnen",
+    onedriveSongCount: {
+      one: "{count} Titel",
+      other: "{count} Titel",
+    },
+    onedriveScanNow: "Jetzt scannen",
+    onedriveRemoveFolder: "Diesen Ordner nicht mehr verwenden",
+    onedriveConfirmRemove:
+      "„{name}“ nicht mehr verwenden? Die Titel verschwinden aus deiner Bibliothek, deine Dateien bleiben in OneDrive.",
+    onedriveScanProgress: "Titel werden gelesen: {read} von {total} …",
+    onedriveReadOnlyNote:
+      "Schreibgeschützt: Luminous ändert deine OneDrive-Dateien nie. Um Tags zu bearbeiten, füge stattdessen deinen lokalen OneDrive-Ordner als überwachten Ordner hinzu.",
+    onedrivePickerTitle: "OneDrive-Ordner auswählen",
+    onedrivePickerSelect: "Diesen Ordner verwenden",
+    onedrivePickerEmpty: "Hier gibt es keine Ordner",
+    onedrivePickerRoot: "Oberste Ebene",
+    onedriveReadErrors: {
+      one: "{count} Datei konnte nicht gelesen werden. Scanne später erneut.",
+      other: "{count} Dateien konnten nicht gelesen werden. Scanne später erneut.",
+    },
   },
 };

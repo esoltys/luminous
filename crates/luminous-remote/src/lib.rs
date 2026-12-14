@@ -15,6 +15,7 @@ pub mod lyrics;
 pub mod musicbrainz;
 pub mod onedrive;
 pub mod radiobrowser;
+pub mod range_probe;
 pub mod scrobbler;
 pub mod subsonic;
 pub mod webdav;

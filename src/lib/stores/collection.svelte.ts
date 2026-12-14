@@ -35,7 +35,8 @@ import type {
   MassRemovalIncident,
   FolderSearchResult,
 } from "../types";
-import { parseSubsonicPath } from "../utils/remoteSource";
+import { isOneDrivePath, parseSubsonicPath } from "../utils/remoteSource";
+import { onedriveMusicStore } from "./onedriveMusic.svelte";
 import {
   applySongStats,
   type SongStatsPayload,
@@ -821,7 +822,30 @@ class CollectionStore {
     }
     if (bestMatch) return bestMatch;
 
-    return this.getWebDavServerForPath(path) ?? this.getSubsonicServerForPath(path);
+    return (
+      this.getWebDavServerForPath(path) ??
+      this.getSubsonicServerForPath(path) ??
+      this.getOneDriveForPath(path)
+    );
+  }
+
+  /**
+   * The badge for a song streamed from OneDrive: its picked folder's, or a
+   * plain OneDrive badge until the folder map has loaded. The negative ids keep
+   * clear of watched directories and the servers above.
+   */
+  getOneDriveForPath(path: string | null | undefined): MusicDirectory | undefined {
+    if (!isOneDrivePath(path)) return undefined;
+    const folder = onedriveMusicStore.folderOf(path);
+    if (folder) return onedriveMusicStore.badgeOf(folder);
+    return {
+      id: -2_000_000,
+      path: "OneDrive",
+      nickname: "OneDrive",
+      icon: "cloud",
+      color: null,
+      is_available: true,
+    };
   }
 
   /**

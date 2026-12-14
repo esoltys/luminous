@@ -2923,6 +2923,7 @@ export const ptBR = {
     fieldLanguage: "Idioma",
     fieldCountry: "País (código de 2 letras)",
     fieldFolder: "Pasta / Caminho",
+    fieldOnedrive: "Pasta do OneDrive",
     fieldComposer: "Compositor",
     fieldYear: "Ano",
     fieldRating: "Classificação (estrelas)",
@@ -3832,5 +3833,35 @@ export const ptBR = {
     blurbSubsonic: "Ouça sua coleção de um servidor musical doméstico, como Navidrome ou Airsonic.",
     accessReadWrite: "Leitura/gravação",
     accessReadOnly: "Somente leitura",
+    onedriveMusicTitle: "Música do OneDrive",
+    blurbOnedriveMusic:
+      "Ouça músicas das suas pastas do OneDrive por streaming, sem baixá-las para este computador.",
+    onedriveSignInFirst: "Entre com a Microsoft primeiro",
+    onedriveAddFolder: "Adicionar pasta do OneDrive",
+    onedriveEmptyTitle: "Nenhuma pasta do OneDrive ainda",
+    onedriveEmptyText:
+      "Adicione uma pasta para ouvir a música dela pelo OneDrive. Nada é baixado para este computador.",
+    onedriveSignedOutText:
+      "Entre com a Microsoft em Configurações → Integrações para usar o OneDrive como fonte de música.",
+    onedriveOpenIntegrations: "Abrir Integrações",
+    onedriveSongCount: {
+      one: "{count} música",
+      other: "{count} músicas",
+    },
+    onedriveScanNow: "Examinar agora",
+    onedriveRemoveFolder: "Deixar de usar esta pasta",
+    onedriveConfirmRemove:
+      "Deixar de usar “{name}”? As músicas dela saem da sua biblioteca, e seus arquivos continuam no OneDrive.",
+    onedriveScanProgress: "Lendo músicas: {read} de {total}…",
+    onedriveReadOnlyNote:
+      "Somente leitura: o Luminous nunca altera seus arquivos do OneDrive. Para editar tags, adicione sua pasta local do OneDrive como pasta monitorada.",
+    onedrivePickerTitle: "Escolher uma pasta do OneDrive",
+    onedrivePickerSelect: "Usar esta pasta",
+    onedrivePickerEmpty: "Nenhuma pasta aqui",
+    onedrivePickerRoot: "Nível superior",
+    onedriveReadErrors: {
+      one: "Não foi possível ler {count} arquivo. Examine de novo mais tarde.",
+      other: "Não foi possível ler {count} arquivos. Examine de novo mais tarde.",
+    },
   },
 };

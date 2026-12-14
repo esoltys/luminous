@@ -7,8 +7,36 @@ import { listen } from "@tauri-apps/api/event";
 import { prefs } from "../stores/prefs.svelte";
 import SettingsSources from "./SettingsSources.svelte";
 
+/** Whether the mocked Microsoft account is signed in, with one picked OneDrive folder. */
+const onedrive = vi.hoisted(() => ({ signedIn: false }));
+
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
+    if (cmd === "onedrive_status") {
+      return Promise.resolve({
+        signedIn: onedrive.signedIn,
+        displayName: null,
+        email: null,
+        grantedScopes: [],
+        clientConfigured: true,
+      });
+    }
+    if (cmd === "onedrive_music_folders") {
+      return Promise.resolve(
+        onedrive.signedIn
+          ? [
+              {
+                id: 1,
+                driveId: "d1",
+                itemId: "i1",
+                name: "Rock",
+                path: "/Music/Rock",
+                songCount: 42,
+              },
+            ]
+          : [],
+      );
+    }
     if (cmd === "list_webdav_servers") {
       return Promise.resolve([
         {
@@ -144,6 +172,54 @@ describe("SettingsSources.svelte - overview cards", () => {
       cardBox(await findByRole("button", { name: "Media servers settings…" })),
     ).toHaveTextContent("Read-only");
     expect(queryByText("https://cloud.example.com/remote.php/webdav/Music")).toBeNull();
+  });
+
+  describe("OneDrive card", () => {
+    beforeEach(async () => {
+      const { onedriveStore } = await import("../stores/onedrive.svelte");
+      const { onedriveMusicStore } = await import("../stores/onedriveMusic.svelte");
+      onedriveStore.signedIn = false;
+      onedriveMusicStore.folders = [];
+    });
+
+    it("is read-only and asks for a Microsoft sign-in first", async () => {
+      onedrive.signedIn = false;
+      const { findByRole } = render(SettingsSources);
+
+      const card = cardBox(await findByRole("button", { name: "OneDrive settings…" }));
+      expect(card).toHaveTextContent("Read-only");
+      await waitFor(() => expect(card).toHaveTextContent("Sign in with Microsoft first"));
+      expect(card.querySelector('[data-status-kind="off"]')).not.toBeNull();
+    });
+
+    it("says how many files the last scan couldn't read", async () => {
+      onedrive.signedIn = true;
+      const { onedriveMusicStore } = await import("../stores/onedriveMusic.svelte");
+      const utils = render(SettingsSources);
+      await openCard(utils, "OneDrive");
+      await utils.findByText("/Music/Rock");
+
+      onedriveMusicStore.unreadableFiles = 2;
+      expect(await utils.findByText("2 files couldn't be read. Scan again later.")).toBeVisible();
+      onedriveMusicStore.unreadableFiles = 0;
+    });
+
+    it("lists the picked folders with their available songs once signed in", async () => {
+      onedrive.signedIn = true;
+      const utils = render(SettingsSources);
+
+      const card = cardBox(await utils.findByRole("button", { name: "OneDrive settings…" }));
+      await waitFor(() => expect(card).toHaveTextContent("1 folder"));
+      await openCard(utils, "OneDrive");
+      expect(await utils.findByText("/Music/Rock")).toBeInTheDocument();
+      expect(utils.getByText("42 songs")).toBeInTheDocument();
+      expect(utils.getByText(/Luminous never changes your OneDrive files/)).toBeInTheDocument();
+      // The same row actions as a watched folder, bar the ones a drive has no use for.
+      expect(
+        utils.getByRole("button", { name: "Create smart playlist from folder" }),
+      ).toBeInTheDocument();
+      expect(utils.getByRole("button", { name: "Edit folder details" })).toBeInTheDocument();
+    });
   });
 
   it("says None added for watched folders when there are none", async () => {

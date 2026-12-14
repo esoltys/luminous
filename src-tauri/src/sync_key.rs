@@ -183,9 +183,9 @@ fn compute_and_store_audio_hash_with_report(
 }
 
 /// Persists the `tag:<sha256>` sync key for a remote-only library song
-/// (`WebDav` / `Subsonic`) during scan upsert. No-op for all other sources.
+/// (`WebDav` / `Subsonic` / `OneDrive`) during scan upsert. No-op for all other sources.
 pub(crate) fn sync_remote_song_key(conn: &Connection, song: &Song) -> rusqlite::Result<()> {
-    if !matches!(song.source, SongSource::WebDav | SongSource::Subsonic) {
+    if !song.source.is_remote() {
         return Ok(());
     }
     let Some(path) = song.path.as_deref() else {
@@ -262,7 +262,7 @@ pub fn ensure_song_sync_key(db: &Database, song_id: i64) -> Result<Option<String
         SongSource::LocalFile | SongSource::Collection => {
             compute_and_store_audio_hash(db, song_id).map(Some)
         }
-        SongSource::WebDav | SongSource::Subsonic => {
+        SongSource::WebDav | SongSource::Subsonic | SongSource::OneDrive => {
             let key = compute_remote_sync_key(
                 row.album_artist.as_deref(),
                 row.artist.as_deref(),

@@ -2697,6 +2697,7 @@ export const zhHans = {
     fieldLanguage: "语言",
     fieldCountry: "国家/地区（2 位代码）",
     fieldFolder: "文件夹 / 路径",
+    fieldOnedrive: "OneDrive 文件夹",
     fieldComposer: "作曲家",
     fieldYear: "年份",
     fieldRating: "评分（星级）",
@@ -3537,5 +3538,31 @@ export const zhHans = {
     blurbSubsonic: "从 Navidrome 或 Airsonic 等家庭音乐服务器串流播放你的收藏。",
     accessReadWrite: "读写",
     accessReadOnly: "只读",
+    onedriveMusicTitle: "OneDrive 音乐",
+    blurbOnedriveMusic: "直接串流 OneDrive 文件夹中的音乐，无需下载到这台电脑。",
+    onedriveSignInFirst: "请先登录 Microsoft",
+    onedriveAddFolder: "添加 OneDrive 文件夹",
+    onedriveEmptyTitle: "还没有 OneDrive 文件夹",
+    onedriveEmptyText:
+      "添加一个文件夹，即可从 OneDrive 串流其中的音乐。不会向这台电脑下载任何内容。",
+    onedriveSignedOutText: "请在“设置 → 集成”中登录 Microsoft，以将 OneDrive 用作音乐来源。",
+    onedriveOpenIntegrations: "打开集成",
+    onedriveSongCount: {
+      other: "{count} 首歌曲",
+    },
+    onedriveScanNow: "立即扫描",
+    onedriveRemoveFolder: "不再使用此文件夹",
+    onedriveConfirmRemove:
+      "不再使用“{name}”吗？其中的歌曲会从你的资料库中移除，文件仍保留在 OneDrive 中。",
+    onedriveScanProgress: "正在读取歌曲：{read} / {total}…",
+    onedriveReadOnlyNote:
+      "只读：Luminous 绝不会修改你的 OneDrive 文件。如需编辑标签，请改为将本地 OneDrive 文件夹添加为监视文件夹。",
+    onedrivePickerTitle: "选择 OneDrive 文件夹",
+    onedrivePickerSelect: "使用此文件夹",
+    onedrivePickerEmpty: "这里没有文件夹",
+    onedrivePickerRoot: "顶层",
+    onedriveReadErrors: {
+      other: "有 {count} 个文件无法读取。请稍后再扫描。",
+    },
   },
 };

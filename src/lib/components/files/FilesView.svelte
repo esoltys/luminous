@@ -343,7 +343,9 @@
         fromHeader={menu.fromHeader}
         folderLocation={menu.fromHeader ? listing?.location : null}
         scannable={isLocal && !listing?.excluded}
-        onFolderSettings={() => navigationStore.openSettings("sources")}
+        onFolderSettings={location.source.kind === "webdav"
+          ? undefined
+          : () => navigationStore.openSettings("sources")}
         onEditTags={(id) => tagEditorStore.open(id, { onSaved: () => filesStore.reloadFolder() })}
         onEditFileTags={(entry) => {
           if (entry.location) {

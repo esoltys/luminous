@@ -3122,6 +3122,7 @@ export const ru = {
     fieldLanguage: "Язык",
     fieldCountry: "Страна (двухбуквенный код)",
     fieldFolder: "Папка / путь",
+    fieldOnedrive: "Папка OneDrive",
     fieldComposer: "Композитор",
     fieldYear: "Год",
     fieldRating: "Оценка (звёзды)",
@@ -4079,5 +4080,39 @@ export const ru = {
       "Слушайте коллекцию с домашнего музыкального сервера, например Navidrome или Airsonic.",
     accessReadWrite: "Чтение/запись",
     accessReadOnly: "Только чтение",
+    onedriveMusicTitle: "Музыка из OneDrive",
+    blurbOnedriveMusic:
+      "Слушайте музыку из папок OneDrive потоком, не скачивая её на этот компьютер.",
+    onedriveSignInFirst: "Сначала войдите через Microsoft",
+    onedriveAddFolder: "Добавить папку OneDrive",
+    onedriveEmptyTitle: "Папок OneDrive пока нет",
+    onedriveEmptyText:
+      "Добавьте папку, чтобы слушать её музыку из OneDrive. На этот компьютер ничего не скачивается.",
+    onedriveSignedOutText:
+      "Войдите через Microsoft в разделе «Настройки → Интеграции», чтобы использовать OneDrive как источник музыки.",
+    onedriveOpenIntegrations: "Открыть «Интеграции»",
+    onedriveSongCount: {
+      one: "{count} песня",
+      few: "{count} песни",
+      many: "{count} песен",
+      other: "{count} песни",
+    },
+    onedriveScanNow: "Сканировать сейчас",
+    onedriveRemoveFolder: "Больше не использовать эту папку",
+    onedriveConfirmRemove:
+      "Больше не использовать «{name}»? Её песни исчезнут из вашей медиатеки, а файлы останутся в OneDrive.",
+    onedriveScanProgress: "Чтение песен: {read} из {total}…",
+    onedriveReadOnlyNote:
+      "Только чтение: Luminous никогда не изменяет ваши файлы в OneDrive. Чтобы редактировать теги, добавьте вместо этого локальную папку OneDrive как отслеживаемую.",
+    onedrivePickerTitle: "Выберите папку OneDrive",
+    onedrivePickerSelect: "Использовать эту папку",
+    onedrivePickerEmpty: "Здесь нет папок",
+    onedrivePickerRoot: "Верхний уровень",
+    onedriveReadErrors: {
+      one: "Не удалось прочитать {count} файл. Повторите сканирование позже.",
+      few: "Не удалось прочитать {count} файла. Повторите сканирование позже.",
+      many: "Не удалось прочитать {count} файлов. Повторите сканирование позже.",
+      other: "Не удалось прочитать {count} файла. Повторите сканирование позже.",
+    },
   },
 };

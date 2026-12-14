@@ -596,6 +596,7 @@ impl CollectionScanner {
 
         let (active_webdav_song_ids, active_webdav_servers) = load_active_webdav_servers(conn);
         let subsonic_server_ids = load_subsonic_server_ids(conn);
+        let onedrive_song_ids = crate::onedrive::music_source::linked_song_ids(conn);
 
         let query = if only_available {
             "SELECT id, path, source FROM songs WHERE path IS NOT NULL AND unavailable = 0"
@@ -633,6 +634,15 @@ impl CollectionScanner {
             // `subsonic://` path rather than a URL prefix.
             if source.is_subsonic() {
                 if is_subsonic_song_orphaned(Some(&path), &subsonic_server_ids) {
+                    missing.push(id);
+                }
+                continue;
+            }
+            // OneDrive songs: orphaned once no drive item links to them (their
+            // file left every picked folder, or the folder was removed). Signing
+            // out keeps the links, so a signed-out library is never pruned.
+            if source == SongSource::OneDrive {
+                if !onedrive_song_ids.contains(&id) {
                     missing.push(id);
                 }
                 continue;
@@ -1033,6 +1043,7 @@ impl CollectionScanner {
         let conn = self.db.pool.get()?;
 
         let (active_webdav_song_ids, active_webdav_servers) = load_active_webdav_servers(&conn);
+        let onedrive_song_ids = crate::onedrive::music_source::linked_song_ids(&conn);
         let subsonic_server_ids = load_subsonic_server_ids(&conn);
 
         let mut to_delete = self.find_missing_song_ids(&conn, false)?;
@@ -1063,6 +1074,11 @@ impl CollectionScanner {
                 if is_subsonic_song_orphaned(path.as_deref(), &subsonic_server_ids)
                     && !to_delete.contains(&id)
                 {
+                    to_delete.push(id);
+                }
+            } else if source == SongSource::OneDrive {
+                // Signed-out songs stay linked to their drive items: kept.
+                if !onedrive_song_ids.contains(&id) && !to_delete.contains(&id) {
                     to_delete.push(id);
                 }
             } else if !to_delete.contains(&id) {

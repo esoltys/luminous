@@ -1,9 +1,11 @@
 use crate::onedrive::backup::{
     self, BackupSnapshotInfo, FolderMapping, OneDriveBackupStatus, RestoreSuggestions,
 };
+use crate::onedrive::music_source;
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
-use tauri::{AppHandle, State};
+use luminous_remote::onedrive::{DriveFolder, FILES_READ_SCOPE};
+use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
 pub fn onedrive_status(state: State<'_, AppState>) -> OneDriveAccountStatus {
@@ -17,6 +19,8 @@ pub async fn onedrive_sign_in(
 ) -> Result<OneDriveAccountStatus, String> {
     let status = state.onedrive.sign_in(&app).await?;
     backup::clear_last_error(&app, &state.db);
+    // Songs marked unavailable at sign-out come back with the next scan.
+    spawn_music_scan(&app, &state);
     Ok(status)
 }
 
@@ -32,6 +36,18 @@ pub async fn onedrive_ensure_scope(
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
     backup::clear_last_error(&app, &state.db);
+    // The music source stops: its songs stay in the library, unavailable.
+    crate::onedrive::stream::forget_links();
+    match state.db.pool.get() {
+        Ok(conn) => match music_source::mark_all_unavailable(&conn) {
+            Ok(n) if n > 0 => {
+                let _ = app.emit("library-changed", ());
+            }
+            Ok(_) => {}
+            Err(e) => log::warn!("Failed to mark OneDrive songs unavailable: {e}"),
+        },
+        Err(e) => log::warn!("Failed to mark OneDrive songs unavailable: {e}"),
+    }
     state.onedrive.sign_out(&app)
 }
 
@@ -163,4 +179,158 @@ pub fn onedrive_set_machine_nickname(
     app: AppHandle,
 ) -> Result<OneDriveBackupStatus, String> {
     backup::set_machine_nickname(&app, &state.db, &nickname)
+}
+
+// --- OneDrive music source (#2824) ---
+
+/// The picked OneDrive music folders, with how many available songs each holds.
+#[tauri::command]
+pub async fn onedrive_music_folders(
+    state: State<'_, AppState>,
+) -> Result<Vec<music_source::OneDriveMusicFolder>, String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::list_folders(&conn, None).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The folders inside `folder_id` of the user's drive (the root when `None`).
+/// Needs `Files.Read`: the UI asks for it with `onedrive_ensure_scope` first.
+#[tauri::command]
+pub async fn onedrive_browse_folders(
+    folder_id: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<DriveFolder>, String> {
+    state
+        .onedrive
+        .graph()
+        .list_child_folders(folder_id.as_deref())
+        .await
+        .map_err(|e| crate::onedrive::format_graph_error(&e))
+}
+
+/// Picks a folder of the user's drive as a music source and scans it. Asks
+/// for `Files.Read` if it hasn't been granted yet.
+#[tauri::command]
+pub async fn onedrive_add_music_folder(
+    item_id: String,
+    name: String,
+    path: String,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<(), String> {
+    state.onedrive.ensure_scope(&app, FILES_READ_SCOPE).await?;
+    let drive_id = state
+        .onedrive
+        .graph()
+        .my_drive_id()
+        .await
+        .map_err(|e| crate::onedrive::format_graph_error(&e))?;
+    {
+        let conn = state.db.pool.get().map_err(|e| e.to_string())?;
+        music_source::add_folder(&conn, &drive_id, &item_id, &name, &path)
+            .map_err(|e| e.to_string())?;
+    }
+    let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    spawn_music_scan(&app, &state);
+    Ok(())
+}
+
+/// Which picked folder each OneDrive audio file belongs to, by item id.
+#[tauri::command]
+pub async fn onedrive_item_folders(
+    state: State<'_, AppState>,
+) -> Result<std::collections::HashMap<String, i64>, String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::item_folders(&conn).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Sets a picked folder's nickname, badge icon and colour.
+#[tauri::command]
+pub async fn onedrive_update_music_folder(
+    id: i64,
+    nickname: Option<String>,
+    icon: Option<String>,
+    color: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::set_folder_appearance(
+            &conn,
+            id,
+            nickname.as_deref(),
+            icon.as_deref(),
+            color.as_deref(),
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    Ok(())
+}
+
+/// Stops using a picked folder; its songs leave the library.
+#[tauri::command]
+pub async fn onedrive_remove_music_folder(
+    id: i64,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let mut conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::remove_folder(&mut conn, id).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    let _ = app.emit("library-changed", ());
+    Ok(())
+}
+
+/// Rescans the picked folders now; progress arrives as
+/// `onedrive-music-sync-progress` events.
+#[tauri::command]
+pub async fn onedrive_sync_music(
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<music_source::MusicSyncProgress, String> {
+    let result =
+        music_source::sync_and_notify(&app, &state.db, &state.onedrive, &state.cover_manager).await;
+    let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    result
+}
+
+/// Whether a music-source scan is running.
+#[tauri::command]
+pub fn onedrive_music_syncing() -> bool {
+    music_source::is_syncing()
+}
+
+/// Emitted when the picked folders or their song counts change.
+const MUSIC_FOLDERS_EVENT: &str = "onedrive-music-folders-changed";
+
+fn spawn_music_scan(app: &AppHandle, state: &AppState) {
+    let app = app.clone();
+    let db = std::sync::Arc::clone(&state.db);
+    let onedrive = std::sync::Arc::clone(&state.onedrive);
+    let covers = std::sync::Arc::clone(&state.cover_manager);
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = music_source::sync_and_notify(&app, &db, &onedrive, &covers).await {
+            log::warn!("OneDrive music scan failed: {e}");
+        }
+        let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    });
 }

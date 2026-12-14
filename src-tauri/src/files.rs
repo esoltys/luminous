@@ -43,6 +43,10 @@ pub enum FileSource {
     Webdav {
         id: i64,
     },
+    /// A picked OneDrive folder, by `onedrive_sources.id`.
+    Onedrive {
+        id: i64,
+    },
     /// A connected device's music folder, on the storage `storage` names
     /// (the device's first when `None`).
     Device {
@@ -248,6 +252,14 @@ pub fn list_sources(conn: &Connection, db: &Arc<Database>) -> Result<Vec<SourceS
             available: enabled,
         });
     }
+    for folder in crate::onedrive::music_source::list_folders(conn, None)? {
+        sources.push(SourceSummary {
+            source: FileSource::Onedrive { id: folder.id },
+            name: folder.display_name().to_string(),
+            song_count: folder.song_count as u64,
+            available: true,
+        });
+    }
     Ok(sources)
 }
 
@@ -293,6 +305,7 @@ pub fn list_dir(
         FileSource::Folder { id } => list_folder(db, *id, &clean_path(path)),
         FileSource::Subsonic { id } => list_subsonic(&*db.pool.get()?, *id, path),
         FileSource::Webdav { id } => list_webdav(db, *id, &clean_path(path)),
+        FileSource::Onedrive { id } => list_onedrive(&*db.pool.get()?, *id, &clean_path(path)),
         FileSource::Device { id, storage } => {
             let (storage, profile) =
                 device(id, storage.as_deref()).ok_or_else(|| anyhow!("source-not-found"))?;
@@ -358,6 +371,22 @@ pub fn songs_under(conn: &Connection, source: &FileSource, path: &[String]) -> R
                 .collect();
             songs.sort_by(|a, b| a.0.cmp(&b.0));
             Ok(songs.into_iter().map(|(_, s)| s).collect())
+        }
+        FileSource::Onedrive { id } => {
+            let ids = crate::onedrive::music_source::song_ids_under(conn, *id, &clean_path(path))?;
+            let mut stmt = conn.prepare(&format!(
+                "SELECT {SONG_SELECT_COLS_QUALIFIED} FROM songs s WHERE s.id = ?1 AND s.unavailable = 0"
+            ))?;
+            let mut songs = Vec::with_capacity(ids.len());
+            for song_id in ids {
+                if let Some(song) = stmt
+                    .query_row(params![song_id], |r| row_to_song_at(r, 0))
+                    .optional()?
+                {
+                    songs.push(song);
+                }
+            }
+            Ok(songs)
         }
         FileSource::Device { .. } => Ok(Vec::new()),
     }
@@ -465,6 +494,7 @@ pub fn search_folders(
             FileSource::Folder { id } => format!("folder:{id}"),
             FileSource::Subsonic { id } => format!("subsonic:{id}"),
             FileSource::Webdav { id } => format!("webdav:{id}"),
+            FileSource::Onedrive { id } => format!("onedrive:{id}"),
             FileSource::Device { id, .. } => format!("device:{id}"),
         };
         let dedup_path: Vec<String> = path
@@ -605,6 +635,15 @@ pub fn search_folders(
                     );
                 }
             }
+        }
+    }
+
+    // OneDrive folders: the picked folders and the folders below them.
+    for folder in crate::onedrive::music_source::list_folders(conn, None)? {
+        let source = FileSource::Onedrive { id: folder.id };
+        consider(source.clone(), folder.display_name(), Vec::new());
+        for path in crate::onedrive::music_source::folder_paths(conn, folder.id)? {
+            consider(source.clone(), folder.display_name(), path);
         }
     }
 
@@ -777,6 +816,13 @@ fn place(conn: &Connection, watched: &[(i64, String)], song: &Song) -> Result<Op
                 return Ok(None);
             };
             (FileSource::Webdav { id }, names, None)
+        }
+        SongSource::OneDrive => {
+            let Some((id, names)) = crate::onedrive::music_source::place_of_song(conn, song.id)?
+            else {
+                return Ok(None);
+            };
+            (FileSource::Onedrive { id }, names, None)
         }
         _ => return Ok(None),
     };
@@ -1300,6 +1346,41 @@ fn webdav_names_under(remote_path: &str, href: &str) -> Option<Vec<String>> {
     (file.len() > music.len() && file.starts_with(&music)).then(|| file.split_off(music.len()))
 }
 
+/// A folder of a picked OneDrive folder, from the scanned tree: the audio and
+/// folder images the last scan found. No network is needed.
+fn list_onedrive(conn: &Connection, id: i64, path: &[String]) -> Result<DirListing> {
+    let items = crate::onedrive::music_source::list_entries(conn, id, path)?
+        .ok_or_else(|| anyhow!("source-not-found"))?;
+    let entries = items
+        .into_iter()
+        .map(|item| {
+            if item.is_folder {
+                return FileEntry::folder(item.name);
+            }
+            let kind = entry_kind(&item.name, item.song_id.is_some());
+            let status = match (item.song_id, item.not_included) {
+                (Some(_), true) => EntryStatus::Excluded,
+                (Some(_), false) => EntryStatus::InLibrary,
+                (None, _) => status_by_kind(kind),
+            };
+            FileEntry {
+                file_type: file_type(&item.name),
+                kind,
+                size: Some(item.size),
+                modified: None,
+                status: Some(status),
+                song_id: item.song_id,
+                missing_tag: None,
+                location: None,
+                opens_in_app: false,
+                is_dir: false,
+                name: item.name,
+            }
+        })
+        .collect();
+    Ok(finish(None, entries))
+}
+
 fn list_webdav(db: &Database, id: i64, path: &[String]) -> Result<DirListing> {
     // Everything the database knows first; the connection goes back to the
     // pool before the server is asked, which can take until it times out.
@@ -1412,6 +1493,65 @@ mod tests {
     fn list(f: &Fixture, path: &[&str]) -> DirListing {
         let path: Vec<String> = path.iter().map(|p| p.to_string()).collect();
         list_dir(&f.db, &FileSource::Folder { id: 1 }, &path, |_, _| None).unwrap()
+    }
+
+    /// A picked OneDrive folder `Music` holding `Rock/a.flac` (a library song) and
+    /// `Rock/b.mp3` (not scanned), plus a file outside it.
+    fn onedrive_fixture() -> Fixture {
+        let f = fixture(&[], &[]);
+        let conn = f.db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO onedrive_sources (id, drive_id, item_id, name, path) VALUES (5, 'd', 'music', 'Music', '/Music')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO songs (id, source, path, title) VALUES (9, ?1, 'onedrive://d/a', 'A')",
+            params![SongSource::OneDrive as i32],
+        )
+        .unwrap();
+        for (item, parent, name, folder, song) in [
+            ("music", Some("root"), "Music", 1, None),
+            ("rock", Some("music"), "Rock", 1, None),
+            ("a", Some("rock"), "a.flac", 0, Some(9)),
+            ("b", Some("rock"), "b.mp3", 0, None),
+            ("x", Some("root"), "x.mp3", 0, None),
+        ] {
+            conn.execute(
+                "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder, song_id)
+                 VALUES ('d', ?1, ?2, ?3, ?4, ?5)",
+                params![item, parent, name, folder, song],
+            )
+            .unwrap();
+        }
+        drop(conn);
+        f
+    }
+
+    #[test]
+    fn a_picked_onedrive_folder_lists_from_the_scanned_tree() {
+        let f = onedrive_fixture();
+        let source = FileSource::Onedrive { id: 5 };
+        let top = list_dir(&f.db, &source, &[], |_, _| None).unwrap();
+        assert_eq!(top.entries.len(), 1);
+        assert!(top.entries[0].is_dir && top.entries[0].name == "Rock");
+        let rock = list_dir(&f.db, &source, &["Rock".to_string()], |_, _| None).unwrap();
+        assert_eq!(status_of(&rock, "a.flac"), Some(EntryStatus::InLibrary));
+        assert_eq!(status_of(&rock, "b.mp3"), Some(EntryStatus::NotScanned));
+        let missing = list_dir(&f.db, &source, &["Nope".to_string()], |_, _| None).unwrap_err();
+        assert_eq!(missing.to_string(), "source-not-found");
+
+        let conn = f.db.pool.get().unwrap();
+        let songs = songs_under(&conn, &source, &[]).unwrap();
+        assert_eq!(songs.iter().map(|s| s.id).collect::<Vec<_>>(), [9]);
+        let sources = list_sources(&conn, &f.db).unwrap();
+        assert!(sources
+            .iter()
+            .any(|s| s.source == source && s.name == "Music" && s.song_count == 1));
+        assert_eq!(
+            crate::onedrive::music_source::place_of_song(&conn, 9).unwrap(),
+            Some((5, vec!["Rock".to_string(), "a.flac".to_string()]))
+        );
     }
 
     fn status_of(listing: &DirListing, name: &str) -> Option<EntryStatus> {

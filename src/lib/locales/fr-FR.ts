@@ -2965,6 +2965,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     fieldLanguage: "Langue",
     fieldCountry: "Pays (code à 2 lettres)",
     fieldFolder: "Dossier / Chemin",
+    fieldOnedrive: "Dossier OneDrive",
     fieldComposer: "Compositeur",
     fieldYear: "Année",
     fieldRating: "Note (étoiles)",
@@ -3882,5 +3883,35 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Streamez votre collection depuis un serveur musical maison comme Navidrome ou Airsonic.",
     accessReadWrite: "Lecture/écriture",
     accessReadOnly: "Lecture seule",
+    onedriveMusicTitle: "Musique OneDrive",
+    blurbOnedriveMusic:
+      "Écoutez la musique de vos dossiers OneDrive en diffusion en continu, sans la télécharger sur cet ordinateur.",
+    onedriveSignInFirst: "Connectez-vous d’abord avec Microsoft",
+    onedriveAddFolder: "Ajouter un dossier OneDrive",
+    onedriveEmptyTitle: "Aucun dossier OneDrive pour le moment",
+    onedriveEmptyText:
+      "Ajoutez un dossier pour écouter sa musique depuis OneDrive. Rien n’est téléchargé sur cet ordinateur.",
+    onedriveSignedOutText:
+      "Connectez-vous avec Microsoft dans Réglages → Intégrations pour utiliser OneDrive comme source de musique.",
+    onedriveOpenIntegrations: "Ouvrir les intégrations",
+    onedriveSongCount: {
+      one: "{count} chanson",
+      other: "{count} chansons",
+    },
+    onedriveScanNow: "Analyser maintenant",
+    onedriveRemoveFolder: "Ne plus utiliser ce dossier",
+    onedriveConfirmRemove:
+      "Ne plus utiliser « {name} » ? Ses chansons quitteront votre bibliothèque, et vos fichiers resteront dans OneDrive.",
+    onedriveScanProgress: "Lecture des chansons : {read} sur {total}…",
+    onedriveReadOnlyNote:
+      "Lecture seule : Luminous ne modifie jamais vos fichiers OneDrive. Pour modifier les étiquettes, ajoutez plutôt votre dossier OneDrive local comme dossier surveillé.",
+    onedrivePickerTitle: "Choisir un dossier OneDrive",
+    onedrivePickerSelect: "Utiliser ce dossier",
+    onedrivePickerEmpty: "Aucun dossier ici",
+    onedrivePickerRoot: "Niveau supérieur",
+    onedriveReadErrors: {
+      one: "{count} fichier n’a pas pu être lu. Réessayez l’analyse plus tard.",
+      other: "{count} fichiers n’ont pas pu être lus. Réessayez l’analyse plus tard.",
+    },
   },
 };

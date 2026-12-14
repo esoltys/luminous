@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 114;
+pub const CURRENT_SCHEMA_VERSION: i32 = 116;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1319,7 +1319,65 @@ const MIGRATIONS: &[Migration] = &[
             Ok(())
         },
     },
+    Migration {
+        version: 115,
+        description: "onedrive_sources, onedrive_drive_state and onedrive_items for the OneDrive music source (#2824)",
+        apply: |conn| Ok(conn.execute_batch(ONEDRIVE_MUSIC_SOURCE_SCHEMA)?),
+    },
+    Migration {
+        version: 116,
+        description: "onedrive_sources nickname, icon and color, like a watched folder's badge (#2824)",
+        apply: |conn| {
+            for column in ["nickname", "icon", "color"] {
+                let present: bool = conn
+                    .prepare("SELECT 1 FROM pragma_table_info('onedrive_sources') WHERE name = ?1")?
+                    .exists([column])?;
+                if !present {
+                    conn.execute_batch(&format!(
+                        "ALTER TABLE onedrive_sources ADD COLUMN {column} TEXT;"
+                    ))?;
+                }
+            }
+            Ok(())
+        },
+    },
 ];
+
+/// Migration 115: the OneDrive music source (#2824). `onedrive_sources` are the
+/// folders the user picked; `onedrive_drive_state` holds each drive's saved
+/// delta link; `onedrive_items` mirrors the drive's folders and audio files by
+/// item id (delta responses carry no paths), with the library song each audio
+/// file became and the content version its tags were last read at.
+const ONEDRIVE_MUSIC_SOURCE_SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS onedrive_sources (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    drive_id   TEXT NOT NULL,
+    item_id    TEXT NOT NULL,
+    name       TEXT NOT NULL,
+    path       TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+    UNIQUE (drive_id, item_id)
+);
+CREATE TABLE IF NOT EXISTS onedrive_drive_state (
+    drive_id       TEXT PRIMARY KEY,
+    delta_link     TEXT,
+    last_synced_at INTEGER
+);
+CREATE TABLE IF NOT EXISTS onedrive_items (
+    drive_id     TEXT NOT NULL,
+    item_id      TEXT NOT NULL,
+    parent_id    TEXT,
+    name         TEXT NOT NULL,
+    is_folder    INTEGER NOT NULL DEFAULT 0,
+    version      TEXT,
+    size         INTEGER NOT NULL DEFAULT 0,
+    probed_version TEXT,
+    song_id      INTEGER REFERENCES songs(id) ON DELETE SET NULL,
+    PRIMARY KEY (drive_id, item_id)
+);
+CREATE INDEX IF NOT EXISTS idx_onedrive_items_song ON onedrive_items(song_id);
+CREATE INDEX IF NOT EXISTS idx_onedrive_items_parent ON onedrive_items(drive_id, parent_id);
+";
 
 /// Migrations that break external readers of `luminous.db` (tools such as
 /// luminous-mcp that open it directly): they drop or rename a table or column,

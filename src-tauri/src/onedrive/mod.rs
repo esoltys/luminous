@@ -8,6 +8,8 @@ mod auth_pkce;
 #[cfg(windows)]
 mod auth_wam;
 pub mod backup;
+pub mod music_source;
+pub mod stream;
 pub mod token_store;
 
 use std::sync::Arc;
@@ -379,6 +381,9 @@ pub fn format_graph_error(err: &GraphError) -> String {
         }
         GraphError::Throttled => {
             "OneDrive is temporarily busy. Please try again in a moment.".to_string()
+        }
+        GraphError::ResyncRequired => {
+            "OneDrive asked Luminous to re-read the folder from scratch. Try again.".to_string()
         }
         GraphError::Http { status: 401, .. } => {
             "Your Microsoft session expired. Sign out and sign in again to continue.".to_string()

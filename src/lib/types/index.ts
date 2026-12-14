@@ -257,6 +257,7 @@ export type FileSource =
   | { kind: "folder"; id: number }
   | { kind: "subsonic"; id: number }
   | { kind: "webdav"; id: number }
+  | { kind: "onedrive"; id: number }
   | { kind: "device"; id: string; storage?: string | null };
 
 /** A folder or server as the Files sidebar section lists it (`list_file_sources`). */
