@@ -661,6 +661,14 @@ fn emit_backup_status(app: &AppHandle, db: &Database, busy: bool) -> OneDriveBac
     status
 }
 
+/// Clears any persisted backup error and notifies listeners (e.g. after sign-out/sign-in).
+pub fn clear_last_error(app: &AppHandle, db: &Database) {
+    if let Ok(conn) = db.pool.get() {
+        write_app_state(&conn, KEY_LAST_ERROR, None);
+    }
+    emit_backup_status(app, db, false);
+}
+
 /// Manages OneDrive automatic backups, serialization of concurrent backup runs,
 /// and restore staging.
 pub struct BackupCoordinator {

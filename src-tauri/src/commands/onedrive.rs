@@ -13,7 +13,9 @@ pub async fn onedrive_sign_in(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<OneDriveAccountStatus, String> {
-    state.onedrive.sign_in(&app).await
+    let status = state.onedrive.sign_in(&app).await?;
+    backup::clear_last_error(&app, &state.db);
+    Ok(status)
 }
 
 #[tauri::command]
@@ -27,6 +29,7 @@ pub async fn onedrive_ensure_scope(
 
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
+    backup::clear_last_error(&app, &state.db);
     state.onedrive.sign_out(&app)
 }
 
