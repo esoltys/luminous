@@ -341,6 +341,229 @@ fn retire_songs(conn: &Connection, song_ids: &[i64]) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// How deep the Files view follows folders, only a guard against a corrupt cycle.
+const MAX_DEPTH: usize = 64;
+
+/// One item of a picked OneDrive folder, as the Files view lists it.
+pub struct DriveEntry {
+    pub name: String,
+    pub is_folder: bool,
+    pub size: u64,
+    /// The available library song this file is, and whether it is marked
+    /// "Not included".
+    pub song: Option<(i64, bool)>,
+}
+
+/// The drive and item of picked folder `id`; `None` when it isn't picked.
+fn picked_folder_ids(conn: &Connection, id: i64) -> rusqlite::Result<Option<(String, String)>> {
+    conn.query_row(
+        "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+}
+
+/// The item id of the folder `path` names below picked folder `id`.
+fn folder_at(
+    conn: &Connection,
+    id: i64,
+    path: &[String],
+) -> rusqlite::Result<Option<(String, String)>> {
+    let Some((drive_id, mut item)) = picked_folder_ids(conn, id)? else {
+        return Ok(None);
+    };
+    for name in path {
+        let next: Option<String> = conn
+            .query_row(
+                "SELECT item_id FROM onedrive_items
+                 WHERE drive_id = ?1 AND parent_id = ?2 AND is_folder = 1 AND name = ?3",
+                params![drive_id, item, name],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match next {
+            Some(n) => item = n,
+            None => return Ok(None),
+        }
+    }
+    Ok(Some((drive_id, item)))
+}
+
+/// Folders and files directly inside `path` of picked folder `id`. `None`
+/// when the picked folder, or the folder at `path`, isn't there.
+pub fn list_entries(
+    conn: &Connection,
+    id: i64,
+    path: &[String],
+) -> rusqlite::Result<Option<Vec<DriveEntry>>> {
+    let Some((drive_id, item)) = folder_at(conn, id, path)? else {
+        return Ok(None);
+    };
+    let mut stmt = conn.prepare(
+        "SELECT i.name, i.is_folder, i.size, s.id, s.not_included
+         FROM onedrive_items i
+         LEFT JOIN songs s ON s.id = i.song_id AND s.unavailable = 0
+         WHERE i.drive_id = ?1 AND i.parent_id = ?2",
+    )?;
+    let entries = stmt
+        .query_map(params![drive_id, item], |r| {
+            Ok(DriveEntry {
+                name: r.get(0)?,
+                is_folder: r.get::<_, i64>(1)? != 0,
+                size: r.get::<_, i64>(2)? as u64,
+                song: r
+                    .get::<_, Option<i64>>(3)?
+                    .map(|id| (id, r.get::<_, i64>(4).unwrap_or(0) != 0)),
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(Some(entries))
+}
+
+/// Library song ids at and below `path` of picked folder `id`, in the order a
+/// listing lays them out (by name, folder by folder).
+pub fn song_ids_under(conn: &Connection, id: i64, path: &[String]) -> rusqlite::Result<Vec<i64>> {
+    let Some((drive_id, item)) = folder_at(conn, id, path)? else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    collect_songs(conn, &drive_id, &item, &mut out, 0)?;
+    Ok(out)
+}
+
+fn collect_songs(
+    conn: &Connection,
+    drive_id: &str,
+    parent: &str,
+    out: &mut Vec<i64>,
+    depth: usize,
+) -> rusqlite::Result<()> {
+    // A drive can't nest this deep; the bound only guards a corrupt cycle.
+    if depth > MAX_DEPTH {
+        return Ok(());
+    }
+    let mut stmt = conn.prepare(
+        "SELECT item_id, is_folder, song_id FROM onedrive_items
+         WHERE drive_id = ?1 AND parent_id = ?2 ORDER BY name COLLATE NOCASE",
+    )?;
+    let rows = stmt
+        .query_map(params![drive_id, parent], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)? != 0,
+                r.get::<_, Option<i64>>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(stmt);
+    for (item, is_folder, song) in rows {
+        if is_folder {
+            collect_songs(conn, drive_id, &item, out, depth + 1)?;
+        } else if let Some(song) = song {
+            out.push(song);
+        }
+    }
+    Ok(())
+}
+
+/// Every folder below picked folder `id`, as its names from the picked
+/// folder, for the Files view's folder search.
+pub fn folder_paths(conn: &Connection, id: i64) -> rusqlite::Result<Vec<Vec<String>>> {
+    let Some((drive_id, item)) = picked_folder_ids(conn, id)? else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    collect_folders(conn, &drive_id, &item, &mut Vec::new(), &mut out)?;
+    Ok(out)
+}
+
+fn collect_folders(
+    conn: &Connection,
+    drive_id: &str,
+    parent: &str,
+    names: &mut Vec<String>,
+    out: &mut Vec<Vec<String>>,
+) -> rusqlite::Result<()> {
+    if names.len() > MAX_DEPTH {
+        return Ok(());
+    }
+    let mut stmt = conn.prepare(
+        "SELECT item_id, name FROM onedrive_items
+         WHERE drive_id = ?1 AND parent_id = ?2 AND is_folder = 1",
+    )?;
+    let rows = stmt
+        .query_map(params![drive_id, parent], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(stmt);
+    for (item, name) in rows {
+        names.push(name);
+        out.push(names.clone());
+        collect_folders(conn, drive_id, &item, names, out)?;
+        names.pop();
+    }
+    Ok(())
+}
+
+/// Where library song `song_id` is: the picked folder holding it and the names
+/// from there to the file. `None` when it sits in no picked folder.
+pub fn place_of_song(
+    conn: &Connection,
+    song_id: i64,
+) -> rusqlite::Result<Option<(i64, Vec<String>)>> {
+    let start: Option<(String, String, String)> = conn
+        .query_row(
+            "SELECT drive_id, item_id, name FROM onedrive_items WHERE song_id = ?1",
+            [song_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some((drive_id, mut item, file_name)) = start else {
+        return Ok(None);
+    };
+    let roots: HashMap<String, i64> = {
+        let mut stmt =
+            conn.prepare("SELECT item_id, id FROM onedrive_sources WHERE drive_id = ?1")?;
+        let rows = stmt
+            .query_map([&drive_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        rows
+    };
+    // Names from the file up to the nearest picked folder.
+    let mut names = vec![file_name];
+    for _ in 0..MAX_DEPTH {
+        let up: Option<(Option<String>, String)> = conn
+            .query_row(
+                "SELECT parent_id, name FROM onedrive_items WHERE drive_id = ?1 AND item_id = ?2",
+                params![drive_id, item],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let Some((Some(parent), _)) = up else {
+            return Ok(None);
+        };
+        if let Some(source) = roots.get(&parent) {
+            names.reverse();
+            return Ok(Some((*source, names)));
+        }
+        let parent_name: Option<String> = conn
+            .query_row(
+                "SELECT name FROM onedrive_items WHERE drive_id = ?1 AND item_id = ?2",
+                params![drive_id, parent],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(parent_name) = parent_name else {
+            return Ok(None);
+        };
+        names.push(parent_name);
+        item = parent;
+    }
+    Ok(None)
+}
+
 /// Forgets every drive other than `drive_id`: its songs are retired and its
 /// folders, items and delta state dropped. Signing in with a different
 /// Microsoft account would otherwise leave the previous account's songs linked,

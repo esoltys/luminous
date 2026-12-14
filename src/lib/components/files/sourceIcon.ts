@@ -1,4 +1,5 @@
 import {
+  CloudArrowDownIcon,
   CloudIcon,
   DeviceMobileSpeakerIcon,
   FolderIcon,
@@ -14,6 +15,8 @@ export function sourceIcon(source: FileSource) {
       return HardDrivesIcon;
     case "webdav":
       return CloudIcon;
+    case "onedrive":
+      return CloudArrowDownIcon;
     case "device":
       return DeviceMobileSpeakerIcon;
     default:
