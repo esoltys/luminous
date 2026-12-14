@@ -2200,11 +2200,24 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
 
         // Snapshot this machine's local watched folders and audio output bindings
         // before overwriting `dst` with the restored backup.
-        let preserved_dirs: Vec<(String, Option<String>, Option<String>, Option<String>)> = dst
+        struct PreservedDir {
+            path: String,
+            nickname: Option<String>,
+            icon: Option<String>,
+            color: Option<String>,
+        }
+        let preserved_dirs: Vec<PreservedDir> = dst
             .prepare("SELECT path, nickname, icon, color FROM directories")
             .and_then(|mut stmt| {
-                stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
-                    .collect()
+                stmt.query_map([], |r| {
+                    Ok(PreservedDir {
+                        path: r.get(0)?,
+                        nickname: r.get(1)?,
+                        icon: r.get(2)?,
+                        color: r.get(3)?,
+                    })
+                })?
+                .collect()
             })
             .unwrap_or_default();
         let preserved_audio: Vec<(String, String)> = dst
@@ -2225,10 +2238,10 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
             .context("failed to apply staged OneDrive database restore")?;
         drop(backup);
 
-        for (path, nickname, icon, color) in preserved_dirs {
+        for dir in preserved_dirs {
             let _ = dst.execute(
                 "INSERT OR IGNORE INTO directories (path, nickname, icon, color) VALUES (?1, ?2, ?3, ?4)",
-                rusqlite::params![path, nickname, icon, color],
+                rusqlite::params![dir.path, dir.nickname, dir.icon, dir.color],
             );
         }
         for (key, value) in preserved_audio {
