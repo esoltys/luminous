@@ -38,9 +38,15 @@ function LuminousDocsContainer({
       void applyAppearance(globals).then(syncPolarity);
     };
     syncPolarity();
+    const observer = new MutationObserver(syncPolarity);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
     context.channel.on(GLOBALS_UPDATED, onGlobalsUpdated);
     return () => {
       active = false;
+      observer.disconnect();
       context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
     };
   }, [context.channel]);
