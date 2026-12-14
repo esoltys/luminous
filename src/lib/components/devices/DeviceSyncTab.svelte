@@ -1,57 +1,56 @@
 <script lang="ts">
-  import { untrack, type Snippet } from "svelte";
+  import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
-  import { CaretDownIcon, WarningIcon } from "phosphor-svelte";
+  import { SlidersHorizontalIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
-  import LinkButton from "../LinkButton.svelte";
   import Checkbox from "../Checkbox.svelte";
   import RadioGroup from "../RadioGroup.svelte";
   import { devicesStore } from "../../stores/devices.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
-  import { formatStorageSize, STORAGE_GB } from "../../utils/formatters";
+  import { formatStorageSize } from "../../utils/formatters";
   import { getPlaylistCapabilities, getPlaylistDisplayName } from "../../utils/playlist";
-  import {
-    conversionLabel,
-    deviceName,
-    FORMAT_LABELS,
-    storageName,
-    syncStorage,
-  } from "../../utils/devices";
+  import { deviceName, storageName, syncStorage } from "../../utils/devices";
   import type {
     ConnectedDevice,
-    ConvertMode,
     DeviceProfile,
     SyncPlan,
     SyncSettings,
     SyncSource,
     SyncSourceSize,
-    TargetFormat,
     TranscodeCapabilities,
   } from "../../types";
   import Button from "../Button.svelte";
   import Input from "../Input.svelte";
   import Select from "../Select.svelte";
-  import TemplateInput from "../TemplateInput.svelte";
+  import SettingsOverviewCard from "../SettingsOverviewCard.svelte";
+  import DeviceSyncSettingsModal from "./DeviceSyncSettingsModal.svelte";
+  import {
+    conversionWarning,
+    deviceSyncSettingsStatus,
+    type ConversionTarget,
+  } from "./deviceSyncStatus";
 
   /**
-   * A device's Sync tab (#839): what goes on it, how, and a live verdict.
-   * Two writers, one owner each: the selection is saved by
-   * `devicesStore.planSync`, the How settings by `update_device_profile`
-   * (after which the device list brings the new profile and a new preview
-   * follows). Every size, verdict and free-space figure is the backend
-   * plan's; only the newest preview is shown. The selection and its latest
-   * plan are bound out to the device page, which draws the verdict in its
-   * storage card and opens the preview.
+   * A device's Sync tab (#839): what goes on it and a live verdict, with the
+   * device's set-once settings behind a Sync settings card (#2896).
+   * Two writers, one owner each: the selection (including what happens to
+   * unselected songs and the target storage) is saved by
+   * `devicesStore.planSync`, the profile by `update_device_profile` (after
+   * which the device list brings the new profile and a new preview follows).
+   * The profile draft and its save live here, not in the settings modal, so
+   * closing the modal never drops an edit. Every size, verdict and free-space
+   * figure is the backend plan's; only the newest preview is shown. The
+   * selection and its latest plan are bound out to the device page, which
+   * draws the verdict in its storage card and opens the preview.
    */
   let {
     device,
     settings = $bindable(null),
     plan = $bindable(null),
     previewError = $bindable(false),
-    tablist,
   }: {
     device: ConnectedDevice;
     /** The selection as edited here; null until the saved one loads. */
@@ -59,8 +58,6 @@
     /** The newest preview of `settings`. */
     plan?: SyncPlan | null;
     previewError?: boolean;
-    /** Tab bar rendered below the add-source buttons and above the settings columns. */
-    tablist?: Snippet;
   } = $props();
 
   const PREVIEW_DEBOUNCE_MS = 250;
@@ -75,14 +72,9 @@
   /** Everything listed, checked or not: the saved selection plus what was unchecked here. */
   let listed = $state<SyncSource[]>([]);
   let capabilities = $state<TranscodeCapabilities | null>(null);
-  let conversion = $state<{
-    substituted: boolean;
-    devicePlays: boolean;
-    format: TargetFormat;
-    bitrateKbps: number;
-  } | null>(null);
+  let conversion = $state<ConversionTarget | null>(null);
   let examplePath = $state<string | null>(null);
-  let moreOpen = $state(false);
+  let settingsOpen = $state(false);
   let picker = $state<"playlists" | "artists" | "albums" | null>(null);
   let artistQuery = $state("");
   let albumQuery = $state("");
@@ -357,43 +349,17 @@
       .slice(0, 50);
   });
 
-  // How.
-  const formats = $derived(capabilities?.formats ?? []);
-  const bitrates = $derived(
-    formats.find((f) => f.format === draft.convert.format)?.bitratesKbps ?? [],
+  // The profile, summarised on the Sync settings card and edited in its modal.
+  const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
+  const warning = $derived(conversionWarning(t, draft, conversion, name));
+  const profileStatus = $derived(
+    deviceSyncSettingsStatus(t, draft, conversion, name, formatStorageSize),
   );
-  const CONVERT_MODES: ConvertMode[] = ["unsupported", "saveSpace", "never"];
-  const ART_SIZES = [null, 1000, 500, 300];
-
-  const convertHint = $derived.by(() => {
-    if (draft.convert.mode === "never") return i18n.t("devices.convertNeverHint", { device: name });
-    if (conversion?.substituted) {
-      return i18n.t("devices.convertSubstituted", {
-        format: FORMAT_LABELS[draft.convert.format],
-        actual: conversionLabel(conversion.format, conversion.bitrateKbps),
-      });
-    }
-    if (conversion && !conversion.devicePlays) {
-      return i18n.t("devices.convertDeviceMayNotPlay", {
-        device: name,
-        format: FORMAT_LABELS[conversion.format],
-      });
-    }
-    return i18n.t("devices.convertCacheHint");
-  });
-  const convertWarns = $derived(
-    draft.convert.mode !== "never" &&
-      !!conversion &&
-      (conversion.substituted || !conversion.devicePlays),
-  );
-
-  const playlistFolder = $derived(`/${draft.playlistsPath.replace(/^[/\\]+/, "")}`);
-  const reserveGb = $derived(Math.round((draft.reserveBytes / STORAGE_GB) * 10) / 10);
 
   const target = $derived(syncStorage(device, settings ?? undefined));
 </script>
 
-<div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-settings">
+<div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-tab">
   {#if settings}
     <div class="me-6 flex flex-wrap gap-2 relative">
       <Button size="sm" onclick={() => (picker = picker === "playlists" ? null : "playlists")}>
@@ -484,7 +450,6 @@
       {/if}
     </div>
   {/if}
-  {@render tablist?.()}
   {#if !settings}
     <p class="me-6 text-sm text-brand-text-secondary">{i18n.t("common.loading")}</p>
   {:else}
@@ -581,190 +546,35 @@
             </p>
           </div>
 
-          <div class="flex flex-col gap-1.5">
-            <label for="convert-mode" class="text-sm font-semibold text-brand-text-primary">
-              {i18n.t("devices.convert")}
-            </label>
-            <Select
-              id="convert-mode"
-              value={draft.convert.mode}
-              onchange={(e) =>
-                editProfile((p) => (p.convert.mode = e.currentTarget.value as ConvertMode))}
-              class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-            >
-              {#each CONVERT_MODES as mode (mode)}
-                <option value={mode}>
-                  {i18n.t(`devices.convertMode.${mode}`, { device: name })}
-                </option>
-              {/each}
-            </Select>
-            {#if draft.convert.mode !== "never"}
-              <div class="grid grid-cols-2 gap-2">
-                <Select
-                  value={draft.convert.format}
-                  onchange={(e) =>
-                    editProfile((p) => {
-                      p.convert.format = e.currentTarget.value as TargetFormat;
-                      const offered =
-                        formats.find((f) => f.format === p.convert.format)?.bitratesKbps ?? [];
-                      if (offered.length > 0 && !offered.includes(p.convert.bitrateKbps))
-                        p.convert.bitrateKbps = offered[offered.length - 1];
-                    })}
-                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-                >
-                  {#each formats as f (f.format)}
-                    <option value={f.format}>{FORMAT_LABELS[f.format]}</option>
-                  {/each}
-                </Select>
-                <Select
-                  value={String(draft.convert.bitrateKbps)}
-                  onchange={(e) =>
-                    editProfile((p) => (p.convert.bitrateKbps = Number(e.currentTarget.value)))}
-                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-                >
-                  {#each bitrates as kbps (kbps)}
-                    <option value={String(kbps)}>{kbps} kbps</option>
-                  {/each}
-                </Select>
-              </div>
-            {/if}
-            <p
-              class="text-xs flex gap-1.5 {convertWarns
-                ? 'text-brand-text-primary'
-                : 'text-brand-text-secondary'}"
-            >
-              {#if convertWarns}<WarningIcon class="w-3.5 h-3.5 shrink-0 mt-px" />{/if}
-              <span>{convertHint}</span>
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label
-              for="device-folder-template"
-              class="text-sm font-semibold text-brand-text-primary"
-            >
-              {i18n.t("devices.foldersOnDevice")}
-            </label>
-            <TemplateInput
-              id="device-folder-template"
-              value={draft.layout.folderTemplate}
-              onchange={(v) => editProfile((p) => (p.layout.folderTemplate = v))}
-            />
-            {#if examplePath}
-              <p class="text-xs text-brand-text-secondary break-all">{examplePath}</p>
-            {/if}
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="playlist-files" class="text-sm font-semibold text-brand-text-primary">
-              {i18n.t("devices.playlistFiles")}
-            </label>
-            <Select
-              id="playlist-files"
-              value={draft.layout.playlistFormat}
-              onchange={(e) =>
-                editProfile(
-                  (p) =>
-                    (p.layout.playlistFormat = e.currentTarget
-                      .value as DeviceProfile["layout"]["playlistFormat"]),
-                )}
-              class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-            >
-              {#each ["m3u8", "m3uAscii", "pls", "none"] as const as format (format)}
-                <option value={format}>
-                  {i18n.t(`devices.playlistFormat.${format}`, { folder: playlistFolder })}
-                </option>
-              {/each}
-            </Select>
-          </div>
-
-          <div class="flex flex-col gap-3">
-            <LinkButton
-              tone="accent"
-              iconPosition="end"
-              class="self-start text-sm"
-              aria-expanded={moreOpen}
-              onclick={() => (moreOpen = !moreOpen)}
-            >
-              {#snippet icon()}
-                <CaretDownIcon class="w-3.5 h-3.5 {moreOpen ? 'rotate-180' : ''}" />
-              {/snippet}
-              {i18n.t("devices.more")}
-            </LinkButton>
-            {#if moreOpen}
-              <div class="flex flex-col gap-1.5">
-                <label for="art-size" class="text-sm font-semibold text-brand-text-primary">
-                  {i18n.t("devices.artSize")}
-                </label>
-                <Select
-                  id="art-size"
-                  value={String(draft.convert.maxArtPx ?? "")}
-                  onchange={(e) =>
-                    editProfile(
-                      (p) =>
-                        (p.convert.maxArtPx = e.currentTarget.value
-                          ? Number(e.currentTarget.value)
-                          : null),
-                    )}
-                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-                >
-                  {#each ART_SIZES as px (px ?? "keep")}
-                    <option value={String(px ?? "")}>
-                      {px === null ? i18n.t("devices.artKeep") : i18n.t("devices.artPx", { px })}
-                    </option>
-                  {/each}
-                </Select>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label for="path-separator" class="text-sm font-semibold text-brand-text-primary">
-                  {i18n.t("devices.pathSeparator")}
-                </label>
-                <Select
-                  id="path-separator"
-                  value={draft.layout.pathSeparator}
-                  onchange={(e) =>
-                    editProfile(
-                      (p) =>
-                        (p.layout.pathSeparator = e.currentTarget
-                          .value as DeviceProfile["layout"]["pathSeparator"]),
-                    )}
-                  class="w-full ps-3 pe-8 py-2 rounded-lg bg-brand-main/60 border border-brand-border/60 text-sm"
-                >
-                  <option value="slash">{i18n.t("devices.separatorSlash")}</option>
-                  <option value="backslash">{i18n.t("devices.separatorBackslash")}</option>
-                </Select>
-              </div>
-              <div class="flex flex-col gap-1.5">
-                <label for="reserve" class="text-sm font-semibold text-brand-text-primary">
-                  {i18n.t("devices.spaceToKeepFree")}
-                </label>
-                <div class="flex items-center gap-2">
-                  <Input
-                    id="reserve"
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    value={reserveGb}
-                    onchange={(e) =>
-                      editProfile(
-                        (p) =>
-                          (p.reserveBytes = Math.max(
-                            0,
-                            Math.round(Number(e.currentTarget.value) * STORAGE_GB),
-                          )),
-                      )}
-                    class="w-24 tabular-nums"
-                  />
-                  <span class="text-sm text-brand-text-secondary">GB</span>
-                </div>
-              </div>
-            {/if}
-          </div>
+          <SettingsOverviewCard
+            title={i18n.t("devices.syncSettings")}
+            label={`${i18n.t("devices.syncSettings")}…`}
+            blurb={i18n.t("devices.syncSettingsBlurb", { device: name })}
+            status={profileStatus}
+            onclick={() => (settingsOpen = true)}
+          >
+            {#snippet icon()}
+              <SlidersHorizontalIcon class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
+            {/snippet}
+          </SettingsOverviewCard>
         </section>
       </div>
     </div>
   {/if}
 </div>
+
+{#if settingsOpen}
+  <DeviceSyncSettingsModal
+    device={name}
+    profile={draft}
+    status={profileStatus}
+    {warning}
+    formats={capabilities?.formats ?? []}
+    {examplePath}
+    edit={editProfile}
+    onClose={() => (settingsOpen = false)}
+  />
+{/if}
 
 <svelte:window
   onclick={(e) => {

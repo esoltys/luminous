@@ -99,6 +99,8 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "devices.sectionConversion", // Same word in this language
+  "devices.convertFormat", // Same word in this language
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.sectionImages", // "Images" is spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
@@ -243,6 +245,7 @@ const IDENTICAL_OK_FR = new Set([
 ]);
 
 const IDENTICAL_OK_IT = new Set<string>([
+  "devices.convertBitrate", // Same word in this language
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionAccount", // loanword or brand term, spelled the same
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
@@ -449,6 +452,8 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "devices.convertFormat", // Same word in this language
+  "devices.convertBitrate", // Same word in this language
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
