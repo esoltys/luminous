@@ -313,7 +313,7 @@ export const uk = {
       "{format} недоступний на цьому комп’ютері, тому файли перетворюються на {actual}.",
     convertDeviceMayNotPlay: "«{device}» може не відтворювати {format}.",
     foldersOnDevice: "Папки на пристрої",
-    foldersOnDeviceBlurb: "Як синхронізована музика розкладається по папках на {device}.",
+    foldersOnDeviceBlurb: "Як синхронізована музика розкладається по папках на пристрої.",
     playlistFiles: "Файли списків відтворення",
     playlistFormat: {
       m3u8: "M3U8 у {folder}",
@@ -322,7 +322,7 @@ export const uk = {
       none: "Без файлів списків",
     },
     syncSettings: "Налаштування синхронізації",
-    syncSettingsBlurb: "Перетворення, файли списків відтворення і вільне місце на {device}.",
+    syncSettingsBlurb: "Перетворення, файли списків відтворення і вільне місце на пристрої.",
     statusCopyAsIs: "Копіюються як є",
     statusConvertsWhenNeeded: "{format}, коли потрібно",
     statusConvertsToSaveSpace: "{format} для економії місця",

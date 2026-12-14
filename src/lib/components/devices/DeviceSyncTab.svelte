@@ -553,7 +553,7 @@
           <SettingsOverviewCard
             title={i18n.t("devices.syncSettings")}
             label={`${i18n.t("devices.syncSettings")}…`}
-            blurb={i18n.t("devices.syncSettingsBlurb", { device: name })}
+            blurb={i18n.t("devices.syncSettingsBlurb")}
             status={profileStatus}
             onclick={() => (settingsOpen = true)}
           >
@@ -564,7 +564,7 @@
 
           <SettingsOverviewCard
             title={i18n.t("devices.foldersOnDevice")}
-            blurb={i18n.t("devices.foldersOnDeviceBlurb", { device: name })}
+            blurb={i18n.t("devices.foldersOnDeviceBlurb")}
             status={folderLayoutStatus}
             onclick={() => (foldersOpen = true)}
           >

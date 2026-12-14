@@ -246,7 +246,7 @@ export const zhHans = {
     convertSubstituted: "此电脑上未安装 {format} 编码器，文件将转换为 {actual}。",
     convertDeviceMayNotPlay: "{device} 可能无法播放 {format}。",
     foldersOnDevice: "设备上的文件夹结构",
-    foldersOnDeviceBlurb: "同步到 {device} 的音乐如何按文件夹整理。",
+    foldersOnDeviceBlurb: "同步到设备的音乐如何按文件夹整理。",
     playlistFiles: "播放列表文件",
     playlistFormat: {
       m3u8: "M3U8，保存至 {folder}",
@@ -255,7 +255,7 @@ export const zhHans = {
       none: "不生成播放列表文件",
     },
     syncSettings: "同步设置",
-    syncSettingsBlurb: "转换格式、播放列表文件和 {device} 上保留的可用空间。",
+    syncSettingsBlurb: "转换格式、播放列表文件和设备上保留的可用空间。",
     statusCopyAsIs: "按原样复制",
     statusConvertsWhenNeeded: "需要时转为 {format}",
     statusConvertsToSaveSpace: "转为 {format} 以节省空间",

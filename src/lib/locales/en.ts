@@ -269,7 +269,7 @@ export const en = {
       "{format} isn't available on this computer, so files are converted to {actual}.",
     convertDeviceMayNotPlay: "{device} may not play {format}.",
     foldersOnDevice: "Folders on the device",
-    foldersOnDeviceBlurb: "How synced music is organized into folders on {device}.",
+    foldersOnDeviceBlurb: "How synced music is organized into folders on the device.",
     playlistFiles: "Playlist files",
     playlistFormat: {
       m3u8: "M3U8 in {folder}",
@@ -278,7 +278,7 @@ export const en = {
       none: "No playlist files",
     },
     syncSettings: "Sync settings",
-    syncSettingsBlurb: "Conversion, playlist files and space to keep free on {device}.",
+    syncSettingsBlurb: "Conversion, playlist files and space to keep free on the device.",
     statusCopyAsIs: "Copied as is",
     statusConvertsWhenNeeded: "{format} when needed",
     statusConvertsToSaveSpace: "{format} to save space",

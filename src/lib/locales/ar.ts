@@ -348,7 +348,7 @@ export const ar = {
       "التنسيق {format} غير متاح على هذا الكمبيوتر، لذا تُحوّل الملفات إلى {actual}.",
     convertDeviceMayNotPlay: "قد لا يتمكن {device} من تشغيل {format}.",
     foldersOnDevice: "المجلدات على الجهاز",
-    foldersOnDeviceBlurb: "كيفية تنظيم الموسيقى المتزامنة في مجلدات على {device}.",
+    foldersOnDeviceBlurb: "كيفية تنظيم الموسيقى المتزامنة في مجلدات على الجهاز.",
     playlistFiles: "ملفات قوائم التشغيل",
     playlistFormat: {
       m3u8: "M3U8 في {folder}",
@@ -357,7 +357,7 @@ export const ar = {
       none: "بدون ملفات قوائم تشغيل",
     },
     syncSettings: "إعدادات المزامنة",
-    syncSettingsBlurb: "التحويل وملفات قوائم التشغيل والمساحة المطلوب إبقاؤها فارغة على {device}.",
+    syncSettingsBlurb: "التحويل وملفات قوائم التشغيل والمساحة المطلوب إبقاؤها فارغة على الجهاز.",
     statusCopyAsIs: "تُنسخ كما هي",
     statusConvertsWhenNeeded: "{format} عند الحاجة",
     statusConvertsToSaveSpace: "{format} لتوفير المساحة",

@@ -316,7 +316,7 @@ export const ru = {
       "{format} недоступен на этом компьютере, поэтому файлы преобразуются в {actual}.",
     convertDeviceMayNotPlay: "«{device}» может не воспроизводить {format}.",
     foldersOnDevice: "Папки на устройстве",
-    foldersOnDeviceBlurb: "Как синхронизированная музыка раскладывается по папкам на {device}.",
+    foldersOnDeviceBlurb: "Как синхронизированная музыка раскладывается по папкам на устройстве.",
     playlistFiles: "Файлы списков воспроизведения",
     playlistFormat: {
       m3u8: "M3U8 в {folder}",
@@ -326,7 +326,7 @@ export const ru = {
     },
     syncSettings: "Настройки синхронизации",
     syncSettingsBlurb:
-      "Преобразование, файлы списков воспроизведения и свободное место на {device}.",
+      "Преобразование, файлы списков воспроизведения и свободное место на устройстве.",
     statusCopyAsIs: "Копируются как есть",
     statusConvertsWhenNeeded: "{format}, когда нужно",
     statusConvertsToSaveSpace: "{format} для экономии места",

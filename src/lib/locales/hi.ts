@@ -270,7 +270,7 @@ export const hi = {
       "इस कंप्यूटर पर {format} उपलब्ध नहीं है, इसलिए फ़ाइलें {actual} में रूपांतरित की जा रही हैं।",
     convertDeviceMayNotPlay: "हो सकता है {device} {format} न चला सके।",
     foldersOnDevice: "डिवाइस पर फ़ोल्डर",
-    foldersOnDeviceBlurb: "{device} पर सिंक किए गए संगीत को फ़ोल्डरों में कैसे व्यवस्थित किया जाए।",
+    foldersOnDeviceBlurb: "डिवाइस पर सिंक किए गए संगीत को फ़ोल्डरों में कैसे व्यवस्थित किया जाए।",
     playlistFiles: "प्लेलिस्ट फ़ाइलें",
     playlistFormat: {
       m3u8: "{folder} में M3U8",
@@ -279,7 +279,7 @@ export const hi = {
       none: "कोई प्लेलिस्ट फ़ाइल नहीं",
     },
     syncSettings: "सिंक सेटिंग्स",
-    syncSettingsBlurb: "रूपांतरण, प्लेलिस्ट फ़ाइलें और {device} पर खाली रखने की जगह।",
+    syncSettingsBlurb: "रूपांतरण, प्लेलिस्ट फ़ाइलें और डिवाइस पर खाली रखने की जगह।",
     statusCopyAsIs: "जैसी हैं वैसी कॉपी",
     statusConvertsWhenNeeded: "ज़रूरत होने पर {format}",
     statusConvertsToSaveSpace: "जगह बचाने के लिए {format}",
