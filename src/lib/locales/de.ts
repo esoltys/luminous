@@ -265,22 +265,23 @@ export const de = {
     removeFromDevice: "Vom Gerät entfernen",
     leaveOnDevice: "Auf dem Gerät lassen",
     removeHint:
-      "{device} enthält genau das, was angehakt ist. Songs, die aus einer Playlist fallen, verlassen das Gerät bei der nächsten Synchronisierung.",
-    leaveHint: "Abgewählte Songs bleiben auf {device}. Nur neue Songs werden kopiert.",
+      "Das Gerät enthält genau das, was angehakt ist. Songs, die aus einer Playlist fallen, verlassen das Gerät bei der nächsten Synchronisierung.",
+    leaveHint: "Abgewählte Songs bleiben auf dem Gerät. Nur neue Songs werden kopiert.",
     convert: "Konvertieren",
     convertMode: {
-      unsupported: "Nur, was {device} nicht abspielen kann",
+      unsupported: "Nur, was das Gerät nicht abspielen kann",
       saveSpace: "Auch alles, was dadurch kleiner wird",
       never: "Nichts, unverändert kopieren",
     },
     convertCacheHint:
       "Konvertierte Kopien bleiben auf diesem Computer, damit die nächste Synchronisierung schnell geht.",
     convertNeverHint:
-      "Dateien werden unverändert kopiert. {device} kann manche davon vielleicht nicht abspielen.",
+      "Dateien werden unverändert kopiert. Das Gerät kann manche davon vielleicht nicht abspielen.",
     convertSubstituted:
       "{format} ist auf diesem Computer nicht verfügbar, daher werden Dateien in {actual} konvertiert.",
     convertDeviceMayNotPlay: "{device} kann {format} vielleicht nicht abspielen.",
     foldersOnDevice: "Ordner auf dem Gerät",
+    foldersOnDeviceBlurb: "Wie synchronisierte Musik auf dem Gerät in Ordner sortiert wird.",
     playlistFiles: "Playlist-Dateien",
     playlistFormat: {
       m3u8: "M3U8 im Ordner {folder}",
@@ -290,7 +291,7 @@ export const de = {
     },
     syncSettings: "Sync-Einstellungen",
     syncSettingsBlurb:
-      "Konvertierung, Ordner auf {device}, Playlist-Dateien und freizuhaltender Speicher.",
+      "Konvertierung, Playlist-Dateien und freizuhaltender Speicher auf dem Gerät.",
     statusCopyAsIs: "Unverändert kopiert",
     statusConvertsWhenNeeded: "{format} bei Bedarf",
     statusConvertsToSaveSpace: "{format}, um Platz zu sparen",
@@ -305,7 +306,7 @@ export const de = {
     separatorBackslash: "Umgekehrter Schrägstrich (\\)",
     spaceToKeepFree: "Freizuhaltender Speicher",
     spaceToKeepFreeHint:
-      "Lass auf {device} Platz für eigene Dateien, etwa seine Datenbank oder Aufnahmen.",
+      "Lass auf dem Gerät Platz für eigene Dateien, etwa seine Datenbank oder Aufnahmen.",
     projectionFits: "Passt. {copy} zu kopieren, {remove} zu entfernen, danach {free} frei.",
     projectionTooBig: "Passt nicht: {over} zu viel. Wähle etwas ab.",
     projectionTooBigLeave:
@@ -2689,6 +2690,7 @@ export const de = {
     outlineAlbumArtist: "Albuminterpret",
     outlineArtist: "Interpret",
     outlineYearAlbum: "Jahr - Album",
+    outlineAlbum: "Album",
     outlineAlbumYear: "Album (Jahr)",
     outlineDiscFolder: "CD (nur bei mehreren)",
     outlineTrackTitle: "Titelnummer und Titel",

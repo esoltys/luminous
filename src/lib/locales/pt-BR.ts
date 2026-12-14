@@ -262,22 +262,24 @@ export const ptBR = {
     removeFromDevice: "Remover do dispositivo",
     leaveOnDevice: "Manter no dispositivo",
     removeHint:
-      "{device} mantém exatamente o que estiver marcado. Músicas que saírem de uma playlist sairão do dispositivo na próxima sincronização.",
-    leaveHint: "Músicas que você desmarcar ficam em {device}. Apenas músicas novas são copiadas.",
+      "O dispositivo mantém exatamente o que estiver marcado. Músicas que saírem de uma playlist sairão do dispositivo na próxima sincronização.",
+    leaveHint:
+      "Músicas que você desmarcar ficam no dispositivo. Apenas músicas novas são copiadas.",
     convert: "Converter",
     convertMode: {
-      unsupported: "Apenas o que {device} não consegue reproduzir",
+      unsupported: "Apenas o que o dispositivo não consegue reproduzir",
       saveSpace: "Também o que ficar menor",
       never: "Nada, copiar como está",
     },
     convertCacheHint:
       "Cópias convertidas ficam guardadas neste computador para agilizar a próxima sincronização.",
     convertNeverHint:
-      "Os arquivos são copiados como estão. Talvez {device} não reproduza alguns deles.",
+      "Os arquivos são copiados como estão. Talvez o dispositivo não reproduza alguns deles.",
     convertSubstituted:
       "{format} não está disponível neste computador, então os arquivos são convertidos para {actual}.",
     convertDeviceMayNotPlay: "Talvez {device} não reproduza {format}.",
     foldersOnDevice: "Pastas no dispositivo",
+    foldersOnDeviceBlurb: "Como as músicas sincronizadas são organizadas em pastas no dispositivo.",
     playlistFiles: "Arquivos de playlist",
     playlistFormat: {
       m3u8: "M3U8 em {folder}",
@@ -286,8 +288,7 @@ export const ptBR = {
       none: "Sem arquivos de playlist",
     },
     syncSettings: "Configurações de sincronização",
-    syncSettingsBlurb:
-      "Conversão, pastas em {device}, arquivos de playlist e espaço livre a manter.",
+    syncSettingsBlurb: "Conversão, arquivos de playlist e espaço livre a manter no dispositivo.",
     statusCopyAsIs: "Copiados como estão",
     statusConvertsWhenNeeded: "{format} quando necessário",
     statusConvertsToSaveSpace: "{format} para economizar espaço",
@@ -302,7 +303,7 @@ export const ptBR = {
     separatorBackslash: "Barra invertida (\\)",
     spaceToKeepFree: "Espaço livre a manter",
     spaceToKeepFreeHint:
-      "Deixe espaço em {device} para os arquivos dele, como o banco de dados ou gravações.",
+      "Deixe espaço no dispositivo para os arquivos dele, como o banco de dados ou gravações.",
     projectionFits: "Cabe. {copy} para copiar, {remove} para remover, {free} livres depois.",
     projectionTooBig: "Não cabe: faltam {over}. Desmarque alguma coisa.",
     projectionTooBigLeave:
@@ -2659,6 +2660,7 @@ export const ptBR = {
     outlineAlbumArtist: "Artista do álbum",
     outlineArtist: "Artista",
     outlineYearAlbum: "Ano - Álbum",
+    outlineAlbum: "Álbum",
     outlineAlbumYear: "Álbum (Ano)",
     outlineDiscFolder: "Disco (somente multidisco)",
     outlineTrackTitle: "Faixa e título",

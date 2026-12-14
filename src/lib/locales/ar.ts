@@ -334,20 +334,21 @@ export const ar = {
     removeFromDevice: "إزالة من الجهاز",
     leaveOnDevice: "إبقاء على الجهاز",
     removeHint:
-      "يحتفظ {device} بما هو محدد فقط. الأغاني التي تغادر قائمة تشغيل تُزال من الجهاز في المزامنة التالية.",
-    leaveHint: "الأغاني التي تلغي تحديدها تبقى على {device}. تُنسخ الأغاني الجديدة فقط.",
+      "يحتفظ الجهاز بما هو محدد فقط. الأغاني التي تغادر قائمة تشغيل تُزال من الجهاز في المزامنة التالية.",
+    leaveHint: "الأغاني التي تلغي تحديدها تبقى على الجهاز. تُنسخ الأغاني الجديدة فقط.",
     convert: "تحويل",
     convertMode: {
-      unsupported: "ما لا يستطيع {device} تشغيله فقط",
+      unsupported: "ما لا يستطيع الجهاز تشغيله فقط",
       saveSpace: "أيضًا كل ما يصبح حجمه أصغر",
       never: "لا شيء، انسخ كما هو",
     },
     convertCacheHint: "تُحفظ النسخ المحوّلة على هذا الكمبيوتر لتكون المزامنة التالية سريعة.",
-    convertNeverHint: "تُنسخ الملفات كما هي. قد لا يتمكن {device} من تشغيل بعضها.",
+    convertNeverHint: "تُنسخ الملفات كما هي. قد لا يتمكن الجهاز من تشغيل بعضها.",
     convertSubstituted:
       "التنسيق {format} غير متاح على هذا الكمبيوتر، لذا تُحوّل الملفات إلى {actual}.",
     convertDeviceMayNotPlay: "قد لا يتمكن {device} من تشغيل {format}.",
     foldersOnDevice: "المجلدات على الجهاز",
+    foldersOnDeviceBlurb: "كيفية تنظيم الموسيقى المتزامنة في مجلدات على الجهاز.",
     playlistFiles: "ملفات قوائم التشغيل",
     playlistFormat: {
       m3u8: "M3U8 في {folder}",
@@ -356,8 +357,7 @@ export const ar = {
       none: "بدون ملفات قوائم تشغيل",
     },
     syncSettings: "إعدادات المزامنة",
-    syncSettingsBlurb:
-      "التحويل والمجلدات على {device} وملفات قوائم التشغيل والمساحة المطلوب إبقاؤها فارغة.",
+    syncSettingsBlurb: "التحويل وملفات قوائم التشغيل والمساحة المطلوب إبقاؤها فارغة على الجهاز.",
     statusCopyAsIs: "تُنسخ كما هي",
     statusConvertsWhenNeeded: "{format} عند الحاجة",
     statusConvertsToSaveSpace: "{format} لتوفير المساحة",
@@ -371,7 +371,7 @@ export const ar = {
     separatorSlash: "شرطة مائلة (/)",
     separatorBackslash: "شرطة مائلة معكوسة (\\)",
     spaceToKeepFree: "المساحة المطلوب إبقاؤها فارغة",
-    spaceToKeepFreeHint: "اترك مساحة على {device} لملفاته الخاصة، مثل قاعدة بياناته أو تسجيلاته.",
+    spaceToKeepFreeHint: "اترك مساحة على الجهاز لملفاته الخاصة، مثل قاعدة بياناته أو تسجيلاته.",
     projectionFits: "يتّسع. للنسخ: {copy}، للإزالة: {remove}، المتاح بعد ذلك: {free}.",
     projectionTooBig: "لا يتّسع: زيادة بمقدار {over}. ألغِ تحديد بعض العناصر.",
     projectionTooBigLeave:
@@ -2943,6 +2943,7 @@ export const ar = {
     outlineAlbumArtist: "فنان الألبوم",
     outlineArtist: "الفنان",
     outlineYearAlbum: "السنة - الألبوم",
+    outlineAlbum: "الألبوم",
     outlineAlbumYear: "الألبوم (السنة)",
     outlineDiscFolder: "القرص (متعدد الأقراص فقط)",
     outlineTrackTitle: "المسار والعنوان",

@@ -19,13 +19,11 @@
   import LinkButton from "./LinkButton.svelte";
   import { TOAST_DURATION_MS } from "../constants";
   import {
-    FolderIcon as Folder,
     SparkleIcon as Sparkles,
     CheckIcon as Check,
     WarningIcon as AlertTriangle,
     ArrowsClockwiseIcon as RefreshCw,
     StackIcon as Layers,
-    MusicNotesIcon as Music,
     CopySimpleIcon as Duplicate,
     XCircleIcon as ErrorIcon,
     PencilSimpleIcon as Edit3,
@@ -37,12 +35,9 @@
   import Button from "./Button.svelte";
   import HelpTip from "./HelpTip.svelte";
   import Input from "./Input.svelte";
-  import TemplateInput from "./TemplateInput.svelte";
-  import {
-    DEFAULT_ORGANIZE_TEMPLATE,
-    ORGANIZE_PRESETS,
-    type OrganizePreset,
-  } from "../utils/organizePresets";
+  import FolderTemplateEditor, { type TemplatePresetId } from "./FolderTemplateEditor.svelte";
+  import PresetOutline from "./PresetOutline.svelte";
+  import { DEFAULT_ORGANIZE_TEMPLATE, ORGANIZE_PRESETS } from "../utils/organizePresets";
   import ContextMenu from "./ContextMenu.svelte";
   import ContextMenuItem from "./ContextMenuItem.svelte";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
@@ -107,14 +102,6 @@
   // Preset cards plus a "Custom" card that reveals a free-text field. Preset
   // cards describe their result as an outline in words, never the raw pattern
   // (#2048); the pattern is only shown, editable, under Custom.
-  type TemplatePresetId = OrganizePreset["id"] | "custom";
-
-  function presetCardClass(selected: boolean): string {
-    return `flex flex-col justify-start text-start bg-brand-main/50 border-2 rounded-xl p-3 transition-colors duration-200 hover:border-brand-accent/40 ${
-      selected ? "border-brand-accent shadow-md shadow-brand-accent/5" : "border-brand-border/60"
-    }`;
-  }
-
   let templatePreset = $state<TemplatePresetId>("default");
   let customTemplate = $state(DEFAULT_ORGANIZE_TEMPLATE);
   /** The selected built-in preset; undefined while Custom is selected. */
@@ -133,125 +120,6 @@
     }
     templatePreset = id;
   }
-
-  // Compact sample data for the live tree preview (artist → album → tracks).
-  // Purely illustrative: the backend expands each sample with the same rules
-  // Organize uses for real files (expand_template_samples).
-  interface PreviewSample {
-    album_artist: string;
-    artist: string;
-    album: string;
-    year: number;
-    genre: string;
-    disc?: number;
-    disc_subtitle?: string;
-    track?: number;
-    title: string;
-  }
-  const PREVIEW_SAMPLES: PreviewSample[] = [
-    {
-      album_artist: "Radiohead",
-      artist: "Radiohead",
-      album: "OK Computer",
-      year: 1997,
-      genre: "Alternative Rock",
-      track: 1,
-      title: "Airbag",
-    },
-    {
-      album_artist: "Radiohead",
-      artist: "Radiohead",
-      album: "OK Computer",
-      year: 1997,
-      genre: "Alternative Rock",
-      track: 2,
-      title: "Paranoid Android",
-    },
-    {
-      album_artist: "Daft Punk",
-      artist: "Daft Punk",
-      album: "Discovery",
-      year: 2001,
-      genre: "Electronic",
-      track: 1,
-      title: "One More Time",
-    },
-    // A track with no track number to demonstrate conditional track wrapping
-    // ({%track }, {%track-}) omitting leading spaces or hyphens.
-    {
-      album_artist: "Daft Punk",
-      artist: "Daft Punk",
-      album: "Aerodynamic",
-      year: 2001,
-      genre: "Electronic",
-      title: "Aerodynamic (Remix)",
-    },
-    // A multi-disc album so the preview demonstrates the conditional
-    // {CD %disc/} / {%disc-} blocks splitting into per-disc folders/prefixes,
-    // and {%disctitle} blocks showing for the disc that has a subtitle.
-    {
-      album_artist: "Pink Floyd",
-      artist: "Pink Floyd",
-      album: "The Wall",
-      year: 1979,
-      genre: "Rock",
-      disc: 1,
-      track: 1,
-      title: "In The Flesh?",
-    },
-    {
-      album_artist: "Pink Floyd",
-      artist: "Pink Floyd",
-      album: "The Wall",
-      year: 1979,
-      genre: "Rock",
-      disc: 2,
-      disc_subtitle: "Side Three",
-      track: 1,
-      title: "Hey You",
-    },
-  ];
-
-  interface PreviewTreeNode {
-    name: string;
-    isFile: boolean;
-    children: PreviewTreeNode[];
-  }
-
-  function buildPreviewTree(expandedPaths: string[]): PreviewTreeNode[] {
-    const roots: PreviewTreeNode[] = [];
-    for (const expanded of expandedPaths) {
-      const parts = expanded.split(/[/\\]/).filter((p) => p.trim() !== "");
-      if (parts.length === 0) continue;
-
-      let siblings = roots;
-      parts.forEach((part, idx) => {
-        const isFile = idx === parts.length - 1;
-        const name = isFile ? `${part}.mp3` : part;
-        let node = siblings.find((n) => n.name === name && n.isFile === isFile);
-        if (!node) {
-          node = { name, isFile, children: [] };
-          siblings.push(node);
-        }
-        siblings = node.children;
-      });
-    }
-    return roots;
-  }
-
-  let previewTree = $state<PreviewTreeNode[]>([]);
-  $effect(() => {
-    const tpl = template;
-    let stale = false;
-    invoke<string[]>("expand_template_samples", { template: tpl, samples: PREVIEW_SAMPLES })
-      .then((paths) => {
-        if (!stale) previewTree = buildPreviewTree(paths);
-      })
-      .catch((e) => console.error("Failed to expand template preview:", e));
-    return () => {
-      stale = true;
-    };
-  });
 
   let scope = $state<"selection" | "library">("library");
   let replaceSpaces = $state(false);
@@ -871,56 +739,6 @@
   {/if}
 {/snippet}
 
-{#snippet previewTreeNode(node: PreviewTreeNode)}
-  <div
-    class="flex items-center gap-1.5 py-0.5 {node.isFile
-      ? 'text-brand-text-secondary'
-      : 'text-brand-text-primary font-medium'}"
-  >
-    {#if node.isFile}
-      <Music class="w-3 h-3 shrink-0 text-brand-text-secondary" />
-    {:else}
-      <Folder class="w-3 h-3 shrink-0 text-brand-accent-text/80" />
-    {/if}
-    <span class="truncate font-mono text-[11px]">{node.name}</span>
-  </div>
-  {#if node.children.length > 0}
-    <div class="ps-4 border-s border-brand-border/40 ms-1.5">
-      {#each node.children as child (child.name + child.isFile)}
-        {@render previewTreeNode(child)}
-      {/each}
-    </div>
-  {/if}
-{/snippet}
-
-{#snippet presetOutline(preset: OrganizePreset)}
-  {#each preset.outline as row, depth (row.labelKey)}
-    <span
-      class="flex items-start gap-1.5 min-w-0 {row.optional
-        ? 'text-brand-text-secondary italic'
-        : 'text-brand-text-secondary'}"
-      style:padding-inline-start="{depth * 0.75}rem"
-    >
-      {#if row.kind === "file"}
-        <Music aria-hidden="true" class="w-3 h-3 mt-0.5 shrink-0 text-brand-text-secondary" />
-      {:else}
-        <Folder aria-hidden="true" class="w-3 h-3 mt-0.5 shrink-0 text-brand-accent-text/80" />
-      {/if}
-      <!-- The icons carry folder-vs-file visually; screen readers get it in words.
-           Labels wrap rather than truncate: the deepest row is the narrowest. -->
-      <span aria-hidden="true" class="min-w-0 break-words">{i18n.t(row.labelKey)}</span>
-      <span class="sr-only">
-        {i18n.t(row.kind === "file" ? "organizer.outlineFileSr" : "organizer.outlineFolderSr", {
-          name: i18n.t(row.labelKey),
-        })}
-      </span>
-    </span>
-    <!-- Word break between rows in the accessible description. Rows are
-         block-level (display: flex), so this whitespace is never painted. -->
-    {" "}
-  {/each}
-{/snippet}
-
 {#snippet templateSection()}
   <div class="space-y-4">
     {#if isDraftModified && organizeStore.autoOrganize}
@@ -953,63 +771,13 @@
       </div>
     {/if}
 
-    <div class="grid grid-cols-1 @xl:grid-cols-3 gap-3">
-      {#each ORGANIZE_PRESETS as preset (preset.id)}
-        <button
-          type="button"
-          onclick={() => selectPreset(preset.id)}
-          aria-labelledby="preset-{preset.id}-label"
-          aria-describedby="preset-{preset.id}-outline"
-          class={presetCardClass(templatePreset === preset.id)}
-        >
-          <span
-            id="preset-{preset.id}-label"
-            class="font-semibold text-sm text-brand-text-primary block"
-          >
-            {i18n.t(preset.labelKey)}
-          </span>
-          <span id="preset-{preset.id}-outline" class="block mt-1.5 text-[11px]">
-            {@render presetOutline(preset)}
-          </span>
-        </button>
-      {/each}
-      <button
-        type="button"
-        onclick={() => selectPreset("custom")}
-        aria-label={i18n.t("organizer.presetCustom")}
-        class={presetCardClass(templatePreset === "custom")}
-      >
-        <span class="font-semibold text-sm text-brand-text-primary block">
-          {i18n.t("organizer.presetCustom")}
-        </span>
-        <span class="text-[11px] text-brand-text-secondary block mt-1.5">
-          {i18n.t("organizer.presetCustomHint")}
-        </span>
-      </button>
-    </div>
-
-    {#if templatePreset === "custom"}
-      <div>
-        <label for="template-input" class="font-semibold text-brand-text-primary block mb-1.5">
-          {i18n.t("organizer.templateLabel")}
-        </label>
-
-        <TemplateInput id="template-input" bind:value={customTemplate} />
-      </div>
-    {/if}
-
-    <div>
-      <span class="label-small text-brand-text-secondary">
-        {i18n.t("organizer.templateSampleOutputLabel")}
-      </span>
-      <div
-        class="mt-1.5 bg-brand-main/50 border border-brand-border/60 rounded-xl p-3 max-h-40 overflow-y-auto"
-      >
-        {#each previewTree as node (node.name + node.isFile)}
-          {@render previewTreeNode(node)}
-        {/each}
-      </div>
-    </div>
+    <FolderTemplateEditor
+      presets={ORGANIZE_PRESETS}
+      value={template}
+      preset={templatePreset}
+      onPresetChange={selectPreset}
+      onchange={(v) => (customTemplate = v)}
+    />
   </div>
 {/snippet}
 
@@ -1365,7 +1133,7 @@
             <span class="block font-medium text-brand-text-primary">
               {i18n.t(activePreset.labelKey)}
             </span>
-            <span class="block mt-1 text-[11px]">{@render presetOutline(activePreset)}</span>
+            <span class="block mt-1 text-[11px]"><PresetOutline preset={activePreset} /></span>
           </span>
         {:else}
           <code

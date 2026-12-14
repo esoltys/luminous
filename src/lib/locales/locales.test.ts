@@ -114,6 +114,7 @@ const IDENTICAL_OK_FR = new Set([
   "smartPlaylistBuilder.fieldFormat", // "Format"
   "organizer.activeDestinationLabel", // "Destination"
   "organizer.chipAlbum", // Same word in this language
+  "organizer.outlineAlbum", // "Album"
   "playerBar.albumHeading", // "Album"
   "organizer.chipGenre", // Same word in this language
   "notifications.settingsTitle", // "Notifications"
@@ -256,6 +257,7 @@ const IDENTICAL_OK_IT = new Set<string>([
   "settings.onlineLabel", // "Online" is the usual word in this language
   "settings.offlineLabel", // "Offline" is the usual word in this language
   "organizer.chipAlbum", // Same word in this language
+  "organizer.outlineAlbum", // "Album"
   "playerBar.albumHeading", // "Album"
   "units.hz", // SI unit symbols are the same in this language
   "units.khz",
@@ -470,6 +472,7 @@ const IDENTICAL_OK_DE = new Set<string>([
   "settings.textFilesFilter", // Same word in this language
   "collection.columnSelectorMetatags", // Same word in this language
   "organizer.chipAlbum", // Same word in this language
+  "organizer.outlineAlbum", // "Album"
   "playerBar.albumHeading", // "Album"
   "organizer.chipGenre", // Same word in this language
   "units.hz", // SI unit symbols are the same in this language

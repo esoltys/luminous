@@ -255,20 +255,21 @@ export const en = {
     removeFromDevice: "Remove from device",
     leaveOnDevice: "Leave on device",
     removeHint:
-      "{device} holds exactly what is checked. Songs that leave a playlist leave the device on the next sync.",
-    leaveHint: "Songs you uncheck stay on {device}. Only new songs are copied.",
+      "The device holds exactly what is checked. Songs that leave a playlist leave the device on the next sync.",
+    leaveHint: "Songs you uncheck stay on the device. Only new songs are copied.",
     convert: "Convert",
     convertMode: {
-      unsupported: "Only what {device} can't play",
+      unsupported: "Only what the device can't play",
       saveSpace: "Also anything that gets smaller",
       never: "Nothing, copy as is",
     },
     convertCacheHint: "Converted copies are kept on this computer, so the next sync is quick.",
-    convertNeverHint: "Files are copied as they are. {device} may not play some of them.",
+    convertNeverHint: "Files are copied as they are. The device may not play some of them.",
     convertSubstituted:
       "{format} isn't available on this computer, so files are converted to {actual}.",
     convertDeviceMayNotPlay: "{device} may not play {format}.",
     foldersOnDevice: "Folders on the device",
+    foldersOnDeviceBlurb: "How synced music is organized into folders on the device.",
     playlistFiles: "Playlist files",
     playlistFormat: {
       m3u8: "M3U8 in {folder}",
@@ -277,7 +278,7 @@ export const en = {
       none: "No playlist files",
     },
     syncSettings: "Sync settings",
-    syncSettingsBlurb: "Conversion, folders on {device}, playlist files and space to keep free.",
+    syncSettingsBlurb: "Conversion, playlist files and space to keep free on the device.",
     statusCopyAsIs: "Copied as is",
     statusConvertsWhenNeeded: "{format} when needed",
     statusConvertsToSaveSpace: "{format} to save space",
@@ -292,7 +293,7 @@ export const en = {
     separatorBackslash: "Backslash (\\)",
     spaceToKeepFree: "Space to keep free",
     spaceToKeepFreeHint:
-      "Leave room on {device} for its own files, such as its database or recordings.",
+      "Leave room on the device for its own files, such as its database or recordings.",
     projectionFits: "Fits. {copy} to copy, {remove} to remove, {free} free afterwards.",
     projectionTooBig: "Doesn't fit: {over} too much. Unselect something.",
     projectionTooBigLeave:
@@ -2610,6 +2611,7 @@ export const en = {
     outlineAlbumArtist: "Album artist",
     outlineArtist: "Artist",
     outlineYearAlbum: "Year - Album",
+    outlineAlbum: "Album",
     outlineAlbumYear: "Album (Year)",
     outlineDiscFolder: "Disc (multi-disc only)",
     outlineTrackTitle: "Track and title",
