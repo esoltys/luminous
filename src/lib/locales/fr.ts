@@ -3776,9 +3776,9 @@ export const fr: DeepStringRecord<typeof en> = {
     syncSourceNote:
       "Les morceaux correspondent entre PC lorsque les deux utilisent des dossiers surveillés ou des sources distantes (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Sauvegardes automatiques de la bibliothèque",
-    autoBackupLabel: "Sauvegarder la bibliothèque automatiquement",
+    autoBackupLabel: "Sauvegarder la base de données automatiquement",
     autoBackupHint:
-      "Enregistre un instantané quotidien et après les importations importantes au repos, en conservant les 7 derniers.",
+      "Enregistre un instantané quotidien de vos listes de lecture, réglages et données (pas vos fichiers musicaux) au repos, en conservant les 7 derniers.",
     backupNever: "Aucune sauvegarde pour le moment",
     backupLastSummary: "Dernière sauvegarde : {when} ({size})",
     backupNow: "Sauvegarder maintenant",

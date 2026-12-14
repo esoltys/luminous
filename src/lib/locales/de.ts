@@ -3764,9 +3764,9 @@ export const de = {
     syncSourceNote:
       "Songs werden zwischen PCs abgeglichen, wenn beide überwachte Ordner oder beide entfernte Quellen (OneDrive, WebDAV, Subsonic) verwenden.",
     sectionBackups: "Automatische Bibliothekssicherungen",
-    autoBackupLabel: "Bibliothek automatisch sichern",
+    autoBackupLabel: "Bibliotheksdatenbank automatisch sichern",
     autoBackupHint:
-      "Erstellt täglich und nach großen Importen im Leerlauf einen Schnappschuss (behält die letzten 7).",
+      "Sichert täglich im Leerlauf Wiedergabelisten, Einstellungen und Bibliotheksdaten (keine Musikdateien) und behält die letzten 7.",
     backupNever: "Noch keine Sicherungen",
     backupLastSummary: "Letzte Sicherung: {when} ({size})",
     backupNow: "Jetzt sichern",

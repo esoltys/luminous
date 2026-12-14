@@ -3667,9 +3667,9 @@ export const en = {
     syncSourceNote:
       "Songs match across PCs when both use watched folders or both use remote sources (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Automatic library backups",
-    autoBackupLabel: "Back up library automatically",
+    autoBackupLabel: "Back up library database automatically",
     autoBackupHint:
-      "Saves a daily snapshot and backs up after large imports while idle, keeping the last 7 snapshots.",
+      "Saves a daily snapshot of your playlists, settings, and library data (not your music files) while idle, keeping the last 7 snapshots.",
     backupNever: "No backups yet",
     backupLastSummary: "Last backup: {when} ({size})",
     backupNow: "Back up now",

@@ -3747,9 +3747,9 @@ export const it = {
     syncSourceNote:
       "I brani corrispondono tra PC quando entrambi usano cartelle monitorate o sorgenti remote (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Backup automatici della libreria",
-    autoBackupLabel: "Esegui backup automatico della libreria",
+    autoBackupLabel: "Esegui backup automatico del database della libreria",
     autoBackupHint:
-      "Salva un’istantanea giornaliera e dopo grandi importazioni a riposo, conservando le ultime 7.",
+      "Salva un’istantanea giornaliera di playlist, impostazioni e dati della libreria (non i file musicali) a riposo, conservando le ultime 7.",
     backupNever: "Nessun backup",
     backupLastSummary: "Ultimo backup: {when} ({size})",
     backupNow: "Esegui backup ora",

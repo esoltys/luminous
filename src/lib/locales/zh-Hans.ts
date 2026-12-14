@@ -3451,8 +3451,9 @@ export const zhHans = {
     syncSourceNote:
       "当两台电脑均使用受监视文件夹或均使用远程来源（OneDrive、WebDAV、Subsonic）时，歌曲可在设备间匹配。",
     sectionBackups: "自动媒体库备份",
-    autoBackupLabel: "自动备份媒体库",
-    autoBackupHint: "在空闲时每日保存快照并在大型导入后备份，保留最近 7 份。",
+    autoBackupLabel: "自动备份媒体库数据库",
+    autoBackupHint:
+      "在空闲时每日保存您的播放列表、设置和媒体库数据快照（不含音乐文件），保留最近 7 份。",
     backupNever: "尚无备份",
     backupLastSummary: "上次备份：{when} ({size})",
     backupNow: "立即备份",

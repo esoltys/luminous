@@ -3755,9 +3755,9 @@ export const es = {
     syncSourceNote:
       "Las canciones coinciden entre PC cuando ambos usan carpetas supervisadas o fuentes remotas (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Copias automáticas de la biblioteca",
-    autoBackupLabel: "Hacer copia automática de la biblioteca",
+    autoBackupLabel: "Hacer copia automática de la base de datos",
     autoBackupHint:
-      "Guarda una instantánea diaria y tras importaciones grandes en reposo, conservando las últimas 7.",
+      "Guarda una instantánea diaria de tus listas, ajustes y datos de la biblioteca (no tus archivos de música) en reposo, conservando las últimas 7.",
     backupNever: "Aún no hay copias",
     backupLastSummary: "Última copia: {when} ({size})",
     backupNow: "Hacer copia ahora",

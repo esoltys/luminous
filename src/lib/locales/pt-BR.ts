@@ -3730,9 +3730,9 @@ export const ptBR = {
     syncSourceNote:
       "As músicas correspondem entre PCs quando ambos usam pastas monitoradas ou fontes remotas (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Backups automáticos da biblioteca",
-    autoBackupLabel: "Fazer backup automático da biblioteca",
+    autoBackupLabel: "Fazer backup automático do banco da biblioteca",
     autoBackupHint:
-      "Salva um instantâneo diário e após grandes importações quando ocioso, mantendo os últimos 7.",
+      "Salva um instantâneo diário das suas playlists, configurações e dados da biblioteca (não dos arquivos de música) quando ocioso, mantendo os últimos 7.",
     backupNever: "Nenhum backup ainda",
     backupLastSummary: "Último backup: {when} ({size})",
     backupNow: "Fazer backup agora",
