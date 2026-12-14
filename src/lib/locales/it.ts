@@ -2941,6 +2941,7 @@ export const it = {
     fieldLanguage: "Lingua",
     fieldCountry: "Paese (codice di 2 lettere)",
     fieldFolder: "Cartella / Percorso",
+    fieldOnedrive: "Cartella OneDrive",
     fieldComposer: "Compositore",
     fieldYear: "Anno",
     fieldRating: "Valutazione (stelle)",

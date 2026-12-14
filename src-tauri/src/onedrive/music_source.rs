@@ -42,6 +42,12 @@ pub fn song_location(drive_id: &str, item_id: &str) -> String {
 }
 
 /// Splits a stored location into `(drive_id, item_id)`.
+/// [`song_location`] as a SQL expression over the two columns, for queries that
+/// match songs to drive items.
+pub(crate) fn location_sql(drive_col: &str, item_col: &str) -> String {
+    format!("'{URI_SCHEME}' || {drive_col} || '/' || {item_col}")
+}
+
 pub fn parse_location(location: &str) -> Option<(&str, &str)> {
     let rest = location.strip_prefix(URI_SCHEME)?;
     let (drive, item) = rest.split_once('/')?;
@@ -354,9 +360,10 @@ pub struct DriveEntry {
     pub name: String,
     pub is_folder: bool,
     pub size: u64,
-    /// The available library song this file is, and whether it is marked
-    /// "Not included".
-    pub song: Option<(i64, bool)>,
+    /// The available library song this file is.
+    pub song_id: Option<i64>,
+    /// Whether that song is marked "Not included".
+    pub not_included: bool,
 }
 
 /// The drive and item of picked folder `id`; `None` when it isn't picked.
@@ -417,9 +424,8 @@ pub fn list_entries(
                 name: r.get(0)?,
                 is_folder: r.get::<_, i64>(1)? != 0,
                 size: r.get::<_, i64>(2)? as u64,
-                song: r
-                    .get::<_, Option<i64>>(3)?
-                    .map(|id| (id, r.get::<_, i64>(4).unwrap_or(0) != 0)),
+                song_id: r.get(3)?,
+                not_included: r.get::<_, Option<i64>>(4)?.unwrap_or(0) != 0,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -1006,28 +1012,18 @@ pub fn list_folders(
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut by_drive: HashMap<String, DriveTree> = HashMap::new();
     for folder in &mut folders {
-        if !by_drive.contains_key(&folder.drive_id) {
-            by_drive.insert(folder.drive_id.clone(), load_tree(conn, &folder.drive_id)?);
-        }
-        let tree = &by_drive[&folder.drive_id];
-        let roots = HashSet::from([folder.item_id.clone()]);
-        let song_ids: Vec<i64> = tree
-            .audio_files_under(&roots)
-            .iter()
-            .filter_map(|id| tree.nodes.get(id).and_then(|n| n.song_id))
-            .collect();
-        let mut available =
-            conn.prepare_cached("SELECT unavailable = 0 FROM songs WHERE id = ?1")?;
-        folder.song_count = song_ids
-            .iter()
-            .filter(|id| {
-                available
-                    .query_row([id], |r| r.get::<_, bool>(0))
-                    .unwrap_or(false)
-            })
-            .count() as i64;
+        folder.song_count = conn.query_row(
+            &format!(
+                "WITH RECURSIVE {}
+                 SELECT COUNT(DISTINCT i.song_id) FROM onedrive_items i
+                 JOIN under u ON i.drive_id = u.drive_id AND i.item_id = u.item_id
+                 JOIN songs s ON s.id = i.song_id AND s.unavailable = 0",
+                items_under_source("?1")
+            ),
+            [folder.id],
+            |r| r.get(0),
+        )?;
     }
     Ok(folders)
 }
@@ -1045,30 +1041,37 @@ impl OneDriveMusicFolder {
 
 /// Which picked folder each audio file belongs to, by drive item id, so the
 /// library can badge a song with its folder. A file in nested picked folders
-/// belongs to the one listed last.
+/// belongs to the one added last.
 pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>> {
-    let mut by_drive: HashMap<String, DriveTree> = HashMap::new();
-    let mut out = HashMap::new();
-    for folder in list_folders_without_counts(conn)? {
-        if !by_drive.contains_key(&folder.0) {
-            by_drive.insert(folder.0.clone(), load_tree(conn, &folder.0)?);
-        }
-        let roots = HashSet::from([folder.1]);
-        for item in by_drive[&folder.0].audio_files_under(&roots) {
-            out.insert(item, folder.2);
-        }
-    }
-    Ok(out)
+    let mut stmt = conn.prepare(
+        "WITH RECURSIVE under(source_id, drive_id, item_id) AS (
+             SELECT id, drive_id, item_id FROM onedrive_sources
+             UNION
+             SELECT u.source_id, i.drive_id, i.item_id FROM onedrive_items i
+             JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)
+         SELECT u.item_id, u.source_id FROM under u
+         JOIN onedrive_items i ON i.drive_id = u.drive_id AND i.item_id = u.item_id
+         WHERE i.song_id IS NOT NULL ORDER BY u.source_id",
+    )?;
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<(String, i64)>>>()?;
+    Ok(rows.into_iter().collect())
 }
 
-/// Every picked folder as (drive id, item id, id), without counting songs.
-fn list_folders_without_counts(conn: &Connection) -> rusqlite::Result<Vec<(String, String, i64)>> {
-    let mut stmt = conn
-        .prepare("SELECT drive_id, item_id, id FROM onedrive_sources ORDER BY lower(path), id")?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(rows)
+/// The recursive-query body `under(drive_id, item_id)`: picked folder
+/// `source_param` and every item below it. Callers write `WITH RECURSIVE` and
+/// join `under`; `UNION` (not `UNION ALL`) keeps a corrupt cycle from recursing
+/// forever. Shared so the song count, the library and the `onedrive:` smart
+/// playlist filter all read "below a picked folder" the same way.
+pub(crate) fn items_under_source(source_param: &str) -> String {
+    format!(
+        "under(drive_id, item_id) AS (
+             SELECT drive_id, item_id FROM onedrive_sources WHERE id = {source_param}
+             UNION
+             SELECT i.drive_id, i.item_id FROM onedrive_items i
+             JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)"
+    )
 }
 
 /// Sets a picked folder's nickname, badge icon and colour. A blank nickname
@@ -1606,6 +1609,23 @@ mod tests {
                 "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
                  VALUES ('d', ?1, ?2, ?3, ?4)",
                 params![item, parent, name, folder],
+            )
+            .unwrap();
+        }
+        // Only files that are library songs are badged.
+        for (item, title) in [("a", "A"), ("b", "B")] {
+            conn.execute(
+                "INSERT INTO songs (source, path, title) VALUES (?1, ?2, ?3)",
+                params![
+                    crate::models::SongSource::OneDrive as i32,
+                    song_location("d", item),
+                    title
+                ],
+            )
+            .unwrap();
+            conn.execute(
+                "UPDATE onedrive_items SET song_id = last_insert_rowid() WHERE item_id = ?1",
+                [item],
             )
             .unwrap();
         }

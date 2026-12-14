@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { MusicDirectory } from "../types";
 
 /** A OneDrive folder the user picked as a music source. */
 export interface OneDriveMusicFolder {
@@ -113,6 +114,27 @@ class OneDriveMusicStore {
     const item = path?.match(/^onedrive:\/\/[^/]+\/(.+)$/i)?.[1];
     const id = item === undefined ? undefined : this.itemFolders[item];
     return id === undefined ? undefined : this.folders.find((f) => f.id === id);
+  }
+
+  /** What to call the folder: the user's nickname, else its OneDrive name. */
+  displayName(folder: OneDriveMusicFolder): string {
+    return folder.nickname?.trim() || folder.name;
+  }
+
+  /**
+   * The folder as a library badge shows it. The negative id keeps it clear of
+   * watched directories (positive) and the WebDAV and Subsonic servers (see
+   * `collectionStore.getDirectoryForPath`); nothing acts on it beyond display.
+   */
+  badgeOf(folder: OneDriveMusicFolder): MusicDirectory {
+    return {
+      id: -2_000_000 - folder.id,
+      path: folder.path,
+      nickname: this.displayName(folder),
+      icon: folder.icon || "cloud",
+      color: folder.color,
+      is_available: true,
+    };
   }
 
   async updateAppearance(

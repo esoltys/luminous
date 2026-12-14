@@ -2942,6 +2942,7 @@ export const es = {
     fieldLanguage: "Idioma",
     fieldCountry: "País (código de 2 letras)",
     fieldFolder: "Carpeta / ruta",
+    fieldOnedrive: "Carpeta de OneDrive",
     fieldComposer: "Compositor",
     fieldYear: "Año",
     fieldRating: "Valoración (estrellas)",

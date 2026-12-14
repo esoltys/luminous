@@ -3237,6 +3237,7 @@ export const ar = {
     fieldLanguage: "اللغة",
     fieldCountry: "البلد (رمز من حرفين)",
     fieldFolder: "المجلد / المسار",
+    fieldOnedrive: "مجلد OneDrive",
     fieldComposer: "الملحّن",
     fieldYear: "السنة",
     fieldRating: "التقييم (النجوم)",

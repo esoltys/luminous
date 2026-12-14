@@ -2695,6 +2695,7 @@ export const zhHans = {
     fieldLanguage: "语言",
     fieldCountry: "国家/地区（2 位代码）",
     fieldFolder: "文件夹 / 路径",
+    fieldOnedrive: "OneDrive 文件夹",
     fieldComposer: "作曲家",
     fieldYear: "年份",
     fieldRating: "评分（星级）",

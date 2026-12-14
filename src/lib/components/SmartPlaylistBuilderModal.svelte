@@ -5,6 +5,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import {
     SparkleIcon as Sparkles,
@@ -112,6 +113,9 @@
         const cleanVal = val.replace(/[\\/]+$/, "");
         const baseName = cleanVal.split(/[\\/]/).pop() || cleanVal;
         parts.push(baseName);
+      } else if (r.field === "onedrive") {
+        const folder = onedriveMusicStore.folders.find((f) => String(f.id) === val);
+        parts.push(folder ? onedriveMusicStore.displayName(folder) : val);
       } else if (
         r.field === "genre" ||
         r.field === "artist_tag" ||
@@ -154,7 +158,8 @@
       }
       const firstNonYear = activeRules.find((r) => r.field !== "year");
       const firstField = firstNonYear?.field ?? activeRules[0].field;
-      if (["folder", "subfolder", "directory", "path"].includes(firstField)) return single;
+      if (["folder", "subfolder", "directory", "path", "onedrive"].includes(firstField))
+        return single;
       if (
         firstField === "genre" ||
         firstField === "artist_tag" ||
@@ -218,7 +223,12 @@
     }
   });
 
-  const availableFields = [
+  // The OneDrive field is offered once a folder is picked (or a rule already uses it).
+  const showOnedriveField = $derived(
+    onedriveMusicStore.folders.length > 0 || rules.some((r) => r.field === "onedrive"),
+  );
+
+  const availableFields = $derived([
     {
       key: "artist",
       label: i18n.t("smartPlaylistBuilder.fieldArtist", {}, "Artist"),
@@ -337,7 +347,16 @@
       label: i18n.t("smartPlaylistBuilder.fieldDuration", {}, "Duration (MM:SS or sec)"),
       type: "text",
     },
-  ];
+    ...(showOnedriveField
+      ? [
+          {
+            key: "onedrive",
+            label: i18n.t("smartPlaylistBuilder.fieldOnedrive", {}, "OneDrive folder"),
+            type: "onedrive",
+          },
+        ]
+      : []),
+  ]);
 
   const dateOpLabels: Record<DateOpChoice, () => string> = {
     "=": () => i18n.t("smartPlaylistBuilder.opDateIs", {}, "is"),
@@ -369,7 +388,7 @@
     if (fieldObj && fieldObj.type === "boolean") {
       return [{ op: "=", label: i18n.t("smartPlaylistBuilder.opEquals", {}, "=") }];
     }
-    if (fieldObj && fieldObj.type === "tempo") {
+    if (fieldObj && (fieldObj.type === "tempo" || fieldObj.type === "onedrive")) {
       return [
         { op: "=", label: i18n.t("smartPlaylistBuilder.opIs", {}, "is") },
         { op: "!=", label: i18n.t("smartPlaylistBuilder.opIsNot", {}, "is not") },
@@ -575,6 +594,13 @@
                   // A tempo rule picks from a fixed list, so seed the first
                   // bucket right away rather than leave an empty, dropped rule.
                   if (rule.field === "tempo") rule.value = normalizeTempoToken(rule.value);
+                  // Likewise a OneDrive rule picks one of the picked folders.
+                  if (
+                    rule.field === "onedrive" &&
+                    !onedriveMusicStore.folders.some((f) => String(f.id) === rule.value)
+                  ) {
+                    rule.value = String(onedriveMusicStore.folders[0]?.id ?? "");
+                  }
                   // A boolean field has no free-text value to type, so seed
                   // it with a valid "1"/"0" right away — otherwise it'd read
                   // as an empty rule and get dropped from the saved spec.
@@ -677,6 +703,21 @@
                 >
                   {#each TEMPO_BUCKET_OPTIONS as bucket (bucket.token)}
                     <option value={bucket.token}>{i18n.t(bucket.labelKey)}</option>
+                  {/each}
+                </Select>
+              {:else if fieldType === "onedrive"}
+                <Select
+                  value={rule.value}
+                  onchange={(e) => {
+                    rule.value = e.currentTarget.value;
+                    if (!userHasEditedName) playlistName = generateSuggestedName(rules);
+                  }}
+                  class="flex-1 min-w-44 bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
+                >
+                  {#each onedriveMusicStore.folders as folder (folder.id)}
+                    <option value={String(folder.id)}>
+                      {onedriveMusicStore.displayName(folder)}
+                    </option>
                   {/each}
                 </Select>
               {:else if rule.field === "folder" || rule.field === "path" || rule.field === "subfolder" || rule.field === "directory"}

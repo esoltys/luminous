@@ -1357,11 +1357,11 @@ fn list_onedrive(conn: &Connection, id: i64, path: &[String]) -> Result<DirListi
             if item.is_folder {
                 return FileEntry::folder(item.name);
             }
-            let kind = entry_kind(&item.name, item.song.is_some());
-            let status = match item.song {
-                Some((_, true)) => EntryStatus::Excluded,
-                Some(_) => EntryStatus::InLibrary,
-                None => status_by_kind(kind),
+            let kind = entry_kind(&item.name, item.song_id.is_some());
+            let status = match (item.song_id, item.not_included) {
+                (Some(_), true) => EntryStatus::Excluded,
+                (Some(_), false) => EntryStatus::InLibrary,
+                (None, _) => status_by_kind(kind),
             };
             FileEntry {
                 file_type: file_type(&item.name),
@@ -1369,7 +1369,7 @@ fn list_onedrive(conn: &Connection, id: i64, path: &[String]) -> Result<DirListi
                 size: Some(item.size),
                 modified: None,
                 status: Some(status),
-                song_id: item.song.map(|(id, _)| id),
+                song_id: item.song_id,
                 missing_tag: None,
                 location: None,
                 opens_in_app: false,

@@ -2866,6 +2866,7 @@ export const en = {
     fieldLanguage: "Language",
     fieldCountry: "Country (2-letter code)",
     fieldFolder: "Folder / path",
+    fieldOnedrive: "OneDrive folder",
     fieldComposer: "Composer",
     fieldYear: "Year",
     fieldRating: "Rating (stars)",

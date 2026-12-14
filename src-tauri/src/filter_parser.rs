@@ -271,16 +271,12 @@ impl FieldFilter {
             }
         } else if self.sql_column == "onedrive_folder" {
             // OneDrive songs are located by drive item, not by path, so the folder
-            // is its item and everything below it. `UNION` (not `UNION ALL`) keeps
-            // a corrupt cycle from recursing forever.
+            // is its item and everything below it.
             let membership = if self.op == Op::Neq { "NOT IN" } else { "IN" };
             format!(
-                "path {membership} (WITH RECURSIVE under(drive_id, item_id) AS (
-                    SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?{param_idx}
-                    UNION
-                    SELECT i.drive_id, i.item_id FROM onedrive_items i
-                    JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)
-                 SELECT 'onedrive://' || drive_id || '/' || item_id FROM under)"
+                "path {membership} (WITH RECURSIVE {} SELECT {} FROM under)",
+                crate::onedrive::music_source::items_under_source(&format!("?{param_idx}")),
+                crate::onedrive::music_source::location_sql("drive_id", "item_id"),
             )
         } else if self.sql_column == "path" {
             match self.op {

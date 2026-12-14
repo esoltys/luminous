@@ -19,7 +19,6 @@
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveMusicFolder } from "../../stores/onedriveMusic.svelte";
-  import type { MusicDirectory } from "../../types";
   import Button from "../Button.svelte";
   import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
@@ -29,18 +28,6 @@
 
   const progress = $derived(onedriveMusicStore.progress);
   let editing = $state<OneDriveMusicFolder | null>(null);
-
-  /** The folder as a library badge shows it. The negative id keeps it clear of watched folders. */
-  function badgeOf(folder: OneDriveMusicFolder): MusicDirectory {
-    return {
-      id: -2_000_000 - folder.id,
-      path: folder.path,
-      nickname: folder.nickname?.trim() || folder.name,
-      icon: folder.icon || "cloud",
-      color: folder.color,
-      is_available: true,
-    };
-  }
 
   async function createPlaylist(folder: OneDriveMusicFolder) {
     try {
@@ -88,7 +75,7 @@
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center gap-2.5 min-w-0">
-              <LibraryBadge directory={badgeOf(folder)} size="sm" />
+              <LibraryBadge directory={onedriveMusicStore.badgeOf(folder)} size="sm" />
               <p class="text-xs text-brand-text-secondary truncate" dir="auto" title={folder.path}>
                 {folder.path}
               </p>
@@ -175,7 +162,7 @@
 
 {#if editing}
   <FolderEditModal
-    directory={badgeOf(editing)}
+    directory={onedriveMusicStore.badgeOf(editing)}
     onClose={() => (editing = null)}
     onSave={(details) => onedriveMusicStore.updateAppearance(editing!, details)}
   />

@@ -837,16 +837,7 @@ class CollectionStore {
   getOneDriveForPath(path: string | null | undefined): MusicDirectory | undefined {
     if (!isOneDrivePath(path)) return undefined;
     const folder = onedriveMusicStore.folderOf(path);
-    if (folder) {
-      return {
-        id: -2_000_000 - folder.id,
-        path: folder.path,
-        nickname: folder.nickname?.trim() || folder.name,
-        icon: folder.icon || "cloud",
-        color: folder.color,
-        is_available: true,
-      };
-    }
+    if (folder) return onedriveMusicStore.badgeOf(folder);
     return {
       id: -2_000_000,
       path: "OneDrive",

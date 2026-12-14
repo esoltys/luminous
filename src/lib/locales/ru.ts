@@ -3120,6 +3120,7 @@ export const ru = {
     fieldLanguage: "Язык",
     fieldCountry: "Страна (двухбуквенный код)",
     fieldFolder: "Папка / путь",
+    fieldOnedrive: "Папка OneDrive",
     fieldComposer: "Композитор",
     fieldYear: "Год",
     fieldRating: "Оценка (звёзды)",

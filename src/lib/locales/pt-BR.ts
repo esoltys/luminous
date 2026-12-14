@@ -2921,6 +2921,7 @@ export const ptBR = {
     fieldLanguage: "Idioma",
     fieldCountry: "País (código de 2 letras)",
     fieldFolder: "Pasta / Caminho",
+    fieldOnedrive: "Pasta do OneDrive",
     fieldComposer: "Compositor",
     fieldYear: "Ano",
     fieldRating: "Classificação (estrelas)",

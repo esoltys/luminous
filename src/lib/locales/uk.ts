@@ -3108,6 +3108,7 @@ export const uk = {
     fieldLanguage: "Мова",
     fieldCountry: "Країна (дволітерний код)",
     fieldFolder: "Папка / шлях",
+    fieldOnedrive: "Папка OneDrive",
     fieldComposer: "Композитор",
     fieldYear: "Рік",
     fieldRating: "Оцінка (зірки)",

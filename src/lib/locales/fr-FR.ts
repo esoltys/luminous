@@ -2963,6 +2963,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     fieldLanguage: "Langue",
     fieldCountry: "Pays (code à 2 lettres)",
     fieldFolder: "Dossier / Chemin",
+    fieldOnedrive: "Dossier OneDrive",
     fieldComposer: "Compositeur",
     fieldYear: "Année",
     fieldRating: "Note (étoiles)",

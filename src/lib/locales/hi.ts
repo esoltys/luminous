@@ -2837,6 +2837,7 @@ export const hi = {
     fieldLanguage: "भाषा",
     fieldCountry: "देश (2-अक्षर कोड)",
     fieldFolder: "फ़ोल्डर / पथ",
+    fieldOnedrive: "OneDrive फ़ोल्डर",
     fieldComposer: "संगीतकार",
     fieldYear: "वर्ष",
     fieldRating: "रेटिंग (सितारे)",

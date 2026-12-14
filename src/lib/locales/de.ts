@@ -2953,6 +2953,7 @@ export const de = {
     fieldLanguage: "Sprache",
     fieldCountry: "Land (2-Buchstaben-Code)",
     fieldFolder: "Ordner / Pfad",
+    fieldOnedrive: "OneDrive-Ordner",
     fieldComposer: "Komponist",
     fieldYear: "Jahr",
     fieldRating: "Bewertung (Sterne)",
