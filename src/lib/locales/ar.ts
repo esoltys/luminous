@@ -363,7 +363,6 @@ export const ar = {
     statusConvertsToSaveSpace: "{format} لتوفير المساحة",
     statusKeptFree: "تبقى {size} فارغة",
     convertTo: "التحويل إلى",
-    convertFormat: "الصيغة",
     convertBitrate: "معدل البت",
     artSize: "حجم صورة الغلاف",
     artKeep: "الإبقاء كما هي",

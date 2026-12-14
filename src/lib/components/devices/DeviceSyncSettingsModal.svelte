@@ -2,12 +2,11 @@
   @component
   A device's Sync settings (#2896): its saved profile, the settings that are set once and rarely
   changed. Conversion and album art, the folder layout and playlist files, and the space to keep
-  free, laid out as the other settings modals are: a label and hint on the left, a compact control
-  on the right. A view of a profile the Sync tab owns: every change goes through `edit`, which
+  free, one `SettingsRow` each. A view of a profile the Sync tab owns: every change goes through `edit`, which
   saves it, so closing the modal straight after an edit never drops it.
 -->
 <script lang="ts">
-  import { SlidersHorizontalIcon, WarningIcon } from "phosphor-svelte";
+  import { SlidersHorizontalIcon } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { STORAGE_GB } from "../../utils/formatters";
   import { FORMAT_LABELS } from "../../utils/devices";
@@ -21,6 +20,7 @@
   import Select from "../Select.svelte";
   import TemplateInput from "../TemplateInput.svelte";
   import SettingsDetailModal from "../SettingsDetailModal.svelte";
+  import SettingsRow from "../SettingsRow.svelte";
   import type { SettingsCardStatus } from "../settingsCards";
 
   let {
@@ -54,10 +54,6 @@
   // The compact pill dropdown of the other settings rows (Settings → General).
   const SELECT_CLASS =
     "max-w-full bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium";
-  // A control that wraps under its label stays at the inline end, as it sits when it fits.
-  const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 [&>:last-child]:ms-auto";
-  const LABEL = "text-sm font-medium text-brand-text-primary";
-  const HINT = "text-xs text-brand-text-secondary";
 
   const converting = $derived(profile.convert.mode !== "never");
   const bitrates = $derived(
@@ -77,14 +73,12 @@
   {/snippet}
 
   <div class="flex flex-col gap-5">
-    <div class={ROW}>
-      <div class="flex flex-col gap-0.5 min-w-0 flex-1 basis-56">
-        <label for="convert-mode" class={LABEL}>{i18n.t("devices.convert")}</label>
-        <p class="{HINT} flex gap-1.5 {warning ? 'text-brand-text-primary!' : ''}">
-          {#if warning}<WarningIcon class="w-3.5 h-3.5 shrink-0 mt-px" />{/if}
-          <span>{convertHint}</span>
-        </p>
-      </div>
+    <SettingsRow
+      label={i18n.t("devices.convert")}
+      for="convert-mode"
+      hint={convertHint}
+      warn={!!warning}
+    >
       <Select
         id="convert-mode"
         value={profile.convert.mode}
@@ -95,45 +89,42 @@
           <option value={mode}>{i18n.t(`devices.convertMode.${mode}`, { device })}</option>
         {/each}
       </Select>
-    </div>
+    </SettingsRow>
 
     {#if converting}
-      <div class={ROW}>
-        <span class={LABEL} id="convert-to-label">{i18n.t("devices.convertTo")}</span>
-        <div class="flex items-center gap-2" role="group" aria-labelledby="convert-to-label">
-          <Select
-            value={profile.convert.format}
-            ariaLabel={i18n.t("devices.convertFormat")}
-            onchange={(e) =>
-              edit((p) => {
-                p.convert.format = e.currentTarget.value as TargetFormat;
-                const offered =
-                  formats.find((f) => f.format === p.convert.format)?.bitratesKbps ?? [];
-                if (offered.length > 0 && !offered.includes(p.convert.bitrateKbps))
-                  p.convert.bitrateKbps = offered[offered.length - 1];
-              })}
-            class={SELECT_CLASS}
-          >
-            {#each formats as f (f.format)}
-              <option value={f.format}>{FORMAT_LABELS[f.format]}</option>
-            {/each}
-          </Select>
-          <Select
-            value={String(profile.convert.bitrateKbps)}
-            ariaLabel={i18n.t("devices.convertBitrate")}
-            onchange={(e) => edit((p) => (p.convert.bitrateKbps = Number(e.currentTarget.value)))}
-            class={SELECT_CLASS}
-          >
-            {#each bitrates as kbps (kbps)}
-              <option value={String(kbps)}>{kbps} kbps</option>
-            {/each}
-          </Select>
-        </div>
-      </div>
+      <!-- The label names the format; the bitrate dropdown carries its own name. -->
+      <SettingsRow label={i18n.t("devices.convertTo")} for="convert-format">
+        <Select
+          id="convert-format"
+          value={profile.convert.format}
+          onchange={(e) =>
+            edit((p) => {
+              p.convert.format = e.currentTarget.value as TargetFormat;
+              const offered =
+                formats.find((f) => f.format === p.convert.format)?.bitratesKbps ?? [];
+              if (offered.length > 0 && !offered.includes(p.convert.bitrateKbps))
+                p.convert.bitrateKbps = offered[offered.length - 1];
+            })}
+          class={SELECT_CLASS}
+        >
+          {#each formats as f (f.format)}
+            <option value={f.format}>{FORMAT_LABELS[f.format]}</option>
+          {/each}
+        </Select>
+        <Select
+          value={String(profile.convert.bitrateKbps)}
+          ariaLabel={i18n.t("devices.convertBitrate")}
+          onchange={(e) => edit((p) => (p.convert.bitrateKbps = Number(e.currentTarget.value)))}
+          class={SELECT_CLASS}
+        >
+          {#each bitrates as kbps (kbps)}
+            <option value={String(kbps)}>{kbps} kbps</option>
+          {/each}
+        </Select>
+      </SettingsRow>
     {/if}
 
-    <div class={ROW}>
-      <label for="art-size" class={LABEL}>{i18n.t("devices.artSize")}</label>
+    <SettingsRow label={i18n.t("devices.artSize")} for="art-size">
       <Select
         id="art-size"
         value={String(profile.convert.maxArtPx ?? "")}
@@ -150,15 +141,18 @@
           </option>
         {/each}
       </Select>
-    </div>
+    </SettingsRow>
 
-    <div class="flex flex-col gap-2 border-t border-brand-border/40 pt-5">
+    <hr class="border-brand-border/40" />
+
+    <!-- The template needs the full width, so it sits under its label rather than beside it. -->
+    <div class="flex flex-col gap-2">
       <div class="flex flex-col gap-0.5 min-w-0">
-        <label for="device-folder-template" class={LABEL}>
+        <label for="device-folder-template" class="text-sm font-medium text-brand-text-primary">
           {i18n.t("devices.foldersOnDevice")}
         </label>
         {#if examplePath}
-          <p class="{HINT} break-all">{examplePath}</p>
+          <p class="text-xs text-brand-text-secondary break-all">{examplePath}</p>
         {/if}
       </div>
       <TemplateInput
@@ -168,8 +162,7 @@
       />
     </div>
 
-    <div class={ROW}>
-      <label for="playlist-files" class={LABEL}>{i18n.t("devices.playlistFiles")}</label>
+    <SettingsRow label={i18n.t("devices.playlistFiles")} for="playlist-files">
       <Select
         id="playlist-files"
         value={profile.layout.playlistFormat}
@@ -187,11 +180,10 @@
           </option>
         {/each}
       </Select>
-    </div>
+    </SettingsRow>
 
     {#if profile.layout.playlistFormat !== "none"}
-      <div class={ROW}>
-        <label for="path-separator" class={LABEL}>{i18n.t("devices.pathSeparator")}</label>
+      <SettingsRow label={i18n.t("devices.pathSeparator")} for="path-separator">
         <Select
           id="path-separator"
           value={profile.layout.pathSeparator}
@@ -206,34 +198,34 @@
           <option value="slash">{i18n.t("devices.separatorSlash")}</option>
           <option value="backslash">{i18n.t("devices.separatorBackslash")}</option>
         </Select>
-      </div>
+      </SettingsRow>
     {/if}
 
-    <div class="{ROW} border-t border-brand-border/40 pt-5">
-      <div class="flex flex-col gap-0.5 min-w-0 flex-1 basis-56">
-        <label for="reserve" class={LABEL}>{i18n.t("devices.spaceToKeepFree")}</label>
-        <p class={HINT}>{i18n.t("devices.spaceToKeepFreeHint", { device })}</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <Input
-          id="reserve"
-          type="number"
-          size="sm"
-          min="0"
-          step="0.5"
-          value={reserveGb}
-          onchange={(e) =>
-            edit(
-              (p) =>
-                (p.reserveBytes = Math.max(
-                  0,
-                  Math.round(Number(e.currentTarget.value) * STORAGE_GB),
-                )),
-            )}
-          class="w-20 tabular-nums"
-        />
-        <span class="text-sm text-brand-text-secondary">GB</span>
-      </div>
-    </div>
+    <hr class="border-brand-border/40" />
+
+    <SettingsRow
+      label={i18n.t("devices.spaceToKeepFree")}
+      for="reserve"
+      hint={i18n.t("devices.spaceToKeepFreeHint", { device })}
+    >
+      <Input
+        id="reserve"
+        type="number"
+        size="sm"
+        min="0"
+        step="0.5"
+        value={reserveGb}
+        onchange={(e) =>
+          edit(
+            (p) =>
+              (p.reserveBytes = Math.max(
+                0,
+                Math.round(Number(e.currentTarget.value) * STORAGE_GB),
+              )),
+          )}
+        class="w-20 tabular-nums"
+      />
+      <span class="text-sm text-brand-text-secondary">GB</span>
+    </SettingsRow>
   </div>
 </SettingsDetailModal>

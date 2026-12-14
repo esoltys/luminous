@@ -296,7 +296,6 @@ export const de = {
     statusConvertsToSaveSpace: "{format}, um Platz zu sparen",
     statusKeptFree: "{size} bleiben frei",
     convertTo: "Konvertieren in",
-    convertFormat: "Format",
     convertBitrate: "Bitrate",
     artSize: "Covergröße",
     artKeep: "Unverändert lassen",

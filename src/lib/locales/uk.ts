@@ -327,7 +327,6 @@ export const uk = {
     statusConvertsToSaveSpace: "{format} для економії місця",
     statusKeptFree: "Вільно: {size}",
     convertTo: "Перетворювати на",
-    convertFormat: "Формат",
     convertBitrate: "Бітрейт",
     artSize: "Розмір обкладинок",
     artKeep: "Не змінювати",

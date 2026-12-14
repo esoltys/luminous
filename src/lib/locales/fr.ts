@@ -302,7 +302,6 @@ export const fr: DeepStringRecord<typeof en> = {
     statusConvertsToSaveSpace: "{format} pour gagner de l'espace",
     statusKeptFree: "{size} gardés libres",
     convertTo: "Convertir en",
-    convertFormat: "Format",
     convertBitrate: "Débit",
     artSize: "Taille des pochettes",
     artKeep: "Garder telle quelle",

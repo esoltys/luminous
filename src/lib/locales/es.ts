@@ -294,7 +294,6 @@ export const es = {
     statusConvertsToSaveSpace: "{format} para ahorrar espacio",
     statusKeptFree: "{size} libres",
     convertTo: "Convertir a",
-    convertFormat: "Formato",
     convertBitrate: "Tasa de bits",
     artSize: "Tamaño de las carátulas",
     artKeep: "Dejar como está",

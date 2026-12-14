@@ -331,7 +331,6 @@ export const ru = {
     statusConvertsToSaveSpace: "{format} для экономии места",
     statusKeptFree: "Свободно: {size}",
     convertTo: "Преобразовывать в",
-    convertFormat: "Формат",
     convertBitrate: "Битрейт",
     artSize: "Размер обложек",
     artKeep: "Не менять",

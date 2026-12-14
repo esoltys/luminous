@@ -293,7 +293,6 @@ export const ptBR = {
     statusConvertsToSaveSpace: "{format} para economizar espaço",
     statusKeptFree: "{size} mantidos livres",
     convertTo: "Converter para",
-    convertFormat: "Formato",
     convertBitrate: "Taxa de bits",
     artSize: "Tamanho da capa do álbum",
     artKeep: "Manter como está",

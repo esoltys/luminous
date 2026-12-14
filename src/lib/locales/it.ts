@@ -293,7 +293,6 @@ export const it = {
     statusConvertsToSaveSpace: "{format} per risparmiare spazio",
     statusKeptFree: "{size} lasciati liberi",
     convertTo: "Converti in",
-    convertFormat: "Formato",
     convertBitrate: "Bitrate",
     artSize: "Dimensione delle copertine",
     artKeep: "Lascia com'è",

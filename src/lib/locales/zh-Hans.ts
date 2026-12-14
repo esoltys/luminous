@@ -260,7 +260,6 @@ export const zhHans = {
     statusConvertsToSaveSpace: "转为 {format} 以节省空间",
     statusKeptFree: "保留 {size} 可用空间",
     convertTo: "转换为",
-    convertFormat: "格式",
     convertBitrate: "比特率",
     artSize: "专辑封面大小",
     artKeep: "保持原样",

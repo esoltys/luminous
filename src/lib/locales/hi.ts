@@ -284,7 +284,6 @@ export const hi = {
     statusConvertsToSaveSpace: "जगह बचाने के लिए {format}",
     statusKeptFree: "{size} खाली रखी जाती है",
     convertTo: "इसमें रूपांतरित करें",
-    convertFormat: "फ़ॉर्मैट",
     convertBitrate: "बिटरेट",
     artSize: "एल्बम आर्ट आकार",
     artKeep: "जैसा है वैसा रखें",

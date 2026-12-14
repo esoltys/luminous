@@ -283,7 +283,6 @@ export const en = {
     statusConvertsToSaveSpace: "{format} to save space",
     statusKeptFree: "{size} kept free",
     convertTo: "Convert to",
-    convertFormat: "Format",
     convertBitrate: "Bitrate",
     artSize: "Album art size",
     artKeep: "Keep as it is",
