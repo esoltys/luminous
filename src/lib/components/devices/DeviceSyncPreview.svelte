@@ -258,32 +258,33 @@
 </script>
 
 <div class="flex-1 min-h-0 flex flex-col gap-4" data-testid="device-sync-preview">
-  <header class="me-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 shrink-0">
-    <div class="min-w-0 flex-1">
+  <!-- The summary is its own row under the title and buttons, so it runs the header's full width. -->
+  <header class="me-6 flex flex-col gap-0.5 shrink-0">
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <h1
-        class="text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
+        class="min-w-0 flex-1 text-3xl @xl:text-4xl font-heading font-bold text-brand-text-primary leading-snug truncate py-0.5"
       >
         {name}
       </h1>
-      {#if summary}
-        <p class="text-xs text-brand-text-secondary font-medium mt-0.5">{summary}</p>
-      {/if}
-    </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0 pt-1.5">
-      {#if storage.fits}
-        <Button onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
-        <Button variant="primary" onclick={start} disabled={busy}>
-          {i18n.t("devices.startSync")}
-        </Button>
-      {:else}
-        {#if plan.shortfall?.convertAllSavingBytes && target}
-          <Button onclick={convertEverything} disabled={busy}>
-            {i18n.t("devices.convertEverything", { target })}
+      <div class="flex flex-wrap items-center gap-2 shrink-0 pt-1.5">
+        {#if storage.fits}
+          <Button onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
+          <Button variant="primary" onclick={start} disabled={busy}>
+            {i18n.t("devices.startSync")}
           </Button>
+        {:else}
+          {#if plan.shortfall?.convertAllSavingBytes && target}
+            <Button onclick={convertEverything} disabled={busy}>
+              {i18n.t("devices.convertEverything", { target })}
+            </Button>
+          {/if}
+          <Button variant="primary" onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
         {/if}
-        <Button variant="primary" onclick={onback}>{i18n.t("devices.changeSelection")}</Button>
-      {/if}
+      </div>
     </div>
+    {#if summary}
+      <p class="text-xs text-brand-text-secondary font-medium">{summary}</p>
+    {/if}
   </header>
 
   <div class="flex-1 min-h-0 overflow-y-auto pe-6 flex flex-col gap-5">

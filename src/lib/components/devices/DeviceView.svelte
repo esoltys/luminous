@@ -30,7 +30,7 @@
   import { shownName } from "../files/shownName";
   import { filesStore } from "../../stores/files.svelte";
   import DeviceStorageGauge from "./DeviceStorageGauge.svelte";
-  import DeviceSyncSettings from "./DeviceSyncSettings.svelte";
+  import DeviceSyncTab from "./DeviceSyncTab.svelte";
   import DeviceSyncPreview from "./DeviceSyncPreview.svelte";
   import DeviceSyncProjection from "./DeviceSyncProjection.svelte";
 
@@ -56,7 +56,7 @@
 
   let preview = $state<SyncPlan | null>(null);
   let opening = $state(false);
-  // The Sync tab's selection as edited, and its latest plan; bound from DeviceSyncSettings.
+  // The Sync tab's selection as edited, and its latest plan; bound from DeviceSyncTab.
   let syncSettings = $state<SyncSettings | null>(null);
   let syncPlan = $state<SyncPlan | null>(null);
   let syncPlanFailed = $state(false);
@@ -352,25 +352,22 @@
       </section>
     {/if}
 
-    {#snippet tablist()}
-      <div class="me-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
-        {#each ["sync", "files"] as const as t (t)}
-          <button
-            class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
-              ? 'border-brand-accent-text text-brand-text-primary'
-              : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}"
-            role="tab"
-            aria-selected={tab === t}
-            onclick={() => setTab(t)}
-          >
-            {i18n.t(t === "files" ? "devices.tabFiles" : "devices.tabSync")}
-          </button>
-        {/each}
-      </div>
-    {/snippet}
+    <div class="me-6 flex items-center gap-6 border-b border-brand-border/40" role="tablist">
+      {#each ["sync", "files"] as const as t (t)}
+        <button
+          class="-mb-px py-2 text-sm font-semibold border-b-2 transition-colors {tab === t
+            ? 'border-brand-accent-text text-brand-text-primary'
+            : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}"
+          role="tab"
+          aria-selected={tab === t}
+          onclick={() => setTab(t)}
+        >
+          {i18n.t(t === "files" ? "devices.tabFiles" : "devices.tabSync")}
+        </button>
+      {/each}
+    </div>
 
     {#if tab === "files"}
-      {@render tablist()}
       <div class="flex-1 min-h-0 flex me-6">
         <FileBrowser
           source={browsed}
@@ -425,12 +422,11 @@
         </FileBrowser>
       </div>
     {:else}
-      <DeviceSyncSettings
+      <DeviceSyncTab
         {device}
         bind:settings={syncSettings}
         bind:plan={syncPlan}
         bind:previewError={syncPlanFailed}
-        {tablist}
       />
     {/if}
   {/if}
