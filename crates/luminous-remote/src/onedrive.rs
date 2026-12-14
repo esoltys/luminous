@@ -295,7 +295,12 @@ fn encode_segment(segment: &str) -> String {
 }
 
 fn map_reqwest_error(err: reqwest::Error) -> GraphError {
-    if err.is_connect() || err.is_timeout() {
+    if err.is_timeout() {
+        GraphError::Http {
+            status: 408,
+            message: "Request to OneDrive timed out. Try again.".to_string(),
+        }
+    } else if err.is_connect() {
         GraphError::Offline
     } else {
         GraphError::Http {
@@ -472,7 +477,8 @@ impl GraphClient {
 
     pub fn with_base_url(token_source: Arc<dyn TokenSource>, base_url: impl Into<String>) -> Self {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
+            .connect_timeout(Duration::from_secs(15))
+            .timeout(Duration::from_secs(60))
             .build()
             .expect("GraphClient reqwest::Client");
         Self {
