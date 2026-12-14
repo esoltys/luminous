@@ -498,49 +498,21 @@
      `transform`/`opacity`/`will-change`: any transform or opacity effect node on
      an ancestor of `footer.glass-surface` creates a CSS Backdrop Root in Blink/
      WebKit and disables the dock's `backdrop-filter` acrylic blur.
-     - Reappearing (default .immersive-dock): launches upward from below the
-       viewport, overshoots its resting height by ~16px, and cushions into place.
-     - Dropping out (.immersive-dock.immersive-dock-hidden): first lifts up
-       ~16px (anticipation crest), then drops downward out of view. */
+     Uses a damped harmonic spring (stiffness 380, damping 26, mass 1)
+     approximated with `linear()` (with a `cubic-bezier` fallback) so both
+     revealing and hiding feel snappy with a subtle ~6% overshoot. */
   .immersive-dock {
     position: relative;
     bottom: 0;
     transition-property: bottom;
-    transition-duration: 560ms;
-    transition-timing-function: cubic-bezier(0.22, 1.35, 0.36, 1);
-    transition-timing-function: linear(
-      0,
-      0.14 8%,
-      0.44 20%,
-      0.78 34%,
-      1.03 46%,
-      1.11 58%,
-      1.09 66%,
-      1.035 78%,
-      0.996 90%,
-      1
-    );
+    transition-duration: 450ms;
+    transition-timing-function: cubic-bezier(0.22, 1.15, 0.36, 1);
+    transition-timing-function: var(--ease-spring);
   }
 
   .immersive-dock.immersive-dock-hidden {
     bottom: -9rem;
     pointer-events: none;
-    transition-property: bottom;
-    transition-duration: 580ms;
-    transition-timing-function: cubic-bezier(0.38, -0.32, 0.7, 1);
-    transition-timing-function: linear(
-      0,
-      -0.045 8%,
-      -0.095 18%,
-      -0.11 25%,
-      -0.08 33%,
-      0 43%,
-      0.19 55%,
-      0.5 70%,
-      0.82 85%,
-      0.96 94%,
-      1
-    );
   }
 
   @media (prefers-reduced-motion: reduce) {
