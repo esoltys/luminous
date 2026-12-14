@@ -255,7 +255,7 @@ pub fn list_sources(conn: &Connection, db: &Arc<Database>) -> Result<Vec<SourceS
     for folder in crate::onedrive::music_source::list_folders(conn, None)? {
         sources.push(SourceSummary {
             source: FileSource::Onedrive { id: folder.id },
-            name: folder.name,
+            name: folder.display_name().to_string(),
             song_count: folder.song_count as u64,
             available: true,
         });
@@ -641,9 +641,9 @@ pub fn search_folders(
     // OneDrive folders: the picked folders and the folders below them.
     for folder in crate::onedrive::music_source::list_folders(conn, None)? {
         let source = FileSource::Onedrive { id: folder.id };
-        consider(source.clone(), &folder.name, Vec::new());
+        consider(source.clone(), folder.display_name(), Vec::new());
         for path in crate::onedrive::music_source::folder_paths(conn, folder.id)? {
-            consider(source.clone(), &folder.name, path);
+            consider(source.clone(), folder.display_name(), path);
         }
     }
 

@@ -239,6 +239,48 @@ pub async fn onedrive_add_music_folder(
     Ok(())
 }
 
+/// Which picked folder each OneDrive audio file belongs to, by item id.
+#[tauri::command]
+pub async fn onedrive_item_folders(
+    state: State<'_, AppState>,
+) -> Result<std::collections::HashMap<String, i64>, String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::item_folders(&conn).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Sets a picked folder's nickname, badge icon and colour.
+#[tauri::command]
+pub async fn onedrive_update_music_folder(
+    id: i64,
+    nickname: Option<String>,
+    icon: Option<String>,
+    color: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        music_source::set_folder_appearance(
+            &conn,
+            id,
+            nickname.as_deref(),
+            icon.as_deref(),
+            color.as_deref(),
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
+    Ok(())
+}
+
 /// Stops using a picked folder; its songs leave the library.
 #[tauri::command]
 pub async fn onedrive_remove_music_folder(

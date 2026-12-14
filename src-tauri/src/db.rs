@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 115;
+pub const CURRENT_SCHEMA_VERSION: i32 = 116;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1323,6 +1323,23 @@ const MIGRATIONS: &[Migration] = &[
         version: 115,
         description: "onedrive_sources, onedrive_drive_state and onedrive_items for the OneDrive music source (#2824)",
         apply: |conn| Ok(conn.execute_batch(ONEDRIVE_MUSIC_SOURCE_SCHEMA)?),
+    },
+    Migration {
+        version: 116,
+        description: "onedrive_sources nickname, icon and color, like a watched folder's badge (#2824)",
+        apply: |conn| {
+            for column in ["nickname", "icon", "color"] {
+                let present: bool = conn
+                    .prepare("SELECT 1 FROM pragma_table_info('onedrive_sources') WHERE name = ?1")?
+                    .exists([column])?;
+                if !present {
+                    conn.execute_batch(&format!(
+                        "ALTER TABLE onedrive_sources ADD COLUMN {column} TEXT;"
+                    ))?;
+                }
+            }
+            Ok(())
+        },
     },
 ];
 

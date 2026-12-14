@@ -58,6 +58,11 @@ pub struct OneDriveMusicFolder {
     pub name: String,
     /// Display path inside the drive, e.g. `/Music/Rock`.
     pub path: String,
+    /// The user's own name for it, shown instead of `name`.
+    pub nickname: Option<String>,
+    /// Badge icon and colour, like a watched folder's.
+    pub icon: Option<String>,
+    pub color: Option<String>,
     /// Library songs currently available from this folder.
     pub song_count: i64,
 }
@@ -983,7 +988,7 @@ pub fn list_folders(
     drive_id: Option<&str>,
 ) -> rusqlite::Result<Vec<OneDriveMusicFolder>> {
     let mut stmt = conn.prepare(
-        "SELECT id, drive_id, item_id, name, path FROM onedrive_sources
+        "SELECT id, drive_id, item_id, name, path, nickname, icon, color FROM onedrive_sources
          WHERE ?1 IS NULL OR drive_id = ?1 ORDER BY lower(path), id",
     )?;
     let mut folders = stmt
@@ -994,6 +999,9 @@ pub fn list_folders(
                 item_id: r.get(2)?,
                 name: r.get(3)?,
                 path: r.get(4)?,
+                nickname: r.get(5)?,
+                icon: r.get(6)?,
+                color: r.get(7)?,
                 song_count: 0,
             })
         })?
@@ -1022,6 +1030,62 @@ pub fn list_folders(
             .count() as i64;
     }
     Ok(folders)
+}
+
+impl OneDriveMusicFolder {
+    /// What to call the folder: the user's nickname, else its OneDrive name.
+    pub fn display_name(&self) -> &str {
+        self.nickname
+            .as_deref()
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+            .unwrap_or(&self.name)
+    }
+}
+
+/// Which picked folder each audio file belongs to, by drive item id, so the
+/// library can badge a song with its folder. A file in nested picked folders
+/// belongs to the one listed last.
+pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>> {
+    let mut by_drive: HashMap<String, DriveTree> = HashMap::new();
+    let mut out = HashMap::new();
+    for folder in list_folders_without_counts(conn)? {
+        if !by_drive.contains_key(&folder.0) {
+            by_drive.insert(folder.0.clone(), load_tree(conn, &folder.0)?);
+        }
+        let roots = HashSet::from([folder.1]);
+        for item in by_drive[&folder.0].audio_files_under(&roots) {
+            out.insert(item, folder.2);
+        }
+    }
+    Ok(out)
+}
+
+/// Every picked folder as (drive id, item id, id), without counting songs.
+fn list_folders_without_counts(conn: &Connection) -> rusqlite::Result<Vec<(String, String, i64)>> {
+    let mut stmt = conn
+        .prepare("SELECT drive_id, item_id, id FROM onedrive_sources ORDER BY lower(path), id")?;
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows)
+}
+
+/// Sets a picked folder's nickname, badge icon and colour. A blank nickname
+/// goes back to the folder's own name; an unknown folder is a no-op.
+pub fn set_folder_appearance(
+    conn: &Connection,
+    id: i64,
+    nickname: Option<&str>,
+    icon: Option<&str>,
+    color: Option<&str>,
+) -> rusqlite::Result<()> {
+    let nickname = nickname.map(str::trim).filter(|n| !n.is_empty());
+    conn.execute(
+        "UPDATE onedrive_sources SET nickname = ?2, icon = ?3, color = ?4 WHERE id = ?1",
+        params![id, nickname, icon, color],
+    )?;
+    Ok(())
 }
 
 /// Adds a picked folder. Adding one already picked is a no-op.
@@ -1523,6 +1587,87 @@ mod tests {
                 assert!(linked_song_ids(&conn).is_empty());
             }
         }
+    }
+
+    #[test]
+    fn songs_are_badged_with_their_picked_folder_and_appearance_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        add_folder(&conn, "d", "rock", "Rock", "/Music/Rock").unwrap();
+        for (item, parent, name, folder) in [
+            ("music", "root", "Music", 1),
+            ("rock", "music", "Rock", 1),
+            ("jazz", "music", "Jazz", 1),
+            ("a", "rock", "a.mp3", 0),
+            ("b", "jazz", "b.mp3", 0),
+        ] {
+            conn.execute(
+                "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
+                 VALUES ('d', ?1, ?2, ?3, ?4)",
+                params![item, parent, name, folder],
+            )
+            .unwrap();
+        }
+        let map = item_folders(&conn).unwrap();
+        let id = list_folders(&conn, None).unwrap()[0].id;
+        assert_eq!(map.get("a"), Some(&id));
+        assert_eq!(map.get("b"), None);
+
+        set_folder_appearance(&conn, id, Some("  Loud  "), Some("guitar"), Some("#fff")).unwrap();
+        let folder = &list_folders(&conn, None).unwrap()[0];
+        assert_eq!(folder.display_name(), "Loud");
+        assert_eq!(folder.icon.as_deref(), Some("guitar"));
+        set_folder_appearance(&conn, id, Some(" "), None, None).unwrap();
+        assert_eq!(list_folders(&conn, None).unwrap()[0].display_name(), "Rock");
+    }
+
+    #[test]
+    fn the_onedrive_filter_selects_the_songs_below_a_picked_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        add_folder(&conn, "d", "rock", "Rock", "/Music/Rock").unwrap();
+        for (item, parent, name, folder) in [
+            ("rock", "music", "Rock", 1),
+            ("deep", "rock", "Deep", 1),
+            ("a", "rock", "a.mp3", 0),
+            ("c", "deep", "c.mp3", 0),
+            ("b", "jazz", "b.mp3", 0),
+        ] {
+            conn.execute(
+                "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
+                 VALUES ('d', ?1, ?2, ?3, ?4)",
+                params![item, parent, name, folder],
+            )
+            .unwrap();
+        }
+        for item in ["a", "b", "c"] {
+            conn.execute(
+                "INSERT INTO songs (source, path, title) VALUES (?1, ?2, ?3)",
+                params![
+                    crate::models::SongSource::OneDrive as i32,
+                    song_location("d", item),
+                    item
+                ],
+            )
+            .unwrap();
+        }
+        let id = list_folders(&conn, None).unwrap()[0].id;
+        let titles = |spec: String| -> Vec<String> {
+            let filter = &crate::filter_parser::parse_query(&spec).field_filters[0];
+            let sql = format!(
+                "SELECT title FROM songs WHERE {} ORDER BY title",
+                filter.to_sql_clause(1)
+            );
+            let mut stmt = conn.prepare(&sql).unwrap();
+            stmt.query_map([id], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        assert_eq!(titles("onedrive:=1".into()), ["a", "c"]);
+        assert_eq!(titles("onedrive:!=1".into()), ["b"]);
     }
 
     #[test]

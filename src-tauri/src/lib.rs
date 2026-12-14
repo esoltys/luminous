@@ -1427,6 +1427,8 @@ pub fn run() {
             commands::onedrive::onedrive_browse_folders,
             commands::onedrive::onedrive_add_music_folder,
             commands::onedrive::onedrive_remove_music_folder,
+            commands::onedrive::onedrive_update_music_folder,
+            commands::onedrive::onedrive_item_folders,
             commands::onedrive::onedrive_sync_music,
             commands::onedrive::onedrive_music_syncing,
             commands::onedrive::onedrive_backup_status,
