@@ -919,21 +919,21 @@ export const ptBR = {
     badgeColorEmerald: "Esmeralda",
     badgeColorCyan: "Ciano",
     badgeColorIndigo: "Índigo",
-    loudnessAnalysisActive: {
-      one: "A Normalização de volume está analisando {count} música em segundo plano — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative na aba Equalizador para parar.",
-      other:
-        "A Normalização de volume está analisando {count} músicas em segundo plano — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative na aba Equalizador para parar.",
+    backgroundTasksTitle: "Tarefas em segundo plano",
+    backgroundTasksHint:
+      "Estas tarefas são executadas em segundo plano mesmo com o monitoramento de pastas desativado, o que pode parecer uma verificação.",
+    backgroundTaskLoudnessLabel: "Normalização de volume",
+    backgroundTaskTempoKeyLabel: "Detectar andamento e tonalidade",
+    backgroundTaskTempoKeyDetail: "Preenche apenas tags de BPM e tonalidade vazias",
+    backgroundTaskSyncKeyLabel: "Cálculo de chaves de sincronização",
+    backgroundTaskProgress: "{completed} / {total} ({percent}%)",
+    backgroundTaskRemaining: {
+      one: "{count} música restante",
+      other: "{count} músicas restantes",
     },
-    musicalAnalysisActive: {
-      one: "Detectando andamento e tonalidade de {count} música em segundo plano — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Apenas preenche tags de BPM e tonalidade vazias. Desative Detectar andamento e tonalidade para parar.",
-      other:
-        "Detectando andamento e tonalidade de {count} músicas em segundo plano — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Apenas preenche tags de BPM e tonalidade vazias. Desative Detectar andamento e tonalidade para parar.",
-    },
-    syncKeyHashActive: {
-      one: "Calculando o hash do fluxo de áudio de {count} música em segundo plano para gerar chaves de sincronização — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative o cálculo em segundo plano para parar.",
-      other:
-        "Calculando o hash dos fluxos de áudio de {count} músicas em segundo plano para gerar chaves de sincronização — isso pode parecer uma verificação mesmo com o monitoramento de pastas desativado. Desative o cálculo em segundo plano para parar.",
-    },
+    backgroundTaskOpenEqualizer: "Configurações do equalizador",
+    backgroundTaskOpenGeneral: "Configurações gerais",
+    backgroundTaskOpenScanning: "Configurações de verificação",
     detectTempoKeyLabel: "Detectar andamento e tonalidade",
     detectTempoKeyHint:
       "Preencha tags de BPM e tonalidade ausentes analisando suas músicas em segundo plano. Lê cada música uma vez, o que pode demorar em bibliotecas grandes ou unidades de rede.",

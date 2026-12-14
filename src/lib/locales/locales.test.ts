@@ -243,6 +243,7 @@ const IDENTICAL_OK_FR = new Set([
 ]);
 
 const IDENTICAL_OK_IT = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionAccount", // loanword or brand term, spelled the same
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
@@ -367,6 +368,7 @@ const IDENTICAL_OK_IT = new Set<string>([
 ]);
 
 const IDENTICAL_OK_ES = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit", // the instrument's own "VU" marking
   // Vectorscope: channel letters, "Balance" and the instrument name are shared words.
@@ -611,6 +613,7 @@ const IDENTICAL_OK_DE = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Ukrainian leaves as they are.
 const IDENTICAL_OK_UK = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit", // the instrument's own "VU" marking
   "playerBar.ctrlKey", // "Ctrl"
   "units.lufs", // Loudness unit, written in Latin letters
@@ -656,6 +659,7 @@ const IDENTICAL_OK_UK = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs or paths that Russian leaves as they are.
 const IDENTICAL_OK_RU = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit", // the instrument's own "VU" marking
   "playerBar.ctrlKey", // "Ctrl"
   "units.lufs", // Loudness unit, written in Latin letters
@@ -701,6 +705,7 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionPlaylists", // "Playlists" is the usual Brazilian Portuguese word
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "visualizers.vu.unit",
@@ -807,6 +812,7 @@ const IDENTICAL_OK_PT_BR = new Set<string>([
 
 // Units, acronyms, brands, symbols and example URLs/paths that Hindi leaves in Latin script.
 const IDENTICAL_OK_HI = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "visualizers.vu.unit",
   "units.hz",
   "units.khz",
@@ -859,6 +865,7 @@ const IDENTICAL_OK_HI = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Simplified Chinese leaves in Latin script.
 const IDENTICAL_OK_ZH_HANS = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "collection.tableHeaderTrack",
   "playlists.tableHeaderTrack",
   "smartPlaylistBuilder.opEquals",
@@ -910,6 +917,7 @@ const IDENTICAL_OK_ZH_HANS = new Set<string>([
 
 // Brands, acronyms, units, symbols and example URLs/paths that Arabic leaves in Latin script.
 const IDENTICAL_OK_AR = new Set<string>([
+  "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "collection.tableHeaderTrack",
   "playlists.tableHeaderTrack",
   "collection.columnBpm",

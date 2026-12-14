@@ -8,6 +8,7 @@
 <script lang="ts">
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { collectionStore } from "../stores/collection.svelte";
+  import { navigationStore } from "../stores/navigation.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { onMount } from "svelte";
   import { formatFileSize, formatNumber } from "../utils/formatters";
@@ -22,9 +23,17 @@
   import ScanningSettingsModal from "./ScanningSettingsModal.svelte";
 
   let showSettings = $state(false);
+  let modalFocusTarget = $state<string | null>(null);
 
   // Load the folder-suggestions flag now, so the modal's toggle is settled when it opens.
   onMount(() => folderSuggestionsStore.start());
+
+  $effect(() => {
+    if (navigationStore.consumeSettingsTarget("background-sync-key")) {
+      modalFocusTarget = "background-sync-key";
+      showSettings = true;
+    }
+  });
 
   const formatDiskSize = (bytes: number) =>
     bytes >= 1073741824
@@ -212,5 +221,11 @@
 </section>
 
 {#if showSettings}
-  <ScanningSettingsModal onClose={() => (showSettings = false)} />
+  <ScanningSettingsModal
+    focusTarget={modalFocusTarget}
+    onClose={() => {
+      showSettings = false;
+      modalFocusTarget = null;
+    }}
+  />
 {/if}

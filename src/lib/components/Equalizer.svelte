@@ -6,6 +6,8 @@
   import { onDevScreenHooks } from "../scripting/devHooks";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { loudnessStore } from "../stores/loudness.svelte";
+  import { navigationStore } from "../stores/navigation.svelte";
+  import { focusSettingToggle } from "../utils/focusSetting";
   import { playerStore } from "../stores/player.svelte";
   import LinkButton from "./LinkButton.svelte";
   import Button from "./Button.svelte";
@@ -54,6 +56,14 @@
     type ParametricBand,
     type SettingRange,
   } from "../types/equalizer";
+
+  let loudnessSectionEl: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (navigationStore.consumeSettingsTarget("loudness") && loudnessSectionEl) {
+      focusSettingToggle(loudnessSectionEl);
+    }
+  });
 
   let enabled = $state(false);
   let mode = $state<EqMode>("graphic10");
@@ -962,7 +972,10 @@
   </div>
 
   <!-- Loudness Normalization (#77) -->
-  <div class="flex flex-col gap-6 bg-brand-sidebar border border-brand-border rounded-xl p-6">
+  <div
+    bind:this={loudnessSectionEl}
+    class="flex flex-col gap-6 bg-brand-sidebar border border-brand-border rounded-xl p-6"
+  >
     <div class="flex items-start justify-between gap-4 mb-2">
       <div class="flex items-center gap-3 min-w-0">
         <div class="p-2 rounded-xl bg-brand-accent/15 text-brand-accent-text shrink-0">

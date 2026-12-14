@@ -1203,11 +1203,19 @@ pub const AUDIO_SETTING_RANGES: AudioSettingRanges = AudioSettingRanges {
     eq: luminous_equalizer::EQUALIZER_RANGES,
 };
 
+/// Progress snapshot for a background file-reading task (`remaining` pending out of `total` eligible).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BackgroundTaskProgress {
+    pub remaining: u64,
+    pub total: u64,
+}
+
 /// Background R128 analysis progress, emitted as `loudness-analysis-progress`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LoudnessAnalysisProgress {
     pub analyzed: u64,
     pub remaining: u64,
+    pub total: u64,
 }
 
 // ---------------------------------------------------------------------------

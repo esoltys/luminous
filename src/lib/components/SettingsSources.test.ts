@@ -86,6 +86,13 @@ vi.mock("@tauri-apps/api/core", () => ({
         banners_exported: 1,
       });
     }
+    if (
+      cmd === "get_loudness_analysis_progress" ||
+      cmd === "get_musical_analysis_progress" ||
+      cmd === "get_sync_key_hash_progress"
+    ) {
+      return Promise.resolve({ remaining: 0, total: 0 });
+    }
     return Promise.resolve(null);
   }),
 }));
@@ -444,24 +451,88 @@ describe("SettingsSources.svelte - Save artwork to folders", () => {
     expect(spy).toHaveBeenCalledWith(true);
   });
 
-  it("shows sync_key hashing progress banner only when enabled and songs remain", async () => {
+  it("shows sync_key hashing progress only when enabled and songs remain", async () => {
     const { prefs } = await import("../stores/prefs.svelte");
     const { syncKeyHashStore } = await import("../stores/syncKeyHash.svelte");
     prefs.backgroundSyncKeyHashing = true;
     syncKeyHashStore.remaining = 3;
+    syncKeyHashStore.total = 10;
 
-    const { findByText, queryByText } = render(SettingsSources);
-    expect(
-      await findByText(/Hashing audio streams for 3 songs in the background to compute sync keys/),
-    ).toBeInTheDocument();
+    const { findByText, findByRole, queryByText } = render(SettingsSources);
+    expect(await findByText("Background sync key hashing")).toBeInTheDocument();
+    const bar = await findByRole("progressbar", { name: "Background sync key hashing" });
+    expect(bar).toHaveAttribute("aria-valuenow", "7");
+    expect(bar).toHaveAttribute("aria-valuemax", "10");
+    expect(await findByText("7 / 10 (70%)")).toBeInTheDocument();
 
     prefs.backgroundSyncKeyHashing = false;
     await waitFor(() => {
-      expect(
-        queryByText(/Hashing audio streams for 3 songs in the background to compute sync keys/),
-      ).not.toBeInTheDocument();
+      expect(queryByText("Background sync key hashing")).not.toBeInTheDocument();
     });
     syncKeyHashStore.remaining = 0;
+    syncKeyHashStore.total = 0;
+  });
+
+  it("groups multiple active background tasks with one shared explanation and deep links", async () => {
+    const { prefs } = await import("../stores/prefs.svelte");
+    const { loudnessStore } = await import("../stores/loudness.svelte");
+    const { musicalAnalysisStore } = await import("../stores/musicalAnalysis.svelte");
+    const { syncKeyHashStore } = await import("../stores/syncKeyHash.svelte");
+    const { navigationStore } = await import("../stores/navigation.svelte");
+    const openSettingsSpy = vi.spyOn(navigationStore, "openSettings");
+
+    loudnessStore.enabled = true;
+    loudnessStore.analysisRemaining = 20;
+    loudnessStore.analysisTotal = 100;
+    prefs.detectTempoAndKey = true;
+    musicalAnalysisStore.remaining = 50;
+    musicalAnalysisStore.total = 100;
+    prefs.backgroundSyncKeyHashing = true;
+    syncKeyHashStore.remaining = 10;
+    syncKeyHashStore.total = 40;
+
+    const { findAllByText, findByRole, getByRole } = render(SettingsSources);
+
+    // Shared explanation appears once, not repeated per task.
+    const sharedHints = await findAllByText(
+      /These run in the background even when folder watching is off/,
+    );
+    expect(sharedHints).toHaveLength(1);
+
+    // Each task renders a determinate progress bar.
+    expect(await findByRole("progressbar", { name: "Loudness normalization" })).toHaveAttribute(
+      "aria-valuenow",
+      "80",
+    );
+    expect(getByRole("progressbar", { name: "Detect tempo and key" })).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+    expect(getByRole("progressbar", { name: "Background sync key hashing" })).toHaveAttribute(
+      "aria-valuenow",
+      "30",
+    );
+
+    // Deep links target each setting directly.
+    await fireEvent.click(getByRole("button", { name: "Equalizer settings" }));
+    expect(openSettingsSpy).toHaveBeenCalledWith("equalizer", "loudness");
+
+    await fireEvent.click(getByRole("button", { name: "General settings" }));
+    expect(openSettingsSpy).toHaveBeenCalledWith("general", "detect-tempo-key");
+
+    await fireEvent.click(getByRole("button", { name: "Scanning settings" }));
+    expect(openSettingsSpy).toHaveBeenCalledWith("sources", "background-sync-key");
+    expect(await findByRole("dialog", { name: /Scanning/i })).toBeInTheDocument();
+
+    loudnessStore.enabled = false;
+    loudnessStore.analysisRemaining = 0;
+    loudnessStore.analysisTotal = 0;
+    prefs.detectTempoAndKey = false;
+    musicalAnalysisStore.remaining = 0;
+    musicalAnalysisStore.total = 0;
+    prefs.backgroundSyncKeyHashing = false;
+    syncKeyHashStore.remaining = 0;
+    syncKeyHashStore.total = 0;
   });
 });
 

@@ -161,20 +161,14 @@ impl crate::background_reads::BackgroundRead for LoudnessReader {
                 params![lufs, song_id],
             )
             .ok()?;
-            conn.query_row(
-                &format!(
-                    "SELECT COUNT(*) FROM songs
-                     WHERE {local_where} AND path IS NOT NULL
-                       AND ebur128_integrated_loudness_lufs IS NULL",
-                    local_where = local_song_where("")
-                ),
-                [],
-                |row| row.get::<_, i64>(0),
+            Some(
+                progress(&conn).unwrap_or(crate::models::BackgroundTaskProgress {
+                    remaining: 0,
+                    total: 0,
+                }),
             )
-            .ok()
-            .or(Some(0))
         });
-        let Some(remaining) = stored else {
+        let Some(prog) = stored else {
             log::warn!("Couldn't store the R128 loudness of song {song_id}");
             return crate::background_reads::ReadOutcome::NothingStored;
         };
@@ -184,11 +178,33 @@ impl crate::background_reads::BackgroundRead for LoudnessReader {
             "loudness-analysis-progress",
             crate::models::LoudnessAnalysisProgress {
                 analyzed: self.analyzed,
-                remaining: remaining.max(0) as u64,
+                remaining: prog.remaining,
+                total: prog.total,
             },
         );
         crate::background_reads::ReadOutcome::Stored
     }
+}
+
+/// Progress of R128 loudness analysis over local library songs.
+pub fn progress(
+    conn: &rusqlite::Connection,
+) -> rusqlite::Result<crate::models::BackgroundTaskProgress> {
+    conn.query_row(
+        &format!(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(CASE WHEN ebur128_integrated_loudness_lufs IS NULL THEN 1 ELSE 0 END), 0)
+             FROM songs
+             WHERE {local_where} AND path IS NOT NULL",
+            local_where = local_song_where("")
+        ),
+        [],
+        |row| {
+            let total = row.get::<_, i64>(0)?.max(0) as u64;
+            let remaining = row.get::<_, i64>(1)?.max(0) as u64;
+            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+        },
+    )
 }
 
 #[cfg(test)]

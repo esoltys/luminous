@@ -328,10 +328,7 @@ pub fn find_sync_key_collisions(conn: &Connection) -> rusqlite::Result<Vec<SyncK
 }
 
 /// Payload emitted on `"sync-key-hash-progress"` after each background hash (#2880).
-#[derive(Clone, serde::Serialize)]
-pub struct SyncKeyHashProgress {
-    pub remaining: u64,
-}
+pub type SyncKeyHashProgress = crate::models::BackgroundTaskProgress;
 
 fn pending_audio_hash_where(skip_clause: Option<&str>) -> String {
     let skip = skip_clause.unwrap_or("1");
@@ -344,18 +341,30 @@ fn pending_audio_hash_where(skip_clause: Option<&str>) -> String {
     )
 }
 
-/// Number of local library songs still needing a background `aud:<sha256>` hash.
-pub fn remaining(conn: &Connection) -> rusqlite::Result<u64> {
+/// Progress of background `aud:<sha256>` sync-key hashing over local library songs.
+pub fn progress(conn: &Connection) -> rusqlite::Result<crate::models::BackgroundTaskProgress> {
     conn.query_row(
         &format!(
-            "SELECT COUNT(*) FROM songs s
+            "SELECT COUNT(*),
+                    COALESCE(SUM(CASE WHEN ({stale} OR s.sync_key IS NULL) THEN 1 ELSE 0 END), 0)
+             FROM songs s
              LEFT JOIN song_audio_hashes h ON s.id = h.song_id
-             WHERE {where_clause}",
-            where_clause = pending_audio_hash_where(None),
+             WHERE {local_where} AND s.path IS NOT NULL",
+            local_where = local_song_where("s"),
+            stale = crate::db::sql_stamp_stale("h"),
         ),
         [],
-        |row| row.get::<_, i64>(0).map(|n| n.max(0) as u64),
+        |row| {
+            let total = row.get::<_, i64>(0)?.max(0) as u64;
+            let remaining = row.get::<_, i64>(1)?.max(0) as u64;
+            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+        },
     )
+}
+
+/// Number of local library songs still needing a background `aud:<sha256>` hash.
+pub fn remaining(conn: &Connection) -> rusqlite::Result<u64> {
+    progress(conn).map(|p| p.remaining)
 }
 
 /// Background reader that backfills `aud:<sha256>` sync keys after scans
@@ -407,11 +416,8 @@ impl BackgroundRead for AudioHashReader {
         match compute_and_store_audio_hash_with_report(&self.db, song_id) {
             Ok((_, report)) => {
                 if let Some(app) = self.app.clone() {
-                    if let Some(left) = self.db.pool.get().ok().and_then(|c| remaining(&c).ok()) {
-                        let _ = app.emit(
-                            "sync-key-hash-progress",
-                            SyncKeyHashProgress { remaining: left },
-                        );
+                    if let Some(prog) = self.db.pool.get().ok().and_then(|c| progress(&c).ok()) {
+                        let _ = app.emit("sync-key-hash-progress", prog);
                     }
                     if report.applied > 0 {
                         let db = Arc::clone(&self.db);

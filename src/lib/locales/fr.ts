@@ -934,21 +934,21 @@ export const fr: DeepStringRecord<typeof en> = {
     badgeColorEmerald: "Émeraude",
     badgeColorCyan: "Cyan",
     badgeColorIndigo: "Indigo",
-    loudnessAnalysisActive: {
-      one: "La normalisation du volume analyse {count} chanson en arrière-plan — cela peut ressembler à une analyse même lorsque la surveillance des dossiers est désactivée. Désactivez-la dans l'onglet Égaliseur pour l'arrêter.",
-      other:
-        "La normalisation du volume analyse {count} chansons en arrière-plan — cela peut ressembler à une analyse même lorsque la surveillance des dossiers est désactivée. Désactivez-la dans l'onglet Égaliseur pour l'arrêter.",
+    backgroundTasksTitle: "Tâches en arrière-plan",
+    backgroundTasksHint:
+      "Ces tâches s’exécutent en arrière-plan même lorsque la surveillance des dossiers est désactivée, ce qui peut ressembler à une analyse.",
+    backgroundTaskLoudnessLabel: "Normalisation du volume",
+    backgroundTaskTempoKeyLabel: "Détecter le tempo et la tonalité",
+    backgroundTaskTempoKeyDetail: "Complète uniquement les étiquettes BPM et tonalité vides",
+    backgroundTaskSyncKeyLabel: "Hachage des clés de synchronisation",
+    backgroundTaskProgress: "{completed} / {total} ({percent} %)",
+    backgroundTaskRemaining: {
+      one: "{count} chanson restante",
+      other: "{count} chansons restantes",
     },
-    musicalAnalysisActive: {
-      one: "Détection du tempo et de la tonalité de {count} chanson en arrière-plan — cela peut ressembler à une analyse même lorsque la surveillance des dossiers est désactivée. Seules les étiquettes BPM et tonalité vides sont remplies. Désactivez « Détecter le tempo et la tonalité » pour l'arrêter.",
-      other:
-        "Détection du tempo et de la tonalité de {count} chansons en arrière-plan — cela peut ressembler à une analyse même lorsque la surveillance des dossiers est désactivée. Seules les étiquettes BPM et tonalité vides sont remplies. Désactivez « Détecter le tempo et la tonalité » pour l'arrêter.",
-    },
-    syncKeyHashActive: {
-      one: "Hachage du flux audio pour {count} chanson en arrière-plan pour calculer les clés de synchronisation — cela peut ressembler à une analyse même si la surveillance des dossiers est désactivée. Désactivez le calcul des clés de synchronisation en arrière-plan pour arrêter.",
-      other:
-        "Hachage des flux audio pour {count} chansons en arrière-plan pour calculer les clés de synchronisation — cela peut ressembler à une analyse même si la surveillance des dossiers est désactivée. Désactivez le calcul des clés de synchronisation en arrière-plan pour arrêter.",
-    },
+    backgroundTaskOpenEqualizer: "Paramètres de l’égaliseur",
+    backgroundTaskOpenGeneral: "Paramètres généraux",
+    backgroundTaskOpenScanning: "Paramètres d’analyse",
     detectTempoKeyLabel: "Détecter le tempo et la tonalité",
     detectTempoKeyHint:
       "Complète les étiquettes BPM et tonalité manquantes en analysant vos chansons en arrière-plan. Chaque chanson est lue une fois, ce qui peut prendre du temps sur une grande bibliothèque ou un lecteur réseau.",

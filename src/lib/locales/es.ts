@@ -923,21 +923,21 @@ export const es = {
     badgeColorEmerald: "Esmeralda",
     badgeColorCyan: "Cian",
     badgeColorIndigo: "Índigo",
-    loudnessAnalysisActive: {
-      one: "La normalización de sonoridad está analizando en segundo plano las canciones pendientes: {count}. Puede parecer un análisis de la biblioteca aunque la supervisión de carpetas esté desactivada. Desactívala en la pestaña Ecualizador para detenerla.",
-      other:
-        "La normalización de sonoridad está analizando en segundo plano las canciones pendientes: {count}. Puede parecer un análisis de la biblioteca aunque la supervisión de carpetas esté desactivada. Desactívala en la pestaña Ecualizador para detenerla.",
+    backgroundTasksTitle: "Tareas en segundo plano",
+    backgroundTasksHint:
+      "Se ejecutan en segundo plano incluso con la supervisión de carpetas desactivada, lo que puede parecer un análisis.",
+    backgroundTaskLoudnessLabel: "Normalización de sonoridad",
+    backgroundTaskTempoKeyLabel: "Detectar tempo y tonalidad",
+    backgroundTaskTempoKeyDetail: "Completa solo las etiquetas de BPM y tonalidad vacías",
+    backgroundTaskSyncKeyLabel: "Cálculo de claves de sincronización",
+    backgroundTaskProgress: "{completed} / {total} ({percent}%)",
+    backgroundTaskRemaining: {
+      one: "{count} canción restante",
+      other: "{count} canciones restantes",
     },
-    musicalAnalysisActive: {
-      one: "Detectando el tempo y la tonalidad en segundo plano de las canciones pendientes: {count}. Puede parecer un análisis de la biblioteca aunque la supervisión de carpetas esté desactivada. Solo completa etiquetas de BPM y tonalidad vacías. Desactiva «Detectar tempo y tonalidad» para detenerlo.",
-      other:
-        "Detectando el tempo y la tonalidad en segundo plano de las canciones pendientes: {count}. Puede parecer un análisis de la biblioteca aunque la supervisión de carpetas esté desactivada. Solo completa etiquetas de BPM y tonalidad vacías. Desactiva «Detectar tempo y tonalidad» para detenerlo.",
-    },
-    syncKeyHashActive: {
-      one: "Calculando el hash del flujo de audio de {count} canción en segundo plano para obtener claves de sincronización — puede parecer un escaneo incluso con la vigilancia de carpetas desactivada. Desactiva el cálculo en segundo plano para detenerlo.",
-      other:
-        "Calculando el hash de los flujos de audio de {count} canciones en segundo plano para obtener claves de sincronización — puede parecer un escaneo incluso con la vigilancia de carpetas desactivada. Desactiva el cálculo en segundo plano para detenerlo.",
-    },
+    backgroundTaskOpenEqualizer: "Ajustes del ecualizador",
+    backgroundTaskOpenGeneral: "Ajustes generales",
+    backgroundTaskOpenScanning: "Ajustes de análisis",
     detectTempoKeyLabel: "Detectar tempo y tonalidad",
     detectTempoKeyHint:
       "Completa las etiquetas de BPM y tonalidad que faltan analizando las canciones en segundo plano. Lee cada canción una vez, lo que puede tardar en bibliotecas grandes o unidades de red.",

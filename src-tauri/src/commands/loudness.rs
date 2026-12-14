@@ -1,4 +1,4 @@
-use crate::models::{local_song_where, LoudnessSettings};
+use crate::models::LoudnessSettings;
 use crate::AppState;
 use tauri::State;
 
@@ -32,22 +32,13 @@ pub async fn set_loudness_settings(
     Ok(())
 }
 
-/// Count of local/collection tracks still awaiting R128 analysis, for the
-/// settings UI's background-progress line.
+/// Progress of R128 analysis over local/collection tracks, for the settings UI.
 #[tauri::command]
-pub async fn get_loudness_analysis_remaining(state: State<'_, AppState>) -> Result<i64, String> {
+pub async fn get_loudness_analysis_progress(
+    state: State<'_, AppState>,
+) -> Result<crate::models::BackgroundTaskProgress, String> {
     crate::db::run_blocking(&state.db, |conn| {
-        conn.query_row(
-            &format!(
-                "SELECT COUNT(*) FROM songs
-             WHERE {local_where} AND path IS NOT NULL
-               AND ebur128_integrated_loudness_lufs IS NULL",
-                local_where = local_song_where("")
-            ),
-            [],
-            |row| row.get(0),
-        )
-        .map_err(anyhow::Error::from)
+        crate::loudness::progress(conn).map_err(anyhow::Error::from)
     })
     .await
     .map_err(|e| e.to_string())

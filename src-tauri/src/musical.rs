@@ -214,18 +214,25 @@ const MAX_BACKGROUND_TRACK_SECONDS: i64 = 10 * 60;
 /// (and not user-curated), and short enough to decode in the background. Songs that already carry
 /// both tags from file metadata are never decoded for this. Shared by the worker's queue and the
 /// remaining-count shown in Settings, so the two cannot disagree.
+fn eligible_where_sql() -> String {
+    format!(
+        "{local_where} AND s.path IS NOT NULL
+         AND (s.bpm IS NULL OR s.bpm <= 0
+              OR s.initial_key IS NULL OR TRIM(s.initial_key) = ''
+              OR a.bpm_detected = 1 OR a.key_detected = 1)
+         AND (s.length_nanosec IS NULL OR s.length_nanosec <= {max_nanos})",
+        local_where = local_song_where("s"),
+        max_nanos = MAX_BACKGROUND_TRACK_SECONDS * 1_000_000_000,
+    )
+}
+
 fn candidates_sql(select: &str, tail: &str) -> String {
     format!(
         "SELECT {select} FROM songs s
          LEFT JOIN song_musical_analysis a ON a.song_id = s.id
-         WHERE {local_where} AND s.path IS NOT NULL
-           AND (s.bpm IS NULL OR s.bpm <= 0
-                OR s.initial_key IS NULL OR TRIM(s.initial_key) = ''
-                OR a.bpm_detected = 1 OR a.key_detected = 1)
-           AND (s.length_nanosec IS NULL OR s.length_nanosec <= {max_nanos})
+         WHERE {eligible}
            AND {needs} {tail}",
-        local_where = local_song_where("s"),
-        max_nanos = MAX_BACKGROUND_TRACK_SECONDS * 1_000_000_000,
+        eligible = eligible_where_sql(),
         needs = needs_analysis_sql()
     )
 }
@@ -248,21 +255,34 @@ fn next_song_to_analyze(
     .optional()
 }
 
+/// Progress of tempo/key detection over eligible local songs.
+pub fn progress(conn: &Connection) -> rusqlite::Result<crate::models::BackgroundTaskProgress> {
+    conn.query_row(
+        &format!(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(CASE WHEN {needs} THEN 1 ELSE 0 END), 0)
+             FROM songs s
+             LEFT JOIN song_musical_analysis a ON a.song_id = s.id
+             WHERE {eligible}",
+            needs = needs_analysis_sql(),
+            eligible = eligible_where_sql(),
+        ),
+        params![MUSICAL_ANALYSIS_VERSION],
+        |row| {
+            let total = row.get::<_, i64>(0)?.max(0) as u64;
+            let remaining = row.get::<_, i64>(1)?.max(0) as u64;
+            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+        },
+    )
+}
+
 /// How many songs are still waiting for tempo/key detection.
 pub fn remaining(conn: &Connection) -> rusqlite::Result<u64> {
-    conn.query_row(
-        &candidates_sql("COUNT(*)", ""),
-        params![MUSICAL_ANALYSIS_VERSION],
-        |row| row.get::<_, i64>(0),
-    )
-    .map(|n| n.max(0) as u64)
+    progress(conn).map(|p| p.remaining)
 }
 
 /// Background detection progress, emitted as `musical-analysis-progress`.
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct MusicalAnalysisProgress {
-    pub remaining: u64,
-}
+pub type MusicalAnalysisProgress = crate::models::BackgroundTaskProgress;
 
 /// How often the library views are told about detected values while the worker is busy. Each
 /// notice makes the UI reload the library, so this is deliberately infrequent; the final notice
@@ -340,11 +360,8 @@ impl crate::background_reads::BackgroundRead for MusicalReader {
             }
         }
         self.unannounced = true;
-        if let Some(left) = self.db.pool.get().ok().and_then(|c| remaining(&c).ok()) {
-            let _ = self.app.emit(
-                "musical-analysis-progress",
-                MusicalAnalysisProgress { remaining: left },
-            );
+        if let Some(prog) = self.db.pool.get().ok().and_then(|c| progress(&c).ok()) {
+            let _ = self.app.emit("musical-analysis-progress", prog);
         }
         if self.last_announce.elapsed() >= LIBRARY_REFRESH_INTERVAL {
             self.announce();

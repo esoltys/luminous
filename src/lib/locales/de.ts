@@ -926,21 +926,21 @@ export const de = {
     badgeColorEmerald: "Smaragdgrün",
     badgeColorCyan: "Cyan",
     badgeColorIndigo: "Indigo",
-    loudnessAnalysisActive: {
-      one: "Die Lautheitsnormalisierung analysiert im Hintergrund noch {count} Titel. Das kann wie eine Suche aussehen, auch wenn die Ordnerüberwachung aus ist. Zum Beenden auf der Registerkarte „Equalizer“ deaktivieren.",
-      other:
-        "Die Lautheitsnormalisierung analysiert im Hintergrund noch {count} Titel. Das kann wie eine Suche aussehen, auch wenn die Ordnerüberwachung aus ist. Zum Beenden auf der Registerkarte „Equalizer“ deaktivieren.",
+    backgroundTasksTitle: "Hintergrundaufgaben",
+    backgroundTasksHint:
+      "Diese laufen im Hintergrund weiter, auch wenn die Ordnerüberwachung aus ist, was wie eine Suche aussehen kann.",
+    backgroundTaskLoudnessLabel: "Lautheitsnormalisierung",
+    backgroundTaskTempoKeyLabel: "Tempo und Tonart erkennen",
+    backgroundTaskTempoKeyDetail: "Ergänzt nur leere BPM- und Tonart-Tags",
+    backgroundTaskSyncKeyLabel: "Sync-Schlüssel im Hintergrund berechnen",
+    backgroundTaskProgress: "{completed} / {total} ({percent} %)",
+    backgroundTaskRemaining: {
+      one: "{count} Titel verbleibend",
+      other: "{count} Titel verbleibend",
     },
-    musicalAnalysisActive: {
-      one: "Tempo und Tonart werden im Hintergrund für noch {count} Titel erkannt. Das kann wie eine Suche aussehen, auch wenn die Ordnerüberwachung aus ist. Es werden nur leere BPM- und Tonart-Tags ergänzt. Zum Beenden „Tempo und Tonart erkennen“ deaktivieren.",
-      other:
-        "Tempo und Tonart werden im Hintergrund für noch {count} Titel erkannt. Das kann wie eine Suche aussehen, auch wenn die Ordnerüberwachung aus ist. Es werden nur leere BPM- und Tonart-Tags ergänzt. Zum Beenden „Tempo und Tonart erkennen“ deaktivieren.",
-    },
-    syncKeyHashActive: {
-      one: "Audio-Stream für {count} Titel wird im Hintergrund gehasht, um Synchronisierungsschlüssel zu berechnen — dies kann wie ein Scan aussehen, selbst wenn die Ordnerüberwachung deaktiviert ist. Deaktivieren Sie die Hintergrundberechnung der Synchronisierungsschlüssel, um zu stoppen.",
-      other:
-        "Audio-Streams für {count} Titel werden im Hintergrund gehasht, um Synchronisierungsschlüssel zu berechnen — dies kann wie ein Scan aussehen, selbst wenn die Ordnerüberwachung deaktiviert ist. Deaktivieren Sie die Hintergrundberechnung der Synchronisierungsschlüssel, um zu stoppen.",
-    },
+    backgroundTaskOpenEqualizer: "Equalizer-Einstellungen",
+    backgroundTaskOpenGeneral: "Allgemeine Einstellungen",
+    backgroundTaskOpenScanning: "Scan-Einstellungen",
     detectTempoKeyLabel: "Tempo und Tonart erkennen",
     detectTempoKeyHint:
       "Fehlende BPM- und Tonart-Tags durch eine Analyse der Titel im Hintergrund ergänzen. Jeder Titel wird einmal gelesen, das kann bei großen Bibliotheken oder Netzlaufwerken dauern.",

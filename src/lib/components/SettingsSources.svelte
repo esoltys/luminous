@@ -12,7 +12,7 @@
   import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
   import { onMount } from "svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
-  import { prefs } from "../stores/prefs.svelte";
+  import BackgroundTasksCard from "./BackgroundTasksCard.svelte";
   import Button from "./Button.svelte";
   import ScanningSettingsCard from "./ScanningSettingsCard.svelte";
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
@@ -24,7 +24,6 @@
   import type { SettingsCardStatus } from "./settingsCards";
   import {
     FolderIcon as Folder,
-    PulseIcon as Activity,
     CloudIcon as Cloud,
     HardDrivesIcon as HardDrives,
   } from "phosphor-svelte";
@@ -102,38 +101,7 @@
   });
 </script>
 
-{#if (loudnessStore.enabled && loudnessStore.analysisRemaining > 0) || (prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0) || (prefs.backgroundSyncKeyHashing && syncKeyHashStore.remaining > 0)}
-  <div class="space-y-3">
-    {#if loudnessStore.enabled && loudnessStore.analysisRemaining > 0}
-      <div
-        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
-      >
-        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
-        <span>
-          {i18n.plural("settings.loudnessAnalysisActive", loudnessStore.analysisRemaining)}
-        </span>
-      </div>
-    {/if}
-
-    {#if prefs.detectTempoAndKey && musicalAnalysisStore.remaining > 0}
-      <div
-        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
-      >
-        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
-        <span>{i18n.plural("settings.musicalAnalysisActive", musicalAnalysisStore.remaining)}</span>
-      </div>
-    {/if}
-
-    {#if prefs.backgroundSyncKeyHashing && syncKeyHashStore.remaining > 0}
-      <div
-        class="flex items-center gap-2.5 bg-brand-accent/10 border border-brand-accent/30 rounded-xl px-4 py-2.5 text-xs text-brand-text-secondary"
-      >
-        <Activity class="w-4 h-4 text-brand-accent-text shrink-0" />
-        <span>{i18n.plural("settings.syncKeyHashActive", syncKeyHashStore.remaining)}</span>
-      </div>
-    {/if}
-  </div>
-{/if}
+<BackgroundTasksCard />
 
 <section class="space-y-3">
   <div class="space-y-1">

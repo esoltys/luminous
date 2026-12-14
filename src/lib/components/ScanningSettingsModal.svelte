@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
+  import { focusSettingToggle } from "../utils/focusSetting";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
@@ -20,7 +21,15 @@
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import SettingsToggleRow from "./SettingsToggleRow.svelte";
 
-  let { onClose }: { onClose: () => void } = $props();
+  let { onClose, focusTarget = null }: { onClose: () => void; focusTarget?: string | null } =
+    $props();
+
+  $effect(() => {
+    if (!focusTarget) return;
+    focusSettingToggle(
+      document.querySelector<HTMLElement>(`[data-setting-target="${focusTarget}"]`),
+    );
+  });
 
   const ARTWORK_SWEEP_TASK_ID = "artwork-sweep";
 
@@ -135,6 +144,7 @@
       onchange={(v) => prefs.setVerifyAudioIntegrityAndProvenance(v)}
     />
     <SettingsToggleRow
+      id="background-sync-key"
       label={i18n.t("settings.backgroundSyncKeyLabel")}
       hint={i18n.t("settings.backgroundSyncKeyHint")}
       checked={prefs.backgroundSyncKeyHashing}

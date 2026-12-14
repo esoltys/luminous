@@ -904,21 +904,21 @@ export const en = {
     badgeColorEmerald: "Emerald",
     badgeColorCyan: "Cyan",
     badgeColorIndigo: "Indigo",
-    loudnessAnalysisActive: {
-      one: "Loudness normalization is analyzing {count} song in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
-      other:
-        "Loudness normalization is analyzing {count} songs in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
+    backgroundTasksTitle: "Background tasks",
+    backgroundTasksHint:
+      "These run in the background even when folder watching is off, which can look like scanning.",
+    backgroundTaskLoudnessLabel: "Loudness normalization",
+    backgroundTaskTempoKeyLabel: "Detect tempo and key",
+    backgroundTaskTempoKeyDetail: "Fills in empty BPM and key tags",
+    backgroundTaskSyncKeyLabel: "Background sync key hashing",
+    backgroundTaskProgress: "{completed} / {total} ({percent}%)",
+    backgroundTaskRemaining: {
+      one: "{count} song remaining",
+      other: "{count} songs remaining",
     },
-    musicalAnalysisActive: {
-      one: "Detecting tempo and key for {count} song in the background — this can look like scanning even when folder watching is off. It only fills in empty BPM and key tags. Turn off detect tempo and key to stop.",
-      other:
-        "Detecting tempo and key for {count} songs in the background — this can look like scanning even when folder watching is off. It only fills in empty BPM and key tags. Turn off detect tempo and key to stop.",
-    },
-    syncKeyHashActive: {
-      one: "Hashing audio stream for {count} song in the background to compute sync keys — this can look like scanning even when folder watching is off. Turn off background sync key hashing to stop.",
-      other:
-        "Hashing audio streams for {count} songs in the background to compute sync keys — this can look like scanning even when folder watching is off. Turn off background sync key hashing to stop.",
-    },
+    backgroundTaskOpenEqualizer: "Equalizer settings",
+    backgroundTaskOpenGeneral: "General settings",
+    backgroundTaskOpenScanning: "Scanning settings",
     detectTempoKeyLabel: "Detect tempo and key",
     detectTempoKeyHint:
       "Fill in missing BPM and key tags by analyzing your songs in the background. Reads each song once, which can take a while on large libraries or network drives.",

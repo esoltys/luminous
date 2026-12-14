@@ -1274,7 +1274,7 @@ pub fn run() {
             // Loudness normalization commands
             commands::loudness::get_loudness_settings,
             commands::loudness::set_loudness_settings,
-            commands::loudness::get_loudness_analysis_remaining,
+            commands::loudness::get_loudness_analysis_progress,
             // Lossless audio provenance commands (#1373)
             commands::provenance::get_song_provenance,
             commands::provenance::get_provenance_verdicts,
@@ -1305,8 +1305,8 @@ pub fn run() {
             // Tag Editor commands
             commands::tageditor::get_song_details,
             commands::tageditor::describe_musical_key,
-            commands::tageditor::get_musical_analysis_remaining,
-            commands::settings::get_sync_key_hash_remaining,
+            commands::tageditor::get_musical_analysis_progress,
+            commands::settings::get_sync_key_hash_progress,
             commands::tageditor::get_file_song_details,
             commands::tageditor::save_song_tags,
             commands::tageditor::save_file_tags,
