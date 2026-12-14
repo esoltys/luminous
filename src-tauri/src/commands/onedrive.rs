@@ -99,7 +99,7 @@ pub fn onedrive_get_restore_suggestions(
 }
 
 #[tauri::command]
-pub fn onedrive_apply_restore_suggestions(
+pub async fn onedrive_apply_restore_suggestions(
     folders: Vec<String>,
     mappings: Option<Vec<FolderMapping>>,
     audio_output_backend: Option<String>,
@@ -110,14 +110,19 @@ pub fn onedrive_apply_restore_suggestions(
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     let mappings = mappings.unwrap_or_default();
     let has_folder_changes = !folders.is_empty() || !mappings.is_empty();
-    backup::apply_restore_suggestions(
-        &state.db,
-        &app_data_dir,
-        &folders,
-        &mappings,
-        audio_output_backend.as_deref(),
-        audio_output_device_id.as_deref(),
-    )?;
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        backup::apply_restore_suggestions(
+            &db,
+            &app_data_dir,
+            &folders,
+            &mappings,
+            audio_output_backend.as_deref(),
+            audio_output_device_id.as_deref(),
+        )
+    })
+    .await
+    .map_err(|e| format!("Failed to apply restore suggestions: {e}"))??;
     if has_folder_changes {
         crate::collection::library_folders_changed(app, &state);
     }

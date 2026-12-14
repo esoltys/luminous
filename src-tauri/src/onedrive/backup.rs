@@ -1109,6 +1109,17 @@ fn repath_mapped_folder(conn: &Connection, covers_dir: &Path, from: &str, to: &s
     drop(stmt);
 
     let sep = std::path::MAIN_SEPARATOR_STR;
+    let mut update_plain = conn
+        .prepare_cached(
+            "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0 WHERE id = ?3",
+        )
+        .ok();
+    let mut update_clear_mtime = conn
+        .prepare_cached(
+            "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0, mtime = NULL WHERE id = ?3",
+        )
+        .ok();
+
     for (song_id, song_path, art_automatic) in rows {
         let matches = if windows_origin {
             song_path.len() > from_prefix.len()
@@ -1148,15 +1159,11 @@ fn repath_mapped_folder(conn: &Connection, covers_dir: &Path, from: &str, to: &s
         };
 
         if clear_mtime {
-            let _ = conn.execute(
-                "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0, mtime = NULL WHERE id = ?3",
-                params![new_path, new_art, song_id],
-            );
-        } else {
-            let _ = conn.execute(
-                "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0 WHERE id = ?3",
-                params![new_path, new_art, song_id],
-            );
+            if let Some(stmt) = update_clear_mtime.as_mut() {
+                let _ = stmt.execute(params![new_path, new_art, song_id]);
+            }
+        } else if let Some(stmt) = update_plain.as_mut() {
+            let _ = stmt.execute(params![new_path, new_art, song_id]);
         }
     }
 }
@@ -1173,12 +1180,15 @@ pub fn apply_restore_suggestions(
         .pool
         .get()
         .map_err(|e| format!("Database unavailable: {e}"))?;
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|e| format!("Failed to start transaction: {e}"))?;
     for folder in folders {
         let trimmed = folder.trim();
         if trimmed.is_empty() {
             continue;
         }
-        let _ = conn.execute(
+        let _ = tx.execute(
             "INSERT OR IGNORE INTO directories (path) VALUES (?1)",
             params![trimmed],
         );
@@ -1189,18 +1199,20 @@ pub fn apply_restore_suggestions(
         if to_trimmed.is_empty() {
             continue;
         }
-        let _ = conn.execute(
+        let _ = tx.execute(
             "INSERT OR IGNORE INTO directories (path) VALUES (?1)",
             params![to_trimmed],
         );
-        repath_mapped_folder(&conn, &covers_dir, &mapping.from, to_trimmed);
+        repath_mapped_folder(&tx, &covers_dir, &mapping.from, to_trimmed);
     }
     if let Some(backend) = audio_output_backend.filter(|s| !s.is_empty()) {
-        write_app_state(&conn, "audio_output_backend", Some(backend));
+        write_app_state(&tx, "audio_output_backend", Some(backend));
     }
     if let Some(device_id) = audio_output_device_id.filter(|s| !s.is_empty()) {
-        write_app_state(&conn, "audio_output_device_id", Some(device_id));
+        write_app_state(&tx, "audio_output_device_id", Some(device_id));
     }
+    tx.commit()
+        .map_err(|e| format!("Failed to commit restore suggestions: {e}"))?;
     clear_pending_suggestions(app_data_dir);
     Ok(())
 }
