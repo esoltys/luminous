@@ -9,7 +9,9 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Canceling an active CodeQL run mid-analysis triggers a failed-run SARIF upload
+  # ("configuration error"); let the active main scan finish and queue only the latest push.
+  cancel-in-progress: false
 
 jobs:
   analyze:
