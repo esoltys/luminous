@@ -2368,6 +2368,7 @@ export const ptBR = {
     shuffleCovers: "Embaralhar capas",
     themeDark: "Escuro",
     trackListToggle: "Informações da música",
+    artistListToggle: "Artistas",
     libraryToggle: "Informações da biblioteca",
     logoToggle: "Usar logotipo",
     barsToggle: "Barras",

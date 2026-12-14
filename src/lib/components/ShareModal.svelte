@@ -37,7 +37,7 @@
     type StatsTopItem,
   } from "../types";
   import { getArtistAlbums, classifyRelease } from "../utils/artist";
-  import { formatPlaylistItemCount } from "../utils/playlist";
+  import { formatPlaylistItemCount, playlistArtistNames } from "../utils/playlist";
   import { statsBarPercents } from "../utils/statsBars";
   import {
     songsToCoverStack,
@@ -242,10 +242,22 @@
     });
   }
 
-  // Only the album/playlist entity cards have a track list to toggle —
-  // artist and stats cards never show one, and a stats-section card's list
-  // *is* the whole card, so it's always shown with no toggle to hide it.
-  let showTrackListToggle = $derived(entity.kind === "album" || entity.kind === "playlist");
+  let playlistArtists = $derived(
+    entity.kind === "playlist" ? playlistArtistNames(entity.songs) : [],
+  );
+
+  // Only the album and playlist entity cards have a list to toggle (hidden for
+  // playlists with no artist metadata, such as radio station lists) — artist
+  // and stats cards never show one, and a stats-section card's list *is* the
+  // whole card, so it's always shown with no toggle to hide it.
+  let showTrackListToggle = $derived(
+    entity.kind === "album" || (entity.kind === "playlist" && playlistArtists.length > 0),
+  );
+  let trackListToggleLabel = $derived(
+    entity.kind === "playlist"
+      ? i18n.t("shareModal.artistListToggle")
+      : i18n.t("shareModal.trackListToggle"),
+  );
   let effectiveIncludeTrackList = $derived(
     entity.kind === "stats-section" ? true : showTrackListToggle && includeTrackList,
   );
@@ -373,13 +385,7 @@
           percent: includeBars ? it.percent : null,
         }))
       : entity.kind === "playlist"
-        ? // A playlist spans multiple artists, unlike an album, so each row
-          // needs its own artist to be legible on its own.
-          sortedTracks.map((s, i) => ({
-            number: i + 1,
-            title: s.title || "",
-            secondary: s.artist || s.album_artist || "",
-          }))
+        ? playlistArtists.map((artist) => ({ number: null, title: artist }))
         : sortedTracks.map((s) => ({ number: s.track ?? null, title: s.title || "" })),
   );
 
@@ -1121,12 +1127,12 @@
         {#if showTrackListToggle}
           <div class="flex items-center gap-2">
             <span class="text-xs font-medium text-brand-text-secondary text-end whitespace-nowrap">
-              {i18n.t("shareModal.trackListToggle")}
+              {trackListToggleLabel}
             </span>
             <Toggle
               checked={includeTrackList}
               onchange={(v) => (includeTrackList = v)}
-              label={i18n.t("shareModal.trackListToggle")}
+              label={trackListToggleLabel}
               showOnOffLabel={false}
             />
           </div>

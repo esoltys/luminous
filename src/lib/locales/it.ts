@@ -2386,6 +2386,7 @@ export const it = {
     shuffleCovers: "Mescola copertine",
     themeDark: "Scuro",
     trackListToggle: "Info sul brano",
+    artistListToggle: "Artisti",
     libraryToggle: "Info sulla libreria",
     logoToggle: "Usa il logo",
     barsToggle: "Barre",

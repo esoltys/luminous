@@ -2395,6 +2395,7 @@ export const de = {
     shuffleCovers: "Cover neu mischen",
     themeDark: "Dunkel",
     trackListToggle: "Titelinfo",
+    artistListToggle: "Künstler",
     libraryToggle: "Mediathekinfo",
     logoToggle: "Logo verwenden",
     barsToggle: "Balken",

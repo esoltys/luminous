@@ -2185,6 +2185,7 @@ export const zhHans = {
     shuffleCovers: "随机排列封面",
     themeDark: "深色",
     trackListToggle: "歌曲信息",
+    artistListToggle: "艺术家",
     libraryToggle: "媒体库信息",
     logoToggle: "使用徽标",
     barsToggle: "声浪条",

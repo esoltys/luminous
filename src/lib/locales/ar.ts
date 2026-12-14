@@ -2611,6 +2611,7 @@ export const ar = {
     shuffleCovers: "خلط الأغلفة",
     themeDark: "داكن",
     trackListToggle: "معلومات الأغنية",
+    artistListToggle: "الفنانون",
     libraryToggle: "معلومات المكتبة",
     logoToggle: "استخدام الشعار",
     barsToggle: "الأشرطة",

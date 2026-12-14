@@ -16,8 +16,9 @@ import {
   isSmartPlaylist,
   isStationList,
   isSystemAutoPlaylist,
+  playlistArtistNames,
 } from "./playlist";
-import type { Playlist, PlaylistItem, PlaylistKind } from "../types";
+import type { Playlist, PlaylistItem, PlaylistKind, Song } from "../types";
 import { i18n } from "../stores/i18n.svelte";
 
 describe("playlist utils", () => {
@@ -572,5 +573,33 @@ describe("decade & diagnostic auto-playlist localization", () => {
     } finally {
       await i18n.setLocale(prev);
     }
+  });
+});
+
+describe("playlistArtistNames", () => {
+  const song = (overrides: Partial<Song>): Song =>
+    ({ id: 1, title: "Track", ...overrides }) as Song;
+
+  it("deduplicates case-insensitively and sorts by track count descending, breaking ties by first appearance", () => {
+    const songs = [
+      song({ id: 1, artist: "Alpha" }),
+      song({ id: 2, artist: "Beta" }),
+      song({ id: 3, artist: "beta" }),
+      song({ id: 4, artist: "Gamma" }),
+      song({ id: 5, artist: "Gamma" }),
+      song({ id: 6, artist: "gamma" }),
+      song({ id: 7, artist: "Alpha" }),
+    ];
+    expect(playlistArtistNames(songs)).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+
+  it("prefers album_artist over artist, trims whitespace, and skips empty or live-stream entries", () => {
+    const songs = [
+      song({ id: 1, artist: "  " }),
+      song({ id: 2, artist: "Olivia Rodrigo & Robert Smith", album_artist: "  Olivia Rodrigo  " }),
+      song({ id: 3, artist: "Tinashe" }),
+      song({ id: 4, artist: "Live Host", isLive: true }),
+    ];
+    expect(playlistArtistNames(songs)).toEqual(["Olivia Rodrigo", "Tinashe"]);
   });
 });

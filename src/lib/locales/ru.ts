@@ -2524,6 +2524,7 @@ export const ru = {
     shuffleCovers: "Перемешать обложки",
     themeDark: "Тёмная",
     trackListToggle: "Сведения о песне",
+    artistListToggle: "Исполнители",
     libraryToggle: "Сведения о библиотеке",
     logoToggle: "Использовать логотип",
     barsToggle: "Полосы",
