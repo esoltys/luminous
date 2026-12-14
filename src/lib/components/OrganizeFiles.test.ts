@@ -466,23 +466,24 @@ describe("OrganizeFiles safeguards", () => {
 
     // Modal is closed by default
     expect(queryByRole("dialog")).not.toBeInTheDocument();
-    expect(queryByText("Sample output")).not.toBeInTheDocument();
+    expect(queryByText("Examples")).not.toBeInTheDocument();
 
-    // Clicking the card opens SettingsDetailModal with both sections
+    // Clicking the card opens SettingsDetailModal with template and destination controls
     await fireEvent.click(cardBtn);
 
     const dialog = await findByRole("dialog", { name: "Naming & destination" });
     expect(dialog).toBeInTheDocument();
     expect(await findByText("Template pattern")).toBeInTheDocument();
-    expect(await findByText("Destination & options")).toBeInTheDocument();
-    expect(await findByText("Sample output")).toBeInTheDocument();
+    expect(queryByText("Destination & options")).not.toBeInTheDocument();
+    expect(await findByText("Move sidecar files")).toBeInTheDocument();
+    expect(await findByText("Examples")).toBeInTheDocument();
 
     // Closing the modal returns to the overview card
     await fireEvent.click(await findByRole("button", { name: "Close" }));
 
     await waitFor(() => {
       expect(queryByRole("dialog")).not.toBeInTheDocument();
-      expect(queryByText("Sample output")).not.toBeInTheDocument();
+      expect(queryByText("Examples")).not.toBeInTheDocument();
     });
   });
 

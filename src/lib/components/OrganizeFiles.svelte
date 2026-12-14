@@ -45,6 +45,7 @@
   import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
   import SettingsDetailModal from "./SettingsDetailModal.svelte";
   import SettingsDetailSection from "./SettingsDetailSection.svelte";
+  import SettingsToggleRow from "./SettingsToggleRow.svelte";
   import type { SettingsCardStatus } from "./settingsCards";
 
   const PREVIEW_DEBOUNCE_MS = 300;
@@ -809,9 +810,14 @@
   <div class="space-y-4">
     <div>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("organizer.destinationDirLabel")}
-        </span>
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="text-sm font-medium text-brand-text-primary">
+            {i18n.t("organizer.destinationDirLabel")}
+          </span>
+          <p class="text-xs text-brand-text-secondary">
+            {i18n.t("organizer.destinationDirHint")}
+          </p>
+        </div>
         <SegmentedToggle
           options={[
             { value: "original", label: i18n.t("organizer.destinationDefault") },
@@ -843,45 +849,33 @@
       {/if}
     </div>
 
-    <div class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-4">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("organizer.moveExtraFiles")}
-        </span>
-        <Toggle
-          checked={moveExtraFiles}
-          onchange={(v) => {
-            moveExtraFiles = v;
-          }}
-          label={i18n.t("organizer.moveExtraFiles")}
-        />
-      </div>
+    <div class="flex flex-col gap-4">
+      <SettingsToggleRow
+        label={i18n.t("organizer.moveExtraFiles")}
+        hint={i18n.t("organizer.moveExtraFilesHint")}
+        checked={moveExtraFiles}
+        onchange={(v) => {
+          moveExtraFiles = v;
+        }}
+      />
 
-      <div class="flex items-center justify-between gap-4">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("organizer.replaceSpaces")}
-        </span>
-        <Toggle
-          checked={replaceSpaces}
-          onchange={(v) => {
-            replaceSpaces = v;
-          }}
-          label={i18n.t("organizer.replaceSpaces")}
-        />
-      </div>
+      <SettingsToggleRow
+        label={i18n.t("organizer.replaceSpaces")}
+        hint={i18n.t("organizer.replaceSpacesHint")}
+        checked={replaceSpaces}
+        onchange={(v) => {
+          replaceSpaces = v;
+        }}
+      />
 
-      <div class="flex items-center justify-between gap-4">
-        <span class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("organizer.asciiOnly")}
-        </span>
-        <Toggle
-          checked={asciiOnly}
-          onchange={(v) => {
-            asciiOnly = v;
-          }}
-          label={i18n.t("organizer.asciiOnly")}
-        />
-      </div>
+      <SettingsToggleRow
+        label={i18n.t("organizer.asciiOnly")}
+        hint={i18n.t("organizer.asciiOnlyHint")}
+        checked={asciiOnly}
+        onchange={(v) => {
+          asciiOnly = v;
+        }}
+      />
     </div>
   </div>
 {/snippet}
@@ -1181,9 +1175,9 @@
     <SettingsDetailSection title={i18n.t("organizer.sectionTemplatePattern")}>
       {@render templateSection()}
     </SettingsDetailSection>
-    <SettingsDetailSection title={i18n.t("organizer.sectionDestinationOptions")}>
+    <div class="border-t border-brand-border/40 pt-5">
       {@render destinationSection()}
-    </SettingsDetailSection>
+    </div>
   </SettingsDetailModal>
 {/if}
 
