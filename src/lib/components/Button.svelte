@@ -64,7 +64,7 @@
   {title}
   aria-label={ariaLabel}
   aria-pressed={pressed}
-  class="flex items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed {sizeClasses[
+  class="flex items-center justify-center rounded-full font-semibold transition-[color,background-color,border-color,transform] duration-100 enabled:active:scale-[0.98] motion-reduce:transform-none disabled:opacity-50 disabled:cursor-not-allowed {sizeClasses[
     size
   ]} {variantClasses[variant]} {pressed ? 'pressed-ring' : ''} {className}"
 >

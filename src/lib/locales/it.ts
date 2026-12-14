@@ -3708,6 +3708,7 @@ export const it = {
     notSignedIn: "Accesso non effettuato",
     signIn: "Accedi",
     signingIn: "Accesso in corso…",
+    checkBrowserPrompt: "Controlla il browser per completare l’accesso con Microsoft…",
     signOut: "Esci",
     statusConnected: "Connesso a Microsoft",
     notConfiguredHint: "L'accesso a Microsoft OneDrive non è configurato in questa build.",
@@ -3744,6 +3745,12 @@ export const it = {
     suggestionsHint:
       "Seleziona le cartelle o le impostazioni audio del PC precedente da applicare qui.",
     suggestionsAudioLabel: "Ripristina preferenza di uscita audio",
+    suggestionsMissingFolder: "non trovato su questo computer",
+    suggestionsSkipFolder: "Salta (non aggiungere)",
+    suggestionsBrowseFolder: "Abbina a cartella locale…",
+    deviceNameLabel: "Nome di questo dispositivo",
+    deviceNamePlaceholder: "es. Desktop Windows",
+    suggestionsAppliedToast: "Impostazioni di ripristino applicate",
     applySuggestions: "Applica selezionati",
     dismissSuggestions: "Ignora",
     restoreSuggestionsToast:

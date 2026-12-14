@@ -217,7 +217,7 @@ pub fn sweep_orphans(conn: &Connection, covers_dir: &Path, grace: Duration) -> R
     Ok((bytes, files))
 }
 
-fn referenced_filenames(conn: &Connection) -> Result<HashSet<String>> {
+pub(crate) fn referenced_filenames(conn: &Connection) -> Result<HashSet<String>> {
     let mut stmt = conn.prepare(
         "SELECT filename FROM custom_covers
          UNION

@@ -3726,6 +3726,7 @@ export const de = {
     notSignedIn: "Nicht angemeldet",
     signIn: "Anmelden",
     signingIn: "Anmeldung…",
+    checkBrowserPrompt: "Prüfe deinen Browser, um die Anmeldung bei Microsoft abzuschließen…",
     signOut: "Abmelden",
     statusConnected: "Mit Microsoft verbunden",
     notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",
@@ -3764,6 +3765,12 @@ export const de = {
     suggestionsHint:
       "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
     suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    suggestionsMissingFolder: "auf diesem Computer nicht gefunden",
+    suggestionsSkipFolder: "Überspringen (nicht hinzufügen)",
+    suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",
+    deviceNameLabel: "Gerätename",
+    deviceNamePlaceholder: "z. B. Windows-Desktop",
+    suggestionsAppliedToast: "Wiederherstellungseinstellungen angewendet",
     applySuggestions: "Auswahl übernehmen",
     dismissSuggestions: "Verwerfen",
     restoreSuggestionsToast:

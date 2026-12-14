@@ -3692,6 +3692,7 @@ export const ptBR = {
     notSignedIn: "Não conectado",
     signIn: "Entrar",
     signingIn: "Entrando…",
+    checkBrowserPrompt: "Verifique seu navegador para concluir o login com a Microsoft…",
     signOut: "Sair",
     statusConnected: "Conectado à Microsoft",
     notConfiguredHint: "O login do Microsoft OneDrive não está configurado nesta compilação.",
@@ -3728,6 +3729,12 @@ export const ptBR = {
     suggestionsHint:
       "Selecione pastas ou configurações de áudio do seu PC anterior para aplicar aqui.",
     suggestionsAudioLabel: "Restaurar preferência de saída de áudio",
+    suggestionsMissingFolder: "não encontrado neste computador",
+    suggestionsSkipFolder: "Ignorar (não adicionar)",
+    suggestionsBrowseFolder: "Associar à pasta local…",
+    deviceNameLabel: "Nome deste dispositivo",
+    deviceNamePlaceholder: "ex. Desktop Windows",
+    suggestionsAppliedToast: "Configurações de restauração aplicadas",
     applySuggestions: "Aplicar selecionados",
     dismissSuggestions: "Dispensar",
     restoreSuggestionsToast:

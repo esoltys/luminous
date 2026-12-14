@@ -3630,6 +3630,7 @@ export const en = {
     notSignedIn: "Not signed in",
     signIn: "Sign in",
     signingIn: "Signing in…",
+    checkBrowserPrompt: "Check your browser to finish signing in with Microsoft…",
     signOut: "Sign out",
     statusConnected: "Connected to Microsoft",
     notConfiguredHint: "Microsoft OneDrive sign-in is not configured in this build.",
@@ -3665,6 +3666,12 @@ export const en = {
     suggestionsHint:
       "Select any folders or audio settings from your previous PC to apply here. Unchecked items are skipped.",
     suggestionsAudioLabel: "Restore audio output backend & device preference",
+    suggestionsMissingFolder: "not found on this computer",
+    suggestionsSkipFolder: "Skip (don't add)",
+    suggestionsBrowseFolder: "Match to local folder…",
+    deviceNameLabel: "This device name",
+    deviceNamePlaceholder: "e.g. Windows desktop",
+    suggestionsAppliedToast: "Applied restore settings",
     applySuggestions: "Apply selected",
     dismissSuggestions: "Dismiss",
     restoreSuggestionsToast:

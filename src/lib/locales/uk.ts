@@ -3919,6 +3919,7 @@ export const uk = {
     notSignedIn: "Вхід не виконано",
     signIn: "Увійти",
     signingIn: "Вхід…",
+    checkBrowserPrompt: "Перевірте браузер, щоб завершити вхід із Microsoft…",
     signOut: "Вийти",
     statusConnected: "Підключено до Microsoft",
     notConfiguredHint: "Вхід до Microsoft OneDrive не налаштовано в цій збірці.",
@@ -3954,6 +3955,12 @@ export const uk = {
     suggestionsHint:
       "Виберіть папки або налаштування звуку з попереднього ПК для застосування тут.",
     suggestionsAudioLabel: "Відновити налаштування аудіовиходу",
+    suggestionsMissingFolder: "не знайдено на цьому комп’ютері",
+    suggestionsSkipFolder: "Пропустити (не додавати)",
+    suggestionsBrowseFolder: "Зіставити з локальною текою…",
+    deviceNameLabel: "Назва цього пристрою",
+    deviceNamePlaceholder: "напр. Домашній ПК",
+    suggestionsAppliedToast: "Налаштування відновлення застосовано",
     applySuggestions: "Застосувати вибране",
     dismissSuggestions: "Відхилити",
     restoreSuggestionsToast:

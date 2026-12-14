@@ -77,10 +77,20 @@ pub(crate) fn repath_song_preserving_mtime(
         _ => crate::covermanager::CoverManager::scan_folder_art_static(new_path)
             .map(|p| p.to_string_lossy().to_string()),
     };
-    let mut stmt =
-        conn.prepare_cached("UPDATE songs SET path = ?1, art_automatic = ?2 WHERE id = ?3")?;
+    let mut stmt = conn.prepare_cached(
+        "UPDATE songs SET path = ?1, art_automatic = ?2, unavailable = 0 WHERE id = ?3",
+    )?;
     stmt.execute(params![new_path_str, new_art_automatic, song_id])?;
     Ok(())
+}
+
+/// Extracts the lowercase filename from a path that may originate on either
+/// Unix (`/`) or Windows (`\`), so cross-platform backups reconcile cleanly.
+fn cross_platform_filename_lower(path: &str) -> Option<String> {
+    path.rsplit(['/', '\\'])
+        .next()
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_lowercase())
 }
 
 /// Matches DB rows whose file has vanished from its recorded path ("orphans")
@@ -247,8 +257,7 @@ pub(crate) fn reconcile_moved_songs(
         let Some(filesize) = item.filesize else {
             continue;
         };
-        let p = Path::new(&item.path);
-        let Some(filename) = p.file_name().map(|f| f.to_string_lossy().to_lowercase()) else {
+        let Some(filename) = cross_platform_filename_lower(&item.path) else {
             continue;
         };
         orphans
@@ -1118,6 +1127,58 @@ mod tests {
             .unwrap();
         assert_eq!(id, original_id, "reconcile must keep original song id");
         assert_eq!(path, real_path.to_string_lossy().to_string());
+
+        let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[test]
+    fn reconcile_moved_songs_matches_windows_paths_and_clears_unavailable() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_reconcile_xplat_")
+            .tempdir()
+            .unwrap();
+        let temp_dir = temp_dir_guard.path().to_path_buf();
+        let album_dir = temp_dir.join("Phoebe Bridgers");
+        std::fs::create_dir_all(&album_dir).unwrap();
+
+        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
+        let conn = db.pool.get().unwrap();
+
+        let real_path = album_dir.join("The Outside.flac");
+        let content = vec![0x55u8; 320];
+        std::fs::write(&real_path, &content).unwrap();
+
+        let song = Song {
+            path: Some(r"D:\Music\Phoebe Bridgers\The Outside.flac".to_string()),
+            title: Some("The Outside".to_string()),
+            source: SongSource::LocalFile,
+            filesize: Some(320),
+            ..Default::default()
+        };
+        super::super::upsert_song(&conn, &song).unwrap();
+        conn.execute(
+            "UPDATE songs SET unavailable = 1, sync_key = 'aud:outside-123'",
+            [],
+        )
+        .unwrap();
+        let original_id: i64 = conn
+            .query_row("SELECT id FROM songs", [], |r| r.get(0))
+            .unwrap();
+
+        let reconciled = reconcile_moved_songs(&conn, std::slice::from_ref(&real_path)).unwrap();
+        assert_eq!(reconciled, 1);
+
+        let (id, path, unavailable, sync_key): (i64, String, i64, Option<String>) = conn
+            .query_row(
+                "SELECT id, path, unavailable, sync_key FROM songs",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(id, original_id);
+        assert_eq!(path, real_path.to_string_lossy().to_string());
+        assert_eq!(unavailable, 0);
+        assert_eq!(sync_key.as_deref(), Some("aud:outside-123"));
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }

@@ -380,6 +380,9 @@ pub fn format_graph_error(err: &GraphError) -> String {
         GraphError::Throttled => {
             "OneDrive is temporarily busy. Please try again in a moment.".to_string()
         }
+        GraphError::Http { status: 401, .. } => {
+            "Your Microsoft session expired. Sign out and sign in again to continue.".to_string()
+        }
         GraphError::Http { message, .. } => message.clone(),
     }
 }
@@ -396,6 +399,11 @@ mod tests {
         );
         assert!(format_graph_error(&GraphError::NoOneDrive).contains("OneDrive"));
         assert!(format_graph_error(&GraphError::Offline).contains("offline"));
+        assert!(format_graph_error(&GraphError::Http {
+            status: 401,
+            message: "Unauthenticated".into()
+        })
+        .contains("session expired"));
     }
 
     #[test]

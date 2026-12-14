@@ -3715,6 +3715,7 @@ export const es = {
     notSignedIn: "Sin iniciar sesión",
     signIn: "Iniciar sesión",
     signingIn: "Iniciando sesión…",
+    checkBrowserPrompt: "Revisa tu navegador para terminar de iniciar sesión con Microsoft…",
     signOut: "Cerrar sesión",
     statusConnected: "Conectado a Microsoft",
     notConfiguredHint:
@@ -3753,6 +3754,12 @@ export const es = {
     suggestionsHint:
       "Selecciona las carpetas o ajustes de audio de tu equipo anterior que quieras aplicar aquí.",
     suggestionsAudioLabel: "Restaurar preferencia de salida de audio",
+    suggestionsMissingFolder: "no se encontró en este equipo",
+    suggestionsSkipFolder: "Omitir (no añadir)",
+    suggestionsBrowseFolder: "Asociar con carpeta local…",
+    deviceNameLabel: "Nombre de este dispositivo",
+    deviceNamePlaceholder: "p. ej. PC de escritorio",
+    suggestionsAppliedToast: "Ajustes de restauración aplicados",
     applySuggestions: "Aplicar selección",
     dismissSuggestions: "Descartar",
     restoreSuggestionsToast:

@@ -82,7 +82,11 @@
       <div class="flex flex-col gap-1.5" role="status" aria-live="polite">
         <div class="flex items-center gap-2 text-xs text-brand-text-secondary">
           <LoaderCircle class="w-3.5 h-3.5 shrink-0 animate-spin text-brand-accent-text" />
-          <span>{restoreLabel}</span>
+          <span>
+            {onedriveStore.awaitingBrowserAuth
+              ? i18n.t("onedrive.checkBrowserPrompt")
+              : restoreLabel}
+          </span>
         </div>
         <div class="h-1.5 w-full overflow-hidden rounded-full bg-brand-surface-3">
           {#if restorePercent !== null}
@@ -100,7 +104,11 @@
     {#if onedriveStore.loadingSnapshots}
       <div class="flex items-center gap-2 text-xs text-brand-text-secondary py-2">
         <LoaderCircle class="w-4 h-4 shrink-0 animate-spin text-brand-accent-text" />
-        <span>{i18n.t("onedrive.loadingBackups")}</span>
+        <span>
+          {onedriveStore.awaitingBrowserAuth
+            ? i18n.t("onedrive.checkBrowserPrompt")
+            : i18n.t("onedrive.loadingBackups")}
+        </span>
       </div>
     {:else if onedriveStore.snapshots.length === 0}
       <p class="text-xs text-brand-text-secondary py-4">
@@ -117,7 +125,9 @@
                 {formatDate(snap)}
               </span>
               <span class="text-xs text-brand-text-secondary">
-                {snap.appVersion ? `v${snap.appVersion} · ` : ""}{formatFileSize(snap.sizeBytes)}
+                {snap.appVersion ? `v${snap.appVersion} · ` : ""}{formatFileSize(
+                  snap.sizeBytes,
+                )}{snap.machineName ? ` · ${snap.machineName}` : ""}
               </span>
               {#if !snap.compatible}
                 <span class="text-[11px] text-brand-accent-text">
