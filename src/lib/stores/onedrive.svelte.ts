@@ -296,18 +296,25 @@ class OneDriveStore {
     folders: string[],
     mappings: Array<{ from: string; to: string }>,
     applyAudio: boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const s = this.pendingSuggestions;
-    await invoke("onedrive_apply_restore_suggestions", {
-      folders,
-      mappings,
-      audioOutputBackend: applyAudio ? (s?.audioOutputBackend ?? null) : null,
-      audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
-    });
-    this.pendingSuggestions = null;
-    await collectionStore.refreshDirectories();
-    if (folders.length > 0 || mappings.length > 0) {
-      collectionStore.startScan(false, "manual");
+    this.backupError = null;
+    try {
+      await invoke("onedrive_apply_restore_suggestions", {
+        folders,
+        mappings,
+        audioOutputBackend: applyAudio ? (s?.audioOutputBackend ?? null) : null,
+        audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
+      });
+      this.pendingSuggestions = null;
+      await collectionStore.refreshDirectories();
+      if (folders.length > 0 || mappings.length > 0) {
+        collectionStore.startScan(false, "manual");
+      }
+      return true;
+    } catch (e) {
+      this.backupError = formatError(e);
+      return false;
     }
   }
 

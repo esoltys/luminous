@@ -134,10 +134,14 @@
           mappings.push({ from: folder, to: target.trim() });
         }
       }
-      await onedriveStore.applyRestoreSuggestions([...folders], mappings, applyAudioSetting);
-      toastStore.show(i18n.t("onedrive.suggestionsAppliedToast"), "success");
-    } catch (e) {
-      onedriveStore.backupError = String(e);
+      const ok = await onedriveStore.applyRestoreSuggestions(
+        [...folders],
+        mappings,
+        applyAudioSetting,
+      );
+      if (ok) {
+        toastStore.show(i18n.t("onedrive.suggestionsAppliedToast"), "success");
+      }
     } finally {
       applyingSuggestions = false;
     }
