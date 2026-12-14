@@ -2210,7 +2210,7 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
         let preserved_audio: Vec<(String, String)> = dst
             .prepare(
                 "SELECT key, value FROM app_state
-                 WHERE key IN ('audio_output_backend', 'audio_output_device_id')",
+                 WHERE key IN ('audio_output_backend', 'audio_output_device_id', 'default_library_path')",
             )
             .and_then(|mut stmt| {
                 stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?

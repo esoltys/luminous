@@ -553,7 +553,8 @@ pub fn extract_and_strip_machine_state(
              'onedrive_backup_last_error',
              'onedrive_backup_last_song_count',
              'onedrive_backup_pending_session',
-             'onedrive_machine_nickname'
+             'onedrive_machine_nickname',
+             'default_library_path'
          );
          DELETE FROM app_state WHERE key LIKE 'window_%';",
     )
@@ -1086,7 +1087,7 @@ pub fn clear_pending_suggestions(app_data_dir: &Path) {
     let _ = std::fs::remove_file(app_data_dir.join(PENDING_SUGGESTIONS_FILE));
 }
 
-fn repath_mapped_folder(conn: &Connection, from: &str, to: &str) {
+fn repath_mapped_folder(conn: &Connection, covers_dir: &Path, from: &str, to: &str) {
     let from_prefix = from.trim().trim_end_matches(['/', '\\']);
     let to_prefix = to.trim().trim_end_matches(['/', '\\']);
     if from_prefix.is_empty() || to_prefix.is_empty() {
@@ -1095,18 +1096,20 @@ fn repath_mapped_folder(conn: &Connection, from: &str, to: &str) {
     let windows_origin = from_prefix.contains('\\') || from_prefix.as_bytes().get(1) == Some(&b':');
     let from_lower = from_prefix.to_lowercase();
 
-    let Ok(mut stmt) = conn.prepare("SELECT id, path FROM songs WHERE path IS NOT NULL") else {
+    let Ok(mut stmt) =
+        conn.prepare("SELECT id, path, art_automatic FROM songs WHERE path IS NOT NULL")
+    else {
         return;
     };
-    let rows: Vec<(i64, String)> = stmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+    let rows: Vec<(i64, String, Option<String>)> = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
         .ok()
         .map(|it| it.filter_map(Result::ok).collect())
         .unwrap_or_default();
     drop(stmt);
 
     let sep = std::path::MAIN_SEPARATOR_STR;
-    for (song_id, song_path) in rows {
+    for (song_id, song_path, art_automatic) in rows {
         let matches = if windows_origin {
             song_path.len() > from_prefix.len()
                 && song_path
@@ -1124,10 +1127,37 @@ fn repath_mapped_folder(conn: &Connection, from: &str, to: &str) {
         };
         let normalized_rel = rel.replace(['/', '\\'], sep);
         let new_path = format!("{to_prefix}{sep}{normalized_rel}");
-        let _ = conn.execute(
-            "UPDATE OR IGNORE songs SET path = ?1, unavailable = 0 WHERE id = ?2",
-            params![new_path, song_id],
-        );
+
+        // Refresh `art_automatic` for the new OS: drop missing `album-*` cache
+        // pointers (and clear mtime so the upcoming scan re-extracts them), and
+        // re-scan folder art when `art_automatic` was a foreign file path.
+        let (new_art, clear_mtime) = match art_automatic.as_deref() {
+            Some(auto) if auto.starts_with("album-") => {
+                if covers_dir.join(auto).exists() {
+                    (Some(auto.to_string()), false)
+                } else {
+                    (None, true)
+                }
+            }
+            Some(_) => (
+                crate::covermanager::CoverManager::scan_folder_art_static(Path::new(&new_path))
+                    .map(|p| p.to_string_lossy().to_string()),
+                false,
+            ),
+            None => (None, false),
+        };
+
+        if clear_mtime {
+            let _ = conn.execute(
+                "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0, mtime = NULL WHERE id = ?3",
+                params![new_path, new_art, song_id],
+            );
+        } else {
+            let _ = conn.execute(
+                "UPDATE OR IGNORE songs SET path = ?1, art_automatic = ?2, unavailable = 0 WHERE id = ?3",
+                params![new_path, new_art, song_id],
+            );
+        }
     }
 }
 
@@ -1153,6 +1183,7 @@ pub fn apply_restore_suggestions(
             params![trimmed],
         );
     }
+    let covers_dir = app_data_dir.join("covers");
     for mapping in mappings {
         let to_trimmed = mapping.to.trim();
         if to_trimmed.is_empty() {
@@ -1162,7 +1193,7 @@ pub fn apply_restore_suggestions(
             "INSERT OR IGNORE INTO directories (path) VALUES (?1)",
             params![to_trimmed],
         );
-        repath_mapped_folder(&conn, &mapping.from, to_trimmed);
+        repath_mapped_folder(&conn, &covers_dir, &mapping.from, to_trimmed);
     }
     if let Some(backend) = audio_output_backend.filter(|s| !s.is_empty()) {
         write_app_state(&conn, "audio_output_backend", Some(backend));
