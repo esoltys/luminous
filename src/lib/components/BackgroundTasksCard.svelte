@@ -25,7 +25,9 @@
     onNavigate: () => void;
   }
 
-  const activeTasks = $derived.by(() => {
+  let { tasks: tasksOverride }: { tasks?: TaskRow[] } = $props();
+
+  const storeTasks = $derived.by(() => {
     const tasks: TaskRow[] = [];
     if (loudnessStore.enabled && loudnessStore.analysisRemaining > 0) {
       tasks.push({
@@ -60,6 +62,8 @@
     }
     return tasks;
   });
+
+  const activeTasks = $derived(tasksOverride ?? storeTasks);
 </script>
 
 {#if activeTasks.length > 0}
