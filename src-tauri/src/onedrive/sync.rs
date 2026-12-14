@@ -242,6 +242,16 @@ impl SyncCoordinator {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive first.".to_string());
         }
+        if !onedrive.has_scope(APP_FOLDER_SCOPE) {
+            match app {
+                Some(handle) => {
+                    onedrive.ensure_scope(handle, APP_FOLDER_SCOPE).await?;
+                }
+                None => {
+                    return Err("OneDrive app-folder permission is required.".to_string());
+                }
+            }
+        }
         let store = GraphAppFolderStore::new(onedrive.graph());
         self.run_sync_with_store(app, db, &store, app_data_dir)
             .await
@@ -511,6 +521,7 @@ pub fn spawn_scheduler(
         tokio::time::sleep(STARTUP_DELAY).await;
         loop {
             let should_run = onedrive.status().signed_in
+                && onedrive.has_scope(APP_FOLDER_SCOPE)
                 && db.pool.get().ok().is_some_and(|c| {
                     sync::is_onedrive_sync_enabled(&c) && !sync::is_paid_sync_enabled(&c)
                 });
