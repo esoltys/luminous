@@ -3752,7 +3752,6 @@ export const de = {
     sectionFeatures: "OneDrive-Funktionen",
     featuresHint:
       "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
-    sectionSync: "Bibliothekssynchronisierung",
     syncToggleLabel: "Bibliotheksstatus zwischen PCs synchronisieren",
     syncToggleHint: "Synchronisiert innerhalb weniger Minuten über deinen OneDrive-App-Ordner.",
     syncPaidActiveNotice: "Deaktiviert, solange Live-Sync auf diesem PC aktiv ist.",
@@ -3763,7 +3762,6 @@ export const de = {
     syncingBtn: "Synchronisiere…",
     syncSourceNote:
       "Songs werden zwischen PCs abgeglichen, wenn beide überwachte Ordner oder beide entfernte Quellen (OneDrive, WebDAV, Subsonic) verwenden.",
-    sectionBackups: "Automatische Bibliothekssicherungen",
     autoBackupLabel: "Bibliotheksdatenbank automatisch sichern",
     autoBackupHint:
       "Sichert täglich im Leerlauf Wiedergabelisten, Einstellungen und Bibliotheksdaten (keine Musikdateien) und behält die letzten 7.",

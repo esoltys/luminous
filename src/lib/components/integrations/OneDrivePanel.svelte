@@ -248,7 +248,7 @@
     </div>
   </SettingsDetailSection>
 
-  <SettingsDetailSection title={i18n.t("onedrive.sectionBackups")}>
+  <div class="border-t border-brand-border/40 pt-5">
     <div class="flex flex-col gap-3">
       <SettingsToggleRow
         label={i18n.t("onedrive.autoBackupLabel")}
@@ -455,9 +455,9 @@
         </p>
       {/if}
     </div>
-  </SettingsDetailSection>
+  </div>
 
-  <SettingsDetailSection title={i18n.t("onedrive.sectionSync")}>
+  <div class="border-t border-brand-border/40 pt-5">
     <div class="flex flex-col gap-4">
       <SettingsToggleRow
         label={i18n.t("onedrive.syncToggleLabel")}
@@ -508,7 +508,7 @@
         </p>
       {/if}
     </div>
-  </SettingsDetailSection>
+  </div>
 </div>
 
 {#if showRestoreModal}
