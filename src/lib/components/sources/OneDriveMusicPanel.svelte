@@ -10,19 +10,47 @@
     ArrowsClockwiseIcon as RefreshCw,
     CircleNotchIcon as LoaderCircle,
     CloudIcon as Cloud,
-    FolderIcon as Folder,
+    PencilSimpleIcon as Edit3,
+    PlaylistIcon as ListMusic,
     TrashIcon as Trash2,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
+  import { playlistsStore } from "../../stores/playlists.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveMusicFolder } from "../../stores/onedriveMusic.svelte";
+  import type { MusicDirectory } from "../../types";
   import Button from "../Button.svelte";
+  import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
   import InlineMessage from "../InlineMessage.svelte";
+  import LibraryBadge from "../LibraryBadge.svelte";
   import OneDriveFolderPicker from "./OneDriveFolderPicker.svelte";
 
   const progress = $derived(onedriveMusicStore.progress);
+  let editing = $state<OneDriveMusicFolder | null>(null);
+
+  /** The folder as a library badge shows it. The negative id keeps it clear of watched folders. */
+  function badgeOf(folder: OneDriveMusicFolder): MusicDirectory {
+    return {
+      id: -2_000_000 - folder.id,
+      path: folder.path,
+      nickname: folder.nickname?.trim() || folder.name,
+      icon: folder.icon || "cloud",
+      color: folder.color,
+      is_available: true,
+    };
+  }
+
+  async function createPlaylist(folder: OneDriveMusicFolder) {
+    try {
+      const playlist = await playlistsStore.createPlaylist(folder.nickname?.trim() || folder.name);
+      await playlistsStore.updatePlaylistSpec(playlist.id, `onedrive:=${folder.id}`);
+      navigationStore.viewPlaylist(playlist.id);
+    } catch (err) {
+      console.error("Failed to create smart playlist from OneDrive folder:", err);
+    }
+  }
 
   async function remove(folder: OneDriveMusicFolder) {
     const message = i18n.t("settingsCards.onedriveConfirmRemove", { name: folder.name });
@@ -60,8 +88,8 @@
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center gap-2.5 min-w-0">
-              <Folder class="w-4 h-4 shrink-0 text-brand-accent-text" />
-              <p class="text-xs text-brand-text-primary truncate" dir="auto" title={folder.path}>
+              <LibraryBadge directory={badgeOf(folder)} size="sm" />
+              <p class="text-xs text-brand-text-secondary truncate" dir="auto" title={folder.path}>
                 {folder.path}
               </p>
             </div>
@@ -83,6 +111,24 @@
                   <RefreshCw class="w-4 h-4 text-brand-accent-text" />
                 {/if}
               {/snippet}
+            </IconActionButton>
+            <IconActionButton
+              title={i18n.t(
+                "settings.folderCreatePlaylist",
+                {},
+                "Create smart playlist from folder",
+              )}
+              onclick={() => createPlaylist(folder)}
+              size="md"
+            >
+              {#snippet icon()}<ListMusic class="w-4 h-4 text-brand-accent-text" />{/snippet}
+            </IconActionButton>
+            <IconActionButton
+              title={i18n.t("settings.folderItemEdit", {}, "Edit folder details")}
+              onclick={() => (editing = folder)}
+              size="md"
+            >
+              {#snippet icon()}<Edit3 class="w-4 h-4" />{/snippet}
             </IconActionButton>
             <IconActionButton
               title={i18n.t("settingsCards.onedriveRemoveFolder")}
@@ -126,6 +172,14 @@
     </div>
   {/if}
 </div>
+
+{#if editing}
+  <FolderEditModal
+    directory={badgeOf(editing)}
+    onClose={() => (editing = null)}
+    onSave={(details) => onedriveMusicStore.updateAppearance(editing!, details)}
+  />
+{/if}
 
 {#if onedriveMusicStore.pickerOpen}
   <OneDriveFolderPicker onClose={() => onedriveMusicStore.closePicker()} />

@@ -36,6 +36,7 @@ import type {
   FolderSearchResult,
 } from "../types";
 import { isOneDrivePath, parseSubsonicPath } from "../utils/remoteSource";
+import { onedriveMusicStore } from "./onedriveMusic.svelte";
 import {
   applySongStats,
   type SongStatsPayload,
@@ -829,12 +830,23 @@ class CollectionStore {
   }
 
   /**
-   * The badge for a song streamed from OneDrive: one badge for the whole
-   * source, since the song's path names a drive item, not a folder. Its
-   * negative id keeps clear of watched directories and the servers above.
+   * The badge for a song streamed from OneDrive: its picked folder's, or a
+   * plain OneDrive badge until the folder map has loaded. The negative ids keep
+   * clear of watched directories and the servers above.
    */
   getOneDriveForPath(path: string | null | undefined): MusicDirectory | undefined {
     if (!isOneDrivePath(path)) return undefined;
+    const folder = onedriveMusicStore.folderOf(path);
+    if (folder) {
+      return {
+        id: -2_000_000 - folder.id,
+        path: folder.path,
+        nickname: folder.nickname?.trim() || folder.name,
+        icon: folder.icon || "cloud",
+        color: folder.color,
+        is_available: true,
+      };
+    }
     return {
       id: -2_000_000,
       path: "OneDrive",

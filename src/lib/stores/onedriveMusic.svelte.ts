@@ -9,6 +9,11 @@ export interface OneDriveMusicFolder {
   name: string;
   /** Display path inside the drive, e.g. `/Music/Rock`. */
   path: string;
+  /** The user's own name for it, shown instead of `name`. */
+  nickname: string | null;
+  /** Badge icon and colour, like a watched folder's. */
+  icon: string | null;
+  color: string | null;
   /** Songs currently available from this folder. */
   songCount: number;
 }
@@ -51,6 +56,8 @@ class OneDriveMusicStore {
   unreadableFiles = $state(0);
   error = $state<string | null>(null);
   pickerOpen = $state(false);
+  /** The picked folder id of each OneDrive file, by drive item id, to badge songs with their folder. */
+  itemFolders = $state<Record<string, number>>({});
 
   private initialized = false;
   private unlisten: UnlistenFn[] = [];
@@ -61,10 +68,14 @@ class OneDriveMusicStore {
       try {
         this.unlisten.push(
           await listen("onedrive-music-folders-changed", () => void this.load()),
+          await listen("library-changed", () => void this.loadItemFolders()),
           await listen<OneDriveMusicProgress>("onedrive-music-sync-progress", (event) => {
             this.syncing = !event.payload.done;
             this.progress = event.payload.done ? null : event.payload;
-            if (event.payload.done) this.unreadableFiles = event.payload.errors;
+            if (event.payload.done) {
+              this.unreadableFiles = event.payload.errors;
+              void this.loadItemFolders();
+            }
           }),
         );
       } catch {
@@ -85,6 +96,31 @@ class OneDriveMusicStore {
     } catch (e) {
       console.error("Failed to load OneDrive music folders:", e);
     }
+    await this.loadItemFolders();
+  }
+
+  private async loadItemFolders(): Promise<void> {
+    try {
+      this.itemFolders =
+        (await invoke<Record<string, number> | null>("onedrive_item_folders")) ?? {};
+    } catch {
+      // Optional in tests
+    }
+  }
+
+  /** The picked folder a `onedrive://{drive}/{item}` song location is in. */
+  folderOf(path: string | null | undefined): OneDriveMusicFolder | undefined {
+    const item = path?.match(/^onedrive:\/\/[^/]+\/(.+)$/i)?.[1];
+    const id = item === undefined ? undefined : this.itemFolders[item];
+    return id === undefined ? undefined : this.folders.find((f) => f.id === id);
+  }
+
+  async updateAppearance(
+    folder: OneDriveMusicFolder,
+    appearance: { nickname: string | null; icon: string | null; color: string | null },
+  ): Promise<void> {
+    await invoke("onedrive_update_music_folder", { id: folder.id, ...appearance });
+    await this.load();
   }
 
   /** The folders inside `folderId` of the user's drive, or its top level. */

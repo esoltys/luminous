@@ -214,6 +214,11 @@ describe("SettingsSources.svelte - overview cards", () => {
       expect(await utils.findByText("/Music/Rock")).toBeInTheDocument();
       expect(utils.getByText("42 songs")).toBeInTheDocument();
       expect(utils.getByText(/Luminous never changes your OneDrive files/)).toBeInTheDocument();
+      // The same row actions as a watched folder, bar the ones a drive has no use for.
+      expect(
+        utils.getByRole("button", { name: "Create smart playlist from folder" }),
+      ).toBeInTheDocument();
+      expect(utils.getByRole("button", { name: "Edit folder details" })).toBeInTheDocument();
     });
   });
 

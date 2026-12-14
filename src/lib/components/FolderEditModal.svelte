@@ -16,9 +16,15 @@
   interface Props {
     directory: MusicDirectory;
     onClose: () => void;
+    /** Saves the details somewhere other than a watched folder (a OneDrive folder); such a folder has no location to change. */
+    onSave?: (details: {
+      nickname: string | null;
+      icon: string;
+      color: string | null;
+    }) => Promise<void>;
   }
 
-  let { directory, onClose }: Props = $props();
+  let { directory, onClose, onSave }: Props = $props();
 
   let nickname = $state(untrack(() => directory.nickname ?? ""));
   let selectedIcon = $state(untrack(() => directory.icon ?? "folder"));
@@ -54,11 +60,13 @@
     if (saving) return;
     saving = true;
     try {
-      await collectionStore.updateDirectoryMetadata(directory.id, {
+      const details = {
         nickname: nickname.trim() || null,
         icon: selectedIcon,
         color: selectedColor,
-      });
+      };
+      if (onSave) await onSave(details);
+      else await collectionStore.updateDirectoryMetadata(directory.id, details);
       onClose();
     } catch (err) {
       console.error("Failed to update directory metadata:", err);
@@ -162,19 +170,23 @@
       </span>
       <div class="flex items-center justify-between gap-3">
         <p class="text-xs text-brand-text-primary break-all min-w-0">{directory.path}</p>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onclick={handleChangeLocation}
-          disabled={saving}
-        >
-          {i18n.t("settings.folderChangeLocation")}
-        </Button>
+        {#if !onSave}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onclick={handleChangeLocation}
+            disabled={saving}
+          >
+            {i18n.t("settings.folderChangeLocation")}
+          </Button>
+        {/if}
       </div>
-      <p class="text-xs text-brand-text-secondary mt-1.5 text-pretty">
-        {i18n.t("settings.folderLocateHint")}
-      </p>
+      {#if !onSave}
+        <p class="text-xs text-brand-text-secondary mt-1.5 text-pretty">
+          {i18n.t("settings.folderLocateHint")}
+        </p>
+      {/if}
     </div>
 
     <!-- Footer Buttons -->
