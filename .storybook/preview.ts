@@ -28,7 +28,10 @@ function LuminousDocsContainer({
   const [isLight, setIsLight] = useState(() => isLightThemeActive());
 
   useEffect(() => {
-    const syncPolarity = () => setIsLight(isLightThemeActive());
+    let active = true;
+    const syncPolarity = () => {
+      if (active) setIsLight(isLightThemeActive());
+    };
     const onGlobalsUpdated = ({ globals }: { globals: Record<string, unknown> }) => {
       // Storyless MDX pages (e.g. Introduction) don't rerun story loaders on
       // toolbar changes, so applyAppearance here as well (idempotent).
@@ -36,7 +39,10 @@ function LuminousDocsContainer({
     };
     syncPolarity();
     context.channel.on(GLOBALS_UPDATED, onGlobalsUpdated);
-    return () => context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
+    return () => {
+      active = false;
+      context.channel.off(GLOBALS_UPDATED, onGlobalsUpdated);
+    };
   }, [context.channel]);
 
   return createElement(
@@ -167,7 +173,7 @@ const preview: Preview = {
     },
     // Docs pages follow the active Luminous theme's polarity so components and
     // Docs chrome stay legible on both light and dark themes.
-    docs: { theme: themes.dark, container: LuminousDocsContainer },
+    docs: { container: LuminousDocsContainer },
     layout: "centered",
     backgrounds: { disable: true },
     controls: { expanded: true },
