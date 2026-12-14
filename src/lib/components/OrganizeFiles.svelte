@@ -9,7 +9,6 @@
   import { collectionStore } from "../stores/collection.svelte";
   import { picardStore } from "../stores/picard.svelte";
   import { openInPicard } from "../utils/picard";
-  import { slide } from "../utils/motion";
   import {
     organizeStore,
     computeOrganizeConsequences,
@@ -43,6 +42,10 @@
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import ViewInFilesItem from "./ViewInFilesItem.svelte";
   import DuplicateReviewModal from "./DuplicateReviewModal.svelte";
+  import SettingsOverviewCard from "./SettingsOverviewCard.svelte";
+  import SettingsDetailModal from "./SettingsDetailModal.svelte";
+  import SettingsDetailSection from "./SettingsDetailSection.svelte";
+  import type { SettingsCardStatus } from "./settingsCards";
 
   const PREVIEW_DEBOUNCE_MS = 300;
   const COL_MIN_WIDTH_PX = 150;
@@ -396,7 +399,25 @@
     return displayedItems.filter((i) => getItemStatus(i) === activeFilter);
   });
 
-  let isConfigExpanded = $state(false);
+  let isConfigOpen = $state(false);
+  let configStatus = $derived.by<SettingsCardStatus>(() => {
+    const templateLabel = activePreset ? i18n.t(activePreset.labelKey) : template;
+    if (destinationMode === "custom" && !customDestinationDir.trim()) {
+      return {
+        kind: "attention",
+        text: i18n.t("organizer.configStatusMissingDestination", { template: templateLabel }),
+      };
+    }
+    const destinationLabel =
+      destinationMode === "custom" ? customDestinationDir : i18n.t("organizer.destinationDefault");
+    return {
+      kind: "ok",
+      text: i18n.t("organizer.configStatus", {
+        template: templateLabel,
+        destination: destinationLabel,
+      }),
+    };
+  });
   let reviewDuplicateSongId = $state<number | null>(null);
   let duplicateSongIds = $state<Set<number>>(new Set());
   let contextMenu = $state<{ x: number; y: number; item: OrganizePreviewItem } | null>(null);
@@ -740,7 +761,7 @@
 {/snippet}
 
 {#snippet templateSection()}
-  <div class="space-y-4">
+  <div class="@container space-y-4">
     {#if isDraftModified && organizeStore.autoOrganize}
       <div
         class="flex items-center justify-between p-2.5 rounded-xl bg-brand-sidebar border border-brand-border/60 text-brand-text-primary"
@@ -1118,77 +1139,43 @@
     </div>
   {/if}
 
-  <!-- Collapsible Template & Destination Summary Bar -->
-  <div
-    class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-4 flex items-center justify-between gap-4"
-  >
-    <div class="flex flex-wrap items-start gap-x-6 gap-y-2 min-w-0 flex-1">
-      <div class="flex items-start gap-2 min-w-0">
-        <span class="label-heading text-brand-text-secondary shrink-0">
-          {i18n.t("organizer.activeTemplateLabel")}:
-        </span>
-        {#if activePreset}
-          <!-- A preset reads as its name plus outline, like its card; only Custom shows the pattern. -->
-          <span class="min-w-0 text-xs">
-            <span class="block font-medium text-brand-text-primary">
-              {i18n.t(activePreset.labelKey)}
-            </span>
-            <span class="block mt-1 text-[11px]"><PresetOutline preset={activePreset} /></span>
-          </span>
-        {:else}
-          <code
-            class="px-2 py-0.5 rounded bg-brand-main/60 border border-brand-border/60 text-xs font-mono text-brand-text-primary truncate"
-          >
-            {template}
-          </code>
-        {/if}
-      </div>
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="label-heading text-brand-text-secondary shrink-0">
-          {i18n.t("organizer.activeDestinationLabel")}:
-        </span>
-        <span class="text-xs font-medium text-brand-text-primary truncate">
-          {destinationMode === "custom" && customDestinationDir
-            ? customDestinationDir
-            : i18n.t("organizer.destinationDefault")}
-        </span>
-      </div>
-    </div>
-    <Button
-      variant="secondary"
-      size="sm"
+  <!-- Template & Destination Overview Card -->
+  <div class="max-w-3xl">
+    <SettingsOverviewCard
+      title={i18n.t("organizer.configCardTitle")}
+      blurb={i18n.t("organizer.configCardBlurb")}
+      status={configStatus}
       onclick={() => {
-        isConfigExpanded = !isConfigExpanded;
+        isConfigOpen = true;
       }}
     >
-      {isConfigExpanded
-        ? i18n.t("organizer.collapseSummaryBtn")
-        : i18n.t("organizer.customizeSummaryBtn")}
-    </Button>
+      {#snippet icon()}
+        <Folder class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
+      {/snippet}
+    </SettingsOverviewCard>
   </div>
-
-  {#if isConfigExpanded}
-    <div transition:slide class="space-y-4">
-      <div
-        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
-      >
-        <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("organizer.sectionTemplatePattern")}
-        </h3>
-        {@render templateSection()}
-      </div>
-
-      <div
-        class="max-w-3xl bg-brand-sidebar border border-brand-border rounded-xl p-6 space-y-4 text-brand-text-primary"
-      >
-        <h3 class="font-bold text-sm text-brand-text-primary">
-          {i18n.t("organizer.sectionDestinationOptions")}
-        </h3>
-        {@render destinationSection()}
-      </div>
-    </div>
-  {/if}
 </div>
+
+{#if isConfigOpen}
+  <SettingsDetailModal
+    title={i18n.t("organizer.configCardTitle")}
+    status={configStatus}
+    size="xl"
+    onClose={() => {
+      isConfigOpen = false;
+    }}
+  >
+    {#snippet icon()}
+      <Folder class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
+    {/snippet}
+    <SettingsDetailSection title={i18n.t("organizer.sectionTemplatePattern")}>
+      {@render templateSection()}
+    </SettingsDetailSection>
+    <SettingsDetailSection title={i18n.t("organizer.sectionDestinationOptions")}>
+      {@render destinationSection()}
+    </SettingsDetailSection>
+  </SettingsDetailModal>
+{/if}
 
 {#if showConfirmApply}
   <ConfirmDialog
