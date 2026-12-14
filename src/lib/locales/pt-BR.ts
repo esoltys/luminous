@@ -3856,5 +3856,9 @@ export const ptBR = {
     onedrivePickerSelect: "Usar esta pasta",
     onedrivePickerEmpty: "Nenhuma pasta aqui",
     onedrivePickerRoot: "Nível superior",
+    onedriveReadErrors: {
+      one: "Não foi possível ler {count} arquivo. Examine de novo mais tarde.",
+      other: "Não foi possível ler {count} arquivos. Examine de novo mais tarde.",
+    },
   },
 };

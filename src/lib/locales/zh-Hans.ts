@@ -3558,5 +3558,8 @@ export const zhHans = {
     onedrivePickerSelect: "使用此文件夹",
     onedrivePickerEmpty: "这里没有文件夹",
     onedrivePickerRoot: "顶层",
+    onedriveReadErrors: {
+      other: "有 {count} 个文件无法读取。请稍后再扫描。",
+    },
   },
 };

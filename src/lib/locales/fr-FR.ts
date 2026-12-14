@@ -3906,5 +3906,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     onedrivePickerSelect: "Utiliser ce dossier",
     onedrivePickerEmpty: "Aucun dossier ici",
     onedrivePickerRoot: "Niveau supérieur",
+    onedriveReadErrors: {
+      one: "{count} fichier n’a pas pu être lu. Réessayez l’analyse plus tard.",
+      other: "{count} fichiers n’ont pas pu être lus. Réessayez l’analyse plus tard.",
+    },
   },
 };

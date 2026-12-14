@@ -3882,5 +3882,9 @@ export const es = {
     onedrivePickerSelect: "Usar esta carpeta",
     onedrivePickerEmpty: "No hay carpetas aquí",
     onedrivePickerRoot: "Nivel superior",
+    onedriveReadErrors: {
+      one: "No se pudo leer {count} archivo. Vuelve a analizar más tarde.",
+      other: "No se pudieron leer {count} archivos. Vuelve a analizar más tarde.",
+    },
   },
 };

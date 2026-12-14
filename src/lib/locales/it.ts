@@ -3873,5 +3873,9 @@ export const it = {
     onedrivePickerSelect: "Usa questa cartella",
     onedrivePickerEmpty: "Nessuna cartella qui",
     onedrivePickerRoot: "Livello principale",
+    onedriveReadErrors: {
+      one: "Impossibile leggere {count} file. Riprova la scansione più tardi.",
+      other: "Impossibile leggere {count} file. Riprova la scansione più tardi.",
+    },
   },
 };

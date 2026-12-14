@@ -3790,5 +3790,9 @@ export const en = {
     onedrivePickerSelect: "Use this folder",
     onedrivePickerEmpty: "No folders here",
     onedrivePickerRoot: "Top level",
+    onedriveReadErrors: {
+      one: "{count} file couldn't be read. Scan again later.",
+      other: "{count} files couldn't be read. Scan again later.",
+    },
   },
 };

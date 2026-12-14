@@ -47,6 +47,8 @@ class OneDriveMusicStore {
   folders = $state<OneDriveMusicFolder[]>([]);
   progress = $state<OneDriveMusicProgress | null>(null);
   syncing = $state(false);
+  /** Files the last finished scan couldn't read; 0 until one finishes. */
+  unreadableFiles = $state(0);
   error = $state<string | null>(null);
   pickerOpen = $state(false);
 
@@ -60,9 +62,9 @@ class OneDriveMusicStore {
         this.unlisten.push(
           await listen("onedrive-music-folders-changed", () => void this.load()),
           await listen<OneDriveMusicProgress>("onedrive-music-sync-progress", (event) => {
-            this.progress = event.payload;
             this.syncing = !event.payload.done;
-            if (event.payload.done) this.progress = null;
+            this.progress = event.payload.done ? null : event.payload;
+            if (event.payload.done) this.unreadableFiles = event.payload.errors;
           }),
         );
       } catch {

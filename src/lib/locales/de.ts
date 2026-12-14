@@ -3893,5 +3893,9 @@ export const de = {
     onedrivePickerSelect: "Diesen Ordner verwenden",
     onedrivePickerEmpty: "Hier gibt es keine Ordner",
     onedrivePickerRoot: "Oberste Ebene",
+    onedriveReadErrors: {
+      one: "{count} Datei konnte nicht gelesen werden. Scanne später erneut.",
+      other: "{count} Dateien konnten nicht gelesen werden. Scanne später erneut.",
+    },
   },
 };

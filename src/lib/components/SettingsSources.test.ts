@@ -192,6 +192,18 @@ describe("SettingsSources.svelte - overview cards", () => {
       expect(card.querySelector('[data-status-kind="off"]')).not.toBeNull();
     });
 
+    it("says how many files the last scan couldn't read", async () => {
+      onedrive.signedIn = true;
+      const { onedriveMusicStore } = await import("../stores/onedriveMusic.svelte");
+      const utils = render(SettingsSources);
+      await openCard(utils, "OneDrive");
+      await utils.findByText("/Music/Rock");
+
+      onedriveMusicStore.unreadableFiles = 2;
+      expect(await utils.findByText("2 files couldn't be read. Scan again later.")).toBeVisible();
+      onedriveMusicStore.unreadableFiles = 0;
+    });
+
     it("lists the picked folders with their available songs once signed in", async () => {
       onedrive.signedIn = true;
       const utils = render(SettingsSources);

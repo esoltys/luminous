@@ -3746,5 +3746,9 @@ export const hi = {
     onedrivePickerSelect: "यह फ़ोल्डर उपयोग करें",
     onedrivePickerEmpty: "यहाँ कोई फ़ोल्डर नहीं है",
     onedrivePickerRoot: "शीर्ष स्तर",
+    onedriveReadErrors: {
+      one: "{count} फ़ाइल नहीं पढ़ी जा सकी। बाद में फिर स्कैन करें।",
+      other: "{count} फ़ाइलें नहीं पढ़ी जा सकीं। बाद में फिर स्कैन करें।",
+    },
   },
 };

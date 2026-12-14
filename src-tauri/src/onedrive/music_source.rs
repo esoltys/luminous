@@ -907,7 +907,6 @@ pub async fn sync_and_notify(
                 PROGRESS_EVENT,
                 MusicSyncProgress {
                     done: true,
-                    errors: 1,
                     ..Default::default()
                 },
             );

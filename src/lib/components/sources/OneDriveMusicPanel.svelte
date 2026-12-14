@@ -104,6 +104,12 @@
         </p>
       {/if}
 
+      {#if !onedriveMusicStore.syncing && onedriveMusicStore.unreadableFiles > 0}
+        <InlineMessage size="compact">
+          {i18n.plural("settingsCards.onedriveReadErrors", onedriveMusicStore.unreadableFiles)}
+        </InlineMessage>
+      {/if}
+
       {#if onedriveMusicStore.folders.length === 0}
         <div
           class="border border-dashed border-brand-border rounded-xl px-6 py-8 text-center text-brand-text-secondary"

@@ -4258,5 +4258,13 @@ export const ar = {
     onedrivePickerSelect: "استخدام هذا المجلد",
     onedrivePickerEmpty: "لا توجد مجلدات هنا",
     onedrivePickerRoot: "المستوى الأعلى",
+    onedriveReadErrors: {
+      zero: "تعذّرت قراءة {count} ملف. أعد الفحص لاحقًا.",
+      one: "تعذّرت قراءة {count} ملف. أعد الفحص لاحقًا.",
+      two: "تعذّرت قراءة {count} ملفين. أعد الفحص لاحقًا.",
+      few: "تعذّرت قراءة {count} ملفات. أعد الفحص لاحقًا.",
+      many: "تعذّرت قراءة {count} ملفًا. أعد الفحص لاحقًا.",
+      other: "تعذّرت قراءة {count} ملف. أعد الفحص لاحقًا.",
+    },
   },
 };
