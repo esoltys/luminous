@@ -3958,6 +3958,11 @@ export const uk = {
     suggestionsHint:
       "Виберіть папки або налаштування звуку з попереднього ПК для застосування тут.",
     suggestionsAudioLabel: "Відновити налаштування аудіовиходу",
+    suggestionsMissingFolder: "не знайдено на цьому комп’ютері",
+    suggestionsSkipFolder: "Пропустити (не додавати)",
+    suggestionsBrowseFolder: "Зіставити з локальною текою…",
+    deviceNameLabel: "Назва цього пристрою",
+    deviceNamePlaceholder: "напр. Домашній ПК",
     applySuggestions: "Застосувати вибране",
     dismissSuggestions: "Відхилити",
     restoreSuggestionsToast:

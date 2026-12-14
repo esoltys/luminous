@@ -3753,6 +3753,11 @@ export const es = {
     suggestionsHint:
       "Selecciona las carpetas o ajustes de audio de tu equipo anterior que quieras aplicar aquí.",
     suggestionsAudioLabel: "Restaurar preferencia de salida de audio",
+    suggestionsMissingFolder: "no se encontró en este equipo",
+    suggestionsSkipFolder: "Omitir (no añadir)",
+    suggestionsBrowseFolder: "Asociar con carpeta local…",
+    deviceNameLabel: "Nombre de este dispositivo",
+    deviceNamePlaceholder: "p. ej. PC de escritorio",
     applySuggestions: "Aplicar selección",
     dismissSuggestions: "Descartar",
     restoreSuggestionsToast:

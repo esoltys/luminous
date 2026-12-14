@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { collectionStore } from "./collection.svelte";
+import { prefs } from "./prefs.svelte";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -17,6 +19,7 @@ interface OneDriveBackupStatus {
   lastBackupSizeBytes: number | null;
   lastError: string | null;
   retentionCount: number;
+  machineNickname: string | null;
 }
 
 export interface BackupSnapshotInfo {
@@ -28,14 +31,17 @@ export interface BackupSnapshotInfo {
   appVersion: string | null;
   schemaVersion: number | null;
   compatible: boolean;
+  machineName?: string | null;
 }
 
 interface RestoreSuggestions {
   folders: string[];
+  missingFolders?: string[];
   audioOutputBackend: string | null;
   audioOutputDeviceId: string | null;
   sourceAppVersion: string;
   sourceCreatedAtIso: string;
+  sourceMachineName?: string | null;
 }
 
 interface BackupProgress {
@@ -70,6 +76,7 @@ class OneDriveStore {
   lastBackupSizeBytes = $state<number | null>(null);
   backupError = $state<string | null>(null);
   retentionCount = $state(7);
+  machineNickname = $state<string | null>(null);
 
   snapshots = $state<BackupSnapshotInfo[]>([]);
   loadingSnapshots = $state(false);
@@ -102,6 +109,7 @@ class OneDriveStore {
     this.lastBackupSizeBytes = status.lastBackupSizeBytes;
     this.backupError = status.lastError;
     this.retentionCount = status.retentionCount;
+    this.machineNickname = status.machineNickname ?? null;
   }
 
   async init(): Promise<void> {
@@ -188,6 +196,18 @@ class OneDriveStore {
     await this.runCommand("onedrive_sign_out");
   }
 
+  async setMachineNickname(nickname: string): Promise<void> {
+    this.backupError = null;
+    try {
+      const status = await invoke<OneDriveBackupStatus>("onedrive_set_machine_nickname", {
+        nickname,
+      });
+      this.applyBackupStatus(status);
+    } catch (e) {
+      this.backupError = formatError(e);
+    }
+  }
+
   async setBackupEnabled(enabled: boolean): Promise<void> {
     if (this.backupBusy) return;
     this.backupError = null;
@@ -196,6 +216,9 @@ class OneDriveStore {
         enabled,
       });
       this.applyBackupStatus(status);
+      if (enabled && status.enabled) {
+        prefs.backgroundSyncKeyHashing = true;
+      }
     } catch (e) {
       this.backupError = formatError(e);
     }
@@ -267,6 +290,10 @@ class OneDriveStore {
       audioOutputDeviceId: applyAudio ? (s?.audioOutputDeviceId ?? null) : null,
     });
     this.pendingSuggestions = null;
+    await collectionStore.refreshDirectories();
+    if (folders.length > 0) {
+      collectionStore.startScan(false, "manual");
+    }
   }
 
   async dismissRestoreSuggestions(): Promise<void> {

@@ -29,7 +29,7 @@ use crate::db::{Database, CURRENT_SCHEMA_VERSION};
 use crate::onedrive::{format_graph_error, OneDriveManager};
 
 const MAGIC: &[u8; 6] = b"LBAK1\n";
-const FORMAT_VERSION: u32 = 1;
+const FORMAT_VERSION: u32 = 2;
 const BACKUP_FOLDER: &str = "backups";
 const DEFAULT_RETENTION_COUNT: usize = 7;
 const DAILY_INTERVAL_SECS: u64 = 24 * 60 * 60;
@@ -43,9 +43,11 @@ const KEY_LAST_SIZE: &str = "onedrive_backup_last_size";
 const KEY_LAST_ERROR: &str = "onedrive_backup_last_error";
 const KEY_LAST_SONG_COUNT: &str = "onedrive_backup_last_song_count";
 const KEY_PENDING_SESSION: &str = "onedrive_backup_pending_session";
+const KEY_MACHINE_NICKNAME: &str = "onedrive_machine_nickname";
 
 const PENDING_BACKUP_FILE: &str = "onedrive-backup-pending.lbak";
 const PENDING_RESTORE_DB: &str = "luminous.db.pending-restore";
+const PENDING_COVERS_DIR: &str = "covers.pending-restore";
 const PENDING_SUGGESTIONS_FILE: &str = "onedrive-restore-suggestions.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -58,6 +60,16 @@ pub struct BackupHeader {
     pub created_at_iso: String,
     pub uncompressed_size: u64,
     pub uncompressed_sha256: String,
+    /// Compressed byte length of the SQLite database stream in v2 envelopes
+    /// when a trailing custom-covers stream is present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub db_compressed_size: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_covers_uncompressed_size: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_covers_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -85,6 +97,7 @@ pub struct OneDriveBackupStatus {
     pub last_backup_size_bytes: Option<u64>,
     pub last_error: Option<String>,
     pub retention_count: usize,
+    pub machine_nickname: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -98,16 +111,24 @@ pub struct BackupSnapshotInfo {
     pub app_version: Option<String>,
     pub schema_version: Option<i32>,
     pub compatible: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RestoreSuggestions {
     pub folders: Vec<String>,
+    /// Subset of `folders` that do not exist on this machine (e.g. Windows paths
+    /// on Linux or an unplugged drive), computed when suggestions are loaded.
+    #[serde(default)]
+    pub missing_folders: Vec<String>,
     pub audio_output_backend: Option<String>,
     pub audio_output_device_id: Option<String>,
     pub source_app_version: String,
     pub source_created_at_iso: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_machine_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,7 +204,7 @@ pub fn parse_snapshot_header(prefix: &[u8]) -> Result<(BackupHeader, usize), Str
     }
     let header: BackupHeader = serde_json::from_slice(&prefix[MAGIC.len() + 4..payload_offset])
         .map_err(|e| format!("Corrupt backup header: {e}"))?;
-    if header.format_version != FORMAT_VERSION {
+    if header.format_version == 0 || header.format_version > FORMAT_VERSION {
         return Err(format!(
             "Unsupported backup format version {}.",
             header.format_version
@@ -199,16 +220,105 @@ impl Drop for TempFileGuard {
     }
 }
 
+/// Encodes referenced `custom-*` cover files from `covers_dir` into a simple
+/// length-prefixed binary stream: `u32 count`, then `[u16 name_len, name, u32 data_len, data]`.
+/// Returns `None` when there are no custom covers to bundle.
+fn encode_custom_covers_archive(conn: &Connection, covers_dir: &Path) -> Option<Vec<u8>> {
+    let Ok(names) = crate::custom_cover::referenced_filenames(conn) else {
+        return None;
+    };
+    let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
+    for name in names {
+        if !is_safe_custom_cover_filename(&name) {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(covers_dir.join(&name)) {
+            entries.push((name, bytes));
+        }
+    }
+    if entries.is_empty() {
+        return None;
+    }
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+
+    let count = u32::try_from(entries.len()).ok()?;
+    let mut out = Vec::new();
+    out.extend_from_slice(&count.to_le_bytes());
+    for (name, data) in entries {
+        let name_bytes = name.as_bytes();
+        let Ok(name_len) = u16::try_from(name_bytes.len()) else {
+            continue;
+        };
+        let Ok(data_len) = u32::try_from(data.len()) else {
+            continue;
+        };
+        out.extend_from_slice(&name_len.to_le_bytes());
+        out.extend_from_slice(name_bytes);
+        out.extend_from_slice(&data_len.to_le_bytes());
+        out.extend_from_slice(&data);
+    }
+    Some(out)
+}
+
+fn is_safe_custom_cover_filename(name: &str) -> bool {
+    name.starts_with(crate::custom_cover::FILE_PREFIX)
+        && !name.contains('/')
+        && !name.contains('\\')
+        && !name.contains("..")
+        && !name.is_empty()
+}
+
+fn decode_custom_covers_archive(raw: &[u8], dest_dir: &Path) -> Result<(), String> {
+    if raw.len() < 4 {
+        return Err("Custom covers archive is truncated.".to_string());
+    }
+    let count = u32::from_le_bytes(raw[..4].try_into().unwrap()) as usize;
+    let mut pos = 4usize;
+    let _ = std::fs::remove_dir_all(dest_dir);
+    std::fs::create_dir_all(dest_dir)
+        .map_err(|e| format!("Failed to prepare custom covers restore directory: {e}"))?;
+
+    for _ in 0..count {
+        if pos + 2 > raw.len() {
+            return Err("Custom covers archive is truncated.".to_string());
+        }
+        let name_len = u16::from_le_bytes(raw[pos..pos + 2].try_into().unwrap()) as usize;
+        pos += 2;
+        if pos + name_len + 4 > raw.len() {
+            return Err("Custom covers archive is truncated.".to_string());
+        }
+        let name = std::str::from_utf8(&raw[pos..pos + name_len])
+            .map_err(|_| "Custom covers archive contains invalid filename.".to_string())?;
+        pos += name_len;
+        let data_len = u32::from_le_bytes(raw[pos..pos + 4].try_into().unwrap()) as usize;
+        pos += 4;
+        if pos + data_len > raw.len() {
+            return Err("Custom covers archive is truncated.".to_string());
+        }
+        let data = &raw[pos..pos + data_len];
+        pos += data_len;
+
+        if !is_safe_custom_cover_filename(name) {
+            return Err(format!("Unsafe custom cover filename in backup: {name}"));
+        }
+        std::fs::write(dest_dir.join(name), data)
+            .map_err(|e| format!("Failed to stage custom cover {name}: {e}"))?;
+    }
+    Ok(())
+}
+
 /// Takes a consistent snapshot of `db` using SQLite's online backup API,
-/// compresses it with gzip, and returns the header + `.lbak` envelope bytes.
+/// compresses it (plus any referenced `custom-*` cover files) with gzip,
+/// and returns the header + `.lbak` envelope bytes.
 pub fn create_snapshot_bytes(
     db: &Database,
+    app_data_dir: &Path,
     app_version: &str,
 ) -> Result<(BackupHeader, Vec<u8>), String> {
     let temp_path = std::env::temp_dir().join(format!("luminous-snap-{}.db", uuid::Uuid::new_v4()));
     let _temp_guard = TempFileGuard(temp_path.clone());
 
-    {
+    let (covers_raw, machine_name) = {
         let src = db
             .pool
             .get()
@@ -220,7 +330,11 @@ pub fn create_snapshot_bytes(
         backup
             .run_to_completion(256, Duration::from_millis(5), None)
             .map_err(|e| format!("SQLite online backup failed: {e}"))?;
-    }
+        (
+            encode_custom_covers_archive(&src, &app_data_dir.join("covers")),
+            read_machine_nickname(&src),
+        )
+    };
 
     let raw_bytes =
         std::fs::read(&temp_path).map_err(|e| format!("Failed to read snapshot file: {e}"))?;
@@ -231,9 +345,27 @@ pub fn create_snapshot_bytes(
     encoder
         .write_all(&raw_bytes)
         .map_err(|e| format!("Failed to compress snapshot: {e}"))?;
-    let gzip_bytes = encoder
+    let mut payload_bytes = encoder
         .finish()
         .map_err(|e| format!("Failed to finish snapshot compression: {e}"))?;
+
+    let (db_compressed_size, custom_covers_uncompressed_size, custom_covers_sha256) =
+        if let Some(raw_covers) = covers_raw {
+            let db_gz_len = payload_bytes.len() as u64;
+            let covers_sha = sha256_hex(&raw_covers);
+            let covers_len = raw_covers.len() as u64;
+            let mut c_enc = GzEncoder::new(Vec::new(), Compression::default());
+            c_enc
+                .write_all(&raw_covers)
+                .map_err(|e| format!("Failed to compress custom covers: {e}"))?;
+            let covers_gz = c_enc
+                .finish()
+                .map_err(|e| format!("Failed to finish custom covers compression: {e}"))?;
+            payload_bytes.extend_from_slice(&covers_gz);
+            (Some(db_gz_len), Some(covers_len), Some(covers_sha))
+        } else {
+            (None, None, None)
+        };
 
     let created_at_epoch = now_epoch();
     let header = BackupHeader {
@@ -244,14 +376,19 @@ pub fn create_snapshot_bytes(
         created_at_iso: format_utc_iso(created_at_epoch),
         uncompressed_size,
         uncompressed_sha256,
+        db_compressed_size,
+        custom_covers_uncompressed_size,
+        custom_covers_sha256,
+        machine_name,
     };
-    let envelope = encode_snapshot(&header, &gzip_bytes)?;
+    let envelope = encode_snapshot(&header, &payload_bytes)?;
     Ok((header, envelope))
 }
 
 /// Verifies a `.lbak` snapshot (format, schema compatibility, gzip stream,
 /// SHA-256, and SQLite `PRAGMA quick_check`) and writes the verified SQLite
-/// database to `dest_db_path`.
+/// database to `dest_db_path` (plus any bundled custom covers to `covers.pending-restore/`
+/// in the same parent directory).
 pub fn decode_and_verify_snapshot(
     envelope: &[u8],
     dest_db_path: &Path,
@@ -264,10 +401,24 @@ pub fn decode_and_verify_snapshot(
         ));
     }
 
-    let gz_slice = &envelope[payload_offset..];
-    if gz_slice.is_empty() {
+    let payload_slice = &envelope[payload_offset..];
+    if payload_slice.is_empty() {
         return Err("The backup file is truncated (missing database payload).".to_string());
     }
+
+    let (gz_slice, covers_gz_slice) = match header.db_compressed_size {
+        Some(db_len) => {
+            let split = usize::try_from(db_len)
+                .map_err(|_| "Backup database length is out of range.".to_string())?;
+            if split > payload_slice.len() {
+                return Err(
+                    "The backup file is truncated (incomplete database stream).".to_string()
+                );
+            }
+            (&payload_slice[..split], Some(&payload_slice[split..]))
+        }
+        None => (payload_slice, None),
+    };
 
     let mut decoder = GzDecoder::new(gz_slice);
     let mut raw_bytes = Vec::new();
@@ -286,6 +437,28 @@ pub fn decode_and_verify_snapshot(
     if let Some(parent) = dest_db_path.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to prepare restore directory: {e}"))?;
+        let pending_covers = parent.join(PENDING_COVERS_DIR);
+        let _ = std::fs::remove_dir_all(&pending_covers);
+
+        if let (Some(covers_gz), Some(expected_size), Some(expected_sha)) = (
+            covers_gz_slice,
+            header.custom_covers_uncompressed_size,
+            header.custom_covers_sha256.as_deref(),
+        ) {
+            let mut c_dec = GzDecoder::new(covers_gz);
+            let mut raw_covers = Vec::new();
+            c_dec.read_to_end(&mut raw_covers).map_err(|_| {
+                "The backup file is corrupt or truncated (custom covers decompression failed)."
+                    .to_string()
+            })?;
+            if raw_covers.len() as u64 != expected_size || sha256_hex(&raw_covers) != expected_sha {
+                return Err(
+                    "The backup file is corrupt or truncated (custom covers checksum failed)."
+                        .to_string(),
+                );
+            }
+            decode_custom_covers_archive(&raw_covers, &pending_covers)?;
+        }
     }
     std::fs::write(dest_db_path, &raw_bytes)
         .map_err(|e| format!("Failed to write restored database: {e}"))?;
@@ -371,7 +544,8 @@ pub fn extract_and_strip_machine_state(
              'audio_output_device_id',
              'onedrive_backup_last_error',
              'onedrive_backup_last_song_count',
-             'onedrive_backup_pending_session'
+             'onedrive_backup_pending_session',
+             'onedrive_machine_nickname'
          );
          DELETE FROM app_state WHERE key LIKE 'window_%';",
     )
@@ -379,10 +553,12 @@ pub fn extract_and_strip_machine_state(
 
     Ok(RestoreSuggestions {
         folders,
+        missing_folders: Vec::new(),
         audio_output_backend,
         audio_output_device_id,
         source_app_version: header.app_version.clone(),
         source_created_at_iso: header.created_at_iso.clone(),
+        source_machine_name: header.machine_name.clone(),
     })
 }
 
@@ -409,6 +585,45 @@ fn write_app_state(conn: &Connection, key: &str, value: Option<&str>) {
     }
 }
 
+fn default_machine_name() -> Option<String> {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .ok()
+        .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn read_machine_nickname(conn: &Connection) -> Option<String> {
+    read_app_state(conn, KEY_MACHINE_NICKNAME)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(default_machine_name)
+}
+
+pub fn set_machine_nickname(
+    app: &AppHandle,
+    db: &Database,
+    nickname: &str,
+) -> Result<OneDriveBackupStatus, String> {
+    let conn = db
+        .pool
+        .get()
+        .map_err(|e| format!("Database unavailable: {e}"))?;
+    let trimmed = nickname.trim();
+    write_app_state(
+        &conn,
+        KEY_MACHINE_NICKNAME,
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed)
+        },
+    );
+    drop(conn);
+    Ok(emit_backup_status(app, db, false))
+}
+
 pub fn read_status(db: &Database, busy: bool) -> OneDriveBackupStatus {
     let Ok(conn) = db.pool.get() else {
         return OneDriveBackupStatus {
@@ -418,6 +633,7 @@ pub fn read_status(db: &Database, busy: bool) -> OneDriveBackupStatus {
             last_backup_size_bytes: None,
             last_error: None,
             retention_count: DEFAULT_RETENTION_COUNT,
+            machine_nickname: default_machine_name(),
         };
     };
     let enabled = read_app_state(&conn, KEY_ENABLED).as_deref() == Some("true");
@@ -426,6 +642,7 @@ pub fn read_status(db: &Database, busy: bool) -> OneDriveBackupStatus {
     let last_backup_size_bytes =
         read_app_state(&conn, KEY_LAST_SIZE).and_then(|v| v.parse::<u64>().ok());
     let last_error = read_app_state(&conn, KEY_LAST_ERROR).filter(|s| !s.is_empty());
+    let machine_nickname = read_machine_nickname(&conn);
     OneDriveBackupStatus {
         enabled,
         busy,
@@ -433,6 +650,7 @@ pub fn read_status(db: &Database, busy: bool) -> OneDriveBackupStatus {
         last_backup_size_bytes,
         last_error,
         retention_count: DEFAULT_RETENTION_COUNT,
+        machine_nickname,
     }
 }
 
@@ -481,7 +699,11 @@ impl BackupCoordinator {
             KEY_ENABLED,
             Some(if enabled { "true" } else { "false" }),
         );
-        if !enabled {
+        if enabled {
+            // Compute sync_key audio hashes in the background whenever OneDrive
+            // backup/sync is turned on so backups carry cross-machine identities.
+            write_app_state(&conn, "background_sync_key_hashing", Some("true"));
+        } else {
             write_app_state(&conn, KEY_LAST_ERROR, None);
         }
         drop(conn);
@@ -583,6 +805,7 @@ impl BackupCoordinator {
                 app_version: header.as_ref().map(|h| h.app_version.clone()),
                 schema_version: header.as_ref().map(|h| h.schema_version),
                 compatible,
+                machine_name: header.and_then(|h| h.machine_name),
             });
         }
         Ok(out)
@@ -696,10 +919,10 @@ pub async fn run_backup_with_graph(
             if hash == session.envelope_sha256 {
                 (session.file_name, bytes, Some(session.upload_url), hash)
             } else {
-                prepare_fresh_pending_backup(db, app_version, &pending_file_path)?
+                prepare_fresh_pending_backup(db, app_data_dir, app_version, &pending_file_path)?
             }
         } else {
-            prepare_fresh_pending_backup(db, app_version, &pending_file_path)?
+            prepare_fresh_pending_backup(db, app_data_dir, app_version, &pending_file_path)?
         };
 
     let remote_path = format!("{BACKUP_FOLDER}/{file_name}");
@@ -752,10 +975,11 @@ pub async fn run_backup_with_graph(
 
 fn prepare_fresh_pending_backup(
     db: &Database,
+    app_data_dir: &Path,
     app_version: &str,
     pending_file_path: &Path,
 ) -> Result<(String, Vec<u8>, Option<String>, String), String> {
-    let (header, envelope) = create_snapshot_bytes(db, app_version)?;
+    let (header, envelope) = create_snapshot_bytes(db, app_data_dir, app_version)?;
     let file_name = format_backup_filename(header.created_at_epoch, &header.app_version);
     if let Some(parent) = pending_file_path.parent() {
         let _ = std::fs::create_dir_all(parent);
@@ -787,6 +1011,51 @@ pub fn load_pending_suggestions(app_data_dir: &Path) -> Option<RestoreSuggestion
     let path = app_data_dir.join(PENDING_SUGGESTIONS_FILE);
     let raw = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(&raw).ok()
+}
+
+/// Loads pending restore suggestions, omitting folders already configured on
+/// this machine and marking any folder paths that do not exist on disk.
+pub fn load_pending_suggestions_for_db(
+    db: &Database,
+    app_data_dir: &Path,
+) -> Option<RestoreSuggestions> {
+    let mut suggestions = load_pending_suggestions(app_data_dir)?;
+    let existing: Vec<String> = db
+        .pool
+        .get()
+        .ok()
+        .and_then(|conn| {
+            let mut stmt = conn.prepare("SELECT path FROM directories").ok()?;
+            let rows = stmt
+                .query_map([], |row| row.get::<_, String>(0))
+                .ok()?
+                .filter_map(Result::ok)
+                .collect::<Vec<_>>();
+            Some(rows)
+        })
+        .unwrap_or_default();
+
+    suggestions.folders.retain(|f| {
+        let p = Path::new(f.trim());
+        !existing
+            .iter()
+            .any(|e| crate::library_paths::same(p, Path::new(e.trim())))
+    });
+    suggestions.missing_folders = suggestions
+        .folders
+        .iter()
+        .filter(|f| !Path::new(f.trim()).exists())
+        .cloned()
+        .collect();
+
+    let has_any = !suggestions.folders.is_empty()
+        || suggestions.audio_output_backend.is_some()
+        || suggestions.audio_output_device_id.is_some();
+    if !has_any {
+        clear_pending_suggestions(app_data_dir);
+        return None;
+    }
+    Some(suggestions)
 }
 
 pub fn clear_pending_suggestions(app_data_dir: &Path) {
@@ -949,7 +1218,8 @@ mod tests {
             .unwrap();
         }
 
-        let (mut header, envelope) = create_snapshot_bytes(&src_db, "2027.1.0").unwrap();
+        let (mut header, envelope) =
+            create_snapshot_bytes(&src_db, src_dir.path(), "2027.1.0").unwrap();
         // Simulate a snapshot taken two migrations ago by rolling back the
         // two newest schema_version rows inside a temp DB and re-packaging it.
         let staged = src_dir.path().join("old.db");
@@ -1009,7 +1279,7 @@ mod tests {
     fn rejects_corrupt_truncated_and_newer_schema_snapshots() {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::new(dir.path().to_path_buf()).unwrap();
-        let (mut header, envelope) = create_snapshot_bytes(&db, "2027.1.0").unwrap();
+        let (mut header, envelope) = create_snapshot_bytes(&db, dir.path(), "2027.1.0").unwrap();
 
         // Truncated snapshot
         let truncated = &envelope[..envelope.len() - 10];
@@ -1100,5 +1370,120 @@ mod tests {
                 .expect("resumed upload succeeds");
         assert_eq!(resumed.id, "remote-1");
         assert!(!dir.path().join(PENDING_BACKUP_FILE).exists());
+    }
+
+    #[test]
+    fn round_trip_preserves_custom_covers_and_existing_target_sources() {
+        let src_dir = tempfile::tempdir().unwrap();
+        let src_db = Database::new(src_dir.path().to_path_buf()).unwrap();
+        let src_covers = src_dir.path().join("covers");
+        std::fs::create_dir_all(&src_covers).unwrap();
+        let playlist_cover_bytes = b"fake-png-playlist-cover";
+        let album_cover_bytes = b"fake-jpg-album-cover";
+        std::fs::write(src_covers.join("custom-pl1.png"), playlist_cover_bytes).unwrap();
+        std::fs::write(src_covers.join("custom-alb1.jpg"), album_cover_bytes).unwrap();
+
+        {
+            let conn = src_db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO directories (path) VALUES (?1)",
+                params![r"D:\OldPcMusic"],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, is_system) VALUES ('AOTY 2026', 0)",
+                [],
+            )
+            .unwrap();
+            let pl_id = conn.last_insert_rowid();
+            conn.execute(
+                "INSERT INTO custom_covers (kind, key, filename, updated_at) VALUES ('playlist', ?1, 'custom-pl1.png', 1)",
+                params![pl_id.to_string()],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO songs (path, title, art_manual) VALUES (?1, ?2, ?3)",
+                params![r"D:\OldPcMusic\Track.flac", "Track", "custom-alb1.jpg"],
+            )
+            .unwrap();
+        }
+
+        let (_header, envelope) =
+            create_snapshot_bytes(&src_db, src_dir.path(), "2027.1.0").unwrap();
+
+        // Target machine already has its own watched folder and audio backend.
+        let dst_dir = tempfile::tempdir().unwrap();
+        let existing_folder = dst_dir.path().join("LocalMusic");
+        std::fs::create_dir_all(&existing_folder).unwrap();
+        let existing_folder_str = existing_folder.to_string_lossy().to_string();
+        {
+            let dst_db = Database::new(dst_dir.path().to_path_buf()).unwrap();
+            let conn = dst_db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO directories (path) VALUES (?1)",
+                params![&existing_folder_str],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('audio_output_backend', 'alsa')",
+                [],
+            )
+            .unwrap();
+        }
+
+        let pending_restore = dst_dir.path().join(PENDING_RESTORE_DB);
+        let parsed = decode_and_verify_snapshot(&envelope, &pending_restore).unwrap();
+        assert!(dst_dir
+            .path()
+            .join(PENDING_COVERS_DIR)
+            .join("custom-pl1.png")
+            .exists());
+        assert!(dst_dir
+            .path()
+            .join(PENDING_COVERS_DIR)
+            .join("custom-alb1.jpg")
+            .exists());
+
+        let suggestions = extract_and_strip_machine_state(&pending_restore, &parsed).unwrap();
+        let suggestions_json = serde_json::to_string_pretty(&suggestions).unwrap();
+        std::fs::write(
+            dst_dir.path().join(PENDING_SUGGESTIONS_FILE),
+            suggestions_json,
+        )
+        .unwrap();
+
+        // Restart: Database::new swaps pending-restore and moves pending covers into covers/.
+        let restored_db = Database::new(dst_dir.path().to_path_buf()).unwrap();
+        assert!(!dst_dir.path().join(PENDING_COVERS_DIR).exists());
+        assert_eq!(
+            std::fs::read(dst_dir.path().join("covers").join("custom-pl1.png")).unwrap(),
+            playlist_cover_bytes
+        );
+        assert_eq!(
+            std::fs::read(dst_dir.path().join("covers").join("custom-alb1.jpg")).unwrap(),
+            album_cover_bytes
+        );
+
+        let conn = restored_db.pool.get().unwrap();
+        let dirs: Vec<String> = conn
+            .prepare("SELECT path FROM directories")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .filter_map(Result::ok)
+            .collect();
+        assert_eq!(dirs, vec![existing_folder_str]);
+        let backend: String = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'audio_output_backend'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(backend, "alsa");
+
+        let loaded = load_pending_suggestions_for_db(&restored_db, dst_dir.path()).unwrap();
+        assert_eq!(loaded.folders, vec![r"D:\OldPcMusic".to_string()]);
+        assert_eq!(loaded.missing_folders, vec![r"D:\OldPcMusic".to_string()]);
     }
 }

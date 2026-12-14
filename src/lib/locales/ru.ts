@@ -3968,6 +3968,11 @@ export const ru = {
     suggestionsTitle: "Предложенные папки и настройки из копии",
     suggestionsHint: "Выберите папки или настройки звука с прежнего ПК, чтобы применить их здесь.",
     suggestionsAudioLabel: "Восстановить настройки аудиовыхода",
+    suggestionsMissingFolder: "не найдено на этом компьютере",
+    suggestionsSkipFolder: "Пропустить (не добавлять)",
+    suggestionsBrowseFolder: "Сопоставить с локальной папкой…",
+    deviceNameLabel: "Имя этого устройства",
+    deviceNamePlaceholder: "напр. Домашний ПК",
     applySuggestions: "Применить выбранное",
     dismissSuggestions: "Отклонить",
     restoreSuggestionsToast:

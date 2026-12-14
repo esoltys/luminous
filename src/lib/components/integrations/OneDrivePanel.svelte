@@ -1,22 +1,35 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { open } from "@tauri-apps/plugin-dialog";
   import {
     CheckIcon as Check,
     CircleNotchIcon as LoaderCircle,
     WarningCircleIcon as WarningCircle,
   } from "phosphor-svelte";
+  import { collectionStore } from "../../stores/collection.svelte";
   import { i18n } from "../../stores/i18n.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { formatFileSize } from "../../utils/formatters";
   import Button from "../Button.svelte";
   import Checkbox from "../Checkbox.svelte";
+  import Select from "../Select.svelte";
   import SettingsDetailSection from "../SettingsDetailSection.svelte";
   import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import OneDriveRestoreModal from "./OneDriveRestoreModal.svelte";
 
+  const BROWSE_OPTION = "__browse__";
+
   let showRestoreModal = $state(false);
   let selectedFolders = $state<Record<string, boolean>>({});
+  let mappedFolders = $state<Record<string, string>>({});
   let applyAudioSetting = $state(true);
+  let nicknameDraft = $state("");
+
+  const missingSet = $derived(new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []));
+
+  $effect(() => {
+    nicknameDraft = onedriveStore.machineNickname ?? "";
+  });
 
   onMount(() => {
     if (
@@ -31,9 +44,15 @@
   $effect(() => {
     const s = onedriveStore.pendingSuggestions;
     if (s) {
+      const missing = new Set(s.missingFolders ?? []);
       const next: Record<string, boolean> = {};
-      for (const f of s.folders) next[f] = true;
+      const nextMap: Record<string, string> = {};
+      for (const f of s.folders) {
+        next[f] = !missing.has(f);
+        nextMap[f] = "";
+      }
       selectedFolders = next;
+      mappedFolders = nextMap;
       applyAudioSetting = Boolean(s.audioOutputBackend || s.audioOutputDeviceId);
     }
   });
@@ -77,11 +96,39 @@
     return i18n.t("onedrive.backupProgressUploading");
   });
 
+  async function handleFolderMatchChange(remoteFolder: string, select: HTMLSelectElement) {
+    if (select.value === BROWSE_OPTION) {
+      const chosen = await open({ directory: true, multiple: false });
+      if (typeof chosen === "string" && chosen.trim()) {
+        mappedFolders = { ...mappedFolders, [remoteFolder]: chosen };
+      } else {
+        select.value = mappedFolders[remoteFolder] ?? "";
+      }
+      return;
+    }
+    mappedFolders = { ...mappedFolders, [remoteFolder]: select.value };
+  }
+
+  async function saveNickname() {
+    const next = nicknameDraft.trim();
+    if (next === (onedriveStore.machineNickname ?? "")) return;
+    await onedriveStore.setMachineNickname(next);
+  }
+
   async function applySuggestions() {
-    const folders = Object.entries(selectedFolders)
-      .filter(([, checked]) => checked)
-      .map(([folder]) => folder);
-    await onedriveStore.applyRestoreSuggestions(folders, applyAudioSetting);
+    const missing = new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []);
+    const folders = new Set<string>();
+    for (const [folder, checked] of Object.entries(selectedFolders)) {
+      if (checked && !missing.has(folder)) {
+        folders.add(folder);
+      }
+    }
+    for (const [folder, target] of Object.entries(mappedFolders)) {
+      if (missing.has(folder) && target.trim()) {
+        folders.add(target.trim());
+      }
+    }
+    await onedriveStore.applyRestoreSuggestions([...folders], applyAudioSetting);
   }
 </script>
 
@@ -161,6 +208,23 @@
         onchange={(v) => onedriveStore.setBackupEnabled(v)}
       />
 
+      <div class="flex items-center justify-between gap-4">
+        <label for="onedrive-machine-nickname" class="text-xs text-brand-text-secondary shrink-0">
+          {i18n.t("onedrive.deviceNameLabel")}
+        </label>
+        <input
+          id="onedrive-machine-nickname"
+          type="text"
+          bind:value={nicknameDraft}
+          onblur={saveNickname}
+          onkeydown={(e) => {
+            if (e.key === "Enter") (e.currentTarget as HTMLInputElement).blur();
+          }}
+          placeholder={i18n.t("onedrive.deviceNamePlaceholder")}
+          class="w-56 max-w-full bg-brand-main border border-brand-border rounded-lg px-2.5 py-1 text-xs text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:border-brand-accent"
+        />
+      </div>
+
       <div class="flex items-center justify-between gap-4 pt-1">
         <span class="text-xs text-brand-text-secondary">{lastBackupSummary}</span>
         <div class="flex items-center gap-2 shrink-0">
@@ -226,18 +290,51 @@
         >
           <div class="flex flex-col gap-0.5">
             <span class="text-xs font-medium text-brand-text-primary">
-              {i18n.t("onedrive.suggestionsTitle")}
+              {onedriveStore.pendingSuggestions.sourceMachineName
+                ? `${i18n.t("onedrive.suggestionsTitle")} (${onedriveStore.pendingSuggestions.sourceMachineName})`
+                : i18n.t("onedrive.suggestionsTitle")}
             </span>
             <p class="text-[11px] text-brand-text-secondary">
               {i18n.t("onedrive.suggestionsHint")}
             </p>
           </div>
           {#each onedriveStore.pendingSuggestions.folders as folder (folder)}
-            <Checkbox
-              checked={selectedFolders[folder] ?? true}
-              label={folder}
-              onchange={(checked) => (selectedFolders = { ...selectedFolders, [folder]: checked })}
-            />
+            {#if !missingSet.has(folder)}
+              <Checkbox
+                checked={selectedFolders[folder] ?? true}
+                label={folder}
+                onchange={(checked) =>
+                  (selectedFolders = { ...selectedFolders, [folder]: checked })}
+              />
+            {:else}
+              {@const mapped = mappedFolders[folder] ?? ""}
+              <div class="flex flex-wrap items-center justify-between gap-2 py-0.5">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs text-brand-text-primary truncate" title={folder}>
+                    {folder}
+                  </div>
+                  <div class="text-[11px] text-brand-text-secondary">
+                    {i18n.t("onedrive.suggestionsMissingFolder")}
+                  </div>
+                </div>
+                <Select
+                  value={mapped}
+                  onchange={(e) => handleFolderMatchChange(folder, e.currentTarget)}
+                  class="shrink-0 max-w-56 truncate bg-brand-main border border-brand-border text-brand-text-primary text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-brand-accent"
+                >
+                  <option value="">{i18n.t("onedrive.suggestionsSkipFolder")}</option>
+                  {#each collectionStore.directories as dir (dir.path)}
+                    <option value={dir.path}>{dir.path}</option>
+                  {/each}
+                  {#if mapped && !collectionStore.directories.some((d) => d.path === mapped)}
+                    <option value={mapped}>{mapped}</option>
+                  {/if}
+                  <option value={BROWSE_OPTION}>
+                    {i18n.t("onedrive.suggestionsBrowseFolder")}
+                  </option>
+                </Select>
+              </div>
+            {/if}
           {/each}
           {#if onedriveStore.pendingSuggestions.audioOutputBackend || onedriveStore.pendingSuggestions.audioOutputDeviceId}
             <Checkbox

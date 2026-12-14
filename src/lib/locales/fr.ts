@@ -3772,6 +3772,11 @@ export const fr: DeepStringRecord<typeof en> = {
     suggestionsHint:
       "Sélectionnez les dossiers ou réglages audio de votre ancien PC à appliquer ici.",
     suggestionsAudioLabel: "Restaurer la préférence de sortie audio",
+    suggestionsMissingFolder: "introuvable sur cet ordinateur",
+    suggestionsSkipFolder: "Ignorer (ne pas ajouter)",
+    suggestionsBrowseFolder: "Associer à un dossier local…",
+    deviceNameLabel: "Nom de cet appareil",
+    deviceNamePlaceholder: "ex. Bureau Windows",
     applySuggestions: "Appliquer la sélection",
     dismissSuggestions: "Ignorer",
     restoreSuggestionsToast:

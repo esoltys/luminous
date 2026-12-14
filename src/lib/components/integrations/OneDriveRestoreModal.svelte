@@ -117,7 +117,9 @@
                 {formatDate(snap)}
               </span>
               <span class="text-xs text-brand-text-secondary">
-                {snap.appVersion ? `v${snap.appVersion} · ` : ""}{formatFileSize(snap.sizeBytes)}
+                {snap.appVersion ? `v${snap.appVersion} · ` : ""}{formatFileSize(
+                  snap.sizeBytes,
+                )}{snap.machineName ? ` · ${snap.machineName}` : ""}
               </span>
               {#if !snap.compatible}
                 <span class="text-[11px] text-brand-accent-text">

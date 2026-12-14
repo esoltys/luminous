@@ -3764,6 +3764,11 @@ export const de = {
     suggestionsHint:
       "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
     suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    suggestionsMissingFolder: "auf diesem Computer nicht gefunden",
+    suggestionsSkipFolder: "Überspringen (nicht hinzufügen)",
+    suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",
+    deviceNameLabel: "Gerätename",
+    deviceNamePlaceholder: "z. B. Windows-Desktop",
     applySuggestions: "Auswahl übernehmen",
     dismissSuggestions: "Verwerfen",
     restoreSuggestionsToast:

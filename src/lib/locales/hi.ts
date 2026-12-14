@@ -3629,6 +3629,11 @@ export const hi = {
     suggestionsTitle: "आपके बैकअप से सुझाए गए फ़ोल्डर और सेटिंग्स",
     suggestionsHint: "यहाँ लागू करने के लिए अपने पिछले पीसी के फ़ोल्डर या ऑडियो सेटिंग्स चुनें।",
     suggestionsAudioLabel: "ऑडियो आउटपुट प्राथमिकता पुनर्स्थापित करें",
+    suggestionsMissingFolder: "इस कंप्यूटर पर नहीं मिला",
+    suggestionsSkipFolder: "छोड़ें (न जोड़ें)",
+    suggestionsBrowseFolder: "स्थानीय फ़ोल्डर से मिलाएँ…",
+    deviceNameLabel: "इस डिवाइस का नाम",
+    deviceNamePlaceholder: "जैसे Windows डेस्कटॉप",
     applySuggestions: "चयनित लागू करें",
     dismissSuggestions: "ख़ारिज करें",
     restoreSuggestionsToast:

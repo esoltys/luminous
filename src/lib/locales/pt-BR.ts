@@ -3728,6 +3728,11 @@ export const ptBR = {
     suggestionsHint:
       "Selecione pastas ou configurações de áudio do seu PC anterior para aplicar aqui.",
     suggestionsAudioLabel: "Restaurar preferência de saída de áudio",
+    suggestionsMissingFolder: "não encontrado neste computador",
+    suggestionsSkipFolder: "Ignorar (não adicionar)",
+    suggestionsBrowseFolder: "Associar à pasta local…",
+    deviceNameLabel: "Nome deste dispositivo",
+    deviceNamePlaceholder: "ex. Desktop Windows",
     applySuggestions: "Aplicar selecionados",
     dismissSuggestions: "Dispensar",
     restoreSuggestionsToast:

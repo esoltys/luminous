@@ -1423,6 +1423,7 @@ pub fn run() {
             commands::onedrive::onedrive_get_restore_suggestions,
             commands::onedrive::onedrive_apply_restore_suggestions,
             commands::onedrive::onedrive_dismiss_restore_suggestions,
+            commands::onedrive::onedrive_set_machine_nickname,
             // Stats commands
             commands::stats::set_song_rating,
             commands::stats::set_song_loved,

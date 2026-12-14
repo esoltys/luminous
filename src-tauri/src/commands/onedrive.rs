@@ -80,9 +80,12 @@ pub async fn onedrive_restore_backup(
 }
 
 #[tauri::command]
-pub fn onedrive_get_restore_suggestions(app: AppHandle) -> Option<RestoreSuggestions> {
+pub fn onedrive_get_restore_suggestions(
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Option<RestoreSuggestions> {
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
-    backup::load_pending_suggestions(&app_data_dir)
+    backup::load_pending_suggestions_for_db(&state.db, &app_data_dir)
 }
 
 #[tauri::command]
@@ -111,4 +114,13 @@ pub fn onedrive_apply_restore_suggestions(
 pub fn onedrive_dismiss_restore_suggestions(app: AppHandle) {
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     backup::clear_pending_suggestions(&app_data_dir);
+}
+
+#[tauri::command]
+pub fn onedrive_set_machine_nickname(
+    nickname: String,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<OneDriveBackupStatus, String> {
+    backup::set_machine_nickname(&app, &state.db, &nickname)
 }

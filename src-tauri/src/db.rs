@@ -2128,6 +2128,38 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
     })
 }
 
+/// Moves any staged custom cover files (`covers.pending-restore/`) into
+/// `covers/` when a OneDrive restore is activated at startup.
+fn activate_pending_covers(app_data_dir: &std::path::Path) {
+    let pending_covers = app_data_dir.join("covers.pending-restore");
+    if !pending_covers.is_dir() {
+        return;
+    }
+    let covers_dir = app_data_dir.join("covers");
+    if let Err(e) = std::fs::create_dir_all(&covers_dir) {
+        log::warn!("Failed to create covers dir during restore: {e}");
+        return;
+    }
+    if let Ok(entries) = std::fs::read_dir(&pending_covers) {
+        for entry in entries.flatten() {
+            let src = entry.path();
+            if !src.is_file() {
+                continue;
+            }
+            let Some(name) = src.file_name() else {
+                continue;
+            };
+            let dst = covers_dir.join(name);
+            // Content-addressed `custom-*` filenames can skip overwriting identical files.
+            if !dst.exists() && std::fs::rename(&src, &dst).is_err() {
+                let _ = std::fs::copy(&src, &dst);
+                let _ = std::fs::remove_file(&src);
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&pending_covers);
+}
+
 /// Swaps a staged OneDrive restore (`luminous.db.pending-restore`) into place
 /// before the connection pool opens `luminous.db`.
 ///
@@ -2135,7 +2167,9 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
 /// overwrite its pages through SQLite's pager rather than deleting `-wal` /
 /// renaming at the OS level, which avoids Windows sharing violations
 /// (`os error 32`) when external tools (such as `luminous-mcp`) or an exiting
-/// relaunch process still hold `-wal` open.
+/// relaunch process still hold `-wal` open. Preserves this machine's existing
+/// `directories` and audio output settings so restoring a backup from another
+/// PC never wipes the local sources.
 fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Path) -> Result<()> {
     let pending = app_data_dir.join("luminous.db.pending-restore");
     if !pending.exists() {
@@ -2149,6 +2183,7 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
                 db_path.display()
             )
         })?;
+        activate_pending_covers(app_data_dir);
         log::info!("Activated pending OneDrive database restore (fresh profile)");
         return Ok(());
     }
@@ -2162,13 +2197,49 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
         let mut dst = rusqlite::Connection::open(db_path)
             .with_context(|| format!("failed to open target database {}", db_path.display()))?;
         dst.busy_timeout(std::time::Duration::from_secs(5))?;
+
+        // Snapshot this machine's local watched folders and audio output bindings
+        // before overwriting `dst` with the restored backup.
+        let preserved_dirs: Vec<(String, Option<String>, Option<String>, Option<String>)> = dst
+            .prepare("SELECT path, nickname, icon, color FROM directories")
+            .and_then(|mut stmt| {
+                stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+                    .collect()
+            })
+            .unwrap_or_default();
+        let preserved_audio: Vec<(String, String)> = dst
+            .prepare(
+                "SELECT key, value FROM app_state
+                 WHERE key IN ('audio_output_backend', 'audio_output_device_id')",
+            )
+            .and_then(|mut stmt| {
+                stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                    .collect()
+            })
+            .unwrap_or_default();
+
         let backup = rusqlite::backup::Backup::new(&src, &mut dst)
             .context("failed to initialize SQLite restore backup")?;
         backup
             .run_to_completion(256, std::time::Duration::from_millis(5), None)
             .context("failed to apply staged OneDrive database restore")?;
+        drop(backup);
+
+        for (path, nickname, icon, color) in preserved_dirs {
+            let _ = dst.execute(
+                "INSERT OR IGNORE INTO directories (path, nickname, icon, color) VALUES (?1, ?2, ?3, ?4)",
+                rusqlite::params![path, nickname, icon, color],
+            );
+        }
+        for (key, value) in preserved_audio {
+            let _ = dst.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                rusqlite::params![key, value],
+            );
+        }
     }
     let _ = std::fs::remove_file(&pending);
+    activate_pending_covers(app_data_dir);
     log::info!("Activated pending OneDrive database restore");
     Ok(())
 }
