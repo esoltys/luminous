@@ -3630,6 +3630,7 @@ export const en = {
     notSignedIn: "Not signed in",
     signIn: "Sign in",
     signingIn: "Signing in…",
+    checkBrowserPrompt: "Check your browser to finish signing in with Microsoft…",
     signOut: "Sign out",
     statusConnected: "Connected to Microsoft",
     notConfiguredHint: "Microsoft OneDrive sign-in is not configured in this build.",

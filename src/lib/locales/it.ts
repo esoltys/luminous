@@ -3708,6 +3708,7 @@ export const it = {
     notSignedIn: "Accesso non effettuato",
     signIn: "Accedi",
     signingIn: "Accesso in corso…",
+    checkBrowserPrompt: "Controlla il browser per completare l’accesso con Microsoft…",
     signOut: "Esci",
     statusConnected: "Connesso a Microsoft",
     notConfiguredHint: "L'accesso a Microsoft OneDrive non è configurato in questa build.",

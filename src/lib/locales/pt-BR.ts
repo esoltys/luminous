@@ -3692,6 +3692,7 @@ export const ptBR = {
     notSignedIn: "Não conectado",
     signIn: "Entrar",
     signingIn: "Entrando…",
+    checkBrowserPrompt: "Verifique seu navegador para concluir o login com a Microsoft…",
     signOut: "Sair",
     statusConnected: "Conectado à Microsoft",
     notConfiguredHint: "O login do Microsoft OneDrive não está configurado nesta compilação.",

@@ -3737,6 +3737,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     notSignedIn: "Non connecté",
     signIn: "Se connecter",
     signingIn: "Connexion…",
+    checkBrowserPrompt: "Vérifiez votre navigateur pour terminer la connexion avec Microsoft…",
     signOut: "Se déconnecter",
     statusConnected: "Connecté à Microsoft",
     notConfiguredHint: "La connexion Microsoft OneDrive n'est pas configurée dans cette version.",

@@ -3596,6 +3596,7 @@ export const hi = {
     notSignedIn: "साइन इन नहीं है",
     signIn: "साइन इन करें",
     signingIn: "साइन इन हो रहा है…",
+    checkBrowserPrompt: "Microsoft साइन-इन पूरा करने के लिए अपना ब्राउज़र जांचें…",
     signOut: "साइन आउट करें",
     statusConnected: "Microsoft से कनेक्टेड",
     notConfiguredHint: "इस बिल्ड में Microsoft OneDrive साइन-इन कॉन्फ़िगर नहीं है।",

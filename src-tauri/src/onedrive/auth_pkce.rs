@@ -11,7 +11,7 @@ use luminous_remote::onedrive::{
     build_authorize_url, exchange_code, GraphError, PkcePair, TokenResponse, DEFAULT_AUTHORITY,
 };
 use rand::Rng;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -20,6 +20,13 @@ const CALLBACK_TIMEOUT: Duration = Duration::from_secs(180);
 
 const SUCCESS_HTML: &str = "<!doctype html><html><body style=\"font-family:system-ui,sans-serif;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>Signed in to Luminous</h2><p>You can close this tab and return to Luminous.</p></div></body></html>";
 const ERROR_HTML: &str = "<!doctype html><html><body style=\"font-family:system-ui,sans-serif;background:#111;color:#eee;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>Sign-in cancelled</h2><p>You can close this tab and return to Luminous.</p></div></body></html>";
+
+struct BrowserWaitGuard<'a>(&'a AppHandle);
+impl Drop for BrowserWaitGuard<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.emit("onedrive-auth-browser-waiting", false);
+    }
+}
 
 pub async fn run_pkce_flow(
     app: &AppHandle,
@@ -64,6 +71,9 @@ pub async fn run_pkce_flow(
             status: 0,
             message: format!("Could not open browser for Microsoft sign-in: {e}"),
         })?;
+
+    let _ = app.emit("onedrive-auth-browser-waiting", true);
+    let _browser_guard = BrowserWaitGuard(app);
 
     let code = tokio::time::timeout(CALLBACK_TIMEOUT, await_callback(&listener, &expected_state))
         .await

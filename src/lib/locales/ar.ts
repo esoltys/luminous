@@ -4087,6 +4087,7 @@ export const ar = {
     notSignedIn: "لم يتم تسجيل الدخول",
     signIn: "تسجيل الدخول",
     signingIn: "جارٍ تسجيل الدخول…",
+    checkBrowserPrompt: "تحقق من متصفحك لإكمال تسجيل الدخول باستخدام Microsoft…",
     signOut: "تسجيل الخروج",
     statusConnected: "متصل بـ Microsoft",
     notConfiguredHint: "تسجيل الدخول إلى Microsoft OneDrive غير مُعدّ في هذا الإصدار.",

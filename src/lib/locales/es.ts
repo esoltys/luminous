@@ -3715,6 +3715,7 @@ export const es = {
     notSignedIn: "Sin iniciar sesión",
     signIn: "Iniciar sesión",
     signingIn: "Iniciando sesión…",
+    checkBrowserPrompt: "Revisa tu navegador para terminar de iniciar sesión con Microsoft…",
     signOut: "Cerrar sesión",
     statusConnected: "Conectado a Microsoft",
     notConfiguredHint:

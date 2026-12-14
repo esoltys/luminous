@@ -3923,6 +3923,7 @@ export const uk = {
     notSignedIn: "Вхід не виконано",
     signIn: "Увійти",
     signingIn: "Вхід…",
+    checkBrowserPrompt: "Перевірте браузер, щоб завершити вхід із Microsoft…",
     signOut: "Вийти",
     statusConnected: "Підключено до Microsoft",
     notConfiguredHint: "Вхід до Microsoft OneDrive не налаштовано в цій збірці.",

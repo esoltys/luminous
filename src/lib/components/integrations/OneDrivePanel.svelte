@@ -157,7 +157,11 @@
           </Button>
         {:else}
           <span class="text-xs text-brand-text-secondary">
-            {onedriveStore.busy ? i18n.t("onedrive.signingIn") : i18n.t("onedrive.notSignedIn")}
+            {onedriveStore.awaitingBrowserAuth
+              ? i18n.t("onedrive.checkBrowserPrompt")
+              : onedriveStore.busy
+                ? i18n.t("onedrive.signingIn")
+                : i18n.t("onedrive.notSignedIn")}
           </span>
           <Button
             variant="secondary"
@@ -170,6 +174,13 @@
           </Button>
         {/if}
       </div>
+
+      {#if onedriveStore.signedIn && onedriveStore.awaitingBrowserAuth}
+        <div class="flex items-center gap-2 text-xs text-brand-text-secondary" role="status">
+          <LoaderCircle class="w-3.5 h-3.5 shrink-0 animate-spin text-brand-accent-text" />
+          <span>{i18n.t("onedrive.checkBrowserPrompt")}</span>
+        </div>
+      {/if}
 
       {#if onedriveStore.signedIn && !onedriveStore.displayName && !onedriveStore.email}
         <p class="text-[11px] text-brand-text-secondary">

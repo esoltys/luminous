@@ -3726,6 +3726,7 @@ export const de = {
     notSignedIn: "Nicht angemeldet",
     signIn: "Anmelden",
     signingIn: "Anmeldung…",
+    checkBrowserPrompt: "Prüfe deinen Browser, um die Anmeldung bei Microsoft abzuschließen…",
     signOut: "Abmelden",
     statusConnected: "Mit Microsoft verbunden",
     notConfiguredHint: "Die Microsoft-OneDrive-Anmeldung ist in diesem Build nicht konfiguriert.",

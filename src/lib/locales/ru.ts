@@ -3932,6 +3932,7 @@ export const ru = {
     notSignedIn: "Вход не выполнен",
     signIn: "Войти",
     signingIn: "Вход…",
+    checkBrowserPrompt: "Проверьте браузер, чтобы завершить вход в Microsoft…",
     signOut: "Выйти",
     statusConnected: "Подключено к Microsoft",
     notConfiguredHint: "Вход в Microsoft OneDrive не настроен в этой сборке.",

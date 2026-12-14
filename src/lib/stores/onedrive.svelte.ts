@@ -67,6 +67,7 @@ class OneDriveStore {
   grantedScopes = $state<string[]>([]);
   clientConfigured = $state(false);
   busy = $state(false);
+  awaitingBrowserAuth = $state(false);
   error = $state<string | null>(null);
 
   backupEnabled = $state(false);
@@ -91,6 +92,7 @@ class OneDriveStore {
   private unlistenBackup: UnlistenFn | null = null;
   private unlistenProgress: UnlistenFn | null = null;
   private unlistenRestoreProgress: UnlistenFn | null = null;
+  private unlistenBrowserAuth: UnlistenFn | null = null;
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
@@ -135,6 +137,12 @@ class OneDriveStore {
           "onedrive-restore-progress",
           (event) => {
             this.restoreProgress = event.payload;
+          },
+        );
+        this.unlistenBrowserAuth = await listen<boolean>(
+          "onedrive-auth-browser-waiting",
+          (event) => {
+            this.awaitingBrowserAuth = Boolean(event.payload);
           },
         );
       } catch {
@@ -312,6 +320,8 @@ class OneDriveStore {
     this.unlistenProgress = null;
     this.unlistenRestoreProgress?.();
     this.unlistenRestoreProgress = null;
+    this.unlistenBrowserAuth?.();
+    this.unlistenBrowserAuth = null;
     this.initialized = false;
   }
 }
