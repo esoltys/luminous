@@ -71,6 +71,8 @@ pub struct OneDriveMusicFolder {
     pub color: Option<String>,
     /// Library songs currently available from this folder.
     pub song_count: i64,
+    /// When the folder's drive last finished a scan (Unix seconds), if ever.
+    pub last_synced_at: Option<i64>,
 }
 
 /// What a scan did, also sent as progress while it runs.
@@ -994,7 +996,9 @@ pub fn list_folders(
     drive_id: Option<&str>,
 ) -> rusqlite::Result<Vec<OneDriveMusicFolder>> {
     let mut stmt = conn.prepare(
-        "SELECT id, drive_id, item_id, name, path, nickname, icon, color FROM onedrive_sources
+        "SELECT id, drive_id, item_id, name, path, nickname, icon, color,
+                (SELECT last_synced_at FROM onedrive_drive_state d WHERE d.drive_id = onedrive_sources.drive_id)
+         FROM onedrive_sources
          WHERE ?1 IS NULL OR drive_id = ?1 ORDER BY lower(path), id",
     )?;
     let mut folders = stmt
@@ -1009,6 +1013,7 @@ pub fn list_folders(
                 icon: r.get(6)?,
                 color: r.get(7)?,
                 song_count: 0,
+                last_synced_at: r.get(8)?,
             })
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;

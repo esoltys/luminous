@@ -10,6 +10,7 @@ const folder = (id: number, name: string): OneDriveMusicFolder => ({
   nickname: null,
   icon: null,
   color: null,
+  lastSyncedAt: null,
   songCount: 0,
 });
 

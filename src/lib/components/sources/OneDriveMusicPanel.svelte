@@ -19,6 +19,7 @@
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveMusicFolder } from "../../stores/onedriveMusic.svelte";
+  import { formatDateAdded } from "../../utils/date";
   import Button from "../Button.svelte";
   import FolderEditModal from "../FolderEditModal.svelte";
   import IconActionButton from "../IconActionButton.svelte";
@@ -82,6 +83,9 @@
             </div>
             <p class="text-xs text-brand-text-secondary">
               {i18n.plural("settingsCards.onedriveSongCount", folder.songCount)}
+              {#if folder.lastSyncedAt}
+                · {i18n.t("devices.lastSynced", { when: formatDateAdded(folder.lastSyncedAt) })}
+              {/if}
             </p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ms-3">

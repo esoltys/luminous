@@ -15,6 +15,8 @@ export interface OneDriveMusicFolder {
   /** Badge icon and colour, like a watched folder's. */
   icon: string | null;
   color: string | null;
+  /** When its drive last finished a scan (Unix seconds), if ever. */
+  lastSyncedAt: number | null;
   /** Songs currently available from this folder. */
   songCount: number;
 }
