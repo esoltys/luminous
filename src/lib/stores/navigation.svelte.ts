@@ -197,9 +197,6 @@ class NavigationStore {
   }
 
   private _settingsTarget = $state<SettingsTarget | null>(null);
-  get settingsTarget() {
-    return this._settingsTarget;
-  }
 
   /** Returns `true` and clears the pending deep-link target when it matches `target`. */
   consumeSettingsTarget(target: SettingsTarget): boolean {
