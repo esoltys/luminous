@@ -107,6 +107,10 @@ export interface CoverSource {
   path?: string | null;
   source?: SongSource;
   album?: string | null;
+  album_key?: string | null;
+  album_artist?: string | null;
+  artist?: string | null;
+  compilation?: boolean;
   art_manual?: string | null;
   art_automatic?: string | null;
   art_embedded?: boolean;
@@ -231,7 +235,7 @@ function sampleRandomItems<T>(items: readonly T[], count: number, seed: number):
 /** Maximum number of quarter/mosaic covers requested by detail view headers (`fit` mode). */
 export const HEADER_MOSAIC_COVERS = 16;
 
-/** Picks up to `max` visually-distinct covers (deduped by art source, falling back to distinct albums/songs by id) from a song list in randomized order, for CoverStack and CoverMosaic. */
+/** Picks up to `max` visually-distinct covers (deduped by art source and album identity, falling back to distinct albums/songs by id) from a song list in randomized order, for CoverStack and CoverMosaic. */
 export function songsToCoverStack(
   songs: CoverSource[],
   max = 6,
@@ -244,21 +248,27 @@ export function songsToCoverStack(
   const seenAlbums = new Set<string>();
   const list: CoverStackItem[] = [];
 
+  const normalizedAlbumKey = (s: CoverSource): string =>
+    s.album_key || (s.album ? albumKey(s.album, s.album_artist ?? s.artist, s.compilation) : "");
+
   const tryAddKnownArt = (s: CoverSource): void => {
     const resolvedManual = resolveArtUrl(s.art_manual);
     const resolvedAutomatic = resolveArtUrl(s.art_automatic);
     const key = resolvedManual || resolvedAutomatic || (s.art_embedded ? `embed-${s.id}` : null);
-    if (key && !seen.has(key)) {
-      seen.add(key);
-      if (s.album) seenAlbums.add(albumKey(s.album));
-      list.push({
-        songId: s.id,
-        artEmbedded: s.art_embedded,
-        artAutomatic: s.art_automatic,
-        artManual: s.art_manual,
-        ...(isLiveSong(s) ? { contain: true } : {}),
-      });
-    }
+    if (!key || seen.has(key)) return;
+    // Deduplicate by album identity too so multi-disc folder art or per-track
+    // embedded art from the same album cannot appear more than once.
+    const normAlbum = normalizedAlbumKey(s);
+    if (normAlbum && seenAlbums.has(normAlbum)) return;
+    seen.add(key);
+    if (normAlbum) seenAlbums.add(normAlbum);
+    list.push({
+      songId: s.id,
+      artEmbedded: s.art_embedded,
+      artAutomatic: s.art_automatic,
+      artManual: s.art_manual,
+      ...(isLiveSong(s) ? { contain: true } : {}),
+    });
   };
 
   const tryAddFallback = (s: CoverSource): void => {
@@ -267,7 +277,7 @@ export function songsToCoverStack(
     // Live radio stations have no local/embedded/remote library cover lookup;
     // adding one here would render the generic musical-note placeholder in a mosaic.
     if (isLiveSong(s)) return;
-    const normAlbum = s.album ? albumKey(s.album) : "";
+    const normAlbum = normalizedAlbumKey(s);
     if (normAlbum && seenAlbums.has(normAlbum)) return;
     const fallbackKey = normAlbum ? `album:${normAlbum}` : `song:${s.id}`;
     if (!seen.has(fallbackKey)) {
