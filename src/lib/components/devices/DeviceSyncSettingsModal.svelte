@@ -18,7 +18,6 @@
   } from "../../types";
   import Input from "../Input.svelte";
   import Select from "../Select.svelte";
-  import TemplateInput from "../TemplateInput.svelte";
   import SettingsDetailModal from "../SettingsDetailModal.svelte";
   import SettingsRow from "../SettingsRow.svelte";
   import type { SettingsCardStatus } from "../settingsCards";
@@ -29,7 +28,6 @@
     status,
     warning,
     formats,
-    examplePath,
     edit,
     onClose,
   }: {
@@ -42,8 +40,6 @@
     warning: string | null;
     /** What this computer can convert to. */
     formats: TranscodeCapabilities["formats"];
-    /** Where an example song lands on the device under this profile; null while it loads. */
-    examplePath: string | null;
     /** Applies a change to the profile and saves it. */
     edit: (change: (profile: DeviceProfile) => void) => void;
     onClose: () => void;
@@ -144,23 +140,6 @@
     </SettingsRow>
 
     <hr class="border-brand-border/40" />
-
-    <!-- The template needs the full width, so it sits under its label rather than beside it. -->
-    <div class="flex flex-col gap-2">
-      <div class="flex flex-col gap-0.5 min-w-0">
-        <label for="device-folder-template" class="text-sm font-medium text-brand-text-primary">
-          {i18n.t("devices.foldersOnDevice")}
-        </label>
-        {#if examplePath}
-          <p class="text-xs text-brand-text-secondary break-all">{examplePath}</p>
-        {/if}
-      </div>
-      <TemplateInput
-        id="device-folder-template"
-        value={profile.layout.folderTemplate}
-        onchange={(v) => edit((p) => (p.layout.folderTemplate = v))}
-      />
-    </div>
 
     <SettingsRow label={i18n.t("devices.playlistFiles")} for="playlist-files">
       <Select

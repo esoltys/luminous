@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
-  import { SlidersHorizontalIcon } from "phosphor-svelte";
+  import { FolderIcon, SlidersHorizontalIcon } from "phosphor-svelte";
   import PlusIcon from "../PlusIcon.svelte";
   import Checkbox from "../Checkbox.svelte";
   import RadioGroup from "../RadioGroup.svelte";
@@ -26,9 +26,11 @@
   import Input from "../Input.svelte";
   import Select from "../Select.svelte";
   import SettingsOverviewCard from "../SettingsOverviewCard.svelte";
+  import DeviceFolderLayoutModal from "./DeviceFolderLayoutModal.svelte";
   import DeviceSyncSettingsModal from "./DeviceSyncSettingsModal.svelte";
   import {
     conversionWarning,
+    deviceFolderLayoutStatus,
     deviceSyncSettingsStatus,
     type ConversionTarget,
   } from "./deviceSyncStatus";
@@ -75,6 +77,7 @@
   let conversion = $state<ConversionTarget | null>(null);
   let examplePath = $state<string | null>(null);
   let settingsOpen = $state(false);
+  let foldersOpen = $state(false);
   let picker = $state<"playlists" | "artists" | "albums" | null>(null);
   let artistQuery = $state("");
   let albumQuery = $state("");
@@ -355,6 +358,7 @@
   const profileStatus = $derived(
     deviceSyncSettingsStatus(t, draft, conversion, name, formatStorageSize),
   );
+  const folderLayoutStatus = $derived(deviceFolderLayoutStatus(t, draft));
 
   const target = $derived(syncStorage(device, settings ?? undefined));
 </script>
@@ -557,6 +561,17 @@
               <SlidersHorizontalIcon class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
             {/snippet}
           </SettingsOverviewCard>
+
+          <SettingsOverviewCard
+            title={i18n.t("devices.foldersOnDevice")}
+            blurb={i18n.t("devices.foldersOnDeviceBlurb", { device: name })}
+            status={folderLayoutStatus}
+            onclick={() => (foldersOpen = true)}
+          >
+            {#snippet icon()}
+              <FolderIcon class="w-5 h-5 text-brand-accent-text" aria-hidden="true" />
+            {/snippet}
+          </SettingsOverviewCard>
         </section>
       </div>
     </div>
@@ -570,9 +585,18 @@
     status={profileStatus}
     {warning}
     formats={capabilities?.formats ?? []}
-    {examplePath}
     edit={editProfile}
     onClose={() => (settingsOpen = false)}
+  />
+{/if}
+
+{#if foldersOpen}
+  <DeviceFolderLayoutModal
+    profile={draft}
+    status={folderLayoutStatus}
+    {examplePath}
+    edit={editProfile}
+    onClose={() => (foldersOpen = false)}
   />
 {/if}
 

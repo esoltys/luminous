@@ -287,6 +287,7 @@ export const fr: DeepStringRecord<typeof en> = {
       "{format} n'est pas offert sur cet ordinateur : les fichiers sont convertis en {actual}.",
     convertDeviceMayNotPlay: "{device} pourrait ne pas lire le {format}.",
     foldersOnDevice: "Dossiers sur l'appareil",
+    foldersOnDeviceBlurb: "Organisation en dossiers de la musique synchronisée sur {device}.",
     playlistFiles: "Fichiers de listes de lecture",
     playlistFormat: {
       m3u8: "M3U8 dans {folder}",
@@ -296,7 +297,7 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     syncSettings: "Paramètres de synchronisation",
     syncSettingsBlurb:
-      "Conversion, dossiers sur {device}, fichiers de listes de lecture et espace à garder libre.",
+      "Conversion, fichiers de listes de lecture et espace à garder libre sur {device}.",
     statusCopyAsIs: "Copiés tels quels",
     statusConvertsWhenNeeded: "{format} au besoin",
     statusConvertsToSaveSpace: "{format} pour gagner de l'espace",
@@ -2699,6 +2700,7 @@ export const fr: DeepStringRecord<typeof en> = {
     outlineAlbumArtist: "Artiste de l'album",
     outlineArtist: "Artiste",
     outlineYearAlbum: "Année - Album",
+    outlineAlbum: "Album",
     outlineAlbumYear: "Album (Année)",
     outlineDiscFolder: "Disque (si plusieurs)",
     outlineTrackTitle: "Piste et titre",

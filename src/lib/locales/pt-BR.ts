@@ -278,6 +278,7 @@ export const ptBR = {
       "{format} não está disponível neste computador, então os arquivos são convertidos para {actual}.",
     convertDeviceMayNotPlay: "Talvez {device} não reproduza {format}.",
     foldersOnDevice: "Pastas no dispositivo",
+    foldersOnDeviceBlurb: "Como as músicas sincronizadas são organizadas em pastas em {device}.",
     playlistFiles: "Arquivos de playlist",
     playlistFormat: {
       m3u8: "M3U8 em {folder}",
@@ -286,8 +287,7 @@ export const ptBR = {
       none: "Sem arquivos de playlist",
     },
     syncSettings: "Configurações de sincronização",
-    syncSettingsBlurb:
-      "Conversão, pastas em {device}, arquivos de playlist e espaço livre a manter.",
+    syncSettingsBlurb: "Conversão, arquivos de playlist e espaço livre a manter em {device}.",
     statusCopyAsIs: "Copiados como estão",
     statusConvertsWhenNeeded: "{format} quando necessário",
     statusConvertsToSaveSpace: "{format} para economizar espaço",
@@ -2659,6 +2659,7 @@ export const ptBR = {
     outlineAlbumArtist: "Artista do álbum",
     outlineArtist: "Artista",
     outlineYearAlbum: "Ano - Álbum",
+    outlineAlbum: "Álbum",
     outlineAlbumYear: "Álbum (Ano)",
     outlineDiscFolder: "Disco (somente multidisco)",
     outlineTrackTitle: "Faixa e título",

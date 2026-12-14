@@ -316,6 +316,7 @@ export const ru = {
       "{format} недоступен на этом компьютере, поэтому файлы преобразуются в {actual}.",
     convertDeviceMayNotPlay: "«{device}» может не воспроизводить {format}.",
     foldersOnDevice: "Папки на устройстве",
+    foldersOnDeviceBlurb: "Как синхронизированная музыка раскладывается по папкам на {device}.",
     playlistFiles: "Файлы списков воспроизведения",
     playlistFormat: {
       m3u8: "M3U8 в {folder}",
@@ -325,7 +326,7 @@ export const ru = {
     },
     syncSettings: "Настройки синхронизации",
     syncSettingsBlurb:
-      "Преобразование, папки на {device}, файлы списков воспроизведения и свободное место.",
+      "Преобразование, файлы списков воспроизведения и свободное место на {device}.",
     statusCopyAsIs: "Копируются как есть",
     statusConvertsWhenNeeded: "{format}, когда нужно",
     statusConvertsToSaveSpace: "{format} для экономии места",
@@ -2839,6 +2840,7 @@ export const ru = {
     outlineAlbumArtist: "Исполнитель альбома",
     outlineArtist: "Исполнитель",
     outlineYearAlbum: "Год - Альбом",
+    outlineAlbum: "Альбом",
     outlineAlbumYear: "Альбом (Год)",
     outlineDiscFolder: "Диск (если их несколько)",
     outlineTrackTitle: "Номер и название",

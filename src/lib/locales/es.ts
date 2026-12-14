@@ -279,6 +279,7 @@ export const es = {
       "{format} no está disponible en este equipo, así que los archivos se convierten a {actual}.",
     convertDeviceMayNotPlay: "Puede que {device} no reproduzca {format}.",
     foldersOnDevice: "Carpetas en el dispositivo",
+    foldersOnDeviceBlurb: "Cómo se organiza en carpetas la música sincronizada en {device}.",
     playlistFiles: "Archivos de listas de reproducción",
     playlistFormat: {
       m3u8: "M3U8 en {folder}",
@@ -288,7 +289,7 @@ export const es = {
     },
     syncSettings: "Ajustes de sincronización",
     syncSettingsBlurb:
-      "Conversión, carpetas en {device}, archivos de listas de reproducción y espacio que dejar libre.",
+      "Conversión, archivos de listas de reproducción y espacio que dejar libre en {device}.",
     statusCopyAsIs: "Se copian tal cual",
     statusConvertsWhenNeeded: "{format} cuando haga falta",
     statusConvertsToSaveSpace: "{format} para ahorrar espacio",
@@ -2677,6 +2678,7 @@ export const es = {
     outlineAlbumArtist: "Artista del álbum",
     outlineArtist: "Artista",
     outlineYearAlbum: "Año - Álbum",
+    outlineAlbum: "Álbum",
     outlineAlbumYear: "Álbum (Año)",
     outlineDiscFolder: "Disco (solo si hay varios)",
     outlineTrackTitle: "Pista y título",
