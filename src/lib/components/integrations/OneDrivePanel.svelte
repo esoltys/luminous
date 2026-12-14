@@ -33,18 +33,12 @@
     onedriveStore.pendingSuggestions?.defaultLibraryPath?.trim() || null,
   );
 
-  function isSourceDefaultLibrary(folder: string): boolean {
-    if (!sourceDefaultLibrary) return false;
-    return folder.trim().toLowerCase() === sourceDefaultLibrary.toLowerCase();
-  }
-
   const resolvedDefaultLibraryTarget = $derived.by(() => {
-    const src = onedriveStore.pendingSuggestions?.folders.find((f) => isSourceDefaultLibrary(f));
-    if (!src) return null;
-    if (!missingSet.has(src)) {
-      return (selectedFolders[src] ?? true) ? src : null;
+    if (!sourceDefaultLibrary) return null;
+    if (!missingSet.has(sourceDefaultLibrary)) {
+      return (selectedFolders[sourceDefaultLibrary] ?? true) ? sourceDefaultLibrary : null;
     }
-    const mapped = mappedFolders[src]?.trim() ?? "";
+    const mapped = mappedFolders[sourceDefaultLibrary]?.trim() ?? "";
     return mapped || null;
   });
 
@@ -346,8 +340,15 @@
               {i18n.t("onedrive.suggestionsHint")}
             </p>
           </div>
+          {#snippet defaultLibraryBadge()}
+            <span
+              class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium"
+            >
+              {i18n.t("settings.defaultLibraryLabel")}
+            </span>
+          {/snippet}
           {#each onedriveStore.pendingSuggestions.folders as folder (folder)}
-            {@const isDefault = isSourceDefaultLibrary(folder)}
+            {@const isDefault = folder === sourceDefaultLibrary}
             {#if !missingSet.has(folder)}
               <div class="flex items-center justify-between gap-2">
                 <Checkbox
@@ -357,11 +358,7 @@
                     (selectedFolders = { ...selectedFolders, [folder]: checked })}
                 />
                 {#if isDefault}
-                  <span
-                    class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium"
-                  >
-                    {i18n.t("settings.defaultLibraryLabel")}
-                  </span>
+                  {@render defaultLibraryBadge()}
                 {/if}
               </div>
             {:else}
@@ -373,11 +370,7 @@
                       {folder}
                     </span>
                     {#if isDefault}
-                      <span
-                        class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium"
-                      >
-                        {i18n.t("settings.defaultLibraryLabel")}
-                      </span>
+                      {@render defaultLibraryBadge()}
                     {/if}
                   </div>
                   <div class="text-[11px] text-brand-text-secondary">
@@ -406,7 +399,9 @@
           {#if resolvedDefaultLibraryTarget}
             <Checkbox
               bind:checked={applyDefaultLibrary}
-              label={i18n.t("onedrive.suggestionsDefaultLibraryLabel")}
+              label={i18n.t("onedrive.suggestionsDefaultLibraryLabel", {
+                path: resolvedDefaultLibraryTarget,
+              })}
             />
           {/if}
           {#if onedriveStore.pendingSuggestions.audioOutputBackend || onedriveStore.pendingSuggestions.audioOutputDeviceId}

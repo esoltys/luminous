@@ -1075,13 +1075,11 @@ pub fn load_pending_suggestions_for_db(
     });
     if let Some(ref dlp) = suggestions.default_library_path {
         let dlp_path = Path::new(dlp.trim());
-        if !suggestions
+        suggestions.default_library_path = suggestions
             .folders
             .iter()
-            .any(|f| crate::library_paths::same(Path::new(f.trim()), dlp_path))
-        {
-            suggestions.default_library_path = None;
-        }
+            .find(|f| crate::library_paths::same(Path::new(f.trim()), dlp_path))
+            .cloned();
     }
     suggestions.missing_folders = suggestions
         .folders

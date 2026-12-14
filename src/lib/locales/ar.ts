@@ -4114,7 +4114,7 @@ export const ar = {
     suggestionsTitle: "المجلدات والإعدادات المقترحة من النسخة الاحتياطية",
     suggestionsHint: "حدد المجلدات أو إعدادات الصوت من جهازك السابق لتطبيقها هنا.",
     suggestionsAudioLabel: "استعادة تفضيل إخراج الصوت",
-    suggestionsDefaultLibraryLabel: "تعيين هذا المجلد كمكتبة افتراضية",
+    suggestionsDefaultLibraryLabel: "تعيين {path} كمكتبة افتراضية",
     suggestionsMissingFolder: "غير موجود على هذا الكمبيوتر",
     suggestionsSkipFolder: "تخطي (لا تضف)",
     suggestionsBrowseFolder: "مطابقة مع مجلد محلي…",
