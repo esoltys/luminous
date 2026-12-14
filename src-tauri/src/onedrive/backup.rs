@@ -1104,6 +1104,11 @@ pub fn spawn_scheduler(
     audio: Arc<Mutex<luminous_audio::AudioEngine>>,
     coordinator: Arc<BackupCoordinator>,
 ) {
+    if let Ok(conn) = db.pool.get() {
+        if read_app_state(&conn, KEY_ENABLED).as_deref() == Some("true") {
+            write_app_state(&conn, "background_sync_key_hashing", Some("true"));
+        }
+    }
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(SCHEDULER_POLL_INTERVAL);
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
