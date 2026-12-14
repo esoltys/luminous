@@ -458,6 +458,7 @@ fn export_domain_batch(
                 };
                 if dynamic_enabled {
                     if let Some(rules_json) = dynamic_spec {
+                        let rules_json = crate::sync::portable_smart_rules(conn, &rules_json);
                         record(
                             conn,
                             LocalChange::PutSmartPlaylist {

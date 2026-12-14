@@ -762,6 +762,15 @@ fn parse_field_filter(token: &str, today: Date) -> Option<FieldFilter> {
         FilterValue::Int(parse_duration_ns(&raw_val)?)
     } else if matches!(sql_column, "bitrate" | "samplerate") {
         FilterValue::Int(parse_quantity(&raw_val, sql_column)?)
+    } else if sql_column == "onedrive_folder" {
+        if raw_val.is_empty() {
+            return None;
+        }
+        if let Ok(i) = raw_val.parse::<i64>() {
+            FilterValue::Int(i)
+        } else {
+            FilterValue::Text(raw_val)
+        }
     } else if is_numeric {
         if let Ok(i) = raw_val.parse::<i64>() {
             FilterValue::Int(i)
@@ -1107,6 +1116,12 @@ mod tests {
         assert!(q.field_filters[0]
             .to_sql_clause(1)
             .starts_with("path NOT IN (WITH RECURSIVE under"));
+        let q = parse_query("onedrive:=drive1/item1");
+        assert_eq!(q.field_filters.len(), 1);
+        assert_eq!(
+            q.field_filters[0].value,
+            FilterValue::Text("drive1/item1".to_string())
+        );
     }
 
     #[test]

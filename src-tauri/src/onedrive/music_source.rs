@@ -1072,7 +1072,9 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
 pub(crate) fn items_under_source(source_param: &str) -> String {
     format!(
         "under(drive_id, item_id) AS (
-             SELECT drive_id, item_id FROM onedrive_sources WHERE id = {source_param}
+             SELECT drive_id, item_id FROM onedrive_sources
+             WHERE CAST(id AS TEXT) = CAST({source_param} AS TEXT)
+                OR (drive_id || '/' || item_id) = CAST({source_param} AS TEXT)
              UNION
              SELECT i.drive_id, i.item_id FROM onedrive_items i
              JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)"

@@ -6,6 +6,16 @@
   import { playerStore } from "../stores/player.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
+
+  function onedriveFolderKey(folder: { driveId: string; itemId: string }): string {
+    return `${folder.driveId}/${folder.itemId}`;
+  }
+
+  function findOnedriveFolder(val: string) {
+    return onedriveMusicStore.folders.find(
+      (f) => onedriveFolderKey(f) === val || String(f.id) === val,
+    );
+  }
   import { open } from "@tauri-apps/plugin-dialog";
   import {
     SparkleIcon as Sparkles,
@@ -114,7 +124,7 @@
         const baseName = cleanVal.split(/[\\/]/).pop() || cleanVal;
         parts.push(baseName);
       } else if (r.field === "onedrive") {
-        const folder = onedriveMusicStore.folders.find((f) => String(f.id) === val);
+        const folder = findOnedriveFolder(val);
         parts.push(folder ? onedriveMusicStore.displayName(folder) : val);
       } else if (
         r.field === "genre" ||
@@ -595,11 +605,15 @@
                   // bucket right away rather than leave an empty, dropped rule.
                   if (rule.field === "tempo") rule.value = normalizeTempoToken(rule.value);
                   // Likewise a OneDrive rule picks one of the picked folders.
-                  if (
-                    rule.field === "onedrive" &&
-                    !onedriveMusicStore.folders.some((f) => String(f.id) === rule.value)
-                  ) {
-                    rule.value = String(onedriveMusicStore.folders[0]?.id ?? "");
+                  if (rule.field === "onedrive") {
+                    const matched = findOnedriveFolder(rule.value);
+                    if (matched) {
+                      rule.value = onedriveFolderKey(matched);
+                    } else if (onedriveMusicStore.folders[0]) {
+                      rule.value = onedriveFolderKey(onedriveMusicStore.folders[0]);
+                    } else {
+                      rule.value = "";
+                    }
                   }
                   // A boolean field has no free-text value to type, so seed
                   // it with a valid "1"/"0" right away — otherwise it'd read
@@ -706,8 +720,9 @@
                   {/each}
                 </Select>
               {:else if fieldType === "onedrive"}
+                {@const selectedFolder = findOnedriveFolder(rule.value)}
                 <Select
-                  value={rule.value}
+                  value={selectedFolder ? onedriveFolderKey(selectedFolder) : rule.value}
                   onchange={(e) => {
                     rule.value = e.currentTarget.value;
                     if (!userHasEditedName) playlistName = generateSuggestedName(rules);
@@ -715,7 +730,7 @@
                   class="flex-1 min-w-44 bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                 >
                   {#each onedriveMusicStore.folders as folder (folder.id)}
-                    <option value={String(folder.id)}>
+                    <option value={onedriveFolderKey(folder)}>
                       {onedriveMusicStore.displayName(folder)}
                     </option>
                   {/each}
