@@ -341,6 +341,28 @@ fn retire_songs(conn: &Connection, song_ids: &[i64]) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Forgets every drive other than `drive_id`: its songs are retired and its
+/// folders, items and delta state dropped. Signing in with a different
+/// Microsoft account would otherwise leave the previous account's songs linked,
+/// unavailable and never pruned.
+fn forget_other_drives(conn: &Connection, drive_id: &str) -> rusqlite::Result<()> {
+    let mut stmt = conn.prepare(
+        "SELECT song_id FROM onedrive_items WHERE drive_id != ?1 AND song_id IS NOT NULL",
+    )?;
+    let songs = stmt
+        .query_map([drive_id], |r| r.get::<_, i64>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(stmt);
+    retire_songs(conn, &songs)?;
+    for table in ["onedrive_items", "onedrive_sources", "onedrive_drive_state"] {
+        conn.execute(
+            &format!("DELETE FROM {table} WHERE drive_id != ?1"),
+            [drive_id],
+        )?;
+    }
+    Ok(())
+}
+
 /// Song ids linked to drive items, for the library's orphan cleanup: a
 /// OneDrive song that no item links to has left every picked folder.
 pub(crate) fn linked_song_ids(conn: &Connection) -> HashSet<i64> {
@@ -717,6 +739,7 @@ fn write_scan(
         }
     }
     retire_songs(&tx, gone)?;
+    forget_other_drives(&tx, drive_id)?;
     progress.removed = gone_ids.len();
     save_tree(&tx, drive_id, &tree)?;
     tx.execute(
@@ -1278,6 +1301,36 @@ mod tests {
                 assert!(linked_song_ids(&conn).is_empty());
             }
         }
+    }
+
+    #[test]
+    fn another_accounts_drive_is_forgotten() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        add_folder(&conn, "old", "m", "Music", "/Music").unwrap();
+        add_folder(&conn, "new", "m", "Music", "/Music").unwrap();
+        conn.execute(
+            "INSERT INTO songs (id, path, title, source) VALUES (1, 'onedrive://old/a', 't', 13)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO onedrive_items (drive_id, item_id, name, is_folder, song_id)
+             VALUES ('old', 'a', 'a.mp3', 0, 1)",
+            [],
+        )
+        .unwrap();
+        forget_other_drives(&conn, "new").unwrap();
+        assert!(linked_song_ids(&conn).is_empty());
+        let unavailable: i64 = conn
+            .query_row("SELECT unavailable FROM songs WHERE id = 1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(unavailable, 1);
+        assert_eq!(list_folders(&conn, Some("old")).unwrap().len(), 0);
+        assert_eq!(list_folders(&conn, Some("new")).unwrap().len(), 1);
     }
 
     #[test]
