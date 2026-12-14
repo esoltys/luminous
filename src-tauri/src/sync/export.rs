@@ -607,7 +607,11 @@ fn export_domain_batch(
                 .collect::<rusqlite::Result<_>>()?;
             let has_more = rows.len() > limit;
             let mut count = 0;
-            for (kind, item_key) in rows.into_iter().take(limit) {
+            for (kind, ref_key) in rows.into_iter().take(limit) {
+                let Some(item_key) = crate::sync::resolve_pinned_sync_key(conn, &kind, &ref_key)
+                else {
+                    continue;
+                };
                 count += 1;
                 record(
                     conn,

@@ -545,13 +545,34 @@ fn apply_one(
             item_key,
             pinned,
         } => {
-            if *pinned {
-                crate::pins::pin(conn, kind, item_key)?;
-            } else {
-                crate::pins::unpin(conn, kind, item_key)?;
+            let local_keys: Vec<String> = match kind.as_str() {
+                "playlist" => {
+                    let local_id: Option<i64> = conn
+                        .query_row(
+                            "SELECT id FROM playlists WHERE sync_id = ?1",
+                            params![item_key],
+                            |r| r.get(0),
+                        )
+                        .optional()?;
+                    local_id.map(|id| vec![id.to_string()]).unwrap_or_default()
+                }
+                "song" => resolve_song_ids_for_sync_key(conn, item_key)?
+                    .into_iter()
+                    .map(|id| id.to_string())
+                    .collect(),
+                _ => vec![item_key.clone()],
+            };
+            if !local_keys.is_empty() {
+                for local_key in &local_keys {
+                    if *pinned {
+                        crate::pins::pin(conn, kind, local_key)?;
+                    } else {
+                        crate::pins::unpin(conn, kind, local_key)?;
+                    }
+                }
+                report.emit_pinned_changed = true;
+                report.applied += 1;
             }
-            report.emit_pinned_changed = true;
-            report.applied += 1;
         }
         LocalChange::SetEqPreset { preset_id, preset } => {
             apply_eq_preset(conn, preset_id, preset.as_ref())?;
@@ -1484,5 +1505,68 @@ mod tests {
             .unwrap();
         assert_eq!(max_plays, 5);
         assert_eq!(pending_count(&conn).unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn pinned_playlist_syncs_by_sync_id_not_local_row_id() {
+        let (_dir_a, db_a) = test_db();
+        let (_dir_b, db_b) = test_db();
+
+        let shared_sync_id = "playlist-uuid-bandcamp";
+        {
+            let conn_a = db_a.pool.get().unwrap();
+            conn_a
+                .execute(
+                    "INSERT INTO playlists (id, sync_id, name, created, updated) VALUES (42, ?1, 'Bandcamp', 0, 0)",
+                    params![shared_sync_id],
+                )
+                .unwrap();
+            crate::pins::pin(&conn_a, "playlist", "42").unwrap();
+        }
+
+        let exported = crate::sync::pending_ops(&db_a.pool.get().unwrap(), 10).unwrap();
+        assert_eq!(exported.len(), 1);
+        match &exported[0].1.payload {
+            luminous_sync::SyncPayload::SetPinnedItem {
+                kind,
+                item_key,
+                pinned,
+            } => {
+                assert_eq!(kind, "playlist");
+                assert_eq!(item_key, shared_sync_id);
+                assert!(*pinned);
+            }
+            other => panic!("expected SetPinnedItem, got {other:?}"),
+        }
+
+        {
+            let conn_b = db_b.pool.get().unwrap();
+            conn_b
+                .execute(
+                    "INSERT INTO playlists (id, sync_id, name, created, updated) VALUES (42, 'other-uuid', 'Netherlands', 0, 0)",
+                    [],
+                )
+                .unwrap();
+            conn_b
+                .execute(
+                    "INSERT INTO playlists (id, sync_id, name, created, updated) VALUES (99, ?1, 'Bandcamp', 0, 0)",
+                    params![shared_sync_id],
+                )
+                .unwrap();
+        }
+
+        let changes = vec![LocalChange::SetPinnedItem {
+            kind: "playlist".to_string(),
+            item_key: shared_sync_id.to_string(),
+            pinned: true,
+        }];
+        let report = apply_changes_batched_with_size(&db_b, None, changes, 50)
+            .await
+            .unwrap();
+        assert_eq!(report.applied, 1);
+
+        let conn_b = db_b.pool.get().unwrap();
+        let refs = crate::pins::pinned_refs(&conn_b).unwrap();
+        assert_eq!(refs, vec![("playlist".to_string(), "99".to_string())]);
     }
 }

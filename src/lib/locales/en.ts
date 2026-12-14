@@ -3668,7 +3668,9 @@ export const en = {
     },
     syncStorageUsed: "{size} on OneDrive",
     syncNowBtn: "Sync now",
-    syncingBtn: "Syncing…",
+    syncingBtn: "Background syncing…",
+    syncTaskLabel: "Syncing library with OneDrive…",
+    syncTaskDone: "OneDrive library sync complete",
     syncSourceNote:
       "A song keeps its ratings and history across PCs when both PCs get it the same way: from watched folders, or from remote sources (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Back up automatically",

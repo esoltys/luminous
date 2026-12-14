@@ -12,6 +12,7 @@
     FolderIcon as Folder,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveBrowseFolder } from "../../stores/onedriveMusic.svelte";
   import Button from "../Button.svelte";
   import InlineMessage from "../InlineMessage.svelte";
@@ -47,6 +48,7 @@
   async function start() {
     loading = true;
     error = null;
+    await onedriveStore.init();
     try {
       await onedriveMusicStore.ensureAccess();
     } catch (e) {
@@ -55,6 +57,19 @@
       return;
     }
     await open([]);
+  }
+
+  async function reconnect() {
+    error = null;
+    loading = true;
+    await onedriveStore.signOut();
+    await onedriveStore.signIn();
+    if (onedriveStore.signedIn) {
+      await start();
+    } else {
+      error = onedriveStore.error ?? error;
+      loading = false;
+    }
   }
 
   async function choose() {
@@ -89,13 +104,29 @@
     </nav>
 
     {#if error}
-      <InlineMessage role="alert">{error}</InlineMessage>
+      <div class="flex items-start justify-between gap-3">
+        <InlineMessage role="alert">{error}</InlineMessage>
+        <Button
+          onclick={reconnect}
+          variant="secondary"
+          size="sm"
+          disabled={loading}
+          class="shrink-0"
+        >
+          {i18n.t("onedrive.signIn", {}, "Sign in")}
+        </Button>
+      </div>
     {/if}
 
     <div class="flex-1 min-h-0 overflow-y-auto space-y-1 max-h-72">
       {#if loading}
-        <div class="flex justify-center py-6">
+        <div class="flex flex-col items-center gap-2 py-6">
           <LoaderCircle class="w-5 h-5 animate-spin text-brand-accent-text" />
+          {#if onedriveStore.awaitingBrowserAuth}
+            <p class="text-xs text-brand-text-secondary text-center">
+              {i18n.t("auth.waitingForBrowser", {}, "Waiting for authorization in browser…")}
+            </p>
+          {/if}
         </div>
       {:else if folders.length === 0 && !error}
         <p class="text-xs text-brand-text-secondary text-center py-6">

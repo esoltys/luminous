@@ -3748,7 +3748,9 @@ export const it = {
     },
     syncStorageUsed: "{size} su OneDrive",
     syncNowBtn: "Sincronizza ora",
-    syncingBtn: "Sincronizzazione…",
+    syncingBtn: "Sincronizzazione in background…",
+    syncTaskLabel: "Sincronizzazione della libreria con OneDrive…",
+    syncTaskDone: "Sincronizzazione OneDrive completata",
     syncSourceNote:
       "Un brano mantiene valutazioni e cronologia tra PC quando entrambi i PC lo ottengono allo stesso modo: da cartelle monitorate o da sorgenti remote (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Backup automatico",

@@ -3450,7 +3450,9 @@ export const zhHans = {
     },
     syncStorageUsed: "OneDrive 已用 {size}",
     syncNowBtn: "立即同步",
-    syncingBtn: "正在同步…",
+    syncingBtn: "后台同步中…",
+    syncTaskLabel: "正在与 OneDrive 同步音乐库…",
+    syncTaskDone: "OneDrive 音乐库同步完成",
     syncSourceNote:
       "当两台电脑以相同方式获取歌曲时（均来自受监视文件夹，或均来自远程来源：OneDrive、WebDAV、Subsonic），歌曲的评分和历史会在电脑之间保留。",
     autoBackupLabel: "自动备份",

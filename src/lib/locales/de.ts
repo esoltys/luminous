@@ -3765,7 +3765,9 @@ export const de = {
     },
     syncStorageUsed: "{size} auf OneDrive",
     syncNowBtn: "Jetzt synchronisieren",
-    syncingBtn: "Synchronisiere…",
+    syncingBtn: "Synchronisiere im Hintergrund…",
+    syncTaskLabel: "Bibliothek wird mit OneDrive synchronisiert…",
+    syncTaskDone: "OneDrive-Synchronisierung abgeschlossen",
     syncSourceNote:
       "Ein Song behält Bewertungen und Verlauf auf allen PCs, wenn beide PCs ihn auf demselben Weg erhalten: aus überwachten Ordnern oder aus entfernten Quellen (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Automatisch sichern",

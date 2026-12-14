@@ -3631,7 +3631,9 @@ export const hi = {
     },
     syncStorageUsed: "OneDrive पर {size}",
     syncNowBtn: "अभी सिंक करें",
-    syncingBtn: "सिंक हो रहा है…",
+    syncingBtn: "पृष्ठभूमि में सिंक हो रहा है…",
+    syncTaskLabel: "OneDrive के साथ लाइब्रेरी सिंक हो रही है…",
+    syncTaskDone: "OneDrive लाइब्रेरी सिंक पूरा हुआ",
     syncSourceNote:
       "किसी गाने की रेटिंग और इतिहास पीसी के बीच तभी बने रहते हैं जब दोनों पीसी उसे एक ही तरीके से पाते हैं: वॉच किए गए फ़ोल्डर से, या रिमोट स्रोतों (OneDrive, WebDAV, Subsonic) से।",
     autoBackupLabel: "स्वचालित रूप से बैकअप लें",

@@ -32,14 +32,16 @@ pub fn pin(conn: &Connection, item_type: &str, ref_key: &str) -> Result<()> {
         "INSERT INTO pinned_items (item_type, ref_key, position, pinned_at) VALUES (?1, ?2, 0, ?3)",
         params![item_type, ref_key, pinned_at],
     )?;
-    crate::sync::record_best_effort(
-        conn,
-        luminous_sync::LocalChange::SetPinnedItem {
-            kind: item_type.to_string(),
-            item_key: ref_key.to_string(),
-            pinned: true,
-        },
-    );
+    if let Some(item_key) = crate::sync::resolve_pinned_sync_key(conn, item_type, ref_key) {
+        crate::sync::record_best_effort(
+            conn,
+            luminous_sync::LocalChange::SetPinnedItem {
+                kind: item_type.to_string(),
+                item_key,
+                pinned: true,
+            },
+        );
+    }
     Ok(())
 }
 
@@ -49,14 +51,16 @@ pub fn unpin(conn: &Connection, item_type: &str, ref_key: &str) -> Result<()> {
         params![item_type, ref_key],
     )?;
     if changed > 0 {
-        crate::sync::record_best_effort(
-            conn,
-            luminous_sync::LocalChange::SetPinnedItem {
-                kind: item_type.to_string(),
-                item_key: ref_key.to_string(),
-                pinned: false,
-            },
-        );
+        if let Some(item_key) = crate::sync::resolve_pinned_sync_key(conn, item_type, ref_key) {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetPinnedItem {
+                    kind: item_type.to_string(),
+                    item_key,
+                    pinned: false,
+                },
+            );
+        }
     }
     Ok(())
 }

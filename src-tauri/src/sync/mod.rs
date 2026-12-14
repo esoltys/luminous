@@ -227,6 +227,38 @@ pub fn resolve_song_sync_key(conn: &Connection, song_id: i64) -> Option<String> 
     Some(key)
 }
 
+/// Maps a local `pinned_items.ref_key` to a portable sync key for `item_type`.
+///
+/// Playlists use their `playlists.sync_id` UUID (never the local integer `id`);
+/// songs use `resolve_song_sync_key`. Returns `None` when the target lacks a
+/// portable key so callers skip sync recording instead of leaking a local ID.
+pub fn resolve_pinned_sync_key(
+    conn: &Connection,
+    item_type: &str,
+    ref_key: &str,
+) -> Option<String> {
+    match item_type {
+        "playlist" => {
+            let playlist_id: i64 = ref_key.parse().ok()?;
+            conn.query_row(
+                "SELECT sync_id FROM playlists WHERE id = ?1",
+                params![playlist_id],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .flatten()
+            .filter(|id| !id.is_empty())
+        }
+        "song" => {
+            let song_id: i64 = ref_key.parse().ok()?;
+            resolve_song_sync_key(conn, song_id)
+        }
+        _ => Some(ref_key.to_string()),
+    }
+}
+
 fn is_colliding_tag_key(conn: &Connection, key: &str) -> bool {
     let sql = format!(
         "SELECT COUNT(*) FROM songs s WHERE {} AND s.sync_key = ?1",

@@ -3959,7 +3959,9 @@ export const uk = {
     },
     syncStorageUsed: "{size} в OneDrive",
     syncNowBtn: "Синхронізувати зараз",
-    syncingBtn: "Синхронізація…",
+    syncingBtn: "Фонова синхронізація…",
+    syncTaskLabel: "Синхронізація бібліотеки з OneDrive…",
+    syncTaskDone: "Синхронізацію OneDrive завершено",
     syncSourceNote:
       "Пісня зберігає оцінки та історію на всіх ПК, якщо обидва ПК отримують її однаково: з локальних тек або з віддалених джерел (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Автоматично створювати резервні копії",

@@ -3969,7 +3969,9 @@ export const ru = {
     },
     syncStorageUsed: "{size} в OneDrive",
     syncNowBtn: "Синхронизировать сейчас",
-    syncingBtn: "Синхронизация…",
+    syncingBtn: "Фоновая синхронизация…",
+    syncTaskLabel: "Синхронизация библиотеки с OneDrive…",
+    syncTaskDone: "Синхронизация OneDrive завершена",
     syncSourceNote:
       "Трек сохраняет оценки и историю на всех ПК, если оба ПК получают его одинаково: из локальных папок или из удалённых источников (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Автоматически создавать резервные копии",

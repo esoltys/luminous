@@ -4119,7 +4119,9 @@ export const ar = {
     },
     syncStorageUsed: "{size} على OneDrive",
     syncNowBtn: "مزامنة الآن",
-    syncingBtn: "جارٍ المزامنة…",
+    syncingBtn: "جارٍ المزامنة في الخلفية…",
+    syncTaskLabel: "جارٍ مزامنة المكتبة مع OneDrive…",
+    syncTaskDone: "اكتملت مزامنة OneDrive",
     syncSourceNote:
       "تحتفظ الأغنية بتقييماتها وسجلها بين أجهزة الكمبيوتر عندما يحصل عليها الجهازان بالطريقة نفسها: من مجلدات مراقَبة، أو من مصادر بعيدة (OneDrive، WebDAV، Subsonic).",
     autoBackupLabel: "النسخ الاحتياطي تلقائيًا",

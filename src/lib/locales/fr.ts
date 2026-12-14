@@ -3777,7 +3777,9 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     syncStorageUsed: "{size} dans OneDrive",
     syncNowBtn: "Synchroniser maintenant",
-    syncingBtn: "Synchronisation…",
+    syncingBtn: "Synchronisation en arrière-plan…",
+    syncTaskLabel: "Synchronisation de la bibliothèque avec OneDrive…",
+    syncTaskDone: "Synchronisation OneDrive terminée",
     syncSourceNote:
       "Un morceau garde ses notes et son historique d'un PC à l'autre quand les deux PC l'obtiennent de la même façon : depuis des dossiers surveillés, ou depuis des sources distantes (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Sauvegarder automatiquement",

@@ -2,7 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { collectionStore } from "./collection.svelte";
+import { i18n } from "./i18n.svelte";
 import { prefs } from "./prefs.svelte";
+import { tasksStore } from "./tasks.svelte";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -93,6 +95,7 @@ class OneDriveStore {
   syncEnabled = $state(false);
   syncing = $state(false);
   paidSyncActive = $state(false);
+  private syncTaskActive = false;
   lastSyncAtEpoch = $state<number | null>(null);
   syncError = $state<string | null>(null);
   pendingOpsCount = $state(0);
@@ -134,6 +137,29 @@ class OneDriveStore {
     this.machineNickname = status.machineNickname ?? null;
   }
 
+  private reconcileSyncTask(syncing: boolean, error: string | null) {
+    if (syncing) {
+      if (!this.syncTaskActive) {
+        this.syncTaskActive = true;
+        tasksStore.startTask({
+          id: "onedrive-sync",
+          label: i18n.t("onedrive.syncTaskLabel", {}, "Syncing library with OneDrive…"),
+        });
+      }
+      return;
+    }
+    if (!this.syncTaskActive) return;
+    this.syncTaskActive = false;
+    if (error) {
+      tasksStore.failTask("onedrive-sync", error);
+    } else {
+      tasksStore.completeTask(
+        "onedrive-sync",
+        i18n.t("onedrive.syncTaskDone", {}, "OneDrive library sync complete"),
+      );
+    }
+  }
+
   private applySyncStatus(status: OneDriveSyncStatus | null | undefined) {
     if (!status) return;
     this.syncEnabled = status.enabled;
@@ -143,6 +169,7 @@ class OneDriveStore {
     this.syncError = status.lastError;
     this.pendingOpsCount = status.pendingOpsCount;
     this.remoteBytesUsed = status.remoteBytesUsed;
+    this.reconcileSyncTask(status.syncing, status.lastError);
   }
 
   async init(): Promise<void> {
@@ -292,6 +319,7 @@ class OneDriveStore {
     if (this.syncing) return;
     this.syncError = null;
     this.syncing = true;
+    this.reconcileSyncTask(true, null);
     try {
       const status = await invoke<OneDriveSyncStatus>("onedrive_sync_now");
       this.applySyncStatus(status);
@@ -299,6 +327,7 @@ class OneDriveStore {
       this.syncError = formatError(e);
     } finally {
       this.syncing = false;
+      this.reconcileSyncTask(false, this.syncError);
     }
   }
 
