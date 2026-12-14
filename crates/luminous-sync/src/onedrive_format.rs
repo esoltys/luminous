@@ -78,6 +78,7 @@ pub struct CompactionPlan {
     pub delete_item_ids: Vec<String>,
     pub superseded_ops_files: usize,
     pub superseded_ops_bytes: u64,
+    pub superseded_total_bytes: u64,
 }
 
 /// Validates that `device_id` is safe to embed as a single Graph path segment.
@@ -160,6 +161,7 @@ pub fn plan_compaction(
     let mut ops_files = Vec::new();
     let mut snapshot_files = Vec::new();
     let mut ops_bytes = 0u64;
+    let mut snapshot_bytes = 0u64;
 
     for f in files {
         match parse_sync_file_kind(&f.name) {
@@ -168,6 +170,7 @@ pub fn plan_compaction(
                 ops_files.push(f.item_id.clone());
             }
             Some(SyncFileKind::Snapshot { timestamp_ms }) => {
+                snapshot_bytes = snapshot_bytes.saturating_add(f.size_bytes);
                 snapshot_files.push((timestamp_ms, f.item_id.clone()));
             }
             None => {}
@@ -189,6 +192,7 @@ pub fn plan_compaction(
         delete_item_ids,
         superseded_ops_files: ops_files.len(),
         superseded_ops_bytes: ops_bytes,
+        superseded_total_bytes: ops_bytes.saturating_add(snapshot_bytes),
     })
 }
 
@@ -398,6 +402,7 @@ mod tests {
         let plan = plan_compaction(&files, 2, 2000).expect("count threshold triggers");
         assert_eq!(plan.superseded_ops_files, 2);
         assert_eq!(plan.superseded_ops_bytes, 1200);
+        assert_eq!(plan.superseded_total_bytes, 1700);
         assert_eq!(plan.delete_item_ids, vec!["id-o1", "id-o2", "id-s1"]);
     }
 }

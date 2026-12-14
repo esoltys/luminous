@@ -388,8 +388,9 @@ impl SyncCoordinator {
                 let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
                 let remote_dev = entry.name.clone();
                 let file_name = file.name.clone();
+                let etag_check = etag.clone();
                 let already_seen = run_db(db, move |conn| {
-                    Ok(is_file_seen(conn, &remote_dev, &file_name, &etag)?)
+                    Ok(is_file_seen(conn, &remote_dev, &file_name, &etag_check)?)
                 })
                 .await?;
                 if already_seen {
@@ -423,7 +424,6 @@ impl SyncCoordinator {
 
                 let remote_dev = entry.name.clone();
                 let file_name = file.name.clone();
-                let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
                 run_db(db, move |conn| {
                     mark_file_seen(conn, &remote_dev, &file_name, &etag)?;
                     Ok(())
@@ -459,7 +459,11 @@ impl SyncCoordinator {
         ) {
             let now_ms = now_epoch_ms();
             let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
-            let snap_bytes = SyncEnvelope::encode_snapshot(&device_id, now_ms, &local_state)
+            // Snapshots merge idempotently via HLC, BTreeSet, and max() counters, so
+            // clearing seen_op_ids keeps snapshot size bounded across long histories.
+            let mut compacted_state = local_state.clone();
+            compacted_state.seen_op_ids.clear();
+            let snap_bytes = SyncEnvelope::encode_snapshot(&device_id, now_ms, &compacted_state)
                 .map_err(|e| e.to_string())?;
             let snap_entry = store.upload_bytes(&snap_path, &snap_bytes).await?;
 
@@ -469,7 +473,7 @@ impl SyncCoordinator {
                 }
             }
             total_remote_bytes = total_remote_bytes
-                .saturating_sub(plan.superseded_ops_bytes)
+                .saturating_sub(plan.superseded_total_bytes)
                 .saturating_add(snap_entry.size);
         }
 
