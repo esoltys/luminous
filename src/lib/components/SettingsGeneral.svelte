@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { navigationStore } from "../stores/navigation.svelte";
   import {
     prefs,
     type AutoPlaylistFamily,
@@ -21,6 +23,18 @@
     batchWaitLabel,
     type BatchWaitSeconds,
   } from "../stores/toast.svelte";
+
+  let detectTempoKeyEl: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (navigationStore.consumeSettingsTarget("detect-tempo-key") && detectTempoKeyEl) {
+      const el = detectTempoKeyEl;
+      tick().then(() => {
+        el.scrollIntoView({ block: "center" });
+        el.querySelector<HTMLButtonElement>("button[role='switch']")?.focus();
+      });
+    }
+  });
 
   const SELECT_CLASS =
     "shrink-0 bg-brand-main border border-brand-border hover:border-brand-accent/60 text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium disabled:opacity-50 disabled:hover:border-brand-border";
@@ -230,6 +244,7 @@
 
     {#if family === "bpm"}
       <div
+        bind:this={detectTempoKeyEl}
         class="flex items-center justify-between gap-4 py-4 ms-6 ps-4 border-s border-brand-border"
       >
         <div class="flex flex-col gap-0.5 min-w-0">

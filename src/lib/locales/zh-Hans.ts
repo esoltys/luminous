@@ -846,18 +846,19 @@ export const zhHans = {
     badgeColorEmerald: "翠绿色",
     badgeColorCyan: "青色",
     badgeColorIndigo: "靛蓝色",
-    loudnessAnalysisActive: {
-      other:
-        "响度标准化正在后台分析 {count} 首歌曲 — 即使关闭了文件夹监视，这也可能看起来像在扫描。请在“均衡器”选项卡中将其关闭以停止。",
+    backgroundTasksTitle: "后台任务",
+    backgroundTasksHint: "即使关闭了文件夹监视，这些任务也会在后台运行，这可能看起来像在扫描。",
+    backgroundTaskLoudnessLabel: "响度标准化",
+    backgroundTaskTempoKeyLabel: "检测节拍速度和调性",
+    backgroundTaskTempoKeyDetail: "仅填充空白的 BPM 和调性标签",
+    backgroundTaskSyncKeyLabel: "后台同步密钥哈希",
+    backgroundTaskProgress: "{completed} / {total} ({percent}%)",
+    backgroundTaskRemaining: {
+      other: "剩余 {count} 首歌曲",
     },
-    musicalAnalysisActive: {
-      other:
-        "正在后台检测 {count} 首歌曲的节拍速度和调性 — 即使关闭了文件夹监视，这也可能看起来像在扫描。此操作仅填充空白的 BPM 和调性标签。关闭“检测节拍速度和调性”即可停止。",
-    },
-    syncKeyHashActive: {
-      other:
-        "正在后台为 {count} 首歌曲计算音频流哈希以生成同步密钥 — 即使关闭了文件夹监视，这也可能看起来像在扫描。关闭后台同步密钥哈希即可停止。",
-    },
+    backgroundTaskOpenEqualizer: "均衡器设置",
+    backgroundTaskOpenGeneral: "常规设置",
+    backgroundTaskOpenScanning: "扫描设置",
     detectTempoKeyLabel: "检测节拍速度和调性",
     detectTempoKeyHint:
       "通过在后台分析歌曲来填充缺失的 BPM 和调性标签。每首歌曲仅读取一次，在大型媒体库或网络驱动器上可能需要较长时间。",

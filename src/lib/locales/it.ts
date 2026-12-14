@@ -923,21 +923,21 @@ export const it = {
     badgeColorEmerald: "Smeraldo",
     badgeColorCyan: "Ciano",
     badgeColorIndigo: "Indaco",
-    loudnessAnalysisActive: {
-      one: "La normalizzazione del volume sta analizzando in background {count} brano: può sembrare una scansione anche quando il monitoraggio delle cartelle è disattivato. Disattivala nella scheda Equalizzatore per interromperla.",
-      other:
-        "La normalizzazione del volume sta analizzando in background {count} brani: può sembrare una scansione anche quando il monitoraggio delle cartelle è disattivato. Disattivala nella scheda Equalizzatore per interromperla.",
+    backgroundTasksTitle: "Attività in background",
+    backgroundTasksHint:
+      "Vengono eseguite in background anche quando il monitoraggio delle cartelle è disattivato e possono sembrare una scansione.",
+    backgroundTaskLoudnessLabel: "Normalizzazione del volume",
+    backgroundTaskTempoKeyLabel: "Rileva tempo e tonalità",
+    backgroundTaskTempoKeyDetail: "Compila solo i tag BPM e tonalità vuoti",
+    backgroundTaskSyncKeyLabel: "Calcolo chiavi di sincronizzazione",
+    backgroundTaskProgress: "{completed} / {total} ({percent}%)",
+    backgroundTaskRemaining: {
+      one: "{count} brano rimanente",
+      other: "{count} brani rimanenti",
     },
-    musicalAnalysisActive: {
-      one: "Rilevamento di tempo e tonalità per {count} brano in background: può sembrare una scansione anche quando il monitoraggio delle cartelle è disattivato. Compila solo i tag BPM e tonalità vuoti. Disattiva «Rileva tempo e tonalità» per interromperlo.",
-      other:
-        "Rilevamento di tempo e tonalità per {count} brani in background: può sembrare una scansione anche quando il monitoraggio delle cartelle è disattivato. Compila solo i tag BPM e tonalità vuoti. Disattiva «Rileva tempo e tonalità» per interromperlo.",
-    },
-    syncKeyHashActive: {
-      one: "Calcolo dell'hash del flusso audio per {count} brano in background per le chiavi di sincronizzazione — può sembrare una scansione anche con il monitoraggio delle cartelle disattivato. Disattiva il calcolo in background per fermare.",
-      other:
-        "Calcolo dell'hash dei flussi audio per {count} brani in background per le chiavi di sincronizzazione — può sembrare una scansione anche con il monitoraggio delle cartelle disattivato. Disattiva il calcolo in background per fermare.",
-    },
+    backgroundTaskOpenEqualizer: "Impostazioni equalizzatore",
+    backgroundTaskOpenGeneral: "Impostazioni generali",
+    backgroundTaskOpenScanning: "Impostazioni scansione",
     detectTempoKeyLabel: "Rileva tempo e tonalità",
     detectTempoKeyHint:
       "Compila i tag BPM e tonalità mancanti analizzando i brani in background. Legge ogni brano una volta, e può richiedere tempo con raccolte grandi o unità di rete.",

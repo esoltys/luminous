@@ -7,6 +7,7 @@
   import Toggle from "./Toggle.svelte";
 
   let {
+    id,
     label,
     hint,
     checked,
@@ -14,6 +15,7 @@
     disabled = false,
     before,
   }: {
+    id?: string;
     label: string;
     hint: string;
     checked: boolean;
@@ -24,7 +26,7 @@
   } = $props();
 </script>
 
-<div class="flex items-center justify-between gap-4">
+<div class="flex items-center justify-between gap-4" data-setting-target={id}>
   <div class="flex flex-col gap-0.5 min-w-0">
     <span class="text-sm font-medium text-brand-text-primary">{label}</span>
     <p class="text-xs text-brand-text-secondary">{hint}</p>

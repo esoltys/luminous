@@ -263,14 +263,14 @@ pub fn background_sync_key_hashing_enabled(conn: &rusqlite::Connection) -> bool 
     read_bool_pref(conn, "background_sync_key_hashing", false)
 }
 
-/// Songs still waiting for background `sync_key` audio-packet hashing (#2880),
-/// for the Settings → Sources activity banner.
+/// Progress of background `sync_key` audio-packet hashing (#2880),
+/// for the Settings → Sources activity card.
 #[tauri::command]
-pub async fn get_sync_key_hash_remaining(
+pub async fn get_sync_key_hash_progress(
     state: tauri::State<'_, crate::AppState>,
-) -> Result<u64, String> {
+) -> Result<crate::models::BackgroundTaskProgress, String> {
     crate::db::run_blocking(&state.db, |conn| {
-        crate::sync_key::remaining(conn).map_err(anyhow::Error::from)
+        crate::sync_key::progress(conn).map_err(anyhow::Error::from)
     })
     .await
     .map_err(|e| e.to_string())

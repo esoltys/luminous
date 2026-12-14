@@ -11,11 +11,7 @@ export const enGB: Messages = {
   settings: {
     systemSubtitle: "Control how Luminous starts, minimises and stores its data.",
     minimizeToTrayLabel: "Minimise to tray",
-    loudnessAnalysisActive: {
-      one: "Loudness normalisation is analysing {count} song in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
-      other:
-        "Loudness normalisation is analysing {count} songs in the background — this can look like scanning even when folder watching is off. Disable it in the equalizer tab to stop.",
-    },
+    backgroundTaskLoudnessLabel: "Loudness normalisation",
     themesSubtitle: "Customise the visual appearance and colours of Luminous.",
     autoOrganizeLabel: "Auto-organise new files & tag updates",
     autoOrganizeHint:

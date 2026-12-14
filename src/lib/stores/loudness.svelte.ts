@@ -8,6 +8,7 @@ import { createEventScope } from "../utils/eventScope";
 class LoudnessStore {
   enabled = $state(false);
   analysisRemaining = $state(0);
+  analysisTotal = $state(0);
   /**
    * The Loudness Normalization target level in LUFS (the backend default until loaded). The
    * Equalizer's Target Level knob binds to it, so it is the one copy the VU meter also reads.
@@ -31,14 +32,22 @@ class LoudnessStore {
     }
 
     try {
-      this.analysisRemaining = await invoke<number>("get_loudness_analysis_remaining");
+      const progress = await invoke<{ remaining: number; total: number }>(
+        "get_loudness_analysis_progress",
+      );
+      this.analysisRemaining = progress.remaining;
+      this.analysisTotal = progress.total;
     } catch (e) {
       console.error("Failed to load loudness analysis progress:", e);
     }
 
-    await this.events.listen<{ remaining: number }>("loudness-analysis-progress", (event) => {
-      this.analysisRemaining = event.payload.remaining;
-    });
+    await this.events.listen<{ remaining: number; total: number }>(
+      "loudness-analysis-progress",
+      (event) => {
+        this.analysisRemaining = event.payload.remaining;
+        this.analysisTotal = event.payload.total;
+      },
+    );
   }
 
   setEnabled(enabled: boolean) {

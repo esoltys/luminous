@@ -6,6 +6,7 @@ import { createEventScope } from "../utils/eventScope";
  *  count plus `"sync-key-hash-progress"` events. */
 class SyncKeyHashStore {
   remaining = $state(0);
+  total = $state(0);
   private initialized = false;
   private events = createEventScope(import.meta.hot);
 
@@ -14,14 +15,22 @@ class SyncKeyHashStore {
     this.initialized = true;
 
     try {
-      this.remaining = await invoke<number>("get_sync_key_hash_remaining");
+      const progress = await invoke<{ remaining: number; total: number }>(
+        "get_sync_key_hash_progress",
+      );
+      this.remaining = progress.remaining;
+      this.total = progress.total;
     } catch (e) {
       console.error("Failed to load sync_key hashing progress:", e);
     }
 
-    await this.events.listen<{ remaining: number }>("sync-key-hash-progress", (event) => {
-      this.remaining = event.payload.remaining;
-    });
+    await this.events.listen<{ remaining: number; total: number }>(
+      "sync-key-hash-progress",
+      (event) => {
+        this.remaining = event.payload.remaining;
+        this.total = event.payload.total;
+      },
+    );
   }
 
   /** Stops listening to backend events. */

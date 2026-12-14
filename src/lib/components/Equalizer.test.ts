@@ -80,7 +80,7 @@ describe("Equalizer.svelte", () => {
       if (cmd === "get_loudness_settings") return defaultLoudness;
       if (cmd === "get_fade_settings") return defaultFadeSettings;
       if (cmd === "get_audio_setting_ranges") return defaultRanges;
-      if (cmd === "get_loudness_analysis_remaining") return 0;
+      if (cmd === "get_loudness_analysis_progress") return { remaining: 0, total: 0 };
       if (cmd === "load_equalizer_preset")
         return {
           ...defaultEqConfig,

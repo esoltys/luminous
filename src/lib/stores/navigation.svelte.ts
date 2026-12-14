@@ -28,6 +28,7 @@ const SETTINGS_TABS = [
   "about",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
+type SettingsTarget = "loudness" | "detect-tempo-key" | "background-sync-key";
 
 /** Which grid is shown under the Playlists tab (mirrors `ActiveSubTab` for Collection). */
 type PlaylistsSubTab = "auto" | "custom";
@@ -195,12 +196,25 @@ class NavigationStore {
     this._helpSection = val;
   }
 
+  private _settingsTarget = $state<SettingsTarget | null>(null);
+  get settingsTarget() {
+    return this._settingsTarget;
+  }
+
+  /** Returns `true` and clears the pending deep-link target when it matches `target`. */
+  consumeSettingsTarget(target: SettingsTarget): boolean {
+    if (this._settingsTarget !== target) return false;
+    this._settingsTarget = null;
+    return true;
+  }
+
   openHelp(section?: string) {
     this._helpSection = section ?? null;
     this.activeTab = "help";
   }
 
-  openSettings(tab: SettingsTab = "general") {
+  openSettings(tab: SettingsTab = "general", target?: SettingsTarget) {
+    this._settingsTarget = target ?? null;
     this.settingsSubTab = tab;
     this.activeTab = "settings";
   }
