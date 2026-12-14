@@ -3765,6 +3765,7 @@ export const de = {
     suggestionsHint:
       "Wählen Sie Ordner oder Audioeinstellungen Ihres vorherigen PCs aus, die übernommen werden sollen.",
     suggestionsAudioLabel: "Audioausgabe-Einstellung wiederherstellen",
+    suggestionsDefaultLibraryLabel: "Diesen Ordner als Standardmediathek festlegen",
     suggestionsMissingFolder: "auf diesem Computer nicht gefunden",
     suggestionsSkipFolder: "Überspringen (nicht hinzufügen)",
     suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",

@@ -3745,6 +3745,7 @@ export const it = {
     suggestionsHint:
       "Seleziona le cartelle o le impostazioni audio del PC precedente da applicare qui.",
     suggestionsAudioLabel: "Ripristina preferenza di uscita audio",
+    suggestionsDefaultLibraryLabel: "Imposta questa cartella come libreria predefinita",
     suggestionsMissingFolder: "non trovato su questo computer",
     suggestionsSkipFolder: "Salta (non aggiungere)",
     suggestionsBrowseFolder: "Abbina a cartella locale…",

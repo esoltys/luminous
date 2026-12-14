@@ -102,6 +102,7 @@ pub fn onedrive_get_restore_suggestions(
 pub async fn onedrive_apply_restore_suggestions(
     folders: Vec<String>,
     mappings: Option<Vec<FolderMapping>>,
+    default_library_path: Option<String>,
     audio_output_backend: Option<String>,
     audio_output_device_id: Option<String>,
     state: State<'_, AppState>,
@@ -123,6 +124,26 @@ pub async fn onedrive_apply_restore_suggestions(
     })
     .await
     .map_err(|e| format!("Failed to apply restore suggestions: {e}"))??;
+    if let Some(default_path) = default_library_path
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+    {
+        let link_app = app.clone();
+        let link_path = default_path.clone();
+        match tokio::task::spawn_blocking(move || {
+            crate::hierarchy_sidecar::set_default_library(&link_app, Some(link_path))
+        })
+        .await
+        {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                log::warn!("Failed to link restored default library {default_path}: {e:#}");
+            }
+            Err(e) => {
+                log::warn!("Failed to join default library link task for {default_path}: {e}");
+            }
+        }
+    }
     if has_folder_changes {
         crate::collection::library_folders_changed(app, &state);
     }

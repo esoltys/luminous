@@ -23,11 +23,30 @@
   let showRestoreModal = $state(false);
   let selectedFolders = $state<Record<string, boolean>>({});
   let mappedFolders = $state<Record<string, string>>({});
+  let applyDefaultLibrary = $state(true);
   let applyAudioSetting = $state(true);
   let applyingSuggestions = $state(false);
   let nicknameDraft = $state("");
 
   const missingSet = $derived(new Set(onedriveStore.pendingSuggestions?.missingFolders ?? []));
+  const sourceDefaultLibrary = $derived(
+    onedriveStore.pendingSuggestions?.defaultLibraryPath?.trim() || null,
+  );
+
+  function isSourceDefaultLibrary(folder: string): boolean {
+    if (!sourceDefaultLibrary) return false;
+    return folder.trim().toLowerCase() === sourceDefaultLibrary.toLowerCase();
+  }
+
+  const resolvedDefaultLibraryTarget = $derived.by(() => {
+    const src = onedriveStore.pendingSuggestions?.folders.find((f) => isSourceDefaultLibrary(f));
+    if (!src) return null;
+    if (!missingSet.has(src)) {
+      return (selectedFolders[src] ?? true) ? src : null;
+    }
+    const mapped = mappedFolders[src]?.trim() ?? "";
+    return mapped || null;
+  });
 
   $effect(() => {
     nicknameDraft = onedriveStore.machineNickname ?? "";
@@ -55,6 +74,7 @@
       }
       selectedFolders = next;
       mappedFolders = nextMap;
+      applyDefaultLibrary = Boolean(s.defaultLibraryPath?.trim());
       applyAudioSetting = Boolean(s.audioOutputBackend || s.audioOutputDeviceId);
     }
   });
@@ -138,6 +158,7 @@
         [...folders],
         mappings,
         applyAudioSetting,
+        applyDefaultLibrary ? resolvedDefaultLibraryTarget : null,
       );
       if (ok) {
         toastStore.show(i18n.t("onedrive.suggestionsAppliedToast"), "success");
@@ -326,19 +347,38 @@
             </p>
           </div>
           {#each onedriveStore.pendingSuggestions.folders as folder (folder)}
+            {@const isDefault = isSourceDefaultLibrary(folder)}
             {#if !missingSet.has(folder)}
-              <Checkbox
-                checked={selectedFolders[folder] ?? true}
-                label={folder}
-                onchange={(checked) =>
-                  (selectedFolders = { ...selectedFolders, [folder]: checked })}
-              />
+              <div class="flex items-center justify-between gap-2">
+                <Checkbox
+                  checked={selectedFolders[folder] ?? true}
+                  label={folder}
+                  onchange={(checked) =>
+                    (selectedFolders = { ...selectedFolders, [folder]: checked })}
+                />
+                {#if isDefault}
+                  <span
+                    class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium"
+                  >
+                    {i18n.t("settings.defaultLibraryLabel")}
+                  </span>
+                {/if}
+              </div>
             {:else}
               {@const mapped = mappedFolders[folder] ?? ""}
               <div class="flex flex-wrap items-center justify-between gap-2 py-0.5">
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs text-brand-text-primary truncate" title={folder}>
-                    {folder}
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-xs text-brand-text-primary truncate" title={folder}>
+                      {folder}
+                    </span>
+                    {#if isDefault}
+                      <span
+                        class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25 font-medium"
+                      >
+                        {i18n.t("settings.defaultLibraryLabel")}
+                      </span>
+                    {/if}
                   </div>
                   <div class="text-[11px] text-brand-text-secondary">
                     {i18n.t("onedrive.suggestionsMissingFolder")}
@@ -363,6 +403,12 @@
               </div>
             {/if}
           {/each}
+          {#if resolvedDefaultLibraryTarget}
+            <Checkbox
+              bind:checked={applyDefaultLibrary}
+              label={i18n.t("onedrive.suggestionsDefaultLibraryLabel")}
+            />
+          {/if}
           {#if onedriveStore.pendingSuggestions.audioOutputBackend || onedriveStore.pendingSuggestions.audioOutputDeviceId}
             <Checkbox
               bind:checked={applyAudioSetting}

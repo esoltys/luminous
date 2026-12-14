@@ -3754,6 +3754,7 @@ export const es = {
     suggestionsHint:
       "Selecciona las carpetas o ajustes de audio de tu equipo anterior que quieras aplicar aquí.",
     suggestionsAudioLabel: "Restaurar preferencia de salida de audio",
+    suggestionsDefaultLibraryLabel: "Establecer esta carpeta como biblioteca predeterminada",
     suggestionsMissingFolder: "no se encontró en este equipo",
     suggestionsSkipFolder: "Omitir (no añadir)",
     suggestionsBrowseFolder: "Asociar con carpeta local…",

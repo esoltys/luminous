@@ -130,6 +130,8 @@ pub struct RestoreSuggestions {
     /// on Linux or an unplugged drive), computed when suggestions are loaded.
     #[serde(default)]
     pub missing_folders: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_library_path: Option<String>,
     pub audio_output_backend: Option<String>,
     pub audio_output_device_id: Option<String>,
     pub source_app_version: String,
@@ -541,6 +543,10 @@ pub fn extract_and_strip_machine_state(
         .ok()
         .filter(|s: &String| !s.is_empty());
 
+    let default_library_path = read_app_state(&conn, crate::hierarchy_sidecar::SETTING_KEY)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+
     // Strip machine-specific paths, audio device bindings, window geometry, and
     // transient upload/error state while preserving `onedrive_backup_enabled`
     // and last-backup metadata so backups continue seamlessly after restore.
@@ -563,6 +569,7 @@ pub fn extract_and_strip_machine_state(
     Ok(RestoreSuggestions {
         folders,
         missing_folders: Vec::new(),
+        default_library_path,
         audio_output_backend,
         audio_output_device_id,
         source_app_version: header.app_version.clone(),
@@ -1066,6 +1073,16 @@ pub fn load_pending_suggestions_for_db(
             .iter()
             .any(|e| crate::library_paths::same(p, Path::new(e.trim())))
     });
+    if let Some(ref dlp) = suggestions.default_library_path {
+        let dlp_path = Path::new(dlp.trim());
+        if !suggestions
+            .folders
+            .iter()
+            .any(|f| crate::library_paths::same(Path::new(f.trim()), dlp_path))
+        {
+            suggestions.default_library_path = None;
+        }
+    }
     suggestions.missing_folders = suggestions
         .folders
         .iter()
@@ -1331,6 +1348,11 @@ mod tests {
             )
             .unwrap();
             conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                params![crate::hierarchy_sidecar::SETTING_KEY, r"D:\OldPcMusic"],
+            )
+            .unwrap();
+            conn.execute(
                 "INSERT INTO songs (path, title, artist, album, rating) VALUES (?1, ?2, ?3, ?4, ?5)",
                 params![r"D:\OldPcMusic\Track.flac", "My Song", "My Artist", "My Album", 5],
             )
@@ -1520,6 +1542,11 @@ mod tests {
             )
             .unwrap();
             conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+                params![crate::hierarchy_sidecar::SETTING_KEY, r"D:\OldPcMusic"],
+            )
+            .unwrap();
+            conn.execute(
                 "INSERT INTO playlists (name, is_system) VALUES ('AOTY 2026', 0)",
                 [],
             )
@@ -1614,6 +1641,19 @@ mod tests {
         let loaded = load_pending_suggestions_for_db(&restored_db, dst_dir.path()).unwrap();
         assert_eq!(loaded.folders, vec![r"D:\OldPcMusic".to_string()]);
         assert_eq!(loaded.missing_folders, vec![r"D:\OldPcMusic".to_string()]);
+        assert_eq!(
+            loaded.default_library_path.as_deref(),
+            Some(r"D:\OldPcMusic")
+        );
+        // Foreign default_library_path must be stripped from the restored DB's app_state.
+        let restored_default: Option<String> = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = ?1",
+                params![crate::hierarchy_sidecar::SETTING_KEY],
+                |r| r.get(0),
+            )
+            .ok();
+        assert_eq!(restored_default, None);
     }
 
     #[test]
@@ -1660,5 +1700,41 @@ mod tests {
             .to_string();
         assert_eq!(path, expected);
         assert_eq!(unavailable, 0);
+    }
+
+    #[test]
+    fn load_pending_suggestions_clears_default_library_when_folder_already_configured() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let existing_folder = dir.path().join("Music");
+        std::fs::create_dir_all(&existing_folder).unwrap();
+        let existing_str = existing_folder.to_string_lossy().to_string();
+        {
+            let conn = db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO directories (path) VALUES (?1)",
+                params![&existing_str],
+            )
+            .unwrap();
+        }
+        let suggestions = RestoreSuggestions {
+            folders: vec![existing_str.clone(), r"E:\Extra".to_string()],
+            missing_folders: Vec::new(),
+            default_library_path: Some(existing_str),
+            audio_output_backend: None,
+            audio_output_device_id: None,
+            source_app_version: "2027.1.0".to_string(),
+            source_created_at_iso: "2026-12-14T00:00:00Z".to_string(),
+            source_machine_name: None,
+        };
+        std::fs::write(
+            dir.path().join(PENDING_SUGGESTIONS_FILE),
+            serde_json::to_string_pretty(&suggestions).unwrap(),
+        )
+        .unwrap();
+
+        let loaded = load_pending_suggestions_for_db(&db, dir.path()).unwrap();
+        assert_eq!(loaded.folders, vec![r"E:\Extra".to_string()]);
+        assert_eq!(loaded.default_library_path, None);
     }
 }
