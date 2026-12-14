@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 116;
+pub const CURRENT_SCHEMA_VERSION: i32 = 117;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1338,6 +1338,22 @@ const MIGRATIONS: &[Migration] = &[
                     ))?;
                 }
             }
+            Ok(())
+        },
+    },
+    Migration {
+        version: 117,
+        description: "sync_onedrive_seen_files for OneDrive AppFolder sync (#2825)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_onedrive_seen_files (
+                     device_id TEXT NOT NULL,
+                     file_name TEXT NOT NULL,
+                     etag      TEXT NOT NULL,
+                     seen_at   INTEGER NOT NULL,
+                     PRIMARY KEY (device_id, file_name)
+                 );",
+            )?;
             Ok(())
         },
     },

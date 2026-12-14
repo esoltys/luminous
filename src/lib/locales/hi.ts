@@ -3618,6 +3618,17 @@ export const hi = {
     featuresHint:
       "स्वचालित बैकअप, लाइब्रेरी सिंक और संगीत स्रोत के रूप में OneDrive जैसी सुविधाएँ यहाँ दिखाई देंगी और केवल चालू करने पर ही अनुमति माँगेंगी।",
     accountPrivacyNote: "आपका नाम और ईमेल पता Luminous के साथ साझा नहीं किए जाते हैं।",
+    sectionSync: "लाइब्रेरी सिंक",
+    syncToggleLabel: "पीसी के बीच लाइब्रेरी स्थिति सिंक करें",
+    syncToggleHint: "आपके OneDrive ऐप फ़ोल्डर का उपयोग करके कुछ ही मिनटों में सिंक होता है।",
+    syncPaidActiveNotice: "इस पीसी पर लाइव सिंक सक्रिय होने पर अक्षम।",
+    syncNever: "अभी तक सिंक नहीं हुआ",
+    syncLastLabel: "अंतिम सिंक: {when}",
+    syncStatsLine: "{pending} लंबित बदलाव · OneDrive पर {size} उपयोग किया गया",
+    syncNowBtn: "अभी सिंक करें",
+    syncingBtn: "सिंक हो रहा है…",
+    syncSourceNote:
+      "जब दोनों पीसी वॉच किए गए फ़ोल्डर या दोनों रिमोट स्रोत (OneDrive, WebDAV, Subsonic) का उपयोग करते हैं, तो गाने आपस में मेल खाते हैं।",
     sectionBackups: "स्वचालित लाइब्रेरी बैकअप",
     autoBackupLabel: "लाइब्रेरी का स्वचालित बैकअप लें",
     autoBackupHint: "निष्क्रिय होने पर दैनिक और बड़े आयात के बाद स्नैपशॉट सहेजता है (अंतिम 7 रखता है)।",

@@ -3743,6 +3743,17 @@ export const es = {
     featuresHint:
       "Funciones como copias de seguridad automáticas, sincronización y OneDrive como fuente de música aparecerán aquí y solo pedirán permiso al activarlas.",
     accountPrivacyNote: "Tu nombre y dirección de correo no se comparten con Luminous.",
+    sectionSync: "Sincronización de la biblioteca",
+    syncToggleLabel: "Sincronizar el estado de la biblioteca entre PC",
+    syncToggleHint: "Se sincroniza en unos minutos usando tu carpeta de aplicación de OneDrive.",
+    syncPaidActiveNotice: "Desactivado mientras la sincronización en vivo está activa en este PC.",
+    syncNever: "Aún no sincronizado",
+    syncLastLabel: "Última sincronización: {when}",
+    syncStatsLine: "{pending} cambios pendientes · {size} usados en OneDrive",
+    syncNowBtn: "Sincronizar ahora",
+    syncingBtn: "Sincronizando…",
+    syncSourceNote:
+      "Las canciones coinciden entre PC cuando ambos usan carpetas supervisadas o fuentes remotas (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Copias automáticas de la biblioteca",
     autoBackupLabel: "Hacer copia automática de la biblioteca",
     autoBackupHint:

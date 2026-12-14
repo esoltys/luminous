@@ -3718,6 +3718,17 @@ export const ptBR = {
     featuresHint:
       "Recursos como backups automáticos, sincronização da biblioteca e OneDrive como fonte de música aparecerão aqui e pedirão permissão apenas quando ativados.",
     accountPrivacyNote: "Seu nome e endereço de e-mail não são compartilhados com o Luminous.",
+    sectionSync: "Sincronização da biblioteca",
+    syncToggleLabel: "Sincronizar o estado da biblioteca entre PCs",
+    syncToggleHint: "Sincroniza em alguns minutos usando sua pasta de aplicativo do OneDrive.",
+    syncPaidActiveNotice: "Desativado enquanto a sincronização ao vivo estiver ativa neste PC.",
+    syncNever: "Ainda não sincronizado",
+    syncLastLabel: "Última sincronização: {when}",
+    syncStatsLine: "{pending} alterações pendentes · {size} usados no OneDrive",
+    syncNowBtn: "Sincronizar agora",
+    syncingBtn: "Sincronizando…",
+    syncSourceNote:
+      "As músicas correspondem entre PCs quando ambos usam pastas monitoradas ou fontes remotas (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Backups automáticos da biblioteca",
     autoBackupLabel: "Fazer backup automático da biblioteca",
     autoBackupHint:

@@ -3655,6 +3655,17 @@ export const en = {
     sectionFeatures: "OneDrive features",
     featuresHint:
       "Features such as automatic backups, library sync, and OneDrive as a music source will appear here and ask for permission only when turned on.",
+    sectionSync: "Library sync",
+    syncToggleLabel: "Sync library state between PCs",
+    syncToggleHint: "Syncs within a few minutes using your OneDrive app folder.",
+    syncPaidActiveNotice: "Disabled while live sync is active on this PC.",
+    syncNever: "Not synced yet",
+    syncLastLabel: "Last sync: {when}",
+    syncStatsLine: "{pending} pending changes · {size} used on OneDrive",
+    syncNowBtn: "Sync now",
+    syncingBtn: "Syncing…",
+    syncSourceNote:
+      "Songs match across PCs when both use watched folders or both use remote sources (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Automatic library backups",
     autoBackupLabel: "Back up library automatically",
     autoBackupHint:

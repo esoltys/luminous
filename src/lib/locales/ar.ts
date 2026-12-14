@@ -4102,6 +4102,17 @@ export const ar = {
     featuresHint:
       "ستظهر هنا ميزات مثل النسخ الاحتياطي التلقائي ومزامنة المكتبة وOneDrive كمصدر للموسيقى ولن تطلب الإذن إلا عند تفعيلها.",
     accountPrivacyNote: "لا تتم مشاركة اسمك وعنوان بريدك الإلكتروني مع Luminous.",
+    sectionSync: "مزامنة المكتبة",
+    syncToggleLabel: "مزامنة حالة المكتبة بين أجهزة الكمبيوتر",
+    syncToggleHint: "تتم المزامنة خلال دقائق قليلة باستخدام مجلد تطبيق OneDrive.",
+    syncPaidActiveNotice: "معطّل أثناء نشاط المزامنة المباشرة على هذا الكمبيوتر.",
+    syncNever: "لم تتم المزامنة بعد",
+    syncLastLabel: "آخر مزامنة: {when}",
+    syncStatsLine: "{pending} تغييرات معلّقة · {size} مستخدمة على OneDrive",
+    syncNowBtn: "مزامنة الآن",
+    syncingBtn: "جارٍ المزامنة…",
+    syncSourceNote:
+      "تتطابق الأغاني بين الأجهزة عندما يستخدم كلاهما مجلدات مراقَبة أو مصادر بعيدة (OneDrive، WebDAV، Subsonic).",
     sectionBackups: "النسخ الاحتياطي التلقائي للمكتبة",
     autoBackupLabel: "نسخ المكتبة احتياطيًا تلقائيًا",
     autoBackupHint:

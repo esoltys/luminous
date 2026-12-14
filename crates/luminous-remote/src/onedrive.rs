@@ -782,6 +782,51 @@ impl GraphClient {
         }
     }
 
+    /// Uploads `data` to `item_path` under `special/approot`, using single-request
+    /// `PUT .../content` for payloads up to 4 MiB and a resumable upload session
+    /// for larger payloads.
+    pub async fn upload_approot_bytes(
+        &self,
+        item_path: &str,
+        data: &[u8],
+    ) -> Result<DriveItem, GraphError> {
+        const SIMPLE_UPLOAD_LIMIT: usize = 4 * 1024 * 1024;
+        if data.is_empty() {
+            return Err(GraphError::Http {
+                status: 400,
+                message: "Cannot upload an empty payload".to_string(),
+            });
+        }
+        if data.len() > SIMPLE_UPLOAD_LIMIT {
+            return self
+                .upload_resumable(
+                    item_path,
+                    data,
+                    None,
+                    DEFAULT_UPLOAD_CHUNK_SIZE,
+                    |_| {},
+                    |_, _| {},
+                )
+                .await;
+        }
+        let trimmed = item_path.trim_matches('/');
+        let path = format!("/me/drive/special/approot:/{trimmed}:/content");
+        let resp = self
+            .send(
+                Method::PUT,
+                &path,
+                Some(data.to_vec()),
+                Some("application/octet-stream"),
+            )
+            .await?;
+        let status = resp.status();
+        let text = resp.text().await.map_err(map_reqwest_error)?;
+        serde_json::from_str::<DriveItem>(&text).map_err(|e| GraphError::Http {
+            status: status.as_u16(),
+            message: format!("Invalid DriveItem JSON: {e}"),
+        })
+    }
+
     /// Creates a resumable upload session for `item_path` under `special/approot`.
     pub async fn create_upload_session(
         &self,

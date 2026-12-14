@@ -1425,6 +1425,7 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
   "ParametricEq",
   "iTunes",
   "WebDAV",
+  "Subsonic",
   "ReplayGain",
   "Camelot",
   "Sabrina",

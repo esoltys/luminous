@@ -93,6 +93,13 @@
     return size ? i18n.t("onedrive.backupLastSummary", { when, size }) : when;
   });
 
+  const lastSyncSummary = $derived.by(() => {
+    if (!onedriveStore.lastSyncAtEpoch) {
+      return i18n.t("onedrive.syncNever");
+    }
+    return new Date(onedriveStore.lastSyncAtEpoch * 1000).toLocaleString();
+  });
+
   const progressPercent = $derived.by(() => {
     const p = onedriveStore.backupProgress;
     if (!p || p.phase !== "uploading" || p.totalBytes <= 0) return null;
@@ -444,6 +451,69 @@
             aria-hidden="true"
           />
           <span>{onedriveStore.backupError}</span>
+        </p>
+      {/if}
+    </div>
+  </SettingsDetailSection>
+
+  <SettingsDetailSection title={i18n.t("onedrive.sectionSync")}>
+    <div class="flex flex-col gap-4">
+      <SettingsToggleRow
+        label={i18n.t("onedrive.syncToggleLabel")}
+        hint={i18n.t("onedrive.syncToggleHint")}
+        checked={onedriveStore.syncEnabled}
+        disabled={!onedriveStore.signedIn || onedriveStore.syncing || onedriveStore.paidSyncActive}
+        onchange={(v) => onedriveStore.setSyncEnabled(v)}
+      />
+
+      {#if onedriveStore.paidSyncActive}
+        <p class="text-xs text-brand-text-secondary">
+          {i18n.t("onedrive.syncPaidActiveNotice")}
+        </p>
+      {:else if onedriveStore.signedIn && onedriveStore.syncEnabled}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-brand-text-secondary space-y-1">
+            <div>
+              {i18n.t("onedrive.syncLastLabel", { when: lastSyncSummary })}
+            </div>
+            <div>
+              {i18n.t("onedrive.syncStatsLine", {
+                pending: String(onedriveStore.pendingOpsCount),
+                size: formatFileSize(onedriveStore.remoteBytesUsed),
+              })}
+            </div>
+          </div>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={onedriveStore.syncing}
+            onclick={() => onedriveStore.syncNow()}
+          >
+            {#if onedriveStore.syncing}
+              <LoaderCircle class="w-3.5 h-3.5 animate-spin" />
+              {i18n.t("onedrive.syncingBtn")}
+            {:else}
+              {i18n.t("onedrive.syncNowBtn")}
+            {/if}
+          </Button>
+        </div>
+
+        <p class="text-xs text-brand-text-secondary leading-relaxed">
+          {i18n.t("onedrive.syncSourceNote")}
+        </p>
+      {/if}
+
+      {#if onedriveStore.syncError}
+        <p
+          class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
+          role="alert"
+        >
+          <WarningCircle
+            class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
+            aria-hidden="true"
+          />
+          <span>{onedriveStore.syncError}</span>
         </p>
       {/if}
     </div>

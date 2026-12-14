@@ -3764,6 +3764,18 @@ export const frFR: DeepStringRecord<typeof en> = {
     sectionFeatures: "Fonctionnalités OneDrive",
     featuresHint:
       "Les fonctionnalités telles que les sauvegardes automatiques, la synchronisation et OneDrive comme source musicale apparaîtront ici et ne demanderont l'autorisation qu'à l'activation.",
+    sectionSync: "Synchronisation de la bibliothèque",
+    syncToggleLabel: "Synchroniser l'état de la bibliothèque entre PC",
+    syncToggleHint: "Synchronise en quelques minutes via votre dossier d'application OneDrive.",
+    syncPaidActiveNotice:
+      "Désactivé pendant que la synchronisation en direct est active sur ce PC.",
+    syncNever: "Pas encore synchronisé",
+    syncLastLabel: "Dernière synchronisation : {when}",
+    syncStatsLine: "{pending} modifications en attente · {size} utilisés sur OneDrive",
+    syncNowBtn: "Synchroniser maintenant",
+    syncingBtn: "Synchronisation…",
+    syncSourceNote:
+      "Les titres correspondent entre PC lorsque les deux utilisent des dossiers surveillés ou des sources distantes (OneDrive, WebDAV, Subsonic).",
     sectionBackups: "Sauvegardes automatiques de la bibliothèque",
     autoBackupLabel: "Sauvegarder la bibliothèque automatiquement",
     autoBackupHint:

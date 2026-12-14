@@ -22,6 +22,16 @@ interface OneDriveBackupStatus {
   machineNickname: string | null;
 }
 
+interface OneDriveSyncStatus {
+  enabled: boolean;
+  syncing: boolean;
+  paidSyncActive: boolean;
+  lastSyncAtEpoch: number | null;
+  lastError: string | null;
+  pendingOpsCount: number;
+  remoteBytesUsed: number;
+}
+
 export interface BackupSnapshotInfo {
   itemId: string;
   fileName: string;
@@ -80,6 +90,14 @@ class OneDriveStore {
   retentionCount = $state(7);
   machineNickname = $state<string | null>(null);
 
+  syncEnabled = $state(false);
+  syncing = $state(false);
+  paidSyncActive = $state(false);
+  lastSyncAtEpoch = $state<number | null>(null);
+  syncError = $state<string | null>(null);
+  pendingOpsCount = $state(0);
+  remoteBytesUsed = $state(0);
+
   snapshots = $state<BackupSnapshotInfo[]>([]);
   loadingSnapshots = $state(false);
   restoringId = $state<string | null>(null);
@@ -94,6 +112,7 @@ class OneDriveStore {
   private unlistenProgress: UnlistenFn | null = null;
   private unlistenRestoreProgress: UnlistenFn | null = null;
   private unlistenBrowserAuth: UnlistenFn | null = null;
+  private unlistenSync: UnlistenFn | null = null;
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
@@ -113,6 +132,17 @@ class OneDriveStore {
     this.backupError = status.lastError;
     this.retentionCount = status.retentionCount;
     this.machineNickname = status.machineNickname ?? null;
+  }
+
+  private applySyncStatus(status: OneDriveSyncStatus | null | undefined) {
+    if (!status) return;
+    this.syncEnabled = status.enabled;
+    this.syncing = status.syncing;
+    this.paidSyncActive = status.paidSyncActive;
+    this.lastSyncAtEpoch = status.lastSyncAtEpoch;
+    this.syncError = status.lastError;
+    this.pendingOpsCount = status.pendingOpsCount;
+    this.remoteBytesUsed = status.remoteBytesUsed;
   }
 
   async init(): Promise<void> {
@@ -146,6 +176,9 @@ class OneDriveStore {
             this.awaitingBrowserAuth = Boolean(event.payload);
           },
         );
+        this.unlistenSync = await listen<OneDriveSyncStatus>("onedrive-sync-updated", (event) => {
+          this.applySyncStatus(event.payload);
+        });
       } catch {
         // Event listener unavailable in non-Tauri test environments
       }
@@ -159,6 +192,12 @@ class OneDriveStore {
     try {
       const backupStatus = await invoke<OneDriveBackupStatus>("onedrive_backup_status");
       this.applyBackupStatus(backupStatus);
+    } catch {
+      // Optional in tests
+    }
+    try {
+      const syncStatus = await invoke<OneDriveSyncStatus>("onedrive_sync_status");
+      this.applySyncStatus(syncStatus);
     } catch {
       // Optional in tests
     }
@@ -230,6 +269,36 @@ class OneDriveStore {
       }
     } catch (e) {
       this.backupError = formatError(e);
+    }
+  }
+
+  async setSyncEnabled(enabled: boolean): Promise<void> {
+    if (this.syncing) return;
+    this.syncError = null;
+    try {
+      const status = await invoke<OneDriveSyncStatus>("onedrive_set_sync_enabled", {
+        enabled,
+      });
+      this.applySyncStatus(status);
+      if (enabled && status.enabled) {
+        prefs.backgroundSyncKeyHashing = true;
+      }
+    } catch (e) {
+      this.syncError = formatError(e);
+    }
+  }
+
+  async syncNow(): Promise<void> {
+    if (this.syncing) return;
+    this.syncError = null;
+    this.syncing = true;
+    try {
+      const status = await invoke<OneDriveSyncStatus>("onedrive_sync_now");
+      this.applySyncStatus(status);
+    } catch (e) {
+      this.syncError = formatError(e);
+    } finally {
+      this.syncing = false;
     }
   }
 

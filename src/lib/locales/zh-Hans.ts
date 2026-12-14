@@ -3439,6 +3439,17 @@ export const zhHans = {
     featuresHint:
       "自动备份、音乐库同步以及将 OneDrive 作为音乐来源等功能将显示在此处，并仅在开启时请求权限。",
     accountPrivacyNote: "您的姓名和电子邮件地址不会共享给 Luminous。",
+    sectionSync: "媒体库同步",
+    syncToggleLabel: "在电脑之间同步媒体库状态",
+    syncToggleHint: "通过您的 OneDrive 应用文件夹在几分钟内完成同步。",
+    syncPaidActiveNotice: "此电脑上启用实时同步时已禁用。",
+    syncNever: "尚未同步",
+    syncLastLabel: "上次同步：{when}",
+    syncStatsLine: "{pending} 项待同步更改 · OneDrive 已用 {size}",
+    syncNowBtn: "立即同步",
+    syncingBtn: "正在同步…",
+    syncSourceNote:
+      "当两台电脑均使用受监视文件夹或均使用远程来源（OneDrive、WebDAV、Subsonic）时，歌曲可在设备间匹配。",
     sectionBackups: "自动媒体库备份",
     autoBackupLabel: "自动备份媒体库",
     autoBackupHint: "在空闲时每日保存快照并在大型导入后备份，保留最近 7 份。",

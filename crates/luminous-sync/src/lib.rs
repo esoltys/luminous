@@ -15,6 +15,7 @@ pub mod crypto;
 pub mod engine;
 pub mod error;
 pub mod merge;
+pub mod onedrive_format;
 pub mod ops;
 pub mod state;
 
@@ -23,7 +24,13 @@ pub use clock::{DeviceId, Hlc, HlcClock};
 pub use crypto::{E2eeVault, EncryptedOp, KdfParams, VaultMetadata};
 pub use engine::{SubscriptionId, SyncConfig, SyncEngine, SyncReport, SyncStatus};
 pub use error::SyncError;
-pub use merge::{merge, MergeOutcome};
+pub use merge::{merge, merge_snapshot, MergeOutcome};
+pub use onedrive_format::{
+    device_folder_path, ops_file_path, parse_sync_file_kind, plan_compaction, snapshot_file_path,
+    validate_device_id, CompactionPlan, DecodedEnvelope, RemoteSyncFile, SyncEnvelope,
+    SyncEnvelopeHeader, SyncEnvelopePayload, SyncFileKind, DEFAULT_COMPACT_MAX_OPS_BYTES,
+    DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
+};
 pub use ops::{
     AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, OpId, PlaylistSnapshot,
     RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload,

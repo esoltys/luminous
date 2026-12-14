@@ -20,6 +20,8 @@ use std::cell::Cell;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const META_SYNC_ENABLED: &str = "sync_enabled";
+const META_PAID_SYNC_ENABLED: &str = "paid_sync_enabled";
+const META_ONEDRIVE_SYNC_ENABLED: &str = "onedrive_sync_enabled";
 const META_DEVICE_ID: &str = "device_id";
 const META_HLC_WALL_MS: &str = "hlc_last_wall_ms";
 const META_HLC_LOGICAL: &str = "hlc_last_logical";
@@ -72,6 +74,54 @@ pub fn set_enabled(conn: &Connection, enabled: bool) -> Result<()> {
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![META_SYNC_ENABLED, val],
     )?;
+    Ok(())
+}
+
+/// Returns `true` if paid live sync is currently active on this PC.
+pub fn is_paid_sync_enabled(conn: &Connection) -> bool {
+    get_meta(conn, META_PAID_SYNC_ENABLED)
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "1")
+}
+
+/// Enables or disables paid live sync. Turning paid sync on automatically
+/// disables OneDrive sync so the two never run together (#2825).
+pub fn set_paid_sync_enabled(conn: &Connection, enabled: bool) -> Result<()> {
+    set_meta(
+        conn,
+        META_PAID_SYNC_ENABLED,
+        if enabled { "1" } else { "0" },
+    )?;
+    if enabled {
+        set_meta(conn, META_ONEDRIVE_SYNC_ENABLED, "0")?;
+    }
+    let od = is_onedrive_sync_enabled(conn);
+    set_enabled(conn, enabled || od)?;
+    Ok(())
+}
+
+/// Returns `true` if OneDrive library sync is currently enabled.
+pub fn is_onedrive_sync_enabled(conn: &Connection) -> bool {
+    get_meta(conn, META_ONEDRIVE_SYNC_ENABLED)
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "1")
+}
+
+/// Enables or disables OneDrive library sync, keeping `sync_enabled` active
+/// when either OneDrive sync or paid sync is enabled (#2825).
+pub fn set_onedrive_sync_enabled(conn: &Connection, enabled: bool) -> Result<()> {
+    set_meta(
+        conn,
+        META_ONEDRIVE_SYNC_ENABLED,
+        if enabled { "1" } else { "0" },
+    )?;
+    if enabled {
+        set_meta(conn, META_PAID_SYNC_ENABLED, "0")?;
+    }
+    let paid = is_paid_sync_enabled(conn);
+    set_enabled(conn, enabled || paid)?;
     Ok(())
 }
 

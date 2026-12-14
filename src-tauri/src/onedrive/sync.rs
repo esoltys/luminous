@@ -1,0 +1,912 @@
+//! Library state sync between PCs through Microsoft OneDrive AppFolder (#2825).
+//!
+//! Each device writes immutable gzipped change-log batches (`ops-*.json.gz`)
+//! and periodic compacted snapshots (`snapshot-*.json.gz`) exclusively under its
+//! own `sync/<device-id>/` folder, and pulls all other devices' folders on a
+//! ~60s + startup poll. Corrupt or half-synced files are skipped and retried.
+
+#[cfg(test)]
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
+use luminous_sync::{
+    device_folder_path, merge, merge_snapshot, ops_file_path, parse_sync_file_kind,
+    plan_compaction, snapshot_file_path, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope,
+    SyncEnvelopePayload, SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
+    DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::Mutex;
+
+use crate::db::{run_blocking, Database};
+use crate::onedrive::{format_graph_error, OneDriveManager};
+use crate::sync;
+
+const KEY_LAST_SYNC_AT: &str = "onedrive_sync_last_at";
+const KEY_LAST_ERROR: &str = "onedrive_sync_last_error";
+const KEY_REMOTE_BYTES: &str = "onedrive_sync_bytes_used";
+const LOCAL_STATE_FILE: &str = "onedrive-sync-state.json.gz";
+const PUSH_BATCH_LIMIT: usize = 500;
+const STARTUP_DELAY: Duration = Duration::from_secs(5);
+const POLL_INTERVAL: Duration = Duration::from_secs(60);
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct OneDriveSyncStatus {
+    pub enabled: bool,
+    pub syncing: bool,
+    pub paid_sync_active: bool,
+    pub last_sync_at_epoch: Option<u64>,
+    pub last_error: Option<String>,
+    pub pending_ops_count: usize,
+    pub remote_bytes_used: u64,
+}
+
+#[derive(Clone, Debug)]
+pub struct RemoteFolderEntry {
+    pub id: String,
+    pub name: String,
+    pub size: u64,
+    pub etag: Option<String>,
+    pub is_folder: bool,
+}
+
+/// Abstract AppFolder transport so production (`GraphClient`) and two-profile
+/// convergence tests (`MockAppFolderStore`) share the exact sync coordinator.
+pub trait SyncAppFolderStore: Send + Sync {
+    fn list_children<'a>(
+        &'a self,
+        folder_path: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<RemoteFolderEntry>, String>>;
+
+    fn upload_bytes<'a>(
+        &'a self,
+        item_path: &'a str,
+        data: &'a [u8],
+    ) -> BoxFuture<'a, Result<RemoteFolderEntry, String>>;
+
+    fn download_bytes<'a>(&'a self, item_id: &'a str) -> BoxFuture<'a, Result<Vec<u8>, String>>;
+
+    fn delete_item<'a>(&'a self, item_id: &'a str) -> BoxFuture<'a, Result<(), String>>;
+}
+
+pub struct GraphAppFolderStore<'a> {
+    client: &'a GraphClient,
+}
+
+impl<'a> GraphAppFolderStore<'a> {
+    pub fn new(client: &'a GraphClient) -> Self {
+        Self { client }
+    }
+}
+
+impl SyncAppFolderStore for GraphAppFolderStore<'_> {
+    fn list_children<'b>(
+        &'b self,
+        folder_path: &'b str,
+    ) -> BoxFuture<'b, Result<Vec<RemoteFolderEntry>, String>> {
+        Box::pin(async move {
+            let items = self
+                .client
+                .list_approot_children(folder_path)
+                .await
+                .map_err(|e| format_graph_error(&e))?;
+            Ok(items
+                .into_iter()
+                .map(|item| {
+                    let etag = item.last_modified_date_time.clone();
+                    RemoteFolderEntry {
+                        id: item.id,
+                        name: item.name,
+                        size: item.size,
+                        etag,
+                        is_folder: item.folder.is_some(),
+                    }
+                })
+                .collect())
+        })
+    }
+
+    fn upload_bytes<'b>(
+        &'b self,
+        item_path: &'b str,
+        data: &'b [u8],
+    ) -> BoxFuture<'b, Result<RemoteFolderEntry, String>> {
+        Box::pin(async move {
+            let item = self
+                .client
+                .upload_approot_bytes(item_path, data)
+                .await
+                .map_err(|e| format_graph_error(&e))?;
+            let etag = item.last_modified_date_time.clone();
+            Ok(RemoteFolderEntry {
+                id: item.id,
+                name: item.name,
+                size: item.size,
+                etag,
+                is_folder: item.folder.is_some(),
+            })
+        })
+    }
+
+    fn download_bytes<'b>(&'b self, item_id: &'b str) -> BoxFuture<'b, Result<Vec<u8>, String>> {
+        Box::pin(async move {
+            self.client
+                .download_item(item_id)
+                .await
+                .map_err(|e| format_graph_error(&e))
+        })
+    }
+
+    fn delete_item<'b>(&'b self, item_id: &'b str) -> BoxFuture<'b, Result<(), String>> {
+        Box::pin(async move {
+            self.client
+                .delete_item(item_id)
+                .await
+                .map_err(|e| format_graph_error(&e))
+        })
+    }
+}
+
+/// Coordinates OneDrive AppFolder sync cycles, compaction, and status.
+pub struct SyncCoordinator {
+    busy: Arc<AtomicBool>,
+    sync_lock: Arc<Mutex<()>>,
+    compact_max_ops_files: usize,
+    compact_max_ops_bytes: u64,
+}
+
+impl Default for SyncCoordinator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SyncCoordinator {
+    pub fn new() -> Self {
+        Self {
+            busy: Arc::new(AtomicBool::new(false)),
+            sync_lock: Arc::new(Mutex::new(())),
+            compact_max_ops_files: DEFAULT_COMPACT_MAX_OPS_FILES,
+            compact_max_ops_bytes: DEFAULT_COMPACT_MAX_OPS_BYTES,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn with_compaction_thresholds(max_ops_files: usize, max_ops_bytes: u64) -> Self {
+        Self {
+            busy: Arc::new(AtomicBool::new(false)),
+            sync_lock: Arc::new(Mutex::new(())),
+            compact_max_ops_files: max_ops_files,
+            compact_max_ops_bytes: max_ops_bytes,
+        }
+    }
+
+    pub fn status(&self, db: &Database) -> OneDriveSyncStatus {
+        let Ok(conn) = db.pool.get() else {
+            return OneDriveSyncStatus {
+                enabled: false,
+                syncing: self.busy.load(Ordering::Relaxed),
+                paid_sync_active: false,
+                last_sync_at_epoch: None,
+                last_error: None,
+                pending_ops_count: 0,
+                remote_bytes_used: 0,
+            };
+        };
+        read_status_on_conn(&conn, self.busy.load(Ordering::Relaxed))
+    }
+
+    pub async fn set_enabled(
+        &self,
+        app: &AppHandle,
+        db: &Arc<Database>,
+        onedrive: &OneDriveManager,
+        enabled: bool,
+    ) -> Result<OneDriveSyncStatus, String> {
+        if enabled {
+            onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
+        }
+
+        let status = run_db(db, move |conn| {
+            sync::set_onedrive_sync_enabled(conn, enabled)?;
+            if enabled {
+                let _ = conn.execute(
+                    "INSERT INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')
+                     ON CONFLICT(key) DO UPDATE SET value = 'true'",
+                    [],
+                );
+            }
+            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
+            Ok(read_status_on_conn(conn, false))
+        })
+        .await?;
+
+        let _ = app.emit("onedrive-sync-updated", &status);
+        Ok(status)
+    }
+
+    pub async fn sync_now(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        onedrive: &OneDriveManager,
+        app_data_dir: &Path,
+    ) -> Result<OneDriveSyncStatus, String> {
+        if !onedrive.status().signed_in {
+            return Err("Sign in to Microsoft OneDrive first.".to_string());
+        }
+        let store = GraphAppFolderStore::new(onedrive.graph());
+        self.run_sync_with_store(app, db, &store, app_data_dir)
+            .await
+    }
+
+    /// Executes one full push → pull → compact cycle against `store`.
+    pub async fn run_sync_with_store<S: SyncAppFolderStore>(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        store: &S,
+        app_data_dir: &Path,
+    ) -> Result<OneDriveSyncStatus, String> {
+        let _guard = self.sync_lock.lock().await;
+        self.busy.store(true, Ordering::Relaxed);
+        if let Some(handle) = app {
+            let _ = handle.emit("onedrive-sync-updated", self.status(db));
+        }
+
+        let res = self.run_sync_inner(app, db, store, app_data_dir).await;
+
+        self.busy.store(false, Ordering::Relaxed);
+        match res {
+            Ok(status) => {
+                if let Some(handle) = app {
+                    let _ = handle.emit("onedrive-sync-updated", &status);
+                }
+                Ok(status)
+            }
+            Err(err) => {
+                let msg = err.clone();
+                let _ = run_blocking(db, move |conn| {
+                    let _ = write_sync_meta(conn, KEY_LAST_ERROR, Some(&msg));
+                    Ok(())
+                })
+                .await;
+                if let Some(handle) = app {
+                    let _ = handle.emit("onedrive-sync-updated", self.status(db));
+                }
+                Err(err)
+            }
+        }
+    }
+
+    async fn run_sync_inner<S: SyncAppFolderStore>(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        store: &S,
+        app_data_dir: &Path,
+    ) -> Result<OneDriveSyncStatus, String> {
+        let (enabled, paid_active, device_id) = run_db(db, |conn| {
+            let enabled = sync::is_onedrive_sync_enabled(conn);
+            let paid = sync::is_paid_sync_enabled(conn);
+            let dev = sync::device_id(conn)?;
+            Ok((enabled, paid, dev))
+        })
+        .await?;
+
+        if !enabled || paid_active {
+            return Ok(self.status(db));
+        }
+
+        // Ensure initial library export has queued existing local data into sync_pending_ops.
+        let export_done = run_db(db, sync::export::is_initial_export_completed).await?;
+        if !export_done {
+            sync::export::export_initial_state(
+                db.clone(),
+                sync::export::DEFAULT_BATCH_SIZE,
+                |_| {},
+            )
+            .await
+            .map_err(|e| format!("Initial sync export failed: {e}"))?;
+        }
+
+        let state_path = app_data_dir.join(LOCAL_STATE_FILE);
+        let mut local_state = load_local_state(&state_path);
+
+        // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
+        loop {
+            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
+            if batch.is_empty() {
+                break;
+            }
+            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
+            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
+            let now_ms = now_epoch_ms();
+            let batch_id = uuid::Uuid::new_v4().simple().to_string();
+            let path = ops_file_path(&device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
+            let bytes =
+                SyncEnvelope::encode_ops(&device_id, now_ms, &ops).map_err(|e| e.to_string())?;
+
+            store.upload_bytes(&path, &bytes).await?;
+
+            let outcome = merge(&local_state, &ops);
+            local_state = outcome.state;
+            save_local_state(&state_path, &device_id, now_ms, &local_state)?;
+
+            run_db(db, move |conn| {
+                sync::clear_pending_through(conn, max_seq)?;
+                Ok(())
+            })
+            .await?;
+        }
+
+        // 2. Pull remote device folders under `sync/`.
+        let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
+        let mut total_remote_bytes = 0u64;
+        let mut all_changes: Vec<LocalChange> = Vec::new();
+        let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
+
+        for entry in root_entries {
+            if !entry.is_folder {
+                total_remote_bytes = total_remote_bytes.saturating_add(entry.size);
+                continue;
+            }
+            let folder_path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
+            let files = store.list_children(&folder_path).await?;
+            for f in &files {
+                total_remote_bytes = total_remote_bytes.saturating_add(f.size);
+            }
+
+            if folder_path == own_folder {
+                continue;
+            }
+
+            let mut parsed: Vec<(u8, u64, RemoteFolderEntry)> = Vec::new();
+            for f in files {
+                if f.is_folder {
+                    continue;
+                }
+                match parse_sync_file_kind(&f.name) {
+                    Some(SyncFileKind::Snapshot { timestamp_ms }) => {
+                        parsed.push((0, timestamp_ms, f))
+                    }
+                    Some(SyncFileKind::Ops { timestamp_ms }) => parsed.push((1, timestamp_ms, f)),
+                    None => {}
+                }
+            }
+            // Apply snapshots before ops, oldest-to-newest within each tier.
+            parsed.sort_by_key(|(tier, ts, _)| (*tier, *ts));
+
+            for (_, _, file) in parsed {
+                let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
+                let remote_dev = entry.name.clone();
+                let file_name = file.name.clone();
+                let already_seen = run_db(db, move |conn| {
+                    Ok(is_file_seen(conn, &remote_dev, &file_name, &etag)?)
+                })
+                .await?;
+                if already_seen {
+                    continue;
+                }
+
+                let raw = match store.download_bytes(&file.id).await {
+                    Ok(bytes) => bytes,
+                    Err(e) => {
+                        log::warn!("OneDrive sync skipping unreadable file {}: {e}", file.name);
+                        continue;
+                    }
+                };
+                let decoded = match SyncEnvelope::decode(&raw) {
+                    Ok(d) => d,
+                    Err(e) => {
+                        log::warn!(
+                            "OneDrive sync skipping corrupt/half-synced file {}: {e}",
+                            file.name
+                        );
+                        continue;
+                    }
+                };
+
+                let outcome = match decoded.payload {
+                    SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops),
+                    SyncEnvelopePayload::Snapshot { state } => merge_snapshot(&local_state, &state),
+                };
+                local_state = outcome.state;
+                all_changes.extend(outcome.changes);
+
+                let remote_dev = entry.name.clone();
+                let file_name = file.name.clone();
+                let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
+                run_db(db, move |conn| {
+                    mark_file_seen(conn, &remote_dev, &file_name, &etag)?;
+                    Ok(())
+                })
+                .await?;
+            }
+        }
+
+        if !all_changes.is_empty() {
+            sync::apply::apply_changes_batched(db, app, all_changes)
+                .await
+                .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
+        }
+        save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
+
+        // 3. Compact our own device folder if it exceeds budget.
+        let own_files: Vec<RemoteSyncFile> = store
+            .list_children(&own_folder)
+            .await?
+            .into_iter()
+            .filter(|f| !f.is_folder)
+            .map(|f| RemoteSyncFile {
+                item_id: f.id,
+                name: f.name,
+                size_bytes: f.size,
+            })
+            .collect();
+
+        if let Some(plan) = plan_compaction(
+            &own_files,
+            self.compact_max_ops_files,
+            self.compact_max_ops_bytes,
+        ) {
+            let now_ms = now_epoch_ms();
+            let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
+            let snap_bytes = SyncEnvelope::encode_snapshot(&device_id, now_ms, &local_state)
+                .map_err(|e| e.to_string())?;
+            let snap_entry = store.upload_bytes(&snap_path, &snap_bytes).await?;
+
+            for old_id in plan.delete_item_ids {
+                if let Err(e) = store.delete_item(&old_id).await {
+                    log::warn!("OneDrive sync compaction delete failed for {old_id}: {e}");
+                }
+            }
+            total_remote_bytes = total_remote_bytes
+                .saturating_sub(plan.superseded_ops_bytes)
+                .saturating_add(snap_entry.size);
+        }
+
+        let now_secs = now_epoch_secs();
+        let status = run_db(db, move |conn| {
+            let _ = write_sync_meta(conn, KEY_LAST_SYNC_AT, Some(&now_secs.to_string()));
+            let _ = write_sync_meta(
+                conn,
+                KEY_REMOTE_BYTES,
+                Some(&total_remote_bytes.to_string()),
+            );
+            let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
+            Ok(read_status_on_conn(conn, false))
+        })
+        .await?;
+
+        Ok(status)
+    }
+}
+
+pub fn clear_last_error(db: &Database) {
+    if let Ok(conn) = db.pool.get() {
+        let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
+    }
+}
+
+/// Spawns the startup + 60-second background OneDrive sync polling loop.
+pub fn spawn_scheduler(
+    app: AppHandle,
+    db: Arc<Database>,
+    onedrive: Arc<OneDriveManager>,
+    coordinator: Arc<SyncCoordinator>,
+) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(STARTUP_DELAY).await;
+        loop {
+            let should_run = onedrive.status().signed_in
+                && db.pool.get().ok().is_some_and(|c| {
+                    sync::is_onedrive_sync_enabled(&c) && !sync::is_paid_sync_enabled(&c)
+                });
+
+            if should_run {
+                if let Ok(app_dir) = app.path().app_data_dir() {
+                    if let Err(e) = coordinator
+                        .sync_now(Some(&app), &db, &onedrive, &app_dir)
+                        .await
+                    {
+                        log::warn!("Scheduled OneDrive sync failed: {e}");
+                    }
+                }
+            }
+
+            tokio::time::sleep(POLL_INTERVAL).await;
+        }
+    });
+}
+
+async fn run_db<T, F>(db: &Arc<Database>, f: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce(&Connection) -> anyhow::Result<T> + Send + 'static,
+{
+    run_blocking(db, f).await.map_err(|e| e.to_string())
+}
+
+fn read_status_on_conn(conn: &Connection, syncing: bool) -> OneDriveSyncStatus {
+    let enabled = sync::is_onedrive_sync_enabled(conn);
+    let paid_sync_active = sync::is_paid_sync_enabled(conn);
+    let last_sync_at_epoch = read_sync_meta(conn, KEY_LAST_SYNC_AT).and_then(|s| s.parse().ok());
+    let last_error = read_sync_meta(conn, KEY_LAST_ERROR).filter(|s| !s.is_empty());
+    let pending_ops_count = sync::pending_count(conn).unwrap_or(0);
+    let remote_bytes_used = read_sync_meta(conn, KEY_REMOTE_BYTES)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0);
+
+    OneDriveSyncStatus {
+        enabled,
+        syncing,
+        paid_sync_active,
+        last_sync_at_epoch,
+        last_error,
+        pending_ops_count,
+        remote_bytes_used,
+    }
+}
+
+fn read_sync_meta(conn: &Connection, key: &str) -> Option<String> {
+    conn.query_row(
+        "SELECT value FROM sync_meta WHERE key = ?1",
+        params![key],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()
+    .ok()
+    .flatten()
+}
+
+fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlite::Result<()> {
+    match value {
+        Some(v) => {
+            conn.execute(
+                "INSERT INTO sync_meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![key, v],
+            )?;
+        }
+        None => {
+            conn.execute("DELETE FROM sync_meta WHERE key = ?1", params![key])?;
+        }
+    }
+    Ok(())
+}
+
+fn is_file_seen(
+    conn: &Connection,
+    device_id: &str,
+    file_name: &str,
+    etag: &str,
+) -> rusqlite::Result<bool> {
+    let existing: Option<String> = conn
+        .query_row(
+            "SELECT etag FROM sync_onedrive_seen_files WHERE device_id = ?1 AND file_name = ?2",
+            params![device_id, file_name],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(existing.as_deref() == Some(etag))
+}
+
+fn mark_file_seen(
+    conn: &Connection,
+    device_id: &str,
+    file_name: &str,
+    etag: &str,
+) -> rusqlite::Result<()> {
+    let now = now_epoch_secs() as i64;
+    conn.execute(
+        "INSERT INTO sync_onedrive_seen_files (device_id, file_name, etag, seen_at)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(device_id, file_name) DO UPDATE SET etag = excluded.etag, seen_at = excluded.seen_at",
+        params![device_id, file_name, etag, now],
+    )?;
+    Ok(())
+}
+
+fn load_local_state(path: &Path) -> SyncedState {
+    let Ok(bytes) = std::fs::read(path) else {
+        return SyncedState::default();
+    };
+    match SyncEnvelope::decode(&bytes) {
+        Ok(decoded) => match decoded.payload {
+            SyncEnvelopePayload::Snapshot { state } => *state,
+            SyncEnvelopePayload::Ops { ops } => merge(&SyncedState::default(), &ops).state,
+        },
+        Err(e) => {
+            log::warn!("Ignoring unreadable local OneDrive sync state cache: {e}");
+            SyncedState::default()
+        }
+    }
+}
+
+fn save_local_state(
+    path: &Path,
+    device_id: &DeviceId,
+    now_ms: u64,
+    state: &SyncedState,
+) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Failed to create state dir: {e}"))?;
+    }
+    let bytes =
+        SyncEnvelope::encode_snapshot(device_id, now_ms, state).map_err(|e| e.to_string())?;
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, &bytes).map_err(|e| format!("Failed to write sync state tmp: {e}"))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("Failed to commit sync state file: {e}"))?;
+    Ok(())
+}
+
+fn now_epoch_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn now_epoch_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::stats;
+    use luminous_sync::LocalChange;
+
+    #[derive(Default)]
+    struct MockAppFolderStore {
+        files: parking_lot::Mutex<BTreeMap<String, Vec<u8>>>,
+    }
+
+    impl MockAppFolderStore {
+        fn insert_raw(&self, path: &str, data: Vec<u8>) {
+            self.files.lock().insert(path.to_string(), data);
+        }
+
+        fn list_all_paths(&self) -> Vec<String> {
+            self.files.lock().keys().cloned().collect()
+        }
+    }
+
+    impl SyncAppFolderStore for MockAppFolderStore {
+        fn list_children<'a>(
+            &'a self,
+            folder_path: &'a str,
+        ) -> BoxFuture<'a, Result<Vec<RemoteFolderEntry>, String>> {
+            Box::pin(async move {
+                let prefix = format!("{}/", folder_path.trim_matches('/'));
+                let guard = self.files.lock();
+                let mut folders = std::collections::BTreeSet::new();
+                let mut out = Vec::new();
+                for (path, data) in guard.iter() {
+                    if let Some(rest) = path.strip_prefix(&prefix) {
+                        if let Some((dir, _)) = rest.split_once('/') {
+                            if folders.insert(dir.to_string()) {
+                                out.push(RemoteFolderEntry {
+                                    id: format!("{prefix}{dir}"),
+                                    name: dir.to_string(),
+                                    size: 0,
+                                    etag: None,
+                                    is_folder: true,
+                                });
+                            }
+                        } else {
+                            out.push(RemoteFolderEntry {
+                                id: path.clone(),
+                                name: rest.to_string(),
+                                size: data.len() as u64,
+                                etag: Some(format!("len:{}", data.len())),
+                                is_folder: false,
+                            });
+                        }
+                    }
+                }
+                Ok(out)
+            })
+        }
+
+        fn upload_bytes<'a>(
+            &'a self,
+            item_path: &'a str,
+            data: &'a [u8],
+        ) -> BoxFuture<'a, Result<RemoteFolderEntry, String>> {
+            Box::pin(async move {
+                let norm = item_path.trim_matches('/').to_string();
+                let name = norm.rsplit('/').next().unwrap_or(&norm).to_string();
+                self.files.lock().insert(norm.clone(), data.to_vec());
+                Ok(RemoteFolderEntry {
+                    id: norm,
+                    name,
+                    size: data.len() as u64,
+                    etag: Some(format!("len:{}", data.len())),
+                    is_folder: false,
+                })
+            })
+        }
+
+        fn download_bytes<'a>(
+            &'a self,
+            item_id: &'a str,
+        ) -> BoxFuture<'a, Result<Vec<u8>, String>> {
+            Box::pin(async move {
+                self.files
+                    .lock()
+                    .get(item_id)
+                    .cloned()
+                    .ok_or_else(|| format!("missing mock item {item_id}"))
+            })
+        }
+
+        fn delete_item<'a>(&'a self, item_id: &'a str) -> BoxFuture<'a, Result<(), String>> {
+            Box::pin(async move {
+                self.files.lock().remove(item_id);
+                Ok(())
+            })
+        }
+    }
+
+    fn seed_profile_with_song(dir: &Path, name: &str, sync_key: &str) -> (Arc<Database>, i64) {
+        let db = Arc::new(Database::new(dir.join(format!("{name}.db"))).unwrap());
+        let conn = db.pool.get().unwrap();
+        let path = format!("/music/{name}/track.flac");
+        conn.execute(
+            "INSERT INTO songs (path, title, artist, album_artist, album, sync_key, source, unavailable)
+             VALUES (?1, 'Track One', 'Artist A', 'Artist A', 'Album A', ?2, ?3, 0)",
+            params![path, sync_key, crate::models::SongSource::LocalFile as i32],
+        )
+        .unwrap();
+        let song_id = conn.last_insert_rowid();
+        sync::set_onedrive_sync_enabled(&conn, true).unwrap();
+        sync::set_meta(&conn, "initial_export_completed", "1").unwrap();
+        (db, song_id)
+    }
+
+    #[tokio::test]
+    async fn two_profiles_converge_with_corrupt_and_truncated_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, song_a) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, song_b) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let dir_a = tmp.path().join("state_a");
+        let dir_b = tmp.path().join("state_b");
+
+        let store = MockAppFolderStore::default();
+        let coord_a = SyncCoordinator::new();
+        let coord_b = SyncCoordinator::new();
+
+        // Inject a truncated/half-synced file and an unrelated file into a third gone device folder.
+        store.insert_raw(
+            "sync/gone-pc/ops-0000000000000001-bad.json.gz",
+            b"LSYN1\ntruncated".to_vec(),
+        );
+
+        // Profile A rates the song 4.5 stars and records 2 plays.
+        {
+            let conn = db_a.pool.get().unwrap();
+            stats::set_rating(&conn, song_a, 4.5).unwrap();
+            sync::record(
+                &conn,
+                LocalChange::AddPlays {
+                    sync_key: "aud:same_song".into(),
+                    delta: 2,
+                },
+            )
+            .unwrap();
+        }
+        // Profile B records 1 play independently.
+        {
+            let conn = db_b.pool.get().unwrap();
+            sync::record(
+                &conn,
+                LocalChange::AddPlays {
+                    sync_key: "aud:same_song".into(),
+                    delta: 1,
+                },
+            )
+            .unwrap();
+        }
+
+        // Sync A -> B -> A -> B in arbitrary order.
+        coord_a
+            .run_sync_with_store(None, &db_a, &store, &dir_a)
+            .await
+            .unwrap();
+        coord_b
+            .run_sync_with_store(None, &db_b, &store, &dir_b)
+            .await
+            .unwrap();
+        coord_a
+            .run_sync_with_store(None, &db_a, &store, &dir_a)
+            .await
+            .unwrap();
+
+        let (rating_a, plays_a): (f64, i64) = db_a
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT rating, playcount FROM songs WHERE id = ?1",
+                params![song_a],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        let (rating_b, plays_b): (f64, i64) = db_b
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT rating, playcount FROM songs WHERE id = ?1",
+                params![song_b],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+
+        assert_eq!(rating_a, 4.5);
+        assert_eq!(rating_b, 4.5);
+        assert_eq!(plays_a, 3);
+        assert_eq!(plays_b, 3);
+    }
+
+    #[tokio::test]
+    async fn compaction_keeps_folder_bounded_for_long_play_history() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let dir = tmp.path().join("state_a");
+        let store = MockAppFolderStore::default();
+        let coord = SyncCoordinator::with_compaction_thresholds(3, 1024 * 1024);
+
+        for i in 0..5 {
+            {
+                let conn = db.pool.get().unwrap();
+                sync::record(
+                    &conn,
+                    LocalChange::AddPlayHistory {
+                        sync_key: "aud:same_song".into(),
+                        played_at_ms: 1_700_000_000_000 + i * 1000,
+                        duration_played_ms: Some(180_000),
+                    },
+                )
+                .unwrap();
+            }
+            coord
+                .run_sync_with_store(None, &db, &store, &dir)
+                .await
+                .unwrap();
+        }
+
+        let paths = store.list_all_paths();
+        assert!(
+            paths.len() <= 3,
+            "compaction should bound folder files, got: {paths:?}"
+        );
+        assert!(paths.iter().any(|p| p.contains("snapshot-")));
+    }
+
+    #[test]
+    fn turning_on_paid_sync_disables_onedrive_sync() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Database::new(tmp.path().join("test.db")).unwrap();
+        let conn = db.pool.get().unwrap();
+        sync::set_onedrive_sync_enabled(&conn, true).unwrap();
+        assert!(sync::is_onedrive_sync_enabled(&conn));
+        assert!(!sync::is_paid_sync_enabled(&conn));
+
+        sync::set_paid_sync_enabled(&conn, true).unwrap();
+        assert!(sync::is_paid_sync_enabled(&conn));
+        assert!(!sync::is_onedrive_sync_enabled(&conn));
+    }
+}
