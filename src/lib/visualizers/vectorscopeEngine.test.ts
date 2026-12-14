@@ -63,6 +63,16 @@ describe("ScopeTrace", () => {
     expect(trace.points[1]).toBeCloseTo(0);
   });
 
+  it("ignores empty frames and leaves the previous trace intact", () => {
+    const trace = new ScopeTrace();
+    expect(trace.set([0.5, 0.5])).toBe(true);
+    const prevCount = trace.count;
+    const prevY = trace.points[1];
+    expect(trace.set([])).toBe(false);
+    expect(trace.count).toBe(prevCount);
+    expect(trace.points[1]).toBe(prevY);
+  });
+
   it("lifts quiet material by at most 12 dB and leaves loud material alone", () => {
     const trace = new ScopeTrace();
     trace.set([0.01, 0.01]);
