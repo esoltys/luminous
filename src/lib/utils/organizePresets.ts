@@ -6,22 +6,22 @@ export const DEFAULT_ORGANIZE_TEMPLATE = "%albumartist/{%year - }{%album/}{%disc
  * never read pattern syntax. `optional` marks a level that only some songs get,
  * such as a disc folder that exists only for multi-disc albums.
  */
-interface OrganizeOutlineRow {
+interface TemplateOutlineRow {
   kind: "folder" | "file";
   labelKey: string;
   optional?: boolean;
 }
 
-export interface OrganizePreset {
+export interface TemplatePreset {
   id: "default" | "alternative";
   labelKey: string;
   template: string;
   /** Folder rows from outermost in, then exactly one file row. Kept in step with `template` by organizePresets.test.ts. */
-  outline: readonly OrganizeOutlineRow[];
+  outline: readonly TemplateOutlineRow[];
 }
 
 /** The built-in Organize presets, in the order their cards appear. */
-export const ORGANIZE_PRESETS: readonly OrganizePreset[] = [
+export const ORGANIZE_PRESETS: readonly TemplatePreset[] = [
   {
     id: "default",
     labelKey: "organizer.presetDefault",
@@ -44,3 +44,35 @@ export const ORGANIZE_PRESETS: readonly OrganizePreset[] = [
     ],
   },
 ];
+
+/** The built-in folder layout presets for portable devices, in the order their cards appear. */
+export const DEVICE_FOLDER_PRESETS: readonly TemplatePreset[] = [
+  {
+    id: "default",
+    labelKey: "organizer.presetDefault",
+    template: DEFAULT_ORGANIZE_TEMPLATE,
+    outline: [
+      { kind: "folder", labelKey: "organizer.outlineAlbumArtist" },
+      { kind: "folder", labelKey: "organizer.outlineYearAlbum" },
+      { kind: "file", labelKey: "organizer.outlineTrackTitle" },
+    ],
+  },
+  {
+    id: "alternative",
+    labelKey: "organizer.presetAlternative",
+    template: "%albumartist/{%album/}{%disc-}{%track }%title",
+    outline: [
+      { kind: "folder", labelKey: "organizer.outlineAlbumArtist" },
+      { kind: "folder", labelKey: "organizer.outlineAlbum" },
+      { kind: "file", labelKey: "organizer.outlineTrackTitle" },
+    ],
+  },
+];
+
+/** Returns the built-in preset matching `template`, or `undefined` when custom. */
+export function findMatchingPreset(
+  presets: readonly TemplatePreset[],
+  template: string,
+): TemplatePreset | undefined {
+  return presets.find((p) => p.template === template);
+}
