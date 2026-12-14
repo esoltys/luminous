@@ -188,128 +188,24 @@ impl WebDavClient {
         Ok(bytes.to_vec())
     }
 
-    /// Fetches `[start, end)` of the file into `buf` at the same offsets (zero-extending
-    /// it), skipping whatever the head probe already holds. False if it came up short.
-    fn fill_probe_range(
-        &self,
-        url: &str,
-        buf: &mut Vec<u8>,
-        head_len: usize,
-        start: usize,
-        end: usize,
-    ) -> bool {
-        let from = start.max(head_len);
-        if end <= from {
-            return true;
-        }
-        match self.fetch_range(url, from as u64, (end - 1) as u64) {
-            Ok(bytes) => {
-                if buf.len() < from + bytes.len() {
-                    buf.resize(from + bytes.len(), 0);
-                }
-                buf[from..from + bytes.len()].copy_from_slice(&bytes);
-                bytes.len() == end - from
-            }
-            Err(_) => false,
-        }
-    }
-
-    /// Reads past the head probe when the tags don't fit in it: a FLAC with a large
-    /// padding or picture block, or an MP3 with a large ID3v2 tag (embedded art). The
-    /// head is cut mid-tag otherwise and the file's tags are lost. FLAC padding and
-    /// embedded pictures are skipped, not downloaded. Returns the (possibly longer) buffer, plus whether it
-    /// already holds every tag so the tail probe can be skipped.
-    fn extend_probe_head(
-        &self,
-        url: &str,
-        mut buf: Vec<u8>,
-        content_length: u64,
-    ) -> (Vec<u8>, bool) {
-        const MAX_METADATA_BYTES: usize = 16 * 1024 * 1024;
-        const FLAC_BLOCK_PADDING: u8 = 1;
-        const FLAC_BLOCK_PICTURE: u8 = 6;
-        const FLAC_BLOCK_WINDOW: usize = 16 * 1024;
-        let head_len = buf.len();
-        if content_length as usize <= head_len {
-            return (buf, false);
-        }
-
-        if buf.starts_with(b"ID3") && buf.len() >= 10 {
-            let size = ((buf[6] as usize & 0x7f) << 21)
-                | ((buf[7] as usize & 0x7f) << 14)
-                | ((buf[8] as usize & 0x7f) << 7)
-                | (buf[9] as usize & 0x7f);
-            // The tag plus a little audio: the MPEG reader insists on finding a frame.
-            let end = (size + 10 + 128 * 1024).min(content_length as usize);
-            if end > head_len && size <= MAX_METADATA_BYTES {
-                self.fill_probe_range(url, &mut buf, head_len, head_len, end);
-            }
-            return (buf, false);
-        }
-
-        if buf.starts_with(b"fLaC") {
-            // `buf[..have]` is real data or a stand-in; the loop only reads past it.
-            let mut have = head_len;
-            let mut pos = 4usize;
-            let mut fetched = 0usize;
-            loop {
-                if pos + 4 > have {
-                    // Read a window, not 4 bytes: it usually holds the block too, and
-                    // the next header, so a small block costs one request instead of two.
-                    let to = (pos + FLAC_BLOCK_WINDOW).min(content_length as usize);
-                    if to < pos + 4 || !self.fill_probe_range(url, &mut buf, have, pos, to) {
-                        return (buf, false);
-                    }
-                    have = have.max(to);
-                }
-                let header = buf[pos];
-                let is_last = header & 0x80 != 0;
-                let block_type = header & 0x7f;
-                let len = ((buf[pos + 1] as usize) << 16)
-                    | ((buf[pos + 2] as usize) << 8)
-                    | buf[pos + 3] as usize;
-                let end = pos + 4 + len;
-                if end > have {
-                    if block_type == FLAC_BLOCK_PADDING || block_type == FLAC_BLOCK_PICTURE {
-                        // Padding is all zeros: stand in for it instead of downloading
-                        // it. An embedded picture is skipped the same way, relabelled as
-                        // padding so lofty steps over it: WebDAV sync keeps no embedded
-                        // art (cover art comes from the folder image), so its bytes
-                        // would only be downloaded to be thrown away.
-                        if block_type == FLAC_BLOCK_PICTURE {
-                            buf[pos] = (header & 0x80) | FLAC_BLOCK_PADDING;
-                        }
-                        if buf.len() < end {
-                            buf.resize(end, 0);
-                        }
-                        have = end;
-                    } else {
-                        fetched += len;
-                        if fetched > MAX_METADATA_BYTES
-                            || !self.fill_probe_range(url, &mut buf, have, pos + 4, end)
-                        {
-                            return (buf, false);
-                        }
-                        have = end;
-                    }
-                }
-                pos = end;
-                if is_last {
-                    return (buf, true);
-                }
-            }
-        }
-
-        (buf, false)
+    /// Reads past the head probe when the tags don't fit in it; see
+    /// [`crate::range_probe::extend_probe_head`].
+    #[cfg(test)]
+    fn extend_probe_head(&self, url: &str, buf: Vec<u8>, content_length: u64) -> (Vec<u8>, bool) {
+        crate::range_probe::extend_probe_head(
+            &|start, end| self.fetch_range(url, start, end),
+            buf,
+            content_length,
+        )
     }
 
     /// Fetches the head byte range and extends it across large tag blocks if needed.
     /// Returns the buffer and a boolean indicating whether the metadata is complete.
     pub fn fetch_probe_head(&self, url: &str, content_length: u64) -> Result<(Vec<u8>, bool)> {
-        let initial_probe_size = 256 * 1024;
-        let head_size = initial_probe_size.min(content_length);
-        let head_bytes = self.fetch_range(url, 0, head_size.saturating_sub(1))?;
-        Ok(self.extend_probe_head(url, head_bytes, content_length))
+        crate::range_probe::fetch_probe_head(
+            &|start, end| self.fetch_range(url, start, end),
+            content_length,
+        )
     }
 }
 
