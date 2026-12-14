@@ -1,5 +1,6 @@
 import { i18n } from "../stores/i18n.svelte";
 import { loudnessStore } from "../stores/loudness.svelte";
+import { playerStore } from "../stores/player.svelte";
 import type { ThemeColors } from "../stores/theme.svelte";
 import { mixHex } from "../utils/colorUtils";
 import type {
@@ -20,7 +21,9 @@ import {
 
 /** The level, in dBFS per channel, that reads 0 VU right now. */
 function currentReferenceDbfs(): number {
-  return referenceForLoudness(loudnessStore.enabled, loudnessStore.targetLufs);
+  const pipeline = playerStore.audioPipeline;
+  const eqPreampDb = pipeline?.eq_enabled ? (pipeline.eq_preamp_db ?? 0) : 0;
+  return referenceForLoudness(loudnessStore.enabled, loudnessStore.targetLufs, eqPreampDb);
 }
 
 /** Panel width over height: two wide meters, a peak column between them and a label strip below. */

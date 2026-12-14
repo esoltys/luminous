@@ -39,9 +39,21 @@ const UNNORMALIZED_REFERENCE_DBFS = -10;
  * The per-channel RMS level, in dBFS, of the 0 VU mark. With normalization on, music sits
  * at the user's target and the meter is calibrated to it, so the red zone means louder than
  * the target. Otherwise the meter uses a fixed level, like a deck's reference level.
+ *
+ * Negative EQ preamp (e.g. AutoEQ headroom compensation) attenuates the whole signal before
+ * the scope tap, so `0 VU` shifts down by `eqPreampDb` to match; positive preamp still
+ * drives the meter hotter.
  */
-export function referenceForLoudness(normalizationEnabled: boolean, targetLufs: number): number {
-  return normalizationEnabled ? referenceForTargetLufs(targetLufs) : UNNORMALIZED_REFERENCE_DBFS;
+export function referenceForLoudness(
+  normalizationEnabled: boolean,
+  targetLufs: number,
+  eqPreampDb = 0,
+): number {
+  const base = normalizationEnabled
+    ? referenceForTargetLufs(targetLufs)
+    : UNNORMALIZED_REFERENCE_DBFS;
+  const headroomOffset = Number.isFinite(eqPreampDb) ? Math.min(0, eqPreampDb) : 0;
+  return base + headroomOffset;
 }
 
 /** The needle can swing a little past the end of the scale before it hits the pin. */

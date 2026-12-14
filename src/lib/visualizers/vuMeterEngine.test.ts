@@ -71,6 +71,13 @@ describe("reference level", () => {
     expect(deflectionForRms(10 ** (-10 / 20), reference)).toBeCloseTo(deflectionForVu(0), 6);
     expect(deflectionForRms(10 ** (-20 / 20), reference)).toBeLessThan(deflectionForVu(-7));
   });
+
+  it("shifts 0 VU down for negative EQ preamp headroom but not positive boost", () => {
+    const base = referenceForLoudness(true, -16);
+    expect(referenceForLoudness(true, -16, -6.72)).toBeCloseTo(base - 6.72, 6);
+    expect(referenceForLoudness(false, -16, -6.72)).toBeCloseTo(-16.72, 6);
+    expect(referenceForLoudness(true, -16, 4)).toBe(base);
+  });
 });
 
 describe("percentage scale", () => {
