@@ -137,10 +137,16 @@ describe("FishLadder layout", () => {
 
 describe("FishLadder climbing", () => {
   it("only moves a salmon up the ladder by leaping one step, or back to the foot from the top", () => {
+    // Checked with plain comparisons and asserted once per track: this walks every salmon for
+    // 16,200 frames, and an expect() per check made the test slow enough to time out under load.
     for (const key of ["a", "b", "c"]) {
       const ladder = new FishLadder();
       ladder.setTrack(key);
       const pool = Array.from(ladder.fishPool.slice(0, ladder.fishCount));
+      const broken: string[] = [];
+      const check = (ok: boolean, what: string, t: number, i: number) => {
+        if (!ok && broken.length < 10) broken.push(`frame ${t}, salmon ${i}: ${what}`);
+      };
       let climbs = 0;
       for (let t = 0; t < 90 * 60; t++) {
         ladder.push(frame(t % 40 === 0 ? LOUD_TREBLE : QUIET, t % 30 === 0 ? 0.8 : 0));
@@ -151,32 +157,44 @@ describe("FishLadder climbing", () => {
         ladder.step(FRAME_MS, false);
         for (let i = 0; i < ladder.fishCount; i++) {
           const k = ladder.fishPool[i];
+          const x = ladder.fishX[i];
           if (k !== pool[i]) {
             if (k === pool[i] - 1) {
-              expect(wasLeaping[i]).toBe(true);
-              expect(ladder.fishLeapS[i]).toBe(0);
+              check(wasLeaping[i], "climbed without leaping", t, i);
+              check(ladder.fishLeapS[i] === 0, "still leaping after climbing", t, i);
               climbs++;
             } else if (wasLeaping[i]) {
               // Caught mid-leap by the rare bear, rejoining below the bottom pool.
-              expect(k).toBe(ladder.poolCount - 1);
-              expect(ladder.fishX[i]).toBeGreaterThan(ladder.length);
+              check(k === ladder.poolCount - 1, `caught, then rejoined pool ${k}`, t, i);
+              check(x > ladder.length, `caught, then rejoined at x ${x}`, t, i);
             } else {
               // Out of the top pool, rejoining below the bottom one.
-              expect([pool[i], k]).toEqual([0, ladder.poolCount - 1]);
-              expect(ladder.fishX[i]).toBeGreaterThan(ladder.length);
+              check(
+                pool[i] === 0 && k === ladder.poolCount - 1,
+                `moved from pool ${pool[i]} to ${k}`,
+                t,
+                i,
+              );
+              check(x > ladder.length, `rejoined at x ${x}`, t, i);
             }
             pool[i] = k;
           }
           if (ladder.fishLeapS[i] === 0) {
             // A swimming salmon is in its own pool's water (or still coming in at either end).
-            expect(ladder.fishZ[i]).toBe(ladder.poolSurface[k]);
-            if (k > 0) expect(ladder.fishX[i]).toBeGreaterThan(ladder.poolStart[k]);
-            if (k < ladder.poolCount - 1) expect(ladder.fishX[i]).toBeLessThan(ladder.poolEnd[k]);
-            expect(ladder.fishY[i]).toBeGreaterThan(0);
-            expect(ladder.fishY[i]).toBeLessThan(RIVER_WIDTH);
+            const y = ladder.fishY[i];
+            check(ladder.fishZ[i] === ladder.poolSurface[k], `out of pool ${k}'s water`, t, i);
+            check(k === 0 || x > ladder.poolStart[k], `before pool ${k} at x ${x}`, t, i);
+            check(
+              k === ladder.poolCount - 1 || x < ladder.poolEnd[k],
+              `past pool ${k} at x ${x}`,
+              t,
+              i,
+            );
+            check(y > 0 && y < RIVER_WIDTH, `out of the river at y ${y}`, t, i);
           }
         }
       }
+      expect(broken, `track ${key}`).toEqual([]);
       expect(climbs).toBeGreaterThan(3);
     }
   });
