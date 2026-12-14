@@ -206,6 +206,16 @@ describe("VuMeters", () => {
     expect(m.lampHigh.level).toBe(0);
   });
 
+  it("ignores empty frames instead of pulling the needles toward rest", () => {
+    const m = new VuMeters();
+    feed(m, square(REFERENCE_AMPLITUDE, REFERENCE_AMPLITUDE));
+    for (let i = 0; i < 100; i++) m.step(10, false);
+    feed(m, []);
+    for (let i = 0; i < 40; i++) m.step(10, false);
+    expect(m.left.position).toBeCloseTo(deflectionForVu(0), 2);
+    expect(m.right.position).toBeCloseTo(deflectionForVu(0), 2);
+  });
+
   it("returns the needles to rest on silence and stops asking for frames", () => {
     const m = new VuMeters();
     feed(m, square(REFERENCE_AMPLITUDE, REFERENCE_AMPLITUDE));

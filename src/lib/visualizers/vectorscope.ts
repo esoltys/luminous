@@ -198,9 +198,11 @@ class VectorscopeFullInstance implements VisualizerInstance {
       return;
     }
     this.meters.push(scope);
-    this.trace.set(scope.points);
-    this.tracePending = true;
-    this.msSinceTrace = 0;
+    if (scope.points.length >= 2) {
+      this.trace.set(scope.points);
+      this.tracePending = true;
+      this.msSinceTrace = 0;
+    }
     this.framesSinceReadout++;
     if (this.framesSinceReadout >= (this.reducedMotion ? READOUT_EVERY_REDUCED : READOUT_EVERY)) {
       this.framesSinceReadout = 0;

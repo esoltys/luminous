@@ -328,14 +328,16 @@ impl ScopeAnalyzer {
     }
 
     /// The next frame, from what `buffer` received at `sample_rate` since the
-    /// previous one; a new `epoch` means the programme changed. The first frame
-    /// after a reset carries no points.
+    /// previous one; a new `epoch` means the programme changed. Returns `None`
+    /// when no new samples arrived yet (for example on the first tick after a
+    /// reset or between large audio device callbacks), keeping `restarted`
+    /// intact until the next frame that carries audio.
     pub(crate) fn frame(
         &mut self,
         buffer: &AudioVisualizerBuffer,
         sample_rate: u32,
         epoch: u64,
-    ) -> ScopeFrame {
+    ) -> Option<ScopeFrame> {
         if sample_rate != self.sample_rate {
             self.configure(sample_rate);
         }
@@ -352,11 +354,14 @@ impl ScopeAnalyzer {
         if read.gap {
             self.clear_meters();
         }
+        if self.unread.is_empty() {
+            return None;
+        }
         let mut unread = std::mem::take(&mut self.unread);
         let frame = self.measure(&unread);
         unread.clear();
         self.unread = unread;
-        frame
+        Some(frame)
     }
 
     /// Run `samples` (interleaved L/R) through every meter and build a frame.
@@ -619,38 +624,54 @@ mod tests {
         let buf = AudioVisualizerBuffer::with_capacity(64);
         let mut analyzer = ScopeAnalyzer::new();
         buf.push(&[0.5; 8]);
-        // The first frame starts reading from now.
-        assert!(analyzer.frame(&buf, RATE, 0).points.is_empty());
+        // The first tick starts reading from now, so no new samples have arrived yet.
+        assert_eq!(analyzer.frame(&buf, RATE, 0), None);
+        // Polling again before the next audio callback also returns None.
+        assert_eq!(analyzer.frame(&buf, RATE, 0), None);
+
         buf.push(&[0.25, -0.25, 0.25, -0.25]);
-        assert_eq!(
-            analyzer.frame(&buf, RATE, 0).points,
-            vec![0.25, -0.25, 0.25, -0.25]
-        );
+        let first = analyzer.frame(&buf, RATE, 0).expect("new samples arrived");
+        assert_eq!(first.points, vec![0.25, -0.25, 0.25, -0.25]);
+        assert!(first.restarted);
+
         // More than the ring holds arrived: a gap, so nothing stale is shown.
         buf.push(&[0.1; 80]);
-        let after_gap = analyzer.frame(&buf, RATE, 0);
-        assert!(after_gap.points.is_empty());
+        assert_eq!(analyzer.frame(&buf, RATE, 0), None);
+
+        // The next samples after the gap carry the restarted flag.
+        buf.push(&[0.3, -0.3]);
+        let after_gap = analyzer.frame(&buf, RATE, 0).expect("post-gap samples");
         assert!(after_gap.restarted);
+        assert_eq!(after_gap.points, vec![0.3, -0.3]);
     }
 
     #[test]
     fn a_new_epoch_restarts_the_meters_once() {
         let buf = AudioVisualizerBuffer::with_capacity(1 << 16);
         let mut analyzer = ScopeAnalyzer::new();
-        assert!(
-            analyzer.frame(&buf, RATE, 0).restarted,
-            "the first frame starts afresh"
+        assert_eq!(
+            analyzer.frame(&buf, RATE, 0),
+            None,
+            "the first tick without samples defers restarted"
         );
         let tone: Vec<f32> = stereo(0.5, |t| (sine(440.0, 0.5)(t), sine(440.0, 0.5)(t)));
         buf.push(&tone);
-        let steady = analyzer.frame(&buf, RATE, 0);
-        assert!(!steady.restarted);
-        assert!(steady.short_term_lufs > METER_FLOOR_DB);
+        let first = analyzer.frame(&buf, RATE, 0).unwrap();
+        assert!(first.restarted);
+        assert!(first.short_term_lufs > METER_FLOOR_DB);
 
-        let jumped = analyzer.frame(&buf, RATE, 1);
+        buf.push(&tone);
+        let steady = analyzer.frame(&buf, RATE, 0).unwrap();
+        assert!(!steady.restarted);
+
+        // Epoch jumps before new samples arrive: returns None and keeps restarted for the next batch.
+        assert_eq!(analyzer.frame(&buf, RATE, 1), None);
+        buf.push(&[0.25, 0.25]);
+        let jumped = analyzer.frame(&buf, RATE, 1).unwrap();
         assert!(jumped.restarted);
         assert_eq!(jumped.short_term_lufs, METER_FLOOR_DB);
-        assert!(!analyzer.frame(&buf, RATE, 1).restarted);
+        buf.push(&[0.25, 0.25]);
+        assert!(!analyzer.frame(&buf, RATE, 1).unwrap().restarted);
     }
 
     #[test]

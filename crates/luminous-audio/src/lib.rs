@@ -966,9 +966,9 @@ impl AudioEngine {
 
     /// The stereo trace and meters of what played since the previous call,
     /// measured before master volume, for a loop calling this ~30 times a
-    /// second. `None` while the scope is off (the meters then start afresh)
-    /// or playback isn't running (they carry on after a pause, which is
-    /// still the same programme).
+    /// second. `None` while the scope is off (the meters then start afresh),
+    /// playback isn't running (they carry on after a pause, which is still the
+    /// same programme), or no new audio has been rendered since the last tick.
     pub fn scope_frame(&self) -> Option<ScopeFrame> {
         let mut analyzer = self.scope.lock();
         if !self.shared.visualizer.scope_enabled.load(Ordering::Relaxed) {
@@ -980,7 +980,7 @@ impl AudioEngine {
         }
         let sample_rate = self.shared.output.read().sample_rate;
         let epoch = self.shared.visualizer.scope_epoch.load(Ordering::Relaxed);
-        Some(analyzer.frame(&self.shared.visualizer.scope_buf, sample_rate, epoch))
+        analyzer.frame(&self.shared.visualizer.scope_buf, sample_rate, epoch)
     }
 
     /// The output stage as currently configured, with sensible defaults

@@ -221,9 +221,12 @@ export class VuMeters {
 
   /**
    * Take a scope frame's L/R pairs as the new level, with 0 VU at `referenceDbfs`. The
-   * needles follow each channel's RMS; the lamps follow the louder channel's.
+   * needles follow each channel's RMS; the lamps follow the louder channel's. Frames with
+   * no pairs are ignored so inter-callback ticks never pull the needles toward rest; use
+   * `rest()` when playback pauses or stops.
    */
   push(points: readonly number[], referenceDbfs: number): void {
+    if (points.length < 2) return;
     const { rmsL, rmsR } = channelLevels(points);
     this.left.setTarget(deflectionForRms(rmsL, referenceDbfs));
     this.right.setTarget(deflectionForRms(rmsR, referenceDbfs));
