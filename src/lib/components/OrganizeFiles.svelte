@@ -808,21 +808,22 @@
 {#snippet destinationSection()}
   <div class="space-y-4">
     <div>
-      <span class="block font-semibold text-brand-text-primary mb-1.5">
-        {i18n.t("organizer.destinationDirLabel")}
-      </span>
-      <SegmentedToggle
-        options={[
-          { value: "original", label: i18n.t("organizer.destinationDefault") },
-          { value: "custom", label: i18n.t("organizer.destinationCustom") },
-        ]}
-        value={destinationMode}
-        onchange={(v) => {
-          destinationMode = v;
-        }}
-        ariaLabel={i18n.t("organizer.destinationDirLabel")}
-        class="w-full"
-      />
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span class="text-sm font-medium text-brand-text-primary">
+          {i18n.t("organizer.destinationDirLabel")}
+        </span>
+        <SegmentedToggle
+          options={[
+            { value: "original", label: i18n.t("organizer.destinationDefault") },
+            { value: "custom", label: i18n.t("organizer.destinationCustom") },
+          ]}
+          value={destinationMode}
+          onchange={(v) => {
+            destinationMode = v;
+          }}
+          ariaLabel={i18n.t("organizer.destinationDirLabel")}
+        />
+      </div>
 
       {#if destinationMode === "custom"}
         <div class="flex items-center gap-2 mt-2">
@@ -843,8 +844,10 @@
     </div>
 
     <div class="flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-2 text-brand-text-secondary">
-        <span>{i18n.t("organizer.moveExtraFiles")}</span>
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-medium text-brand-text-primary">
+          {i18n.t("organizer.moveExtraFiles")}
+        </span>
         <Toggle
           checked={moveExtraFiles}
           onchange={(v) => {
@@ -854,8 +857,10 @@
         />
       </div>
 
-      <div class="flex items-center justify-between gap-2 text-brand-text-secondary">
-        <span>{i18n.t("organizer.replaceSpaces")}</span>
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-medium text-brand-text-primary">
+          {i18n.t("organizer.replaceSpaces")}
+        </span>
         <Toggle
           checked={replaceSpaces}
           onchange={(v) => {
@@ -865,8 +870,10 @@
         />
       </div>
 
-      <div class="flex items-center justify-between gap-2 text-brand-text-secondary">
-        <span>{i18n.t("organizer.asciiOnly")}</span>
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-sm font-medium text-brand-text-primary">
+          {i18n.t("organizer.asciiOnly")}
+        </span>
         <Toggle
           checked={asciiOnly}
           onchange={(v) => {
