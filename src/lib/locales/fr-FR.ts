@@ -2692,7 +2692,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     title: "Organiser les fichiers",
     subtitle: "Renommer et réorganiser les fichiers selon un modèle d'balises",
     sectionTemplatePattern: "Modèle de nom",
-    sectionDestinationOptions: "Destination et options",
     presetDefault: "Par défaut",
     presetAlternative: "Alternative",
     presetCustom: "Personnalisé",

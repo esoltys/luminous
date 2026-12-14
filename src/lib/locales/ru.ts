@@ -2832,7 +2832,6 @@ export const ru = {
     title: "Упорядочение файлов",
     subtitle: "Переименовывайте и перемещайте файлы библиотеки по шаблонам на основе тегов",
     sectionTemplatePattern: "Шаблон",
-    sectionDestinationOptions: "Назначение и параметры",
     presetDefault: "По умолчанию",
     presetAlternative: "Альтернативный",
     presetCustom: "Свой",

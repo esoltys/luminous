@@ -2935,7 +2935,6 @@ export const ar = {
     title: "تنظيم الملفات",
     subtitle: "أعد تسمية ملفات المكتبة وتنظيمها باستخدام قوالب الوسوم",
     sectionTemplatePattern: "نمط القالب",
-    sectionDestinationOptions: "الوجهة والخيارات",
     presetDefault: "الافتراضي",
     presetAlternative: "البديل",
     presetCustom: "مخصص",

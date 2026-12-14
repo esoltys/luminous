@@ -2671,7 +2671,6 @@ export const es = {
     subtitle:
       "Cambia el nombre y reorganiza los archivos de la biblioteca con plantillas de etiquetas",
     sectionTemplatePattern: "Patrón de la plantilla",
-    sectionDestinationOptions: "Destino y opciones",
     presetDefault: "Predeterminado",
     presetAlternative: "Alternativo",
     presetCustom: "Personalizado",

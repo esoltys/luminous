@@ -2577,7 +2577,6 @@ export const hi = {
     title: "फ़ाइलें व्यवस्थित करें",
     subtitle: "टैग टेम्पलेट का उपयोग करके लाइब्रेरी फ़ाइलों का नाम बदलें और पुनर्व्यवस्थित करें",
     sectionTemplatePattern: "टेम्पलेट पैटर्न",
-    sectionDestinationOptions: "गंतव्य और विकल्प",
     presetDefault: "डिफ़ॉल्ट",
     presetAlternative: "वैकल्पिक",
     presetCustom: "कस्टम",

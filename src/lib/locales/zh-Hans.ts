@@ -2446,7 +2446,6 @@ export const zhHans = {
     title: "整理文件",
     subtitle: "使用标签模板重命名并重新整理媒体库文件",
     sectionTemplatePattern: "模板格式",
-    sectionDestinationOptions: "目标与选项",
     presetDefault: "默认",
     presetAlternative: "备选",
     presetCustom: "自定义",

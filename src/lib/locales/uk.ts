@@ -2821,7 +2821,6 @@ export const uk = {
     title: "Упорядкування файлів",
     subtitle: "Перейменовуйте й переорганізовуйте файли бібліотеки за шаблонами тегів",
     sectionTemplatePattern: "Шаблон",
-    sectionDestinationOptions: "Призначення та параметри",
     presetDefault: "Стандартний",
     presetAlternative: "Альтернативний",
     presetCustom: "Власний",

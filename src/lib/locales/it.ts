@@ -2672,7 +2672,6 @@ export const it = {
     title: "Organizza file",
     subtitle: "Rinomina e riorganizza i file della libreria usando modelli basati sui tag",
     sectionTemplatePattern: "Schema del modello",
-    sectionDestinationOptions: "Destinazione e opzioni",
     presetDefault: "Predefinito",
     presetAlternative: "Alternativo",
     presetCustom: "Personalizzato",

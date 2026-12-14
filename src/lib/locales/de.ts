@@ -2682,7 +2682,6 @@ export const de = {
     title: "Dateien organisieren",
     subtitle: "Dateien der Mediathek mit Tag-Vorlagen umbenennen und neu organisieren",
     sectionTemplatePattern: "Vorlagenmuster",
-    sectionDestinationOptions: "Ziel und Optionen",
     presetDefault: "Standard",
     presetAlternative: "Alternativ",
     presetCustom: "Benutzerdefiniert",

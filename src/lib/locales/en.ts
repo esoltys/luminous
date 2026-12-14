@@ -2603,7 +2603,6 @@ export const en = {
     title: "Organize files",
     subtitle: "Rename and reorganize library files using tag templates",
     sectionTemplatePattern: "Template pattern",
-    sectionDestinationOptions: "Destination & options",
     presetDefault: "Default",
     presetAlternative: "Alternative",
     presetCustom: "Custom",

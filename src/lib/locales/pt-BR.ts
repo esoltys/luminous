@@ -2652,7 +2652,6 @@ export const ptBR = {
     title: "Organizar arquivos",
     subtitle: "Renomeie e reorganize os arquivos da biblioteca usando modelos de tags",
     sectionTemplatePattern: "Padrão do modelo",
-    sectionDestinationOptions: "Destino e opções",
     presetDefault: "Padrão",
     presetAlternative: "Alternativo",
     presetCustom: "Personalizado",
