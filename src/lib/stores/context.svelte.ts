@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { formatCommandError } from "../utils/frontendError";
 import {
   isLiveSong,
   type ArtistEvent,
@@ -440,8 +441,7 @@ class ContextStore {
             locale: i18n.currentLocale,
           }).then(
             (data) => patch({ context: data, loadingContext: false }),
-            (e) =>
-              patch({ error: e instanceof Error ? e.message : String(e), loadingContext: false }),
+            (e) => patch({ error: formatCommandError(e), loadingContext: false }),
           )
         : Promise.resolve();
       const events = needEvents

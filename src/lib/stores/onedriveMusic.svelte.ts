@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { formatCommandError } from "../utils/frontendError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { MusicDirectory } from "../types";
 
@@ -41,10 +42,6 @@ interface OneDriveMusicProgress {
 
 /** The permission the music source needs, asked for when the first folder is added. */
 const FILES_READ_SCOPE = "Files.Read";
-
-function formatError(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-}
 
 /**
  * The OneDrive music source (#2824): picked folders, scan progress and the folder picker. The
@@ -168,7 +165,7 @@ class OneDriveMusicStore {
       await invoke("onedrive_add_music_folder", { itemId: item.id, name: item.name, path });
       return true;
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
       return false;
     }
   }
@@ -178,7 +175,7 @@ class OneDriveMusicStore {
     try {
       await invoke("onedrive_remove_music_folder", { id: folder.id });
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
     }
   }
 
@@ -189,7 +186,7 @@ class OneDriveMusicStore {
     try {
       await invoke("onedrive_sync_music");
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
     } finally {
       this.syncing = false;
       this.progress = null;
