@@ -23,6 +23,7 @@ import { prefersReducedMotion } from "../utils/motion";
 import { addonsStore, type AddonsStore, type AddonTheme, type AppArea } from "./addons.svelte";
 import { addonFrameUrl } from "../utils/addonBridge";
 import { ADDON_CATALOG } from "../addons/catalog";
+import { createEventScope } from "../utils/eventScope";
 
 const MAX_READABILITY_ADJUST_STEPS = 30;
 
@@ -815,6 +816,8 @@ export class ThemeStore {
   private paintedProvisional = false;
   private addons: AddonsStore;
   private unsubscribeAddons: (() => void) | null = null;
+  private events = createEventScope(import.meta.hot);
+  private listenerRegistered = false;
 
   constructor(addons: AddonsStore = addonsStore) {
     this.addons = addons;
@@ -824,12 +827,34 @@ export class ThemeStore {
     this.watchSystemColorScheme();
     this.unsubscribeAddons ??= this.addons.subscribe(() => this.reconcileAddonTheme());
 
+    await this.loadThemeSettings();
+    await this.queryGpuCompositing();
+    this.applyActiveTheme();
+
+    if (!this.listenerRegistered) {
+      this.listenerRegistered = true;
+      try {
+        await this.events.listen("themes-changed", () => {
+          void this.reloadFromBackend();
+        });
+      } catch {
+        // Event listener unavailable in non-Tauri test environments
+      }
+    }
+  }
+
+  private async reloadFromBackend() {
+    await this.loadThemeSettings();
+    this.applyActiveTheme();
+  }
+
+  private async loadThemeSettings() {
     try {
       const settings = await invoke<Record<string, string>>("get_all_app_settings");
       if (settings) {
-        if (settings.custom_themes) {
+        if (settings.custom_themes !== undefined) {
           try {
-            this.customThemes = JSON.parse(settings.custom_themes);
+            this.customThemes = settings.custom_themes ? JSON.parse(settings.custom_themes) : [];
           } catch (e) {
             console.error("Failed to parse custom_themes:", e);
           }
@@ -837,6 +862,7 @@ export class ThemeStore {
         if (settings.active_theme_id) {
           const themeId = settings.active_theme_id;
           if (this.isBuiltInThemeId(themeId)) {
+            this.pendingAddonThemeId = null;
             this.activeThemeId = themeId;
           } else {
             // Not a predefined or custom theme: assume an add-on id and wait
@@ -844,9 +870,13 @@ export class ThemeStore {
             this.pendingAddonThemeId = themeId;
           }
         }
-        if (settings.active_overlay_addon_id) {
+        if (settings.active_overlay_addon_id !== undefined) {
           const overlayId = settings.active_overlay_addon_id;
-          if (this.addons.isUsable(overlayId)) {
+          if (!overlayId) {
+            this.pendingOverlayAddonId = null;
+            this.activeOverlayAddonId = null;
+          } else if (this.addons.isUsable(overlayId)) {
+            this.pendingOverlayAddonId = null;
             this.activeOverlayAddonId = overlayId;
           } else {
             this.pendingOverlayAddonId = overlayId;
@@ -860,11 +890,8 @@ export class ThemeStore {
           this.colorSchemeMode = settings.color_scheme_mode;
         }
       }
-      await this.queryGpuCompositing();
-      this.applyActiveTheme();
     } catch (e) {
       console.error("Failed to init ThemeStore:", e);
-      this.applyActiveTheme();
     }
   }
 

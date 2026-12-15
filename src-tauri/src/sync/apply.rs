@@ -16,7 +16,7 @@ use luminous_sync::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::sync::Arc;
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 /// Default number of remote changes applied per SQLite `run_blocking` batch.
 pub const DEFAULT_APPLY_BATCH_SIZE: usize = 100;
@@ -37,6 +37,9 @@ pub struct ApplyReport {
     pub emit_pinned_changed: bool,
     pub emit_stats_exclusions_changed: bool,
     pub emit_eq_changed: bool,
+    pub emit_settings_changed: bool,
+    pub emit_themes_changed: bool,
+    pub emit_loudness_changed: bool,
 }
 
 impl ApplyReport {
@@ -52,6 +55,9 @@ impl ApplyReport {
         self.emit_pinned_changed |= other.emit_pinned_changed;
         self.emit_stats_exclusions_changed |= other.emit_stats_exclusions_changed;
         self.emit_eq_changed |= other.emit_eq_changed;
+        self.emit_settings_changed |= other.emit_settings_changed;
+        self.emit_themes_changed |= other.emit_themes_changed;
+        self.emit_loudness_changed |= other.emit_loudness_changed;
 
         for id in other.changed_song_ids {
             if !self.changed_song_ids.contains(&id) {
@@ -306,6 +312,18 @@ pub async fn emit_apply_events(app: &tauri::AppHandle, db: &Arc<Database>, repor
     if report.emit_eq_changed {
         let _ = app.emit("equalizer-state-changed", ());
     }
+    if report.emit_settings_changed {
+        let _ = app.emit("settings-changed", ());
+    }
+    if report.emit_themes_changed {
+        let _ = app.emit("themes-changed", ());
+    }
+    if report.emit_loudness_changed {
+        if let Some(state) = app.try_state::<crate::AppState>() {
+            state.player.lock().await.refresh_loudness_gain().await;
+        }
+        let _ = app.emit("loudness-changed", ());
+    }
     if report.emit_library_changed {
         let _ = app.emit("library-changed", ());
     }
@@ -545,23 +563,7 @@ fn apply_one(
             item_key,
             pinned,
         } => {
-            let local_keys: Vec<String> = match kind.as_str() {
-                "playlist" => {
-                    let local_id: Option<i64> = conn
-                        .query_row(
-                            "SELECT id FROM playlists WHERE sync_id = ?1",
-                            params![item_key],
-                            |r| r.get(0),
-                        )
-                        .optional()?;
-                    local_id.map(|id| vec![id.to_string()]).unwrap_or_default()
-                }
-                "song" => resolve_song_ids_for_sync_key(conn, item_key)?
-                    .into_iter()
-                    .map(|id| id.to_string())
-                    .collect(),
-                _ => vec![item_key.clone()],
-            };
+            let local_keys = resolve_pinned_local_keys(conn, kind, item_key)?;
             if !local_keys.is_empty() {
                 for local_key in &local_keys {
                     if *pinned {
@@ -573,6 +575,70 @@ fn apply_one(
                 report.emit_pinned_changed = true;
                 report.applied += 1;
             }
+        }
+        LocalChange::SetPinnedOrder { order } => {
+            let current = crate::pins::pinned_refs(conn)?;
+            let mut final_order: Vec<(String, String)> = Vec::with_capacity(current.len());
+            for (kind, item_key) in order {
+                for local_key in resolve_pinned_local_keys(conn, kind, item_key)? {
+                    let pair = (kind.clone(), local_key);
+                    if current.contains(&pair) && !final_order.contains(&pair) {
+                        final_order.push(pair);
+                    }
+                }
+            }
+            for pair in current {
+                if !final_order.contains(&pair) {
+                    final_order.push(pair);
+                }
+            }
+            crate::pins::reorder(conn, &final_order)?;
+            report.emit_pinned_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetCustomTheme { theme_id, theme } => {
+            let existing_raw: Option<String> = conn
+                .query_row(
+                    "SELECT value FROM app_state WHERE key = 'custom_themes'",
+                    [],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            let mut themes = existing_raw
+                .as_deref()
+                .map(crate::sync::parse_custom_themes)
+                .unwrap_or_default();
+            match theme {
+                Some(snap) => {
+                    if let Some(slot) = themes.iter_mut().find(|t| t.id == *theme_id) {
+                        *slot = snap.clone();
+                    } else {
+                        themes.push(snap.clone());
+                    }
+                }
+                None => {
+                    themes.retain(|t| t.id != *theme_id);
+                }
+            }
+            let encoded = serde_json::to_string(&themes)?;
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('custom_themes', ?1)",
+                params![encoded],
+            )?;
+            report.emit_themes_changed = true;
+            report.applied += 1;
+        }
+        LocalChange::SetLoudnessSettings { settings } => {
+            let local = crate::models::LoudnessSettings {
+                enabled: settings.enabled,
+                target_lufs: settings.target_lufs,
+                mode: crate::models::LoudnessMode::from(settings.mode.as_str()),
+                fallback_gain_db: settings.fallback_gain_db,
+            }
+            .clamped();
+            crate::loudness::save_settings_on_conn(conn, &local)?;
+            report.emit_loudness_changed = true;
+            report.applied += 1;
         }
         LocalChange::SetEqPreset { preset_id, preset } => {
             apply_eq_preset(conn, preset_id, preset.as_ref())?;
@@ -653,10 +719,37 @@ fn apply_one(
                 "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
                 params![key, val_str],
             )?;
+            if matches!(
+                key.as_str(),
+                "active_theme_id" | "color_scheme_mode" | "active_overlay_addon_id"
+            ) {
+                report.emit_themes_changed = true;
+            }
+            report.emit_settings_changed = true;
             report.applied += 1;
         }
     }
     Ok(())
+}
+
+fn resolve_pinned_local_keys(conn: &Connection, kind: &str, item_key: &str) -> Result<Vec<String>> {
+    Ok(match kind {
+        "playlist" => {
+            let local_id: Option<i64> = conn
+                .query_row(
+                    "SELECT id FROM playlists WHERE sync_id = ?1",
+                    params![item_key],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            local_id.map(|id| vec![id.to_string()]).unwrap_or_default()
+        }
+        "song" => resolve_song_ids_for_sync_key(conn, item_key)?
+            .into_iter()
+            .map(|id| id.to_string())
+            .collect(),
+        _ => vec![item_key.to_string()],
+    })
 }
 
 #[derive(Copy, Clone)]
@@ -1432,7 +1525,7 @@ mod tests {
             &conn,
             &[
                 LocalChange::SetSetting {
-                    key: "theme".into(),
+                    key: "active_theme_id".into(),
                     value: serde_json::json!("midnight"),
                 },
                 LocalChange::SetSetting {
@@ -1446,9 +1539,11 @@ mod tests {
         assert_eq!(report.skipped, 1);
 
         let theme: String = conn
-            .query_row("SELECT value FROM app_state WHERE key = 'theme'", [], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'active_theme_id'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(theme, "midnight");
         let leaked: Option<String> = conn
@@ -1568,5 +1663,169 @@ mod tests {
         let conn_b = db_b.pool.get().unwrap();
         let refs = crate::pins::pinned_refs(&conn_b).unwrap();
         assert_eq!(refs, vec![("playlist".to_string(), "99".to_string())]);
+    }
+
+    #[test]
+    fn apply_pinned_order_custom_themes_loudness_and_settings_flags() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO playlists (id, sync_id, name, created, updated) VALUES (10, 'pl-uuid-10', 'Mix', 0, 0)",
+            [],
+        )
+        .unwrap();
+        crate::pins::pin(&conn, "auto_playlist", "favourites").unwrap();
+        crate::pins::pin(&conn, "playlist", "10").unwrap();
+        crate::pins::pin(&conn, "album", "local-only-album").unwrap();
+
+        let mut colors = std::collections::BTreeMap::new();
+        colors.insert("bg-main".to_string(), "#121212".to_string());
+        let theme_a = luminous_sync::ThemeSnapshot {
+            id: "custom-a".into(),
+            name: "Theme A".into(),
+            colors: colors.clone(),
+            is_custom: Some(true),
+        };
+        let theme_b = luminous_sync::ThemeSnapshot {
+            id: "custom-b".into(),
+            name: "Theme B".into(),
+            colors,
+            is_custom: Some(true),
+        };
+
+        let changes = vec![
+            LocalChange::SetPinnedOrder {
+                order: vec![
+                    ("auto_playlist".into(), "favourites".into()),
+                    ("song".into(), "missing-song-key".into()),
+                    ("playlist".into(), "pl-uuid-10".into()),
+                ],
+            },
+            LocalChange::SetCustomTheme {
+                theme_id: "custom-a".into(),
+                theme: Some(theme_a.clone()),
+            },
+            LocalChange::SetCustomTheme {
+                theme_id: "custom-b".into(),
+                theme: Some(theme_b.clone()),
+            },
+            LocalChange::SetCustomTheme {
+                theme_id: "custom-a".into(),
+                theme: None,
+            },
+            LocalChange::SetLoudnessSettings {
+                settings: luminous_sync::LoudnessSettingsSnapshot {
+                    enabled: true,
+                    target_lufs: -14.0,
+                    mode: "album".into(),
+                    fallback_gain_db: -3.0,
+                },
+            },
+            LocalChange::SetSetting {
+                key: "active_theme_id".into(),
+                value: serde_json::json!("custom-b"),
+            },
+            LocalChange::SetSetting {
+                key: "fanart_api_key".into(),
+                value: serde_json::json!("secret-must-not-sync"),
+            },
+        ];
+
+        let report = apply_changes_on_conn(&conn, &changes).unwrap();
+        assert!(report.emit_pinned_changed);
+        assert!(report.emit_themes_changed);
+        assert!(report.emit_settings_changed);
+        assert!(report.emit_loudness_changed);
+        assert_eq!(report.skipped, 1);
+
+        let refs = crate::pins::pinned_refs(&conn).unwrap();
+        assert_eq!(
+            refs,
+            vec![
+                ("auto_playlist".to_string(), "favourites".to_string()),
+                ("playlist".to_string(), "10".to_string()),
+                ("album".to_string(), "local-only-album".to_string()),
+            ]
+        );
+
+        let themes_raw: String = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'custom_themes'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let parsed = crate::sync::parse_custom_themes(&themes_raw);
+        assert_eq!(parsed, vec![theme_b]);
+
+        let loudness = crate::loudness::get_settings(&db).unwrap();
+        assert!(loudness.enabled);
+        assert!((loudness.target_lufs - (-14.0)).abs() < f32::EPSILON);
+        assert_eq!(loudness.mode, crate::models::LoudnessMode::Album);
+
+        let secret: Option<String> = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'fanart_api_key'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()
+            .unwrap();
+        assert_eq!(secret, None);
+    }
+
+    #[test]
+    fn persist_and_record_setting_diffs_custom_themes_and_filters_allowlist() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_enabled(&conn, true).unwrap();
+
+        let mut colors = std::collections::BTreeMap::new();
+        colors.insert("bg-main".to_string(), "#191918".to_string());
+        let t1 = luminous_sync::ThemeSnapshot {
+            id: "t1".into(),
+            name: "One".into(),
+            colors: colors.clone(),
+            is_custom: Some(true),
+        };
+        let t2 = luminous_sync::ThemeSnapshot {
+            id: "t2".into(),
+            name: "Two".into(),
+            colors,
+            is_custom: Some(true),
+        };
+
+        crate::sync::persist_and_record_setting(
+            &conn,
+            "custom_themes",
+            &serde_json::to_string(&vec![t1.clone(), t2.clone()]).unwrap(),
+        )
+        .unwrap();
+        crate::sync::persist_and_record_setting(
+            &conn,
+            "custom_themes",
+            &serde_json::to_string(&vec![t2]).unwrap(),
+        )
+        .unwrap();
+        crate::sync::persist_and_record_setting(&conn, "fade_pause_enabled", "true").unwrap();
+        crate::sync::persist_and_record_setting(&conn, "minimize_to_tray", "true").unwrap();
+
+        let pending = crate::sync::pending_ops(&conn, 20).unwrap();
+        assert!(pending.iter().any(|(_, op)| matches!(
+            &op.payload,
+            luminous_sync::SyncPayload::SetCustomTheme { theme_id, theme: Some(_) } if theme_id == "t1"
+        )));
+        assert!(pending.iter().any(|(_, op)| matches!(
+            &op.payload,
+            luminous_sync::SyncPayload::SetCustomTheme { theme_id, theme: None } if theme_id == "t1"
+        )));
+        assert!(pending.iter().any(|(_, op)| matches!(
+            &op.payload,
+            luminous_sync::SyncPayload::SetSetting { key, .. } if key == "fade_pause_enabled"
+        )));
+        assert!(!pending.iter().any(|(_, op)| matches!(
+            &op.payload,
+            luminous_sync::SyncPayload::SetSetting { key, .. } if key == "minimize_to_tray"
+        )));
     }
 }

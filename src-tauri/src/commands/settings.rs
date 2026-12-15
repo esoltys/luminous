@@ -15,19 +15,7 @@ pub async fn set_app_setting(
 ) -> Result<(), String> {
     let key_for_log = key.clone();
     let result = crate::db::run_blocking(&state.db, move |conn| {
-        conn.execute(
-            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-            rusqlite::params![key, value],
-        )?;
-        if crate::sync::settings_allowlist::is_syncable_setting_key(&key) {
-            crate::sync::record_best_effort(
-                conn,
-                luminous_sync::LocalChange::SetSetting {
-                    key,
-                    value: serde_json::Value::String(value),
-                },
-            );
-        }
+        crate::sync::persist_and_record_setting(conn, &key, &value)?;
         Ok(())
     })
     .await;
@@ -322,18 +310,13 @@ pub async fn set_ui_preferences(
 ) -> Result<(), String> {
     let result = crate::db::run_blocking(&state.db, move |conn| {
         for (key, slot, _) in prefs.fields() {
-            if let Err(e) = conn.execute(
-                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-                rusqlite::params![key, slot.as_str()],
-            ) {
+            if let Err(e) = crate::sync::persist_and_record_setting(conn, key, slot.as_str()) {
                 log::error!("Failed to persist UI preference '{key}': {e}");
             }
         }
         for (key, slot) in prefs.bool_fields() {
-            if let Err(e) = conn.execute(
-                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-                rusqlite::params![key, slot.to_string()],
-            ) {
+            let val = slot.to_string();
+            if let Err(e) = crate::sync::persist_and_record_setting(conn, key, &val) {
                 log::error!("Failed to persist UI preference '{key}': {e}");
             }
         }
@@ -520,10 +503,7 @@ pub async fn set_fade_settings(
         ];
 
         for (k, v) in pairs {
-            if let Err(e) = conn.execute(
-                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
-                rusqlite::params![k, v],
-            ) {
+            if let Err(e) = crate::sync::persist_and_record_setting(conn, k, &v) {
                 log::error!("Failed to persist fade setting '{k}': {e}");
             }
         }

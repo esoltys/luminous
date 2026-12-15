@@ -235,7 +235,10 @@ fn synced_domains_record_expected_ops_and_suppress_guard_works() {
 #[test]
 fn settings_allowlist_excludes_machine_local_and_secrets() {
     assert!(is_syncable_setting_key("rating_style"));
-    assert!(is_syncable_setting_key("theme"));
+    assert!(is_syncable_setting_key("active_theme_id"));
+    assert!(is_syncable_setting_key("fade_pause_enabled"));
+    assert!(is_syncable_setting_key("language_tags"));
+    assert!(!is_syncable_setting_key("theme"));
     assert!(!is_syncable_setting_key("fanart_api_key"));
     assert!(!is_syncable_setting_key("default_library_path"));
     assert!(!is_syncable_setting_key("lastfm_session_key"));
@@ -341,15 +344,15 @@ async fn initial_export_is_batched_resumable_and_skips_collisions() {
 
     let conn = db.pool.get().unwrap();
     assert!(is_initial_export_completed(&conn).unwrap());
-    // 5 songs * 3 ops (rating + plays + last_played) + 1 pin = 16 ops
-    assert_eq!(sync::pending_count(&conn).unwrap(), 16);
+    // 5 songs * 3 ops (rating + plays + last_played) + 1 pin + 1 pinned_order + 1 loudness_settings = 18 ops
+    assert_eq!(sync::pending_count(&conn).unwrap(), 18);
 
     // Re-running after completion is a no-op.
     let second = export_initial_state(Arc::clone(&db), 2, |_| {})
         .await
         .unwrap();
     assert!(second.already_completed);
-    assert_eq!(sync::pending_count(&conn).unwrap(), 16);
+    assert_eq!(sync::pending_count(&conn).unwrap(), 18);
 }
 
 #[test]

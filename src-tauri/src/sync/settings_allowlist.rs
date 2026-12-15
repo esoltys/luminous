@@ -6,6 +6,10 @@
 //! are intentionally excluded.
 
 /// Keys in `app_state` that are safe and meaningful to sync across PCs.
+///
+/// `custom_themes` is intentionally excluded here because it is synced per
+/// theme ID via `LocalChange::SetCustomTheme` so concurrent edits across PCs
+/// do not clobber each other.
 pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "rating_style",
     "seekbar_mode",
@@ -26,15 +30,31 @@ pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "fanart_fetch_photo",
     "fanart_fetch_logo",
     "fanart_fetch_background",
-    "theme",
+    "fanart_fetch_album_cover",
+    "fanart_fetch_disc_art",
+    "discover_enabled",
+    "auto_playlists_genre",
+    "auto_playlists_decade",
+    "auto_playlists_artist_tag",
+    "auto_playlists_bpm",
+    "auto_playlists_language",
+    "auto_playlists_country",
+    "auto_playlists_daypart",
+    "active_theme_id",
+    "color_scheme_mode",
+    "active_overlay_addon_id",
     "language",
-    "replaygain_mode",
-    "replaygain_preamp",
-    "fade_enabled",
-    "fade_duration_ms",
-    "crossfade_enabled",
-    "crossfade_duration_ms",
-    "gapless_enabled",
+    "language_tags",
+    "fade_pause_enabled",
+    "fade_pause_duration_ms",
+    "crossfade_auto_enabled",
+    "crossfade_auto_duration_secs",
+    "crossfade_suppress_same_album",
+    "welcome_seen",
+    "walkthrough_completed",
+    "walkthrough_seen_steps",
+    "context_enrichment_enabled",
+    "picard_missing_playlist_enabled",
 ];
 
 /// Returns `true` if `key` is in the portable settings allowlist.
