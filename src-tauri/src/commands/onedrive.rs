@@ -39,19 +39,7 @@ pub async fn onedrive_sign_in(
     // Songs marked unavailable at sign-out come back with the next scan.
     spawn_music_scan(&app, &state);
     if sync_enabled {
-        let app_clone = app.clone();
-        let db = std::sync::Arc::clone(&state.db);
-        let onedrive = std::sync::Arc::clone(&state.onedrive);
-        let coordinator = std::sync::Arc::clone(&state.onedrive_sync);
-        let app_data_dir = crate::paths::resolve_app_data_dir(&app);
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = coordinator
-                .sync_now(Some(&app_clone), &db, &onedrive, &app_data_dir)
-                .await
-            {
-                log::warn!("Post-sign-in OneDrive sync failed: {e}");
-            }
-        });
+        spawn_sync(&app, &state, "Post-sign-in OneDrive sync failed");
     }
     Ok(status)
 }
@@ -368,19 +356,7 @@ pub async fn onedrive_set_sync_enabled(
         .set_enabled(&app, &state.db, &state.onedrive, enabled)
         .await?;
     if enabled && state.onedrive.status().signed_in {
-        let app_clone = app.clone();
-        let db = std::sync::Arc::clone(&state.db);
-        let onedrive = std::sync::Arc::clone(&state.onedrive);
-        let coord = std::sync::Arc::clone(&state.onedrive_sync);
-        let app_data_dir = crate::paths::resolve_app_data_dir(&app);
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = coord
-                .sync_now(Some(&app_clone), &db, &onedrive, &app_data_dir)
-                .await
-            {
-                log::warn!("Initial OneDrive library sync failed: {e}");
-            }
-        });
+        spawn_sync(&app, &state, "Initial OneDrive library sync failed");
     }
     Ok(status)
 }
@@ -399,6 +375,22 @@ pub async fn onedrive_sync_now(
 
 /// Emitted when the picked folders or their song counts change.
 const MUSIC_FOLDERS_EVENT: &str = "onedrive-music-folders-changed";
+
+fn spawn_sync(app: &AppHandle, state: &AppState, error_context: &'static str) {
+    let app = app.clone();
+    let db = std::sync::Arc::clone(&state.db);
+    let onedrive = std::sync::Arc::clone(&state.onedrive);
+    let coordinator = std::sync::Arc::clone(&state.onedrive_sync);
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = coordinator
+            .sync_now(Some(&app), &db, &onedrive, &app_data_dir)
+            .await
+        {
+            log::warn!("{error_context}: {e}");
+        }
+    });
+}
 
 fn spawn_music_scan(app: &AppHandle, state: &AppState) {
     let app = app.clone();
