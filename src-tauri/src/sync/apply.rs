@@ -597,34 +597,7 @@ fn apply_one(
             report.applied += 1;
         }
         LocalChange::SetCustomTheme { theme_id, theme } => {
-            let existing_raw: Option<String> = conn
-                .query_row(
-                    "SELECT value FROM app_state WHERE key = 'custom_themes'",
-                    [],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            let mut themes = existing_raw
-                .as_deref()
-                .map(crate::sync::parse_custom_themes)
-                .unwrap_or_default();
-            match theme {
-                Some(snap) => {
-                    if let Some(slot) = themes.iter_mut().find(|t| t.id == *theme_id) {
-                        *slot = snap.clone();
-                    } else {
-                        themes.push(snap.clone());
-                    }
-                }
-                None => {
-                    themes.retain(|t| t.id != *theme_id);
-                }
-            }
-            let encoded = serde_json::to_string(&themes)?;
-            conn.execute(
-                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('custom_themes', ?1)",
-                params![encoded],
-            )?;
+            crate::sync::apply_custom_theme_change(conn, theme_id, theme.as_ref())?;
             report.emit_themes_changed = true;
             report.applied += 1;
         }

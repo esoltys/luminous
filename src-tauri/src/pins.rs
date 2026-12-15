@@ -106,13 +106,7 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
         }
     }
     if any_changed {
-        let sync_order: Vec<(String, String)> = pinned_refs(conn)?
-            .into_iter()
-            .filter_map(|(item_type, ref_key)| {
-                crate::sync::resolve_pinned_sync_key(conn, &item_type, &ref_key)
-                    .map(|item_key| (item_type, item_key))
-            })
-            .collect();
+        let sync_order = crate::sync::resolve_pinned_sync_order(conn)?;
         if !sync_order.is_empty() {
             crate::sync::record_best_effort(
                 conn,

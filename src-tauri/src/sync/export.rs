@@ -626,16 +626,7 @@ fn export_domain_batch(
                 )?;
             }
             if !has_more {
-                let mut all_stmt = conn
-                    .prepare("SELECT item_type, ref_key FROM pinned_items ORDER BY position ASC")?;
-                let order: Vec<(String, String)> = all_stmt
-                    .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
-                    .filter_map(|r| r.ok())
-                    .filter_map(|(kind, ref_key)| {
-                        crate::sync::resolve_pinned_sync_key(conn, &kind, &ref_key)
-                            .map(|item_key| (kind, item_key))
-                    })
-                    .collect();
+                let order = crate::sync::resolve_pinned_sync_order(conn)?;
                 if !order.is_empty() {
                     record(conn, LocalChange::SetPinnedOrder { order })?;
                 }
