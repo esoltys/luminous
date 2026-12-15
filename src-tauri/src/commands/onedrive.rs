@@ -33,10 +33,7 @@ pub async fn onedrive_sign_in(
         extra_scopes.push(FILES_READ_SCOPE);
     }
 
-    let status = state
-        .onedrive
-        .sign_in_with_scopes(&app, &extra_scopes)
-        .await?;
+    let status = state.onedrive.sign_in(&app, &extra_scopes).await?;
     backup::clear_last_error(&app, &state.db);
     sync::clear_last_error(&app, &state.db);
     // Songs marked unavailable at sign-out come back with the next scan.

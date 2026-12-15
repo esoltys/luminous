@@ -322,11 +322,7 @@ impl OneDriveManager {
         Ok(self.emit_status(app))
     }
 
-    pub async fn sign_in(&self, app: &AppHandle) -> Result<OneDriveAccountStatus, String> {
-        self.sign_in_with_scopes(app, &[]).await
-    }
-
-    pub async fn sign_in_with_scopes(
+    pub async fn sign_in(
         &self,
         app: &AppHandle,
         extra_scopes: &[&str],

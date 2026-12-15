@@ -6,7 +6,7 @@ import { i18n } from "./i18n.svelte";
 import { navigationStore } from "./navigation.svelte";
 import { prefs } from "./prefs.svelte";
 import { tasksStore } from "./tasks.svelte";
-import { toastStore } from "./toast.svelte";
+import { toastStore, type ToastAction } from "./toast.svelte";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -122,9 +122,28 @@ class OneDriveStore {
   private authExpired = false;
   private _authExpiredToastId: number | null = null;
 
-  openLoginModal(): void {
+  openPanel(): void {
     this.panelOpenRequested = true;
     navigationStore.openSettings("integrations");
+  }
+
+  private sessionExpiredMessage(): string {
+    return i18n.t(
+      "onedrive.sessionExpiredToast",
+      {},
+      "Your Microsoft session expired. Please sign in again.",
+    );
+  }
+
+  private sessionExpiredAction(dismiss: () => void): ToastAction {
+    return {
+      label: i18n.t("onedrive.signInAction", {}, "Sign in…"),
+      onClick: () => {
+        dismiss();
+        this._authExpiredToastId = null;
+        this.openPanel();
+      },
+    };
   }
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
@@ -173,19 +192,8 @@ class OneDriveStore {
       if (this.authExpired || /session expired|sign in again/i.test(error)) {
         tasksStore.failTask(
           "onedrive-sync",
-          i18n.t(
-            "onedrive.sessionExpiredToast",
-            {},
-            "Your Microsoft session expired. Please sign in again.",
-          ),
-          {
-            label: i18n.t("onedrive.signInAction", {}, "Sign in…"),
-            onClick: () => {
-              toastStore.dismissTask("onedrive-sync");
-              this._authExpiredToastId = null;
-              this.openLoginModal();
-            },
-          },
+          this.sessionExpiredMessage(),
+          this.sessionExpiredAction(() => toastStore.dismissTask("onedrive-sync")),
         );
       } else {
         tasksStore.failTask("onedrive-sync", error);
@@ -207,22 +215,11 @@ class OneDriveStore {
       return;
     }
     const toastId = toastStore.show(
-      i18n.t(
-        "onedrive.sessionExpiredToast",
-        {},
-        "Your Microsoft session expired. Please sign in again.",
-      ),
+      this.sessionExpiredMessage(),
       "warning",
       undefined,
       undefined,
-      {
-        label: i18n.t("onedrive.signInAction", {}, "Sign in…"),
-        onClick: () => {
-          toastStore.dismiss(toastId);
-          this._authExpiredToastId = null;
-          this.openLoginModal();
-        },
-      },
+      this.sessionExpiredAction(() => toastStore.dismiss(toastId)),
     );
     this._authExpiredToastId = toastId;
   }
