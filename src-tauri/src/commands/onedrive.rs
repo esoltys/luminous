@@ -5,8 +5,8 @@ use crate::onedrive::music_source;
 use crate::onedrive::sync::{self, OneDriveSyncStatus};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
-use luminous_remote::onedrive::{DriveFolder, FILES_READ_SCOPE};
-use tauri::{AppHandle, Emitter, State};
+use luminous_remote::onedrive::{DriveFolder, APP_FOLDER_SCOPE, FILES_READ_SCOPE};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[tauri::command]
 pub fn onedrive_status(state: State<'_, AppState>) -> OneDriveAccountStatus {
@@ -18,11 +18,45 @@ pub async fn onedrive_sign_in(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<OneDriveAccountStatus, String> {
-    let status = state.onedrive.sign_in(&app).await?;
+    let mut extra_scopes = Vec::new();
+    let sync_enabled = state.onedrive_sync.status(&state.db).enabled;
+    let backup_enabled = state.onedrive_backup.status(&state.db).enabled;
+    if sync_enabled || backup_enabled {
+        extra_scopes.push(APP_FOLDER_SCOPE);
+    }
+    let has_music_folders = state.db.pool.get().ok().is_some_and(|conn| {
+        !music_source::list_folders(&conn, None)
+            .unwrap_or_default()
+            .is_empty()
+    });
+    if has_music_folders {
+        extra_scopes.push(FILES_READ_SCOPE);
+    }
+
+    let status = state
+        .onedrive
+        .sign_in_with_scopes(&app, &extra_scopes)
+        .await?;
     backup::clear_last_error(&app, &state.db);
     sync::clear_last_error(&app, &state.db);
     // Songs marked unavailable at sign-out come back with the next scan.
     spawn_music_scan(&app, &state);
+    if sync_enabled {
+        let app_clone = app.clone();
+        let db = std::sync::Arc::clone(&state.db);
+        let onedrive = std::sync::Arc::clone(&state.onedrive);
+        let coordinator = std::sync::Arc::clone(&state.onedrive_sync);
+        tauri::async_runtime::spawn(async move {
+            if let Ok(app_dir) = app_clone.path().app_data_dir() {
+                if let Err(e) = coordinator
+                    .sync_now(Some(&app_clone), &db, &onedrive, &app_dir)
+                    .await
+                {
+                    log::warn!("Post-sign-in OneDrive sync failed: {e}");
+                }
+            }
+        });
+    }
     Ok(status)
 }
 

@@ -323,17 +323,29 @@ impl OneDriveManager {
     }
 
     pub async fn sign_in(&self, app: &AppHandle) -> Result<OneDriveAccountStatus, String> {
+        self.sign_in_with_scopes(app, &[]).await
+    }
+
+    pub async fn sign_in_with_scopes(
+        &self,
+        app: &AppHandle,
+        extra_scopes: &[&str],
+    ) -> Result<OneDriveAccountStatus, String> {
         if self.client_id.is_empty() {
             return Err(
                 "Microsoft OneDrive client ID is not configured for this build.".to_string(),
             );
         }
 
+        let scopes = build_sign_in_scopes(extra_scopes);
+
         #[cfg(windows)]
         if let Some(hwnd) = main_window_hwnd(app) {
             let client_id = self.client_id.clone();
+            let wam_scopes = scopes.clone();
             let wam_res = tokio::task::spawn_blocking(move || {
-                auth_wam::try_interactive_sign_in(hwnd, &client_id, SIGN_IN_SCOPES)
+                let scope_refs: Vec<&str> = wam_scopes.iter().map(String::as_str).collect();
+                auth_wam::try_interactive_sign_in(hwnd, &client_id, &scope_refs)
             })
             .await
             .map_err(|e| format!("Windows sign-in task failed: {e}"))?
@@ -343,7 +355,7 @@ impl OneDriveManager {
                     access_token: wam.access_token,
                     refresh_token: None,
                     expires_at_epoch: now_epoch() + 3600,
-                    scopes: SIGN_IN_SCOPES.iter().map(|s| (*s).to_string()).collect(),
+                    scopes,
                     display_name: wam.display_name,
                     email: wam.email,
                     account_id: wam.account_id,
@@ -353,7 +365,8 @@ impl OneDriveManager {
             }
         }
 
-        let resp = auth_pkce::run_pkce_flow(app, &self.http, &self.client_id, SIGN_IN_SCOPES, None)
+        let scope_refs: Vec<&str> = scopes.iter().map(String::as_str).collect();
+        let resp = auth_pkce::run_pkce_flow(app, &self.http, &self.client_id, &scope_refs, None)
             .await
             .map_err(|e| format_graph_error(&e))?;
         let stored = merge_token_response(None, resp, false, None);
@@ -405,6 +418,19 @@ fn main_window_hwnd(app: &AppHandle) -> Option<isize> {
     let win = app.get_webview_window("main")?;
     let hwnd = win.hwnd().ok()?;
     Some(hwnd.0 as isize)
+}
+
+fn build_sign_in_scopes(extra_scopes: &[&str]) -> Vec<String> {
+    let mut scopes: Vec<String> = SIGN_IN_SCOPES.iter().map(|s| (*s).to_string()).collect();
+    for s in extra_scopes {
+        if !scopes
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(s))
+        {
+            scopes.push((*s).to_string());
+        }
+    }
+    scopes
 }
 
 impl Default for OneDriveManager {
@@ -462,6 +488,23 @@ mod tests {
         });
         assert!(msg_401.contains("session expired"));
         assert!(!msg_401.contains("Sign out"));
+    }
+
+    #[test]
+    fn build_sign_in_scopes_merges_and_deduplicates() {
+        assert_eq!(
+            build_sign_in_scopes(&[]),
+            vec!["openid".to_string(), "offline_access".to_string()]
+        );
+        assert_eq!(
+            build_sign_in_scopes(&["Files.ReadWrite.AppFolder", "files.read", "OPENID"]),
+            vec![
+                "openid".to_string(),
+                "offline_access".to_string(),
+                "Files.ReadWrite.AppFolder".to_string(),
+                "files.read".to_string(),
+            ]
+        );
     }
 
     #[test]
