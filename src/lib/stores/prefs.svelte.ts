@@ -121,6 +121,30 @@ class PrefsStore {
   private lastOutputKey: string | null = null;
 
   async init() {
+    await this.loadPreferences();
+    try {
+      await Promise.all([
+        this.events.listen<boolean>("online-mode-changed", (event) => {
+          this.onlineEnabled = event.payload;
+        }),
+        this.events.listen("settings-changed", () => {
+          void this.loadPreferences();
+        }),
+      ]);
+    } catch (e) {
+      console.error("Failed to subscribe to settings events:", e);
+    }
+    this.minimizeToTray = await invoke<boolean>("get_minimize_to_tray_enabled");
+    try {
+      this.autostartEnabled = await invoke<boolean>("get_autostart_enabled");
+    } catch (e) {
+      console.error("Failed to read autostart state:", e);
+    }
+    await this.refreshAudioDevices();
+    await this.followOutputChanges();
+  }
+
+  private async loadPreferences() {
     const prefs = await invoke<UiPreferences>("get_ui_preferences");
     this.ratingStyle = prefs.rating_style;
     this.seekBarMode = prefs.seekbar_mode;
@@ -159,20 +183,9 @@ class PrefsStore {
     this.weekStart = prefs.week_start;
     try {
       this.onlineEnabled = await invoke<boolean>("is_context_enrichment_enabled");
-      await this.events.listen<boolean>("online-mode-changed", (event) => {
-        this.onlineEnabled = event.payload;
-      });
     } catch (e) {
       console.error("Failed to read online mode:", e);
     }
-    this.minimizeToTray = await invoke<boolean>("get_minimize_to_tray_enabled");
-    try {
-      this.autostartEnabled = await invoke<boolean>("get_autostart_enabled");
-    } catch (e) {
-      console.error("Failed to read autostart state:", e);
-    }
-    await this.refreshAudioDevices();
-    await this.followOutputChanges();
   }
 
   /** Reloads the device list whenever the open output moves (a fallback, an

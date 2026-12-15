@@ -13,6 +13,7 @@ import {
 } from "../locales";
 import { invoke } from "@tauri-apps/api/core";
 import { SEEN_SETTING_KEY } from "./welcome.svelte";
+import { createEventScope } from "../utils/eventScope";
 
 export type { Locale };
 
@@ -39,6 +40,8 @@ class I18nStore {
   // Monotonic guard preventing an older in-flight `init()` or `setLocale()` from
   // overwriting a newer locale choice after its async catalog load resolves.
   private localeEpoch = 0;
+  private events = createEventScope(import.meta.hot);
+  private listenerRegistered = false;
 
   /** Text direction (`"rtl"` or `"ltr"`) of the active UI locale. */
   get dir(): "ltr" | "rtl" {
@@ -56,6 +59,20 @@ class I18nStore {
   }
 
   async init() {
+    await this.loadFromSettings();
+    if (!this.listenerRegistered) {
+      this.listenerRegistered = true;
+      try {
+        await this.events.listen("settings-changed", () => {
+          void this.loadFromSettings();
+        });
+      } catch {
+        // Event listener unavailable in non-Tauri test environments
+      }
+    }
+  }
+
+  private async loadFromSettings() {
     const epoch = ++this.localeEpoch;
     let targetLocale: Locale | null = null;
     let templateReady = false;

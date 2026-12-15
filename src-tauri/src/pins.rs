@@ -89,6 +89,7 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
         rows
     };
 
+    let mut any_changed = false;
     for (new_pos, (item_type, ref_key)) in order.iter().enumerate() {
         let new_pos = new_pos as i64;
         let changed = current
@@ -101,6 +102,16 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
                 "UPDATE pinned_items SET position = ?1 WHERE item_type = ?2 AND ref_key = ?3",
                 params![new_pos, item_type, ref_key],
             )?;
+            any_changed = true;
+        }
+    }
+    if any_changed {
+        let sync_order = crate::sync::resolve_pinned_sync_order(conn)?;
+        if !sync_order.is_empty() {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetPinnedOrder { order: sync_order },
+            );
         }
     }
     Ok(())

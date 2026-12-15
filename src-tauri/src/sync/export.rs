@@ -44,6 +44,7 @@ pub enum InitialExportDomain {
     LyricOffsets,
     Dismissals,
     Settings,
+    LoudnessSettings,
 }
 
 impl InitialExportDomain {
@@ -60,6 +61,7 @@ impl InitialExportDomain {
         Self::LyricOffsets,
         Self::Dismissals,
         Self::Settings,
+        Self::LoudnessSettings,
     ];
 
     fn index(self) -> usize {
@@ -623,6 +625,12 @@ fn export_domain_batch(
                     },
                 )?;
             }
+            if !has_more {
+                let order = crate::sync::resolve_pinned_sync_order(conn)?;
+                if !order.is_empty() {
+                    record(conn, LocalChange::SetPinnedOrder { order })?;
+                }
+            }
             Ok((count, has_more, 0))
         }
         InitialExportDomain::EqPresets => {
@@ -798,7 +806,17 @@ fn export_domain_batch(
             let mut count = 0;
             for (key, value) in rows.into_iter().take(limit) {
                 count += 1;
-                if is_syncable_setting_key(&key) {
+                if key == "custom_themes" {
+                    for theme in crate::sync::parse_custom_themes(&value) {
+                        record(
+                            conn,
+                            LocalChange::SetCustomTheme {
+                                theme_id: theme.id.clone(),
+                                theme: Some(theme),
+                            },
+                        )?;
+                    }
+                } else if is_syncable_setting_key(&key) {
                     record(
                         conn,
                         LocalChange::SetSetting {
@@ -809,6 +827,26 @@ fn export_domain_batch(
                 }
             }
             Ok((count, has_more, 0))
+        }
+        InitialExportDomain::LoudnessSettings => {
+            if offset == 0 {
+                if let Ok(settings) = conn.query_row(
+                    "SELECT enabled, target_lufs, mode, fallback_gain_db FROM loudness_settings WHERE id = 1",
+                    [],
+                    |r| {
+                        Ok(luminous_sync::LoudnessSettingsSnapshot {
+                            enabled: r.get::<_, i32>(0)? != 0,
+                            target_lufs: r.get::<_, f64>(1)? as f32,
+                            mode: r.get::<_, String>(2)?,
+                            fallback_gain_db: r.get::<_, f64>(3)? as f32,
+                        })
+                    },
+                ) {
+                    record(conn, LocalChange::SetLoudnessSettings { settings })?;
+                    return Ok((1, false, 0));
+                }
+            }
+            Ok((0, false, 0))
         }
     }
 }

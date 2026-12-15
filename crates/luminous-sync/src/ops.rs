@@ -95,6 +95,25 @@ pub struct RadioStationSnapshot {
     pub custom_cover_hash: Option<String>,
 }
 
+/// Snapshot of a user-created custom theme.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThemeSnapshot {
+    pub id: String,
+    pub name: String,
+    pub colors: std::collections::BTreeMap<String, String>,
+    #[serde(default, rename = "isCustom", skip_serializing_if = "Option::is_none")]
+    pub is_custom: Option<bool>,
+}
+
+/// Snapshot of EBU R128 loudness normalization settings.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LoudnessSettingsSnapshot {
+    pub enabled: bool,
+    pub target_lufs: f32,
+    pub mode: String,
+    pub fallback_gain_db: f32,
+}
+
 /// A domain-level change produced locally (passed to `SyncEngine::record`) or
 /// emitted from `merge` for the app edge to apply to SQLite.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -172,6 +191,15 @@ pub enum LocalChange {
         item_key: String,
         pinned: bool,
     },
+    /// Set the full ordered list of pinned Home items as `(kind, item_key)` pairs.
+    SetPinnedOrder { order: Vec<(String, String)> },
+    /// Create, update, or delete (`theme: None`) a user-created custom theme.
+    SetCustomTheme {
+        theme_id: String,
+        theme: Option<ThemeSnapshot>,
+    },
+    /// Set EBU R128 loudness normalization settings.
+    SetLoudnessSettings { settings: LoudnessSettingsSnapshot },
     /// Create, update, or delete (`preset: None`) a user EQ preset.
     SetEqPreset {
         preset_id: String,
@@ -265,6 +293,16 @@ pub enum SyncPayload {
         kind: String,
         item_key: String,
         pinned: bool,
+    },
+    SetPinnedOrder {
+        order: Vec<(String, String)>,
+    },
+    SetCustomTheme {
+        theme_id: String,
+        theme: Option<ThemeSnapshot>,
+    },
+    SetLoudnessSettings {
+        settings: LoudnessSettingsSnapshot,
     },
     SetEqPreset {
         preset_id: String,
@@ -400,6 +438,16 @@ impl SyncPayload {
                 kind: kind.clone(),
                 item_key: item_key.clone(),
                 pinned: *pinned,
+            },
+            LocalChange::SetPinnedOrder { order } => Self::SetPinnedOrder {
+                order: order.clone(),
+            },
+            LocalChange::SetCustomTheme { theme_id, theme } => Self::SetCustomTheme {
+                theme_id: theme_id.clone(),
+                theme: theme.clone(),
+            },
+            LocalChange::SetLoudnessSettings { settings } => Self::SetLoudnessSettings {
+                settings: settings.clone(),
             },
             LocalChange::SetEqPreset { preset_id, preset } => Self::SetEqPreset {
                 preset_id: preset_id.clone(),

@@ -32,8 +32,8 @@ pub use onedrive_format::{
     DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
 };
 pub use ops::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, OpId, PlaylistSnapshot,
-    RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload,
-    CURRENT_SCHEMA_VERSION,
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, LoudnessSettingsSnapshot,
+    OpId, PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp,
+    SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION,
 };
 pub use state::{LwwRegister, PlayHistoryEntry, SyncedState};

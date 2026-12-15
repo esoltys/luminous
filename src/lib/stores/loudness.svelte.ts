@@ -21,15 +21,7 @@ class LoudnessStore {
     if (this.initialized) return;
     this.initialized = true;
 
-    try {
-      const settings = await invoke<{ enabled: boolean; target_lufs: number }>(
-        "get_loudness_settings",
-      );
-      this.enabled = settings.enabled;
-      this.targetLufs = settings.target_lufs;
-    } catch (e) {
-      console.error("Failed to load loudness settings:", e);
-    }
+    await this.loadSettings();
 
     try {
       const progress = await invoke<{ remaining: number; total: number }>(
@@ -41,13 +33,34 @@ class LoudnessStore {
       console.error("Failed to load loudness analysis progress:", e);
     }
 
-    await this.events.listen<{ remaining: number; total: number }>(
-      "loudness-analysis-progress",
-      (event) => {
-        this.analysisRemaining = event.payload.remaining;
-        this.analysisTotal = event.payload.total;
-      },
-    );
+    try {
+      await Promise.all([
+        this.events.listen<{ remaining: number; total: number }>(
+          "loudness-analysis-progress",
+          (event) => {
+            this.analysisRemaining = event.payload.remaining;
+            this.analysisTotal = event.payload.total;
+          },
+        ),
+        this.events.listen("loudness-changed", () => {
+          void this.loadSettings();
+        }),
+      ]);
+    } catch {
+      // Event listener unavailable in non-Tauri test environments
+    }
+  }
+
+  private async loadSettings() {
+    try {
+      const settings = await invoke<{ enabled: boolean; target_lufs: number }>(
+        "get_loudness_settings",
+      );
+      this.enabled = settings.enabled;
+      this.targetLufs = settings.target_lufs;
+    } catch (e) {
+      console.error("Failed to load loudness settings:", e);
+    }
   }
 
   setEnabled(enabled: boolean) {
