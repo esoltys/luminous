@@ -1,0 +1,14 @@
+id: no-raw-app-data-dir
+language: Rust
+severity: error
+message: Resolve the app data directory via `crate::paths::resolve_app_data_dir(&app)`, not `.app_data_dir()`.
+note: |
+  Issue #2928: `app.path().app_data_dir()` ignores portable mode and custom data
+  directory overrides. `src-tauri/src/paths.rs` is the sole boundary allowed to
+  call it directly.
+files:
+  - "src-tauri/src/**/*.rs"
+ignores:
+  - "**/paths.rs"
+rule:
+  pattern: $EXPR.app_data_dir()

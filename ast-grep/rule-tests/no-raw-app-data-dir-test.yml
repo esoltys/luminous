@@ -1,0 +1,7 @@
+id: no-raw-app-data-dir
+valid:
+  - let dir = crate::paths::resolve_app_data_dir(&app);
+  - let info = crate::paths::resolve_app_data_dir_info(&app);
+invalid:
+  - let dir = app.path().app_data_dir();
+  - if let Ok(dir) = app_clone.path().app_data_dir() {}

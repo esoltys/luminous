@@ -21,7 +21,7 @@ use luminous_sync::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex;
 
 use crate::db::{run_blocking, Database};
@@ -529,13 +529,12 @@ pub fn spawn_scheduler(
                 });
 
             if should_run {
-                if let Ok(app_dir) = app.path().app_data_dir() {
-                    if let Err(e) = coordinator
-                        .sync_now(Some(&app), &db, &onedrive, &app_dir)
-                        .await
-                    {
-                        log::warn!("Scheduled OneDrive sync failed: {e}");
-                    }
+                let app_dir = crate::paths::resolve_app_data_dir(&app);
+                if let Err(e) = coordinator
+                    .sync_now(Some(&app), &db, &onedrive, &app_dir)
+                    .await
+                {
+                    log::warn!("Scheduled OneDrive sync failed: {e}");
                 }
             }
 

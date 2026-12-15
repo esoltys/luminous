@@ -5,7 +5,7 @@
 //!   audio packets via `luminous-audio`. Immune to tag edits, Picard MBID
 //!   additions, embedded cover-art changes, and folder moves; distinct encodings
 //!   (e.g. FLAC vs. MP3) intentionally produce distinct keys.
-//! - **Remote-only tracks (`tag:<sha256>`):** Subsonic and WebDAV tracks where
+//! - **Remote-only tracks (`tag:<sha256>`):** Subsonic, WebDAV, and OneDrive tracks where
 //!   local audio bytes are not on disk use a SHA-256 of normalized metadata and
 //!   duration rounded to the nearest second.
 
@@ -61,7 +61,7 @@ pub fn normalize_tag_component(raw: &str) -> String {
 }
 
 /// Computes the `tag:<sha256>` sync key for a remote-only track (Subsonic /
-/// WebDAV). Falls back to `artist` when `album_artist` is absent/blank, and
+/// WebDAV / OneDrive). Falls back to `artist` when `album_artist` is absent/blank, and
 /// rounds `length_nanosec` to the nearest second.
 pub fn compute_remote_sync_key(
     album_artist: Option<&str>,
