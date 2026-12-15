@@ -26,11 +26,6 @@ const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const RELEASES_URL = "https://github.com/esoltys/luminous/releases/latest";
 export const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9PNQ2NFSQ7XW";
 
-// Tauri command rejections often surface as a raw string (from a Rust `Err(String)`),
-// not an `Error` instance — `err.message` on a string is always `undefined`.
-const extractErrorMessage = (err: unknown, fallback: string): string =>
-  formatCommandError(err, fallback);
-
 class UpdaterStore {
   updateCheckEnabled = $state(false);
   updateAutoInstall = $state(false);
@@ -251,7 +246,7 @@ class UpdaterStore {
     } catch (err: unknown) {
       console.warn("Update check failed:", err);
       this.checkStatus = "error";
-      this.errorMessage = extractErrorMessage(err, i18n.t("settings.updateServerNoResponse"));
+      this.errorMessage = formatCommandError(err, i18n.t("settings.updateServerNoResponse"));
     }
   }
 
@@ -313,7 +308,7 @@ class UpdaterStore {
     } catch (err: unknown) {
       console.error("Failed to download and install update:", err);
       this.installStatus = "error";
-      this.errorMessage = extractErrorMessage(err, i18n.t("settings.updateDownloadFailed"));
+      this.errorMessage = formatCommandError(err, i18n.t("settings.updateDownloadFailed"));
     }
   }
 
@@ -330,7 +325,7 @@ class UpdaterStore {
     } catch (err) {
       console.error("Failed to restart for update:", err);
       this.installStatus = "error";
-      this.errorMessage = extractErrorMessage(err, i18n.t("settings.updateRestartFailed"));
+      this.errorMessage = formatCommandError(err, i18n.t("settings.updateRestartFailed"));
       toastStore.show(i18n.t("settings.updateInstallError", {}, "Update failed."), "error");
     }
   }

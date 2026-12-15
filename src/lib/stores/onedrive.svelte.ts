@@ -72,8 +72,6 @@ interface RestoreProgress {
   totalBytes: number;
 }
 
-const formatError = (e: unknown): string => formatCommandError(e);
-
 class OneDriveStore {
   signedIn = $state(false);
   displayName = $state<string | null>(null);
@@ -319,7 +317,7 @@ class OneDriveStore {
       const status = await invoke<OneDriveAccountStatus>(cmd);
       this.applyStatus(status);
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
     }
   }
 
@@ -345,7 +343,7 @@ class OneDriveStore {
       });
       this.applyBackupStatus(status);
     } catch (e) {
-      this.backupError = formatError(e);
+      this.backupError = formatCommandError(e);
     }
   }
 
@@ -361,7 +359,7 @@ class OneDriveStore {
         prefs.backgroundSyncKeyHashing = true;
       }
     } catch (e) {
-      this.backupError = formatError(e);
+      this.backupError = formatCommandError(e);
     }
   }
 
@@ -377,7 +375,7 @@ class OneDriveStore {
         prefs.backgroundSyncKeyHashing = true;
       }
     } catch (e) {
-      this.syncError = formatError(e);
+      this.syncError = formatCommandError(e);
     }
   }
 
@@ -390,7 +388,7 @@ class OneDriveStore {
       const status = await invoke<OneDriveSyncStatus>("onedrive_sync_now");
       this.applySyncStatus(status);
     } catch (e) {
-      this.syncError = formatError(e);
+      this.syncError = formatCommandError(e);
     } finally {
       this.syncing = false;
       this.reconcileSyncTask(false, this.syncError);
@@ -406,7 +404,7 @@ class OneDriveStore {
       const status = await invoke<OneDriveBackupStatus>("onedrive_backup_now");
       this.applyBackupStatus(status);
     } catch (e) {
-      this.backupError = formatError(e);
+      this.backupError = formatCommandError(e);
     } finally {
       this.backupBusy = false;
       this.backupProgress = null;
@@ -424,7 +422,7 @@ class OneDriveStore {
       });
     } catch (e) {
       if (!quiet) {
-        this.backupError = formatError(e);
+        this.backupError = formatCommandError(e);
       }
     } finally {
       if (!quiet) {
@@ -445,7 +443,7 @@ class OneDriveStore {
       this.restoreReady = true;
       return true;
     } catch (e) {
-      this.backupError = formatError(e);
+      this.backupError = formatCommandError(e);
       return false;
     } finally {
       this.restoringId = null;
@@ -480,7 +478,7 @@ class OneDriveStore {
       }
       return true;
     } catch (e) {
-      this.backupError = formatError(e);
+      this.backupError = formatCommandError(e);
       return false;
     }
   }

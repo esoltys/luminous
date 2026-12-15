@@ -43,8 +43,6 @@ interface OneDriveMusicProgress {
 /** The permission the music source needs, asked for when the first folder is added. */
 const FILES_READ_SCOPE = "Files.Read";
 
-const formatError = (e: unknown): string => formatCommandError(e);
-
 /**
  * The OneDrive music source (#2824): picked folders, scan progress and the folder picker. The
  * backend owns scanning and streaming; this mirrors its state through events and never assumes a
@@ -167,7 +165,7 @@ class OneDriveMusicStore {
       await invoke("onedrive_add_music_folder", { itemId: item.id, name: item.name, path });
       return true;
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
       return false;
     }
   }
@@ -177,7 +175,7 @@ class OneDriveMusicStore {
     try {
       await invoke("onedrive_remove_music_folder", { id: folder.id });
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
     }
   }
 
@@ -188,7 +186,7 @@ class OneDriveMusicStore {
     try {
       await invoke("onedrive_sync_music");
     } catch (e) {
-      this.error = formatError(e);
+      this.error = formatCommandError(e);
     } finally {
       this.syncing = false;
       this.progress = null;
