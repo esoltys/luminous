@@ -3825,6 +3825,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     restoreSuggestionsToast:
       "Bibliothèque restaurée depuis OneDrive. Vérifiez les dossiers et paramètres audio suggérés.",
     restoreSuggestionsToastAction: "Vérifier",
+    sessionExpiredToast: "Votre session Microsoft a expiré. Veuillez vous reconnecter.",
+    signInAction: "Se connecter…",
   },
   settingsCards: {
     sectionAccount: "Compte",

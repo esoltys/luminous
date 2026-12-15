@@ -3803,6 +3803,8 @@ export const es = {
     restoreSuggestionsToast:
       "Biblioteca restaurada desde OneDrive. Revisa las carpetas y ajustes de audio sugeridos.",
     restoreSuggestionsToastAction: "Revisar ajustes",
+    sessionExpiredToast: "Tu sesión de Microsoft ha caducado. Inicia sesión de nuevo.",
+    signInAction: "Iniciar sesión…",
   },
   settingsCards: {
     sectionAccount: "Cuenta",

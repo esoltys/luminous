@@ -3777,6 +3777,8 @@ export const ptBR = {
     restoreSuggestionsToast:
       "Biblioteca restaurada do OneDrive. Revise as pastas e configurações de áudio sugeridas.",
     restoreSuggestionsToastAction: "Revisar",
+    sessionExpiredToast: "Sua sessão da Microsoft expirou. Entre novamente.",
+    signInAction: "Entrar…",
   },
   settingsCards: {
     sectionAccount: "Conta",

@@ -3813,6 +3813,8 @@ export const de = {
     restoreSuggestionsToast:
       "Mediathek aus OneDrive wiederhergestellt. Prüfe die vorgeschlagenen Ordner und Audioeinstellungen.",
     restoreSuggestionsToastAction: "Einstellungen prüfen",
+    sessionExpiredToast: "Ihre Microsoft-Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    signInAction: "Anmelden…",
   },
   settingsCards: {
     sectionAccount: "Konto",

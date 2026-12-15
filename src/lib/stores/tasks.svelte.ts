@@ -1,4 +1,4 @@
-import { toastStore } from "./toast.svelte";
+import { toastStore, type ToastAction } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
 
 type TaskStatus = "pending" | "running" | "done" | "failed" | "cancelled";
@@ -164,13 +164,13 @@ class TasksStore {
     return true;
   }
 
-  failTask(id: string, error?: string) {
+  failTask(id: string, error?: string, action?: ToastAction) {
     const task = this.tasks.find((t) => t.id === id);
     if (!task) return;
     task.status = "failed";
     if (error) task.error = error;
     task.finishedAt = Date.now();
-    toastStore.failTask(id, error || i18n.t("tasks.taskFailed"));
+    toastStore.failTask(id, error || i18n.t("tasks.taskFailed"), action);
     this.scheduleAgeOut(id);
   }
 

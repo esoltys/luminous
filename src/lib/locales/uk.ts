@@ -4004,6 +4004,8 @@ export const uk = {
     restoreSuggestionsToast:
       "Медіатеку відновлено з OneDrive. Перевірте запропоновані папки та налаштування звуку.",
     restoreSuggestionsToastAction: "Перевірити",
+    sessionExpiredToast: "Термін дії сеансу Microsoft минув. Увійдіть знову.",
+    signInAction: "Увійти…",
   },
   settingsCards: {
     sectionAccount: "Обліковий запис",

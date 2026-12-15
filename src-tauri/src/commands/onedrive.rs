@@ -20,7 +20,7 @@ pub async fn onedrive_sign_in(
 ) -> Result<OneDriveAccountStatus, String> {
     let status = state.onedrive.sign_in(&app).await?;
     backup::clear_last_error(&app, &state.db);
-    sync::clear_last_error(&state.db);
+    sync::clear_last_error(&app, &state.db);
     // Songs marked unavailable at sign-out come back with the next scan.
     spawn_music_scan(&app, &state);
     Ok(status)
@@ -38,7 +38,7 @@ pub async fn onedrive_ensure_scope(
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
     backup::clear_last_error(&app, &state.db);
-    sync::clear_last_error(&state.db);
+    sync::clear_last_error(&app, &state.db);
     // The music source stops: its songs stay in the library, unavailable.
     crate::onedrive::stream::forget_links();
     match state.db.pool.get() {

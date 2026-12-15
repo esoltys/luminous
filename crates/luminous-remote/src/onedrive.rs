@@ -43,6 +43,12 @@ pub trait TokenSource: Send + Sync {
 
     /// Forces a token refresh after a `401 Unauthorized` response.
     fn force_refresh(&self) -> BoxFuture<'_, Result<String, GraphError>>;
+
+    /// Called when a request still returns `401 Unauthorized` after
+    /// `force_refresh`, indicating the session is no longer valid.
+    fn on_auth_expired(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
 }
 
 /// Structured errors from Entra OAuth or Microsoft Graph, mapped to plain-language
@@ -564,6 +570,9 @@ impl GraphClient {
             }
 
             if !status.is_success() {
+                if status == StatusCode::UNAUTHORIZED {
+                    self.token_source.on_auth_expired().await;
+                }
                 let text = resp.text().await.unwrap_or_default();
                 return Err(map_graph_error(status, &text));
             }

@@ -4016,6 +4016,8 @@ export const ru = {
     restoreSuggestionsToast:
       "Медиатека восстановлена из OneDrive. Проверьте предложенные папки и настройки звука.",
     restoreSuggestionsToastAction: "Проверить",
+    sessionExpiredToast: "Срок действия сеанса Microsoft истёк. Войдите снова.",
+    signInAction: "Войти…",
   },
   settingsCards: {
     sectionAccount: "Аккаунт",

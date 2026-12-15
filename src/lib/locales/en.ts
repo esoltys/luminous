@@ -3713,6 +3713,8 @@ export const en = {
     restoreSuggestionsToast:
       "Library restored from OneDrive. Review your suggested folders and audio settings.",
     restoreSuggestionsToastAction: "Review settings",
+    sessionExpiredToast: "Your Microsoft session expired. Please sign in again.",
+    signInAction: "Sign in…",
   },
   settingsCards: {
     sectionAccount: "Account",

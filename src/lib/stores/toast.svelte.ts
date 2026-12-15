@@ -120,7 +120,7 @@ export function batchWaitLabel(seconds: BatchWaitSeconds): string {
   return i18n.t(BATCH_WAIT_TEXT_KEYS[seconds]);
 }
 
-interface ToastAction {
+export interface ToastAction {
   label: string;
   onClick: () => void;
   /** Shown before the label; `refresh` marks a retry or restart. */
@@ -496,10 +496,10 @@ class ToastStore {
   /**
    * Mark a task notification as failed, displaying error state.
    */
-  failTask(taskId: string, error: string) {
+  failTask(taskId: string, error: string, action?: ToastAction) {
     const msg = this.messages.find((m) => m.task?.taskId === taskId);
     if (!msg || !msg.task) {
-      this.add("tasks", { text: error, variant: "error" });
+      this.add("tasks", { text: error, variant: "error", action });
       return;
     }
     msg.task = {
@@ -508,6 +508,7 @@ class ToastStore {
       error,
     };
     msg.text = error;
+    msg.action = action;
     msg.requestedDurationMs = undefined;
     this.messages = [...this.messages];
     this.applyPolicy(msg);

@@ -3675,6 +3675,8 @@ export const hi = {
     restoreSuggestionsToast:
       "लाइब्रेरी OneDrive से पुनर्स्थापित हो गई। सुझाए गए फ़ोल्डर और ऑडियो सेटिंग्स की समीक्षा करें।",
     restoreSuggestionsToastAction: "समीक्षा करें",
+    sessionExpiredToast: "आपका Microsoft सत्र समाप्त हो गया है। कृपया फिर से साइन इन करें।",
+    signInAction: "साइन इन करें…",
   },
   settingsCards: {
     sectionAccount: "खाता",
