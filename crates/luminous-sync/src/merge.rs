@@ -86,6 +86,25 @@ fn apply_lww<K: Ord, V: Clone + PartialEq>(
     }
 }
 
+fn apply_lww_opt<V: PartialEq>(slot: &mut Option<LwwRegister<V>>, value: V, hlc: &Hlc) -> bool {
+    match slot {
+        Some(existing) if existing.hlc >= *hlc => false,
+        Some(existing) => {
+            let changed = existing.value != value;
+            existing.value = value;
+            existing.hlc = hlc.clone();
+            changed
+        }
+        None => {
+            *slot = Some(LwwRegister {
+                value,
+                hlc: hlc.clone(),
+            });
+            true
+        }
+    }
+}
+
 fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
     let hlc = &op.hlc;
     match &op.payload {
@@ -322,6 +341,39 @@ fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
                     kind: kind.clone(),
                     item_key: item_key.clone(),
                     pinned: *pinned,
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetPinnedOrder { order } => {
+            if apply_lww_opt(&mut state.pinned_order, order.clone(), hlc) {
+                Some(LocalChange::SetPinnedOrder {
+                    order: order.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetCustomTheme { theme_id, theme } => {
+            if apply_lww(
+                &mut state.custom_themes,
+                theme_id.clone(),
+                theme.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetCustomTheme {
+                    theme_id: theme_id.clone(),
+                    theme: theme.clone(),
+                })
+            } else {
+                None
+            }
+        }
+        SyncPayload::SetLoudnessSettings { settings } => {
+            if apply_lww_opt(&mut state.loudness_settings, settings.clone(), hlc) {
+                Some(LocalChange::SetLoudnessSettings {
+                    settings: settings.clone(),
                 })
             } else {
                 None
@@ -607,6 +659,29 @@ pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutco
             pinned,
         },
     );
+    if let Some(reg) = &snapshot.pinned_order {
+        if apply_lww_opt(&mut next.pinned_order, reg.value.clone(), &reg.hlc) {
+            changes.push(LocalChange::SetPinnedOrder {
+                order: reg.value.clone(),
+            });
+        }
+    }
+    merge_lww_map(
+        &mut next.custom_themes,
+        &snapshot.custom_themes,
+        &mut changes,
+        |theme_id, snap| LocalChange::SetCustomTheme {
+            theme_id: theme_id.clone(),
+            theme: snap.clone(),
+        },
+    );
+    if let Some(reg) = &snapshot.loudness_settings {
+        if apply_lww_opt(&mut next.loudness_settings, reg.value.clone(), &reg.hlc) {
+            changes.push(LocalChange::SetLoudnessSettings {
+                settings: reg.value.clone(),
+            });
+        }
+    }
     merge_lww_map(
         &mut next.eq_presets,
         &snapshot.eq_presets,
@@ -806,6 +881,32 @@ mod tests {
                     item_key,
                     pinned,
                 }),
+            proptest::collection::vec(
+                (Just("album".to_string()), Just("alb:1".to_string())),
+                0..4,
+            )
+            .prop_map(|order| SyncPayload::SetPinnedOrder { order }),
+            (Just("theme-1".to_string()), any::<bool>()).prop_map(|(theme_id, keep)| {
+                let mut colors = std::collections::BTreeMap::new();
+                colors.insert("bg-main".to_string(), "#191918".to_string());
+                SyncPayload::SetCustomTheme {
+                    theme_id: theme_id.clone(),
+                    theme: keep.then(|| crate::ops::ThemeSnapshot {
+                        id: theme_id,
+                        name: "Neon".to_string(),
+                        colors,
+                        is_custom: Some(true),
+                    }),
+                }
+            }),
+            any::<bool>().prop_map(|enabled| SyncPayload::SetLoudnessSettings {
+                settings: crate::ops::LoudnessSettingsSnapshot {
+                    enabled,
+                    target_lufs: -16.0,
+                    mode: "track".to_string(),
+                    fallback_gain_db: 0.0,
+                },
+            }),
             (Just("eq-1".to_string()), any::<bool>()).prop_map(|(preset_id, keep)| {
                 SyncPayload::SetEqPreset {
                     preset_id,
@@ -998,5 +1099,100 @@ mod tests {
 
         let out = merge(&SyncedState::default(), &[op_a, op_b]);
         assert_eq!(out.state.total_plays("aud:abc"), 5);
+    }
+
+    #[test]
+    fn custom_themes_merge_per_id_without_clobbering() {
+        let dev_a = DeviceId::new("dev-a");
+        let dev_b = DeviceId::new("dev-b");
+        let mut colors_a = std::collections::BTreeMap::new();
+        colors_a.insert("bg-main".to_string(), "#111111".to_string());
+        let mut colors_b = std::collections::BTreeMap::new();
+        colors_b.insert("bg-main".to_string(), "#222222".to_string());
+
+        let op_a = SyncOp::new(
+            OpId::new("op-a"),
+            dev_a.clone(),
+            Hlc::new(100, 0, dev_a),
+            SyncPayload::SetCustomTheme {
+                theme_id: "theme-a".into(),
+                theme: Some(crate::ops::ThemeSnapshot {
+                    id: "theme-a".into(),
+                    name: "Alpha".into(),
+                    colors: colors_a,
+                    is_custom: Some(true),
+                }),
+            },
+        );
+        let op_b = SyncOp::new(
+            OpId::new("op-b"),
+            dev_b.clone(),
+            Hlc::new(200, 0, dev_b),
+            SyncPayload::SetCustomTheme {
+                theme_id: "theme-b".into(),
+                theme: Some(crate::ops::ThemeSnapshot {
+                    id: "theme-b".into(),
+                    name: "Beta".into(),
+                    colors: colors_b,
+                    is_custom: Some(true),
+                }),
+            },
+        );
+
+        let outcome = merge(&SyncedState::default(), &[op_a, op_b]);
+        assert!(outcome.state.custom_themes.contains_key("theme-a"));
+        assert!(outcome.state.custom_themes.contains_key("theme-b"));
+        assert_eq!(outcome.changes.len(), 2);
+    }
+
+    #[test]
+    fn pinned_order_and_loudness_use_hlc_lww() {
+        let dev_a = DeviceId::new("dev-a");
+        let dev_b = DeviceId::new("dev-b");
+        let older_order = SyncOp::new(
+            OpId::new("op-1"),
+            dev_a.clone(),
+            Hlc::new(100, 0, dev_a),
+            SyncPayload::SetPinnedOrder {
+                order: vec![("album".into(), "alb:1".into())],
+            },
+        );
+        let newer_order = SyncOp::new(
+            OpId::new("op-2"),
+            dev_b.clone(),
+            Hlc::new(200, 0, dev_b.clone()),
+            SyncPayload::SetPinnedOrder {
+                order: vec![
+                    ("artist".into(), "art:1".into()),
+                    ("album".into(), "alb:1".into()),
+                ],
+            },
+        );
+        let loudness_op = SyncOp::new(
+            OpId::new("op-3"),
+            dev_b.clone(),
+            Hlc::new(300, 0, dev_b),
+            SyncPayload::SetLoudnessSettings {
+                settings: crate::ops::LoudnessSettingsSnapshot {
+                    enabled: true,
+                    target_lufs: -14.0,
+                    mode: "album".into(),
+                    fallback_gain_db: -2.0,
+                },
+            },
+        );
+
+        let outcome = merge(
+            &SyncedState::default(),
+            &[newer_order, older_order, loudness_op],
+        );
+        assert_eq!(
+            outcome.state.pinned_order.unwrap().value,
+            vec![
+                ("artist".to_string(), "art:1".to_string()),
+                ("album".to_string(), "alb:1".to_string()),
+            ]
+        );
+        assert!(outcome.state.loudness_settings.unwrap().value.enabled);
     }
 }
