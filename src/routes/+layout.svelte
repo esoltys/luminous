@@ -33,8 +33,8 @@
 
   let isShortcutsModalOpen = $state(false);
   let appShell: ReturnType<typeof AppShell> | undefined = $state();
-  // "Luminous Debug" when LUMINOUS_REMOTE_DEVTOOLS is set backend-side, so a
-  // remote-devtools session is never mistaken for a normal instance in the
+  // The backend names remote-devtools sessions "Luminous Debug" and Store test
+  // flights "Luminous Test Flight", so neither is mistaken for a normal instance in the
   // titlebar/taskbar — the Rust setup() hook can't set this once itself
   // because the $effect below re-asserts the title on every playback change.
   let windowTitleAppName = $state("Luminous");
@@ -117,9 +117,9 @@
     void getCurrentWindow()
       .show()
       .catch(() => {});
-    invoke<boolean>("is_remote_devtools_enabled")
-      .then((enabled) => {
-        if (enabled) windowTitleAppName = "Luminous Debug";
+    invoke<string>("window_app_name")
+      .then((name) => {
+        if (name) windowTitleAppName = name;
       })
       .catch(() => {});
 

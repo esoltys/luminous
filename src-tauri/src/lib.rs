@@ -339,6 +339,25 @@ pub(crate) fn remote_devtools_enabled() -> bool {
         || (cfg!(debug_assertions) && std::env::var_os("LUMINOUS_REMOTE_DEVTOOLS").is_some())
 }
 
+/// The app name shown in the window title. The one source for both the native
+/// title and the page's `document.title`. Windows can't tell the app that it
+/// came from a Store package flight, so a flight build is marked at build time
+/// with `LUMINOUS_TEST_FLIGHT=1`.
+pub(crate) fn window_app_name() -> &'static str {
+    window_app_name_for(
+        remote_devtools_enabled(),
+        option_env!("LUMINOUS_TEST_FLIGHT") == Some("1"),
+    )
+}
+
+fn window_app_name_for(remote_devtools: bool, test_flight: bool) -> &'static str {
+    match (remote_devtools, test_flight) {
+        (true, _) => "Luminous Debug",
+        (false, true) => "Luminous Test Flight",
+        (false, false) => "Luminous",
+    }
+}
+
 /// Appends WebView2's Chrome DevTools Protocol remote-debugging switch to an
 /// existing `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` value, without
 /// duplicating it if already present. Mirrors `with_webview2_occlusion_disabled`
@@ -1530,7 +1549,7 @@ pub fn run() {
             commands::devices::start_device_sync,
             commands::devices::cancel_device_sync,
             // Window & Miniplayer commands
-            commands::window::is_remote_devtools_enabled,
+            commands::window::window_app_name,
             commands::window::geometry_capture_supported,
             commands::window::enter_miniplayer_mode,
             commands::window::exit_miniplayer_mode,
@@ -1775,5 +1794,18 @@ mod tls_provider_tests {
             .first()
             .expect("provider must expose at least one key-exchange group");
         assert_eq!(first_kx.name(), rustls::NamedGroup::X25519MLKEM768);
+    }
+}
+
+#[cfg(test)]
+mod window_app_name_tests {
+    use super::window_app_name_for;
+
+    #[test]
+    fn names_debug_sessions_and_test_flights() {
+        assert_eq!(window_app_name_for(false, false), "Luminous");
+        assert_eq!(window_app_name_for(false, true), "Luminous Test Flight");
+        assert_eq!(window_app_name_for(true, false), "Luminous Debug");
+        assert_eq!(window_app_name_for(true, true), "Luminous Debug");
     }
 }
