@@ -10,7 +10,7 @@ import {
   type Song,
 } from "../types";
 import { i18n } from "../stores/i18n.svelte";
-import type { AutoPlaylistRef } from "../stores/navigation.svelte";
+import { navigationStore, type AutoPlaylistRef } from "../stores/navigation.svelte";
 import { countryDisplayName } from "./country";
 import { getLanguageDisplayName } from "./language";
 import { formatBpmRange, toTitleCase } from "./formatters";
@@ -226,6 +226,35 @@ export function getPlaylistDisplayName(
   return suffix
     ? i18n.t("playlists.populationModeTitleFormat", { base: baseName, suffix })
     : baseName;
+}
+
+/**
+ * Replace the built-in Queue with `songIds` and start playback at `startIndex`.
+ * Uses the localized Queue display name and, by default, selects and navigates
+ * to the Queue view.
+ */
+export async function playInQueue(
+  songIds: number[],
+  startIndex = 0,
+  options: { clearShuffle?: boolean; navigate?: boolean } = {},
+): Promise<void> {
+  if (songIds.length === 0) return;
+  const { clearShuffle = false, navigate = true } = options;
+  const queuePl = await playlistsStore.requireQueue();
+  if (clearShuffle) {
+    await playerStore.setShuffleMode("off");
+  }
+  await playerStore.playSongs(
+    songIds,
+    startIndex,
+    queuePl.id,
+    undefined,
+    getPlaylistDisplayName(queuePl),
+  );
+  if (navigate) {
+    await playlistsStore.selectPlaylist(queuePl.id);
+    navigationStore.viewPlaylist(queuePl.id);
+  }
 }
 
 /**

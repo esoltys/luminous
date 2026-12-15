@@ -2,6 +2,7 @@
   import { sameAlbum } from "$lib/utils/albumKey";
   import { isRemoteSource } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
+  import { playInQueue } from "../utils/playlist";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
@@ -460,8 +461,7 @@
   }
 
   async function handlePlaySingle(song: Song) {
-    const queuePl = await playlistsStore.requireQueue();
-    await playerStore.playSongs([song.id], 0, queuePl?.id, undefined, "Queue");
+    await playInQueue([song.id], 0, { navigate: false });
   }
 
   type SingleSortField = keyof Song | "track";
