@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   autoContinueRunStarts,
   autoPlaylistRefFromPlaylist,
@@ -16,10 +16,14 @@ import {
   isSmartPlaylist,
   isStationList,
   isSystemAutoPlaylist,
+  playInQueue,
   playlistArtistNames,
 } from "./playlist";
 import type { Playlist, PlaylistItem, PlaylistKind, Song } from "../types";
 import { i18n } from "../stores/i18n.svelte";
+import { navigationStore } from "../stores/navigation.svelte";
+import { playerStore } from "../stores/player.svelte";
+import { playlistsStore } from "../stores/playlists.svelte";
 
 describe("playlist utils", () => {
   it("returns base name for non-dynamic playlists", () => {
@@ -601,5 +605,88 @@ describe("playlistArtistNames", () => {
       song({ id: 4, artist: "Live Host", isLive: true }),
     ];
     expect(playlistArtistNames(songs)).toEqual(["Olivia Rodrigo", "Tinashe"]);
+  });
+});
+
+describe("playInQueue", () => {
+  it("plays songs in the Queue with the localized Queue name and navigates by default", async () => {
+    const prev = i18n.currentLocale;
+    const queuePl = {
+      id: 42,
+      name: "Queue",
+      is_queue: true,
+      created: 0,
+      updated: 0,
+      dynamic_enabled: false,
+      track_count: 0,
+    } as Playlist;
+    try {
+      await i18n.setLocale("fr");
+      vi.spyOn(playlistsStore, "requireQueue").mockResolvedValue(queuePl);
+      const setShuffle = vi.spyOn(playerStore, "setShuffleMode").mockResolvedValue();
+      const playSongs = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      const selectPl = vi.spyOn(playlistsStore, "selectPlaylist").mockResolvedValue();
+      const viewPl = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
+
+      await playInQueue([10, 20], 1, { clearShuffle: true });
+
+      expect(setShuffle).toHaveBeenCalledWith("off");
+      expect(playSongs).toHaveBeenCalledWith(
+        [10, 20],
+        1,
+        42,
+        undefined,
+        getPlaylistDisplayName(queuePl),
+      );
+      expect(selectPl).toHaveBeenCalledWith(42);
+      expect(viewPl).toHaveBeenCalledWith(42);
+    } finally {
+      vi.restoreAllMocks();
+      await i18n.setLocale(prev);
+    }
+  });
+
+  it("skips navigation and shuffle reset when navigate is false and clearShuffle is omitted", async () => {
+    const queuePl = {
+      id: 42,
+      name: "Queue",
+      is_queue: true,
+      created: 0,
+      updated: 0,
+      dynamic_enabled: false,
+      track_count: 0,
+    } as Playlist;
+    try {
+      vi.spyOn(playlistsStore, "requireQueue").mockResolvedValue(queuePl);
+      const setShuffle = vi.spyOn(playerStore, "setShuffleMode").mockResolvedValue();
+      const playSongs = vi.spyOn(playerStore, "playSongs").mockResolvedValue();
+      const selectPl = vi.spyOn(playlistsStore, "selectPlaylist").mockResolvedValue();
+      const viewPl = vi.spyOn(navigationStore, "viewPlaylist").mockImplementation(() => {});
+
+      await playInQueue([5], 0, { navigate: false });
+
+      expect(setShuffle).not.toHaveBeenCalled();
+      expect(playSongs).toHaveBeenCalledWith(
+        [5],
+        0,
+        42,
+        undefined,
+        getPlaylistDisplayName(queuePl),
+      );
+      expect(selectPl).not.toHaveBeenCalled();
+      expect(viewPl).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("does nothing when songIds is empty", async () => {
+    const requireQueue = vi.spyOn(playlistsStore, "requireQueue");
+    try {
+      await playInQueue([]);
+      expect(requireQueue).not.toHaveBeenCalled();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

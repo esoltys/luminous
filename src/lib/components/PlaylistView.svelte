@@ -46,6 +46,7 @@
     getPlaylistDisplayName,
     getPlaylistKindAndSubtitle,
     isStationList,
+    playInQueue,
   } from "../utils/playlist";
   import { formatUpdatedAgo, radioStore, stationUuidFromPath } from "../stores/radio.svelte";
   import StationListModal from "./radio/StationListModal.svelte";
@@ -752,13 +753,7 @@
     );
     if (availableTracks.length === 0) return;
     const songIds = availableTracks.map((t) => t.song!.id);
-    const queuePl = await playlistsStore.requireQueue();
-    await playerStore.setShuffleMode("off");
-    await playerStore.playSongs(songIds, 0, queuePl?.id, undefined, "Queue");
-    if (queuePl) {
-      playlistsStore.selectPlaylist(queuePl.id);
-      navigationStore.viewPlaylist(queuePl.id);
-    }
+    await playInQueue(songIds, 0, { clearShuffle: true });
   }
 
   // Population-mode tabs and Refresh apply to dynamic (smart) playlists only:

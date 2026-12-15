@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isRemoteSource } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
+  import { playInQueue } from "../utils/playlist";
   import { listen } from "@tauri-apps/api/event";
   import { applySongStats, type SongStatsPayload } from "../utils/stats";
   import { collectionStore } from "../stores/collection.svelte";
@@ -475,30 +476,19 @@
 
   async function handlePlaySong(song: Song) {
     const index = songs.findIndex((s) => s.id === song.id);
-    const songIds = songs.map((s) => s.id);
-    const queuePl = await playlistsStore.requireQueue();
-    await playerStore.playSongs(songIds, index >= 0 ? index : 0, queuePl?.id, undefined, "Queue");
-    if (queuePl) {
-      playlistsStore.selectPlaylist(queuePl.id);
-      navigationStore.viewPlaylist(queuePl.id);
-    }
+    await playInQueue(
+      songs.map((s) => s.id),
+      index >= 0 ? index : 0,
+    );
   }
 
   async function handlePlayAll() {
     if (songs.length === 0) return;
-    const queuePl = await playlistsStore.requireQueue();
-    await playerStore.setShuffleMode("off");
-    await playerStore.playSongs(
+    await playInQueue(
       songs.map((s) => s.id),
       0,
-      queuePl?.id,
-      undefined,
-      "Queue",
+      { clearShuffle: true },
     );
-    if (queuePl) {
-      playlistsStore.selectPlaylist(queuePl.id);
-      navigationStore.viewPlaylist(queuePl.id);
-    }
   }
 
   async function handleAddSongToPlaylist(songId: number) {
