@@ -3493,6 +3493,8 @@ export const zhHans = {
     dismissSuggestions: "忽略",
     restoreSuggestionsToast: "已从 OneDrive 恢复媒体库。请查看建议的文件夹和音频设置。",
     restoreSuggestionsToastAction: "查看设置",
+    sessionExpiredToast: "您的 Microsoft 会话已过期。请重新登录。",
+    signInAction: "登录…",
   },
   settingsCards: {
     sectionAccount: "账户",

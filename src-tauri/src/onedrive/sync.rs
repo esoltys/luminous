@@ -504,9 +504,11 @@ impl SyncCoordinator {
     }
 }
 
-pub fn clear_last_error(db: &Database) {
+pub fn clear_last_error(app: &AppHandle, db: &Database) {
     if let Ok(conn) = db.pool.get() {
         let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
+        let status = read_status_on_conn(&conn, false);
+        let _ = app.emit("onedrive-sync-updated", &status);
     }
 }
 

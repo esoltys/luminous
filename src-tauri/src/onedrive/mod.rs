@@ -13,7 +13,7 @@ pub mod stream;
 pub mod sync;
 pub mod token_store;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use luminous_remote::onedrive::{
@@ -68,10 +68,37 @@ struct OneDriveTokenSource {
     http: reqwest::Client,
     client_id: String,
     tokens: Arc<Mutex<Option<StoredTokens>>>,
+    app: Arc<OnceLock<AppHandle>>,
 }
 
 impl OneDriveTokenSource {
+    fn expire_session(&self) {
+        if self.tokens.lock().take().is_some() {
+            token_store::clear();
+            stream::forget_links();
+            if let Some(app) = self.app.get() {
+                let status = OneDriveAccountStatus {
+                    signed_in: false,
+                    display_name: None,
+                    email: None,
+                    granted_scopes: Vec::new(),
+                    client_configured: !self.client_id.is_empty(),
+                };
+                let _ = app.emit("onedrive-state-changed", &status);
+                let _ = app.emit("onedrive-auth-expired", ());
+            }
+        }
+    }
+
     async fn refresh_locked(&self) -> Result<String, GraphError> {
+        let res = self.try_refresh_locked().await;
+        if matches!(res, Err(GraphError::AuthRequired)) {
+            self.expire_session();
+        }
+        res
+    }
+
+    async fn try_refresh_locked(&self) -> Result<String, GraphError> {
         let current = self.tokens.lock().clone().ok_or(GraphError::AuthRequired)?;
 
         #[cfg(windows)]
@@ -89,7 +116,12 @@ impl OneDriveTokenSource {
                     auth_wam::try_silent_token(&client_id, &account_id, &scope_refs)
                 })
                 .await
-                .map_err(|_| GraphError::AuthRequired)??;
+                .map_err(|_| GraphError::AuthRequired)?
+                .map_err(|e| match e {
+                    // Silent WAM has no prompt to cancel; treat cancellation as needing sign-in.
+                    GraphError::ConsentDeclined => GraphError::AuthRequired,
+                    other => other,
+                })?;
                 if let Some(wam) = wam_res {
                     let mut updated = current.clone();
                     updated.access_token = wam.access_token.clone();
@@ -112,7 +144,12 @@ impl OneDriveTokenSource {
             refresh_tok,
             None,
         )
-        .await?;
+        .await
+        .map_err(|e| match e {
+            // Background refresh has no interactive prompt; access_denied means re-auth is needed.
+            GraphError::ConsentDeclined => GraphError::AuthRequired,
+            other => other,
+        })?;
         let updated = merge_token_response(Some(&current), resp, false, None);
         let access = updated.access_token.clone();
         let _ = token_store::save(&updated);
@@ -134,6 +171,12 @@ impl TokenSource for OneDriveTokenSource {
 
     fn force_refresh(&self) -> BoxFuture<'_, Result<String, GraphError>> {
         Box::pin(async move { self.refresh_locked().await })
+    }
+
+    fn on_auth_expired(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move {
+            self.expire_session();
+        })
     }
 }
 
@@ -192,6 +235,7 @@ pub struct OneDriveManager {
     http: reqwest::Client,
     client_id: String,
     tokens: Arc<Mutex<Option<StoredTokens>>>,
+    app: Arc<OnceLock<AppHandle>>,
     graph: GraphClient,
 }
 
@@ -208,18 +252,25 @@ impl OneDriveManager {
             token_store::load()
         };
         let tokens = Arc::new(Mutex::new(initial));
+        let app = Arc::new(OnceLock::new());
         let token_source = Arc::new(OneDriveTokenSource {
             http: http.clone(),
             client_id: client_id.clone(),
             tokens: Arc::clone(&tokens),
+            app: Arc::clone(&app),
         });
         let graph = GraphClient::new(token_source);
         Self {
             http,
             client_id,
             tokens,
+            app,
             graph,
         }
+    }
+
+    pub fn set_app_handle(&self, app: AppHandle) {
+        let _ = self.app.set(app);
     }
 
     /// Shared Graph client for OneDrive features (#2823–#2826).
@@ -271,18 +322,26 @@ impl OneDriveManager {
         Ok(self.emit_status(app))
     }
 
-    pub async fn sign_in(&self, app: &AppHandle) -> Result<OneDriveAccountStatus, String> {
+    pub async fn sign_in(
+        &self,
+        app: &AppHandle,
+        extra_scopes: &[&str],
+    ) -> Result<OneDriveAccountStatus, String> {
         if self.client_id.is_empty() {
             return Err(
                 "Microsoft OneDrive client ID is not configured for this build.".to_string(),
             );
         }
 
+        let scopes = build_sign_in_scopes(extra_scopes);
+
         #[cfg(windows)]
         if let Some(hwnd) = main_window_hwnd(app) {
             let client_id = self.client_id.clone();
+            let wam_scopes = scopes.clone();
             let wam_res = tokio::task::spawn_blocking(move || {
-                auth_wam::try_interactive_sign_in(hwnd, &client_id, SIGN_IN_SCOPES)
+                let scope_refs: Vec<&str> = wam_scopes.iter().map(String::as_str).collect();
+                auth_wam::try_interactive_sign_in(hwnd, &client_id, &scope_refs)
             })
             .await
             .map_err(|e| format!("Windows sign-in task failed: {e}"))?
@@ -292,7 +351,7 @@ impl OneDriveManager {
                     access_token: wam.access_token,
                     refresh_token: None,
                     expires_at_epoch: now_epoch() + 3600,
-                    scopes: SIGN_IN_SCOPES.iter().map(|s| (*s).to_string()).collect(),
+                    scopes,
                     display_name: wam.display_name,
                     email: wam.email,
                     account_id: wam.account_id,
@@ -302,7 +361,8 @@ impl OneDriveManager {
             }
         }
 
-        let resp = auth_pkce::run_pkce_flow(app, &self.http, &self.client_id, SIGN_IN_SCOPES, None)
+        let scope_refs: Vec<&str> = scopes.iter().map(String::as_str).collect();
+        let resp = auth_pkce::run_pkce_flow(app, &self.http, &self.client_id, &scope_refs, None)
             .await
             .map_err(|e| format_graph_error(&e))?;
         let stored = merge_token_response(None, resp, false, None);
@@ -356,6 +416,19 @@ fn main_window_hwnd(app: &AppHandle) -> Option<isize> {
     Some(hwnd.0 as isize)
 }
 
+fn build_sign_in_scopes(extra_scopes: &[&str]) -> Vec<String> {
+    let mut scopes: Vec<String> = SIGN_IN_SCOPES.iter().map(|s| (*s).to_string()).collect();
+    for s in extra_scopes {
+        if !scopes
+            .iter()
+            .any(|existing| existing.eq_ignore_ascii_case(s))
+        {
+            scopes.push((*s).to_string());
+        }
+    }
+    scopes
+}
+
 impl Default for OneDriveManager {
     fn default() -> Self {
         Self::new()
@@ -387,7 +460,7 @@ pub fn format_graph_error(err: &GraphError) -> String {
             "OneDrive asked Luminous to re-read the folder from scratch. Try again.".to_string()
         }
         GraphError::Http { status: 401, .. } => {
-            "Your Microsoft session expired. Sign out and sign in again to continue.".to_string()
+            "Your Microsoft session expired. Please sign in again.".to_string()
         }
         GraphError::Http { message, .. } => message.clone(),
     }
@@ -405,11 +478,51 @@ mod tests {
         );
         assert!(format_graph_error(&GraphError::NoOneDrive).contains("OneDrive"));
         assert!(format_graph_error(&GraphError::Offline).contains("offline"));
-        assert!(format_graph_error(&GraphError::Http {
+        let msg_401 = format_graph_error(&GraphError::Http {
             status: 401,
-            message: "Unauthenticated".into()
-        })
-        .contains("session expired"));
+            message: "Unauthenticated".into(),
+        });
+        assert!(msg_401.contains("session expired"));
+        assert!(!msg_401.contains("Sign out"));
+    }
+
+    #[test]
+    fn build_sign_in_scopes_merges_and_deduplicates() {
+        assert_eq!(
+            build_sign_in_scopes(&[]),
+            vec!["openid".to_string(), "offline_access".to_string()]
+        );
+        assert_eq!(
+            build_sign_in_scopes(&["Files.ReadWrite.AppFolder", "files.read", "OPENID"]),
+            vec![
+                "openid".to_string(),
+                "offline_access".to_string(),
+                "Files.ReadWrite.AppFolder".to_string(),
+                "files.read".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn expire_session_clears_tokens() {
+        let tokens = Arc::new(Mutex::new(Some(StoredTokens {
+            access_token: "tok".into(),
+            refresh_token: Some("ref".into()),
+            expires_at_epoch: 12345,
+            scopes: vec!["openid".into()],
+            display_name: Some("User".into()),
+            email: Some("user@example.com".into()),
+            account_id: None,
+            via_wam: false,
+        })));
+        let source = OneDriveTokenSource {
+            http: reqwest::Client::new(),
+            client_id: "cid".into(),
+            tokens: Arc::clone(&tokens),
+            app: Arc::new(OnceLock::new()),
+        };
+        source.expire_session();
+        assert!(tokens.lock().is_none());
     }
 
     #[test]

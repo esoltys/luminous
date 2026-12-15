@@ -3,8 +3,10 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { collectionStore } from "./collection.svelte";
 import { i18n } from "./i18n.svelte";
+import { navigationStore } from "./navigation.svelte";
 import { prefs } from "./prefs.svelte";
 import { tasksStore } from "./tasks.svelte";
+import { toastStore, type ToastAction } from "./toast.svelte";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -116,6 +118,33 @@ class OneDriveStore {
   private unlistenRestoreProgress: UnlistenFn | null = null;
   private unlistenBrowserAuth: UnlistenFn | null = null;
   private unlistenSync: UnlistenFn | null = null;
+  private unlistenAuthExpired: UnlistenFn | null = null;
+  private authExpired = false;
+  private _authExpiredToastId: number | null = null;
+
+  openPanel(): void {
+    this.panelOpenRequested = true;
+    navigationStore.openSettings("integrations");
+  }
+
+  private sessionExpiredMessage(): string {
+    return i18n.t(
+      "onedrive.sessionExpiredToast",
+      {},
+      "Your Microsoft session expired. Please sign in again.",
+    );
+  }
+
+  private sessionExpiredAction(dismiss: () => void): ToastAction {
+    return {
+      label: i18n.t("onedrive.signInAction", {}, "Sign in…"),
+      onClick: () => {
+        dismiss();
+        this._authExpiredToastId = null;
+        this.openPanel();
+      },
+    };
+  }
 
   private applyStatus(status: OneDriveAccountStatus | null | undefined) {
     if (!status) return;
@@ -124,6 +153,15 @@ class OneDriveStore {
     this.email = status.email;
     this.grantedScopes = status.grantedScopes;
     this.clientConfigured = status.clientConfigured;
+    if (status.signedIn) {
+      this.error = null;
+      this.syncError = null;
+      this.authExpired = false;
+      if (this._authExpiredToastId !== null) {
+        toastStore.dismiss(this._authExpiredToastId);
+        this._authExpiredToastId = null;
+      }
+    }
   }
 
   private applyBackupStatus(status: OneDriveBackupStatus | null | undefined) {
@@ -151,13 +189,39 @@ class OneDriveStore {
     if (!this.syncTaskActive) return;
     this.syncTaskActive = false;
     if (error) {
-      tasksStore.failTask("onedrive-sync", error);
+      if (this.authExpired || /session expired|sign in again/i.test(error)) {
+        tasksStore.failTask(
+          "onedrive-sync",
+          this.sessionExpiredMessage(),
+          this.sessionExpiredAction(() => toastStore.dismissTask("onedrive-sync")),
+        );
+      } else {
+        tasksStore.failTask("onedrive-sync", error);
+      }
     } else {
       tasksStore.completeTask(
         "onedrive-sync",
         i18n.t("onedrive.syncTaskDone", {}, "OneDrive library sync complete"),
       );
     }
+  }
+
+  private handleAuthExpired(): void {
+    this.authExpired = true;
+    const hasVisibleToast =
+      this._authExpiredToastId !== null &&
+      toastStore.messages.some((m) => m.id === this._authExpiredToastId);
+    if (this.syncTaskActive || hasVisibleToast) {
+      return;
+    }
+    const toastId = toastStore.show(
+      this.sessionExpiredMessage(),
+      "warning",
+      undefined,
+      undefined,
+      this.sessionExpiredAction(() => toastStore.dismiss(toastId)),
+    );
+    this._authExpiredToastId = toastId;
   }
 
   private applySyncStatus(status: OneDriveSyncStatus | null | undefined) {
@@ -205,6 +269,9 @@ class OneDriveStore {
         );
         this.unlistenSync = await listen<OneDriveSyncStatus>("onedrive-sync-updated", (event) => {
           this.applySyncStatus(event.payload);
+        });
+        this.unlistenAuthExpired = await listen("onedrive-auth-expired", () => {
+          this.handleAuthExpired();
         });
       } catch {
         // Event listener unavailable in non-Tauri test environments
@@ -435,6 +502,13 @@ class OneDriveStore {
     this.unlistenRestoreProgress = null;
     this.unlistenBrowserAuth?.();
     this.unlistenBrowserAuth = null;
+    this.unlistenSync?.();
+    this.unlistenSync = null;
+    this.unlistenAuthExpired?.();
+    this.unlistenAuthExpired = null;
+    this.syncTaskActive = false;
+    this.authExpired = false;
+    this._authExpiredToastId = null;
     this.initialized = false;
   }
 }

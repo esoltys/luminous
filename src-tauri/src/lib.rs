@@ -916,6 +916,7 @@ pub fn run() {
             let watcher_paused = Arc::new(std::sync::atomic::AtomicU32::new(0));
             let musicbrainz = Arc::new(musicbrainz::MusicBrainzManager::new(Arc::clone(&db)));
             let onedrive = Arc::new(onedrive::OneDriveManager::new());
+            onedrive.set_app_handle(app.handle().clone());
             let onedrive_backup = Arc::new(onedrive::backup::BackupCoordinator::new());
             let onedrive_sync = Arc::new(onedrive::sync::SyncCoordinator::new());
             let device_monitor = Arc::new(devices::DeviceMonitor::new());

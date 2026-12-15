@@ -4163,6 +4163,8 @@ export const ar = {
     restoreSuggestionsToast:
       "تمت استعادة المكتبة من OneDrive. راجع المجلدات وإعدادات الصوت المقترحة.",
     restoreSuggestionsToastAction: "مراجعة الإعدادات",
+    sessionExpiredToast: "انتهت صلاحية جلسة Microsoft. يرجى تسجيل الدخول مرة أخرى.",
+    signInAction: "تسجيل الدخول…",
   },
   settingsCards: {
     sectionAccount: "الحساب",

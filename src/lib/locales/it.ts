@@ -3794,6 +3794,8 @@ export const it = {
     restoreSuggestionsToast:
       "Libreria ripristinata da OneDrive. Controlla le cartelle e le impostazioni audio suggerite.",
     restoreSuggestionsToastAction: "Controlla",
+    sessionExpiredToast: "La sessione Microsoft è scaduta. Accedi di nuovo.",
+    signInAction: "Accedi…",
   },
   settingsCards: {
     sectionAccount: "Account",

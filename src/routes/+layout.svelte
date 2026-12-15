@@ -102,8 +102,7 @@
             label: i18n.t("onedrive.restoreSuggestionsToastAction"),
             onClick: () => {
               toastStore.dismiss(toastId);
-              onedriveStore.panelOpenRequested = true;
-              navigationStore.openSettings("integrations");
+              onedriveStore.openPanel();
             },
           });
       }
