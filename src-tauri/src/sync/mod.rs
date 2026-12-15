@@ -510,7 +510,7 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         .query_row(
             "SELECT sync_id, name, dynamic_enabled, dynamic_spec
              FROM playlists
-             WHERE id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+             WHERE id = ?1 AND is_queue = 0",
             params![playlist_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
@@ -570,41 +570,17 @@ pub fn record_playlist_deleted(conn: &Connection, sync_id: &str, is_dynamic: boo
     record_best_effort(conn, change);
 }
 
-/// Rewrites `onedrive:<id>` / `onedrive:=<id>` / `onedrive:!=<id>` tokens in a
-/// smart playlist spec to portable `onedrive:<op><drive_id>/<item_id>` tokens.
+/// Rewrites `onedrive:<id>` tokens in a smart playlist spec to portable
+/// `onedrive:<op><drive_id>/<item_id>` tokens.
 pub(crate) fn portable_smart_rules(conn: &Connection, spec: &str) -> String {
-    let mut out = Vec::new();
-    for token in spec.split_whitespace() {
-        let rewritten = rewrite_onedrive_token(conn, token);
-        out.push(rewritten.unwrap_or_else(|| token.to_string()));
-    }
-    out.join(" ")
-}
-
-fn rewrite_onedrive_token(conn: &Connection, token: &str) -> Option<String> {
-    let (field, val) = token.split_once(':')?;
-    if !matches!(
-        field.to_ascii_lowercase().as_str(),
-        "onedrive" | "onedrive_folder"
-    ) {
-        return None;
-    }
-    let (op, rest) = if let Some(r) = val.strip_prefix("!=") {
-        ("!=", r)
-    } else if let Some(r) = val.strip_prefix('=') {
-        ("=", r)
-    } else {
-        ("", val)
-    };
-    let source_id: i64 = rest.parse().ok()?;
-    let (drive_id, item_id): (String, String) = conn
-        .query_row(
+    crate::filter_parser::rewrite_onedrive_tokens(spec, |source_id| {
+        conn.query_row(
             "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
             params![source_id],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()
         .ok()
-        .flatten()?;
-    Some(format!("{field}:{op}{drive_id}/{item_id}"))
+        .flatten()
+    })
 }

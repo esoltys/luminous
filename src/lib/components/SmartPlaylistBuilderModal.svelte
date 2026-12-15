@@ -7,13 +7,9 @@
   import { i18n } from "../stores/i18n.svelte";
   import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
 
-  function onedriveFolderKey(folder: { driveId: string; itemId: string }): string {
-    return `${folder.driveId}/${folder.itemId}`;
-  }
-
   function findOnedriveFolder(val: string) {
     return onedriveMusicStore.folders.find(
-      (f) => onedriveFolderKey(f) === val || String(f.id) === val,
+      (f) => onedriveMusicStore.folderKey(f) === val || String(f.id) === val,
     );
   }
   import { open } from "@tauri-apps/plugin-dialog";
@@ -608,9 +604,9 @@
                   if (rule.field === "onedrive") {
                     const matched = findOnedriveFolder(rule.value);
                     if (matched) {
-                      rule.value = onedriveFolderKey(matched);
+                      rule.value = onedriveMusicStore.folderKey(matched);
                     } else if (onedriveMusicStore.folders[0]) {
-                      rule.value = onedriveFolderKey(onedriveMusicStore.folders[0]);
+                      rule.value = onedriveMusicStore.folderKey(onedriveMusicStore.folders[0]);
                     } else {
                       rule.value = "";
                     }
@@ -722,7 +718,7 @@
               {:else if fieldType === "onedrive"}
                 {@const selectedFolder = findOnedriveFolder(rule.value)}
                 <Select
-                  value={selectedFolder ? onedriveFolderKey(selectedFolder) : rule.value}
+                  value={selectedFolder ? onedriveMusicStore.folderKey(selectedFolder) : rule.value}
                   onchange={(e) => {
                     rule.value = e.currentTarget.value;
                     if (!userHasEditedName) playlistName = generateSuggestedName(rules);
@@ -730,7 +726,7 @@
                   class="flex-1 min-w-44 bg-brand-sidebar border border-brand-border text-brand-text-primary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent font-medium"
                 >
                   {#each onedriveMusicStore.folders as folder (folder.id)}
-                    <option value={onedriveFolderKey(folder)}>
+                    <option value={onedriveMusicStore.folderKey(folder)}>
                       {onedriveMusicStore.displayName(folder)}
                     </option>
                   {/each}

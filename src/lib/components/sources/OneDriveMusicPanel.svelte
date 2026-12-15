@@ -35,7 +35,7 @@
       const playlist = await playlistsStore.createPlaylist(folder.nickname?.trim() || folder.name);
       await playlistsStore.updatePlaylistSpec(
         playlist.id,
-        `onedrive:=${folder.driveId}/${folder.itemId}`,
+        `onedrive:=${onedriveMusicStore.folderKey(folder)}`,
       );
       navigationStore.viewPlaylist(playlist.id);
     } catch (err) {

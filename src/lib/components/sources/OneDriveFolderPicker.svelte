@@ -62,9 +62,8 @@
   async function reconnect() {
     error = null;
     loading = true;
-    await onedriveStore.signOut();
     await onedriveStore.signIn();
-    if (onedriveStore.signedIn) {
+    if (onedriveStore.signedIn && !onedriveStore.error) {
       await start();
     } else {
       error = onedriveStore.error ?? error;
