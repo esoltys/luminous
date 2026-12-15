@@ -1524,10 +1524,6 @@ class CollectionStore {
     }
   }
 
-  saveRecentSearches() {
-    appSettingsStore.setJson("luminous_recent_searches", this.recentSearches);
-  }
-
   addRecentSearch(item: Omit<RecentSearchItem, "id" | "timestamp">) {
     const cleanTitle = (item.title || "").trim();
     if (!cleanTitle) return;

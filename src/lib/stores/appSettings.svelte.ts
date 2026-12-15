@@ -37,6 +37,10 @@ const PORTABLE_LOCALSTORAGE_KEYS: readonly string[] = [
   "stats_range",
 ];
 
+const LEGACY_KEY_ALIASES: Record<string, string> = {
+  layout_rightPanelPinned: "layout_rightPanelOpen",
+};
+
 function safeLocalStorageGet(key: string): string | null {
   try {
     return typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
@@ -69,7 +73,7 @@ class AppSettingsStore {
   private events = createEventScope(import.meta.hot);
   private changeListeners = new Set<(settings: Record<string, string>) => void>();
 
-  /** Hydrates settings from the backend, migrates any legacy `localStorage` keys, and subscribes to `settings-changed`. */
+  /** Hydrates settings from the backend once and keeps them current across remote sync updates. */
   init(): Promise<void> {
     if (this.initPromise) return this.initPromise;
     this.initPromise = (async () => {
@@ -121,24 +125,23 @@ class AppSettingsStore {
       }
     }
 
-    // Legacy alias: layouts saved before pinning existed used `layout_rightPanelOpen`.
-    const legacyRight = safeLocalStorageGet("layout_rightPanelOpen");
-    if (legacyRight !== null) {
-      if (!Object.hasOwn(next, "layout_rightPanelPinned")) {
-        next["layout_rightPanelPinned"] = legacyRight;
-        invoke("set_app_setting", { key: "layout_rightPanelPinned", value: legacyRight }).catch(
-          (err) => {
-            console.error("Failed to migrate legacy 'layout_rightPanelOpen':", err);
-          },
-        );
+    for (const [canonicalKey, legacyKey] of Object.entries(LEGACY_KEY_ALIASES)) {
+      const legacyVal = safeLocalStorageGet(legacyKey);
+      if (legacyVal !== null) {
+        if (!Object.hasOwn(next, canonicalKey)) {
+          next[canonicalKey] = legacyVal;
+          invoke("set_app_setting", { key: canonicalKey, value: legacyVal }).catch((err) => {
+            console.error(`Failed to migrate legacy '${legacyKey}':`, err);
+          });
+        }
+        safeLocalStorageRemove(legacyKey);
       }
-      safeLocalStorageRemove("layout_rightPanelOpen");
     }
 
     return next;
   }
 
-  /** Registers a callback invoked whenever `app_state` settings hydrate or reload via `settings-changed`. */
+  /** Registers a callback invoked whenever settings hydrate or reload from the backend. */
   onChange(cb: (settings: Record<string, string>) => void): () => void {
     this.changeListeners.add(cb);
     return () => {
@@ -146,7 +149,7 @@ class AppSettingsStore {
     };
   }
 
-  /** Reads a setting string from the reactive cache, falling back to `localStorage` only before hydration. */
+  /** Reads a setting string, falling back to `localStorage` only prior to initial hydration. */
   get(key: string): string | undefined {
     if (Object.hasOwn(this.settings, key)) {
       return this.settings[key];
@@ -154,19 +157,21 @@ class AppSettingsStore {
     if (!this.loaded) {
       const ls = safeLocalStorageGet(key);
       if (ls !== null) return ls;
-      if (key === "layout_rightPanelPinned") {
-        const legacy = safeLocalStorageGet("layout_rightPanelOpen");
+      const legacyKey = LEGACY_KEY_ALIASES[key];
+      if (legacyKey) {
+        const legacy = safeLocalStorageGet(legacyKey);
         if (legacy !== null) return legacy;
       }
     }
     return undefined;
   }
 
-  /** Reads a boolean setting, preserving `defaultValue` semantics (`"false"` vs `"true"`). */
+  /** Reads a boolean setting, returning `defaultValue` when missing or unrecognized. */
   getBoolean(key: string, defaultValue: boolean): boolean {
     const v = this.get(key);
-    if (v === undefined) return defaultValue;
-    return defaultValue ? v !== "false" : v === "true";
+    if (v === "true") return true;
+    if (v === "false") return false;
+    return defaultValue;
   }
 
   /** Reads a base-10 integer setting, returning `defaultValue` when missing, NaN, or below `min`. */
@@ -198,19 +203,18 @@ class AppSettingsStore {
     });
   }
 
-  /** JSON-serializes `value` and persists it via `set`. */
+  /** Persists a JSON-serializable setting value. */
   setJson(key: string, value: unknown): void {
     this.set(key, JSON.stringify(value));
   }
 
-  /** Resets store state for unit tests. */
+  /** Resets cached settings and hydration state for unit tests while preserving singleton store listeners. */
   resetForTest(): void {
     this.events.dispose();
     this.events = createEventScope(import.meta.hot);
     this.settings = {};
     this.loaded = false;
     this.initPromise = null;
-    this.changeListeners.clear();
   }
 }
 
