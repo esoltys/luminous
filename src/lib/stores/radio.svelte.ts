@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { formatCommandError } from "../utils/frontendError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   Playlist,
@@ -798,7 +799,7 @@ class RadioStore {
         toastStore.show(i18n.t("radio.stationNotFound"), "error");
       }
     } catch (e) {
-      toastStore.show(e instanceof Error ? e.message : String(e), "error");
+      toastStore.show(formatCommandError(e), "error");
     }
   }
 

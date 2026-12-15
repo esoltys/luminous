@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { isBenignFrontendError, FrontendErrorReporter } from "./frontendError";
+import { isBenignFrontendError, FrontendErrorReporter, formatCommandError } from "./frontendError";
 
 describe("isBenignFrontendError", () => {
   it("identifies benign ResizeObserver loop notices", () => {
@@ -128,5 +128,29 @@ describe("FrontendErrorReporter", () => {
     reporter.handleUnhandledRejection(rejectionEvent);
 
     expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("formatCommandError", () => {
+  it("returns non-empty string rejections directly", () => {
+    expect(formatCommandError("Could not fetch release JSON")).toBe("Could not fetch release JSON");
+    expect(formatCommandError("boom", "fallback")).toBe("boom");
+  });
+
+  it("returns fallback for blank string rejections when provided", () => {
+    expect(formatCommandError("   ", "fallback")).toBe("fallback");
+    expect(formatCommandError("", "fallback")).toBe("fallback");
+    expect(formatCommandError("")).toBe("");
+  });
+
+  it("extracts Error.message or falls back when empty", () => {
+    expect(formatCommandError(new Error("network timeout"))).toBe("network timeout");
+    expect(formatCommandError(new Error(""), "fallback")).toBe("fallback");
+    expect(formatCommandError(new Error(""))).toBe("");
+  });
+
+  it("uses fallback or String(err) for other values", () => {
+    expect(formatCommandError({ code: 500 }, "request failed")).toBe("request failed");
+    expect(formatCommandError(404)).toBe("404");
   });
 });

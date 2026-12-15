@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { formatCommandError } from "../utils/frontendError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { MusicDirectory } from "../types";
 
@@ -42,9 +43,7 @@ interface OneDriveMusicProgress {
 /** The permission the music source needs, asked for when the first folder is added. */
 const FILES_READ_SCOPE = "Files.Read";
 
-function formatError(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-}
+const formatError = (e: unknown): string => formatCommandError(e);
 
 /**
  * The OneDrive music source (#2824): picked folders, scan progress and the folder picker. The

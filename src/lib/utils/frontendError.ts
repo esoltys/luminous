@@ -1,6 +1,22 @@
 import { invoke } from "@tauri-apps/api/core";
 
 /**
+ * Normalizes a Tauri `invoke()` rejection into a displayable message.
+ * Rust commands returning `Err(String)` reject with a raw string rather than
+ * an `Error` instance; `fallback` is used when the rejection is blank or
+ * carries no message.
+ */
+export function formatCommandError(err: unknown, fallback?: string): string {
+  if (typeof err === "string") {
+    return err.trim() ? err : (fallback ?? err);
+  }
+  if (err instanceof Error) {
+    return err.message ? err.message : (fallback ?? "");
+  }
+  return fallback ?? String(err);
+}
+
+/**
  * Returns true for known benign engine warnings/events that should not be forwarded
  * to the crash log (e.g. ResizeObserver loop notices, ViewTransition aborts).
  */

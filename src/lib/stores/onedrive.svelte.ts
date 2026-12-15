@@ -7,6 +7,7 @@ import { navigationStore } from "./navigation.svelte";
 import { prefs } from "./prefs.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore, type ToastAction } from "./toast.svelte";
+import { formatCommandError } from "../utils/frontendError";
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -71,9 +72,7 @@ interface RestoreProgress {
   totalBytes: number;
 }
 
-function formatError(e: unknown): string {
-  return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-}
+const formatError = (e: unknown): string => formatCommandError(e);
 
 class OneDriveStore {
   signedIn = $state(false);

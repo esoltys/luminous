@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
+import { formatCommandError } from "../utils/frontendError";
 import { check as checkForUpdate, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { toastStore } from "./toast.svelte";
@@ -27,11 +28,8 @@ export const MICROSOFT_STORE_URL = "https://apps.microsoft.com/detail/9PNQ2NFSQ7
 
 // Tauri command rejections often surface as a raw string (from a Rust `Err(String)`),
 // not an `Error` instance — `err.message` on a string is always `undefined`.
-function extractErrorMessage(err: unknown, fallback: string): string {
-  if (typeof err === "string" && err.trim()) return err;
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
-}
+const extractErrorMessage = (err: unknown, fallback: string): string =>
+  formatCommandError(err, fallback);
 
 class UpdaterStore {
   updateCheckEnabled = $state(false);
