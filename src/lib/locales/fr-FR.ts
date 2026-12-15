@@ -3764,18 +3764,36 @@ export const frFR: DeepStringRecord<typeof en> = {
     sectionFeatures: "Fonctionnalités OneDrive",
     featuresHint:
       "Les fonctionnalités telles que les sauvegardes automatiques, la synchronisation et OneDrive comme source musicale apparaîtront ici et ne demanderont l'autorisation qu'à l'activation.",
-    sectionBackups: "Sauvegardes automatiques de la bibliothèque",
-    autoBackupLabel: "Sauvegarder la bibliothèque automatiquement",
+    syncToggleLabel: "Synchroniser entre PC",
+    syncToggleHint:
+      "Les notes, playlists, historique d'écoute, tags et réglages arrivent sur vos autres PC en quelques minutes.",
+    syncPaidActiveNotice:
+      "Désactivé pendant que la synchronisation en direct est active sur ce PC.",
+    syncNever: "Pas encore synchronisé",
+    syncLastLabel: "Dernière synchronisation : {when}",
+    syncUpToDate: "À jour",
+    syncPending: {
+      one: "{count} modification en attente de synchronisation",
+      other: "{count} modifications en attente de synchronisation",
+    },
+    syncStorageUsed: "{size} dans OneDrive",
+    syncNowBtn: "Synchroniser maintenant",
+    syncingBtn: "Synchronisation en arrière-plan…",
+    syncTaskLabel: "Synchronisation de la bibliothèque avec OneDrive…",
+    syncTaskDone: "Synchronisation OneDrive terminée",
+    syncSourceNote:
+      "Un titre garde ses notes et son historique d'un PC à l'autre quand les deux PC l'obtiennent de la même façon : depuis des dossiers surveillés, ou depuis des sources distantes (OneDrive, WebDAV, Subsonic).",
+    autoBackupLabel: "Sauvegarder automatiquement",
     autoBackupHint:
-      "Enregistre un instantané quotidien et après les importations importantes au repos, en conservant les 7 derniers.",
+      "Une fois par jour, quand Luminous est inactif, vos playlists, notes, historique d'écoute et réglages sont sauvegardés dans OneDrive. Les fichiers musicaux ne sont pas envoyés. Les 7 dernières sauvegardes sont conservées.",
     backupNever: "Aucune sauvegarde pour le moment",
-    backupLastSummary: "Dernière sauvegarde : {when} ({size})",
+    backupLastSummary: "Dernière sauvegarde : {when} · {size}",
     backupNow: "Sauvegarder maintenant",
     backingUp: "Sauvegarde…",
     backupProgressSnapshot: "Préparation de l’instantané…",
     backupProgressUploading: "Envoi vers OneDrive…",
     backupProgressUploadingPct: "Envoi vers OneDrive… {percent} %",
-    restoreFromOneDrive: "Restaurer depuis OneDrive…",
+    restoreFromOneDrive: "Restaurer…",
     restoreModalTitle: "Restaurer depuis OneDrive",
     restoreModalSubtitle: "Choisissez un instantané dans le dossier de l’application OneDrive.",
     loadingBackups: "Chargement des instantanés…",
@@ -3797,7 +3815,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     suggestionsMissingFolder: "introuvable sur cet ordinateur",
     suggestionsSkipFolder: "Ignorer (ne pas ajouter)",
     suggestionsBrowseFolder: "Associer à un dossier local…",
-    deviceNameLabel: "Nom de cet appareil",
+    deviceNameLabel: "Nom de ce PC",
+    deviceNameHint:
+      "Affiché sur chaque sauvegarde, pour distinguer vos PC lors d'une restauration.",
     deviceNamePlaceholder: "ex. Bureau Windows",
     suggestionsAppliedToast: "Paramètres de restauration appliqués",
     applySuggestions: "Appliquer la sélection",
@@ -3850,7 +3870,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     blurbMusicbrainz:
       "Obtenez des fiches d'albums, biographies d'artistes, pochettes et concerts fiables pour votre bibliothèque.",
     blurbFanart: "Ajoutez des photos, logos et arrière-plans d'artistes en haute résolution.",
-    onedriveTitle: "Microsoft OneDrive (Aperçu)",
     blurbOnedrive:
       "Connectez-vous avec Microsoft pour utiliser les sauvegardes, la synchro et le streaming OneDrive.",
     blurbDiscord: "Affichez ce que vous écoutez sur votre profil Discord.",
@@ -3888,6 +3907,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Streamez votre collection depuis un serveur musical maison comme Navidrome ou Airsonic.",
     accessReadWrite: "Lecture/écriture",
     accessReadOnly: "Lecture seule",
+    previewBadge: "Aperçu",
     onedriveMusicTitle: "Musique OneDrive",
     blurbOnedriveMusic:
       "Écoutez la musique de vos dossiers OneDrive en diffusion en continu, sans la télécharger sur cet ordinateur.",

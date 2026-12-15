@@ -2,6 +2,7 @@ use crate::onedrive::backup::{
     self, BackupSnapshotInfo, FolderMapping, OneDriveBackupStatus, RestoreSuggestions,
 };
 use crate::onedrive::music_source;
+use crate::onedrive::sync::{self, OneDriveSyncStatus};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use luminous_remote::onedrive::{DriveFolder, FILES_READ_SCOPE};
@@ -19,6 +20,7 @@ pub async fn onedrive_sign_in(
 ) -> Result<OneDriveAccountStatus, String> {
     let status = state.onedrive.sign_in(&app).await?;
     backup::clear_last_error(&app, &state.db);
+    sync::clear_last_error(&state.db);
     // Songs marked unavailable at sign-out come back with the next scan.
     spawn_music_scan(&app, &state);
     Ok(status)
@@ -36,6 +38,7 @@ pub async fn onedrive_ensure_scope(
 #[tauri::command]
 pub fn onedrive_sign_out(state: State<'_, AppState>, app: AppHandle) -> OneDriveAccountStatus {
     backup::clear_last_error(&app, &state.db);
+    sync::clear_last_error(&state.db);
     // The music source stops: its songs stay in the library, unavailable.
     crate::onedrive::stream::forget_links();
     match state.db.pool.get() {
@@ -317,6 +320,51 @@ pub async fn onedrive_sync_music(
 #[tauri::command]
 pub fn onedrive_music_syncing() -> bool {
     music_source::is_syncing()
+}
+
+#[tauri::command]
+pub fn onedrive_sync_status(state: State<'_, AppState>) -> OneDriveSyncStatus {
+    state.onedrive_sync.status(&state.db)
+}
+
+#[tauri::command]
+pub async fn onedrive_set_sync_enabled(
+    enabled: bool,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<OneDriveSyncStatus, String> {
+    let status = state
+        .onedrive_sync
+        .set_enabled(&app, &state.db, &state.onedrive, enabled)
+        .await?;
+    if enabled && state.onedrive.status().signed_in {
+        let app_clone = app.clone();
+        let db = std::sync::Arc::clone(&state.db);
+        let onedrive = std::sync::Arc::clone(&state.onedrive);
+        let coord = std::sync::Arc::clone(&state.onedrive_sync);
+        let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = coord
+                .sync_now(Some(&app_clone), &db, &onedrive, &app_data_dir)
+                .await
+            {
+                log::warn!("Initial OneDrive library sync failed: {e}");
+            }
+        });
+    }
+    Ok(status)
+}
+
+#[tauri::command]
+pub async fn onedrive_sync_now(
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<OneDriveSyncStatus, String> {
+    let app_data_dir = crate::paths::resolve_app_data_dir(&app);
+    state
+        .onedrive_sync
+        .sync_now(Some(&app), &state.db, &state.onedrive, &app_data_dir)
+        .await
 }
 
 /// Emitted when the picked folders or their song counts change.

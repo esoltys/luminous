@@ -420,6 +420,256 @@ fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
     }
 }
 
+fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq>(
+    target: &mut BTreeMap<K, LwwRegister<V>>,
+    incoming: &BTreeMap<K, LwwRegister<V>>,
+    changes: &mut Vec<LocalChange>,
+    mut to_change: impl FnMut(&K, &V) -> LocalChange,
+) {
+    for (key, reg) in incoming {
+        if apply_lww(target, key.clone(), reg.value.clone(), &reg.hlc) {
+            changes.push(to_change(key, &reg.value));
+        }
+    }
+}
+
+/// Pure, deterministic merge of a compacted remote [`SyncedState`] snapshot
+/// into `state`.
+///
+/// LWW registers resolve by `Hlc`, play-history entries union by exact key,
+/// and per-device play/skip counters take `max(local, snapshot)` so replaying
+/// a snapshot after partial op delivery never double-counts.
+pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutcome {
+    let mut next = state.clone();
+    let mut changes = Vec::new();
+
+    for op_id in &snapshot.seen_op_ids {
+        next.seen_op_ids.insert(op_id.clone());
+    }
+    for (op_id, op) in &snapshot.deferred_ops {
+        if !next.seen_op_ids.contains(op_id) {
+            next.deferred_ops
+                .entry(op_id.clone())
+                .or_insert_with(|| op.clone());
+        }
+    }
+
+    let mut affected_play_keys = std::collections::BTreeSet::new();
+    for ((sync_key, dev_id), &count) in &snapshot.device_plays {
+        let entry = next
+            .device_plays
+            .entry((sync_key.clone(), dev_id.clone()))
+            .or_insert(0);
+        if count > *entry {
+            *entry = count;
+            affected_play_keys.insert(sync_key.clone());
+        }
+    }
+    for sync_key in affected_play_keys {
+        let total_plays = next.total_plays(&sync_key);
+        changes.push(LocalChange::SetTotalPlayCount {
+            sync_key,
+            total_plays,
+        });
+    }
+
+    let mut affected_skip_keys = std::collections::BTreeSet::new();
+    for ((sync_key, dev_id), &count) in &snapshot.device_skips {
+        let entry = next
+            .device_skips
+            .entry((sync_key.clone(), dev_id.clone()))
+            .or_insert(0);
+        if count > *entry {
+            *entry = count;
+            affected_skip_keys.insert(sync_key.clone());
+        }
+    }
+    for sync_key in affected_skip_keys {
+        let total_skips = next.total_skips(&sync_key);
+        changes.push(LocalChange::SetTotalSkipCount {
+            sync_key,
+            total_skips,
+        });
+    }
+
+    for entry in &snapshot.play_history {
+        if next.play_history.insert(entry.clone()) {
+            changes.push(LocalChange::AddPlayHistory {
+                sync_key: entry.sync_key.clone(),
+                played_at_ms: entry.played_at_ms,
+                duration_played_ms: entry.duration_played_ms,
+            });
+        }
+    }
+
+    merge_lww_map(
+        &mut next.last_played,
+        &snapshot.last_played,
+        &mut changes,
+        |sync_key, &played_at_ms| LocalChange::SetLastPlayed {
+            sync_key: sync_key.clone(),
+            played_at_ms,
+        },
+    );
+    merge_lww_map(
+        &mut next.song_ratings,
+        &snapshot.song_ratings,
+        &mut changes,
+        |sync_key, &rating| LocalChange::SetSongRating {
+            sync_key: sync_key.clone(),
+            rating,
+        },
+    );
+    merge_lww_map(
+        &mut next.album_ratings,
+        &snapshot.album_ratings,
+        &mut changes,
+        |album_key, &rating| LocalChange::SetAlbumRating {
+            album_key: album_key.clone(),
+            rating,
+        },
+    );
+    merge_lww_map(
+        &mut next.playlists,
+        &snapshot.playlists,
+        &mut changes,
+        |playlist_id, snap| match snap {
+            Some(snapshot) => LocalChange::PutPlaylist {
+                playlist_id: playlist_id.clone(),
+                snapshot: snapshot.clone(),
+            },
+            None => LocalChange::DeletePlaylist {
+                playlist_id: playlist_id.clone(),
+            },
+        },
+    );
+    merge_lww_map(
+        &mut next.smart_playlists,
+        &snapshot.smart_playlists,
+        &mut changes,
+        |playlist_id, snap| match snap {
+            Some(snapshot) => LocalChange::PutSmartPlaylist {
+                playlist_id: playlist_id.clone(),
+                snapshot: snapshot.clone(),
+            },
+            None => LocalChange::DeleteSmartPlaylist {
+                playlist_id: playlist_id.clone(),
+            },
+        },
+    );
+    merge_lww_map(
+        &mut next.song_tags,
+        &snapshot.song_tags,
+        &mut changes,
+        |(sync_key, tag), &present| LocalChange::SetSongTag {
+            sync_key: sync_key.clone(),
+            tag: tag.clone(),
+            present,
+        },
+    );
+    merge_lww_map(
+        &mut next.artist_tags,
+        &snapshot.artist_tags,
+        &mut changes,
+        |(artist_key, tag), &present| LocalChange::SetArtistTag {
+            artist_key: artist_key.clone(),
+            tag: tag.clone(),
+            present,
+        },
+    );
+    merge_lww_map(
+        &mut next.artist_profiles,
+        &snapshot.artist_profiles,
+        &mut changes,
+        |(artist_key, field), value| LocalChange::SetArtistProfileField {
+            artist_key: artist_key.clone(),
+            field: field.clone(),
+            value: value.clone(),
+        },
+    );
+    merge_lww_map(
+        &mut next.album_profiles,
+        &snapshot.album_profiles,
+        &mut changes,
+        |(album_key, field), value| LocalChange::SetAlbumProfileField {
+            album_key: album_key.clone(),
+            field: field.clone(),
+            value: value.clone(),
+        },
+    );
+    merge_lww_map(
+        &mut next.pinned_items,
+        &snapshot.pinned_items,
+        &mut changes,
+        |(kind, item_key), &pinned| LocalChange::SetPinnedItem {
+            kind: kind.clone(),
+            item_key: item_key.clone(),
+            pinned,
+        },
+    );
+    merge_lww_map(
+        &mut next.eq_presets,
+        &snapshot.eq_presets,
+        &mut changes,
+        |preset_id, snap| LocalChange::SetEqPreset {
+            preset_id: preset_id.clone(),
+            preset: snap.clone(),
+        },
+    );
+    merge_lww_map(
+        &mut next.radio_stations,
+        &snapshot.radio_stations,
+        &mut changes,
+        |station_uuid, snap| LocalChange::SetRadioStation {
+            station_uuid: station_uuid.clone(),
+            station: snap.clone(),
+        },
+    );
+    merge_lww_map(
+        &mut next.lyric_offsets,
+        &snapshot.lyric_offsets,
+        &mut changes,
+        |sync_key, &offset_ms| LocalChange::SetLyricOffset {
+            sync_key: sync_key.clone(),
+            offset_ms,
+        },
+    );
+    merge_lww_map(
+        &mut next.stats_exclusions,
+        &snapshot.stats_exclusions,
+        &mut changes,
+        |sync_key, &excluded| LocalChange::SetStatsExclusion {
+            sync_key: sync_key.clone(),
+            excluded,
+        },
+    );
+    merge_lww_map(
+        &mut next.dismissals,
+        &snapshot.dismissals,
+        &mut changes,
+        |dismissal_key, &dismissed| LocalChange::SetDismissal {
+            dismissal_key: dismissal_key.clone(),
+            dismissed,
+        },
+    );
+    merge_lww_map(
+        &mut next.settings,
+        &snapshot.settings,
+        &mut changes,
+        |key, value| LocalChange::SetSetting {
+            key: key.clone(),
+            value: value.clone(),
+        },
+    );
+
+    MergeOutcome {
+        state: next,
+        changes,
+        applied_op_ids: Vec::new(),
+        deferred_count: 0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

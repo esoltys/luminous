@@ -762,6 +762,15 @@ fn parse_field_filter(token: &str, today: Date) -> Option<FieldFilter> {
         FilterValue::Int(parse_duration_ns(&raw_val)?)
     } else if matches!(sql_column, "bitrate" | "samplerate") {
         FilterValue::Int(parse_quantity(&raw_val, sql_column)?)
+    } else if sql_column == "onedrive_folder" {
+        if raw_val.is_empty() {
+            return None;
+        }
+        if let Ok(i) = raw_val.parse::<i64>() {
+            FilterValue::Int(i)
+        } else {
+            FilterValue::Text(raw_val)
+        }
     } else if is_numeric {
         if let Ok(i) = raw_val.parse::<i64>() {
             FilterValue::Int(i)
@@ -783,6 +792,43 @@ fn parse_field_filter(token: &str, today: Date) -> Option<FieldFilter> {
         op,
         value,
     })
+}
+
+/// Rewrites `onedrive:<id>` / `onedrive:=<id>` / `onedrive:!=<id>` tokens in a
+/// smart-playlist spec to portable `<field>:<op><drive_id>/<item_id>` tokens.
+pub fn rewrite_onedrive_tokens<F>(spec: &str, mut resolve_source: F) -> String
+where
+    F: FnMut(i64) -> Option<(String, String)>,
+{
+    spec.split_whitespace()
+        .map(|token| {
+            rewrite_onedrive_token(token, &mut resolve_source).unwrap_or_else(|| token.to_string())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn rewrite_onedrive_token<F>(token: &str, resolve_source: &mut F) -> Option<String>
+where
+    F: FnMut(i64) -> Option<(String, String)>,
+{
+    let (field, val) = token.split_once(':')?;
+    if !matches!(
+        field.to_ascii_lowercase().as_str(),
+        "onedrive" | "onedrive_folder"
+    ) {
+        return None;
+    }
+    let (op, rest) = if let Some(r) = val.strip_prefix("!=") {
+        ("!=", r)
+    } else if let Some(r) = val.strip_prefix('=') {
+        ("=", r)
+    } else {
+        ("", val)
+    };
+    let source_id: i64 = rest.parse().ok()?;
+    let (drive_id, item_id) = resolve_source(source_id)?;
+    Some(format!("{field}:{op}{drive_id}/{item_id}"))
 }
 
 /// Midnight starting `day` in the local time zone, as epoch seconds.
@@ -1107,6 +1153,20 @@ mod tests {
         assert!(q.field_filters[0]
             .to_sql_clause(1)
             .starts_with("path NOT IN (WITH RECURSIVE under"));
+        let q = parse_query("onedrive:=drive1/item1");
+        assert_eq!(q.field_filters.len(), 1);
+        assert_eq!(
+            q.field_filters[0].value,
+            FilterValue::Text("drive1/item1".to_string())
+        );
+    }
+
+    #[test]
+    fn test_rewrite_onedrive_tokens() {
+        let rewritten = super::rewrite_onedrive_tokens("rating:>=4 onedrive:=5", |id| {
+            (id == 5).then(|| ("drv".to_string(), "itm".to_string()))
+        });
+        assert_eq!(rewritten, "rating:>=4 onedrive:=drv/itm");
     }
 
     #[test]

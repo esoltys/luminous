@@ -37,6 +37,8 @@
     closeOnBackdropClick?: boolean;
     /** Renders the standard header and labels the dialog with it. */
     title?: string;
+    /** Short tag drawn beside the title, e.g. "Preview". */
+    titleBadge?: string;
     subtitle?: string;
     /** Leading header icon, e.g. `<Sliders class="w-4 h-4 text-brand-accent-text" />`. */
     icon?: Snippet;
@@ -57,6 +59,7 @@
     class: className = "",
     closeOnBackdropClick = false,
     title,
+    titleBadge,
     subtitle,
     icon,
     headerActions,
@@ -121,9 +124,18 @@
       >
         {#if icon}{@render icon()}{/if}
         <div class="flex-1 min-w-0">
-          <h2 id={titleId} class="text-sm font-bold text-balance text-brand-text-primary">
-            {title}
-          </h2>
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id={titleId} class="text-sm font-bold text-balance text-brand-text-primary">
+              {title}
+            </h2>
+            {#if titleBadge}
+              <span
+                class="shrink-0 rounded-full border border-brand-border/45 bg-brand-sidebar px-2 py-0.5 text-[11px] font-medium text-brand-text-secondary"
+              >
+                {titleBadge}
+              </span>
+            {/if}
+          </div>
           {#if subtitle}
             <p class="text-xs text-brand-text-secondary truncate">{subtitle}</p>
           {/if}

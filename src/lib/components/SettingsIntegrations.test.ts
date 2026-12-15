@@ -81,7 +81,7 @@ const ONLINE_CARDS = [
   "MusicBrainz",
   "fanart.tv",
   "Discord",
-  "Microsoft OneDrive (preview)",
+  "Microsoft OneDrive",
 ];
 const LOCAL_CARDS = ["MusicBrainz Picard", "FFmpeg"];
 
@@ -544,10 +544,16 @@ describe("SettingsIntegrations.svelte", () => {
     });
   });
 
-  it("opens Microsoft OneDrive (preview) panel and invokes sign-in", async () => {
+  it("opens the Microsoft OneDrive panel and invokes sign-in", async () => {
     render(SettingsIntegrations);
-    await openCard("Microsoft OneDrive (preview)");
+    const card = await screen.findByRole("button", { name: "Microsoft OneDrive settings…" });
+    // Only the OneDrive card carries the Preview badge.
+    expect(screen.getAllByText("Preview")).toHaveLength(1);
+    await fireEvent.click(card);
     const dialog = within(await screen.findByRole("dialog"));
+    // The card's Preview badge repeats beside the dialog title.
+    expect(dialog.getByRole("heading", { name: "Microsoft OneDrive" })).toBeInTheDocument();
+    expect(dialog.getByText("Preview")).toBeInTheDocument();
     expect(dialog.getByText("Not signed in")).toBeInTheDocument();
 
     await fireEvent.click(dialog.getByRole("button", { name: "Sign in" }));

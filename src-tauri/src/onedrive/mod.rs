@@ -10,6 +10,7 @@ mod auth_wam;
 pub mod backup;
 pub mod music_source;
 pub mod stream;
+pub mod sync;
 pub mod token_store;
 
 use std::sync::Arc;

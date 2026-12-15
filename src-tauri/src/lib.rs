@@ -137,6 +137,7 @@ pub struct AppState {
     pub musicbrainz: Arc<musicbrainz::MusicBrainzManager>,
     pub onedrive: Arc<onedrive::OneDriveManager>,
     pub onedrive_backup: Arc<onedrive::backup::BackupCoordinator>,
+    pub onedrive_sync: Arc<onedrive::sync::SyncCoordinator>,
     /// Per-server periodic auto-sync timers for remote servers (WebDAV #1082, OpenSubsonic #1162).
     pub remote_auto_sync: Arc<remote_scheduler::AutoSyncScheduler>,
     /// Portable Genres/Artist Tags hierarchy in the default library (#1312).
@@ -916,6 +917,7 @@ pub fn run() {
             let musicbrainz = Arc::new(musicbrainz::MusicBrainzManager::new(Arc::clone(&db)));
             let onedrive = Arc::new(onedrive::OneDriveManager::new());
             let onedrive_backup = Arc::new(onedrive::backup::BackupCoordinator::new());
+            let onedrive_sync = Arc::new(onedrive::sync::SyncCoordinator::new());
             let device_monitor = Arc::new(devices::DeviceMonitor::new());
             let transcoder = Arc::new(luminous_transcode::Transcoder::new(
                 crate::paths::resolve_cache_dir(app).join("transcode"),
@@ -945,6 +947,7 @@ pub fn run() {
                 musicbrainz,
                 onedrive,
                 onedrive_backup,
+                onedrive_sync,
                 remote_auto_sync: Arc::new(remote_scheduler::AutoSyncScheduler::new()),
                 hierarchy_sidecar: Arc::new(hierarchy_sidecar::HierarchySidecar::new()),
                 addons: commands::addons::build_manager(app.handle()),
@@ -1042,6 +1045,12 @@ pub fn run() {
                 Arc::clone(&managed_state.onedrive),
                 Arc::clone(&managed_state.audio),
                 Arc::clone(&managed_state.onedrive_backup),
+            );
+            onedrive::sync::spawn_scheduler(
+                app.handle().clone(),
+                Arc::clone(&managed_state.db),
+                Arc::clone(&managed_state.onedrive),
+                Arc::clone(&managed_state.onedrive_sync),
             );
 
             // Self-healing sidecar artwork sweep resume (#1274): if the user has
@@ -1440,6 +1449,9 @@ pub fn run() {
             commands::onedrive::onedrive_apply_restore_suggestions,
             commands::onedrive::onedrive_dismiss_restore_suggestions,
             commands::onedrive::onedrive_set_machine_nickname,
+            commands::onedrive::onedrive_sync_status,
+            commands::onedrive::onedrive_set_sync_enabled,
+            commands::onedrive::onedrive_sync_now,
             // Stats commands
             commands::stats::set_song_rating,
             commands::stats::set_song_loved,

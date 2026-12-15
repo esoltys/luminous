@@ -3752,18 +3752,35 @@ export const de = {
     sectionFeatures: "OneDrive-Funktionen",
     featuresHint:
       "Funktionen wie automatische Backups, Mediathek-Synchronisierung und OneDrive als Musikquelle erscheinen hier und fragen erst bei Aktivierung nach Berechtigungen.",
-    sectionBackups: "Automatische Bibliothekssicherungen",
-    autoBackupLabel: "Bibliothek automatisch sichern",
+    syncToggleLabel: "Zwischen PCs synchronisieren",
+    syncToggleHint:
+      "Bewertungen, Wiedergabelisten, Wiedergabeverlauf, Tags und Einstellungen erreichen deine anderen PCs innerhalb weniger Minuten.",
+    syncPaidActiveNotice: "Deaktiviert, solange Live-Sync auf diesem PC aktiv ist.",
+    syncNever: "Noch nicht synchronisiert",
+    syncLastLabel: "Letzte Synchronisierung: {when}",
+    syncUpToDate: "Auf dem neuesten Stand",
+    syncPending: {
+      one: "{count} Änderung wartet auf Synchronisierung",
+      other: "{count} Änderungen warten auf Synchronisierung",
+    },
+    syncStorageUsed: "{size} auf OneDrive",
+    syncNowBtn: "Jetzt synchronisieren",
+    syncingBtn: "Synchronisiere im Hintergrund…",
+    syncTaskLabel: "Bibliothek wird mit OneDrive synchronisiert…",
+    syncTaskDone: "OneDrive-Synchronisierung abgeschlossen",
+    syncSourceNote:
+      "Ein Song behält Bewertungen und Verlauf auf allen PCs, wenn beide PCs ihn auf demselben Weg erhalten: aus überwachten Ordnern oder aus entfernten Quellen (OneDrive, WebDAV, Subsonic).",
+    autoBackupLabel: "Automatisch sichern",
     autoBackupHint:
-      "Erstellt täglich und nach großen Importen im Leerlauf einen Schnappschuss (behält die letzten 7).",
+      "Einmal täglich im Leerlauf werden deine Wiedergabelisten, Bewertungen, dein Wiedergabeverlauf und deine Einstellungen in OneDrive gesichert. Musikdateien werden nicht hochgeladen. Die letzten 7 Sicherungen bleiben erhalten.",
     backupNever: "Noch keine Sicherungen",
-    backupLastSummary: "Letzte Sicherung: {when} ({size})",
+    backupLastSummary: "Letzte Sicherung: {when} · {size}",
     backupNow: "Jetzt sichern",
     backingUp: "Sichert…",
     backupProgressSnapshot: "Schnappschuss wird vorbereitet…",
     backupProgressUploading: "Wird auf OneDrive hochgeladen…",
     backupProgressUploadingPct: "Wird auf OneDrive hochgeladen… {percent} %",
-    restoreFromOneDrive: "Aus OneDrive wiederherstellen…",
+    restoreFromOneDrive: "Wiederherstellen…",
     restoreModalTitle: "Aus OneDrive wiederherstellen",
     restoreModalSubtitle: "Wählen Sie einen Schnappschuss aus Ihrem OneDrive-App-Ordner.",
     loadingBackups: "Schnappschüsse werden geladen…",
@@ -3786,7 +3803,9 @@ export const de = {
     suggestionsMissingFolder: "auf diesem Computer nicht gefunden",
     suggestionsSkipFolder: "Überspringen (nicht hinzufügen)",
     suggestionsBrowseFolder: "Mit lokalem Ordner verknüpfen…",
-    deviceNameLabel: "Gerätename",
+    deviceNameLabel: "Name dieses PCs",
+    deviceNameHint:
+      "Steht auf jeder Sicherung, damit du PCs beim Wiederherstellen auseinanderhalten kannst.",
     deviceNamePlaceholder: "z. B. Windows-Desktop",
     suggestionsAppliedToast: "Wiederherstellungseinstellungen angewendet",
     applySuggestions: "Auswahl übernehmen",
@@ -3838,7 +3857,6 @@ export const de = {
     blurbMusicbrainz:
       "Genaue Albuminfos, Künstlerbiografien, Cover und Konzerte für deine Bibliothek.",
     blurbFanart: "Hochauflösende Künstlerfotos, Logos und Hintergründe für deine Bibliothek.",
-    onedriveTitle: "Microsoft OneDrive (Vorschau)",
     blurbOnedrive:
       "Mit Microsoft anmelden, um OneDrive-Backups, Synchronisierung und Streaming zu nutzen.",
     blurbDiscord: "Zeige in deinem Discord-Profil, was du gerade hörst.",
@@ -3873,6 +3891,7 @@ export const de = {
     blurbSubsonic: "Sammlung von einem privaten Musikserver wie Navidrome oder Airsonic streamen.",
     accessReadWrite: "Lesen/Schreiben",
     accessReadOnly: "Schreibgeschützt",
+    previewBadge: "Vorschau",
     onedriveMusicTitle: "OneDrive-Musik",
     blurbOnedriveMusic:
       "Streame Musik aus deinen OneDrive-Ordnern, ohne sie auf diesen Computer herunterzuladen.",

@@ -123,6 +123,11 @@ class OneDriveMusicStore {
     return folder.nickname?.trim() || folder.name;
   }
 
+  /** Portable `driveId/itemId` key used in synced smart-playlist rules. */
+  folderKey(folder: Pick<OneDriveMusicFolder, "driveId" | "itemId">): string {
+    return `${folder.driveId}/${folder.itemId}`;
+  }
+
   /**
    * The folder as a library badge shows it. The negative id keeps it clear of
    * watched directories (positive) and the WebDAV and Subsonic servers (see

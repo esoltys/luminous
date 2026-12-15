@@ -20,6 +20,8 @@ use std::cell::Cell;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const META_SYNC_ENABLED: &str = "sync_enabled";
+const META_PAID_SYNC_ENABLED: &str = "paid_sync_enabled";
+const META_ONEDRIVE_SYNC_ENABLED: &str = "onedrive_sync_enabled";
 const META_DEVICE_ID: &str = "device_id";
 const META_HLC_WALL_MS: &str = "hlc_last_wall_ms";
 const META_HLC_LOGICAL: &str = "hlc_last_logical";
@@ -72,6 +74,54 @@ pub fn set_enabled(conn: &Connection, enabled: bool) -> Result<()> {
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![META_SYNC_ENABLED, val],
     )?;
+    Ok(())
+}
+
+/// Returns `true` if paid live sync is currently active on this PC.
+pub fn is_paid_sync_enabled(conn: &Connection) -> bool {
+    get_meta(conn, META_PAID_SYNC_ENABLED)
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "1")
+}
+
+/// Enables or disables paid live sync. Turning paid sync on automatically
+/// disables OneDrive sync so the two never run together (#2825).
+pub fn set_paid_sync_enabled(conn: &Connection, enabled: bool) -> Result<()> {
+    set_meta(
+        conn,
+        META_PAID_SYNC_ENABLED,
+        if enabled { "1" } else { "0" },
+    )?;
+    if enabled {
+        set_meta(conn, META_ONEDRIVE_SYNC_ENABLED, "0")?;
+    }
+    let od = is_onedrive_sync_enabled(conn);
+    set_enabled(conn, enabled || od)?;
+    Ok(())
+}
+
+/// Returns `true` if OneDrive library sync is currently enabled.
+pub fn is_onedrive_sync_enabled(conn: &Connection) -> bool {
+    get_meta(conn, META_ONEDRIVE_SYNC_ENABLED)
+        .ok()
+        .flatten()
+        .is_some_and(|v| v == "1")
+}
+
+/// Enables or disables OneDrive library sync, keeping `sync_enabled` active
+/// when either OneDrive sync or paid sync is enabled (#2825).
+pub fn set_onedrive_sync_enabled(conn: &Connection, enabled: bool) -> Result<()> {
+    set_meta(
+        conn,
+        META_ONEDRIVE_SYNC_ENABLED,
+        if enabled { "1" } else { "0" },
+    )?;
+    if enabled {
+        set_meta(conn, META_PAID_SYNC_ENABLED, "0")?;
+    }
+    let paid = is_paid_sync_enabled(conn);
+    set_enabled(conn, enabled || paid)?;
     Ok(())
 }
 
@@ -175,6 +225,38 @@ pub fn resolve_song_sync_key(conn: &Connection, song_id: i64) -> Option<String> 
         return None;
     }
     Some(key)
+}
+
+/// Maps a local `pinned_items.ref_key` to a portable sync key for `item_type`.
+///
+/// Playlists use their `playlists.sync_id` UUID (never the local integer `id`);
+/// songs use `resolve_song_sync_key`. Returns `None` when the target lacks a
+/// portable key so callers skip sync recording instead of leaking a local ID.
+pub fn resolve_pinned_sync_key(
+    conn: &Connection,
+    item_type: &str,
+    ref_key: &str,
+) -> Option<String> {
+    match item_type {
+        "playlist" => {
+            let playlist_id: i64 = ref_key.parse().ok()?;
+            conn.query_row(
+                "SELECT sync_id FROM playlists WHERE id = ?1",
+                params![playlist_id],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .flatten()
+            .filter(|id| !id.is_empty())
+        }
+        "song" => {
+            let song_id: i64 = ref_key.parse().ok()?;
+            resolve_song_sync_key(conn, song_id)
+        }
+        _ => Some(ref_key.to_string()),
+    }
 }
 
 fn is_colliding_tag_key(conn: &Connection, key: &str) -> bool {
@@ -428,7 +510,7 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         .query_row(
             "SELECT sync_id, name, dynamic_enabled, dynamic_spec
              FROM playlists
-             WHERE id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+             WHERE id = ?1",
             params![playlist_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
@@ -438,11 +520,12 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
     let Some((Some(sync_id), name, dynamic_enabled, dynamic_spec)) = row else {
         return;
     };
-    if sync_id.is_empty() {
+    if sync_id.is_empty() || crate::models::Playlist::is_queue_row(&name, dynamic_enabled) {
         return;
     }
     if dynamic_enabled {
         if let Some(rules_json) = dynamic_spec {
+            let rules_json = portable_smart_rules(conn, &rules_json);
             record_best_effort(
                 conn,
                 LocalChange::PutSmartPlaylist {
@@ -485,4 +568,19 @@ pub fn record_playlist_deleted(conn: &Connection, sync_id: &str, is_dynamic: boo
         }
     };
     record_best_effort(conn, change);
+}
+
+/// Rewrites `onedrive:<id>` tokens in a smart playlist spec to portable
+/// `onedrive:<op><drive_id>/<item_id>` tokens.
+pub(crate) fn portable_smart_rules(conn: &Connection, spec: &str) -> String {
+    crate::filter_parser::rewrite_onedrive_tokens(spec, |source_id| {
+        conn.query_row(
+            "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
+            params![source_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .ok()
+        .flatten()
+    })
 }

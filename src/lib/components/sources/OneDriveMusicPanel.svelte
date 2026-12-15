@@ -33,7 +33,10 @@
   async function createPlaylist(folder: OneDriveMusicFolder) {
     try {
       const playlist = await playlistsStore.createPlaylist(folder.nickname?.trim() || folder.name);
-      await playlistsStore.updatePlaylistSpec(playlist.id, `onedrive:=${folder.id}`);
+      await playlistsStore.updatePlaylistSpec(
+        playlist.id,
+        `onedrive:=${onedriveMusicStore.folderKey(folder)}`,
+      );
       navigationStore.viewPlaylist(playlist.id);
     } catch (err) {
       console.error("Failed to create smart playlist from OneDrive folder:", err);

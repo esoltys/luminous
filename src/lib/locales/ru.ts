@@ -3954,18 +3954,37 @@ export const ru = {
     featuresHint:
       "Такие функции, как автоматические резервные копии, синхронизация медиатеки и OneDrive как источник музыки, появятся здесь и запросят разрешение только при включении.",
     accountPrivacyNote: "Ваше имя и адрес электронной почты не передаются Luminous.",
-    sectionBackups: "Автоматическое резервное копирование библиотеки",
+    syncToggleLabel: "Синхронизировать между ПК",
+    syncToggleHint:
+      "Оценки, плейлисты, история прослушивания, теги и настройки попадают на другие ваши ПК в течение нескольких минут.",
+    syncPaidActiveNotice: "Отключено, пока на этом ПК активна мгновенная синхронизация.",
+    syncNever: "Ещё не синхронизировано",
+    syncLastLabel: "Последняя синхронизация: {when}",
+    syncUpToDate: "Синхронизировано",
+    syncPending: {
+      one: "{count} изменение ждёт синхронизации",
+      few: "{count} изменения ждут синхронизации",
+      many: "{count} изменений ждут синхронизации",
+      other: "{count} изменения ждут синхронизации",
+    },
+    syncStorageUsed: "{size} в OneDrive",
+    syncNowBtn: "Синхронизировать сейчас",
+    syncingBtn: "Фоновая синхронизация…",
+    syncTaskLabel: "Синхронизация библиотеки с OneDrive…",
+    syncTaskDone: "Синхронизация OneDrive завершена",
+    syncSourceNote:
+      "Трек сохраняет оценки и историю на всех ПК, если оба ПК получают его одинаково: из локальных папок или из удалённых источников (OneDrive, WebDAV, Subsonic).",
     autoBackupLabel: "Автоматически создавать резервные копии",
     autoBackupHint:
-      "Сохраняет ежедневный снимок и после крупного импорта в режиме простоя (хранит последние 7).",
+      "Раз в день, пока Luminous простаивает, ваши плейлисты, оценки, история прослушивания и настройки сохраняются в OneDrive. Музыкальные файлы не загружаются. Хранятся последние 7 копий.",
     backupNever: "Резервных копий пока нет",
-    backupLastSummary: "Последняя копия: {when} ({size})",
+    backupLastSummary: "Последняя копия: {when} · {size}",
     backupNow: "Создать копию сейчас",
     backingUp: "Копирование…",
     backupProgressSnapshot: "Подготовка снимка…",
     backupProgressUploading: "Загрузка в OneDrive…",
     backupProgressUploadingPct: "Загрузка в OneDrive… {percent}%",
-    restoreFromOneDrive: "Восстановить из OneDrive…",
+    restoreFromOneDrive: "Восстановить…",
     restoreModalTitle: "Восстановление из OneDrive",
     restoreModalSubtitle: "Выберите снимок из папки приложения в OneDrive.",
     loadingBackups: "Загрузка снимков…",
@@ -3987,7 +4006,9 @@ export const ru = {
     suggestionsMissingFolder: "не найдено на этом компьютере",
     suggestionsSkipFolder: "Пропустить (не добавлять)",
     suggestionsBrowseFolder: "Сопоставить с локальной папкой…",
-    deviceNameLabel: "Имя этого устройства",
+    deviceNameLabel: "Имя этого ПК",
+    deviceNameHint:
+      "Указывается в каждой копии, чтобы при восстановлении отличать ПК друг от друга.",
     deviceNamePlaceholder: "напр. Домашний ПК",
     suggestionsAppliedToast: "Настройки восстановления применены",
     applySuggestions: "Применить выбранное",
@@ -4040,7 +4061,6 @@ export const ru = {
     blurbMusicbrainz:
       "Точные сведения об альбомах, биографии, обложки и концерты для вашей медиатеки.",
     blurbFanart: "Добавьте фото, логотипы и фоны исполнителей в высоком разрешении.",
-    onedriveTitle: "Microsoft OneDrive (Предпросмотр)",
     blurbOnedrive:
       "Войдите с учётной записью Microsoft для резервного копирования, синхронизации и воспроизведения из OneDrive.",
     blurbDiscord: "Показывайте в профиле Discord, что вы слушаете.",
@@ -4084,6 +4104,7 @@ export const ru = {
       "Слушайте коллекцию с домашнего музыкального сервера, например Navidrome или Airsonic.",
     accessReadWrite: "Чтение/запись",
     accessReadOnly: "Только чтение",
+    previewBadge: "Предпросмотр",
     onedriveMusicTitle: "Музыка из OneDrive",
     blurbOnedriveMusic:
       "Слушайте музыку из папок OneDrive потоком, не скачивая её на этот компьютер.",
