@@ -14,8 +14,8 @@
         {
           "src": "assets/ar/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/ar/screenshots/dark/walkthrough.webp",
@@ -39,7 +39,7 @@
           "src": "assets/ar/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 609
+          "height": 553
         },
         {
           "src": "assets/ar/screenshots/dark/genres.webp",
@@ -165,7 +165,7 @@
           "src": "assets/ar/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/ar/screenshots/dark/share-card.webp",
@@ -204,16 +204,28 @@
           "height": 1100
         },
         {
+          "src": "assets/ar/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 270
+        },
+        {
           "src": "assets/ar/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/ar/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 656
         },
         {
           "src": "assets/ar/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/ar/screenshots/dark/equalizer.webp",
@@ -225,7 +237,7 @@
           "src": "assets/ar/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 914
+          "height": 976
         },
         {
           "src": "assets/ar/screenshots/dark/themes.webp",
@@ -254,8 +266,8 @@
         {
           "src": "assets/de/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/de/screenshots/dark/walkthrough.webp",
@@ -279,7 +291,7 @@
           "src": "assets/de/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 657
+          "height": 601
         },
         {
           "src": "assets/de/screenshots/dark/genres.webp",
@@ -405,7 +417,7 @@
           "src": "assets/de/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/de/screenshots/dark/share-card.webp",
@@ -422,7 +434,7 @@
         {
           "src": "assets/de/screenshots/dark/advanced-search.webp",
           "name": "advanced-search",
-          "width": 801,
+          "width": 804,
           "height": 458
         },
         {
@@ -444,16 +456,28 @@
           "height": 1100
         },
         {
+          "src": "assets/de/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/de/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/de/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 653
         },
         {
           "src": "assets/de/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/de/screenshots/dark/equalizer.webp",
@@ -465,7 +489,7 @@
           "src": "assets/de/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/de/screenshots/dark/themes.webp",
@@ -494,8 +518,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
@@ -519,7 +543,7 @@
           "src": "assets/en-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 609
+          "height": 553
         },
         {
           "src": "assets/en-CA/screenshots/dark/genres.webp",
@@ -645,7 +669,7 @@
           "src": "assets/en-CA/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/en-CA/screenshots/dark/share-card.webp",
@@ -684,16 +708,28 @@
           "height": 1100
         },
         {
+          "src": "assets/en-CA/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 270
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 612
         },
         {
           "src": "assets/en-CA/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/en-CA/screenshots/dark/equalizer.webp",
@@ -705,7 +741,7 @@
           "src": "assets/en-CA/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/en-CA/screenshots/dark/themes.webp",
@@ -734,8 +770,8 @@
         {
           "src": "assets/es/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/es/screenshots/dark/walkthrough.webp",
@@ -759,7 +795,7 @@
           "src": "assets/es/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 641
+          "height": 569
         },
         {
           "src": "assets/es/screenshots/dark/genres.webp",
@@ -885,7 +921,7 @@
           "src": "assets/es/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1320
+          "height": 1340
         },
         {
           "src": "assets/es/screenshots/dark/share-card.webp",
@@ -924,16 +960,28 @@
           "height": 1100
         },
         {
+          "src": "assets/es/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/es/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/es/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 664
         },
         {
           "src": "assets/es/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/es/screenshots/dark/equalizer.webp",
@@ -945,7 +993,7 @@
           "src": "assets/es/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 940
+          "height": 1002
         },
         {
           "src": "assets/es/screenshots/dark/themes.webp",
@@ -974,8 +1022,8 @@
         {
           "src": "assets/fr-CA/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/fr-CA/screenshots/dark/walkthrough.webp",
@@ -999,7 +1047,7 @@
           "src": "assets/fr-CA/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 673
+          "height": 617
         },
         {
           "src": "assets/fr-CA/screenshots/dark/genres.webp",
@@ -1125,7 +1173,7 @@
           "src": "assets/fr-CA/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/fr-CA/screenshots/dark/share-card.webp",
@@ -1164,16 +1212,28 @@
           "height": 1100
         },
         {
+          "src": "assets/fr-CA/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/fr-CA/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/fr-CA/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 675
         },
         {
           "src": "assets/fr-CA/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/fr-CA/screenshots/dark/equalizer.webp",
@@ -1185,7 +1245,7 @@
           "src": "assets/fr-CA/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/fr-CA/screenshots/dark/themes.webp",
@@ -1214,8 +1274,8 @@
         {
           "src": "assets/hi/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/hi/screenshots/dark/walkthrough.webp",
@@ -1239,7 +1299,7 @@
           "src": "assets/hi/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 593
+          "height": 537
         },
         {
           "src": "assets/hi/screenshots/dark/genres.webp",
@@ -1365,7 +1425,7 @@
           "src": "assets/hi/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/hi/screenshots/dark/share-card.webp",
@@ -1404,16 +1464,28 @@
           "height": 1100
         },
         {
+          "src": "assets/hi/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 270
+        },
+        {
           "src": "assets/hi/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/hi/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 612
         },
         {
           "src": "assets/hi/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/hi/screenshots/dark/equalizer.webp",
@@ -1425,7 +1497,7 @@
           "src": "assets/hi/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/hi/screenshots/dark/themes.webp",
@@ -1454,8 +1526,8 @@
         {
           "src": "assets/it/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/it/screenshots/dark/walkthrough.webp",
@@ -1479,7 +1551,7 @@
           "src": "assets/it/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 625
+          "height": 569
         },
         {
           "src": "assets/it/screenshots/dark/genres.webp",
@@ -1605,7 +1677,7 @@
           "src": "assets/it/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/it/screenshots/dark/share-card.webp",
@@ -1644,16 +1716,28 @@
           "height": 1100
         },
         {
+          "src": "assets/it/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/it/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/it/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 644
         },
         {
           "src": "assets/it/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/it/screenshots/dark/equalizer.webp",
@@ -1665,7 +1749,7 @@
           "src": "assets/it/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/it/screenshots/dark/themes.webp",
@@ -1694,8 +1778,8 @@
         {
           "src": "assets/pt-BR/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/pt-BR/screenshots/dark/walkthrough.webp",
@@ -1719,7 +1803,7 @@
           "src": "assets/pt-BR/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 625
+          "height": 553
         },
         {
           "src": "assets/pt-BR/screenshots/dark/genres.webp",
@@ -1845,7 +1929,7 @@
           "src": "assets/pt-BR/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/pt-BR/screenshots/dark/share-card.webp",
@@ -1884,16 +1968,28 @@
           "height": 1100
         },
         {
+          "src": "assets/pt-BR/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/pt-BR/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 644
         },
         {
           "src": "assets/pt-BR/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/pt-BR/screenshots/dark/equalizer.webp",
@@ -1905,7 +2001,7 @@
           "src": "assets/pt-BR/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 924
+          "height": 986
         },
         {
           "src": "assets/pt-BR/screenshots/dark/themes.webp",
@@ -1934,8 +2030,8 @@
         {
           "src": "assets/ru/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/ru/screenshots/dark/walkthrough.webp",
@@ -1959,7 +2055,7 @@
           "src": "assets/ru/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 641
+          "height": 569
         },
         {
           "src": "assets/ru/screenshots/dark/genres.webp",
@@ -2085,7 +2181,7 @@
           "src": "assets/ru/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/ru/screenshots/dark/share-card.webp",
@@ -2124,16 +2220,28 @@
           "height": 1100
         },
         {
+          "src": "assets/ru/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/ru/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/ru/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 630
         },
         {
           "src": "assets/ru/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/ru/screenshots/dark/equalizer.webp",
@@ -2145,7 +2253,7 @@
           "src": "assets/ru/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 940
+          "height": 1002
         },
         {
           "src": "assets/ru/screenshots/dark/themes.webp",
@@ -2174,8 +2282,8 @@
         {
           "src": "assets/uk/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/uk/screenshots/dark/walkthrough.webp",
@@ -2199,7 +2307,7 @@
           "src": "assets/uk/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 657
+          "height": 585
         },
         {
           "src": "assets/uk/screenshots/dark/genres.webp",
@@ -2325,7 +2433,7 @@
           "src": "assets/uk/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/uk/screenshots/dark/share-card.webp",
@@ -2364,16 +2472,28 @@
           "height": 1100
         },
         {
+          "src": "assets/uk/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 286
+        },
+        {
           "src": "assets/uk/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/uk/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 660
         },
         {
           "src": "assets/uk/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/uk/screenshots/dark/equalizer.webp",
@@ -2385,7 +2505,7 @@
           "src": "assets/uk/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 972
+          "height": 1034
         },
         {
           "src": "assets/uk/screenshots/dark/themes.webp",
@@ -2414,8 +2534,8 @@
         {
           "src": "assets/zh-Hans/screenshots/dark/home.webp",
           "name": "home",
-          "width": 1440,
-          "height": 900
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/walkthrough.webp",
@@ -2439,7 +2559,7 @@
           "src": "assets/zh-Hans/screenshots/dark/song-context-menu.webp",
           "name": "song-context-menu",
           "width": 392,
-          "height": 593
+          "height": 537
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/genres.webp",
@@ -2565,7 +2685,7 @@
           "src": "assets/zh-Hans/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
-          "height": 1296
+          "height": 1316
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/share-card.webp",
@@ -2604,16 +2724,28 @@
           "height": 1100
         },
         {
+          "src": "assets/zh-Hans/screenshots/dark/settings-sources-folders.webp",
+          "name": "settings-sources-folders",
+          "width": 928,
+          "height": 270
+        },
+        {
           "src": "assets/zh-Hans/screenshots/dark/settings-integrations.webp",
           "name": "settings-integrations",
           "width": 1440,
-          "height": 2640
+          "height": 1260
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/settings-integration-onedrive.webp",
+          "name": "settings-integration-onedrive",
+          "width": 608,
+          "height": 580
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/organize.webp",
           "name": "organize",
-          "width": 1440,
-          "height": 1760
+          "width": 928,
+          "height": 733
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/equalizer.webp",
@@ -2625,7 +2757,7 @@
           "src": "assets/zh-Hans/screenshots/dark/equalizer-parametric.webp",
           "name": "equalizer-parametric",
           "width": 800,
-          "height": 908
+          "height": 970
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/themes.webp",
