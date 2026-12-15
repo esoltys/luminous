@@ -372,6 +372,32 @@ Measured on 2026-12-10 in scratch profiles over the same 4,392-track library, pl
 
 **Speed.** Scan times match on the same day. Against the 2026-12-01 rows (2.3s) both versions are about 55x slower on this day, so the library's drive state, not the code, moved them; the first 2026.12.1 run, on a cold drive cache, took 263s for its first scan against 132s once warm. Zero stall warnings in any scenario. The binary grew from 63.1 MB to 78.5 MB, matching `docs/user-guide/assets` growing from 175 MB to 261 MB, which Tauri embeds in the exe.
 
+### 2026.12.2 vs. 2026.12.1 (Windows)
+
+![Memory: 2026.12.2 vs. 2026.12.1](performance-2026.12.1-vs-2026.12.2.png)
+
+| Scenario | Private bytes Δ | Working set Δ | Peak private bytes Δ | Peak working set Δ |
+| --- | --- | --- | --- | --- |
+| Idle | +8.1 MB (+2.4%) | +25.7 MB (+4.9%) | +11.2 MB (+2.8%) | +31.4 MB (+5.8%) |
+| After full scan | +13.5 MB (+4.0%) | +9.6 MB (+1.7%) | +19.1 MB (+4.9%) | +1.3 MB (+0.2%) |
+| During playback (EQ + analyzer on) | −9.8 MB (−2.6%) | +4.5 MB (+0.8%) | +1.4 MB (+0.4%) | +6.7 MB (+1.2%) |
+| First scan (with artwork) | −5.5 MB (−1.5%) | +7.1 MB (+1.4%) | −12.0 MB (−3.2%) | −0.4 MB (−0.1%) |
+| Albums grid scrolled (thumbnails) | −3.0 MB (−0.6%) | +11.6 MB (+2.0%) | −38.4 MB (−6.4%) | +4.4 MB (+0.7%) |
+
+Measured on 2026-12-15 in scratch profiles over a 4,407-track library (up from 4,392 tracks on 2026-12-10), playing the baseline track. 2026.12.1 is the previous release baseline from 2026-12-10; 2026.12.2 is the release branch at `f7c27052` (single run).
+
+**Memory.** No regression: four of five scenarios are within the ~3% noise band (Idle +2.4%, First scan −1.5%, Playback −2.6%, Albums grid −0.6%), and After full scan (+4.0%, +13.5 MB to 347.8 MB) remains below 2026.12.0's 354.7 MB and within single-run WebView2 variance. Process count was 7 in every scenario.
+
+| Scenario | CPU, settled (% of machine) | CPU used by the work (CPU-seconds) | Time |
+| --- | --- | --- | --- |
+| Idle | 0.1 → 0.0 | | startup 0.6s → 0.6s |
+| After full scan | 0.0 → 0.0 | 28.4 → 19.7 | forced scan 132.8s → 2.8s |
+| Playback (EQ + analyzer on) | 0.5 → 0.7 | | |
+| First scan (with artwork) | 0.1 → 0.0 | 30.9 → 35.9 | 131.6s → 246.0s |
+| Albums grid scrolled | 0.1 → 0.1 | 13.9 → 13.4 | |
+
+**Speed.** Forced full scan completed in 2.8s (19.7 CPU-seconds vs. 28.4 in 2026.12.1) once the network drive cache was warm; the first scan took 246.0s on a cold drive cache (similar to 2026.12.1's cold run of 263s on 2026-12-10). Startup is unchanged at 0.6s, settled CPU is unchanged, and zero stall warnings were logged in any scenario. Binary size grew from 78.5 MB to 84.6 MB.
+
 ### Trend across versions (Windows)
 
 ![Memory by version](performance-trend.png)
