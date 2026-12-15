@@ -4,6 +4,7 @@ import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
 import { sameAlbum, albumKey as computeAlbumKey } from "$lib/utils/albumKey";
 import { isStationList, isSystemAutoPlaylist } from "../utils/playlist";
+import { appSettingsStore } from "./appSettings.svelte";
 import type { FileNavigationTarget, FileSource } from "../types";
 
 export type ActiveTab =
@@ -101,30 +102,33 @@ class NavigationStore {
   private _activeTab = $state<ActiveTab>("collection");
   private _activeSubTab = $state<ActiveSubTab>("songs");
   private _playlistsSubTab = $state<PlaylistsSubTab>("custom");
-  private _collapsedSections = $state<Partial<Record<SidebarSection, boolean>>>({});
+
+  private readCollapsedSections(): Set<SidebarSection> {
+    const parsed = appSettingsStore.getJson<unknown>(COLLAPSED_SECTIONS_KEY, []);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(
+      parsed.filter(
+        (item): item is SidebarSection =>
+          typeof item === "string" && (SIDEBAR_SECTIONS as readonly string[]).includes(item),
+      ),
+    );
+  }
 
   /** Whether an expandable sidebar section is currently expanded (all sections default to true). */
   isSectionExpanded(section: SidebarSection): boolean {
-    return !this._collapsedSections[section];
+    return !this.readCollapsedSections().has(section);
   }
 
   /** Toggles an expandable sidebar section and persists the state across sessions. */
   toggleSection(section: SidebarSection): void {
-    const next = { ...this._collapsedSections };
-    if (next[section]) {
-      delete next[section];
+    const next = this.readCollapsedSections();
+    if (next.has(section)) {
+      next.delete(section);
     } else {
-      next[section] = true;
+      next.add(section);
     }
-    this._collapsedSections = next;
-    if (typeof window !== "undefined") {
-      const collapsed = SIDEBAR_SECTIONS.filter((s) => next[s]);
-      if (collapsed.length > 0) {
-        localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify(collapsed));
-      } else {
-        localStorage.removeItem(COLLAPSED_SECTIONS_KEY);
-      }
-    }
+    const collapsed = SIDEBAR_SECTIONS.filter((s) => next.has(s));
+    appSettingsStore.setJson(COLLAPSED_SECTIONS_KEY, collapsed);
   }
 
   get activeTab() {
@@ -541,24 +545,6 @@ class NavigationStore {
           this._filesLocation = JSON.parse(savedFilesLocation) as FilesLocation;
         } catch (e) {
           console.error("Failed to parse saved filesLocation:", e);
-        }
-      }
-
-      const savedCollapsedSections = localStorage.getItem(COLLAPSED_SECTIONS_KEY);
-      if (savedCollapsedSections) {
-        try {
-          const parsed = JSON.parse(savedCollapsedSections);
-          if (Array.isArray(parsed)) {
-            const restored: Partial<Record<SidebarSection, boolean>> = {};
-            for (const item of parsed) {
-              if ((SIDEBAR_SECTIONS as readonly string[]).includes(item)) {
-                restored[item as SidebarSection] = true;
-              }
-            }
-            this._collapsedSections = restored;
-          }
-        } catch (e) {
-          console.error("Failed to parse saved collapsedSections:", e);
         }
       }
     }

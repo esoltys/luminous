@@ -3,6 +3,7 @@
   import ViewModeToggle from "./ViewModeToggle.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { collectionStore } from "../stores/collection.svelte";
+  import { appSettingsStore } from "../stores/appSettings.svelte";
   import { onDevScreenHooks } from "../scripting/devHooks";
   import { navigationStore } from "../stores/navigation.svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -164,13 +165,15 @@
     }
   }
 
-  let sortField = $state<keyof Song>(
-    (typeof window !== "undefined" && (localStorage.getItem("sort_song_field") as keyof Song)) ||
-      "title",
+  let sortField = $derived<keyof Song>(
+    (appSettingsStore.get("sort_song_field") as keyof Song | undefined) ?? "title",
   );
-  let sortAsc = $state(
-    typeof window !== "undefined" ? localStorage.getItem("sort_song_asc") !== "false" : true,
-  );
+  let sortAsc = $derived(appSettingsStore.getBoolean("sort_song_asc", true));
+
+  function setSongSort(field: keyof Song, asc: boolean) {
+    appSettingsStore.set("sort_song_field", String(field));
+    appSettingsStore.set("sort_song_asc", asc.toString());
+  }
 
   // Sort dropdown options: only sortable columns currently visible via ColumnSelector.
   let sortableColumns = $derived(
@@ -238,40 +241,32 @@
     return wrapped.map((w) => w.song);
   });
 
-  let albumSortField = $state<"album" | "artist" | "year" | "rating" | "added">(
-    (() => {
-      if (typeof window === "undefined") return "album";
-      const saved = localStorage.getItem("sort_album_field");
-      if (saved === "track_count") return "album";
-      return (saved as "album" | "artist" | "year" | "rating" | "added") || "album";
-    })(),
-  );
-  let albumSortAsc = $state(
-    typeof window !== "undefined" ? localStorage.getItem("sort_album_asc") !== "false" : true,
-  );
-
-  let artistSortField = $state<"name" | "genre" | "song_count" | "total_playcount">(
-    (() => {
-      if (typeof window === "undefined") return "name";
-      const saved = localStorage.getItem("sort_artist_field");
-      if (saved === "album_count") return "genre";
-      return (saved as "name" | "genre" | "song_count" | "total_playcount") || "name";
-    })(),
-  );
-  let artistSortAsc = $state(
-    typeof window !== "undefined" ? localStorage.getItem("sort_artist_asc") !== "false" : true,
-  );
-
-  $effect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("sort_song_field", sortField);
-      localStorage.setItem("sort_song_asc", sortAsc.toString());
-      localStorage.setItem("sort_album_field", albumSortField);
-      localStorage.setItem("sort_album_asc", albumSortAsc.toString());
-      localStorage.setItem("sort_artist_field", artistSortField);
-      localStorage.setItem("sort_artist_asc", artistSortAsc.toString());
-    }
+  type AlbumSortField = "album" | "artist" | "year" | "rating" | "added";
+  let albumSortField = $derived.by<AlbumSortField>(() => {
+    const saved = appSettingsStore.get("sort_album_field");
+    if (!saved || saved === "track_count") return "album";
+    return saved as AlbumSortField;
   });
+  let albumSortAsc = $derived(appSettingsStore.getBoolean("sort_album_asc", true));
+
+  function setAlbumSort(field: AlbumSortField, asc: boolean) {
+    appSettingsStore.set("sort_album_field", field);
+    appSettingsStore.set("sort_album_asc", asc.toString());
+  }
+
+  type ArtistSortField = "name" | "genre" | "song_count" | "total_playcount";
+  let artistSortField = $derived.by<ArtistSortField>(() => {
+    const saved = appSettingsStore.get("sort_artist_field");
+    if (!saved) return "name";
+    if (saved === "album_count") return "genre";
+    return saved as ArtistSortField;
+  });
+  let artistSortAsc = $derived(appSettingsStore.getBoolean("sort_artist_asc", true));
+
+  function setArtistSort(field: ArtistSortField, asc: boolean) {
+    appSettingsStore.set("sort_artist_field", field);
+    appSettingsStore.set("sort_artist_asc", asc.toString());
+  }
 
   // Dev and capture-build entry points for scripted captures (src/lib/scripting/screens.ts).
   $effect(() => {
@@ -279,14 +274,11 @@
     return onDevScreenHooks((hook) => [
       hook("setSort", (surface, field, ascending) => {
         if (surface === "songs") {
-          sortField = field as keyof Song;
-          sortAsc = ascending;
+          setSongSort(field as keyof Song, ascending);
         } else if (surface === "albums") {
-          albumSortField = field as typeof albumSortField;
-          albumSortAsc = ascending;
+          setAlbumSort(field as AlbumSortField, ascending);
         } else {
-          artistSortField = field as typeof artistSortField;
-          artistSortAsc = ascending;
+          setArtistSort(field as ArtistSortField, ascending);
         }
       }),
     ]);
@@ -444,10 +436,9 @@
 
   function toggleSort(field: keyof Song) {
     if (sortField === field) {
-      sortAsc = !sortAsc;
+      setSongSort(field, !sortAsc);
     } else {
-      sortField = field;
-      sortAsc = true;
+      setSongSort(field, true);
     }
   }
 
@@ -556,8 +547,7 @@
                 value={`${sortField}-${sortAsc}`}
                 onchange={(e) => {
                   const [field, asc] = e.currentTarget.value.split("-");
-                  sortField = field as keyof Song;
-                  sortAsc = asc === "true";
+                  setSongSort(field as keyof Song, asc === "true");
                 }}
                 class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
               >
@@ -657,8 +647,7 @@
                       value={`${albumSortField}-${albumSortAsc}`}
                       onchange={(e) => {
                         const [field, asc] = e.currentTarget.value.split("-");
-                        albumSortField = field as "album" | "artist" | "year" | "rating" | "added";
-                        albumSortAsc = asc === "true";
+                        setAlbumSort(field as AlbumSortField, asc === "true");
                       }}
                       class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
                     >
@@ -692,9 +681,7 @@
                       value={`${artistSortField}-${artistSortAsc}`}
                       onchange={(e) => {
                         const [field, asc] = e.currentTarget.value.split("-");
-                        artistSortField = field as
-                          "name" | "genre" | "song_count" | "total_playcount";
-                        artistSortAsc = asc === "true";
+                        setArtistSort(field as ArtistSortField, asc === "true");
                       }}
                       class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
                     >

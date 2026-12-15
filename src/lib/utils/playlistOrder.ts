@@ -8,6 +8,7 @@
  */
 import type { Playlist } from "../types";
 import { getPlaylistDisplayName, isSystemAutoPlaylist } from "./playlist";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 
 export type PlaylistSortField = "name" | "track_count" | "updated";
 export type PlaylistSortGroup = "auto" | "custom";
@@ -39,25 +40,17 @@ function sortStorageKeys(group: PlaylistSortGroup) {
 /** Reads the persisted sort for a group, defaulting to name ascending. */
 export function loadPlaylistSortPref(group: PlaylistSortGroup): PlaylistSortPref {
   const keys = sortStorageKeys(group);
-  try {
-    const field = localStorage.getItem(keys.field) as PlaylistSortField | null;
-    return {
-      field: field ?? "name",
-      asc: localStorage.getItem(keys.asc) !== "false",
-    };
-  } catch {
-    return { field: "name", asc: true };
-  }
+  const field = appSettingsStore.get(keys.field) as PlaylistSortField | undefined;
+  return {
+    field: field ?? "name",
+    asc: appSettingsStore.getBoolean(keys.asc, true),
+  };
 }
 
 export function savePlaylistSortPref(group: PlaylistSortGroup, pref: PlaylistSortPref): void {
   const keys = sortStorageKeys(group);
-  try {
-    localStorage.setItem(keys.field, pref.field);
-    localStorage.setItem(keys.asc, pref.asc.toString());
-  } catch {
-    // Storage unavailable: the sort simply isn't remembered.
-  }
+  appSettingsStore.set(keys.field, pref.field);
+  appSettingsStore.set(keys.asc, pref.asc.toString());
 }
 
 /** Sorts a copy of `items` by name / song count / updated time in the given direction. */

@@ -16,25 +16,38 @@ describe("navigationStore collapsible sidebar sections", () => {
     expect(navigationStore.isSectionExpanded("radio")).toBe(true);
   });
 
-  it("toggles sections independently and persists to localStorage", async () => {
+  it("toggles sections independently and persists to app_state", async () => {
+    const { invoke } = await import("@tauri-apps/api/core");
     const { navigationStore } = await import("./navigation.svelte");
 
     navigationStore.toggleSection("library");
     expect(navigationStore.isSectionExpanded("library")).toBe(false);
     expect(navigationStore.isSectionExpanded("playlists")).toBe(true);
-    expect(JSON.parse(localStorage.getItem(COLLAPSED_KEY)!)).toEqual(["library"]);
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: COLLAPSED_KEY,
+      value: JSON.stringify(["library"]),
+    });
 
     navigationStore.toggleSection("radio");
     expect(navigationStore.isSectionExpanded("radio")).toBe(false);
-    expect(JSON.parse(localStorage.getItem(COLLAPSED_KEY)!)).toEqual(["library", "radio"]);
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: COLLAPSED_KEY,
+      value: JSON.stringify(["library", "radio"]),
+    });
 
     navigationStore.toggleSection("library");
     expect(navigationStore.isSectionExpanded("library")).toBe(true);
-    expect(JSON.parse(localStorage.getItem(COLLAPSED_KEY)!)).toEqual(["radio"]);
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: COLLAPSED_KEY,
+      value: JSON.stringify(["radio"]),
+    });
 
     navigationStore.toggleSection("radio");
     expect(navigationStore.isSectionExpanded("radio")).toBe(true);
-    expect(localStorage.getItem(COLLAPSED_KEY)).toBeNull();
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: COLLAPSED_KEY,
+      value: JSON.stringify([]),
+    });
   });
 
   it("restores collapsed sections from localStorage on startup and ignores invalid entries", async () => {

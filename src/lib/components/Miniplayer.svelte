@@ -11,6 +11,7 @@
   import { setVolumeFromSlider, volumeSliderFill } from "../volumeSlider";
   import { collectionStore } from "../stores/collection.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
+  import { appSettingsStore } from "../stores/appSettings.svelte";
   import { themeStore } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { formatDuration } from "../utils/formatters";
@@ -179,15 +180,10 @@
   });
 
   // View toggle between album artwork and live lyrics
-  let showLyrics = $state<boolean>(
-    typeof window !== "undefined" && localStorage.getItem("miniplayer_show_lyrics") === "true",
-  );
+  let showLyrics = $derived<boolean>(appSettingsStore.getBoolean("miniplayer_show_lyrics", false));
 
   function toggleLyrics() {
-    showLyrics = !showLyrics;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("miniplayer_show_lyrics", showLyrics ? "true" : "false");
-    }
+    appSettingsStore.set("miniplayer_show_lyrics", (!showLyrics).toString());
   }
 
   let lyricsText = $state("");

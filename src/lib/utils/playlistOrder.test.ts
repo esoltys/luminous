@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { orderPlaylists, loadPlaylistSortPref, savePlaylistSortPref } from "./playlistOrder";
+import { appSettingsStore } from "../stores/appSettings.svelte";
 import type { Playlist } from "../types";
 
 let nextId = 1;
@@ -27,7 +28,10 @@ const auto = (name: string, spec: string, over: Partial<Playlist> = {}) =>
 const names = (list: Playlist[]) => list.map((p) => p.name);
 
 describe("orderPlaylists", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    appSettingsStore.resetForTest();
+  });
 
   it("puts the user's own playlists before auto-playlists", () => {
     const out = orderPlaylists([

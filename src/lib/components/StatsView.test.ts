@@ -65,9 +65,11 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 describe("StatsView.svelte", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     invokeMock.mockReset();
     localStorage.clear();
+    const { appSettingsStore } = await import("../stores/appSettings.svelte");
+    appSettingsStore.resetForTest();
     invokeMock.mockImplementation((cmd: string, args: { range?: string }) => {
       if (cmd === "get_stats_summary") {
         return Promise.resolve(makeSummary((args?.range as StatsSummary["range"]) ?? "7d"));
@@ -111,7 +113,10 @@ describe("StatsView.svelte", () => {
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("get_stats_summary", { range: "28d" }),
     );
-    expect(localStorage.getItem("stats_range")).toBe("28d");
+    expect(invokeMock).toHaveBeenCalledWith("set_app_setting", {
+      key: "stats_range",
+      value: "28d",
+    });
   });
 
   it("restores the previously selected range from localStorage on mount", async () => {

@@ -11,6 +11,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 
 import { collectionStore } from "./collection.svelte";
 import { windowLayoutStore } from "./windowLayout.svelte";
+import { appSettingsStore } from "./appSettings.svelte";
 
 describe("CollectionStore - sidebar/right-panel layout and responsive breakpoints", () => {
   beforeEach(() => {
@@ -72,9 +73,15 @@ describe("CollectionStore - sidebar/right-panel layout and responsive breakpoint
 
     it("persists the pinned state", () => {
       windowLayoutStore.setRightPanelPinned(false);
-      expect(localStorage.getItem("layout_rightPanelPinned")).toBe("false");
+      expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+        key: "layout_rightPanelPinned",
+        value: "false",
+      });
       windowLayoutStore.setRightPanelPinned(true);
-      expect(localStorage.getItem("layout_rightPanelPinned")).toBe("true");
+      expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+        key: "layout_rightPanelPinned",
+        value: "true",
+      });
     });
 
     it("reports hasRightNotch only when unpinned and above the right-panel breakpoint", () => {
@@ -116,6 +123,7 @@ describe("CollectionStore - sidebar/right-panel layout and responsive breakpoint
 
   it("switches between cover and visualizer immersive views in place and toggles off when clicking the active view (#2236)", () => {
     localStorage.clear();
+    appSettingsStore.resetForTest();
     windowLayoutStore.immersiveMode = false;
     windowLayoutStore.setImmersiveView("cover");
 
@@ -123,14 +131,23 @@ describe("CollectionStore - sidebar/right-panel layout and responsive breakpoint
     windowLayoutStore.toggleImmersiveMode("visualizer");
     expect(windowLayoutStore.immersiveMode).toBe(true);
     expect(windowLayoutStore.immersiveView).toBe("visualizer");
-    expect(localStorage.getItem("layout_immersiveMode")).toBe("true");
-    expect(localStorage.getItem("layout_immersiveView")).toBe("visualizer");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "layout_immersiveMode",
+      value: "true",
+    });
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "layout_immersiveView",
+      value: "visualizer",
+    });
 
     // 2. Clicking cover while in immersive visualizer switches view in place without exiting immersive mode
     windowLayoutStore.toggleImmersiveMode("cover");
     expect(windowLayoutStore.immersiveMode).toBe(true);
     expect(windowLayoutStore.immersiveView).toBe("cover");
-    expect(localStorage.getItem("layout_immersiveView")).toBe("cover");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "layout_immersiveView",
+      value: "cover",
+    });
 
     // 3. Clicking visualizer while in immersive cover switches back to visualizer in place
     windowLayoutStore.toggleImmersiveMode("visualizer");
@@ -140,7 +157,10 @@ describe("CollectionStore - sidebar/right-panel layout and responsive breakpoint
     // 4. Clicking visualizer again while already in immersive visualizer exits immersive mode
     windowLayoutStore.toggleImmersiveMode("visualizer");
     expect(windowLayoutStore.immersiveMode).toBe(false);
-    expect(localStorage.getItem("layout_immersiveMode")).toBe("false");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "layout_immersiveMode",
+      value: "false",
+    });
 
     // 5. Argument-less toggle (e.g. Ctrl+2 hotkey) flips immersiveMode while preserving the last immersiveView
     windowLayoutStore.toggleImmersiveMode();
