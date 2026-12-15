@@ -267,6 +267,9 @@ describe("CollectionStore - search and tag filtering", () => {
     // Clear all
     collectionStore.clearRecentSearches();
     expect(collectionStore.recentSearches).toHaveLength(0);
-    expect(localStorage.getItem("luminous_recent_searches")).toBe("[]");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "luminous_recent_searches",
+      value: "[]",
+    });
   });
 });

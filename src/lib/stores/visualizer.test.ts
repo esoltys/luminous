@@ -59,13 +59,17 @@ describe("visualizer registry (#2245)", () => {
 describe("VisualizerStore (#2245)", () => {
   const cleanups: (() => void)[] = [];
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
+    const { appSettingsStore } = await import("./appSettings.svelte");
+    appSettingsStore.resetForTest();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     while (cleanups.length) cleanups.pop()!();
     localStorage.clear();
+    const { appSettingsStore } = await import("./appSettings.svelte");
+    appSettingsStore.resetForTest();
   });
 
   it("has nothing to switch between with a single preset registered", () => {
@@ -107,10 +111,11 @@ describe("VisualizerStore (#2245)", () => {
     expect(new VisualizerStore().preset.id).toBe("b");
   });
 
-  it("falls back to voxel while a saved preset isn't registered, keeping the saved choice", () => {
-    localStorage.setItem("visualizer_preset", "uninstalled-pack");
+  it("falls back to voxel while a saved preset isn't registered, keeping the saved choice", async () => {
+    const { appSettingsStore } = await import("./appSettings.svelte");
+    appSettingsStore.set("visualizer_preset", "uninstalled-pack");
     expect(new VisualizerStore().preset.id).toBe("voxel");
-    expect(localStorage.getItem("visualizer_preset")).toBe("uninstalled-pack");
+    expect(appSettingsStore.get("visualizer_preset")).toBe("uninstalled-pack");
 
     cleanups.push(registerPreset(fakePreset("uninstalled-pack")));
     expect(new VisualizerStore().preset.id).toBe("uninstalled-pack");

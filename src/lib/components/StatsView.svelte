@@ -12,16 +12,14 @@
   import { bucketListeningClock } from "../utils/listeningClock";
   import type { DaypartBucket } from "../utils/daypart";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { appSettingsStore } from "../stores/appSettings.svelte";
   import TopTenList from "./TopTenList.svelte";
 
   const VALID_RANGES: StatsRange[] = ["7d", "28d", "1y"];
-  function loadSavedRange(): StatsRange {
-    if (typeof window === "undefined") return "7d";
-    const saved = localStorage.getItem("stats_range");
+  let range = $derived.by<StatsRange>(() => {
+    const saved = appSettingsStore.get("stats_range");
     return VALID_RANGES.includes(saved as StatsRange) ? (saved as StatsRange) : "7d";
-  }
-
-  let range = $state<StatsRange>(loadSavedRange());
+  });
   let summary = $state<StatsSummary | null>(null);
   let loading = $state(true);
   let showShareModal = $state(false);
@@ -124,8 +122,7 @@
           options={rangeOptions}
           value={range}
           onchange={(v) => {
-            range = v;
-            if (typeof window !== "undefined") localStorage.setItem("stats_range", v);
+            appSettingsStore.set("stats_range", v);
           }}
           ariaLabel={i18n.t("stats.title", {}, "Stats")}
         />

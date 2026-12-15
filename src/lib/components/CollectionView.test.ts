@@ -383,9 +383,10 @@ describe("CollectionView.svelte", () => {
     expect(queryByTestId("alphabet-scrubber")).toBeNull();
   });
   describe("Artists A-Z scrubber bounds (#2105)", () => {
-    function renderArtistsWithScrubber() {
-      // The artist sort persists in localStorage; an earlier test leaves it on popularity.
-      localStorage.setItem("sort_artist_field", "name");
+    async function renderArtistsWithScrubber() {
+      // The artist sort persists in app_state; an earlier test leaves it on popularity.
+      const { appSettingsStore } = await import("../stores/appSettings.svelte");
+      appSettingsStore.set("sort_artist_field", "name");
       navigationStore.activeSubTab = "artists";
       collectionStore.artists = Array.from({ length: 20 }, (_, i) => ({
         name: `${String.fromCharCode(65 + (i % 26))} Artist ${i}`,
@@ -396,8 +397,8 @@ describe("CollectionView.svelte", () => {
       return render(CollectionView);
     }
 
-    it("stops where the playbar begins via the shared dock inset", () => {
-      const { getByTestId } = renderArtistsWithScrubber();
+    it("stops where the playbar begins via the shared dock inset", async () => {
+      const { getByTestId } = await renderArtistsWithScrubber();
       // The inset itself (112px with a song, 1.5rem without) comes from the layout.
       expect(getByTestId("alphabet-scrubber-bounds")).toHaveClass("bottom-dock");
     });

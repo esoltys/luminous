@@ -8,6 +8,7 @@
   import { openerStore } from "../lib/stores/opener.svelte";
   import { playerStore } from "../lib/stores/player.svelte";
   import { i18n } from "../lib/stores/i18n.svelte";
+  import { appSettingsStore } from "../lib/stores/appSettings.svelte";
   import { toastStore } from "../lib/stores/toast.svelte";
   import { prefs } from "../lib/stores/prefs.svelte";
   import { tagsStore } from "../lib/stores/tags.svelte";
@@ -78,6 +79,7 @@
     // The toast stack paints nothing until this resolves, so a notification type the
     // user turned off never shows at startup, even if raised before this point.
     void toastStore.loadPreferences();
+    void appSettingsStore.init();
     i18n.init();
     prefs.init();
     // The very first launch shows WelcomeScreen instead of auto-popping the

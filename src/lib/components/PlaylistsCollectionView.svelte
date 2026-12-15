@@ -305,9 +305,9 @@
   });
 
   // ---- Auto grid sort (mirrors the Custom grid's field+direction sort) ----
-  const initialAutoSort = loadPlaylistSortPref("auto");
-  let autoSortField = $state<PlaylistSortField>(initialAutoSort.field);
-  let autoSortAsc = $state(initialAutoSort.asc);
+  let autoSortPref = $derived(loadPlaylistSortPref("auto"));
+  let autoSortField = $derived<PlaylistSortField>(autoSortPref.field);
+  let autoSortAsc = $derived(autoSortPref.asc);
 
   const AUTO_KIND_FAMILY: Record<AutoDef["kind"], AutoPlaylistFamily> = {
     favourites: "pinned",
@@ -334,14 +334,9 @@
   );
 
   // ---- Custom grid sort ----
-  const initialCustomSort = loadPlaylistSortPref("custom");
-  let customSortField = $state<PlaylistSortField>(initialCustomSort.field);
-  let customSortAsc = $state(initialCustomSort.asc);
-
-  $effect(() => {
-    savePlaylistSortPref("auto", { field: autoSortField, asc: autoSortAsc });
-    savePlaylistSortPref("custom", { field: customSortField, asc: customSortAsc });
-  });
+  let customSortPref = $derived(loadPlaylistSortPref("custom"));
+  let customSortField = $derived<PlaylistSortField>(customSortPref.field);
+  let customSortAsc = $derived(customSortPref.asc);
 
   let sortedPlaylists = $derived(
     sortByPlaylistField(
@@ -475,8 +470,10 @@
                 value={`${autoSortField}-${autoSortAsc}`}
                 onchange={(e) => {
                   const [field, asc] = e.currentTarget.value.split("-");
-                  autoSortField = field as "name" | "track_count" | "updated";
-                  autoSortAsc = asc === "true";
+                  savePlaylistSortPref("auto", {
+                    field: field as PlaylistSortField,
+                    asc: asc === "true",
+                  });
                 }}
                 class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
               >
@@ -492,8 +489,10 @@
                 value={`${customSortField}-${customSortAsc}`}
                 onchange={(e) => {
                   const [field, asc] = e.currentTarget.value.split("-");
-                  customSortField = field as "name" | "track_count" | "updated";
-                  customSortAsc = asc === "true";
+                  savePlaylistSortPref("custom", {
+                    field: field as PlaylistSortField,
+                    asc: asc === "true",
+                  });
                 }}
                 class="bg-brand-sidebar border border-brand-border hover:border-brand-accent/60 text-brand-text-secondary text-xs rounded-full ps-3.5 pe-8 py-1.5 focus:outline-none focus:border-brand-accent transition-all font-medium"
               >

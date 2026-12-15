@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { appSettingsStore } from "./appSettings.svelte";
 import {
   SIDEBAR_MIN_WIDTH_PX,
   SIDEBAR_COLLAPSED_WIDTH_PX,
@@ -15,12 +16,22 @@ import {
 export type ImmersiveView = "cover" | "visualizer";
 
 class WindowLayoutStore {
-  // Layout panel states
-  sidebarOpen = $state<boolean>(true);
+  // Layout panel states (backed by appSettingsStore for cross-PC sync)
+  get sidebarOpen(): boolean {
+    return appSettingsStore.getBoolean("layout_sidebarOpen", true);
+  }
+  set sidebarOpen(val: boolean) {
+    appSettingsStore.set("layout_sidebarOpen", val.toString());
+  }
   // Pinned: the info sidebar is docked in the layout. Unpinned: it leaves the
   // layout, a slim rail stays, and the sidebar is only ever a transient overlay
   // (`rightPanelPeeking`).
-  rightPanelPinned = $state<boolean>(true);
+  get rightPanelPinned(): boolean {
+    return appSettingsStore.getBoolean("layout_rightPanelPinned", true);
+  }
+  set rightPanelPinned(val: boolean) {
+    appSettingsStore.set("layout_rightPanelPinned", val.toString());
+  }
   rightPanelPeeking = $state<boolean>(false);
 
   // "Open" is the old name for docked and is still what layout scripts and
@@ -32,15 +43,40 @@ class WindowLayoutStore {
     this.setRightPanelPinned(open);
     this.rightPanelPeeking = false;
   }
-  sidebarWidth = $state<number>(256);
-  lastExpandedSidebarWidth = $state<number>(256);
-  rightPanelWidth = $state<number>(288);
-  immersiveMode = $state<boolean>(false);
-  immersiveView = $state<ImmersiveView>("cover");
+  get sidebarWidth(): number {
+    return appSettingsStore.getInt("layout_sidebarWidth", 256);
+  }
+  set sidebarWidth(val: number) {
+    appSettingsStore.set("layout_sidebarWidth", val.toString());
+  }
+  get lastExpandedSidebarWidth(): number {
+    const fallback = this.sidebarWidth >= SIDEBAR_MIN_WIDTH_PX ? this.sidebarWidth : 256;
+    return appSettingsStore.getInt("layout_lastExpandedSidebarWidth", fallback);
+  }
+  set lastExpandedSidebarWidth(val: number) {
+    appSettingsStore.set("layout_lastExpandedSidebarWidth", val.toString());
+  }
+  get rightPanelWidth(): number {
+    return appSettingsStore.getInt("layout_rightPanelWidth", 288);
+  }
+  set rightPanelWidth(val: number) {
+    appSettingsStore.set("layout_rightPanelWidth", val.toString());
+  }
+  get immersiveMode(): boolean {
+    return appSettingsStore.getBoolean("layout_immersiveMode", false);
+  }
+  set immersiveMode(val: boolean) {
+    appSettingsStore.set("layout_immersiveMode", val.toString());
+  }
+  get immersiveView(): ImmersiveView {
+    const v = appSettingsStore.get("layout_immersiveView");
+    return v === "cover" || v === "visualizer" ? v : "cover";
+  }
+  set immersiveView(val: ImmersiveView) {
+    appSettingsStore.set("layout_immersiveView", val);
+  }
   isFullscreen = $state<boolean>(false);
-  isMiniplayer = $state<boolean>(
-    typeof window !== "undefined" && localStorage.getItem("layout_isMiniplayer") === "true",
-  );
+  isMiniplayer = $state<boolean>(appSettingsStore.getBoolean("layout_isMiniplayer", false));
   // Guards enter/exitMiniplayerMode against overlapping calls: isMiniplayer
   // flips synchronously, but the window resize/decoration IPC call it
   // guards is async, so a second toggle fired before that call resolves
@@ -76,39 +112,6 @@ class WindowLayoutStore {
 
   constructor() {
     if (typeof window !== "undefined") {
-      const savedSidebar = localStorage.getItem("layout_sidebarOpen");
-      if (savedSidebar !== null) this.sidebarOpen = savedSidebar === "true";
-
-      // A layout saved before pinning existed stored the docked state as "open".
-      const savedRight =
-        localStorage.getItem("layout_rightPanelPinned") ??
-        localStorage.getItem("layout_rightPanelOpen");
-      if (savedRight !== null) this.rightPanelPinned = savedRight === "true";
-
-      const savedSidebarWidth = localStorage.getItem("layout_sidebarWidth");
-      if (savedSidebarWidth) {
-        const w = parseInt(savedSidebarWidth, 10);
-        this.sidebarWidth = w;
-        if (w >= SIDEBAR_MIN_WIDTH_PX) {
-          this.lastExpandedSidebarWidth = w;
-        }
-      }
-      const savedLastExpanded = localStorage.getItem("layout_lastExpandedSidebarWidth");
-      if (savedLastExpanded) {
-        this.lastExpandedSidebarWidth = parseInt(savedLastExpanded, 10);
-      }
-
-      const savedRightWidth = localStorage.getItem("layout_rightPanelWidth");
-      if (savedRightWidth) this.rightPanelWidth = parseInt(savedRightWidth, 10);
-
-      const savedImmersive = localStorage.getItem("layout_immersiveMode");
-      if (savedImmersive !== null) this.immersiveMode = savedImmersive === "true";
-
-      const savedImmersiveView = localStorage.getItem("layout_immersiveView");
-      if (savedImmersiveView === "cover" || savedImmersiveView === "visualizer") {
-        this.immersiveView = savedImmersiveView;
-      }
-
       const savedWindowWidthStr = localStorage.getItem("layout_savedWindowWidth");
       if (savedWindowWidthStr) this.savedWindowWidth = parseInt(savedWindowWidthStr, 10);
 
@@ -140,8 +143,16 @@ class WindowLayoutStore {
       this.initWindowGeometryTracking();
       this.initViewportTracking();
 
-      const savedIsMiniplayer = localStorage.getItem("layout_isMiniplayer");
-      if (savedIsMiniplayer === "true") {
+      appSettingsStore.onChange((settings) => {
+        const wantMini = settings.layout_isMiniplayer === "true";
+        if (wantMini && !this.isMiniplayer) {
+          void this.enterMiniplayerMode(true);
+        } else if (!wantMini && this.isMiniplayer && settings.layout_isMiniplayer === "false") {
+          void this.exitMiniplayerMode(true);
+        }
+      });
+
+      if (appSettingsStore.getBoolean("layout_isMiniplayer", false)) {
         void this.enterMiniplayerMode(true);
       } else {
         void this.syncFullscreenFromWindow();
@@ -151,10 +162,7 @@ class WindowLayoutStore {
 
   toggleSidebarCompact() {
     if (!this.sidebarOpen) {
-      this.sidebarOpen = true;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("layout_sidebarOpen", "true");
-      }
+      appSettingsStore.set("layout_sidebarOpen", "true");
     }
 
     if (this.sidebarWidth < SIDEBAR_MIN_WIDTH_PX) {
@@ -180,17 +188,11 @@ class WindowLayoutStore {
       }
       this.setImmersiveView(view);
     }
-    this.immersiveMode = !this.immersiveMode;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_immersiveMode", this.immersiveMode.toString());
-    }
+    appSettingsStore.set("layout_immersiveMode", (!this.immersiveMode).toString());
   }
 
   setImmersiveView(view: ImmersiveView) {
-    this.immersiveView = view;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_immersiveView", view);
-    }
+    appSettingsStore.set("layout_immersiveView", view);
   }
 
   // Force immersive mode off — used when there's nothing playing, since the
@@ -198,10 +200,7 @@ class WindowLayoutStore {
   // until a track has ever played this session (issue #71).
   exitImmersiveMode() {
     if (!this.immersiveMode) return;
-    this.immersiveMode = false;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_immersiveMode", "false");
-    }
+    appSettingsStore.set("layout_immersiveMode", "false");
   }
 
   setSavedWindowGeometry(width: number, height: number, x?: number | null, y?: number | null) {
@@ -256,9 +255,7 @@ class WindowLayoutStore {
       await this.setFullscreenMode(false);
     }
     this.isMiniplayer = true;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_isMiniplayer", "true");
-    }
+    appSettingsStore.set("layout_isMiniplayer", "true");
     try {
       // Remembered width/height/x/y are only trustworthy where geometry
       // capture is supported — elsewhere (Linux/Wayland) the backend falls
@@ -303,9 +300,7 @@ class WindowLayoutStore {
       // back to the full view (#2517).
       this.syncViewport();
       this.isMiniplayer = false;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("layout_isMiniplayer", "false");
-      }
+      appSettingsStore.set("layout_isMiniplayer", "false");
       this.miniplayerTransitionInFlight = false;
     }
   }
@@ -465,11 +460,8 @@ class WindowLayoutStore {
   // just was, so the pointer that clicked the pin icon is still over the
   // panel; it closes when the pointer leaves.
   setRightPanelPinned(pinned: boolean) {
-    this.rightPanelPinned = pinned;
     this.rightPanelPeeking = !pinned;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_rightPanelPinned", pinned.toString());
-    }
+    appSettingsStore.set("layout_rightPanelPinned", pinned.toString());
   }
 
   setRightPanelPeeking(peeking: boolean) {
@@ -541,23 +533,14 @@ class WindowLayoutStore {
   }
 
   setSidebarWidth(width: number) {
-    this.sidebarWidth = width;
     if (width >= SIDEBAR_MIN_WIDTH_PX) {
-      this.lastExpandedSidebarWidth = width;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("layout_lastExpandedSidebarWidth", width.toString());
-      }
+      appSettingsStore.set("layout_lastExpandedSidebarWidth", width.toString());
     }
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_sidebarWidth", width.toString());
-    }
+    appSettingsStore.set("layout_sidebarWidth", width.toString());
   }
 
   setRightPanelWidth(width: number) {
-    this.rightPanelWidth = width;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("layout_rightPanelWidth", width.toString());
-    }
+    appSettingsStore.set("layout_rightPanelWidth", width.toString());
   }
 }
 

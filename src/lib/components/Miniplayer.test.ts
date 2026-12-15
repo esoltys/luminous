@@ -44,10 +44,12 @@ describe("Miniplayer.svelte", () => {
     key_detected: false,
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     vi.mocked(invoke).mockReset().mockResolvedValue(null);
     localStorage.clear();
+    const { appSettingsStore } = await import("../stores/appSettings.svelte");
+    appSettingsStore.resetForTest();
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
     window.HTMLElement.prototype.scrollTo = vi.fn();
     playerStore.state = "stopped";
@@ -220,7 +222,7 @@ describe("Miniplayer.svelte", () => {
     expect(hoverMask.className).toContain("backdrop-blur-md");
   });
 
-  it("toggles lyrics view and persists in localStorage when lyrics button is clicked", async () => {
+  it("toggles lyrics view and persists in app_state when lyrics button is clicked", async () => {
     playerStore.currentSong = mockSong;
     const { getByTitle } = render(Miniplayer);
 
@@ -228,11 +230,17 @@ describe("Miniplayer.svelte", () => {
     expect(lyricsToggleBtn).toBeInTheDocument();
 
     await fireEvent.click(lyricsToggleBtn);
-    expect(localStorage.getItem("miniplayer_show_lyrics")).toBe("true");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "miniplayer_show_lyrics",
+      value: "true",
+    });
     expect(getByTitle("Show cover art")).toBeInTheDocument();
 
     await fireEvent.click(getByTitle("Show cover art"));
-    expect(localStorage.getItem("miniplayer_show_lyrics")).toBe("false");
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "miniplayer_show_lyrics",
+      value: "false",
+    });
     expect(getByTitle("Show live lyrics")).toBeInTheDocument();
   });
 

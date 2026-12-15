@@ -4,6 +4,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { appSettingsStore } from "../stores/appSettings.svelte";
   import {
     ListPlusIcon as ListPlus,
     PlayIcon as Play,
@@ -71,10 +72,8 @@
   let discoverItems = $state<DiscoverRecommendation[]>([]);
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
-  let discoverViewMode = $state<"cards" | "rows">(
-    typeof localStorage !== "undefined" && localStorage.getItem("home_discover_view") === "rows"
-      ? "rows"
-      : "cards",
+  let discoverViewMode = $derived<"cards" | "rows">(
+    appSettingsStore.get("home_discover_view") === "rows" ? "rows" : "cards",
   );
   let mixMenu = $state<{
     x: number;
@@ -525,10 +524,7 @@
               title={i18n.t("discover.title", {}, "Discover artists")}
               viewMode={discoverViewMode}
               onViewModeChange={(mode) => {
-                discoverViewMode = mode;
-                if (typeof localStorage !== "undefined") {
-                  localStorage.setItem("home_discover_view", mode);
-                }
+                appSettingsStore.set("home_discover_view", mode);
               }}
             >
               {#snippet headerExtra()}

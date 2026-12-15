@@ -1,17 +1,9 @@
 import { getPreset, listPresets } from "../visualizers/registry.svelte";
 import type { VisualizerPreset } from "../visualizers/types";
+import { appSettingsStore } from "./appSettings.svelte";
 
-// Saved in localStorage, like the immersive view next to it (layout_immersiveView): it is
-// read synchronously, so the saved preset is drawn from the first frame.
+// Persisted in app_state via appSettingsStore (synced across PCs, #2922).
 const STORAGE_KEY = "visualizer_preset";
-
-function readSaved(): string | null {
-  try {
-    return typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The selected visualizer preset, shared by the playbar mini-view and the immersive view.
@@ -20,7 +12,9 @@ function readSaved(): string | null {
 export class VisualizerStore {
   // The id as saved, even if no such preset is registered right now (e.g. a pack that is
   // disabled): `preset` falls back to the default, and the choice comes back with the pack.
-  private selectedId = $state<string | null>(readSaved());
+  private get selectedId(): string | null {
+    return appSettingsStore.get(STORAGE_KEY) ?? null;
+  }
 
   /** Bumped on every user switch, so the selector can flash the new name. */
   switchCount = $state(0);
@@ -48,13 +42,8 @@ export class VisualizerStore {
   select(id: string): void {
     const preset = getPreset(id);
     if (preset.id !== id || preset === this.preset) return;
-    this.selectedId = id;
     this.switchCount++;
-    try {
-      localStorage.setItem(STORAGE_KEY, id);
-    } catch {
-      // Storage unavailable: the choice still holds for this session.
-    }
+    appSettingsStore.set(STORAGE_KEY, id);
   }
 
   /** Selects the next (`1`) or previous (`-1`) preset. */

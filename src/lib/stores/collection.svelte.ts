@@ -5,6 +5,7 @@ import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
 import { i18n } from "./i18n.svelte";
 import { updateModalStore } from "./updateModal.svelte";
+import { appSettingsStore } from "./appSettings.svelte";
 import type {
   AlbumArtRetrievalResult,
   Song,
@@ -263,93 +264,71 @@ class CollectionStore {
   folderSearchResults = $state<FolderSearchResult[]>([]);
   searchQuery = $state<string>("");
   searchLoading = $state<boolean>(false);
-  recentSearches = $state<RecentSearchItem[]>([]);
 
-  visibleColumns = $state<VisibleColumns>(
-    (() => {
-      const defaultCols: VisibleColumns = {
-        // Core columns on by default
-        track: true,
-        title: true,
-        artist: true,
-        album: true,
-        // Optional metatag columns
-        album_artist: false,
-        artist_tag: false,
-        bitdepth: false,
-        bitrate: false,
-        bpm: false,
-        channels: false,
-        composer: false,
-        filesize: false,
-        format: true,
-        genre: false,
-        grouping: false,
-        initial_key: false,
-        musicbrainz_id: false,
-        path: false,
-        samplerate: false,
-        year: true,
-        originalyear: false,
-        // Luminous-derived columns
-        actions: true,
-        added: false,
-        duration: true,
-        lastplayed: false,
-        library: false,
-        playcount: false,
-        rating: true,
-        skipcount: false,
-      };
-      if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("luminous_visible_columns");
-        if (saved) {
-          try {
-            return { ...defaultCols, ...JSON.parse(saved) };
-          } catch (e) {
-            console.error("Failed to parse visible columns:", e);
-          }
-        }
-      }
-      return defaultCols;
-    })(),
-  );
+  get recentSearches(): RecentSearchItem[] {
+    return appSettingsStore.getJson<RecentSearchItem[]>("luminous_recent_searches", []);
+  }
+  set recentSearches(value: RecentSearchItem[]) {
+    appSettingsStore.setJson("luminous_recent_searches", value);
+  }
+
+  private static readonly DEFAULT_VISIBLE_COLUMNS: VisibleColumns = {
+    // Core columns on by default
+    track: true,
+    title: true,
+    artist: true,
+    album: true,
+    // Optional metatag columns
+    album_artist: false,
+    artist_tag: false,
+    bitdepth: false,
+    bitrate: false,
+    bpm: false,
+    channels: false,
+    composer: false,
+    filesize: false,
+    format: true,
+    genre: false,
+    grouping: false,
+    initial_key: false,
+    musicbrainz_id: false,
+    path: false,
+    samplerate: false,
+    year: true,
+    originalyear: false,
+    // Luminous-derived columns
+    actions: true,
+    added: false,
+    duration: true,
+    lastplayed: false,
+    library: false,
+    playcount: false,
+    rating: true,
+    skipcount: false,
+  };
+
+  visibleColumns = $state<VisibleColumns>({
+    ...CollectionStore.DEFAULT_VISIBLE_COLUMNS,
+    ...appSettingsStore.getJson<Partial<VisibleColumns>>("luminous_visible_columns", {}),
+  });
 
   toggleColumn(column: keyof VisibleColumns) {
     this.visibleColumns[column] = !this.visibleColumns[column];
-    if (typeof window !== "undefined") {
-      localStorage.setItem("luminous_visible_columns", JSON.stringify(this.visibleColumns));
-    }
+    appSettingsStore.setJson("luminous_visible_columns", this.visibleColumns);
   }
 
   columnWidths = $state<ColumnWidths>(
-    (() => {
-      if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("luminous_column_widths");
-        if (saved) {
-          try {
-            return JSON.parse(saved) as ColumnWidths;
-          } catch (e) {
-            console.error("Failed to parse column widths:", e);
-          }
-        }
-      }
-      return {};
-    })(),
+    appSettingsStore.getJson<ColumnWidths>("luminous_column_widths", {}),
   );
 
   setColumnWidth(column: keyof VisibleColumns, widthPx: number) {
     this.columnWidths[column] = widthPx;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("luminous_column_widths", JSON.stringify(this.columnWidths));
-    }
+    appSettingsStore.setJson("luminous_column_widths", this.columnWidths);
   }
 
   resetColumnWidth(column: keyof VisibleColumns) {
     delete this.columnWidths[column];
-    if (typeof window !== "undefined") {
-      localStorage.setItem("luminous_column_widths", JSON.stringify(this.columnWidths));
-    }
+    appSettingsStore.setJson("luminous_column_widths", this.columnWidths);
   }
 
   isSmartBuilderOpen = $state<boolean>(false);
@@ -382,22 +361,18 @@ class CollectionStore {
   lastScanTime = $state<string | null>(null);
 
   constructor() {
+    appSettingsStore.onChange(() => {
+      this.visibleColumns = {
+        ...CollectionStore.DEFAULT_VISIBLE_COLUMNS,
+        ...appSettingsStore.getJson<Partial<VisibleColumns>>("luminous_visible_columns", {}),
+      };
+      this.columnWidths = appSettingsStore.getJson<ColumnWidths>("luminous_column_widths", {});
+    });
     this.init();
   }
 
   private async init() {
     try {
-      if (typeof window !== "undefined") {
-        const savedRecent = localStorage.getItem("luminous_recent_searches");
-        if (savedRecent) {
-          try {
-            this.recentSearches = JSON.parse(savedRecent);
-          } catch (e) {
-            console.error("Failed to parse saved recentSearches:", e);
-          }
-        }
-      }
-
       await Promise.all([
         this.refreshDirectories(),
         this.refreshWebDavServers(),
@@ -1549,22 +1524,17 @@ class CollectionStore {
     }
   }
 
-  saveRecentSearches() {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("luminous_recent_searches", JSON.stringify(this.recentSearches));
-    }
-  }
-
   addRecentSearch(item: Omit<RecentSearchItem, "id" | "timestamp">) {
     const cleanTitle = (item.title || "").trim();
     if (!cleanTitle) return;
 
+    const next = [...this.recentSearches];
     // Deduplicate by title + kind
-    const existingIndex = this.recentSearches.findIndex(
+    const existingIndex = next.findIndex(
       (r) => r.kind === item.kind && r.title.toLowerCase() === cleanTitle.toLowerCase(),
     );
     if (existingIndex !== -1) {
-      this.recentSearches.splice(existingIndex, 1);
+      next.splice(existingIndex, 1);
     }
 
     const newItem: RecentSearchItem = {
@@ -1574,21 +1544,17 @@ class CollectionStore {
       timestamp: Date.now(),
     };
 
-    this.recentSearches.unshift(newItem);
-    if (this.recentSearches.length > MAX_RECENT_SEARCHES) {
-      this.recentSearches = this.recentSearches.slice(0, MAX_RECENT_SEARCHES);
-    }
-    this.saveRecentSearches();
+    next.unshift(newItem);
+    this.recentSearches =
+      next.length > MAX_RECENT_SEARCHES ? next.slice(0, MAX_RECENT_SEARCHES) : next;
   }
 
   removeRecentSearch(id: string) {
     this.recentSearches = this.recentSearches.filter((r) => r.id !== id);
-    this.saveRecentSearches();
   }
 
   clearRecentSearches() {
     this.recentSearches = [];
-    this.saveRecentSearches();
   }
 
   get filteredSongs(): Song[] {

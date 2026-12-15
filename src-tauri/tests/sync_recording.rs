@@ -242,6 +242,56 @@ fn settings_allowlist_excludes_machine_local_and_secrets() {
     assert!(!is_syncable_setting_key("fanart_api_key"));
     assert!(!is_syncable_setting_key("default_library_path"));
     assert!(!is_syncable_setting_key("lastfm_session_key"));
+
+    for portable_key in [
+        "layout_sidebarOpen",
+        "layout_rightPanelPinned",
+        "layout_sidebarWidth",
+        "layout_lastExpandedSidebarWidth",
+        "layout_rightPanelWidth",
+        "layout_immersiveMode",
+        "layout_immersiveView",
+        "layout_isMiniplayer",
+        "navigation_collapsedSections",
+        "sort_song_field",
+        "sort_song_asc",
+        "sort_album_field",
+        "sort_album_asc",
+        "sort_artist_field",
+        "sort_artist_asc",
+        "luminous_visible_columns",
+        "luminous_column_widths",
+        "luminous_recent_searches",
+        "visualizer_preset",
+        "sort_auto_playlist_field",
+        "sort_auto_playlist_asc",
+        "sort_custom_playlist_field",
+        "sort_custom_playlist_asc",
+        "home_discover_view",
+        "miniplayer_show_lyrics",
+        "stats_range",
+    ] {
+        assert!(
+            is_syncable_setting_key(portable_key),
+            "{portable_key} should be syncable"
+        );
+    }
+
+    for local_geometry_key in [
+        "layout_savedWindowWidth",
+        "layout_savedWindowHeight",
+        "layout_savedWindowX",
+        "layout_savedWindowY",
+        "layout_miniplayerWidth",
+        "layout_miniplayerHeight",
+        "layout_miniplayerX",
+        "layout_miniplayerY",
+    ] {
+        assert!(
+            !is_syncable_setting_key(local_geometry_key),
+            "{local_geometry_key} must stay local"
+        );
+    }
 }
 
 #[test]
