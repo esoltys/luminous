@@ -229,10 +229,6 @@ export function getPlaylistDisplayName(
 }
 
 /**
- * Queues an album into the main Queue playlist and starts playback.
- * Shared double-click action for AlbumCard and AlbumRowCard.
- */
-/**
  * Replace the built-in Queue with `songIds` and start playback at `startIndex`.
  * Uses the localized Queue display name and, by default, selects and navigates
  * to the Queue view.
@@ -256,11 +252,15 @@ export async function playInQueue(
     getPlaylistDisplayName(queuePl),
   );
   if (navigate) {
-    playlistsStore.selectPlaylist(queuePl.id);
+    await playlistsStore.selectPlaylist(queuePl.id);
     navigationStore.viewPlaylist(queuePl.id);
   }
 }
 
+/**
+ * Queues an album into the main Queue playlist and starts playback.
+ * Shared double-click action for AlbumCard and AlbumRowCard.
+ */
 export async function queueAlbumAsPlaylist(album: AlbumItem): Promise<void> {
   const albumName = album.album || i18n.t("collection.unknownAlbum");
   try {
