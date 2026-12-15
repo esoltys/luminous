@@ -510,7 +510,7 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         .query_row(
             "SELECT sync_id, name, dynamic_enabled, dynamic_spec
              FROM playlists
-             WHERE id = ?1 AND is_queue = 0",
+             WHERE id = ?1",
             params![playlist_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
@@ -520,7 +520,7 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
     let Some((Some(sync_id), name, dynamic_enabled, dynamic_spec)) = row else {
         return;
     };
-    if sync_id.is_empty() {
+    if sync_id.is_empty() || crate::models::Playlist::is_queue_row(&name, dynamic_enabled) {
         return;
     }
     if dynamic_enabled {
