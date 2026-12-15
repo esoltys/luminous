@@ -6,7 +6,7 @@ use crate::onedrive::sync::{self, OneDriveSyncStatus};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use luminous_remote::onedrive::{DriveFolder, APP_FOLDER_SCOPE, FILES_READ_SCOPE};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 
 #[tauri::command]
 pub fn onedrive_status(state: State<'_, AppState>) -> OneDriveAccountStatus {
@@ -43,14 +43,13 @@ pub async fn onedrive_sign_in(
         let db = std::sync::Arc::clone(&state.db);
         let onedrive = std::sync::Arc::clone(&state.onedrive);
         let coordinator = std::sync::Arc::clone(&state.onedrive_sync);
+        let app_data_dir = crate::paths::resolve_app_data_dir(&app);
         tauri::async_runtime::spawn(async move {
-            if let Ok(app_dir) = app_clone.path().app_data_dir() {
-                if let Err(e) = coordinator
-                    .sync_now(Some(&app_clone), &db, &onedrive, &app_dir)
-                    .await
-                {
-                    log::warn!("Post-sign-in OneDrive sync failed: {e}");
-                }
+            if let Err(e) = coordinator
+                .sync_now(Some(&app_clone), &db, &onedrive, &app_data_dir)
+                .await
+            {
+                log::warn!("Post-sign-in OneDrive sync failed: {e}");
             }
         });
     }

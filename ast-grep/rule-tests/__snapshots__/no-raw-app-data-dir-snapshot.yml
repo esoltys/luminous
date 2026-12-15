@@ -1,0 +1,14 @@
+id: no-raw-app-data-dir
+snapshots:
+  "if let Ok(dir) = app_clone.path().app_data_dir() {}":
+    labels:
+      - source: app_clone.path().app_data_dir()
+        style: primary
+        start: 17
+        end: 48
+  let dir = app.path().app_data_dir();:
+    labels:
+      - source: app.path().app_data_dir()
+        style: primary
+        start: 10
+        end: 35
