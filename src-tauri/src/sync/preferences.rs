@@ -8,8 +8,9 @@
 //! when the culprit can be told apart from a user's own change:
 //!
 //! - its folder has never been compacted, so its ops are its whole history;
-//! - its initial export carried default loudness and no pin but the default
-//!   ones. That export is the burst of ops ending at the first loudness op
+//! - its initial export carried no ratings or listening history, default
+//!   loudness and no pin but the default ones. A PC someone has used has some of
+//!   these even when it kept every default setting. That export is the burst of ops ending at the first loudness op
 //!   (which it queued last), and it includes `language_tags`, which no later
 //!   edit writes and fixed versions don't publish beside default loudness.
 
@@ -274,6 +275,21 @@ fn untouched_export(ops: &[&SyncOp], default_loudness: &LoudnessSettingsSnapshot
     ) {
         return Vec::new();
     }
+    // Library data is queued ahead of preferences, over as long as it takes.
+    let was_used = ops[..=end].iter().any(|op| {
+        matches!(
+            op.payload,
+            SyncPayload::SetSongRating { .. }
+                | SyncPayload::SetAlbumRating { .. }
+                | SyncPayload::AddPlays { .. }
+                | SyncPayload::AddSkips { .. }
+                | SyncPayload::AddPlayHistory { .. }
+                | SyncPayload::SetLastPlayed { .. }
+        )
+    });
+    if was_used {
+        return Vec::new();
+    }
     let chose_something = export.iter().any(|op| match &op.payload {
         SyncPayload::SetLoudnessSettings { settings } => settings != default_loudness,
         SyncPayload::SetPinnedItem {
@@ -490,6 +506,22 @@ mod tests {
                 Vec::new()
             );
         }
+    }
+
+    #[test]
+    fn a_used_pc_that_kept_the_default_loudness_and_pins_is_not_overridden() {
+        let mut used = vec![LocalChange::AddPlays {
+            sync_key: "aud:1".into(),
+            delta: 3,
+        }];
+        used.extend(export("fr", false));
+        assert_eq!(
+            repair_preferences(&[
+                history("a", 100, export("en-CA", false)),
+                history("b", 200, used)
+            ]),
+            Vec::new()
+        );
     }
 
     #[test]
