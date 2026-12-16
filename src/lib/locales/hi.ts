@@ -1751,6 +1751,7 @@ export const hi = {
     },
     trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका — {message}। छोड़ दिया गया।',
     stationOfflineToast: '"{title}" — स्टेशन ऑफ़लाइन है।',
+    playbackStartFailedToast: "प्लेबैक शुरू नहीं हो सका।",
     liveBadge: "लाइव",
     onAirLabel: "ऑन एयर",
     openNothingPlayable: "चलाने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं मिली।",

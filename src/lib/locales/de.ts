@@ -1820,6 +1820,7 @@ export const de = {
     },
     trackSkippedRemoteToast: "„{title}“ konnte nicht abgespielt werden – {message}. Übersprungen.",
     stationOfflineToast: "„{title}“ – Sender offline.",
+    playbackStartFailedToast: "Wiedergabe konnte nicht gestartet werden.",
     liveBadge: "Live",
     onAirLabel: "Läuft gerade",
     openNothingPlayable: "Es wurden keine unterstützten Audiodateien zum Abspielen gefunden.",

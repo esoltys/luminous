@@ -1654,6 +1654,7 @@ export const zhHans = {
     },
     trackSkippedRemoteToast: "无法播放“{title}” — {message}，已跳过。",
     stationOfflineToast: "“{title}” — 电台离线。",
+    playbackStartFailedToast: "无法开始播放。",
     liveBadge: "直播",
     onAirLabel: "正在播出",
     openNothingPlayable: "未找到可播放的受支持音频文件。",

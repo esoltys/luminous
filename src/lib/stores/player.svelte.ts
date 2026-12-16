@@ -486,12 +486,18 @@ export class PlayerStore {
       this.activeContextName = undefined;
     }
 
-    await invoke("play_songs", {
-      songIds,
-      startIndex,
-      playlistId: playlistId ?? null,
-      context: context ?? null,
-    });
+    try {
+      await invoke("play_songs", {
+        songIds,
+        startIndex,
+        playlistId: playlistId ?? null,
+        context: context ?? null,
+      });
+    } catch (error) {
+      console.error("play_songs failed", error);
+      toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
+      return;
+    }
 
     await this.syncQueuePlaylist(queuePl);
   }

@@ -1406,6 +1406,25 @@ pub fn gc_unreferenced_stations(
     Ok(deleted)
 }
 
+/// Gives a playlist's stations that have lost their `songs` row a new one, for
+/// those the directory still knows. The `songs_ai_playlist_relink` trigger
+/// attaches the items to it.
+pub(crate) fn restore_missing_station_songs(conn: &Connection, playlist_id: i64) -> Result<()> {
+    let urls = conn
+        .prepare(
+            "SELECT DISTINCT url FROM playlist_items
+             WHERE playlist_id = ?1 AND song_id IS NULL AND url LIKE 'radio://%'",
+        )?
+        .query_map(params![playlist_id], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for uuid in urls.iter().filter_map(|url| parse_station_uuid(url)) {
+        if get_station_by_uuid(conn, uuid)?.is_some() {
+            materialize_station(conn, uuid)?;
+        }
+    }
+    Ok(())
+}
+
 /// Saves a station in `radio_saved` (idempotent) and materializes its fallback
 /// `songs` row if present in `radio_directory` so it survives directory prunes (#2005).
 pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {

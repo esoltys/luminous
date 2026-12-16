@@ -35,6 +35,8 @@ impl PlaylistManager {
         // fields can never drift out of sync with `SONG_SELECT_COLS_QUALIFIED`.
         const PI_COLS_LEN: usize = 9;
 
+        crate::radio_directory::restore_missing_station_songs(conn, playlist_id)?;
+
         let mut stmt = conn.prepare(&format!(
             "SELECT pi.id, pi.playlist_id, pi.song_id, pi.position,
                          pi.uuid, pi.type, pi.url, pi.stream_url,

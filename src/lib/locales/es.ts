@@ -1818,6 +1818,7 @@ export const es = {
     },
     trackSkippedRemoteToast: "No se pudo reproducir «{title}»: {message}. Se omitió.",
     stationOfflineToast: "«{title}» — Emisora sin conexión.",
+    playbackStartFailedToast: "No se pudo iniciar la reproducción.",
     liveBadge: "En vivo",
     onAirLabel: "Al aire",
     openNothingPlayable: "No se encontraron archivos de audio compatibles para reproducir.",

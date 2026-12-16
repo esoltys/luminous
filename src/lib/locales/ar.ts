@@ -2017,6 +2017,7 @@ export const ar = {
     },
     trackSkippedRemoteToast: "تعذّر تشغيل «{title}» — {message}. تم التخطي.",
     stationOfflineToast: "«{title}» — المحطة غير متصلة.",
+    playbackStartFailedToast: "تعذّر بدء التشغيل.",
     liveBadge: "مباشر",
     onAirLabel: "على الهواء",
     openNothingPlayable: "لم يتم العثور على ملفات صوتية مدعومة لتشغيلها.",
