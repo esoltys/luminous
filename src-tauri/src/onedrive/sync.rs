@@ -331,31 +331,9 @@ impl SyncCoordinator {
         let mut local_state = load_local_state(&state_path);
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
-        loop {
-            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
-            if batch.is_empty() {
-                break;
-            }
-            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
-            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
-            let now_ms = now_epoch_ms();
-            let batch_id = uuid::Uuid::new_v4().simple().to_string();
-            let path = ops_file_path(&device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
-            let bytes =
-                SyncEnvelope::encode_ops(&device_id, now_ms, &ops).map_err(|e| e.to_string())?;
+        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
-            store.upload_bytes(&path, &bytes).await?;
-
-            let outcome = merge(&local_state, &ops);
-            local_state = outcome.state;
-            save_local_state(&state_path, &device_id, now_ms, &local_state)?;
-
-            run_db(db, move |conn| {
-                sync::clear_pending_through(conn, max_seq)?;
-                Ok(())
-            })
-            .await?;
-        }
+        let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
@@ -449,6 +427,14 @@ impl SyncCoordinator {
         }
         save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
 
+        // Only once remote changes are in: publishing first would bring back a
+        // list another PC has deleted, or undo its newer edits.
+        run_db(db, move |conn| {
+            sync::export::publish_station_lists_once(conn, &held_station_lists)
+        })
+        .await?;
+        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
+
         // 3. Compact our own device folder if it exceeds budget.
         let own_files: Vec<RemoteSyncFile> = store
             .list_children(&own_folder)
@@ -510,6 +496,42 @@ pub fn clear_last_error(app: &AppHandle, db: &Database) {
         let status = read_status_on_conn(&conn, false);
         let _ = app.emit("onedrive-sync-updated", &status);
     }
+}
+
+/// Uploads the queued local ops to this PC's own folder and folds them into
+/// `local_state`.
+async fn push_pending_ops<S: SyncAppFolderStore>(
+    db: &Arc<Database>,
+    store: &S,
+    device_id: &DeviceId,
+    state_path: &Path,
+    local_state: &mut SyncedState,
+) -> Result<(), String> {
+    loop {
+        let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
+        if batch.is_empty() {
+            break;
+        }
+        let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
+        let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
+        let now_ms = now_epoch_ms();
+        let batch_id = uuid::Uuid::new_v4().simple().to_string();
+        let path = ops_file_path(device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
+        let bytes = SyncEnvelope::encode_ops(device_id, now_ms, &ops).map_err(|e| e.to_string())?;
+
+        store.upload_bytes(&path, &bytes).await?;
+
+        let outcome = merge(local_state, &ops);
+        *local_state = outcome.state;
+        save_local_state(state_path, device_id, now_ms, local_state)?;
+
+        run_db(db, move |conn| {
+            sync::clear_pending_through(conn, max_seq)?;
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 /// Spawns the startup + 60-second background OneDrive sync polling loop.
@@ -924,5 +946,352 @@ mod tests {
         sync::set_paid_sync_enabled(&conn, true).unwrap();
         assert!(sync::is_paid_sync_enabled(&conn));
         assert!(!sync::is_onedrive_sync_enabled(&conn));
+    }
+
+    fn add_station(db: &Arc<Database>, playlist_id: i64, station_id: &str) {
+        let conn = db.pool.get().unwrap();
+        crate::radio_directory::ensure_synced_station(
+            &conn,
+            station_id,
+            &luminous_sync::RadioStationSnapshot {
+                name: format!("Station {station_id}"),
+                stream_url: format!("https://example.com/{station_id}"),
+                homepage: None,
+                favicon: None,
+                country: None,
+                tags: vec![],
+                custom_cover_hash: None,
+            },
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO playlist_items (playlist_id, song_id, position, uuid)
+             SELECT ?1, id, (SELECT COUNT(*) FROM playlist_items WHERE playlist_id = ?1), ?3
+             FROM songs WHERE path = ?2",
+            params![
+                playlist_id,
+                format!("radio://{station_id}"),
+                uuid::Uuid::new_v4().to_string()
+            ],
+        )
+        .unwrap();
+    }
+
+    /// `(spec, entry paths)` of the playlist called `name`, and how many
+    /// stations are saved.
+    fn station_list(db: &Arc<Database>, name: &str) -> (Option<String>, Vec<String>, i64) {
+        let conn = db.pool.get().unwrap();
+        let (id, spec): (i64, Option<String>) = conn
+            .query_row(
+                "SELECT id, dynamic_spec FROM playlists WHERE name = ?1",
+                params![name],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        let mut stmt = conn
+            .prepare(
+                "SELECT s.path FROM playlist_items pi JOIN songs s ON s.id = pi.song_id
+                 WHERE pi.playlist_id = ?1 ORDER BY pi.position",
+            )
+            .unwrap();
+        let paths = stmt
+            .query_map(params![id], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        let saved = conn
+            .query_row("SELECT COUNT(*) FROM radio_saved", [], |r| r.get(0))
+            .unwrap();
+        (spec, paths, saved)
+    }
+
+    #[tokio::test]
+    async fn station_lists_and_mixed_playlists_keep_their_stations_and_order() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, song_a) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let stations = manager.create_station_list("Stations").unwrap();
+        let mixed = manager.create_playlist("Mixed").unwrap();
+        add_station(&db_a, stations.id, "uuid-1");
+        add_station(&db_a, stations.id, "custom-2");
+        add_station(&db_a, mixed.id, "uuid-1");
+        {
+            let conn = db_a.pool.get().unwrap();
+            // An item whose `songs` row is gone, known only to the directory.
+            conn.execute_batch(&format!(
+                "INSERT INTO radio_directory (stationuuid, name, url_resolved)
+                 VALUES ('uuid-3', 'Orphan', 'https://example.com/uuid-3');
+                 INSERT INTO playlist_items (playlist_id, position, uuid, url)
+                 VALUES ({}, 2, 'orphan-item', 'radio://uuid-3');",
+                stations.id
+            ))
+            .unwrap();
+            conn.execute(
+                "INSERT INTO playlist_items (playlist_id, song_id, position, uuid)
+                 VALUES (?1, ?2, 1, 'song-item')",
+                params![mixed.id, song_a],
+            )
+            .unwrap();
+            crate::sync::record_playlist_snapshot(&conn, stations.id);
+            crate::sync::record_playlist_snapshot(&conn, mixed.id);
+        }
+
+        let store = MockAppFolderStore::default();
+        for (db, dir) in [(&db_a, "a"), (&db_b, "b")] {
+            SyncCoordinator::new()
+                .run_sync_with_store(None, db, &store, &tmp.path().join(dir))
+                .await
+                .unwrap();
+        }
+
+        let (spec, paths, saved) = station_list(&db_b, "Stations");
+        assert_eq!(spec.as_deref(), Some("radio:manual"));
+        assert_eq!(
+            paths,
+            ["radio://uuid-1", "radio://custom-2", "radio://uuid-3"]
+        );
+        assert_eq!(saved, 0);
+        let (spec, paths, _) = station_list(&db_b, "Mixed");
+        assert_eq!(spec, None);
+        assert_eq!(paths, ["radio://uuid-1", "/music/pc_b/track.flac"]);
+    }
+
+    #[tokio::test]
+    async fn republish_repairs_a_downgraded_station_list_and_never_the_reverse() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db_a, list.id, "uuid-1");
+
+        // What a version without station sync left behind on the other PC.
+        {
+            let sync_id: String = db_a
+                .pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT sync_id FROM playlists WHERE id = ?1",
+                    params![list.id],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            db_b.pool
+                .get()
+                .unwrap()
+                .execute(
+                    "INSERT INTO playlists (name, sync_id) VALUES ('Stations', ?1)",
+                    params![sync_id],
+                )
+                .unwrap();
+        }
+
+        let store = MockAppFolderStore::default();
+        // A publishes first, then B while its copy is still downgraded, so a
+        // republish of that copy would be the newer write and win.
+        for (db, dir) in [(&db_a, "a"), (&db_b, "b"), (&db_a, "a"), (&db_b, "b")] {
+            SyncCoordinator::new()
+                .run_sync_with_store(None, db, &store, &tmp.path().join(dir))
+                .await
+                .unwrap();
+        }
+
+        for db in [&db_a, &db_b] {
+            let (spec, paths, _) = station_list(db, "Stations");
+            assert_eq!(spec.as_deref(), Some("radio:manual"));
+            assert_eq!(paths, ["radio://uuid-1"]);
+        }
+    }
+
+    #[test]
+    fn a_synced_saved_station_is_added_to_the_saved_stations() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let conn = db.pool.get().unwrap();
+        let report = sync::apply::apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetRadioStation {
+                station_uuid: "uuid-1".into(),
+                station: Some(luminous_sync::RadioStationSnapshot {
+                    name: "Station".into(),
+                    stream_url: "https://example.com/uuid-1".into(),
+                    homepage: None,
+                    favicon: None,
+                    country: None,
+                    tags: vec!["jazz".into()],
+                    custom_cover_hash: None,
+                }),
+            }],
+        )
+        .unwrap();
+        assert_eq!((report.applied, report.skipped), (1, 0));
+        let saved = crate::radio_directory::list_saved_stations(&conn, false).unwrap();
+        assert_eq!(saved.len(), 1);
+        assert_eq!(saved[0].name, "Station");
+    }
+
+    #[test]
+    fn an_edit_of_a_downgraded_copy_does_not_strip_the_station_list() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db, list.id, "uuid-1");
+
+        let conn = db.pool.get().unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE id = ?1",
+                params![list.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        sync::apply::apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: sync_id,
+                snapshot: luminous_sync::PlaylistSnapshot {
+                    name: "Renamed".into(),
+                    description: None,
+                    song_keys: vec![],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: Some(Default::default()),
+                },
+            }],
+        )
+        .unwrap();
+        drop(conn);
+
+        let (spec, paths, _) = station_list(&db, "Renamed");
+        assert_eq!(spec.as_deref(), Some("radio:manual"));
+        assert_eq!(paths, ["radio://uuid-1"]);
+    }
+
+    #[test]
+    fn a_snapshot_without_station_data_renames_but_keeps_stations() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db, list.id, "uuid-1");
+
+        let conn = db.pool.get().unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE id = ?1",
+                params![list.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        sync::apply::apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: sync_id,
+                snapshot: luminous_sync::PlaylistSnapshot {
+                    name: "Renamed".into(),
+                    description: None,
+                    song_keys: vec!["aud:same_song".into()],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
+                },
+            }],
+        )
+        .unwrap();
+        drop(conn);
+
+        let (spec, paths, _) = station_list(&db, "Renamed");
+        assert_eq!(spec.as_deref(), Some("radio:manual"));
+        assert_eq!(paths, ["/music/pc_a/track.flac", "radio://uuid-1"]);
+    }
+
+    #[tokio::test]
+    async fn republishing_station_lists_does_not_bring_back_a_deleted_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db_a, list.id, "uuid-1");
+        crate::sync::record_playlist_snapshot(&db_a.pool.get().unwrap(), list.id);
+        let store = MockAppFolderStore::default();
+        let sync = |db: &Arc<Database>, dir: &str| {
+            let (db, dir, store) = (Arc::clone(db), tmp.path().join(dir), &store);
+            async move {
+                SyncCoordinator::new()
+                    .run_sync_with_store(None, &db, store, &dir)
+                    .await
+                    .unwrap();
+            }
+        };
+        sync(&db_a, "a").await;
+        sync(&db_b, "b").await;
+
+        manager.delete_playlist(list.id).unwrap();
+        sync(&db_a, "a").await;
+        // B updates to the version that republishes, holding its old copy.
+        db_b.pool
+            .get()
+            .unwrap()
+            .execute(
+                "DELETE FROM sync_meta WHERE key = 'station_lists_published'",
+                [],
+            )
+            .unwrap();
+        sync(&db_b, "b").await;
+        sync(&db_a, "a").await;
+
+        for db in [&db_a, &db_b] {
+            let lists: i64 = db
+                .pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT COUNT(*) FROM playlists WHERE name = 'Stations'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(lists, 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_new_pc_does_not_republish_the_station_lists_it_receives() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db_a, list.id, "uuid-1");
+        crate::sync::record_playlist_snapshot(&db_a.pool.get().unwrap(), list.id);
+        let store = MockAppFolderStore::default();
+        for (db, dir) in [(&db_a, "a"), (&db_b, "b")] {
+            SyncCoordinator::new()
+                .run_sync_with_store(None, db, &store, &tmp.path().join(dir))
+                .await
+                .unwrap();
+        }
+
+        let device = crate::sync::device_id(&db_b.pool.get().unwrap()).unwrap();
+        let own_folder = device_folder_path(&device).unwrap();
+        let republished = store.files.lock().iter().any(|(path, bytes)| {
+            path.starts_with(&own_folder)
+                && matches!(
+                    SyncEnvelope::decode(bytes).unwrap().payload,
+                    SyncEnvelopePayload::Ops { ops }
+                        if ops.iter().any(|op| matches!(
+                            &op.payload,
+                            luminous_sync::SyncPayload::PutPlaylist { snapshot, .. }
+                                if snapshot.name == "Stations"
+                        ))
+                )
+        });
+        assert!(!republished);
     }
 }
