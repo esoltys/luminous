@@ -1,147 +1,127 @@
 ---
 name: landing-page
-description: Update the Luminous landing page (esoltys.dev/luminous/) for a new release — screenshots from the user guide, What's New from the release notes, version, llms.txt — in both EN and FR
+description: Update the Luminous landing page (esoltys.dev/luminous/) for a new release — screenshots from the guide captures, version, copy and llms.txt — in all eleven languages
 ---
 
-Update the landing page for release $ARGUMENTS (e.g. `2026.11.0`; if omitted, use the version in
-`package.json`).
+Update the landing page for release $ARGUMENTS (e.g. `2026.12.2`; if omitted, use the version in
+`package.json`). Always use the full `YYYY.M.PATCH` version.
 
 The page lives in a **different repo**: `esoltys/esoltys.github.io`, under `luminous/`. Its
 `.agents/AGENTS.md` ("Luminous landing page" section) is the source of truth for the page's
 structure and i18n rules — re-read it before starting; if it disagrees with this file, it wins
-and you should tell the user this skill needs updating. Inputs all come from this repo:
+and you should tell the user this skill needs updating. Inputs come from this repo:
 `docs/release-notes/vX.Y.Z.md` and `docs/user-guide/assets/`.
 
 Run this after the release PR has merged, so the screenshots and notes on `origin/main` are the
-released ones. It can run from a cloud session (unlike `release`).
+released ones.
 
 ## 1. Set up
 
-- Locate a clone of `esoltys/esoltys.github.io` (locally usually a sibling of this repo; in a
-  cloud session attach it with `add_repo`). `git status --short` must be clean.
-- `git fetch origin main` in both repos, then branch the site repo from `origin/main` (e.g.
-  `luminous-vX.Y`). All changes ship via PR — never push the site's `main` directly.
-- Read `docs/release-notes/vX.Y.Z.md`, and in the site repo read `luminous/index.html`,
-  `luminous/i18n/fr.js`, `luminous/llms.txt`, and the "Card sections" part of
-  `luminous/styles.css`.
+- `git fetch origin` in both repos.
+- Site: work in a worktree branched from `origin/main`, never in its main checkout. All changes
+  ship via PR.
+- Captures: use a checkout of this repo at the release, e.g.
+  `git worktree add --detach .claude/worktrees/landing-captures vX.Y.Z`. Don't use a checkout that
+  predates the recapture.
+- Read `docs/release-notes/vX.Y.Z.md`, and in the site repo `luminous/index.html` and
+  `luminous/llms.txt`.
 
 ## 2. Screenshots
 
-The user guide's `docs/user-guide/assets/en-CA/screenshots/dark/<name>.png` / `assets/fr-CA/screenshots/dark/<name>.png`
-map one-to-one onto the site's `luminous/landing-assets/<name>-EN.png` / `<name>-FR.png` (the site
-keeps the locale in the filename). Don't assume they were already copied — compare by hash:
+From the site worktree (needs ImageMagick):
 
 ```bash
-SITE=<path to esoltys.github.io>
-for f in $(git ls-tree --name-only origin/main docs/user-guide/assets/en-CA/screenshots/dark/ docs/user-guide/assets/fr-CA/screenshots/dark/); do
-  loc=$(echo "$f" | cut -d/ -f4 | cut -c1-2 | tr a-z A-Z)   # en-CA -> EN
-  b=$(basename "$f" .png)-$loc.png
-  a=$(git show "origin/main:$f" | sha1sum | cut -c1-8)
-  l=$([ -f "$SITE/luminous/landing-assets/$b" ] && sha1sum < "$SITE/luminous/landing-assets/$b" | cut -c1-8 || echo NEW)
-  [ "$a" = "$l" ] || echo "$b $l"
-done
+bun scripts/import-luminous-screenshots.ts <captures checkout>
 ```
 
-- Copy every differing file over its same-named counterpart
-  (`git show origin/main:<path> > $SITE/luminous/landing-assets/<name>-<EN|FR>.png`). `NEW` files only
-  need copying if the page will reference them.
-- `theme-dynamic-*.png` (the theme slideshow) come from `docs/user-guide/assets/en-CA/screenshots/dynamic/theme-dynamic-<artist>.png`; copy them like the others, keeping the `theme-dynamic-` names the page references.
-- Check the copied images' pixel sizes still match the `width`/`height` attributes on their
-  `<img>` tags (EN and FR), and fix the attributes if a capture size changed:
+It reads which images the page shows and imports each one in every language, light and dark, plus
+the slideshow frames. Don't copy images by hand or match them by name: the page's `home` image is
+the `landing-home` capture (info sidebar pinned open, wider left navbar), **not** the guide's `home`.
 
-```bash
-cd $SITE && uv run python - <<'E'
-import re, struct
-html = open('luminous/index.html').read()
-for m in re.finditer(r'src="\./landing-assets/([^"]+\.png)"[^>]*?width="(\d+)" height="(\d+)"', html):
-    for name in {m[1], m[1].replace('-EN.', '-FR.')}:
-        w, h = struct.unpack('>II', open('luminous/landing-assets/' + name, 'rb').read()[16:24])
-        if (w, h) != (int(m[2]), int(m[3])): print('MISMATCH', name, w, h, 'vs', m[2], m[3])
-print('dimension check done')
-E
-```
+It changes nothing if a capture is missing, an English capture's size differs from its `<img>`, or
+the checkout is older than the page. To fix:
 
-- Read `assets/en-CA/screenshots/dark/home.png` (the hero) and one screenshot that shows a headline feature to confirm
-  they're the new captures.
+- **Missing capture:** it has to be captured, not substituted. Captures come from `bun run guide` in
+  `esoltys/luminous-store`; see the screenshot step in `docs/RELEASE_CHECKLIST.md`.
+- **Size changed:** look at the new capture, then update `width`/`height` on its `<img>` tags (light
+  and dark).
+- **Unknown image, or a visualizer added or removed:** update the tables at the top of the script and
+  the frames in `index.html` together.
+
+Then look at the images:
+
+- It lists images that didn't change. Home always changes between captures, so an unchanged `home`
+  means it wasn't captured again.
+- Home (`landing-home`): the info sidebar shows artist information, Wikipedia, concerts and Discover
+  artists, and the connected player's name isn't cut off. Check one right-to-left language (AR) too.
+- Genres: expanded cards, sorted by song count, highest first, with the artist tags grouped the way
+  the user has them.
 
 ## 3. Version
 
-- `luminous/index.html`: the hero badge (`<p class="hero__badge">Version X.Y</p>`) and the
-  JSON-LD `"softwareVersion"`. Use the full `YYYY.M.PATCH` version (e.g. `2026.11.0`): with calendar versions a dropped `.0` would read as a month, not a release.
-- The home page `index.html` shares the `SoftwareApplication` `@id` but has no
-  `softwareVersion`; only touch it if its description/operatingSystem became untrue.
+The release version appears in four places, and `check-site.ts` fails if they disagree:
 
-## 4. What's New (point form)
+- `luminous/index.html`: the JSON-LD `"softwareVersion"` and the `download.release` line
+- `download.release` in every `luminous/i18n/<lang>.js`
+- `luminous/llms.txt`
 
-The section is a `.card-grid.card-grid--wide` holding **one card per recent version**, each a
-short bulleted `<ul class="release-list">`. Keep it this way — no one-card-per-feature grids
-(too long).
+The home page `index.html` shares the `SoftwareApplication` `@id`; fields both pages declare must
+match.
 
-- Add a card for the new version **first**, with the `whatsNew.badge` "New" badge in its
-  `.card__heading`. Remove the badge from the previous card.
-- Keep the previous version's card while its release is still recent (most users haven't seen
-  it). Keep at most two cards; if a third would appear, ask the user whether to drop the oldest.
-- Bullets: user-facing highlights only, picked from the release notes' feature sections — skip
-  "Under the Hood", architecture refactors, and bug fixes. Aim for ~8–10 bullets, each a short
-  phrase (roughly ≤ 10 words, no trailing period), e.g. "Opus playback", "Repeat Album mode".
-- Keys: title `whatsNew.vXY.title`, bullets `whatsNew.vXY.<camelCaseName>` (e.g.
-  `whatsNew.v25.opus`). Every `<li>` gets its own `data-i18n`.
-- Heading stays `What's New` (`whatsNew.title`) — no version number in it.
+## 4. Copy
 
-Then scan the feature rows and feature grid for copy the release made stale or incomplete (e.g.
-a claim a new feature contradicts). Only change what's actually wrong or clearly worth a line
-(a headline feature with a matching new screenshot can get a feature row); propose larger copy
+There is no "What's New" section on the page. A release changes the copy in three places:
+
+- **"Built for your collection" cards** (`highlights.*`): short points grouped under "Enjoying your
+  music", "Looking after your library" and "Wherever you are". Add a point only for something a
+  listener would look for, and put it under the heading it matches.
+- **Feature rows and grid** (`features.*`): fix anything the release made untrue, and check every
+  number and list (radio stations, visualizers, languages) against the app.
+- **Images' `alt` text**, if what they show changed.
+
+Write it in the Luminous voice: `VOICE.md` and `GUIDE.md` in the `luminous-posts` repo. Say what the
+listener gets to do, in plain words, not a list of features and formats. When you edit a section,
+bring the whole section in line with the guide, not just the line you came for. Propose larger copy
 changes to the user before writing them.
 
-## 5. French (`luminous/i18n/fr.js`)
+## 5. Translations
 
-English lives only in the markup; `fr.js` holds French for every `data-i18n` /
-`data-i18n-html` key. A missing key silently shows English, so:
-
-- Add a real French translation for every new key (not a copy of the English). Reuse the
-  existing terms: bibliothèque, liste(s) de lecture, balises, pochette/illustrations,
-  « Nouveau ». Proper nouns (Flatpak, Opus, Moment Mix, MusicBrainz Picard) stay as-is.
-- Delete keys that no longer exist in the markup.
-- Confirm there are no missing or orphaned keys, and that the file still parses:
-
-```bash
-cd $SITE && uv run python - <<'E'
-import re
-keys = set(re.findall(r'data-i18n(?:-html)?="([^"]+)"', open('luminous/index.html').read()))
-fr = set(re.findall(r'^\s*"([^"]+)":', open('luminous/i18n/fr.js').read(), re.M))
-print('missing in fr:', sorted(keys - fr)); print('orphaned in fr:', sorted(fr - keys))
-E
-bun -e "import('./luminous/i18n/fr.js').then(m => console.log('fr.js ok,', Object.keys(m.default).length, 'keys'))"
-```
+English lives only in the markup. Every `data-i18n` / `data-i18n-html` key needs a real translation
+in all ten `luminous/i18n/<lang>.js` files (`fr`, `de`, `es`, `it`, `ru`, `uk`, `pt`, `hi`, `zh`,
+`ar`); delete keys the markup no longer uses. Reuse the terms already in each file and in that
+language's app catalog, keep its register, and leave proper nouns (Flatpak, Opus, MusicBrainz Picard)
+as they are. Tell the user which languages have new text no native speaker has checked.
 
 ## 6. `luminous/llms.txt`
 
-- Summary line: "Currently at version X.Y."
-- Add a `## What's New in X.Y` list above the previous one (a sentence per bullet is fine
-  here — it's for LLMs, so more detail than the page). Drop a What's New section only when its
-  card leaves the page.
-- Update "Core Features" for anything that's now core (e.g. a new format or source).
-- Check "Tech Stack & Architecture" still matches AGENTS.md's Tech Stack.
+- Update "Latest release" in the summary.
+- Add a `## What's New in X.Y.Z` list above the previous one (more detail than the page is fine
+  here). Keep the two most recent.
+- Update the feature sections for anything new or no longer true, and check "Tech Stack &
+  Architecture" against AGENTS.md.
 
 ## 7. Verify
 
-- `bunx html-validate luminous/index.html` (from the site repo root).
-- Serve the site over HTTP (`main.js` is an ES module, so `file://` won't run it):
-  `uv run python -m http.server 8765` from the site root, then with Playwright (Chromium) load
-  `http://localhost:8765/luminous/` at 1280px and 390px wide, in EN and after clicking
-  `button[data-lang=fr]`. Screenshot the hero and `section[aria-labelledby=whats-new-title]`
-  and **read the images**: badge text, both cards, no overflowing French strings.
-- Console: no "missing key" warnings. Font/CDN load failures are expected in a sandbox.
-  `document.documentElement.scrollWidth` > viewport at 390px is a pre-existing quirk (body has
-  `overflow-x: hidden`, page can't scroll) — compare against `main` before treating it as new.
+```bash
+bunx html-validate index.html luminous/index.html
+bun scripts/check-site.ts
+```
+
+Serve the site over HTTP (`main.js` is an ES module, so `file://` won't run it):
+`uv run python -m http.server 8765` from the site root, then open
+`http://localhost:8765/luminous/` and **look at it**: the hero, the cards, Genres and the visualizer
+slideshow, at desktop and phone widths, light and dark, in English, Arabic (right-to-left) and one
+more language. The console should show no "Missing … translation" warnings.
 
 ## 8. Ship
 
-- `git status --short` — only `luminous/` files should change. Commit
-  `feat: update Luminous landing page for vX.Y`.
+- `git status --short`: only `luminous/` files should change, plus the import script or
+  `.agents/AGENTS.md` if you had to update them. Commit
+  `feat(luminous): update landing page for X.Y.Z`.
+- Show the user the local preview before opening a PR.
 - **No AI attribution anywhere** (AGENTS.md → Branching & PR Rules): no commit trailers, no
-  "Generated with/by Claude Code" or session links in the PR body. After opening the PR,
-  re-read its body — tools can append a footer automatically — and edit it out.
-- PR against the site's `main`, body as unwrapped paragraphs/bullets: what changed (version,
-  What's New, which screenshots were refreshed, FR, llms.txt) and how it was verified. The site
-  repo has no CI; GitHub Pages deploys on merge.
+  "Generated with" lines or session links in the PR body. After opening the PR, re-read its body —
+  tools can append a footer automatically — and edit it out.
+- PR against the site's `main`: what changed and how it was verified. The site's checks must pass;
+  GitHub Pages deploys on merge, and Cloudflare can serve old images for up to four hours.
+- Remove the captures worktree.

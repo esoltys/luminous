@@ -38,6 +38,9 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
   bun run studio
   ```
   Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`; `scripts/guide-assets.test.ts` fails if the embedded set exceeds its size budget, and `bun scripts/guide-manifest.ts` (or `bun run sync-docs`) verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
+  The `landing-*` scenes are the landing page's own captures: run them in the same session (`bun run guide`
+  without `--name` includes them) and commit them with the rest. Before starting, go online (Home waits
+  for the artist info) and connect the portable player that should show in the sidebar.
   Capture pitfalls (all hit in 4.0):
   - The Home greeting and the pinned Moment Mix name depend on the hour. Start the capture
     just after a bucket boundary (05:00, 12:00, 17:00, 21:00) and keep it inside one bucket,
@@ -182,10 +185,10 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       [docs/FLATPAK.md](FLATPAK.md)) picks up the new version from the shared repo. The ref
       is `app/org.luminous.music/x86_64/master` (not `stable`); check it returns 200 at
       `https://esoltys.dev/flatpak/repo/refs/heads/app/org.luminous.music/x86_64/master`.
-- [ ] Refresh the landing page (esoltys.dev/luminous, EN and FR) with the landing-page
-      skill, copying screenshots from `origin/main`'s `docs/user-guide/assets` (not a
-      checkout that predates the recapture), and verify the live Home image shows the
-      same greeting and Moment Mix as the guide.
+- [ ] Refresh the landing page (esoltys.dev/luminous, all eleven languages) with the
+      landing-page skill, importing screenshots from a checkout of the release tag (not one
+      that predates the recapture), and verify the live Home image shows the same greeting
+      and Moment Mix as the guide.
 - [ ] Verify the in-app updater picks up the new release from an older installed version
       (the app checks for updates on launch — confirm the prompt/flow actually works end
       to end, not just that the build has `createUpdaterArtifacts` set), and confirm
