@@ -16,7 +16,7 @@ describe("PlayerBar dock geometry", () => {
   it("keeps the constants equal to the dock's h-*, max-w-*, and bottom-* classes", () => {
     const match = read("components/PlayerBar.svelte").match(/'h-(\d+) max-w-\[(\d+)px\]/);
     const inset = read("components/AppShell.svelte").match(
-      /class="absolute inset-x-4 bottom-(\d+) z-40"/,
+      /class="[^"]*inset-x-4 bottom-(\d+) z-40[^"]*"/,
     );
     expect(Number(match?.[1]) * 4).toBe(PLAYER_DOCK_HEIGHT_PX);
     expect(Number(match?.[2])).toBe(PLAYER_DOCK_MAX_WIDTH_PX);
