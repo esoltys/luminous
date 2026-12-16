@@ -65,6 +65,16 @@
   bottom: var(--dock-content-inset);
 }
 
+/* Promote a scroll container to its own compositor layer so WebView2's compositor
+   thread handles wheel scrolling independently of animated add-on overlays and
+   the 3D .flip-perspective / .flip-card ancestor (#2819, #2955). Apply only to
+   scroll containers with no `position: fixed` descendants (`contain: layout`
+   establishes a containing block). */
+@utility scroll-layer {
+  will-change: scroll-position;
+  contain: layout style;
+}
+
 /* Interpolatable color properties for smooth dynamic theme morphing. The theme colours'
    own registrations are generated with the design tokens (lib/styles/tokens.css). */
 @property --color-artwork-primary {

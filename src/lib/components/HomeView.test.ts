@@ -77,6 +77,7 @@ describe("HomeView.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    navigationStore.selectedMixKey = null;
     for (const key of Object.keys(listenCallbacks)) delete listenCallbacks[key];
     mockTopAlbums = [];
     mockRecentlyAdded = [];
@@ -448,5 +449,12 @@ describe("HomeView.svelte", () => {
     await fireEvent.click(mixButton);
 
     expect(navigationStore.selectedMixKey).toBe("on_repeat");
+  });
+
+  it("promotes the Home scroll container to its own compositor layer (#2955)", () => {
+    const { container } = render(HomeView);
+    const scroller = container.querySelector(".overflow-y-auto");
+    expect(scroller).not.toBeNull();
+    expect(scroller).toHaveClass("scroll-layer");
   });
 });
