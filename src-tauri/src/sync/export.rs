@@ -4,10 +4,15 @@
 //! walks each synced domain in small batches, checkpointing progress in
 //! `sync_meta` so an interrupted upload resumes cleanly after a restart
 //! without blocking playback or the UI.
+//!
+//! The export has two halves. Library data (ratings, plays, playlists, ...) is
+//! queued before the first pull, since exporting plays after applying another
+//! PC's plays would count them twice. Preferences (settings, loudness, pins)
+//! are queued after it by [`super::preferences::publish_preferences`].
 
 use super::{
     build_playlist_snapshot, get_meta, is_enabled, rating_to_u8, record, record_playlist_snapshot,
-    set_meta, settings_allowlist::is_syncable_setting_key, EQ_PRESET_MODE,
+    set_meta, EQ_PRESET_MODE,
 };
 use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
@@ -176,6 +181,8 @@ pub fn export_next_batch(
         return Ok(None);
     }
 
+    super::preferences::mark_publication_due(conn)?;
+
     let batch_size = batch_size.max(1);
     let mut cp: ExportCheckpoint = match get_meta(conn, META_EXPORT_CHECKPOINT)? {
         Some(raw) => serde_json::from_str(&raw).unwrap_or_default(),
@@ -296,10 +303,9 @@ fn estimate_total_items(conn: &Connection) -> Result<usize> {
     )?;
     let artists: i64 = conn.query_row("SELECT COUNT(*) FROM artist_profiles", [], |r| r.get(0))?;
     let albums: i64 = conn.query_row("SELECT COUNT(*) FROM album_profiles", [], |r| r.get(0))?;
-    let pins: i64 = conn.query_row("SELECT COUNT(*) FROM pinned_items", [], |r| r.get(0))?;
     let eq: i64 = conn.query_row("SELECT COUNT(*) FROM eq_user_presets", [], |r| r.get(0))?;
     let radio: i64 = conn.query_row("SELECT COUNT(*) FROM radio_saved", [], |r| r.get(0))?;
-    Ok((songs + playlists + artists + albums + pins + eq + radio).max(0) as usize)
+    Ok((songs + playlists + artists + albums + eq + radio).max(0) as usize)
 }
 
 pub(crate) fn export_domain_batch(
@@ -646,42 +652,6 @@ pub(crate) fn export_domain_batch(
             }
             Ok((count, has_more, 0))
         }
-        InitialExportDomain::PinnedItems => {
-            let mut stmt = conn.prepare(
-                "SELECT item_type, ref_key FROM pinned_items
-                 ORDER BY position ASC
-                 LIMIT ?1 OFFSET ?2",
-            )?;
-            let rows: Vec<(String, String)> = stmt
-                .query_map(params![fetch_limit, offset_i64], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })?
-                .collect::<rusqlite::Result<_>>()?;
-            let has_more = rows.len() > limit;
-            let mut count = 0;
-            for (kind, ref_key) in rows.into_iter().take(limit) {
-                let Some(item_key) = crate::sync::resolve_pinned_sync_key(conn, &kind, &ref_key)
-                else {
-                    continue;
-                };
-                count += 1;
-                record(
-                    conn,
-                    LocalChange::SetPinnedItem {
-                        kind,
-                        item_key,
-                        pinned: true,
-                    },
-                )?;
-            }
-            if !has_more {
-                let order = crate::sync::resolve_pinned_sync_order(conn)?;
-                if !order.is_empty() {
-                    record(conn, LocalChange::SetPinnedOrder { order })?;
-                }
-            }
-            Ok((count, has_more, 0))
-        }
         InitialExportDomain::EqPresets => {
             let mut stmt = conn.prepare(
                 "SELECT sync_id, name, bands, preamp
@@ -801,59 +771,10 @@ pub(crate) fn export_domain_batch(
             }
             Ok((count, has_more, 0))
         }
-        InitialExportDomain::Settings => {
-            let mut stmt = conn
-                .prepare("SELECT key, value FROM app_state ORDER BY key ASC LIMIT ?1 OFFSET ?2")?;
-            let rows: Vec<(String, String)> = stmt
-                .query_map(params![fetch_limit, offset_i64], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })?
-                .collect::<rusqlite::Result<_>>()?;
-            let has_more = rows.len() > limit;
-            let mut count = 0;
-            for (key, value) in rows.into_iter().take(limit) {
-                count += 1;
-                if key == "custom_themes" {
-                    for theme in crate::sync::parse_custom_themes(&value) {
-                        record(
-                            conn,
-                            LocalChange::SetCustomTheme {
-                                theme_id: theme.id.clone(),
-                                theme: Some(theme),
-                            },
-                        )?;
-                    }
-                } else if is_syncable_setting_key(&key) {
-                    record(
-                        conn,
-                        LocalChange::SetSetting {
-                            key,
-                            value: serde_json::Value::String(value),
-                        },
-                    )?;
-                }
-            }
-            Ok((count, has_more, 0))
-        }
-        InitialExportDomain::LoudnessSettings => {
-            if offset == 0 {
-                if let Ok(settings) = conn.query_row(
-                    "SELECT enabled, target_lufs, mode, fallback_gain_db FROM loudness_settings WHERE id = 1",
-                    [],
-                    |r| {
-                        Ok(luminous_sync::LoudnessSettingsSnapshot {
-                            enabled: r.get::<_, i32>(0)? != 0,
-                            target_lufs: r.get::<_, f64>(1)? as f32,
-                            mode: r.get::<_, String>(2)?,
-                            fallback_gain_db: r.get::<_, f64>(3)? as f32,
-                        })
-                    },
-                ) {
-                    record(conn, LocalChange::SetLoudnessSettings { settings })?;
-                    return Ok((1, false, 0));
-                }
-            }
-            Ok((0, false, 0))
-        }
+        // Queued by `publish_preferences` once the first pull is in. The variants
+        // remain so that a checkpoint saved by an older version still parses.
+        InitialExportDomain::PinnedItems
+        | InitialExportDomain::Settings
+        | InitialExportDomain::LoudnessSettings => Ok((0, false, 0)),
     }
 }

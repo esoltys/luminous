@@ -7,6 +7,7 @@
 
 pub mod apply;
 pub mod export;
+pub mod preferences;
 pub mod settings_allowlist;
 
 use crate::models::library_song_where;
@@ -269,20 +270,21 @@ pub(crate) fn resolve_pinned_sync_order(conn: &Connection) -> Result<Vec<(String
 /// Persists an `app_state` setting and records the matching sync op if the key
 /// is portable (`settings_allowlist::is_syncable_setting_key`) or `custom_themes`.
 ///
+/// A write that leaves the effective value as it was records nothing: several
+/// commands rewrite every key they own when one of them changes, and an
+/// unchanged value must not outrank another PC's choice (#2979).
+///
 /// Writes for `custom_themes` are diffed against the prior array so each
 /// added, updated, or removed theme is recorded as an independent
 /// [`LocalChange::SetCustomTheme`].
 pub fn persist_and_record_setting(conn: &Connection, key: &str, value: &str) -> Result<()> {
-    let previous_themes = if key == "custom_themes" {
-        conn.query_row(
-            "SELECT value FROM app_state WHERE key = 'custom_themes'",
-            [],
-            |r| r.get::<_, String>(0),
+    let previous: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_state WHERE key = ?1",
+            params![key],
+            |r| r.get(0),
         )
-        .optional()?
-    } else {
-        None
-    };
+        .optional()?;
 
     conn.execute(
         "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
@@ -290,14 +292,13 @@ pub fn persist_and_record_setting(conn: &Connection, key: &str, value: &str) -> 
     )?;
 
     if key == "custom_themes" {
-        let old_map: std::collections::BTreeMap<String, luminous_sync::ThemeSnapshot> =
-            previous_themes
-                .as_deref()
-                .map(parse_custom_themes)
-                .unwrap_or_default()
-                .into_iter()
-                .map(|t| (t.id.clone(), t))
-                .collect();
+        let old_map: std::collections::BTreeMap<String, luminous_sync::ThemeSnapshot> = previous
+            .as_deref()
+            .map(parse_custom_themes)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|t| (t.id.clone(), t))
+            .collect();
         let new_map: std::collections::BTreeMap<String, luminous_sync::ThemeSnapshot> =
             parse_custom_themes(value)
                 .into_iter()
@@ -326,7 +327,12 @@ pub fn persist_and_record_setting(conn: &Connection, key: &str, value: &str) -> 
                 );
             }
         }
-    } else if settings_allowlist::is_syncable_setting_key(key) {
+    } else if settings_allowlist::is_syncable_setting_key(key)
+        && match previous.as_deref() {
+            Some(old) => old != value,
+            None => !crate::commands::settings::is_default_setting(key, value),
+        }
+    {
         record_best_effort(
             conn,
             LocalChange::SetSetting {

@@ -294,6 +294,52 @@ pub fn load_ui_preferences(conn: &rusqlite::Connection) -> UiPreferences {
     prefs
 }
 
+/// Whether `value` is what `key` reads as before anyone saves it, so writing or
+/// publishing it would carry no choice of the user's. Always `false` for keys
+/// whose default only the frontend knows.
+pub(crate) fn is_default_setting(key: &str, value: &str) -> bool {
+    default_setting(key).is_some_and(|default| default == value)
+}
+
+fn default_setting(key: &str) -> Option<String> {
+    let mut prefs = UiPreferences::default();
+    if let Some((_, slot, _)) = prefs.fields().into_iter().find(|f| f.0 == key) {
+        return Some(slot.clone());
+    }
+    if let Some((_, slot)) = prefs.bool_fields().into_iter().find(|f| f.0 == key) {
+        return Some(slot.to_string());
+    }
+    fade_pairs(&crate::models::FadeSettings::default())
+        .into_iter()
+        .find(|p| p.0 == key)
+        .map(|p| p.1)
+}
+
+fn fade_pairs(settings: &crate::models::FadeSettings) -> [(&'static str, String); 5] {
+    [
+        (
+            "fade_pause_enabled",
+            settings.fade_pause_enabled.to_string(),
+        ),
+        (
+            "fade_pause_duration_ms",
+            settings.fade_pause_duration_ms.to_string(),
+        ),
+        (
+            "crossfade_auto_enabled",
+            settings.crossfade_auto_enabled.to_string(),
+        ),
+        (
+            "crossfade_auto_duration_secs",
+            settings.crossfade_auto_duration_secs.to_string(),
+        ),
+        (
+            "crossfade_suppress_same_album",
+            settings.crossfade_suppress_same_album.to_string(),
+        ),
+    ]
+}
+
 #[tauri::command]
 pub async fn get_ui_preferences(state: State<'_, AppState>) -> Result<UiPreferences, String> {
     crate::db::run_blocking(&state.db, |conn| Ok(load_ui_preferences(conn)))
@@ -479,28 +525,7 @@ pub async fn set_fade_settings(
 ) -> Result<(), String> {
     let settings = settings.clamped();
     let result = crate::db::run_blocking(&state.db, move |conn| {
-        let pairs = [
-            (
-                "fade_pause_enabled",
-                settings.fade_pause_enabled.to_string(),
-            ),
-            (
-                "fade_pause_duration_ms",
-                settings.fade_pause_duration_ms.to_string(),
-            ),
-            (
-                "crossfade_auto_enabled",
-                settings.crossfade_auto_enabled.to_string(),
-            ),
-            (
-                "crossfade_auto_duration_secs",
-                settings.crossfade_auto_duration_secs.to_string(),
-            ),
-            (
-                "crossfade_suppress_same_album",
-                settings.crossfade_suppress_same_album.to_string(),
-            ),
-        ];
+        let pairs = fade_pairs(&settings);
 
         for (k, v) in pairs {
             if let Err(e) = crate::sync::persist_and_record_setting(conn, k, &v) {

@@ -354,12 +354,29 @@ describe("first launch language", () => {
     vi.restoreAllMocks();
   });
 
-  it("adopts the system language on a fresh install and persists it", async () => {
+  it("adopts the system language on a fresh install without saving it as a choice", async () => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-AT", "en-US"]);
     mockSettings({});
     await i18n.init();
     expect(i18n.currentLocale).toBe("de");
-    expect(invoke).toHaveBeenCalledWith("set_app_setting", { key: "language", value: "de" });
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "detected_language",
+      value: "de",
+    });
+    expect(invoke).not.toHaveBeenCalledWith(
+      "set_app_setting",
+      expect.objectContaining({ key: "language" }),
+    );
+  });
+
+  it("keeps the detected language on later launches, until one is chosen", async () => {
+    mockSettings({ detected_language: "de", welcome_seen: "true", language_tags: "1" });
+    await i18n.init();
+    expect(i18n.currentLocale).toBe("de");
+
+    mockSettings({ detected_language: "de", language: "es", language_tags: "1" });
+    await i18n.init();
+    expect(i18n.currentLocale).toBe("es");
   });
 
   it("keeps the default when the system language is not shipped", async () => {

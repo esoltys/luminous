@@ -27,10 +27,12 @@ use tokio::sync::Mutex;
 use crate::db::{run_blocking, Database};
 use crate::onedrive::{format_graph_error, OneDriveManager};
 use crate::sync;
+use crate::sync::preferences::{publish_preferences, repair_preferences, DeviceHistory};
 
 const KEY_LAST_SYNC_AT: &str = "onedrive_sync_last_at";
 const KEY_LAST_ERROR: &str = "onedrive_sync_last_error";
 const KEY_REMOTE_BYTES: &str = "onedrive_sync_bytes_used";
+const KEY_PREFERENCE_REPAIR: &str = "preference_repair_done";
 const LOCAL_STATE_FILE: &str = "onedrive-sync-state.json.gz";
 const PUSH_BATCH_LIMIT: usize = 500;
 const STARTUP_DELAY: Duration = Duration::from_secs(5);
@@ -427,6 +429,11 @@ impl SyncCoordinator {
         }
         save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
 
+        repair_overwritten_preferences(app, db, store).await?;
+
+        let remote = local_state.clone();
+        run_db(db, move |conn| publish_preferences(conn, &remote)).await?;
+
         // Only once remote changes are in: publishing first would bring back a
         // list another PC has deleted, or undo its newer edits.
         run_db(db, move |conn| {
@@ -496,6 +503,76 @@ pub fn clear_last_error(app: &AppHandle, db: &Database) {
         let status = read_status_on_conn(&conn, false);
         let _ = app.emit("onedrive-sync-updated", &status);
     }
+}
+
+/// Once per install, puts back preferences that a new PC's first sync replaced
+/// with its defaults (#2979), and queues them for every other PC. While a file
+/// can't be downloaded the repair stays due, without holding up the sync.
+async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
+    app: Option<&AppHandle>,
+    db: &Arc<Database>,
+    store: &S,
+) -> Result<(), String> {
+    let done = run_db(db, |conn| {
+        Ok(sync::get_meta(conn, KEY_PREFERENCE_REPAIR)?.is_some())
+    })
+    .await?;
+    if done {
+        return Ok(());
+    }
+
+    let mut devices = Vec::new();
+    let mut download_failed = false;
+    for folder in store.list_children(SYNC_ROOT_DIR).await? {
+        if !folder.is_folder {
+            continue;
+        }
+        let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
+        let mut history = DeviceHistory::default();
+        for file in store.list_children(&path).await? {
+            if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
+                continue;
+            }
+            let decoded = match store.download_bytes(&file.id).await {
+                Ok(raw) => SyncEnvelope::decode(&raw).map_err(|e| e.to_string()),
+                Err(e) => {
+                    download_failed = true;
+                    Err(e)
+                }
+            };
+            match decoded.map(|d| d.payload) {
+                Ok(SyncEnvelopePayload::Ops { ops }) => history.ops.extend(ops),
+                Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
+                // Without it the history is partial, so this device can't be judged.
+                Err(e) => {
+                    log::warn!("Preference repair skipping {}: {e}", file.name);
+                    history.snapshots.push(SyncedState::default());
+                }
+            }
+        }
+        devices.push(history);
+    }
+
+    let changes = repair_preferences(&devices);
+    if !changes.is_empty() {
+        log::info!(
+            "Restoring {} preference(s) overwritten by a new PC",
+            changes.len()
+        );
+        sync::apply::apply_changes_batched(db, app, changes.clone())
+            .await
+            .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
+    }
+    run_db(db, move |conn| {
+        for change in changes {
+            sync::record(conn, change)?;
+        }
+        if !download_failed {
+            sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")?;
+        }
+        Ok(())
+    })
+    .await
 }
 
 /// Uploads the queued local ops to this PC's own folder and folds them into
@@ -812,6 +889,162 @@ mod tests {
         sync::set_onedrive_sync_enabled(&conn, true).unwrap();
         sync::set_meta(&conn, "initial_export_completed", "1").unwrap();
         (db, song_id)
+    }
+
+    /// A profile as first launch leaves it, with sync just switched on.
+    fn seed_joining_profile(dir: &Path, name: &str, chosen: Option<&str>) -> Arc<Database> {
+        let db = Arc::new(Database::new(dir.join(format!("{name}.db"))).unwrap());
+        let conn = db.pool.get().unwrap();
+        crate::pins::init_default_pins(&conn).unwrap();
+        for (key, value) in [
+            ("detected_language", "en-US"),
+            ("language_tags", "1"),
+            ("welcome_seen", "true"),
+        ] {
+            sync::persist_and_record_setting(&conn, key, value).unwrap();
+        }
+        if let Some(language) = chosen {
+            sync::persist_and_record_setting(&conn, "language", language).unwrap();
+        }
+        sync::set_onedrive_sync_enabled(&conn, true).unwrap();
+        db
+    }
+
+    async fn sync_profile(db: &Arc<Database>, store: &MockAppFolderStore, dir: &Path) {
+        SyncCoordinator::new()
+            .run_sync_with_store(None, db, store, dir)
+            .await
+            .unwrap();
+    }
+
+    fn preferences(db: &Database) -> (String, bool, Vec<(String, String)>) {
+        let conn = db.pool.get().unwrap();
+        let language = conn
+            .query_row(
+                "SELECT value FROM app_state WHERE key = 'language'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let loudness = crate::loudness::settings_on(&conn).unwrap().enabled;
+        (language, loudness, crate::pins::pinned_refs(&conn).unwrap())
+    }
+
+    fn turn_loudness_on(db: &Database) {
+        let settings = crate::models::LoudnessSettings {
+            enabled: true,
+            ..Default::default()
+        };
+        crate::loudness::save_settings(db, &settings).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_new_pc_takes_the_synced_preferences_instead_of_replacing_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db_a = seed_joining_profile(tmp.path(), "pc_a", Some("en-CA"));
+        turn_loudness_on(&db_a);
+        crate::pins::unpin(&db_a.pool.get().unwrap(), "auto_playlist", "favourites").unwrap();
+        let db_b = seed_joining_profile(tmp.path(), "pc_b", None);
+        let store = MockAppFolderStore::default();
+        sync_profile(&db_a, &store, &tmp.path().join("a")).await;
+        sync_profile(&db_b, &store, &tmp.path().join("b")).await;
+        sync_profile(&db_a, &store, &tmp.path().join("a")).await;
+
+        let chosen = ("en-CA".to_string(), true, Vec::new());
+        assert_eq!(preferences(&db_a), chosen);
+        assert_eq!(preferences(&db_b), chosen);
+    }
+
+    #[tokio::test]
+    async fn a_fresh_pc_that_syncs_first_publishes_no_defaults() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db_b = seed_joining_profile(tmp.path(), "pc_b", None);
+        let db_a = seed_joining_profile(tmp.path(), "pc_a", Some("en-CA"));
+        turn_loudness_on(&db_a);
+        let store = MockAppFolderStore::default();
+        sync_profile(&db_b, &store, &tmp.path().join("b")).await;
+        sync_profile(&db_a, &store, &tmp.path().join("a")).await;
+        sync_profile(&db_b, &store, &tmp.path().join("b")).await;
+
+        for db in [&db_a, &db_b] {
+            let (language, loudness, _) = preferences(db);
+            assert_eq!((language.as_str(), loudness), ("en-CA", true));
+        }
+    }
+
+    /// Uploads what a version before #2979 queued on first sync.
+    async fn upload_legacy_export(
+        store: &MockAppFolderStore,
+        device: &str,
+        wall_ms: u64,
+        language: &str,
+        loudness_on: bool,
+    ) {
+        let changes = [
+            LocalChange::SetSetting {
+                key: "language_tags".into(),
+                value: "1".into(),
+            },
+            LocalChange::SetSetting {
+                key: "language".into(),
+                value: language.into(),
+            },
+            LocalChange::SetLoudnessSettings {
+                settings: crate::loudness::sync_snapshot(&crate::models::LoudnessSettings {
+                    enabled: loudness_on,
+                    ..Default::default()
+                }),
+            },
+        ];
+        let device = DeviceId::new(device);
+        let ops: Vec<SyncOp> = changes
+            .iter()
+            .map(|change| {
+                SyncOp::new(
+                    luminous_sync::OpId::generate(),
+                    device.clone(),
+                    luminous_sync::Hlc::new(wall_ms, 0, device.clone()),
+                    luminous_sync::SyncPayload::from_local_change(change).unwrap(),
+                )
+            })
+            .collect();
+        let path = ops_file_path(&device, wall_ms, "export").unwrap();
+        let bytes = SyncEnvelope::encode_ops(&device, wall_ms, &ops).unwrap();
+        store.upload_bytes(&path, &bytes).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn preferences_an_older_new_pc_overwrote_are_restored_everywhere() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = MockAppFolderStore::default();
+        upload_legacy_export(&store, "real", 1_000, "en-CA", true).await;
+        upload_legacy_export(&store, "fresh", 2_000, "en-US", false).await;
+
+        let db_c = seed_joining_profile(tmp.path(), "pc_c", None);
+        let db_d = seed_joining_profile(tmp.path(), "pc_d", None);
+        sync_profile(&db_c, &store, &tmp.path().join("c")).await;
+        sync_profile(&db_d, &store, &tmp.path().join("d")).await;
+
+        for db in [&db_c, &db_d] {
+            let (language, loudness, _) = preferences(db);
+            assert_eq!((language.as_str(), loudness), ("en-CA", true));
+        }
+    }
+
+    #[test]
+    fn saving_publishes_only_what_changed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = seed_joining_profile(tmp.path(), "pc", Some("en-CA"));
+        let conn = db.pool.get().unwrap();
+        for (key, value) in [("rating_style", "heart"), ("language", "en-CA")] {
+            sync::persist_and_record_setting(&conn, key, value).unwrap();
+        }
+        crate::loudness::save_settings(&db, &Default::default()).unwrap();
+        assert_eq!(sync::pending_count(&conn).unwrap(), 0);
+
+        sync::persist_and_record_setting(&conn, "rating_style", "stars").unwrap();
+        sync::persist_and_record_setting(&conn, "rating_style", "heart").unwrap();
+        assert_eq!(sync::pending_count(&conn).unwrap(), 2);
     }
 
     #[tokio::test]

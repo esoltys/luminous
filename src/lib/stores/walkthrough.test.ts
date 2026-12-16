@@ -6,6 +6,14 @@ import { windowLayoutStore } from "./windowLayout.svelte";
 import { playerStore } from "./player.svelte";
 import { collectionStore } from "./collection.svelte";
 
+const listeners = vi.hoisted(() => new Map<string, () => void>());
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async (event: string, handler: () => void) => {
+    listeners.set(event, handler);
+    return () => {};
+  }),
+}));
+
 describe("WalkthroughStore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -32,6 +40,24 @@ describe("WalkthroughStore", () => {
     await walkthroughStore.init();
 
     expect(walkthroughStore.seenStepIds).toEqual(new Set(["sidebar", "top-navigation"]));
+  });
+
+  it("keeps its own seen steps when sync brings another PC's", async () => {
+    await walkthroughStore.init();
+    walkthroughStore.seenStepIds = new Set(["sidebar"]);
+    vi.mocked(invoke).mockImplementationOnce(async () => ({
+      walkthrough_seen_steps: "top-navigation",
+    }));
+
+    listeners.get("settings-changed")?.();
+
+    await vi.waitFor(() =>
+      expect(walkthroughStore.seenStepIds).toEqual(new Set(["sidebar", "top-navigation"])),
+    );
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "walkthrough_seen_steps",
+      value: "sidebar,top-navigation",
+    });
   });
 
   it("is initialized only once init() has loaded the saved progress, even if loading fails", async () => {

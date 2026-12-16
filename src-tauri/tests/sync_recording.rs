@@ -10,6 +10,7 @@ use luminous_lib::sync;
 use luminous_lib::sync::export::{
     export_initial_state, export_next_batch, is_initial_export_completed,
 };
+use luminous_lib::sync::preferences::publish_preferences;
 use luminous_lib::sync::settings_allowlist::is_syncable_setting_key;
 use luminous_sync::{LocalChange, SyncPayload};
 use rusqlite::params;
@@ -394,15 +395,20 @@ async fn initial_export_is_batched_resumable_and_skips_collisions() {
 
     let conn = db.pool.get().unwrap();
     assert!(is_initial_export_completed(&conn).unwrap());
-    // 5 songs * 3 ops (rating + plays + last_played) + 1 pin + 1 pinned_order + 1 loudness_settings = 18 ops
-    assert_eq!(sync::pending_count(&conn).unwrap(), 18);
+    // 5 songs * 3 ops (rating + plays + last_played); preferences wait for the first pull.
+    assert_eq!(sync::pending_count(&conn).unwrap(), 15);
+
+    // Then 1 pin + 1 pinned_order; the untouched loudness row is not published.
+    publish_preferences(&conn, &Default::default()).unwrap();
+    publish_preferences(&conn, &Default::default()).unwrap();
+    assert_eq!(sync::pending_count(&conn).unwrap(), 17);
 
     // Re-running after completion is a no-op.
     let second = export_initial_state(Arc::clone(&db), 2, |_| {})
         .await
         .unwrap();
     assert!(second.already_completed);
-    assert_eq!(sync::pending_count(&conn).unwrap(), 18);
+    assert_eq!(sync::pending_count(&conn).unwrap(), 17);
 }
 
 #[test]
