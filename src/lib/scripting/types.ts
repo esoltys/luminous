@@ -219,7 +219,7 @@ export interface ScriptAppearanceApi {
   setLocale(locale: ScriptLocale): Promise<void>;
 
   /**
-   * Configures layout parameters (sidebar visibility/width, right panel visibility).
+   * Configures layout parameters (sidebar visibility/width, right panel visibility, immersive mode).
    */
   setLayout(layout: {
     sidebarOpen?: boolean;
@@ -227,6 +227,7 @@ export interface ScriptAppearanceApi {
     sidebarWidth?: number;
     miniplayer?: boolean;
     immersive?: boolean;
+    immersiveView?: "cover" | "visualizer";
   }): Promise<void>;
 }
 
@@ -253,6 +254,11 @@ export interface ScriptDialogsApi {
    * Dismisses every toast on screen, whatever language its text is in.
    */
   dismissToasts(): Promise<void>;
+
+  /**
+   * Pauses or resumes toast notifications (dismissing any visible toasts when paused).
+   */
+  setToastsPaused(paused: boolean): Promise<void>;
 
   /**
    * First-run welcome screen controls.

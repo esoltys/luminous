@@ -548,6 +548,19 @@ class ToastStore {
     }
   }
 
+  private paused = false;
+
+  /**
+   * Suppresses all new notifications (and clears any currently visible ones) while paused.
+   * Used by automated capture runs so background tasks (e.g. OneDrive sync) never land in frames.
+   */
+  setPaused(paused: boolean) {
+    this.paused = paused;
+    if (paused) {
+      for (const msg of [...this.messages]) this.dismiss(msg.id);
+    }
+  }
+
   dismiss(id: number) {
     this.clearTimer(id);
     this.messages = this.messages.filter((m) => m.id !== id);
@@ -602,6 +615,7 @@ class ToastStore {
   }
 
   private isSuppressed(msg: ToastMessage): boolean {
+    if (this.paused) return true;
     return followsPreferences(msg) && this.preferenceFor(msg.type) === "off";
   }
 

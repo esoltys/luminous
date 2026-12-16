@@ -61,6 +61,11 @@ export function createDialogsController(wait: ScriptWaitApi): ScriptDialogsApi {
       await wait.settled();
     },
 
+    async setToastsPaused(paused: boolean): Promise<void> {
+      toastStore.setPaused(paused);
+      await wait.settled();
+    },
+
     welcome: {
       show(): void {
         welcomeStore.hasSeen = false;
