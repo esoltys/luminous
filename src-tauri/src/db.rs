@@ -1365,63 +1365,29 @@ const MIGRATIONS: &[Migration] = &[
             // `PutSmartPlaylist` ops, and `apply_put_smart_playlist` inserted them with
             // `is_system = 0`, surfacing 70+ empty auto-playlists under Custom. Keep this
             // predicate in sync with `Playlist::is_system_auto_spec` in `models.rs`.
-            conn.execute_batch(
+            const POLLUTED_PREDICATE: &str = "dynamic_enabled = 1
+                AND COALESCE(is_system, 0) = 0
+                AND (
+                  dynamic_spec IN ('missingmeta', 'missingmbid')
+                  OR dynamic_spec LIKE 'daypart:%'
+                  OR dynamic_spec LIKE 'bpmrange:%'
+                  OR dynamic_spec LIKE 'artisttag:%'
+                  OR dynamic_spec LIKE 'artistcountry:%'
+                  OR (
+                    (dynamic_spec LIKE 'decade:%' OR dynamic_spec LIKE 'language:%' OR dynamic_spec LIKE 'tag:%')
+                    AND dynamic_spec NOT LIKE '%;%'
+                    AND dynamic_spec NOT LIKE '%:%:%'
+                    AND dynamic_spec NOT LIKE '%\"%'
+                  )
+                )";
+            conn.execute_batch(&format!(
                 "DELETE FROM pinned_items
                  WHERE item_type = 'playlist'
-                   AND ref_key IN (
-                     SELECT CAST(id AS TEXT) FROM playlists
-                     WHERE dynamic_enabled = 1
-                       AND COALESCE(is_system, 0) = 0
-                       AND (
-                         dynamic_spec IN ('missingmeta', 'missingmbid')
-                         OR dynamic_spec LIKE 'daypart:%'
-                         OR dynamic_spec LIKE 'bpmrange:%'
-                         OR dynamic_spec LIKE 'artisttag:%'
-                         OR dynamic_spec LIKE 'artistcountry:%'
-                         OR (
-                           (dynamic_spec LIKE 'decade:%' OR dynamic_spec LIKE 'language:%' OR dynamic_spec LIKE 'tag:%')
-                           AND dynamic_spec NOT LIKE '%;%'
-                           AND dynamic_spec NOT LIKE '%:%:%'
-                           AND dynamic_spec NOT LIKE '%\"%'
-                         )
-                       )
-                   );
+                   AND ref_key IN (SELECT CAST(id AS TEXT) FROM playlists WHERE {POLLUTED_PREDICATE});
                  DELETE FROM playlist_items
-                 WHERE playlist_id IN (
-                     SELECT id FROM playlists
-                     WHERE dynamic_enabled = 1
-                       AND COALESCE(is_system, 0) = 0
-                       AND (
-                         dynamic_spec IN ('missingmeta', 'missingmbid')
-                         OR dynamic_spec LIKE 'daypart:%'
-                         OR dynamic_spec LIKE 'bpmrange:%'
-                         OR dynamic_spec LIKE 'artisttag:%'
-                         OR dynamic_spec LIKE 'artistcountry:%'
-                         OR (
-                           (dynamic_spec LIKE 'decade:%' OR dynamic_spec LIKE 'language:%' OR dynamic_spec LIKE 'tag:%')
-                           AND dynamic_spec NOT LIKE '%;%'
-                           AND dynamic_spec NOT LIKE '%:%:%'
-                           AND dynamic_spec NOT LIKE '%\"%'
-                         )
-                       )
-                 );
-                 DELETE FROM playlists
-                 WHERE dynamic_enabled = 1
-                   AND COALESCE(is_system, 0) = 0
-                   AND (
-                     dynamic_spec IN ('missingmeta', 'missingmbid')
-                     OR dynamic_spec LIKE 'daypart:%'
-                     OR dynamic_spec LIKE 'bpmrange:%'
-                     OR dynamic_spec LIKE 'artisttag:%'
-                     OR dynamic_spec LIKE 'artistcountry:%'
-                     OR (
-                       (dynamic_spec LIKE 'decade:%' OR dynamic_spec LIKE 'language:%' OR dynamic_spec LIKE 'tag:%')
-                       AND dynamic_spec NOT LIKE '%;%'
-                       AND dynamic_spec NOT LIKE '%:%:%'
-                       AND dynamic_spec NOT LIKE '%\"%'
-                     )
-                   );",
-            )?;
+                 WHERE playlist_id IN (SELECT id FROM playlists WHERE {POLLUTED_PREDICATE});
+                 DELETE FROM playlists WHERE {POLLUTED_PREDICATE};",
+            ))?;
             Ok(())
         },
     },

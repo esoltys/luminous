@@ -248,9 +248,10 @@ fn estimate_total_items(conn: &Connection) -> Result<usize> {
         |r| r.get(0),
     )?;
     let playlists: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM playlists
-         WHERE COALESCE(is_system, 0) = 0
-           AND NOT (dynamic_enabled = 0 AND LOWER(TRIM(name)) = 'queue')",
+        &format!(
+            "SELECT COUNT(*) FROM playlists WHERE {}",
+            crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+        ),
         [],
         |r| r.get(0),
     )?;
@@ -429,14 +430,14 @@ pub(crate) fn export_domain_batch(
                 dynamic_spec: Option<String>,
                 is_system: bool,
             }
-            let mut stmt = conn.prepare(
+            let mut stmt = conn.prepare(&format!(
                 "SELECT id, sync_id, name, dynamic_enabled, dynamic_spec, COALESCE(is_system, 0)
                  FROM playlists
-                 WHERE COALESCE(is_system, 0) = 0
-                   AND NOT (dynamic_enabled = 0 AND LOWER(TRIM(name)) = 'queue')
+                 WHERE {}
                  ORDER BY id ASC
                  LIMIT ?1 OFFSET ?2",
-            )?;
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ))?;
             let rows: Vec<PlaylistRow> = stmt
                 .query_map(params![fetch_limit, offset_i64], |r| {
                     Ok(PlaylistRow {

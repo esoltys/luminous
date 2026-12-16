@@ -828,10 +828,10 @@ fn apply_put_playlist(
     let now = crate::clock::unix_now();
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists
-             WHERE sync_id = ?1
-               AND COALESCE(is_system, 0) = 0
-               AND LOWER(TRIM(name)) != 'queue'",
+            &format!(
+                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
             params![sync_id],
             |r| r.get(0),
         )
@@ -930,10 +930,10 @@ fn apply_put_smart_playlist(
     let now = crate::clock::unix_now();
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists
-             WHERE sync_id = ?1
-               AND COALESCE(is_system, 0) = 0
-               AND LOWER(TRIM(name)) != 'queue'",
+            &format!(
+                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
             params![sync_id],
             |r| r.get(0),
         )
@@ -968,10 +968,10 @@ fn apply_delete_playlist(
 ) -> Result<bool> {
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists
-             WHERE sync_id = ?1
-               AND COALESCE(is_system, 0) = 0
-               AND LOWER(TRIM(name)) != 'queue'",
+            &format!(
+                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
             params![sync_id],
             |r| r.get(0),
         )

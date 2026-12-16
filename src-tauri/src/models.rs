@@ -940,6 +940,11 @@ pub static PLAYLIST_SELECT_COLS: LazyLock<String> = LazyLock::new(|| {
 pub const RADIO_SPEC_PREFIX: &str = "radio:";
 pub const MANUAL_RADIO_SPEC: &str = "radio:manual";
 
+/// SQL `WHERE` predicate matching syncable `playlists` rows (alias-free,
+/// matching [`Playlist::is_syncable_row`]: non-system and not the built-in Queue).
+pub(crate) const SYNCABLE_PLAYLIST_WHERE_SQL: &str =
+    "COALESCE(is_system, 0) = 0 AND NOT (dynamic_enabled = 0 AND LOWER(TRIM(name)) = 'queue')";
+
 impl Playlist {
     /// The single definition of what makes a row "the Queue".
     pub fn is_queue_row(name: &str, dynamic_enabled: bool) -> bool {
