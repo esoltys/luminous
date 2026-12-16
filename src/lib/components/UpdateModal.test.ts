@@ -21,8 +21,9 @@ describe("UpdateModal.svelte", () => {
     render(UpdateModal, {
       version: "2026.12.1",
       sections: [
-        { heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
+        { release: null, heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
         {
+          release: null,
           heading: "All Versions:",
           bullets: ["Added post-update modal", "Improved library scanning"],
         },
@@ -46,6 +47,31 @@ describe("UpdateModal.svelte", () => {
 
     await fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("titles each release above its sections when the highlights combine several", () => {
+    render(UpdateModal, {
+      version: "2026.12.3",
+      sections: [
+        { release: "2026.12 Update 3", heading: "All Versions", bullets: ["Minor bug fixes"] },
+        { release: "2026.12 Update 1", heading: "Microsoft Store", bullets: ["Holiday themes"] },
+        { release: null, heading: "All Versions", bullets: ["Four new languages"] },
+      ],
+      releaseUrl: "https://github.com/esoltys/luminous/releases",
+      onClose: vi.fn(),
+    });
+
+    const headings = screen
+      .getAllByRole("heading")
+      .map((heading) => `${heading.tagName} ${heading.textContent?.trim()}`);
+    expect(headings).toEqual([
+      "H1 Luminous 2026.12.3 is here",
+      "H2 2026.12 Update 3",
+      "H3 All Versions",
+      "H2 2026.12 Update 1",
+      "H3 Microsoft Store",
+      "H3 All Versions",
+    ]);
   });
 
   it("renders fallback message when sections are empty", () => {

@@ -58,7 +58,8 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
     height; raise the scene and the manifest together when a card is cut off.
 - [ ] Write `docs/release-notes/vX.Y.Z.md` for the new version. Chores do not need to be listed in the release notes.
 - [ ] Update the What's New modal highlights in `esoltys/esoltys.github.io` (`luminous/updates/`, its own PR there):
-      - Draft `luminous/updates/X.Y.Z.md` (up to 8 bullets total) in a **non-technical, user-facing voice** (no developer jargon or GitHub issue/PR links), **sorted by user-perceived importance**, using `## Microsoft Store:` (when applicable, e.g. add-on themes) and `## All Versions:` headers with `- **Short Title:** Concise summary.` bullets.
+      - Draft `luminous/updates/X.Y.Z.md` (up to 8 bullets for this release) in a **non-technical, user-facing voice** (no developer jargon or GitHub issue/PR links), **sorted by user-perceived importance**, using `## Microsoft Store:` (when applicable, e.g. add-on themes) and `## All Versions:` headers with `- **Short Title:** Concise summary.` bullets.
+      - To combine several releases in one file (a hotfix that also shows the updates before it), put a `# YYYY.M Update N` heading above each release's sections, newest first. The app shows at most 40 bullets.
       - Get **user approval on the English copy** before translating.
       - Once approved, translate into every supported locale (`X.Y.Z.{ar,de,es,fr,fr-FR,hi,it,pt-BR,ru,uk,zh-Hans}.md`) and confirm all files exist and are up to date.
 - [ ] Prepare the Microsoft Store listing in `esoltys/luminous-store` (its own PR there):
