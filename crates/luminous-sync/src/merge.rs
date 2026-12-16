@@ -809,6 +809,8 @@ mod tests {
                         song_keys: vec!["aud:111".to_string()],
                         is_pinned,
                         custom_cover_hash: None,
+                        spec: None,
+                        stations: None,
                     },
                 }),
             Just(SyncPayload::DeletePlaylist {
@@ -1068,6 +1070,8 @@ mod tests {
                     song_keys: vec![],
                     is_pinned: false,
                     custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
                 },
             },
         );

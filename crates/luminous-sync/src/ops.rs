@@ -1,5 +1,6 @@
 use crate::clock::{DeviceId, Hlc};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// Current operation schema version understood by this build of `luminous-sync`.
@@ -35,14 +36,38 @@ impl fmt::Display for OpId {
 /// Stable cross-machine song key (`aud:<sha256>` or `tag:<sha256>`).
 pub type SyncKey = String;
 
+const STATION_KEY_PREFIX: &str = "radio:";
+
+/// The [`PlaylistSnapshot::song_keys`] entry for a radio station rather than a
+/// song.
+pub fn station_key(station_id: &str) -> SyncKey {
+    format!("{STATION_KEY_PREFIX}{station_id}")
+}
+
+/// The station id of a [`PlaylistSnapshot::song_keys`] entry made by
+/// [`station_key`]; `None` for a song.
+pub fn station_key_id(key: &str) -> Option<&str> {
+    key.strip_prefix(STATION_KEY_PREFIX)
+}
+
 /// Snapshot of a regular (manual) playlist for LWW per-playlist sync in v1.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistSnapshot {
     pub name: String,
     pub description: Option<String>,
+    /// Entries in playlist order: song sync keys and [`station_key`] entries.
     pub song_keys: Vec<SyncKey>,
     pub is_pinned: bool,
     pub custom_cover_hash: Option<String>,
+    /// The playlist's spec (`radio:manual` for a station list).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spec: Option<String>,
+    /// Data for the station entries of `song_keys`, by station id, so a PC
+    /// without a station can recreate it. `None` means the writer predates
+    /// station sync, so neither this nor `spec` says anything about the
+    /// playlist and a reader must keep the stations it has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stations: Option<BTreeMap<String, RadioStationSnapshot>>,
 }
 
 /// Snapshot of a smart playlist definition for LWW per-playlist sync in v1.

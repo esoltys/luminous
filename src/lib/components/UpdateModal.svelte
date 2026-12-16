@@ -21,7 +21,7 @@
 </script>
 
 <Modal {onClose} size="md" closeOnBackdropClick={true} ariaLabelledby={headingId}>
-  <div class="flex flex-col items-center text-center p-8 overflow-y-auto flex-1 min-h-0">
+  <div class="flex flex-col items-center text-center px-8 pt-8 pb-6 overflow-y-auto flex-1 min-h-0">
     <img src="app-icon.svg" alt="" class="w-14 h-14 mb-4 drop-shadow-md shrink-0" />
 
     <h1 id={headingId} class="text-xl font-bold text-brand-text-primary mb-1.5 text-balance">
@@ -36,7 +36,7 @@
 
     {#if hasHighlights}
       <div
-        class="w-full text-left text-sm text-brand-text-primary space-y-4 mb-6 bg-brand-main/60 border border-brand-border rounded-xl p-4"
+        class="w-full text-left text-sm text-brand-text-primary space-y-4 bg-brand-main/60 border border-brand-border rounded-xl p-4"
       >
         {#each sections as section, idx (idx)}
           {#if section.bullets.length > 0}
@@ -75,7 +75,9 @@
         {/each}
       </div>
     {/if}
+  </div>
 
+  <div class="flex flex-col items-center shrink-0 border-t border-brand-border px-8 py-4">
     <Button onclick={onClose} variant="primary" size="md" class="w-full">
       {i18n.t("updateModal.continue", {}, "Got it")}
     </Button>
