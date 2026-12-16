@@ -125,14 +125,12 @@ pub fn reset_initial_export(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Records every station list, and playlist holding stations, once per
-/// install, because versions before station sync published them without their
-/// stations. A copy those versions downgraded has neither spec nor stations
-/// here, so it is not picked up and cannot replace the original. Best effort:
-/// a list that fails to record is logged and waits for its next edit.
-pub fn publish_station_lists_once(conn: &Connection) -> Result<()> {
+/// The station lists, and playlists holding stations, that this install still
+/// has to republish; empty once it has. Read this before pulling remote changes,
+/// so that a list another PC sends is never republished as this PC's own.
+pub fn unpublished_station_lists(conn: &Connection) -> Result<Vec<i64>> {
     if !is_enabled(conn) || get_meta(conn, META_STATION_LISTS_PUBLISHED)?.is_some() {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let mut stmt = conn.prepare(
         "SELECT p.id FROM playlists p
@@ -143,10 +141,23 @@ pub fn publish_station_lists_once(conn: &Connection) -> Result<()> {
                           WHERE pi.playlist_id = p.id
                             AND COALESCE(s.path, pi.url) LIKE 'radio://%'))",
     )?;
-    let ids: Vec<i64> = stmt
+    let ids = stmt
         .query_map([], |r| r.get(0))?
         .collect::<rusqlite::Result<_>>()?;
-    for id in ids {
+    Ok(ids)
+}
+
+/// Records `held` once per install, because versions before station sync
+/// published them without their stations. Call it after pulling: a list deleted
+/// elsewhere is then already gone here. A copy those versions downgraded has
+/// neither spec nor stations, so it is never in `held` and cannot replace the
+/// original. Best effort: a list that fails to record is logged and waits for
+/// its next edit.
+pub fn publish_station_lists_once(conn: &Connection, held: &[i64]) -> Result<()> {
+    if !is_enabled(conn) || get_meta(conn, META_STATION_LISTS_PUBLISHED)?.is_some() {
+        return Ok(());
+    }
+    for &id in held {
         record_playlist_snapshot(conn, id);
     }
     set_meta(conn, META_STATION_LISTS_PUBLISHED, "1")?;

@@ -333,6 +333,8 @@ impl SyncCoordinator {
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
+        let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
+
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
         let mut total_remote_bytes = 0u64;
@@ -427,7 +429,10 @@ impl SyncCoordinator {
 
         // Only once remote changes are in: publishing first would bring back a
         // list another PC has deleted, or undo its newer edits.
-        run_db(db, sync::export::publish_station_lists_once).await?;
+        run_db(db, move |conn| {
+            sync::export::publish_station_lists_once(conn, &held_station_lists)
+        })
+        .await?;
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
         // 3. Compact our own device folder if it exceeds budget.
@@ -1254,5 +1259,39 @@ mod tests {
                 .unwrap();
             assert_eq!(lists, 0);
         }
+    }
+
+    #[tokio::test]
+    async fn a_new_pc_does_not_republish_the_station_lists_it_receives() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db_a, list.id, "uuid-1");
+        crate::sync::record_playlist_snapshot(&db_a.pool.get().unwrap(), list.id);
+        let store = MockAppFolderStore::default();
+        for (db, dir) in [(&db_a, "a"), (&db_b, "b")] {
+            SyncCoordinator::new()
+                .run_sync_with_store(None, db, &store, &tmp.path().join(dir))
+                .await
+                .unwrap();
+        }
+
+        let device = crate::sync::device_id(&db_b.pool.get().unwrap()).unwrap();
+        let own_folder = device_folder_path(&device).unwrap();
+        let republished = store.files.lock().iter().any(|(path, bytes)| {
+            path.starts_with(&own_folder)
+                && matches!(
+                    SyncEnvelope::decode(bytes).unwrap().payload,
+                    SyncEnvelopePayload::Ops { ops }
+                        if ops.iter().any(|op| matches!(
+                            &op.payload,
+                            luminous_sync::SyncPayload::PutPlaylist { snapshot, .. }
+                                if snapshot.name == "Stations"
+                        ))
+                )
+        });
+        assert!(!republished);
     }
 }
