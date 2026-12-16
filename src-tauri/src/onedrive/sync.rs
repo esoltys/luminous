@@ -508,8 +508,8 @@ pub fn clear_last_error(app: &AppHandle, db: &Database) {
 }
 
 /// Once per install, puts back preferences that a new PC's first sync replaced
-/// with its defaults (#2979), and queues them for every other PC. A folder that
-/// can't be listed or downloaded fails the cycle, so the repair is retried.
+/// with its defaults (#2979), and queues them for every other PC. While a file
+/// can't be downloaded the repair stays due, without holding up the sync.
 async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
     app: Option<&AppHandle>,
     db: &Arc<Database>,
@@ -524,6 +524,7 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
     }
 
     let mut devices = Vec::new();
+    let mut unreachable = false;
     for folder in store.list_children(SYNC_ROOT_DIR).await? {
         if !folder.is_folder {
             continue;
@@ -534,8 +535,14 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
             if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
                 continue;
             }
-            let raw = store.download_bytes(&file.id).await?;
-            match SyncEnvelope::decode(&raw).map(|d| d.payload) {
+            let decoded = match store.download_bytes(&file.id).await {
+                Ok(raw) => SyncEnvelope::decode(&raw).map_err(|e| e.to_string()),
+                Err(e) => {
+                    unreachable = true;
+                    Err(e)
+                }
+            };
+            match decoded.map(|d| d.payload) {
                 Ok(SyncEnvelopePayload::Ops { ops }) => history.ops.extend(ops),
                 Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
                 // Without it the history is partial, so this device can't be judged.
@@ -568,7 +575,10 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
         for change in changes {
             sync::record(conn, change)?;
         }
-        sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")
+        if !unreachable {
+            sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")?;
+        }
+        Ok(())
     })
     .await
 }
@@ -890,11 +900,20 @@ mod tests {
     }
 
     /// A profile as first launch leaves it, with sync just switched on.
-    fn seed_joining_profile(dir: &Path, name: &str, language: &str) -> Arc<Database> {
+    fn seed_joining_profile(dir: &Path, name: &str, chosen: Option<&str>) -> Arc<Database> {
         let db = Arc::new(Database::new(dir.join(format!("{name}.db"))).unwrap());
         let conn = db.pool.get().unwrap();
         crate::pins::init_default_pins(&conn).unwrap();
-        sync::persist_and_record_setting(&conn, "language", language).unwrap();
+        for (key, value) in [
+            ("detected_language", "en-US"),
+            ("language_tags", "1"),
+            ("welcome_seen", "true"),
+        ] {
+            sync::persist_and_record_setting(&conn, key, value).unwrap();
+        }
+        if let Some(language) = chosen {
+            sync::persist_and_record_setting(&conn, "language", language).unwrap();
+        }
         sync::set_onedrive_sync_enabled(&conn, true).unwrap();
         db
     }
@@ -930,10 +949,10 @@ mod tests {
     #[tokio::test]
     async fn a_new_pc_takes_the_synced_preferences_instead_of_replacing_them() {
         let tmp = tempfile::tempdir().unwrap();
-        let db_a = seed_joining_profile(tmp.path(), "pc_a", "en-CA");
+        let db_a = seed_joining_profile(tmp.path(), "pc_a", Some("en-CA"));
         turn_loudness_on(&db_a);
         crate::pins::unpin(&db_a.pool.get().unwrap(), "auto_playlist", "favourites").unwrap();
-        let db_b = seed_joining_profile(tmp.path(), "pc_b", "en-US");
+        let db_b = seed_joining_profile(tmp.path(), "pc_b", None);
         let store = MockAppFolderStore::default();
         sync_profile(&db_a, &store, &tmp.path().join("a")).await;
         sync_profile(&db_b, &store, &tmp.path().join("b")).await;
@@ -947,16 +966,18 @@ mod tests {
     #[tokio::test]
     async fn a_fresh_pc_that_syncs_first_publishes_no_defaults() {
         let tmp = tempfile::tempdir().unwrap();
-        let db_b = seed_joining_profile(tmp.path(), "pc_b", "en-US");
-        let db_a = seed_joining_profile(tmp.path(), "pc_a", "en-CA");
+        let db_b = seed_joining_profile(tmp.path(), "pc_b", None);
+        let db_a = seed_joining_profile(tmp.path(), "pc_a", Some("en-CA"));
         turn_loudness_on(&db_a);
         let store = MockAppFolderStore::default();
         sync_profile(&db_b, &store, &tmp.path().join("b")).await;
         sync_profile(&db_a, &store, &tmp.path().join("a")).await;
         sync_profile(&db_b, &store, &tmp.path().join("b")).await;
 
-        assert!(preferences(&db_a).1);
-        assert!(preferences(&db_b).1);
+        for db in [&db_a, &db_b] {
+            let (language, loudness, _) = preferences(db);
+            assert_eq!((language.as_str(), loudness), ("en-CA", true));
+        }
     }
 
     /// Uploads what a version before #2979 queued on first sync.
@@ -968,6 +989,10 @@ mod tests {
         loudness_on: bool,
     ) {
         let changes = [
+            LocalChange::SetSetting {
+                key: "language_tags".into(),
+                value: "1".into(),
+            },
             LocalChange::SetSetting {
                 key: "language".into(),
                 value: language.into(),
@@ -1003,8 +1028,8 @@ mod tests {
         upload_legacy_export(&store, "real", 1_000, "en-CA", true).await;
         upload_legacy_export(&store, "fresh", 2_000, "en-US", false).await;
 
-        let db_c = seed_joining_profile(tmp.path(), "pc_c", "fr");
-        let db_d = seed_joining_profile(tmp.path(), "pc_d", "fr");
+        let db_c = seed_joining_profile(tmp.path(), "pc_c", None);
+        let db_d = seed_joining_profile(tmp.path(), "pc_d", None);
         sync_profile(&db_c, &store, &tmp.path().join("c")).await;
         sync_profile(&db_d, &store, &tmp.path().join("d")).await;
 
@@ -1017,7 +1042,7 @@ mod tests {
     #[test]
     fn saving_publishes_only_what_changed() {
         let tmp = tempfile::tempdir().unwrap();
-        let db = seed_joining_profile(tmp.path(), "pc", "en-CA");
+        let db = seed_joining_profile(tmp.path(), "pc", Some("en-CA"));
         let conn = db.pool.get().unwrap();
         for (key, value) in [("rating_style", "heart"), ("language", "en-CA")] {
             sync::persist_and_record_setting(&conn, key, value).unwrap();

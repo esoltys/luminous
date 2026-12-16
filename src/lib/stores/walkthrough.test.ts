@@ -54,6 +54,10 @@ describe("WalkthroughStore", () => {
     await vi.waitFor(() =>
       expect(walkthroughStore.seenStepIds).toEqual(new Set(["sidebar", "top-navigation"])),
     );
+    expect(invoke).toHaveBeenCalledWith("set_app_setting", {
+      key: "walkthrough_seen_steps",
+      value: "sidebar,top-navigation",
+    });
   });
 
   it("is initialized only once init() has loaded the saved progress, even if loading fails", async () => {

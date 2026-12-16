@@ -25,6 +25,12 @@ export type { Locale };
 const LANGUAGE_TAGS_KEY = "language_tags";
 
 /**
+ * The first-launch pick from the OS language. Kept apart from `language`, which library sync
+ * carries to other PCs and so must only ever hold a language the user chose (#2979).
+ */
+const DETECTED_LANGUAGE_KEY = "detected_language";
+
+/**
  * The "Luminous updated to v{version}" toast is raised by the backend at launch, before this
  * store exists, so the backend reads the UI-language template cached under this key. It is
  * rewritten whenever the locale is known or changes, which keeps the catalogs the only home of
@@ -79,19 +85,26 @@ class I18nStore {
     try {
       const settings = await invoke<Record<string, string>>("get_all_app_settings");
       if (epoch !== this.localeEpoch) return;
-      const saved = settings?.language;
+      const chosen = settings?.language;
+      const saved = chosen || settings?.[DETECTED_LANGUAGE_KEY];
       const migrating = settings?.[LANGUAGE_TAGS_KEY] !== "1";
       const locale = saved
-        ? ((migrating ? legacyLanguageToLocale(saved) : null) ?? (isLocale(saved) ? saved : null))
+        ? ((migrating && chosen ? legacyLanguageToLocale(saved) : null) ??
+          (isLocale(saved) ? saved : null))
         : null;
       if (locale) {
         targetLocale = locale;
       } else if (!saved && settings?.[SEEN_SETTING_KEY] !== "true") {
         targetLocale = this.resolveSystemLocale();
-        fireAndForgetInvoke("set_app_setting", { key: "language", value: targetLocale });
+        fireAndForgetInvoke("set_app_setting", {
+          key: DETECTED_LANGUAGE_KEY,
+          value: targetLocale,
+        });
       }
       if (migrating) {
-        if (locale) fireAndForgetInvoke("set_app_setting", { key: "language", value: locale });
+        if (chosen && locale) {
+          fireAndForgetInvoke("set_app_setting", { key: "language", value: locale });
+        }
         fireAndForgetInvoke("set_app_setting", { key: LANGUAGE_TAGS_KEY, value: "1" });
       }
       if (targetLocale) {

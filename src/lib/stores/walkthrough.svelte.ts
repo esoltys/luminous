@@ -241,7 +241,10 @@ class WalkthroughStore {
     try {
       const settings = await invoke<Record<string, string>>("get_all_app_settings");
       const saved = settings?.[SEEN_STEPS_SETTING_KEY]?.split(",").filter(Boolean) ?? [];
-      this.seenStepIds = new Set([...this.seenStepIds, ...saved]);
+      const merged = new Set([...this.seenStepIds, ...saved]);
+      this.seenStepIds = merged;
+      // Save the union, or the next launch reads only what sync wrote.
+      if (merged.size > new Set(saved).size) this.persistSeenSteps();
     } catch (e) {
       console.error("Failed to reload walkthrough progress:", e);
     }

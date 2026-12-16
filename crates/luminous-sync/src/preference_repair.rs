@@ -7,9 +7,10 @@
 //! culprit can be told apart from a user's own change:
 //!
 //! - its folder has never been compacted, so its ops are its whole history;
-//! - its initial export (everything up to its first loudness op, which that
-//!   export queued last) carried default loudness and no pin but the default
-//!   ones.
+//! - its initial export carried default loudness and no pin but the default
+//!   ones. That export is the burst of ops ending at the first loudness op
+//!   (which it queued last), and it includes `language_tags`, which no later
+//!   edit writes and fixed versions don't publish beside default loudness.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -46,6 +47,10 @@ enum Value {
     Pinned(bool),
     Order(Vec<(String, String)>),
 }
+
+/// The initial export queues its ops back to back; a longer pause between two
+/// ops means they came from separate actions.
+const EXPORT_BURST_GAP_MS: u64 = 10_000;
 
 /// Comma-separated progress lists, restored as a union so no step is replayed.
 const PROGRESS_KEY: &str = "walkthrough_seen_steps";
@@ -130,7 +135,16 @@ fn untouched_export(ops: &[&SyncOp], untouched: &UntouchedProfile<'_>) -> Vec<Hl
     else {
         return Vec::new();
     };
-    let export = &ops[..=end];
+    let mut start = end;
+    while start > 0 && ops[start].hlc.wall_ms - ops[start - 1].hlc.wall_ms <= EXPORT_BURST_GAP_MS {
+        start -= 1;
+    }
+    let export = &ops[start..=end];
+    if !export.iter().any(
+        |op| matches!(&op.payload, SyncPayload::SetSetting { key, .. } if key == "language_tags"),
+    ) {
+        return Vec::new();
+    }
     let chose_something = export.iter().any(|op| match &op.payload {
         SyncPayload::SetLoudnessSettings { settings } => *settings != untouched.loudness,
         SyncPayload::SetPinnedItem {
@@ -267,9 +281,17 @@ mod tests {
         }
     }
 
+    fn tags() -> LocalChange {
+        LocalChange::SetSetting {
+            key: "language_tags".into(),
+            value: "1".into(),
+        }
+    }
+
     fn export(value: &str, loudness_on: bool) -> Vec<LocalChange> {
         vec![
             language(value),
+            tags(),
             LocalChange::SetLoudnessSettings {
                 settings: loudness(loudness_on),
             },
@@ -301,7 +323,12 @@ mod tests {
 
         assert_eq!(
             repair(&[real, history("b", 200, fresh)]),
-            export("en-CA", true)
+            vec![
+                language("en-CA"),
+                LocalChange::SetLoudnessSettings {
+                    settings: loudness(true),
+                },
+            ]
         );
     }
 
@@ -323,6 +350,29 @@ mod tests {
             repair(&[history("a", 100, export("en-CA", true)), compacted]),
             Vec::new()
         );
+    }
+
+    #[test]
+    fn edits_made_on_a_fixed_version_are_not_mistaken_for_an_export() {
+        // Joined a sync with loudness on, then chose a language and, much
+        // later or right after, turned loudness off.
+        for later in [300, 100_000] {
+            let mut edits = history("b", 200, vec![language("fr")]);
+            edits.ops.extend(
+                history(
+                    "b",
+                    later,
+                    vec![LocalChange::SetLoudnessSettings {
+                        settings: loudness(false),
+                    }],
+                )
+                .ops,
+            );
+            assert_eq!(
+                repair(&[history("a", 100, export("en-CA", true)), edits]),
+                Vec::new()
+            );
+        }
     }
 
     #[test]
