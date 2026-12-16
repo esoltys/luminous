@@ -7,7 +7,7 @@
 // Signature and resolve-condition changes are only caught in review.
 
 /** Version of this contract. Callers pass their vendored copy to `connect()`. */
-export const SCRIPT_API_VERSION = "1.5.0";
+export const SCRIPT_API_VERSION = "1.6.0";
 
 /** What `connect()` resolves with: the running app's version and every method it offers. */
 export interface ScriptContract {
