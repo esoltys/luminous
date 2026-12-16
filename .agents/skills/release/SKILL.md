@@ -194,7 +194,7 @@ Run sequentially **after** `verification-runner` completes:
      `Complete-ApplicationSubmission`, then verify via `./Get-StoreSubmissionStatus.ps1` from
      `~/source/luminous-store`.
    - **Sub-agent `landing-page`** (follow `.agents/skills/landing-page/SKILL.md`): refresh
-     `esoltys.dev/luminous/` (EN and FR) from `origin/main`'s guide assets and release notes.
+     `esoltys.dev/luminous/` (all eleven languages) from the release tag's guide assets and release notes.
    - **User-verified steps**:
      - Install the build on a real machine per platform (Windows + Linux).
      - Confirm `.flatpak` is attached and `flatpak update org.luminous.music` picks up the new
