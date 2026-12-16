@@ -39,6 +39,7 @@ export function createAppearanceController(wait: ScriptWaitApi): ScriptAppearanc
       sidebarWidth?: number;
       miniplayer?: boolean;
       immersive?: boolean;
+      immersiveView?: "cover" | "visualizer";
     }): Promise<void> {
       if (layout.sidebarOpen !== undefined) {
         windowLayoutStore.sidebarOpen = layout.sidebarOpen;
@@ -53,8 +54,18 @@ export function createAppearanceController(wait: ScriptWaitApi): ScriptAppearanc
         // The window resize behind the toggle is async, and an overlapping toggle is dropped.
         await windowLayoutStore.toggleMiniplayerMode();
       }
-      if (layout.immersive !== undefined && layout.immersive !== windowLayoutStore.immersiveMode) {
-        windowLayoutStore.toggleImmersiveMode();
+      if (layout.immersive === false) {
+        windowLayoutStore.exitImmersiveMode();
+      } else if (layout.immersive === true) {
+        // Default to "cover" so persisted "visualizer" state never hijacks cover scenes.
+        const targetView = layout.immersiveView ?? "cover";
+        if (!windowLayoutStore.immersiveMode) {
+          windowLayoutStore.toggleImmersiveMode(targetView);
+        } else if (windowLayoutStore.immersiveView !== targetView) {
+          windowLayoutStore.setImmersiveView(targetView);
+        }
+      } else if (layout.immersiveView !== undefined) {
+        windowLayoutStore.setImmersiveView(layout.immersiveView);
       }
       await wait.settled();
     },

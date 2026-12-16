@@ -340,12 +340,17 @@ describe("In-app scripting API", () => {
     it("toggles immersive mode only when it differs from the requested state", async () => {
       const api = createScriptingApi();
       windowLayoutStore.immersiveMode = false;
+      windowLayoutStore.immersiveView = "visualizer";
 
+      // Entering immersive mode without immersiveView resets stale visualizer state to "cover"
       await api.appearance.setLayout({ immersive: true });
       expect(windowLayoutStore.immersiveMode).toBe(true);
+      expect(windowLayoutStore.immersiveView).toBe("cover");
 
-      await api.appearance.setLayout({ immersive: true });
+      // Switching immersiveView in place while already immersive
+      await api.appearance.setLayout({ immersive: true, immersiveView: "visualizer" });
       expect(windowLayoutStore.immersiveMode).toBe(true);
+      expect(windowLayoutStore.immersiveView).toBe("visualizer");
 
       await api.appearance.setLayout({ immersive: false });
       expect(windowLayoutStore.immersiveMode).toBe(false);
@@ -361,6 +366,24 @@ describe("In-app scripting API", () => {
 
       await api.dialogs.dismissToasts();
       expect(toastStore.messages.length).toBe(0);
+    });
+
+    it("suppresses new toasts while paused and resumes afterwards", async () => {
+      const api = createScriptingApi();
+      toastStore.show("Existing", "info");
+      expect(toastStore.messages.length).toBe(1);
+
+      await api.dialogs.setToastsPaused(true);
+      expect(toastStore.messages.length).toBe(0);
+
+      toastStore.show("During capture", "info");
+      toastStore.show("Error during capture", "error");
+      expect(toastStore.messages.length).toBe(0);
+
+      await api.dialogs.setToastsPaused(false);
+      toastStore.show("After capture", "info");
+      expect(toastStore.messages.length).toBe(1);
+      await api.dialogs.dismissToasts();
     });
 
     it("integrates with registered dialog host controls", async () => {
