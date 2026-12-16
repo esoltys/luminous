@@ -667,7 +667,7 @@
 </script>
 
 <div
-  class="relative flex-1 flex flex-col overflow-y-auto text-brand-text-secondary h-full {backdropUrl
+  class="relative flex-1 flex flex-col overflow-y-auto scroll-layer text-brand-text-secondary h-full {backdropUrl
     ? ''
     : 'bg-brand-main'}"
   use:rememberScroll={`album-detail:${albumName}`}

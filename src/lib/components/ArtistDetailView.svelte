@@ -736,7 +736,7 @@
 </script>
 
 <div
-  class="flex-1 flex flex-col overflow-y-auto bg-brand-main text-brand-text-secondary h-full"
+  class="flex-1 flex flex-col overflow-y-auto scroll-layer bg-brand-main text-brand-text-secondary h-full"
   use:rememberScroll={`artist-detail:${artistName}`}
 >
   <div

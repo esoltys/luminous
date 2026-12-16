@@ -531,7 +531,7 @@
   </div>
 
   <div
-    class="flex-1 overflow-y-auto px-6 py-12 pb-dock"
+    class="flex-1 overflow-y-auto scroll-layer px-6 py-12 pb-dock"
     bind:this={containerEl}
     use:rememberScroll={"lyrics"}
   >

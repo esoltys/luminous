@@ -110,7 +110,7 @@
 <div
   class="@container flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
 >
-  <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"organize"}>
+  <div class="flex-1 overflow-y-auto scroll-layer pb-dock" use:rememberScroll={"organize"}>
     <CollectionHeader title={i18n.t("sidebar.organize")} subtitle={headerSubtitle}>
       {#snippet toolbar()}
         <Button
