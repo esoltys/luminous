@@ -74,6 +74,19 @@ describe("UpdateModal.svelte", () => {
     ]);
   });
 
+  it("keeps the close button outside the scrolling release notes", () => {
+    render(UpdateModal, {
+      version: "2026.12.3",
+      sections: [{ release: null, heading: "All Versions", bullets: ["Minor bug fixes"] }],
+      releaseUrl: "https://github.com/esoltys/luminous/releases",
+      onClose: vi.fn(),
+    });
+
+    const scroller = screen.getByRole("list").closest(".overflow-y-auto");
+    expect(scroller).not.toBeNull();
+    expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Got it" }));
+  });
+
   it("renders fallback message when sections are empty", () => {
     render(UpdateModal, {
       version: "2026.12.1",
