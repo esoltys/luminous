@@ -828,7 +828,10 @@ fn apply_put_playlist(
     let now = crate::clock::unix_now();
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            "SELECT id FROM playlists
+             WHERE sync_id = ?1
+               AND COALESCE(is_system, 0) = 0
+               AND LOWER(TRIM(name)) != 'queue'",
             params![sync_id],
             |r| r.get(0),
         )
@@ -916,14 +919,21 @@ fn apply_put_smart_playlist(
     snapshot: &SmartPlaylistSnapshot,
     report: &mut ApplyReport,
 ) -> Result<bool> {
-    if snapshot.name.trim().eq_ignore_ascii_case("queue") {
+    // Reject Queue and any system auto-playlist spec (e.g. ops already written
+    // to OneDrive by an older client before #2950 excluded `is_system = 1`).
+    if snapshot.name.trim().eq_ignore_ascii_case("queue")
+        || crate::models::Playlist::is_system_auto_spec(&snapshot.rules_json)
+    {
         report.skipped += 1;
         return Ok(false);
     }
     let now = crate::clock::unix_now();
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            "SELECT id FROM playlists
+             WHERE sync_id = ?1
+               AND COALESCE(is_system, 0) = 0
+               AND LOWER(TRIM(name)) != 'queue'",
             params![sync_id],
             |r| r.get(0),
         )
@@ -958,7 +968,10 @@ fn apply_delete_playlist(
 ) -> Result<bool> {
     let existing: Option<i64> = conn
         .query_row(
-            "SELECT id FROM playlists WHERE sync_id = ?1 AND LOWER(TRIM(name)) != 'queue'",
+            "SELECT id FROM playlists
+             WHERE sync_id = ?1
+               AND COALESCE(is_system, 0) = 0
+               AND LOWER(TRIM(name)) != 'queue'",
             params![sync_id],
             |r| r.get(0),
         )
@@ -1800,5 +1813,101 @@ mod tests {
             &op.payload,
             luminous_sync::SyncPayload::SetSetting { key, .. } if key == "minimize_to_tray"
         )));
+    }
+
+    #[test]
+    fn system_auto_playlists_are_excluded_from_export_snapshot_delete_and_apply() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_enabled(&conn, true).unwrap();
+
+        conn.execute_batch(
+            "INSERT INTO playlists (id, name, dynamic_enabled, dynamic_spec, is_system, sync_id) VALUES
+                 (101, 'Rock', 1, 'tag:Rock', 1, 'sys-rock'),
+                 (102, '1990s', 1, 'decade:1990s', 1, 'sys-1990s'),
+                 (103, 'Missing Metadata', 1, 'missingmeta', 1, 'sys-missingmeta'),
+                 (104, 'My Smart Mix', 1, 'genre:rock; rating:>=4', 0, 'user-smart'),
+                 (105, 'Roadtrip', 0, NULL, 0, 'user-custom');",
+        )
+        .unwrap();
+
+        // 1. InitialExportDomain::Playlists only exports non-system, non-queue playlists.
+        crate::sync::export::export_domain_batch(
+            &conn,
+            crate::sync::export::InitialExportDomain::Playlists,
+            0,
+            100,
+            &std::collections::HashSet::new(),
+        )
+        .unwrap();
+        let exported_ids: Vec<String> = crate::sync::pending_ops(&conn, 20)
+            .unwrap()
+            .into_iter()
+            .filter_map(|(_, op)| match op.payload {
+                luminous_sync::SyncPayload::PutPlaylist { playlist_id, .. }
+                | luminous_sync::SyncPayload::PutSmartPlaylist { playlist_id, .. } => {
+                    Some(playlist_id)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(exported_ids, vec!["user-smart", "user-custom"]);
+        conn.execute("DELETE FROM sync_pending_ops", []).unwrap();
+
+        // 2. record_playlist_snapshot ignores system auto-playlists.
+        crate::sync::record_playlist_snapshot(&conn, 101);
+        assert!(crate::sync::pending_ops(&conn, 20).unwrap().is_empty());
+
+        crate::sync::record_playlist_snapshot(&conn, 104);
+        assert_eq!(crate::sync::pending_ops(&conn, 20).unwrap().len(), 1);
+        conn.execute("DELETE FROM sync_pending_ops", []).unwrap();
+
+        // 3. PlaylistManager::delete_playlist does not record deletion for is_system = 1.
+        let pm = crate::playlist::PlaylistManager::new(db.clone()).unwrap();
+        pm.delete_playlist(101).unwrap();
+        assert!(crate::sync::pending_ops(&conn, 20).unwrap().is_empty());
+
+        // 4. apply_put_smart_playlist skips system auto-playlist specs from tainted logs
+        //    while still applying user Smart Playlists.
+        let mut report = ApplyReport::default();
+        let skipped = apply_put_smart_playlist(
+            &conn,
+            "remote-sys-tag",
+            &SmartPlaylistSnapshot {
+                name: "Jazz".into(),
+                rules_json: "tag:Jazz".into(),
+                sort_by: None,
+                sort_dir: None,
+                limit: None,
+            },
+            &mut report,
+        )
+        .unwrap();
+        assert!(!skipped);
+        assert_eq!(report.skipped, 1);
+
+        let applied = apply_put_smart_playlist(
+            &conn,
+            "remote-user-smart",
+            &SmartPlaylistSnapshot {
+                name: "Late Night Jazz".into(),
+                rules_json: "tag:Jazz; rating:>=4".into(),
+                sort_by: None,
+                sort_dir: None,
+                limit: None,
+            },
+            &mut report,
+        )
+        .unwrap();
+        assert!(applied);
+
+        let names: Vec<String> = conn
+            .prepare("SELECT name FROM playlists WHERE is_system = 0 AND LOWER(TRIM(name)) != 'queue' ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(names, vec!["My Smart Mix", "Roadtrip", "Late Night Jazz"]);
     }
 }

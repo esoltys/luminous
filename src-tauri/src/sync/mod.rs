@@ -640,21 +640,45 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
     if !should_record(conn) {
         return;
     }
-    let row: Option<(Option<String>, String, bool, Option<String>)> = conn
+    struct PlaylistSnapshotRow {
+        sync_id: Option<String>,
+        name: String,
+        dynamic_enabled: bool,
+        dynamic_spec: Option<String>,
+        is_system: bool,
+    }
+    let row: Option<PlaylistSnapshotRow> = conn
         .query_row(
-            "SELECT sync_id, name, dynamic_enabled, dynamic_spec
+            "SELECT sync_id, name, dynamic_enabled, dynamic_spec, COALESCE(is_system, 0)
              FROM playlists
              WHERE id = ?1",
             params![playlist_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| {
+                Ok(PlaylistSnapshotRow {
+                    sync_id: r.get(0)?,
+                    name: r.get(1)?,
+                    dynamic_enabled: r.get(2)?,
+                    dynamic_spec: r.get(3)?,
+                    is_system: r.get(4)?,
+                })
+            },
         )
         .optional()
         .ok()
         .flatten();
-    let Some((Some(sync_id), name, dynamic_enabled, dynamic_spec)) = row else {
+    let Some(PlaylistSnapshotRow {
+        sync_id: Some(sync_id),
+        name,
+        dynamic_enabled,
+        dynamic_spec,
+        is_system,
+    }) = row
+    else {
         return;
     };
-    if sync_id.is_empty() || crate::models::Playlist::is_queue_row(&name, dynamic_enabled) {
+    if sync_id.is_empty()
+        || !crate::models::Playlist::is_syncable_row(&name, dynamic_enabled, is_system)
+    {
         return;
     }
     if dynamic_enabled {
