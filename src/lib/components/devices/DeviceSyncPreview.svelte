@@ -287,7 +287,7 @@
     {/if}
   </header>
 
-  <div class="flex-1 min-h-0 overflow-y-auto pe-6 flex flex-col gap-5">
+  <div class="flex-1 min-h-0 overflow-y-auto scroll-layer pe-6 flex flex-col gap-5">
     {#if !storage.fits}
       <p
         class="text-4xl font-heading font-bold leading-tight text-brand-text-primary"

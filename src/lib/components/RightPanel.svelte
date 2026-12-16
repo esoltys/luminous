@@ -107,7 +107,7 @@
   <!-- pt-[22px] matches Sidebar's p-4 (16px) + navButton py-1.5 (6px) so the heading aligns with Home. -->
   <div
     bind:this={scrollContainer}
-    class="flex-1 min-h-0 overflow-y-auto px-6 pt-[22px] pb-6 space-y-6 {currentSong
+    class="flex-1 min-h-0 overflow-y-auto scroll-layer px-6 pt-[22px] pb-6 space-y-6 {currentSong
       ? 'mb-24'
       : ''}"
   >

@@ -146,7 +146,7 @@
   bind:this={scrollEl}
   onscroll={(e) => radioStore.setScrollTop("my_stations", e.currentTarget.scrollTop)}
   data-testid="radio-my-stations-view"
-  class="flex-1 min-h-0 overflow-y-auto px-6 pb-dock space-y-12"
+  class="flex-1 min-h-0 overflow-y-auto scroll-layer px-6 pb-dock space-y-12"
 >
   <!-- Saved stations -->
   <section class="space-y-4">

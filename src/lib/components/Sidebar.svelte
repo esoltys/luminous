@@ -217,7 +217,7 @@
     data-walkthrough-target="sidebar"
     class="{layoutCollapsed
       ? 'p-2'
-      : 'p-4'} space-y-0.5 flex flex-col items-center flex-1 min-h-0 overflow-y-auto overflow-x-hidden [&>*]:shrink-0"
+      : 'p-4'} space-y-0.5 flex flex-col items-center flex-1 min-h-0 overflow-y-auto scroll-layer overflow-x-hidden [&>*]:shrink-0"
   >
     {@render navButton("home", i18n.t("sidebar.home"), Home)}
 
@@ -572,14 +572,6 @@
      2px border), so change this value together with those paddings. */
   aside {
     --sidebar-icon-axis: 26px;
-  }
-
-  /* Promote the scrollable nav to its own compositor layer so WebView2's
-     compositor thread handles wheel scrolling independently of animated
-     add-on overlays and the 3D flip-card ancestor (#2819). */
-  nav {
-    will-change: scroll-position;
-    contain: layout style;
   }
 
   /* Nothing ever renders behind this panel but the flat bg-main canvas,

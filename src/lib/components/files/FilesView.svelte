@@ -390,7 +390,7 @@
       />
     {/if}
   {:else}
-    <div class="flex-1 overflow-y-auto px-6 pt-4 pb-dock">
+    <div class="flex-1 overflow-y-auto scroll-layer px-6 pt-4 pb-dock">
       <header class="flex items-end justify-between gap-4 mb-4">
         <h1 class="text-3xl font-heading font-bold text-brand-text-primary leading-snug">
           {i18n.t("sidebar.files")}

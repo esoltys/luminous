@@ -354,7 +354,7 @@
   <MixDetailView mixKey={navigationStore.selectedMixKey} />
 {:else}
   <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-    <div class="flex-1 overflow-y-auto pb-dock" use:rememberScroll={"home"}>
+    <div class="flex-1 overflow-y-auto scroll-layer pb-dock" use:rememberScroll={"home"}>
       {#if !showEmptyWelcome}
         <div class="px-6 pt-6">
           <h1
@@ -598,20 +598,3 @@
     </ContextMenu>
   {/if}
 {/if}
-
-<style>
-  :global(.home-view-scroll) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-border) transparent;
-  }
-  :global(.home-view-scroll::-webkit-scrollbar) {
-    width: 6px;
-  }
-  :global(.home-view-scroll::-webkit-scrollbar-track) {
-    background: transparent;
-  }
-  :global(.home-view-scroll::-webkit-scrollbar-thumb) {
-    background: var(--color-border);
-    border-radius: 3px;
-  }
-</style>

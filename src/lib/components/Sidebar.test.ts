@@ -242,6 +242,7 @@ describe("Sidebar.svelte", () => {
         const { container, getByTitle } = render(Sidebar, { props: { width } });
         const nav = container.querySelector("nav")!;
         expect(nav).toHaveClass("overflow-y-auto");
+        expect(nav).toHaveClass("scroll-layer");
         expect(container.querySelector('[data-testid="sidebar-footer"]')).toBeNull();
 
         const settingsBtn = getByTitle("Settings");

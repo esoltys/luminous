@@ -133,7 +133,7 @@
   }
 </script>
 
-<div class="flex-1 overflow-y-auto pb-dock">
+<div class="flex-1 overflow-y-auto scroll-layer pb-dock">
   <CollectionHeader
     title={i18n.t("sidebar.genres")}
     subtitle={i18n.plural("collection.genreCount", tagsStore.allTags.length)}

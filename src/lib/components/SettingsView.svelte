@@ -42,7 +42,10 @@
 </script>
 
 <div class="flex-1 flex flex-col overflow-hidden bg-brand-main text-brand-text-secondary h-full">
-  <div class="flex-1 overflow-y-scroll px-6 pb-dock" use:rememberScroll={`settings:${settingsTab}`}>
+  <div
+    class="flex-1 overflow-y-scroll scroll-layer px-6 pb-dock"
+    use:rememberScroll={`settings:${settingsTab}`}
+  >
     <div
       class="pt-4 pb-4 flex items-center gap-2"
       role="tablist"

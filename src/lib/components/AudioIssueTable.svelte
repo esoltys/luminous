@@ -524,7 +524,7 @@
 
 <div
   bind:this={tableContainer}
-  class="border border-brand-border/60 rounded-lg max-h-[62vh] overflow-auto bg-brand-main/40"
+  class="border border-brand-border/60 rounded-lg max-h-[62vh] overflow-auto scroll-layer bg-brand-main/40"
 >
   <div
     role="grid"
