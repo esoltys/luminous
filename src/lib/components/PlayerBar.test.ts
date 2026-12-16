@@ -1101,4 +1101,15 @@ describe("PlayerBar.svelte", () => {
       prefs.ratingStyle = previousStyle;
     }
   });
+
+  it("scopes pointer-events-auto to the centered dock pill so wide-window wings stay click-through (#2952)", () => {
+    playerStore.currentSong = mockSong;
+    windowLayoutStore.viewportWidth = 1768;
+    windowLayoutStore.viewportHeight = 1163;
+
+    const { container } = render(PlayerBar);
+    const pillRoot = container.firstElementChild as HTMLElement;
+    expect(pillRoot).toHaveClass("max-w-[1200px]", "pointer-events-auto");
+    expect(container.querySelector(".dock-glow-wrapper")).toHaveClass("pointer-events-none");
+  });
 });
