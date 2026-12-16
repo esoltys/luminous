@@ -327,37 +327,11 @@ impl SyncCoordinator {
             .map_err(|e| format!("Initial sync export failed: {e}"))?;
         }
 
-        run_db(db, sync::export::publish_station_lists_once).await?;
-
         let state_path = app_data_dir.join(LOCAL_STATE_FILE);
         let mut local_state = load_local_state(&state_path);
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
-        loop {
-            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
-            if batch.is_empty() {
-                break;
-            }
-            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
-            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
-            let now_ms = now_epoch_ms();
-            let batch_id = uuid::Uuid::new_v4().simple().to_string();
-            let path = ops_file_path(&device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
-            let bytes =
-                SyncEnvelope::encode_ops(&device_id, now_ms, &ops).map_err(|e| e.to_string())?;
-
-            store.upload_bytes(&path, &bytes).await?;
-
-            let outcome = merge(&local_state, &ops);
-            local_state = outcome.state;
-            save_local_state(&state_path, &device_id, now_ms, &local_state)?;
-
-            run_db(db, move |conn| {
-                sync::clear_pending_through(conn, max_seq)?;
-                Ok(())
-            })
-            .await?;
-        }
+        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
@@ -451,6 +425,11 @@ impl SyncCoordinator {
         }
         save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
 
+        // Only once remote changes are in: publishing first would bring back a
+        // list another PC has deleted, or undo its newer edits.
+        run_db(db, sync::export::publish_station_lists_once).await?;
+        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
+
         // 3. Compact our own device folder if it exceeds budget.
         let own_files: Vec<RemoteSyncFile> = store
             .list_children(&own_folder)
@@ -512,6 +491,42 @@ pub fn clear_last_error(app: &AppHandle, db: &Database) {
         let status = read_status_on_conn(&conn, false);
         let _ = app.emit("onedrive-sync-updated", &status);
     }
+}
+
+/// Uploads the queued local ops to this PC's own folder and folds them into
+/// `local_state`.
+async fn push_pending_ops<S: SyncAppFolderStore>(
+    db: &Arc<Database>,
+    store: &S,
+    device_id: &DeviceId,
+    state_path: &Path,
+    local_state: &mut SyncedState,
+) -> Result<(), String> {
+    loop {
+        let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
+        if batch.is_empty() {
+            break;
+        }
+        let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
+        let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
+        let now_ms = now_epoch_ms();
+        let batch_id = uuid::Uuid::new_v4().simple().to_string();
+        let path = ops_file_path(device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
+        let bytes = SyncEnvelope::encode_ops(device_id, now_ms, &ops).map_err(|e| e.to_string())?;
+
+        store.upload_bytes(&path, &bytes).await?;
+
+        let outcome = merge(local_state, &ops);
+        *local_state = outcome.state;
+        save_local_state(state_path, device_id, now_ms, local_state)?;
+
+        run_db(db, move |conn| {
+            sync::clear_pending_through(conn, max_seq)?;
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 /// Spawns the startup + 60-second background OneDrive sync polling loop.
@@ -1188,5 +1203,56 @@ mod tests {
         let (spec, paths, _) = station_list(&db, "Renamed");
         assert_eq!(spec.as_deref(), Some("radio:manual"));
         assert_eq!(paths, ["/music/pc_a/track.flac", "radio://uuid-1"]);
+    }
+
+    #[tokio::test]
+    async fn republishing_station_lists_does_not_bring_back_a_deleted_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db_a, list.id, "uuid-1");
+        crate::sync::record_playlist_snapshot(&db_a.pool.get().unwrap(), list.id);
+        let store = MockAppFolderStore::default();
+        let sync = |db: &Arc<Database>, dir: &str| {
+            let (db, dir, store) = (Arc::clone(db), tmp.path().join(dir), &store);
+            async move {
+                SyncCoordinator::new()
+                    .run_sync_with_store(None, &db, store, &dir)
+                    .await
+                    .unwrap();
+            }
+        };
+        sync(&db_a, "a").await;
+        sync(&db_b, "b").await;
+
+        manager.delete_playlist(list.id).unwrap();
+        sync(&db_a, "a").await;
+        // B updates to the version that republishes, holding its old copy.
+        db_b.pool
+            .get()
+            .unwrap()
+            .execute(
+                "DELETE FROM sync_meta WHERE key = 'station_lists_published'",
+                [],
+            )
+            .unwrap();
+        sync(&db_b, "b").await;
+        sync(&db_a, "a").await;
+
+        for db in [&db_a, &db_b] {
+            let lists: i64 = db
+                .pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT COUNT(*) FROM playlists WHERE name = 'Stations'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(lists, 0);
+        }
     }
 }
