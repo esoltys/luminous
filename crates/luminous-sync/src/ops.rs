@@ -36,17 +36,26 @@ impl fmt::Display for OpId {
 /// Stable cross-machine song key (`aud:<sha256>` or `tag:<sha256>`).
 pub type SyncKey = String;
 
-/// Prefix of a [`PlaylistSnapshot::song_keys`] entry that is a radio station
-/// rather than a song: `radio:<station id>`.
-pub const STATION_KEY_PREFIX: &str = "radio:";
+const STATION_KEY_PREFIX: &str = "radio:";
+
+/// The [`PlaylistSnapshot::song_keys`] entry for a radio station rather than a
+/// song.
+pub fn station_key(station_id: &str) -> SyncKey {
+    format!("{STATION_KEY_PREFIX}{station_id}")
+}
+
+/// The station id of a [`PlaylistSnapshot::song_keys`] entry made by
+/// [`station_key`]; `None` for a song.
+pub fn station_key_id(key: &str) -> Option<&str> {
+    key.strip_prefix(STATION_KEY_PREFIX)
+}
 
 /// Snapshot of a regular (manual) playlist for LWW per-playlist sync in v1.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistSnapshot {
     pub name: String,
     pub description: Option<String>,
-    /// Entries in playlist order: song sync keys, and station entries marked
-    /// with [`STATION_KEY_PREFIX`].
+    /// Entries in playlist order: song sync keys and [`station_key`] entries.
     pub song_keys: Vec<SyncKey>,
     pub is_pinned: bool,
     pub custom_cover_hash: Option<String>,

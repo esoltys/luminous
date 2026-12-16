@@ -1518,21 +1518,13 @@ pub(crate) fn ensure_synced_station(
         return Ok(());
     }
     if stationuuid.starts_with(CUSTOM_STATION_UUID_PREFIX) {
-        conn.execute(
-            "INSERT INTO songs (
-                source, filetype, path, url, stream_url, title, genre,
-                length_nanosec, mtime, unavailable
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8, 0)",
-            params![
-                crate::models::SongSource::STREAM_ID,
-                crate::models::FileType::Stream as i32,
-                uri,
-                snap.homepage,
-                snap.stream_url,
-                snap.name,
-                station_tags_to_genre(&snap.tags.join(",")),
-                crate::clock::unix_now(),
-            ],
+        insert_custom_station(
+            conn,
+            &uri,
+            snap.homepage.as_deref(),
+            &snap.stream_url,
+            &snap.name,
+            station_tags_to_genre(&snap.tags.join(",")),
         )?;
     } else {
         if get_station_by_uuid(conn, stationuuid)?.is_none() {
@@ -1869,6 +1861,34 @@ pub fn upsert_stream_station(
     upsert_stream_station_inner(conn, stream_url, name, tags, false)
 }
 
+/// The `songs` row of a custom station, which has no directory entry.
+fn insert_custom_station(
+    conn: &Connection,
+    uri: &str,
+    homepage: Option<&str>,
+    stream_url: &str,
+    title: &str,
+    genre: Option<String>,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO songs (
+            source, filetype, path, url, stream_url, title, genre,
+            length_nanosec, mtime, unavailable
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8, 0)",
+        params![
+            crate::models::SongSource::STREAM_ID,
+            crate::models::FileType::Stream as i32,
+            uri,
+            homepage,
+            stream_url,
+            title,
+            genre,
+            crate::clock::unix_now(),
+        ],
+    )?;
+    Ok(())
+}
+
 fn upsert_stream_station_inner(
     conn: &Connection,
     stream_url: &str,
@@ -1918,29 +1938,10 @@ fn upsert_stream_station_inner(
 
     let custom_uuid = format!("{CUSTOM_STATION_UUID_PREFIX}{}", uuid::Uuid::new_v4());
     let uri = station_uri(&custom_uuid);
-    let now = crate::clock::unix_now();
     let title = name.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(url);
     let genre = tags.and_then(station_tags_to_genre);
 
-    conn.execute(
-        "INSERT INTO songs (
-            source, filetype, path, url, stream_url, title, genre,
-            length_nanosec, mtime, unavailable
-         ) VALUES (
-            ?1, ?2, ?3, ?4, ?5, ?6, ?7,
-            NULL, ?8, 0
-         )",
-        params![
-            crate::models::SongSource::STREAM_ID,
-            crate::models::FileType::Stream as i32,
-            uri,
-            Option::<&str>::None,
-            url,
-            title,
-            genre,
-            now,
-        ],
-    )?;
+    insert_custom_station(conn, &uri, None, url, title, genre)?;
 
     let fetch_sql = format!(
         "SELECT {} FROM songs WHERE path = ?1 LIMIT 1",

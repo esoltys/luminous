@@ -13,8 +13,8 @@ use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
-    DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload, CURRENT_SCHEMA_VERSION,
-    STATION_KEY_PREFIX,
+    station_key, DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload,
+    CURRENT_SCHEMA_VERSION,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::cell::Cell;
@@ -524,22 +524,42 @@ pub fn parse_radio_tags(tags_csv: &str) -> Vec<String> {
         .collect()
 }
 
-/// The station entries of a playlist, in order, as snapshot song keys.
-pub(crate) fn station_keys(conn: &Connection, playlist_id: i64) -> Result<Vec<String>> {
+/// One item of a playlist, as sync identifies it.
+struct PlaylistEntry {
+    sync_key: Option<String>,
+    station_id: Option<String>,
+}
+
+fn playlist_entries(conn: &Connection, playlist_id: i64) -> Result<Vec<PlaylistEntry>> {
+    // An item can outlive its `songs` row, keeping only its `radio://` url.
     let mut stmt = conn.prepare(
-        "SELECT COALESCE(s.path, pi.url) FROM playlist_items pi
+        "SELECT s.sync_key, COALESCE(s.path, pi.url)
+         FROM playlist_items pi
          LEFT JOIN songs s ON s.id = pi.song_id
          WHERE pi.playlist_id = ?1
          ORDER BY pi.position ASC",
     )?;
-    let paths = stmt
-        .query_map(params![playlist_id], |r| r.get::<_, Option<String>>(0))?
+    let entries = stmt
+        .query_map(params![playlist_id], |r| {
+            let path: Option<String> = r.get(1)?;
+            Ok(PlaylistEntry {
+                sync_key: r.get(0)?,
+                station_id: path
+                    .as_deref()
+                    .and_then(crate::radio_directory::parse_station_uuid)
+                    .map(str::to_string),
+            })
+        })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(paths
+    Ok(entries)
+}
+
+/// The station entries of a playlist, in order, as snapshot song keys.
+pub(crate) fn station_keys(conn: &Connection, playlist_id: i64) -> Result<Vec<String>> {
+    Ok(playlist_entries(conn, playlist_id)?
         .iter()
-        .flatten()
-        .filter_map(|path| crate::radio_directory::parse_station_uuid(path))
-        .map(|id| format!("{STATION_KEY_PREFIX}{id}"))
+        .filter_map(|e| e.station_id.as_deref())
+        .map(station_key)
         .collect())
 }
 
@@ -552,33 +572,19 @@ pub fn build_playlist_snapshot(
     name: String,
     colliding_keys: Option<&std::collections::HashSet<String>>,
 ) -> Result<luminous_sync::PlaylistSnapshot> {
-    let mut stmt = conn.prepare(
-        "SELECT s.sync_key, COALESCE(s.path, pi.url)
-         FROM playlist_items pi
-         LEFT JOIN songs s ON s.id = pi.song_id
-         WHERE pi.playlist_id = ?1
-         ORDER BY pi.position ASC",
-    )?;
-    let items = stmt
-        .query_map(params![playlist_id], |r| {
-            Ok((
-                r.get::<_, Option<String>>(0)?,
-                r.get::<_, Option<String>>(1)?,
-            ))
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
-
-    let mut song_keys = Vec::with_capacity(items.len());
+    let entries = playlist_entries(conn, playlist_id)?;
+    let mut song_keys = Vec::with_capacity(entries.len());
     let mut stations = std::collections::BTreeMap::new();
-    for (sync_key, path) in items {
-        let station_id = path
-            .as_deref()
-            .and_then(crate::radio_directory::parse_station_uuid);
+    for PlaylistEntry {
+        sync_key,
+        station_id,
+    } in entries
+    {
         if let Some(id) = station_id {
-            if let Some(station) = crate::radio_directory::station_snapshot(conn, id)? {
-                stations.insert(id.to_string(), station);
+            if let Some(station) = crate::radio_directory::station_snapshot(conn, &id)? {
+                stations.insert(id.clone(), station);
             }
-            song_keys.push(format!("{STATION_KEY_PREFIX}{id}"));
+            song_keys.push(station_key(&id));
             continue;
         }
         let Some(key) = sync_key.filter(|k| !k.is_empty()) else {

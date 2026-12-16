@@ -1113,6 +1113,45 @@ mod tests {
     }
 
     #[test]
+    fn an_edit_of_a_downgraded_copy_does_not_strip_the_station_list() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let manager = crate::playlist::PlaylistManager::new(Arc::clone(&db)).unwrap();
+        let list = manager.create_station_list("Stations").unwrap();
+        add_station(&db, list.id, "uuid-1");
+
+        let conn = db.pool.get().unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE id = ?1",
+                params![list.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        sync::apply::apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: sync_id,
+                snapshot: luminous_sync::PlaylistSnapshot {
+                    name: "Renamed".into(),
+                    description: None,
+                    song_keys: vec![],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: Some(Default::default()),
+                },
+            }],
+        )
+        .unwrap();
+        drop(conn);
+
+        let (spec, paths, _) = station_list(&db, "Renamed");
+        assert_eq!(spec.as_deref(), Some("radio:manual"));
+        assert_eq!(paths, ["radio://uuid-1"]);
+    }
+
+    #[test]
     fn a_snapshot_without_station_data_renames_but_keeps_stations() {
         let tmp = tempfile::tempdir().unwrap();
         let (db, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");

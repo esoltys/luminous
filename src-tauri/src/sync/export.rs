@@ -128,7 +128,8 @@ pub fn reset_initial_export(conn: &Connection) -> Result<()> {
 /// Records every station list, and playlist holding stations, once per
 /// install, because versions before station sync published them without their
 /// stations. A copy those versions downgraded has neither spec nor stations
-/// here, so it is not picked up and cannot replace the original.
+/// here, so it is not picked up and cannot replace the original. Best effort:
+/// a list that fails to record is logged and waits for its next edit.
 pub fn publish_station_lists_once(conn: &Connection) -> Result<()> {
     if !is_enabled(conn) || get_meta(conn, META_STATION_LISTS_PUBLISHED)?.is_some() {
         return Ok(());

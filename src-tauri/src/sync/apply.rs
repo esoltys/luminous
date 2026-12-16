@@ -11,8 +11,8 @@ use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
 use anyhow::Result;
 use luminous_sync::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, PlaylistSnapshot,
-    RadioStationSnapshot, SmartPlaylistSnapshot, STATION_KEY_PREFIX,
+    station_key_id, AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange,
+    PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::sync::Arc;
@@ -841,48 +841,33 @@ fn apply_put_playlist(
         crate::radio_directory::ensure_synced_station(conn, station_id, station)?;
     }
 
-    // A snapshot from before station sync says nothing about specs or
-    // stations: keep this PC's, after the songs it lists.
     let mut song_keys = snapshot.song_keys.clone();
-    if snapshot.stations.is_none() {
-        if let Some(id) = existing {
-            let kept = crate::sync::station_keys(conn, id)?;
-            // The rebuild needs a `songs` row for each, which an item may
-            // have outlived.
-            for station_id in kept
-                .iter()
-                .filter_map(|k| k.strip_prefix(STATION_KEY_PREFIX))
-            {
-                if let Some(station) = crate::radio_directory::station_snapshot(conn, station_id)? {
-                    crate::radio_directory::ensure_synced_station(conn, station_id, &station)?;
-                }
-            }
-            song_keys.extend(kept);
+    let mut spec = snapshot.spec.clone();
+    if let Some(id) = existing {
+        if let Some(kept) = stations_to_keep(conn, id, snapshot)? {
+            spec = kept.spec;
+            let added: Vec<String> = kept
+                .station_keys
+                .into_iter()
+                .filter(|k| !song_keys.contains(k))
+                .collect();
+            song_keys.extend(added);
         }
     }
 
     let local_id = if let Some(id) = existing {
         conn.execute(
             "UPDATE playlists
-             SET name = ?1,
-                 dynamic_spec = CASE WHEN ?4 AND dynamic_enabled = 0 THEN dynamic_spec ELSE ?5 END,
-                 dynamic_enabled = 0,
-                 updated = ?2
-             WHERE id = ?3",
-            params![
-                snapshot.name,
-                now,
-                id,
-                snapshot.stations.is_none(),
-                snapshot.spec
-            ],
+             SET name = ?1, dynamic_enabled = 0, dynamic_spec = ?2, updated = ?3
+             WHERE id = ?4",
+            params![snapshot.name, spec, now, id],
         )?;
         id
     } else {
         conn.execute(
             "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
              VALUES (?1, 0, ?4, ?2, ?2, ?3)",
-            params![snapshot.name, now, sync_id, snapshot.spec],
+            params![snapshot.name, now, sync_id, spec],
         )?;
         conn.last_insert_rowid()
     };
@@ -916,6 +901,45 @@ fn apply_put_playlist(
     Ok(true)
 }
 
+/// What a playlist keeps of its own when a snapshot replaces it.
+struct KeptStations {
+    spec: Option<String>,
+    station_keys: Vec<String>,
+}
+
+/// `Some` when `snapshot` does not know what stations the playlist holds: it
+/// was written before station sync, or from a copy that an older version had
+/// stripped of being a station list. A station list's own writers always send
+/// its spec, even when they have emptied it.
+fn stations_to_keep(
+    conn: &Connection,
+    playlist_id: i64,
+    snapshot: &PlaylistSnapshot,
+) -> Result<Option<KeptStations>> {
+    let spec: Option<String> = conn.query_row(
+        "SELECT CASE WHEN dynamic_enabled = 0 THEN dynamic_spec END
+         FROM playlists WHERE id = ?1",
+        params![playlist_id],
+        |r| r.get(0),
+    )?;
+    let is_station_list = spec
+        .as_deref()
+        .is_some_and(|s| s.starts_with(crate::models::RADIO_SPEC_PREFIX));
+    if snapshot.stations.is_some() && (snapshot.spec.is_some() || !is_station_list) {
+        return Ok(None);
+    }
+
+    let station_keys = crate::sync::station_keys(conn, playlist_id)?;
+    // The rebuild needs a `songs` row for each, which an item may have
+    // outlived.
+    for station_id in station_keys.iter().filter_map(|k| station_key_id(k)) {
+        if let Some(station) = crate::radio_directory::station_snapshot(conn, station_id)? {
+            crate::radio_directory::ensure_synced_station(conn, station_id, &station)?;
+        }
+    }
+    Ok(Some(KeptStations { spec, station_keys }))
+}
+
 fn rebuild_playlist_items(
     conn: &Connection,
     playlist_id: i64,
@@ -934,7 +958,7 @@ fn rebuild_playlist_items(
     )?;
 
     for key in song_keys {
-        let ids = match key.strip_prefix(STATION_KEY_PREFIX) {
+        let ids = match station_key_id(key) {
             Some(station_id) => conn
                 .query_row(
                     "SELECT id FROM songs WHERE path = ?1 LIMIT 1",
