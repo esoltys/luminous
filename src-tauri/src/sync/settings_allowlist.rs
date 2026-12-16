@@ -85,6 +85,12 @@ pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "stats_range",
 ];
 
+/// Returns `true` if `value` is what `key` reads as before anyone saves it, so
+/// writing or publishing it would carry no choice of the user's.
+pub fn is_default_setting(key: &str, value: &str) -> bool {
+    crate::commands::settings::default_setting(key).is_some_and(|d| d == value)
+}
+
 /// Returns `true` if `key` is in the portable settings allowlist.
 pub fn is_syncable_setting_key(key: &str) -> bool {
     SYNCABLE_SETTING_KEYS.contains(&key)

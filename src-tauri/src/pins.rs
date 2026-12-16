@@ -121,6 +121,16 @@ pub const PINNED_DEFAULTS_APPLIED_KEY: &str = "pinned_defaults_applied";
 
 pub const DEFAULT_PINNED_ITEMS: [(&str, &str); 1] = [("auto_playlist", "favourites")];
 
+/// Whether this install has had its chance to seed [`DEFAULT_PINNED_ITEMS`].
+pub fn defaults_applied(conn: &Connection) -> bool {
+    conn.query_row(
+        "SELECT 1 FROM app_state WHERE key = ?1",
+        params![PINNED_DEFAULTS_APPLIED_KEY],
+        |_| Ok(()),
+    )
+    .is_ok()
+}
+
 /// Initializes default pins for new installs (#1149):
 /// If defaults have not yet been applied and the user has nothing pinned to Home,
 /// pins Favourite Songs ("favourites") once only.
@@ -128,14 +138,7 @@ pub const DEFAULT_PINNED_ITEMS: [(&str, &str); 1] = [("auto_playlist", "favourit
 /// pins intact and records that defaults were applied so unpinning everything
 /// does not re-add defaults on next launch.
 pub fn init_default_pins(conn: &Connection) -> Result<()> {
-    let already_applied: bool = conn
-        .query_row(
-            "SELECT 1 FROM app_state WHERE key = ?1",
-            params![PINNED_DEFAULTS_APPLIED_KEY],
-            |_| Ok(()),
-        )
-        .is_ok();
-    if already_applied {
+    if defaults_applied(conn) {
         return Ok(());
     }
 

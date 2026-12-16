@@ -73,7 +73,7 @@ pub const FALLBACK_GAIN_DB_RANGE: SettingRange = SettingRange {
 };
 
 /// Persisted loudness-normalization settings (`loudness_settings` table).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct LoudnessSettings {
     pub enabled: bool,
     pub target_lufs: f32,

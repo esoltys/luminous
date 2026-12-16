@@ -17,6 +17,7 @@ pub mod error;
 pub mod merge;
 pub mod onedrive_format;
 pub mod ops;
+pub mod preference_repair;
 pub mod state;
 
 pub use client::{PullResponse, PushResponse, SyncClient, WireOp};
@@ -36,4 +37,5 @@ pub use ops::{
     LocalChange, LoudnessSettingsSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
     SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION,
 };
+pub use preference_repair::{repair_preferences, DeviceHistory, UntouchedProfile};
 pub use state::{LwwRegister, PlayHistoryEntry, SyncedState};

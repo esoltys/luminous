@@ -37,7 +37,7 @@ pub(crate) fn is_enabled(conn: &rusqlite::Connection) -> bool {
     settings_on(conn).map(|s| s.enabled).unwrap_or(false)
 }
 
-fn settings_on(conn: &rusqlite::Connection) -> Result<LoudnessSettings> {
+pub(crate) fn settings_on(conn: &rusqlite::Connection) -> Result<LoudnessSettings> {
     let (enabled, target_lufs, mode_str, fallback_gain_db) = conn.query_row(
         "SELECT enabled, target_lufs, mode, fallback_gain_db FROM loudness_settings WHERE id = 1",
         [],
@@ -62,19 +62,28 @@ fn settings_on(conn: &rusqlite::Connection) -> Result<LoudnessSettings> {
 pub fn save_settings(db: &Database, settings: &LoudnessSettings) -> Result<()> {
     let settings = settings.clamped();
     let conn = db.pool.get().context("failed to get db connection")?;
+    let unchanged = settings_on(&conn).is_ok_and(|old| old == settings);
     save_settings_on_conn(&conn, &settings)?;
-    crate::sync::record_best_effort(
-        &conn,
-        luminous_sync::LocalChange::SetLoudnessSettings {
-            settings: luminous_sync::LoudnessSettingsSnapshot {
-                enabled: settings.enabled,
-                target_lufs: settings.target_lufs,
-                mode: settings.mode.as_str().to_string(),
-                fallback_gain_db: settings.fallback_gain_db,
+    if !unchanged {
+        crate::sync::record_best_effort(
+            &conn,
+            luminous_sync::LocalChange::SetLoudnessSettings {
+                settings: sync_snapshot(&settings),
             },
-        },
-    );
+        );
+    }
     Ok(())
+}
+
+pub(crate) fn sync_snapshot(
+    settings: &LoudnessSettings,
+) -> luminous_sync::LoudnessSettingsSnapshot {
+    luminous_sync::LoudnessSettingsSnapshot {
+        enabled: settings.enabled,
+        target_lufs: settings.target_lufs,
+        mode: settings.mode.as_str().to_string(),
+        fallback_gain_db: settings.fallback_gain_db,
+    }
 }
 
 /// Persists `settings` onto an existing SQLite connection without recording a

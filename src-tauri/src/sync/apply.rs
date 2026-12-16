@@ -1838,7 +1838,7 @@ mod tests {
             &serde_json::to_string(&vec![t2]).unwrap(),
         )
         .unwrap();
-        crate::sync::persist_and_record_setting(&conn, "fade_pause_enabled", "true").unwrap();
+        crate::sync::persist_and_record_setting(&conn, "fade_pause_enabled", "false").unwrap();
         crate::sync::persist_and_record_setting(&conn, "minimize_to_tray", "true").unwrap();
 
         let pending = crate::sync::pending_ops(&conn, 20).unwrap();

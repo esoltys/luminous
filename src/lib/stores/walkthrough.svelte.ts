@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { createEventScope } from "../utils/eventScope";
 import { navigationStore } from "./navigation.svelte";
 import { windowLayoutStore } from "./windowLayout.svelte";
 import { playerStore } from "./player.svelte";
@@ -205,7 +206,21 @@ class WalkthroughStore {
     return this.steps.some((step) => this.isAvailableNow(step) && !this.seenStepIds.has(step.id));
   }
 
+  private events = createEventScope(import.meta.hot);
+  private listenerRegistered = false;
+
   async init() {
+    if (!this.listenerRegistered) {
+      this.listenerRegistered = true;
+      try {
+        // Sync can write the steps another PC has seen; keep ours as well.
+        await this.events.listen("settings-changed", () => {
+          void this.mergeSavedSteps();
+        });
+      } catch {
+        // Event listener unavailable in non-Tauri test environments
+      }
+    }
     try {
       const settings = await invoke<Record<string, string>>("get_all_app_settings");
       const seenRaw = settings?.[SEEN_STEPS_SETTING_KEY];
@@ -219,6 +234,16 @@ class WalkthroughStore {
       console.error("Failed to load walkthrough progress:", e);
     } finally {
       this.initialized = true;
+    }
+  }
+
+  private async mergeSavedSteps() {
+    try {
+      const settings = await invoke<Record<string, string>>("get_all_app_settings");
+      const saved = settings?.[SEEN_STEPS_SETTING_KEY]?.split(",").filter(Boolean) ?? [];
+      this.seenStepIds = new Set([...this.seenStepIds, ...saved]);
+    } catch (e) {
+      console.error("Failed to reload walkthrough progress:", e);
     }
   }
 
