@@ -457,7 +457,7 @@
   {#if !settings}
     <p class="me-6 text-sm text-brand-text-secondary">{i18n.t("common.loading")}</p>
   {:else}
-    <div class="flex-1 min-h-0 overflow-y-auto pe-6 grid grid-cols-1 @container">
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-layer pe-6 grid grid-cols-1 @container">
       <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-8 pb-2">
         <!-- What -->
         <section class="min-w-0 flex flex-col gap-3">

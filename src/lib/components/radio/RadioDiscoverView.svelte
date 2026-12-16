@@ -197,7 +197,7 @@
   <div
     bind:this={scrollContainerEl}
     onscroll={(e) => radioStore.setScrollTop("discover", e.currentTarget.scrollTop)}
-    class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto border border-brand-border/60 rounded-xl acrylic-chrome relative"
+    class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto scroll-layer border border-brand-border/60 rounded-xl acrylic-chrome relative"
   >
     <RadioTable
       rows={tableRows}

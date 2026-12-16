@@ -179,7 +179,7 @@
           <RadioMyStationsView />
         </div>
       {:else if needsOptIn}
-        <div class="flex-1 min-h-0 overflow-y-auto" in:fade={{ duration: 120 }}>
+        <div class="flex-1 min-h-0 overflow-y-auto scroll-layer" in:fade={{ duration: 120 }}>
           <RadioOptInCard
             syncing={radioStore.syncing}
             progress={radioStore.syncProgress}

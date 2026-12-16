@@ -568,7 +568,7 @@
       >
         <div class="relative flex-1 min-h-0 flex">
           <div
-            class="flex-1 overflow-y-auto border border-brand-border rounded-lg bg-brand-sidebar/40 min-h-0"
+            class="flex-1 overflow-y-auto scroll-layer border border-brand-border rounded-lg bg-brand-sidebar/40 min-h-0"
             use:rememberScroll={"collection:songs"}
           >
             <SongTable
