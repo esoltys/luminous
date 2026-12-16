@@ -612,7 +612,8 @@
    * Live radio streams are not files on disk — a past stream hiccup must not
    * strike them out or block playback in a station playlist. */
   function isItemUnavailable(item: PlaylistItem): boolean {
-    if (!item.song) return true;
+    // Id 0 is a title remembered for an item with no library row to play.
+    if (!item.song?.id) return true;
     if (isLiveSong(item.song)) return false;
     return item.song.unavailable === true;
   }

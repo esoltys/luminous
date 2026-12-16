@@ -1817,6 +1817,7 @@ export const it = {
     },
     trackSkippedRemoteToast: "Impossibile riprodurre «{title}»: {message}. Brano saltato.",
     stationOfflineToast: "«{title}» — Stazione offline.",
+    playbackStartFailedToast: "Impossibile avviare la riproduzione.",
     liveBadge: "Dal vivo",
     onAirLabel: "In onda",
     openNothingPlayable: "Nessun file audio supportato da riprodurre.",

@@ -1938,6 +1938,7 @@ export const ru = {
     },
     trackSkippedRemoteToast: "Не удалось воспроизвести «{title}» — {message}. Пропущено.",
     stationOfflineToast: "«{title}» — Станция не в сети.",
+    playbackStartFailedToast: "Не удалось начать воспроизведение.",
     liveBadge: "Эфир",
     onAirLabel: "В эфире",
     openNothingPlayable: "Поддерживаемые аудиофайлы для воспроизведения не найдены.",

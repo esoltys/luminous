@@ -1806,6 +1806,7 @@ export const ptBR = {
     },
     trackSkippedRemoteToast: "Não foi possível reproduzir “{title}” — {message}. Pulada.",
     stationOfflineToast: "“{title}” — Rádio fora do ar.",
+    playbackStartFailedToast: "Não foi possível iniciar a reprodução.",
     liveBadge: "Ao vivo",
     onAirLabel: "No ar",
     openNothingPlayable: "Nenhum arquivo de áudio compatível encontrado para reproduzir.",

@@ -1834,6 +1834,7 @@ export const fr: DeepStringRecord<typeof en> = {
     },
     trackSkippedRemoteToast: "Impossible de lire « {title} » — {message}. Morceau ignoré.",
     stationOfflineToast: "« {title} » — Station hors ligne.",
+    playbackStartFailedToast: "Impossible de démarrer la lecture.",
     liveBadge: "En direct",
     onAirLabel: "En ondes",
     openNothingPlayable: "Aucun fichier audio pris en charge à lire.",

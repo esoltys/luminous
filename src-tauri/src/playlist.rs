@@ -445,6 +445,17 @@ impl PlaylistManager {
     /// DELETE) so the replacement stays undoable like any other edit.
     pub fn replace_queue(&mut self, song_ids: &[i64]) -> Result<(i64, Vec<PlaylistItem>)> {
         let queue = self.queue()?;
+        // Checked before the Queue is emptied, so a song that can't be added
+        // leaves it as it was.
+        let unknown: i64 = self.db.pool.get()?.query_row(
+            "SELECT COUNT(*) FROM json_each(?1) AS wanted
+             WHERE NOT EXISTS(SELECT 1 FROM songs WHERE id = wanted.value)",
+            params![serde_json::to_string(song_ids)?],
+            |r| r.get(0),
+        )?;
+        if unknown > 0 {
+            return Err(anyhow!("{unknown} of these songs are not in the library"));
+        }
         let existing = self.get_playlist_tracks(queue.id)?;
         if !existing.is_empty() {
             let uuids: Vec<String> = existing.into_iter().map(|i| i.uuid).collect();
@@ -915,5 +926,51 @@ mod tests {
         let tmp = atomic_temp_path(std::path::Path::new("library/Mix.m3u8"));
         assert!(!file_sync::is_playlist_file(&tmp));
         assert!(!crate::collection::is_audio_file(&tmp));
+    }
+
+    #[test]
+    fn a_station_that_lost_its_song_row_gets_one_back_when_listed() {
+        let (_dir, db) = setup_test_db();
+        let db = Arc::new(db);
+        let mut manager = PlaylistManager::new(Arc::clone(&db)).unwrap();
+        let list = manager.create_playlist("Stations").unwrap();
+        db.pool
+            .get()
+            .unwrap()
+            .execute_batch(&format!(
+                "INSERT INTO radio_directory (stationuuid, name, url_resolved)
+                 VALUES ('uuid-1', 'Orphan', 'https://example.com/uuid-1');
+                 INSERT INTO playlist_items (playlist_id, position, uuid, url)
+                 VALUES ({}, 0, 'item', 'radio://uuid-1');",
+                list.id
+            ))
+            .unwrap();
+
+        let items = manager.get_playlist_tracks(list.id).unwrap();
+        let song_id = items[0].song.as_ref().unwrap().id;
+        assert!(song_id > 0);
+        manager.replace_queue(&[song_id]).unwrap();
+    }
+
+    #[test]
+    fn a_song_that_cannot_be_queued_leaves_the_queue_as_it_was() {
+        let (_dir, db) = setup_test_db();
+        let db = Arc::new(db);
+        let mut manager = PlaylistManager::new(Arc::clone(&db)).unwrap();
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT INTO songs (id, path, source) VALUES (1, '/a.flac', 2)",
+                [],
+            )
+            .unwrap();
+        manager.replace_queue(&[1]).unwrap();
+
+        assert!(manager.replace_queue(&[1, 0]).is_err());
+
+        let queue = manager.queue().unwrap();
+        let items = manager.get_playlist_tracks(queue.id).unwrap();
+        assert_eq!(items.len(), 1);
     }
 }
