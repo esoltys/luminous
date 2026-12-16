@@ -471,19 +471,19 @@ impl PlaylistManager {
     /// first (see `file_sync`), and if that fails nothing is deleted.
     pub fn delete_playlist(&self, id: i64) -> Result<()> {
         let conn = self.db.pool.get()?;
-        let info: Option<(Option<String>, bool, String)> = conn
+        let info: Option<(Option<String>, bool, String, bool)> = conn
             .query_row(
-                "SELECT sync_id, dynamic_enabled, name FROM playlists WHERE id = ?1",
+                "SELECT sync_id, dynamic_enabled, name, COALESCE(is_system, 0) FROM playlists WHERE id = ?1",
                 params![id],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
             )
             .ok();
         self.trash_linked_file(&conn, id)?;
         // Cascade deletes playlist_items too (via FK)
         let deleted = conn.execute("DELETE FROM playlists WHERE id = ?1", params![id])?;
         if deleted > 0 {
-            if let Some((Some(sync_id), is_dynamic, name)) = info {
-                if !name.trim().eq_ignore_ascii_case("queue") {
+            if let Some((Some(sync_id), is_dynamic, name, is_system)) = info {
+                if crate::models::Playlist::is_syncable_row(&name, is_dynamic, is_system) {
                     crate::sync::record_playlist_deleted(&conn, &sync_id, is_dynamic);
                 }
             }

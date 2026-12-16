@@ -248,7 +248,10 @@ fn estimate_total_items(conn: &Connection) -> Result<usize> {
         |r| r.get(0),
     )?;
     let playlists: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM playlists WHERE LOWER(TRIM(name)) != 'queue'",
+        &format!(
+            "SELECT COUNT(*) FROM playlists WHERE {}",
+            crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+        ),
         [],
         |r| r.get(0),
     )?;
@@ -260,7 +263,7 @@ fn estimate_total_items(conn: &Connection) -> Result<usize> {
     Ok((songs + playlists + artists + albums + pins + eq + radio).max(0) as usize)
 }
 
-fn export_domain_batch(
+pub(crate) fn export_domain_batch(
     conn: &Connection,
     domain: InitialExportDomain,
     offset: usize,
@@ -425,14 +428,16 @@ fn export_domain_batch(
                 name: String,
                 dynamic_enabled: bool,
                 dynamic_spec: Option<String>,
+                is_system: bool,
             }
-            let mut stmt = conn.prepare(
-                "SELECT id, sync_id, name, dynamic_enabled, dynamic_spec
+            let mut stmt = conn.prepare(&format!(
+                "SELECT id, sync_id, name, dynamic_enabled, dynamic_spec, COALESCE(is_system, 0)
                  FROM playlists
-                 WHERE LOWER(TRIM(name)) != 'queue'
+                 WHERE {}
                  ORDER BY id ASC
                  LIMIT ?1 OFFSET ?2",
-            )?;
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ))?;
             let rows: Vec<PlaylistRow> = stmt
                 .query_map(params![fetch_limit, offset_i64], |r| {
                     Ok(PlaylistRow {
@@ -441,6 +446,7 @@ fn export_domain_batch(
                         name: r.get(2)?,
                         dynamic_enabled: r.get(3)?,
                         dynamic_spec: r.get(4)?,
+                        is_system: r.get(5)?,
                     })
                 })?
                 .collect::<rusqlite::Result<_>>()?;
@@ -452,9 +458,13 @@ fn export_domain_batch(
                 name,
                 dynamic_enabled,
                 dynamic_spec,
+                is_system,
             } in rows.into_iter().take(limit)
             {
                 count += 1;
+                if !crate::models::Playlist::is_syncable_row(&name, dynamic_enabled, is_system) {
+                    continue;
+                }
                 let Some(playlist_id) = sync_id.filter(|s| !s.is_empty()) else {
                     continue;
                 };

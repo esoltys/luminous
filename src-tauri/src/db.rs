@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 117;
+pub const CURRENT_SCHEMA_VERSION: i32 = 118;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1354,6 +1354,40 @@ const MIGRATIONS: &[Migration] = &[
                      PRIMARY KEY (device_id, file_name)
                  );",
             )?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 118,
+        description: "remove polluted is_system = 0 rows created by syncing system auto-playlists (#2950)",
+        apply: |conn| {
+            // Prior to #2950, OneDrive sync exported `is_system = 1` auto-playlists as
+            // `PutSmartPlaylist` ops, and `apply_put_smart_playlist` inserted them with
+            // `is_system = 0`, surfacing 70+ empty auto-playlists under Custom. Keep this
+            // predicate in sync with `Playlist::is_system_auto_spec` in `models.rs`.
+            const POLLUTED_PREDICATE: &str = "dynamic_enabled = 1
+                AND COALESCE(is_system, 0) = 0
+                AND (
+                  dynamic_spec IN ('missingmeta', 'missingmbid')
+                  OR dynamic_spec LIKE 'daypart:%'
+                  OR dynamic_spec LIKE 'bpmrange:%'
+                  OR dynamic_spec LIKE 'artisttag:%'
+                  OR dynamic_spec LIKE 'artistcountry:%'
+                  OR (
+                    (dynamic_spec LIKE 'decade:%' OR dynamic_spec LIKE 'language:%' OR dynamic_spec LIKE 'tag:%')
+                    AND dynamic_spec NOT LIKE '%;%'
+                    AND dynamic_spec NOT LIKE '%:%:%'
+                    AND dynamic_spec NOT LIKE '%\"%'
+                  )
+                )";
+            conn.execute_batch(&format!(
+                "DELETE FROM pinned_items
+                 WHERE item_type = 'playlist'
+                   AND ref_key IN (SELECT CAST(id AS TEXT) FROM playlists WHERE {POLLUTED_PREDICATE});
+                 DELETE FROM playlist_items
+                 WHERE playlist_id IN (SELECT id FROM playlists WHERE {POLLUTED_PREDICATE});
+                 DELETE FROM playlists WHERE {POLLUTED_PREDICATE};",
+            ))?;
             Ok(())
         },
     },
@@ -4437,12 +4471,12 @@ mod tests {
             )
             .unwrap();
             conn.execute(
-                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec) VALUES ('1980s', 1, 'decade:1980s')",
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, is_system) VALUES ('1980s', 1, 'decade:1980s', 1)",
                 [],
             )
             .unwrap();
             conn.execute(
-                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec) VALUES ('Down-Tempo BPM', 1, 'bpmrange:60-90')",
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, is_system) VALUES ('Down-Tempo BPM', 1, 'bpmrange:60-90', 1)",
                 [],
             )
             .unwrap();
@@ -6970,6 +7004,77 @@ mod tests {
             .map(|r| r.unwrap())
             .collect();
         assert_eq!(pinned_keys, vec!["200".to_string()]);
+    }
+
+    #[test]
+    fn test_migration_118_removes_synced_system_auto_playlists_only() {
+        let dir = tempfile::Builder::new()
+            .prefix("luminous_migration118_test_")
+            .tempdir()
+            .unwrap();
+        {
+            let db = Database::new(dir.path().to_path_buf()).unwrap();
+            let conn = db.pool.get().unwrap();
+            conn.execute_batch(
+                "INSERT INTO songs (id, path, title, source) VALUES (1, '/m/a.flac', 'A', 2);
+                 INSERT INTO playlists (id, name, dynamic_enabled, dynamic_spec, is_system) VALUES
+                     -- Polluted is_system = 0 rows created by OneDrive sync (#2950)
+                     (300, 'Rock', 1, 'tag:Rock', 0),
+                     (301, '1990s', 1, 'decade:1990s', 0),
+                     (302, 'Mid-Tempo BPM', 1, 'bpmrange:90-120', 0),
+                     (303, 'Missing Metadata', 1, 'missingmeta', 0),
+                     (304, 'Morning Mix', 1, 'daypart:morning:2026-12-15:Morning Mix', 0),
+                     -- Legitimate system auto-playlist
+                     (310, 'Rock', 1, 'tag:Rock', 1),
+                     -- Legitimate user Smart Playlists (multi-clause / quoted / non-auto prefix)
+                     (320, 'My Rock', 1, 'genre:rock', 0),
+                     (321, 'Heavy Rock', 1, 'tag:\"Progressive Rock\"', 0),
+                     (322, 'Top Rock', 1, 'tag:Rock; rating:>=4', 0),
+                     -- Regular custom playlist
+                     (323, 'Roadtrip', 0, NULL, 0);
+                 INSERT INTO playlist_items (playlist_id, song_id, position, uuid) VALUES
+                     (300, 1, 0, 'u300'),
+                     (310, 1, 0, 'u310'),
+                     (320, 1, 0, 'u320');
+                 INSERT INTO pinned_items (item_type, ref_key, position, pinned_at) VALUES
+                     ('playlist', '300', 0, 1),
+                     ('playlist', '320', 1, 1);
+                 DELETE FROM schema_version WHERE version >= 118;",
+            )
+            .unwrap();
+        }
+
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+
+        let remaining_ids: Vec<i64> = conn
+            .prepare("SELECT id FROM playlists WHERE LOWER(TRIM(name)) != 'queue' ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(remaining_ids, vec![310, 320, 321, 322, 323]);
+
+        let item_pids: Vec<i64> = conn
+            .prepare("SELECT playlist_id FROM playlist_items ORDER BY playlist_id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(item_pids, vec![310, 320]);
+
+        let pinned_keys: Vec<String> = conn
+            .prepare(
+                "SELECT ref_key FROM pinned_items WHERE item_type = 'playlist' ORDER BY ref_key",
+            )
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(pinned_keys, vec!["320".to_string()]);
     }
 
     #[test]

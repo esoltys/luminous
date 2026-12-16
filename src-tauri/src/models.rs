@@ -940,10 +940,38 @@ pub static PLAYLIST_SELECT_COLS: LazyLock<String> = LazyLock::new(|| {
 pub const RADIO_SPEC_PREFIX: &str = "radio:";
 pub const MANUAL_RADIO_SPEC: &str = "radio:manual";
 
+/// SQL `WHERE` predicate matching syncable `playlists` rows (alias-free,
+/// matching [`Playlist::is_syncable_row`]: non-system and not the built-in Queue).
+pub(crate) const SYNCABLE_PLAYLIST_WHERE_SQL: &str =
+    "COALESCE(is_system, 0) = 0 AND NOT (dynamic_enabled = 0 AND LOWER(TRIM(name)) = 'queue')";
+
 impl Playlist {
     /// The single definition of what makes a row "the Queue".
     pub fn is_queue_row(name: &str, dynamic_enabled: bool) -> bool {
         !dynamic_enabled && name.trim().eq_ignore_ascii_case("queue")
+    }
+
+    /// Returns true if a `playlists` row participates in cross-device sync
+    /// (neither the built-in Queue nor a library-derived system auto-playlist).
+    pub fn is_syncable_row(name: &str, dynamic_enabled: bool, is_system: bool) -> bool {
+        !is_system && !Self::is_queue_row(name, dynamic_enabled)
+    }
+
+    /// Returns true if `spec` matches the shape of a system-generated
+    /// auto-playlist's `dynamic_spec` (as opposed to a multi-clause or quoted
+    /// user Smart Playlist). Mirrors the SQL predicate in `db.rs` migrations
+    /// 87 and 118.
+    pub fn is_system_auto_spec(spec: &str) -> bool {
+        let s = spec.trim();
+        matches!(s, "missingmeta" | "missingmbid")
+            || s.starts_with("daypart:")
+            || s.starts_with("bpmrange:")
+            || s.starts_with("artisttag:")
+            || s.starts_with("artistcountry:")
+            || ((s.starts_with("decade:") || s.starts_with("language:") || s.starts_with("tag:"))
+                && !s.contains(';')
+                && !s.contains('"')
+                && s.matches(':').count() == 1)
     }
 
     /// Classifies a playlist row into its semantic [`PlaylistKind`].
