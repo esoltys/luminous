@@ -135,8 +135,9 @@ class ImmersiveDockStore {
     const onPointerLeave = () => this.setHovered(false);
     const onPointerDown = () => this.startHold();
     const onFocusIn = () => this.reveal();
-    // When hidden, `.immersive-dock-hidden` sets `pointer-events: none` on the dock,
-    // so a window-level listener is required to detect entry into the bottom zone.
+    // When hidden, `.immersive-dock-hidden` disables `pointer-events` on the dock
+    // and its descendants, so a window-level listener is required to detect entry
+    // into the bottom zone.
     const onWindowPointerMove = (e: PointerEvent) => {
       if (!windowLayoutStore.effectiveImmersiveMode) return;
       const inDockZone = e.clientY >= window.innerHeight - PLAYER_DOCK_CONTENT_RESERVE_PX;

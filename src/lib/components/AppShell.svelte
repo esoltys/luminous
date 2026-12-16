@@ -373,10 +373,15 @@
          floating glass dock, and the content behind it can still scroll
          underneath the gap for the blur to have something to blur. Hidden
          whenever there's no current song, so it doesn't linger showing
-         "Nothing playing" after the queue ends. -->
+         "Nothing playing" after the queue ends.
+         pointer-events-none on both positioning/motion wrappers so the transparent
+         wings beside the max-w-[1200px] PlayerBar pill on wide windows never
+         swallow clicks on the sidebar, resize dividers, or main content; PlayerBar
+         re-enables pointer-events-auto on the pill itself, and events still
+         bubble to `use:immersiveDock.attach`. -->
       {#if dockVisible}
         <div
-          class="absolute inset-x-4 bottom-4 z-40"
+          class="absolute inset-x-4 bottom-4 z-40 pointer-events-none"
           data-testid="player-dock-zone"
           use:immersiveDock.attach
         >
@@ -504,6 +509,7 @@
   .immersive-dock {
     position: relative;
     bottom: 0;
+    pointer-events: none;
     transition-property: bottom;
     transition-duration: 450ms;
     transition-timing-function: cubic-bezier(0.22, 1.15, 0.36, 1);
@@ -512,6 +518,11 @@
 
   .immersive-dock.immersive-dock-hidden {
     bottom: -9rem;
+    pointer-events: none;
+  }
+
+  /* Override PlayerBar's pointer-events-auto while auto-hidden in immersive mode. */
+  .immersive-dock.immersive-dock-hidden :global(*) {
     pointer-events: none;
   }
 

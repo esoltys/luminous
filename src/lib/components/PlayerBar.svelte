@@ -390,9 +390,9 @@
     duration: windowLayoutStore.isPlaybarOnlyMode ? 0 : 250,
     easing: cubicOut,
   }}
-  class={windowLayoutStore.isPlaybarOnlyMode
-    ? "relative w-full h-full"
-    : "relative max-w-[1200px] mx-auto"}
+  class="relative pointer-events-auto {windowLayoutStore.isPlaybarOnlyMode
+    ? 'w-full h-full'
+    : 'max-w-[1200px] mx-auto'}"
 >
   {#if !windowLayoutStore.isPlaybarOnlyMode}
     <!-- Scoped layered-ellipse SVG glow under the dock: filter-free and static
