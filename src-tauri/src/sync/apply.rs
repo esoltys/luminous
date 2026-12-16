@@ -846,7 +846,18 @@ fn apply_put_playlist(
     let mut song_keys = snapshot.song_keys.clone();
     if snapshot.stations.is_none() {
         if let Some(id) = existing {
-            song_keys.extend(crate::sync::station_keys(conn, id)?);
+            let kept = crate::sync::station_keys(conn, id)?;
+            // The rebuild needs a `songs` row for each, which an item may
+            // have outlived.
+            for station_id in kept
+                .iter()
+                .filter_map(|k| k.strip_prefix(STATION_KEY_PREFIX))
+            {
+                if let Some(station) = crate::radio_directory::station_snapshot(conn, station_id)? {
+                    crate::radio_directory::ensure_synced_station(conn, station_id, &station)?;
+                }
+            }
+            song_keys.extend(kept);
         }
     }
 

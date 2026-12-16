@@ -138,8 +138,9 @@ pub fn publish_station_lists_once(conn: &Connection) -> Result<()> {
          WHERE p.dynamic_enabled = 0
            AND (p.dynamic_spec LIKE 'radio:%'
                 OR EXISTS(SELECT 1 FROM playlist_items pi
-                          JOIN songs s ON s.id = pi.song_id
-                          WHERE pi.playlist_id = p.id AND s.path LIKE 'radio://%'))",
+                          LEFT JOIN songs s ON s.id = pi.song_id
+                          WHERE pi.playlist_id = p.id
+                            AND COALESCE(s.path, pi.url) LIKE 'radio://%'))",
     )?;
     let ids: Vec<i64> = stmt
         .query_map([], |r| r.get(0))?

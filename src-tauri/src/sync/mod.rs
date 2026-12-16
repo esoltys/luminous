@@ -527,8 +527,8 @@ pub fn parse_radio_tags(tags_csv: &str) -> Vec<String> {
 /// The station entries of a playlist, in order, as snapshot song keys.
 pub(crate) fn station_keys(conn: &Connection, playlist_id: i64) -> Result<Vec<String>> {
     let mut stmt = conn.prepare(
-        "SELECT s.path FROM playlist_items pi
-         JOIN songs s ON s.id = pi.song_id
+        "SELECT COALESCE(s.path, pi.url) FROM playlist_items pi
+         LEFT JOIN songs s ON s.id = pi.song_id
          WHERE pi.playlist_id = ?1
          ORDER BY pi.position ASC",
     )?;
@@ -553,9 +553,9 @@ pub fn build_playlist_snapshot(
     colliding_keys: Option<&std::collections::HashSet<String>>,
 ) -> Result<luminous_sync::PlaylistSnapshot> {
     let mut stmt = conn.prepare(
-        "SELECT s.sync_key, s.path
+        "SELECT s.sync_key, COALESCE(s.path, pi.url)
          FROM playlist_items pi
-         JOIN songs s ON s.id = pi.song_id
+         LEFT JOIN songs s ON s.id = pi.song_id
          WHERE pi.playlist_id = ?1
          ORDER BY pi.position ASC",
     )?;

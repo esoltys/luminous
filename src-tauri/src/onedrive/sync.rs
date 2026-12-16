@@ -998,6 +998,15 @@ mod tests {
         add_station(&db_a, mixed.id, "uuid-1");
         {
             let conn = db_a.pool.get().unwrap();
+            // An item whose `songs` row is gone, known only to the directory.
+            conn.execute_batch(&format!(
+                "INSERT INTO radio_directory (stationuuid, name, url_resolved)
+                 VALUES ('uuid-3', 'Orphan', 'https://example.com/uuid-3');
+                 INSERT INTO playlist_items (playlist_id, position, uuid, url)
+                 VALUES ({}, 2, 'orphan-item', 'radio://uuid-3');",
+                stations.id
+            ))
+            .unwrap();
             conn.execute(
                 "INSERT INTO playlist_items (playlist_id, song_id, position, uuid)
                  VALUES (?1, ?2, 1, 'song-item')",
@@ -1018,7 +1027,10 @@ mod tests {
 
         let (spec, paths, saved) = station_list(&db_b, "Stations");
         assert_eq!(spec.as_deref(), Some("radio:manual"));
-        assert_eq!(paths, ["radio://uuid-1", "radio://custom-2"]);
+        assert_eq!(
+            paths,
+            ["radio://uuid-1", "radio://custom-2", "radio://uuid-3"]
+        );
         assert_eq!(saved, 0);
         let (spec, paths, _) = station_list(&db_b, "Mixed");
         assert_eq!(spec, None);
@@ -1057,7 +1069,9 @@ mod tests {
         }
 
         let store = MockAppFolderStore::default();
-        for (db, dir) in [(&db_b, "b"), (&db_a, "a"), (&db_b, "b"), (&db_a, "a")] {
+        // A publishes first, then B while its copy is still downgraded, so a
+        // republish of that copy would be the newer write and win.
+        for (db, dir) in [(&db_a, "a"), (&db_b, "b"), (&db_a, "a"), (&db_b, "b")] {
             SyncCoordinator::new()
                 .run_sync_with_store(None, db, &store, &tmp.path().join(dir))
                 .await
