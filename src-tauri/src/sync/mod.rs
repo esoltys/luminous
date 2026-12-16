@@ -7,6 +7,7 @@
 
 pub mod apply;
 pub mod export;
+pub mod preferences;
 pub mod settings_allowlist;
 
 use crate::models::library_song_where;
@@ -329,7 +330,7 @@ pub fn persist_and_record_setting(conn: &Connection, key: &str, value: &str) -> 
     } else if settings_allowlist::is_syncable_setting_key(key)
         && match previous.as_deref() {
             Some(old) => old != value,
-            None => !settings_allowlist::is_default_setting(key, value),
+            None => !crate::commands::settings::is_default_setting(key, value),
         }
     {
         record_best_effort(

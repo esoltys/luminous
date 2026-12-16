@@ -15,9 +15,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
     device_folder_path, merge, merge_snapshot, ops_file_path, parse_sync_file_kind,
-    plan_compaction, repair_preferences, snapshot_file_path, DeviceHistory, DeviceId, LocalChange,
-    RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload, SyncFileKind, SyncOp, SyncedState,
-    UntouchedProfile, DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
+    plan_compaction, snapshot_file_path, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope,
+    SyncEnvelopePayload, SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
+    DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -27,6 +27,7 @@ use tokio::sync::Mutex;
 use crate::db::{run_blocking, Database};
 use crate::onedrive::{format_graph_error, OneDriveManager};
 use crate::sync;
+use crate::sync::preferences::{publish_preferences, repair_preferences, DeviceHistory};
 
 const KEY_LAST_SYNC_AT: &str = "onedrive_sync_last_at";
 const KEY_LAST_ERROR: &str = "onedrive_sync_last_error";
@@ -431,10 +432,7 @@ impl SyncCoordinator {
         repair_overwritten_preferences(app, db, store).await?;
 
         let remote = local_state.clone();
-        run_db(db, move |conn| {
-            sync::export::publish_preferences(conn, &remote)
-        })
-        .await?;
+        run_db(db, move |conn| publish_preferences(conn, &remote)).await?;
 
         // Only once remote changes are in: publishing first would bring back a
         // list another PC has deleted, or undo its newer edits.
@@ -524,7 +522,7 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
     }
 
     let mut devices = Vec::new();
-    let mut unreachable = false;
+    let mut download_failed = false;
     for folder in store.list_children(SYNC_ROOT_DIR).await? {
         if !folder.is_folder {
             continue;
@@ -538,7 +536,7 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
             let decoded = match store.download_bytes(&file.id).await {
                 Ok(raw) => SyncEnvelope::decode(&raw).map_err(|e| e.to_string()),
                 Err(e) => {
-                    unreachable = true;
+                    download_failed = true;
                     Err(e)
                 }
             };
@@ -555,13 +553,7 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
         devices.push(history);
     }
 
-    let changes = repair_preferences(
-        &devices,
-        &UntouchedProfile {
-            loudness: crate::loudness::sync_snapshot(&Default::default()),
-            pins: &crate::pins::DEFAULT_PINNED_ITEMS,
-        },
-    );
+    let changes = repair_preferences(&devices);
     if !changes.is_empty() {
         log::info!(
             "Restoring {} preference(s) overwritten by a new PC",
@@ -575,7 +567,7 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
         for change in changes {
             sync::record(conn, change)?;
         }
-        if !unreachable {
+        if !download_failed {
             sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")?;
         }
         Ok(())

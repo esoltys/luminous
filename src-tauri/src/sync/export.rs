@@ -8,14 +8,11 @@
 //! The export has two halves. Library data (ratings, plays, playlists, ...) is
 //! queued before the first pull, since exporting plays after applying another
 //! PC's plays would count them twice. Preferences (settings, loudness, pins)
-//! are queued after it by [`publish_preferences`], so that a PC joining a sync
-//! never outranks values other PCs chose with its own untouched ones (#2979).
+//! are queued after it by [`super::preferences::publish_preferences`].
 
 use super::{
     build_playlist_snapshot, get_meta, is_enabled, rating_to_u8, record, record_playlist_snapshot,
-    set_meta,
-    settings_allowlist::{is_default_setting, is_syncable_setting_key},
-    EQ_PRESET_MODE,
+    set_meta, EQ_PRESET_MODE,
 };
 use crate::db::{run_blocking, Database};
 use crate::models::library_song_where;
@@ -23,7 +20,6 @@ use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
     AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, SmartPlaylistSnapshot,
-    SyncedState,
 };
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -33,7 +29,6 @@ use std::sync::Arc;
 const META_EXPORT_CHECKPOINT: &str = "initial_export_checkpoint";
 const META_EXPORT_COMPLETED: &str = "initial_export_completed";
 const META_STATION_LISTS_PUBLISHED: &str = "station_lists_published";
-const META_PREFERENCES_PENDING: &str = "preferences_pending";
 
 /// Default number of records exported per SQLite batch.
 pub const DEFAULT_BATCH_SIZE: usize = 250;
@@ -186,7 +181,7 @@ pub fn export_next_batch(
         return Ok(None);
     }
 
-    set_meta(conn, META_PREFERENCES_PENDING, "1")?;
+    super::preferences::mark_publication_due(conn)?;
 
     let batch_size = batch_size.max(1);
     let mut cp: ExportCheckpoint = match get_meta(conn, META_EXPORT_CHECKPOINT)? {
@@ -308,10 +303,9 @@ fn estimate_total_items(conn: &Connection) -> Result<usize> {
     )?;
     let artists: i64 = conn.query_row("SELECT COUNT(*) FROM artist_profiles", [], |r| r.get(0))?;
     let albums: i64 = conn.query_row("SELECT COUNT(*) FROM album_profiles", [], |r| r.get(0))?;
-    let pins: i64 = conn.query_row("SELECT COUNT(*) FROM pinned_items", [], |r| r.get(0))?;
     let eq: i64 = conn.query_row("SELECT COUNT(*) FROM eq_user_presets", [], |r| r.get(0))?;
     let radio: i64 = conn.query_row("SELECT COUNT(*) FROM radio_saved", [], |r| r.get(0))?;
-    Ok((songs + playlists + artists + albums + pins + eq + radio).max(0) as usize)
+    Ok((songs + playlists + artists + albums + eq + radio).max(0) as usize)
 }
 
 pub(crate) fn export_domain_batch(
@@ -783,125 +777,4 @@ pub(crate) fn export_domain_batch(
         | InitialExportDomain::Settings
         | InitialExportDomain::LoudnessSettings => Ok((0, false, 0)),
     }
-}
-
-/// Queues this PC's preferences once per initial export, leaving out every value
-/// `remote` already holds and every value nobody chose. Call it after the first
-/// pull, with the state merged from all devices.
-pub fn publish_preferences(conn: &Connection, remote: &SyncedState) -> Result<()> {
-    if !is_enabled(conn) || get_meta(conn, META_PREFERENCES_PENDING)?.is_none() {
-        return Ok(());
-    }
-    let tx = conn.unchecked_transaction()?;
-    publish_settings(&tx, remote)?;
-    publish_loudness(&tx, remote)?;
-    publish_pins(&tx, remote)?;
-    tx.execute(
-        "DELETE FROM sync_meta WHERE key = ?1",
-        params![META_PREFERENCES_PENDING],
-    )?;
-    tx.commit()?;
-    Ok(())
-}
-
-fn publish_settings(conn: &Connection, remote: &SyncedState) -> Result<()> {
-    let mut stmt = conn.prepare("SELECT key, value FROM app_state ORDER BY key ASC")?;
-    let rows: Vec<(String, String)> = stmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    for (key, value) in rows {
-        if key == "custom_themes" {
-            for theme in crate::sync::parse_custom_themes(&value) {
-                if remote.custom_themes.contains_key(&theme.id) {
-                    continue;
-                }
-                record(
-                    conn,
-                    LocalChange::SetCustomTheme {
-                        theme_id: theme.id.clone(),
-                        theme: Some(theme),
-                    },
-                )?;
-            }
-        } else if is_syncable_setting_key(&key)
-            && !remote.settings.contains_key(&key)
-            && !is_default_setting(&key, &value)
-        {
-            record(
-                conn,
-                LocalChange::SetSetting {
-                    key,
-                    value: serde_json::Value::String(value),
-                },
-            )?;
-        }
-    }
-    Ok(())
-}
-
-fn publish_loudness(conn: &Connection, remote: &SyncedState) -> Result<()> {
-    if remote.loudness_settings.is_some() {
-        return Ok(());
-    }
-    let settings = crate::loudness::settings_on(conn)?;
-    if settings != crate::models::LoudnessSettings::default() {
-        record(
-            conn,
-            LocalChange::SetLoudnessSettings {
-                settings: crate::loudness::sync_snapshot(&settings),
-            },
-        )?;
-    }
-    Ok(())
-}
-
-/// The default pin is published only as an unpin: still pinned, nobody chose it;
-/// gone, the user removed it.
-fn publish_pins(conn: &Connection, remote: &SyncedState) -> Result<()> {
-    let refs = crate::pins::pinned_refs(conn)?;
-    let mut published = false;
-    for (kind, ref_key) in &refs {
-        if crate::pins::DEFAULT_PINNED_ITEMS.contains(&(kind.as_str(), ref_key.as_str())) {
-            continue;
-        }
-        let Some(item_key) = crate::sync::resolve_pinned_sync_key(conn, kind, ref_key) else {
-            continue;
-        };
-        let key = (kind.clone(), item_key);
-        if remote.pinned_items.contains_key(&key) {
-            continue;
-        }
-        published = true;
-        record(
-            conn,
-            LocalChange::SetPinnedItem {
-                kind: key.0,
-                item_key: key.1,
-                pinned: true,
-            },
-        )?;
-    }
-
-    if crate::pins::defaults_applied(conn) {
-        for (kind, ref_key) in crate::pins::DEFAULT_PINNED_ITEMS {
-            let pinned = refs.iter().any(|(k, r)| k == kind && r == ref_key);
-            let key = (kind.to_string(), ref_key.to_string());
-            if !pinned && !remote.pinned_items.contains_key(&key) {
-                record(
-                    conn,
-                    LocalChange::SetPinnedItem {
-                        kind: key.0,
-                        item_key: key.1,
-                        pinned: false,
-                    },
-                )?;
-            }
-        }
-    }
-
-    if published && remote.pinned_order.is_none() {
-        let order = crate::sync::resolve_pinned_sync_order(conn)?;
-        record(conn, LocalChange::SetPinnedOrder { order })?;
-    }
-    Ok(())
 }

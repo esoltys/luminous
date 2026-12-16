@@ -8,8 +8,9 @@ use luminous_lib::radio_directory;
 use luminous_lib::stats;
 use luminous_lib::sync;
 use luminous_lib::sync::export::{
-    export_initial_state, export_next_batch, is_initial_export_completed, publish_preferences,
+    export_initial_state, export_next_batch, is_initial_export_completed,
 };
+use luminous_lib::sync::preferences::publish_preferences;
 use luminous_lib::sync::settings_allowlist::is_syncable_setting_key;
 use luminous_sync::{LocalChange, SyncPayload};
 use rusqlite::params;
