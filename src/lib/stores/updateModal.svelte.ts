@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 export const DEFAULT_RELEASE_NOTES_URL = "https://github.com/esoltys/luminous/releases";
 
 export interface HighlightSection {
+  /** Release title, set only on the first section of each release in a combined file. */
+  release: string | null;
   heading: string | null;
   bullets: string[];
 }

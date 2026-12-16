@@ -17,8 +17,12 @@ describe("updateModalStore", () => {
 
   it("fetches release highlights and opens the modal", async () => {
     const sections = [
-      { heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
-      { heading: "All Versions:", bullets: ["Added What's New modal", "Improved startup speed"] },
+      { release: null, heading: "Microsoft Store:", bullets: ["Holiday Themes"] },
+      {
+        release: null,
+        heading: "All Versions:",
+        bullets: ["Added What's New modal", "Improved startup speed"],
+      },
     ];
     vi.mocked(invoke).mockResolvedValueOnce({
       version: "2026.12.1",

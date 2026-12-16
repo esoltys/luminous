@@ -7,11 +7,15 @@ use std::time::Duration;
 const UPDATES_BASE_URL: &str = "https://esoltys.dev/luminous/updates";
 const RELEASE_NOTES_URL: &str = "https://github.com/esoltys/luminous/releases";
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
-const MAX_BULLETS: usize = 8;
+/// Guards the modal against a malformed file. It is not an editorial limit: one
+/// file may combine the highlights of several releases.
+const MAX_BULLETS: usize = 40;
 
 /// A group of release highlight bullets, optionally introduced by a markdown heading.
+/// `release` is set only on the first section of each release in a combined file.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct HighlightSection {
+    pub release: Option<String>,
     pub heading: Option<String>,
     pub bullets: Vec<String>,
 }
@@ -115,7 +119,12 @@ fn strip_inline_markdown(input: &str) -> String {
     out.trim().to_string()
 }
 
-fn parse_heading(trimmed: &str) -> Option<String> {
+enum Heading {
+    Release(String),
+    Section(String),
+}
+
+fn parse_heading(trimmed: &str) -> Option<Heading> {
     let hashes = trimmed.bytes().take_while(|&b| b == b'#').count();
     if !(1..=3).contains(&hashes) {
         return None;
@@ -125,16 +134,19 @@ fn parse_heading(trimmed: &str) -> Option<String> {
     let cleaned = strip_inline_markdown(rest);
     if cleaned.is_empty() {
         None
+    } else if hashes == 1 {
+        Some(Heading::Release(cleaned))
     } else {
-        Some(cleaned)
+        Some(Heading::Section(cleaned))
     }
 }
 
-/// Extracts markdown headings (`#`–`###`) and top-level bullet items (`- ` or `* `)
-/// into grouped sections, capping total bullets at `MAX_BULLETS` and omitting any
-/// heading that has no bullets.
+/// Extracts release titles (`#`), section headings (`##`–`###`) and top-level bullet
+/// items (`- ` or `* `) into grouped sections, capping total bullets at `MAX_BULLETS`
+/// and omitting any title or heading that has no bullets.
 pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
     let mut sections = Vec::new();
+    let mut current_release: Option<String> = None;
     let mut current_heading: Option<String> = None;
     let mut current_bullets: Vec<String> = Vec::new();
     let mut total_bullets = 0;
@@ -144,11 +156,18 @@ pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
         if let Some(heading) = parse_heading(trimmed) {
             if !current_bullets.is_empty() {
                 sections.push(HighlightSection {
+                    release: current_release.take(),
                     heading: current_heading.take(),
                     bullets: std::mem::take(&mut current_bullets),
                 });
             }
-            current_heading = Some(heading);
+            match heading {
+                Heading::Release(title) => {
+                    current_release = Some(title);
+                    current_heading = None;
+                }
+                Heading::Section(title) => current_heading = Some(title),
+            }
             continue;
         }
 
@@ -172,6 +191,7 @@ pub(crate) fn parse_release_sections(markdown: &str) -> Vec<HighlightSection> {
 
     if !current_bullets.is_empty() {
         sections.push(HighlightSection {
+            release: current_release,
             heading: current_heading,
             bullets: current_bullets,
         });
@@ -275,10 +295,12 @@ Regular paragraph ignored.
             sections,
             vec![
                 HighlightSection {
+                    release: None,
                     heading: Some("Microsoft Store:".to_string()),
                     bullets: vec!["Holiday Themes: Free festive seasonal themes".to_string()],
                 },
                 HighlightSection {
+                    release: None,
                     heading: Some("All Versions:".to_string()),
                     bullets: vec![
                         "Faster library scanning on startup".to_string(),
@@ -296,9 +318,50 @@ Regular paragraph ignored.
         assert_eq!(
             sections,
             vec![HighlightSection {
+                release: None,
                 heading: None,
                 bullets: vec!["First item".to_string(), "Second item".to_string()],
             }]
+        );
+    }
+
+    #[test]
+    fn parse_release_sections_keeps_release_titles_in_combined_files() {
+        let md = "\
+# 2026.12 Update 3
+
+## All Versions
+
+* Minor bug fixes
+
+# 2026.12 Update 2
+
+# 2026.12 Update 1
+
+## Microsoft Store
+
+* Holiday themes
+
+## All Versions
+
+* Four new languages
+";
+        let section = |release: Option<&str>, heading: &str, bullet: &str| HighlightSection {
+            release: release.map(str::to_string),
+            heading: Some(heading.to_string()),
+            bullets: vec![bullet.to_string()],
+        };
+        assert_eq!(
+            parse_release_sections(md),
+            vec![
+                section(Some("2026.12 Update 3"), "All Versions", "Minor bug fixes"),
+                section(
+                    Some("2026.12 Update 1"),
+                    "Microsoft Store",
+                    "Holiday themes"
+                ),
+                section(None, "All Versions", "Four new languages"),
+            ]
         );
     }
 
@@ -309,17 +372,16 @@ Regular paragraph ignored.
             lines.push(format!("- Item {i}"));
         }
         lines.push("## Second".to_string());
-        for i in 3..10 {
+        for i in 3..MAX_BULLETS + 2 {
             lines.push(format!("- Item {i}"));
         }
         lines.push("## Overflow".to_string());
-        lines.push("- Item 10".to_string());
+        lines.push("- Overflow item".to_string());
 
         let sections = parse_release_sections(&lines.join("\n"));
         assert_eq!(sections.len(), 2);
         assert_eq!(sections[0].bullets.len(), 3);
-        assert_eq!(sections[1].bullets.len(), 5);
-        assert_eq!(sections[1].bullets[4], "Item 7");
+        assert_eq!(sections[1].bullets.len(), MAX_BULLETS - 3);
     }
 
     #[test]

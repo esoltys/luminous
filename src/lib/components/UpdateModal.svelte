@@ -17,6 +17,7 @@
 
   const headingId = $props.id();
   const hasHighlights = $derived(sections.some((section) => section.bullets.length > 0));
+  const sectionTag = $derived(sections.some((section) => section.release) ? "h3" : "h2");
 </script>
 
 <Modal {onClose} size="md" closeOnBackdropClick={true} ariaLabelledby={headingId}>
@@ -40,13 +41,26 @@
         {#each sections as section, idx (idx)}
           {#if section.bullets.length > 0}
             <div>
-              {#if section.heading}
-                <h2 class="label-heading text-brand-text-secondary mb-2">
-                  {section.heading}
+              {#if section.release}
+                <h2
+                  class={[
+                    "text-base font-semibold text-balance mb-2",
+                    idx > 0 && "border-t border-brand-border pt-4",
+                  ]}
+                >
+                  {section.release}
                 </h2>
               {/if}
+              {#if section.heading}
+                <svelte:element
+                  this={sectionTag}
+                  class="label-heading text-brand-text-secondary mb-2"
+                >
+                  {section.heading}
+                </svelte:element>
+              {/if}
               <ul class="space-y-2">
-                {#each section.bullets as bullet (bullet)}
+                {#each section.bullets as bullet, bulletIdx (bulletIdx)}
                   <li class="flex items-start gap-2.5 leading-relaxed">
                     <span
                       class="mt-2 w-1.5 h-1.5 rounded-full bg-brand-accent shrink-0"
