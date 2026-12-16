@@ -370,6 +370,15 @@ impl PlaylistManager {
     // -----------------------------------------------------------------------
 
     pub fn create_playlist(&self, name: &str) -> Result<Playlist> {
+        self.insert_playlist(name, None)
+    }
+
+    /// Creates an empty manual station list (#2474).
+    pub fn create_station_list(&self, name: &str) -> Result<Playlist> {
+        self.insert_playlist(name, Some(crate::models::MANUAL_RADIO_SPEC))
+    }
+
+    fn insert_playlist(&self, name: &str, spec: Option<&str>) -> Result<Playlist> {
         let conn = self.db.pool.get()?;
         // The one legitimate "Queue" playlist is bootstrapped through this same
         // method (see ensureQueuePlaylist in playlists.svelte.ts) — allow that
@@ -391,11 +400,11 @@ impl PlaylistManager {
         let now = crate::clock::unix_now();
         let sync_id = uuid::Uuid::new_v4().to_string();
         conn.execute(
-            "INSERT INTO playlists (name, updated, sync_id) VALUES (?1, ?2, ?3)",
-            params![name, now, sync_id],
+            "INSERT INTO playlists (name, updated, sync_id, dynamic_spec) VALUES (?1, ?2, ?3, ?4)",
+            params![name, now, sync_id, spec],
         )?;
         let id = conn.last_insert_rowid();
-        let kind = crate::models::Playlist::classify_row(name, false, false, None, false);
+        let kind = crate::models::Playlist::classify_row(name, false, false, spec, false);
         if kind != crate::models::PlaylistKind::Queue {
             crate::sync::record_playlist_snapshot(&conn, id);
         }
@@ -403,7 +412,7 @@ impl PlaylistManager {
             id,
             name: name.to_string(),
             dynamic_enabled: false,
-            dynamic_spec: None,
+            dynamic_spec: spec.map(str::to_string),
             population_mode: QueuePopulationMode::default(),
             last_played_row: None,
             created: now,

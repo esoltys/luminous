@@ -1406,6 +1406,143 @@ pub fn gc_unreferenced_stations(
     Ok(deleted)
 }
 
+/// The sync form of a station in `radio_directory`; `None` when the directory
+/// has no such station.
+pub(crate) fn directory_station_snapshot(
+    conn: &Connection,
+    stationuuid: &str,
+) -> Result<Option<luminous_sync::RadioStationSnapshot>> {
+    let text = |v: Option<String>| v.filter(|s| !s.is_empty());
+    Ok(conn
+        .query_row(
+            "SELECT name, url_resolved, homepage, favicon, country, tags
+             FROM radio_directory WHERE stationuuid = ?1",
+            params![stationuuid],
+            |r| {
+                Ok(luminous_sync::RadioStationSnapshot {
+                    name: r.get(0)?,
+                    stream_url: r.get(1)?,
+                    homepage: text(r.get(2)?),
+                    favicon: text(r.get(3)?),
+                    country: text(r.get(4)?),
+                    tags: crate::sync::parse_radio_tags(
+                        &r.get::<_, Option<String>>(5)?.unwrap_or_default(),
+                    ),
+                    custom_cover_hash: None,
+                })
+            },
+        )
+        .optional()?)
+}
+
+/// The sync form of a station a playlist holds: the directory entry, else the
+/// station's own `songs` row (custom stations are never in the directory).
+pub(crate) fn station_snapshot(
+    conn: &Connection,
+    stationuuid: &str,
+) -> Result<Option<luminous_sync::RadioStationSnapshot>> {
+    if let Some(found) = directory_station_snapshot(conn, stationuuid)? {
+        return Ok(Some(found));
+    }
+    Ok(conn
+        .query_row(
+            "SELECT title, stream_url, url, genre FROM songs WHERE path = ?1 LIMIT 1",
+            params![station_uri(stationuuid)],
+            |r| {
+                Ok(luminous_sync::RadioStationSnapshot {
+                    name: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+                    stream_url: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    homepage: r.get::<_, Option<String>>(2)?,
+                    favicon: None,
+                    country: None,
+                    tags: crate::sync::parse_radio_tags(
+                        &r.get::<_, Option<String>>(3)?
+                            .unwrap_or_default()
+                            .replace(';', ","),
+                    ),
+                    custom_cover_hash: None,
+                })
+            },
+        )
+        .optional()?)
+}
+
+/// Writes a synced station into `radio_directory`, without saving it to the
+/// user's stations.
+pub(crate) fn upsert_synced_directory_station(
+    conn: &Connection,
+    stationuuid: &str,
+    snap: &luminous_sync::RadioStationSnapshot,
+) -> Result<()> {
+    conn.execute(
+        "INSERT INTO radio_directory
+             (stationuuid, name, url_resolved, homepage, favicon, country, tags, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT(stationuuid) DO UPDATE SET
+             name = excluded.name,
+             url_resolved = excluded.url_resolved,
+             homepage = excluded.homepage,
+             favicon = excluded.favicon,
+             country = excluded.country,
+             tags = excluded.tags,
+             updated_at = excluded.updated_at",
+        params![
+            stationuuid,
+            snap.name,
+            snap.stream_url,
+            snap.homepage.as_deref().unwrap_or(""),
+            snap.favicon.as_deref().unwrap_or(""),
+            snap.country.as_deref().unwrap_or(""),
+            snap.tags.join(", "),
+            crate::clock::unix_now(),
+        ],
+    )?;
+    Ok(())
+}
+
+/// Ensures a synced playlist's station has a `songs` row under the same
+/// `radio://` id as on the PC it came from. A station this PC already knows is
+/// left as it is.
+pub(crate) fn ensure_synced_station(
+    conn: &Connection,
+    stationuuid: &str,
+    snap: &luminous_sync::RadioStationSnapshot,
+) -> Result<()> {
+    let uri = station_uri(stationuuid);
+    let exists: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM songs WHERE path = ?1)",
+        params![uri],
+        |r| r.get(0),
+    )?;
+    if exists || !luminous_metadata::playlist::is_http_url(&snap.stream_url) {
+        return Ok(());
+    }
+    if stationuuid.starts_with(CUSTOM_STATION_UUID_PREFIX) {
+        conn.execute(
+            "INSERT INTO songs (
+                source, filetype, path, url, stream_url, title, genre,
+                length_nanosec, mtime, unavailable
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8, 0)",
+            params![
+                crate::models::SongSource::STREAM_ID,
+                crate::models::FileType::Stream as i32,
+                uri,
+                snap.homepage,
+                snap.stream_url,
+                snap.name,
+                station_tags_to_genre(&snap.tags.join(",")),
+                crate::clock::unix_now(),
+            ],
+        )?;
+    } else {
+        if get_station_by_uuid(conn, stationuuid)?.is_none() {
+            upsert_synced_directory_station(conn, stationuuid, snap)?;
+        }
+        materialize_station(conn, stationuuid)?;
+    }
+    Ok(())
+}
+
 /// Saves a station in `radio_saved` (idempotent) and materializes its fallback
 /// `songs` row if present in `radio_directory` so it survives directory prunes (#2005).
 pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
@@ -1422,29 +1559,7 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
         params![uuid, now],
     )?;
     let _ = materialize_station(conn, uuid);
-    if let Ok(Some(snapshot)) = conn
-        .query_row(
-            "SELECT name, url_resolved, homepage, favicon, country, tags
-             FROM radio_directory WHERE stationuuid = ?1",
-            params![uuid],
-            |r| {
-                let tags_csv: String = r.get(5)?;
-                let homepage: String = r.get(2)?;
-                let favicon: String = r.get(3)?;
-                let country: String = r.get(4)?;
-                Ok(luminous_sync::RadioStationSnapshot {
-                    name: r.get(0)?,
-                    stream_url: r.get(1)?,
-                    homepage: (!homepage.is_empty()).then_some(homepage),
-                    favicon: (!favicon.is_empty()).then_some(favicon),
-                    country: (!country.is_empty()).then_some(country),
-                    tags: crate::sync::parse_radio_tags(&tags_csv),
-                    custom_cover_hash: None,
-                })
-            },
-        )
-        .optional()
-    {
+    if let Some(snapshot) = directory_station_snapshot(conn, uuid)? {
         crate::sync::record_best_effort(
             conn,
             luminous_sync::LocalChange::SetRadioStation {

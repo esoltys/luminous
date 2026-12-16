@@ -34,6 +34,6 @@ pub use onedrive_format::{
 pub use ops::{
     AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, LoudnessSettingsSnapshot,
     OpId, PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp,
-    SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION,
+    SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION, STATION_KEY_PREFIX,
 };
 pub use state::{LwwRegister, PlayHistoryEntry, SyncedState};

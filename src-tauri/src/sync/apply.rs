@@ -12,7 +12,7 @@ use crate::models::library_song_where;
 use anyhow::Result;
 use luminous_sync::{
     AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, PlaylistSnapshot,
-    RadioStationSnapshot, SmartPlaylistSnapshot,
+    RadioStationSnapshot, SmartPlaylistSnapshot, STATION_KEY_PREFIX,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::sync::Arc;
@@ -837,26 +837,48 @@ fn apply_put_playlist(
         )
         .optional()?;
 
+    for (station_id, station) in snapshot.stations.iter().flatten() {
+        crate::radio_directory::ensure_synced_station(conn, station_id, station)?;
+    }
+
+    // A snapshot from before station sync says nothing about specs or
+    // stations: keep this PC's, after the songs it lists.
+    let mut song_keys = snapshot.song_keys.clone();
+    if snapshot.stations.is_none() {
+        if let Some(id) = existing {
+            song_keys.extend(crate::sync::station_keys(conn, id)?);
+        }
+    }
+
     let local_id = if let Some(id) = existing {
         conn.execute(
             "UPDATE playlists
-             SET name = ?1, dynamic_enabled = 0, dynamic_spec = NULL, updated = ?2
+             SET name = ?1,
+                 dynamic_spec = CASE WHEN ?4 AND dynamic_enabled = 0 THEN dynamic_spec ELSE ?5 END,
+                 dynamic_enabled = 0,
+                 updated = ?2
              WHERE id = ?3",
-            params![snapshot.name, now, id],
+            params![
+                snapshot.name,
+                now,
+                id,
+                snapshot.stations.is_none(),
+                snapshot.spec
+            ],
         )?;
         id
     } else {
         conn.execute(
-            "INSERT INTO playlists (name, dynamic_enabled, created, updated, sync_id)
-             VALUES (?1, 0, ?2, ?2, ?3)",
-            params![snapshot.name, now, sync_id],
+            "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+             VALUES (?1, 0, ?4, ?2, ?2, ?3)",
+            params![snapshot.name, now, sync_id, snapshot.spec],
         )?;
         conn.last_insert_rowid()
     };
 
-    let missing_count = rebuild_playlist_items(conn, local_id, &snapshot.song_keys)?;
+    let missing_count = rebuild_playlist_items(conn, local_id, &song_keys)?;
     if missing_count > 0 {
-        let keys_json = serde_json::to_string(&snapshot.song_keys)?;
+        let keys_json = serde_json::to_string(&song_keys)?;
         conn.execute(
             "INSERT INTO sync_unapplied_playlist_songs (playlist_sync_id, song_keys_json, updated_at)
              VALUES (?1, ?2, ?3)
@@ -901,7 +923,18 @@ fn rebuild_playlist_items(
     )?;
 
     for key in song_keys {
-        let ids = resolve_song_ids_for_sync_key(conn, key)?;
+        let ids = match key.strip_prefix(STATION_KEY_PREFIX) {
+            Some(station_id) => conn
+                .query_row(
+                    "SELECT id FROM songs WHERE path = ?1 LIMIT 1",
+                    params![crate::radio_directory::station_uri(station_id)],
+                    |r| r.get(0),
+                )
+                .optional()?
+                .into_iter()
+                .collect(),
+            None => resolve_song_ids_for_sync_key(conn, key)?,
+        };
         if let Some(&song_id) = ids.first() {
             let item_uuid = uuid::Uuid::new_v4().to_string();
             stmt.execute(params![playlist_id, song_id, pos, item_uuid])?;
@@ -1136,32 +1169,7 @@ fn apply_radio_station(
     match station {
         Some(snap) => {
             if !snap.stream_url.trim().is_empty() {
-                let now = crate::clock::unix_now();
-                let tags_csv = snap.tags.join(", ");
-                conn.execute(
-                    "INSERT INTO radio_directory
-                         (stationuuid, name, url, url_resolved, homepage, favicon, country, countrycode, tags, codec, bitrate, votes, clickcount, updated_at)
-                     VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6, '', ?7, '', 0, 0, 0, ?8)
-                     ON CONFLICT(stationuuid) DO UPDATE SET
-                         name = excluded.name,
-                         url = excluded.url,
-                         url_resolved = excluded.url_resolved,
-                         homepage = excluded.homepage,
-                         favicon = excluded.favicon,
-                         country = excluded.country,
-                         tags = excluded.tags,
-                         updated_at = excluded.updated_at",
-                    params![
-                        uuid,
-                        snap.name,
-                        snap.stream_url,
-                        snap.homepage.as_deref().unwrap_or(""),
-                        snap.favicon.as_deref().unwrap_or(""),
-                        snap.country.as_deref().unwrap_or(""),
-                        tags_csv,
-                        now,
-                    ],
-                )?;
+                crate::radio_directory::upsert_synced_directory_station(conn, uuid, snap)?;
             }
             let now = crate::clock::unix_now();
             conn.execute(
@@ -1431,6 +1439,8 @@ mod tests {
                     song_keys: vec!["aud:later".into()],
                     is_pinned: false,
                     custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
                 },
             },
         ];

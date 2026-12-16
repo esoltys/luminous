@@ -370,23 +370,9 @@ pub async fn create_manual_station_list(
     name: String,
     state: State<'_, AppState>,
 ) -> Result<Playlist, String> {
-    let db = state.db.clone();
-    crate::playlist::with_playlists(&state.playlists, move |pm| {
-        let created = pm.create_playlist(&name)?;
-        {
-            let conn = db.pool.get()?;
-            conn.execute(
-                "UPDATE playlists SET dynamic_spec = ?1, dynamic_enabled = 0 WHERE id = ?2",
-                rusqlite::params![crate::models::MANUAL_RADIO_SPEC, created.id],
-            )?;
-        }
-        pm.get_playlists()?
-            .into_iter()
-            .find(|p| p.id == created.id)
-            .ok_or_else(|| anyhow::anyhow!("Station list {} not found", created.id))
-    })
-    .await
-    .map_err(|e| e.to_string())
+    crate::playlist::with_playlists(&state.playlists, move |pm| pm.create_station_list(&name))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Creates a new dynamic radio station list and populates it from the directory (#2006).

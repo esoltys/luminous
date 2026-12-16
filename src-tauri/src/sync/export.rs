@@ -6,7 +6,7 @@
 //! without blocking playback or the UI.
 
 use super::{
-    build_playlist_snapshot, get_meta, is_enabled, parse_radio_tags, rating_to_u8, record,
+    build_playlist_snapshot, get_meta, is_enabled, rating_to_u8, record, record_playlist_snapshot,
     set_meta, settings_allowlist::is_syncable_setting_key, EQ_PRESET_MODE,
 };
 use crate::db::{run_blocking, Database};
@@ -14,8 +14,7 @@ use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, RadioStationSnapshot,
-    SmartPlaylistSnapshot,
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange, SmartPlaylistSnapshot,
 };
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -24,6 +23,7 @@ use std::sync::Arc;
 
 const META_EXPORT_CHECKPOINT: &str = "initial_export_checkpoint";
 const META_EXPORT_COMPLETED: &str = "initial_export_completed";
+const META_STATION_LISTS_PUBLISHED: &str = "station_lists_published";
 
 /// Default number of records exported per SQLite batch.
 pub const DEFAULT_BATCH_SIZE: usize = 250;
@@ -122,6 +122,32 @@ pub fn reset_initial_export(conn: &Connection) -> Result<()> {
         "DELETE FROM sync_meta WHERE key IN (?1, ?2)",
         params![META_EXPORT_CHECKPOINT, META_EXPORT_COMPLETED],
     )?;
+    Ok(())
+}
+
+/// Records every station list, and playlist holding stations, once per
+/// install, because versions before station sync published them without their
+/// stations. A copy those versions downgraded has neither spec nor stations
+/// here, so it is not picked up and cannot replace the original.
+pub fn publish_station_lists_once(conn: &Connection) -> Result<()> {
+    if !is_enabled(conn) || get_meta(conn, META_STATION_LISTS_PUBLISHED)?.is_some() {
+        return Ok(());
+    }
+    let mut stmt = conn.prepare(
+        "SELECT p.id FROM playlists p
+         WHERE p.dynamic_enabled = 0
+           AND (p.dynamic_spec LIKE 'radio:%'
+                OR EXISTS(SELECT 1 FROM playlist_items pi
+                          JOIN songs s ON s.id = pi.song_id
+                          WHERE pi.playlist_id = p.id AND s.path LIKE 'radio://%'))",
+    )?;
+    let ids: Vec<i64> = stmt
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for id in ids {
+        record_playlist_snapshot(conn, id);
+    }
+    set_meta(conn, META_STATION_LISTS_PUBLISHED, "1")?;
     Ok(())
 }
 
@@ -486,7 +512,7 @@ pub(crate) fn export_domain_batch(
                         )?;
                     }
                 } else {
-                    let snapshot = build_playlist_snapshot(conn, id, name, Some(colliding_keys));
+                    let snapshot = build_playlist_snapshot(conn, id, name, Some(colliding_keys))?;
                     record(
                         conn,
                         LocalChange::PutPlaylist {
@@ -678,68 +704,26 @@ pub(crate) fn export_domain_batch(
             Ok((count, has_more, 0))
         }
         InitialExportDomain::RadioStations => {
-            struct RadioRow {
-                station_uuid: String,
-                name: String,
-                stream_url: String,
-                homepage: Option<String>,
-                favicon: Option<String>,
-                country: Option<String>,
-                tags_csv: String,
-            }
             let mut stmt = conn.prepare(
-                "SELECT rs.stationuuid,
-                        COALESCE(rd.name, rs.stationuuid),
-                        COALESCE(rd.url_resolved, ''),
-                        rd.homepage,
-                        rd.favicon,
-                        rd.country,
-                        COALESCE(rd.tags, '')
-                 FROM radio_saved rs
-                 LEFT JOIN radio_directory rd ON rd.stationuuid = rs.stationuuid
-                 ORDER BY rs.position ASC
-                 LIMIT ?1 OFFSET ?2",
+                "SELECT stationuuid FROM radio_saved ORDER BY position ASC LIMIT ?1 OFFSET ?2",
             )?;
-            let rows: Vec<RadioRow> = stmt
-                .query_map(params![fetch_limit, offset_i64], |r| {
-                    Ok(RadioRow {
-                        station_uuid: r.get(0)?,
-                        name: r.get(1)?,
-                        stream_url: r.get(2)?,
-                        homepage: r.get(3)?,
-                        favicon: r.get(4)?,
-                        country: r.get(5)?,
-                        tags_csv: r.get(6)?,
-                    })
-                })?
+            let rows: Vec<String> = stmt
+                .query_map(params![fetch_limit, offset_i64], |r| r.get(0))?
                 .collect::<rusqlite::Result<_>>()?;
             let has_more = rows.len() > limit;
             let mut count = 0;
-            for RadioRow {
-                station_uuid,
-                name,
-                stream_url,
-                homepage,
-                favicon,
-                country,
-                tags_csv,
-            } in rows.into_iter().take(limit)
-            {
+            for station_uuid in rows.into_iter().take(limit) {
                 count += 1;
-                let tags = parse_radio_tags(&tags_csv);
+                let Some(station) =
+                    crate::radio_directory::directory_station_snapshot(conn, &station_uuid)?
+                else {
+                    continue;
+                };
                 record(
                     conn,
                     LocalChange::SetRadioStation {
                         station_uuid,
-                        station: Some(RadioStationSnapshot {
-                            name,
-                            stream_url,
-                            homepage: homepage.filter(|s| !s.is_empty()),
-                            favicon: favicon.filter(|s| !s.is_empty()),
-                            country: country.filter(|s| !s.is_empty()),
-                            tags,
-                            custom_cover_hash: None,
-                        }),
+                        station: Some(station),
                     },
                 )?;
             }

@@ -14,6 +14,7 @@ use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
     DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload, CURRENT_SCHEMA_VERSION,
+    STATION_KEY_PREFIX,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::cell::Cell;
@@ -523,49 +524,98 @@ pub fn parse_radio_tags(tags_csv: &str) -> Vec<String> {
         .collect()
 }
 
+/// The station entries of a playlist, in order, as snapshot song keys.
+pub(crate) fn station_keys(conn: &Connection, playlist_id: i64) -> Result<Vec<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT s.path FROM playlist_items pi
+         JOIN songs s ON s.id = pi.song_id
+         WHERE pi.playlist_id = ?1
+         ORDER BY pi.position ASC",
+    )?;
+    let paths = stmt
+        .query_map(params![playlist_id], |r| r.get::<_, Option<String>>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(paths
+        .iter()
+        .flatten()
+        .filter_map(|path| crate::radio_directory::parse_station_uuid(path))
+        .map(|id| format!("{STATION_KEY_PREFIX}{id}"))
+        .collect())
+}
+
 /// Builds a [`luminous_sync::PlaylistSnapshot`] for a regular playlist.
+/// Fails rather than returning a partial one, which would replace the whole
+/// playlist on other PCs.
 pub fn build_playlist_snapshot(
     conn: &Connection,
     playlist_id: i64,
     name: String,
     colliding_keys: Option<&std::collections::HashSet<String>>,
-) -> luminous_sync::PlaylistSnapshot {
-    let song_keys: Vec<String> = conn
-        .prepare(
-            "SELECT s.sync_key
-             FROM playlist_items pi
-             JOIN songs s ON s.id = pi.song_id
-             WHERE pi.playlist_id = ?1
-               AND s.sync_key IS NOT NULL AND s.sync_key != ''
-             ORDER BY pi.position ASC",
-        )
-        .and_then(|mut stmt| {
-            stmt.query_map(params![playlist_id], |r| r.get::<_, String>(0))
-                .and_then(|rows| rows.collect::<rusqlite::Result<Vec<_>>>())
-        })
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|k| match colliding_keys {
-            Some(set) => !set.contains(k),
-            None => !(k.starts_with("tag:") && is_colliding_tag_key(conn, k)),
-        })
-        .collect();
+) -> Result<luminous_sync::PlaylistSnapshot> {
+    let mut stmt = conn.prepare(
+        "SELECT s.sync_key, s.path
+         FROM playlist_items pi
+         JOIN songs s ON s.id = pi.song_id
+         WHERE pi.playlist_id = ?1
+         ORDER BY pi.position ASC",
+    )?;
+    let items = stmt
+        .query_map(params![playlist_id], |r| {
+            Ok((
+                r.get::<_, Option<String>>(0)?,
+                r.get::<_, Option<String>>(1)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
 
+    let mut song_keys = Vec::with_capacity(items.len());
+    let mut stations = std::collections::BTreeMap::new();
+    for (sync_key, path) in items {
+        let station_id = path
+            .as_deref()
+            .and_then(crate::radio_directory::parse_station_uuid);
+        if let Some(id) = station_id {
+            if let Some(station) = crate::radio_directory::station_snapshot(conn, id)? {
+                stations.insert(id.to_string(), station);
+            }
+            song_keys.push(format!("{STATION_KEY_PREFIX}{id}"));
+            continue;
+        }
+        let Some(key) = sync_key.filter(|k| !k.is_empty()) else {
+            continue;
+        };
+        let collides = match colliding_keys {
+            Some(set) => set.contains(&key),
+            None => key.starts_with("tag:") && is_colliding_tag_key(conn, &key),
+        };
+        if !collides {
+            song_keys.push(key);
+        }
+    }
+
+    let spec: Option<String> = conn.query_row(
+        "SELECT dynamic_spec FROM playlists WHERE id = ?1",
+        params![playlist_id],
+        |r| r.get(0),
+    )?;
     let is_pinned: bool = conn
         .query_row(
             "SELECT 1 FROM pinned_items WHERE item_type = 'playlist' AND ref_key = ?1",
             params![playlist_id.to_string()],
             |_| Ok(true),
         )
+        .optional()?
         .unwrap_or(false);
 
-    luminous_sync::PlaylistSnapshot {
+    Ok(luminous_sync::PlaylistSnapshot {
         name,
         description: None,
         song_keys,
         is_pinned,
         custom_cover_hash: None,
-    }
+        spec,
+        stations: Some(stations),
+    })
 }
 
 /// Records per-field and tag-membership diffs for an artist profile update.
@@ -701,14 +751,16 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
         return;
     }
 
-    let snapshot = build_playlist_snapshot(conn, playlist_id, name, None);
-    record_best_effort(
-        conn,
-        LocalChange::PutPlaylist {
-            playlist_id: sync_id,
-            snapshot,
-        },
-    );
+    match build_playlist_snapshot(conn, playlist_id, name, None) {
+        Ok(snapshot) => record_best_effort(
+            conn,
+            LocalChange::PutPlaylist {
+                playlist_id: sync_id,
+                snapshot,
+            },
+        ),
+        Err(e) => log::warn!("Failed to snapshot playlist {playlist_id} for sync: {e}"),
+    }
 }
 
 /// Records deletion of a regular or smart playlist by its stable `sync_id`.
