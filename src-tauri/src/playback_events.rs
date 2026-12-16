@@ -260,13 +260,8 @@ pub(crate) fn format_window_title(
 /// the frontend window is minimized or occluded (#892, #1052, #2317).
 pub(crate) fn sync_window_title(app: &AppHandle, song: Option<&Song>, is_playing: bool) {
     if let Some(w) = app.get_webview_window("main") {
-        let app_name = if crate::remote_devtools_enabled() {
-            "Luminous Debug"
-        } else {
-            "Luminous"
-        };
         let unknown_song = crate::native_labels::unknown_song_label();
-        let title = format_window_title(song, is_playing, &unknown_song, app_name);
+        let title = format_window_title(song, is_playing, &unknown_song, crate::window_app_name());
         let _ = w.set_title(&title);
     }
 }
