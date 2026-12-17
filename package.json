@@ -89,7 +89,7 @@
     "prettier-plugin-svelte": "^4.2.0",
     "storybook": "^11.0.2",
     "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.8.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.1"
