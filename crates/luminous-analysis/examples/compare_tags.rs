@@ -4,6 +4,9 @@
 //! `compare_tags <tagged_songs.tsv> [--cache <dir>] [--threads <n>]`. With `--cache`, each
 //! track's decoded mono PCM is kept in `<dir>/<id>.pcm` (sample rate as a little-endian `u32`,
 //! then `f32` samples), so repeat runs skip decoding (the dataset lives on a network share).
+//! `--shift <semitones>` analyses each track as if played that many semitones sharper (and so
+//! `2^(n/12)` times faster): the detected key should rotate by `n` and the tempo scale by the same
+//! factor, a check that needs no reference labels.
 //! Tracks are analysed in parallel (`--threads 1` for stable timings); the summary reports the
 //! total analysis time.
 
@@ -33,6 +36,7 @@ fn main() {
         .expect("usage: compare_tags <tagged_songs.tsv> [--cache <dir>] [--threads <n>]");
     let mut cache: Option<PathBuf> = None;
     let mut threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let mut shift = 0.0f32;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--cache" => cache = Some(PathBuf::from(args.next().expect("--cache <dir>"))),
@@ -41,6 +45,12 @@ fn main() {
                     .next()
                     .and_then(|n| n.parse().ok())
                     .expect("--threads <n>")
+            }
+            "--shift" => {
+                shift = args
+                    .next()
+                    .and_then(|n| n.parse().ok())
+                    .expect("--shift <n>")
             }
             other => panic!("unknown argument {other}"),
         }
@@ -79,7 +89,10 @@ fn main() {
                     continue;
                 };
                 let started = Instant::now();
-                let analysis = analyze_musical_properties(&samples, sr);
+                let analysis = analyze_musical_properties(
+                    &samples,
+                    (sr as f32 * (shift / 12.0).exp2()).round() as u32,
+                );
                 *results[i].lock().unwrap() = Some((analysis, started.elapsed()));
             });
         }

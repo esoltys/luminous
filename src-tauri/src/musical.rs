@@ -27,7 +27,7 @@ pub fn detection_enabled(conn: &Connection) -> bool {
 }
 
 /// Bump when the estimators change enough that earlier results should be recomputed.
-pub const MUSICAL_ANALYSIS_VERSION: i64 = 3;
+pub const MUSICAL_ANALYSIS_VERSION: i64 = 4;
 
 /// Which of a song's values were detected rather than tagged.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

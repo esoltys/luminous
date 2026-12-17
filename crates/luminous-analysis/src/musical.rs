@@ -380,40 +380,93 @@ fn autocorrelation(x: &[f32], max_lag: usize) -> Option<Vec<f32>> {
     )
 }
 
-/// Krumhansl-Schmuckler probe-tone profiles, indexed by semitones above the tonic.
-const KEY_MAJOR: [f32; 12] = [
-    6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88,
+/// Key profiles learned from library tracks: `KEY_PROFILES[mode][pc]` is the weight of the pitch
+/// class `pc` semitones above the tonic (mode 0 = major, 1 = minor) in the mean-removed,
+/// unit-length chroma. Multinomial logistic regression over the 24 candidate keys, fitted on one
+/// half of a sample split by artist, with labels from file tags confirmed by Essentia or from
+/// AcousticBrainz and a local Essentia run agreeing. Those labels are not independent of
+/// Essentia, so part of the fit is imitation of it. Hand-written probe-tone profiles
+/// (Krumhansl-Schmuckler, Temperley, EDMA) fitted the same chroma worse.
+///
+/// The weights belong to the exact chroma computed by [`chromagram`]: change its peak picking,
+/// roll-off or normalisation and they must be refitted with `scripts/key-analysis` (README there).
+const KEY_PROFILES: [[f32; 12]; 2] = [
+    [
+        5.022, -0.628, -0.039, -2.848, 1.525, -0.219, -2.15, 4.99, -2.062, -0.317, -3.588, 0.315,
+    ],
+    [
+        5.253, -1.675, 0.297, 1.205, -2.599, -1.659, -0.932, 4.958, 0.833, -3.43, -1.086, -1.166,
+    ],
 ];
-const KEY_MINOR: [f32; 12] = [
-    6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
-];
-/// Minimum correlation between the track's chroma and the best key profile.
-const MIN_KEY_CORRELATION: f32 = 0.55;
-/// The best key must lead the runner-up by this much, or the key is ambiguous.
-const MIN_KEY_MARGIN: f32 = 0.015;
+/// The best key must hold at least this share of the probability over the 24 candidates. A flat
+/// chroma (noise) spreads it evenly (1/24) and is rejected.
+const MIN_KEY_PROBABILITY: f32 = 0.4;
 
 fn estimate_key(pcm: &[f32], sample_rate: u32) -> Option<KeySignature> {
     let pcm = middle_excerpt(pcm, sample_rate)?;
     let chroma = chromagram(pcm, sample_rate)?;
 
-    let mut scored: Vec<(f32, KeySignature)> = Vec::with_capacity(24);
-    for tonic in 0..12u8 {
-        for minor in [false, true] {
-            let profile = if minor { &KEY_MINOR } else { &KEY_MAJOR };
-            let rotated: Vec<f32> = (0..12)
-                .map(|pc| profile[(pc + 12 - tonic as usize) % 12])
-                .collect();
-            scored.push((pearson(&chroma, &rotated), KeySignature::new(tonic, minor)));
+    let mean = chroma.iter().sum::<f32>() / 12.0;
+    let centred: Vec<f32> = chroma.iter().map(|c| c - mean).collect();
+    let norm = centred.iter().map(|c| c * c).sum::<f32>().sqrt();
+    if norm < 1e-6 {
+        return None;
+    }
+    let mut scores = [0.0f32; 24]; // index = tonic + 12 * minor
+    for (mode, profile) in KEY_PROFILES.iter().enumerate() {
+        for tonic in 0..12 {
+            scores[mode * 12 + tonic] = profile
+                .iter()
+                .enumerate()
+                .map(|(pc, w)| w * centred[(pc + tonic) % 12] / norm)
+                .sum();
         }
     }
-    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let (best, key) = scored[0];
-    let runner_up = scored[1].0;
-    (best >= MIN_KEY_CORRELATION && best - runner_up >= MIN_KEY_MARGIN).then_some(key)
+    let (best, &top) = scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))?;
+    // Softmax probability of the best key: 1 / sum(exp(score - best)).
+    let partition: f32 = scores.iter().map(|s| (s - top).exp()).sum();
+    (1.0 / partition >= MIN_KEY_PROBABILITY)
+        .then(|| KeySignature::new((best % 12) as u8, best >= 12))
 }
 
-/// Time-averaged pitch-class energy (C = 0). Each frame is normalised before it is added, so loud
-/// passages do not drown out quiet ones. `None` if the recording is effectively silent.
+/// Range of partial frequencies that vote for a pitch class: below it is rumble and bass notes
+/// too coarse to resolve at this window, above it is mostly overtone and cymbal.
+const KEY_MIN_HZ: f32 = 75.0;
+const KEY_MAX_HZ: f32 = 2400.0;
+/// Partials above this are tapered by `ROLLOFF_HZ / frequency`, so the 3rd and 5th harmonics of a
+/// bass note do not outvote its root.
+const ROLLOFF_HZ: f32 = 400.0;
+/// A spectral peak must reach this fraction of the frame's strongest bin to vote.
+const PEAK_FLOOR: f32 = 0.005;
+/// A frame whose total magnitude is below this fraction of the track's median frame is treated
+/// as silence between notes and skipped.
+const VOICED_FRACTION: f32 = 0.02;
+/// Distance in semitones at which a partial stops feeding a note (see [`semitone_share`]).
+const SHARE_WIDTH: f32 = 2.0 / 3.0;
+
+/// Position of a spectral peak relative to its bin, in bins (-0.5..=0.5): the vertex of the parabola
+/// through the log magnitudes of the bin and its two neighbours.
+fn peak_offset(lo: f32, mid: f32, hi: f32) -> f32 {
+    let (lo, hi) = (lo.max(1e-9), hi.max(1e-9));
+    // With a, b, c = ln(lo), ln(mid), ln(hi): vertex = 0.5 * (a - c) / (a - 2b + c).
+    (0.5 * (lo / hi).ln() / ((lo * hi) / (mid * mid)).ln()).clamp(-0.5, 0.5)
+}
+
+/// Share of a partial's energy given to a semitone `distance` (0..=1) away: `cos²`, reaching zero
+/// at `SHARE_WIDTH` so a partial between two notes feeds both and one near a note feeds only that one.
+fn semitone_share(distance: f32) -> f32 {
+    let c = (PI / 2.0 * (distance / SHARE_WIDTH).min(1.0)).cos();
+    c * c
+}
+
+/// Time-averaged pitch-class energy (C = 0) from the spectral *peaks* of each frame, not every bin:
+/// partials are located to a fraction of a bin (parabolic interpolation on the log magnitude) and
+/// each is split between the two nearest semitones, so broadband noise and drums that fill every
+/// bin no longer swamp the harmonic content. Each frame is normalised before it is added, and
+/// near-silent frames are skipped. `None` if the recording is effectively silent.
 fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
     let win = ((sample_rate as f32 * 0.35) as usize)
         .next_power_of_two()
@@ -422,69 +475,60 @@ fn chromagram(pcm: &[f32], sample_rate: u32) -> Option<[f32; 12]> {
         return None;
     }
     let bin_hz = sample_rate as f32 / win as f32;
+    // Only peaks inside the musical range are used, so only those bins are scanned (a peak a
+    // fraction of a bin off the range edge is still judged on its refined frequency below).
+    let first_bin = ((KEY_MIN_HZ / bin_hz) as usize).max(1);
+    let last_bin = (((KEY_MAX_HZ / bin_hz) as usize) + 1).min(win / 2 - 2);
 
-    // Pitch class and weight of every FFT bin in the musical range.
-    // Normalising each bin by the number of bins in its MIDI semitone keeps white noise flat
-    // across pitch classes while compensating for linear FFT bin growth; tapering above 400 Hz
-    // attenuates 3rd (+7) and 5th (+4) harmonics so overtones do not overpower the root.
-    let midi_of = |f: f32| -> Option<usize> {
-        (75.0..=2400.0)
-            .contains(&f)
-            .then(|| (12.0 * (f / 440.0).log2()).round() as i32 + 69)
-            .and_then(|m| usize::try_from(m).ok())
-            .filter(|&m| m < 128)
-    };
-    let mut midi_counts = [0usize; 128];
-    for k in 0..win / 2 {
-        if let Some(m) = midi_of(k as f32 * bin_hz) {
-            midi_counts[m] += 1;
-        }
-    }
-    let bin_info: Vec<Option<(usize, f32)>> = (0..win / 2)
-        .map(|k| {
-            let f = k as f32 * bin_hz;
-            midi_of(f).map(|m| {
-                let pc = m % 12;
-                let count = midi_counts[m] as f32;
-                let rolloff = (400.0 / f).min(1.0);
-                (pc, rolloff / count)
-            })
-        })
-        .collect();
-
-    let mut total = [0.0f32; 12];
-    for_each_magnitude_spectrum(pcm, win, win / 2, |magnitudes| {
-        let mut chroma = [0.0f32; 12];
-        for (&m, info) in magnitudes.iter().zip(&bin_info) {
-            if let Some((pc, weight)) = info {
-                chroma[*pc] += m * weight;
+    let mut frames: Vec<([f32; 12], f32)> = Vec::new(); // (chroma, frame loudness)
+    for_each_magnitude_spectrum(pcm, win, win / 2, |m| {
+        // Eight independent lanes so the sum and the maximum vectorise.
+        let (mut sums, mut maxes) = ([0.0f32; 8], [0.0f32; 8]);
+        for lane in m.as_chunks::<8>().0 {
+            for j in 0..8 {
+                sums[j] += lane[j];
+                maxes[j] = maxes[j].max(lane[j]);
             }
         }
+        let loudness: f32 = sums.iter().sum();
+        let floor = PEAK_FLOOR * maxes.iter().copied().fold(0.0, f32::max);
+        let mut chroma = [0.0f32; 12];
+        for k in first_bin..=last_bin {
+            let (lo, mid, hi) = (m[k - 1], m[k], m[k + 1]);
+            if !(mid > lo && mid >= hi && mid > floor) {
+                continue;
+            }
+            let freq = (k as f32 + peak_offset(lo, mid, hi)) * bin_hz;
+            if !(KEY_MIN_HZ..=KEY_MAX_HZ).contains(&freq) {
+                continue;
+            }
+            let pitch = 12.0 * (freq / 440.0).log2() + 69.0;
+            let weight = mid * (ROLLOFF_HZ / freq).min(1.0);
+            let base = pitch.floor();
+            let frac = pitch - base; // distance to `base`; `1 - frac` to the next semitone
+            chroma[(base as i32).rem_euclid(12) as usize] += weight * semitone_share(frac);
+            chroma[(base as i32 + 1).rem_euclid(12) as usize] +=
+                weight * semitone_share(1.0 - frac);
+        }
+        frames.push((chroma, loudness));
+    });
+
+    let mut loudest: Vec<f32> = frames.iter().map(|f| f.1).filter(|&l| l > 0.0).collect();
+    if loudest.is_empty() {
+        return None;
+    }
+    loudest.sort_by(f32::total_cmp);
+    let voiced = VOICED_FRACTION * loudest[loudest.len() / 2];
+    let mut total = [0.0f32; 12];
+    for (chroma, loudness) in &frames {
         let energy: f32 = chroma.iter().sum();
-        if energy > 1e-3 {
+        if *loudness > voiced && energy > 0.0 {
             for (t, c) in total.iter_mut().zip(chroma) {
                 *t += c / energy;
             }
         }
-    });
+    }
     (total.iter().sum::<f32>() > 0.0).then_some(total)
-}
-
-fn pearson(a: &[f32; 12], b: &[f32]) -> f32 {
-    let mean_a = a.iter().sum::<f32>() / 12.0;
-    let mean_b = b.iter().sum::<f32>() / 12.0;
-    let (mut cov, mut var_a, mut var_b) = (0.0f32, 0.0f32, 0.0f32);
-    for (x, y) in a.iter().zip(b) {
-        cov += (x - mean_a) * (y - mean_b);
-        var_a += (x - mean_a).powi(2);
-        var_b += (y - mean_b).powi(2);
-    }
-    let denom = (var_a * var_b).sqrt();
-    if denom < 1e-9 {
-        0.0
-    } else {
-        cov / denom
-    }
 }
 
 #[cfg(test)]
@@ -636,6 +680,34 @@ mod tests {
         }
         let key = estimate_key(&pcm, SR).expect("key");
         assert_eq!(key, KeySignature::new(7, false), "got {}", key.standard());
+    }
+
+    /// Playing the same music `n` semitones sharper (resampled, so also faster) must move the key
+    /// by exactly `n`. Needs no reference labels, so it guards the profiles against fitting
+    /// quirks of the tracks they were trained on.
+    #[test]
+    fn key_follows_transposition() {
+        let pcm = chord_progression(&[&[9, 0, 4], &[2, 5, 9], &[4, 7, 11], &[9, 0, 4]], 24);
+        let home = estimate_key(&pcm, SR).expect("key");
+        for semitones in [1u8, 2, 5] {
+            let shifted_rate = (SR as f32 * 2f32.powf(semitones as f32 / 12.0)).round() as u32;
+            let key = estimate_key(&pcm, shifted_rate).expect("key");
+            assert_eq!(
+                key,
+                KeySignature::new(home.tonic() + semitones, home.is_minor()),
+                "+{semitones}: got {}",
+                key.standard()
+            );
+        }
+    }
+
+    #[test]
+    fn peak_offset_locates_the_vertex() {
+        // A symmetric peak is centred; a taller right neighbour pulls it right, within half a bin.
+        assert_eq!(peak_offset(1.0, 2.0, 1.0), 0.0);
+        let right = peak_offset(1.0, 2.0, 1.8);
+        assert!((0.0..=0.5).contains(&right) && right > 0.2, "{right}");
+        assert!(peak_offset(1.8, 2.0, 1.0) < -0.2);
     }
 
     #[test]
