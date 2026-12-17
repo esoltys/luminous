@@ -198,19 +198,13 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
             )
             .optional()?;
         let Some(playlist_id) = local_id else {
-            conn.execute(
-                "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
-                params![playlist_sync_id],
-            )?;
+            super::delete_unapplied_playlist_songs(conn, &playlist_sync_id)?;
             continue;
         };
 
         let missing = rebuild_playlist_items(conn, playlist_id, &song_keys)?;
         if missing == 0 {
-            conn.execute(
-                "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
-                params![playlist_sync_id],
-            )?;
+            super::delete_unapplied_playlist_songs(conn, &playlist_sync_id)?;
         }
         report.applied += 1;
         report.push_playlist_id(playlist_id);
@@ -758,6 +752,24 @@ fn apply_to_songs_or_defer(
     Ok(())
 }
 
+/// Resolves local `songs.id`s for a playlist entry key (`station:<id>` or a
+/// song `sync_key`). Returns empty when the song or station is not yet present
+/// locally or when a `tag:` key collides across multiple songs.
+pub(crate) fn resolve_playlist_key_ids(conn: &Connection, key: &str) -> Result<Vec<i64>> {
+    match station_key_id(key) {
+        Some(station_id) => Ok(conn
+            .query_row(
+                "SELECT id FROM songs WHERE path = ?1 LIMIT 1",
+                params![crate::radio_directory::station_uri(station_id)],
+                |r| r.get(0),
+            )
+            .optional()?
+            .into_iter()
+            .collect()),
+        None => resolve_song_ids_for_sync_key(conn, key),
+    }
+}
+
 /// Resolves all non-colliding library `songs.id`s matching `sync_key`.
 fn resolve_song_ids_for_sync_key(conn: &Connection, sync_key: &str) -> Result<Vec<i64>> {
     let sql = format!(
@@ -874,20 +886,9 @@ fn apply_put_playlist(
 
     let missing_count = rebuild_playlist_items(conn, local_id, &song_keys)?;
     if missing_count > 0 {
-        let keys_json = serde_json::to_string(&song_keys)?;
-        conn.execute(
-            "INSERT INTO sync_unapplied_playlist_songs (playlist_sync_id, song_keys_json, updated_at)
-             VALUES (?1, ?2, ?3)
-             ON CONFLICT(playlist_sync_id) DO UPDATE SET
-                song_keys_json = excluded.song_keys_json,
-                updated_at = excluded.updated_at",
-            params![sync_id, keys_json, now],
-        )?;
+        super::upsert_unapplied_playlist_songs(conn, sync_id, &song_keys, now)?;
     } else {
-        conn.execute(
-            "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
-            params![sync_id],
-        )?;
+        super::delete_unapplied_playlist_songs(conn, sync_id)?;
     }
 
     if snapshot.is_pinned {
@@ -958,18 +959,7 @@ fn rebuild_playlist_items(
     )?;
 
     for key in song_keys {
-        let ids = match station_key_id(key) {
-            Some(station_id) => conn
-                .query_row(
-                    "SELECT id FROM songs WHERE path = ?1 LIMIT 1",
-                    params![crate::radio_directory::station_uri(station_id)],
-                    |r| r.get(0),
-                )
-                .optional()?
-                .into_iter()
-                .collect(),
-            None => resolve_song_ids_for_sync_key(conn, key)?,
-        };
+        let ids = resolve_playlist_key_ids(conn, key)?;
         if let Some(&song_id) = ids.first() {
             let item_uuid = uuid::Uuid::new_v4().to_string();
             stmt.execute(params![playlist_id, song_id, pos, item_uuid])?;
@@ -1045,10 +1035,7 @@ fn apply_delete_playlist(
         )
         .optional()?;
 
-    conn.execute(
-        "DELETE FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = ?1",
-        params![sync_id],
-    )?;
+    super::delete_unapplied_playlist_songs(conn, sync_id)?;
 
     let Some(local_id) = existing else {
         return Ok(false);
@@ -1954,5 +1941,262 @@ mod tests {
             .map(|r| r.unwrap())
             .collect();
         assert_eq!(names, vec!["My Smart Mix", "Roadtrip", "Late Night Jazz"]);
+    }
+
+    #[test]
+    fn snapshot_of_partly_resolved_playlist_preserves_unresolved_keys_and_order() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_meta(&conn, "sync_enabled", "1").unwrap();
+
+        insert_song(&conn, "/music/k1.flac", "K1", Some("aud:k1"));
+        insert_song(&conn, "/music/k2.flac", "K2", Some("aud:k2"));
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: "pl-partial-1".into(),
+                snapshot: PlaylistSnapshot {
+                    name: "Mix".into(),
+                    description: None,
+                    song_keys: vec![
+                        "aud:k1".into(),
+                        "aud:u1".into(),
+                        "aud:k2".into(),
+                        "aud:u2".into(),
+                    ],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
+                },
+            }],
+        )
+        .unwrap();
+
+        let pl_id: i64 = conn
+            .query_row(
+                "SELECT id FROM playlists WHERE sync_id = 'pl-partial-1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+
+        // Simulate a rename on the partly resolved PC.
+        conn.execute(
+            "UPDATE playlists SET name = 'Mix Renamed' WHERE id = ?1",
+            params![pl_id],
+        )
+        .unwrap();
+        crate::sync::record_playlist_snapshot(&conn, pl_id);
+
+        let payload_json: String = conn
+            .query_row(
+                "SELECT payload_json FROM sync_pending_ops ORDER BY rowid DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let recorded: luminous_sync::SyncPayload = serde_json::from_str(&payload_json).unwrap();
+        let luminous_sync::SyncPayload::PutPlaylist { snapshot, .. } = recorded else {
+            panic!("expected PutPlaylist in sync_outbox");
+        };
+        assert_eq!(snapshot.name, "Mix Renamed");
+        assert_eq!(
+            snapshot.song_keys,
+            vec!["aud:k1", "aud:u1", "aud:k2", "aud:u2"]
+        );
+    }
+
+    #[test]
+    fn adding_song_to_partly_resolved_playlist_preserves_both_when_pending_resolves() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_meta(&conn, "sync_enabled", "1").unwrap();
+
+        insert_song(&conn, "/music/k1.flac", "K1", Some("aud:k1"));
+        insert_song(&conn, "/music/k2.flac", "K2", Some("aud:k2"));
+        let k3_id = insert_song(&conn, "/music/k3.flac", "K3", Some("aud:k3"));
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: "pl-partial-2".into(),
+                snapshot: PlaylistSnapshot {
+                    name: "Mix".into(),
+                    description: None,
+                    song_keys: vec!["aud:k1".into(), "aud:u1".into(), "aud:k2".into()],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
+                },
+            }],
+        )
+        .unwrap();
+
+        let pl_id: i64 = conn
+            .query_row(
+                "SELECT id FROM playlists WHERE sync_id = 'pl-partial-2'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+
+        conn.execute(
+            "INSERT INTO playlist_items (playlist_id, song_id, position, uuid)
+             VALUES (?1, ?2, 2, 'added-k3')",
+            params![pl_id, k3_id],
+        )
+        .unwrap();
+        crate::sync::record_playlist_snapshot(&conn, pl_id);
+
+        let snap = crate::sync::build_playlist_snapshot(&conn, pl_id, "Mix".into(), None).unwrap();
+        assert_eq!(snap.song_keys, vec!["aud:k1", "aud:u1", "aud:k2", "aud:k3"]);
+
+        // Now the missing song finishes hashing locally and replays.
+        insert_song(&conn, "/music/u1.flac", "U1", Some("aud:u1"));
+        apply_pending_for_sync_key(&conn, "aud:u1").unwrap();
+
+        let resolved_keys: Vec<String> = conn
+            .prepare(
+                "SELECT s.sync_key
+                 FROM playlist_items pi
+                 JOIN songs s ON s.id = pi.song_id
+                 WHERE pi.playlist_id = ?1
+                 ORDER BY pi.position ASC",
+            )
+            .unwrap()
+            .query_map(params![pl_id], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(resolved_keys, vec!["aud:k1", "aud:u1", "aud:k2", "aud:k3"]);
+
+        let remaining_pending: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sync_unapplied_playlist_songs WHERE playlist_sync_id = 'pl-partial-2'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(remaining_pending, 0);
+    }
+
+    #[test]
+    fn removing_resolved_song_from_partly_resolved_playlist_drops_it_everywhere() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_meta(&conn, "sync_enabled", "1").unwrap();
+
+        let k1_id = insert_song(&conn, "/music/k1.flac", "K1", Some("aud:k1"));
+        insert_song(&conn, "/music/k2.flac", "K2", Some("aud:k2"));
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: "pl-partial-3".into(),
+                snapshot: PlaylistSnapshot {
+                    name: "Mix".into(),
+                    description: None,
+                    song_keys: vec!["aud:k1".into(), "aud:u1".into(), "aud:k2".into()],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
+                },
+            }],
+        )
+        .unwrap();
+
+        let pl_id: i64 = conn
+            .query_row(
+                "SELECT id FROM playlists WHERE sync_id = 'pl-partial-3'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+
+        conn.execute(
+            "DELETE FROM playlist_items WHERE playlist_id = ?1 AND song_id = ?2",
+            params![pl_id, k1_id],
+        )
+        .unwrap();
+        crate::sync::record_playlist_snapshot(&conn, pl_id);
+
+        let snap = crate::sync::build_playlist_snapshot(&conn, pl_id, "Mix".into(), None).unwrap();
+        assert_eq!(snap.song_keys, vec!["aud:u1", "aud:k2"]);
+
+        insert_song(&conn, "/music/u1.flac", "U1", Some("aud:u1"));
+        apply_pending_for_sync_key(&conn, "aud:u1").unwrap();
+
+        let resolved_keys: Vec<String> = conn
+            .prepare(
+                "SELECT s.sync_key
+                 FROM playlist_items pi
+                 JOIN songs s ON s.id = pi.song_id
+                 WHERE pi.playlist_id = ?1
+                 ORDER BY pi.position ASC",
+            )
+            .unwrap()
+            .query_map(params![pl_id], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(resolved_keys, vec!["aud:u1", "aud:k2"]);
+    }
+
+    #[test]
+    fn reordering_resolved_songs_keeps_new_order_and_unresolved_keys() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        let k1_id = insert_song(&conn, "/music/k1.flac", "K1", Some("aud:k1"));
+        let k2_id = insert_song(&conn, "/music/k2.flac", "K2", Some("aud:k2"));
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::PutPlaylist {
+                playlist_id: "pl-partial-4".into(),
+                snapshot: PlaylistSnapshot {
+                    name: "Mix".into(),
+                    description: None,
+                    song_keys: vec![
+                        "aud:k1".into(),
+                        "aud:u1".into(),
+                        "aud:k2".into(),
+                        "aud:u2".into(),
+                    ],
+                    is_pinned: false,
+                    custom_cover_hash: None,
+                    spec: None,
+                    stations: None,
+                },
+            }],
+        )
+        .unwrap();
+
+        let pl_id: i64 = conn
+            .query_row(
+                "SELECT id FROM playlists WHERE sync_id = 'pl-partial-4'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+
+        // Reorder locally: K2 before K1.
+        conn.execute(
+            "UPDATE playlist_items SET position = 0 WHERE playlist_id = ?1 AND song_id = ?2",
+            params![pl_id, k2_id],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE playlist_items SET position = 1 WHERE playlist_id = ?1 AND song_id = ?2",
+            params![pl_id, k1_id],
+        )
+        .unwrap();
+
+        let snap = crate::sync::build_playlist_snapshot(&conn, pl_id, "Mix".into(), None).unwrap();
+        assert_eq!(snap.song_keys, vec!["aud:k2", "aud:u2", "aud:k1", "aud:u1"]);
     }
 }
