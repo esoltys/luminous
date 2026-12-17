@@ -411,8 +411,8 @@ class RadioStore {
       if (!facets) return;
       const has = (list: { name: string; code?: string | null }[], value: string) =>
         list.some((e) => e.name === value || e.code === value);
-      if (this.selectedCountry && !has(facets.countries, this.selectedCountry)) {
-        this.selectedCountry = null;
+      if (this.selectedCountry) {
+        this.selectedCountry = this.matchCountryFacet(facets.countries, this.selectedCountry);
       }
       if (this.selectedLanguage && !has(facets.languages, this.selectedLanguage)) {
         this.selectedLanguage = null;
@@ -775,16 +775,21 @@ class RadioStore {
     this.editingStationOnSaved = undefined;
   }
 
+  private findStationInMemory(stationuuid: string): RadioDirectoryStation | undefined {
+    return (
+      this.savedStations.find((s) => s.stationuuid === stationuuid) ??
+      this.recentStations.find((s) => s.stationuuid === stationuuid) ??
+      this.discoverStations.find((s) => s.stationuuid === stationuuid) ??
+      this.globalSearchStations.find((s) => s.stationuuid === stationuuid)
+    );
+  }
+
   /**
    * Resolves a station by UUID from in-memory lists or the backend store and opens
    * the global station modal, showing an error toast if the station no longer exists.
    */
   async openStationEditorByUuid(stationuuid: string, onSaved?: () => void): Promise<void> {
-    const existing =
-      this.savedStations.find((s) => s.stationuuid === stationuuid) ??
-      this.recentStations.find((s) => s.stationuuid === stationuuid) ??
-      this.discoverStations.find((s) => s.stationuuid === stationuuid) ??
-      this.globalSearchStations.find((s) => s.stationuuid === stationuuid);
+    const existing = this.findStationInMemory(stationuuid);
     if (existing) {
       this.openStationEditor(existing, onSaved);
       return;
@@ -917,13 +922,85 @@ class RadioStore {
   }
 
   clearFilters() {
+    this.applyDiscoverCountryFilter(null);
+    this.refreshDiscoverAndFacets();
+  }
+
+  private matchCountryFacet(
+    countries: { name: string; code?: string | null }[],
+    value: string,
+  ): string | null {
+    const lower = value.toLowerCase();
+    const match = countries.find(
+      (c) => c.code?.toLowerCase() === lower || c.name.toLowerCase() === lower,
+    );
+    return match ? (match.code ?? match.name) : null;
+  }
+
+  private stationCountryKey(station: RadioDirectoryStation | null | undefined): string | null {
+    return station?.countrycode?.trim() || station?.country?.trim() || null;
+  }
+
+  private resolveStationCountryFilter(
+    stationuuid: string,
+    fallbackCountry?: string | null,
+  ): string | null {
+    const fromMemory = this.stationCountryKey(this.findStationInMemory(stationuuid));
+    if (fromMemory) return fromMemory;
+    const trimmed = fallbackCountry?.trim();
+    if (!trimmed) return null;
+    return this.matchCountryFacet(this.facets.countries, trimmed) ?? trimmed;
+  }
+
+  private applyDiscoverCountryFilter(country: string | null) {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
     this.searchQuery = "";
-    this.selectedCountry = null;
+    this.selectedCountry = country;
     this.selectedLanguage = null;
     this.selectedCodec = null;
     this.selectedHls = null;
     this.selectedMinBitrate = null;
-    this.refreshDiscoverAndFacets();
+    this.persistFilters();
+  }
+
+  /**
+   * Switches Radio to the Discover list filtered by the country of `stationuuid`.
+   * Resolves the directory's canonical country code (falling back to
+   * `fallbackCountry` if the station is no longer in the directory) and resets
+   * other Discover filters so the country's stations are immediately visible.
+   */
+  async openDiscoverForStationCountry(
+    stationuuid: string,
+    fallbackCountry?: string | null,
+  ): Promise<void> {
+    this.subView = "discover";
+    const initialCountry = this.resolveStationCountryFilter(stationuuid, fallbackCountry);
+    this.applyDiscoverCountryFilter(initialCountry);
+    if (this.initialized) {
+      this.refreshDiscoverAndFacets();
+    }
+    if (this.findStationInMemory(stationuuid)) return;
+    try {
+      const fetched = await invoke<RadioDirectoryStation | null>("get_radio_directory_station", {
+        stationuuid,
+      });
+      const resolved = this.stationCountryKey(fetched);
+      if (
+        resolved &&
+        resolved !== this.selectedCountry &&
+        this.selectedCountry === initialCountry
+      ) {
+        this.applyDiscoverCountryFilter(resolved);
+        if (this.initialized) {
+          this.refreshDiscoverAndFacets();
+        }
+      }
+    } catch {
+      // Fallback country (or unfiltered Discover) is already applied.
+    }
   }
 
   async loadStationListTags(): Promise<void> {

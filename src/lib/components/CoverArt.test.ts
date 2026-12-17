@@ -262,4 +262,84 @@ describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
       expect(onError).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("keeps valid radio station logos (`contain`) in large frames without calling fetch_remote_cover", async () => {
+    vi.mocked(invoke).mockClear();
+    const onError = vi.fn();
+    const { container } = render(CoverArt, {
+      props: {
+        songId: 7,
+        artAutomatic: "https://example.com/station-logo.png",
+        fullResolution: true,
+        contain: true,
+        onError,
+      },
+    });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    Object.defineProperties(img, {
+      naturalWidth: { value: 64, configurable: true },
+      naturalHeight: { value: 64, configurable: true },
+      clientWidth: { value: 380, configurable: true },
+      clientHeight: { value: 380, configurable: true },
+    });
+
+    await fireEvent.load(img);
+
+    expect(container.querySelector("img")).not.toBeNull();
+    expect(onError).not.toHaveBeenCalled();
+    expect(vi.mocked(invoke).mock.calls.some(([c]) => c === "fetch_remote_cover")).toBe(false);
+  });
+
+  it("still rejects degenerate images (< 16px) for `contain` without calling fetch_remote_cover", async () => {
+    vi.mocked(invoke).mockClear();
+    const onError = vi.fn();
+    const { container } = render(CoverArt, {
+      props: {
+        songId: 7,
+        artAutomatic: "https://example.com/pixel.png",
+        fullResolution: true,
+        contain: true,
+        onError,
+      },
+    });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+
+    Object.defineProperties(img, {
+      naturalWidth: { value: 1, configurable: true },
+      naturalHeight: { value: 1, configurable: true },
+      clientWidth: { value: 380, configurable: true },
+      clientHeight: { value: 380, configurable: true },
+    });
+
+    await fireEvent.load(img);
+
+    await vi.waitFor(() => {
+      expect(container.querySelector("img")).toBeNull();
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(invoke).mock.calls.some(([c]) => c === "fetch_remote_cover")).toBe(false);
+    expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
+  });
+
+  it("renders the broadcast fallback icon instead of music note when `contain` has no art", () => {
+    const { container } = render(CoverArt, {
+      props: {
+        songId: undefined,
+        contain: true,
+      },
+    });
+    expect(container.querySelector('[data-testid="cover-broadcast-fallback"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="cover-music-fallback"]')).toBeNull();
+  });
 });

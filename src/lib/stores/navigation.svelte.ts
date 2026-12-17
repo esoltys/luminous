@@ -5,6 +5,7 @@ import { i18n } from "./i18n.svelte";
 import { sameAlbum, albumKey as computeAlbumKey } from "$lib/utils/albumKey";
 import { isStationList, isSystemAutoPlaylist } from "../utils/playlist";
 import { appSettingsStore } from "./appSettings.svelte";
+import { radioStore } from "./radio.svelte";
 import type { FileNavigationTarget, FileSource } from "../types";
 
 export type ActiveTab =
@@ -665,6 +666,18 @@ class NavigationStore {
     this.activeTab = "collection";
     this.activeSubTab = "artists";
     this.selectedArtistName = name;
+  }
+
+  /**
+   * Opens the Radio Discover view filtered to the playing station's country.
+   * Falls back to `fallbackCountry` (typically `song.artist`) if the station
+   * cannot be resolved from the directory.
+   */
+  viewRadioCountry(stationuuid: string, fallbackCountry?: string | null) {
+    collectionStore.searchQuery = "";
+    collectionStore.searchResults = [];
+    void radioStore.openDiscoverForStationCountry(stationuuid, fallbackCountry);
+    this.activeTab = "radio";
   }
 
   /** Opens an album's detail view. Pass `focusSongId` (e.g. a song picked

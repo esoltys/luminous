@@ -327,7 +327,7 @@
      cluster in the full tier, the transport row in the compact tier. -->
 <!-- Shown only away from normal speed, so a speed that persists across restarts is never
      invisible; a click puts it back to normal. -->
-{#snippet libraryMetadata(text: string, filterTitle: string, onNavigate: () => void)}
+{#snippet metadataLink(text: string, filterTitle: string, onNavigate: () => void)}
   {#if windowLayoutStore.canNavigateToLibrary}
     <LinkButton
       onclick={(e) => {
@@ -473,7 +473,7 @@
           {/if}
         </div>
         {#if playerStore.currentSong?.album?.trim()}
-          {@render libraryMetadata(
+          {@render metadataLink(
             playerStore.currentSong.album,
             i18n.t("collection.filterByAlbum", { album: playerStore.currentSong.album }),
             () => navigationStore.viewAlbum(playerStore.currentSong?.album || ""),
@@ -489,8 +489,25 @@
           >
             {playerStore.currentSongDisplaySubtitle}
           </span>
+        {:else if isLiveSong(playerStore.currentSong) && playerStore.currentSong?.artist}
+          {@const radioUuid = stationUuidFromPath(playerStore.currentSong.path)}
+          {#if radioUuid}
+            {@render metadataLink(
+              playerStore.currentSong.artist,
+              i18n.t("radio.filterCountry"),
+              () => navigationStore.viewRadioCountry(radioUuid, playerStore.currentSong?.artist),
+            )}
+          {:else}
+            <span
+              dir="auto"
+              class="py-1 text-xs text-brand-text-secondary truncate"
+              title={playerStore.currentSong.artist}
+            >
+              {playerStore.currentSong.artist}
+            </span>
+          {/if}
         {:else if playerStore.currentSong?.artist}
-          {@render libraryMetadata(
+          {@render metadataLink(
             playerStore.currentSong.artist,
             i18n.t("collection.filterByArtist", {
               artist: playerStore.currentSong.artist,
@@ -784,7 +801,7 @@
     {song}
     onPlay={() => playerStore.playSong(song.id)}
     onAddToPlaylist={() => playlistsStore.addSongsToActiveTarget([song.id], song.title || "Song")}
-    onGoToArtist={windowLayoutStore.canNavigateToLibrary && song.artist
+    onGoToArtist={windowLayoutStore.canNavigateToLibrary && song.artist && !isLiveSong(song)
       ? () => {
           windowLayoutStore.exitImmersiveMode();
           navigationStore.viewArtist(song.album_artist?.trim() || song.artist || "");

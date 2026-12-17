@@ -105,4 +105,61 @@ describe("radio Discover filter persistence", () => {
     expect(lastDiscoverQuery()).toMatchObject({ countrycode: "CA", language: null });
     expect((await freshStore()).selectedLanguage).toBeNull();
   });
+
+  it("openDiscoverForStationCountry switches to Discover, resolves countrycode, and clears other filters", async () => {
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_radio_directory_status") return status;
+      if (cmd === "get_radio_directory_facets") return facets(["english"]);
+      if (cmd === "query_radio_directory") return [];
+      if (cmd === "get_radio_directory_station") {
+        return {
+          stationuuid: "station-ca",
+          name: "Summit 95.7 (Trail)",
+          country: "Canada",
+          countrycode: "CA",
+        };
+      }
+      return [];
+    });
+
+    const store = await freshStore();
+    store.subView = "my_stations";
+    store.setSearchQuery("jazz", true);
+    store.setFilter("language", "english");
+    await store.init();
+
+    await store.openDiscoverForStationCountry("station-ca", "Canada");
+
+    expect(store.subView).toBe("discover");
+    expect(store.selectedCountry).toBe("CA");
+    expect(store.searchQuery).toBe("");
+    expect(store.selectedLanguage).toBeNull();
+    expect(lastDiscoverQuery()).toMatchObject({
+      countrycode: "CA",
+      search: null,
+      language: null,
+    });
+  });
+
+  it("openDiscoverForStationCountry falls back to fallbackCountry when station lookup fails", async () => {
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_radio_directory_status") return status;
+      if (cmd === "get_radio_directory_facets") return facets(["english"]);
+      if (cmd === "query_radio_directory") return [];
+      if (cmd === "get_radio_directory_station") throw new Error("not found");
+      return [];
+    });
+
+    const store = await freshStore();
+    store.subView = "my_stations";
+    await store.openDiscoverForStationCountry("missing-uuid", "Canada");
+
+    expect(store.subView).toBe("discover");
+    expect(store.selectedCountry).toBe("Canada");
+
+    // When RadioView mounts later and runs init(), the country filter is preserved and queried.
+    await store.init();
+    expect(store.selectedCountry).toBe("CA");
+    expect(lastDiscoverQuery()).toMatchObject({ countrycode: "CA" });
+  });
 });
