@@ -160,8 +160,7 @@
       </div>
     </button>
 
-    <button
-      onclick={() => openExternalUrl("https://github.com/esoltys/luminous/blob/main/CREDITS.md")}
+    <div
       class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
@@ -170,12 +169,32 @@
         <Info class="w-5 h-5" />
       </div>
       <div class="min-w-0">
-        <p class="text-sm font-bold text-brand-text-primary truncate">
+        <LinkButton
+          onclick={() =>
+            openExternalUrl("https://github.com/esoltys/luminous/blob/main/CREDITS.md")}
+          class="block w-full text-sm font-bold text-brand-text-primary truncate"
+        >
           {i18n.t("settings.aboutViewCredits")}
+        </LinkButton>
+        <p class="text-xs text-brand-text-secondary truncate">
+          <LinkButton
+            onclick={() =>
+              openExternalUrl("https://github.com/esoltys/luminous/blob/main/CREDITS.md")}
+          >
+            CREDITS.md
+          </LinkButton>
+          <span aria-hidden="true"> · </span>
+          <LinkButton
+            onclick={() =>
+              openExternalUrl(
+                "https://github.com/esoltys/luminous/blob/main/THIRD_PARTY_NOTICES.md",
+              )}
+          >
+            THIRD_PARTY_NOTICES.md
+          </LinkButton>
         </p>
-        <p class="text-xs text-brand-text-secondary truncate">CREDITS.md</p>
       </div>
-    </button>
+    </div>
 
     <div
       class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"

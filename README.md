@@ -24,8 +24,6 @@ Luminous is a fast, local-first player for your own audio library. Built for any
 
 **[r/LuminousMusicPlayer](https://www.reddit.com/r/LuminousMusicPlayer/)** - announcements, general discussion, Q&A
 
-Luminous doesn't accept PRs as this is a hobby project that I enjoy working on in my spare time.
-
 ## Quick Install
 
 [<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>](https://apps.microsoft.com/detail/9PNQ2NFSQ7XW?launch=true&mode=full)
@@ -188,8 +186,10 @@ More detail: [Testing](docs/TESTING.md), [Performance](docs/performance/README.m
 
 ---
 
-## License & Trademarks
+## Contributing
 
-Luminous source code is licensed under the [MIT License](LICENSE).
+Luminous doesn't take pull requests — it's a hobby project I enjoy working on in my spare time. If you run into a bug or have an idea, [open an issue](https://github.com/esoltys/luminous/issues) describing it, or drop by [r/LuminousMusicPlayer](https://www.reddit.com/r/LuminousMusicPlayer/) for general discussion.
 
-The Luminous name, iconography, and visual branding are **not** covered by the MIT License; see [NOTICE](NOTICE) and the [Trademark Policy](TRADEMARKS.md) for details on permitted use and rebranding requirements for third-party builds.
+To report a security vulnerability privately, see [SECURITY.md](SECURITY.md) — please do not open a public issue.
+
+[MIT License](LICENSE), © Eric James Soltys. The Luminous name, iconography, and visual branding are **not** covered by the MIT License; see [NOTICE](NOTICE) and the [Trademark Policy](TRADEMARKS.md) for permitted use and rebranding requirements. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party libraries and assets bundled in Luminous, and [CREDITS.md](CREDITS.md) for acknowledgements and thanks.
