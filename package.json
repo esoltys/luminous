@@ -71,7 +71,7 @@
     "@storybook/addon-a11y": "^11.0.2",
     "@storybook/addon-docs": "^11.0.2",
     "@storybook/addon-vitest": "^11.0.2",
-    "@storybook/sveltekit": "^11.0.2",
+    "@storybook/sveltekit": "^11.0.5",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
