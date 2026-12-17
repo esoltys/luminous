@@ -15,8 +15,6 @@ vite.config.ts.timestamp-*
 !.claude/settings.json
 !.claude/hooks/
 !.claude/hooks/**
-!.claude/skills/
-!.claude/skills/**
 .gemini/
 /.worktrees
 
