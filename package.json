@@ -69,7 +69,7 @@
     "@ast-grep/cli": "^0.51.3",
     "@choochmeque/tauri-windows-bundle": "^0.2.0",
     "@storybook/addon-a11y": "^11.0.2",
-    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/addon-docs": "^11.0.5",
     "@storybook/addon-vitest": "^11.0.2",
     "@storybook/sveltekit": "^11.0.2",
     "@sveltejs/adapter-static": "^4.0.1",
