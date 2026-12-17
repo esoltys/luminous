@@ -901,6 +901,52 @@ describe("PlayerBar.svelte", () => {
     expect(container.querySelector("[data-waveform-container]")).toBeInTheDocument();
   });
 
+  it("navigates to Radio Discover filtered by country when clicking a radio station's country", async () => {
+    playerStore.currentSong = {
+      ...mockSong,
+      title: "Summit 95.7 (Trail)",
+      artist: "Canada",
+      album: undefined,
+      source: "radio_browser",
+      path: "radio://station-1",
+      isLive: true,
+      length_nanosec: undefined,
+    };
+    playerStore.state = "playing";
+    windowLayoutStore.immersiveMode = true;
+
+    const exitImmersiveSpy = vi.spyOn(windowLayoutStore, "exitImmersiveMode");
+    const viewArtistSpy = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const viewRadioCountrySpy = vi
+      .spyOn(navigationStore, "viewRadioCountry")
+      .mockImplementation(() => {});
+
+    const { getByText } = render(PlayerBar);
+    await fireEvent.click(getByText("Canada"));
+
+    expect(exitImmersiveSpy).toHaveBeenCalled();
+    expect(viewArtistSpy).not.toHaveBeenCalled();
+    expect(viewRadioCountrySpy).toHaveBeenCalledWith("station-1", "Canada");
+  });
+
+  it("does not offer 'Go to artist' in the song menu for a live radio station", async () => {
+    playerStore.currentSong = {
+      ...mockSong,
+      title: "Summit 95.7 (Trail)",
+      artist: "Canada",
+      album: undefined,
+      source: "radio_browser",
+      path: "radio://station-1",
+      isLive: true,
+      length_nanosec: undefined,
+    };
+
+    const { getByTitle, queryByText } = render(PlayerBar);
+    await fireEvent.click(getByTitle("Song menu"));
+
+    expect(queryByText(/go to artist/i)).not.toBeInTheDocument();
+  });
+
   describe("visualizer preset selector (#2245)", () => {
     let unregister: (() => void) | null = null;
     let setAside: VisualizerPreset[] = [];

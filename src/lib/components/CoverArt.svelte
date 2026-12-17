@@ -5,6 +5,7 @@
     MusicNotesIcon as Music,
     DiscIcon as Disc,
     CircleNotchIcon as LoaderCircle,
+    BroadcastIcon as Broadcast,
   } from "phosphor-svelte";
   import { getCoverArtUrl, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
@@ -138,7 +139,7 @@
     targetSongId: number | undefined = songId,
     token = loadToken,
   ): Promise<boolean> {
-    if (!targetSongId || !prefs.onlineEnabled) return false;
+    if (!targetSongId || contain || !prefs.onlineEnabled) return false;
     try {
       const uri = await invoke<string | null>("fetch_remote_cover", { songId: targetSongId });
       if (token !== loadToken) return true;
@@ -171,7 +172,14 @@
   }
 
   function handleImageLoad(e: Event) {
-    if (isArtTooLowResolution(e.currentTarget as HTMLImageElement)) {
+    // Radio station logos (`contain`) in large full-resolution frames (ImmersiveCover)
+    // are often small favicons; only reject degenerate/empty images there.
+    if (
+      isArtTooLowResolution(
+        e.currentTarget as HTMLImageElement,
+        contain && fullResolution ? Infinity : undefined,
+      )
+    ) {
       void handleImageError();
     }
   }
@@ -224,8 +232,13 @@
           class="w-1/2 h-1/2 animate-spin text-brand-accent-text"
           style="animation-duration: 4s;"
         />
+      {:else if contain}
+        <Broadcast
+          data-testid="cover-broadcast-fallback"
+          class="w-1/2 h-1/2 text-brand-text-secondary"
+        />
       {:else}
-        <Music class="w-1/2 h-1/2 text-brand-text-secondary" />
+        <Music data-testid="cover-music-fallback" class="w-1/2 h-1/2 text-brand-text-secondary" />
       {/if}
     </div>
   {/if}

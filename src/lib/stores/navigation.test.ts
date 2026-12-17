@@ -59,6 +59,11 @@ describe("CollectionStore - artist/album navigation and history", () => {
     navigationStore.viewAutoPlaylist({ kind: "favourites" });
     expect(navigationStore.selectedAutoPlaylist).toEqual({ kind: "favourites" });
     expect(collectionStore.searchQuery).toBe("");
+
+    collectionStore.searchQuery = "radio search";
+    navigationStore.viewRadioCountry("station-1", "Canada");
+    expect(navigationStore.activeTab).toBe("radio");
+    expect(collectionStore.searchQuery).toBe("");
   });
 
   it("viewAlbum sets a one-shot focus-song signal only when given a song id (#1280)", () => {
