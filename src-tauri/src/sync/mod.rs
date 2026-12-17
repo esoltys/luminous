@@ -722,11 +722,9 @@ fn merge_playlist_keys_with_pending(
             }
         }
     }
-    for (_, runs) in trailing_by_anchor {
-        for run in runs {
-            merged.extend(run);
-        }
-    }
+    debug_assert!(trailing_by_anchor
+        .values()
+        .all(std::collections::VecDeque::is_empty));
 
     Ok((merged, true))
 }
