@@ -189,10 +189,12 @@ describe("Sidebar.svelte", () => {
       scrobblerStore.paused = false;
     });
 
-    it("shows a filled dot and Connected title while scrobbling is active", () => {
+    it("shows a filled dot and title suffix while scrobbling is active", () => {
       const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
-      expect(getByTestId("musicbrainz-status-dot")).toHaveClass("bg-brand-text-primary");
-      expect(getByTitle("Connected")).toBeInTheDocument();
+      const dot = getByTestId("musicbrainz-status-dot");
+      expect(dot).toHaveClass("bg-brand-text-primary");
+      expect(dot).toHaveAttribute("aria-label", "Scrobbling active");
+      expect(getByTitle("Connected – Scrobbling active")).toBeInTheDocument();
     });
 
     it("shows a hollow dot, title suffix and label while scrobbling is paused", () => {
@@ -206,9 +208,11 @@ describe("Sidebar.svelte", () => {
 
     it("ignores a stale paused flag when scrobbling is disabled", () => {
       scrobblerStore.enabled = false;
+      scrobblerStore.lastfmEnabled = false;
       scrobblerStore.paused = true;
-      const { getByTestId } = render(Sidebar, { props: { width: 256 } });
+      const { getByTestId, getByTitle } = render(Sidebar, { props: { width: 256 } });
       expect(getByTestId("musicbrainz-status-dot")).toHaveClass("bg-brand-text-primary");
+      expect(getByTitle("Connected")).toBeInTheDocument();
     });
 
     it("shows Connect... when not connected and opens integrations settings on click", async () => {

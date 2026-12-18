@@ -57,20 +57,18 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     scrobblerStore.username = "test_lb_user";
   });
 
-  it("renders scrobbling section header and closes on close button click", async () => {
-    const { getByText, getByTitle, queryByText } = render(MusicBrainzProfilePopover, {
+  it("has no header row, only the popover's accessible title", () => {
+    const { queryByText, queryByTitle, getByRole } = render(MusicBrainzProfilePopover, {
       isOpen: true,
       anchorEl,
       onClose,
     });
 
-    expect(getByText("Scrobbling")).toBeInTheDocument();
+    expect(getByRole("dialog", { name: "Scrobbling" })).toBeInTheDocument();
+    expect(queryByText("Scrobbling")).not.toBeInTheDocument();
+    expect(queryByTitle("Close")).not.toBeInTheDocument();
     expect(queryByText("test_mb_user")).not.toBeInTheDocument();
     expect(queryByText("test@example.com")).not.toBeInTheDocument();
-
-    const closeBtn = getByTitle("Close");
-    await fireEvent.click(closeBtn);
-    expect(onClose).toHaveBeenCalled();
   });
 
   it("does not render About MusicBrainz or the small ListenBrainz icon", () => {
@@ -84,51 +82,29 @@ describe("MusicBrainzProfilePopover.svelte", () => {
     expect(container.querySelector('img[src="/listenbrainz-icon.png"]')).not.toBeInTheDocument();
   });
 
-  it("displays Active badge when scrobbling is enabled and not paused", () => {
+  it("pauses and resumes scrobbling with the play/pause button", async () => {
     scrobblerStore.enabled = true;
     scrobblerStore.paused = false;
+    const setPausedSpy = vi.spyOn(scrobblerStore, "setPaused").mockResolvedValue(undefined);
 
-    const { getByText } = render(MusicBrainzProfilePopover, {
+    const { getByRole } = render(MusicBrainzProfilePopover, {
       isOpen: true,
       anchorEl,
       onClose,
     });
 
-    expect(getByText("Scrobbling")).toBeInTheDocument();
-    expect(getByText("Active")).toBeInTheDocument();
-  });
+    await fireEvent.click(getByRole("button", { name: "Pause all scrobbling" }));
+    expect(setPausedSpy).toHaveBeenLastCalledWith(true);
 
-  it("displays Paused badge when scrobbling is enabled and paused", () => {
-    scrobblerStore.enabled = true;
     scrobblerStore.paused = true;
-
-    const { getByText } = render(MusicBrainzProfilePopover, {
-      isOpen: true,
-      anchorEl,
-      onClose,
-    });
-
-    expect(getByText("Paused")).toBeInTheDocument();
+    await tick();
+    await fireEvent.click(getByRole("button", { name: "Resume scrobbling" }));
+    expect(setPausedSpy).toHaveBeenLastCalledWith(false);
   });
 
-  it("displays Inactive badge when scrobbling is not enabled", () => {
-    scrobblerStore.enabled = false;
-
-    const { getByText } = render(MusicBrainzProfilePopover, {
-      isOpen: true,
-      anchorEl,
-      onClose,
-    });
-
-    expect(getByText("Inactive")).toBeInTheDocument();
-  });
-
-  it("allows toggling Pause all scrobbling and Send Now Playing status in the popup", async () => {
+  it("toggles Send now playing status", async () => {
     scrobblerStore.enabled = true;
-    scrobblerStore.paused = false;
     scrobblerStore.nowPlayingEnabled = true;
-
-    const setPausedSpy = vi.spyOn(scrobblerStore, "setPaused");
     const setNowPlayingSpy = vi.spyOn(scrobblerStore, "setNowPlayingEnabled");
 
     const { getByLabelText } = render(MusicBrainzProfilePopover, {
@@ -137,12 +113,7 @@ describe("MusicBrainzProfilePopover.svelte", () => {
       onClose,
     });
 
-    const pauseToggle = getByLabelText("Pause all scrobbling");
-    await fireEvent.click(pauseToggle);
-    expect(setPausedSpy).toHaveBeenCalledWith(true);
-
-    const nowPlayingToggle = getByLabelText("Send now playing status");
-    await fireEvent.click(nowPlayingToggle);
+    await fireEvent.click(getByLabelText("Send now playing status"));
     expect(setNowPlayingSpy).toHaveBeenCalledWith(false);
   });
 

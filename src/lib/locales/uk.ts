@@ -24,6 +24,7 @@ export const uk = {
     connectIntegrations: "Підключити",
     connected: "Підключено",
     scrobblingPaused: "Скроблінг призупинено",
+    scrobblingActive: "Скроблінг увімкнено",
     pinned: "Закріплені",
     files: "Файли",
     radio: "Інтернет-радіо",
@@ -2571,8 +2572,6 @@ export const uk = {
     connectModal: "Підключити…",
     disconnect: "Відключити",
     active: "Активно",
-    paused: "Призупинено",
-    inactive: "Неактивно",
     create: "Створити",
   },
   sortOverrides: {
@@ -3015,6 +3014,7 @@ export const uk = {
     ratingsLabel: "Синхронізувати оцінки пісень",
     ratingsHint: "Надсилати улюблені пісні як вподобані",
     pauseLabel: "Призупинити весь скроблінг",
+    resumeLabel: "Відновити скроблінг",
     pauseHint: "Тимчасово призупинити скроблінг, не відключаючи обліковий запис",
     cacheEmpty: "Офлайн-кеш порожній",
     cachePending: {

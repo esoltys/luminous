@@ -24,6 +24,7 @@ export const ptBR = {
     connectIntegrations: "Conectar",
     connected: "Conectado",
     scrobblingPaused: "Scrobbling pausado",
+    scrobblingActive: "Scrobbling ativo",
     pinned: "Fixados",
     files: "Arquivos",
     radio: "Rádio na internet",
@@ -2422,8 +2423,6 @@ export const ptBR = {
     connectModal: "Conectar…",
     disconnect: "Desconectar",
     active: "Ativo",
-    paused: "Pausado",
-    inactive: "Inativo",
     create: "Criar",
   },
   sortOverrides: {
@@ -2831,6 +2830,7 @@ export const ptBR = {
     ratingsLabel: "Sincronizar classificações das músicas",
     ratingsHint: "Envia músicas favoritas como músicas curtidas",
     pauseLabel: "Pausar todo o scrobbling",
+    resumeLabel: "Retomar o scrobbling",
     pauseHint: "Pausa o scrobbling temporariamente sem desconectar sua conta",
     cacheEmpty: "O cache off-line está vazio",
     cachePending: {

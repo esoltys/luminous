@@ -24,6 +24,7 @@ export const zhHans = {
     connectIntegrations: "连接",
     connected: "已连接",
     scrobblingPaused: "已暂停 Scrobble",
+    scrobblingActive: "Scrobble 已启用",
     pinned: "已固定",
     files: "文件",
     radio: "网络电台",
@@ -2237,8 +2238,6 @@ export const zhHans = {
     connectModal: "连接…",
     disconnect: "断开连接",
     active: "活动",
-    paused: "已暂停",
-    inactive: "未激活",
     create: "创建",
   },
   sortOverrides: {
@@ -2612,6 +2611,7 @@ export const zhHans = {
     ratingsLabel: "同步歌曲评分",
     ratingsHint: "将收藏歌曲作为喜欢 (Love) 提交",
     pauseLabel: "暂停所有 Scrobble",
+    resumeLabel: "恢复 Scrobble",
     pauseHint: "在不退出账号的情况下临时暂停 Scrobble",
     cacheEmpty: "离线缓存为空",
     cachePending: {

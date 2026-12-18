@@ -66,8 +66,14 @@
     musicbrainzStore.isLoggedIn || !!scrobblerStore.lastfmUsername || !!scrobblerStore.username,
   );
   const scrobblingPaused = $derived(scrobblerStore.status === "paused");
-  // Undefined unless paused, so the dot and title only carry text when the state differs from the default.
-  const pausedLabel = $derived(scrobblingPaused ? i18n.t("sidebar.scrobblingPaused") : undefined);
+  // Undefined when scrobbling is off (MusicBrainz login only), so the dot and title only name a state that exists.
+  const statusLabel = $derived(
+    scrobblerStore.status === "paused"
+      ? i18n.t("sidebar.scrobblingPaused")
+      : scrobblerStore.status === "active"
+        ? i18n.t("sidebar.scrobblingActive")
+        : undefined,
+  );
   let profileButtonEl = $state<HTMLButtonElement | null>(null);
 
   onMount(() => {
@@ -507,7 +513,7 @@
             : 'text-brand-text-secondary hover:bg-brand-accent/10 hover:text-brand-accent-text-hover'} {sidebarTopItemLayoutClass(
             layoutCollapsed,
           )}"
-          title={`${i18n.t("sidebar.connected", {}, "Connected")}${pausedLabel ? ` – ${pausedLabel}` : ""}`}
+          title={`${i18n.t("sidebar.connected", {}, "Connected")}${statusLabel ? ` – ${statusLabel}` : ""}`}
         >
           <div class="shrink-0 flex items-center justify-center {layoutCollapsed ? '' : 'w-7 h-7'}">
             <!-- Inner wrapper anchors the status dot to the icon, not the w-7 slot. -->
@@ -518,8 +524,8 @@
                   ? 'bg-transparent border-brand-text-primary'
                   : 'bg-brand-text-primary border-brand-sidebar'}"
                 data-testid="musicbrainz-status-dot"
-                role={pausedLabel ? "img" : undefined}
-                aria-label={pausedLabel}
+                role={statusLabel ? "img" : undefined}
+                aria-label={statusLabel}
               ></span>
             </div>
           </div>

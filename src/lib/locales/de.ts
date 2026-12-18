@@ -24,6 +24,7 @@ export const de = {
     connectIntegrations: "Verbinden",
     connected: "Verbunden",
     scrobblingPaused: "Scrobbling pausiert",
+    scrobblingActive: "Scrobbling aktiv",
     pinned: "Angeheftet",
     files: "Dateien",
     radio: "Internetradio",
@@ -2449,8 +2450,6 @@ export const de = {
     connectModal: "Verbinden…",
     disconnect: "Trennen",
     active: "Aktiv",
-    paused: "Pausiert",
-    inactive: "Inaktiv",
     create: "Erstellen",
   },
   sortOverrides: {
@@ -2862,6 +2861,7 @@ export const de = {
     ratingsLabel: "Titelbewertungen synchronisieren",
     ratingsHint: "Favoriten als „Gemocht“-Titel übermitteln",
     pauseLabel: "Gesamtes Scrobbling pausieren",
+    resumeLabel: "Scrobbling fortsetzen",
     pauseHint: "Das Scrobbling vorübergehend pausieren, ohne das Konto zu trennen",
     cacheEmpty: "Offline-Cache ist leer",
     cachePending: {
