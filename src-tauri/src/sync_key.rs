@@ -228,23 +228,21 @@ pub fn backfill_remote_sync_keys(
     let tx = conn.transaction()?;
     let rows: Vec<(i64, String)> = {
         let mut stmt = tx.prepare(&format!(
-            "SELECT id, {key_fields} FROM songs
+            "SELECT id, album_artist, artist, album, disc, track, title, length_nanosec
+             FROM songs
              WHERE source IN ({remote}) AND path IS NOT NULL
                AND (sync_key IS NULL OR sync_key = '')",
-            key_fields = "COALESCE(album_artist, ''), COALESCE(artist, ''), COALESCE(album, ''), \
-                          COALESCE(disc, 0), COALESCE(track, 0), COALESCE(title, ''), \
-                          COALESCE(length_nanosec, 0)",
             remote = remote_sources_sql(),
         ))?;
         let mapped = stmt.query_map([], |r| {
             let key = compute_remote_sync_key(
-                Some(&r.get::<_, String>(1)?),
-                Some(&r.get::<_, String>(2)?),
-                Some(&r.get::<_, String>(3)?),
-                Some(r.get(4)?),
-                Some(r.get(5)?),
-                Some(&r.get::<_, String>(6)?),
-                Some(r.get(7)?),
+                r.get::<_, Option<String>>(1)?.as_deref(),
+                r.get::<_, Option<String>>(2)?.as_deref(),
+                r.get::<_, Option<String>>(3)?.as_deref(),
+                r.get(4)?,
+                r.get(5)?,
+                r.get::<_, Option<String>>(6)?.as_deref(),
+                r.get(7)?,
             );
             Ok((r.get(0)?, key))
         })?;
