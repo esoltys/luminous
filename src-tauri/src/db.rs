@@ -1397,7 +1397,8 @@ const MIGRATIONS: &[Migration] = &[
         apply: |conn| {
             // `UPDATE OR IGNORE` skips a row whose lowercase twin already exists;
             // the DELETEs then drop those leftovers and the next scan rebuilds them.
-            // Item ids are left alone: their case is significant.
+            // Item ids are left alone: their case is significant. SQLite `lower()`
+            // matches `luminous_remote::onedrive::normalize_drive_id` for hex ids.
             conn.execute_batch(
                 "UPDATE OR IGNORE onedrive_sources SET drive_id = lower(drive_id)
                      WHERE drive_id != lower(drive_id);

@@ -36,7 +36,7 @@ const PROBE_CONCURRENCY: usize = 8;
 /// Largest folder image downloaded for album art.
 const MAX_FOLDER_ART_BYTES: u64 = 10 * 1024 * 1024;
 
-pub use luminous_remote::onedrive::normalize_drive_id;
+use luminous_remote::onedrive::normalize_drive_id;
 
 /// The stored location of a OneDrive file.
 pub fn song_location(drive_id: &str, item_id: &str) -> String {
@@ -1073,7 +1073,7 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
 /// playlist filter all read "below a picked folder" the same way.
 ///
 /// A portable `<drive_id>/<item_id>` token is matched with its drive part
-/// lowercased (the stored spelling, see [`normalize_drive_id`]), so a playlist
+/// lowercased (the stored spelling, see `luminous_remote::onedrive::normalize_drive_id`), so a playlist
 /// synced from a PC that stored the other case still matches (#2964). The item
 /// id is compared exactly.
 pub(crate) fn items_under_source(source_param: &str) -> String {
@@ -1108,7 +1108,8 @@ pub fn set_folder_appearance(
     Ok(())
 }
 
-/// Adds a picked folder. Adding one already picked is a no-op.
+/// Adds a picked folder. Adding one already picked is a no-op. The drive id is
+/// stored in its canonical lowercase spelling whatever the caller passes.
 pub fn add_folder(
     conn: &Connection,
     drive_id: &str,
@@ -1119,7 +1120,7 @@ pub fn add_folder(
     conn.execute(
         "INSERT INTO onedrive_sources (drive_id, item_id, name, path) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(drive_id, item_id) DO NOTHING",
-        params![drive_id, item_id, name, path],
+        params![normalize_drive_id(drive_id), item_id, name, path],
     )?;
     Ok(())
 }
@@ -1712,7 +1713,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::new(dir.path().to_path_buf()).unwrap();
         let conn = db.pool.get().unwrap();
-        add_folder(&conn, "751d3edc", "751D3EDC!sRock", "Rock", "/Rock").unwrap();
+        // An uppercase caller is stored lowercase.
+        add_folder(&conn, "751D3EDC", "751D3EDC!sRock", "Rock", "/Rock").unwrap();
+        assert_eq!(list_folders(&conn, None).unwrap()[0].drive_id, "751d3edc");
         conn.execute(
             "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
              VALUES ('751d3edc', '751D3EDC!sA', '751D3EDC!sRock', 'a.mp3', 0)",
