@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 118;
+pub const CURRENT_SCHEMA_VERSION: i32 = 119;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1388,6 +1388,33 @@ const MIGRATIONS: &[Migration] = &[
                  WHERE playlist_id IN (SELECT id FROM playlists WHERE {POLLUTED_PREDICATE});
                  DELETE FROM playlists WHERE {POLLUTED_PREDICATE};",
             ))?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 119,
+        description: "lowercase OneDrive drive ids so portable smart-playlist tokens match across PCs (#2964)",
+        apply: |conn| {
+            // `UPDATE OR IGNORE` skips a row whose lowercase twin already exists;
+            // the DELETEs then drop those leftovers and the next scan rebuilds them.
+            // Item ids are left alone: their case is significant. SQLite `lower()`
+            // matches `luminous_remote::onedrive::normalize_drive_id` for hex ids.
+            conn.execute_batch(
+                "UPDATE OR IGNORE onedrive_sources SET drive_id = lower(drive_id)
+                     WHERE drive_id != lower(drive_id);
+                 DELETE FROM onedrive_sources WHERE drive_id != lower(drive_id);
+                 UPDATE OR IGNORE onedrive_drive_state SET drive_id = lower(drive_id)
+                     WHERE drive_id != lower(drive_id);
+                 DELETE FROM onedrive_drive_state WHERE drive_id != lower(drive_id);
+                 UPDATE OR IGNORE onedrive_items SET drive_id = lower(drive_id)
+                     WHERE drive_id != lower(drive_id);
+                 DELETE FROM onedrive_items WHERE drive_id != lower(drive_id);
+                 UPDATE OR IGNORE songs
+                     SET path = 'onedrive://'
+                         || lower(substr(path, 12, instr(substr(path, 12), '/') - 1))
+                         || substr(path, 11 + instr(substr(path, 12), '/'))
+                     WHERE path LIKE 'onedrive://%' AND instr(substr(path, 12), '/') > 0;",
+            )?;
             Ok(())
         },
     },
@@ -7075,6 +7102,59 @@ mod tests {
             .map(|r| r.unwrap())
             .collect();
         assert_eq!(pinned_keys, vec!["320".to_string()]);
+    }
+
+    #[test]
+    fn test_migration_119_lowercases_onedrive_drive_ids() {
+        let dir = tempfile::Builder::new()
+            .prefix("luminous_migration119_test_")
+            .tempdir()
+            .unwrap();
+        {
+            let db = Database::new(dir.path().to_path_buf()).unwrap();
+            let conn = db.pool.get().unwrap();
+            conn.execute_batch(
+                "INSERT INTO songs (id, path, title, source) VALUES
+                     (1, 'onedrive://751D3EDCABF3CC34/751D3EDCABF3CC34!sABC', 'A', 13),
+                     (2, '/m/b.flac', 'B', 2);
+                 INSERT INTO onedrive_sources (id, drive_id, item_id, name)
+                     VALUES (1, '751D3EDCABF3CC34', '751D3EDCABF3CC34!sFold', 'Music');
+                 INSERT INTO onedrive_drive_state (drive_id, delta_link) VALUES ('751D3EDCABF3CC34', 'x');
+                 INSERT INTO onedrive_items (drive_id, item_id, name, song_id)
+                     VALUES ('751D3EDCABF3CC34', '751D3EDCABF3CC34!sABC', 'a.mp3', 1);
+                 DELETE FROM schema_version WHERE version >= 119;",
+            )
+            .unwrap();
+        }
+
+        for _ in 0..2 {
+            // The second open proves the migration is idempotent.
+            let db = Database::new(dir.path().to_path_buf()).unwrap();
+            let conn = db.pool.get().unwrap();
+            let one = |sql: &str| -> String { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+            assert_eq!(
+                one("SELECT drive_id FROM onedrive_sources"),
+                "751d3edcabf3cc34"
+            );
+            assert_eq!(
+                one("SELECT drive_id FROM onedrive_drive_state"),
+                "751d3edcabf3cc34"
+            );
+            assert_eq!(
+                one("SELECT drive_id FROM onedrive_items"),
+                "751d3edcabf3cc34"
+            );
+            // Item ids keep their case.
+            assert_eq!(
+                one("SELECT item_id FROM onedrive_items"),
+                "751D3EDCABF3CC34!sABC"
+            );
+            assert_eq!(
+                one("SELECT path FROM songs WHERE id = 1"),
+                "onedrive://751d3edcabf3cc34/751D3EDCABF3CC34!sABC"
+            );
+            assert_eq!(one("SELECT path FROM songs WHERE id = 2"), "/m/b.flac");
+        }
     }
 
     #[test]

@@ -828,6 +828,7 @@ where
     };
     let source_id: i64 = rest.parse().ok()?;
     let (drive_id, item_id) = resolve_source(source_id)?;
+    let drive_id = luminous_remote::onedrive::normalize_drive_id(&drive_id);
     Some(format!("{field}:{op}{drive_id}/{item_id}"))
 }
 
@@ -1167,6 +1168,14 @@ mod tests {
             (id == 5).then(|| ("drv".to_string(), "itm".to_string()))
         });
         assert_eq!(rewritten, "rating:>=4 onedrive:=drv/itm");
+    }
+
+    #[test]
+    fn test_rewrite_onedrive_tokens_lowercases_drive_but_not_item() {
+        let rewritten = super::rewrite_onedrive_tokens("onedrive:=5", |_| {
+            Some(("751D3EDC".to_string(), "751D3EDC!sAb".to_string()))
+        });
+        assert_eq!(rewritten, "onedrive:=751d3edc/751D3EDC!sAb");
     }
 
     #[test]
