@@ -24,6 +24,7 @@ export const it = {
     connectIntegrations: "Connetti",
     connected: "Connesso",
     scrobblingPaused: "Scrobbling in pausa",
+    scrobblingActive: "Scrobbling attivo",
     pinned: "Fissati",
     files: "File",
     radio: "Radio internet",
@@ -2852,6 +2853,7 @@ export const it = {
     ratingsLabel: "Sincronizza le valutazioni dei brani",
     ratingsHint: "Invia i brani preferiti come brani amati",
     pauseLabel: "Metti in pausa tutto lo scrobbling",
+    resumeLabel: "Riprendi lo scrobbling",
     pauseHint: "Sospendi temporaneamente lo scrobbling senza scollegare l'account",
     cacheEmpty: "La cache offline è vuota",
     cachePending: {

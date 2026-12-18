@@ -9,6 +9,7 @@
   import LinkButton from "./LinkButton.svelte";
   import Input from "./Input.svelte";
   import Toggle from "./Toggle.svelte";
+  import IconActionButton from "./IconActionButton.svelte";
   import InlineMessage from "./InlineMessage.svelte";
   import {
     ArrowUpRightIcon as ArrowUpRight,
@@ -16,8 +17,8 @@
     CircleNotchIcon as LoaderCircle,
     CheckIcon as Check,
     PauseIcon as Pause,
+    PlayIcon as Play,
   } from "phosphor-svelte";
-  import X from "./XIcon.svelte";
 
   interface Props {
     isOpen: boolean;
@@ -31,6 +32,10 @@
   let isConnectingLb = $state(false);
   let lbConnectError = $state<string | null>(null);
 
+  // Names the action the play/pause button will take, not the current state.
+  let pauseActionLabel = $derived(
+    scrobblerStore.paused ? i18n.t("listenbrainz.resumeLabel") : i18n.t("listenbrainz.pauseLabel"),
+  );
   let lbUsername = $derived(scrobblerStore.username || musicbrainzStore.username);
   let mbUsername = $derived(musicbrainzStore.username || scrobblerStore.username);
 
@@ -70,55 +75,6 @@
     {onClose}
   >
     <div class="p-4 space-y-3 select-none">
-      <!-- Scrobbling Section Header with Close Button -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-xs font-semibold text-brand-text-primary">
-            {i18n.t("auth.scrobbling", {}, "Scrobbling")}
-          </span>
-          {#if scrobblerStore.enabled}
-            <span class="text-[10px] px-1.5 py-0.5 rounded chip-neutral font-medium">
-              ListenBrainz
-            </span>
-          {/if}
-          {#if scrobblerStore.lastfmEnabled}
-            <span class="text-[10px] px-1.5 py-0.5 rounded chip-neutral font-medium">
-              Last.fm
-            </span>
-          {/if}
-          {#if scrobblerStore.status === "paused"}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-brand-text-primary/10 text-brand-text-primary font-medium"
-            >
-              <Pause class="w-2.5 h-2.5" />
-              {i18n.t("common.paused", {}, "Paused")}
-            </span>
-          {:else if scrobblerStore.status === "active"}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-brand-text-primary/10 text-brand-text-primary font-medium"
-            >
-              <Check class="w-2.5 h-2.5" />
-              {i18n.t("common.active", {}, "Active")}
-            </span>
-          {:else}
-            <span
-              class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full chip-neutral font-medium"
-            >
-              {i18n.t("common.inactive", {}, "Inactive")}
-            </span>
-          {/if}
-        </div>
-
-        <button
-          type="button"
-          onclick={onClose}
-          class="text-brand-text-secondary hover:text-brand-text-primary p-0.5 rounded hover:bg-white/5 transition-colors cursor-pointer shrink-0"
-          title={i18n.t("common.close", {}, "Close")}
-        >
-          <X class="w-4 h-4" />
-        </button>
-      </div>
-
       <!-- Scrobbling Section -->
       <div class="space-y-2.5">
         {#if scrobblerStore.enabled || scrobblerStore.lastfmEnabled}
@@ -126,14 +82,22 @@
           <div class="space-y-1.5 py-0.5">
             <div class="flex items-center justify-between gap-3">
               <span class="text-xs text-brand-text-secondary leading-snug">
-                {i18n.t("listenbrainz.pauseLabel")}
+                {pauseActionLabel}
               </span>
-              <Toggle
-                checked={scrobblerStore.paused}
-                onchange={(v) => scrobblerStore.setPaused(v)}
-                label={i18n.t("listenbrainz.pauseLabel")}
-                showOnOffLabel={false}
-              />
+              <IconActionButton
+                variant="ghost"
+                size="md"
+                title={pauseActionLabel}
+                onclick={() => scrobblerStore.setPaused(!scrobblerStore.paused)}
+              >
+                {#snippet icon()}
+                  {#if scrobblerStore.paused}
+                    <Play weight="fill" class="w-4 h-4" />
+                  {:else}
+                    <Pause weight="fill" class="w-4 h-4" />
+                  {/if}
+                {/snippet}
+              </IconActionButton>
             </div>
 
             <div class="flex items-center justify-between gap-3">

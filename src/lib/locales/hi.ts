@@ -24,6 +24,7 @@ export const hi = {
     connectIntegrations: "कनेक्ट करें",
     connected: "कनेक्टेड",
     scrobblingPaused: "स्क्रॉबलिंग रुकी हुई है",
+    scrobblingActive: "स्क्रॉबलिंग चालू है",
     pinned: "पिन किए गए",
     files: "फ़ाइलें",
     radio: "इंटरनेट रेडियो",
@@ -2751,6 +2752,7 @@ export const hi = {
     ratingsLabel: "गीत रेटिंग सिंक्रनाइज़ करें",
     ratingsHint: "पसंदीदा गीतों को लव्‍ड गीतों के रूप में सबमिट करें",
     pauseLabel: "सभी स्क्रॉबलिंग रोकें",
+    resumeLabel: "स्क्रॉबलिंग फिर शुरू करें",
     pauseHint: "अपना खाता डिस्कनेक्ट किए बिना अस्थायी रूप से स्क्रॉबलिंग रोकें",
     cacheEmpty: "ऑफ़लाइन कैश खाली है",
     cachePending: {

@@ -24,6 +24,7 @@ export const ru = {
     connectIntegrations: "Подключить",
     connected: "Подключено",
     scrobblingPaused: "Скробблинг приостановлен",
+    scrobblingActive: "Скробблинг включён",
     pinned: "Закреплённые",
     files: "Файлы",
     radio: "Интернет-радио",
@@ -3027,6 +3028,7 @@ export const ru = {
     ratingsLabel: "Синхронизировать оценки песен",
     ratingsHint: "Отправлять избранные песни как любимые",
     pauseLabel: "Приостановить весь скробблинг",
+    resumeLabel: "Возобновить скробблинг",
     pauseHint: "Временно приостановить скробблинг, не отключая учётную запись",
     cacheEmpty: "Автономный кэш пуст",
     cachePending: {

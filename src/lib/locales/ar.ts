@@ -24,6 +24,7 @@ export const ar = {
     connectIntegrations: "ربط",
     connected: "متصل",
     scrobblingPaused: "تسجيل الاستماع متوقف مؤقتًا",
+    scrobblingActive: "تسجيل الاستماع نشط",
     pinned: "مثبّت",
     files: "الملفات",
     radio: "راديو الإنترنت",
@@ -3142,6 +3143,7 @@ export const ar = {
     ratingsLabel: "مزامنة تقييمات الأغاني",
     ratingsHint: "أرسل الأغاني المفضلة كأغانٍ محبوبة",
     pauseLabel: "إيقاف كل تسجيل الاستماع مؤقتًا",
+    resumeLabel: "استئناف تسجيل الاستماع",
     pauseHint: "أوقف تسجيل الاستماع مؤقتًا دون قطع اتصال حسابك",
     cacheEmpty: "ذاكرة التخزين المؤقت دون اتصال فارغة",
     cachePending: {

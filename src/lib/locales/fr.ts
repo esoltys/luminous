@@ -30,6 +30,7 @@ export const fr: DeepStringRecord<typeof en> = {
     connectIntegrations: "Connecter",
     connected: "Connecté",
     scrobblingPaused: "Scrobbling en pause",
+    scrobblingActive: "Scrobbling actif",
     pinned: "Épinglés",
     files: "Fichiers",
     radio: "Radio Internet",
@@ -2874,6 +2875,7 @@ export const fr: DeepStringRecord<typeof en> = {
     ratingsLabel: "Synchroniser les notes des morceaux",
     ratingsHint: "Transmettez les morceaux favoris comme mentions « J'aime »",
     pauseLabel: "Mettre en pause le scrobbling",
+    resumeLabel: "Reprendre le scrobbling",
     pauseHint: "Mettez temporairement en pause le scrobbling sans déconnecter votre compte",
     cacheEmpty: "La file d'attente hors ligne est vide",
     cachePending: {
