@@ -222,43 +222,60 @@ fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::
 /// only key songs they re-read, and rescans skip unchanged files, so remote
 /// songs that predate sync keys would otherwise never get one (#2965).
 /// Idempotent; returns the merged report of any pending ops this unblocked.
+///
+/// Works in short transactions of [`BACKFILL_BATCH`] songs so a large library
+/// never holds the write lock for long; an interrupted run resumes where it
+/// stopped because every keyed song leaves the query.
 pub fn backfill_remote_sync_keys(
     conn: &mut Connection,
 ) -> rusqlite::Result<crate::sync::apply::ApplyReport> {
-    let tx = conn.transaction()?;
-    let rows: Vec<(i64, String)> = {
-        let mut stmt = tx.prepare(&format!(
-            "SELECT id, album_artist, artist, album, disc, track, title, length_nanosec
-             FROM songs
-             WHERE source IN ({remote}) AND path IS NOT NULL
-               AND (sync_key IS NULL OR sync_key = '')",
-            remote = remote_sources_sql(),
-        ))?;
-        let mapped = stmt.query_map([], |r| {
-            let key = compute_remote_sync_key(
-                r.get::<_, Option<String>>(1)?.as_deref(),
-                r.get::<_, Option<String>>(2)?.as_deref(),
-                r.get::<_, Option<String>>(3)?.as_deref(),
-                r.get(4)?,
-                r.get(5)?,
-                r.get::<_, Option<String>>(6)?.as_deref(),
-                r.get(7)?,
-            );
-            Ok((r.get(0)?, key))
-        })?;
-        mapped.collect::<rusqlite::Result<_>>()?
-    };
+    backfill_remote_sync_keys_in_batches(conn, BACKFILL_BATCH)
+}
 
+const BACKFILL_BATCH: usize = 500;
+
+fn backfill_remote_sync_keys_in_batches(
+    conn: &mut Connection,
+    batch: usize,
+) -> rusqlite::Result<crate::sync::apply::ApplyReport> {
     let mut report = crate::sync::apply::ApplyReport::default();
-    for (id, key) in rows {
-        tx.execute(
-            "UPDATE songs SET sync_key = ?2 WHERE id = ?1",
-            params![id, key],
-        )?;
-        report.merge(replay_pending_ops(&tx, &key));
+    loop {
+        let tx = conn.transaction()?;
+        let rows: Vec<(i64, String)> = {
+            let mut stmt = tx.prepare(&format!(
+                "SELECT id, album_artist, artist, album, disc, track, title, length_nanosec
+                 FROM songs
+                 WHERE source IN ({remote}) AND path IS NOT NULL
+                   AND (sync_key IS NULL OR sync_key = '')
+                 LIMIT ?1",
+                remote = remote_sources_sql(),
+            ))?;
+            let mapped = stmt.query_map([batch as i64], |r| {
+                let key = compute_remote_sync_key(
+                    r.get::<_, Option<String>>(1)?.as_deref(),
+                    r.get::<_, Option<String>>(2)?.as_deref(),
+                    r.get::<_, Option<String>>(3)?.as_deref(),
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get::<_, Option<String>>(6)?.as_deref(),
+                    r.get(7)?,
+                );
+                Ok((r.get(0)?, key))
+            })?;
+            mapped.collect::<rusqlite::Result<_>>()?
+        };
+        if rows.is_empty() {
+            return Ok(report);
+        }
+        for (id, key) in rows {
+            tx.execute(
+                "UPDATE songs SET sync_key = ?2 WHERE id = ?1",
+                params![id, key],
+            )?;
+            report.merge(replay_pending_ops(&tx, &key));
+        }
+        tx.commit()?;
     }
-    tx.commit()?;
-    Ok(report)
 }
 
 /// Runs [`backfill_remote_sync_keys`] and emits the events for any pending ops
@@ -831,6 +848,21 @@ mod tests {
         assert_eq!(report.applied, 0);
         let after: Vec<_> = [dav, sub, od].map(|id| stored_key(&conn, id)).into();
         assert_eq!(before, after);
+    }
+
+    #[test]
+    fn backfill_keys_every_song_across_several_batches() {
+        let (_dir, db) = test_db();
+        let mut conn = db.pool.get().unwrap();
+        let ids: Vec<i64> = (0..7)
+            .map(|i| insert_song(&conn, SongSource::WebDav, &format!("webdav://1/{i}"), None))
+            .collect();
+
+        backfill_remote_sync_keys_in_batches(&mut conn, 3).unwrap();
+
+        for id in ids {
+            assert!(stored_key(&conn, id).unwrap().starts_with("tag:"));
+        }
     }
 
     #[test]
