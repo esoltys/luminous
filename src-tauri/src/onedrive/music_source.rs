@@ -36,6 +36,8 @@ const PROBE_CONCURRENCY: usize = 8;
 /// Largest folder image downloaded for album art.
 const MAX_FOLDER_ART_BYTES: u64 = 10 * 1024 * 1024;
 
+pub use luminous_remote::onedrive::normalize_drive_id;
+
 /// The stored location of a OneDrive file.
 pub fn song_location(drive_id: &str, item_id: &str) -> String {
     format!("{URI_SCHEME}{drive_id}/{item_id}")
@@ -1069,12 +1071,20 @@ pub fn item_folders(conn: &Connection) -> rusqlite::Result<HashMap<String, i64>>
 /// join `under`; `UNION` (not `UNION ALL`) keeps a corrupt cycle from recursing
 /// forever. Shared so the song count, the library and the `onedrive:` smart
 /// playlist filter all read "below a picked folder" the same way.
+///
+/// A portable `<drive_id>/<item_id>` token is matched with its drive part
+/// lowercased (the stored spelling, see [`normalize_drive_id`]), so a playlist
+/// synced from a PC that stored the other case still matches (#2964). The item
+/// id is compared exactly.
 pub(crate) fn items_under_source(source_param: &str) -> String {
+    let token = format!("CAST({source_param} AS TEXT)");
     format!(
         "under(drive_id, item_id) AS (
              SELECT drive_id, item_id FROM onedrive_sources
-             WHERE CAST(id AS TEXT) = CAST({source_param} AS TEXT)
-                OR (drive_id || '/' || item_id) = CAST({source_param} AS TEXT)
+             WHERE CAST(id AS TEXT) = {token}
+                OR (drive_id || '/' || item_id) = CASE WHEN instr({token}, '/') > 0
+                    THEN lower(substr({token}, 1, instr({token}, '/') - 1)) || substr({token}, instr({token}, '/'))
+                    ELSE {token} END
              UNION
              SELECT i.drive_id, i.item_id FROM onedrive_items i
              JOIN under u ON i.drive_id = u.drive_id AND i.parent_id = u.item_id)"
@@ -1695,6 +1705,44 @@ mod tests {
         };
         assert_eq!(titles("onedrive:=1".into()), ["a", "c"]);
         assert_eq!(titles("onedrive:!=1".into()), ["b"]);
+    }
+
+    #[test]
+    fn a_portable_token_matches_whatever_case_the_other_pc_stored_the_drive_in() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        add_folder(&conn, "751d3edc", "751D3EDC!sRock", "Rock", "/Rock").unwrap();
+        conn.execute(
+            "INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder)
+             VALUES ('751d3edc', '751D3EDC!sA', '751D3EDC!sRock', 'a.mp3', 0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, title) VALUES (?1, ?2, 'a')",
+            params![
+                crate::models::SongSource::OneDrive as i32,
+                song_location("751d3edc", "751D3EDC!sA")
+            ],
+        )
+        .unwrap();
+        let count = |token: &str| -> i64 {
+            let filter =
+                &crate::filter_parser::parse_query(&format!("onedrive:={token}")).field_filters[0];
+            conn.query_row(
+                &format!(
+                    "SELECT COUNT(*) FROM songs WHERE {}",
+                    filter.to_sql_clause(1)
+                ),
+                [token],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(count("751D3EDC/751D3EDC!sRock"), 1, "uppercase drive");
+        assert_eq!(count("751d3edc/751D3EDC!sRock"), 1, "lowercase drive");
+        assert_eq!(count("751D3EDC/751d3edc!srock"), 0, "item id is exact");
     }
 
     #[test]

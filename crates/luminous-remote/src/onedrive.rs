@@ -295,6 +295,15 @@ async fn send_token_request(
     })
 }
 
+/// The canonical spelling of a drive id: lowercase. Graph returns the same
+/// hex drive id in different letter case to different clients, and the id is
+/// embedded in song locations and in portable smart-playlist tokens, so every
+/// store and comparison must use one spelling (#2964). Item ids are NOT
+/// normalised: they embed an uppercase drive id and their case is significant.
+pub fn normalize_drive_id(drive_id: &str) -> String {
+    drive_id.to_lowercase()
+}
+
 /// Percent-encodes one URL path segment (drive and item ids may contain `!`).
 fn encode_segment(segment: &str) -> String {
     utf8_percent_encode(segment, NON_ALPHANUMERIC).to_string()
@@ -653,7 +662,8 @@ impl GraphClient {
         struct Drive {
             id: String,
         }
-        Ok(self.get_json::<Drive>("/me/drive?$select=id").await?.id)
+        let id = self.get_json::<Drive>("/me/drive?$select=id").await?.id;
+        Ok(normalize_drive_id(&id))
     }
 
     /// A short-lived, pre-authenticated URL for a file's content. It acts as a
@@ -1029,6 +1039,12 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use wiremock::matchers::{bearer_token, method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    #[test]
+    fn drive_ids_normalise_to_lowercase_and_item_ids_are_left_alone() {
+        assert_eq!(normalize_drive_id("751D3EDCABF3CC34"), "751d3edcabf3cc34");
+        assert_eq!(normalize_drive_id("751d3edcabf3cc34"), "751d3edcabf3cc34");
+    }
 
     struct FakeTokenSource {
         token: parking_lot::Mutex<String>,
