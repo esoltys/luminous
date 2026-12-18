@@ -217,6 +217,9 @@ fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::
     })
 }
 
+/// Songs keyed per transaction by [`backfill_remote_sync_keys`].
+const BACKFILL_BATCH: usize = 500;
+
 /// Gives every remote library song that lacks a `sync_key` its `tag:<sha256>`
 /// key, from the tags already stored (no file or network reads). Scan upserts
 /// only key songs they re-read, and rescans skip unchanged files, so remote
@@ -228,15 +231,6 @@ fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::
 /// stopped because every keyed song leaves the query.
 pub fn backfill_remote_sync_keys(
     conn: &mut Connection,
-) -> rusqlite::Result<crate::sync::apply::ApplyReport> {
-    backfill_remote_sync_keys_in_batches(conn, BACKFILL_BATCH)
-}
-
-const BACKFILL_BATCH: usize = 500;
-
-fn backfill_remote_sync_keys_in_batches(
-    conn: &mut Connection,
-    batch: usize,
 ) -> rusqlite::Result<crate::sync::apply::ApplyReport> {
     let mut report = crate::sync::apply::ApplyReport::default();
     loop {
@@ -250,7 +244,7 @@ fn backfill_remote_sync_keys_in_batches(
                  LIMIT ?1",
                 remote = remote_sources_sql(),
             ))?;
-            let mapped = stmt.query_map([batch as i64], |r| {
+            let mapped = stmt.query_map([BACKFILL_BATCH as i64], |r| {
                 let key = compute_remote_sync_key(
                     r.get::<_, Option<String>>(1)?.as_deref(),
                     r.get::<_, Option<String>>(2)?.as_deref(),
@@ -854,11 +848,11 @@ mod tests {
     fn backfill_keys_every_song_across_several_batches() {
         let (_dir, db) = test_db();
         let mut conn = db.pool.get().unwrap();
-        let ids: Vec<i64> = (0..7)
+        let ids: Vec<i64> = (0..=BACKFILL_BATCH)
             .map(|i| insert_song(&conn, SongSource::WebDav, &format!("webdav://1/{i}"), None))
             .collect();
 
-        backfill_remote_sync_keys_in_batches(&mut conn, 3).unwrap();
+        backfill_remote_sync_keys(&mut conn).unwrap();
 
         for id in ids {
             assert!(stored_key(&conn, id).unwrap().starts_with("tag:"));
