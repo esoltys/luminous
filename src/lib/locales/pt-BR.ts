@@ -2423,8 +2423,6 @@ export const ptBR = {
     connectModal: "Conectar…",
     disconnect: "Desconectar",
     active: "Ativo",
-    paused: "Pausado",
-    inactive: "Inativo",
     create: "Criar",
   },
   sortOverrides: {

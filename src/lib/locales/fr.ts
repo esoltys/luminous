@@ -2560,8 +2560,6 @@ export const fr: DeepStringRecord<typeof en> = {
     connectModal: "Connecter…",
     disconnect: "Déconnecter",
     active: "Actif",
-    paused: "En pause",
-    inactive: "Inactif",
     create: "Créer",
   },
   sortOverrides: {

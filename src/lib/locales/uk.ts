@@ -2572,8 +2572,6 @@ export const uk = {
     connectModal: "Підключити…",
     disconnect: "Відключити",
     active: "Активно",
-    paused: "Призупинено",
-    inactive: "Неактивно",
     create: "Створити",
   },
   sortOverrides: {

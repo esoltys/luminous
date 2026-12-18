@@ -2379,8 +2379,6 @@ export const en = {
     connectModal: "Connect…",
     disconnect: "Disconnect",
     active: "Active",
-    paused: "Paused",
-    inactive: "Inactive",
     create: "Create",
   },
   sortOverrides: {

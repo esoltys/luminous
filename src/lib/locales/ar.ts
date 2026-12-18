@@ -2668,8 +2668,6 @@ export const ar = {
     connectModal: "اتصال…",
     disconnect: "قطع الاتصال",
     active: "نشط",
-    paused: "متوقف مؤقتًا",
-    inactive: "غير نشط",
     create: "إنشاء",
   },
   sortOverrides: {

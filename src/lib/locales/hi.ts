@@ -2355,8 +2355,6 @@ export const hi = {
     connectModal: "कनेक्ट करें…",
     disconnect: "डिस्कनेक्ट करें",
     active: "सक्रिय",
-    paused: "रुका हुआ",
-    inactive: "निष्क्रिय",
     create: "बनाएँ",
   },
   sortOverrides: {

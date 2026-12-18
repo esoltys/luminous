@@ -2238,8 +2238,6 @@ export const zhHans = {
     connectModal: "连接…",
     disconnect: "断开连接",
     active: "活动",
-    paused: "已暂停",
-    inactive: "未激活",
     create: "创建",
   },
   sortOverrides: {

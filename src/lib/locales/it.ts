@@ -2442,8 +2442,6 @@ export const it = {
     connectModal: "Connetti…",
     disconnect: "Disconnetti",
     active: "Attivo",
-    paused: "In pausa",
-    inactive: "Inattivo",
     create: "Crea",
   },
   sortOverrides: {

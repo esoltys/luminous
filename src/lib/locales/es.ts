@@ -2440,8 +2440,6 @@ export const es = {
     connectModal: "Conectar…",
     disconnect: "Desconectar",
     active: "Activo",
-    paused: "En pausa",
-    inactive: "Inactivo",
     create: "Crear",
   },
   sortOverrides: {
