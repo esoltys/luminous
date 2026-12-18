@@ -1001,6 +1001,7 @@ pub fn run() {
                 let handle = app.handle();
                 let db = &state.db;
                 let (reprobe_app, reprobe_db) = (handle.clone(), Arc::clone(db));
+                let (keys_app, keys_db) = (handle.clone(), Arc::clone(db));
                 crate::background_reads::BackgroundReadRunner::new(
                     Arc::clone(db),
                     vec![
@@ -1034,6 +1035,10 @@ pub fn run() {
                 // Correct the codec of tracks scanned when it came from the extension (#1866).
                 .once_settled(move || {
                     crate::collection::reprobe_codecs_and_announce(&reprobe_app, &reprobe_db)
+                })
+                // Key remote songs scanned before sync keys existed (#2965).
+                .once_settled(move || {
+                    crate::sync_key::backfill_remote_and_announce(&keys_app, &keys_db)
                 })
                 .spawn();
             }

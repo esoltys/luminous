@@ -204,10 +204,104 @@ pub(crate) fn sync_remote_song_key(conn: &Connection, song: &Song) -> rusqlite::
         "UPDATE songs SET sync_key = ?1 WHERE path = ?2 AND beginning_nanosec = ?3",
         params![sync_key, path, song.beginning_nanosec],
     )?;
-    if let Err(e) = crate::sync::apply::apply_pending_for_sync_key(conn, &sync_key) {
-        log::warn!("Failed to replay pending sync ops for remote song {sync_key}: {e}");
-    }
+    replay_pending_ops(conn, &sync_key);
     Ok(())
+}
+
+/// Replays sync ops queued for `sync_key` now that a song carries it. Failure
+/// is logged, not propagated: the key is already stored and the ops stay queued.
+fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::ApplyReport {
+    crate::sync::apply::apply_pending_for_sync_key(conn, sync_key).unwrap_or_else(|e| {
+        log::warn!("Failed to replay pending sync ops for {sync_key}: {e}");
+        Default::default()
+    })
+}
+
+/// Songs keyed per transaction by [`backfill_remote_sync_keys`].
+const BACKFILL_BATCH: usize = 500;
+
+/// Gives every remote library song that lacks a `sync_key` its `tag:<sha256>`
+/// key, from the tags already stored (no file or network reads). Scan upserts
+/// only key songs they re-read, and rescans skip unchanged files, so remote
+/// songs that predate sync keys would otherwise never get one (#2965).
+/// Idempotent; returns the merged report of any pending ops this unblocked.
+///
+/// Works in short transactions of [`BACKFILL_BATCH`] songs so a large library
+/// never holds the write lock for long; an interrupted run resumes where it
+/// stopped because every keyed song leaves the query.
+pub fn backfill_remote_sync_keys(
+    conn: &mut Connection,
+) -> rusqlite::Result<crate::sync::apply::ApplyReport> {
+    let mut report = crate::sync::apply::ApplyReport::default();
+    loop {
+        let tx = conn.transaction()?;
+        let rows: Vec<(i64, String)> = {
+            let mut stmt = tx.prepare(&format!(
+                "SELECT id, album_artist, artist, album, disc, track, title, length_nanosec
+                 FROM songs
+                 WHERE source IN ({remote}) AND path IS NOT NULL
+                   AND (sync_key IS NULL OR sync_key = '')
+                 LIMIT ?1",
+                remote = remote_sources_sql(),
+            ))?;
+            let mapped = stmt.query_map([BACKFILL_BATCH as i64], |r| {
+                let key = compute_remote_sync_key(
+                    r.get::<_, Option<String>>(1)?.as_deref(),
+                    r.get::<_, Option<String>>(2)?.as_deref(),
+                    r.get::<_, Option<String>>(3)?.as_deref(),
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get::<_, Option<String>>(6)?.as_deref(),
+                    r.get(7)?,
+                );
+                Ok((r.get(0)?, key))
+            })?;
+            mapped.collect::<rusqlite::Result<_>>()?
+        };
+        if rows.is_empty() {
+            return Ok(report);
+        }
+        for (id, key) in rows {
+            tx.execute(
+                "UPDATE songs SET sync_key = ?2 WHERE id = ?1",
+                params![id, key],
+            )?;
+            report.merge(replay_pending_ops(&tx, &key));
+        }
+        tx.commit()?;
+    }
+}
+
+/// Runs [`backfill_remote_sync_keys`] and emits the events for any pending ops
+/// it unblocked. Failure is logged; the next launch retries.
+pub fn backfill_remote_and_announce(app: &tauri::AppHandle, db: &Arc<Database>) {
+    let result = db
+        .pool
+        .get()
+        .map_err(|e| e.to_string())
+        .and_then(|mut conn| backfill_remote_sync_keys(&mut conn).map_err(|e| e.to_string()));
+    match result {
+        Ok(report) if report.applied > 0 => {
+            let (app, db) = (app.clone(), Arc::clone(db));
+            tauri::async_runtime::spawn(async move {
+                crate::sync::apply::emit_apply_events(&app, &db, &report).await;
+            });
+        }
+        Ok(_) => {}
+        Err(e) => log::warn!("Remote sync_key backfill failed: {e}"),
+    }
+}
+
+/// SQL list of the remote `SongSource` values; mirrors `SongSource::is_remote`
+/// (a test keeps the two aligned).
+fn remote_sources_sql() -> String {
+    [
+        SongSource::WebDav,
+        SongSource::Subsonic,
+        SongSource::OneDrive,
+    ]
+    .map(|s| (s as i32).to_string())
+    .join(", ")
 }
 
 struct SongSyncRow {
@@ -278,9 +372,7 @@ pub fn ensure_song_sync_key(db: &Database, song_id: i64) -> Result<Option<String
                 params![song_id, key],
             )
             .map_err(|e| format!("Failed to store remote sync_key: {e}"))?;
-            if let Err(e) = crate::sync::apply::apply_pending_for_sync_key(&conn, &key) {
-                log::warn!("Failed to replay pending sync ops for {key}: {e}");
-            }
+            replay_pending_ops(&conn, &key);
             Ok(Some(key))
         }
         _ => Ok(None),
@@ -663,5 +755,143 @@ mod tests {
         assert!(remote_key.starts_with("tag:"));
 
         assert_eq!(ensure_song_sync_key(&db, radio_id).unwrap(), None);
+    }
+
+    fn insert_song(conn: &Connection, source: SongSource, path: &str, key: Option<&str>) -> i64 {
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, sync_key, unavailable)
+             VALUES (?1, ?2, 'Artist', 'Album', ?3, 120000000000, ?4, 0)",
+            params![source as i32, path, path, key],
+        )
+        .unwrap();
+        conn.last_insert_rowid()
+    }
+
+    fn stored_key(conn: &Connection, id: i64) -> Option<String> {
+        conn.query_row("SELECT sync_key FROM songs WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn remote_sources_sql_matches_is_remote() {
+        let all = [
+            SongSource::LocalFile,
+            SongSource::Collection,
+            SongSource::Subsonic,
+            SongSource::WebDav,
+            SongSource::OneDrive,
+            SongSource::Unknown,
+            SongSource::Stream,
+            SongSource::RadioBrowser,
+            SongSource::OpenedFile,
+        ];
+        let sql = remote_sources_sql();
+        let listed: Vec<String> = sql.split(", ").map(str::to_string).collect();
+        for source in all {
+            assert_eq!(
+                listed.contains(&(source as i32).to_string()),
+                source.is_remote(),
+                "{source:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn backfill_keys_remote_songs_without_one_and_is_idempotent() {
+        let (_dir, db) = test_db();
+        let mut conn = db.pool.get().unwrap();
+        let dav = insert_song(&conn, SongSource::WebDav, "webdav://1/a.flac", None);
+        let sub = insert_song(&conn, SongSource::Subsonic, "subsonic://1/b", Some(""));
+        let od = insert_song(&conn, SongSource::OneDrive, "onedrive://c", None);
+        let keyed = insert_song(
+            &conn,
+            SongSource::WebDav,
+            "webdav://1/d.flac",
+            Some("tag:x"),
+        );
+        let local = insert_song(&conn, SongSource::LocalFile, "C:/music/e.flac", None);
+        let radio = insert_song(&conn, SongSource::RadioBrowser, "radio://f", None);
+
+        backfill_remote_sync_keys(&mut conn).unwrap();
+
+        for id in [dav, sub, od] {
+            assert!(stored_key(&conn, id).unwrap().starts_with("tag:"));
+        }
+        assert_eq!(stored_key(&conn, keyed).as_deref(), Some("tag:x"));
+        assert_eq!(stored_key(&conn, local), None);
+        assert_eq!(stored_key(&conn, radio), None);
+
+        // The key matches what a scan upsert / on-demand call would compute.
+        assert_eq!(
+            stored_key(&conn, dav).unwrap(),
+            compute_remote_sync_key(
+                None,
+                Some("Artist"),
+                Some("Album"),
+                None,
+                None,
+                Some("webdav://1/a.flac"),
+                Some(120_000_000_000)
+            )
+        );
+
+        let before: Vec<_> = [dav, sub, od].map(|id| stored_key(&conn, id)).into();
+        let report = backfill_remote_sync_keys(&mut conn).unwrap();
+        assert_eq!(report.applied, 0);
+        let after: Vec<_> = [dav, sub, od].map(|id| stored_key(&conn, id)).into();
+        assert_eq!(before, after);
+    }
+
+    #[test]
+    fn backfill_keys_every_song_across_several_batches() {
+        let (_dir, db) = test_db();
+        let mut conn = db.pool.get().unwrap();
+        let ids: Vec<i64> = (0..=BACKFILL_BATCH)
+            .map(|i| insert_song(&conn, SongSource::WebDav, &format!("webdav://1/{i}"), None))
+            .collect();
+
+        backfill_remote_sync_keys(&mut conn).unwrap();
+
+        for id in ids {
+            assert!(stored_key(&conn, id).unwrap().starts_with("tag:"));
+        }
+    }
+
+    #[test]
+    fn backfill_replays_sync_ops_queued_for_the_new_key() {
+        let (_dir, db) = test_db();
+        let mut conn = db.pool.get().unwrap();
+        let id = insert_song(&conn, SongSource::WebDav, "webdav://1/a.flac", None);
+        let key = compute_remote_sync_key(
+            None,
+            Some("Artist"),
+            Some("Album"),
+            None,
+            None,
+            Some("webdav://1/a.flac"),
+            Some(120_000_000_000),
+        );
+
+        // No song carries the key yet, so the remote rating is deferred.
+        crate::sync::apply::apply_changes_on_conn(
+            &conn,
+            &[luminous_sync::LocalChange::SetSongRating {
+                sync_key: key,
+                rating: Some(8),
+            }],
+        )
+        .unwrap();
+        let rating = |c: &Connection| -> Option<f64> {
+            c.query_row("SELECT rating FROM songs WHERE id = ?1", [id], |r| r.get(0))
+                .unwrap()
+        };
+        assert_ne!(rating(&conn), Some(0.8));
+
+        let report = backfill_remote_sync_keys(&mut conn).unwrap();
+        assert_eq!(report.applied, 1);
+        assert_eq!(report.changed_song_ids, vec![id]);
+        assert!(rating(&conn).is_some_and(|r| r > 0.0));
     }
 }
