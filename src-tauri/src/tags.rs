@@ -2214,6 +2214,7 @@ mod tests {
                 ))
                 .unwrap(),
             schema_version: db.schema_version,
+            access: crate::db::DbAccess::Full,
             scan_gate: Default::default(),
         });
 

@@ -481,13 +481,13 @@ pub fn get_commit_hash() -> String {
 pub struct DbSchemaStatus {
     pub db_version: i32,
     pub app_version: i32,
-    pub db_newer_than_app: bool,
+    pub db_access: crate::db::DbAccess,
 }
 
-/// Lets the frontend distinguish "library is genuinely empty" from "this
-/// database was last opened by a newer build and this one can't read its
-/// current schema" — the latter looks identical to an empty library (queries
-/// naming a since-added/removed column just fail) without this check.
+/// Tells the frontend what this build may do with the database a newer build
+/// last wrote (`DbAccess`): carry on, show a read-only notice, or ask the user
+/// to update. Without it a database whose columns changed looks identical to
+/// an empty library (queries naming a since-changed column just fail).
 #[tauri::command]
 pub async fn get_db_schema_status(
     state: State<'_, crate::AppState>,
@@ -495,7 +495,7 @@ pub async fn get_db_schema_status(
     Ok(DbSchemaStatus {
         db_version: state.db.schema_version,
         app_version: crate::db::CURRENT_SCHEMA_VERSION,
-        db_newer_than_app: state.db.is_newer_than_app(),
+        db_access: state.db.access(),
     })
 }
 

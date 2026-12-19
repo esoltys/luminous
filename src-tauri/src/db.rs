@@ -103,9 +103,11 @@ impl Migration {
 /// exactly as if each were still its own `if version < N` block. Add new
 /// migrations at the end and bump `CURRENT_SCHEMA_VERSION` to match.
 ///
-/// If a migration drops or renames a table or column an external reader could
-/// use, or changes what a column means, also add its version to
-/// `READER_BREAKING`. Additive migrations stay out of that list.
+/// If a migration changes how or what existing data means (not merely adds to
+/// it), also list its version in `BREAKING`: `Break::Write` when older builds
+/// can still read the data but would corrupt it by writing, `Break::Read` when
+/// they cannot read it correctly (a dropped or renamed table or column, or a
+/// column that means something else). Additive migrations stay out of that list.
 const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -1456,13 +1458,34 @@ CREATE INDEX IF NOT EXISTS idx_onedrive_items_song ON onedrive_items(song_id);
 CREATE INDEX IF NOT EXISTS idx_onedrive_items_parent ON onedrive_items(drive_id, parent_id);
 ";
 
-/// Migrations that break external readers of `luminous.db` (tools such as
-/// luminous-mcp that open it directly): they drop or rename a table or column,
-/// or change what one means. Applying one raises `app_state.min_reader_version`
-/// to its version, so a reader written against schema N warns exactly when that
-/// value exceeds N. Additive migrations never belong here. Documented for
-/// third-party readers in docs/ARCHITECTURE.md ("External readers").
-const READER_BREAKING: &[i32] = &[];
+/// How an older build must treat a database once a migration has run. A
+/// migration not listed in `BREAKING` is compatible: older builds carry on as
+/// before. Modelled on ext2's compat / ro_compat / incompat feature flags.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Break {
+    /// ro_compat: the data still reads correctly, but an older build writing
+    /// back what it believes the data looks like would corrupt it (a change to
+    /// how playlists or preferences are stored or interpreted). Raises
+    /// `app_state.min_writer_version`.
+    // No shipped migration is marked yet; the first one that needs it removes this.
+    #[allow(dead_code)]
+    Write,
+    /// incompat: a table or column was dropped or renamed, or its meaning
+    /// changed, so an older build cannot even read it correctly. Raises
+    /// `app_state.min_reader_version` (and, since reading is a precondition of
+    /// writing, `min_writer_version` too).
+    Read,
+}
+
+/// Migrations an older build must not treat as additive, and how (`Break`).
+/// Applying one raises the matching `app_state` floor to its version; a build
+/// whose `CURRENT_SCHEMA_VERSION` is below a floor takes the matching `DbAccess`
+/// (see `Database::access`). `Break::Read` also breaks external readers of
+/// `luminous.db` (tools such as luminous-mcp that open it directly), which warn
+/// exactly when `min_reader_version` exceeds the schema they were written
+/// against. Additive migrations never belong here. Documented in
+/// docs/ARCHITECTURE.md ("Compatibility tiers").
+const BREAKING: &[(i32, Break)] = &[];
 
 /// `min_reader_version` for a database that has none: the schema version
 /// luminous-mcp targets. Migrations 86–110 were audited and none removed or
@@ -1472,16 +1495,81 @@ const MIN_READER_BASELINE: i32 = 85;
 
 /// Raises `app_state.min_reader_version` to `version` unless it is already
 /// higher; the value only ever increases. Migration 111 uses it to seed the
-/// baseline, which also keeps a higher value a `READER_BREAKING` migration
+/// baseline, which also keeps a higher value a `Break::Read` migration
 /// already set earlier in the same run.
 fn raise_min_reader_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
+    raise_app_state_floor(conn, "min_reader_version", version)
+}
+
+/// Raises `app_state.min_writer_version` the same way. No row means no
+/// restriction, so databases from before this key existed need no seeding.
+fn raise_min_writer_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
+    raise_app_state_floor(conn, "min_writer_version", version)
+}
+
+/// Records that migration `version` is a `kind` break. `Break::Read` raises the
+/// writer floor too, so `min_writer_version >= min_reader_version` always holds
+/// and a database an older build cannot read is never one it may write.
+fn raise_floors_for(conn: &rusqlite::Connection, version: i32, kind: Break) -> Result<()> {
+    if kind == Break::Read {
+        raise_min_reader_version(conn, version)?;
+    }
+    raise_min_writer_version(conn, version)
+}
+
+fn raise_app_state_floor(conn: &rusqlite::Connection, key: &str, version: i32) -> Result<()> {
     conn.execute(
-        "INSERT INTO app_state (key, value) VALUES ('min_reader_version', ?1)
+        "INSERT INTO app_state (key, value) VALUES (?1, ?2)
          ON CONFLICT(key) DO UPDATE SET value =
              MAX(CAST(value AS INTEGER), CAST(excluded.value AS INTEGER))",
-        params![version],
+        params![key, version],
     )?;
     Ok(())
+}
+
+/// What a build may do with the database it opened, decided once on open from
+/// the floors the migrations recorded. Callers branch on this and never
+/// compare schema versions themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DbAccess {
+    /// Compatible: read and write as normal.
+    Full,
+    /// A newer build changed how existing data is stored (`Break::Write`).
+    /// Reading is safe; every write is refused by SQLite (`query_only`) and
+    /// nothing in the background writes.
+    ReadOnly,
+    /// A newer build changed what existing data means (`Break::Read`). The UI
+    /// asks the user to update instead of showing a library it would misread;
+    /// the database is never written either.
+    Blocked,
+}
+
+impl DbAccess {
+    /// Pure rule behind `Database::access`: `build` is this build's schema
+    /// version, the floors are the `app_state` values (0 when absent).
+    fn for_build(build: i32, min_reader: i32, min_writer: i32) -> Self {
+        if build < min_reader {
+            DbAccess::Blocked
+        } else if build < min_writer {
+            DbAccess::ReadOnly
+        } else {
+            DbAccess::Full
+        }
+    }
+
+    pub fn is_full(self) -> bool {
+        self == DbAccess::Full
+    }
+}
+
+fn read_app_state_floor(conn: &rusqlite::Connection, key: &str) -> i32 {
+    conn.query_row(
+        "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = ?1",
+        params![key],
+        |r| r.get(0),
+    )
+    .unwrap_or(0)
 }
 
 /// Migration 99: previously materialized Radio Browser and custom stream
@@ -2211,8 +2299,10 @@ pub struct Database {
     /// Schema version found in `schema_version` on open, after any migrations this
     /// build knows how to run. Normally equal to `CURRENT_SCHEMA_VERSION`, but can be
     /// higher if this database was last opened by a newer build of the app (older
-    /// builds only ever migrate upward, never down) — see `is_newer_than_app`.
+    /// builds only ever migrate upward, never down) — see `access`.
     pub schema_version: i32,
+    /// What this build may do with the database — see `DbAccess`.
+    pub access: DbAccess,
     /// Serializes library scans — see `collection::ScanGate` (#1873).
     pub scan_gate: crate::collection::ScanGate,
 }
@@ -2250,7 +2340,13 @@ fn build_pool(
 /// test's one-connection pool) must use this too, or queries calling those
 /// functions fail.
 pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionManager {
-    SqliteConnectionManager::file(db_path).with_init(|conn| {
+    connection_manager_with(db_path, false)
+}
+
+/// `connection_manager`, optionally with `PRAGMA query_only` so SQLite itself
+/// refuses every write on the connection (`DbAccess::ReadOnly` / `Blocked`).
+fn connection_manager_with(db_path: &std::path::Path, query_only: bool) -> SqliteConnectionManager {
+    SqliteConnectionManager::file(db_path).with_init(move |conn| {
         conn.execute_batch(
             "PRAGMA busy_timeout=5000;
                  PRAGMA journal_mode=WAL;
@@ -2259,6 +2355,9 @@ pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionM
                  PRAGMA cache_size=-32000;  -- 32 MB page cache
                  PRAGMA temp_store=MEMORY;",
         )?;
+        if query_only {
+            conn.execute_batch("PRAGMA query_only=ON;")?;
+        }
         crate::models::register_sql_functions(conn)
     })
 }
@@ -2393,12 +2492,12 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
 }
 
 impl Database {
-    /// True when this database's schema is ahead of what this build knows how to
-    /// read/write — e.g. a newer build ran migrations this older binary has never
-    /// seen. Queries that name columns added/removed by those migrations will fail
-    /// even though the app otherwise starts fine.
-    pub fn is_newer_than_app(&self) -> bool {
-        self.schema_version > CURRENT_SCHEMA_VERSION
+    /// What this build may do with the database: `Full` unless a newer build
+    /// applied a migration marked in `BREAKING` that this build predates. A
+    /// database merely ahead of this build, with only additive migrations in
+    /// between, is `Full` — older builds never touch the new columns.
+    pub fn access(&self) -> DbAccess {
+        self.access
     }
 
     /// Create (or open) the Luminous database in `app_data_dir/luminous.db`.
@@ -2416,12 +2515,43 @@ impl Database {
         let db = Self {
             pool,
             schema_version: 0,
+            access: DbAccess::Full,
             scan_gate: Default::default(),
         };
         let schema_version = db.run_migrations()?;
-        db.reset_stale_sync_status();
+
+        // Decide what this build may do before anything below (or any caller)
+        // writes. A non-`Full` database is ahead of this build, so no migration
+        // ran above, and every connection from here on refuses writes.
+        let access = {
+            let conn = db.pool.get().context("failed to get db connection")?;
+            DbAccess::for_build(
+                CURRENT_SCHEMA_VERSION,
+                read_app_state_floor(&conn, "min_reader_version"),
+                read_app_state_floor(&conn, "min_writer_version"),
+            )
+        };
+        let db = if access.is_full() {
+            db
+        } else {
+            log::warn!(
+                "Database requires a newer Luminous than schema {CURRENT_SCHEMA_VERSION} to write to it; opening it as {access:?}"
+            );
+            Self {
+                pool: r2d2::Pool::builder()
+                    .max_size(POOL_SIZE)
+                    .build(connection_manager_with(&db_path, true))
+                    .context("failed to create read-only connection pool")?,
+                ..db
+            }
+        };
+
+        // Both write, so only a database this build may write to gets them.
+        if access.is_full() {
+            db.reset_stale_sync_status();
+        }
         // songs.album_key exists from migration 62 on.
-        if schema_version >= 62 {
+        if access.is_full() && schema_version >= 62 {
             if let Err(e) = db
                 .pool
                 .get()
@@ -2434,6 +2564,7 @@ impl Database {
 
         Ok(Self {
             schema_version,
+            access,
             ..db
         })
     }
@@ -2456,7 +2587,7 @@ impl Database {
     /// version. If the database is already ahead of `CURRENT_SCHEMA_VERSION` (opened
     /// by a newer build previously), every `version < N` check below is false, so no
     /// migration runs and the on-disk version is returned unchanged — see
-    /// `is_newer_than_app`.
+    /// `access`.
     fn run_migrations(&self) -> Result<i32> {
         let conn = self.pool.get().context("failed to get db connection")?;
 
@@ -2513,8 +2644,9 @@ impl Database {
                         "INSERT OR REPLACE INTO schema_version (version) VALUES (?1)",
                         params![migration.version],
                     )?;
-                    if READER_BREAKING.contains(&migration.version) {
-                        raise_min_reader_version(&conn, migration.version)?;
+                    if let Some((v, kind)) = BREAKING.iter().find(|(v, _)| *v == migration.version)
+                    {
+                        raise_floors_for(&conn, *v, *kind)?;
                     }
                     applied_versions.insert(migration.version);
                 }
@@ -4213,7 +4345,7 @@ mod tests {
     }
 
     #[test]
-    fn test_schema_newer_than_app_detected_without_running_migrations_backward() {
+    fn test_schema_newer_than_app_is_not_migrated_backward() {
         let temp_dir_guard = tempfile::Builder::new()
             .prefix("luminous_test_")
             .tempdir()
@@ -4221,7 +4353,7 @@ mod tests {
         let temp_dir = temp_dir_guard.path().to_path_buf();
         let db = Database::new(temp_dir.clone()).unwrap();
         assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
-        assert!(!db.is_newer_than_app());
+        assert_eq!(db.access(), DbAccess::Full);
         drop(db);
 
         // Simulate a newer build having stamped a future schema version onto
@@ -4238,10 +4370,11 @@ mod tests {
         }
 
         // Reopening with this (older) build must not error and must not try
-        // to run migrations backward — it should just surface the mismatch.
+        // to run migrations backward. Nothing in between was marked in
+        // `BREAKING`, so the newer schema is compatible and stays writable.
         let db = Database::new(temp_dir.clone()).unwrap();
         assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION + 1);
-        assert!(db.is_newer_than_app());
+        assert_eq!(db.access(), DbAccess::Full);
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }
@@ -5445,9 +5578,10 @@ mod tests {
         let floor = min_reader_version(&conn);
         assert_eq!(
             floor,
-            READER_BREAKING
+            BREAKING
                 .iter()
-                .copied()
+                .filter(|(_, kind)| *kind == Break::Read)
+                .map(|(v, _)| *v)
                 .fold(MIN_READER_BASELINE, i32::max)
         );
         assert!(floor <= CURRENT_SCHEMA_VERSION);
@@ -5495,13 +5629,135 @@ mod tests {
     }
 
     #[test]
-    fn reader_breaking_lists_only_real_migrations() {
-        for v in READER_BREAKING {
+    fn breaking_lists_only_real_migrations_once() {
+        for (v, _) in BREAKING {
             assert!(
                 MIGRATIONS.iter().any(|m| m.version == *v),
-                "READER_BREAKING names migration {v}, which does not exist"
+                "BREAKING names migration {v}, which does not exist"
+            );
+            assert_eq!(
+                BREAKING.iter().filter(|(w, _)| w == v).count(),
+                1,
+                "BREAKING names migration {v} twice"
             );
         }
+    }
+
+    fn min_writer_version(conn: &rusqlite::Connection) -> Option<i32> {
+        conn.query_row(
+            "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_writer_version'",
+            [],
+            |r| r.get(0),
+        )
+        .ok()
+    }
+
+    #[test]
+    fn access_rule_follows_the_floors() {
+        let build = 100;
+        assert_eq!(DbAccess::for_build(build, 85, 0), DbAccess::Full);
+        assert_eq!(DbAccess::for_build(build, 85, 100), DbAccess::Full);
+        assert_eq!(DbAccess::for_build(build, 85, 101), DbAccess::ReadOnly);
+        assert_eq!(DbAccess::for_build(build, 101, 101), DbAccess::Blocked);
+        assert_eq!(DbAccess::for_build(build, 101, 0), DbAccess::Blocked);
+    }
+
+    #[test]
+    fn a_write_break_raises_only_the_writer_floor_and_a_read_break_raises_both() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        let reader_before = min_reader_version(&conn);
+        assert_eq!(
+            min_writer_version(&conn),
+            None,
+            "no row means no restriction"
+        );
+
+        raise_floors_for(&conn, 200, Break::Write).unwrap();
+        assert_eq!(min_writer_version(&conn), Some(200));
+        assert_eq!(min_reader_version(&conn), reader_before);
+
+        raise_floors_for(&conn, 210, Break::Read).unwrap();
+        assert_eq!(min_writer_version(&conn), Some(210));
+        assert_eq!(min_reader_version(&conn), 210);
+
+        raise_floors_for(&conn, 150, Break::Write).unwrap();
+        assert_eq!(min_writer_version(&conn), Some(210), "never lowered");
+    }
+
+    /// Stamps `key` onto the database at `dir`, as a newer build's migration would.
+    fn stamp_floor(dir: &std::path::Path, key: &str, version: i32) {
+        let conn = rusqlite::Connection::open(dir.join("luminous.db")).unwrap();
+        raise_app_state_floor(&conn, key, version).unwrap();
+    }
+
+    #[test]
+    fn a_database_that_is_only_newer_stays_fully_writable() {
+        let dir = tempfile::tempdir().unwrap();
+        drop(Database::new(dir.path().to_path_buf()).unwrap());
+        {
+            let conn = rusqlite::Connection::open(dir.path().join("luminous.db")).unwrap();
+            conn.execute(
+                "INSERT INTO schema_version (version) VALUES (?1)",
+                params![CURRENT_SCHEMA_VERSION + 5],
+            )
+            .unwrap();
+        }
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(db.access(), DbAccess::Full);
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('t', '1')",
+                [],
+            )
+            .expect("an additive-only newer database accepts writes");
+    }
+
+    #[test]
+    fn a_writer_floor_above_this_build_opens_read_only_and_sqlite_refuses_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        drop(Database::new(dir.path().to_path_buf()).unwrap());
+        stamp_floor(dir.path(), "min_writer_version", CURRENT_SCHEMA_VERSION + 1);
+
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(db.access(), DbAccess::ReadOnly);
+        // Every pooled connection is query_only, not just the first one.
+        let conns: Vec<_> = (0..3).map(|_| db.pool.get().unwrap()).collect();
+        for conn in &conns {
+            let n: i64 = conn
+                .query_row("SELECT COUNT(*) FROM songs", [], |r| r.get(0))
+                .expect("reads still work");
+            assert_eq!(n, 0);
+            let err = conn
+                .execute(
+                    "INSERT OR REPLACE INTO app_state (key, value) VALUES ('t', '1')",
+                    [],
+                )
+                .expect_err("writes are refused");
+            assert!(err.to_string().contains("readonly"), "{err}");
+        }
+    }
+
+    #[test]
+    fn a_reader_floor_above_this_build_blocks_and_is_never_written() {
+        let dir = tempfile::tempdir().unwrap();
+        drop(Database::new(dir.path().to_path_buf()).unwrap());
+        stamp_floor(dir.path(), "min_reader_version", CURRENT_SCHEMA_VERSION + 1);
+
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        assert_eq!(db.access(), DbAccess::Blocked);
+        assert!(db
+            .pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('t', '1')",
+                []
+            )
+            .is_err());
     }
 
     #[test]
