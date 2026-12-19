@@ -793,13 +793,20 @@ fn build_playlist_snapshot_inner(
         .optional()?
         .unwrap_or(false);
 
+    let custom_cover_hash = crate::custom_cover::current(
+        conn,
+        &crate::custom_cover::CoverTarget::Playlist { id: playlist_id },
+    )
+    .ok()
+    .flatten();
+
     Ok(BuiltPlaylistSnapshot {
         snapshot: luminous_sync::PlaylistSnapshot {
             name,
             description: None,
             song_keys,
             is_pinned,
-            custom_cover_hash: None,
+            custom_cover_hash,
             spec,
             stations: Some(stations),
         },

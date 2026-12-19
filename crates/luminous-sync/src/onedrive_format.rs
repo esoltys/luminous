@@ -21,6 +21,12 @@ use crate::state::SyncedState;
 /// Top-level folder under OneDrive AppFolder (`/Apps/Luminous Music Player/sync`).
 pub const SYNC_ROOT_DIR: &str = "sync";
 
+/// Shared content-addressed folder for synced custom cover images (`sync/covers`).
+pub const SYNC_COVERS_DIR: &str = "sync/covers";
+
+/// Hard per-file size limit for synced custom cover images (2 MiB).
+pub const MAX_SYNC_COVER_BYTES: u64 = 2 * 1024 * 1024;
+
 /// Compact a device's folder once it accumulates this many `ops-*.json.gz` files.
 pub const DEFAULT_COMPACT_MAX_OPS_FILES: usize = 20;
 
@@ -131,6 +137,36 @@ pub fn snapshot_file_path(device_id: &DeviceId, created_at_ms: u64) -> Result<St
     Ok(format!(
         "{SYNC_ROOT_DIR}/{id}/snapshot-{created_at_ms:016}.json.gz"
     ))
+}
+
+/// Validates that `name` is a safe content-addressed custom cover filename of
+/// the form `custom-<lowercase-hex>.<ext>` with no path separators or `..`.
+pub fn is_valid_cover_filename(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix("custom-") else {
+        return false;
+    };
+    let Some((hex, ext)) = rest.split_once('.') else {
+        return false;
+    };
+    if hex.is_empty()
+        || hex.len() > 64
+        || !hex
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return false;
+    }
+    matches!(ext, "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp")
+}
+
+/// Returns the AppFolder-relative path for a synced custom cover file (`sync/covers/<filename>`).
+pub fn cover_file_path(filename: &str) -> Result<String, SyncError> {
+    if !is_valid_cover_filename(filename) {
+        return Err(SyncError::InvalidInput(format!(
+            "invalid sync cover filename '{filename}'"
+        )));
+    }
+    Ok(format!("{SYNC_COVERS_DIR}/{filename}"))
 }
 
 /// Classifies a filename inside `sync/<device-id>/`, ignoring unrelated or temp files.
@@ -404,5 +440,22 @@ mod tests {
         assert_eq!(plan.superseded_ops_bytes, 1200);
         assert_eq!(plan.superseded_total_bytes, 1700);
         assert_eq!(plan.delete_item_ids, vec!["id-o1", "id-o2", "id-s1"]);
+    }
+
+    #[test]
+    fn validates_cover_filenames_and_builds_paths() {
+        assert!(is_valid_cover_filename("custom-0123456789abcdef.jpg"));
+        assert!(is_valid_cover_filename("custom-deadbeef.png"));
+        assert!(!is_valid_cover_filename("../custom-0123456789abcdef.jpg"));
+        assert!(!is_valid_cover_filename("custom-0123/4567.jpg"));
+        assert!(!is_valid_cover_filename("custom-0123456789abcdef.JPG"));
+        assert!(!is_valid_cover_filename("custom-ABCDEF.jpg"));
+        assert!(!is_valid_cover_filename("custom-0123.exe"));
+        assert!(!is_valid_cover_filename("other-0123.jpg"));
+        assert_eq!(
+            cover_file_path("custom-0123456789abcdef.jpg").unwrap(),
+            "sync/covers/custom-0123456789abcdef.jpg"
+        );
+        assert!(cover_file_path("../evil.jpg").is_err());
     }
 }

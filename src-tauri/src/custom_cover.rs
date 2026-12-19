@@ -156,6 +156,7 @@ pub fn set(
     if let Some(previous) = previous.filter(|p| *p != filename) {
         remove_if_unreferenced(conn, covers_dir, &previous);
     }
+    record_target_change(conn, target);
     Ok(filename)
 }
 
@@ -181,7 +182,147 @@ pub fn clear(conn: &Connection, covers_dir: &Path, target: &CoverTarget) -> Resu
         }
     }
     remove_if_unreferenced(conn, covers_dir, &previous);
+    record_target_change(conn, target);
     Ok(())
+}
+
+/// Applies a synced custom cover binding for a playlist or radio station.
+///
+/// Validates `filename` and only installs a `Some(name)` binding once the file
+/// exists in `covers_dir`, so the UI never points at a missing local blob.
+/// Returns `true` when the stored binding changed.
+pub fn apply_synced(
+    conn: &Connection,
+    covers_dir: &Path,
+    target: &CoverTarget,
+    filename: Option<&str>,
+) -> Result<bool> {
+    let Some((kind, key)) = target.table_row() else {
+        return Ok(false);
+    };
+    let previous = current(conn, target)?;
+    match filename {
+        None => {
+            let Some(prev) = previous else {
+                return Ok(false);
+            };
+            conn.execute(
+                "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
+                params![kind, key],
+            )?;
+            remove_if_unreferenced(conn, covers_dir, &prev);
+            Ok(true)
+        }
+        Some(name) => {
+            if !luminous_sync::is_valid_cover_filename(name) {
+                log::warn!("Ignoring invalid synced custom cover filename: {name}");
+                return Ok(false);
+            }
+            if !covers_dir.join(name).is_file() {
+                return Ok(false);
+            }
+            if previous.as_deref() == Some(name) {
+                return Ok(false);
+            }
+            conn.execute(
+                "INSERT INTO custom_covers (kind, key, filename, updated_at)
+                 VALUES (?1, ?2, ?3, strftime('%s', 'now'))
+                 ON CONFLICT(kind, key) DO UPDATE SET
+                    filename = excluded.filename, updated_at = excluded.updated_at",
+                params![kind, key, name],
+            )?;
+            if let Some(prev) = previous {
+                remove_if_unreferenced(conn, covers_dir, &prev);
+            }
+            Ok(true)
+        }
+    }
+}
+
+/// All valid `custom-*` filenames currently referenced by playlists or radio
+/// stations (the targets synced by #2966).
+pub fn synced_filenames(conn: &Connection) -> Result<HashSet<String>> {
+    let mut stmt = conn.prepare(
+        "SELECT filename FROM custom_covers WHERE kind IN ('playlist', 'radio_station')",
+    )?;
+    let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
+    let mut out = HashSet::new();
+    for row in rows {
+        let name = row?;
+        if luminous_sync::is_valid_cover_filename(&name) {
+            out.insert(name);
+        }
+    }
+    Ok(out)
+}
+
+/// Returns `(playlist_ids, station_uuids)` that currently have a custom cover
+/// row, used by the one-time publish pass for already-synced installs.
+pub fn synced_targets_with_covers(conn: &Connection) -> Result<(Vec<i64>, Vec<String>)> {
+    let mut playlists = Vec::new();
+    let mut stations = Vec::new();
+    let mut stmt = conn.prepare(
+        "SELECT kind, key FROM custom_covers WHERE kind IN ('playlist', 'radio_station')",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    for row in rows {
+        let (kind, key) = row?;
+        match kind.as_str() {
+            "playlist" => {
+                if let Ok(id) = key.parse::<i64>() {
+                    playlists.push(id);
+                }
+            }
+            "radio_station" if !key.trim().is_empty() => {
+                stations.push(key);
+            }
+            _ => {}
+        }
+    }
+    Ok((playlists, stations))
+}
+
+/// Records the owning sync op when a playlist or saved radio station's custom
+/// cover changes. No-op when sync is disabled or suppressed.
+pub fn record_target_change(conn: &Connection, target: &CoverTarget) {
+    if !crate::sync::should_record(conn) {
+        return;
+    }
+    match target {
+        CoverTarget::Playlist { id } => {
+            crate::sync::record_playlist_snapshot(conn, *id);
+        }
+        CoverTarget::RadioStation { uuid } => {
+            let saved: bool = conn
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM radio_saved WHERE stationuuid = ?1)",
+                    params![uuid],
+                    |r| r.get(0),
+                )
+                .unwrap_or(false);
+            if !saved {
+                return;
+            }
+            match crate::radio_directory::station_snapshot(conn, uuid) {
+                Ok(Some(snapshot)) => {
+                    crate::sync::record_best_effort(
+                        conn,
+                        luminous_sync::LocalChange::SetRadioStation {
+                            station_uuid: uuid.clone(),
+                            station: Some(snapshot),
+                        },
+                    );
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    log::warn!("Failed to snapshot radio station {uuid} for cover sync: {e}");
+                }
+            }
+        }
+        CoverTarget::Album { .. } | CoverTarget::Artist { .. } => {}
+    }
 }
 
 /// Deletes `custom-*` files in `covers_dir` that nothing references and that
@@ -511,5 +652,34 @@ mod tests {
         std::fs::write(covers.join("custom-young.jpg"), b"x").unwrap();
         let (_, files) = sweep_orphans(&conn, &covers, Duration::from_secs(600)).unwrap();
         assert_eq!(files, 0);
+    }
+
+    #[test]
+    fn apply_synced_validates_name_requires_local_file_and_clears() {
+        let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
+        let covers = dir.path().join("covers");
+        std::fs::create_dir_all(&covers).unwrap();
+        let target = CoverTarget::Playlist { id: 9 };
+
+        // Invalid filename is ignored.
+        assert!(!apply_synced(&conn, &covers, &target, Some("../bad.jpg")).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), None);
+
+        // Valid filename missing on disk leaves the binding unset.
+        let valid = "custom-0123456789abcdef.png";
+        assert!(!apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), None);
+
+        // Once the blob exists locally, apply_synced installs it idempotently.
+        std::fs::write(covers.join(valid), b"png-bytes").unwrap();
+        assert!(apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), Some(valid.to_string()));
+        assert!(!apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+
+        // Clearing removes both the row and the unreferenced file.
+        assert!(apply_synced(&conn, &covers, &target, None).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), None);
+        assert!(!covers.join(valid).exists());
+        assert!(!apply_synced(&conn, &covers, &target, None).unwrap());
     }
 }
