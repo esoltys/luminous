@@ -8,8 +8,6 @@
   import { collectionStore } from "../stores/collection.svelte";
   import CardShell from "./CardShell.svelte";
   import { artistCoverTarget } from "../utils/coverTargets";
-  import { MicrophoneStageIcon } from "phosphor-svelte";
-  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import CoverStack from "./CoverStack.svelte";
   import { getArtistCoverStack, resolveArtistPortraitUrl } from "../utils/covers";
   import {
@@ -105,7 +103,6 @@
     {#if plain}
       <div class={PLAIN_TILE_RING}></div>
     {/if}
-    <CardCornerGlyph icon={MicrophoneStageIcon} />
   </div>
 
   <span

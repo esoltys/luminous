@@ -82,13 +82,6 @@ describe("ArtistCard.svelte", () => {
     expect(queryByText("Rock")).toBeNull();
   });
 
-  it("shows a microphone glyph top-left (#3009)", () => {
-    const { getByTestId } = render(ArtistCard, {
-      props: { artist: mockArtist, artistAlbums: [] },
-    });
-    expect(getByTestId("card-corner-glyph")).toBeInTheDocument();
-  });
-
   it("does not render unknown genre text when artist has no genre", () => {
     const { queryByText } = render(ArtistCard, {
       props: { artist: { ...mockArtist, genre: undefined }, artistAlbums: [] },

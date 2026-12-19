@@ -7,8 +7,6 @@
   import { rateAlbum } from "../utils/stats";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
-  import { DiscIcon } from "phosphor-svelte";
-  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import CoverArt from "./CoverArt.svelte";
   import { albumCoverTarget } from "../utils/coverTargets";
   import RowCard from "./RowCard.svelte";
@@ -116,7 +114,6 @@
       artManual={album.art_manual}
       sizeClass="w-11 h-11"
     />
-    <CardCornerGlyph icon={DiscIcon} size="sm" />
     {#if currentRating === 5}
       <FavouriteCornerFlag size="sm" />
     {/if}

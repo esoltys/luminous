@@ -6,8 +6,6 @@
   import type { ArtistItem, AlbumItem, Song, ExtendedArtworkResponse } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
-  import { MicrophoneStageIcon } from "phosphor-svelte";
-  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import CoverArt from "./CoverArt.svelte";
   import RowCard from "./RowCard.svelte";
   import { artistCoverTarget } from "../utils/coverTargets";
@@ -97,7 +95,6 @@
         sizeClass="w-11 h-11"
       />
     {/if}
-    <CardCornerGlyph icon={MicrophoneStageIcon} size="sm" />
   {/snippet}
 
   <p dir="auto" class="truncate text-sm font-semibold text-brand-text-primary min-w-0">
