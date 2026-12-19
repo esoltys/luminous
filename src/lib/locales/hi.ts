@@ -923,6 +923,10 @@ export const hi = {
       one: "{count} गीत शेष",
       other: "{count} गीत शेष",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} गीत पढ़ा नहीं जा सका। दोबारा स्कैन करने से मदद मिल सकती है।",
+      other: "{count} गीत पढ़े नहीं जा सके। दोबारा स्कैन करने से मदद मिल सकती है।",
+    },
     backgroundTaskOpenEqualizer: "इक्वलाइज़र सेटिंग्स",
     backgroundTaskOpenGeneral: "सामान्य सेटिंग्स",
     backgroundTaskOpenScanning: "स्कैनिंग सेटिंग्स",

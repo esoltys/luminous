@@ -953,6 +953,10 @@ export const de = {
       one: "{count} Titel verbleibend",
       other: "{count} Titel verbleibend",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} Titel konnte nicht gelesen werden. Ein erneuter Scan kann helfen.",
+      other: "{count} Titel konnten nicht gelesen werden. Ein erneuter Scan kann helfen.",
+    },
     backgroundTaskOpenEqualizer: "Equalizer-Einstellungen",
     backgroundTaskOpenGeneral: "Allgemeine Einstellungen",
     backgroundTaskOpenScanning: "Scan-Einstellungen",

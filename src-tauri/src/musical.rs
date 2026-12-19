@@ -271,7 +271,11 @@ pub fn progress(conn: &Connection) -> rusqlite::Result<crate::models::Background
         |row| {
             let total = row.get::<_, i64>(0)?.max(0) as u64;
             let remaining = row.get::<_, i64>(1)?.max(0) as u64;
-            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+            Ok(crate::models::BackgroundTaskProgress {
+                remaining,
+                total,
+                ..Default::default()
+            })
         },
     )
 }

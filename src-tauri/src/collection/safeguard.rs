@@ -109,7 +109,7 @@ pub fn count_songs_under_dir(conn: &rusqlite::Connection, dir_path: &str) -> Res
 }
 
 /// Checks if a song's path falls under a watched directory root.
-fn song_matches_dir(song_path: &Path, dir_root: &Path) -> bool {
+pub(crate) fn song_matches_dir(song_path: &Path, dir_root: &Path) -> bool {
     if song_path.starts_with(dir_root) {
         return true;
     }

@@ -1238,10 +1238,16 @@ pub const AUDIO_SETTING_RANGES: AudioSettingRanges = AudioSettingRanges {
 };
 
 /// Progress snapshot for a background file-reading task (`remaining` pending out of `total` eligible).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+///
+/// `unreadable` counts eligible songs the task tried and could not read. They
+/// are not in `remaining`, so a task with nothing left to do reports 0
+/// remaining; tasks that record no such failures leave it at 0.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BackgroundTaskProgress {
     pub remaining: u64,
     pub total: u64,
+    #[serde(default)]
+    pub unreadable: u64,
 }
 
 /// Background R128 analysis progress, emitted as `loudness-analysis-progress`.

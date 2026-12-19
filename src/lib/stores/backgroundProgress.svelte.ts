@@ -1,13 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
 
+interface BackgroundProgress {
+  remaining: number;
+  total: number;
+  /** Songs the task tried and could not read; absent for tasks that don't record them. */
+  unreadable?: number;
+}
+
 /**
- * Tracks `(remaining, total)` for a background library-reading task, seeded by an initial
+ * Tracks `(remaining, total, unreadable)` for a background library-reading task, seeded by an initial
  * IPC query and updated live from backend progress events.
  */
 export class BackgroundProgressStore {
   remaining = $state(0);
   total = $state(0);
+  unreadable = $state(0);
   private initialized = false;
   private events = createEventScope(import.meta.hot);
 
@@ -22,17 +30,21 @@ export class BackgroundProgressStore {
     this.initialized = true;
 
     try {
-      const progress = await invoke<{ remaining: number; total: number }>(this.command);
-      this.remaining = progress.remaining;
-      this.total = progress.total;
+      const progress = await invoke<BackgroundProgress>(this.command);
+      this.apply(progress);
     } catch (e) {
       console.error(`Failed to load ${this.label} progress:`, e);
     }
 
-    await this.events.listen<{ remaining: number; total: number }>(this.eventName, (event) => {
-      this.remaining = event.payload.remaining;
-      this.total = event.payload.total;
+    await this.events.listen<BackgroundProgress>(this.eventName, (event) => {
+      this.apply(event.payload);
     });
+  }
+
+  private apply(progress: BackgroundProgress) {
+    this.remaining = progress.remaining;
+    this.total = progress.total;
+    this.unreadable = progress.unreadable ?? 0;
   }
 
   /** Stops listening to backend events. */

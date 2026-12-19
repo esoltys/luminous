@@ -869,6 +869,9 @@ export const zhHans = {
     backgroundTaskRemaining: {
       other: "剩余 {count} 首歌曲",
     },
+    backgroundTaskUnreadable: {
+      other: "有 {count} 首歌曲无法读取。重新扫描可能有帮助。",
+    },
     backgroundTaskOpenEqualizer: "均衡器设置",
     backgroundTaskOpenGeneral: "常规设置",
     backgroundTaskOpenScanning: "扫描设置",

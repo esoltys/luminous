@@ -951,6 +951,10 @@ export const it = {
       one: "{count} brano rimanente",
       other: "{count} brani rimanenti",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} brano non è stato letto. Una nuova scansione potrebbe aiutare.",
+      other: "{count} brani non sono stati letti. Una nuova scansione potrebbe aiutare.",
+    },
     backgroundTaskOpenEqualizer: "Impostazioni equalizzatore",
     backgroundTaskOpenGeneral: "Impostazioni generali",
     backgroundTaskOpenScanning: "Impostazioni scansione",
