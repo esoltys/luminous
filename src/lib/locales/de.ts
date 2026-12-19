@@ -1527,11 +1527,8 @@ export const de = {
     editSmartPlaylistBtn: "Intelligente Wiedergabeliste bearbeiten…",
     smartPlaylistLabel: "Intelligente Wiedergabeliste",
     customPlaylistLabel: "Eigene Wiedergabeliste",
-    smartRuleBasedTooltip: "Intelligente regelbasierte Wiedergabeliste",
-    smartBadgeLabel: "Intelligent",
-    fileBadgeLabel: "Datei",
-    fileBadgeTooltip: "Mit {path} synchronisiert",
-    fileConflictBadgeTooltip:
+    fileLinkedTooltip: "Mit {path} synchronisiert",
+    fileConflictTooltip:
       "In Luminous und in {path} geändert. Öffne die Wiedergabeliste, um zu wählen, welche Fassung bleibt",
     fileConflictToast:
       "„{name}“ wurde sowohl in Luminous als auch in der Datei geändert. Wähle, welche Fassung bleibt.",

@@ -40,4 +40,19 @@
     },
   }}
 />
+<Story
+  name="Radio playlist"
+  args={{ playlist: { ...playlist, name: "Kootenay Radio", kind: "station_list" } }}
+/>
+<Story
+  name="Smart radio playlist"
+  args={{
+    playlist: {
+      ...playlist,
+      name: "Country Music Canada",
+      kind: "station_list",
+      dynamic_enabled: true,
+    },
+  }}
+/>
 <Story name="Empty" args={{ playlist: { ...playlist, name: "New playlist", track_count: 0 } }} />

@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/svelte";
+import { RadioIcon } from "phosphor-svelte";
 import PlaylistTemplateCover from "./PlaylistTemplateCover.svelte";
 
 describe("PlaylistTemplateCover.svelte", () => {
@@ -110,5 +111,19 @@ describe("PlaylistTemplateCover.svelte", () => {
     const cover = getByTestId("playlist-template-cover");
     expect(queryByTestId("playlist-template-country-flag")).not.toBeInTheDocument();
     expect(cover.querySelector(".z-20 svg")).toBeInTheDocument();
+  });
+
+  it("replaces the kind glyph with an override, and takes pointer events only with a tooltip (#3009)", () => {
+    const plain = render(PlaylistTemplateCover, { props: { kind: "manual", glyph: RadioIcon } });
+    const glyph = plain.getByTestId("playlist-corner-glyph");
+    expect(glyph.className).toContain("pointer-events-none");
+    plain.unmount();
+    const tipped = render(PlaylistTemplateCover, {
+      props: { kind: "manual", glyph: RadioIcon, glyphTitle: "Hello" },
+    });
+    expect(tipped.getByTestId("playlist-corner-glyph").className).not.toContain(
+      "pointer-events-none",
+    );
+    expect(tipped.getByTitle("Hello")).toBeInTheDocument();
   });
 });

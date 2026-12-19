@@ -2,9 +2,10 @@
   @component
   Merged playlist cover: seeded layered-ellipse gradient backdrop, either a
   custom cover image or CoverStack centered over the gradient, and a
-  double-sized category icon in the top-left corner.
+  double-sized category icon in the top-left corner (the kind's, or a `glyph` override).
 -->
 <script lang="ts">
+  import type { Component } from "svelte";
   import { ellipseGradientDataUri } from "../utils/ellipseGradient";
   import {
     getPlaylistGradientColors,
@@ -24,6 +25,9 @@
     variant?: "card" | "hero";
     hoverEffect?: boolean;
     class?: string;
+    /** Replaces the kind glyph in the corner (radio, file-backed and conflicted playlists). */
+    glyph?: Component<{ class?: string }>;
+    glyphTitle?: string;
   }
 
   let {
@@ -35,11 +39,15 @@
     variant = "card",
     hoverEffect = false,
     class: className = "",
+    glyph,
+    glyphTitle,
   }: Props = $props();
 
   let resolvedKind = $derived<PlaylistCardThemeKind>(
     kind === "no_genre" ? "missing_metadata" : kind,
   );
+
+  let glyphSizeClass = $derived(variant === "hero" ? "w-9 h-9" : "w-8 h-8");
 
   let backgroundUri = $derived.by(() => {
     const effectiveSeed = `${resolvedKind}:${seed}`;
@@ -87,14 +95,25 @@
     </div>
   {/if}
 
-  <!-- Double-sized kind glyph (or circular country flag) in top-left corner -->
-  <div class="absolute top-1 left-1 z-20 pointer-events-none">
-    <PlaylistKindIcon
-      kind={resolvedKind}
-      {countryCode}
-      sizeClass={variant === "hero" ? "w-9 h-9" : "w-8 h-8"}
-      variant="overlay"
-      flagTestId="playlist-template-country-flag"
-    />
+  <!-- Double-sized glyph in the top-left corner: the card's override (radio, file, conflict),
+       else the kind glyph (or circular country flag). -->
+  <!-- The cover ignores pointer events, so only a glyph with a tooltip takes them back. -->
+  <div
+    class="absolute top-1 left-1 z-20 {glyphTitle ? '' : 'pointer-events-none'}"
+    title={glyphTitle}
+    data-testid={glyph ? "playlist-corner-glyph" : undefined}
+  >
+    {#if glyph}
+      {@const Glyph = glyph}
+      <Glyph class="{glyphSizeClass} text-white drop-shadow-md" />
+    {:else}
+      <PlaylistKindIcon
+        kind={resolvedKind}
+        {countryCode}
+        sizeClass={glyphSizeClass}
+        variant="overlay"
+        flagTestId="playlist-template-country-flag"
+      />
+    {/if}
   </div>
 </div>

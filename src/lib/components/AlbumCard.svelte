@@ -107,7 +107,7 @@
       <FavouriteCornerFlag size="md" />
     {/if}
     {#if album.disc_count > 1}
-      <BoxSetDiscIcons discCount={album.disc_count} size="md" />
+      <BoxSetDiscIcons discCount={album.disc_count} size="lg" position="top" />
     {/if}
   </div>
   <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">

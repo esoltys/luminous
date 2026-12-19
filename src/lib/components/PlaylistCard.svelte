@@ -1,16 +1,15 @@
 <!--
   @component
-  A playlist in a grid, with a stack of its album covers in a frame tinted for its kind (custom, smart, queue and so on). A badge shows when it is linked to a playlist file, and a warning when that file is in conflict.
+  A playlist in a grid, with a stack of its album covers in a frame tinted for its kind (custom, smart, queue and so on). The top-left glyph shows a file when it is linked to a playlist file, and a warning when that file is in conflict.
 -->
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import {
-    BroadcastIcon as Radio,
-    SparkleIcon as Sparkles,
+    BroadcastIcon as Broadcast,
+    RadioIcon,
     FileAudioIcon,
     WarningIcon,
   } from "phosphor-svelte";
-  import CardBadge from "./CardBadge.svelte";
   import type { Playlist, PlaylistItem } from "../types";
   import { songsToCoverStack } from "../utils/covers";
   import { playlistsStore } from "../stores/playlists.svelte";
@@ -20,13 +19,13 @@
   import { customCoversStore } from "../stores/customCovers.svelte";
   import { playlistCoverTarget } from "../utils/coverTargets";
   import PlaylistCardShell from "./PlaylistCardShell.svelte";
-  import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
 
   import {
     formatPlaylistItemCount,
     getPlaylistCapabilities,
     getPlaylistDisplayName,
     getPlaylistKindAndSubtitle,
+    isStationList,
   } from "../utils/playlist";
 
   let {
@@ -34,15 +33,15 @@
     onclick,
     widthClass = "w-full",
     oncontextmenu,
+    showMakeActive = true,
   }: {
     playlist: Playlist;
     onclick: () => void;
     widthClass?: string;
     oncontextmenu?: (e: MouseEvent) => void;
+    /** Hosts that are not a browsing surface for playlists (the Home pins) turn the footer off. */
+    showMakeActive?: boolean;
   } = $props();
-
-  const smartTheme = getPlaylistCardTheme("smart");
-  const fileTheme = getPlaylistCardTheme("file");
 
   let cardTitle = $derived(getPlaylistDisplayName(playlist));
 
@@ -79,6 +78,26 @@
 
   let isActive = $derived(playlistsStore.effectivePinnedPlaylistId === playlist.id);
 
+  // The top-left glyph replaces the kind's own when the playlist is file-backed (a conflict shows
+  // a warning) or a radio station list (radio icon when custom, broadcast icon when smart).
+  let corner = $derived.by(() => {
+    if (playlist.source_path) {
+      return playlist.source_conflict
+        ? {
+            glyph: WarningIcon,
+            title: i18n.t("playlists.fileConflictTooltip", { path: playlist.source_path }),
+          }
+        : {
+            glyph: FileAudioIcon,
+            title: i18n.t("playlists.fileLinkedTooltip", { path: playlist.source_path }),
+          };
+    }
+    if (isStationList(playlist)) {
+      return { glyph: themeKind === "smart" ? Broadcast : RadioIcon };
+    }
+    return null;
+  });
+
   let updatedLabel = $derived(formatRelativeDate(playlist.updated));
 </script>
 
@@ -91,29 +110,13 @@
     covers={themeKind === "queue" ? [] : topAlbums}
     {customCoverUrl}
     hoverEffect
+    glyph={corner?.glyph}
+    glyphTitle={corner?.title}
   />
-
-  {#if themeKind === "smart"}
-    <CardBadge
-      icon={Sparkles}
-      label={i18n.t("playlists.smartBadgeLabel")}
-      title={i18n.t("playlists.smartRuleBasedTooltip")}
-      colorClass={smartTheme.badgeColorClass}
-    />
-  {:else if playlist.source_path}
-    <CardBadge
-      icon={playlist.source_conflict ? WarningIcon : FileAudioIcon}
-      label={i18n.t("playlists.fileBadgeLabel")}
-      title={playlist.source_conflict
-        ? i18n.t("playlists.fileConflictBadgeTooltip", { path: playlist.source_path })
-        : i18n.t("playlists.fileBadgeTooltip", { path: playlist.source_path })}
-      colorClass={fileTheme.badgeColorClass}
-    />
-  {/if}
 {/snippet}
 
 {#snippet footer()}
-  {#if getPlaylistCapabilities(playlist).canMakeActive}
+  {#if showMakeActive && getPlaylistCapabilities(playlist).canMakeActive}
     {#if !isActive}
       <button
         onclick={(e) => {
@@ -123,14 +126,14 @@
         class="relative z-10 mt-2.5 w-full py-1 px-2.5 text-xs font-semibold rounded-lg bg-brand-main/80 hover:bg-brand-accent hover:text-brand-accent-contrast border border-brand-border/60 text-brand-text-secondary hover:border-transparent transition-colors duration-150 flex items-center justify-center gap-1.5 shadow-xs"
         title={i18n.t("playlists.makeActiveBtn")}
       >
-        <Radio class="w-3.5 h-3.5 text-brand-accent-text group-hover:text-current" />
+        <Broadcast class="w-3.5 h-3.5 text-brand-accent-text group-hover:text-current" />
         <span>{i18n.t("playlists.makeActiveBtn")}</span>
       </button>
     {:else}
       <div
         class="mt-2.5 w-full py-1 px-2.5 text-xs font-semibold rounded-lg bg-brand-accent/15 text-brand-accent-text border border-brand-accent/30 flex items-center justify-center gap-1.5 select-none"
       >
-        <Radio class="w-3.5 h-3.5 text-brand-accent-text animate-pulse" />
+        <Broadcast class="w-3.5 h-3.5 text-brand-accent-text animate-pulse" />
         <span>{i18n.t("playlists.activeBadgeLabel")}</span>
       </div>
     {/if}

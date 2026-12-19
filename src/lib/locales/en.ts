@@ -1484,11 +1484,8 @@ export const en = {
     editSmartPlaylistBtn: "Edit smart playlist…",
     smartPlaylistLabel: "Smart playlist",
     customPlaylistLabel: "Custom playlist",
-    smartRuleBasedTooltip: "Smart rule-based playlist",
-    smartBadgeLabel: "Smart",
-    fileBadgeLabel: "File",
-    fileBadgeTooltip: "Kept in sync with {path}",
-    fileConflictBadgeTooltip:
+    fileLinkedTooltip: "Kept in sync with {path}",
+    fileConflictTooltip:
       "Changed in Luminous and in {path}. Open the playlist to choose which version to keep",
     fileConflictToast:
       "“{name}” changed in both Luminous and in its file. Choose which version to keep.",
