@@ -1470,9 +1470,6 @@ export const hi = {
     editSmartPlaylistBtn: "स्मार्ट प्लेलिस्ट संपादित करें…",
     smartPlaylistLabel: "स्मार्ट प्लेलिस्ट",
     customPlaylistLabel: "कस्टम प्लेलिस्ट",
-    smartRuleBasedTooltip: "स्मार्ट नियम-आधारित प्लेलिस्ट",
-    smartBadgeLabel: "स्मार्ट",
-    fileBadgeLabel: "फ़ाइल",
     fileBadgeTooltip: "{path} के साथ सिंक में रखा गया",
     fileConflictBadgeTooltip:
       "Luminous और {path} दोनों में बदला गया। कौन-सा संस्करण रखना है यह चुनने के लिए प्लेलिस्ट खोलें",

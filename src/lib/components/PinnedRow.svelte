@@ -293,6 +293,7 @@
               <PlaylistCard
                 playlist={item.playlist}
                 widthClass="w-full"
+                showMakeActive={false}
                 onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />

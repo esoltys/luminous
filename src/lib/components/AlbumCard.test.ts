@@ -100,6 +100,16 @@ describe("AlbumCard.svelte", () => {
     expect(queryByTestId("favourite-corner-flag")).toBeNull();
   });
 
+  it("shows a disc glyph top-left, and the stacked box-set discs instead on multi-disc albums (#3009)", () => {
+    const single = render(AlbumCard, { props: { album: mockAlbum } });
+    expect(single.getByTestId("card-corner-glyph")).toBeInTheDocument();
+    expect(single.queryByTestId("box-set-disc-icons")).toBeNull();
+    single.unmount();
+    const boxSet = render(AlbumCard, { props: { album: { ...mockAlbum, disc_count: 3 } } });
+    expect(boxSet.getByTestId("box-set-disc-icons")).toBeInTheDocument();
+    expect(boxSet.queryByTestId("card-corner-glyph")).toBeNull();
+  });
+
   it("defaults widthClass to w-full so it fills its grid cell", () => {
     const { getByText } = render(AlbumCard, { props: { album: mockAlbum } });
     const card = getByText("Fake Nudes").closest("div.bg-brand-sidebar")!;

@@ -5,10 +5,12 @@
   interface Props {
     discCount: number;
     size?: "xs" | "sm" | "md" | "lg";
+    /** Which edge of the cover the stack sits on. */
+    position?: "bottom" | "top";
     class?: string;
   }
 
-  let { discCount, size = "md", class: customClass = "" }: Props = $props();
+  let { discCount, size = "md", position = "bottom", class: customClass = "" }: Props = $props();
 
   type SizeKey = "xs" | "sm" | "md" | "lg";
 
@@ -28,7 +30,9 @@
 
 {#if discCount > 1}
   <div
-    class="absolute bottom-1.5 start-1.5 z-10 pointer-events-none flex items-center {customClass}"
+    class="absolute {position === 'top'
+      ? 'top-1 start-1 z-20'
+      : 'bottom-1.5 start-1.5 z-10'} pointer-events-none flex items-center {customClass}"
     title={i18n.t("artistDetail.discSet", { count: discCount })}
     role="img"
     aria-label={i18n.t("artistDetail.discSet", { count: discCount })}

@@ -15,7 +15,7 @@ const base: Playlist = {
   kind: "custom",
 };
 
-describe("PlaylistCard file badge (#2280)", () => {
+describe("PlaylistCard corner glyph (#2280, #3009)", () => {
   beforeEach(() => {
     vi.mocked(invoke).mockResolvedValue([]);
   });
@@ -24,8 +24,8 @@ describe("PlaylistCard file badge (#2280)", () => {
     render(PlaylistCard, {
       props: { playlist: { ...base, source_path: "/music/Road Trip.m3u" }, onclick: () => {} },
     });
-    const badge = screen.getByText("File");
-    expect(badge.getAttribute("title")).toBe("Kept in sync with /music/Road Trip.m3u");
+    expect(screen.getByTitle("Kept in sync with /music/Road Trip.m3u")).toBeTruthy();
+    expect(screen.queryByText("File")).toBeNull();
   });
 
   it("says when the playlist and its file are in conflict", () => {
@@ -35,15 +35,38 @@ describe("PlaylistCard file badge (#2280)", () => {
         onclick: () => {},
       },
     });
-    expect(screen.getByText("File").getAttribute("title")).toContain("Changed in Luminous");
+    expect(screen.getByTitle(/Changed in Luminous/)).toBeTruthy();
   });
 
-  it("shows no badge on a playlist that lives only in Luminous", () => {
+  it("keeps the kind glyph on a playlist that lives only in Luminous, with no chips", () => {
     render(PlaylistCard, { props: { playlist: base, onclick: () => {} } });
-    expect(screen.queryByText("File")).toBeNull();
+    expect(screen.queryByTestId("card-corner-glyph")).toBeNull();
+    expect(screen.queryByText("Smart")).toBeNull();
   });
 
-  it("omits Make Active on a file-backed station_list while keeping its File badge", () => {
+  it("shows no Smart chip on a smart playlist", () => {
+    render(PlaylistCard, {
+      props: { playlist: { ...base, kind: "smart", dynamic_enabled: true }, onclick: () => {} },
+    });
+    expect(screen.queryByText("Smart")).toBeNull();
+  });
+
+  it("puts a radio glyph on custom station lists and a broadcast glyph on smart ones", () => {
+    const custom = render(PlaylistCard, {
+      props: { playlist: { ...base, kind: "station_list" }, onclick: () => {} },
+    });
+    const customSvg = custom.getByTestId("card-corner-glyph").innerHTML;
+    custom.unmount();
+    const smart = render(PlaylistCard, {
+      props: {
+        playlist: { ...base, kind: "station_list", dynamic_enabled: true },
+        onclick: () => {},
+      },
+    });
+    expect(smart.getByTestId("card-corner-glyph").innerHTML).not.toBe(customSvg);
+  });
+
+  it("omits Make Active on a file-backed station_list while keeping its File glyph", () => {
     render(PlaylistCard, {
       props: {
         playlist: {
@@ -55,8 +78,18 @@ describe("PlaylistCard file badge (#2280)", () => {
         onclick: () => {},
       },
     });
-    expect(screen.getByText("File")).toBeTruthy();
+    expect(screen.getByTitle("Kept in sync with /music/soma_fm.m3u")).toBeTruthy();
     expect(screen.getByText("43 stations")).toBeTruthy();
-    expect(screen.queryByTitle("Make Active")).toBeNull();
+    expect(screen.queryByTitle("Make active")).toBeNull();
+  });
+
+  it("shows Make Active on a custom playlist unless the host turns it off (#3009)", () => {
+    const shown = render(PlaylistCard, { props: { playlist: base, onclick: () => {} } });
+    expect(shown.getByTitle("Make active")).toBeTruthy();
+    shown.unmount();
+    render(PlaylistCard, {
+      props: { playlist: base, onclick: () => {}, showMakeActive: false },
+    });
+    expect(screen.queryByTitle("Make active")).toBeNull();
   });
 });

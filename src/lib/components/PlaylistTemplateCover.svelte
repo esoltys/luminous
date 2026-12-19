@@ -2,9 +2,11 @@
   @component
   Merged playlist cover: seeded layered-ellipse gradient backdrop, either a
   custom cover image or CoverStack centered over the gradient, and a
-  double-sized category icon in the top-left corner.
+  double-sized category icon in the top-left corner (the kind's, or a `glyph` override).
 -->
 <script lang="ts">
+  import type { Component } from "svelte";
+  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import { ellipseGradientDataUri } from "../utils/ellipseGradient";
   import {
     getPlaylistGradientColors,
@@ -24,6 +26,9 @@
     variant?: "card" | "hero";
     hoverEffect?: boolean;
     class?: string;
+    /** Replaces the kind glyph in the corner (radio, file-backed and conflicted playlists). */
+    glyph?: Component<{ class?: string }>;
+    glyphTitle?: string;
   }
 
   let {
@@ -35,6 +40,8 @@
     variant = "card",
     hoverEffect = false,
     class: className = "",
+    glyph,
+    glyphTitle,
   }: Props = $props();
 
   let resolvedKind = $derived<PlaylistCardThemeKind>(
@@ -87,14 +94,19 @@
     </div>
   {/if}
 
-  <!-- Double-sized kind glyph (or circular country flag) in top-left corner -->
-  <div class="absolute top-1 left-1 z-20 pointer-events-none">
-    <PlaylistKindIcon
-      kind={resolvedKind}
-      {countryCode}
-      sizeClass={variant === "hero" ? "w-9 h-9" : "w-8 h-8"}
-      variant="overlay"
-      flagTestId="playlist-template-country-flag"
-    />
-  </div>
+  <!-- Double-sized glyph in the top-left corner: the card's override (radio, file, conflict),
+       else the kind glyph (or circular country flag). -->
+  {#if glyph}
+    <CardCornerGlyph icon={glyph} title={glyphTitle} />
+  {:else}
+    <div class="absolute top-1 left-1 z-20 pointer-events-none">
+      <PlaylistKindIcon
+        kind={resolvedKind}
+        {countryCode}
+        sizeClass={variant === "hero" ? "w-9 h-9" : "w-8 h-8"}
+        variant="overlay"
+        flagTestId="playlist-template-country-flag"
+      />
+    </div>
+  {/if}
 </div>

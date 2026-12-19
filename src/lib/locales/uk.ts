@@ -1627,9 +1627,6 @@ export const uk = {
     editSmartPlaylistBtn: "Редагування розумного списку відтворення…",
     smartPlaylistLabel: "Розумний список",
     customPlaylistLabel: "Власний список",
-    smartRuleBasedTooltip: "Розумний список відтворення за правилами",
-    smartBadgeLabel: "Розумний",
-    fileBadgeLabel: "Файл",
     fileBadgeTooltip: "Синхронізується з {path}",
     fileConflictBadgeTooltip:
       "Змінено в Luminous і в {path}. Відкрийте список відтворення, щоб вибрати, яку версію залишити",

@@ -1539,9 +1539,6 @@ export const frFR: DeepStringRecord<typeof en> = {
     editSmartPlaylistBtn: "Modifier la liste intelligente…",
     smartPlaylistLabel: "Liste intelligente",
     customPlaylistLabel: "Liste personnalisée",
-    smartRuleBasedTooltip: "Liste intelligente basée sur des règles",
-    smartBadgeLabel: "Intelligente",
-    fileBadgeLabel: "Fichier",
     fileBadgeTooltip: "Synchronisée avec {path}",
     fileConflictBadgeTooltip:
       "Modifiée dans Luminous et dans {path}. Ouvrez la liste de lecture pour choisir la version à conserver",

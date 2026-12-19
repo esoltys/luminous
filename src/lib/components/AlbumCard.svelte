@@ -13,7 +13,9 @@
   import { i18n } from "../stores/i18n.svelte";
   import { queueAlbumAsPlaylist } from "../utils/playlist";
   import FavouriteCornerFlag from "./FavouriteCornerFlag.svelte";
+  import { DiscIcon } from "phosphor-svelte";
   import BoxSetDiscIcons from "./BoxSetDiscIcons.svelte";
+  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import { PLAIN_TILE_COVER, PLAIN_TILE_RING, useCardAppearance } from "../utils/cardAppearance";
   import { formatAlbumYear } from "../utils/albumYear";
 
@@ -107,7 +109,9 @@
       <FavouriteCornerFlag size="md" />
     {/if}
     {#if album.disc_count > 1}
-      <BoxSetDiscIcons discCount={album.disc_count} size="md" />
+      <BoxSetDiscIcons discCount={album.disc_count} size="lg" position="top" />
+    {:else}
+      <CardCornerGlyph icon={DiscIcon} />
     {/if}
   </div>
   <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">

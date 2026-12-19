@@ -1711,9 +1711,6 @@ export const ar = {
     editSmartPlaylistBtn: "تحرير قائمة التشغيل الذكية…",
     smartPlaylistLabel: "قائمة تشغيل ذكية",
     customPlaylistLabel: "قائمة تشغيل مخصصة",
-    smartRuleBasedTooltip: "قائمة تشغيل ذكية مبنية على القواعد",
-    smartBadgeLabel: "ذكية",
-    fileBadgeLabel: "ملف",
     fileBadgeTooltip: "تُحفظ متزامنة مع {path}",
     fileConflictBadgeTooltip:
       "تغيّرت في Luminous وفي {path}. افتح قائمة التشغيل لاختيار النسخة التي تريد الإبقاء عليها",
