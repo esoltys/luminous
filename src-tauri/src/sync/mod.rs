@@ -796,9 +796,7 @@ fn build_playlist_snapshot_inner(
     let custom_cover_hash = crate::custom_cover::current(
         conn,
         &crate::custom_cover::CoverTarget::Playlist { id: playlist_id },
-    )
-    .ok()
-    .flatten();
+    )?;
 
     Ok(BuiltPlaylistSnapshot {
         snapshot: luminous_sync::PlaylistSnapshot {
@@ -943,12 +941,16 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
     if dynamic_enabled {
         if let Some(rules_json) = dynamic_spec {
             let rules_json = portable_smart_rules(conn, &rules_json);
-            let custom_cover_hash = crate::custom_cover::current(
+            let custom_cover_hash = match crate::custom_cover::current(
                 conn,
                 &crate::custom_cover::CoverTarget::Playlist { id: playlist_id },
-            )
-            .ok()
-            .flatten();
+            ) {
+                Ok(hash) => hash,
+                Err(e) => {
+                    log::warn!("sync: skipping smart playlist {playlist_id} snapshot after cover lookup failed: {e}");
+                    return;
+                }
+            };
             record_best_effort(
                 conn,
                 LocalChange::PutSmartPlaylist {

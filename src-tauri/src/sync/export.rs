@@ -548,9 +548,7 @@ pub(crate) fn export_domain_batch(
                         let custom_cover_hash = crate::custom_cover::current(
                             conn,
                             &crate::custom_cover::CoverTarget::Playlist { id },
-                        )
-                        .ok()
-                        .flatten();
+                        )?;
                         record(
                             conn,
                             LocalChange::PutSmartPlaylist {

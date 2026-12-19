@@ -1437,9 +1437,7 @@ pub(crate) fn directory_station_snapshot(
         &crate::custom_cover::CoverTarget::RadioStation {
             uuid: stationuuid.to_string(),
         },
-    )
-    .ok()
-    .flatten();
+    )?;
     Ok(conn
         .query_row(
             "SELECT name, url_resolved, homepage, favicon, country, tags
@@ -1476,9 +1474,7 @@ pub(crate) fn station_snapshot(
         &crate::custom_cover::CoverTarget::RadioStation {
             uuid: stationuuid.to_string(),
         },
-    )
-    .ok()
-    .flatten();
+    )?;
     Ok(conn
         .query_row(
             "SELECT title, stream_url, url, genre FROM songs WHERE path = ?1 LIMIT 1",
@@ -1600,9 +1596,7 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
             &crate::custom_cover::CoverTarget::RadioStation {
                 uuid: uuid.to_string(),
             },
-        )
-        .ok()
-        .flatten();
+        )?;
         crate::sync::record_best_effort(
             conn,
             luminous_sync::LocalChange::SetRadioStation {
