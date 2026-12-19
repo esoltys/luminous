@@ -790,6 +790,11 @@ pub fn run() {
             webview_recovery::setup_webview_recovery(app.handle(), &app_data_dir);
 
             let db = Arc::new(Database::new(app_data_dir).expect("failed to initialize database"));
+            // A database a newer build changed incompatibly (`db::Break`) is
+            // never written to: SQLite refuses it, and nothing below that
+            // exists only to write (scans, background reads, sync schedulers,
+            // reconcilers, sidecar files) is started.
+            let writable = db.access.is_full();
 
             // Portable mode (#1403): watched folders on the executable's own
             // drive follow it to a new drive letter. Runs before the player,
@@ -872,7 +877,9 @@ pub fn run() {
             let remote_streaming_active = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let player = Arc::new(Mutex::new(Player::new(Arc::clone(&db), Arc::clone(&audio))));
             let scrobbler = Arc::new(scrobbler::ScrobblerManager::new(Arc::clone(&db)));
-            scrobbler.trigger_flush();
+            if writable {
+                scrobbler.trigger_flush();
+            }
             {
                 let mut p = player.blocking_lock();
                 p.set_scrobbler(Arc::clone(&scrobbler));
@@ -898,7 +905,9 @@ pub fn run() {
 
             // Edits to playlists kept in sync with a file in a library
             // folder are written there in the background (#2280).
-            playlist::file_sync::start(app.handle(), Arc::clone(&db), &playlists);
+            if writable {
+                playlist::file_sync::start(app.handle(), Arc::clone(&db), &playlists);
+            }
 
             let cover_manager = Arc::new(
                 CoverManager::new(Arc::clone(&db), crate::paths::resolve_app_data_dir(app))
@@ -983,7 +992,9 @@ pub fn run() {
                 mixes: Arc::new(mixes::MixCache::new()),
             };
 
-            crate::collection::library_folders_changed(app.handle().clone(), &state);
+            if writable {
+                crate::collection::library_folders_changed(app.handle().clone(), &state);
+            }
 
             {
                 use tauri::Listener;
@@ -997,7 +1008,7 @@ pub fn run() {
             // thread that waits for the library to settle and yields to scans
             // (#2160). Readers take turns in this order: loudness first, since
             // it affects playback when normalization is on.
-            {
+            if writable {
                 let handle = app.handle();
                 let db = &state.db;
                 let (reprobe_app, reprobe_db) = (handle.clone(), Arc::clone(db));
@@ -1046,42 +1057,46 @@ pub fn run() {
             app.manage(state);
             let managed_state = app.state::<AppState>();
 
-            managed_state
-                .devices
-                .spawn(app.handle().clone(), Arc::clone(&managed_state.db));
-
-            // Start each enabled remote server's periodic auto-sync timer (WebDAV #1082, OpenSubsonic #1162).
-            managed_state.remote_auto_sync.start_all_from_db(
-                app.handle().clone(),
-                Arc::clone(&managed_state.db),
-                Arc::clone(&managed_state.cover_manager),
-            );
-
+            // Streaming from OneDrive only reads, so it stays installed.
             onedrive::stream::install(managed_state.onedrive.graph().clone());
-            onedrive::music_source::spawn_scheduler(
-                app.handle().clone(),
-                Arc::clone(&managed_state.db),
-                Arc::clone(&managed_state.onedrive),
-                Arc::clone(&managed_state.cover_manager),
-            );
-            onedrive::backup::spawn_scheduler(
-                app.handle().clone(),
-                Arc::clone(&managed_state.db),
-                Arc::clone(&managed_state.onedrive),
-                Arc::clone(&managed_state.audio),
-                Arc::clone(&managed_state.onedrive_backup),
-            );
-            onedrive::sync::spawn_scheduler(
-                app.handle().clone(),
-                Arc::clone(&managed_state.db),
-                Arc::clone(&managed_state.onedrive),
-                Arc::clone(&managed_state.onedrive_sync),
-            );
 
-            // Self-healing sidecar artwork sweep resume (#1274): if the user has
-            // opt-in folder artwork enabled, resume sweeping any un-exported cached
-            // covers or artist images in the background.
-            covermanager::resume_pending_sweep(app.handle(), &managed_state);
+            if writable {
+                managed_state
+                    .devices
+                    .spawn(app.handle().clone(), Arc::clone(&managed_state.db));
+
+                // Start each enabled remote server's periodic auto-sync timer (WebDAV #1082, OpenSubsonic #1162).
+                managed_state.remote_auto_sync.start_all_from_db(
+                    app.handle().clone(),
+                    Arc::clone(&managed_state.db),
+                    Arc::clone(&managed_state.cover_manager),
+                );
+
+                onedrive::music_source::spawn_scheduler(
+                    app.handle().clone(),
+                    Arc::clone(&managed_state.db),
+                    Arc::clone(&managed_state.onedrive),
+                    Arc::clone(&managed_state.cover_manager),
+                );
+                onedrive::backup::spawn_scheduler(
+                    app.handle().clone(),
+                    Arc::clone(&managed_state.db),
+                    Arc::clone(&managed_state.onedrive),
+                    Arc::clone(&managed_state.audio),
+                    Arc::clone(&managed_state.onedrive_backup),
+                );
+                onedrive::sync::spawn_scheduler(
+                    app.handle().clone(),
+                    Arc::clone(&managed_state.db),
+                    Arc::clone(&managed_state.onedrive),
+                    Arc::clone(&managed_state.onedrive_sync),
+                );
+
+                // Self-healing sidecar artwork sweep resume (#1274): if the user has
+                // opt-in folder artwork enabled, resume sweeping any un-exported cached
+                // covers or artist images in the background.
+                covermanager::resume_pending_sweep(app.handle(), &managed_state);
+            }
 
             // Spawn position tick loop (Tokio). Spawned after app.manage()
             // above since it calls media_session::mirror_state(), which
@@ -1117,11 +1132,13 @@ pub fn run() {
 
             register_media_shortcuts(app);
 
-            playlist::start_reconcile(app.handle(), &managed_state);
-            tags::start_reconcile(app.handle(), &managed_state);
-            // Registered after `tags::start_reconcile` so a reconcile it
-            // triggers writes back through the attached sidecar.
-            hierarchy_sidecar::spawn_init(app.handle(), &managed_state);
+            if writable {
+                playlist::start_reconcile(app.handle(), &managed_state);
+                tags::start_reconcile(app.handle(), &managed_state);
+                // Registered after `tags::start_reconcile` so a reconcile it
+                // triggers writes back through the attached sidecar.
+                hierarchy_sidecar::spawn_init(app.handle(), &managed_state);
+            }
 
             // Startup is done: everything above (DB/migrations, playlist
             // bootstrap, watcher, tray, bridge server) has had a chance to

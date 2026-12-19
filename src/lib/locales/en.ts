@@ -519,6 +519,9 @@ export const en = {
     title: "Database from a newer version",
     text: "This library was last opened by a newer version of Luminous (database v{dbVersion}, this app supports v{appVersion}). Your folders and songs are still there — update Luminous to see them again.",
   },
+  dbReadOnly: {
+    text: "Read-only: a newer version of Luminous changed how this library is stored. Update Luminous to make changes again.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} song changed outside Luminous",

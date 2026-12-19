@@ -477,6 +477,9 @@ export const zhHans = {
     title: "数据库版本过新",
     text: "此媒体库上次由更新版本的 Luminous 打开（数据库 v{dbVersion}，当前应用仅支持至 v{appVersion}）。您的文件夹和歌曲仍完好无损——请更新 Luminous 以继续浏览。",
   },
+  dbReadOnly: {
+    text: "只读：更新版本的 Luminous 更改了此媒体库的存储方式。请更新 Luminous 以重新进行修改。",
+  },
   collection: {
     externalChangesToast: {
       other: "{name}：{count} 首歌曲在 Luminous 外部被修改",

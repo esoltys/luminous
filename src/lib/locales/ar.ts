@@ -646,6 +646,9 @@ export const ar = {
     title: "قاعدة بيانات من إصدار أحدث",
     text: "فُتحت هذه المكتبة آخر مرة بإصدار أحدث من Luminous (قاعدة البيانات v{dbVersion}، وهذا التطبيق يدعم حتى v{appVersion}). مجلداتك وأغانيك لا تزال موجودة — حدّث Luminous لرؤيتها مجددًا.",
   },
+  dbReadOnly: {
+    text: "للقراءة فقط: غيّر إصدار أحدث من Luminous طريقة حفظ هذه المكتبة. حدّث Luminous لتتمكن من إجراء التغييرات مجددًا.",
+  },
   collection: {
     externalChangesToast: {
       zero: "{name}: تغيّر {count} أغنية خارج Luminous",

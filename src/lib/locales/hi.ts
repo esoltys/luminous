@@ -516,6 +516,9 @@ export const hi = {
     title: "डेटाबेस नए संस्करण का है",
     text: "यह लाइब्रेरी पिछली बार Luminous के नए संस्करण द्वारा खोली गई थी (डेटाबेस v{dbVersion}, यह ऐप v{appVersion} का समर्थन करता है)। आपके फ़ोल्डर और गीत सुरक्षित हैं — उन्हें फिर से देखने के लिए Luminous को अपडेट करें।",
   },
+  dbReadOnly: {
+    text: "केवल पढ़ने के लिए: Luminous के नए संस्करण ने इस लाइब्रेरी के संग्रहण का तरीका बदल दिया है। बदलाव फिर से करने के लिए Luminous अपडेट करें।",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} गीत Luminous के बाहर बदला गया",

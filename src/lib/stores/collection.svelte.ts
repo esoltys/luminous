@@ -216,10 +216,11 @@ class CollectionStore {
    *  can take a while, and LibraryWelcome shows a loading state meanwhile
    *  instead of offering to create a library (#1968). */
   libraryLoaded = $state<boolean>(false);
-  /** Set once at startup. When `db_newer_than_app` is true, the library looking
+  /** Set once at startup. When `db_access` is `blocked`, the library looking
    *  empty isn't real emptiness — this build can't read data written by whatever
    *  newer build last touched the database. LibraryWelcome swaps its message
-   *  based on this instead of the normal "add a folder" copy. */
+   *  based on this instead of the normal "add a folder" copy; `read_only` shows
+   *  ReadOnlyLibraryBanner. */
   dbSchemaStatus = $state<DbSchemaStatus | null>(null);
   isScanning = $state<boolean>(false);
   scanProgress = $state<ScanProgress | null>(null);

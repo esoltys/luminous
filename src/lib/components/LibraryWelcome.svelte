@@ -15,11 +15,11 @@
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import AppLogo from "./AppLogo.svelte";
 
-  // A database last opened by a newer Luminous build looks identical to a
+  // A database a newer Luminous build changed incompatibly looks identical to a
   // genuinely empty library (song queries naming a since-changed column just
-  // fail) — this flag, set once at startup from get_db_schema_status, lets us
-  // tell the two apart instead of misleadingly offering to "add a folder".
-  let dbNewer = $derived(collectionStore.dbSchemaStatus?.db_newer_than_app ?? false);
+  // fail) — the access mode, set once at startup from get_db_schema_status, lets
+  // us tell the two apart instead of misleadingly offering to "add a folder".
+  let dbBlocked = $derived(collectionStore.dbSchemaStatus?.db_access === "blocked");
 </script>
 
 <!-- Shown wherever a view would otherwise render an empty grid/list for want of
@@ -29,7 +29,7 @@
 <div
   class="flex flex-col items-center justify-center max-w-md mx-auto text-center px-6 py-8 select-none"
 >
-  {#if dbNewer}
+  {#if dbBlocked}
     <div
       class="w-14 h-14 rounded-full bg-brand-accent/15 border border-brand-accent/30 flex items-center justify-center mb-4"
     >

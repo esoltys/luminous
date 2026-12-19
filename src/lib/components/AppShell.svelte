@@ -27,6 +27,7 @@
   import ImmersiveVisualizer from "./ImmersiveVisualizer.svelte";
   import KeyboardShortcutsModal from "./KeyboardShortcutsModal.svelte";
   import Toast from "./Toast.svelte";
+  import ReadOnlyLibraryBanner from "./ReadOnlyLibraryBanner.svelte";
   import SongDragGhost from "./SongDragGhost.svelte";
   import WalkthroughOverlay from "./WalkthroughOverlay.svelte";
   import WelcomeScreen from "./WelcomeScreen.svelte";
@@ -302,6 +303,7 @@
                   : null}
               >
                 <AreaPatternLayer area="centralView" />
+                <ReadOnlyLibraryBanner />
                 {@render children()}
                 <DeviceSyncDrawer />
               </main>
