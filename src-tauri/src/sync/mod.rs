@@ -943,6 +943,12 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
     if dynamic_enabled {
         if let Some(rules_json) = dynamic_spec {
             let rules_json = portable_smart_rules(conn, &rules_json);
+            let custom_cover_hash = crate::custom_cover::current(
+                conn,
+                &crate::custom_cover::CoverTarget::Playlist { id: playlist_id },
+            )
+            .ok()
+            .flatten();
             record_best_effort(
                 conn,
                 LocalChange::PutSmartPlaylist {
@@ -953,6 +959,7 @@ pub fn record_playlist_snapshot(conn: &Connection, playlist_id: i64) {
                         sort_by: None,
                         sort_dir: None,
                         limit: None,
+                        custom_cover_hash,
                     },
                 },
             );

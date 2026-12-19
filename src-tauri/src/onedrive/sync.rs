@@ -714,6 +714,11 @@ async fn download_missing_covers<S: SyncAppFolderStore>(
             LocalChange::PutPlaylist { snapshot, .. } => {
                 for_each_playlist_cover_hash(snapshot, &mut collect);
             }
+            LocalChange::PutSmartPlaylist { snapshot, .. } => {
+                if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
+                    collect(hash);
+                }
+            }
             LocalChange::SetRadioStation {
                 station: Some(snap),
                 ..
@@ -728,6 +733,15 @@ async fn download_missing_covers<S: SyncAppFolderStore>(
     for reg in state.playlists.values() {
         if let Some(snapshot) = reg.value.as_ref() {
             for_each_playlist_cover_hash(snapshot, &mut collect);
+        }
+    }
+    for reg in state.smart_playlists.values() {
+        if let Some(hash) = reg
+            .value
+            .as_ref()
+            .and_then(|s| s.custom_cover_hash.as_deref())
+        {
+            collect(hash);
         }
     }
     for reg in state.radio_stations.values() {
@@ -798,7 +812,8 @@ fn append_cover_retry_changes(
     let playlist_present: HashSet<String> = all_changes
         .iter()
         .filter_map(|c| match c {
-            LocalChange::PutPlaylist { playlist_id, .. } => Some(playlist_id.clone()),
+            LocalChange::PutPlaylist { playlist_id, .. }
+            | LocalChange::PutSmartPlaylist { playlist_id, .. } => Some(playlist_id.clone()),
             _ => None,
         })
         .collect();
@@ -821,6 +836,23 @@ fn append_cover_retry_changes(
             });
             if refs_downloaded {
                 all_changes.push(LocalChange::PutPlaylist {
+                    playlist_id: sync_id.clone(),
+                    snapshot: snapshot.clone(),
+                });
+            }
+        }
+    }
+    for (sync_id, reg) in &state.smart_playlists {
+        if playlist_present.contains(sync_id) {
+            continue;
+        }
+        if let Some(snapshot) = reg.value.as_ref() {
+            if snapshot
+                .custom_cover_hash
+                .as_deref()
+                .is_some_and(|h| downloaded.contains(h))
+            {
+                all_changes.push(LocalChange::PutSmartPlaylist {
                     playlist_id: sync_id.clone(),
                     snapshot: snapshot.clone(),
                 });
@@ -1813,8 +1845,19 @@ mod tests {
 
         let manager_a = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
         let list_a = manager_a.create_playlist("Roadtrip").unwrap();
+        let smart_radio_id: i64 = {
+            let conn = db_a.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+                 VALUES ('Country Radio', 1, 'radio:tag=country;limit=20', 0, 0, 'smart-radio-sync-id')",
+                [],
+            )
+            .unwrap();
+            conn.last_insert_rowid()
+        };
         let station_uuid = "radio-cover-1";
         let pl_target = crate::custom_cover::CoverTarget::Playlist { id: list_a.id };
+        let sr_target = crate::custom_cover::CoverTarget::Playlist { id: smart_radio_id };
         let st_target = crate::custom_cover::CoverTarget::RadioStation {
             uuid: station_uuid.to_string(),
         };
@@ -1829,8 +1872,10 @@ mod tests {
             .unwrap();
             crate::radio_directory::save_station(&conn, station_uuid).unwrap();
             let p_name = crate::custom_cover::set(&conn, &covers_a, &pl_target, &img).unwrap();
+            let sr_name = crate::custom_cover::set(&conn, &covers_a, &sr_target, &img).unwrap();
             let s_name = crate::custom_cover::set(&conn, &covers_a, &st_target, &img).unwrap();
             assert_eq!(p_name, s_name);
+            assert_eq!(p_name, sr_name);
             p_name
         };
 
@@ -1860,12 +1905,32 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
+        let smart_radio_b_id: i64 = db_b
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT id FROM playlists WHERE name = 'Country Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
         {
             let conn_b = db_b.pool.get().unwrap();
             assert_eq!(
                 crate::custom_cover::current(
                     &conn_b,
                     &crate::custom_cover::CoverTarget::Playlist { id: list_b_id }
+                )
+                .unwrap(),
+                Some(expected_name.clone())
+            );
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist {
+                        id: smart_radio_b_id
+                    }
                 )
                 .unwrap(),
                 Some(expected_name.clone())
@@ -1880,6 +1945,7 @@ mod tests {
         {
             let conn_a = db_a.pool.get().unwrap();
             crate::custom_cover::clear(&conn_a, &covers_a, &pl_target).unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &sr_target).unwrap();
             crate::custom_cover::clear(&conn_a, &covers_a, &st_target).unwrap();
         }
         SyncCoordinator::new()
@@ -1897,6 +1963,16 @@ mod tests {
                 crate::custom_cover::current(
                     &conn_b,
                     &crate::custom_cover::CoverTarget::Playlist { id: list_b_id }
+                )
+                .unwrap(),
+                None
+            );
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist {
+                        id: smart_radio_b_id
+                    }
                 )
                 .unwrap(),
                 None

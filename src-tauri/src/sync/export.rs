@@ -545,6 +545,12 @@ pub(crate) fn export_domain_batch(
                 if dynamic_enabled {
                     if let Some(rules_json) = dynamic_spec {
                         let rules_json = crate::sync::portable_smart_rules(conn, &rules_json);
+                        let custom_cover_hash = crate::custom_cover::current(
+                            conn,
+                            &crate::custom_cover::CoverTarget::Playlist { id },
+                        )
+                        .ok()
+                        .flatten();
                         record(
                             conn,
                             LocalChange::PutSmartPlaylist {
@@ -555,6 +561,7 @@ pub(crate) fn export_domain_batch(
                                     sort_by: None,
                                     sort_dir: None,
                                     limit: None,
+                                    custom_cover_hash,
                                 },
                             },
                         )?;

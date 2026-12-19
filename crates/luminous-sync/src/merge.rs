@@ -824,6 +824,7 @@ mod tests {
                     sort_by: None,
                     sort_dir: None,
                     limit: Some(50),
+                    custom_cover_hash: None,
                 },
             }),
             Just(SyncPayload::DeleteSmartPlaylist {

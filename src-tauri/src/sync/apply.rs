@@ -559,7 +559,7 @@ fn apply_one(
             playlist_id,
             snapshot,
         } => {
-            if apply_put_smart_playlist(conn, playlist_id, snapshot, report)? {
+            if apply_put_smart_playlist(conn, playlist_id, snapshot, report, covers_dir)? {
                 report.applied += 1;
             }
         }
@@ -1067,6 +1067,7 @@ fn apply_put_smart_playlist(
     sync_id: &str,
     snapshot: &SmartPlaylistSnapshot,
     report: &mut ApplyReport,
+    covers_dir: Option<&Path>,
 ) -> Result<bool> {
     // Reject Queue and any system auto-playlist spec (e.g. ops already written
     // to OneDrive by an older client before #2950 excluded `is_system = 1`).
@@ -1104,6 +1105,14 @@ fn apply_put_smart_playlist(
         )?;
         conn.last_insert_rowid()
     };
+
+    apply_cover_if_configured(
+        conn,
+        covers_dir,
+        crate::custom_cover::CoverTarget::Playlist { id: local_id },
+        snapshot.custom_cover_hash.as_deref(),
+        report,
+    )?;
 
     report.push_playlist_id(local_id);
     report.emit_library_changed = true;
@@ -2013,8 +2022,10 @@ mod tests {
                 sort_by: None,
                 sort_dir: None,
                 limit: None,
+                custom_cover_hash: None,
             },
             &mut report,
+            None,
         )
         .unwrap();
         assert!(!skipped);
@@ -2029,8 +2040,10 @@ mod tests {
                 sort_by: None,
                 sort_dir: None,
                 limit: None,
+                custom_cover_hash: None,
             },
             &mut report,
+            None,
         )
         .unwrap();
         assert!(applied);
