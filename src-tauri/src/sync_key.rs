@@ -427,19 +427,26 @@ pub type SyncKeyHashProgress = crate::models::BackgroundTaskProgress;
 /// stamp, so a changed file is read again (#2973).
 const UNREADABLE_HASH: &str = "";
 
-/// SQL condition: the song still needs a hash. Songs with a fresh failure row
-/// don't: the reader already tried them, and `unreadable_audio_hash_sql` counts them.
-fn needs_audio_hash_sql() -> String {
+/// SQL condition: the song has a failure row (see [`UNREADABLE_HASH`]) matching
+/// its current file stamp, so the reader already tried it at this version of the file.
+///
+/// The row's `mtime` column can't be NULL, so a song with no stored mtime gets
+/// a failure row with 0; the match reads its NULL as 0 too. Without that, such
+/// a song would look changed forever and never settle.
+fn unreadable_audio_hash_sql() -> String {
     format!(
-        "({stale} OR (s.sync_key IS NULL AND h.hash != '{UNREADABLE_HASH}'))",
-        stale = crate::db::sql_stamp_stale("h"),
+        "(h.hash = '{UNREADABLE_HASH}'
+          AND h.mtime IS COALESCE(s.mtime, 0)
+          AND (h.filesize IS NULL OR s.filesize IS NULL OR h.filesize = s.filesize))"
     )
 }
 
-/// SQL condition: the reader tried this song at its current file stamp and could not read it.
-fn unreadable_audio_hash_sql() -> String {
+/// SQL condition: the song still needs a hash. Songs with a current failure
+/// row don't: the reader already tried them, and they are reported as unreadable.
+fn needs_audio_hash_sql() -> String {
     format!(
-        "(NOT {stale} AND h.hash = '{UNREADABLE_HASH}')",
+        "(NOT {unreadable} AND ({stale} OR s.sync_key IS NULL))",
+        unreadable = unreadable_audio_hash_sql(),
         stale = crate::db::sql_stamp_stale("h"),
     )
 }
@@ -886,6 +893,34 @@ mod tests {
             }
         );
         assert!(reader.next(&conn, &Skipped::default()).unwrap().is_some());
+    }
+
+    #[test]
+    fn an_unreadable_file_with_no_stored_mtime_still_settles() {
+        let (dir, db) = test_db();
+        enable_background_hashing(&db);
+        let path = dir.path().join("broken.flac");
+        std::fs::write(&path, b"not audio").unwrap();
+        let song_id = insert_local_song(&db, path.to_str().unwrap(), 1, 1);
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "UPDATE songs SET mtime = NULL, filesize = NULL WHERE id = ?1",
+            [song_id],
+        )
+        .unwrap();
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+
+        assert_eq!(reader.read(song_id, &path), ReadOutcome::Stored);
+
+        assert_eq!(
+            progress(&conn).unwrap(),
+            crate::models::BackgroundTaskProgress {
+                remaining: 0,
+                total: 1,
+                unreadable: 1
+            }
+        );
+        assert_eq!(reader.next(&conn, &Skipped::default()).unwrap(), None);
     }
 
     #[test]
