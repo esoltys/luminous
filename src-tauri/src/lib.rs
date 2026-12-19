@@ -794,7 +794,7 @@ pub fn run() {
             // never written to: SQLite refuses it, and nothing below that
             // exists only to write (scans, background reads, sync schedulers,
             // reconcilers, sidecar files) is started.
-            let writable = db.access().is_full();
+            let writable = db.access.is_full();
 
             // Portable mode (#1403): watched folders on the executable's own
             // drive follow it to a new drive letter. Runs before the player,

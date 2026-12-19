@@ -2211,6 +2211,7 @@ mod tests {
                 .connection_timeout(std::time::Duration::from_secs(2))
                 .build(crate::db::connection_manager(
                     &dir.path().join("luminous.db"),
+                    false,
                 ))
                 .unwrap(),
             schema_version: db.schema_version,

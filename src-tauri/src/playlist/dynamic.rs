@@ -1308,7 +1308,10 @@ mod tests {
             pool: r2d2::Pool::builder()
                 .max_size(1)
                 .connection_timeout(std::time::Duration::from_secs(2))
-                .build(crate::db::connection_manager(&temp_dir.join("luminous.db")))
+                .build(crate::db::connection_manager(
+                    &temp_dir.join("luminous.db"),
+                    false,
+                ))
                 .unwrap(),
             schema_version: db.schema_version,
             access: crate::db::DbAccess::Full,

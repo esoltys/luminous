@@ -3,7 +3,7 @@
 use anyhow::{Context, Result};
 use r2d2::Pool;
 use r2d2_sqlite::SqliteConnectionManager;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -1493,18 +1493,22 @@ const BREAKING: &[(i32, Break)] = &[];
 /// scaffolding), so 85 is the floor.
 const MIN_READER_BASELINE: i32 = 85;
 
+/// `app_state` keys of the two floors (see `BREAKING`).
+const MIN_READER_KEY: &str = "min_reader_version";
+const MIN_WRITER_KEY: &str = "min_writer_version";
+
 /// Raises `app_state.min_reader_version` to `version` unless it is already
 /// higher; the value only ever increases. Migration 111 uses it to seed the
 /// baseline, which also keeps a higher value a `Break::Read` migration
 /// already set earlier in the same run.
 fn raise_min_reader_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
-    raise_app_state_floor(conn, "min_reader_version", version)
+    raise_app_state_floor(conn, MIN_READER_KEY, version)
 }
 
 /// Raises `app_state.min_writer_version` the same way. No row means no
 /// restriction, so databases from before this key existed need no seeding.
 fn raise_min_writer_version(conn: &rusqlite::Connection, version: i32) -> Result<()> {
-    raise_app_state_floor(conn, "min_writer_version", version)
+    raise_app_state_floor(conn, MIN_WRITER_KEY, version)
 }
 
 /// Records that migration `version` is a `kind` break. `Break::Read` raises the
@@ -1563,13 +1567,19 @@ impl DbAccess {
     }
 }
 
-fn read_app_state_floor(conn: &rusqlite::Connection, key: &str) -> i32 {
-    conn.query_row(
-        "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = ?1",
-        params![key],
-        |r| r.get(0),
-    )
-    .unwrap_or(0)
+/// A floor's value, 0 when it has no row. A failed read is an error, not 0:
+/// treating "could not check" as "no restriction" would let an older build
+/// write to a database it may corrupt.
+fn read_app_state_floor(conn: &rusqlite::Connection, key: &str) -> Result<i32> {
+    Ok(conn
+        .query_row(
+            "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = ?1",
+            params![key],
+            |r| r.get(0),
+        )
+        .optional()
+        .with_context(|| format!("failed to read app_state.{key}"))?
+        .unwrap_or(0))
 }
 
 /// Migration 99: previously materialized Radio Browser and custom stream
@@ -2301,7 +2311,11 @@ pub struct Database {
     /// higher if this database was last opened by a newer build of the app (older
     /// builds only ever migrate upward, never down) — see `access`.
     pub schema_version: i32,
-    /// What this build may do with the database — see `DbAccess`.
+    /// What this build may do with the database: `Full` unless a newer build
+    /// applied a migration marked in `BREAKING` that this build predates. A
+    /// database merely ahead of this build, with only additive migrations in
+    /// between, is `Full` — older builds never touch the new columns. See
+    /// `DbAccess`.
     pub access: DbAccess,
     /// Serializes library scans — see `collection::ScanGate` (#1873).
     pub scan_gate: crate::collection::ScanGate,
@@ -2318,9 +2332,13 @@ const POOL_SIZE: u32 = 8;
 /// on the SHARED-to-EXCLUSIVE upgrade, where SQLite returns "database is locked"
 /// without consulting `busy_timeout` (#1317). Once the file is in WAL mode the
 /// per-connection `journal_mode=WAL` is a no-op that takes no lock.
+///
+/// `query_only` makes SQLite refuse every write on every connection
+/// (`DbAccess::ReadOnly` / `Blocked`).
 fn build_pool(
     builder: r2d2::Builder<SqliteConnectionManager>,
     db_path: &std::path::Path,
+    query_only: bool,
 ) -> Result<Pool<SqliteConnectionManager>> {
     rusqlite::Connection::open(db_path)
         .and_then(|conn| {
@@ -2331,21 +2349,19 @@ fn build_pool(
 
     builder
         .max_size(POOL_SIZE)
-        .build(connection_manager(db_path))
+        .build(connection_manager(db_path, query_only))
         .context("failed to create connection pool")
 }
 
 /// How every app connection is opened: its pragmas plus the app's SQL
 /// functions (`models::register_sql_functions`). A pool built by hand (a
 /// test's one-connection pool) must use this too, or queries calling those
-/// functions fail.
-pub(crate) fn connection_manager(db_path: &std::path::Path) -> SqliteConnectionManager {
-    connection_manager_with(db_path, false)
-}
-
-/// `connection_manager`, optionally with `PRAGMA query_only` so SQLite itself
+/// functions fail. `query_only` adds `PRAGMA query_only` so SQLite itself
 /// refuses every write on the connection (`DbAccess::ReadOnly` / `Blocked`).
-fn connection_manager_with(db_path: &std::path::Path, query_only: bool) -> SqliteConnectionManager {
+pub(crate) fn connection_manager(
+    db_path: &std::path::Path,
+    query_only: bool,
+) -> SqliteConnectionManager {
     SqliteConnectionManager::file(db_path).with_init(move |conn| {
         conn.execute_batch(
             "PRAGMA busy_timeout=5000;
@@ -2492,14 +2508,6 @@ fn apply_pending_restore(app_data_dir: &std::path::Path, db_path: &std::path::Pa
 }
 
 impl Database {
-    /// What this build may do with the database: `Full` unless a newer build
-    /// applied a migration marked in `BREAKING` that this build predates. A
-    /// database merely ahead of this build, with only additive migrations in
-    /// between, is `Full` — older builds never touch the new columns.
-    pub fn access(&self) -> DbAccess {
-        self.access
-    }
-
     /// Create (or open) the Luminous database in `app_data_dir/luminous.db`.
     pub fn new(app_data_dir: PathBuf) -> Result<Self> {
         crate::test_guard::assert_safe_profile_path(&app_data_dir);
@@ -2510,7 +2518,7 @@ impl Database {
         apply_pending_restore(&app_data_dir, &db_path)?;
         log::info!("Opening database: {}", db_path.display());
 
-        let pool = build_pool(r2d2::Pool::builder(), &db_path)?;
+        let pool = build_pool(r2d2::Pool::builder(), &db_path, false)?;
 
         let db = Self {
             pool,
@@ -2521,14 +2529,15 @@ impl Database {
         let schema_version = db.run_migrations()?;
 
         // Decide what this build may do before anything below (or any caller)
-        // writes. A non-`Full` database is ahead of this build, so no migration
-        // ran above, and every connection from here on refuses writes.
+        // writes. A non-`Full` database is normally ahead of this build (the
+        // migration that raised a floor is one this build lacks), so none ran
+        // above; whatever did run, every connection from here on refuses writes.
         let access = {
             let conn = db.pool.get().context("failed to get db connection")?;
             DbAccess::for_build(
                 CURRENT_SCHEMA_VERSION,
-                read_app_state_floor(&conn, "min_reader_version"),
-                read_app_state_floor(&conn, "min_writer_version"),
+                read_app_state_floor(&conn, MIN_READER_KEY)?,
+                read_app_state_floor(&conn, MIN_WRITER_KEY)?,
             )
         };
         let db = if access.is_full() {
@@ -2538,10 +2547,7 @@ impl Database {
                 "Database requires a newer Luminous than schema {CURRENT_SCHEMA_VERSION} to write to it; opening it as {access:?}"
             );
             Self {
-                pool: r2d2::Pool::builder()
-                    .max_size(POOL_SIZE)
-                    .build(connection_manager_with(&db_path, true))
-                    .context("failed to create read-only connection pool")?,
+                pool: build_pool(r2d2::Pool::builder(), &db_path, true)?,
                 ..db
             }
         };
@@ -3893,8 +3899,6 @@ WHERE substr(art_automatic, 1, 4) = 'UNC\';
 ";
 
 fn rebuild_remote_servers_auto_sync_default(conn: &rusqlite::Connection) -> Result<()> {
-    use rusqlite::OptionalExtension;
-
     conn.execute_batch("PRAGMA foreign_keys=OFF;")?;
     let rebuild = (|| -> Result<()> {
         conn.execute_batch("BEGIN TRANSACTION;")?;
@@ -4317,6 +4321,7 @@ mod tests {
             let pool = build_pool(
                 r2d2::Pool::builder().error_handler(Box::new(errors.clone())),
                 &temp_dir.path().join("luminous.db"),
+                false,
             )
             .unwrap();
             assert_eq!(pool.state().connections, POOL_SIZE);
@@ -4353,7 +4358,7 @@ mod tests {
         let temp_dir = temp_dir_guard.path().to_path_buf();
         let db = Database::new(temp_dir.clone()).unwrap();
         assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION);
-        assert_eq!(db.access(), DbAccess::Full);
+        assert_eq!(db.access, DbAccess::Full);
         drop(db);
 
         // Simulate a newer build having stamped a future schema version onto
@@ -4374,7 +4379,7 @@ mod tests {
         // `BREAKING`, so the newer schema is compatible and stays writable.
         let db = Database::new(temp_dir.clone()).unwrap();
         assert_eq!(db.schema_version, CURRENT_SCHEMA_VERSION + 1);
-        assert_eq!(db.access(), DbAccess::Full);
+        assert_eq!(db.access, DbAccess::Full);
 
         let _ = std::fs::remove_dir_all(temp_dir);
     }
@@ -5705,7 +5710,7 @@ mod tests {
             .unwrap();
         }
         let db = Database::new(dir.path().to_path_buf()).unwrap();
-        assert_eq!(db.access(), DbAccess::Full);
+        assert_eq!(db.access, DbAccess::Full);
         db.pool
             .get()
             .unwrap()
@@ -5723,7 +5728,7 @@ mod tests {
         stamp_floor(dir.path(), "min_writer_version", CURRENT_SCHEMA_VERSION + 1);
 
         let db = Database::new(dir.path().to_path_buf()).unwrap();
-        assert_eq!(db.access(), DbAccess::ReadOnly);
+        assert_eq!(db.access, DbAccess::ReadOnly);
         // Every pooled connection is query_only, not just the first one.
         let conns: Vec<_> = (0..3).map(|_| db.pool.get().unwrap()).collect();
         for conn in &conns {
@@ -5748,7 +5753,7 @@ mod tests {
         stamp_floor(dir.path(), "min_reader_version", CURRENT_SCHEMA_VERSION + 1);
 
         let db = Database::new(dir.path().to_path_buf()).unwrap();
-        assert_eq!(db.access(), DbAccess::Blocked);
+        assert_eq!(db.access, DbAccess::Blocked);
         assert!(db
             .pool
             .get()

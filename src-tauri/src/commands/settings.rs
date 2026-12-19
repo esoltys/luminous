@@ -495,7 +495,7 @@ pub async fn get_db_schema_status(
     Ok(DbSchemaStatus {
         db_version: state.db.schema_version,
         app_version: crate::db::CURRENT_SCHEMA_VERSION,
-        db_access: state.db.access(),
+        db_access: state.db.access,
     })
 }
 
