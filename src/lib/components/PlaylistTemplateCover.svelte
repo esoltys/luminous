@@ -6,7 +6,6 @@
 -->
 <script lang="ts">
   import type { Component } from "svelte";
-  import CardCornerGlyph from "./CardCornerGlyph.svelte";
   import { ellipseGradientDataUri } from "../utils/ellipseGradient";
   import {
     getPlaylistGradientColors,
@@ -47,6 +46,8 @@
   let resolvedKind = $derived<PlaylistCardThemeKind>(
     kind === "no_genre" ? "missing_metadata" : kind,
   );
+
+  let glyphSizeClass = $derived(variant === "hero" ? "w-9 h-9" : "w-8 h-8");
 
   let backgroundUri = $derived.by(() => {
     const effectiveSeed = `${resolvedKind}:${seed}`;
@@ -96,17 +97,23 @@
 
   <!-- Double-sized glyph in the top-left corner: the card's override (radio, file, conflict),
        else the kind glyph (or circular country flag). -->
-  {#if glyph}
-    <CardCornerGlyph icon={glyph} title={glyphTitle} />
-  {:else}
-    <div class="absolute top-1 left-1 z-20 pointer-events-none">
+  <!-- The cover ignores pointer events, so only a glyph with a tooltip takes them back. -->
+  <div
+    class="absolute top-1 left-1 z-20 {glyphTitle ? '' : 'pointer-events-none'}"
+    title={glyphTitle}
+    data-testid={glyph ? "playlist-corner-glyph" : undefined}
+  >
+    {#if glyph}
+      {@const Glyph = glyph}
+      <Glyph class="{glyphSizeClass} text-white drop-shadow-md" />
+    {:else}
       <PlaylistKindIcon
         kind={resolvedKind}
         {countryCode}
-        sizeClass={variant === "hero" ? "w-9 h-9" : "w-8 h-8"}
+        sizeClass={glyphSizeClass}
         variant="overlay"
         flagTestId="playlist-template-country-flag"
       />
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>

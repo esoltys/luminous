@@ -40,7 +40,7 @@ describe("PlaylistCard corner glyph (#2280, #3009)", () => {
 
   it("keeps the kind glyph on a playlist that lives only in Luminous, with no chips", () => {
     render(PlaylistCard, { props: { playlist: base, onclick: () => {} } });
-    expect(screen.queryByTestId("card-corner-glyph")).toBeNull();
+    expect(screen.queryByTestId("playlist-corner-glyph")).toBeNull();
     expect(screen.queryByText("Smart")).toBeNull();
   });
 
@@ -55,7 +55,7 @@ describe("PlaylistCard corner glyph (#2280, #3009)", () => {
     const custom = render(PlaylistCard, {
       props: { playlist: { ...base, kind: "station_list" }, onclick: () => {} },
     });
-    const customSvg = custom.getByTestId("card-corner-glyph").innerHTML;
+    const customSvg = custom.getByTestId("playlist-corner-glyph").innerHTML;
     custom.unmount();
     const smart = render(PlaylistCard, {
       props: {
@@ -63,7 +63,7 @@ describe("PlaylistCard corner glyph (#2280, #3009)", () => {
         onclick: () => {},
       },
     });
-    expect(smart.getByTestId("card-corner-glyph").innerHTML).not.toBe(customSvg);
+    expect(smart.getByTestId("playlist-corner-glyph").innerHTML).not.toBe(customSvg);
   });
 
   it("omits Make Active on a file-backed station_list while keeping its File glyph", () => {

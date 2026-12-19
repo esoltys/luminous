@@ -85,18 +85,15 @@
       return playlist.source_conflict
         ? {
             glyph: WarningIcon,
-            title: i18n.t("playlists.fileConflictBadgeTooltip", { path: playlist.source_path }),
+            title: i18n.t("playlists.fileConflictTooltip", { path: playlist.source_path }),
           }
         : {
             glyph: FileAudioIcon,
-            title: i18n.t("playlists.fileBadgeTooltip", { path: playlist.source_path }),
+            title: i18n.t("playlists.fileLinkedTooltip", { path: playlist.source_path }),
           };
     }
     if (isStationList(playlist)) {
-      return {
-        glyph: themeKind === "smart" ? Broadcast : RadioIcon,
-        title: undefined,
-      };
+      return { glyph: themeKind === "smart" ? Broadcast : RadioIcon };
     }
     return null;
   });

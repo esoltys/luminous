@@ -1384,9 +1384,8 @@ export const zhHans = {
     editSmartPlaylistBtn: "编辑智能播放列表…",
     smartPlaylistLabel: "智能播放列表",
     customPlaylistLabel: "自定义播放列表",
-    fileBadgeTooltip: "与 {path} 保持同步",
-    fileConflictBadgeTooltip:
-      "已在 Luminous 和 {path} 中同时被修改。打开该播放列表以选择要保留的版本",
+    fileLinkedTooltip: "与 {path} 保持同步",
+    fileConflictTooltip: "已在 Luminous 和 {path} 中同时被修改。打开该播放列表以选择要保留的版本",
     fileConflictToast: "“{name}”在 Luminous 和外部文件中均发生了更改。请选择要保留的版本。",
     fileConflictShowBtn: "选择",
     fileConflictBanner:

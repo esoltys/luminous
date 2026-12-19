@@ -1634,8 +1634,8 @@ export const ru = {
     editSmartPlaylistBtn: "Изменение умного списка…",
     smartPlaylistLabel: "Умный список",
     customPlaylistLabel: "Свой список",
-    fileBadgeTooltip: "Синхронизируется с {path}",
-    fileConflictBadgeTooltip:
+    fileLinkedTooltip: "Синхронизируется с {path}",
+    fileConflictTooltip:
       "Изменён в Luminous и в {path}. Откройте список воспроизведения, чтобы выбрать, какую версию оставить",
     fileConflictToast:
       "«{name}» изменён и в Luminous, и в своём файле. Выберите, какую версию оставить.",

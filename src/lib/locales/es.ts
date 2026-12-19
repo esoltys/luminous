@@ -1524,8 +1524,8 @@ export const es = {
     editSmartPlaylistBtn: "Editar lista inteligente…",
     smartPlaylistLabel: "Lista inteligente",
     customPlaylistLabel: "Lista personalizada",
-    fileBadgeTooltip: "Sincronizada con {path}",
-    fileConflictBadgeTooltip:
+    fileLinkedTooltip: "Sincronizada con {path}",
+    fileConflictTooltip:
       "Cambiada en Luminous y en {path}. Abre la lista de reproducción para elegir qué versión conservar",
     fileConflictToast:
       "«{name}» cambió tanto en Luminous como en su archivo. Elige qué versión conservar.",

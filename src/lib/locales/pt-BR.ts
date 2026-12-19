@@ -1514,8 +1514,8 @@ export const ptBR = {
     editSmartPlaylistBtn: "Editar playlist inteligente…",
     smartPlaylistLabel: "Playlist inteligente",
     customPlaylistLabel: "Playlist personalizada",
-    fileBadgeTooltip: "Mantida sincronizada com {path}",
-    fileConflictBadgeTooltip:
+    fileLinkedTooltip: "Mantida sincronizada com {path}",
+    fileConflictTooltip:
       "Alterada no Luminous e em {path}. Abra a playlist para escolher qual versão manter",
     fileConflictToast:
       "“{name}” foi alterada no Luminous e no arquivo. Escolha qual versão manter.",
