@@ -29,6 +29,7 @@ use std::sync::Arc;
 const META_EXPORT_CHECKPOINT: &str = "initial_export_checkpoint";
 const META_EXPORT_COMPLETED: &str = "initial_export_completed";
 const META_STATION_LISTS_PUBLISHED: &str = "station_lists_published";
+const META_CUSTOM_COVERS_PUBLISHED: &str = "custom_covers_published";
 
 /// Default number of records exported per SQLite batch.
 pub const DEFAULT_BATCH_SIZE: usize = 250;
@@ -166,6 +167,34 @@ pub fn publish_station_lists_once(conn: &Connection, held: &[i64]) -> Result<()>
         record_playlist_snapshot(conn, id);
     }
     set_meta(conn, META_STATION_LISTS_PUBLISHED, "1")?;
+    Ok(())
+}
+
+/// Playlists and saved radio stations that currently have a custom cover and
+/// have not yet been republished once after cover sync shipped (#2966).
+pub fn unpublished_custom_covers(conn: &Connection) -> Result<(Vec<i64>, Vec<String>)> {
+    if !is_enabled(conn) || get_meta(conn, META_CUSTOM_COVERS_PUBLISHED)?.is_some() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    crate::custom_cover::synced_targets_with_covers(conn)
+}
+
+/// Republishes `held` playlists and stations once per install so custom covers
+/// set before #2966 shipped are pushed to other PCs automatically.
+pub fn publish_custom_covers_once(conn: &Connection, held: &(Vec<i64>, Vec<String>)) -> Result<()> {
+    if !is_enabled(conn) || get_meta(conn, META_CUSTOM_COVERS_PUBLISHED)?.is_some() {
+        return Ok(());
+    }
+    for &id in &held.0 {
+        record_playlist_snapshot(conn, id);
+    }
+    for uuid in &held.1 {
+        crate::custom_cover::record_target_change(
+            conn,
+            &crate::custom_cover::CoverTarget::RadioStation { uuid: uuid.clone() },
+        );
+    }
+    set_meta(conn, META_CUSTOM_COVERS_PUBLISHED, "1")?;
     Ok(())
 }
 
@@ -516,6 +545,10 @@ pub(crate) fn export_domain_batch(
                 if dynamic_enabled {
                     if let Some(rules_json) = dynamic_spec {
                         let rules_json = crate::sync::portable_smart_rules(conn, &rules_json);
+                        let custom_cover_hash = crate::custom_cover::current(
+                            conn,
+                            &crate::custom_cover::CoverTarget::Playlist { id },
+                        )?;
                         record(
                             conn,
                             LocalChange::PutSmartPlaylist {
@@ -526,6 +559,7 @@ pub(crate) fn export_domain_batch(
                                     sort_by: None,
                                     sort_dir: None,
                                     limit: None,
+                                    custom_cover_hash,
                                 },
                             },
                         )?;

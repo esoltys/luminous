@@ -15,6 +15,7 @@ use luminous_sync::{
     PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot,
 };
 use rusqlite::{params, Connection, OptionalExtension};
+use std::path::Path;
 use std::sync::Arc;
 use tauri::{Emitter, Manager};
 
@@ -31,6 +32,7 @@ pub struct ApplyReport {
     pub changed_song_ids: Vec<i64>,
     pub changed_playlist_ids: Vec<i64>,
     pub changed_artist_profiles: Vec<String>,
+    pub changed_cover_targets: Vec<crate::custom_cover::CoverTarget>,
     pub emit_library_changed: bool,
     pub emit_tags_changed: bool,
     pub emit_artist_tags_changed: bool,
@@ -78,6 +80,17 @@ impl ApplyReport {
                 self.changed_artist_profiles.push(key);
             }
         }
+        for target in other.changed_cover_targets {
+            if !self.changed_cover_targets.contains(&target) {
+                self.changed_cover_targets.push(target);
+            }
+        }
+    }
+
+    fn push_cover_target(&mut self, target: crate::custom_cover::CoverTarget) {
+        if !self.changed_cover_targets.contains(&target) {
+            self.changed_cover_targets.push(target);
+        }
     }
 
     fn push_song_id(&mut self, id: i64) {
@@ -109,11 +122,21 @@ impl ApplyReport {
 /// Song-keyed changes for songs not yet in the library are deferred and applied
 /// automatically when those songs are scanned later.
 pub fn apply_changes_on_conn(conn: &Connection, changes: &[LocalChange]) -> Result<ApplyReport> {
+    apply_changes_on_conn_with_covers(conn, changes, None)
+}
+
+/// Variant of [`apply_changes_on_conn`] that also applies synced custom cover
+/// bindings when `covers_dir` is provided.
+pub fn apply_changes_on_conn_with_covers(
+    conn: &Connection,
+    changes: &[LocalChange],
+    covers_dir: Option<&Path>,
+) -> Result<ApplyReport> {
     let _suppress = SyncSuppressGuard::enter();
     let mut report = ApplyReport::default();
 
     for change in changes {
-        if let Err(e) = apply_one(conn, change, &mut report, true) {
+        if let Err(e) = apply_one(conn, change, &mut report, true, covers_dir) {
             log::warn!("sync::apply failed for {change:?}: {e}");
             report.skipped += 1;
         }
@@ -151,7 +174,7 @@ pub fn apply_pending_for_sync_key(conn: &Connection, sync_key: &str) -> Result<A
     for (row_id, payload_json) in pending {
         match serde_json::from_str::<LocalChange>(&payload_json) {
             Ok(change) => {
-                if let Err(e) = apply_one(conn, &change, &mut report, false) {
+                if let Err(e) = apply_one(conn, &change, &mut report, false, None) {
                     log::warn!("sync::apply_pending failed for {sync_key}: {e}");
                     report.skipped += 1;
                 } else {
@@ -222,7 +245,25 @@ pub async fn apply_changes_batched(
     app: Option<&tauri::AppHandle>,
     changes: Vec<LocalChange>,
 ) -> Result<ApplyReport> {
-    apply_changes_batched_with_size(db, app, changes, DEFAULT_APPLY_BATCH_SIZE).await
+    apply_changes_batched_inner(db, app, changes, DEFAULT_APPLY_BATCH_SIZE, None).await
+}
+
+/// Variant of [`apply_changes_batched`] that also applies synced custom cover
+/// bindings using `covers_dir`.
+pub async fn apply_changes_batched_with_covers(
+    db: &Arc<Database>,
+    app: Option<&tauri::AppHandle>,
+    changes: Vec<LocalChange>,
+    covers_dir: &Path,
+) -> Result<ApplyReport> {
+    apply_changes_batched_inner(
+        db,
+        app,
+        changes,
+        DEFAULT_APPLY_BATCH_SIZE,
+        Some(covers_dir.to_path_buf()),
+    )
+    .await
 }
 
 /// Variant of [`apply_changes_batched`] with an explicit batch size (primarily
@@ -232,6 +273,16 @@ pub async fn apply_changes_batched_with_size(
     app: Option<&tauri::AppHandle>,
     changes: Vec<LocalChange>,
     batch_size: usize,
+) -> Result<ApplyReport> {
+    apply_changes_batched_inner(db, app, changes, batch_size, None).await
+}
+
+async fn apply_changes_batched_inner(
+    db: &Arc<Database>,
+    app: Option<&tauri::AppHandle>,
+    changes: Vec<LocalChange>,
+    batch_size: usize,
+    covers_dir: Option<std::path::PathBuf>,
 ) -> Result<ApplyReport> {
     if changes.is_empty() {
         return Ok(ApplyReport::default());
@@ -245,9 +296,12 @@ pub async fn apply_changes_batched_with_size(
     while offset < total {
         let end = (offset + chunk_size).min(total);
         let chunk: Vec<LocalChange> = changes[offset..end].to_vec();
-        let batch_report = run_blocking(db, move |conn| apply_changes_on_conn(conn, &chunk))
-            .await
-            .map_err(|e| anyhow::anyhow!("sync apply batch failed: {e}"))?;
+        let covers = covers_dir.clone();
+        let batch_report = run_blocking(db, move |conn| {
+            apply_changes_on_conn_with_covers(conn, &chunk, covers.as_deref())
+        })
+        .await
+        .map_err(|e| anyhow::anyhow!("sync apply batch failed: {e}"))?;
         combined.merge(batch_report);
         offset = end;
 
@@ -290,6 +344,9 @@ pub async fn emit_apply_events(app: &tauri::AppHandle, db: &Arc<Database>, repor
     for artist_key in &report.changed_artist_profiles {
         let _ = app.emit("artist-profile-changed", artist_key.clone());
     }
+    for target in &report.changed_cover_targets {
+        let _ = app.emit("cover-art-changed", target);
+    }
 
     if report.emit_tags_changed {
         let _ = app.emit("tags-changed", ());
@@ -328,6 +385,7 @@ fn apply_one(
     change: &LocalChange,
     report: &mut ApplyReport,
     defer_if_missing: bool,
+    covers_dir: Option<&Path>,
 ) -> Result<()> {
     match change {
         LocalChange::SetSongRating { sync_key, rating } => {
@@ -487,7 +545,7 @@ fn apply_one(
             playlist_id,
             snapshot,
         } => {
-            if apply_put_playlist(conn, playlist_id, snapshot, report)? {
+            if apply_put_playlist(conn, playlist_id, snapshot, report, covers_dir)? {
                 report.applied += 1;
             }
         }
@@ -501,7 +559,7 @@ fn apply_one(
             playlist_id,
             snapshot,
         } => {
-            if apply_put_smart_playlist(conn, playlist_id, snapshot, report)? {
+            if apply_put_smart_playlist(conn, playlist_id, snapshot, report, covers_dir)? {
                 report.applied += 1;
             }
         }
@@ -616,7 +674,7 @@ fn apply_one(
             station_uuid,
             station,
         } => {
-            apply_radio_station(conn, station_uuid, station.as_ref())?;
+            apply_radio_station(conn, station_uuid, station.as_ref(), covers_dir, report)?;
             report.emit_library_changed = true;
             report.applied += 1;
         }
@@ -826,11 +884,28 @@ fn queue_unapplied_change(
     Ok(())
 }
 
+fn apply_cover_if_configured(
+    conn: &Connection,
+    covers_dir: Option<&Path>,
+    target: crate::custom_cover::CoverTarget,
+    hash: Option<&str>,
+    report: &mut ApplyReport,
+) -> Result<()> {
+    let Some(dir) = covers_dir else {
+        return Ok(());
+    };
+    if crate::custom_cover::apply_synced(conn, dir, &target, hash)? {
+        report.push_cover_target(target);
+    }
+    Ok(())
+}
+
 fn apply_put_playlist(
     conn: &Connection,
     sync_id: &str,
     snapshot: &PlaylistSnapshot,
     report: &mut ApplyReport,
+    covers_dir: Option<&Path>,
 ) -> Result<bool> {
     if snapshot.name.trim().eq_ignore_ascii_case("queue") {
         report.skipped += 1;
@@ -851,6 +926,15 @@ fn apply_put_playlist(
 
     for (station_id, station) in snapshot.stations.iter().flatten() {
         crate::radio_directory::ensure_synced_station(conn, station_id, station)?;
+        apply_cover_if_configured(
+            conn,
+            covers_dir,
+            crate::custom_cover::CoverTarget::RadioStation {
+                uuid: station_id.clone(),
+            },
+            station.custom_cover_hash.as_deref(),
+            report,
+        )?;
     }
 
     let mut song_keys = snapshot.song_keys.clone();
@@ -896,6 +980,13 @@ fn apply_put_playlist(
     } else {
         crate::pins::unpin(conn, "playlist", &local_id.to_string())?;
     }
+    apply_cover_if_configured(
+        conn,
+        covers_dir,
+        crate::custom_cover::CoverTarget::Playlist { id: local_id },
+        snapshot.custom_cover_hash.as_deref(),
+        report,
+    )?;
     report.emit_pinned_changed = true;
     report.push_playlist_id(local_id);
     report.emit_library_changed = true;
@@ -976,6 +1067,7 @@ fn apply_put_smart_playlist(
     sync_id: &str,
     snapshot: &SmartPlaylistSnapshot,
     report: &mut ApplyReport,
+    covers_dir: Option<&Path>,
 ) -> Result<bool> {
     // Reject Queue and any system auto-playlist spec (e.g. ops already written
     // to OneDrive by an older client before #2950 excluded `is_system = 1`).
@@ -1013,6 +1105,14 @@ fn apply_put_smart_playlist(
         )?;
         conn.last_insert_rowid()
     };
+
+    apply_cover_if_configured(
+        conn,
+        covers_dir,
+        crate::custom_cover::CoverTarget::Playlist { id: local_id },
+        snapshot.custom_cover_hash.as_deref(),
+        report,
+    )?;
 
     report.push_playlist_id(local_id);
     report.emit_library_changed = true;
@@ -1183,6 +1283,8 @@ fn apply_radio_station(
     conn: &Connection,
     station_uuid: &str,
     station: Option<&RadioStationSnapshot>,
+    covers_dir: Option<&Path>,
+    report: &mut ApplyReport,
 ) -> Result<()> {
     let uuid = station_uuid.trim();
     if uuid.is_empty() {
@@ -1197,6 +1299,15 @@ fn apply_radio_station(
             conn.execute(
                 "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at) VALUES (?1, ?2)",
                 params![uuid, now],
+            )?;
+            apply_cover_if_configured(
+                conn,
+                covers_dir,
+                crate::custom_cover::CoverTarget::RadioStation {
+                    uuid: uuid.to_string(),
+                },
+                snap.custom_cover_hash.as_deref(),
+                report,
             )?;
         }
         None => {
@@ -1911,8 +2022,10 @@ mod tests {
                 sort_by: None,
                 sort_dir: None,
                 limit: None,
+                custom_cover_hash: None,
             },
             &mut report,
+            None,
         )
         .unwrap();
         assert!(!skipped);
@@ -1927,8 +2040,10 @@ mod tests {
                 sort_by: None,
                 sort_dir: None,
                 limit: None,
+                custom_cover_hash: None,
             },
             &mut report,
+            None,
         )
         .unwrap();
         assert!(applied);

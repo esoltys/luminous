@@ -78,6 +78,8 @@ pub struct SmartPlaylistSnapshot {
     pub sort_by: Option<String>,
     pub sort_dir: Option<String>,
     pub limit: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_cover_hash: Option<String>,
 }
 
 /// Fields of an artist profile synced individually via LWW.

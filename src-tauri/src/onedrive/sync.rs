@@ -7,6 +7,7 @@
 
 #[cfg(test)]
 use std::collections::BTreeMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -14,10 +15,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
-    device_folder_path, merge, merge_snapshot, ops_file_path, parse_sync_file_kind,
-    plan_compaction, snapshot_file_path, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope,
-    SyncEnvelopePayload, SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
-    DEFAULT_COMPACT_MAX_OPS_FILES, SYNC_ROOT_DIR,
+    cover_file_path, device_folder_path, is_valid_cover_filename, merge, merge_snapshot,
+    ops_file_path, parse_sync_file_kind, plan_compaction, snapshot_file_path, DeviceId,
+    LocalChange, RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload, SyncFileKind, SyncOp,
+    SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES,
+    MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -330,16 +332,42 @@ impl SyncCoordinator {
         }
 
         let state_path = app_data_dir.join(LOCAL_STATE_FILE);
+        let covers_dir = app_data_dir.join("covers");
         let mut local_state = load_local_state(&state_path);
+        let mut total_remote_bytes = 0u64;
+
+        // Fetch `sync/covers/` once per cycle so upload, byte accounting, and
+        // download reuse the same directory listing.
+        let mut remote_covers: HashMap<String, RemoteFolderEntry> = store
+            .list_children(SYNC_COVERS_DIR)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|e| !e.is_folder)
+            .map(|e| {
+                total_remote_bytes = total_remote_bytes.saturating_add(e.size);
+                (e.name.clone(), e)
+            })
+            .collect();
+
+        // 0. Upload any locally referenced playlist/station custom covers not yet on OneDrive.
+        upload_missing_covers(
+            db,
+            store,
+            &covers_dir,
+            &mut remote_covers,
+            &mut total_remote_bytes,
+        )
+        .await;
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
         let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
+        let held_custom_covers = run_db(db, sync::export::unpublished_custom_covers).await?;
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
-        let mut total_remote_bytes = 0u64;
         let mut all_changes: Vec<LocalChange> = Vec::new();
         let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
 
@@ -349,6 +377,9 @@ impl SyncCoordinator {
                 continue;
             }
             let folder_path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
+            if folder_path == SYNC_COVERS_DIR {
+                continue;
+            }
             let files = store.list_children(&folder_path).await?;
             for f in &files {
                 total_remote_bytes = total_remote_bytes.saturating_add(f.size);
@@ -422,8 +453,20 @@ impl SyncCoordinator {
             }
         }
 
+        let downloaded_covers = download_missing_covers(
+            store,
+            &covers_dir,
+            &remote_covers,
+            &all_changes,
+            &local_state,
+        )
+        .await;
+        if !downloaded_covers.is_empty() {
+            append_cover_retry_changes(&mut all_changes, &local_state, &downloaded_covers);
+        }
+
         if !all_changes.is_empty() {
-            sync::apply::apply_changes_batched(db, app, all_changes)
+            sync::apply::apply_changes_batched_with_covers(db, app, all_changes, &covers_dir)
                 .await
                 .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
         }
@@ -437,7 +480,8 @@ impl SyncCoordinator {
         // Only once remote changes are in: publishing first would bring back a
         // list another PC has deleted, or undo its newer edits.
         run_db(db, move |conn| {
-            sync::export::publish_station_lists_once(conn, &held_station_lists)
+            sync::export::publish_station_lists_once(conn, &held_station_lists)?;
+            sync::export::publish_custom_covers_once(conn, &held_custom_covers)
         })
         .await?;
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
@@ -573,6 +617,265 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
         Ok(())
     })
     .await
+}
+
+/// Calls `f` for every custom cover hash referenced by a playlist or its
+/// embedded radio stations.
+fn for_each_playlist_cover_hash(
+    snapshot: &luminous_sync::PlaylistSnapshot,
+    mut f: impl FnMut(&str),
+) {
+    if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
+        f(hash);
+    }
+    for (_, station) in snapshot.stations.iter().flatten() {
+        if let Some(hash) = station.custom_cover_hash.as_deref() {
+            f(hash);
+        }
+    }
+}
+
+/// Uploads any locally referenced playlist or radio station custom covers that
+/// are not yet present in `remote_covers`. Best-effort per file so a single
+/// oversized or transient cover error never blocks library sync.
+async fn upload_missing_covers<S: SyncAppFolderStore>(
+    db: &Arc<Database>,
+    store: &S,
+    covers_dir: &Path,
+    remote_covers: &mut HashMap<String, RemoteFolderEntry>,
+    total_remote_bytes: &mut u64,
+) {
+    let local_names = match run_db(db, crate::custom_cover::synced_filenames).await {
+        Ok(names) if !names.is_empty() => names,
+        Ok(_) => return,
+        Err(e) => {
+            log::warn!("OneDrive sync failed to list local custom covers: {e}");
+            return;
+        }
+    };
+
+    let mut names: Vec<String> = local_names.into_iter().collect();
+    names.sort();
+    for name in names {
+        if remote_covers.contains_key(&name) {
+            continue;
+        }
+        let Ok(remote_path) = cover_file_path(&name) else {
+            continue;
+        };
+        let local_path = covers_dir.join(&name);
+        let Ok(meta) = std::fs::metadata(&local_path) else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        if meta.len() > MAX_SYNC_COVER_BYTES {
+            log::warn!(
+                "OneDrive sync skipping oversized custom cover {} ({} bytes > {} limit)",
+                name,
+                meta.len(),
+                MAX_SYNC_COVER_BYTES
+            );
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&local_path) else {
+            continue;
+        };
+        match store.upload_bytes(&remote_path, &bytes).await {
+            Ok(entry) => {
+                *total_remote_bytes = total_remote_bytes.saturating_add(entry.size);
+                remote_covers.insert(name, entry);
+            }
+            Err(e) => log::warn!("OneDrive sync failed to upload custom cover {name}: {e}"),
+        }
+    }
+}
+
+/// Collects valid custom cover filenames referenced by incoming `changes` or
+/// `state`, downloads any missing from `covers_dir`, and returns the filenames
+/// newly written to disk.
+async fn download_missing_covers<S: SyncAppFolderStore>(
+    store: &S,
+    covers_dir: &Path,
+    remote_covers: &HashMap<String, RemoteFolderEntry>,
+    changes: &[LocalChange],
+    state: &SyncedState,
+) -> HashSet<String> {
+    let mut wanted = HashSet::new();
+    let mut collect = |name: &str| {
+        if is_valid_cover_filename(name) && !covers_dir.join(name).is_file() {
+            wanted.insert(name.to_string());
+        }
+    };
+
+    for change in changes {
+        match change {
+            LocalChange::PutPlaylist { snapshot, .. } => {
+                for_each_playlist_cover_hash(snapshot, &mut collect);
+            }
+            LocalChange::PutSmartPlaylist { snapshot, .. } => {
+                if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
+                    collect(hash);
+                }
+            }
+            LocalChange::SetRadioStation {
+                station: Some(snap),
+                ..
+            } => {
+                if let Some(hash) = snap.custom_cover_hash.as_deref() {
+                    collect(hash);
+                }
+            }
+            _ => {}
+        }
+    }
+    for reg in state.playlists.values() {
+        if let Some(snapshot) = reg.value.as_ref() {
+            for_each_playlist_cover_hash(snapshot, &mut collect);
+        }
+    }
+    for reg in state.smart_playlists.values() {
+        if let Some(hash) = reg
+            .value
+            .as_ref()
+            .and_then(|s| s.custom_cover_hash.as_deref())
+        {
+            collect(hash);
+        }
+    }
+    for reg in state.radio_stations.values() {
+        if let Some(hash) = reg
+            .value
+            .as_ref()
+            .and_then(|s| s.custom_cover_hash.as_deref())
+        {
+            collect(hash);
+        }
+    }
+
+    if wanted.is_empty() {
+        return HashSet::new();
+    }
+
+    let mut downloaded = HashSet::new();
+    for name in wanted {
+        let Some(entry) = remote_covers.get(&name) else {
+            continue;
+        };
+        if entry.size > MAX_SYNC_COVER_BYTES {
+            log::warn!(
+                "OneDrive sync skipping oversized remote cover {} ({} bytes > {} limit)",
+                name,
+                entry.size,
+                MAX_SYNC_COVER_BYTES
+            );
+            continue;
+        }
+        let bytes = match store.download_bytes(&entry.id).await {
+            Ok(b) => b,
+            Err(e) => {
+                log::warn!("OneDrive sync failed to download custom cover {name}: {e}");
+                continue;
+            }
+        };
+        if bytes.len() as u64 > MAX_SYNC_COVER_BYTES {
+            log::warn!(
+                "OneDrive sync rejecting downloaded cover {} ({} bytes > {} limit)",
+                name,
+                bytes.len(),
+                MAX_SYNC_COVER_BYTES
+            );
+            continue;
+        }
+        if std::fs::create_dir_all(covers_dir).is_err() {
+            continue;
+        }
+        let dest = covers_dir.join(&name);
+        let tmp = covers_dir.join(format!(".{name}.tmp"));
+        if std::fs::write(&tmp, &bytes).is_ok() && std::fs::rename(&tmp, &dest).is_ok() {
+            downloaded.insert(name);
+        } else {
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+    downloaded
+}
+
+/// Ensures playlists and radio stations already in `local_state` whose cover
+/// blob finished downloading on a later sync still get their binding applied.
+fn append_cover_retry_changes(
+    all_changes: &mut Vec<LocalChange>,
+    state: &SyncedState,
+    downloaded: &HashSet<String>,
+) {
+    let playlist_present: HashSet<String> = all_changes
+        .iter()
+        .filter_map(|c| match c {
+            LocalChange::PutPlaylist { playlist_id, .. }
+            | LocalChange::PutSmartPlaylist { playlist_id, .. } => Some(playlist_id.clone()),
+            _ => None,
+        })
+        .collect();
+    let station_present: HashSet<String> = all_changes
+        .iter()
+        .filter_map(|c| match c {
+            LocalChange::SetRadioStation { station_uuid, .. } => Some(station_uuid.clone()),
+            _ => None,
+        })
+        .collect();
+
+    for (sync_id, reg) in &state.playlists {
+        if playlist_present.contains(sync_id) {
+            continue;
+        }
+        if let Some(snapshot) = reg.value.as_ref() {
+            let mut refs_downloaded = false;
+            for_each_playlist_cover_hash(snapshot, |h| {
+                refs_downloaded |= downloaded.contains(h);
+            });
+            if refs_downloaded {
+                all_changes.push(LocalChange::PutPlaylist {
+                    playlist_id: sync_id.clone(),
+                    snapshot: snapshot.clone(),
+                });
+            }
+        }
+    }
+    for (sync_id, reg) in &state.smart_playlists {
+        if playlist_present.contains(sync_id) {
+            continue;
+        }
+        if let Some(snapshot) = reg.value.as_ref() {
+            if snapshot
+                .custom_cover_hash
+                .as_deref()
+                .is_some_and(|h| downloaded.contains(h))
+            {
+                all_changes.push(LocalChange::PutSmartPlaylist {
+                    playlist_id: sync_id.clone(),
+                    snapshot: snapshot.clone(),
+                });
+            }
+        }
+    }
+    for (uuid, reg) in &state.radio_stations {
+        if station_present.contains(uuid) {
+            continue;
+        }
+        if let Some(snap) = reg.value.as_ref() {
+            if snap
+                .custom_cover_hash
+                .as_deref()
+                .is_some_and(|h| downloaded.contains(h))
+            {
+                all_changes.push(LocalChange::SetRadioStation {
+                    station_uuid: uuid.clone(),
+                    station: Some(snap.clone()),
+                });
+            }
+        }
+    }
 }
 
 /// Uploads the queued local ops to this PC's own folder and folds them into
@@ -1526,5 +1829,159 @@ mod tests {
                 )
         });
         assert!(!republished);
+    }
+
+    #[tokio::test]
+    async fn syncs_playlist_and_radio_station_custom_covers_and_clear() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let covers_a = tmp.path().join("a").join("covers");
+        let covers_b = tmp.path().join("b").join("covers");
+        let img = tmp.path().join("cover.png");
+        image::RgbImage::from_pixel(8, 8, image::Rgb([12, 120, 220]))
+            .save(&img)
+            .unwrap();
+
+        let manager_a = crate::playlist::PlaylistManager::new(Arc::clone(&db_a)).unwrap();
+        let list_a = manager_a.create_playlist("Roadtrip").unwrap();
+        let smart_radio_id: i64 = {
+            let conn = db_a.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+                 VALUES ('Country Radio', 1, 'radio:tag=country;limit=20', 0, 0, 'smart-radio-sync-id')",
+                [],
+            )
+            .unwrap();
+            conn.last_insert_rowid()
+        };
+        let station_uuid = "radio-cover-1";
+        let pl_target = crate::custom_cover::CoverTarget::Playlist { id: list_a.id };
+        let sr_target = crate::custom_cover::CoverTarget::Playlist { id: smart_radio_id };
+        let st_target = crate::custom_cover::CoverTarget::RadioStation {
+            uuid: station_uuid.to_string(),
+        };
+
+        let expected_name = {
+            let conn = db_a.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO radio_directory (stationuuid, name, url_resolved, codec, hls)
+                 VALUES (?1, 'Cover FM', 'https://example.com/stream', 'MP3', 0)",
+                params![station_uuid],
+            )
+            .unwrap();
+            crate::radio_directory::save_station(&conn, station_uuid).unwrap();
+            let p_name = crate::custom_cover::set(&conn, &covers_a, &pl_target, &img).unwrap();
+            let sr_name = crate::custom_cover::set(&conn, &covers_a, &sr_target, &img).unwrap();
+            let s_name = crate::custom_cover::set(&conn, &covers_a, &st_target, &img).unwrap();
+            assert_eq!(p_name, s_name);
+            assert_eq!(p_name, sr_name);
+            p_name
+        };
+
+        let store = MockAppFolderStore::default();
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_a, &store, &tmp.path().join("a"))
+            .await
+            .unwrap();
+        assert!(store
+            .files
+            .lock()
+            .contains_key(&format!("{SYNC_COVERS_DIR}/{expected_name}")));
+
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_b, &store, &tmp.path().join("b"))
+            .await
+            .unwrap();
+
+        assert!(covers_b.join(&expected_name).is_file());
+        let list_b_id: i64 = db_b
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT id FROM playlists WHERE name = 'Roadtrip'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let smart_radio_b_id: i64 = db_b
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT id FROM playlists WHERE name = 'Country Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        {
+            let conn_b = db_b.pool.get().unwrap();
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist { id: list_b_id }
+                )
+                .unwrap(),
+                Some(expected_name.clone())
+            );
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist {
+                        id: smart_radio_b_id
+                    }
+                )
+                .unwrap(),
+                Some(expected_name.clone())
+            );
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &st_target).unwrap(),
+                Some(expected_name.clone())
+            );
+        }
+
+        // Clearing on A syncs to B and removes the unreferenced blob on B.
+        {
+            let conn_a = db_a.pool.get().unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &pl_target).unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &sr_target).unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &st_target).unwrap();
+        }
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_a, &store, &tmp.path().join("a"))
+            .await
+            .unwrap();
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_b, &store, &tmp.path().join("b"))
+            .await
+            .unwrap();
+
+        {
+            let conn_b = db_b.pool.get().unwrap();
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist { id: list_b_id }
+                )
+                .unwrap(),
+                None
+            );
+            assert_eq!(
+                crate::custom_cover::current(
+                    &conn_b,
+                    &crate::custom_cover::CoverTarget::Playlist {
+                        id: smart_radio_b_id
+                    }
+                )
+                .unwrap(),
+                None
+            );
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &st_target).unwrap(),
+                None
+            );
+        }
+        assert!(!covers_b.join(&expected_name).exists());
     }
 }
