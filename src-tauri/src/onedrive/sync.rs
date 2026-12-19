@@ -334,9 +334,31 @@ impl SyncCoordinator {
         let state_path = app_data_dir.join(LOCAL_STATE_FILE);
         let covers_dir = app_data_dir.join("covers");
         let mut local_state = load_local_state(&state_path);
+        let mut total_remote_bytes = 0u64;
+
+        // Fetch `sync/covers/` once per cycle so upload, byte accounting, and
+        // download reuse the same directory listing.
+        let mut remote_covers: HashMap<String, RemoteFolderEntry> = store
+            .list_children(SYNC_COVERS_DIR)
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|e| !e.is_folder)
+            .map(|e| {
+                total_remote_bytes = total_remote_bytes.saturating_add(e.size);
+                (e.name.clone(), e)
+            })
+            .collect();
 
         // 0. Upload any locally referenced playlist/station custom covers not yet on OneDrive.
-        upload_missing_covers(db, store, &covers_dir).await;
+        upload_missing_covers(
+            db,
+            store,
+            &covers_dir,
+            &mut remote_covers,
+            &mut total_remote_bytes,
+        )
+        .await;
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
@@ -346,7 +368,6 @@ impl SyncCoordinator {
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
-        let mut total_remote_bytes = 0u64;
         let mut all_changes: Vec<LocalChange> = Vec::new();
         let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
 
@@ -356,12 +377,15 @@ impl SyncCoordinator {
                 continue;
             }
             let folder_path = format!("{SYNC_ROOT_DIR}/{}", entry.name);
+            if folder_path == SYNC_COVERS_DIR {
+                continue;
+            }
             let files = store.list_children(&folder_path).await?;
             for f in &files {
                 total_remote_bytes = total_remote_bytes.saturating_add(f.size);
             }
 
-            if folder_path == own_folder || folder_path == SYNC_COVERS_DIR {
+            if folder_path == own_folder {
                 continue;
             }
 
@@ -429,8 +453,14 @@ impl SyncCoordinator {
             }
         }
 
-        let downloaded_covers =
-            download_missing_covers(store, &covers_dir, &all_changes, &local_state).await;
+        let downloaded_covers = download_missing_covers(
+            store,
+            &covers_dir,
+            &remote_covers,
+            &all_changes,
+            &local_state,
+        )
+        .await;
         if !downloaded_covers.is_empty() {
             append_cover_retry_changes(&mut all_changes, &local_state, &downloaded_covers);
         }
@@ -589,13 +619,31 @@ async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
     .await
 }
 
+/// Calls `f` for every custom cover hash referenced by a playlist or its
+/// embedded radio stations.
+fn for_each_playlist_cover_hash(
+    snapshot: &luminous_sync::PlaylistSnapshot,
+    mut f: impl FnMut(&str),
+) {
+    if let Some(hash) = snapshot.custom_cover_hash.as_deref() {
+        f(hash);
+    }
+    for (_, station) in snapshot.stations.iter().flatten() {
+        if let Some(hash) = station.custom_cover_hash.as_deref() {
+            f(hash);
+        }
+    }
+}
+
 /// Uploads any locally referenced playlist or radio station custom covers that
-/// are not yet present in `sync/covers/`. Best-effort per file so a single
+/// are not yet present in `remote_covers`. Best-effort per file so a single
 /// oversized or transient cover error never blocks library sync.
 async fn upload_missing_covers<S: SyncAppFolderStore>(
     db: &Arc<Database>,
     store: &S,
     covers_dir: &Path,
+    remote_covers: &mut HashMap<String, RemoteFolderEntry>,
+    total_remote_bytes: &mut u64,
 ) {
     let local_names = match run_db(db, crate::custom_cover::synced_filenames).await {
         Ok(names) if !names.is_empty() => names,
@@ -606,19 +654,10 @@ async fn upload_missing_covers<S: SyncAppFolderStore>(
         }
     };
 
-    let remote_names: HashSet<String> = store
-        .list_children(SYNC_COVERS_DIR)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| !e.is_folder)
-        .map(|e| e.name)
-        .collect();
-
     let mut names: Vec<String> = local_names.into_iter().collect();
     names.sort();
     for name in names {
-        if remote_names.contains(&name) {
+        if remote_covers.contains_key(&name) {
             continue;
         }
         let Ok(remote_path) = cover_file_path(&name) else {
@@ -643,8 +682,12 @@ async fn upload_missing_covers<S: SyncAppFolderStore>(
         let Ok(bytes) = std::fs::read(&local_path) else {
             continue;
         };
-        if let Err(e) = store.upload_bytes(&remote_path, &bytes).await {
-            log::warn!("OneDrive sync failed to upload custom cover {name}: {e}");
+        match store.upload_bytes(&remote_path, &bytes).await {
+            Ok(entry) => {
+                *total_remote_bytes = total_remote_bytes.saturating_add(entry.size);
+                remote_covers.insert(name, entry);
+            }
+            Err(e) => log::warn!("OneDrive sync failed to upload custom cover {name}: {e}"),
         }
     }
 }
@@ -655,46 +698,45 @@ async fn upload_missing_covers<S: SyncAppFolderStore>(
 async fn download_missing_covers<S: SyncAppFolderStore>(
     store: &S,
     covers_dir: &Path,
+    remote_covers: &HashMap<String, RemoteFolderEntry>,
     changes: &[LocalChange],
     state: &SyncedState,
 ) -> HashSet<String> {
     let mut wanted = HashSet::new();
-    let mut collect = |hash: Option<&str>| {
-        if let Some(name) = hash {
-            if is_valid_cover_filename(name) && !covers_dir.join(name).is_file() {
-                wanted.insert(name.to_string());
-            }
+    let mut collect = |name: &str| {
+        if is_valid_cover_filename(name) && !covers_dir.join(name).is_file() {
+            wanted.insert(name.to_string());
         }
     };
 
     for change in changes {
         match change {
             LocalChange::PutPlaylist { snapshot, .. } => {
-                collect(snapshot.custom_cover_hash.as_deref());
-                for (_, station) in snapshot.stations.iter().flatten() {
-                    collect(station.custom_cover_hash.as_deref());
-                }
+                for_each_playlist_cover_hash(snapshot, &mut collect);
             }
             LocalChange::SetRadioStation {
                 station: Some(snap),
                 ..
             } => {
-                collect(snap.custom_cover_hash.as_deref());
+                if let Some(hash) = snap.custom_cover_hash.as_deref() {
+                    collect(hash);
+                }
             }
             _ => {}
         }
     }
     for reg in state.playlists.values() {
         if let Some(snapshot) = reg.value.as_ref() {
-            collect(snapshot.custom_cover_hash.as_deref());
-            for (_, station) in snapshot.stations.iter().flatten() {
-                collect(station.custom_cover_hash.as_deref());
-            }
+            for_each_playlist_cover_hash(snapshot, &mut collect);
         }
     }
     for reg in state.radio_stations.values() {
-        if let Some(snap) = reg.value.as_ref() {
-            collect(snap.custom_cover_hash.as_deref());
+        if let Some(hash) = reg
+            .value
+            .as_ref()
+            .and_then(|s| s.custom_cover_hash.as_deref())
+        {
+            collect(hash);
         }
     }
 
@@ -702,18 +744,9 @@ async fn download_missing_covers<S: SyncAppFolderStore>(
         return HashSet::new();
     }
 
-    let remote_entries: HashMap<String, RemoteFolderEntry> = store
-        .list_children(SYNC_COVERS_DIR)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|e| !e.is_folder)
-        .map(|e| (e.name.clone(), e))
-        .collect();
-
     let mut downloaded = HashSet::new();
     for name in wanted {
-        let Some(entry) = remote_entries.get(&name) else {
+        let Some(entry) = remote_covers.get(&name) else {
             continue;
         };
         if entry.size > MAX_SYNC_COVER_BYTES {
@@ -782,15 +815,10 @@ fn append_cover_retry_changes(
             continue;
         }
         if let Some(snapshot) = reg.value.as_ref() {
-            let refs_downloaded = snapshot
-                .custom_cover_hash
-                .as_deref()
-                .is_some_and(|h| downloaded.contains(h))
-                || snapshot.stations.iter().flatten().any(|(_, s)| {
-                    s.custom_cover_hash
-                        .as_deref()
-                        .is_some_and(|h| downloaded.contains(h))
-                });
+            let mut refs_downloaded = false;
+            for_each_playlist_cover_hash(snapshot, |h| {
+                refs_downloaded |= downloaded.contains(h);
+            });
             if refs_downloaded {
                 all_changes.push(LocalChange::PutPlaylist {
                     playlist_id: sync_id.clone(),

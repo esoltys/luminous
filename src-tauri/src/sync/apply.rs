@@ -884,6 +884,22 @@ fn queue_unapplied_change(
     Ok(())
 }
 
+fn apply_cover_if_configured(
+    conn: &Connection,
+    covers_dir: Option<&Path>,
+    target: crate::custom_cover::CoverTarget,
+    hash: Option<&str>,
+    report: &mut ApplyReport,
+) -> Result<()> {
+    let Some(dir) = covers_dir else {
+        return Ok(());
+    };
+    if crate::custom_cover::apply_synced(conn, dir, &target, hash)? {
+        report.push_cover_target(target);
+    }
+    Ok(())
+}
+
 fn apply_put_playlist(
     conn: &Connection,
     sync_id: &str,
@@ -910,19 +926,15 @@ fn apply_put_playlist(
 
     for (station_id, station) in snapshot.stations.iter().flatten() {
         crate::radio_directory::ensure_synced_station(conn, station_id, station)?;
-        if let Some(dir) = covers_dir {
-            let target = crate::custom_cover::CoverTarget::RadioStation {
+        apply_cover_if_configured(
+            conn,
+            covers_dir,
+            crate::custom_cover::CoverTarget::RadioStation {
                 uuid: station_id.clone(),
-            };
-            if crate::custom_cover::apply_synced(
-                conn,
-                dir,
-                &target,
-                station.custom_cover_hash.as_deref(),
-            )? {
-                report.push_cover_target(target);
-            }
-        }
+            },
+            station.custom_cover_hash.as_deref(),
+            report,
+        )?;
     }
 
     let mut song_keys = snapshot.song_keys.clone();
@@ -968,17 +980,13 @@ fn apply_put_playlist(
     } else {
         crate::pins::unpin(conn, "playlist", &local_id.to_string())?;
     }
-    if let Some(dir) = covers_dir {
-        let target = crate::custom_cover::CoverTarget::Playlist { id: local_id };
-        if crate::custom_cover::apply_synced(
-            conn,
-            dir,
-            &target,
-            snapshot.custom_cover_hash.as_deref(),
-        )? {
-            report.push_cover_target(target);
-        }
-    }
+    apply_cover_if_configured(
+        conn,
+        covers_dir,
+        crate::custom_cover::CoverTarget::Playlist { id: local_id },
+        snapshot.custom_cover_hash.as_deref(),
+        report,
+    )?;
     report.emit_pinned_changed = true;
     report.push_playlist_id(local_id);
     report.emit_library_changed = true;
@@ -1283,19 +1291,15 @@ fn apply_radio_station(
                 "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at) VALUES (?1, ?2)",
                 params![uuid, now],
             )?;
-            if let Some(dir) = covers_dir {
-                let target = crate::custom_cover::CoverTarget::RadioStation {
+            apply_cover_if_configured(
+                conn,
+                covers_dir,
+                crate::custom_cover::CoverTarget::RadioStation {
                     uuid: uuid.to_string(),
-                };
-                if crate::custom_cover::apply_synced(
-                    conn,
-                    dir,
-                    &target,
-                    snap.custom_cover_hash.as_deref(),
-                )? {
-                    report.push_cover_target(target);
-                }
-            }
+                },
+                snap.custom_cover_hash.as_deref(),
+                report,
+            )?;
         }
         None => {
             crate::radio_directory::unsave_station(conn, uuid)?;
