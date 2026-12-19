@@ -540,6 +540,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     title: "Base de données d'une version plus récente",
     text: "Cette bibliothèque a été ouverte pour la dernière fois par une version plus récente de Luminous (base de données v{dbVersion}, cette application prend en charge la v{appVersion}). Vos dossiers et vos morceaux sont toujours là — mettez à jour Luminous pour les retrouver.",
   },
+  dbReadOnly: {
+    text: "Lecture seule : une version plus récente de Luminous a modifié le stockage de cette bibliothèque. Mettez à jour Luminous pour pouvoir la modifier à nouveau.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name} : {count} chanson modifiée en dehors de Luminous",

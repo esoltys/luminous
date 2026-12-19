@@ -529,6 +529,9 @@ export const ptBR = {
     title: "Banco de dados de uma versão mais recente",
     text: "Esta biblioteca foi aberta pela última vez em uma versão mais recente do Luminous (banco de dados v{dbVersion}; este aplicativo oferece suporte à v{appVersion}). Suas pastas e músicas ainda estão lá — atualize o Luminous para vê-las novamente.",
   },
+  dbReadOnly: {
+    text: "Somente leitura: uma versão mais recente do Luminous mudou a forma de armazenar esta biblioteca. Atualize o Luminous para voltar a fazer alterações.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} música alterada fora do Luminous",

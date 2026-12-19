@@ -772,14 +772,19 @@ export interface LibraryStats {
   thumbnail_bytes: number;
 }
 
-/** Whether the on-disk database's schema is ahead of what this build understands —
- *  e.g. a newer build of Luminous opened it previously. When true, song queries that
- *  name a since-added/removed column fail, making the library look empty even though
- *  it isn't; see LibraryWelcome.svelte. */
+/** What this build may do with the database a newer build last wrote: `full`
+ *  (carry on), `read_only` (a newer build changed how data is stored, so writes are
+ *  refused), or `blocked` (a newer build changed what data means, so this build
+ *  cannot read it correctly). */
+export type DbAccess = "full" | "read_only" | "blocked";
+
+/** See `DbAccess`. A `blocked` database makes song queries that name a
+ *  since-changed column fail, which would look like an empty library; see
+ *  LibraryWelcome.svelte. */
 export interface DbSchemaStatus {
   db_version: number;
   app_version: number;
-  db_newer_than_app: boolean;
+  db_access: DbAccess;
 }
 
 export interface AlbumItem {

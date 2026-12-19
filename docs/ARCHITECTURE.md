@@ -16,15 +16,27 @@ Moved out of `AGENTS.md`. Each crate in `crates/` is an engine with no Tauri or 
 
 External tools (the Luminous MCP server) read and write columns of the app's SQLite database directly, so a column they rely on is documented here and changes only through a numbered migration in `db.rs`.
 
-## External readers: `min_reader_version`
+## Compatibility tiers: `min_reader_version` and `min_writer_version`
 
-`schema_version` (a table with one row per applied migration; the schema version is `MAX(version)`) says how new the database is, not whether a migration broke anything a reader uses. `app_state` holds a second integer, `min_reader_version` (migration 111, #2854), for that. It is the newest migration that dropped or renamed a table or column, or changed what one means; additive migrations leave it alone. Rule for a reader written against schema N:
+`schema_version` (a table with one row per applied migration; the schema version is `MAX(version)`) says how new the database is, not whether an older build can still use it. Two integers in `app_state` say that, modelled on ext2's compat / ro_compat / incompat feature flags (#3010). Both are the newest migration of that kind, only ever increase, and a missing row means no restriction.
+
+| Tier | Meaning | `BREAKING` entry | Raises | An older build... |
+| --- | --- | --- | --- | --- |
+| compat | Additive: a new column or table an older build never touches. | none | nothing | carries on, no warning |
+| ro_compat | Data still reads correctly, but writing back what an older build believes it looks like would corrupt it (a change to how playlists or preferences are stored or interpreted). | `Break::Write` | `min_writer_version` | opens it read-only |
+| incompat | A table or column was dropped or renamed, or means something else. | `Break::Read` | `min_reader_version` and `min_writer_version` | refuses to show it and asks the user to update |
+
+For app authors: list a migration that is not purely additive in `BREAKING` in `db.rs` and the migration runner raises the floors when it applies it. Ask whether an older build, which has never heard of the change, could do harm by reading (`Break::Read`) or only by writing (`Break::Write`). The check lives in `Database::access()`: a build whose `CURRENT_SCHEMA_VERSION` is below a floor gets `DbAccess::ReadOnly` or `DbAccess::Blocked`, every connection then runs with `PRAGMA query_only`, and the startup code skips everything that exists only to write (scans, background reads, sync schedulers, reconcilers, sidecar files). Builds from before #3010 do not check these keys, so a marked migration protects only against builds that ship this check or later. Sync does not yet hold ops a build cannot apply (#3011).
+
+### External readers
+
+External tools (the Luminous MCP server) open the database directly. `min_reader_version` (migration 111, #2854) is their rule too: a reader written against schema N runs
 
 ```sql
 SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_reader_version';
 ```
 
-If that is greater than N, warn that the database has changed in a way the reader may not handle; otherwise carry on, however much newer `schema_version` is. It starts at 85 and only ever increases; a missing row means a database older than migration 111. For app authors: a breaking migration is flagged by adding its version to `READER_BREAKING` in `db.rs`, and the migration runner raises the value when it applies it.
+and, if that is greater than N, warns that the database has changed in a way the reader may not handle; otherwise it carries on, however much newer `schema_version` is. It starts at 85; a missing row means a database older than migration 111.
 
 ## Custom cover art: `POST /covers/custom` (#2856)
 

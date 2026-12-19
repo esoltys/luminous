@@ -25,6 +25,7 @@ describe("LibraryWelcome.svelte", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     collectionStore.libraryLoaded = true;
+    collectionStore.dbSchemaStatus = null;
   });
 
   // Before the first library read lands, an empty view is a large library
@@ -35,6 +36,22 @@ describe("LibraryWelcome.svelte", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading your library…");
     expect(screen.queryByRole("button", { name: /Add a folder/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Open files/ })).toBeNull();
+  });
+
+  // A database a newer build changed incompatibly reads as empty, so it gets an
+  // update prompt instead of "add a folder"; a merely newer one is compatible.
+  it("asks the user to update when the library is blocked by a newer build", () => {
+    collectionStore.dbSchemaStatus = { db_version: 130, app_version: 120, db_access: "blocked" };
+    render(LibraryWelcome);
+    expect(screen.getByText("Database from a newer version")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Add a folder/ })).toBeNull();
+  });
+
+  it("offers the normal welcome when the database is only read-only", () => {
+    collectionStore.dbSchemaStatus = { db_version: 130, app_version: 120, db_access: "read_only" };
+    render(LibraryWelcome);
+    expect(screen.queryByText("Database from a newer version")).toBeNull();
+    expect(screen.getByRole("button", { name: /Add a folder/ })).toBeInTheDocument();
   });
 
   it("offers adding a folder as primary alongside playing files without a library", () => {

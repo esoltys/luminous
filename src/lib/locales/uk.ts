@@ -591,6 +591,9 @@ export const uk = {
     title: "База даних із новішої версії",
     text: "Цю бібліотеку востаннє відкривала новіша версія Luminous (база даних v{dbVersion}, цей застосунок підтримує v{appVersion}). Ваші папки й пісні нікуди не зникли — оновіть Luminous, щоб знову їх побачити.",
   },
+  dbReadOnly: {
+    text: "Лише читання: новіша версія Luminous змінила спосіб зберігання цієї бібліотеки. Оновіть Luminous, щоб знову вносити зміни.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} пісню змінено поза Luminous",

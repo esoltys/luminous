@@ -534,6 +534,9 @@ export const de = {
     title: "Datenbank einer neueren Version",
     text: "Diese Mediathek wurde zuletzt mit einer neueren Version von Luminous geöffnet (Datenbank v{dbVersion}, diese App unterstützt v{appVersion}). Ordner und Titel sind weiterhin vorhanden – aktualisiere Luminous, um sie wieder zu sehen.",
   },
+  dbReadOnly: {
+    text: "Schreibgeschützt: Eine neuere Version von Luminous hat die Speicherung dieser Mediathek geändert. Aktualisiere Luminous, um wieder Änderungen vornehmen zu können.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} Titel außerhalb von Luminous geändert",

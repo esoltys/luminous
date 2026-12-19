@@ -532,6 +532,9 @@ export const it = {
     title: "Database di una versione più recente",
     text: "Questa libreria è stata aperta l'ultima volta da una versione più recente di Luminous (database v{dbVersion}, questa app supporta la v{appVersion}). Le tue cartelle e i tuoi brani sono ancora al loro posto: aggiorna Luminous per rivederli.",
   },
+  dbReadOnly: {
+    text: "Sola lettura: una versione più recente di Luminous ha cambiato il modo in cui è salvata questa libreria. Aggiorna Luminous per poter modificare di nuovo.",
+  },
   collection: {
     externalChangesToast: {
       one: "{name}: {count} brano modificato all'esterno di Luminous",
