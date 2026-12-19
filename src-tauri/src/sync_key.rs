@@ -564,6 +564,12 @@ impl BackgroundRead for AudioHashReader {
 /// pending: a file gone from its stored path is marked unavailable, as a scan
 /// would; a file that is there but unreadable gets a failure row stamped with
 /// its current mtime and size, which a change to the file invalidates.
+///
+/// A file whose watched folder can't be reached (an unplugged or unmounted
+/// drive) settles nothing: it is an error, so the runner skips the song for
+/// the session and tries it again after a relaunch. A scan guards against
+/// marking a whole drive unavailable the same way, and the lone-song view
+/// here can't tell the two apart without this check.
 fn record_unreadable_audio_hash(db: &Database, song_id: i64) -> Result<(), String> {
     let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
     let (path, mtime, filesize): (String, Option<i64>, Option<i64>) = conn
@@ -578,6 +584,9 @@ fn record_unreadable_audio_hash(db: &Database, song_id: i64) -> Result<(), Strin
         Err(e) if e.kind() == std::io::ErrorKind::NotFound
     );
     if missing {
+        if watched_folder_unreachable(&conn, &path)? {
+            return Err(format!("the library folder of {path} can't be reached"));
+        }
         conn.execute("UPDATE songs SET unavailable = 1 WHERE id = ?1", [song_id])
     } else {
         conn.execute(
@@ -588,6 +597,21 @@ fn record_unreadable_audio_hash(db: &Database, song_id: i64) -> Result<(), Strin
     }
     .map(|_| ())
     .map_err(|e| format!("Failed to record unreadable song {song_id}: {e}"))
+}
+
+/// Whether `path` lies under a watched folder that is not a readable directory now.
+fn watched_folder_unreachable(conn: &Connection, path: &str) -> Result<bool, String> {
+    let mut stmt = conn
+        .prepare("SELECT path FROM directories")
+        .map_err(|e| format!("Failed to list watched folders: {e}"))?;
+    let roots = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|e| format!("Failed to list watched folders: {e}"))?;
+    let unreachable = roots.flatten().any(|root| {
+        let root = Path::new(&root);
+        crate::collection::safeguard::song_matches_dir(Path::new(path), root) && !root.is_dir()
+    });
+    Ok(unreachable)
 }
 
 #[cfg(test)]
@@ -774,6 +798,45 @@ mod tests {
             "an unavailable song is neither work nor a failure"
         );
         assert_eq!(reader.next(&conn, &Skipped::default()).unwrap(), None);
+    }
+
+    #[test]
+    fn a_missing_file_under_an_unreachable_watched_folder_is_not_marked_unavailable() {
+        let (dir, db) = test_db();
+        enable_background_hashing(&db);
+        let unplugged = dir.path().join("unplugged-drive");
+        let path = unplugged.join("track.flac");
+        let song_id = insert_local_song(&db, path.to_str().unwrap(), 1, 1);
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO directories (path) VALUES (?1)",
+            [unplugged.to_str().unwrap()],
+        )
+        .unwrap();
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+
+        assert_eq!(reader.read(song_id, &path), ReadOutcome::NothingStored);
+
+        let unavailable: i64 = conn
+            .query_row(
+                "SELECT unavailable FROM songs WHERE id = ?1",
+                [song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(unavailable, 0, "an offline drive is not a deleted library");
+
+        // The drive is back but the file is gone: now it is simply missing.
+        std::fs::create_dir(&unplugged).unwrap();
+        assert_eq!(reader.read(song_id, &path), ReadOutcome::Stored);
+        let unavailable: i64 = conn
+            .query_row(
+                "SELECT unavailable FROM songs WHERE id = ?1",
+                [song_id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(unavailable, 1);
     }
 
     #[test]
