@@ -1036,6 +1036,12 @@ export const ru = {
       many: "Осталось {count} песен",
       other: "Осталось {count} песни",
     },
+    backgroundTaskUnreadable: {
+      one: "Не удалось прочитать {count} песню. Повторное сканирование может помочь.",
+      few: "Не удалось прочитать {count} песни. Повторное сканирование может помочь.",
+      many: "Не удалось прочитать {count} песен. Повторное сканирование может помочь.",
+      other: "Не удалось прочитать {count} песни. Повторное сканирование может помочь.",
+    },
     backgroundTaskOpenEqualizer: "Настройки эквалайзера",
     backgroundTaskOpenGeneral: "Общие настройки",
     backgroundTaskOpenScanning: "Настройки сканирования",

@@ -951,6 +951,10 @@ export const es = {
       one: "{count} canción restante",
       other: "{count} canciones restantes",
     },
+    backgroundTaskUnreadable: {
+      one: "No se pudo leer {count} canción. Volver a analizar podría ayudar.",
+      other: "No se pudieron leer {count} canciones. Volver a analizar podría ayudar.",
+    },
     backgroundTaskOpenEqualizer: "Ajustes del ecualizador",
     backgroundTaskOpenGeneral: "Ajustes generales",
     backgroundTaskOpenScanning: "Ajustes de análisis",

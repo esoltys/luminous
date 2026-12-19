@@ -422,14 +422,36 @@ pub fn find_sync_key_collisions(conn: &Connection) -> rusqlite::Result<Vec<SyncK
 /// Payload emitted on `"sync-key-hash-progress"` after each background hash (#2880).
 pub type SyncKeyHashProgress = crate::models::BackgroundTaskProgress;
 
+/// `song_audio_hashes.hash` of a row that records a failed read rather than a
+/// hash: the file exists but could not be read. The row carries the file's
+/// stamp, so a changed file is read again (#2973).
+const UNREADABLE_HASH: &str = "";
+
+/// SQL condition: the song still needs a hash. Songs with a fresh failure row
+/// don't: the reader already tried them, and `unreadable_audio_hash_sql` counts them.
+fn needs_audio_hash_sql() -> String {
+    format!(
+        "({stale} OR (s.sync_key IS NULL AND h.hash != '{UNREADABLE_HASH}'))",
+        stale = crate::db::sql_stamp_stale("h"),
+    )
+}
+
+/// SQL condition: the reader tried this song at its current file stamp and could not read it.
+fn unreadable_audio_hash_sql() -> String {
+    format!(
+        "(NOT {stale} AND h.hash = '{UNREADABLE_HASH}')",
+        stale = crate::db::sql_stamp_stale("h"),
+    )
+}
+
 fn pending_audio_hash_where(skip_clause: Option<&str>) -> String {
     let skip = skip_clause.unwrap_or("1");
     format!(
         "{local_where} AND s.path IS NOT NULL
-         AND ({stale} OR s.sync_key IS NULL)
+         AND {needs}
          AND {skip}",
         local_where = local_song_where("s"),
-        stale = crate::db::sql_stamp_stale("h"),
+        needs = needs_audio_hash_sql(),
     )
 }
 
@@ -438,18 +460,25 @@ pub fn progress(conn: &Connection) -> rusqlite::Result<crate::models::Background
     conn.query_row(
         &format!(
             "SELECT COUNT(*),
-                    COALESCE(SUM(CASE WHEN ({stale} OR s.sync_key IS NULL) THEN 1 ELSE 0 END), 0)
+                    COALESCE(SUM(CASE WHEN {needs} THEN 1 ELSE 0 END), 0),
+                    COALESCE(SUM(CASE WHEN {unreadable} THEN 1 ELSE 0 END), 0)
              FROM songs s
              LEFT JOIN song_audio_hashes h ON s.id = h.song_id
              WHERE {local_where} AND s.path IS NOT NULL",
             local_where = local_song_where("s"),
-            stale = crate::db::sql_stamp_stale("h"),
+            needs = needs_audio_hash_sql(),
+            unreadable = unreadable_audio_hash_sql(),
         ),
         [],
         |row| {
             let total = row.get::<_, i64>(0)?.max(0) as u64;
             let remaining = row.get::<_, i64>(1)?.max(0) as u64;
-            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+            let unreadable = row.get::<_, i64>(2)?.max(0) as u64;
+            Ok(crate::models::BackgroundTaskProgress {
+                remaining,
+                total,
+                unreadable,
+            })
         },
     )
 }
@@ -505,27 +534,60 @@ impl BackgroundRead for AudioHashReader {
 
     fn read(&mut self, song_id: i64, _path: &Path) -> ReadOutcome {
         use tauri::Emitter;
-        match compute_and_store_audio_hash_with_report(&self.db, song_id) {
-            Ok((_, report)) => {
-                if let Some(app) = self.app.clone() {
-                    if let Some(prog) = self.db.pool.get().ok().and_then(|c| progress(&c).ok()) {
-                        let _ = app.emit("sync-key-hash-progress", prog);
-                    }
-                    if report.applied > 0 {
-                        let db = Arc::clone(&self.db);
-                        tauri::async_runtime::spawn(async move {
-                            crate::sync::apply::emit_apply_events(&app, &db, &report).await;
-                        });
-                    }
-                }
-                ReadOutcome::Stored
-            }
+        let report = match compute_and_store_audio_hash_with_report(&self.db, song_id) {
+            Ok((_, report)) => report,
             Err(e) => {
-                log::debug!("Background sync_key hash skipped song {song_id}: {e}");
-                ReadOutcome::NothingStored
+                log::debug!("Background sync_key hash failed for song {song_id}: {e}");
+                if let Err(e) = record_unreadable_audio_hash(&self.db, song_id) {
+                    log::warn!("Couldn't record the unreadable song {song_id}: {e}");
+                    return ReadOutcome::NothingStored;
+                }
+                crate::sync::apply::ApplyReport::default()
+            }
+        };
+        if let Some(app) = self.app.clone() {
+            if let Some(prog) = self.db.pool.get().ok().and_then(|c| progress(&c).ok()) {
+                let _ = app.emit("sync-key-hash-progress", prog);
+            }
+            if report.applied > 0 {
+                let db = Arc::clone(&self.db);
+                tauri::async_runtime::spawn(async move {
+                    crate::sync::apply::emit_apply_events(&app, &db, &report).await;
+                });
             }
         }
+        ReadOutcome::Stored
     }
+}
+
+/// Settles a song whose file could not be hashed, so it stops counting as
+/// pending: a file gone from its stored path is marked unavailable, as a scan
+/// would; a file that is there but unreadable gets a failure row stamped with
+/// its current mtime and size, which a change to the file invalidates.
+fn record_unreadable_audio_hash(db: &Database, song_id: i64) -> Result<(), String> {
+    let conn = db.pool.get().map_err(|e| format!("DB pool error: {e}"))?;
+    let (path, mtime, filesize): (String, Option<i64>, Option<i64>) = conn
+        .query_row(
+            "SELECT path, mtime, filesize FROM songs WHERE id = ?1 AND path IS NOT NULL",
+            [song_id],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .map_err(|e| format!("Failed to load song {song_id}: {e}"))?;
+    let missing = matches!(
+        std::fs::metadata(&path),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound
+    );
+    if missing {
+        conn.execute("UPDATE songs SET unavailable = 1 WHERE id = ?1", [song_id])
+    } else {
+        conn.execute(
+            "INSERT OR REPLACE INTO song_audio_hashes (song_id, mtime, filesize, hash)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![song_id, mtime.unwrap_or(0), filesize, UNREADABLE_HASH],
+        )
+    }
+    .map(|_| ())
+    .map_err(|e| format!("Failed to record unreadable song {song_id}: {e}"))
 }
 
 #[cfg(test)]
@@ -663,6 +725,104 @@ mod tests {
             reader.next(&conn, &Skipped::default()).unwrap(),
             Some((song_id, "/music/track.flac".to_string()))
         );
+    }
+
+    fn insert_local_song(db: &Database, path: &str, mtime: i64, filesize: i64) -> i64 {
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, title, mtime, filesize, unavailable)
+             VALUES (?1, ?2, 'Track', ?3, ?4, 0)",
+            params![SongSource::Collection as i32, path, mtime, filesize],
+        )
+        .unwrap();
+        conn.last_insert_rowid()
+    }
+
+    fn enable_background_hashing(db: &Database) {
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('background_sync_key_hashing', 'true')",
+                [],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn a_song_whose_file_is_gone_leaves_the_progress_totals() {
+        let (dir, db) = test_db();
+        enable_background_hashing(&db);
+        let gone = dir.path().join("renamed-folder-old-name.flac");
+        let song_id = insert_local_song(&db, gone.to_str().unwrap(), 1, 1);
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+        let conn = db.pool.get().unwrap();
+        assert_eq!(
+            progress(&conn).unwrap(),
+            crate::models::BackgroundTaskProgress {
+                remaining: 1,
+                total: 1,
+                unreadable: 0
+            }
+        );
+
+        assert_eq!(reader.read(song_id, &gone), ReadOutcome::Stored);
+
+        assert_eq!(
+            progress(&conn).unwrap(),
+            crate::models::BackgroundTaskProgress::default(),
+            "an unavailable song is neither work nor a failure"
+        );
+        assert_eq!(reader.next(&conn, &Skipped::default()).unwrap(), None);
+    }
+
+    #[test]
+    fn an_unreadable_file_is_counted_once_and_retried_when_it_changes() {
+        let (dir, db) = test_db();
+        enable_background_hashing(&db);
+        let path = dir.path().join("broken.flac");
+        std::fs::write(&path, b"not audio").unwrap();
+        let (mtime, filesize) = crate::tag_history::file_mtime_and_size(&path);
+        let song_id = insert_local_song(
+            &db,
+            path.to_str().unwrap(),
+            mtime.unwrap_or(1),
+            filesize.unwrap_or(1),
+        );
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+        let conn = db.pool.get().unwrap();
+
+        assert_eq!(reader.read(song_id, &path), ReadOutcome::Stored);
+
+        assert_eq!(
+            progress(&conn).unwrap(),
+            crate::models::BackgroundTaskProgress {
+                remaining: 0,
+                total: 1,
+                unreadable: 1
+            }
+        );
+        assert_eq!(
+            reader.next(&conn, &Skipped::default()).unwrap(),
+            None,
+            "a fresh failure row is not offered again, even after a relaunch"
+        );
+
+        // The file changes (a new stamp): it is pending again.
+        conn.execute(
+            "UPDATE songs SET mtime = mtime + 1, filesize = filesize + 1 WHERE id = ?1",
+            [song_id],
+        )
+        .unwrap();
+        assert_eq!(
+            progress(&conn).unwrap(),
+            crate::models::BackgroundTaskProgress {
+                remaining: 1,
+                total: 1,
+                unreadable: 0
+            }
+        );
+        assert!(reader.next(&conn, &Skipped::default()).unwrap().is_some());
     }
 
     #[test]

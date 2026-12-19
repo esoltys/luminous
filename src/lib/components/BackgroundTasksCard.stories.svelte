@@ -80,3 +80,20 @@
     ],
   }}
 />
+
+<Story
+  name="Songs could not be read"
+  args={{
+    tasks: [
+      {
+        id: "sync-key",
+        label: "Background sync key hashing",
+        remaining: 0,
+        total: 4156,
+        unreadable: 11,
+        linkLabel: "Scanning settings",
+        onNavigate: noop,
+      },
+    ],
+  }}
+/>

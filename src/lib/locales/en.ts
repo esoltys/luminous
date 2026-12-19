@@ -930,6 +930,10 @@ export const en = {
       one: "{count} song remaining",
       other: "{count} songs remaining",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} song couldn’t be read. A rescan may help.",
+      other: "{count} songs couldn’t be read. A rescan may help.",
+    },
     backgroundTaskOpenEqualizer: "Equalizer settings",
     backgroundTaskOpenGeneral: "General settings",
     backgroundTaskOpenScanning: "Scanning settings",

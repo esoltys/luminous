@@ -193,12 +193,7 @@ impl crate::background_reads::BackgroundRead for LoudnessReader {
                 params![lufs, song_id],
             )
             .ok()?;
-            Some(
-                progress(&conn).unwrap_or(crate::models::BackgroundTaskProgress {
-                    remaining: 0,
-                    total: 0,
-                }),
-            )
+            Some(progress(&conn).unwrap_or_default())
         });
         let Some(prog) = stored else {
             log::warn!("Couldn't store the R128 loudness of song {song_id}");
@@ -234,7 +229,11 @@ pub fn progress(
         |row| {
             let total = row.get::<_, i64>(0)?.max(0) as u64;
             let remaining = row.get::<_, i64>(1)?.max(0) as u64;
-            Ok(crate::models::BackgroundTaskProgress { remaining, total })
+            Ok(crate::models::BackgroundTaskProgress {
+                remaining,
+                total,
+                ..Default::default()
+            })
         },
     )
 }

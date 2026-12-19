@@ -961,6 +961,10 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "{count} chanson restante",
       other: "{count} chansons restantes",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} chanson n’a pas pu être lue. Une nouvelle analyse pourrait aider.",
+      other: "{count} chansons n’ont pas pu être lues. Une nouvelle analyse pourrait aider.",
+    },
     backgroundTaskOpenEqualizer: "Paramètres de l’égaliseur",
     backgroundTaskOpenGeneral: "Paramètres généraux",
     backgroundTaskOpenScanning: "Paramètres d’analyse",

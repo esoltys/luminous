@@ -946,6 +946,10 @@ export const ptBR = {
       one: "{count} música restante",
       other: "{count} músicas restantes",
     },
+    backgroundTaskUnreadable: {
+      one: "{count} música não pôde ser lida. Uma nova varredura pode ajudar.",
+      other: "{count} músicas não puderam ser lidas. Uma nova varredura pode ajudar.",
+    },
     backgroundTaskOpenEqualizer: "Configurações do equalizador",
     backgroundTaskOpenGeneral: "Configurações gerais",
     backgroundTaskOpenScanning: "Configurações de verificação",

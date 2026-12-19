@@ -21,6 +21,8 @@
     detail?: string;
     remaining: number;
     total: number;
+    /** Songs the task could not read; shown instead of progress once nothing remains. */
+    unreadable?: number;
     linkLabel: string;
     onNavigate: () => void;
   }
@@ -50,12 +52,16 @@
         onNavigate: () => navigationStore.openSettings("general", "detect-tempo-key"),
       });
     }
-    if (prefs.backgroundSyncKeyHashing && syncKeyHashStore.remaining > 0) {
+    if (
+      prefs.backgroundSyncKeyHashing &&
+      (syncKeyHashStore.remaining > 0 || syncKeyHashStore.unreadable > 0)
+    ) {
       tasks.push({
         id: "sync-key",
         label: i18n.t("settings.backgroundTaskSyncKeyLabel"),
         remaining: syncKeyHashStore.remaining,
         total: syncKeyHashStore.total,
+        unreadable: syncKeyHashStore.unreadable,
         linkLabel: i18n.t("settings.backgroundTaskOpenScanning"),
         onNavigate: () => navigationStore.openSettings("sources", "background-sync-key"),
       });
@@ -87,8 +93,8 @@
       {#each activeTasks as task (task.id)}
         {@const safeTotal = Math.max(task.total, task.remaining)}
         {@const completed = safeTotal - task.remaining}
-        {@const percent =
-          safeTotal > 0 ? Math.min(100, Math.round((completed / safeTotal) * 100)) : 0}
+        {@const percent = safeTotal > 0 ? Math.floor((completed / safeTotal) * 100) : 0}
+        {@const unreadable = task.unreadable ?? 0}
         <div class="bg-brand-main border border-brand-border/60 rounded-lg p-3 space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <div class="min-w-0 flex flex-wrap items-baseline gap-x-2">
@@ -111,34 +117,43 @@
             </LinkButton>
           </div>
 
-          <div
-            role="progressbar"
-            aria-label={task.label}
-            aria-valuenow={completed}
-            aria-valuemin={0}
-            aria-valuemax={safeTotal}
-            class="w-full bg-brand-sidebar rounded-full h-1.5 overflow-hidden border border-brand-border/40"
-          >
+          {#if task.remaining > 0}
             <div
-              class="bg-brand-accent h-1.5 rounded-full transition-all duration-300"
-              style="width: {percent}%"
-            ></div>
-          </div>
+              role="progressbar"
+              aria-label={task.label}
+              aria-valuenow={completed}
+              aria-valuemin={0}
+              aria-valuemax={safeTotal}
+              class="w-full bg-brand-sidebar rounded-full h-1.5 overflow-hidden border border-brand-border/40"
+            >
+              <div
+                class="bg-brand-accent h-1.5 rounded-full transition-all duration-300"
+                style="width: {percent}%"
+              ></div>
+            </div>
 
-          <div class="flex justify-between items-center text-xs text-brand-text-secondary">
-            <span>
-              {i18n.t("settings.backgroundTaskProgress", {
-                completed: formatNumber(completed),
-                total: formatNumber(safeTotal),
-                percent: String(percent),
+            <div class="flex justify-between items-center text-xs text-brand-text-secondary">
+              <span>
+                {i18n.t("settings.backgroundTaskProgress", {
+                  completed: formatNumber(completed),
+                  total: formatNumber(safeTotal),
+                  percent: String(percent),
+                })}
+              </span>
+              <span>
+                {i18n.plural("settings.backgroundTaskRemaining", task.remaining, {
+                  count: formatNumber(task.remaining),
+                })}
+              </span>
+            </div>
+          {/if}
+          {#if unreadable > 0}
+            <p class="text-xs text-brand-text-secondary">
+              {i18n.plural("settings.backgroundTaskUnreadable", unreadable, {
+                count: formatNumber(unreadable),
               })}
-            </span>
-            <span>
-              {i18n.plural("settings.backgroundTaskRemaining", task.remaining, {
-                count: formatNumber(task.remaining),
-              })}
-            </span>
-          </div>
+            </p>
+          {/if}
         </div>
       {/each}
     </div>
