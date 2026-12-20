@@ -74,7 +74,7 @@
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
   let discoverViewMode = $derived<CollectionViewMode>(
-    parseCollectionViewMode(appSettingsStore.get("home_discover_view")),
+    parseCollectionViewMode(appSettingsStore.get("home_discover_view") ?? "compact"),
   );
   let mixMenu = $state<{
     x: number;

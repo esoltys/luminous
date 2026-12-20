@@ -86,16 +86,16 @@ class PrefsStore {
     daypart: true,
   });
   albumsViewMode = $state<CollectionViewMode>("cards");
-  artistsViewMode = $state<CollectionViewMode>("cards");
+  artistsViewMode = $state<CollectionViewMode>("compact");
   playlistsAutoViewMode = $state<CollectionViewMode>("cards");
   playlistsCustomViewMode = $state<CollectionViewMode>("cards");
   /** Collapses primary-genre cards down to compact header rows on the
    * Genres tab (mirrors the Albums/Artists cards-vs-rows toggle). */
   genreCardsViewMode = $state<CollectionViewMode>("cards");
   pinnedViewMode = $state<CollectionViewMode>("cards");
-  mixesViewMode = $state<CollectionViewMode>("cards");
-  radioSavedViewMode = $state<CollectionViewMode>("cards");
-  radioStationListsViewMode = $state<CollectionViewMode>("cards");
+  mixesViewMode = $state<CollectionViewMode>("compact");
+  radioSavedViewMode = $state<CollectionViewMode>("rows");
+  radioStationListsViewMode = $state<CollectionViewMode>("compact");
   /** Shared by every release and playlist section of the artist view. */
   artistReleasesViewMode = $state<CollectionViewMode>("cards");
   /** Sorts both the primary-genre cards and each card's own sub-genre chips —
@@ -174,9 +174,9 @@ class PrefsStore {
     this.playlistsCustomViewMode = prefs.playlists_custom_view_mode;
     this.genreCardsViewMode = prefs.genre_cards_view_mode;
     this.pinnedViewMode = prefs.pinned_view_mode;
-    this.mixesViewMode = prefs.mixes_view_mode ?? "cards";
-    this.radioSavedViewMode = prefs.radio_saved_view_mode ?? "cards";
-    this.radioStationListsViewMode = prefs.radio_station_lists_view_mode ?? "cards";
+    this.mixesViewMode = prefs.mixes_view_mode ?? "compact";
+    this.radioSavedViewMode = prefs.radio_saved_view_mode ?? "rows";
+    this.radioStationListsViewMode = prefs.radio_station_lists_view_mode ?? "compact";
     this.artistReleasesViewMode = prefs.artist_releases_view_mode;
     this.genreSortField = prefs.genre_sort_field;
     this.genreSortAsc = prefs.genre_sort_asc;

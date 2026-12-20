@@ -491,7 +491,10 @@ describe("RadioView", () => {
       radioStore.subView = "my_stations";
 
       const section = await screen.findByTestId("radio-station-lists-section");
-      const name = await within(section).findByText("soma_fm");
+      await within(section).findByText("soma_fm");
+      // Station lists default to compact single-label mode; switch to full cards to verify the count.
+      expect(section).not.toHaveTextContent("43 stations");
+      await fireEvent.click(within(section).getByRole("button", { name: "Card view" }));
       expect(section).toHaveTextContent("43 stations");
       await fireEvent.click(within(section).getByRole("button", { name: /^soma_fm/ }));
       expect(viewPlaylist).toHaveBeenCalledWith(4);
@@ -661,7 +664,7 @@ describe("RadioView", () => {
     radioStore.subView = "my_stations";
     render(RadioView);
 
-    const card = await screen.findByTestId("radio-station-card");
+    const card = await screen.findByTestId("radio-station-row-card");
     await fireEvent.contextMenu(card);
 
     const editItem = await screen.findByRole("menuitem", { name: "Edit station…" });
@@ -724,14 +727,15 @@ describe("RadioView", () => {
     radioStore.subView = "my_stations";
     render(RadioView);
 
-    expect(await screen.findAllByTestId("radio-station-card")).toHaveLength(2);
-    expect(screen.queryByTestId("radio-station-row-card")).toBeNull();
-
-    const rowsBtn = screen.getByRole("button", { name: "Row view" });
-    await fireEvent.click(rowsBtn);
-
+    // Pinned stations default to rows mode.
     expect(await screen.findAllByTestId("radio-station-row-card")).toHaveLength(2);
     expect(screen.queryByTestId("radio-station-card")).toBeNull();
+
+    const cardsBtn = screen.getByRole("button", { name: "Card view" });
+    await fireEvent.click(cardsBtn);
+
+    expect(await screen.findAllByTestId("radio-station-card")).toHaveLength(2);
+    expect(screen.queryByTestId("radio-station-row-card")).toBeNull();
 
     await radioStore.reorderSavedStations(["uuid-2", "uuid-1"]);
     expect(radioStore.savedStations.map((s) => s.stationuuid)).toEqual(["uuid-2", "uuid-1"]);
