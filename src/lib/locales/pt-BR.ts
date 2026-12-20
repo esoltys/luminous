@@ -3929,6 +3929,7 @@ export const ptBR = {
     onedriveRemoveFolder: "Deixar de usar esta pasta",
     onedriveConfirmRemove:
       "Deixar de usar “{name}”? As músicas dela saem da sua biblioteca, e seus arquivos continuam no OneDrive.",
+    onedriveListingFolders: "Listando pastas do OneDrive…",
     onedriveScanProgress: "Lendo músicas: {read} de {total}…",
     onedriveReadOnlyNote:
       "Somente leitura: o Luminous nunca altera seus arquivos do OneDrive. Para editar tags, adicione sua pasta local do OneDrive como pasta monitorada.",

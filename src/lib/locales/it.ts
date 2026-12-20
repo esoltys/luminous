@@ -3947,6 +3947,7 @@ export const it = {
     onedriveRemoveFolder: "Non usare più questa cartella",
     onedriveConfirmRemove:
       "Non usare più «{name}»? I suoi brani usciranno dalla tua libreria e i tuoi file resteranno su OneDrive.",
+    onedriveListingFolders: "Elenco delle cartelle di OneDrive…",
     onedriveScanProgress: "Lettura dei brani: {read} di {total}…",
     onedriveReadOnlyNote:
       "Sola lettura: Luminous non modifica mai i tuoi file OneDrive. Per modificare i tag, aggiungi invece la tua cartella OneDrive locale come cartella osservata.",

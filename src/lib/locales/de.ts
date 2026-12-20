@@ -3966,6 +3966,7 @@ export const de = {
     onedriveRemoveFolder: "Diesen Ordner nicht mehr verwenden",
     onedriveConfirmRemove:
       "„{name}“ nicht mehr verwenden? Die Titel verschwinden aus deiner Bibliothek, deine Dateien bleiben in OneDrive.",
+    onedriveListingFolders: "OneDrive-Ordner werden aufgelistet …",
     onedriveScanProgress: "Titel werden gelesen: {read} von {total} …",
     onedriveReadOnlyNote:
       "Schreibgeschützt: Luminous ändert deine OneDrive-Dateien nie. Um Tags zu bearbeiten, füge stattdessen deinen lokalen OneDrive-Ordner als überwachten Ordner hinzu.",

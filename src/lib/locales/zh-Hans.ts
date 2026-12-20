@@ -3623,6 +3623,7 @@ export const zhHans = {
     onedriveRemoveFolder: "不再使用此文件夹",
     onedriveConfirmRemove:
       "不再使用“{name}”吗？其中的歌曲会从你的资料库中移除，文件仍保留在 OneDrive 中。",
+    onedriveListingFolders: "正在列出 OneDrive 文件夹…",
     onedriveScanProgress: "正在读取歌曲：{read} / {total}…",
     onedriveReadOnlyNote:
       "只读：Luminous 绝不会修改你的 OneDrive 文件。如需编辑标签，请改为将本地 OneDrive 文件夹添加为监视文件夹。",

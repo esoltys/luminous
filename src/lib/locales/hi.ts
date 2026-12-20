@@ -3819,6 +3819,7 @@ export const hi = {
     onedriveRemoveFolder: "इस फ़ोल्डर का उपयोग बंद करें",
     onedriveConfirmRemove:
       "“{name}” का उपयोग बंद करें? इसके गाने आपकी लाइब्रेरी से हट जाएँगे, और आपकी फ़ाइलें OneDrive में ही रहेंगी।",
+    onedriveListingFolders: "OneDrive फ़ोल्डर सूचीबद्ध किए जा रहे हैं…",
     onedriveScanProgress: "गाने पढ़े जा रहे हैं: {total} में से {read}…",
     onedriveReadOnlyNote:
       "केवल पढ़ने के लिए: Luminous आपकी OneDrive फ़ाइलों को कभी नहीं बदलता। टैग बदलने के लिए इसके बजाय अपना स्थानीय OneDrive फ़ोल्डर निगरानी वाले फ़ोल्डर के रूप में जोड़ें।",

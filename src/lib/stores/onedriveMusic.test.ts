@@ -31,3 +31,54 @@ describe("onedriveMusicStore.folderOf", () => {
     expect(onedriveMusicStore.folderOf(null)).toBeUndefined();
   });
 });
+
+describe("onedriveMusicStore.handleProgress", () => {
+  const progress = (
+    overrides: Partial<Parameters<typeof onedriveMusicStore.handleProgress>[0]> = {},
+  ) => ({
+    toRead: 0,
+    read: 0,
+    added: 0,
+    updated: 0,
+    removed: 0,
+    errors: 0,
+    done: false,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    onedriveMusicStore.syncing = false;
+    onedriveMusicStore.progress = null;
+    onedriveMusicStore.error = null;
+    onedriveMusicStore.unreadableFiles = 0;
+  });
+
+  it("tracks the full scan lifecycle from listing to completion and clears stale errors on start", () => {
+    onedriveMusicStore.error = "previous failure";
+
+    onedriveMusicStore.handleProgress(progress());
+    expect(onedriveMusicStore.syncing).toBe(true);
+    expect(onedriveMusicStore.progress?.toRead).toBe(0);
+    expect(onedriveMusicStore.error).toBeNull();
+
+    onedriveMusicStore.handleProgress(progress({ toRead: 85, read: 12 }));
+    expect(onedriveMusicStore.syncing).toBe(true);
+    expect(onedriveMusicStore.progress?.read).toBe(12);
+    expect(onedriveMusicStore.progress?.toRead).toBe(85);
+
+    onedriveMusicStore.handleProgress(
+      progress({ toRead: 85, read: 85, added: 85, errors: 2, done: true }),
+    );
+    expect(onedriveMusicStore.syncing).toBe(false);
+    expect(onedriveMusicStore.progress).toBeNull();
+    expect(onedriveMusicStore.unreadableFiles).toBe(2);
+    expect(onedriveMusicStore.error).toBeNull();
+  });
+
+  it("surfaces terminal scan errors emitted on done", () => {
+    onedriveMusicStore.handleProgress(progress({ done: true, error: "Graph API unavailable" }));
+    expect(onedriveMusicStore.syncing).toBe(false);
+    expect(onedriveMusicStore.progress).toBeNull();
+    expect(onedriveMusicStore.error).toBe("Graph API unavailable");
+  });
+});

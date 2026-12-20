@@ -3982,6 +3982,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     onedriveRemoveFolder: "Ne plus utiliser ce dossier",
     onedriveConfirmRemove:
       "Ne plus utiliser « {name} » ? Ses chansons quitteront votre bibliothèque, et vos fichiers resteront dans OneDrive.",
+    onedriveListingFolders: "Analyse des dossiers OneDrive…",
     onedriveScanProgress: "Lecture des chansons : {read} sur {total}…",
     onedriveReadOnlyNote:
       "Lecture seule : Luminous ne modifie jamais vos fichiers OneDrive. Pour modifier les étiquettes, ajoutez plutôt votre dossier OneDrive local comme dossier surveillé.",

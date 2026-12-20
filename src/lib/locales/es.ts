@@ -3956,6 +3956,7 @@ export const es = {
     onedriveRemoveFolder: "Dejar de usar esta carpeta",
     onedriveConfirmRemove:
       "¿Dejar de usar «{name}»? Sus canciones saldrán de tu biblioteca y tus archivos seguirán en OneDrive.",
+    onedriveListingFolders: "Listando carpetas de OneDrive…",
     onedriveScanProgress: "Leyendo canciones: {read} de {total}…",
     onedriveReadOnlyNote:
       "Solo lectura: Luminous nunca modifica tus archivos de OneDrive. Para editar etiquetas, añade en su lugar tu carpeta local de OneDrive como carpeta vigilada.",

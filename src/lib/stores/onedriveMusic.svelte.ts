@@ -38,6 +38,8 @@ interface OneDriveMusicProgress {
   removed: number;
   errors: number;
   done: boolean;
+  /** Terminal failure message when the scan aborted with an error. */
+  error?: string;
 }
 
 /** The permission the music source needs, asked for when the first folder is added. */
@@ -70,12 +72,7 @@ class OneDriveMusicStore {
           await listen("onedrive-music-folders-changed", () => void this.load()),
           await listen("library-changed", () => void this.loadItemFolders()),
           await listen<OneDriveMusicProgress>("onedrive-music-sync-progress", (event) => {
-            this.syncing = !event.payload.done;
-            this.progress = event.payload.done ? null : event.payload;
-            if (event.payload.done) {
-              this.unreadableFiles = event.payload.errors;
-              void this.loadItemFolders();
-            }
+            this.handleProgress(event.payload);
           }),
         );
       } catch {
@@ -87,6 +84,20 @@ class OneDriveMusicStore {
       this.syncing = (await invoke<boolean | null>("onedrive_music_syncing")) ?? false;
     } catch {
       // Optional in tests
+    }
+  }
+
+  /** Applies one `onedrive-music-sync-progress` event from the backend lifecycle stream. */
+  handleProgress(payload: OneDriveMusicProgress): void {
+    this.syncing = !payload.done;
+    this.progress = payload.done ? null : payload;
+    if (payload.done) {
+      // Overwrite even on aborted scans (errors: 0) so a stale read-error banner doesn't linger beside a fatal error.
+      this.unreadableFiles = payload.errors;
+      this.error = payload.error ?? null;
+      void this.loadItemFolders();
+    } else {
+      this.error = null;
     }
   }
 
