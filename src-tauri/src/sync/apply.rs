@@ -1458,13 +1458,9 @@ fn apply_radio_station(
     match station {
         Some(snap) => {
             if !snap.stream_url.trim().is_empty() {
-                crate::radio_directory::upsert_synced_directory_station(conn, uuid, snap)?;
+                crate::radio_directory::upsert_synced_saved_station(conn, uuid, snap)?;
             }
-            let now = crate::clock::unix_now();
-            conn.execute(
-                "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at) VALUES (?1, ?2)",
-                params![uuid, now],
-            )?;
+            crate::radio_directory::insert_saved_station(conn, uuid)?;
             apply_cover_if_configured(
                 conn,
                 covers_dir,
@@ -2723,6 +2719,152 @@ mod tests {
                 ("album".to_string(), "Golden Hour".to_string()),
                 ("album".to_string(), "OK Computer".to_string()),
             ]
+        );
+    }
+
+    #[test]
+    fn apply_radio_station_routes_custom_to_songs_materializes_directory_and_prepends_position() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        let dir_uuid = "dir-groove-salad";
+        let custom_uuid = format!(
+            "{}my-stream",
+            crate::radio_directory::CUSTOM_STATION_UUID_PREFIX
+        );
+        apply_changes_on_conn(
+            &conn,
+            &[
+                LocalChange::SetRadioStation {
+                    station_uuid: dir_uuid.to_string(),
+                    station: Some(RadioStationSnapshot {
+                        name: "SomaFM Groove Salad".to_string(),
+                        stream_url: "https://ice1.somafm.com/groovesalad-128-mp3".to_string(),
+                        homepage: Some("https://somafm.com/groovesalad/".to_string()),
+                        favicon: None,
+                        country: Some("US".to_string()),
+                        tags: vec!["ambient".to_string(), "downtempo".to_string()],
+                        custom_cover_hash: None,
+                    }),
+                },
+                LocalChange::SetRadioStation {
+                    station_uuid: custom_uuid.clone(),
+                    station: Some(RadioStationSnapshot {
+                        name: "My Custom Radio".to_string(),
+                        stream_url: "https://example.com/stream.mp3".to_string(),
+                        homepage: None,
+                        favicon: None,
+                        country: None,
+                        tags: vec!["indie".to_string()],
+                        custom_cover_hash: None,
+                    }),
+                },
+            ],
+        )
+        .unwrap();
+
+        // Directory station exists in both radio_directory and songs (materialized fallback).
+        let dir_in_directory: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM radio_directory WHERE stationuuid = ?1)",
+                params![dir_uuid],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let dir_in_songs: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM songs WHERE path = ?1)",
+                params![format!("radio://{dir_uuid}")],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(dir_in_directory);
+        assert!(dir_in_songs);
+
+        // Custom station lives in songs, not radio_directory.
+        let custom_in_directory: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM radio_directory WHERE stationuuid = ?1)",
+                params![custom_uuid],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let custom_in_songs: bool = conn
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM songs WHERE path = ?1 AND source = ?2)",
+                params![
+                    format!("radio://{custom_uuid}"),
+                    crate::models::SongSource::STREAM_ID
+                ],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(!custom_in_directory);
+        assert!(custom_in_songs);
+
+        // Newly applied stations are prepended to the front of radio_saved order.
+        let saved: Vec<String> = conn
+            .prepare("SELECT stationuuid FROM radio_saved ORDER BY position ASC")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        assert_eq!(saved, vec![custom_uuid, dir_uuid.to_string()]);
+    }
+
+    #[test]
+    fn initial_export_radio_stations_includes_custom_and_materialized_only_stations() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_enabled(&conn, true).unwrap();
+
+        let custom = crate::radio_directory::add_custom_station(
+            &conn,
+            "Custom Export",
+            "https://example.com/custom.mp3",
+            "jazz",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO radio_directory (stationuuid, name, url_resolved, tags, updated_at)
+             VALUES ('pruned-dir', 'SomaFM Groove Salad', 'https://ice1.somafm.com/groovesalad-128-mp3', 'ambient', 1000)",
+            [],
+        )
+        .unwrap();
+        crate::radio_directory::save_station(&conn, "pruned-dir").unwrap();
+        // Simulate directory prune leaving only the materialized songs row behind.
+        conn.execute(
+            "DELETE FROM radio_directory WHERE stationuuid = 'pruned-dir'",
+            [],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM sync_pending_ops", []).unwrap();
+
+        let (count, has_more, skipped) = crate::sync::export::export_domain_batch(
+            &conn,
+            crate::sync::export::InitialExportDomain::RadioStations,
+            0,
+            10,
+            &std::collections::HashSet::new(),
+        )
+        .unwrap();
+        assert_eq!((count, has_more, skipped), (2, false, 0));
+
+        let exported_uuids: Vec<String> = crate::sync::pending_ops(&conn, 10)
+            .unwrap()
+            .into_iter()
+            .filter_map(|(_, op)| match op.payload {
+                luminous_sync::SyncPayload::SetRadioStation {
+                    station_uuid,
+                    station: Some(snap),
+                } if !snap.stream_url.is_empty() => Some(station_uuid),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            exported_uuids,
+            vec!["pruned-dir".to_string(), custom.stationuuid]
         );
     }
 }

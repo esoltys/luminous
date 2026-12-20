@@ -1427,7 +1427,7 @@ pub(crate) fn restore_missing_station_songs(conn: &Connection, playlist_id: i64)
 
 /// The sync form of a station in `radio_directory`; `None` when the directory
 /// has no such station.
-pub(crate) fn directory_station_snapshot(
+fn directory_station_snapshot(
     conn: &Connection,
     stationuuid: &str,
 ) -> Result<Option<luminous_sync::RadioStationSnapshot>> {
@@ -1460,8 +1460,9 @@ pub(crate) fn directory_station_snapshot(
         .optional()?)
 }
 
-/// The sync form of a station a playlist holds: the directory entry, else the
-/// station's own `songs` row (custom stations are never in the directory).
+/// The sync form of a radio station: the live `radio_directory` entry first,
+/// else the station's materialized `songs` row (custom stations are never in
+/// the directory, and pruned directory stations may only remain in `songs`).
 pub(crate) fn station_snapshot(
     conn: &Connection,
     stationuuid: &str,
@@ -1566,6 +1567,62 @@ pub(crate) fn ensure_synced_station(
     Ok(())
 }
 
+/// Inserts `stationuuid` into `radio_saved` (idempotent) at the front of the
+/// custom order so newly pinned stations appear first just like `saved_at DESC`
+/// did before #2209.
+pub(crate) fn insert_saved_station(conn: &Connection, stationuuid: &str) -> Result<()> {
+    let now = crate::clock::unix_now();
+    conn.execute(
+        "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at, position)
+         VALUES (?1, ?2, COALESCE((SELECT MIN(position) - 1 FROM radio_saved), 0))",
+        params![stationuuid, now],
+    )?;
+    Ok(())
+}
+
+/// Persists a synced station's metadata in its proper backing table: custom
+/// stations (`custom:` prefix) live in `songs`, while directory stations live
+/// in `radio_directory` with a materialized fallback `songs` row so they
+/// survive directory prunes.
+pub(crate) fn upsert_synced_saved_station(
+    conn: &Connection,
+    stationuuid: &str,
+    snap: &luminous_sync::RadioStationSnapshot,
+) -> Result<()> {
+    if stationuuid.starts_with(CUSTOM_STATION_UUID_PREFIX) {
+        let uri = station_uri(stationuuid);
+        let genre = station_tags_to_genre(&snap.tags.join(","));
+        let updated = conn.execute(
+            "UPDATE songs
+             SET title = ?1, stream_url = ?2, url = ?3, genre = ?4, mtime = ?5, unavailable = 0
+             WHERE path = ?6 AND source = ?7",
+            params![
+                snap.name,
+                snap.stream_url,
+                snap.homepage.as_deref(),
+                genre,
+                crate::clock::unix_now(),
+                uri,
+                crate::models::SongSource::STREAM_ID,
+            ],
+        )?;
+        if updated == 0 && luminous_metadata::playlist::is_http_url(&snap.stream_url) {
+            insert_custom_station(
+                conn,
+                &uri,
+                snap.homepage.as_deref(),
+                &snap.stream_url,
+                &snap.name,
+                genre,
+            )?;
+        }
+    } else {
+        upsert_synced_directory_station(conn, stationuuid, snap)?;
+        materialize_station(conn, stationuuid)?;
+    }
+    Ok(())
+}
+
 /// Saves a station in `radio_saved` (idempotent) and materializes its fallback
 /// `songs` row if present in `radio_directory` so it survives directory prunes (#2005).
 pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
@@ -1573,16 +1630,9 @@ pub fn save_station(conn: &Connection, stationuuid: &str) -> Result<()> {
     if uuid.is_empty() {
         return Ok(());
     }
-    let now = crate::clock::unix_now();
-    // Place newly saved stations at the front of the custom order so they
-    // appear first just like `saved_at DESC` did before #2209.
-    conn.execute(
-        "INSERT OR IGNORE INTO radio_saved (stationuuid, saved_at, position)
-         VALUES (?1, ?2, COALESCE((SELECT MIN(position) - 1 FROM radio_saved), 0))",
-        params![uuid, now],
-    )?;
+    insert_saved_station(conn, uuid)?;
     let _ = materialize_station(conn, uuid);
-    if let Some(snapshot) = directory_station_snapshot(conn, uuid)? {
+    if let Some(snapshot) = station_snapshot(conn, uuid)? {
         crate::sync::record_best_effort(
             conn,
             luminous_sync::LocalChange::SetRadioStation {
@@ -2050,6 +2100,24 @@ pub fn update_custom_station(
     )?;
     if updated == 0 {
         anyhow::bail!("Custom station '{uuid}' not found");
+    }
+    let is_saved: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM radio_saved WHERE stationuuid = ?1)",
+            params![uuid],
+            |r| r.get(0),
+        )
+        .unwrap_or(false);
+    if is_saved {
+        if let Some(snapshot) = station_snapshot(conn, uuid)? {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetRadioStation {
+                    station_uuid: uuid.to_string(),
+                    station: Some(snapshot),
+                },
+            );
+        }
     }
     find_station(conn, uuid)?
         .ok_or_else(|| anyhow::anyhow!("Failed to load updated custom station"))
@@ -3929,5 +3997,70 @@ mod tests {
 
         materialize_station(&conn, "uuid-off").unwrap();
         assert!(!query_stations(&conn, &q).unwrap()[0].unavailable);
+    }
+
+    #[test]
+    fn save_station_and_update_custom_station_record_song_backed_sync_ops() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::sync::set_enabled(&conn, true).unwrap();
+
+        let custom = add_custom_station(
+            &conn,
+            "My Ambient Stream",
+            "https://example.com/ambient.mp3",
+            "ambient, chill",
+        )
+        .unwrap();
+        let ops = crate::sync::pending_ops(&conn, 10).unwrap();
+        assert_eq!(ops.len(), 1);
+        match &ops[0].1.payload {
+            luminous_sync::SyncPayload::SetRadioStation {
+                station_uuid,
+                station: Some(snap),
+            } => {
+                assert_eq!(station_uuid, &custom.stationuuid);
+                assert_eq!(snap.name, "My Ambient Stream");
+                assert_eq!(snap.stream_url, "https://example.com/ambient.mp3");
+                assert_eq!(snap.tags, vec!["ambient", "chill"]);
+            }
+            other => panic!("expected SetRadioStation on save, got {other:?}"),
+        }
+
+        // Editing a saved custom station records an updated SetRadioStation op.
+        update_custom_station(
+            &conn,
+            &custom.stationuuid,
+            "My Ambient Stream HD",
+            "https://example.com/ambient-hd.mp3",
+            "ambient",
+        )
+        .unwrap();
+        let ops = crate::sync::pending_ops(&conn, 10).unwrap();
+        assert_eq!(ops.len(), 2);
+        match &ops[1].1.payload {
+            luminous_sync::SyncPayload::SetRadioStation {
+                station_uuid,
+                station: Some(snap),
+            } => {
+                assert_eq!(station_uuid, &custom.stationuuid);
+                assert_eq!(snap.name, "My Ambient Stream HD");
+                assert_eq!(snap.stream_url, "https://example.com/ambient-hd.mp3");
+            }
+            other => panic!("expected SetRadioStation on update, got {other:?}"),
+        }
+
+        // Editing an unsaved custom station does not record a sync op.
+        unsave_station(&conn, &custom.stationuuid).unwrap();
+        let count_before = crate::sync::pending_count(&conn).unwrap();
+        update_custom_station(
+            &conn,
+            &custom.stationuuid,
+            "Ignored Rename",
+            "https://example.com/ambient-hd.mp3",
+            "ambient",
+        )
+        .unwrap();
+        assert_eq!(crate::sync::pending_count(&conn).unwrap(), count_before);
     }
 }

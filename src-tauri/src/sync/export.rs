@@ -772,8 +772,7 @@ pub(crate) fn export_domain_batch(
             let mut count = 0;
             for station_uuid in rows.into_iter().take(limit) {
                 count += 1;
-                let Some(station) =
-                    crate::radio_directory::directory_station_snapshot(conn, &station_uuid)?
+                let Some(station) = crate::radio_directory::station_snapshot(conn, &station_uuid)?
                 else {
                     continue;
                 };
