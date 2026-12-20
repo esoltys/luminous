@@ -9,7 +9,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import {
     CheckCircleIcon as CheckCircle,
     CircleNotchIcon as LoaderCircle,
@@ -47,10 +47,7 @@
     initialStep?: 0 | 1 | 2;
   } = $props();
 
-  let step = $state<0 | 1 | 2>(0);
-  $effect(() => {
-    step = initialStep;
-  });
+  let step = $state<0 | 1 | 2>(untrack(() => initialStep));
 
   let editingWebdav = $state<WebDavServer | null>(null);
   let editingSubsonic = $state<SubsonicServer | null>(null);

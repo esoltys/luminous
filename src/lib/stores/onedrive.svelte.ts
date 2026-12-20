@@ -227,6 +227,8 @@ class OneDriveStore {
       if (this.awaitingInitialSyncWalkthrough) {
         this.awaitingInitialSyncWalkthrough = false;
         void this.maybeOpenSyncWalkthrough();
+      } else if (this.showSyncWalkthrough) {
+        void this.refreshSyncSetupSummary();
       }
     }
   }
@@ -420,9 +422,6 @@ class OneDriveStore {
       this.applyBackupStatus(status);
       if (enabled && status.enabled) {
         prefs.backgroundSyncKeyHashing = true;
-        this.awaitingInitialSyncWalkthrough = true;
-      } else {
-        this.awaitingInitialSyncWalkthrough = false;
       }
     } catch (e) {
       this.backupError = formatCommandError(e);

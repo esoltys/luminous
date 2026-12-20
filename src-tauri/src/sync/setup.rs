@@ -43,26 +43,22 @@ pub struct SyncSetupSummary {
 /// Reads the current walkthrough summary from SQLite.
 pub fn read_setup_summary(conn: &Connection) -> Result<SyncSetupSummary> {
     let self_device = device_id(conn)?.0;
-    let has_remote_seen_file: bool = conn
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM sync_onedrive_seen_files WHERE device_id != ?1)",
-            params![self_device],
-            |r| r.get(0),
-        )
-        .unwrap_or(false);
+    let has_remote_seen_file: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sync_onedrive_seen_files WHERE device_id != ?1)",
+        params![self_device],
+        |r| r.get(0),
+    )?;
 
     let playlists_count = count_syncable_playlists(conn)?;
     let stations_count: usize = conn
         .query_row("SELECT COUNT(*) FROM radio_saved", [], |r| {
             r.get::<_, i64>(0)
-        })
-        .unwrap_or(0)
+        })?
         .max(0) as usize;
     let pins_count: usize = conn
         .query_row("SELECT COUNT(*) FROM pinned_items", [], |r| {
             r.get::<_, i64>(0)
-        })
-        .unwrap_or(0)
+        })?
         .max(0) as usize;
 
     let suggested_folders = list_suggested_folders(conn)?;
@@ -135,14 +131,14 @@ fn count_syncable_playlists(conn: &Connection) -> Result<usize> {
 fn list_servers_needing_password(conn: &Connection) -> Result<Vec<ServerNeedingPassword>> {
     let mut out = Vec::new();
     {
-        let mut stmt = conn.prepare(
+        let sql = format!(
             "SELECT id, name, url, username
              FROM webdav_servers
-             WHERE username IS NOT NULL
-               AND TRIM(username) != ''
-               AND (password IS NULL OR password = '')
+             WHERE {}
              ORDER BY LOWER(name), id",
-        )?;
+            crate::commands::webdav::WEBDAV_NEEDS_PASSWORD_SQL
+        );
+        let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map([], |r| {
             Ok(ServerNeedingPassword {
                 id: r.get(0)?,
@@ -157,12 +153,14 @@ fn list_servers_needing_password(conn: &Connection) -> Result<Vec<ServerNeedingP
         }
     }
     {
-        let mut stmt = conn.prepare(
+        let sql = format!(
             "SELECT id, name, url, username
              FROM subsonic_servers
-             WHERE password IS NULL OR password = ''
+             WHERE {}
              ORDER BY LOWER(name), id",
-        )?;
+            crate::commands::subsonic::SUBSONIC_NEEDS_PASSWORD_SQL
+        );
+        let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map([], |r| {
             Ok(ServerNeedingPassword {
                 id: r.get(0)?,
