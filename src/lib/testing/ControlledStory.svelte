@@ -11,7 +11,7 @@
   External Controls edits clear the matching local override so Controls remain
   authoritative.
 -->
-<script lang="ts" generics="T extends Record<string, unknown>">
+<script lang="ts" generics="T extends object">
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";
   import { updateArgs } from "./storyArgs";
@@ -25,18 +25,18 @@
   let { args, context, children }: Props = $props();
 
   let overrides = $state<Partial<T>>({});
-  let prevArgs: Record<string, unknown> = {};
+  let prevArgs: Partial<T> = {};
 
   // Clear any local override whose arg changed externally (e.g. Controls panel),
   // before the child renders so Controls remain authoritative.
   $effect.pre(() => {
     const next: Partial<T> = {};
     let changed = false;
-    for (const key of Object.keys(overrides)) {
+    for (const key of Object.keys(overrides) as (keyof T)[]) {
       if (!Object.is(args[key], prevArgs[key])) {
         changed = true;
       } else {
-        (next as Record<string, unknown>)[key] = overrides[key];
+        next[key] = overrides[key];
       }
     }
     prevArgs = { ...args };
