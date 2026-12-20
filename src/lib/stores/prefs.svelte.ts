@@ -89,8 +89,8 @@ class PrefsStore {
   artistsViewMode = $state<CollectionViewMode>("compact");
   playlistsAutoViewMode = $state<CollectionViewMode>("cards");
   playlistsCustomViewMode = $state<CollectionViewMode>("cards");
-  /** Collapses primary-genre cards down to compact header rows on the
-   * Genres tab (mirrors the Albums/Artists cards-vs-rows toggle). */
+  /** Controls primary-genre card layout on the Genres tab (full cards, compact
+   * single-label cards, or collapsed header rows). */
   genreCardsViewMode = $state<CollectionViewMode>("cards");
   pinnedViewMode = $state<CollectionViewMode>("cards");
   mixesViewMode = $state<CollectionViewMode>("compact");

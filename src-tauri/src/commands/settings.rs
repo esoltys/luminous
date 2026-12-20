@@ -593,7 +593,7 @@ mod tests {
     }
 
     #[test]
-    fn pinned_and_artist_view_modes_default_to_cards_and_reject_unknown_values() {
+    fn view_modes_use_expected_defaults_and_reject_unknown_values() {
         let prefs = load_ui_preferences(&app_state_conn());
         assert_eq!(prefs.pinned_view_mode, "cards");
         assert_eq!(prefs.albums_view_mode, "cards");

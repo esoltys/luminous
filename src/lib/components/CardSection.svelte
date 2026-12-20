@@ -13,7 +13,7 @@
     onHeaderClick?: () => void;
     /** Cards or rows layout; the grid tracks follow it. */
     viewMode?: CollectionViewMode;
-    /** When provided, a Cards/Rows toggle appears in the header. Omit it on
+    /** When provided, a Cards/Compact/Rows toggle appears in the header. Omit it on
      * sections that share a mode with a sibling that owns the toggle. */
     onViewModeChange?: (mode: CollectionViewMode) => void;
     /** Overrides the default grid track/gap classes for sections with wider text-only items. */
