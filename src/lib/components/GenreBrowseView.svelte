@@ -213,8 +213,7 @@
           onOpenTag={openArtistTag}
           sortField={prefs.genreSortField}
           sortAsc={prefs.genreSortAsc}
-          compact={prefs.genreCardsViewMode === "rows"}
-          minimal={prefs.genreCardsViewMode === "compact"}
+          viewMode={prefs.genreCardsViewMode}
         />
       </div>
     {/if}
@@ -228,8 +227,7 @@
           onOpenLanguage={openLanguage}
           sortField={prefs.genreSortField}
           sortAsc={prefs.genreSortAsc}
-          compact={prefs.genreCardsViewMode === "rows"}
-          minimal={prefs.genreCardsViewMode === "compact"}
+          viewMode={prefs.genreCardsViewMode}
         />
       </div>
     {/if}
@@ -255,8 +253,7 @@
         onOpenGenreEdge={openGenreEdge}
         sortField={prefs.genreSortField}
         sortAsc={prefs.genreSortAsc}
-        compact={prefs.genreCardsViewMode === "rows"}
-        minimal={prefs.genreCardsViewMode === "compact"}
+        viewMode={prefs.genreCardsViewMode}
         noGenreCount={tagsStore.noGenreCount}
         onOpenNoGenre={openNoGenre}
       />

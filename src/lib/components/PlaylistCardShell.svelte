@@ -31,7 +31,8 @@
     countLabel?: string;
     cover: Snippet;
     footer?: Snippet;
-    /** Renders a denser tile showing only the title below the cover. */
+    /** Renders a denser tile showing only the title below the cover. Callers passing
+     * `PlaylistTemplateCover` in `cover` should also pass `showGlyph={!compact}`. */
     compact?: boolean;
   } = $props();
 

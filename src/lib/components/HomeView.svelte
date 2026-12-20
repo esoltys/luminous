@@ -28,6 +28,7 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
+  import { parseCollectionViewMode } from "../utils/viewMode";
   import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
   import IconActionButton from "./IconActionButton.svelte";
@@ -73,11 +74,7 @@
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
   let discoverViewMode = $derived<CollectionViewMode>(
-    appSettingsStore.get("home_discover_view") === "rows"
-      ? "rows"
-      : appSettingsStore.get("home_discover_view") === "compact"
-        ? "compact"
-        : "cards",
+    parseCollectionViewMode(appSettingsStore.get("home_discover_view")),
   );
   let mixMenu = $state<{
     x: number;

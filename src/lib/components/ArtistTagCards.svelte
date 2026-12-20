@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DotsSixVerticalIcon as GripVertical } from "phosphor-svelte";
   import { tagsStore, type TagGroup, type TagGroupChild } from "../stores/tags.svelte";
+  import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { genreColorHsl, getGenreColorChoices } from "../utils/genrePalette";
@@ -19,11 +20,8 @@
     onOpenTag: (tag: string) => void;
     sortField?: "name" | "count";
     sortAsc?: boolean;
-    /** Collapses cards down to compact header-only rows (mirrors the
-     * Albums/Artists cards-vs-rows toggle). */
-    compact?: boolean;
-    /** Renders denser single-label cards with no counts or sub-tags (the middle view mode). */
-    minimal?: boolean;
+    /** Controls full cards, compact single-label cards, or collapsed header rows. */
+    viewMode?: CollectionViewMode;
   }
 
   let {
@@ -31,9 +29,11 @@
     onOpenTag,
     sortField = "name",
     sortAsc = true,
-    compact = false,
-    minimal = false,
+    viewMode = "cards",
   }: Props = $props();
+
+  let isCompact = $derived(viewMode === "compact");
+  let isRows = $derived(viewMode === "rows");
 
   let effectiveHierarchy = $derived(hierarchy ?? tagsStore.artistHierarchy);
 
@@ -259,7 +259,7 @@
 <svelte:window onmousedown={handleWindowMouseDown} />
 
 <div
-  class="grid {minimal
+  class="grid {isCompact
     ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3'
     : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3'}"
 >
@@ -335,7 +335,7 @@
               : ''}"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
-            {#if !minimal}
+            {#if !isCompact}
               <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
                 {i18n.plural("songTags.artistCount", group.song_count)}
               </span>
@@ -344,7 +344,7 @@
         {/if}
       </div>
 
-      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {compact || minimal ? 'hidden' : ''}">
+      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {isRows || isCompact ? 'hidden' : ''}">
         {#if group.children.length === 0}
           <p class="text-xs text-brand-text-secondary italic py-1">
             {i18n.t("songTags.noArtistSubtagsYet", {}, "No sub-tags yet — drag a tag here")}
