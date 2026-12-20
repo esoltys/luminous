@@ -13,6 +13,7 @@
 </script>
 
 <Story name="Default" />
+<Story name="Compact" args={{ compact: true, widthClass: "w-32" }} />
 <Story
   name="Long title"
   args={{

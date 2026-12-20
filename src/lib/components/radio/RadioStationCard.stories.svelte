@@ -19,14 +19,16 @@
 {#snippet template(args: {
   station: RadioDirectoryStation;
   playing?: boolean;
+  compact?: boolean;
   onPlay: (station: RadioDirectoryStation) => void;
 })}
-  <div class="w-48">
+  <div class={args.compact ? "w-32" : "w-48"}>
     <RadioStationCard {...args} />
   </div>
 {/snippet}
 
 <Story name="Default" />
+<Story name="Compact" args={{ compact: true }} />
 <Story name="Playing" args={{ playing: true }} />
 <Story
   name="With bitrate"

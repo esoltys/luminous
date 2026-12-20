@@ -61,7 +61,7 @@
       <button
         type="button"
         onclick={() => openExternalUrl(primaryUrl)}
-        class="relative z-10 p-[5px] -m-[5px] text-brand-text-secondary hover:text-brand-accent-text transition-colors shrink-0 cursor-pointer"
+        class="relative z-10 p-1.5 -m-1.5 text-brand-text-secondary hover:text-brand-accent-text transition-colors shrink-0 cursor-pointer"
         title={primaryTitle}
         aria-label={primaryTitle}
       >

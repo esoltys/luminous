@@ -16,6 +16,7 @@
 </script>
 
 <Story name="Custom" />
+<Story name="Compact" args={{ compact: true, widthClass: "w-32" }} />
 <Story
   name="Smart"
   args={{
