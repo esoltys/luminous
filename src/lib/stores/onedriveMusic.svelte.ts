@@ -92,6 +92,7 @@ class OneDriveMusicStore {
     this.syncing = !payload.done;
     this.progress = payload.done ? null : payload;
     if (payload.done) {
+      // Overwrite even on aborted scans (errors: 0) so a stale read-error banner doesn't linger beside a fatal error.
       this.unreadableFiles = payload.errors;
       this.error = payload.error ?? null;
       void this.loadItemFolders();

@@ -766,6 +766,11 @@ pub fn is_syncing() -> bool {
 /// so an interrupted scan repeats rather than skips changes. A file whose tags
 /// couldn't be read is retried by the next scan. Returns `Ok` with nothing done
 /// when there are no picked folders, or a scan is already running.
+///
+/// Emits `on_progress` with `done: false` immediately upon acquiring the scan
+/// lock and pairs it with a `done: true` event on `Ok` (including when there
+/// are no picked folders). If a scan is already running, nothing is emitted.
+/// On `Err`, callers such as [`sync_and_notify`] emit the terminal error event.
 pub async fn sync_drive(
     graph: &GraphClient,
     db: &Arc<Database>,
