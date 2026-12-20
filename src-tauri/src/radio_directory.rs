@@ -1580,15 +1580,21 @@ pub(crate) fn insert_saved_station(conn: &Connection, stationuuid: &str) -> Resu
     Ok(())
 }
 
-/// Persists a synced station's metadata in its proper backing table: custom
-/// stations (`custom:` prefix) live in `songs`, while directory stations live
-/// in `radio_directory` with a materialized fallback `songs` row so they
-/// survive directory prunes.
+/// Persists a synced saved station's metadata in its proper backing table:
+/// custom stations (`CUSTOM_STATION_UUID_PREFIX`) live in `songs`, while
+/// directory stations live in `radio_directory` with a materialized fallback
+/// `songs` row so they survive directory prunes. Unlike `ensure_synced_station`
+/// (insert-if-missing for playlist hydration), this overwrites existing
+/// metadata so winning LWW `SetRadioStation` ops propagate edits. Non-HTTP
+/// stream URLs are ignored.
 pub(crate) fn upsert_synced_saved_station(
     conn: &Connection,
     stationuuid: &str,
     snap: &luminous_sync::RadioStationSnapshot,
 ) -> Result<()> {
+    if !luminous_metadata::playlist::is_http_url(&snap.stream_url) {
+        return Ok(());
+    }
     if stationuuid.starts_with(CUSTOM_STATION_UUID_PREFIX) {
         let uri = station_uri(stationuuid);
         let genre = station_tags_to_genre(&snap.tags.join(","));
@@ -1606,7 +1612,7 @@ pub(crate) fn upsert_synced_saved_station(
                 crate::models::SongSource::STREAM_ID,
             ],
         )?;
-        if updated == 0 && luminous_metadata::playlist::is_http_url(&snap.stream_url) {
+        if updated == 0 {
             insert_custom_station(
                 conn,
                 &uri,
@@ -1621,6 +1627,36 @@ pub(crate) fn upsert_synced_saved_station(
         materialize_station(conn, stationuuid)?;
     }
     Ok(())
+}
+
+/// Records a `SetRadioStation` sync op if `stationuuid` is currently saved in
+/// `radio_saved` and has a snapshot. Failures are logged rather than returned.
+pub(crate) fn record_saved_station_sync_best_effort(conn: &Connection, stationuuid: &str) {
+    let saved: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM radio_saved WHERE stationuuid = ?1)",
+            params![stationuuid],
+            |r| r.get(0),
+        )
+        .unwrap_or(false);
+    if !saved {
+        return;
+    }
+    match station_snapshot(conn, stationuuid) {
+        Ok(Some(snapshot)) => {
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetRadioStation {
+                    station_uuid: stationuuid.to_string(),
+                    station: Some(snapshot),
+                },
+            );
+        }
+        Ok(None) => {}
+        Err(e) => {
+            log::warn!("Failed to snapshot radio station {stationuuid} for sync: {e}");
+        }
+    }
 }
 
 /// Saves a station in `radio_saved` (idempotent) and materializes its fallback
@@ -2101,24 +2137,7 @@ pub fn update_custom_station(
     if updated == 0 {
         anyhow::bail!("Custom station '{uuid}' not found");
     }
-    let is_saved: bool = conn
-        .query_row(
-            "SELECT EXISTS(SELECT 1 FROM radio_saved WHERE stationuuid = ?1)",
-            params![uuid],
-            |r| r.get(0),
-        )
-        .unwrap_or(false);
-    if is_saved {
-        if let Some(snapshot) = station_snapshot(conn, uuid)? {
-            crate::sync::record_best_effort(
-                conn,
-                luminous_sync::LocalChange::SetRadioStation {
-                    station_uuid: uuid.to_string(),
-                    station: Some(snapshot),
-                },
-            );
-        }
-    }
+    record_saved_station_sync_best_effort(conn, uuid);
     find_station(conn, uuid)?
         .ok_or_else(|| anyhow::anyhow!("Failed to load updated custom station"))
 }

@@ -1457,9 +1457,7 @@ fn apply_radio_station(
     }
     match station {
         Some(snap) => {
-            if !snap.stream_url.trim().is_empty() {
-                crate::radio_directory::upsert_synced_saved_station(conn, uuid, snap)?;
-            }
+            crate::radio_directory::upsert_synced_saved_station(conn, uuid, snap)?;
             crate::radio_directory::insert_saved_station(conn, uuid)?;
             apply_cover_if_configured(
                 conn,
