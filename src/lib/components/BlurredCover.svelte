@@ -40,7 +40,7 @@
     const img = new Image();
     // Needed to read the pixels back for the blur (same as theme color
     // extraction); if the read still fails, the unblurred small copy is shown.
-    img.crossOrigin = "Anonymous";
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       if (cancelled) return;
       const ctx = target.getContext("2d");

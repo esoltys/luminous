@@ -43,7 +43,7 @@ Weekly Dependabot PRs (npm + cargo) are consolidated into one PR by the `esoltys
 - `bun.lock` is the only JS lockfile (Dependabot uses the `bun` ecosystem and CI runs `bun install --frozen-lockfile`). Don't recreate `package-lock.json`.
 - A Dependabot PR that only touches `bun.lock` (e.g. `@tauri-apps/*` declared as `^2`) is a lockfile-only bump: keep the `package.json` range as-is, run `bun install`, and confirm the new version landed in `bun.lock`.
 - **Tauri pairing**: bumping any `@tauri-apps/*` package also bumps its paired crate (`@tauri-apps/api` ↔ `tauri`, `@tauri-apps/plugin-<x>` ↔ `tauri-plugin-<x>`) via `cargo update -p <crate> --precise <ver>`, and vice versa, so major/minor versions stay aligned (#1208). Verify with `bun run check:tauri-versions`.
-- Respect the ignores in `.github/dependabot.yml` (e.g. no TypeScript major, see #522).
+- Respect the ignores in `.github/dependabot.yml` (e.g. no TypeScript major, see #3034).
 - Verify with `bun run check`, `bun run check:tauri-versions`, `bun run test:run`, then from `src-tauri/`: `cargo test` and `cargo clippy --all-targets -- -D warnings`.
 
 ## System Dependencies (Linux)
@@ -64,7 +64,7 @@ pkexec apt-get install -y libasound2-dev libssl-dev pkg-config libayatana-appind
 
 - **Dev server** (frontend hot reload + Rust backend): `bun run tauri dev`
 - **Frontend-only dev** (faster, no backend): `bun run dev`
-- **Type check / lint**: `bun run check` (runs `svelte-check`, the `.storybook/` type check, `knip`, `lint:css-vars`, and Rust format check)
+- **Type check / lint**: `bun run check` (runs `svelte-check`, the Svelte type-check coverage check, the `.storybook/` type check, `knip`, `lint:css-vars`, and Rust format check)
 - **Format Rust code**: `bun run fmt` (or `cargo fmt --all`)
 - **Architecture-invariant lint** (ast-grep rules in `ast-grep/rules/`): `bun run lint:ast`
 - **Frontend tests**: `bun run test:run` (Vitest)

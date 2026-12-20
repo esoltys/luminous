@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import ToggleChip from "./ToggleChip.svelte";
   import ToggleChipGroup from "./ToggleChipGroup.svelte";
   import ControlledStory from "../testing/ControlledStory.svelte";
@@ -14,6 +15,10 @@
 
   type Severity = (typeof groupOptions)[number]["value"];
 
+  // Kept in the module script: with an instance script in this file, the type
+  // checker places `template` after `defineMeta` and reports it as used too early.
+  let groupValue = $state<Severity>("all");
+
   const { Story } = defineMeta({
     title: "Primitives/ToggleChip",
     component: ToggleChip,
@@ -25,20 +30,16 @@
   });
 </script>
 
-<script lang="ts">
-  let groupValue = $state<Severity>("all");
-</script>
-
-{#snippet template(args: Record<string, unknown>, context: { id: string })}
+{#snippet template(args: ComponentProps<typeof ToggleChip>, context: { id: string })}
   <ControlledStory {args} {context}>
     {#snippet children(props, set)}
       <ToggleChip
-        pressed={Boolean(props.pressed)}
-        size={(props.size as "sm" | "md") ?? "md"}
-        disabled={Boolean(props.disabled)}
+        pressed={props.pressed}
+        size={props.size}
+        disabled={props.disabled}
         onclick={(e) => {
           set({ pressed: !props.pressed });
-          (props.onclick as ((e: MouseEvent) => void) | undefined)?.(e);
+          props.onclick?.(e);
         }}
       >
         Ignored (4)

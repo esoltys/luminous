@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import Checkbox from "./Checkbox.svelte";
   import ControlledStory from "../testing/ControlledStory.svelte";
 
@@ -17,29 +18,15 @@
   });
 </script>
 
-{#snippet template(
-  args: {
-    checked: boolean;
-    onchange: (checked: boolean) => void;
-    label?: string;
-    description?: string;
-    disabled?: boolean;
-    indeterminate?: boolean;
-  },
-  context: { id: string },
-)}
+{#snippet template(args: ComponentProps<typeof Checkbox>, context: { id: string })}
   <ControlledStory {args} {context}>
     {#snippet children(props, set)}
       <Checkbox
-        checked={props.checked}
+        {...props}
         onchange={(v) => {
           set({ checked: v });
-          props.onchange(v);
+          props.onchange?.(v);
         }}
-        label={props.label}
-        description={props.description}
-        disabled={props.disabled}
-        indeterminate={props.indeterminate}
       />
     {/snippet}
   </ControlledStory>

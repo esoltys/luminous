@@ -697,7 +697,7 @@ export function buildExtractedColors(colorCounts: ColorCount[]): ExtractedColors
 export function extractColorsFromImage(imgUrl: string): Promise<ExtractedColors> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = "Anonymous";
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       try {
         const canvas = document.createElement("canvas");

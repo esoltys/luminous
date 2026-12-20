@@ -11,7 +11,7 @@
   function setPlayer(live: boolean) {
     const { currentSong, state, positionNanosec } = playerStore;
     const previous = { currentSong, state, positionNanosec, canSeek: playerStore.canSeek };
-    playerStore.currentSong = live ? { ...song, isLive: true, duration: 0 } : song;
+    playerStore.currentSong = live ? { ...song, isLive: true, length_nanosec: 0 } : song;
     playerStore.state = live ? "playing" : "paused";
     playerStore.positionNanosec = 58_000_000_000;
     playerStore.canSeek = !live;

@@ -4,7 +4,7 @@
 // configs: their `vitest/config` types pull in @vitest/browser's matchers
 // (now that a browser provider is installed for `bun run test:a11y`), which
 // would replace @testing-library/jest-dom's in the unit tests under the root
-// config. The root config's exclude would drop the .svelte-kit ambient types
+// config. The root config's exclude would drop the Vite and Vitest configs
 // listed below, hence the empty exclude.
 {
   "extends": "../tsconfig.json",

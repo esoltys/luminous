@@ -10,6 +10,6 @@ import { UPDATE_STORY_ARGS } from "storybook/internal/core-events";
  * re-render on `UPDATE_STORY_ARGS` alone; wrap controlled story templates in
  * `ControlledStory.svelte` so they remain interactive in Docs as well as Canvas.
  */
-export function updateArgs(context: { id: string }, updatedArgs: Record<string, unknown>): void {
+export function updateArgs(context: { id: string }, updatedArgs: object): void {
   addons.getChannel().emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs });
 }

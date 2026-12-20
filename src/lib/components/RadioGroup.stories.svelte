@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import { defineMeta } from "@storybook/sveltekit";
   import { fn } from "storybook/test";
+  import type { ComponentProps } from "svelte";
   import RadioGroup from "./RadioGroup.svelte";
   import ControlledStory from "../testing/ControlledStory.svelte";
 
@@ -28,29 +29,15 @@
   });
 </script>
 
-{#snippet template(
-  args: {
-    options: readonly { value: string; label: string; trailing?: string; disabled?: boolean }[];
-    value: string;
-    onchange: (value: string) => void;
-    ariaLabel?: string;
-    variant?: "list" | "segmented";
-    disabled?: boolean;
-  },
-  context: { id: string },
-)}
+{#snippet template(args: ComponentProps<typeof RadioGroup>, context: { id: string })}
   <ControlledStory {args} {context}>
     {#snippet children(props, set)}
       <RadioGroup
-        options={props.options}
-        value={props.value}
+        {...props}
         onchange={(v) => {
           set({ value: v });
-          props.onchange(v);
+          props.onchange?.(v);
         }}
-        ariaLabel={props.ariaLabel}
-        variant={props.variant}
-        disabled={props.disabled}
       />
     {/snippet}
   </ControlledStory>
