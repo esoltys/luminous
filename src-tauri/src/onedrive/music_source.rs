@@ -36,6 +36,9 @@ const PROBE_CONCURRENCY: usize = 8;
 /// Largest folder image downloaded for album art.
 const MAX_FOLDER_ART_BYTES: u64 = 10 * 1024 * 1024;
 
+/// Minimum interval between intermediate probe progress events.
+const PROGRESS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
+
 use luminous_remote::onedrive::normalize_drive_id;
 
 /// The stored location of a OneDrive file.
@@ -90,6 +93,9 @@ pub struct MusicSyncProgress {
     pub removed: usize,
     pub errors: usize,
     pub done: bool,
+    /// Terminal failure message, set only when the scan aborts with an error.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// One mirrored drive item: a folder, an audio file or a folder image.
@@ -769,6 +775,9 @@ pub async fn sync_drive(
     let Some(_running) = SyncRunning::acquire() else {
         return Ok(MusicSyncProgress::default());
     };
+    // Emit immediately so callers show an active scan while fetching the drive
+    // id and paging through the delta feed (which can take over a minute).
+    on_progress(&MusicSyncProgress::default());
     let drive_id = graph.my_drive_id().await?;
     let db_err = |e: rusqlite::Error| GraphError::Http {
         status: 0,
@@ -794,10 +803,12 @@ pub async fn sync_drive(
         (roots, tree, link)
     };
     if roots.is_empty() {
-        return Ok(MusicSyncProgress {
+        let done = MusicSyncProgress {
             done: true,
             ..Default::default()
-        });
+        };
+        on_progress(&done);
+        return Ok(done);
     }
 
     let (changes, full): (DeltaChanges, bool) = match graph.drive_delta(delta_link.as_deref()).await
@@ -837,8 +848,10 @@ pub async fn sync_drive(
         ..Default::default()
     };
     on_progress(&progress);
+    let mut last_emit = std::time::Instant::now();
     let probed = probe_all(graph, &drive_id, &tree, to_probe, |read| {
-        if read % 25 == 0 {
+        if last_emit.elapsed() >= PROGRESS_INTERVAL || read == progress.to_read {
+            last_emit = std::time::Instant::now();
             on_progress(&MusicSyncProgress {
                 read,
                 ..progress.clone()
@@ -1224,14 +1237,16 @@ pub async fn sync_and_notify(
             Ok(progress)
         }
         Err(e) => {
+            let message = super::format_graph_error(&e);
             let _ = app.emit(
                 PROGRESS_EVENT,
                 MusicSyncProgress {
                     done: true,
+                    error: Some(message.clone()),
                     ..Default::default()
                 },
             );
-            Err(super::format_graph_error(&e))
+            Err(message)
         }
     }
 }
@@ -1805,5 +1820,23 @@ mod tests {
         assert!(tree
             .audio_files_under(&HashSet::from(["root".to_string()]))
             .is_empty());
+    }
+
+    #[test]
+    fn music_sync_progress_omits_error_when_none() {
+        let ok = serde_json::to_value(MusicSyncProgress::default()).unwrap();
+        assert!(ok.get("error").is_none());
+
+        let err = serde_json::to_value(MusicSyncProgress {
+            done: true,
+            error: Some("network down".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            err.get("error").and_then(|v| v.as_str()),
+            Some("network down")
+        );
+        assert_eq!(err.get("done").and_then(|v| v.as_bool()), Some(true));
     }
 }

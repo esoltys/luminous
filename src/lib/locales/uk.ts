@@ -4133,6 +4133,7 @@ export const uk = {
     onedriveRemoveFolder: "Більше не використовувати цю папку",
     onedriveConfirmRemove:
       "Більше не використовувати «{name}»? Її пісні зникнуть із вашої бібліотеки, а файли залишаться в OneDrive.",
+    onedriveListingFolders: "Отримання списку папок OneDrive…",
     onedriveScanProgress: "Читання пісень: {read} з {total}…",
     onedriveReadOnlyNote:
       "Лише читання: Luminous ніколи не змінює ваші файли в OneDrive. Щоб редагувати теги, додайте натомість локальну папку OneDrive як відстежувану.",

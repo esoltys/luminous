@@ -4145,6 +4145,7 @@ export const ru = {
     onedriveRemoveFolder: "Больше не использовать эту папку",
     onedriveConfirmRemove:
       "Больше не использовать «{name}»? Её песни исчезнут из вашей медиатеки, а файлы останутся в OneDrive.",
+    onedriveListingFolders: "Получение списка папок OneDrive…",
     onedriveScanProgress: "Чтение песен: {read} из {total}…",
     onedriveReadOnlyNote:
       "Только чтение: Luminous никогда не изменяет ваши файлы в OneDrive. Чтобы редактировать теги, добавьте вместо этого локальную папку OneDrive как отслеживаемую.",

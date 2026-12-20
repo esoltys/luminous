@@ -3825,6 +3825,7 @@ export const en = {
     onedriveRemoveFolder: "Stop using this folder",
     onedriveConfirmRemove:
       "Stop using “{name}”? Its songs leave your library, and your files stay in OneDrive.",
+    onedriveListingFolders: "Listing OneDrive folders…",
     onedriveScanProgress: "Reading songs: {read} of {total}…",
     onedriveReadOnlyNote:
       "Read-only: Luminous never changes your OneDrive files. To edit tags, add your local OneDrive folder as a watched folder instead.",

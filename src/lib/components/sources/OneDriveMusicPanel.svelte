@@ -135,12 +135,16 @@
         </div>
       {/each}
 
-      {#if onedriveMusicStore.syncing && progress && progress.toRead > 0}
+      {#if onedriveMusicStore.syncing}
         <p class="text-xs text-brand-text-secondary" role="status">
-          {i18n.t("settingsCards.onedriveScanProgress", {
-            read: String(progress.read),
-            total: String(progress.toRead),
-          })}
+          {#if progress && progress.toRead > 0}
+            {i18n.t("settingsCards.onedriveScanProgress", {
+              read: String(progress.read),
+              total: String(progress.toRead),
+            })}
+          {:else}
+            {i18n.t("settingsCards.onedriveListingFolders")}
+          {/if}
         </p>
       {/if}
 

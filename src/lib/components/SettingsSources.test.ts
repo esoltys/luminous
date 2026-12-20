@@ -204,6 +204,49 @@ describe("SettingsSources.svelte - overview cards", () => {
       onedriveMusicStore.unreadableFiles = 0;
     });
 
+    it("shows listing status while enumerating and transitions to reading count and errors", async () => {
+      onedrive.signedIn = true;
+      const { onedriveMusicStore } = await import("../stores/onedriveMusic.svelte");
+      const utils = render(SettingsSources);
+      await openCard(utils, "OneDrive");
+      await utils.findByText("/Music/Rock");
+
+      onedriveMusicStore.handleProgress({
+        toRead: 0,
+        read: 0,
+        added: 0,
+        updated: 0,
+        removed: 0,
+        errors: 0,
+        done: false,
+      });
+      expect(await utils.findByText("Listing OneDrive folders…")).toBeVisible();
+
+      onedriveMusicStore.handleProgress({
+        toRead: 10,
+        read: 4,
+        added: 0,
+        updated: 0,
+        removed: 0,
+        errors: 0,
+        done: false,
+      });
+      expect(await utils.findByText("Reading songs: 4 of 10…")).toBeVisible();
+
+      onedriveMusicStore.handleProgress({
+        toRead: 0,
+        read: 0,
+        added: 0,
+        updated: 0,
+        removed: 0,
+        errors: 0,
+        done: true,
+        error: "OneDrive request timed out",
+      });
+      expect(await utils.findByRole("alert")).toHaveTextContent("OneDrive request timed out");
+      onedriveMusicStore.error = null;
+    });
+
     it("lists the picked folders with their available songs once signed in", async () => {
       onedrive.signedIn = true;
       const utils = render(SettingsSources);

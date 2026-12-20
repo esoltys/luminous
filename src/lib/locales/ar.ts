@@ -4299,6 +4299,7 @@ export const ar = {
     onedriveRemoveFolder: "إيقاف استخدام هذا المجلد",
     onedriveConfirmRemove:
       "هل تريد إيقاف استخدام «{name}»؟ ستُزال أغانيه من مكتبتك وتبقى ملفاتك في OneDrive.",
+    onedriveListingFolders: "جارٍ سرد مجلدات OneDrive…",
     onedriveScanProgress: "جارٍ قراءة الأغاني: {read} من {total}…",
     onedriveReadOnlyNote:
       "للقراءة فقط: لا يغيّر Luminous ملفات OneDrive الخاصة بك أبدًا. لتعديل الوسوم، أضف مجلد OneDrive المحلي بدلًا من ذلك كمجلد مراقَب.",
