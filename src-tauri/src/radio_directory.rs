@@ -1654,7 +1654,7 @@ pub(crate) fn record_saved_station_sync_best_effort(conn: &Connection, stationuu
         }
         Ok(None) => {}
         Err(e) => {
-            log::warn!("Failed to snapshot radio station {stationuuid} for sync: {e}");
+            log::warn!("Failed to snapshot radio station for sync: {e}");
         }
     }
 }
