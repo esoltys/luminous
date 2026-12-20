@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 119;
+pub const CURRENT_SCHEMA_VERSION: i32 = 120;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1416,6 +1416,21 @@ const MIGRATIONS: &[Migration] = &[
                          || lower(substr(path, 12, instr(substr(path, 12), '/') - 1))
                          || substr(path, 11 + instr(substr(path, 12), '/'))
                      WHERE path LIKE 'onedrive://%' AND instr(substr(path, 12), '/') > 0;",
+            )?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 120,
+        description: "sync_key_hints table for path-free tag-to-audio hash prioritization (#2967)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_key_hints (
+                     tag_key TEXT PRIMARY KEY,
+                     aud_key TEXT NOT NULL
+                 );
+                 CREATE INDEX IF NOT EXISTS idx_sync_key_hints_aud
+                     ON sync_key_hints(aud_key);",
             )?;
             Ok(())
         },

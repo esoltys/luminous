@@ -68,6 +68,11 @@ pub struct SyncedState {
     pub stats_exclusions: BTreeMap<SyncKey, LwwRegister<bool>>,
     pub dismissals: BTreeMap<String, LwwRegister<bool>>,
     pub settings: BTreeMap<String, LwwRegister<serde_json::Value>>,
+    /// Optional path-free `tag:<sha256>` → `aud:<sha256>` hints so a second PC
+    /// can prioritize hashing songs that have waiting synced state (#2967).
+    /// Hints never substitute for verified `aud:` hashes when applying changes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub sync_key_hints: BTreeMap<SyncKey, SyncKey>,
 }
 
 impl SyncedState {
@@ -87,6 +92,46 @@ impl SyncedState {
             .take_while(|((k, _), _)| k == sync_key)
             .map(|(_, count)| *count)
             .sum()
+    }
+
+    /// Returns every `aud:` song sync key referenced by ratings, plays, skips,
+    /// history, playlists, lyric offsets, or stats exclusions in this state.
+    pub fn referenced_audio_keys(&self) -> BTreeSet<SyncKey> {
+        let mut keys = BTreeSet::new();
+        let mut push_aud = |k: &str| {
+            if k.starts_with("aud:") {
+                keys.insert(k.to_string());
+            }
+        };
+        for (k, _) in self.device_plays.keys() {
+            push_aud(k);
+        }
+        for (k, _) in self.device_skips.keys() {
+            push_aud(k);
+        }
+        for entry in &self.play_history {
+            push_aud(&entry.sync_key);
+        }
+        for k in self.last_played.keys() {
+            push_aud(k);
+        }
+        for k in self.song_ratings.keys() {
+            push_aud(k);
+        }
+        for reg in self.playlists.values() {
+            if let Some(pl) = &reg.value {
+                for k in &pl.song_keys {
+                    push_aud(k);
+                }
+            }
+        }
+        for k in self.lyric_offsets.keys() {
+            push_aud(k);
+        }
+        for k in self.stats_exclusions.keys() {
+            push_aud(k);
+        }
+        keys
     }
 
     /// Returns the maximum [`Hlc`] across all LWW registers and deferred ops,
