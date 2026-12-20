@@ -117,7 +117,8 @@ Read [docs/UI_CONVENTIONS.md](docs/UI_CONVENTIONS.md) before any UI, animation, 
 1. Create a component in `src/lib/components/`.
 2. Update the relevant store in `src/lib/stores/` if state is needed.
 3. Hook into the layout or a route (`src/routes/`).
-4. Add a Vitest test, then run `bun run check`.
+4. Create or update the component's Storybook story (`<Name>.stories.svelte`) for any new component, variant, or visual mode — CI runs axe accessibility checks on every story.
+5. Add a Vitest test, then run `bun run check`.
 
 **Adding a backend feature:**
 
