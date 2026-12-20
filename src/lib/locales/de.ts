@@ -949,6 +949,8 @@ export const de = {
     backgroundTasksTitle: "Hintergrundaufgaben",
     backgroundTasksHint:
       "Diese laufen im Hintergrund weiter, auch wenn die Ordnerüberwachung aus ist, was wie eine Suche aussehen kann.",
+    backgroundTaskSyncWaitNote:
+      "Während Songs für die OneDrive-Synchronisierung abgeglichen werden, erscheinen synchronisierte Bewertungen, Wiedergabezahlen und Playlist-Einträge nach und nach. Dies läuft nur, solange Luminous geöffnet ist.",
     backgroundTaskLoudnessLabel: "Lautheitsnormalisierung",
     backgroundTaskTempoKeyLabel: "Tempo und Tonart erkennen",
     backgroundTaskTempoKeyDetail: "Ergänzt nur leere BPM- und Tonart-Tags",
@@ -3785,6 +3787,42 @@ export const de = {
     syncTaskDone: "OneDrive-Synchronisierung abgeschlossen",
     syncSourceNote:
       "Ein Song behält Bewertungen und Verlauf auf allen PCs, wenn beide PCs ihn auf demselben Weg erhalten: aus überwachten Ordnern oder aus entfernten Quellen (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Einrichtungshilfe…",
+    walkthroughTitle: "OneDrive-Bibliothekssynchronisierung einrichten",
+    walkthroughStepCounter: "Schritt {current} von {total}",
+    walkthroughStep1Title: "Auf OneDrive gefunden",
+    walkthroughStep1Body:
+      "In deinem OneDrive-App-Ordner befinden sich bereits Bibliotheksdaten eines anderen PCs. Einträge ohne Dateiabgleich werden sofort übernommen.",
+    walkthroughChecking: "Prüfe Daten auf OneDrive…",
+    walkthroughPlaylistsLabel: "Playlists",
+    walkthroughStationsLabel: "Sender",
+    walkthroughPinsLabel: "Angeheftet",
+    walkthroughAppliedImmediately:
+      "Sender, angeheftete Elemente, erlaubte Einstellungen und Remote-Server-Daten sind sofort bereit. Die Synchronisierung bleibt dabei aktiv.",
+    walkthroughStep2Title: "Musik zuordnen",
+    walkthroughStep2Body:
+      "Wähle den lokalen Ordner für jede Musikbibliothek auf diesem PC und gib Passwörter für synchronisierte Remote-Server ein.",
+    walkthroughFoldersHeading: "Musikordner",
+    walkthroughAddFolder: "Ordner hinzufügen…",
+    walkthroughChooseFolder: "Ordner wählen…",
+    walkthroughSkipItem: "Überspringen",
+    walkthroughNoSuggestedFolders:
+      "Es wurden keine Ordner von einem anderen PC vorgeschlagen. Füge hier deine Musikordner hinzu, falls noch nicht geschehen.",
+    walkthroughServersHeading: "Remote-Server, die ein Passwort benötigen",
+    walkthroughStep3Title: "Bibliothek wird abgeglichen",
+    walkthroughStep3Body:
+      "Luminous gleicht nun lokale Dateien mit deinem synchronisierten Verlauf ab. Bei großen Bibliotheken dauert dies beim ersten Mal etwas und läuft nur, solange die App geöffnet ist. Spätere Änderungen synchronisieren schnell.",
+    walkthroughMatchProgressLabel: "Fortschritt beim Song-Abgleich",
+    walkthroughNoMatchingYet:
+      "Füge deine Musikordner hinzu, um synchronisierte Bewertungen, Wiedergaben und Playlist-Einträge abzugleichen.",
+    walkthroughWaitingSongs: {
+      one: "{count} synchronisierter Song wartet noch auf die Zuordnung.",
+      other: "{count} synchronisierte Songs warten noch auf die Zuordnung.",
+    },
+    walkthroughSkip: "Erstmal überspringen",
+    walkthroughBack: "Zurück",
+    walkthroughNext: "Weiter",
+    walkthroughDone: "Fertig",
     autoBackupLabel: "Automatisch sichern",
     autoBackupHint:
       "Einmal täglich im Leerlauf werden deine Wiedergabelisten, Bewertungen, dein Wiedergabeverlauf und deine Einstellungen in OneDrive gesichert. Musikdateien werden nicht hochgeladen. Die letzten 7 Sicherungen bleiben erhalten.",

@@ -957,6 +957,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     backgroundTasksTitle: "Tâches en arrière-plan",
     backgroundTasksHint:
       "Ces tâches s’exécutent en arrière-plan même lorsque la surveillance des dossiers est désactivée, ce qui peut ressembler à une analyse.",
+    backgroundTaskSyncWaitNote:
+      "Pendant la mise en correspondance des morceaux pour la synchronisation OneDrive, les notes, écoutes et entrées de playlists apparaissent au fil de l’analyse. Cela ne s’exécute que lorsque Luminous est ouvert.",
     backgroundTaskLoudnessLabel: "Normalisation du volume",
     backgroundTaskTempoKeyLabel: "Détecter le tempo et la tonalité",
     backgroundTaskTempoKeyDetail: "Complète uniquement les étiquettes BPM et tonalité vides",
@@ -3798,6 +3800,42 @@ export const frFR: DeepStringRecord<typeof en> = {
     syncTaskDone: "Synchronisation OneDrive terminée",
     syncSourceNote:
       "Un titre garde ses notes et son historique d'un PC à l'autre quand les deux PC l'obtiennent de la même façon : depuis des dossiers surveillés, ou depuis des sources distantes (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Guide de configuration…",
+    walkthroughTitle: "Configuration de la synchronisation OneDrive",
+    walkthroughStepCounter: "Étape {current} sur {total}",
+    walkthroughStep1Title: "Trouvé sur OneDrive",
+    walkthroughStep1Body:
+      "Des données de bibliothèque d’un autre PC sont déjà dans votre dossier d’application OneDrive. Les éléments sans correspondance de fichiers sont appliqués immédiatement.",
+    walkthroughChecking: "Vérification du contenu sur OneDrive…",
+    walkthroughPlaylistsLabel: "Listes de lecture",
+    walkthroughStationsLabel: "Stations",
+    walkthroughPinsLabel: "Épingles",
+    walkthroughAppliedImmediately:
+      "Les stations, épingles, paramètres autorisés et informations de serveurs distants sont prêts immédiatement. La synchronisation reste active pendant la configuration.",
+    walkthroughStep2Title: "Associer votre musique",
+    walkthroughStep2Body:
+      "Indiquez à Luminous le dossier local de chaque bibliothèque musicale et saisissez les mots de passe des serveurs distants synchronisés.",
+    walkthroughFoldersHeading: "Dossiers musicaux",
+    walkthroughAddFolder: "Ajouter un dossier…",
+    walkthroughChooseFolder: "Choisir un dossier…",
+    walkthroughSkipItem: "Ignorer",
+    walkthroughNoSuggestedFolders:
+      "Aucun dossier n’a été suggéré par un autre PC. Ajoutez vos dossiers musicaux ici si ce n’est pas encore fait.",
+    walkthroughServersHeading: "Serveurs distants nécessitant un mot de passe",
+    walkthroughStep3Title: "Mise en correspondance de votre bibliothèque",
+    walkthroughStep3Body:
+      "Luminous associe maintenant vos fichiers locaux à votre historique synchronisé. Cela prend du temps la première fois sur une grande bibliothèque et ne s’exécute que lorsque l’application est ouverte. Les modifications suivantes se synchronisent rapidement.",
+    walkthroughMatchProgressLabel: "Progression de la correspondance des morceaux",
+    walkthroughNoMatchingYet:
+      "Ajoutez vos dossiers musicaux pour lancer la correspondance des notes, écoutes et playlists synchronisées.",
+    walkthroughWaitingSongs: {
+      one: "{count} morceau synchronisé attend encore d’être associé.",
+      other: "{count} morceaux synchronisés attendent encore d’être associés.",
+    },
+    walkthroughSkip: "Passer pour l’instant",
+    walkthroughBack: "Retour",
+    walkthroughNext: "Suivant",
+    walkthroughDone: "Terminé",
     autoBackupLabel: "Sauvegarder automatiquement",
     autoBackupHint:
       "Une fois par jour, quand Luminous est inactif, vos playlists, notes, historique d'écoute et réglages sont sauvegardés dans OneDrive. Les fichiers musicaux ne sont pas envoyés. Les 7 dernières sauvegardes sont conservées.",

@@ -8,6 +8,26 @@ import { prefs } from "./prefs.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore, type ToastAction } from "./toast.svelte";
 import { formatCommandError } from "../utils/frontendError";
+import type { SyncedFolderSuggestion } from "../types";
+
+export interface ServerNeedingPassword {
+  id: number;
+  kind: "webdav" | "subsonic";
+  name: string;
+  url: string;
+  username: string | null;
+}
+
+export interface SyncSetupSummary {
+  hasOtherDeviceData: boolean;
+  playlistsCount: number;
+  stationsCount: number;
+  pinsCount: number;
+  suggestedFolders: SyncedFolderSuggestion[];
+  serversNeedingPassword: ServerNeedingPassword[];
+  waitingSongsCount: number;
+  walkthroughDismissed: boolean;
+}
 
 interface OneDriveAccountStatus {
   signedIn: boolean;
@@ -99,6 +119,10 @@ class OneDriveStore {
   syncError = $state<string | null>(null);
   pendingOpsCount = $state(0);
   remoteBytesUsed = $state(0);
+
+  syncSetupSummary = $state<SyncSetupSummary | null>(null);
+  showSyncWalkthrough = $state(false);
+  private awaitingInitialSyncWalkthrough = false;
 
   snapshots = $state<BackupSnapshotInfo[]>([]);
   loadingSnapshots = $state(false);
@@ -200,6 +224,45 @@ class OneDriveStore {
         "onedrive-sync",
         i18n.t("onedrive.syncTaskDone", {}, "OneDrive library sync complete"),
       );
+      if (this.awaitingInitialSyncWalkthrough) {
+        this.awaitingInitialSyncWalkthrough = false;
+        void this.maybeOpenSyncWalkthrough();
+      }
+    }
+  }
+
+  private async maybeOpenSyncWalkthrough(): Promise<void> {
+    const summary = await this.refreshSyncSetupSummary();
+    if (summary && summary.hasOtherDeviceData && !summary.walkthroughDismissed) {
+      this.showSyncWalkthrough = true;
+    }
+  }
+
+  async refreshSyncSetupSummary(): Promise<SyncSetupSummary | null> {
+    try {
+      const summary = await invoke<SyncSetupSummary>("onedrive_sync_setup_summary");
+      this.syncSetupSummary = summary;
+      return summary;
+    } catch (e) {
+      console.error("Failed to load sync setup summary:", e);
+      return null;
+    }
+  }
+
+  openSyncWalkthrough(): void {
+    this.showSyncWalkthrough = true;
+    void this.refreshSyncSetupSummary();
+  }
+
+  async dismissSyncWalkthrough(): Promise<void> {
+    this.showSyncWalkthrough = false;
+    if (this.syncSetupSummary) {
+      this.syncSetupSummary = { ...this.syncSetupSummary, walkthroughDismissed: true };
+    }
+    try {
+      await invoke("onedrive_set_sync_walkthrough_dismissed", { dismissed: true });
+    } catch {
+      // Fire-and-forget persistence; backend logs failures.
     }
   }
 
@@ -357,6 +420,9 @@ class OneDriveStore {
       this.applyBackupStatus(status);
       if (enabled && status.enabled) {
         prefs.backgroundSyncKeyHashing = true;
+        this.awaitingInitialSyncWalkthrough = true;
+      } else {
+        this.awaitingInitialSyncWalkthrough = false;
       }
     } catch (e) {
       this.backupError = formatCommandError(e);
@@ -373,6 +439,9 @@ class OneDriveStore {
       this.applySyncStatus(status);
       if (enabled && status.enabled) {
         prefs.backgroundSyncKeyHashing = true;
+        this.awaitingInitialSyncWalkthrough = true;
+      } else {
+        this.awaitingInitialSyncWalkthrough = false;
       }
     } catch (e) {
       this.syncError = formatCommandError(e);
@@ -504,6 +573,8 @@ class OneDriveStore {
     this.unlistenAuthExpired?.();
     this.unlistenAuthExpired = null;
     this.syncTaskActive = false;
+    this.awaitingInitialSyncWalkthrough = false;
+    this.showSyncWalkthrough = false;
     this.authExpired = false;
     this._authExpiredToastId = null;
     this.initialized = false;

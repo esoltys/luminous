@@ -435,3 +435,38 @@ pub async fn sync_dismiss_suggested_folder(
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Reads the snapshot used by the second-PC OneDrive library sync walkthrough (#2971).
+#[tauri::command]
+pub async fn onedrive_sync_setup_summary(
+    state: State<'_, AppState>,
+) -> Result<crate::sync::setup::SyncSetupSummary, String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        crate::sync::setup::read_setup_summary(&conn).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Persists whether the user dismissed or finished the sync setup walkthrough (#2971).
+/// Fire-and-forget persistence: logs failures and never rejects.
+#[tauri::command]
+pub async fn onedrive_set_sync_walkthrough_dismissed(
+    dismissed: bool,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let db = std::sync::Arc::clone(&state.db);
+    if let Err(e) = tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        crate::sync::setup::set_walkthrough_dismissed(&conn, dismissed).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())
+    .and_then(|r| r)
+    {
+        log::warn!("Failed to persist sync walkthrough dismissal: {e}");
+    }
+    Ok(())
+}

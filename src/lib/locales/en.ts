@@ -926,6 +926,8 @@ export const en = {
     backgroundTasksTitle: "Background tasks",
     backgroundTasksHint:
       "These run in the background even when folder watching is off, which can look like scanning.",
+    backgroundTaskSyncWaitNote:
+      "While songs are being matched for OneDrive sync, synced ratings, play counts, and playlist entries appear as each file finishes. This only runs while Luminous is open.",
     backgroundTaskLoudnessLabel: "Loudness normalization",
     backgroundTaskTempoKeyLabel: "Detect tempo and key",
     backgroundTaskTempoKeyDetail: "Fills in empty BPM and key tags",
@@ -3688,6 +3690,42 @@ export const en = {
     syncTaskDone: "OneDrive library sync complete",
     syncSourceNote:
       "A song keeps its ratings and history across PCs when both PCs get it the same way: from watched folders, or from remote sources (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Setup guide…",
+    walkthroughTitle: "OneDrive library sync setup",
+    walkthroughStepCounter: "Step {current} of {total}",
+    walkthroughStep1Title: "Found on OneDrive",
+    walkthroughStep1Body:
+      "Another PC's library data is already in your OneDrive app folder. Items that don't need file matching are applied right away.",
+    walkthroughChecking: "Checking what's on OneDrive…",
+    walkthroughPlaylistsLabel: "Playlists",
+    walkthroughStationsLabel: "Stations",
+    walkthroughPinsLabel: "Pins",
+    walkthroughAppliedImmediately:
+      "Stations, pins, allowed settings, and remote server details are ready straight away. Sync stays on throughout setup.",
+    walkthroughStep2Title: "Match your music",
+    walkthroughStep2Body:
+      "Point Luminous to this PC's copy of each music folder and enter passwords for any synced remote servers.",
+    walkthroughFoldersHeading: "Music folders",
+    walkthroughAddFolder: "Add folder…",
+    walkthroughChooseFolder: "Choose folder…",
+    walkthroughSkipItem: "Skip",
+    walkthroughNoSuggestedFolders:
+      "No folders were suggested by another PC. Add your music folders here if you haven't yet.",
+    walkthroughServersHeading: "Remote servers needing a password",
+    walkthroughStep3Title: "Matching your library",
+    walkthroughStep3Body:
+      "Luminous now matches local files to your synced history. This takes a while the first time on a large library and only runs while the app is open. Later changes sync quickly.",
+    walkthroughMatchProgressLabel: "Song matching progress",
+    walkthroughNoMatchingYet:
+      "Add your music folders to start matching synced ratings, play counts, and playlist entries.",
+    walkthroughWaitingSongs: {
+      one: "{count} synced song is still waiting to match.",
+      other: "{count} synced songs are still waiting to match.",
+    },
+    walkthroughSkip: "Skip for now",
+    walkthroughBack: "Back",
+    walkthroughNext: "Next",
+    walkthroughDone: "Done",
     autoBackupLabel: "Back up automatically",
     autoBackupHint:
       "Once a day while Luminous is idle, your playlists, ratings, play history, and settings are saved to OneDrive. Music files aren't uploaded. The last 7 backups are kept.",

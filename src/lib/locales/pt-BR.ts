@@ -942,6 +942,8 @@ export const ptBR = {
     backgroundTasksTitle: "Tarefas em segundo plano",
     backgroundTasksHint:
       "Estas tarefas são executadas em segundo plano mesmo com o monitoramento de pastas desativado, o que pode parecer uma verificação.",
+    backgroundTaskSyncWaitNote:
+      "Enquanto as músicas são correspondidas para a sincronização do OneDrive, avaliações, reproduções e itens de playlists aparecem conforme cada arquivo é processado. Isso só roda com o Luminous aberto.",
     backgroundTaskLoudnessLabel: "Normalização de volume",
     backgroundTaskTempoKeyLabel: "Detectar andamento e tonalidade",
     backgroundTaskTempoKeyDetail: "Preenche apenas tags de BPM e tonalidade vazias",
@@ -3751,6 +3753,42 @@ export const ptBR = {
     syncTaskDone: "Sincronização do OneDrive concluída",
     syncSourceNote:
       "Uma música mantém avaliações e histórico entre PCs quando os dois PCs a obtêm da mesma forma: de pastas monitoradas ou de fontes remotas (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Guia de configuração…",
+    walkthroughTitle: "Configuração da sincronização do OneDrive",
+    walkthroughStepCounter: "Etapa {current} de {total}",
+    walkthroughStep1Title: "Encontrado no OneDrive",
+    walkthroughStep1Body:
+      "Já existem dados da biblioteca de outro PC na pasta do app do OneDrive. Itens que não precisam de correspondência de arquivos são aplicados imediatamente.",
+    walkthroughChecking: "Verificando o conteúdo no OneDrive…",
+    walkthroughPlaylistsLabel: "Playlists",
+    walkthroughStationsLabel: "Estações",
+    walkthroughPinsLabel: "Fixados",
+    walkthroughAppliedImmediately:
+      "Estações, fixados, configurações permitidas e dados de servidores remotos já estão prontos. A sincronização continua ativa durante a configuração.",
+    walkthroughStep2Title: "Vincule sua música",
+    walkthroughStep2Body:
+      "Aponte o Luminous para a pasta local de cada biblioteca de música e digite as senhas dos servidores remotos sincronizados.",
+    walkthroughFoldersHeading: "Pastas de música",
+    walkthroughAddFolder: "Adicionar pasta…",
+    walkthroughChooseFolder: "Escolher pasta…",
+    walkthroughSkipItem: "Pular",
+    walkthroughNoSuggestedFolders:
+      "Nenhuma pasta foi sugerida por outro PC. Adicione suas pastas de música aqui se ainda não o fez.",
+    walkthroughServersHeading: "Servidores remotos que precisam de senha",
+    walkthroughStep3Title: "Correspondendo sua biblioteca",
+    walkthroughStep3Body:
+      "O Luminous agora corresponde os arquivos locais ao histórico sincronizado. Isso leva algum tempo na primeira vez em bibliotecas grandes e só roda com o app aberto. Alterações futuras sincronizam rapidamente.",
+    walkthroughMatchProgressLabel: "Progresso da correspondência de músicas",
+    walkthroughNoMatchingYet:
+      "Adicione suas pastas de música para começar a corresponder avaliações, reproduções e playlists sincronizadas.",
+    walkthroughWaitingSongs: {
+      one: "{count} música sincronizada ainda aguarda correspondência.",
+      other: "{count} músicas sincronizadas ainda aguardam correspondência.",
+    },
+    walkthroughSkip: "Pular por enquanto",
+    walkthroughBack: "Voltar",
+    walkthroughNext: "Avançar",
+    walkthroughDone: "Concluir",
     autoBackupLabel: "Backup automático",
     autoBackupHint:
       "Uma vez por dia, quando o Luminous está ocioso, suas playlists, avaliações, histórico de reprodução e configurações são salvos no OneDrive. Os arquivos de música não são enviados. Os últimos 7 backups são mantidos.",

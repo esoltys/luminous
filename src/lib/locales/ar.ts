@@ -1091,6 +1091,8 @@ export const ar = {
     backgroundTasksTitle: "المهام في الخلفية",
     backgroundTasksHint:
       "تعمل هذه المهام في الخلفية حتى عند إيقاف مراقبة المجلدات، ما قد يبدو كأنه فحص.",
+    backgroundTaskSyncWaitNote:
+      "أثناء مطابقة الأغاني لمزامنة OneDrive، تظهر التقييمات ومرات التشغيل وعناصر قوائم التشغيل فور انتهاء كل ملف. يعمل ذلك فقط أثناء فتح Luminous.",
     backgroundTaskLoudnessLabel: "تطبيع مستوى الصوت",
     backgroundTaskTempoKeyLabel: "اكتشاف الإيقاع والمفتاح الموسيقي",
     backgroundTaskTempoKeyDetail: "يملأ وسوم BPM والمفتاح الفارغة فقط",
@@ -4143,6 +4145,46 @@ export const ar = {
     syncTaskDone: "اكتملت مزامنة OneDrive",
     syncSourceNote:
       "تحتفظ الأغنية بتقييماتها وسجلها بين أجهزة الكمبيوتر عندما يحصل عليها الجهازان بالطريقة نفسها: من مجلدات مراقَبة، أو من مصادر بعيدة (OneDrive، WebDAV، Subsonic).",
+    walkthroughOpenBtn: "دليل الإعداد…",
+    walkthroughTitle: "إعداد مزامنة مكتبة OneDrive",
+    walkthroughStepCounter: "الخطوة {current} من {total}",
+    walkthroughStep1Title: "تم العثور على بيانات في OneDrive",
+    walkthroughStep1Body:
+      "توجد بيانات مكتبة من جهاز آخر بالفعل في مجلد تطبيق OneDrive. العناصر التي لا تحتاج إلى مطابقة الملفات تُطبَّق فورًا.",
+    walkthroughChecking: "جارٍ التحقق مما يوجد في OneDrive…",
+    walkthroughPlaylistsLabel: "قوائم التشغيل",
+    walkthroughStationsLabel: "المحطات",
+    walkthroughPinsLabel: "المثبّتات",
+    walkthroughAppliedImmediately:
+      "المحطات والمثبّتات والإعدادات المسموح بها وتفاصيل الخوادم البعيدة جاهزة فورًا. تبقى المزامنة قيد التشغيل طوال الإعداد.",
+    walkthroughStep2Title: "طابق موسيقاك",
+    walkthroughStep2Body:
+      "وجّه Luminous إلى مجلد كل مكتبة موسيقى على هذا الجهاز وأدخل كلمات مرور الخوادم البعيدة المتزامنة.",
+    walkthroughFoldersHeading: "مجلدات الموسيقى",
+    walkthroughAddFolder: "إضافة مجلد…",
+    walkthroughChooseFolder: "اختيار مجلد…",
+    walkthroughSkipItem: "تخطٍ",
+    walkthroughNoSuggestedFolders:
+      "لم يقترح أي جهاز آخر مجلدات. أضف مجلدات الموسيقى هنا إن لم تفعل بعد.",
+    walkthroughServersHeading: "خوادم بعيدة تحتاج إلى كلمة مرور",
+    walkthroughStep3Title: "جارٍ مطابقة مكتبتك",
+    walkthroughStep3Body:
+      "يقوم Luminous الآن بمطابقة الملفات المحلية مع سجلك المتزامن. يستغرق ذلك وقتًا في المرة الأولى للمكتبات الكبيرة ويعمل فقط أثناء فتح التطبيق. التغييرات اللاحقة تتزامن بسرعة.",
+    walkthroughMatchProgressLabel: "تقدّم مطابقة الأغاني",
+    walkthroughNoMatchingYet:
+      "أضف مجلدات الموسيقى لبدء مطابقة التقييمات ومرات التشغيل وعناصر قوائم التشغيل المتزامنة.",
+    walkthroughWaitingSongs: {
+      zero: "لا توجد أغانٍ متزامنة تنتظر المطابقة ({count}).",
+      one: "تنتظر أغنية متزامنة واحدة ({count}) المطابقة.",
+      two: "تنتظر أغنيتان متزامنتان ({count}) المطابقة.",
+      few: "تنتظر {count} أغانٍ متزامنة المطابقة.",
+      many: "تنتظر {count} أغنية متزامنة المطابقة.",
+      other: "تنتظر {count} أغنية متزامنة المطابقة.",
+    },
+    walkthroughSkip: "تخطٍ الآن",
+    walkthroughBack: "رجوع",
+    walkthroughNext: "التالي",
+    walkthroughDone: "تم",
     autoBackupLabel: "النسخ الاحتياطي تلقائيًا",
     autoBackupHint:
       "مرة واحدة يوميًا أثناء خمول Luminous، تُحفظ قوائم التشغيل والتقييمات وسجل التشغيل والإعدادات في OneDrive. لا تُرفع ملفات الموسيقى. يُحتفظ بآخر 7 نسخ احتياطية.",

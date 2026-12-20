@@ -1025,6 +1025,8 @@ export const uk = {
     backgroundTasksTitle: "Фонові завдання",
     backgroundTasksHint:
       "Вони виконуються у фоновому режимі, навіть коли відстеження папок вимкнено, і можуть виглядати як сканування.",
+    backgroundTaskSyncWaitNote:
+      "Поки треки зіставляються для синхронізації OneDrive, оцінки, прослуховування та записи плейлистів з'являються у міру обробки файлів. Це працює лише коли Luminous відкритий.",
     backgroundTaskLoudnessLabel: "Нормалізація гучності",
     backgroundTaskTempoKeyLabel: "Визначати темп і тональність",
     backgroundTaskTempoKeyDetail: "Заповнює лише порожні теги BPM і тональності",
@@ -3981,6 +3983,44 @@ export const uk = {
     syncTaskDone: "Синхронізацію OneDrive завершено",
     syncSourceNote:
       "Пісня зберігає оцінки та історію на всіх ПК, якщо обидва ПК отримують її однаково: з локальних тек або з віддалених джерел (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Посібник налаштування…",
+    walkthroughTitle: "Налаштування синхронізації OneDrive",
+    walkthroughStepCounter: "Крок {current} із {total}",
+    walkthroughStep1Title: "Знайдено в OneDrive",
+    walkthroughStep1Body:
+      "У теці застосунку OneDrive уже є дані бібліотеки з іншого ПК. Елементи, що не потребують зіставлення файлів, застосовуються одразу.",
+    walkthroughChecking: "Перевірка даних у OneDrive…",
+    walkthroughPlaylistsLabel: "Плейлисти",
+    walkthroughStationsLabel: "Станції",
+    walkthroughPinsLabel: "Закріплені",
+    walkthroughAppliedImmediately:
+      "Станції, закріплення, дозволені налаштування та дані віддалених серверів готові одразу. Синхронізація залишається увімкненою.",
+    walkthroughStep2Title: "Зіставте музику",
+    walkthroughStep2Body:
+      "Вкажіть локальну теку для кожної бібліотеки на цьому ПК і введіть паролі для синхронізованих віддалених серверів.",
+    walkthroughFoldersHeading: "Теки з музикою",
+    walkthroughAddFolder: "Додати теку…",
+    walkthroughChooseFolder: "Вибрати теку…",
+    walkthroughSkipItem: "Пропустити",
+    walkthroughNoSuggestedFolders:
+      "Інший ПК не запропонував тек. Додайте теки з музикою тут, якщо ще не зробили цього.",
+    walkthroughServersHeading: "Віддалені сервери, що потребують пароль",
+    walkthroughStep3Title: "Зіставлення бібліотеки",
+    walkthroughStep3Body:
+      "Luminous зіставляє локальні файли із синхронізованою історією. Уперше на великій бібліотеці це займає час і працює лише поки застосунок відкритий. Подальші зміни синхронізуються швидко.",
+    walkthroughMatchProgressLabel: "Поступ зіставлення треків",
+    walkthroughNoMatchingYet:
+      "Додайте теки з музикою, щоб почати зіставлення оцінок, прослуховувань і записів плейлистів.",
+    walkthroughWaitingSongs: {
+      one: "{count} синхронізований трек ще очікує на зіставлення.",
+      few: "{count} синхронізовані треки ще очікують на зіставлення.",
+      many: "{count} синхронізованих треків ще очікують на зіставлення.",
+      other: "{count} синхронізованого треку ще очікують на зіставлення.",
+    },
+    walkthroughSkip: "Пропустити зараз",
+    walkthroughBack: "Назад",
+    walkthroughNext: "Далі",
+    walkthroughDone: "Готово",
     autoBackupLabel: "Автоматично створювати резервні копії",
     autoBackupHint:
       "Раз на день, поки Luminous простоює, ваші списки відтворення, оцінки, історія прослуховування та налаштування зберігаються в OneDrive. Музичні файли не завантажуються. Зберігаються останні 7 копій.",
