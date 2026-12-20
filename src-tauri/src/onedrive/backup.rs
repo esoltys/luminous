@@ -610,7 +610,7 @@ fn default_machine_name() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-fn read_machine_nickname(conn: &Connection) -> Option<String> {
+pub(crate) fn read_machine_nickname(conn: &Connection) -> Option<String> {
     read_app_state(conn, KEY_MACHINE_NICKNAME)
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())

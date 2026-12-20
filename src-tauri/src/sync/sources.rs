@@ -26,22 +26,7 @@ pub struct SyncedFolderSuggestion {
 }
 
 fn origin_device_name(conn: &Connection) -> Option<String> {
-    conn.query_row(
-        "SELECT value FROM app_state WHERE key = 'onedrive_machine_nickname'",
-        [],
-        |row| row.get::<_, String>(0),
-    )
-    .ok()
-    .map(|s| s.trim().to_string())
-    .filter(|s| !s.is_empty())
-    .or_else(|| {
-        std::env::var("COMPUTERNAME")
-            .or_else(|_| std::env::var("HOSTNAME"))
-            .ok()
-            .or_else(|| std::fs::read_to_string("/etc/hostname").ok())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-    })
+    crate::onedrive::backup::read_machine_nickname(conn)
 }
 
 /// Applies a remote `SetMusicSource` change to SQLite.
@@ -103,15 +88,19 @@ pub fn apply_music_source(
                     ],
                 )?;
             } else {
+                // Start with auto_sync_enabled = 0 when a username is present (needs a
+                // local password before syncing) so the scheduler never fails repeatedly.
+                let auto_sync = username.as_deref().map(str::trim).is_none_or(str::is_empty);
                 conn.execute(
                     "INSERT INTO webdav_servers
-                        (name, url, username, password, remote_path, enabled, nickname, icon, color)
-                     VALUES (?1, ?2, ?3, NULL, ?4, 1, ?5, ?6, ?7)",
+                        (name, url, username, password, remote_path, enabled, auto_sync_enabled, nickname, icon, color)
+                     VALUES (?1, ?2, ?3, NULL, ?4, 1, ?5, ?6, ?7, ?8)",
                     params![
                         name,
                         url.trim(),
                         username,
                         norm_path,
+                        auto_sync,
                         appearance.nickname,
                         appearance.icon,
                         appearance.color
@@ -154,10 +143,12 @@ pub fn apply_music_source(
                     ],
                 )?;
             } else {
+                // Synced Subsonic servers always arrive without a password/API key;
+                // keep auto_sync_enabled = 0 until the user enters one locally.
                 conn.execute(
                     "INSERT INTO subsonic_servers
-                        (name, url, username, password, enabled, nickname, icon, color, auth_mode)
-                     VALUES (?1, ?2, ?3, NULL, 1, ?4, ?5, ?6, ?7)",
+                        (name, url, username, password, enabled, auto_sync_enabled, nickname, icon, color, auth_mode)
+                     VALUES (?1, ?2, ?3, NULL, 1, 0, ?4, ?5, ?6, ?7)",
                     params![
                         name,
                         url.trim(),
@@ -687,12 +678,14 @@ mod tests {
                  id INTEGER PRIMARY KEY AUTOINCREMENT,
                  name TEXT NOT NULL, url TEXT NOT NULL, username TEXT, password TEXT,
                  remote_path TEXT NOT NULL DEFAULT '/', enabled INTEGER NOT NULL DEFAULT 1,
+                 auto_sync_enabled INTEGER NOT NULL DEFAULT 1,
                  nickname TEXT, icon TEXT, color TEXT
              );
              CREATE TABLE subsonic_servers (
                  id INTEGER PRIMARY KEY AUTOINCREMENT,
                  name TEXT NOT NULL, url TEXT NOT NULL, username TEXT NOT NULL, password TEXT,
-                 enabled INTEGER NOT NULL DEFAULT 1, nickname TEXT, icon TEXT, color TEXT,
+                 enabled INTEGER NOT NULL DEFAULT 1, auto_sync_enabled INTEGER NOT NULL DEFAULT 1,
+                 nickname TEXT, icon TEXT, color TEXT,
                  auth_mode TEXT NOT NULL DEFAULT 'token'
              );
              CREATE TABLE onedrive_sources (
@@ -730,10 +723,18 @@ mod tests {
         let key = webdav_source_key("https://nas.example.com", "/music");
         assert!(apply_music_source(&conn, &key, Some(&snap)).unwrap());
 
-        let pass: Option<String> = conn
-            .query_row("SELECT password FROM webdav_servers", [], |r| r.get(0))
+        let (pass, auto_sync): (Option<String>, bool) = conn
+            .query_row(
+                "SELECT password, auto_sync_enabled FROM webdav_servers",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .unwrap();
         assert_eq!(pass, None);
+        assert!(
+            !auto_sync,
+            "passwordless synced WebDAV server must not auto-sync"
+        );
 
         // If the user sets a local password, a remote metadata update keeps it.
         conn.execute("UPDATE webdav_servers SET password = 'local-secret'", [])

@@ -53,9 +53,11 @@
     }
   }
 
-  async function chooseFolderForSuggestion() {
-    await collectionStore.addDirectoryDialog();
-    await loadSuggestions();
+  async function chooseFolderForSuggestion(sourceKey: string) {
+    const added = await collectionStore.addDirectoryDialog();
+    if (added) {
+      await dismissSuggestion(sourceKey);
+    }
   }
 
   onMount(() => {
@@ -254,7 +256,7 @@
           <div class="flex items-center gap-2 shrink-0">
             <LinkButton
               tone="accent"
-              onclick={chooseFolderForSuggestion}
+              onclick={() => chooseFolderForSuggestion(suggestion.sourceKey)}
               class="text-xs font-medium"
             >
               {i18n.t("settings.suggestedFolderChoose", {}, "Choose folder…")}

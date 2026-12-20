@@ -32,36 +32,13 @@ pub struct WebDavSyncProgressPayload {
 pub async fn list_webdav_servers(state: State<'_, AppState>) -> Result<Vec<WebDavServer>, String> {
     let conn = state.db.pool.get().map_err(|e| e.to_string())?;
     let mut stmt = conn
-        .prepare(
-            "SELECT id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes,
-                    (username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))
-             FROM webdav_servers
-             ORDER BY created_at ASC",
-        )
+        .prepare(&format!(
+            "SELECT {WEBDAV_SERVER_COLUMNS} FROM webdav_servers ORDER BY created_at ASC"
+        ))
         .map_err(|e| e.to_string())?;
 
     let rows = stmt
-        .query_map([], |row| {
-            Ok(WebDavServer {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                url: row.get(2)?,
-                username: row.get(3)?,
-                password: None,
-                remote_path: row.get(4)?,
-                enabled: row.get(5)?,
-                sync_status: row.get(6)?,
-                last_synced_at: row.get(7)?,
-                created_at: row.get(8)?,
-                nickname: row.get(9)?,
-                icon: row.get(10)?,
-                color: row.get(11)?,
-                auto_sync_enabled: row.get(12)?,
-                sync_interval_minutes: row.get(13)?,
-                next_auto_sync_at: None,
-                needs_password: row.get(14)?,
-            })
-        })
+        .query_map([], row_to_webdav_server)
         .map_err(|e| e.to_string())?;
 
     let mut servers = Vec::new();
@@ -143,6 +120,13 @@ pub async fn save_webdav_server(
     let sync_interval_minutes_val = sync_interval_minutes.unwrap_or(60).max(1);
 
     let mut saved = if let Some(server_id) = id {
+        let prev_key_parts: Option<(String, String)> = conn
+            .query_row(
+                "SELECT url, remote_path FROM webdav_servers WHERE id = ?1",
+                params![server_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
         if let Some(pass) = password {
             conn.execute(
                 "UPDATE webdav_servers
@@ -184,6 +168,16 @@ pub async fn save_webdav_server(
             "DELETE FROM webdav_dir_cache WHERE server_id = ?1",
             params![server_id],
         );
+
+        // If the server's natural sync key changed, tombstone the old key so
+        // other PCs don't keep both the old and renamed entries.
+        if let Some((old_url, old_path)) = prev_key_parts {
+            if luminous_sync::webdav_source_key(&old_url, &old_path)
+                != luminous_sync::webdav_source_key(&url, &remote_path_val)
+            {
+                crate::sync::sources::record_webdav_removed(&conn, &old_url, &old_path);
+            }
+        }
 
         conn.query_row(
             &format!("SELECT {WEBDAV_SERVER_COLUMNS} FROM webdav_servers WHERE id = ?1"),

@@ -249,6 +249,14 @@ pub async fn save_subsonic_server(
     let conn = state.db.pool.get().map_err(|e| e.to_string())?;
     ensure_not_duplicate(&conn, &url, &username, id)?;
     let saved_id = if let Some(server_id) = id {
+        let prev_key_parts: Option<(String, String)> = conn
+            .query_row(
+                "SELECT url, username FROM subsonic_servers WHERE id = ?1",
+                params![server_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
         if password.is_none() {
             let stored = stored_auth_mode(&conn, server_id)?;
             if !secret_carries_over(stored, auth_mode) {
@@ -278,6 +286,13 @@ pub async fn save_subsonic_server(
             ],
         )
         .map_err(|e| e.to_string())?;
+        if let Some((old_url, old_user)) = prev_key_parts {
+            if luminous_sync::subsonic_source_key(&old_url, &old_user)
+                != luminous_sync::subsonic_source_key(&url, &username)
+            {
+                crate::sync::sources::record_subsonic_removed(&conn, &old_url, &old_user);
+            }
+        }
         server_id
     } else {
         conn.execute(

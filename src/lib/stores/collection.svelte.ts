@@ -1370,7 +1370,7 @@ class CollectionStore {
     this.startScan(false, "folder_added");
   }
 
-  async addDirectoryDialog() {
+  async addDirectoryDialog(): Promise<boolean> {
     try {
       const selected = await open({
         directory: true,
@@ -1379,10 +1379,12 @@ class CollectionStore {
       });
       if (selected && typeof selected === "string") {
         await this.addDirectory(stripEnclosingQuotes(selected));
+        return true;
       }
     } catch (err) {
       console.error("Failed to open directory dialog:", err);
     }
+    return false;
   }
 
   /** Asks for a watched folder's new location (drive letter changed, music
