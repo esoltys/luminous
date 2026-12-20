@@ -1454,6 +1454,52 @@ const MIGRATIONS: &[Migration] = &[
             Ok(())
         },
     },
+    Migration {
+        version: 122,
+        description: "deduplicate identical dynamic playlists and remove orphan playlist pins (#2969)",
+        apply: |conn| {
+            // Find syncable dynamic/station lists sharing exact (name, dynamic_spec).
+            // Keep the row with the smallest non-empty sync_id (then smallest id),
+            // matching `find_smart_playlist_for_sync` in `sync::apply`.
+            let duplicates: Vec<(i64, i64)> = {
+                let mut stmt = conn.prepare(
+                    "WITH ranked AS (
+                         SELECT
+                             id,
+                             name,
+                             dynamic_spec,
+                             FIRST_VALUE(id) OVER (
+                                 PARTITION BY name, dynamic_spec
+                                 ORDER BY
+                                     CASE WHEN sync_id IS NULL OR sync_id = '' THEN 1 ELSE 0 END ASC,
+                                     sync_id ASC,
+                                     id ASC
+                             ) AS keep_id
+                         FROM playlists
+                         WHERE dynamic_enabled = 1
+                           AND dynamic_spec IS NOT NULL
+                           AND COALESCE(is_system, 0) = 0
+                     )
+                     SELECT id, keep_id FROM ranked WHERE id != keep_id",
+                )?;
+                let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()?
+            };
+
+            for (dup_id, keep_id) in duplicates {
+                conn.execute(
+                    "UPDATE OR IGNORE pinned_items
+                     SET ref_key = ?1
+                     WHERE item_type = 'playlist' AND ref_key = ?2",
+                    params![keep_id.to_string(), dup_id.to_string()],
+                )?;
+                conn.execute("DELETE FROM playlists WHERE id = ?1", params![dup_id])?;
+            }
+
+            crate::pins::prune_orphan_playlist_pins(conn)?;
+            Ok(())
+        },
+    },
 ];
 
 /// Migration 115: the OneDrive music source (#2824). `onedrive_sources` are the
@@ -7627,5 +7673,61 @@ mod tests {
             )
             .unwrap();
         assert_eq!(qid.as_deref(), Some("Q5010836"));
+    }
+
+    #[test]
+    fn test_migration_122_deduplicates_station_lists_and_prunes_orphan_pins() {
+        let dir = tempfile::Builder::new()
+            .prefix("luminous_migration122_test_")
+            .tempdir()
+            .unwrap();
+        {
+            let db = Database::new(dir.path().to_path_buf()).unwrap();
+            let conn = db.pool.get().unwrap();
+            conn.execute_batch(
+                "INSERT INTO playlists (id, name, dynamic_enabled, dynamic_spec, is_system, sync_id) VALUES
+                     (401, 'Jazz Radio', 1, 'radio:tag=jazz', 0, 'sync-z'),
+                     (402, 'Jazz Radio', 1, 'radio:tag=jazz', 0, 'sync-a'),
+                     (403, 'Jazz Radio', 1, 'radio:tag=jazz', 0, NULL),
+                     -- Different rules with same name should not be merged
+                     (404, 'Jazz Radio', 1, 'radio:tag=bebop', 0, 'sync-b'),
+                     -- System playlists are untouched
+                     (405, 'Rock', 1, 'tag:Rock', 1, NULL),
+                     (406, 'Rock', 1, 'tag:Rock', 1, NULL);
+                 INSERT INTO pinned_items (item_type, ref_key, position, pinned_at) VALUES
+                     ('playlist', '401', 0, 1),
+                     ('playlist', '999', 1, 1),
+                     ('song', '555', 2, 1);
+                 DELETE FROM schema_version WHERE version >= 122;",
+            )
+            .unwrap();
+        }
+
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+
+        let remaining_ids: Vec<i64> = conn
+            .prepare("SELECT id FROM playlists WHERE id >= 400 ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(remaining_ids, vec![402, 404, 405, 406]);
+
+        let pinned: Vec<(String, String)> = conn
+            .prepare("SELECT item_type, ref_key FROM pinned_items ORDER BY position")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(
+            pinned,
+            vec![
+                ("playlist".to_string(), "402".to_string()),
+                ("song".to_string(), "555".to_string()),
+            ]
+        );
     }
 }
