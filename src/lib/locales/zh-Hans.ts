@@ -866,6 +866,8 @@ export const zhHans = {
     badgeColorIndigo: "靛蓝色",
     backgroundTasksTitle: "后台任务",
     backgroundTasksHint: "即使关闭了文件夹监视，这些任务也会在后台运行，这可能看起来像在扫描。",
+    backgroundTaskSyncWaitNote:
+      "在为 OneDrive 同步匹配歌曲期间，评分、播放次数和播放列表条目会随着每个文件处理完成而显示。此过程仅在 Luminous 打开时运行。",
     backgroundTaskLoudnessLabel: "响度标准化",
     backgroundTaskTempoKeyLabel: "检测节拍速度和调性",
     backgroundTaskTempoKeyDetail: "仅填充空白的 BPM 和调性标签",
@@ -3467,6 +3469,39 @@ export const zhHans = {
     syncTaskDone: "OneDrive 音乐库同步完成",
     syncSourceNote:
       "当两台电脑以相同方式获取歌曲时（均来自受监视文件夹，或均来自远程来源：OneDrive、WebDAV、Subsonic），歌曲的评分和历史会在电脑之间保留。",
+    walkthroughOpenBtn: "设置向导…",
+    walkthroughTitle: "OneDrive 曲库同步设置",
+    walkthroughStepCounter: "第 {current} 步，共 {total} 步",
+    walkthroughStep1Title: "在 OneDrive 中找到",
+    walkthroughStep1Body:
+      "你的 OneDrive 应用文件夹中已有另一台电脑的曲库数据。无需匹配文件的项目会立即应用。",
+    walkthroughChecking: "正在检查 OneDrive 中的内容…",
+    walkthroughPlaylistsLabel: "播放列表",
+    walkthroughStationsLabel: "电台",
+    walkthroughPinsLabel: "置顶",
+    walkthroughAppliedImmediately:
+      "电台、置顶、允许的设置和远程服务器信息已立即就绪。设置期间同步保持开启。",
+    walkthroughStep2Title: "匹配你的音乐",
+    walkthroughStep2Body: "为每个音乐库指定这台电脑上的本地文件夹，并输入已同步远程服务器的密码。",
+    walkthroughFoldersHeading: "音乐文件夹",
+    walkthroughAddFolder: "添加文件夹…",
+    walkthroughChooseFolder: "选择文件夹…",
+    walkthroughSkipItem: "跳过",
+    walkthroughNoSuggestedFolders:
+      "另一台电脑没有建议任何文件夹。如果尚未添加，请在此处添加你的音乐文件夹。",
+    walkthroughServersHeading: "需要密码的远程服务器",
+    walkthroughStep3Title: "正在匹配你的曲库",
+    walkthroughStep3Body:
+      "Luminous 现在会在后台将本地文件与你的同步历史记录匹配。你可以关闭此窗口，只要应用保持打开它就会继续运行，并可在“设置 → 来源”中查看进度。大型曲库首次匹配需要一些时间，之后的更改会快速同步。",
+    walkthroughMatchProgressLabel: "歌曲匹配进度",
+    walkthroughNoMatchingYet: "添加你的音乐文件夹以开始匹配已同步的评分、播放次数和播放列表条目。",
+    walkthroughWaitingSongs: {
+      other: "还有 {count} 首已同步歌曲等待匹配。",
+    },
+    walkthroughSkip: "暂时跳过",
+    walkthroughBack: "上一步",
+    walkthroughNext: "下一步",
+    walkthroughDone: "完成",
     autoBackupLabel: "自动备份",
     autoBackupHint:
       "Luminous 空闲时，每天将您的播放列表、评分、播放历史和设置保存到 OneDrive。不会上传音乐文件。保留最近 7 份备份。",

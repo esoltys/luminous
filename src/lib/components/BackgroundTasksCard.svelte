@@ -10,6 +10,7 @@
   import { loudnessStore } from "../stores/loudness.svelte";
   import { musicalAnalysisStore } from "../stores/musicalAnalysis.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
+  import { onedriveStore } from "../stores/onedrive.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
   import { formatNumber } from "../utils/formatters";
@@ -88,6 +89,11 @@
       <p class="text-xs text-brand-text-secondary leading-relaxed">
         {i18n.t("settings.backgroundTasksHint")}
       </p>
+      {#if onedriveStore.syncEnabled && syncKeyHashStore.remaining > 0}
+        <p class="text-xs text-brand-text-secondary leading-relaxed">
+          {i18n.t("settings.backgroundTaskSyncWaitNote")}
+        </p>
+      {/if}
     </div>
 
     <div class="space-y-3">

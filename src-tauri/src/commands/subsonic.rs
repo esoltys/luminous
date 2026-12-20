@@ -17,6 +17,8 @@ use serde::Serialize;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 
+pub(crate) const SUBSONIC_NEEDS_PASSWORD_SQL: &str = "(password IS NULL OR password = '')";
+
 const SUBSONIC_SERVER_COLUMNS: &str = "id, name, url, username, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, report_plays, server_type, server_version, extensions_json, auth_mode, (password IS NULL OR password = '')";
 
 fn row_to_subsonic_server(row: &rusqlite::Row) -> rusqlite::Result<SubsonicServer> {

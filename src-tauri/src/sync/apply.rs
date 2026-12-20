@@ -136,10 +136,28 @@ pub fn apply_changes_on_conn_with_covers(
 ) -> Result<ApplyReport> {
     let _suppress = SyncSuppressGuard::enter();
     let mut report = ApplyReport::default();
+    let mut pending_pinned_order: Option<&[(String, String)]> = None;
 
     for change in changes {
+        // Defer SetPinnedOrder until every SetPinnedItem in this batch has run:
+        // a multi-file pull can deliver the order before a newly pinned item,
+        // and applying SetPinnedItem afterwards would prepend it at position 0.
+        // If a batch mixes a legacy order (recorded before pin() published
+        // SetPinnedOrder) with a newer SetPinnedItem, the missing item lands at
+        // the end until any updated client pins or reorders again.
+        if let LocalChange::SetPinnedOrder { order } = change {
+            pending_pinned_order = Some(order.as_slice());
+            continue;
+        }
         if let Err(e) = apply_one(conn, change, &mut report, true, covers_dir) {
             log::warn!("sync::apply failed for {change:?}: {e}");
+            report.skipped += 1;
+        }
+    }
+
+    if let Some(order) = pending_pinned_order {
+        if let Err(e) = apply_pinned_order(conn, order, &mut report) {
+            log::warn!("sync::apply failed for SetPinnedOrder: {e}");
             report.skipped += 1;
         }
     }
@@ -290,14 +308,38 @@ async fn apply_changes_batched_inner(
         return Ok(ApplyReport::default());
     }
 
+    // Keep the final SetPinnedOrder until after every chunk so a pin added in a
+    // later batch is already present when positions are assigned. Skip copying
+    // when no SetPinnedOrder is present (e.g. large play-history catch-ups).
+    let ordered_changes = if changes
+        .iter()
+        .any(|c| matches!(c, LocalChange::SetPinnedOrder { .. }))
+    {
+        let mut out = Vec::with_capacity(changes.len());
+        let mut deferred_pinned_order: Option<LocalChange> = None;
+        for change in changes {
+            if matches!(change, LocalChange::SetPinnedOrder { .. }) {
+                deferred_pinned_order = Some(change);
+            } else {
+                out.push(change);
+            }
+        }
+        if let Some(order_change) = deferred_pinned_order {
+            out.push(order_change);
+        }
+        out
+    } else {
+        changes
+    };
+
     let chunk_size = batch_size.max(1);
     let mut combined = ApplyReport::default();
-    let total = changes.len();
+    let total = ordered_changes.len();
     let mut offset = 0;
 
     while offset < total {
         let end = (offset + chunk_size).min(total);
-        let chunk: Vec<LocalChange> = changes[offset..end].to_vec();
+        let chunk: Vec<LocalChange> = ordered_changes[offset..end].to_vec();
         let covers = covers_dir.clone();
         let batch_report = run_blocking(db, move |conn| {
             apply_changes_on_conn_with_covers(conn, &chunk, covers.as_deref())
@@ -604,7 +646,14 @@ fn apply_one(
             field,
             value,
         } => {
-            apply_artist_profile_field(conn, artist_key, field, value.as_deref(), report)?;
+            apply_artist_profile_field(
+                conn,
+                artist_key,
+                field,
+                value.as_deref(),
+                covers_dir,
+                report,
+            )?;
             report.applied += 1;
         }
         LocalChange::SetAlbumProfileField {
@@ -612,7 +661,14 @@ fn apply_one(
             field,
             value,
         } => {
-            apply_album_profile_field(conn, album_key, field, value.as_deref(), report)?;
+            apply_album_profile_field(
+                conn,
+                album_key,
+                field,
+                value.as_deref(),
+                covers_dir,
+                report,
+            )?;
             report.applied += 1;
         }
         LocalChange::SetPinnedItem {
@@ -634,24 +690,7 @@ fn apply_one(
             }
         }
         LocalChange::SetPinnedOrder { order } => {
-            let current = crate::pins::pinned_refs(conn)?;
-            let mut final_order: Vec<(String, String)> = Vec::with_capacity(current.len());
-            for (kind, item_key) in order {
-                for local_key in resolve_pinned_local_keys(conn, kind, item_key)? {
-                    let pair = (kind.clone(), local_key);
-                    if current.contains(&pair) && !final_order.contains(&pair) {
-                        final_order.push(pair);
-                    }
-                }
-            }
-            for pair in current {
-                if !final_order.contains(&pair) {
-                    final_order.push(pair);
-                }
-            }
-            crate::pins::reorder(conn, &final_order)?;
-            report.emit_pinned_changed = true;
-            report.applied += 1;
+            apply_pinned_order(conn, order, report)?;
         }
         LocalChange::SetCustomTheme { theme_id, theme } => {
             crate::sync::apply_custom_theme_change(conn, theme_id, theme.as_ref())?;
@@ -768,9 +807,49 @@ fn apply_one(
     Ok(())
 }
 
+fn apply_pinned_order(
+    conn: &Connection,
+    order: &[(String, String)],
+    report: &mut ApplyReport,
+) -> Result<()> {
+    let current = crate::pins::pinned_refs(conn)?;
+    let mut final_order: Vec<(String, String)> = Vec::with_capacity(current.len());
+    for (kind, item_key) in order {
+        for local_key in resolve_pinned_local_keys(conn, kind, item_key)? {
+            let matched = if kind == "album" {
+                let target = crate::album_key::fold_key(&local_key);
+                current.iter().find(|(t, k)| {
+                    t == "album" && !target.is_empty() && crate::album_key::fold_key(k) == target
+                })
+            } else {
+                current.iter().find(|(t, k)| t == kind && k == &local_key)
+            };
+            if let Some(pair) = matched {
+                if !final_order.contains(pair) {
+                    final_order.push(pair.clone());
+                }
+            }
+        }
+    }
+    for pair in current {
+        if !final_order.contains(&pair) {
+            final_order.push(pair);
+        }
+    }
+    crate::pins::reorder(conn, &final_order)?;
+    report.emit_pinned_changed = true;
+    report.applied += 1;
+    Ok(())
+}
+
 fn resolve_pinned_local_keys(conn: &Connection, kind: &str, item_key: &str) -> Result<Vec<String>> {
     Ok(match kind {
         "playlist" => {
+            // Playlist pin sync keys are always `playlists.sync_id` UUIDs;
+            // pre-release builds emitted local numeric ids, which we ignore.
+            if item_key.is_empty() || item_key.bytes().all(|b| b.is_ascii_digit()) {
+                return Ok(Vec::new());
+            }
             let local_id: Option<i64> = conn
                 .query_row(
                     "SELECT id FROM playlists WHERE sync_id = ?1",
@@ -1073,6 +1152,60 @@ fn rebuild_playlist_items(
     Ok(missing)
 }
 
+/// Finds an existing syncable dynamic playlist matching `sync_id`, or falls back
+/// to one with identical `name` and `rules_json` (created independently before
+/// syncing). Returns `(id, canonical_sync_id)`.
+fn find_smart_playlist_for_sync(
+    conn: &Connection,
+    sync_id: &str,
+    name: &str,
+    rules_json: &str,
+) -> Result<Option<(i64, String)>> {
+    let by_sync_id: Option<i64> = conn
+        .query_row(
+            &format!(
+                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
+            params![sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(id) = by_sync_id {
+        return Ok(Some((id, sync_id.to_string())));
+    }
+
+    let by_identity: Option<(i64, Option<String>)> = conn
+        .query_row(
+            &format!(
+                "SELECT id, sync_id FROM playlists
+                 WHERE dynamic_enabled = 1
+                   AND name = ?1
+                   AND dynamic_spec = ?2
+                   AND {}
+                 ORDER BY
+                   CASE WHEN sync_id IS NULL OR sync_id = '' THEN 1 ELSE 0 END ASC,
+                   sync_id ASC,
+                   id ASC
+                 LIMIT 1",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
+            params![name, rules_json],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+
+    Ok(by_identity.map(|(id, existing_sync_id)| {
+        // When both PCs already assigned different sync_ids, keep the
+        // lexicographically smaller one so both converge instead of flipping.
+        let canonical = match existing_sync_id.filter(|s| !s.is_empty()) {
+            Some(local) if local.as_str() < sync_id => local,
+            _ => sync_id.to_string(),
+        };
+        (id, canonical)
+    }))
+}
+
 fn apply_put_smart_playlist(
     conn: &Connection,
     sync_id: &str,
@@ -1089,23 +1222,21 @@ fn apply_put_smart_playlist(
         return Ok(false);
     }
     let now = crate::clock::unix_now();
-    let existing: Option<i64> = conn
-        .query_row(
-            &format!(
-                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
-                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
-            ),
-            params![sync_id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let existing =
+        find_smart_playlist_for_sync(conn, sync_id, &snapshot.name, &snapshot.rules_json)?;
 
-    let local_id = if let Some(id) = existing {
+    let local_id = if let Some((id, canonical_sync_id)) = existing {
         conn.execute(
             "UPDATE playlists
-             SET name = ?1, dynamic_enabled = 1, dynamic_spec = ?2, updated = ?3
-             WHERE id = ?4",
-            params![snapshot.name, snapshot.rules_json, now, id],
+             SET name = ?1, dynamic_enabled = 1, dynamic_spec = ?2, updated = ?3, sync_id = ?4
+             WHERE id = ?5",
+            params![
+                snapshot.name,
+                snapshot.rules_json,
+                now,
+                canonical_sync_id,
+                id
+            ],
         )?;
         id
     } else {
@@ -1165,6 +1296,7 @@ fn apply_artist_profile_field(
     artist_key: &str,
     field: &ArtistProfileField,
     value: Option<&str>,
+    covers_dir: Option<&Path>,
     report: &mut ApplyReport,
 ) -> Result<()> {
     match field {
@@ -1191,7 +1323,16 @@ fn apply_artist_profile_field(
             report.emit_library_changed = true;
         }
         ArtistProfileField::CustomCoverHash => {
-            // Artwork binary transfer is out of scope in v1.
+            let Some(covers_dir) = covers_dir else {
+                return Ok(());
+            };
+            let target = crate::custom_cover::CoverTarget::Artist {
+                key: artist_key.to_string(),
+            };
+            if crate::custom_cover::apply_synced(conn, covers_dir, &target, value)? {
+                report.push_cover_target(target);
+                report.push_artist_profile(artist_key.to_string());
+            }
         }
     }
     Ok(())
@@ -1202,6 +1343,7 @@ fn apply_album_profile_field(
     album_key: &str,
     field: &AlbumProfileField,
     value: Option<&str>,
+    covers_dir: Option<&Path>,
     report: &mut ApplyReport,
 ) -> Result<()> {
     match field {
@@ -1211,8 +1353,20 @@ fn apply_album_profile_field(
             crate::profiles::set_album_profile(conn, &profile)?;
             report.emit_library_changed = true;
         }
-        AlbumProfileField::MusicBrainzId | AlbumProfileField::CustomCoverHash => {
-            // No local column / binary artwork sync in v1.
+        AlbumProfileField::MusicBrainzId => {
+            // No local column in v1.
+        }
+        AlbumProfileField::CustomCoverHash => {
+            let Some(covers_dir) = covers_dir else {
+                return Ok(());
+            };
+            let target = crate::custom_cover::CoverTarget::Album {
+                album_key: album_key.to_string(),
+            };
+            if crate::custom_cover::apply_synced(conn, covers_dir, &target, value)? {
+                report.push_cover_target(target);
+                report.emit_library_changed = true;
+            }
         }
     }
     Ok(())
@@ -1760,7 +1914,7 @@ mod tests {
         }
 
         let exported = crate::sync::pending_ops(&db_a.pool.get().unwrap(), 10).unwrap();
-        assert_eq!(exported.len(), 1);
+        assert_eq!(exported.len(), 2);
         match &exported[0].1.payload {
             luminous_sync::SyncPayload::SetPinnedItem {
                 kind,
@@ -1772,6 +1926,15 @@ mod tests {
                 assert!(*pinned);
             }
             other => panic!("expected SetPinnedItem, got {other:?}"),
+        }
+        match &exported[1].1.payload {
+            luminous_sync::SyncPayload::SetPinnedOrder { order } => {
+                assert_eq!(
+                    order,
+                    &vec![("playlist".to_string(), shared_sync_id.to_string())]
+                );
+            }
+            other => panic!("expected SetPinnedOrder, got {other:?}"),
         }
 
         {
@@ -2324,5 +2487,242 @@ mod tests {
 
         let snap = crate::sync::build_playlist_snapshot(&conn, pl_id, "Mix".into(), None).unwrap();
         assert_eq!(snap.song_keys, vec!["aud:k2", "aud:u2", "aud:k1", "aud:u1"]);
+    }
+
+    #[test]
+    fn apply_put_smart_playlist_adopts_null_sync_id_and_converges_on_min_sync_id() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let jazz_snapshot = || SmartPlaylistSnapshot {
+            name: "Jazz Radio".into(),
+            rules_json: "radio:tag=jazz".into(),
+            sort_by: None,
+            sort_dir: None,
+            limit: None,
+            custom_cover_hash: None,
+        };
+
+        // 1. Local station list with NULL sync_id is adopted by incoming sync_id.
+        conn.execute(
+            "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+             VALUES ('Jazz Radio', 1, 'radio:tag=jazz', 1, 1, NULL)",
+            [],
+        )
+        .unwrap();
+
+        let mut report = ApplyReport::default();
+        let applied =
+            apply_put_smart_playlist(&conn, "sync-b", &jazz_snapshot(), &mut report, None).unwrap();
+        assert!(applied);
+
+        let rows: Vec<Option<String>> = conn
+            .prepare("SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(rows, vec![Some("sync-b".to_string())]);
+
+        // 2. Incoming larger sync_id does NOT replace smaller local sync_id.
+        apply_put_smart_playlist(&conn, "sync-z", &jazz_snapshot(), &mut report, None).unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sync_id, "sync-b");
+
+        // 3. Incoming smaller sync_id DOES replace larger local sync_id.
+        apply_put_smart_playlist(&conn, "sync-a", &jazz_snapshot(), &mut report, None).unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sync_id, "sync-a");
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn resolve_pinned_local_keys_ignores_numeric_playlist_keys() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        // Even if a row somehow stored a numeric string as sync_id, ignore it.
+        conn.execute(
+            "INSERT INTO playlists (id, name, dynamic_enabled, created, updated, sync_id)
+             VALUES (7, 'Legacy', 0, 1, 1, '7')",
+            [],
+        )
+        .unwrap();
+
+        assert!(resolve_pinned_local_keys(&conn, "playlist", "7")
+            .unwrap()
+            .is_empty());
+        assert!(resolve_pinned_local_keys(&conn, "playlist", "")
+            .unwrap()
+            .is_empty());
+
+        let report = apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetPinnedItem {
+                kind: "playlist".into(),
+                item_key: "7".into(),
+                pinned: true,
+            }],
+        )
+        .unwrap();
+        assert_eq!(report.applied, 0);
+        assert!(crate::pins::pinned_refs(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn two_profile_pinned_album_order_converges_via_snapshot_and_follow_up_pin() {
+        let (_dir_a, db_a) = test_db();
+        let (_dir_b, db_b) = test_db();
+        let conn_a = db_a.pool.get().unwrap();
+        let conn_b = db_b.pool.get().unwrap();
+        crate::sync::set_enabled(&conn_a, true).unwrap();
+
+        // Non-alphabetical pin order on Profile A: Zeta -> Alpha -> Middle.
+        // Because pin() prepends at position 0, final order is [Middle, Alpha, Zeta].
+        crate::pins::pin(&conn_a, "album", "Zeta").unwrap();
+        crate::pins::pin(&conn_a, "album", "Alpha").unwrap();
+        crate::pins::pin(&conn_a, "album", "Middle").unwrap();
+
+        let expected_a = vec![
+            ("album".to_string(), "Middle".to_string()),
+            ("album".to_string(), "Alpha".to_string()),
+            ("album".to_string(), "Zeta".to_string()),
+        ];
+        assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_a);
+
+        let drain_ops = |conn: &Connection| -> Vec<luminous_sync::SyncOp> {
+            let rows = crate::sync::pending_ops(conn, 100).unwrap();
+            if let Some((last_seq, _)) = rows.last() {
+                crate::sync::clear_pending_through(conn, *last_seq).unwrap();
+            }
+            rows.into_iter().map(|(_, op)| op).collect()
+        };
+
+        let ops_a = drain_ops(&conn_a);
+        assert!(
+            ops_a
+                .iter()
+                .any(|op| matches!(&op.payload, luminous_sync::SyncPayload::SetPinnedOrder { order } if *order == expected_a)),
+            "pinning albums must record SetPinnedOrder matching Profile A's display order"
+        );
+
+        let state_a = luminous_sync::merge(&luminous_sync::SyncedState::default(), &ops_a).state;
+        // Apply as a full snapshot (the BTreeMap path that previously reversed alphabetical order).
+        let snap_outcome =
+            luminous_sync::merge_snapshot(&luminous_sync::SyncedState::default(), &state_a);
+        apply_changes_on_conn(&conn_b, &snap_outcome.changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_a);
+
+        // Pinning another album on Profile A after initial sync must move it to position 0 on Profile B.
+        crate::pins::pin(&conn_a, "album", "Beta").unwrap();
+        let expected_after = vec![
+            ("album".to_string(), "Beta".to_string()),
+            ("album".to_string(), "Middle".to_string()),
+            ("album".to_string(), "Alpha".to_string()),
+            ("album".to_string(), "Zeta".to_string()),
+        ];
+        assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_after);
+
+        let ops_a2 = drain_ops(&conn_a);
+        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2);
+        apply_changes_on_conn(&conn_b, &outcome_2.changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_after);
+    }
+
+    #[tokio::test]
+    async fn set_pinned_order_applies_after_set_pinned_item_even_across_batches() {
+        let (_dir, db) = test_db();
+        let changes = vec![
+            LocalChange::SetPinnedOrder {
+                order: vec![
+                    ("album".into(), "Album B".into()),
+                    ("album".into(), "Album A".into()),
+                    ("album".into(), "Album C".into()),
+                ],
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album C".into(),
+                pinned: true,
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album B".into(),
+                pinned: true,
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album A".into(),
+                pinned: true,
+            },
+        ];
+
+        // batch_size = 1 forces SetPinnedOrder into a separate chunk before the SetPinnedItem ops.
+        apply_changes_batched_with_size(&db, None, changes.clone(), 1)
+            .await
+            .unwrap();
+        let expected = vec![
+            ("album".to_string(), "Album B".to_string()),
+            ("album".to_string(), "Album A".to_string()),
+            ("album".to_string(), "Album C".to_string()),
+        ];
+        {
+            let conn = db.pool.get().unwrap();
+            assert_eq!(crate::pins::pinned_refs(&conn).unwrap(), expected);
+        }
+
+        // Direct single-connection apply must also defer SetPinnedOrder past SetPinnedItem.
+        let (_dir2, db2) = test_db();
+        let conn2 = db2.pool.get().unwrap();
+        apply_changes_on_conn(&conn2, &changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn2).unwrap(), expected);
+    }
+
+    #[test]
+    fn set_pinned_order_matches_album_keys_case_and_whitespace_insensitively() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::pins::pin(&conn, "album", "Golden Hour").unwrap();
+        crate::pins::pin(&conn, "album", "OK Computer").unwrap();
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetPinnedOrder {
+                order: vec![
+                    ("album".into(), "  golden hour  ".into()),
+                    ("album".into(), "ok computer".into()),
+                ],
+            }],
+        )
+        .unwrap();
+
+        // Local ref_key spellings are preserved verbatim in the synced position order.
+        assert_eq!(
+            crate::pins::pinned_refs(&conn).unwrap(),
+            vec![
+                ("album".to_string(), "Golden Hour".to_string()),
+                ("album".to_string(), "OK Computer".to_string()),
+            ]
+        );
     }
 }

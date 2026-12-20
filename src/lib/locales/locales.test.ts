@@ -99,6 +99,7 @@ function extractPlaceholders(str: string): string[] {
  * (e.g. loanwords, shared musical terminology, technical acronyms, brand names, or symbols).
  */
 const IDENTICAL_OK_FR = new Set([
+  "onedrive.walkthroughStationsLabel",
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.sectionImages", // "Images" is spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
@@ -453,6 +454,7 @@ const IDENTICAL_OK_ES = new Set<string>([
 
 // Cognates, loanwords and technical terms Windows and the field also leave in English, plus brands, acronyms and symbols.
 const IDENTICAL_OK_DE = new Set<string>([
+  "onedrive.walkthroughPlaylistsLabel",
   "devices.convertBitrate", // Same word in this language
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same
   "settingsCards.version", // "Version {version}" is spelled the same
@@ -714,6 +716,7 @@ const IDENTICAL_OK_RU = new Set<string>([
 
 // Cognates, loanwords, units, brands, symbols and example URLs/paths that Brazilian Portuguese leaves as they are.
 const IDENTICAL_OK_PT_BR = new Set<string>([
+  "onedrive.walkthroughPlaylistsLabel",
   "settings.backgroundTaskProgress", // "{completed} / {total} ({percent}%)"
   "settingsCards.sectionPlaylists", // "Playlists" is the usual Brazilian Portuguese word
   "settingsCards.sectionScrobbling", // loanword or brand term, spelled the same

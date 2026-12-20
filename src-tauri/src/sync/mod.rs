@@ -9,6 +9,7 @@ pub mod apply;
 pub mod export;
 pub mod preferences;
 pub mod settings_allowlist;
+pub mod setup;
 pub mod sources;
 
 use crate::models::library_song_where;
@@ -266,6 +267,20 @@ pub(crate) fn resolve_pinned_sync_order(conn: &Connection) -> Result<Vec<(String
             resolve_pinned_sync_key(conn, &kind, &ref_key).map(|item_key| (kind, item_key))
         })
         .collect())
+}
+
+/// Records the current portable pin order as a `SetPinnedOrder` op.
+///
+/// No-op when no pins have a portable sync key; logs and swallows errors so
+/// local pin writes never fail due to sync bookkeeping.
+pub(crate) fn record_pinned_order_best_effort(conn: &Connection) {
+    match resolve_pinned_sync_order(conn) {
+        Ok(order) if !order.is_empty() => {
+            record_best_effort(conn, LocalChange::SetPinnedOrder { order });
+        }
+        Ok(_) => {}
+        Err(e) => log::warn!("sync failed to resolve pinned order: {e}"),
+    }
 }
 
 /// Persists an `app_state` setting and records the matching sync op if the key

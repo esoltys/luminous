@@ -41,6 +41,7 @@ pub fn pin(conn: &Connection, item_type: &str, ref_key: &str) -> Result<()> {
                 pinned: true,
             },
         );
+        crate::sync::record_pinned_order_best_effort(conn);
     }
     Ok(())
 }
@@ -63,6 +64,19 @@ pub fn unpin(conn: &Connection, item_type: &str, ref_key: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Deletes `pinned_items` rows for playlists whose `playlists` row no longer
+/// exists. Song pins are left alone so temporarily unavailable songs can
+/// self-heal on a later scan.
+pub fn prune_orphan_playlist_pins(conn: &Connection) -> Result<usize> {
+    let removed = conn.execute(
+        "DELETE FROM pinned_items
+         WHERE item_type = 'playlist'
+           AND ref_key NOT IN (SELECT CAST(id AS TEXT) FROM playlists)",
+        [],
+    )?;
+    Ok(removed)
 }
 
 /// Every pinned `(item_type, ref_key)`, in display order.
@@ -106,13 +120,7 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
         }
     }
     if any_changed {
-        let sync_order = crate::sync::resolve_pinned_sync_order(conn)?;
-        if !sync_order.is_empty() {
-            crate::sync::record_best_effort(
-                conn,
-                luminous_sync::LocalChange::SetPinnedOrder { order: sync_order },
-            );
-        }
+        crate::sync::record_pinned_order_best_effort(conn);
     }
     Ok(())
 }
@@ -836,6 +844,53 @@ mod tests {
             )
             .unwrap();
         assert_eq!(flag, "true");
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn prune_orphan_playlist_pins_removes_only_missing_playlists() {
+        let (db, dir) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        conn.execute(
+            "INSERT INTO playlists (id, name, dynamic_enabled, created, updated)
+             VALUES (10, 'Alive', 0, 1, 1)",
+            [],
+        )
+        .unwrap();
+
+        pin(&conn, "playlist", "10").unwrap();
+        pin(&conn, "playlist", "999").unwrap(); // orphan playlist pin
+        pin(&conn, "song", "888").unwrap(); // unavailable song pin stays
+
+        let removed = prune_orphan_playlist_pins(&conn).unwrap();
+        assert_eq!(removed, 1);
+
+        let refs = pinned_refs(&conn).unwrap();
+        assert!(refs.contains(&("playlist".to_string(), "10".to_string())));
+        assert!(!refs.contains(&("playlist".to_string(), "999".to_string())));
+        assert!(refs.contains(&("song".to_string(), "888".to_string())));
+
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn deleting_playlist_removes_its_pin_without_touching_songs() {
+        let (db, dir) = test_db();
+        let db = std::sync::Arc::new(db);
+        let conn = db.pool.get().unwrap();
+
+        let pm = crate::playlist::PlaylistManager::new(db.clone()).unwrap();
+        let pl_id = pm.create_playlist("Temp List").unwrap().id;
+        pin(&conn, "playlist", &pl_id.to_string()).unwrap();
+        pin(&conn, "song", "42").unwrap();
+
+        pm.delete_playlist(pl_id).unwrap();
+
+        let refs = pinned_refs(&conn).unwrap();
+        assert!(!refs.contains(&("playlist".to_string(), pl_id.to_string())));
+        assert!(refs.contains(&("song".to_string(), "42".to_string())));
 
         let _ = std::fs::remove_dir_all(dir);
     }

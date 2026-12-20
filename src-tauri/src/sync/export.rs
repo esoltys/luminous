@@ -30,6 +30,7 @@ const META_EXPORT_CHECKPOINT: &str = "initial_export_checkpoint";
 const META_EXPORT_COMPLETED: &str = "initial_export_completed";
 const META_STATION_LISTS_PUBLISHED: &str = "station_lists_published";
 const META_CUSTOM_COVERS_PUBLISHED: &str = "custom_covers_published";
+const META_ALBUM_ARTIST_CUSTOM_COVERS_PUBLISHED: &str = "album_artist_custom_covers_published";
 
 /// Default number of records exported per SQLite batch.
 pub const DEFAULT_BATCH_SIZE: usize = 250;
@@ -197,6 +198,44 @@ pub fn publish_custom_covers_once(conn: &Connection, held: &(Vec<i64>, Vec<Strin
         );
     }
     set_meta(conn, META_CUSTOM_COVERS_PUBLISHED, "1")?;
+    Ok(())
+}
+
+/// Artists and albums that currently have a custom cover and have not yet been
+/// republished once after #3015 shipped.
+pub fn unpublished_artist_album_covers(conn: &Connection) -> Result<(Vec<String>, Vec<String>)> {
+    if !is_enabled(conn) || get_meta(conn, META_ALBUM_ARTIST_CUSTOM_COVERS_PUBLISHED)?.is_some() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    crate::custom_cover::synced_artist_and_album_covers(conn)
+}
+
+/// Republishes `held` artists and albums once per install so custom covers set
+/// before #3015 shipped (or before sync was enabled) are pushed to other PCs.
+pub fn publish_artist_album_covers_once(
+    conn: &Connection,
+    held: &(Vec<String>, Vec<String>),
+) -> Result<()> {
+    if !is_enabled(conn) || get_meta(conn, META_ALBUM_ARTIST_CUSTOM_COVERS_PUBLISHED)?.is_some() {
+        return Ok(());
+    }
+    for artist_key in &held.0 {
+        crate::custom_cover::record_target_change(
+            conn,
+            &crate::custom_cover::CoverTarget::Artist {
+                key: artist_key.clone(),
+            },
+        );
+    }
+    for album_key in &held.1 {
+        crate::custom_cover::record_target_change(
+            conn,
+            &crate::custom_cover::CoverTarget::Album {
+                album_key: album_key.clone(),
+            },
+        );
+    }
+    set_meta(conn, META_ALBUM_ARTIST_CUSTOM_COVERS_PUBLISHED, "1")?;
     Ok(())
 }
 
