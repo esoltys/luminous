@@ -85,7 +85,7 @@
     "@vitest/browser-playwright": "^5.1.2",
     "image-js": "^1.7.1",
     "jsdom": "^31.0.1",
-    "knip": "^6.53.0",
+    "knip": "^6.56.2",
     "playwright": "^1.66.0",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^4.2.0",
