@@ -24,6 +24,8 @@
     covers?: CoverItem[];
     widthClass?: string;
     showArtist?: boolean;
+    /** Renders a denser tile with no artwork overlays and only the album title. */
+    compact?: boolean;
     onclick?: (e: MouseEvent) => void;
     ondblclick?: (e: MouseEvent) => void;
     oncontextmenu?: (e: MouseEvent) => void;
@@ -34,6 +36,7 @@
     covers,
     widthClass = "w-full",
     showArtist = true,
+    compact = false,
     onclick: customClick,
     ondblclick: customDblClick,
     oncontextmenu: customContextMenu,
@@ -103,53 +106,59 @@
     {#if plain}
       <div class={PLAIN_TILE_RING}></div>
     {/if}
-    {#if currentRating === 5}
+    {#if !compact && currentRating === 5}
       <FavouriteCornerFlag size="md" />
     {/if}
-    {#if album.disc_count > 1}
+    {#if !compact && album.disc_count > 1}
       <BoxSetDiscIcons discCount={album.disc_count} size="lg" position="top" />
     {/if}
   </div>
-  <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
+  <div
+    class="flex flex-col flex-1 {plain ? (compact ? 'pt-2' : 'pt-3') : compact ? 'p-2.5' : 'p-3.5'}"
+  >
     <LinkButton
       onclick={(e) => {
         e.stopPropagation();
         openAlbum();
       }}
       dir="auto"
-      class="relative z-10 -my-1 font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
+      class="relative z-10 -my-1 font-semibold {compact
+        ? 'text-xs'
+        : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
       title={i18n.t("collection.filterByAlbum", {
         album: album.album || i18n.t("collection.unknownAlbum"),
       })}
     >
       {album.album || i18n.t("collection.unknownAlbum")}
     </LinkButton>
-    <div class="flex items-center justify-between mt-0.5 gap-2">
-      {#if showArtist}
-        {#if album.artist}
-          <LinkButton
-            onclick={(e) => {
-              e.stopPropagation();
-              navigationStore.viewArtist(album.artist || "");
-            }}
-            dir="auto"
-            class="relative z-10 -my-1 text-xs text-brand-text-secondary truncate min-w-0 font-medium"
-            title={i18n.t("collection.filterByArtist", { artist: album.artist })}
-          >
-            {album.artist}
-          </LinkButton>
+    {#if !compact}
+      <div class="flex items-center justify-between mt-0.5 gap-2">
+        {#if showArtist}
+          {#if album.artist}
+            <LinkButton
+              onclick={(e) => {
+                e.stopPropagation();
+                navigationStore.viewArtist(album.artist || "");
+              }}
+              dir="auto"
+              class="relative z-10 -my-1 text-xs text-brand-text-secondary truncate min-w-0 font-medium"
+              title={i18n.t("collection.filterByArtist", { artist: album.artist })}
+            >
+              {album.artist}
+            </LinkButton>
+          {:else}
+            <span class="text-xs text-brand-text-secondary text-start truncate min-w-0 font-medium">
+              {i18n.t("collection.variousArtists")}
+            </span>
+          {/if}
         {:else}
-          <span class="text-xs text-brand-text-secondary text-start truncate min-w-0 font-medium">
-            {i18n.t("collection.variousArtists")}
-          </span>
+          <span></span>
         {/if}
-      {:else}
-        <span></span>
-      {/if}
-      <span class="text-xs text-brand-text-secondary font-medium shrink-0">
-        {formatAlbumYear(album)}
-      </span>
-    </div>
+        <span class="text-xs text-brand-text-secondary font-medium shrink-0">
+          {formatAlbumYear(album)}
+        </span>
+      </div>
+    {/if}
   </div>
   {#if !plain}
     <div

@@ -1,11 +1,9 @@
 import { prefs } from "../stores/prefs.svelte";
 import { collectionStore } from "../stores/collection.svelte";
 import { organizeStore } from "../stores/organizer.svelte";
-import type { ScriptViewApi, ScriptViewSurface, ScriptWaitApi } from "./types";
+import type { ScriptViewApi, ScriptViewMode, ScriptViewSurface, ScriptWaitApi } from "./types";
 
-type ViewMode = "cards" | "rows";
-
-const VIEW_MODE_SETTERS: Record<ScriptViewSurface, (mode: ViewMode) => void> = {
+const VIEW_MODE_SETTERS: Record<ScriptViewSurface, (mode: ScriptViewMode) => void> = {
   albums: (m) => prefs.setAlbumsViewMode(m),
   artists: (m) => prefs.setArtistsViewMode(m),
   playlistsAuto: (m) => prefs.setPlaylistsAutoViewMode(m),
@@ -22,7 +20,9 @@ const VIEW_MODE_SETTERS: Record<ScriptViewSurface, (mode: ViewMode) => void> = {
 export function createViewController(wait: ScriptWaitApi): ScriptViewApi {
   return {
     async setViewModes(modes) {
-      for (const [surface, mode] of Object.entries(modes) as Array<[ScriptViewSurface, ViewMode]>) {
+      for (const [surface, mode] of Object.entries(modes) as Array<
+        [ScriptViewSurface, ScriptViewMode]
+      >) {
         VIEW_MODE_SETTERS[surface](mode);
       }
       await wait.settled();

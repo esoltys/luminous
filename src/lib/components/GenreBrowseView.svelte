@@ -214,6 +214,7 @@
           sortField={prefs.genreSortField}
           sortAsc={prefs.genreSortAsc}
           compact={prefs.genreCardsViewMode === "rows"}
+          minimal={prefs.genreCardsViewMode === "compact"}
         />
       </div>
     {/if}
@@ -228,6 +229,7 @@
           sortField={prefs.genreSortField}
           sortAsc={prefs.genreSortAsc}
           compact={prefs.genreCardsViewMode === "rows"}
+          minimal={prefs.genreCardsViewMode === "compact"}
         />
       </div>
     {/if}
@@ -254,6 +256,7 @@
         sortField={prefs.genreSortField}
         sortAsc={prefs.genreSortAsc}
         compact={prefs.genreCardsViewMode === "rows"}
+        minimal={prefs.genreCardsViewMode === "compact"}
         noGenreCount={tagsStore.noGenreCount}
         onOpenNoGenre={openNoGenre}
       />

@@ -17,6 +17,7 @@
     countLabel,
     cover,
     footer,
+    compact = false,
   }: {
     widthClass?: string;
     onclick: () => void;
@@ -30,6 +31,8 @@
     countLabel?: string;
     cover: Snippet;
     footer?: Snippet;
+    /** Renders a denser tile showing only the title below the cover. */
+    compact?: boolean;
   } = $props();
 
   const plain = useCardAppearance() === "plain";
@@ -48,10 +51,12 @@
   {coverTarget}
   class="{widthClass} h-full flex flex-col text-start {plain
     ? ''
-    : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"
+    : `bg-brand-sidebar border border-brand-border/60 rounded-xl ${compact ? 'p-2.5' : 'p-4'} outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200`}"
 >
   <div
-    class="aspect-square w-full mb-3 bg-brand-main relative flex items-center justify-center overflow-hidden {plain
+    class="aspect-square w-full {compact
+      ? 'mb-2'
+      : 'mb-3'} bg-brand-main relative flex items-center justify-center overflow-hidden {plain
       ? PLAIN_TILE_COVER
       : ''}"
   >
@@ -60,30 +65,34 @@
 
   <p
     dir="auto"
-    class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
+    class="font-semibold {compact
+      ? 'text-xs'
+      : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
     {title}
   >
     {title}
   </p>
-  {#if plain}
-    <div class="text-xs text-brand-text-secondary truncate w-full mt-0.5 font-medium">
-      {plainDetail}
-    </div>
-  {:else}
-    {#if subtitleLabel}
+  {#if !compact}
+    {#if plain}
       <div class="text-xs text-brand-text-secondary truncate w-full mt-0.5 font-medium">
-        {subtitleLabel}
+        {plainDetail}
+      </div>
+    {:else}
+      {#if subtitleLabel}
+        <div class="text-xs text-brand-text-secondary truncate w-full mt-0.5 font-medium">
+          {subtitleLabel}
+        </div>
+      {/if}
+      <div
+        class="flex items-center justify-between mt-1.5 text-xs leading-[22px] text-brand-text-secondary"
+      >
+        <span class="truncate">{updatedLabel}</span>
+        <span class="shrink-0">{resolvedCountLabel}</span>
       </div>
     {/if}
-    <div
-      class="flex items-center justify-between mt-1.5 text-xs leading-[22px] text-brand-text-secondary"
-    >
-      <span class="truncate">{updatedLabel}</span>
-      <span class="shrink-0">{resolvedCountLabel}</span>
-    </div>
-  {/if}
 
-  {#if footer}
-    {@render footer()}
+    {#if footer}
+      {@render footer()}
+    {/if}
   {/if}
 </CardShell>

@@ -15,11 +15,13 @@
   interface Props {
     song: Song;
     widthClass?: string;
+    /** Renders a denser tile showing only the song title below the cover. */
+    compact?: boolean;
     onclick?: (e: MouseEvent) => void;
     oncontextmenu?: (e: MouseEvent) => void;
   }
 
-  let { song, widthClass = "w-full", onclick, oncontextmenu }: Props = $props();
+  let { song, widthClass = "w-full", compact = false, onclick, oncontextmenu }: Props = $props();
 </script>
 
 <CardShell
@@ -46,16 +48,22 @@
       sizeClass="w-full h-full"
     />
   </div>
-  <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
+  <div
+    class="flex flex-col flex-1 {plain ? (compact ? 'pt-2' : 'pt-3') : compact ? 'p-2.5' : 'p-3.5'}"
+  >
     <p
       dir="auto"
-      class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
+      class="font-semibold {compact
+        ? 'text-xs'
+        : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 truncate w-full"
     >
       {song.title || i18n.t("collection.unknownSong")}
     </p>
-    <p dir="auto" class="text-xs text-brand-text-secondary truncate mt-0.5 font-medium">
-      {song.artist || i18n.t("collection.unknownArtist")}
-    </p>
+    {#if !compact}
+      <p dir="auto" class="text-xs text-brand-text-secondary truncate mt-0.5 font-medium">
+        {song.artist || i18n.t("collection.unknownArtist")}
+      </p>
+    {/if}
   </div>
   {#if !plain}
     <div

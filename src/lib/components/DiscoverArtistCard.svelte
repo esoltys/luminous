@@ -39,6 +39,21 @@
 
 {#if mode === "rows"}
   <DiscoverArtistRowCard {item} {onFeedback} />
+{:else if mode === "compact"}
+  <CardShell
+    label={item.artist_name}
+    onclick={() => openExternalUrl(primaryUrl)}
+    class="flex items-center p-2.5 rounded-xl border border-brand-border/60 {plain
+      ? 'bg-brand-sidebar/30 hover:bg-brand-sidebar/55'
+      : 'bg-brand-sidebar/50 hover:bg-brand-sidebar/75'} transition-colors w-full h-full"
+  >
+    <h3
+      dir="auto"
+      class="text-xs font-semibold text-brand-text-primary leading-snug truncate w-full"
+    >
+      {item.artist_name}
+    </h3>
+  </CardShell>
 {:else}
   <CardShell
     label={item.artist_name}

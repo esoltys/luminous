@@ -548,6 +548,7 @@ export const zhHans = {
     noArtistsTitle: "未找到艺术家",
     noArtistsMatchQuery: "没有与您的查询匹配的艺术家：",
     viewCards: "卡片视图",
+    viewCompact: "紧凑卡片视图",
     viewRows: "列表视图",
     sortAlbumNameAsc: "排序：专辑名称 (A–Z)",
     sortAlbumNameDesc: "排序：专辑名称 (Z–A)",

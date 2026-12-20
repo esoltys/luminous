@@ -2,6 +2,7 @@
   import { CaretRightIcon as ChevronRight } from "phosphor-svelte";
   import type { Snippet } from "svelte";
   import type { CollectionViewMode } from "../stores/prefs.svelte";
+  import { COLLECTION_GRID_CLASS } from "../utils/viewMode";
   import ViewModeToggle from "./ViewModeToggle.svelte";
 
   interface Props {
@@ -60,12 +61,7 @@
     </div>
   {/if}
 
-  <div
-    class="grid auto-rows-fr {viewMode === 'rows'
-      ? 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2'
-      : 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6'}"
-    data-testid="card-section-grid"
-  >
+  <div class="grid auto-rows-fr {COLLECTION_GRID_CLASS[viewMode]}" data-testid="card-section-grid">
     {@render children(viewMode)}
   </div>
 </div>

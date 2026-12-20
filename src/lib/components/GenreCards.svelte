@@ -37,6 +37,8 @@
     /** Collapses cards down to compact header-only rows (mirrors the
      * Albums/Artists cards-vs-rows toggle). */
     compact?: boolean;
+    /** Renders denser single-label cards with no counts or sub-genres (the middle view mode). */
+    minimal?: boolean;
     /** Songs with no genre value at all — rendered as a trailing card in the
      * same grid, matching the genre cards' size/styling, rather than as a
      * separate full-width element below the grid. */
@@ -50,6 +52,7 @@
     sortField = "name",
     sortAsc = true,
     compact = false,
+    minimal = false,
     noGenreCount = 0,
     onOpenNoGenre,
   }: Props = $props();
@@ -308,7 +311,11 @@
 
 <svelte:window onmousedown={handleWindowMouseDown} />
 
-<div class="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3">
+<div
+  class="grid {minimal
+    ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3'
+    : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3'}"
+>
   {#each sortedHierarchy as group (group.name)}
     {@const cardHighlighted =
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
@@ -381,14 +388,16 @@
               : ''}"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
-            <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
-              {i18n.plural("songTags.songCount", group.song_count)}
-            </span>
+            {#if !minimal}
+              <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
+                {i18n.plural("songTags.songCount", group.song_count)}
+              </span>
+            {/if}
           </button>
         {/if}
       </div>
 
-      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {compact ? 'hidden' : ''}">
+      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {compact || minimal ? 'hidden' : ''}">
         {#if group.children.length === 0}
           <p class="text-xs text-brand-text-secondary italic py-1">
             {i18n.t("songTags.noSubgenresYet", {}, "No sub-genres yet — drag a tag here")}
@@ -451,12 +460,14 @@
           <span class="text-sm font-semibold text-brand-text-primary truncate">
             {i18n.t("songTags.noGenre", {}, "No genre")}
           </span>
-          <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
-            {i18n.plural("songTags.songCount", noGenreCount)}
-          </span>
+          {#if !minimal}
+            <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
+              {i18n.plural("songTags.songCount", noGenreCount)}
+            </span>
+          {/if}
         </span>
       </div>
-      <div class="px-3 pb-3 min-h-9 {compact ? 'hidden' : ''}"></div>
+      <div class="px-3 pb-3 min-h-9 {compact || minimal ? 'hidden' : ''}"></div>
     </CardShell>
   {/if}
 </div>

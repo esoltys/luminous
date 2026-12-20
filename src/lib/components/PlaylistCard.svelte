@@ -34,6 +34,7 @@
     widthClass = "w-full",
     oncontextmenu,
     showMakeActive = true,
+    compact = false,
   }: {
     playlist: Playlist;
     onclick: () => void;
@@ -41,6 +42,8 @@
     oncontextmenu?: (e: MouseEvent) => void;
     /** Hosts that are not a browsing surface for playlists (the Home pins) turn the footer off. */
     showMakeActive?: boolean;
+    /** Renders a denser tile with no corner glyph overlay and only the playlist title. */
+    compact?: boolean;
   } = $props();
 
   let cardTitle = $derived(getPlaylistDisplayName(playlist));
@@ -112,6 +115,7 @@
     hoverEffect
     glyph={corner?.glyph}
     glyphTitle={corner?.title}
+    showGlyph={!compact}
   />
 {/snippet}
 
@@ -152,4 +156,5 @@
   countLabel={formatPlaylistItemCount(playlist, playlist.track_count)}
   {cover}
   {footer}
+  {compact}
 />

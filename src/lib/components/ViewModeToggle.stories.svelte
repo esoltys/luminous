@@ -5,13 +5,13 @@
   import ViewModeToggle from "./ViewModeToggle.svelte";
   import ControlledStory from "../testing/ControlledStory.svelte";
 
-  // Switches a collection between cards and compact rows. The parent owns the
-  // mode; here a click writes it back to the story's args.
+  // Switches a collection between full cards, compact single-label cards, and rows.
+  // The parent owns the mode; here a click writes it back to the story's args.
   const { Story } = defineMeta({
     title: "Primitives/ViewModeToggle",
     component: ViewModeToggle,
     args: { mode: "cards", onchange: fn() },
-    argTypes: { mode: { control: "inline-radio", options: ["cards", "rows"] } },
+    argTypes: { mode: { control: "inline-radio", options: ["cards", "compact", "rows"] } },
   });
 </script>
 
@@ -30,4 +30,5 @@
 {/snippet}
 
 <Story name="Cards" {template} />
+<Story name="Compact" args={{ mode: "compact" }} {template} />
 <Story name="Rows" args={{ mode: "rows" }} {template} />

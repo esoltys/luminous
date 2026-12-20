@@ -4,7 +4,7 @@ import type { AudioDeviceInfo, AudioOutputConfig, AudioPipelineInfo } from "../t
 
 export type RatingStyle = "heart" | "stars" | "both";
 type SeekBarMode = "waveform" | "bands";
-export type CollectionViewMode = "cards" | "rows";
+export type CollectionViewMode = "cards" | "compact" | "rows";
 export type GenreSortField = "name" | "count";
 export type WeekStart = "sunday" | "monday";
 /** The families of generated auto-playlists the user can switch off (#2131); the

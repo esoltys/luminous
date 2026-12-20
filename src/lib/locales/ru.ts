@@ -690,6 +690,7 @@ export const ru = {
     noArtistsTitle: "Исполнители не найдены",
     noArtistsMatchQuery: "Нет исполнителей, соответствующих запросу:",
     viewCards: "Карточки",
+    viewCompact: "Компактные карточки",
     viewRows: "Строки",
     sortAlbumNameAsc: "Сортировка: название альбома (А–Я)",
     sortAlbumNameDesc: "Сортировка: название альбома (Я–А)",

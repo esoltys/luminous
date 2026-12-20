@@ -231,6 +231,7 @@
   >
     {#snippet children(mode)}
       {@const rows = mode === "rows"}
+      {@const compact = mode === "compact"}
       {#each visibleItems as item, index (keyFor(item))}
         <!-- CardShell's primary <button data-card-primary> would otherwise show cursor-pointer instead of
              this wrapper's grab cursor. :first-child stretches the card/row to the grid row height
@@ -260,6 +261,7 @@
               <AlbumCard
                 album={item.album}
                 widthClass="w-full"
+                {compact}
                 onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
@@ -278,6 +280,7 @@
                 artist={item.artist}
                 artistAlbums={getArtistAlbums(collectionStore.albums, item.artist.name)}
                 artistSongs={getArtistSongs(collectionStore.songs, item.artist.name)}
+                {compact}
                 onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
@@ -294,6 +297,7 @@
                 playlist={item.playlist}
                 widthClass="w-full"
                 showMakeActive={false}
+                {compact}
                 onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
@@ -318,6 +322,7 @@
                 playlistId={item.autoPlaylist.playlistId}
                 updated={item.autoPlaylist.updated}
                 trackCount={item.autoPlaylist.trackCount}
+                {compact}
                 onclick={() => openItem(item)}
                 oncontextmenu={(e) => handleContextMenu(e, item)}
               />
@@ -331,6 +336,7 @@
           {:else}
             <PinnedSongCard
               song={item.song}
+              {compact}
               onclick={() => openItem(item)}
               oncontextmenu={(e) => handleContextMenu(e, item)}
             />

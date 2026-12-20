@@ -27,7 +27,7 @@
   import type { AlbumStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
-  import { prefs } from "../stores/prefs.svelte";
+  import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
   import IconActionButton from "./IconActionButton.svelte";
@@ -72,8 +72,12 @@
   let discoverItems = $state<DiscoverRecommendation[]>([]);
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
-  let discoverViewMode = $derived<"cards" | "rows">(
-    appSettingsStore.get("home_discover_view") === "rows" ? "rows" : "cards",
+  let discoverViewMode = $derived<CollectionViewMode>(
+    appSettingsStore.get("home_discover_view") === "rows"
+      ? "rows"
+      : appSettingsStore.get("home_discover_view") === "compact"
+        ? "compact"
+        : "cards",
   );
   let mixMenu = $state<{
     x: number;
@@ -422,6 +426,7 @@
                       playlistId={daypartMixPlaylist.id}
                       updated={daypartMixPlaylist.updated}
                       trackCount={daypartMixPlaylist.track_count}
+                      compact={mode === "compact"}
                       onclick={openMomentMix}
                       oncontextmenu={openMomentMenu}
                     />
@@ -471,6 +476,7 @@
                       updatedLabel=""
                       trackCount={mix.songCount}
                       countLabel=""
+                      compact={mode === "compact"}
                     >
                       {#snippet cover()}
                         <PlaylistTemplateCover
@@ -478,6 +484,7 @@
                           seed={mix.key}
                           {covers}
                           hoverEffect
+                          showGlyph={mode !== "compact"}
                         />
                       {/snippet}
                     </PlaylistCardShell>

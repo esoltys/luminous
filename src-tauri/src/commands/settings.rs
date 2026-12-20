@@ -140,7 +140,7 @@ impl UiPreferences {
     fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 16] {
         const RATING: &[&str] = &["heart", "stars", "both"];
         const SEEKBAR: &[&str] = &["waveform", "bands"];
-        const VIEW: &[&str] = &["cards", "rows"];
+        const VIEW: &[&str] = &["cards", "compact", "rows"];
         const GENRE_VIEW: &[&str] = &["genre", "tags"];
         const GENRE_SORT: &[&str] = &["name", "count"];
         const WEEK_START: &[&str] = &["sunday", "monday"];
@@ -601,11 +601,13 @@ mod tests {
         let conn = app_state_conn();
         conn.execute_batch(
             "INSERT INTO app_state VALUES ('pinned_view_mode', 'rows');
+             INSERT INTO app_state VALUES ('mixes_view_mode', 'compact');
              INSERT INTO app_state VALUES ('artist_releases_view_mode', 'bogus');",
         )
         .unwrap();
         let prefs = load_ui_preferences(&conn);
         assert_eq!(prefs.pinned_view_mode, "rows");
+        assert_eq!(prefs.mixes_view_mode, "compact");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
     }
 

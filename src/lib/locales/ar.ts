@@ -757,6 +757,7 @@ export const ar = {
     noArtistsTitle: "لم يتم العثور على فنانين",
     noArtistsMatchQuery: "لا يوجد فنانون يطابقون بحثك:",
     viewCards: "عرض البطاقات",
+    viewCompact: "عرض البطاقات المدمجة",
     viewRows: "عرض الصفوف",
     sortAlbumNameAsc: "الفرز: اسم الألبوم (أ-ي)",
     sortAlbumNameDesc: "الفرز: اسم الألبوم (ي-أ)",

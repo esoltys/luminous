@@ -206,6 +206,7 @@
                 <RadioStationCard
                   {station}
                   playing={radioStore.isPlayingStation(station.stationuuid)}
+                  compact={mode === "compact"}
                   onPlay={(s) => void radioStore.playStation(s)}
                 />
               {/if}
@@ -253,7 +254,12 @@
             {#if mode === "rows"}
               <PlaylistRowCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
             {:else}
-              <PlaylistCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
+              <PlaylistCard
+                playlist={pl}
+                compact={mode === "compact"}
+                onclick={open}
+                oncontextmenu={openMenu}
+              />
             {/if}
           {/each}
         {/snippet}

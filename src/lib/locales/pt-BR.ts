@@ -609,6 +609,7 @@ export const ptBR = {
     noArtistsTitle: "Nenhum artista encontrado",
     noArtistsMatchQuery: "Nenhum artista corresponde à sua pesquisa:",
     viewCards: "Visualização em cartões",
+    viewCompact: "Visualização em cartões compactos",
     viewRows: "Visualização em linhas",
     sortAlbumNameAsc: "Ordenar: Nome do álbum (A–Z)",
     sortAlbumNameDesc: "Ordenar: Nome do álbum (Z–A)",

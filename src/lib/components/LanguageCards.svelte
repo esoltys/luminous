@@ -12,6 +12,8 @@
     sortField?: "name" | "count";
     sortAsc?: boolean;
     compact?: boolean;
+    /** Renders denser single-label cards with no badges or counts (the middle view mode). */
+    minimal?: boolean;
   }
 
   let {
@@ -20,6 +22,7 @@
     sortField = "name",
     sortAsc = true,
     compact = false,
+    minimal = false,
   }: Props = $props();
 
   let effectiveLanguages = $derived(languages ?? tagsStore.languages);
@@ -39,7 +42,9 @@
 <div
   class="grid {compact
     ? 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2'
-    : 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4'}"
+    : minimal
+      ? 'grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3'
+      : 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4'}"
 >
   {#each sortedLanguages as item (item.code)}
     {@const displayName = getLanguageDisplayName(item.code)}
@@ -75,6 +80,18 @@
               {i18n.plural("playlists.songsCount", item.song_count)}
             </span>
           </div>
+        </div>
+      {:else if minimal}
+        <div
+          class="px-3 py-2.5 flex items-center justify-center bg-gradient-to-br from-teal-600/10 via-transparent to-transparent"
+        >
+          <h3
+            dir="auto"
+            class="text-xs font-semibold text-brand-text-primary truncate"
+            title={displayName}
+          >
+            {displayName}
+          </h3>
         </div>
       {:else}
         <div

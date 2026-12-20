@@ -315,7 +315,10 @@ export interface ScriptWaitApi {
   visualsSettled(timeoutMs?: number): Promise<void>;
 }
 
-/** A grid that can show its items as cards or rows. */
+/** A grid's display mode: full cards, compact single-label cards, or horizontal rows. */
+export type ScriptViewMode = "cards" | "compact" | "rows";
+
+/** A grid that can show its items as cards, compact cards, or rows. */
 export type ScriptViewSurface =
   | "albums"
   | "artists"
@@ -330,8 +333,8 @@ export type ScriptViewSurface =
  * Every method is idempotent: setting what is already set succeeds without a change.
  */
 export interface ScriptViewApi {
-  /** Sets the cards/rows mode of several grids at once; surfaces not listed are left alone. */
-  setViewModes(modes: Partial<Record<ScriptViewSurface, "cards" | "rows">>): Promise<void>;
+  /** Sets the view mode of several grids at once; surfaces not listed are left alone. */
+  setViewModes(modes: Partial<Record<ScriptViewSurface, ScriptViewMode>>): Promise<void>;
   setSeekbarMode(mode: "waveform" | "bands"): Promise<void>;
   /** Shows or hides a song-table column by its key (e.g. "initial_key"). */
   setColumnVisible(column: ScriptSongColumn, visible: boolean): Promise<void>;

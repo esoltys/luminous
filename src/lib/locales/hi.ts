@@ -595,6 +595,7 @@ export const hi = {
     noArtistsTitle: "कोई कलाकार नहीं मिला",
     noArtistsMatchQuery: "आपकी खोज से कोई कलाकार मेल नहीं खाता:",
     viewCards: "कार्ड दृश्य",
+    viewCompact: "सघन कार्ड दृश्य",
     viewRows: "पंक्ति दृश्य",
     sortAlbumNameAsc: "क्रम: एल्बम नाम (A-Z)",
     sortAlbumNameDesc: "क्रम: एल्बम नाम (Z-A)",
