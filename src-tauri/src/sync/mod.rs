@@ -9,6 +9,7 @@ pub mod apply;
 pub mod export;
 pub mod preferences;
 pub mod settings_allowlist;
+pub mod setup;
 pub mod sources;
 
 use crate::models::library_song_where;

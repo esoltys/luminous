@@ -15,6 +15,7 @@
   import Select from "../Select.svelte";
   import SettingsToggleRow from "../SettingsToggleRow.svelte";
   import OneDriveRestoreModal from "./OneDriveRestoreModal.svelte";
+  import OneDriveSyncWalkthroughModal from "./OneDriveSyncWalkthroughModal.svelte";
 
   const BROWSE_OPTION = "__browse__";
 
@@ -503,9 +504,19 @@
           </Button>
         </div>
 
-        <p class="text-xs text-brand-text-secondary leading-relaxed">
-          {i18n.t("onedrive.syncSourceNote")}
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-brand-text-secondary leading-relaxed min-w-0">
+            {i18n.t("onedrive.syncSourceNote")}
+          </p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onclick={() => onedriveStore.openSyncWalkthrough()}
+            class="shrink-0"
+          >
+            {i18n.t("onedrive.walkthroughOpenBtn")}
+          </Button>
+        </div>
       {/if}
     </div>
   </div>
@@ -513,4 +524,8 @@
 
 {#if showRestoreModal}
   <OneDriveRestoreModal onClose={() => (showRestoreModal = false)} />
+{/if}
+
+{#if onedriveStore.showSyncWalkthrough}
+  <OneDriveSyncWalkthroughModal onClose={() => onedriveStore.dismissSyncWalkthrough()} />
 {/if}

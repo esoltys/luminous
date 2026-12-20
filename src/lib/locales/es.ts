@@ -947,6 +947,8 @@ export const es = {
     backgroundTasksTitle: "Tareas en segundo plano",
     backgroundTasksHint:
       "Se ejecutan en segundo plano incluso con la supervisión de carpetas desactivada, lo que puede parecer un análisis.",
+    backgroundTaskSyncWaitNote:
+      "Mientras se emparejan las canciones para la sincronización de OneDrive, las valoraciones, reproducciones y entradas de listas aparecen a medida que termina cada archivo. Esto solo ocurre con Luminous abierto.",
     backgroundTaskLoudnessLabel: "Normalización de sonoridad",
     backgroundTaskTempoKeyLabel: "Detectar tempo y tonalidad",
     backgroundTaskTempoKeyDetail: "Completa solo las etiquetas de BPM y tonalidad vacías",
@@ -3776,6 +3778,42 @@ export const es = {
     syncTaskDone: "Sincronización de OneDrive completada",
     syncSourceNote:
       "Una canción conserva sus valoraciones e historial entre PC cuando ambos PC la obtienen de la misma forma: desde carpetas supervisadas o desde fuentes remotas (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Guía de configuración…",
+    walkthroughTitle: "Configuración de sincronización de OneDrive",
+    walkthroughStepCounter: "Paso {current} de {total}",
+    walkthroughStep1Title: "Encontrado en OneDrive",
+    walkthroughStep1Body:
+      "Ya hay datos de biblioteca de otro PC en tu carpeta de aplicación de OneDrive. Los elementos que no necesitan coincidencia de archivos se aplican de inmediato.",
+    walkthroughChecking: "Comprobando qué hay en OneDrive…",
+    walkthroughPlaylistsLabel: "Listas",
+    walkthroughStationsLabel: "Emisoras",
+    walkthroughPinsLabel: "Fijados",
+    walkthroughAppliedImmediately:
+      "Las emisoras, fijados, ajustes permitidos y datos de servidores remotos están listos al instante. La sincronización sigue activa durante la configuración.",
+    walkthroughStep2Title: "Vincula tu música",
+    walkthroughStep2Body:
+      "Indica a Luminous la carpeta local de cada biblioteca musical e introduce las contraseñas de los servidores remotos sincronizados.",
+    walkthroughFoldersHeading: "Carpetas de música",
+    walkthroughAddFolder: "Añadir carpeta…",
+    walkthroughChooseFolder: "Elegir carpeta…",
+    walkthroughSkipItem: "Omitir",
+    walkthroughNoSuggestedFolders:
+      "Otro PC no sugirió ninguna carpeta. Añade aquí tus carpetas de música si aún no lo has hecho.",
+    walkthroughServersHeading: "Servidores remotos que requieren contraseña",
+    walkthroughStep3Title: "Emparejando tu biblioteca",
+    walkthroughStep3Body:
+      "Luminous ahora empareja los archivos locales con tu historial sincronizado en segundo plano. Puedes cerrar esta ventana y seguirá trabajando mientras la aplicación esté abierta; consulta el progreso en Ajustes → Fuentes. La primera vez tarda un poco en bibliotecas grandes; los cambios posteriores se sincronizan rápido.",
+    walkthroughMatchProgressLabel: "Progreso de coincidencia de canciones",
+    walkthroughNoMatchingYet:
+      "Añade tus carpetas de música para empezar a emparejar valoraciones, reproducciones y listas sincronizadas.",
+    walkthroughWaitingSongs: {
+      one: "{count} canción sincronizada sigue esperando coincidencia.",
+      other: "{count} canciones sincronizadas siguen esperando coincidencia.",
+    },
+    walkthroughSkip: "Omitir por ahora",
+    walkthroughBack: "Atrás",
+    walkthroughNext: "Siguiente",
+    walkthroughDone: "Listo",
     autoBackupLabel: "Copia automática",
     autoBackupHint:
       "Una vez al día, mientras Luminous está inactivo, tus listas, valoraciones, historial de reproducción y ajustes se guardan en OneDrive. Los archivos de música no se suben. Se conservan las 7 últimas copias.",

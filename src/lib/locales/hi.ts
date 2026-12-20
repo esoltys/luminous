@@ -919,6 +919,8 @@ export const hi = {
     badgeColorIndigo: "नील",
     backgroundTasksTitle: "पृष्ठभूमि कार्य",
     backgroundTasksHint: "फ़ोल्डर निगरानी बंद होने पर भी ये पृष्ठभूमि में चलते हैं, जो स्कैनिंग जैसा लग सकता है।",
+    backgroundTaskSyncWaitNote:
+      "OneDrive सिंक के लिए गीतों का मिलान होते समय, रेटिंग, प्ले काउंट और प्लेलिस्ट प्रविष्टियाँ प्रत्येक फ़ाइल पूरी होने पर दिखाई देती हैं। यह केवल Luminous खुले रहने पर चलता है।",
     backgroundTaskLoudnessLabel: "लाउडनेस सामान्यीकरण",
     backgroundTaskTempoKeyLabel: "टेम्पो और कुंजी का पता लगाएँ",
     backgroundTaskTempoKeyDetail: "केवल खाली BPM और कुंजी टैग भरता है",
@@ -3651,6 +3653,42 @@ export const hi = {
     syncTaskDone: "OneDrive लाइब्रेरी सिंक पूरा हुआ",
     syncSourceNote:
       "किसी गाने की रेटिंग और इतिहास पीसी के बीच तभी बने रहते हैं जब दोनों पीसी उसे एक ही तरीके से पाते हैं: वॉच किए गए फ़ोल्डर से, या रिमोट स्रोतों (OneDrive, WebDAV, Subsonic) से।",
+    walkthroughOpenBtn: "सेटअप गाइड…",
+    walkthroughTitle: "OneDrive लाइब्रेरी सिंक सेटअप",
+    walkthroughStepCounter: "चरण {current} / {total}",
+    walkthroughStep1Title: "OneDrive पर मिला",
+    walkthroughStep1Body:
+      "आपके OneDrive ऐप फ़ोल्डर में किसी अन्य PC का लाइब्रेरी डेटा पहले से मौजूद है। जिन आइटम्स को फ़ाइल मिलान की ज़रूरत नहीं है वे तुरंत लागू हो जाते हैं।",
+    walkthroughChecking: "OneDrive पर डेटा जाँचा जा रहा है…",
+    walkthroughPlaylistsLabel: "प्लेलिस्ट",
+    walkthroughStationsLabel: "स्टेशन",
+    walkthroughPinsLabel: "पिन",
+    walkthroughAppliedImmediately:
+      "स्टेशन, पिन, अनुमत सेटिंग्स और रिमोट सर्वर विवरण तुरंत तैयार हैं। सेटअप के दौरान सिंक चालू रहता है।",
+    walkthroughStep2Title: "अपना संगीत जोड़ें",
+    walkthroughStep2Body:
+      "Luminous को इस PC के प्रत्येक संगीत फ़ोल्डर पर इंगित करें और सिंक किए गए रिमोट सर्वर के पासवर्ड दर्ज करें।",
+    walkthroughFoldersHeading: "संगीत फ़ोल्डर",
+    walkthroughAddFolder: "फ़ोल्डर जोड़ें…",
+    walkthroughChooseFolder: "फ़ोल्डर चुनें…",
+    walkthroughSkipItem: "छोड़ें",
+    walkthroughNoSuggestedFolders:
+      "किसी अन्य PC ने कोई फ़ोल्डर नहीं सुझाया। यदि अभी तक नहीं जोड़ा है तो अपने संगीत फ़ोल्डर यहाँ जोड़ें।",
+    walkthroughServersHeading: "पासवर्ड की आवश्यकता वाले रिमोट सर्वर",
+    walkthroughStep3Title: "आपकी लाइब्रेरी का मिलान हो रहा है",
+    walkthroughStep3Body:
+      "Luminous अब बैकग्राउंड में स्थानीय फ़ाइलों को आपके सिंक किए गए इतिहास से मिलाता है। आप इस विंडो को बंद कर सकते हैं और ऐप खुले रहने तक यह चलता रहेगा; प्रगति सेटिंग्स → स्रोत में देखें। बड़ी लाइब्रेरी पर पहली बार इसमें समय लगता है; बाद के बदलाव तेज़ी से सिंक होते हैं।",
+    walkthroughMatchProgressLabel: "गीत मिलान प्रगति",
+    walkthroughNoMatchingYet:
+      "सिंक की गई रेटिंग, प्ले काउंट और प्लेलिस्ट प्रविष्टियों का मिलान शुरू करने के लिए अपने संगीत फ़ोल्डर जोड़ें।",
+    walkthroughWaitingSongs: {
+      one: "{count} सिंक किया गया गीत अभी मिलान की प्रतीक्षा कर रहा है।",
+      other: "{count} सिंक किए गए गीत अभी मिलान की प्रतीक्षा कर रहे हैं।",
+    },
+    walkthroughSkip: "अभी छोड़ें",
+    walkthroughBack: "पीछे",
+    walkthroughNext: "आगे",
+    walkthroughDone: "पूर्ण",
     autoBackupLabel: "स्वचालित रूप से बैकअप लें",
     autoBackupHint:
       "Luminous के निष्क्रिय होने पर दिन में एक बार आपकी प्लेलिस्ट, रेटिंग, प्ले इतिहास और सेटिंग्स OneDrive में सहेजी जाती हैं। संगीत फ़ाइलें अपलोड नहीं की जातीं। अंतिम 7 बैकअप रखे जाते हैं।",

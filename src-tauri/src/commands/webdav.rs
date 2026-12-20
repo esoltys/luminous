@@ -68,6 +68,9 @@ pub struct SaveWebDavServerInput {
     pub sync_interval_minutes: Option<i64>,
 }
 
+pub(crate) const WEBDAV_NEEDS_PASSWORD_SQL: &str =
+    "(username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))";
+
 const WEBDAV_SERVER_COLUMNS: &str = "id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, (username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))";
 
 fn row_to_webdav_server(row: &rusqlite::Row) -> rusqlite::Result<WebDavServer> {

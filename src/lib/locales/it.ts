@@ -947,6 +947,8 @@ export const it = {
     backgroundTasksTitle: "Attività in background",
     backgroundTasksHint:
       "Vengono eseguite in background anche quando il monitoraggio delle cartelle è disattivato e possono sembrare una scansione.",
+    backgroundTaskSyncWaitNote:
+      "Durante la corrispondenza dei brani per la sincronizzazione OneDrive, valutazioni, ascolti e voci delle playlist compaiono man mano che ogni file viene elaborato. Funziona solo con Luminous aperto.",
     backgroundTaskLoudnessLabel: "Normalizzazione del volume",
     backgroundTaskTempoKeyLabel: "Rileva tempo e tonalità",
     backgroundTaskTempoKeyDetail: "Compila solo i tag BPM e tonalità vuoti",
@@ -3768,6 +3770,42 @@ export const it = {
     syncTaskDone: "Sincronizzazione OneDrive completata",
     syncSourceNote:
       "Un brano mantiene valutazioni e cronologia tra PC quando entrambi i PC lo ottengono allo stesso modo: da cartelle monitorate o da sorgenti remote (OneDrive, WebDAV, Subsonic).",
+    walkthroughOpenBtn: "Guida alla configurazione…",
+    walkthroughTitle: "Configurazione sincronizzazione OneDrive",
+    walkthroughStepCounter: "Passaggio {current} di {total}",
+    walkthroughStep1Title: "Trovato su OneDrive",
+    walkthroughStep1Body:
+      "Nella cartella app di OneDrive ci sono già i dati della libreria di un altro PC. Gli elementi che non richiedono corrispondenza dei file vengono applicati subito.",
+    walkthroughChecking: "Controllo dei dati su OneDrive…",
+    walkthroughPlaylistsLabel: "Playlist",
+    walkthroughStationsLabel: "Stazioni",
+    walkthroughPinsLabel: "Elementi fissati",
+    walkthroughAppliedImmediately:
+      "Stazioni, elementi fissati, impostazioni consentite e dettagli dei server remoti sono pronti subito. La sincronizzazione resta attiva.",
+    walkthroughStep2Title: "Abbina la tua musica",
+    walkthroughStep2Body:
+      "Indica a Luminous la cartella locale di ogni libreria musicale e inserisci le password dei server remoti sincronizzati.",
+    walkthroughFoldersHeading: "Cartelle musicali",
+    walkthroughAddFolder: "Aggiungi cartella…",
+    walkthroughChooseFolder: "Scegli cartella…",
+    walkthroughSkipItem: "Salta",
+    walkthroughNoSuggestedFolders:
+      "Nessuna cartella suggerita da un altro PC. Aggiungi qui le tue cartelle musicali se non l'hai ancora fatto.",
+    walkthroughServersHeading: "Server remoti che richiedono una password",
+    walkthroughStep3Title: "Abbinamento della libreria",
+    walkthroughStep3Body:
+      "Luminous ora abbina i file locali alla cronologia sincronizzata in background. Puoi chiudere questa finestra: continuerà a lavorare finché l'app è aperta e puoi controllare l'avanzamento in Impostazioni → Sorgenti. La prima volta richiede tempo con librerie grandi; le modifiche successive si sincronizzano rapidamente.",
+    walkthroughMatchProgressLabel: "Avanzamento corrispondenza brani",
+    walkthroughNoMatchingYet:
+      "Aggiungi le cartelle musicali per avviare l'abbinamento di valutazioni, ascolti e playlist sincronizzate.",
+    walkthroughWaitingSongs: {
+      one: "{count} brano sincronizzato è ancora in attesa di corrispondenza.",
+      other: "{count} brani sincronizzati sono ancora in attesa di corrispondenza.",
+    },
+    walkthroughSkip: "Salta per ora",
+    walkthroughBack: "Indietro",
+    walkthroughNext: "Avanti",
+    walkthroughDone: "Fine",
     autoBackupLabel: "Backup automatico",
     autoBackupHint:
       "Una volta al giorno, quando Luminous è inattivo, playlist, valutazioni, cronologia di ascolto e impostazioni vengono salvate su OneDrive. I file musicali non vengono caricati. Vengono conservati gli ultimi 7 backup.",
