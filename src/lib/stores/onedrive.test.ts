@@ -21,6 +21,20 @@ import { onedriveStore } from "./onedrive.svelte";
 import { navigationStore } from "./navigation.svelte";
 import { toastStore } from "./toast.svelte";
 
+function makeSyncStatus(overrides: Record<string, unknown> = {}) {
+  return {
+    enabled: true,
+    syncing: false,
+    showNotification: false,
+    paidSyncActive: false,
+    lastSyncAtEpoch: null,
+    lastError: null,
+    pendingOpsCount: 0,
+    remoteBytesUsed: 0,
+    ...overrides,
+  };
+}
+
 describe("onedriveStore session expiry", () => {
   beforeEach(async () => {
     onedriveStore.destroy();
@@ -63,33 +77,18 @@ describe("onedriveStore session expiry", () => {
     expect(syncHandler).toBeDefined();
     expect(authHandler).toBeDefined();
 
-    // Sync starts
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
-    });
+    // Sync starts (announced)
+    syncHandler!({ payload: makeSyncStatus({ syncing: true, showNotification: true }) });
     // Auth expires while sync is running — does not emit a second toast
     authHandler!({ payload: null });
     expect(toastStore.messages.filter((m) => !m.task)).toHaveLength(0);
 
     // Sync finishes with session expired error
     syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: false,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
+      payload: makeSyncStatus({
+        showNotification: true,
         lastError: "Your Microsoft session expired. Please sign in again.",
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
+      }),
     });
 
     const taskToast = toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync");
@@ -122,5 +121,52 @@ describe("onedriveStore session expiry", () => {
     expect(onedriveStore.error).toBeNull();
     expect(onedriveStore.syncError).toBeNull();
     expect(toastStore.messages).toHaveLength(0);
+  });
+
+  it("does not show a task toast for quiet scheduled syncs", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    expect(syncHandler).toBeDefined();
+
+    syncHandler!({ payload: makeSyncStatus({ syncing: true, pendingOpsCount: 2 }) });
+    expect(onedriveStore.syncing).toBe(true);
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
+
+    syncHandler!({ payload: makeSyncStatus({ lastSyncAtEpoch: 123 }) });
+    expect(onedriveStore.syncing).toBe(false);
+    expect(toastStore.messages).toHaveLength(0);
+  });
+
+  it("shows the task toast when a quiet sync promotes mid-cycle", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    expect(syncHandler).toBeDefined();
+
+    syncHandler!({ payload: makeSyncStatus({ syncing: true }) });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
+
+    syncHandler!({
+      payload: makeSyncStatus({ syncing: true, showNotification: true, pendingOpsCount: 60 }),
+    });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
+      "running",
+    );
+
+    syncHandler!({ payload: makeSyncStatus({ showNotification: true, lastSyncAtEpoch: 456 }) });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
+      "done",
+    );
+  });
+
+  it("still shows the Sign in toast when auth expires during a quiet sync", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    const authHandler = eventHandlers.get("onedrive-auth-expired");
+    expect(syncHandler).toBeDefined();
+    expect(authHandler).toBeDefined();
+
+    syncHandler!({ payload: makeSyncStatus({ syncing: true }) });
+    authHandler!({ payload: null });
+
+    expect(toastStore.messages).toHaveLength(1);
+    expect(toastStore.messages[0].variant).toBe("warning");
+    expect(toastStore.messages[0].action?.label).toBe("Sign in…");
   });
 });
