@@ -69,6 +69,7 @@ pkexec apt-get install -y libasound2-dev libssl-dev pkg-config libayatana-appind
 - **Architecture-invariant lint** (ast-grep rules in `ast-grep/rules/`): `bun run lint:ast`
 - **Frontend tests**: `bun run test:run` (Vitest)
 - **Backend tests**: `cargo test --workspace` (from the repo root, so the `crates/` members run too)
+- **Rust lint (matches CI)**: `cargo clippy --workspace --all-targets -- -D warnings`
 - **Cargo security & licence audit**: `bun run audit:cargo` (or `cargo deny check`)
 - **Headless UI inspection**: run `bun run tauri dev` and connect via Chrome DevTools Protocol (`scripts/monitor-cdp.ts` on port 9222) or the in-app scripting API (`src/lib/scripting/`). See [docs/TESTING.md](docs/TESTING.md).
 - **Release build**: `bun run tauri build`
@@ -132,6 +133,12 @@ Read [docs/UI_CONVENTIONS.md](docs/UI_CONVENTIONS.md) before any UI, animation, 
 1. Edit the schema in `db.rs`.
 2. Increment the migration version.
 3. Keep queries backwards-compatible during rollout.
+
+**Before opening a PR:**
+
+- Frontend: `bun run check`, `bun run lint:ast`, and `bun run test:run` (not just `svelte-check` or single test files — `locales.test.ts` rejects inline-fallback-only keys and requires all 11 locale files to match `en.ts`, and Vitest catches unmocked `invoke()` calls returning `null`).
+- Backend: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings`.
+- On Windows, wrap each heavy command with `pwsh -NoProfile -File C:\Users\ericj\.claude\luminous-heavy.ps1 <command>` (see **Worktrees** below).
 
 ## Bug Handling
 
