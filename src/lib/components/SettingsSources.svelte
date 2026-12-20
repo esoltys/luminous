@@ -12,6 +12,7 @@
   import { onedriveStore } from "../stores/onedrive.svelte";
   import { onedriveMusicStore } from "../stores/onedriveMusic.svelte";
   import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
+  import { listen } from "@tauri-apps/api/event";
   import { onMount } from "svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
   import BackgroundTasksCard from "./BackgroundTasksCard.svelte";
@@ -124,6 +125,13 @@
     hierarchySidecarStore
       .refresh()
       .catch((e) => console.error("Failed to load the default library:", e));
+    let unlistenSources: (() => void) | undefined;
+    listen("music-sources-changed", () => {
+      webdav.load();
+      subsonic.load();
+      void onedriveMusicStore.init();
+    }).then((fn) => (unlistenSources = fn));
+    return () => unlistenSources?.();
   });
 </script>
 

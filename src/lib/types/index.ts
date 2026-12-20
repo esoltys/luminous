@@ -645,6 +645,7 @@ export interface WebDavServer {
   autoSyncEnabled: boolean;
   syncIntervalMinutes: number;
   nextAutoSyncAt?: number | null;
+  needsPassword?: boolean;
 }
 
 export interface WebDavSyncStats {
@@ -692,6 +693,17 @@ export interface SubsonicServer {
   serverVersion?: string | null;
   extensions: string[];
   nextAutoSyncAt?: number | null;
+  needsPassword?: boolean;
+}
+
+/** A local music folder suggested by another PC via library sync (#2968). */
+export interface SyncedFolderSuggestion {
+  sourceKey: string;
+  path: string;
+  originDeviceName?: string | null;
+  nickname?: string | null;
+  icon?: string | null;
+  color?: string | null;
 }
 
 /** Result of `test_subsonic_connection` / `check_subsonic_connection`. */
