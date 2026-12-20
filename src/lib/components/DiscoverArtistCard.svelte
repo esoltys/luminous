@@ -15,8 +15,10 @@
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import {
+    discoverArtistPrimaryTitle,
     discoverArtistPrimaryUrl,
     discoverArtistReasonText,
+    discoverArtistSeedNames,
     listenbrainzArtistUrl,
   } from "../utils/discoverLinks";
   import { useCardAppearance } from "../utils/cardAppearance";
@@ -33,8 +35,10 @@
   const plain = useCardAppearance() === "plain";
 
   let reasonText = $derived(discoverArtistReasonText(item));
+  let seedNames = $derived(discoverArtistSeedNames(item));
   let listenbrainzUrl = $derived(listenbrainzArtistUrl(item));
   let primaryUrl = $derived(discoverArtistPrimaryUrl(item));
+  let primaryTitle = $derived(discoverArtistPrimaryTitle(item));
 </script>
 
 {#if mode === "rows"}
@@ -43,16 +47,36 @@
   <CardShell
     label={item.artist_name}
     onclick={() => openExternalUrl(primaryUrl)}
-    class="flex items-center p-2.5 rounded-xl border border-brand-border/60 {plain
+    class="flex flex-col justify-center gap-0.5 p-2.5 rounded-xl border border-brand-border/60 {plain
       ? 'bg-brand-sidebar/30 hover:bg-brand-sidebar/55'
       : 'bg-brand-sidebar/50 hover:bg-brand-sidebar/75'} transition-colors w-full h-full"
   >
-    <h3
-      dir="auto"
-      class="text-xs font-semibold text-brand-text-primary leading-snug truncate w-full"
-    >
-      {item.artist_name}
-    </h3>
+    <div class="flex items-center gap-1.5 min-w-0">
+      <h3
+        dir="auto"
+        class="text-xs font-semibold text-brand-text-primary leading-snug truncate min-w-0"
+      >
+        {item.artist_name}
+      </h3>
+      <button
+        type="button"
+        onclick={() => openExternalUrl(primaryUrl)}
+        class="relative z-10 p-[5px] -m-[5px] text-brand-text-secondary hover:text-brand-accent-text transition-colors shrink-0 cursor-pointer"
+        title={primaryTitle}
+        aria-label={primaryTitle}
+      >
+        <ExternalLink class="w-3 h-3" />
+      </button>
+    </div>
+    {#if seedNames}
+      <p
+        dir="auto"
+        class="text-xs text-brand-text-secondary truncate w-full"
+        title={reasonText || seedNames}
+      >
+        {seedNames}
+      </p>
+    {/if}
   </CardShell>
 {:else}
   <CardShell

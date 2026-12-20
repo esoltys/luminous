@@ -16,6 +16,8 @@
     /** When provided, a Cards/Rows toggle appears in the header. Omit it on
      * sections that share a mode with a sibling that owns the toggle. */
     onViewModeChange?: (mode: CollectionViewMode) => void;
+    /** Overrides the default grid track/gap classes for sections with wider text-only items. */
+    gridClass?: string;
     /** Items for the current layout; each must fill its grid cell (`w-full`, and `h-full` to match the equalized `auto-rows-fr` row height). */
     children: Snippet<[CollectionViewMode]>;
   }
@@ -26,6 +28,7 @@
     onHeaderClick,
     viewMode = "cards",
     onViewModeChange,
+    gridClass,
     children,
   }: Props = $props();
 </script>
@@ -61,7 +64,10 @@
     </div>
   {/if}
 
-  <div class="grid auto-rows-fr {COLLECTION_GRID_CLASS[viewMode]}" data-testid="card-section-grid">
+  <div
+    class="grid auto-rows-fr {gridClass ?? COLLECTION_GRID_CLASS[viewMode]}"
+    data-testid="card-section-grid"
+  >
     {@render children(viewMode)}
   </div>
 </div>

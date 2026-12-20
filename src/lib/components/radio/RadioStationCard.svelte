@@ -29,7 +29,7 @@
   }: {
     station: RadioDirectoryStation;
     playing?: boolean;
-    /** Renders a denser tile with no play/pause overlay and only the station name. */
+    /** Renders a denser tile showing only the station name below the cover. */
     compact?: boolean;
     onPlay: (station: RadioDirectoryStation) => void;
   } = $props();
@@ -107,7 +107,7 @@
       <Broadcast class="w-12 h-12 text-brand-text-secondary" />
     {/if}
 
-    {#if station.playable && !compact}
+    {#if station.playable}
       <span
         class="absolute inset-0 flex items-center justify-center bg-brand-sidebar/65 text-brand-text-primary transition-opacity duration-150 {playing
           ? 'opacity-100'

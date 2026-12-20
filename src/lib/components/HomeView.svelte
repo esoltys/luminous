@@ -527,6 +527,9 @@
             <CardSection
               title={i18n.t("discover.title", {}, "Discover artists")}
               viewMode={discoverViewMode}
+              gridClass={discoverViewMode === "compact"
+                ? "grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3"
+                : undefined}
               onViewModeChange={(mode) => {
                 appSettingsStore.set("home_discover_view", mode);
               }}
