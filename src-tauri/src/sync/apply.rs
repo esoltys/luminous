@@ -142,6 +142,9 @@ pub fn apply_changes_on_conn_with_covers(
         // Defer SetPinnedOrder until every SetPinnedItem in this batch has run:
         // a multi-file pull can deliver the order before a newly pinned item,
         // and applying SetPinnedItem afterwards would prepend it at position 0.
+        // If a batch mixes a legacy order (recorded before pin() published
+        // SetPinnedOrder) with a newer SetPinnedItem, the missing item lands at
+        // the end until any updated client pins or reorders again.
         if let LocalChange::SetPinnedOrder { order } = change {
             pending_pinned_order = Some(order.as_slice());
             continue;
@@ -306,19 +309,28 @@ async fn apply_changes_batched_inner(
     }
 
     // Keep the final SetPinnedOrder until after every chunk so a pin added in a
-    // later batch is already present when positions are assigned.
-    let mut ordered_changes = Vec::with_capacity(changes.len());
-    let mut deferred_pinned_order: Option<LocalChange> = None;
-    for change in changes {
-        if matches!(change, LocalChange::SetPinnedOrder { .. }) {
-            deferred_pinned_order = Some(change);
-        } else {
-            ordered_changes.push(change);
+    // later batch is already present when positions are assigned. Skip copying
+    // when no SetPinnedOrder is present (e.g. large play-history catch-ups).
+    let ordered_changes = if changes
+        .iter()
+        .any(|c| matches!(c, LocalChange::SetPinnedOrder { .. }))
+    {
+        let mut out = Vec::with_capacity(changes.len());
+        let mut deferred_pinned_order: Option<LocalChange> = None;
+        for change in changes {
+            if matches!(change, LocalChange::SetPinnedOrder { .. }) {
+                deferred_pinned_order = Some(change);
+            } else {
+                out.push(change);
+            }
         }
-    }
-    if let Some(order_change) = deferred_pinned_order {
-        ordered_changes.push(order_change);
-    }
+        if let Some(order_change) = deferred_pinned_order {
+            out.push(order_change);
+        }
+        out
+    } else {
+        changes
+    };
 
     let chunk_size = batch_size.max(1);
     let mut combined = ApplyReport::default();
