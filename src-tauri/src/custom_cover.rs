@@ -333,31 +333,7 @@ pub fn record_target_change(conn: &Connection, target: &CoverTarget) {
             crate::sync::record_playlist_snapshot(conn, *id);
         }
         CoverTarget::RadioStation { uuid } => {
-            let saved: bool = conn
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM radio_saved WHERE stationuuid = ?1)",
-                    params![uuid],
-                    |r| r.get(0),
-                )
-                .unwrap_or(false);
-            if !saved {
-                return;
-            }
-            match crate::radio_directory::station_snapshot(conn, uuid) {
-                Ok(Some(snapshot)) => {
-                    crate::sync::record_best_effort(
-                        conn,
-                        luminous_sync::LocalChange::SetRadioStation {
-                            station_uuid: uuid.clone(),
-                            station: Some(snapshot),
-                        },
-                    );
-                }
-                Ok(None) => {}
-                Err(e) => {
-                    log::warn!("Failed to snapshot radio station {uuid} for cover sync: {e}");
-                }
-            }
+            crate::radio_directory::record_saved_station_sync_best_effort(conn, uuid);
         }
         CoverTarget::Artist { key } => {
             let value = current(conn, target).ok().flatten();
