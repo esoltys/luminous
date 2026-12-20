@@ -736,6 +736,13 @@ pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutco
             value: value.clone(),
         },
     );
+    for (tag_key, aud_key) in &snapshot.sync_key_hints {
+        if crate::state::is_valid_sync_key_hint(tag_key, aud_key) {
+            next.sync_key_hints
+                .entry(tag_key.clone())
+                .or_insert_with(|| aud_key.clone());
+        }
+    }
 
     MergeOutcome {
         state: next,
@@ -1199,5 +1206,38 @@ mod tests {
             ]
         );
         assert!(outcome.state.loudness_settings.unwrap().value.enabled);
+    }
+
+    #[test]
+    fn merge_snapshot_merges_valid_sync_key_hints_and_defaults_older_snapshots() {
+        let mut legacy_json = serde_json::to_value(SyncedState::default()).unwrap();
+        legacy_json
+            .as_object_mut()
+            .unwrap()
+            .remove("sync_key_hints");
+        let legacy: SyncedState = serde_json::from_value(legacy_json).unwrap();
+        assert!(legacy.sync_key_hints.is_empty());
+
+        let mut remote = SyncedState::default();
+        remote
+            .sync_key_hints
+            .insert("tag:abc".into(), "aud:123".into());
+        remote
+            .sync_key_hints
+            .insert("bad:key".into(), "aud:999".into());
+        remote
+            .sync_key_hints
+            .insert("tag:xyz".into(), "bad:val".into());
+
+        let outcome = merge_snapshot(&legacy, &remote);
+        assert_eq!(outcome.state.sync_key_hints.len(), 1);
+        assert_eq!(
+            outcome
+                .state
+                .sync_key_hints
+                .get("tag:abc")
+                .map(String::as_str),
+            Some("aud:123")
+        );
     }
 }

@@ -946,6 +946,8 @@ export const es = {
     backgroundTaskTempoKeyLabel: "Detectar tempo y tonalidad",
     backgroundTaskTempoKeyDetail: "Completa solo las etiquetas de BPM y tonalidad vacías",
     backgroundTaskSyncKeyLabel: "Cálculo de claves de sincronización",
+    backgroundTaskSyncKeyDetail:
+      "Empareja canciones entre equipos para aplicar calificaciones, historial y listas sincronizadas",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "{count} canción restante",

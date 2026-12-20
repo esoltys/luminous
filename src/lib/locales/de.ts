@@ -948,6 +948,8 @@ export const de = {
     backgroundTaskTempoKeyLabel: "Tempo und Tonart erkennen",
     backgroundTaskTempoKeyDetail: "Ergänzt nur leere BPM- und Tonart-Tags",
     backgroundTaskSyncKeyLabel: "Sync-Schlüssel im Hintergrund berechnen",
+    backgroundTaskSyncKeyDetail:
+      "Gleicht Titel zwischen PCs ab, damit synchronisierte Bewertungen, Wiedergabeverlauf und Wiedergabelisten angewendet werden können",
     backgroundTaskProgress: "{completed} / {total} ({percent} %)",
     backgroundTaskRemaining: {
       one: "{count} Titel verbleibend",

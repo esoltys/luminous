@@ -946,6 +946,8 @@ export const it = {
     backgroundTaskTempoKeyLabel: "Rileva tempo e tonalità",
     backgroundTaskTempoKeyDetail: "Compila solo i tag BPM e tonalità vuoti",
     backgroundTaskSyncKeyLabel: "Calcolo chiavi di sincronizzazione",
+    backgroundTaskSyncKeyDetail:
+      "Abbina i brani tra PC per applicare valutazioni, cronologia e playlist sincronizzate",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "{count} brano rimanente",

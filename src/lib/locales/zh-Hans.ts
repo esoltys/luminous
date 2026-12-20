@@ -865,6 +865,7 @@ export const zhHans = {
     backgroundTaskTempoKeyLabel: "检测节拍速度和调性",
     backgroundTaskTempoKeyDetail: "仅填充空白的 BPM 和调性标签",
     backgroundTaskSyncKeyLabel: "后台同步密钥哈希",
+    backgroundTaskSyncKeyDetail: "跨电脑匹配歌曲，以应用已同步的评分、播放历史和播放列表",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       other: "剩余 {count} 首歌曲",

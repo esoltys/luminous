@@ -369,6 +369,7 @@ impl SyncCoordinator {
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
         let mut all_changes: Vec<LocalChange> = Vec::new();
+        let mut saw_snapshot = false;
         let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
 
         for entry in root_entries {
@@ -438,7 +439,10 @@ impl SyncCoordinator {
 
                 let outcome = match decoded.payload {
                     SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops),
-                    SyncEnvelopePayload::Snapshot { state } => merge_snapshot(&local_state, &state),
+                    SyncEnvelopePayload::Snapshot { state } => {
+                        saw_snapshot = true;
+                        merge_snapshot(&local_state, &state)
+                    }
                 };
                 local_state = outcome.state;
                 all_changes.extend(outcome.changes);
@@ -465,6 +469,14 @@ impl SyncCoordinator {
             append_cover_retry_changes(&mut all_changes, &local_state, &downloaded_covers);
         }
 
+        if saw_snapshot && !local_state.sync_key_hints.is_empty() {
+            let hints = local_state.sync_key_hints.clone();
+            run_db(db, move |conn| {
+                crate::sync_key::store_sync_key_hints(conn, &hints)?;
+                Ok(())
+            })
+            .await?;
+        }
         if !all_changes.is_empty() {
             sync::apply::apply_changes_batched_with_covers(db, app, all_changes, &covers_dir)
                 .await
@@ -510,6 +522,13 @@ impl SyncCoordinator {
             // clearing seen_op_ids keeps snapshot size bounded across long histories.
             let mut compacted_state = local_state.clone();
             compacted_state.seen_op_ids.clear();
+            let referenced_aud = compacted_state.referenced_audio_keys();
+            let hints = run_db(db, move |conn| {
+                crate::sync_key::collect_sync_key_hints(conn, &referenced_aud)
+                    .map_err(|e| anyhow::anyhow!("Failed to collect sync_key_hints: {e}"))
+            })
+            .await?;
+            compacted_state.sync_key_hints = hints;
             let snap_bytes = SyncEnvelope::encode_snapshot(&device_id, now_ms, &compacted_state)
                 .map_err(|e| e.to_string())?;
             let snap_entry = store.upload_bytes(&snap_path, &snap_bytes).await?;

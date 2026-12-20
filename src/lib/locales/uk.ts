@@ -1024,6 +1024,8 @@ export const uk = {
     backgroundTaskTempoKeyLabel: "Визначати темп і тональність",
     backgroundTaskTempoKeyDetail: "Заповнює лише порожні теги BPM і тональності",
     backgroundTaskSyncKeyLabel: "Хешування ключів синхронізації",
+    backgroundTaskSyncKeyDetail:
+      "Зіставляє треки між ПК, щоб застосувати синхронізовані оцінки, історію та плейлисти",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "Залишилася {count} пісня",

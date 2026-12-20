@@ -925,6 +925,8 @@ export const en = {
     backgroundTaskTempoKeyLabel: "Detect tempo and key",
     backgroundTaskTempoKeyDetail: "Fills in empty BPM and key tags",
     backgroundTaskSyncKeyLabel: "Background sync key hashing",
+    backgroundTaskSyncKeyDetail:
+      "Matches songs across PCs to apply synced ratings, play history, and playlists",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "{count} song remaining",

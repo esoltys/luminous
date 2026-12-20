@@ -941,6 +941,8 @@ export const ptBR = {
     backgroundTaskTempoKeyLabel: "Detectar andamento e tonalidade",
     backgroundTaskTempoKeyDetail: "Preenche apenas tags de BPM e tonalidade vazias",
     backgroundTaskSyncKeyLabel: "Cálculo de chaves de sincronização",
+    backgroundTaskSyncKeyDetail:
+      "Associa músicas entre computadores para aplicar avaliações, histórico e playlists sincronizados",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "{count} música restante",

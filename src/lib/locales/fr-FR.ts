@@ -956,6 +956,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     backgroundTaskTempoKeyLabel: "Détecter le tempo et la tonalité",
     backgroundTaskTempoKeyDetail: "Complète uniquement les étiquettes BPM et tonalité vides",
     backgroundTaskSyncKeyLabel: "Hachage des clés de synchronisation",
+    backgroundTaskSyncKeyDetail:
+      "Associe les titres entre vos ordinateurs pour appliquer les notes, l’historique d’écoute et les playlists synchronisés",
     backgroundTaskProgress: "{completed} / {total} ({percent} %)",
     backgroundTaskRemaining: {
       one: "{count} morceau restant",

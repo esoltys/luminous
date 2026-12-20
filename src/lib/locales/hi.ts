@@ -918,6 +918,8 @@ export const hi = {
     backgroundTaskTempoKeyLabel: "टेम्पो और कुंजी का पता लगाएँ",
     backgroundTaskTempoKeyDetail: "केवल खाली BPM और कुंजी टैग भरता है",
     backgroundTaskSyncKeyLabel: "पृष्ठभूमि सिंक कुंजी हैशिंग",
+    backgroundTaskSyncKeyDetail:
+      "सिंक की गई रेटिंग, प्ले इतिहास और प्लेलिस्ट लागू करने के लिए पीसी के बीच गानों का मिलान करता है",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "{count} गीत शेष",

@@ -15,6 +15,7 @@ use crate::models::{library_song_where, local_song_where, Song, SongSource};
 use icu_normalizer::ComposingNormalizerBorrowed;
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -217,6 +218,20 @@ fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::
     })
 }
 
+/// Decodes `(album_artist, artist, album, disc, track, title, length_nanosec)`
+/// starting at column `offset` and returns its `tag:<sha256>` key.
+fn tag_key_from_row(row: &rusqlite::Row<'_>, offset: usize) -> rusqlite::Result<String> {
+    Ok(compute_remote_sync_key(
+        row.get::<_, Option<String>>(offset)?.as_deref(),
+        row.get::<_, Option<String>>(offset + 1)?.as_deref(),
+        row.get::<_, Option<String>>(offset + 2)?.as_deref(),
+        row.get(offset + 3)?,
+        row.get(offset + 4)?,
+        row.get::<_, Option<String>>(offset + 5)?.as_deref(),
+        row.get(offset + 6)?,
+    ))
+}
+
 /// Songs keyed per transaction by [`backfill_remote_sync_keys`].
 const BACKFILL_BATCH: usize = 500;
 
@@ -245,15 +260,7 @@ pub fn backfill_remote_sync_keys(
                 remote = remote_sources_sql(),
             ))?;
             let mapped = stmt.query_map([BACKFILL_BATCH as i64], |r| {
-                let key = compute_remote_sync_key(
-                    r.get::<_, Option<String>>(1)?.as_deref(),
-                    r.get::<_, Option<String>>(2)?.as_deref(),
-                    r.get::<_, Option<String>>(3)?.as_deref(),
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get::<_, Option<String>>(6)?.as_deref(),
-                    r.get(7)?,
-                );
+                let key = tag_key_from_row(r, 1)?;
                 Ok((r.get(0)?, key))
             })?;
             mapped.collect::<rusqlite::Result<_>>()?
@@ -495,20 +502,169 @@ pub fn remaining(conn: &Connection) -> rusqlite::Result<u64> {
     progress(conn).map(|p| p.remaining)
 }
 
+/// Builds path-free `tag:<sha256>` → `aud:<sha256>` hints for local library
+/// songs whose `aud:` key is in `referenced_aud_keys`.
+///
+/// Any `tag:` key shared by more than one distinct `aud:` hash is omitted so
+/// collisions never guide the second PC toward the wrong file.
+pub fn collect_sync_key_hints(
+    conn: &Connection,
+    referenced_aud_keys: &BTreeSet<String>,
+) -> rusqlite::Result<BTreeMap<String, String>> {
+    if referenced_aud_keys.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    let mut stmt = conn.prepare(&format!(
+        "SELECT s.sync_key, s.album_artist, s.artist, s.album, s.disc, s.track, s.title, s.length_nanosec
+         FROM songs s
+         WHERE {local_where} AND s.sync_key LIKE 'aud:%'",
+        local_where = local_song_where("s"),
+    ))?;
+    let mut rows = stmt.query([])?;
+    let mut hints: BTreeMap<String, String> = BTreeMap::new();
+    let mut colliding_tags: BTreeSet<String> = BTreeSet::new();
+    while let Some(row) = rows.next()? {
+        let aud_key: String = row.get(0)?;
+        let tag_key = tag_key_from_row(row, 1)?;
+        // Check collisions across ALL local `aud:` songs (not just referenced
+        // ones) so an unreferenced duplicate still disqualifies the hint.
+        if colliding_tags.contains(&tag_key) {
+            continue;
+        }
+        match hints.get(&tag_key) {
+            Some(existing) if existing != &aud_key => {
+                hints.remove(&tag_key);
+                colliding_tags.insert(tag_key);
+            }
+            Some(_) => {}
+            None => {
+                hints.insert(tag_key, aud_key);
+            }
+        }
+    }
+    hints.retain(|_, aud_key| referenced_aud_keys.contains(aud_key));
+    Ok(hints)
+}
+
+/// Persists received path-free `tag:<sha256>` → `aud:<sha256>` hints into
+/// `sync_key_hints`. Invalid pairs are ignored; `songs.sync_key` is never touched.
+pub fn store_sync_key_hints(
+    conn: &Connection,
+    hints: &BTreeMap<String, String>,
+) -> rusqlite::Result<usize> {
+    if hints.is_empty() {
+        return Ok(0);
+    }
+    let mut stmt = conn.prepare(
+        "INSERT INTO sync_key_hints (tag_key, aud_key) VALUES (?1, ?2)
+         ON CONFLICT(tag_key) DO UPDATE SET aud_key = excluded.aud_key",
+    )?;
+    let mut stored = 0;
+    for (tag_key, aud_key) in hints {
+        if luminous_sync::is_valid_sync_key_hint(tag_key, aud_key) {
+            stmt.execute(params![tag_key, aud_key])?;
+            stored += 1;
+        }
+    }
+    Ok(stored)
+}
+
+/// Returns `tag:` keys whose hinted `aud:` key currently has waiting changes in
+/// `sync_unapplied_changes` or `sync_unapplied_playlist_songs`.
+fn waiting_hint_tag_keys(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> {
+    let mut waiting_aud: BTreeSet<String> = BTreeSet::new();
+    {
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT sync_key FROM sync_unapplied_changes WHERE sync_key LIKE 'aud:%'",
+        )?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        for key in rows {
+            waiting_aud.insert(key?);
+        }
+    }
+    {
+        let mut stmt = conn.prepare("SELECT song_keys_json FROM sync_unapplied_playlist_songs")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        for json in rows {
+            if let Ok(keys) = serde_json::from_str::<Vec<String>>(&json?) {
+                for key in keys {
+                    if key.starts_with("aud:") {
+                        waiting_aud.insert(key);
+                    }
+                }
+            }
+        }
+    }
+    if waiting_aud.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+
+    let mut stmt = conn.prepare("SELECT tag_key, aud_key FROM sync_key_hints")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = BTreeSet::new();
+    for pair in rows {
+        let (tag_key, aud_key) = pair?;
+        if waiting_aud.contains(&aud_key) {
+            out.insert(tag_key);
+        }
+    }
+    Ok(out)
+}
+
 /// Background reader that backfills `aud:<sha256>` sync keys after scans
 /// settle (#2798). Gated by `background_sync_key_hashing` (#2880).
+///
+/// Songs whose metadata matches a received `sync_key_hints` entry for a waiting
+/// remote change are hashed before the rest of the library (#2967).
 pub struct AudioHashReader {
     db: Arc<Database>,
     app: Option<tauri::AppHandle>,
+    last_waiting_tags: BTreeSet<String>,
+    priority_ids: VecDeque<i64>,
 }
 
 impl AudioHashReader {
     pub fn new(db: Arc<Database>) -> Self {
-        Self { db, app: None }
+        Self {
+            db,
+            app: None,
+            last_waiting_tags: BTreeSet::new(),
+            priority_ids: VecDeque::new(),
+        }
     }
 
     pub fn with_app(db: Arc<Database>, app: tauri::AppHandle) -> Self {
-        Self { db, app: Some(app) }
+        Self {
+            db,
+            app: Some(app),
+            last_waiting_tags: BTreeSet::new(),
+            priority_ids: VecDeque::new(),
+        }
+    }
+
+    fn rebuild_priority_queue(
+        &mut self,
+        conn: &Connection,
+        waiting_tags: &BTreeSet<String>,
+        where_clause: &str,
+    ) -> rusqlite::Result<()> {
+        self.priority_ids.clear();
+        let mut stmt = conn.prepare(&format!(
+            "SELECT s.id, s.album_artist, s.artist, s.album, s.disc, s.track, s.title, s.length_nanosec
+             FROM songs s
+             LEFT JOIN song_audio_hashes h ON s.id = h.song_id
+             WHERE {where_clause}
+             ORDER BY s.added DESC, s.id DESC",
+        ))?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let id: i64 = row.get(0)?;
+            let tag_key = tag_key_from_row(row, 1)?;
+            if waiting_tags.contains(&tag_key) {
+                self.priority_ids.push_back(id);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -525,13 +681,41 @@ impl BackgroundRead for AudioHashReader {
         if !crate::commands::settings::background_sync_key_hashing_enabled(conn) {
             return Ok(None);
         }
+        let where_clause = pending_audio_hash_where(Some(&skipped.sql_excluding("s.id")));
+
+        let waiting_tags = waiting_hint_tag_keys(conn)?;
+        if waiting_tags.is_empty() {
+            self.last_waiting_tags.clear();
+            self.priority_ids.clear();
+        } else {
+            if waiting_tags != self.last_waiting_tags {
+                self.rebuild_priority_queue(conn, &waiting_tags, &where_clause)?;
+                self.last_waiting_tags = waiting_tags;
+            }
+            while let Some(id) = self.priority_ids.pop_front() {
+                let candidate = conn
+                    .query_row(
+                        &format!(
+                            "SELECT s.id, s.path FROM songs s
+                             LEFT JOIN song_audio_hashes h ON s.id = h.song_id
+                             WHERE s.id = ?1 AND {where_clause}",
+                        ),
+                        [id],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
+                    )
+                    .optional()?;
+                if candidate.is_some() {
+                    return Ok(candidate);
+                }
+            }
+        }
+
         conn.query_row(
             &format!(
                 "SELECT s.id, s.path FROM songs s
                  LEFT JOIN song_audio_hashes h ON s.id = h.song_id
                  WHERE {where_clause}
                  ORDER BY s.added DESC, s.id DESC LIMIT 1",
-                where_clause = pending_audio_hash_where(Some(&skipped.sql_excluding("s.id"))),
             ),
             [],
             |row| Ok((row.get(0)?, row.get(1)?)),
@@ -1151,5 +1335,122 @@ mod tests {
         assert_eq!(report.applied, 1);
         assert_eq!(report.changed_song_ids, vec![id]);
         assert!(rating(&conn).is_some_and(|r| r > 0.0));
+    }
+
+    #[test]
+    fn collect_and_store_sync_key_hints_skips_collisions_and_invalid_prefixes() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, sync_key, unavailable)
+             VALUES (?1, '/music/a.flac', 'Artist A', 'Album A', 'Track A', 180000000000, 'aud:aaa', 0),
+                    (?1, '/music/b.flac', 'Artist B', 'Album B', 'Track B', 200000000000, 'aud:bbb', 0),
+                    (?1, '/music/c1.flac', 'Dup', 'Dup', 'Dup', 100000000000, 'aud:ccc1', 0),
+                    (?1, '/music/c2.flac', 'Dup', 'Dup', 'Dup', 100000000000, 'aud:ccc2', 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+
+        let referenced = BTreeSet::from(["aud:aaa".to_string(), "aud:ccc1".to_string()]);
+        let hints = collect_sync_key_hints(&conn, &referenced).unwrap();
+        let tag_a = compute_remote_sync_key(
+            None,
+            Some("Artist A"),
+            Some("Album A"),
+            None,
+            None,
+            Some("Track A"),
+            Some(180_000_000_000),
+        );
+        // Only the non-colliding, referenced song is emitted.
+        assert_eq!(hints.len(), 1);
+        assert_eq!(hints.get(&tag_a).map(String::as_str), Some("aud:aaa"));
+
+        let mut mixed = hints.clone();
+        mixed.insert("bad:key".to_string(), "aud:xxx".to_string());
+        mixed.insert("tag:yyy".to_string(), "bad:val".to_string());
+        assert_eq!(store_sync_key_hints(&conn, &mixed).unwrap(), 1);
+    }
+
+    #[test]
+    fn audio_hash_reader_prioritizes_hinted_songs_with_waiting_changes() {
+        let (_dir, db) = test_db();
+        enable_background_hashing(&db);
+        let conn = db.pool.get().unwrap();
+
+        // Older song has a waiting synced rating via hint; newer songs do not.
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, added, unavailable)
+             VALUES (?1, '/music/old_rated.flac', 'Rated Artist', 'Album', 'Song', 180000000000, 100, 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+        let old_rated_id = conn.last_insert_rowid();
+
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, added, unavailable)
+             VALUES (?1, '/music/old_playlist.flac', 'List Artist', 'Album', 'Song', 190000000000, 150, 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+        let old_playlist_id = conn.last_insert_rowid();
+
+        conn.execute(
+            "INSERT INTO songs (source, path, artist, album, title, length_nanosec, added, unavailable)
+             VALUES (?1, '/music/newer.flac', 'New Artist', 'Album', 'Song', 200000000000, 300, 0)",
+            [SongSource::Collection as i32],
+        )
+        .unwrap();
+        let newer_id = conn.last_insert_rowid();
+
+        let tag_rated = compute_remote_sync_key(
+            None,
+            Some("Rated Artist"),
+            Some("Album"),
+            None,
+            None,
+            Some("Song"),
+            Some(180_000_000_000),
+        );
+        let tag_playlist = compute_remote_sync_key(
+            None,
+            Some("List Artist"),
+            Some("Album"),
+            None,
+            None,
+            Some("Song"),
+            Some(190_000_000_000),
+        );
+        let hints = BTreeMap::from([
+            (tag_rated, "aud:rated123".to_string()),
+            (tag_playlist, "aud:list456".to_string()),
+        ]);
+        store_sync_key_hints(&conn, &hints).unwrap();
+
+        conn.execute(
+            "INSERT INTO sync_unapplied_changes (sync_key, change_kind, payload_json, updated_at)
+             VALUES ('aud:rated123', 'song_rating', '{}', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO sync_unapplied_playlist_songs (playlist_sync_id, song_keys_json, updated_at)
+             VALUES ('pl-1', '[\"aud:list456\"]', 1)",
+            [],
+        )
+        .unwrap();
+
+        let mut reader = AudioHashReader::new(Arc::clone(&db));
+        let first = reader.next(&conn, &Skipped::default()).unwrap();
+        assert_eq!(first.map(|(id, _)| id), Some(old_playlist_id));
+
+        let mut skipped = Skipped::default();
+        skipped.insert(old_playlist_id);
+        let second = reader.next(&conn, &skipped).unwrap();
+        assert_eq!(second.map(|(id, _)| id), Some(old_rated_id));
+
+        skipped.insert(old_rated_id);
+        let third = reader.next(&conn, &skipped).unwrap();
+        assert_eq!(third.map(|(id, _)| id), Some(newer_id));
     }
 }
