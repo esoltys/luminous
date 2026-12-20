@@ -737,7 +737,7 @@ pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutco
         },
     );
     for (tag_key, aud_key) in &snapshot.sync_key_hints {
-        if tag_key.starts_with("tag:") && aud_key.starts_with("aud:") {
+        if crate::state::is_valid_sync_key_hint(tag_key, aud_key) {
             next.sync_key_hints
                 .entry(tag_key.clone())
                 .or_insert_with(|| aud_key.clone());

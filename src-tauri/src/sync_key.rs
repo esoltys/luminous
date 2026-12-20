@@ -218,6 +218,20 @@ fn replay_pending_ops(conn: &Connection, sync_key: &str) -> crate::sync::apply::
     })
 }
 
+/// Decodes `(album_artist, artist, album, disc, track, title, length_nanosec)`
+/// starting at column `offset` and returns its `tag:<sha256>` key.
+fn tag_key_from_row(row: &rusqlite::Row<'_>, offset: usize) -> rusqlite::Result<String> {
+    Ok(compute_remote_sync_key(
+        row.get::<_, Option<String>>(offset)?.as_deref(),
+        row.get::<_, Option<String>>(offset + 1)?.as_deref(),
+        row.get::<_, Option<String>>(offset + 2)?.as_deref(),
+        row.get(offset + 3)?,
+        row.get(offset + 4)?,
+        row.get::<_, Option<String>>(offset + 5)?.as_deref(),
+        row.get(offset + 6)?,
+    ))
+}
+
 /// Songs keyed per transaction by [`backfill_remote_sync_keys`].
 const BACKFILL_BATCH: usize = 500;
 
@@ -246,15 +260,7 @@ pub fn backfill_remote_sync_keys(
                 remote = remote_sources_sql(),
             ))?;
             let mapped = stmt.query_map([BACKFILL_BATCH as i64], |r| {
-                let key = compute_remote_sync_key(
-                    r.get::<_, Option<String>>(1)?.as_deref(),
-                    r.get::<_, Option<String>>(2)?.as_deref(),
-                    r.get::<_, Option<String>>(3)?.as_deref(),
-                    r.get(4)?,
-                    r.get(5)?,
-                    r.get::<_, Option<String>>(6)?.as_deref(),
-                    r.get(7)?,
-                );
+                let key = tag_key_from_row(r, 1)?;
                 Ok((r.get(0)?, key))
             })?;
             mapped.collect::<rusqlite::Result<_>>()?
@@ -519,18 +525,9 @@ pub fn collect_sync_key_hints(
     let mut colliding_tags: BTreeSet<String> = BTreeSet::new();
     while let Some(row) = rows.next()? {
         let aud_key: String = row.get(0)?;
-        if !referenced_aud_keys.contains(&aud_key) {
-            continue;
-        }
-        let tag_key = compute_remote_sync_key(
-            row.get::<_, Option<String>>(1)?.as_deref(),
-            row.get::<_, Option<String>>(2)?.as_deref(),
-            row.get::<_, Option<String>>(3)?.as_deref(),
-            row.get(4)?,
-            row.get(5)?,
-            row.get::<_, Option<String>>(6)?.as_deref(),
-            row.get(7)?,
-        );
+        let tag_key = tag_key_from_row(row, 1)?;
+        // Check collisions across ALL local `aud:` songs (not just referenced
+        // ones) so an unreferenced duplicate still disqualifies the hint.
         if colliding_tags.contains(&tag_key) {
             continue;
         }
@@ -545,6 +542,7 @@ pub fn collect_sync_key_hints(
             }
         }
     }
+    hints.retain(|_, aud_key| referenced_aud_keys.contains(aud_key));
     Ok(hints)
 }
 
@@ -563,7 +561,7 @@ pub fn store_sync_key_hints(
     )?;
     let mut stored = 0;
     for (tag_key, aud_key) in hints {
-        if tag_key.starts_with("tag:") && aud_key.starts_with("aud:") {
+        if luminous_sync::is_valid_sync_key_hint(tag_key, aud_key) {
             stmt.execute(params![tag_key, aud_key])?;
             stored += 1;
         }
@@ -661,15 +659,7 @@ impl AudioHashReader {
         let mut rows = stmt.query([])?;
         while let Some(row) = rows.next()? {
             let id: i64 = row.get(0)?;
-            let tag_key = compute_remote_sync_key(
-                row.get::<_, Option<String>>(1)?.as_deref(),
-                row.get::<_, Option<String>>(2)?.as_deref(),
-                row.get::<_, Option<String>>(3)?.as_deref(),
-                row.get(4)?,
-                row.get(5)?,
-                row.get::<_, Option<String>>(6)?.as_deref(),
-                row.get(7)?,
-            );
+            let tag_key = tag_key_from_row(row, 1)?;
             if waiting_tags.contains(&tag_key) {
                 self.priority_ids.push_back(id);
             }
@@ -1361,11 +1351,7 @@ mod tests {
         )
         .unwrap();
 
-        let referenced = BTreeSet::from([
-            "aud:aaa".to_string(),
-            "aud:ccc1".to_string(),
-            "aud:ccc2".to_string(),
-        ]);
+        let referenced = BTreeSet::from(["aud:aaa".to_string(), "aud:ccc1".to_string()]);
         let hints = collect_sync_key_hints(&conn, &referenced).unwrap();
         let tag_a = compute_remote_sync_key(
             None,

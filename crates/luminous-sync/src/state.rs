@@ -22,6 +22,12 @@ pub struct PlayHistoryEntry {
     pub duration_played_ms: Option<u64>,
 }
 
+/// Returns `true` when `(tag_key, aud_key)` is a well-formed path-free hint
+/// mapping a metadata key (`tag:...`) to an audio stream hash key (`aud:...`).
+pub fn is_valid_sync_key_hint(tag_key: &str, aud_key: &str) -> bool {
+    tag_key.starts_with("tag:") && aud_key.starts_with("aud:")
+}
+
 /// Complete, serialisable synced state maintained by `luminous-sync`.
 ///
 /// Every collection is ordered (`BTreeMap` / `BTreeSet`) so state equality and

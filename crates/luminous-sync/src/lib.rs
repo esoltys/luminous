@@ -37,4 +37,4 @@ pub use ops::{
     LocalChange, LoudnessSettingsSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
     SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION,
 };
-pub use state::{LwwRegister, PlayHistoryEntry, SyncedState};
+pub use state::{is_valid_sync_key_hint, LwwRegister, PlayHistoryEntry, SyncedState};
