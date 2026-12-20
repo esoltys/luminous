@@ -135,23 +135,7 @@ pub fn set(
     let filename = store_image(covers_dir, source)?;
     let previous = current(conn, target)?;
 
-    match target.table_row() {
-        None => {
-            conn.execute(
-                "UPDATE songs SET art_manual = ?1 WHERE album_key = ?2",
-                params![filename, target.album_key()],
-            )?;
-        }
-        Some((kind, key)) => {
-            conn.execute(
-                "INSERT INTO custom_covers (kind, key, filename, updated_at)
-                 VALUES (?1, ?2, ?3, strftime('%s', 'now'))
-                 ON CONFLICT(kind, key) DO UPDATE SET
-                    filename = excluded.filename, updated_at = excluded.updated_at",
-                params![kind, key, filename],
-            )?;
-        }
-    }
+    write_binding(conn, target, &filename)?;
 
     if let Some(previous) = previous.filter(|p| *p != filename) {
         remove_if_unreferenced(conn, covers_dir, &previous);
@@ -166,21 +150,7 @@ pub fn clear(conn: &Connection, covers_dir: &Path, target: &CoverTarget) -> Resu
     let Some(previous) = current(conn, target)? else {
         return Ok(());
     };
-    match target.table_row() {
-        None => {
-            conn.execute(
-                "UPDATE songs SET art_manual = NULL
-                 WHERE album_key = ?1 AND art_manual LIKE 'custom-%'",
-                params![target.album_key()],
-            )?;
-        }
-        Some((kind, key)) => {
-            conn.execute(
-                "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
-                params![kind, key],
-            )?;
-        }
-    }
+    clear_binding(conn, target)?;
     remove_if_unreferenced(conn, covers_dir, &previous);
     record_target_change(conn, target);
     Ok(())
@@ -204,21 +174,7 @@ pub fn apply_synced(
             let Some(prev) = previous else {
                 return Ok(false);
             };
-            match target.table_row() {
-                None => {
-                    conn.execute(
-                        "UPDATE songs SET art_manual = NULL
-                         WHERE album_key = ?1 AND art_manual LIKE 'custom-%'",
-                        params![target.album_key()],
-                    )?;
-                }
-                Some((kind, key)) => {
-                    conn.execute(
-                        "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
-                        params![kind, key],
-                    )?;
-                }
-            }
+            clear_binding(conn, target)?;
             remove_if_unreferenced(conn, covers_dir, &prev);
             Ok(true)
         }
@@ -233,38 +189,63 @@ pub fn apply_synced(
             if previous.as_deref() == Some(name) {
                 return Ok(false);
             }
-            match target.table_row() {
-                None => {
-                    let album_key = target.album_key();
-                    let exists: bool = conn.query_row(
-                        "SELECT EXISTS(SELECT 1 FROM songs WHERE album_key = ?1)",
-                        params![album_key],
-                        |row| row.get(0),
-                    )?;
-                    if !exists {
-                        return Ok(false);
-                    }
-                    conn.execute(
-                        "UPDATE songs SET art_manual = ?1 WHERE album_key = ?2",
-                        params![name, album_key],
-                    )?;
-                }
-                Some((kind, key)) => {
-                    conn.execute(
-                        "INSERT INTO custom_covers (kind, key, filename, updated_at)
-                         VALUES (?1, ?2, ?3, strftime('%s', 'now'))
-                         ON CONFLICT(kind, key) DO UPDATE SET
-                            filename = excluded.filename, updated_at = excluded.updated_at",
-                        params![kind, key, name],
-                    )?;
+            if let CoverTarget::Album { album_key } = target {
+                let exists: bool = conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM songs WHERE album_key = ?1)",
+                    params![album_key],
+                    |row| row.get(0),
+                )?;
+                if !exists {
+                    return Ok(false);
                 }
             }
+            write_binding(conn, target, name)?;
             if let Some(prev) = previous {
                 remove_if_unreferenced(conn, covers_dir, &prev);
             }
             Ok(true)
         }
     }
+}
+
+fn write_binding(conn: &Connection, target: &CoverTarget, filename: &str) -> Result<()> {
+    match target.table_row() {
+        None => {
+            conn.execute(
+                "UPDATE songs SET art_manual = ?1 WHERE album_key = ?2",
+                params![filename, target.album_key()],
+            )?;
+        }
+        Some((kind, key)) => {
+            conn.execute(
+                "INSERT INTO custom_covers (kind, key, filename, updated_at)
+                 VALUES (?1, ?2, ?3, strftime('%s', 'now'))
+                 ON CONFLICT(kind, key) DO UPDATE SET
+                    filename = excluded.filename, updated_at = excluded.updated_at",
+                params![kind, key, filename],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn clear_binding(conn: &Connection, target: &CoverTarget) -> Result<()> {
+    match target.table_row() {
+        None => {
+            conn.execute(
+                "UPDATE songs SET art_manual = NULL
+                 WHERE album_key = ?1 AND art_manual LIKE 'custom-%'",
+                params![target.album_key()],
+            )?;
+        }
+        Some((kind, key)) => {
+            conn.execute(
+                "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
+                params![kind, key],
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// All valid `custom-*` filenames currently referenced by albums, artists,
