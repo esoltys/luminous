@@ -3802,7 +3802,7 @@ export const es = {
     walkthroughServersHeading: "Servidores remotos que requieren contraseña",
     walkthroughStep3Title: "Emparejando tu biblioteca",
     walkthroughStep3Body:
-      "Luminous ahora empareja los archivos locales con tu historial sincronizado. La primera vez tarda un poco en bibliotecas grandes y solo se ejecuta con la aplicación abierta. Los cambios posteriores se sincronizan rápido.",
+      "Luminous ahora empareja los archivos locales con tu historial sincronizado en segundo plano. Puedes cerrar esta ventana y seguirá trabajando mientras la aplicación esté abierta; consulta el progreso en Ajustes → Fuentes. La primera vez tarda un poco en bibliotecas grandes; los cambios posteriores se sincronizan rápido.",
     walkthroughMatchProgressLabel: "Progreso de coincidencia de canciones",
     walkthroughNoMatchingYet:
       "Añade tus carpetas de música para empezar a emparejar valoraciones, reproducciones y listas sincronizadas.",

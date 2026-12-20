@@ -3794,7 +3794,7 @@ export const it = {
     walkthroughServersHeading: "Server remoti che richiedono una password",
     walkthroughStep3Title: "Abbinamento della libreria",
     walkthroughStep3Body:
-      "Luminous sta abbinando i file locali alla cronologia sincronizzata. La prima volta richiede tempo con librerie grandi e funziona solo con l'app aperta. Le modifiche successive si sincronizzano rapidamente.",
+      "Luminous ora abbina i file locali alla cronologia sincronizzata in background. Puoi chiudere questa finestra: continuerà a lavorare finché l'app è aperta e puoi controllare l'avanzamento in Impostazioni → Sorgenti. La prima volta richiede tempo con librerie grandi; le modifiche successive si sincronizzano rapidamente.",
     walkthroughMatchProgressLabel: "Avanzamento corrispondenza brani",
     walkthroughNoMatchingYet:
       "Aggiungi le cartelle musicali per avviare l'abbinamento di valutazioni, ascolti e playlist sincronizzate.",

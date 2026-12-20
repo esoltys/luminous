@@ -3823,7 +3823,7 @@ export const fr: DeepStringRecord<typeof en> = {
     walkthroughServersHeading: "Serveurs distants nécessitant un mot de passe",
     walkthroughStep3Title: "Correspondance de votre bibliothèque",
     walkthroughStep3Body:
-      "Luminous associe maintenant les fichiers locaux à votre historique synchronisé. Cela prend du temps la première fois sur une grande bibliothèque et s’exécute uniquement lorsque l’application est ouverte. Les modifications suivantes se synchronisent rapidement.",
+      "Luminous associe maintenant les fichiers locaux à votre historique synchronisé en arrière-plan. Vous pouvez fermer cette fenêtre : le traitement continue tant que l’application est ouverte, et vous pouvez suivre sa progression dans Paramètres → Sources. Cela prend du temps la première fois sur une grande bibliothèque ; les modifications suivantes se synchronisent rapidement.",
     walkthroughMatchProgressLabel: "Progression de la correspondance des morceaux",
     walkthroughNoMatchingYet:
       "Ajoutez vos dossiers musicaux pour commencer à associer les notes, le nombre d’écoutes et les entrées de listes de lecture synchronisés.",

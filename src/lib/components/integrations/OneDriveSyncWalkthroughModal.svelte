@@ -259,8 +259,7 @@
                         {folder.nickname || folder.path}
                       </p>
                       <p class="text-[11px] text-brand-text-secondary truncate" title={folder.path}>
-                        {folder.path}{#if folder.originDeviceName}
-                          · {folder.originDeviceName}{/if}
+                        {folder.path}{#if folder.originDeviceName}{" · "}{folder.originDeviceName}{/if}
                       </p>
                     </div>
                   </div>
@@ -390,9 +389,13 @@
   <div
     class="flex items-center justify-between gap-3 px-6 py-4 border-t border-brand-border/60 shrink-0"
   >
-    <Button variant="ghost" size="sm" onclick={onClose}>
-      {step === 2 ? i18n.t("common.close") : i18n.t("onedrive.walkthroughSkip")}
-    </Button>
+    <div>
+      {#if step < 2}
+        <Button variant="ghost" size="sm" onclick={onClose}>
+          {i18n.t("onedrive.walkthroughSkip")}
+        </Button>
+      {/if}
+    </div>
     <div class="flex items-center gap-2">
       {#if step > 0}
         <Button variant="secondary" size="sm" onclick={prevStep}>

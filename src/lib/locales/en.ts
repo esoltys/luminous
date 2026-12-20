@@ -3714,7 +3714,7 @@ export const en = {
     walkthroughServersHeading: "Remote servers needing a password",
     walkthroughStep3Title: "Matching your library",
     walkthroughStep3Body:
-      "Luminous now matches local files to your synced history. This takes a while the first time on a large library and only runs while the app is open. Later changes sync quickly.",
+      "Luminous now matches local files to your synced history in the background. You can close this window and it will keep working while the app is open, and check progress in settings → sources. This takes a while the first time on a large library; later changes sync quickly.",
     walkthroughMatchProgressLabel: "Song matching progress",
     walkthroughNoMatchingYet:
       "Add your music folders to start matching synced ratings, play counts, and playlist entries.",

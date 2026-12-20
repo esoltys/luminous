@@ -3811,7 +3811,7 @@ export const de = {
     walkthroughServersHeading: "Remote-Server, die ein Passwort benötigen",
     walkthroughStep3Title: "Bibliothek wird abgeglichen",
     walkthroughStep3Body:
-      "Luminous gleicht nun lokale Dateien mit deinem synchronisierten Verlauf ab. Bei großen Bibliotheken dauert dies beim ersten Mal etwas und läuft nur, solange die App geöffnet ist. Spätere Änderungen synchronisieren schnell.",
+      "Luminous gleicht lokale Dateien nun im Hintergrund mit deinem synchronisierten Verlauf ab. Du kannst dieses Fenster schließen – der Abgleich läuft weiter, solange die App geöffnet ist, und der Fortschritt steht unter Einstellungen → Quellen. Bei großen Bibliotheken dauert es beim ersten Mal etwas; spätere Änderungen synchronisieren schnell.",
     walkthroughMatchProgressLabel: "Fortschritt beim Song-Abgleich",
     walkthroughNoMatchingYet:
       "Füge deine Musikordner hinzu, um synchronisierte Bewertungen, Wiedergaben und Playlist-Einträge abzugleichen.",

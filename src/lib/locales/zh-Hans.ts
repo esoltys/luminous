@@ -3492,7 +3492,7 @@ export const zhHans = {
     walkthroughServersHeading: "需要密码的远程服务器",
     walkthroughStep3Title: "正在匹配你的曲库",
     walkthroughStep3Body:
-      "Luminous 正在将本地文件与你的同步历史记录匹配。大型曲库首次匹配需要一些时间，且仅在应用打开时运行。之后的更改会快速同步。",
+      "Luminous 现在会在后台将本地文件与你的同步历史记录匹配。你可以关闭此窗口，只要应用保持打开它就会继续运行，并可在“设置 → 来源”中查看进度。大型曲库首次匹配需要一些时间，之后的更改会快速同步。",
     walkthroughMatchProgressLabel: "歌曲匹配进度",
     walkthroughNoMatchingYet: "添加你的音乐文件夹以开始匹配已同步的评分、播放次数和播放列表条目。",
     walkthroughWaitingSongs: {

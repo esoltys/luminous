@@ -3777,7 +3777,7 @@ export const ptBR = {
     walkthroughServersHeading: "Servidores remotos que precisam de senha",
     walkthroughStep3Title: "Correspondendo sua biblioteca",
     walkthroughStep3Body:
-      "O Luminous agora corresponde os arquivos locais ao histórico sincronizado. Isso leva algum tempo na primeira vez em bibliotecas grandes e só roda com o app aberto. Alterações futuras sincronizam rapidamente.",
+      "O Luminous agora corresponde os arquivos locais ao histórico sincronizado em segundo plano. Você pode fechar esta janela que o processo continua enquanto o app estiver aberto; acompanhe o progresso em Configurações → Fontes. Isso leva algum tempo na primeira vez em bibliotecas grandes; alterações futuras sincronizam rapidamente.",
     walkthroughMatchProgressLabel: "Progresso da correspondência de músicas",
     walkthroughNoMatchingYet:
       "Adicione suas pastas de música para começar a corresponder avaliações, reproduções e playlists sincronizadas.",
