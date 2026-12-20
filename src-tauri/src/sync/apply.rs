@@ -771,6 +771,11 @@ fn apply_one(
 fn resolve_pinned_local_keys(conn: &Connection, kind: &str, item_key: &str) -> Result<Vec<String>> {
     Ok(match kind {
         "playlist" => {
+            // Playlist pin sync keys are always `playlists.sync_id` UUIDs;
+            // pre-release builds emitted local numeric ids, which we ignore.
+            if item_key.is_empty() || item_key.bytes().all(|b| b.is_ascii_digit()) {
+                return Ok(Vec::new());
+            }
             let local_id: Option<i64> = conn
                 .query_row(
                     "SELECT id FROM playlists WHERE sync_id = ?1",
@@ -1073,6 +1078,60 @@ fn rebuild_playlist_items(
     Ok(missing)
 }
 
+/// Finds an existing syncable dynamic playlist matching `sync_id`, or falls back
+/// to one with identical `name` and `rules_json` (created independently before
+/// syncing). Returns `(id, canonical_sync_id)`.
+fn find_smart_playlist_for_sync(
+    conn: &Connection,
+    sync_id: &str,
+    name: &str,
+    rules_json: &str,
+) -> Result<Option<(i64, String)>> {
+    let by_sync_id: Option<i64> = conn
+        .query_row(
+            &format!(
+                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
+            params![sync_id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(id) = by_sync_id {
+        return Ok(Some((id, sync_id.to_string())));
+    }
+
+    let by_identity: Option<(i64, Option<String>)> = conn
+        .query_row(
+            &format!(
+                "SELECT id, sync_id FROM playlists
+                 WHERE dynamic_enabled = 1
+                   AND name = ?1
+                   AND dynamic_spec = ?2
+                   AND {}
+                 ORDER BY
+                   CASE WHEN sync_id IS NULL OR sync_id = '' THEN 1 ELSE 0 END ASC,
+                   sync_id ASC,
+                   id ASC
+                 LIMIT 1",
+                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
+            ),
+            params![name, rules_json],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+
+    Ok(by_identity.map(|(id, existing_sync_id)| {
+        // When both PCs already assigned different sync_ids, keep the
+        // lexicographically smaller one so both converge instead of flipping.
+        let canonical = match existing_sync_id.filter(|s| !s.is_empty()) {
+            Some(local) if local.as_str() < sync_id => local,
+            _ => sync_id.to_string(),
+        };
+        (id, canonical)
+    }))
+}
+
 fn apply_put_smart_playlist(
     conn: &Connection,
     sync_id: &str,
@@ -1089,23 +1148,21 @@ fn apply_put_smart_playlist(
         return Ok(false);
     }
     let now = crate::clock::unix_now();
-    let existing: Option<i64> = conn
-        .query_row(
-            &format!(
-                "SELECT id FROM playlists WHERE sync_id = ?1 AND {}",
-                crate::models::SYNCABLE_PLAYLIST_WHERE_SQL
-            ),
-            params![sync_id],
-            |r| r.get(0),
-        )
-        .optional()?;
+    let existing =
+        find_smart_playlist_for_sync(conn, sync_id, &snapshot.name, &snapshot.rules_json)?;
 
-    let local_id = if let Some(id) = existing {
+    let local_id = if let Some((id, canonical_sync_id)) = existing {
         conn.execute(
             "UPDATE playlists
-             SET name = ?1, dynamic_enabled = 1, dynamic_spec = ?2, updated = ?3
-             WHERE id = ?4",
-            params![snapshot.name, snapshot.rules_json, now, id],
+             SET name = ?1, dynamic_enabled = 1, dynamic_spec = ?2, updated = ?3, sync_id = ?4
+             WHERE id = ?5",
+            params![
+                snapshot.name,
+                snapshot.rules_json,
+                now,
+                canonical_sync_id,
+                id
+            ],
         )?;
         id
     } else {
@@ -2324,5 +2381,105 @@ mod tests {
 
         let snap = crate::sync::build_playlist_snapshot(&conn, pl_id, "Mix".into(), None).unwrap();
         assert_eq!(snap.song_keys, vec!["aud:k2", "aud:u2", "aud:k1", "aud:u1"]);
+    }
+
+    #[test]
+    fn apply_put_smart_playlist_adopts_null_sync_id_and_converges_on_min_sync_id() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        let jazz_snapshot = || SmartPlaylistSnapshot {
+            name: "Jazz Radio".into(),
+            rules_json: "radio:tag=jazz".into(),
+            sort_by: None,
+            sort_dir: None,
+            limit: None,
+            custom_cover_hash: None,
+        };
+
+        // 1. Local station list with NULL sync_id is adopted by incoming sync_id.
+        conn.execute(
+            "INSERT INTO playlists (name, dynamic_enabled, dynamic_spec, created, updated, sync_id)
+             VALUES ('Jazz Radio', 1, 'radio:tag=jazz', 1, 1, NULL)",
+            [],
+        )
+        .unwrap();
+
+        let mut report = ApplyReport::default();
+        let applied =
+            apply_put_smart_playlist(&conn, "sync-b", &jazz_snapshot(), &mut report, None).unwrap();
+        assert!(applied);
+
+        let rows: Vec<Option<String>> = conn
+            .prepare("SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(rows, vec![Some("sync-b".to_string())]);
+
+        // 2. Incoming larger sync_id does NOT replace smaller local sync_id.
+        apply_put_smart_playlist(&conn, "sync-z", &jazz_snapshot(), &mut report, None).unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sync_id, "sync-b");
+
+        // 3. Incoming smaller sync_id DOES replace larger local sync_id.
+        apply_put_smart_playlist(&conn, "sync-a", &jazz_snapshot(), &mut report, None).unwrap();
+        let sync_id: String = conn
+            .query_row(
+                "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sync_id, "sync-a");
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM playlists WHERE name = 'Jazz Radio'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn resolve_pinned_local_keys_ignores_numeric_playlist_keys() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+
+        // Even if a row somehow stored a numeric string as sync_id, ignore it.
+        conn.execute(
+            "INSERT INTO playlists (id, name, dynamic_enabled, created, updated, sync_id)
+             VALUES (7, 'Legacy', 0, 1, 1, '7')",
+            [],
+        )
+        .unwrap();
+
+        assert!(resolve_pinned_local_keys(&conn, "playlist", "7")
+            .unwrap()
+            .is_empty());
+        assert!(resolve_pinned_local_keys(&conn, "playlist", "")
+            .unwrap()
+            .is_empty());
+
+        let report = apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetPinnedItem {
+                kind: "playlist".into(),
+                item_key: "7".into(),
+                pinned: true,
+            }],
+        )
+        .unwrap();
+        assert_eq!(report.applied, 0);
+        assert!(crate::pins::pinned_refs(&conn).unwrap().is_empty());
     }
 }

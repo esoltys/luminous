@@ -502,6 +502,15 @@ impl PlaylistManager {
         // Cascade deletes playlist_items too (via FK)
         let deleted = conn.execute("DELETE FROM playlists WHERE id = ?1", params![id])?;
         if deleted > 0 {
+            // Must run after `DELETE FROM playlists` so the deleted row's id is
+            // no longer present when pruning orphan playlist pins. Uses the raw
+            // DELETE helper rather than `pins::unpin` so no redundant unpin op
+            // is recorded alongside `record_playlist_deleted`.
+            if let Err(e) = crate::pins::prune_orphan_playlist_pins(&conn) {
+                log::warn!(
+                    "Failed to prune orphan playlist pins after deleting playlist {id}: {e}"
+                );
+            }
             if let Some((Some(sync_id), is_dynamic, name, is_system)) = info {
                 if crate::models::Playlist::is_syncable_row(&name, is_dynamic, is_system) {
                     crate::sync::record_playlist_deleted(&conn, &sync_id, is_dynamic);
