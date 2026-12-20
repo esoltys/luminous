@@ -20,6 +20,7 @@
 </script>
 
 <Story name="Favourites" />
+<Story name="Compact" args={{ compact: true, widthClass: "w-32" }} />
 <Story name="Genre" args={{ label: "Folk Metal", kind: "genre", selector: "Folk Metal" }} />
 <Story name="Decade" args={{ label: "1990s", kind: "decade", selector: "1990" }} />
 <Story name="Most played" args={{ label: "Most Played", kind: "most_played", trackCount: 50 }} />

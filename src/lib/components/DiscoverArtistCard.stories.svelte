@@ -31,11 +31,12 @@
 </script>
 
 {#snippet template(args: ComponentProps<typeof DiscoverArtistCard>)}
-  <div class={args.mode === "rows" ? "w-[32rem]" : "w-56"}>
+  <div class={args.mode === "rows" ? "w-[32rem]" : args.mode === "compact" ? "w-48" : "w-56"}>
     <DiscoverArtistCard {...args} />
   </div>
 {/snippet}
 
 <Story name="Card" />
+<Story name="Compact" args={{ mode: "compact" }} />
 <Story name="Liked" args={{ item: { ...item, feedback: "more_like_this" } }} />
 <Story name="Row" args={{ mode: "rows" }} />

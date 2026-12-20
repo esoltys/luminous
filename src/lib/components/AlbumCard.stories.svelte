@@ -13,6 +13,7 @@
 </script>
 
 <Story name="Default" />
+<Story name="Compact" args={{ compact: true, widthClass: "w-32" }} />
 <Story name="Without artist" args={{ showArtist: false }} />
 <!-- A per-story backend reply: the cover request never settles, so the card
      stays in its loading state. A story with its own replies gets its own

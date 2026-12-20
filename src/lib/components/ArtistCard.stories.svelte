@@ -17,12 +17,13 @@
 
 <!-- The card fills its grid cell, so give it one of the grid's widths. -->
 {#snippet template(args: ComponentProps<typeof ArtistCard>)}
-  <div class="w-48">
+  <div class={args.compact ? "w-32" : "w-48"}>
     <ArtistCard {...args} />
   </div>
 {/snippet}
 
 <Story name="Default" />
+<Story name="Compact" args={{ compact: true }} />
 <Story
   name="Long name"
   args={{ artist: { ...artist, name: "Godspeed You! Black Emperor" }, artistAlbums: [] }}
