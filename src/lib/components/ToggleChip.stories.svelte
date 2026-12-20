@@ -15,8 +15,8 @@
 
   type Severity = (typeof groupOptions)[number]["value"];
 
-  // Module state, not instance state: `template` is only in scope for
-  // `defineMeta` while this file has no instance script.
+  // Kept in the module script: with an instance script in this file, the type
+  // checker places `template` after `defineMeta` and reports it as used too early.
   let groupValue = $state<Severity>("all");
 
   const { Story } = defineMeta({

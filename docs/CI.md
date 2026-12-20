@@ -22,7 +22,7 @@ seconds. On `push` to `main`, `schedule`, or `workflow_dispatch`, `scripts/ci-sh
 always returns `true` so every check runs unconditionally.
 
 - **`ci.yml` — CI**
-  - `frontend_check` job (`frontend` + `backend` scopes, since `lint:ast` covers both TS/Svelte and Rust AST rules): `bun run check` (svelte-check + TypeScript, `--fail-on-warnings`),
+  - `frontend_check` job (`frontend` + `backend` scopes, since `lint:ast` covers both TS/Svelte and Rust AST rules): `bun run check` (svelte-check + TypeScript, `--fail-on-warnings`, and a check that no Svelte file is left out),
     `knip` (unused code/dependency detection), and `bun run lint:ast` (ast-grep invariants).
   - `frontend_test` job (`frontend` scope): `bun run test:run` (Vitest) plus script tests.
   - `backend_test` job (`backend` scope; uses `lld`, `line-tables-only` debuginfo, and `Swatinem/rust-cache` with `cache-all-crates: true`):

@@ -33,15 +33,11 @@
   <ControlledStory {args} {context}>
     {#snippet children(props, set)}
       <RadioGroup
-        options={props.options}
-        value={props.value}
+        {...props}
         onchange={(v) => {
           set({ value: v });
           props.onchange?.(v);
         }}
-        ariaLabel={props.ariaLabel}
-        variant={props.variant}
-        disabled={props.disabled}
       />
     {/snippet}
   </ControlledStory>
