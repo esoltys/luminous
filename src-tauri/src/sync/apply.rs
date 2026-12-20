@@ -136,10 +136,25 @@ pub fn apply_changes_on_conn_with_covers(
 ) -> Result<ApplyReport> {
     let _suppress = SyncSuppressGuard::enter();
     let mut report = ApplyReport::default();
+    let mut pending_pinned_order: Option<&[(String, String)]> = None;
 
     for change in changes {
+        // Defer SetPinnedOrder until every SetPinnedItem in this batch has run:
+        // a multi-file pull can deliver the order before a newly pinned item,
+        // and applying SetPinnedItem afterwards would prepend it at position 0.
+        if let LocalChange::SetPinnedOrder { order } = change {
+            pending_pinned_order = Some(order.as_slice());
+            continue;
+        }
         if let Err(e) = apply_one(conn, change, &mut report, true, covers_dir) {
             log::warn!("sync::apply failed for {change:?}: {e}");
+            report.skipped += 1;
+        }
+    }
+
+    if let Some(order) = pending_pinned_order {
+        if let Err(e) = apply_pinned_order(conn, order, &mut report) {
+            log::warn!("sync::apply failed for SetPinnedOrder: {e}");
             report.skipped += 1;
         }
     }
@@ -290,14 +305,29 @@ async fn apply_changes_batched_inner(
         return Ok(ApplyReport::default());
     }
 
+    // Keep the final SetPinnedOrder until after every chunk so a pin added in a
+    // later batch is already present when positions are assigned.
+    let mut ordered_changes = Vec::with_capacity(changes.len());
+    let mut deferred_pinned_order: Option<LocalChange> = None;
+    for change in changes {
+        if matches!(change, LocalChange::SetPinnedOrder { .. }) {
+            deferred_pinned_order = Some(change);
+        } else {
+            ordered_changes.push(change);
+        }
+    }
+    if let Some(order_change) = deferred_pinned_order {
+        ordered_changes.push(order_change);
+    }
+
     let chunk_size = batch_size.max(1);
     let mut combined = ApplyReport::default();
-    let total = changes.len();
+    let total = ordered_changes.len();
     let mut offset = 0;
 
     while offset < total {
         let end = (offset + chunk_size).min(total);
-        let chunk: Vec<LocalChange> = changes[offset..end].to_vec();
+        let chunk: Vec<LocalChange> = ordered_changes[offset..end].to_vec();
         let covers = covers_dir.clone();
         let batch_report = run_blocking(db, move |conn| {
             apply_changes_on_conn_with_covers(conn, &chunk, covers.as_deref())
@@ -648,24 +678,7 @@ fn apply_one(
             }
         }
         LocalChange::SetPinnedOrder { order } => {
-            let current = crate::pins::pinned_refs(conn)?;
-            let mut final_order: Vec<(String, String)> = Vec::with_capacity(current.len());
-            for (kind, item_key) in order {
-                for local_key in resolve_pinned_local_keys(conn, kind, item_key)? {
-                    let pair = (kind.clone(), local_key);
-                    if current.contains(&pair) && !final_order.contains(&pair) {
-                        final_order.push(pair);
-                    }
-                }
-            }
-            for pair in current {
-                if !final_order.contains(&pair) {
-                    final_order.push(pair);
-                }
-            }
-            crate::pins::reorder(conn, &final_order)?;
-            report.emit_pinned_changed = true;
-            report.applied += 1;
+            apply_pinned_order(conn, order, report)?;
         }
         LocalChange::SetCustomTheme { theme_id, theme } => {
             crate::sync::apply_custom_theme_change(conn, theme_id, theme.as_ref())?;
@@ -779,6 +792,41 @@ fn apply_one(
             report.applied += 1;
         }
     }
+    Ok(())
+}
+
+fn apply_pinned_order(
+    conn: &Connection,
+    order: &[(String, String)],
+    report: &mut ApplyReport,
+) -> Result<()> {
+    let current = crate::pins::pinned_refs(conn)?;
+    let mut final_order: Vec<(String, String)> = Vec::with_capacity(current.len());
+    for (kind, item_key) in order {
+        for local_key in resolve_pinned_local_keys(conn, kind, item_key)? {
+            let matched = if kind == "album" {
+                let target = crate::album_key::fold_key(&local_key);
+                current.iter().find(|(t, k)| {
+                    t == "album" && !target.is_empty() && crate::album_key::fold_key(k) == target
+                })
+            } else {
+                current.iter().find(|(t, k)| t == kind && k == &local_key)
+            };
+            if let Some(pair) = matched {
+                if !final_order.contains(pair) {
+                    final_order.push(pair.clone());
+                }
+            }
+        }
+    }
+    for pair in current {
+        if !final_order.contains(&pair) {
+            final_order.push(pair);
+        }
+    }
+    crate::pins::reorder(conn, &final_order)?;
+    report.emit_pinned_changed = true;
+    report.applied += 1;
     Ok(())
 }
 
@@ -1854,7 +1902,7 @@ mod tests {
         }
 
         let exported = crate::sync::pending_ops(&db_a.pool.get().unwrap(), 10).unwrap();
-        assert_eq!(exported.len(), 1);
+        assert_eq!(exported.len(), 2);
         match &exported[0].1.payload {
             luminous_sync::SyncPayload::SetPinnedItem {
                 kind,
@@ -1866,6 +1914,15 @@ mod tests {
                 assert!(*pinned);
             }
             other => panic!("expected SetPinnedItem, got {other:?}"),
+        }
+        match &exported[1].1.payload {
+            luminous_sync::SyncPayload::SetPinnedOrder { order } => {
+                assert_eq!(
+                    order,
+                    &vec![("playlist".to_string(), shared_sync_id.to_string())]
+                );
+            }
+            other => panic!("expected SetPinnedOrder, got {other:?}"),
         }
 
         {
@@ -2518,5 +2575,142 @@ mod tests {
         .unwrap();
         assert_eq!(report.applied, 0);
         assert!(crate::pins::pinned_refs(&conn).unwrap().is_empty());
+    }
+
+    #[test]
+    fn two_profile_pinned_album_order_converges_via_snapshot_and_follow_up_pin() {
+        let (_dir_a, db_a) = test_db();
+        let (_dir_b, db_b) = test_db();
+        let conn_a = db_a.pool.get().unwrap();
+        let conn_b = db_b.pool.get().unwrap();
+        crate::sync::set_enabled(&conn_a, true).unwrap();
+
+        // Non-alphabetical pin order on Profile A: Zeta -> Alpha -> Middle.
+        // Because pin() prepends at position 0, final order is [Middle, Alpha, Zeta].
+        crate::pins::pin(&conn_a, "album", "Zeta").unwrap();
+        crate::pins::pin(&conn_a, "album", "Alpha").unwrap();
+        crate::pins::pin(&conn_a, "album", "Middle").unwrap();
+
+        let expected_a = vec![
+            ("album".to_string(), "Middle".to_string()),
+            ("album".to_string(), "Alpha".to_string()),
+            ("album".to_string(), "Zeta".to_string()),
+        ];
+        assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_a);
+
+        let drain_ops = |conn: &Connection| -> Vec<luminous_sync::SyncOp> {
+            let rows = crate::sync::pending_ops(conn, 100).unwrap();
+            if let Some((last_seq, _)) = rows.last() {
+                crate::sync::clear_pending_through(conn, *last_seq).unwrap();
+            }
+            rows.into_iter().map(|(_, op)| op).collect()
+        };
+
+        let ops_a = drain_ops(&conn_a);
+        assert!(
+            ops_a
+                .iter()
+                .any(|op| matches!(&op.payload, luminous_sync::SyncPayload::SetPinnedOrder { order } if *order == expected_a)),
+            "pinning albums must record SetPinnedOrder matching Profile A's display order"
+        );
+
+        let state_a = luminous_sync::merge(&luminous_sync::SyncedState::default(), &ops_a).state;
+        // Apply as a full snapshot (the BTreeMap path that previously reversed alphabetical order).
+        let snap_outcome =
+            luminous_sync::merge_snapshot(&luminous_sync::SyncedState::default(), &state_a);
+        apply_changes_on_conn(&conn_b, &snap_outcome.changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_a);
+
+        // Pinning another album on Profile A after initial sync must move it to position 0 on Profile B.
+        crate::pins::pin(&conn_a, "album", "Beta").unwrap();
+        let expected_after = vec![
+            ("album".to_string(), "Beta".to_string()),
+            ("album".to_string(), "Middle".to_string()),
+            ("album".to_string(), "Alpha".to_string()),
+            ("album".to_string(), "Zeta".to_string()),
+        ];
+        assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_after);
+
+        let ops_a2 = drain_ops(&conn_a);
+        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2);
+        apply_changes_on_conn(&conn_b, &outcome_2.changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_after);
+    }
+
+    #[tokio::test]
+    async fn set_pinned_order_applies_after_set_pinned_item_even_across_batches() {
+        let (_dir, db) = test_db();
+        let changes = vec![
+            LocalChange::SetPinnedOrder {
+                order: vec![
+                    ("album".into(), "Album B".into()),
+                    ("album".into(), "Album A".into()),
+                    ("album".into(), "Album C".into()),
+                ],
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album C".into(),
+                pinned: true,
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album B".into(),
+                pinned: true,
+            },
+            LocalChange::SetPinnedItem {
+                kind: "album".into(),
+                item_key: "Album A".into(),
+                pinned: true,
+            },
+        ];
+
+        // batch_size = 1 forces SetPinnedOrder into a separate chunk before the SetPinnedItem ops.
+        apply_changes_batched_with_size(&db, None, changes.clone(), 1)
+            .await
+            .unwrap();
+        let expected = vec![
+            ("album".to_string(), "Album B".to_string()),
+            ("album".to_string(), "Album A".to_string()),
+            ("album".to_string(), "Album C".to_string()),
+        ];
+        {
+            let conn = db.pool.get().unwrap();
+            assert_eq!(crate::pins::pinned_refs(&conn).unwrap(), expected);
+        }
+
+        // Direct single-connection apply must also defer SetPinnedOrder past SetPinnedItem.
+        let (_dir2, db2) = test_db();
+        let conn2 = db2.pool.get().unwrap();
+        apply_changes_on_conn(&conn2, &changes).unwrap();
+        assert_eq!(crate::pins::pinned_refs(&conn2).unwrap(), expected);
+    }
+
+    #[test]
+    fn set_pinned_order_matches_album_keys_case_and_whitespace_insensitively() {
+        let (_dir, db) = test_db();
+        let conn = db.pool.get().unwrap();
+        crate::pins::pin(&conn, "album", "Golden Hour").unwrap();
+        crate::pins::pin(&conn, "album", "OK Computer").unwrap();
+
+        apply_changes_on_conn(
+            &conn,
+            &[LocalChange::SetPinnedOrder {
+                order: vec![
+                    ("album".into(), "  golden hour  ".into()),
+                    ("album".into(), "ok computer".into()),
+                ],
+            }],
+        )
+        .unwrap();
+
+        // Local ref_key spellings are preserved verbatim in the synced position order.
+        assert_eq!(
+            crate::pins::pinned_refs(&conn).unwrap(),
+            vec![
+                ("album".to_string(), "Golden Hour".to_string()),
+                ("album".to_string(), "OK Computer".to_string()),
+            ]
+        );
     }
 }
