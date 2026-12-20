@@ -63,11 +63,12 @@ describe("onedriveStore session expiry", () => {
     expect(syncHandler).toBeDefined();
     expect(authHandler).toBeDefined();
 
-    // Sync starts
+    // Sync starts (announced)
     syncHandler!({
       payload: {
         enabled: true,
         syncing: true,
+        showNotification: true,
         paidSyncActive: false,
         lastSyncAtEpoch: null,
         lastError: null,
@@ -84,6 +85,7 @@ describe("onedriveStore session expiry", () => {
       payload: {
         enabled: true,
         syncing: false,
+        showNotification: true,
         paidSyncActive: false,
         lastSyncAtEpoch: null,
         lastError: "Your Microsoft session expired. Please sign in again.",
@@ -122,5 +124,116 @@ describe("onedriveStore session expiry", () => {
     expect(onedriveStore.error).toBeNull();
     expect(onedriveStore.syncError).toBeNull();
     expect(toastStore.messages).toHaveLength(0);
+  });
+
+  it("does not show a task toast for quiet scheduled syncs", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    expect(syncHandler).toBeDefined();
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: true,
+        showNotification: false,
+        paidSyncActive: false,
+        lastSyncAtEpoch: null,
+        lastError: null,
+        pendingOpsCount: 2,
+        remoteBytesUsed: 100,
+      },
+    });
+    expect(onedriveStore.syncing).toBe(true);
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: false,
+        showNotification: false,
+        paidSyncActive: false,
+        lastSyncAtEpoch: 123,
+        lastError: null,
+        pendingOpsCount: 0,
+        remoteBytesUsed: 100,
+      },
+    });
+    expect(onedriveStore.syncing).toBe(false);
+    expect(toastStore.messages).toHaveLength(0);
+  });
+
+  it("shows the task toast when a quiet sync promotes mid-cycle", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    expect(syncHandler).toBeDefined();
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: true,
+        showNotification: false,
+        paidSyncActive: false,
+        lastSyncAtEpoch: null,
+        lastError: null,
+        pendingOpsCount: 0,
+        remoteBytesUsed: 0,
+      },
+    });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: true,
+        showNotification: true,
+        paidSyncActive: false,
+        lastSyncAtEpoch: null,
+        lastError: null,
+        pendingOpsCount: 60,
+        remoteBytesUsed: 0,
+      },
+    });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
+      "running",
+    );
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: false,
+        showNotification: true,
+        paidSyncActive: false,
+        lastSyncAtEpoch: 456,
+        lastError: null,
+        pendingOpsCount: 0,
+        remoteBytesUsed: 0,
+      },
+    });
+    expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
+      "done",
+    );
+  });
+
+  it("still shows the Sign in toast when auth expires during a quiet sync", () => {
+    const syncHandler = eventHandlers.get("onedrive-sync-updated");
+    const authHandler = eventHandlers.get("onedrive-auth-expired");
+    expect(syncHandler).toBeDefined();
+    expect(authHandler).toBeDefined();
+
+    syncHandler!({
+      payload: {
+        enabled: true,
+        syncing: true,
+        showNotification: false,
+        paidSyncActive: false,
+        lastSyncAtEpoch: null,
+        lastError: null,
+        pendingOpsCount: 0,
+        remoteBytesUsed: 0,
+      },
+    });
+    authHandler!({ payload: null });
+
+    expect(toastStore.messages).toHaveLength(1);
+    expect(toastStore.messages[0].variant).toBe("warning");
+    expect(toastStore.messages[0].action?.label).toBe("Sign in…");
   });
 });

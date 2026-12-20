@@ -2,7 +2,7 @@ use crate::onedrive::backup::{
     self, BackupSnapshotInfo, FolderMapping, OneDriveBackupStatus, RestoreSuggestions,
 };
 use crate::onedrive::music_source;
-use crate::onedrive::sync::{self, OneDriveSyncStatus};
+use crate::onedrive::sync::{self, OneDriveSyncStatus, SyncTrigger};
 use crate::onedrive::OneDriveAccountStatus;
 use crate::AppState;
 use luminous_remote::onedrive::{DriveFolder, APP_FOLDER_SCOPE, FILES_READ_SCOPE};
@@ -369,7 +369,13 @@ pub async fn onedrive_sync_now(
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     state
         .onedrive_sync
-        .sync_now(Some(&app), &state.db, &state.onedrive, &app_data_dir)
+        .sync_now(
+            Some(&app),
+            &state.db,
+            &state.onedrive,
+            &app_data_dir,
+            SyncTrigger::Manual,
+        )
         .await
 }
 
@@ -384,7 +390,13 @@ fn spawn_sync(app: &AppHandle, state: &AppState, error_context: &'static str) {
     let app_data_dir = crate::paths::resolve_app_data_dir(&app);
     tauri::async_runtime::spawn(async move {
         if let Err(e) = coordinator
-            .sync_now(Some(&app), &db, &onedrive, &app_data_dir)
+            .sync_now(
+                Some(&app),
+                &db,
+                &onedrive,
+                &app_data_dir,
+                SyncTrigger::Scheduled,
+            )
             .await
         {
             log::warn!("{error_context}: {e}");

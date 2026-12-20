@@ -39,12 +39,28 @@ const LOCAL_STATE_FILE: &str = "onedrive-sync-state.json.gz";
 const PUSH_BATCH_LIMIT: usize = 500;
 const STARTUP_DELAY: Duration = Duration::from_secs(5);
 const POLL_INTERVAL: Duration = Duration::from_secs(60);
+/// Number of queued local ops or pulled remote changes at which a scheduled
+/// background sync promotes from quiet to showing a task toast (#3028).
+const LARGE_SYNC_OP_THRESHOLD: usize = 50;
+
+/// What initiated a OneDrive sync cycle (#3028).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SyncTrigger {
+    /// User-initiated ("Sync now"): always shows the task toast.
+    Manual,
+    /// Background poll or automatic startup/post-sign-in sync: runs quietly
+    /// unless the cycle performs an initial export, compaction, snapshot merge,
+    /// or reaches `LARGE_SYNC_OP_THRESHOLD`.
+    Scheduled,
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct OneDriveSyncStatus {
     pub enabled: bool,
     pub syncing: bool,
+    #[serde(default)]
+    pub show_notification: bool,
     pub paid_sync_active: bool,
     pub last_sync_at_epoch: Option<u64>,
     pub last_error: Option<String>,
@@ -161,6 +177,7 @@ impl SyncAppFolderStore for GraphAppFolderStore<'_> {
 /// Coordinates OneDrive AppFolder sync cycles, compaction, and status.
 pub struct SyncCoordinator {
     busy: Arc<AtomicBool>,
+    show_notification: Arc<AtomicBool>,
     sync_lock: Arc<Mutex<()>>,
     compact_max_ops_files: usize,
     compact_max_ops_bytes: u64,
@@ -176,6 +193,7 @@ impl SyncCoordinator {
     pub fn new() -> Self {
         Self {
             busy: Arc::new(AtomicBool::new(false)),
+            show_notification: Arc::new(AtomicBool::new(false)),
             sync_lock: Arc::new(Mutex::new(())),
             compact_max_ops_files: DEFAULT_COMPACT_MAX_OPS_FILES,
             compact_max_ops_bytes: DEFAULT_COMPACT_MAX_OPS_BYTES,
@@ -186,9 +204,18 @@ impl SyncCoordinator {
     pub fn with_compaction_thresholds(max_ops_files: usize, max_ops_bytes: u64) -> Self {
         Self {
             busy: Arc::new(AtomicBool::new(false)),
+            show_notification: Arc::new(AtomicBool::new(false)),
             sync_lock: Arc::new(Mutex::new(())),
             compact_max_ops_files: max_ops_files,
             compact_max_ops_bytes: max_ops_bytes,
+        }
+    }
+
+    fn promote_notification(&self, app: Option<&AppHandle>, db: &Database) {
+        if !self.show_notification.swap(true, Ordering::Relaxed) {
+            if let Some(handle) = app {
+                let _ = handle.emit("onedrive-sync-updated", self.status(db));
+            }
         }
     }
 
@@ -197,6 +224,7 @@ impl SyncCoordinator {
             return OneDriveSyncStatus {
                 enabled: false,
                 syncing: self.busy.load(Ordering::Relaxed),
+                show_notification: self.show_notification.load(Ordering::Relaxed),
                 paid_sync_active: false,
                 last_sync_at_epoch: None,
                 last_error: None,
@@ -204,7 +232,11 @@ impl SyncCoordinator {
                 remote_bytes_used: 0,
             };
         };
-        read_status_on_conn(&conn, self.busy.load(Ordering::Relaxed))
+        read_status_on_conn(
+            &conn,
+            self.busy.load(Ordering::Relaxed),
+            self.show_notification.load(Ordering::Relaxed),
+        )
     }
 
     pub async fn set_enabled(
@@ -228,7 +260,7 @@ impl SyncCoordinator {
                 );
             }
             let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
-            Ok(read_status_on_conn(conn, false))
+            Ok(read_status_on_conn(conn, false, false))
         })
         .await?;
 
@@ -242,6 +274,7 @@ impl SyncCoordinator {
         db: &Arc<Database>,
         onedrive: &OneDriveManager,
         app_data_dir: &Path,
+        trigger: SyncTrigger,
     ) -> Result<OneDriveSyncStatus, String> {
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive first.".to_string());
@@ -257,7 +290,7 @@ impl SyncCoordinator {
             }
         }
         let store = GraphAppFolderStore::new(onedrive.graph());
-        self.run_sync_with_store(app, db, &store, app_data_dir)
+        self.run_sync_with_store_and_trigger(app, db, &store, app_data_dir, trigger)
             .await
     }
 
@@ -269,7 +302,23 @@ impl SyncCoordinator {
         store: &S,
         app_data_dir: &Path,
     ) -> Result<OneDriveSyncStatus, String> {
+        self.run_sync_with_store_and_trigger(app, db, store, app_data_dir, SyncTrigger::Scheduled)
+            .await
+    }
+
+    /// Executes one full push → pull → compact cycle with an explicit trigger.
+    pub async fn run_sync_with_store_and_trigger<S: SyncAppFolderStore>(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        store: &S,
+        app_data_dir: &Path,
+        trigger: SyncTrigger,
+    ) -> Result<OneDriveSyncStatus, String> {
         let _guard = self.sync_lock.lock().await;
+        let initial_notify = trigger == SyncTrigger::Manual;
+        self.show_notification
+            .store(initial_notify, Ordering::Relaxed);
         self.busy.store(true, Ordering::Relaxed);
         if let Some(handle) = app {
             let _ = handle.emit("onedrive-sync-updated", self.status(db));
@@ -277,9 +326,11 @@ impl SyncCoordinator {
 
         let res = self.run_sync_inner(app, db, store, app_data_dir).await;
 
+        let announced = self.show_notification.swap(false, Ordering::Relaxed);
         self.busy.store(false, Ordering::Relaxed);
         match res {
-            Ok(status) => {
+            Ok(mut status) => {
+                status.show_notification = announced;
                 if let Some(handle) = app {
                     let _ = handle.emit("onedrive-sync-updated", &status);
                 }
@@ -293,7 +344,9 @@ impl SyncCoordinator {
                 })
                 .await;
                 if let Some(handle) = app {
-                    let _ = handle.emit("onedrive-sync-updated", self.status(db));
+                    let mut status = self.status(db);
+                    status.show_notification = announced;
+                    let _ = handle.emit("onedrive-sync-updated", &status);
                 }
                 Err(err)
             }
@@ -322,6 +375,7 @@ impl SyncCoordinator {
         // Ensure initial library export has queued existing local data into sync_pending_ops.
         let export_done = run_db(db, sync::export::is_initial_export_completed).await?;
         if !export_done {
+            self.promote_notification(app, db);
             sync::export::export_initial_state(
                 db.clone(),
                 sync::export::DEFAULT_BATCH_SIZE,
@@ -361,6 +415,10 @@ impl SyncCoordinator {
         .await;
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
+        let pending_before_push = run_db(db, sync::pending_count).await.unwrap_or(0);
+        if pending_before_push >= LARGE_SYNC_OP_THRESHOLD {
+            self.promote_notification(app, db);
+        }
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
 
         let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
@@ -443,11 +501,15 @@ impl SyncCoordinator {
                     SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops),
                     SyncEnvelopePayload::Snapshot { state } => {
                         saw_snapshot = true;
+                        self.promote_notification(app, db);
                         merge_snapshot(&local_state, &state)
                     }
                 };
                 local_state = outcome.state;
                 all_changes.extend(outcome.changes);
+                if all_changes.len() >= LARGE_SYNC_OP_THRESHOLD {
+                    self.promote_notification(app, db);
+                }
 
                 let remote_dev = entry.name.clone();
                 let file_name = file.name.clone();
@@ -519,6 +581,7 @@ impl SyncCoordinator {
             self.compact_max_ops_files,
             self.compact_max_ops_bytes,
         ) {
+            self.promote_notification(app, db);
             let now_ms = now_epoch_ms();
             let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
             // Snapshots merge idempotently via HLC, BTreeSet, and max() counters, so
@@ -555,7 +618,7 @@ impl SyncCoordinator {
                 Some(&total_remote_bytes.to_string()),
             );
             let _ = write_sync_meta(conn, KEY_LAST_ERROR, None);
-            Ok(read_status_on_conn(conn, false))
+            Ok(read_status_on_conn(conn, false, false))
         })
         .await?;
 
@@ -566,7 +629,7 @@ impl SyncCoordinator {
 pub fn clear_last_error(app: &AppHandle, db: &Database) {
     if let Ok(conn) = db.pool.get() {
         let _ = write_sync_meta(&conn, KEY_LAST_ERROR, None);
-        let status = read_status_on_conn(&conn, false);
+        let status = read_status_on_conn(&conn, false, false);
         let _ = app.emit("onedrive-sync-updated", &status);
     }
 }
@@ -1037,7 +1100,7 @@ pub fn spawn_scheduler(
             if should_run {
                 let app_dir = crate::paths::resolve_app_data_dir(&app);
                 if let Err(e) = coordinator
-                    .sync_now(Some(&app), &db, &onedrive, &app_dir)
+                    .sync_now(Some(&app), &db, &onedrive, &app_dir, SyncTrigger::Scheduled)
                     .await
                 {
                     log::warn!("Scheduled OneDrive sync failed: {e}");
@@ -1057,7 +1120,11 @@ where
     run_blocking(db, f).await.map_err(|e| e.to_string())
 }
 
-fn read_status_on_conn(conn: &Connection, syncing: bool) -> OneDriveSyncStatus {
+fn read_status_on_conn(
+    conn: &Connection,
+    syncing: bool,
+    show_notification: bool,
+) -> OneDriveSyncStatus {
     let enabled = sync::is_onedrive_sync_enabled(conn);
     let paid_sync_active = sync::is_paid_sync_enabled(conn);
     let last_sync_at_epoch = read_sync_meta(conn, KEY_LAST_SYNC_AT).and_then(|s| s.parse().ok());
@@ -1070,6 +1137,7 @@ fn read_status_on_conn(conn: &Connection, syncing: bool) -> OneDriveSyncStatus {
     OneDriveSyncStatus {
         enabled,
         syncing,
+        show_notification,
         paid_sync_active,
         last_sync_at_epoch,
         last_error,
@@ -2187,5 +2255,101 @@ mod tests {
         }
         assert!(!covers_b.join(&artist_name).exists());
         assert!(!covers_b.join(&album_name).exists());
+    }
+
+    #[tokio::test]
+    async fn scheduled_sync_stays_quiet_for_empty_and_small_batches_and_promotes_for_large_ones() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = MockAppFolderStore::default();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "a", "aud:quiet-1");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "b", "aud:quiet-1");
+        let dir_a = tmp.path().join("a");
+        let dir_b = tmp.path().join("b");
+        let coordinator = SyncCoordinator::new();
+
+        // Empty scheduled sync stays quiet.
+        let status = coordinator
+            .run_sync_with_store_and_trigger(None, &db_a, &store, &dir_a, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(!status.show_notification);
+
+        // Empty manual sync still announces.
+        let status = coordinator
+            .run_sync_with_store_and_trigger(None, &db_a, &store, &dir_a, SyncTrigger::Manual)
+            .await
+            .unwrap();
+        assert!(status.show_notification);
+
+        // Small scheduled push (< LARGE_SYNC_OP_THRESHOLD) stays quiet.
+        {
+            let conn = db_a.pool.get().unwrap();
+            for i in 0..5 {
+                sync::record(
+                    &conn,
+                    LocalChange::SetSongRating {
+                        sync_key: format!("aud:small-{i}"),
+                        rating: Some(4),
+                    },
+                )
+                .unwrap();
+            }
+            assert_eq!(sync::pending_count(&conn).unwrap(), 5);
+        }
+        let status = coordinator
+            .run_sync_with_store_and_trigger(None, &db_a, &store, &dir_a, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(!status.show_notification);
+
+        // Large scheduled push (>= LARGE_SYNC_OP_THRESHOLD) promotes.
+        {
+            let conn = db_a.pool.get().unwrap();
+            for i in 0..LARGE_SYNC_OP_THRESHOLD {
+                sync::record(
+                    &conn,
+                    LocalChange::SetSongRating {
+                        sync_key: format!("aud:bulk-{i}"),
+                        rating: Some(5),
+                    },
+                )
+                .unwrap();
+            }
+            assert_eq!(sync::pending_count(&conn).unwrap(), LARGE_SYNC_OP_THRESHOLD);
+        }
+        let status = coordinator
+            .run_sync_with_store_and_trigger(None, &db_a, &store, &dir_a, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(status.show_notification);
+
+        // Large scheduled pull on profile B (>= LARGE_SYNC_OP_THRESHOLD) promotes.
+        let status = coordinator
+            .run_sync_with_store_and_trigger(None, &db_b, &store, &dir_b, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(status.show_notification);
+    }
+
+    #[tokio::test]
+    async fn scheduled_sync_announces_initial_export_and_compaction() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = MockAppFolderStore::default();
+        let db = seed_joining_profile(tmp.path(), "export", None);
+        let dir = tmp.path().join("export");
+
+        // Initial export not completed yet -> announces.
+        let status = SyncCoordinator::new()
+            .run_sync_with_store_and_trigger(None, &db, &store, &dir, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(status.show_notification);
+
+        // Compaction threshold hit -> announces even with 0 pending ops.
+        let status = SyncCoordinator::with_compaction_thresholds(1, u64::MAX)
+            .run_sync_with_store_and_trigger(None, &db, &store, &dir, SyncTrigger::Scheduled)
+            .await
+            .unwrap();
+        assert!(status.show_notification);
     }
 }
