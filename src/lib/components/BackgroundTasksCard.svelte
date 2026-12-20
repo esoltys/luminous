@@ -59,6 +59,7 @@
       tasks.push({
         id: "sync-key",
         label: i18n.t("settings.backgroundTaskSyncKeyLabel"),
+        detail: i18n.t("settings.backgroundTaskSyncKeyDetail"),
         remaining: syncKeyHashStore.remaining,
         total: syncKeyHashStore.total,
         unreadable: syncKeyHashStore.unreadable,

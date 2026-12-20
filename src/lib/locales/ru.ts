@@ -1029,6 +1029,8 @@ export const ru = {
     backgroundTaskTempoKeyLabel: "Определять темп и тональность",
     backgroundTaskTempoKeyDetail: "Заполняет только пустые теги BPM и тональности",
     backgroundTaskSyncKeyLabel: "Хеширование ключей синхронизации",
+    backgroundTaskSyncKeyDetail:
+      "Сопоставляет треки между ПК, чтобы применить синхронизированные оценки, историю и плейлисты",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       one: "Осталась {count} песня",

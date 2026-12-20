@@ -2,6 +2,8 @@ import "@testing-library/jest-dom";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import BackgroundTasksCard from "./BackgroundTasksCard.svelte";
+import { prefs } from "../stores/prefs.svelte";
+import { syncKeyHashStore } from "../stores/syncKeyHash.svelte";
 
 const task = (overrides: Record<string, unknown> = {}) => ({
   id: "sync-key",
@@ -33,5 +35,24 @@ describe("BackgroundTasksCard.svelte", () => {
 
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     expect(screen.getByText(/1 song couldn’t be read/)).toBeInTheDocument();
+  });
+
+  it("explains why sync key hashing is running in the store-driven row", () => {
+    const prevEnabled = prefs.backgroundSyncKeyHashing;
+    const prevRemaining = syncKeyHashStore.remaining;
+    const prevTotal = syncKeyHashStore.total;
+    prefs.backgroundSyncKeyHashing = true;
+    syncKeyHashStore.remaining = 5;
+    syncKeyHashStore.total = 10;
+    try {
+      render(BackgroundTasksCard);
+      expect(
+        screen.getByText(/Matches songs across PCs to apply synced ratings/),
+      ).toBeInTheDocument();
+    } finally {
+      prefs.backgroundSyncKeyHashing = prevEnabled;
+      syncKeyHashStore.remaining = prevRemaining;
+      syncKeyHashStore.total = prevTotal;
+    }
   });
 });

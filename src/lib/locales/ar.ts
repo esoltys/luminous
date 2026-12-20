@@ -1090,6 +1090,8 @@ export const ar = {
     backgroundTaskTempoKeyLabel: "اكتشاف الإيقاع والمفتاح الموسيقي",
     backgroundTaskTempoKeyDetail: "يملأ وسوم BPM والمفتاح الفارغة فقط",
     backgroundTaskSyncKeyLabel: "تجزئة مفاتيح المزامنة في الخلفية",
+    backgroundTaskSyncKeyDetail:
+      "يطابق الأغاني بين الأجهزة لتطبيق التقييمات وسجل التشغيل وقوائم التشغيل المتزامنة",
     backgroundTaskProgress: "{completed} / {total} ({percent}%)",
     backgroundTaskRemaining: {
       zero: "متبقي {count} أغنية",
