@@ -2387,6 +2387,14 @@ mod tests {
     fn apply_put_smart_playlist_adopts_null_sync_id_and_converges_on_min_sync_id() {
         let (_dir, db) = test_db();
         let conn = db.pool.get().unwrap();
+        let jazz_snapshot = || SmartPlaylistSnapshot {
+            name: "Jazz Radio".into(),
+            rules_json: "radio:tag=jazz".into(),
+            sort_by: None,
+            sort_dir: None,
+            limit: None,
+            custom_cover_hash: None,
+        };
 
         // 1. Local station list with NULL sync_id is adopted by incoming sync_id.
         conn.execute(
@@ -2397,21 +2405,8 @@ mod tests {
         .unwrap();
 
         let mut report = ApplyReport::default();
-        let applied = apply_put_smart_playlist(
-            &conn,
-            "sync-b",
-            &SmartPlaylistSnapshot {
-                name: "Jazz Radio".into(),
-                rules_json: "radio:tag=jazz".into(),
-                sort_by: None,
-                sort_dir: None,
-                limit: None,
-                custom_cover_hash: None,
-            },
-            &mut report,
-            None,
-        )
-        .unwrap();
+        let applied =
+            apply_put_smart_playlist(&conn, "sync-b", &jazz_snapshot(), &mut report, None).unwrap();
         assert!(applied);
 
         let rows: Vec<Option<String>> = conn
@@ -2424,21 +2419,7 @@ mod tests {
         assert_eq!(rows, vec![Some("sync-b".to_string())]);
 
         // 2. Incoming larger sync_id does NOT replace smaller local sync_id.
-        apply_put_smart_playlist(
-            &conn,
-            "sync-z",
-            &SmartPlaylistSnapshot {
-                name: "Jazz Radio".into(),
-                rules_json: "radio:tag=jazz".into(),
-                sort_by: None,
-                sort_dir: None,
-                limit: None,
-                custom_cover_hash: None,
-            },
-            &mut report,
-            None,
-        )
-        .unwrap();
+        apply_put_smart_playlist(&conn, "sync-z", &jazz_snapshot(), &mut report, None).unwrap();
         let sync_id: String = conn
             .query_row(
                 "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
@@ -2449,21 +2430,7 @@ mod tests {
         assert_eq!(sync_id, "sync-b");
 
         // 3. Incoming smaller sync_id DOES replace larger local sync_id.
-        apply_put_smart_playlist(
-            &conn,
-            "sync-a",
-            &SmartPlaylistSnapshot {
-                name: "Jazz Radio".into(),
-                rules_json: "radio:tag=jazz".into(),
-                sort_by: None,
-                sort_dir: None,
-                limit: None,
-                custom_cover_hash: None,
-            },
-            &mut report,
-            None,
-        )
-        .unwrap();
+        apply_put_smart_playlist(&conn, "sync-a", &jazz_snapshot(), &mut report, None).unwrap();
         let sync_id: String = conn
             .query_row(
                 "SELECT sync_id FROM playlists WHERE name = 'Jazz Radio'",
