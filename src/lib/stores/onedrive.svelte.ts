@@ -197,7 +197,7 @@ class OneDriveStore {
     this.machineNickname = status.machineNickname ?? null;
   }
 
-  private reconcileSyncTask(syncing: boolean, showNotification: boolean, error: string | null) {
+  private reconcileSyncTask(syncing: boolean, error: string | null, showNotification = false) {
     if (syncing) {
       if (showNotification && !this.syncTaskActive) {
         this.syncTaskActive = true;
@@ -296,7 +296,7 @@ class OneDriveStore {
     this.syncError = status.lastError;
     this.pendingOpsCount = status.pendingOpsCount;
     this.remoteBytesUsed = status.remoteBytesUsed;
-    this.reconcileSyncTask(status.syncing, Boolean(status.showNotification), status.lastError);
+    this.reconcileSyncTask(status.syncing, status.lastError, Boolean(status.showNotification));
   }
 
   async init(): Promise<void> {
@@ -452,7 +452,7 @@ class OneDriveStore {
     if (this.syncing) return;
     this.syncError = null;
     this.syncing = true;
-    this.reconcileSyncTask(true, true, null);
+    this.reconcileSyncTask(true, null, true);
     try {
       const status = await invoke<OneDriveSyncStatus>("onedrive_sync_now");
       this.applySyncStatus(status);
@@ -460,7 +460,7 @@ class OneDriveStore {
       this.syncError = formatCommandError(e);
     } finally {
       this.syncing = false;
-      this.reconcileSyncTask(false, true, this.syncError);
+      this.reconcileSyncTask(false, this.syncError);
     }
   }
 

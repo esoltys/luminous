@@ -326,6 +326,8 @@ impl SyncCoordinator {
 
         let res = self.run_sync_inner(app, db, store, app_data_dir).await;
 
+        // Clear the live flag before emitting so concurrent `status()` reads see
+        // `false`, while the terminal event reports whether this cycle announced.
         let announced = self.show_notification.swap(false, Ordering::Relaxed);
         self.busy.store(false, Ordering::Relaxed);
         match res {
@@ -415,11 +417,8 @@ impl SyncCoordinator {
         .await;
 
         // 1. Push any queued local ops to our own `sync/<device-id>/` folder.
-        let pending_before_push = run_db(db, sync::pending_count).await.unwrap_or(0);
-        if pending_before_push >= LARGE_SYNC_OP_THRESHOLD {
-            self.promote_notification(app, db);
-        }
-        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
+        self.push_pending_ops(app, db, store, &device_id, &state_path, &mut local_state)
+            .await?;
 
         let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
         let held_custom_covers = run_db(db, sync::export::unpublished_custom_covers).await?;
@@ -561,7 +560,8 @@ impl SyncCoordinator {
             sync::export::publish_artist_album_covers_once(conn, &held_artist_album_covers)
         })
         .await?;
-        push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
+        self.push_pending_ops(app, db, store, &device_id, &state_path, &mut local_state)
+            .await?;
 
         // 3. Compact our own device folder if it exceeds budget.
         let own_files: Vec<RemoteSyncFile> = store
@@ -623,6 +623,50 @@ impl SyncCoordinator {
         .await?;
 
         Ok(status)
+    }
+
+    /// Uploads queued local ops to this PC's own folder, promoting the cycle's
+    /// notification if the total ops pushed reaches `LARGE_SYNC_OP_THRESHOLD`.
+    async fn push_pending_ops<S: SyncAppFolderStore>(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        store: &S,
+        device_id: &DeviceId,
+        state_path: &Path,
+        local_state: &mut SyncedState,
+    ) -> Result<(), String> {
+        let mut pushed = 0usize;
+        loop {
+            let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
+            if batch.is_empty() {
+                break;
+            }
+            pushed = pushed.saturating_add(batch.len());
+            if pushed >= LARGE_SYNC_OP_THRESHOLD {
+                self.promote_notification(app, db);
+            }
+            let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
+            let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
+            let now_ms = now_epoch_ms();
+            let batch_id = uuid::Uuid::new_v4().simple().to_string();
+            let path = ops_file_path(device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
+            let bytes =
+                SyncEnvelope::encode_ops(device_id, now_ms, &ops).map_err(|e| e.to_string())?;
+
+            store.upload_bytes(&path, &bytes).await?;
+
+            let outcome = merge(local_state, &ops);
+            *local_state = outcome.state;
+            save_local_state(state_path, device_id, now_ms, local_state)?;
+
+            run_db(db, move |conn| {
+                sync::clear_pending_through(conn, max_seq)?;
+                Ok(())
+            })
+            .await?;
+        }
+        Ok(())
     }
 }
 
@@ -1043,42 +1087,6 @@ fn append_cover_retry_changes(
             }
         }
     }
-}
-
-/// Uploads the queued local ops to this PC's own folder and folds them into
-/// `local_state`.
-async fn push_pending_ops<S: SyncAppFolderStore>(
-    db: &Arc<Database>,
-    store: &S,
-    device_id: &DeviceId,
-    state_path: &Path,
-    local_state: &mut SyncedState,
-) -> Result<(), String> {
-    loop {
-        let batch = run_db(db, |conn| sync::pending_ops(conn, PUSH_BATCH_LIMIT)).await?;
-        if batch.is_empty() {
-            break;
-        }
-        let max_seq = batch.last().map(|(seq, _)| *seq).unwrap_or(0);
-        let ops: Vec<SyncOp> = batch.into_iter().map(|(_, op)| op).collect();
-        let now_ms = now_epoch_ms();
-        let batch_id = uuid::Uuid::new_v4().simple().to_string();
-        let path = ops_file_path(device_id, now_ms, &batch_id).map_err(|e| e.to_string())?;
-        let bytes = SyncEnvelope::encode_ops(device_id, now_ms, &ops).map_err(|e| e.to_string())?;
-
-        store.upload_bytes(&path, &bytes).await?;
-
-        let outcome = merge(local_state, &ops);
-        *local_state = outcome.state;
-        save_local_state(state_path, device_id, now_ms, local_state)?;
-
-        run_db(db, move |conn| {
-            sync::clear_pending_through(conn, max_seq)?;
-            Ok(())
-        })
-        .await?;
-    }
-    Ok(())
 }
 
 /// Spawns the startup + 60-second background OneDrive sync polling loop.

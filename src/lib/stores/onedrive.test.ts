@@ -21,6 +21,20 @@ import { onedriveStore } from "./onedrive.svelte";
 import { navigationStore } from "./navigation.svelte";
 import { toastStore } from "./toast.svelte";
 
+function makeSyncStatus(overrides: Record<string, unknown> = {}) {
+  return {
+    enabled: true,
+    syncing: false,
+    showNotification: false,
+    paidSyncActive: false,
+    lastSyncAtEpoch: null,
+    lastError: null,
+    pendingOpsCount: 0,
+    remoteBytesUsed: 0,
+    ...overrides,
+  };
+}
+
 describe("onedriveStore session expiry", () => {
   beforeEach(async () => {
     onedriveStore.destroy();
@@ -64,34 +78,17 @@ describe("onedriveStore session expiry", () => {
     expect(authHandler).toBeDefined();
 
     // Sync starts (announced)
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        showNotification: true,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ syncing: true, showNotification: true }) });
     // Auth expires while sync is running — does not emit a second toast
     authHandler!({ payload: null });
     expect(toastStore.messages.filter((m) => !m.task)).toHaveLength(0);
 
     // Sync finishes with session expired error
     syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: false,
+      payload: makeSyncStatus({
         showNotification: true,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
         lastError: "Your Microsoft session expired. Please sign in again.",
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
+      }),
     });
 
     const taskToast = toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync");
@@ -130,33 +127,11 @@ describe("onedriveStore session expiry", () => {
     const syncHandler = eventHandlers.get("onedrive-sync-updated");
     expect(syncHandler).toBeDefined();
 
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        showNotification: false,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 2,
-        remoteBytesUsed: 100,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ syncing: true, pendingOpsCount: 2 }) });
     expect(onedriveStore.syncing).toBe(true);
     expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
 
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: false,
-        showNotification: false,
-        paidSyncActive: false,
-        lastSyncAtEpoch: 123,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 100,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ lastSyncAtEpoch: 123 }) });
     expect(onedriveStore.syncing).toBe(false);
     expect(toastStore.messages).toHaveLength(0);
   });
@@ -165,48 +140,17 @@ describe("onedriveStore session expiry", () => {
     const syncHandler = eventHandlers.get("onedrive-sync-updated");
     expect(syncHandler).toBeDefined();
 
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        showNotification: false,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ syncing: true }) });
     expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")).toBeUndefined();
 
     syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        showNotification: true,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 60,
-        remoteBytesUsed: 0,
-      },
+      payload: makeSyncStatus({ syncing: true, showNotification: true, pendingOpsCount: 60 }),
     });
     expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
       "running",
     );
 
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: false,
-        showNotification: true,
-        paidSyncActive: false,
-        lastSyncAtEpoch: 456,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ showNotification: true, lastSyncAtEpoch: 456 }) });
     expect(toastStore.messages.find((m) => m.task?.taskId === "onedrive-sync")?.task?.status).toBe(
       "done",
     );
@@ -218,18 +162,7 @@ describe("onedriveStore session expiry", () => {
     expect(syncHandler).toBeDefined();
     expect(authHandler).toBeDefined();
 
-    syncHandler!({
-      payload: {
-        enabled: true,
-        syncing: true,
-        showNotification: false,
-        paidSyncActive: false,
-        lastSyncAtEpoch: null,
-        lastError: null,
-        pendingOpsCount: 0,
-        remoteBytesUsed: 0,
-      },
-    });
+    syncHandler!({ payload: makeSyncStatus({ syncing: true }) });
     authHandler!({ payload: null });
 
     expect(toastStore.messages).toHaveLength(1);
