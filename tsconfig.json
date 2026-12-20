@@ -4,7 +4,11 @@
   // dependencies are read from their published declarations instead of their
   // .svelte sources.
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }],
-  "include": ["src", "*"],
+  // Storybook's resolver counts .svelte files as part of this project only when
+  // their extension is named. Otherwise it reads the tsconfig.json of a parent
+  // directory, which breaks the prop docs in a worktree nested in the main
+  // checkout (#3037, scripts/storybook-resolution.test.ts).
+  "include": ["src", "src/**/*.svelte", "*"],
   // The Vite and Vitest configs are checked by .storybook/tsconfig.json instead
   // (see there): their types would replace the unit tests' jest-dom matchers.
   "exclude": [
