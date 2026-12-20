@@ -16,4 +16,5 @@
 
 ## Checklist
 - [ ] No unrelated changes bundled in
+- [ ] Storybook stories (`<Name>.stories.svelte`) created/updated for new components, variants, or visual modes (if UI changed)
 - [ ] Docs/screenshots updated if user-facing behavior changed (see `docs/TESTING.md` "Scene screenshots")

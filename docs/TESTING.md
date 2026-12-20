@@ -61,6 +61,10 @@ backend and never touches your library, so it is safe to run while the app is op
 
 - Stories sit beside their component as `<Name>.stories.svelte`, using Svelte CSF (`defineMeta`
   from `@storybook/sveltekit`; Storybook 11 has it built in, so there is no separate addon).
+- When adding a UI component or introducing a new visual state, variant, or mode on an existing one,
+  create or update its `<Name>.stories.svelte` in the same PR. CI builds Storybook and runs axe
+  accessibility checks (`bun run test:a11y`) on every story, catching issues like contrast or
+  target-size regressions before merge.
 - Every `invoke()` is answered from `src/lib/testing/tauriFixtures.ts`, the same table the Vitest
   mock uses, so a component behaves the same in a test and a story. A story that needs other data
   sets `parameters: { ipc: { command_name: reply } }`, which wins over the table. On a Docs page
