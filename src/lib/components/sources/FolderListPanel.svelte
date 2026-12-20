@@ -5,7 +5,10 @@
   empty state. The Add folder action sits in the modal header, owned by the page.
 -->
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
   import { confirm } from "@tauri-apps/plugin-dialog";
+  import { onMount } from "svelte";
   import {
     ArrowsClockwiseIcon as RefreshCw,
     CircleNotchIcon as LoaderCircle,
@@ -20,7 +23,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
-  import type { MusicDirectory } from "../../types";
+  import type { MusicDirectory, SyncedFolderSuggestion } from "../../types";
   import { stripEnclosingQuotes } from "../../utils/filterParser";
   import { getDirectoryDisplayName } from "../../utils/pathUtils";
   import FolderEditModal from "../FolderEditModal.svelte";
@@ -31,6 +34,41 @@
   import Select from "../Select.svelte";
 
   let editingDirectory = $state<MusicDirectory | null>(null);
+  let suggestions = $state<SyncedFolderSuggestion[]>([]);
+
+  async function loadSuggestions() {
+    try {
+      const result = await invoke<SyncedFolderSuggestion[] | null>("sync_list_suggested_folders");
+      suggestions = Array.isArray(result) ? result : [];
+    } catch {
+      suggestions = [];
+    }
+  }
+
+  async function dismissSuggestion(sourceKey: string) {
+    try {
+      await invoke("sync_dismiss_suggested_folder", { sourceKey });
+      suggestions = suggestions.filter((s) => s.sourceKey !== sourceKey);
+    } catch (err) {
+      console.error("Failed to dismiss suggested folder:", err);
+    }
+  }
+
+  async function chooseFolderForSuggestion(sourceKey: string) {
+    const added = await collectionStore.addDirectoryDialog();
+    if (added) {
+      await dismissSuggestion(sourceKey);
+    }
+  }
+
+  onMount(() => {
+    void loadSuggestions();
+    let unlisten: (() => void) | undefined;
+    listen("music-sources-changed", () => {
+      void loadSuggestions();
+    }).then((fn) => (unlisten = fn));
+    return () => unlisten?.();
+  });
 
   async function handleRemoveDirectory(path: string) {
     if (await confirm(i18n.t("settings.confirmRemoveFolder", { path }))) {
@@ -185,6 +223,50 @@
       <p class="text-xs text-brand-text-secondary mb-4 text-pretty">
         {i18n.t("settings.noFoldersText")}
       </p>
+    </div>
+  {/if}
+
+  {#if suggestions.length > 0}
+    <div class="pt-3 space-y-2 border-t border-brand-border/60">
+      <div class="space-y-0.5">
+        <h4 class="text-xs font-semibold text-brand-text-primary">
+          {i18n.t("settings.suggestedFoldersTitle")}
+        </h4>
+        <p class="text-xs text-brand-text-secondary">
+          {i18n.t("settings.suggestedFoldersHint")}
+        </p>
+      </div>
+      {#each suggestions as suggestion (suggestion.sourceKey)}
+        <div
+          class="flex items-center justify-between gap-3 bg-brand-main border border-dashed border-brand-border rounded-xl p-3"
+          data-testid="synced-folder-suggestion"
+        >
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <p class="text-xs text-brand-text-primary truncate" title={suggestion.path}>
+              {suggestion.nickname || suggestion.path}
+            </p>
+            <p class="text-xs text-brand-text-secondary truncate" title={suggestion.path}>
+              {suggestion.path}{#if suggestion.originDeviceName}
+                · {suggestion.originDeviceName}{/if}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <LinkButton
+              tone="accent"
+              onclick={() => chooseFolderForSuggestion(suggestion.sourceKey)}
+              class="text-xs font-medium"
+            >
+              {i18n.t("settings.suggestedFolderChoose")}
+            </LinkButton>
+            <LinkButton
+              onclick={() => dismissSuggestion(suggestion.sourceKey)}
+              class="text-xs text-brand-text-secondary"
+            >
+              {i18n.t("common.dismiss")}
+            </LinkButton>
+          </div>
+        </div>
+      {/each}
     </div>
   {/if}
 </div>

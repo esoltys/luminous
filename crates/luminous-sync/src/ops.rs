@@ -141,6 +141,87 @@ pub struct LoudnessSettingsSnapshot {
     pub fallback_gain_db: f32,
 }
 
+/// Appearance metadata shared by synced music sources (matches watched folder badges).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceAppearance {
+    pub nickname: Option<String>,
+    pub icon: Option<String>,
+    pub color: Option<String>,
+}
+
+/// Non-secret definition of a music source synced between PCs.
+///
+/// Passwords and auth tokens are intentionally absent from this type so they
+/// can never enter the sync log.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MusicSourceSnapshot {
+    WebDav {
+        name: String,
+        url: String,
+        username: Option<String>,
+        remote_path: String,
+        #[serde(default)]
+        appearance: SourceAppearance,
+    },
+    Subsonic {
+        name: String,
+        url: String,
+        username: String,
+        auth_mode: String,
+        #[serde(default)]
+        appearance: SourceAppearance,
+    },
+    OneDrive {
+        /// Always lowercase hex (canonical drive id).
+        drive_id: String,
+        item_id: String,
+        name: String,
+        path: String,
+        #[serde(default)]
+        appearance: SourceAppearance,
+    },
+    LocalFolder {
+        path: String,
+        origin_device_name: Option<String>,
+        #[serde(default)]
+        appearance: SourceAppearance,
+    },
+}
+
+/// Canonical sync key for a WebDAV server (`webdav:<trimmed-url>|<trimmed-path>`).
+pub fn webdav_source_key(url: &str, remote_path: &str) -> String {
+    let norm_url = url.trim().trim_end_matches('/').to_ascii_lowercase();
+    let norm_path = if remote_path.trim().is_empty() {
+        "/"
+    } else {
+        remote_path.trim()
+    };
+    format!("webdav:{norm_url}|{norm_path}")
+}
+
+/// Canonical sync key for a Subsonic server (`subsonic:<trimmed-url>|<username>`).
+pub fn subsonic_source_key(url: &str, username: &str) -> String {
+    let norm_url = url.trim().trim_end_matches('/').to_ascii_lowercase();
+    format!("subsonic:{norm_url}|{}", username.trim())
+}
+
+/// Canonical sync key for a OneDrive source folder (`onedrive:<lowercase-drive-id>/<item-id>`).
+///
+/// Only the drive id is lowercased; Graph item ids are case-sensitive.
+pub fn onedrive_source_key(drive_id: &str, item_id: &str) -> String {
+    format!(
+        "onedrive:{}/{}",
+        drive_id.trim().to_ascii_lowercase(),
+        item_id.trim()
+    )
+}
+
+/// Canonical sync key for a local watched folder suggestion (`local:<device-id>:<path>`).
+pub fn local_folder_source_key(device_id: &str, path: &str) -> String {
+    format!("local:{}:{}", device_id.trim(), path.trim())
+}
+
 /// A domain-level change produced locally (passed to `SyncEngine::record`) or
 /// emitted from `merge` for the app edge to apply to SQLite.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -236,6 +317,15 @@ pub enum LocalChange {
     SetRadioStation {
         station_uuid: String,
         station: Option<RadioStationSnapshot>,
+    },
+    /// Add, update, or remove (`source: None`) a synced music source.
+    ///
+    /// Applying a `LocalFolder` never adds or scans a directory; it is recorded
+    /// only as a dismissible suggestion. Removing a `LocalFolder` only removes
+    /// the suggestion and never removes a directory already watched locally.
+    SetMusicSource {
+        source_key: String,
+        source: Option<MusicSourceSnapshot>,
     },
     /// Set the lyric timing offset (in milliseconds) for a song.
     SetLyricOffset { sync_key: SyncKey, offset_ms: i64 },
@@ -338,6 +428,10 @@ pub enum SyncPayload {
     SetRadioStation {
         station_uuid: String,
         station: Option<RadioStationSnapshot>,
+    },
+    SetMusicSource {
+        source_key: String,
+        source: Option<MusicSourceSnapshot>,
     },
     SetLyricOffset {
         sync_key: SyncKey,
@@ -487,6 +581,10 @@ impl SyncPayload {
                 station_uuid: station_uuid.clone(),
                 station: station.clone(),
             },
+            LocalChange::SetMusicSource { source_key, source } => Self::SetMusicSource {
+                source_key: source_key.clone(),
+                source: source.clone(),
+            },
             LocalChange::SetLyricOffset {
                 sync_key,
                 offset_ms,
@@ -622,5 +720,86 @@ mod tests {
         let reserialized = serde_json::to_value(&op).expect("re-serialize unknown op");
         assert_eq!(reserialized["payload"]["op"], "quantum_mood_ring");
         assert_eq!(reserialized["payload"]["color"], "indigo");
+    }
+
+    #[test]
+    fn music_source_snapshot_round_trips_and_contains_no_password_field() {
+        let cases = vec![
+            MusicSourceSnapshot::WebDav {
+                name: "Home NAS".into(),
+                url: "https://nas.example.com/music".into(),
+                username: Some("alice".into()),
+                remote_path: "/flac".into(),
+                appearance: SourceAppearance {
+                    nickname: Some("NAS".into()),
+                    icon: Some("cloud".into()),
+                    color: Some("#3366ff".into()),
+                },
+            },
+            MusicSourceSnapshot::Subsonic {
+                name: "Navidrome".into(),
+                url: "https://nd.example.com".into(),
+                username: "alice".into(),
+                auth_mode: "token".into(),
+                appearance: SourceAppearance::default(),
+            },
+            MusicSourceSnapshot::OneDrive {
+                drive_id: "751d3edcabf3cc34".into(),
+                item_id: "751D3EDCABF3CC34!sf4e67ceaa87947b5952e63d6989cc7fe".into(),
+                name: "BandCamp".into(),
+                path: "/Music/BandCamp".into(),
+                appearance: SourceAppearance::default(),
+            },
+            MusicSourceSnapshot::LocalFolder {
+                path: "C:\\Users\\alice\\Music".into(),
+                origin_device_name: Some("Desktop".into()),
+                appearance: SourceAppearance::default(),
+            },
+        ];
+
+        for source in cases {
+            let op = SyncOp::new(
+                OpId::new("op-src"),
+                DeviceId::new("dev-1"),
+                Hlc::new(100, 0, DeviceId::new("dev-1")),
+                SyncPayload::SetMusicSource {
+                    source_key: "test".into(),
+                    source: Some(source.clone()),
+                },
+            );
+            let json = serde_json::to_string(&op).expect("serialize");
+            assert!(
+                !json.contains("password") && !json.contains("token_secret"),
+                "music source payload must not carry credentials: {json}"
+            );
+            let decoded: SyncOp = serde_json::from_str(&json).expect("deserialize");
+            assert_eq!(
+                decoded.payload,
+                SyncPayload::SetMusicSource {
+                    source_key: "test".into(),
+                    source: Some(source),
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn source_key_helpers_normalize_consistently() {
+        assert_eq!(
+            webdav_source_key("HTTPS://NAS.Example.com/music/", "/flac"),
+            webdav_source_key("https://nas.example.com/music", "/flac")
+        );
+        assert_eq!(
+            subsonic_source_key("HTTPS://ND.Example.com/", "alice"),
+            subsonic_source_key("https://nd.example.com", "alice")
+        );
+        assert_eq!(
+            onedrive_source_key("751D3EDCABF3CC34", "ABC!123"),
+            "onedrive:751d3edcabf3cc34/ABC!123"
+        );
+        assert_eq!(
+            local_folder_source_key("dev-1", "/home/alice/Music"),
+            "local:dev-1:/home/alice/Music"
+        );
     }
 }

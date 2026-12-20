@@ -42,6 +42,7 @@ pub struct ApplyReport {
     pub emit_settings_changed: bool,
     pub emit_themes_changed: bool,
     pub emit_loudness_changed: bool,
+    pub emit_sources_changed: bool,
 }
 
 impl ApplyReport {
@@ -60,6 +61,7 @@ impl ApplyReport {
         self.emit_settings_changed |= other.emit_settings_changed;
         self.emit_themes_changed |= other.emit_themes_changed;
         self.emit_loudness_changed |= other.emit_loudness_changed;
+        self.emit_sources_changed |= other.emit_sources_changed;
 
         for id in other.changed_song_ids {
             if !self.changed_song_ids.contains(&id) {
@@ -375,6 +377,9 @@ pub async fn emit_apply_events(app: &tauri::AppHandle, db: &Arc<Database>, repor
         }
         let _ = app.emit("loudness-changed", ());
     }
+    if report.emit_sources_changed {
+        let _ = app.emit("music-sources-changed", ());
+    }
     if report.emit_library_changed {
         let _ = app.emit("library-changed", ());
     }
@@ -677,6 +682,12 @@ fn apply_one(
             apply_radio_station(conn, station_uuid, station.as_ref(), covers_dir, report)?;
             report.emit_library_changed = true;
             report.applied += 1;
+        }
+        LocalChange::SetMusicSource { source_key, source } => {
+            if super::sources::apply_music_source(conn, source_key, source.as_ref())? {
+                report.emit_sources_changed = true;
+                report.applied += 1;
+            }
         }
         LocalChange::SetLyricOffset {
             sync_key,

@@ -875,6 +875,10 @@ export const hi = {
     folderCreatePlaylist: "फ़ोल्डर से स्मार्ट प्लेलिस्ट बनाएँ",
     folderItemUnavailable: "अनुपलब्ध (क्या ड्राइव डिस्कनेक्ट है?)",
     folderLocate: "खोजें…",
+    suggestedFoldersTitle: "अन्य पीसी से सुझाए गए",
+    suggestedFoldersHint:
+      "सिंक किए गए फ़ोल्डर कभी भी अपने-आप जोड़े या स्कैन नहीं किए जाते। इस पीसी पर संबंधित फ़ोल्डर चुनें या सुझाव को खारिज करें।",
+    suggestedFolderChoose: "फ़ोल्डर चुनें…",
     folderLocation: "स्थान",
     folderChangeLocation: "स्थान बदलें…",
     folderLocateHint:
@@ -1163,6 +1167,8 @@ export const hi = {
     webdavStatusNeverSynced: "कभी सिंक नहीं हुआ",
     webdavStatusSynced: "अंतिम सिंक {time}",
     webdavStatusDisconnected: "डिस्कनेक्टेड (क्या सर्वर अनुपलब्ध है?)",
+    remoteNeedsPassword: "इस पीसी पर सिंक करने के लिए पासवर्ड आवश्यक है।",
+    remoteEnterPassword: "पासवर्ड दर्ज करें",
     webdavNextSyncIn: "अगला ऑटो-सिंक {minutes} मिनट में",
     folderSyncNowBtn: "अभी सिंक करें",
     folderSyncNowHint: "इस फ़ोल्डर के परिवर्तन तुरंत प्राप्त करने के लिए क्रमिक पुनः स्कैन चलाएँ।",
@@ -2355,6 +2361,7 @@ export const hi = {
     expand: "विस्तार करें",
     collapse: "संकुचित करें",
     close: "बंद करें",
+    dismiss: "खारिज करें",
     cancel: "रद्द करें",
     save: "सहेजें",
     saved: "सहेजा गया",

@@ -897,6 +897,10 @@ export const ptBR = {
     folderCreatePlaylist: "Criar playlist inteligente a partir da pasta",
     folderItemUnavailable: "Indisponível (unidade desconectada?)",
     folderLocate: "Localizar…",
+    suggestedFoldersTitle: "Sugeridas de outros PCs",
+    suggestedFoldersHint:
+      "Pastas sincronizadas nunca são adicionadas nem verificadas automaticamente. Escolha a pasta correspondente neste PC ou dispense a sugestão.",
+    suggestedFolderChoose: "Escolher pasta…",
     folderLocation: "Localização",
     folderChangeLocation: "Alterar localização…",
     folderLocateHint:
@@ -1193,6 +1197,8 @@ export const ptBR = {
     webdavStatusNeverSynced: "Nunca sincronizado",
     webdavStatusSynced: "Última sincronização {time}",
     webdavStatusDisconnected: "Desconectado (servidor inacessível?)",
+    remoteNeedsPassword: "É necessário informar a senha para sincronizar neste PC.",
+    remoteEnterPassword: "Digitar senha",
     webdavNextSyncIn: "Próxima sincronização automática em {minutes} min",
     folderSyncNowBtn: "Sincronizar agora",
     folderSyncNowHint:
@@ -2423,6 +2429,7 @@ export const ptBR = {
     expand: "Expandir",
     collapse: "Recolher",
     close: "Fechar",
+    dismiss: "Dispensar",
     cancel: "Cancelar",
     save: "Salvar",
     saved: "Salvo",

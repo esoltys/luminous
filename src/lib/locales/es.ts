@@ -902,6 +902,10 @@ export const es = {
     folderCreatePlaylist: "Crear lista inteligente a partir de la carpeta",
     folderItemUnavailable: "No disponible (¿unidad desconectada?)",
     folderLocate: "Ubicar…",
+    suggestedFoldersTitle: "Sugeridas desde otros equipos",
+    suggestedFoldersHint:
+      "Las carpetas sincronizadas nunca se añaden ni se escanean automáticamente. Elige la carpeta correspondiente en este equipo o descarta la sugerencia.",
+    suggestedFolderChoose: "Elegir carpeta…",
     folderLocation: "Ubicación",
     folderChangeLocation: "Cambiar ubicación…",
     folderLocateHint:
@@ -1201,6 +1205,8 @@ export const es = {
     webdavStatusNeverSynced: "Nunca sincronizado",
     webdavStatusSynced: "Última sincronización: {time}",
     webdavStatusDisconnected: "Desconectado (¿servidor inaccesible?)",
+    remoteNeedsPassword: "Se necesita una contraseña para sincronizar en este equipo.",
+    remoteEnterPassword: "Introducir contraseña",
     webdavNextSyncIn: "Próxima sincronización automática en {minutes} min",
     folderSyncNowBtn: "Sincronizar ahora",
     folderSyncNowHint:
@@ -2440,6 +2446,7 @@ export const es = {
     expand: "Expandir",
     collapse: "Contraer",
     close: "Cerrar",
+    dismiss: "Descartar",
     cancel: "Cancelar",
     save: "Guardar",
     saved: "Guardado",

@@ -16,6 +16,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import IconActionButton from "../IconActionButton.svelte";
   import LibraryBadge from "../LibraryBadge.svelte";
+  import LinkButton from "../LinkButton.svelte";
   import SubsonicModal from "../SubsonicModal.svelte";
   import WebDavModal from "../WebDavModal.svelte";
   import XIcon from "../XIcon.svelte";
@@ -75,8 +76,24 @@
               {list.label(server)}
             </p>
           </div>
-          <p class="text-xs {reachable ? 'text-brand-text-secondary' : 'text-brand-text-primary'}">
-            {#if !reachable}
+          <p
+            class="text-xs {reachable && !server.needsPassword
+              ? 'text-brand-text-secondary'
+              : 'text-brand-text-primary'}"
+          >
+            {#if server.needsPassword}
+              <span class="flex items-center gap-1">
+                <AlertTriangle class="w-3 h-3" />
+                {i18n.t("settings.remoteNeedsPassword")}
+                <LinkButton
+                  tone="accent"
+                  onclick={() => list.openEdit(server)}
+                  class="ms-1.5 font-medium"
+                >
+                  {i18n.t("settings.remoteEnterPassword")}
+                </LinkButton>
+              </span>
+            {:else if !reachable}
               <span class="flex items-center gap-1">
                 <AlertTriangle class="w-3 h-3" />
                 {i18n.t("settings.webdavStatusDisconnected")}
@@ -98,7 +115,7 @@
         <div class="flex items-center gap-1.5 shrink-0 ms-3">
           <IconActionButton
             title={labels.sync}
-            disabled={syncing}
+            disabled={syncing || Boolean(server.needsPassword)}
             onclick={() => list.sync(server)}
             size="md"
           >

@@ -1410,6 +1410,10 @@ pub struct WebDavServer {
     /// runtime-only (from `remote_scheduler::AutoSyncScheduler`), not a DB
     /// column, so it's `None` unless the command handler populates it.
     pub next_auto_sync_at: Option<i64>,
+    /// True when the server has a username configured but no password stored
+    /// locally (e.g. synced from another PC).
+    #[serde(default)]
+    pub needs_password: bool,
 }
 
 /// A configured OpenSubsonic-compatible server — Navidrome, Nextcloud Music,
@@ -1448,6 +1452,10 @@ pub struct SubsonicServer {
     pub extensions: Vec<String>,
     /// Runtime-only, like `WebDavServer::next_auto_sync_at`.
     pub next_auto_sync_at: Option<i64>,
+    /// True when the server has no password/API key stored locally (e.g. synced
+    /// from another PC).
+    #[serde(default)]
+    pub needs_password: bool,
 }
 
 /// Statistics returned after syncing an OpenSubsonic server (#1162).

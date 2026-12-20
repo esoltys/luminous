@@ -912,6 +912,10 @@ export const frFR: DeepStringRecord<typeof en> = {
     folderCreatePlaylist: "Créer une liste intelligente à partir du dossier",
     folderItemUnavailable: "Indisponible (Disque déconnecté ?)",
     folderLocate: "Localiser…",
+    suggestedFoldersTitle: "Suggérés depuis d’autres ordinateurs",
+    suggestedFoldersHint:
+      "Les dossiers synchronisés ne sont jamais ajoutés ni analysés automatiquement. Choisissez le dossier correspondant sur cet ordinateur ou ignorez la suggestion.",
+    suggestedFolderChoose: "Choisir un dossier…",
     folderLocation: "Emplacement",
     folderChangeLocation: "Changer d'emplacement…",
     folderLocateHint:
@@ -1216,6 +1220,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     webdavStatusNeverSynced: "Jamais synchronisé",
     webdavStatusSynced: "Dernière synchronisation {time}",
     webdavStatusDisconnected: "Déconnecté (serveur injoignable ?)",
+    remoteNeedsPassword: "Un mot de passe est requis pour la synchronisation sur cet ordinateur.",
+    remoteEnterPassword: "Saisir le mot de passe",
     webdavNextSyncIn: "Prochaine synchronisation auto dans {minutes} min",
     folderSyncNowBtn: "Synchroniser",
     folderSyncNowHint:
@@ -2560,6 +2566,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     expand: "Développer",
     collapse: "Réduire",
     close: "Fermer",
+    dismiss: "Ignorer",
     cancel: "Annuler",
     save: "Enregistrer",
     saved: "Enregistré",

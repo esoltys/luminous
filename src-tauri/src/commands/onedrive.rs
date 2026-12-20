@@ -404,3 +404,34 @@ fn spawn_music_scan(app: &AppHandle, state: &AppState) {
         let _ = app.emit(MUSIC_FOLDERS_EVENT, ());
     });
 }
+
+/// Lists non-dismissed local folder suggestions received via library sync (#2968).
+#[tauri::command]
+pub async fn sync_list_suggested_folders(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::sync::sources::SyncedFolderSuggestion>, String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        crate::sync::sources::list_suggested_folders(&conn).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Dismisses a local folder suggestion received via library sync (#2968).
+#[tauri::command]
+pub async fn sync_dismiss_suggested_folder(
+    source_key: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let db = std::sync::Arc::clone(&state.db);
+    tokio::task::spawn_blocking(move || {
+        let conn = db.pool.get().map_err(|e| e.to_string())?;
+        crate::sync::sources::dismiss_suggested_folder(&conn, &source_key)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

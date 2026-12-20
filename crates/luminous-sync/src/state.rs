@@ -1,7 +1,8 @@
 use crate::clock::{DeviceId, Hlc};
 use crate::ops::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LoudnessSettingsSnapshot, OpId,
-    PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot, SyncKey, SyncOp, ThemeSnapshot,
+    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LoudnessSettingsSnapshot,
+    MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot,
+    SyncKey, SyncOp, ThemeSnapshot,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -70,6 +71,8 @@ pub struct SyncedState {
     pub loudness_settings: Option<LwwRegister<LoudnessSettingsSnapshot>>,
     pub eq_presets: BTreeMap<String, LwwRegister<Option<EqPresetSnapshot>>>,
     pub radio_stations: BTreeMap<String, LwwRegister<Option<RadioStationSnapshot>>>,
+    #[serde(default)]
+    pub music_sources: BTreeMap<String, LwwRegister<Option<MusicSourceSnapshot>>>,
     pub lyric_offsets: BTreeMap<SyncKey, LwwRegister<i64>>,
     pub stats_exclusions: BTreeMap<SyncKey, LwwRegister<bool>>,
     pub dismissals: BTreeMap<String, LwwRegister<bool>>,
@@ -162,6 +165,7 @@ impl SyncedState {
             self.loudness_settings.as_ref().map(|r| &r.hlc),
             max_in(&self.eq_presets),
             max_in(&self.radio_stations),
+            max_in(&self.music_sources),
             max_in(&self.lyric_offsets),
             max_in(&self.stats_exclusions),
             max_in(&self.dismissals),

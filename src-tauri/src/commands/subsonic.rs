@@ -17,7 +17,7 @@ use serde::Serialize;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 
-const SUBSONIC_SERVER_COLUMNS: &str = "id, name, url, username, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, report_plays, server_type, server_version, extensions_json, auth_mode";
+const SUBSONIC_SERVER_COLUMNS: &str = "id, name, url, username, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, report_plays, server_type, server_version, extensions_json, auth_mode, (password IS NULL OR password = '')";
 
 fn row_to_subsonic_server(row: &rusqlite::Row) -> rusqlite::Result<SubsonicServer> {
     let extensions_json: String = row.get(16)?;
@@ -43,6 +43,7 @@ fn row_to_subsonic_server(row: &rusqlite::Row) -> rusqlite::Result<SubsonicServe
         server_version: row.get(15)?,
         extensions: serde_json::from_str(&extensions_json).unwrap_or_default(),
         next_auto_sync_at: None,
+        needs_password: row.get(18)?,
     })
 }
 
@@ -248,6 +249,14 @@ pub async fn save_subsonic_server(
     let conn = state.db.pool.get().map_err(|e| e.to_string())?;
     ensure_not_duplicate(&conn, &url, &username, id)?;
     let saved_id = if let Some(server_id) = id {
+        let prev_key_parts: Option<(String, String)> = conn
+            .query_row(
+                "SELECT url, username FROM subsonic_servers WHERE id = ?1",
+                params![server_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
         if password.is_none() {
             let stored = stored_auth_mode(&conn, server_id)?;
             if !secret_carries_over(stored, auth_mode) {
@@ -277,6 +286,13 @@ pub async fn save_subsonic_server(
             ],
         )
         .map_err(|e| e.to_string())?;
+        if let Some((old_url, old_user)) = prev_key_parts {
+            if luminous_sync::subsonic_source_key(&old_url, &old_user)
+                != luminous_sync::subsonic_source_key(&url, &username)
+            {
+                crate::sync::sources::record_subsonic_removed(&conn, &old_url, &old_user);
+            }
+        }
         server_id
     } else {
         conn.execute(
@@ -320,6 +336,9 @@ pub async fn save_subsonic_server(
     saved.next_auto_sync_at = state
         .remote_auto_sync
         .next_run_at(RemoteKind::Subsonic, saved.id);
+    if let Ok(conn) = state.db.pool.get() {
+        crate::sync::sources::record_subsonic_server(&conn, saved.id);
+    }
     Ok(saved)
 }
 
@@ -335,11 +354,21 @@ pub async fn delete_subsonic_server(
 ) -> Result<(), String> {
     crate::db::run_blocking(&state.db, move |conn| {
         let tx = conn.unchecked_transaction()?;
+        let server_meta: Option<(String, String)> = tx
+            .query_row(
+                "SELECT url, username FROM subsonic_servers WHERE id = ?1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
         tx.execute(
             "UPDATE songs SET unavailable = 1 WHERE source = ?1 AND substr(path, 1, length(?2)) = ?2",
             params![SongSource::SUBSONIC_ID, format!("{URI_SCHEME}{id}/")],
         )?;
         tx.execute("DELETE FROM subsonic_servers WHERE id = ?1", params![id])?;
+        if let Some((url, username)) = server_meta {
+            crate::sync::sources::record_subsonic_removed(&tx, &url, &username);
+        }
         tx.commit()?;
         Ok(())
     })
