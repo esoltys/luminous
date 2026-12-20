@@ -186,7 +186,8 @@ pub fn clear(conn: &Connection, covers_dir: &Path, target: &CoverTarget) -> Resu
     Ok(())
 }
 
-/// Applies a synced custom cover binding for a playlist or radio station.
+/// Applies a synced custom cover binding for an album, artist, playlist or radio
+/// station.
 ///
 /// Validates `filename` and only installs a `Some(name)` binding once the file
 /// exists in `covers_dir`, so the UI never points at a missing local blob.
@@ -197,19 +198,27 @@ pub fn apply_synced(
     target: &CoverTarget,
     filename: Option<&str>,
 ) -> Result<bool> {
-    let Some((kind, key)) = target.table_row() else {
-        return Ok(false);
-    };
     let previous = current(conn, target)?;
     match filename {
         None => {
             let Some(prev) = previous else {
                 return Ok(false);
             };
-            conn.execute(
-                "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
-                params![kind, key],
-            )?;
+            match target.table_row() {
+                None => {
+                    conn.execute(
+                        "UPDATE songs SET art_manual = NULL
+                         WHERE album_key = ?1 AND art_manual LIKE 'custom-%'",
+                        params![target.album_key()],
+                    )?;
+                }
+                Some((kind, key)) => {
+                    conn.execute(
+                        "DELETE FROM custom_covers WHERE kind = ?1 AND key = ?2",
+                        params![kind, key],
+                    )?;
+                }
+            }
             remove_if_unreferenced(conn, covers_dir, &prev);
             Ok(true)
         }
@@ -224,13 +233,32 @@ pub fn apply_synced(
             if previous.as_deref() == Some(name) {
                 return Ok(false);
             }
-            conn.execute(
-                "INSERT INTO custom_covers (kind, key, filename, updated_at)
-                 VALUES (?1, ?2, ?3, strftime('%s', 'now'))
-                 ON CONFLICT(kind, key) DO UPDATE SET
-                    filename = excluded.filename, updated_at = excluded.updated_at",
-                params![kind, key, name],
-            )?;
+            match target.table_row() {
+                None => {
+                    let album_key = target.album_key();
+                    let exists: bool = conn.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM songs WHERE album_key = ?1)",
+                        params![album_key],
+                        |row| row.get(0),
+                    )?;
+                    if !exists {
+                        return Ok(false);
+                    }
+                    conn.execute(
+                        "UPDATE songs SET art_manual = ?1 WHERE album_key = ?2",
+                        params![name, album_key],
+                    )?;
+                }
+                Some((kind, key)) => {
+                    conn.execute(
+                        "INSERT INTO custom_covers (kind, key, filename, updated_at)
+                         VALUES (?1, ?2, ?3, strftime('%s', 'now'))
+                         ON CONFLICT(kind, key) DO UPDATE SET
+                            filename = excluded.filename, updated_at = excluded.updated_at",
+                        params![kind, key, name],
+                    )?;
+                }
+            }
             if let Some(prev) = previous {
                 remove_if_unreferenced(conn, covers_dir, &prev);
             }
@@ -239,11 +267,14 @@ pub fn apply_synced(
     }
 }
 
-/// All valid `custom-*` filenames currently referenced by playlists or radio
-/// stations (the targets synced by #2966).
+/// All valid `custom-*` filenames currently referenced by albums, artists,
+/// playlists or radio stations.
 pub fn synced_filenames(conn: &Connection) -> Result<HashSet<String>> {
     let mut stmt = conn.prepare(
-        "SELECT filename FROM custom_covers WHERE kind IN ('playlist', 'radio_station')",
+        "SELECT filename FROM custom_covers
+         WHERE kind IN ('playlist', 'radio_station', 'artist')
+         UNION
+         SELECT art_manual FROM songs WHERE art_manual LIKE 'custom-%'",
     )?;
     let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
     let mut out = HashSet::new();
@@ -254,6 +285,32 @@ pub fn synced_filenames(conn: &Connection) -> Result<HashSet<String>> {
         }
     }
     Ok(out)
+}
+
+/// Returns `(artist_keys, album_keys)` that currently have a custom cover,
+/// used by the one-time publish pass for already-synced installs (#3015).
+pub fn synced_artist_and_album_covers(conn: &Connection) -> Result<(Vec<String>, Vec<String>)> {
+    let mut artists = Vec::new();
+    let mut artist_stmt = conn.prepare("SELECT key FROM custom_covers WHERE kind = 'artist'")?;
+    let artist_rows = artist_stmt.query_map([], |row| row.get::<_, String>(0))?;
+    for row in artist_rows {
+        let key = row?;
+        if !key.trim().is_empty() {
+            artists.push(key);
+        }
+    }
+
+    let mut albums = Vec::new();
+    let mut album_stmt = conn.prepare(
+        "SELECT DISTINCT album_key FROM songs
+         WHERE art_manual LIKE 'custom-%' AND COALESCE(album_key, '') != ''",
+    )?;
+    let album_rows = album_stmt.query_map([], |row| row.get::<_, String>(0))?;
+    for row in album_rows {
+        albums.push(row?);
+    }
+
+    Ok((artists, albums))
 }
 
 /// Returns `(playlist_ids, station_uuids)` that currently have a custom cover
@@ -284,8 +341,8 @@ pub fn synced_targets_with_covers(conn: &Connection) -> Result<(Vec<i64>, Vec<St
     Ok((playlists, stations))
 }
 
-/// Records the owning sync op when a playlist or saved radio station's custom
-/// cover changes. No-op when sync is disabled or suppressed.
+/// Records the owning sync op when an album, artist, playlist or saved radio
+/// station's custom cover changes. No-op when sync is disabled or suppressed.
 pub fn record_target_change(conn: &Connection, target: &CoverTarget) {
     if !crate::sync::should_record(conn) {
         return;
@@ -321,7 +378,28 @@ pub fn record_target_change(conn: &Connection, target: &CoverTarget) {
                 }
             }
         }
-        CoverTarget::Album { .. } | CoverTarget::Artist { .. } => {}
+        CoverTarget::Artist { key } => {
+            let value = current(conn, target).ok().flatten();
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetArtistProfileField {
+                    artist_key: key.clone(),
+                    field: luminous_sync::ArtistProfileField::CustomCoverHash,
+                    value,
+                },
+            );
+        }
+        CoverTarget::Album { album_key } => {
+            let value = current(conn, target).ok().flatten();
+            crate::sync::record_best_effort(
+                conn,
+                luminous_sync::LocalChange::SetAlbumProfileField {
+                    album_key: album_key.clone(),
+                    field: luminous_sync::AlbumProfileField::CustomCoverHash,
+                    value,
+                },
+            );
+        }
     }
 }
 
@@ -681,5 +759,99 @@ mod tests {
         assert_eq!(current(&conn, &target).unwrap(), None);
         assert!(!covers.join(valid).exists());
         assert!(!apply_synced(&conn, &covers, &target, None).unwrap());
+    }
+
+    #[test]
+    fn apply_synced_album_validates_requires_song_and_clears() {
+        let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
+        let covers = dir.path().join("covers");
+        std::fs::create_dir_all(&covers).unwrap();
+        let valid = "custom-abcdef0123456789.png";
+        std::fs::write(covers.join(valid), b"png-bytes").unwrap();
+
+        let target = CoverTarget::Album {
+            album_key: "artist a\u{1f}album a".into(),
+        };
+
+        // Unknown album is a no-op and does not error.
+        assert!(!apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), None);
+
+        // Once matching songs exist, apply_synced updates all of them.
+        conn.execute_batch(
+            "INSERT INTO songs (album_key, art_manual) VALUES
+                ('artist a\u{1f}album a', NULL),
+                ('artist a\u{1f}album a', 'manual-non-custom.jpg'),
+                ('other\u{1f}album', 'keep-me.jpg');",
+        )
+        .unwrap();
+
+        assert!(apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), Some(valid.to_string()));
+        assert!(!apply_synced(&conn, &covers, &target, Some(valid)).unwrap());
+
+        let updated: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM songs WHERE art_manual = ?1",
+                [valid],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(updated, 2);
+
+        // Invalid filename is ignored.
+        assert!(!apply_synced(&conn, &covers, &target, Some("../bad.jpg")).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), Some(valid.to_string()));
+
+        // Clearing removes art_manual on the album and deletes the unreferenced file.
+        assert!(apply_synced(&conn, &covers, &target, None).unwrap());
+        assert_eq!(current(&conn, &target).unwrap(), None);
+        assert!(!covers.join(valid).exists());
+
+        let other: String = conn
+            .query_row(
+                "SELECT art_manual FROM songs WHERE album_key = 'other\u{1f}album'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(other, "keep-me.jpg");
+    }
+
+    #[test]
+    fn synced_filenames_includes_artists_and_albums() {
+        let (dir, conn) = (tempfile::tempdir().unwrap(), conn());
+        let covers = dir.path().join("covers");
+        conn.execute_batch(
+            "INSERT INTO songs (album_key, art_manual) VALUES ('artist a\u{1f}album a', NULL);",
+        )
+        .unwrap();
+
+        let artist_name = set(
+            &conn,
+            &covers,
+            &CoverTarget::Artist {
+                key: "Artist A".into(),
+            },
+            &write_png(dir.path(), "artist.png", 10),
+        )
+        .unwrap();
+        let album_name = set(
+            &conn,
+            &covers,
+            &CoverTarget::Album {
+                album_key: "artist a\u{1f}album a".into(),
+            },
+            &write_png(dir.path(), "album.png", 20),
+        )
+        .unwrap();
+
+        let names = synced_filenames(&conn).unwrap();
+        assert!(names.contains(&artist_name));
+        assert!(names.contains(&album_name));
+
+        let (artists, albums) = synced_artist_and_album_covers(&conn).unwrap();
+        assert_eq!(artists, vec!["Artist A".to_string()]);
+        assert_eq!(albums, vec!["artist a\u{1f}album a".to_string()]);
     }
 }

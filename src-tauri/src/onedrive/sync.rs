@@ -365,6 +365,8 @@ impl SyncCoordinator {
 
         let held_station_lists = run_db(db, sync::export::unpublished_station_lists).await?;
         let held_custom_covers = run_db(db, sync::export::unpublished_custom_covers).await?;
+        let held_artist_album_covers =
+            run_db(db, sync::export::unpublished_artist_album_covers).await?;
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
@@ -493,7 +495,8 @@ impl SyncCoordinator {
         // list another PC has deleted, or undo its newer edits.
         run_db(db, move |conn| {
             sync::export::publish_station_lists_once(conn, &held_station_lists)?;
-            sync::export::publish_custom_covers_once(conn, &held_custom_covers)
+            sync::export::publish_custom_covers_once(conn, &held_custom_covers)?;
+            sync::export::publish_artist_album_covers_once(conn, &held_artist_album_covers)
         })
         .await?;
         push_pending_ops(db, store, &device_id, &state_path, &mut local_state).await?;
@@ -654,9 +657,9 @@ fn for_each_playlist_cover_hash(
     }
 }
 
-/// Uploads any locally referenced playlist or radio station custom covers that
-/// are not yet present in `remote_covers`. Best-effort per file so a single
-/// oversized or transient cover error never blocks library sync.
+/// Uploads any locally referenced album, artist, playlist or radio station
+/// custom covers that are not yet present in `remote_covers`. Best-effort per
+/// file so a single oversized or transient cover error never blocks library sync.
 async fn upload_missing_covers<S: SyncAppFolderStore>(
     db: &Arc<Database>,
     store: &S,
@@ -746,6 +749,18 @@ async fn download_missing_covers<S: SyncAppFolderStore>(
                     collect(hash);
                 }
             }
+            LocalChange::SetArtistProfileField {
+                field: luminous_sync::ArtistProfileField::CustomCoverHash,
+                value: Some(hash),
+                ..
+            }
+            | LocalChange::SetAlbumProfileField {
+                field: luminous_sync::AlbumProfileField::CustomCoverHash,
+                value: Some(hash),
+                ..
+            } => {
+                collect(hash);
+            }
             _ => {}
         }
     }
@@ -770,6 +785,20 @@ async fn download_missing_covers<S: SyncAppFolderStore>(
             .and_then(|s| s.custom_cover_hash.as_deref())
         {
             collect(hash);
+        }
+    }
+    for ((_, field), reg) in &state.artist_profiles {
+        if *field == luminous_sync::ArtistProfileField::CustomCoverHash {
+            if let Some(hash) = reg.value.as_deref() {
+                collect(hash);
+            }
+        }
+    }
+    for ((_, field), reg) in &state.album_profiles {
+        if *field == luminous_sync::AlbumProfileField::CustomCoverHash {
+            if let Some(hash) = reg.value.as_deref() {
+                collect(hash);
+            }
         }
     }
 
@@ -891,6 +920,62 @@ fn append_cover_retry_changes(
                 all_changes.push(LocalChange::SetRadioStation {
                     station_uuid: uuid.clone(),
                     station: Some(snap.clone()),
+                });
+            }
+        }
+    }
+
+    let artist_cover_present: HashSet<String> = all_changes
+        .iter()
+        .filter_map(|c| match c {
+            LocalChange::SetArtistProfileField {
+                artist_key,
+                field: luminous_sync::ArtistProfileField::CustomCoverHash,
+                ..
+            } => Some(artist_key.clone()),
+            _ => None,
+        })
+        .collect();
+    for ((artist_key, field), reg) in &state.artist_profiles {
+        if *field != luminous_sync::ArtistProfileField::CustomCoverHash
+            || artist_cover_present.contains(artist_key)
+        {
+            continue;
+        }
+        if let Some(hash) = reg.value.as_deref() {
+            if downloaded.contains(hash) {
+                all_changes.push(LocalChange::SetArtistProfileField {
+                    artist_key: artist_key.clone(),
+                    field: luminous_sync::ArtistProfileField::CustomCoverHash,
+                    value: Some(hash.to_string()),
+                });
+            }
+        }
+    }
+
+    let album_cover_present: HashSet<String> = all_changes
+        .iter()
+        .filter_map(|c| match c {
+            LocalChange::SetAlbumProfileField {
+                album_key,
+                field: luminous_sync::AlbumProfileField::CustomCoverHash,
+                ..
+            } => Some(album_key.clone()),
+            _ => None,
+        })
+        .collect();
+    for ((album_key, field), reg) in &state.album_profiles {
+        if *field != luminous_sync::AlbumProfileField::CustomCoverHash
+            || album_cover_present.contains(album_key)
+        {
+            continue;
+        }
+        if let Some(hash) = reg.value.as_deref() {
+            if downloaded.contains(hash) {
+                all_changes.push(LocalChange::SetAlbumProfileField {
+                    album_key: album_key.clone(),
+                    field: luminous_sync::AlbumProfileField::CustomCoverHash,
+                    value: Some(hash.to_string()),
                 });
             }
         }
@@ -2002,5 +2087,105 @@ mod tests {
             );
         }
         assert!(!covers_b.join(&expected_name).exists());
+    }
+
+    #[tokio::test]
+    async fn syncs_artist_and_album_custom_covers_and_clear() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, _) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, _) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let covers_a = tmp.path().join("a").join("covers");
+        let covers_b = tmp.path().join("b").join("covers");
+        let artist_img = tmp.path().join("artist.png");
+        let album_img = tmp.path().join("album.png");
+        image::RgbImage::from_pixel(8, 8, image::Rgb([20, 180, 90]))
+            .save(&artist_img)
+            .unwrap();
+        image::RgbImage::from_pixel(8, 8, image::Rgb([210, 60, 40]))
+            .save(&album_img)
+            .unwrap();
+
+        let album_key =
+            crate::album_key::album_key_for("Album A", Some("Artist A"), Some("Artist A"), false);
+        for db in [&db_a, &db_b] {
+            let conn = db.pool.get().unwrap();
+            conn.execute("UPDATE songs SET album_key = ?1", params![album_key])
+                .unwrap();
+        }
+
+        let artist_target = crate::custom_cover::CoverTarget::Artist {
+            key: "Artist A".to_string(),
+        };
+        let album_target = crate::custom_cover::CoverTarget::Album {
+            album_key: album_key.clone(),
+        };
+
+        let (artist_name, album_name) = {
+            let conn = db_a.pool.get().unwrap();
+            let ar =
+                crate::custom_cover::set(&conn, &covers_a, &artist_target, &artist_img).unwrap();
+            let al = crate::custom_cover::set(&conn, &covers_a, &album_target, &album_img).unwrap();
+            assert_ne!(ar, al);
+            (ar, al)
+        };
+
+        let store = MockAppFolderStore::default();
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_a, &store, &tmp.path().join("a"))
+            .await
+            .unwrap();
+        {
+            let files = store.files.lock();
+            assert!(files.contains_key(&format!("{SYNC_COVERS_DIR}/{artist_name}")));
+            assert!(files.contains_key(&format!("{SYNC_COVERS_DIR}/{album_name}")));
+        }
+
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_b, &store, &tmp.path().join("b"))
+            .await
+            .unwrap();
+
+        assert!(covers_b.join(&artist_name).is_file());
+        assert!(covers_b.join(&album_name).is_file());
+        {
+            let conn_b = db_b.pool.get().unwrap();
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &artist_target).unwrap(),
+                Some(artist_name.clone())
+            );
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &album_target).unwrap(),
+                Some(album_name.clone())
+            );
+        }
+
+        // Clearing on A syncs to B and removes the unreferenced blobs on B.
+        {
+            let conn_a = db_a.pool.get().unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &artist_target).unwrap();
+            crate::custom_cover::clear(&conn_a, &covers_a, &album_target).unwrap();
+        }
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_a, &store, &tmp.path().join("a"))
+            .await
+            .unwrap();
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_b, &store, &tmp.path().join("b"))
+            .await
+            .unwrap();
+
+        {
+            let conn_b = db_b.pool.get().unwrap();
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &artist_target).unwrap(),
+                None
+            );
+            assert_eq!(
+                crate::custom_cover::current(&conn_b, &album_target).unwrap(),
+                None
+            );
+        }
+        assert!(!covers_b.join(&artist_name).exists());
+        assert!(!covers_b.join(&album_name).exists());
     }
 }

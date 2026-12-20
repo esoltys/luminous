@@ -604,7 +604,14 @@ fn apply_one(
             field,
             value,
         } => {
-            apply_artist_profile_field(conn, artist_key, field, value.as_deref(), report)?;
+            apply_artist_profile_field(
+                conn,
+                artist_key,
+                field,
+                value.as_deref(),
+                covers_dir,
+                report,
+            )?;
             report.applied += 1;
         }
         LocalChange::SetAlbumProfileField {
@@ -612,7 +619,14 @@ fn apply_one(
             field,
             value,
         } => {
-            apply_album_profile_field(conn, album_key, field, value.as_deref(), report)?;
+            apply_album_profile_field(
+                conn,
+                album_key,
+                field,
+                value.as_deref(),
+                covers_dir,
+                report,
+            )?;
             report.applied += 1;
         }
         LocalChange::SetPinnedItem {
@@ -1165,6 +1179,7 @@ fn apply_artist_profile_field(
     artist_key: &str,
     field: &ArtistProfileField,
     value: Option<&str>,
+    covers_dir: Option<&Path>,
     report: &mut ApplyReport,
 ) -> Result<()> {
     match field {
@@ -1191,7 +1206,16 @@ fn apply_artist_profile_field(
             report.emit_library_changed = true;
         }
         ArtistProfileField::CustomCoverHash => {
-            // Artwork binary transfer is out of scope in v1.
+            let Some(covers_dir) = covers_dir else {
+                return Ok(());
+            };
+            let target = crate::custom_cover::CoverTarget::Artist {
+                key: artist_key.to_string(),
+            };
+            if crate::custom_cover::apply_synced(conn, covers_dir, &target, value)? {
+                report.push_cover_target(target);
+                report.push_artist_profile(artist_key.to_string());
+            }
         }
     }
     Ok(())
@@ -1202,6 +1226,7 @@ fn apply_album_profile_field(
     album_key: &str,
     field: &AlbumProfileField,
     value: Option<&str>,
+    covers_dir: Option<&Path>,
     report: &mut ApplyReport,
 ) -> Result<()> {
     match field {
@@ -1211,8 +1236,20 @@ fn apply_album_profile_field(
             crate::profiles::set_album_profile(conn, &profile)?;
             report.emit_library_changed = true;
         }
-        AlbumProfileField::MusicBrainzId | AlbumProfileField::CustomCoverHash => {
-            // No local column / binary artwork sync in v1.
+        AlbumProfileField::MusicBrainzId => {
+            // No local column in v1.
+        }
+        AlbumProfileField::CustomCoverHash => {
+            let Some(covers_dir) = covers_dir else {
+                return Ok(());
+            };
+            let target = crate::custom_cover::CoverTarget::Album {
+                album_key: album_key.to_string(),
+            };
+            if crate::custom_cover::apply_synced(conn, covers_dir, &target, value)? {
+                report.push_cover_target(target);
+                report.emit_library_changed = true;
+            }
         }
     }
     Ok(())
