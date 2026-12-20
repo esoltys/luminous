@@ -23,11 +23,15 @@ pub async fn add_directory(
     path: String,
     state: State<'_, AppState>,
 ) -> Result<MusicDirectory, String> {
+    let recorded_path = path.clone();
     let res = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
         scanner.add_directory(&path)
     })
     .await
     .map_err(|e| e.to_string())?;
+    if let Ok(conn) = state.db.pool.get() {
+        crate::sync::sources::record_local_folder(&conn, &recorded_path);
+    }
     crate::collection::library_folders_changed(app.clone(), &state);
     link_default_library_if_unchosen(app).await;
     Ok(res)
@@ -55,11 +59,15 @@ pub async fn remove_directory(
     })
     .await
     .map_err(|e| e.to_string())?;
+    let recorded_path = path.clone();
     crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
         scanner.remove_directory(&path)
     })
     .await
     .map_err(|e| e.to_string())?;
+    if let Ok(conn) = state.db.pool.get() {
+        crate::sync::sources::record_local_folder_removed(&conn, &recorded_path);
+    }
     crate::collection::library_folders_changed(app.clone(), &state);
     link_default_library_if_unchosen(app).await;
     Ok(())
@@ -190,7 +198,21 @@ pub async fn update_directory_metadata(
         scanner.update_directory_metadata(id, nickname, icon, color)
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+    if let Ok(conn) = state.db.pool.get() {
+        use rusqlite::OptionalExtension;
+        if let Ok(Some(dir_path)) = conn
+            .query_row(
+                "SELECT path FROM directories WHERE id = ?1",
+                rusqlite::params![id],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()
+        {
+            crate::sync::sources::record_local_folder(&conn, &dir_path);
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]

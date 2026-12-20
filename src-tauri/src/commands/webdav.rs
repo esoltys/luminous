@@ -33,7 +33,8 @@ pub async fn list_webdav_servers(state: State<'_, AppState>) -> Result<Vec<WebDa
     let conn = state.db.pool.get().map_err(|e| e.to_string())?;
     let mut stmt = conn
         .prepare(
-            "SELECT id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes
+            "SELECT id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes,
+                    (username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))
              FROM webdav_servers
              ORDER BY created_at ASC",
         )
@@ -58,6 +59,7 @@ pub async fn list_webdav_servers(state: State<'_, AppState>) -> Result<Vec<WebDa
                 auto_sync_enabled: row.get(12)?,
                 sync_interval_minutes: row.get(13)?,
                 next_auto_sync_at: None,
+                needs_password: row.get(14)?,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -89,7 +91,7 @@ pub struct SaveWebDavServerInput {
     pub sync_interval_minutes: Option<i64>,
 }
 
-const WEBDAV_SERVER_COLUMNS: &str = "id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes";
+const WEBDAV_SERVER_COLUMNS: &str = "id, name, url, username, remote_path, enabled, sync_status, last_synced_at, created_at, nickname, icon, color, auto_sync_enabled, sync_interval_minutes, (username IS NOT NULL AND TRIM(username) != '' AND (password IS NULL OR password = ''))";
 
 fn row_to_webdav_server(row: &rusqlite::Row) -> rusqlite::Result<WebDavServer> {
     Ok(WebDavServer {
@@ -109,6 +111,7 @@ fn row_to_webdav_server(row: &rusqlite::Row) -> rusqlite::Result<WebDavServer> {
         auto_sync_enabled: row.get(12)?,
         sync_interval_minutes: row.get(13)?,
         next_auto_sync_at: None,
+        needs_password: row.get(14)?,
     })
 }
 
@@ -226,6 +229,10 @@ pub async fn save_webdav_server(
         .remote_auto_sync
         .next_run_at(RemoteKind::WebDav, saved.id);
 
+    if let Ok(conn) = state.db.pool.get() {
+        crate::sync::sources::record_webdav_server(&conn, saved.id);
+    }
+
     Ok(saved)
 }
 
@@ -254,13 +261,14 @@ pub async fn delete_webdav_server(
             rows.flatten().collect()
         };
 
-        let server_url: Option<String> = tx
+        let server_meta: Option<(String, String)> = tx
             .query_row(
-                "SELECT url FROM webdav_servers WHERE id = ?1",
+                "SELECT url, remote_path FROM webdav_servers WHERE id = ?1",
                 params![id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .ok();
+        let server_url = server_meta.as_ref().map(|(u, _)| u.clone());
 
         if let Some(ref url) = server_url {
             let mut stmt = tx
@@ -294,6 +302,9 @@ pub async fn delete_webdav_server(
             .map_err(|e| e.to_string())?;
         tx.execute("DELETE FROM webdav_servers WHERE id = ?1", params![id])
             .map_err(|e| e.to_string())?;
+        if let Some((url, remote_path)) = server_meta {
+            crate::sync::sources::record_webdav_removed(&tx, &url, &remote_path);
+        }
     }
     tx.commit().map_err(|e| e.to_string())?;
 

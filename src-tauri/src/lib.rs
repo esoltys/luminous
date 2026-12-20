@@ -1494,6 +1494,8 @@ pub fn run() {
             commands::onedrive::onedrive_sync_status,
             commands::onedrive::onedrive_set_sync_enabled,
             commands::onedrive::onedrive_sync_now,
+            commands::onedrive::sync_list_suggested_folders,
+            commands::onedrive::sync_dismiss_suggested_folder,
             // Stats commands
             commands::stats::set_song_rating,
             commands::stats::set_song_loved,

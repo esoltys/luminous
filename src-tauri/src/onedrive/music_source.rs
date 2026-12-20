@@ -1105,6 +1105,16 @@ pub fn set_folder_appearance(
         "UPDATE onedrive_sources SET nickname = ?2, icon = ?3, color = ?4 WHERE id = ?1",
         params![id, nickname, icon, color],
     )?;
+    if let Ok(Some((drive_id, item_id))) = conn
+        .query_row(
+            "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
+            [id],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+        )
+        .optional()
+    {
+        crate::sync::sources::record_onedrive_source(conn, &drive_id, &item_id);
+    }
     Ok(())
 }
 
@@ -1117,11 +1127,13 @@ pub fn add_folder(
     name: &str,
     path: &str,
 ) -> rusqlite::Result<()> {
+    let canon = normalize_drive_id(drive_id);
     conn.execute(
         "INSERT INTO onedrive_sources (drive_id, item_id, name, path) VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(drive_id, item_id) DO NOTHING",
-        params![normalize_drive_id(drive_id), item_id, name, path],
+        params![canon, item_id, name, path],
     )?;
+    crate::sync::sources::record_onedrive_source(conn, &canon, item_id);
     Ok(())
 }
 
@@ -1130,17 +1142,18 @@ pub fn add_folder(
 /// Removing an unknown folder is a no-op.
 pub fn remove_folder(conn: &mut Connection, id: i64) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
-    let drive_id: Option<String> = tx
+    let row: Option<(String, String)> = tx
         .query_row(
-            "SELECT drive_id FROM onedrive_sources WHERE id = ?1",
+            "SELECT drive_id, item_id FROM onedrive_sources WHERE id = ?1",
             [id],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    let Some(drive_id) = drive_id else {
+    let Some((drive_id, item_id)) = row else {
         return Ok(());
     };
     tx.execute("DELETE FROM onedrive_sources WHERE id = ?1", [id])?;
+    crate::sync::sources::record_onedrive_removed(&tx, &drive_id, &item_id);
     let tree = load_tree(&tx, &drive_id)?;
     let remaining = picked_folders(&tx, &drive_id)?;
     let kept: HashSet<String> = tree.audio_files_under(&remaining).into_iter().collect();

@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 120;
+pub const CURRENT_SCHEMA_VERSION: i32 = 121;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1431,6 +1431,25 @@ const MIGRATIONS: &[Migration] = &[
                  );
                  CREATE INDEX IF NOT EXISTS idx_sync_key_hints_aud
                      ON sync_key_hints(aud_key);",
+            )?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 121,
+        description: "sync_suggested_folders table for synced local folder suggestions (#2968)",
+        apply: |conn| {
+            conn.execute_batch(
+                "CREATE TABLE IF NOT EXISTS sync_suggested_folders (
+                     source_key         TEXT PRIMARY KEY,
+                     path               TEXT NOT NULL,
+                     origin_device_name TEXT,
+                     nickname           TEXT,
+                     icon               TEXT,
+                     color              TEXT,
+                     dismissed          INTEGER NOT NULL DEFAULT 0,
+                     updated_at         INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+                 );",
             )?;
             Ok(())
         },

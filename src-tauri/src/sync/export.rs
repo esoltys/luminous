@@ -47,6 +47,7 @@ pub enum InitialExportDomain {
     PinnedItems,
     EqPresets,
     RadioStations,
+    MusicSources,
     LyricOffsets,
     Dismissals,
     Settings,
@@ -64,6 +65,7 @@ impl InitialExportDomain {
         Self::PinnedItems,
         Self::EqPresets,
         Self::RadioStations,
+        Self::MusicSources,
         Self::LyricOffsets,
         Self::Dismissals,
         Self::Settings,
@@ -745,6 +747,14 @@ pub(crate) fn export_domain_batch(
                 )?;
             }
             Ok((count, has_more, 0))
+        }
+        InitialExportDomain::MusicSources => {
+            let changes = super::sources::collect_all_music_sources(conn)?;
+            let count = changes.len();
+            for change in changes {
+                record(conn, change)?;
+            }
+            Ok((count, false, 0))
         }
         InitialExportDomain::LyricOffsets => {
             let mut stmt = conn.prepare(
