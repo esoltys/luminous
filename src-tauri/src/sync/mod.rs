@@ -269,6 +269,20 @@ pub(crate) fn resolve_pinned_sync_order(conn: &Connection) -> Result<Vec<(String
         .collect())
 }
 
+/// Records the current portable pin order as a `SetPinnedOrder` op.
+///
+/// No-op when no pins have a portable sync key; logs and swallows errors so
+/// local pin writes never fail due to sync bookkeeping.
+pub(crate) fn record_pinned_order_best_effort(conn: &Connection) {
+    match resolve_pinned_sync_order(conn) {
+        Ok(order) if !order.is_empty() => {
+            record_best_effort(conn, LocalChange::SetPinnedOrder { order });
+        }
+        Ok(_) => {}
+        Err(e) => log::warn!("sync failed to resolve pinned order: {e}"),
+    }
+}
+
 /// Persists an `app_state` setting and records the matching sync op if the key
 /// is portable (`settings_allowlist::is_syncable_setting_key`) or `custom_themes`.
 ///

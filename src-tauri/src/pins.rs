@@ -41,6 +41,7 @@ pub fn pin(conn: &Connection, item_type: &str, ref_key: &str) -> Result<()> {
                 pinned: true,
             },
         );
+        crate::sync::record_pinned_order_best_effort(conn);
     }
     Ok(())
 }
@@ -119,13 +120,7 @@ pub fn reorder(conn: &Connection, order: &[(String, String)]) -> Result<()> {
         }
     }
     if any_changed {
-        let sync_order = crate::sync::resolve_pinned_sync_order(conn)?;
-        if !sync_order.is_empty() {
-            crate::sync::record_best_effort(
-                conn,
-                luminous_sync::LocalChange::SetPinnedOrder { order: sync_order },
-            );
-        }
+        crate::sync::record_pinned_order_best_effort(conn);
     }
     Ok(())
 }
