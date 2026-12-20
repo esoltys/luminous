@@ -385,6 +385,12 @@ describe("HomeView.svelte", () => {
       expect(screen.getByText("On Repeat")).toBeInTheDocument();
       expect(screen.getByText("Rewind")).toBeInTheDocument();
       expect(screen.getByText("Daily Mix 1")).toBeInTheDocument();
+      // Mixes defaults to compact single-label mode, so subtitle is hidden.
+      expect(screen.queryByText("Artist One, Artist Two")).not.toBeInTheDocument();
+    });
+
+    await fireEvent.click(screen.getByTitle("Card view"));
+    await waitFor(() => {
       expect(screen.getByText("Artist One, Artist Two")).toBeInTheDocument();
     });
 

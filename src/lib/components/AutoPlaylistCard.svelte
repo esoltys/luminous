@@ -45,6 +45,8 @@
     onclick: () => void;
     oncontextmenu?: (e: MouseEvent) => void;
     widthClass?: string;
+    /** Renders a denser tile with no corner glyph overlay and only the playlist title. */
+    compact?: boolean;
   }
 
   let {
@@ -57,6 +59,7 @@
     onclick,
     oncontextmenu,
     widthClass = "w-full",
+    compact = false,
   }: Props = $props();
 
   let displayLabel = $derived(
@@ -120,6 +123,7 @@
     {customCoverUrl}
     countryCode={kind === "country" ? selector : undefined}
     hoverEffect
+    showGlyph={!compact}
   />
 {/snippet}
 
@@ -133,4 +137,5 @@
   updatedLabel={updatedLabel ?? ""}
   {trackCount}
   {cover}
+  {compact}
 />

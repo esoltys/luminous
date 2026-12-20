@@ -22,6 +22,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
+  import { COLLECTION_GRID_METRICS } from "../utils/viewMode";
   import { getArtistGradient } from "../utils/artist";
   import { compareAlbumsByYear } from "../utils/albumYear";
   import ArtistDetailView from "./ArtistDetailView.svelte";
@@ -783,14 +784,15 @@
                       bind:this={albumGrid}
                       items={sortedAlbums}
                       key={albumKey}
-                      minColumnWidth={180}
-                      gap={24}
-                      estimateRowHeight={(w) => w + 64}
+                      minColumnWidth={COLLECTION_GRID_METRICS[activeViewMode].minColumnWidth}
+                      gap={COLLECTION_GRID_METRICS[activeViewMode].gap}
+                      estimateRowHeight={(w) => (activeViewMode === "compact" ? w + 38 : w + 64)}
                     >
                       {#snippet item(album)}
                         <AlbumCard
                           {album}
                           widthClass="w-full"
+                          compact={activeViewMode === "compact"}
                           oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
                         />
                       {/snippet}
@@ -828,15 +830,16 @@
                     bind:this={artistGrid}
                     items={sortedArtists}
                     key={artistKey}
-                    minColumnWidth={180}
-                    gap={24}
-                    estimateRowHeight={(w) => w + 60}
+                    minColumnWidth={COLLECTION_GRID_METRICS[activeViewMode].minColumnWidth}
+                    gap={COLLECTION_GRID_METRICS[activeViewMode].gap}
+                    estimateRowHeight={(w) => (activeViewMode === "compact" ? w + 36 : w + 60)}
                   >
                     {#snippet item(artist)}
                       <ArtistCard
                         {artist}
                         artistAlbums={getArtistAlbumsFor(artist.name)}
                         artistSongs={getArtistSongsFor(artist.name)}
+                        compact={activeViewMode === "compact"}
                         onclick={() => navigationStore.viewArtist(artist.name || "")}
                         oncontextmenu={(e) => handleArtistContextMenu(e, artist)}
                       />

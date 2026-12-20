@@ -26,6 +26,18 @@ describe("CardSection", () => {
     expect(queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("uses denser grid tracks in compact mode", () => {
+    const { getByTestId } = render(CardSection, {
+      title: "Albums",
+      viewMode: "compact",
+      children: items,
+    });
+
+    const grid = getByTestId("card-section-grid");
+    expect(grid.className).toContain("minmax(120px,1fr)");
+    expect(grid.className).toContain("gap-3");
+  });
+
   it("uses wider, tighter grid tracks in rows mode", () => {
     const { getByTestId } = render(CardSection, {
       title: "Albums",
@@ -57,8 +69,10 @@ describe("CardSection", () => {
     });
 
     expect(getByRole("button", { name: "Card view" })).toHaveAttribute("aria-pressed", "true");
-    await fireEvent.click(getByRole("button", { name: "Row view" }));
+    await fireEvent.click(getByRole("button", { name: "Compact card view" }));
+    expect(onViewModeChange).toHaveBeenCalledWith("compact");
 
+    await fireEvent.click(getByRole("button", { name: "Row view" }));
     expect(onViewModeChange).toHaveBeenCalledWith("rows");
   });
 

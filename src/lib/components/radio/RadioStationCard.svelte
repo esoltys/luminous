@@ -24,10 +24,13 @@
   let {
     station,
     playing = false,
+    compact = false,
     onPlay,
   }: {
     station: RadioDirectoryStation;
     playing?: boolean;
+    /** Renders a denser tile showing only the station name below the cover. */
+    compact?: boolean;
     onPlay: (station: RadioDirectoryStation) => void;
   } = $props();
 
@@ -127,7 +130,9 @@
     {/if}
   </div>
 
-  <div class="flex flex-col flex-1 {plain ? 'pt-3' : 'p-3.5'}">
+  <div
+    class="flex flex-col flex-1 {plain ? (compact ? 'pt-2' : 'pt-3') : compact ? 'p-2.5' : 'p-3.5'}"
+  >
     <div class="flex items-center gap-1.5 min-w-0">
       {#if isOffline}
         <span title={offlineTooltip} role="img" aria-label={offlineTooltip}>
@@ -135,7 +140,10 @@
         </span>
       {/if}
       <p
-        class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0 {isOffline
+        dir="auto"
+        class="font-semibold {compact
+          ? 'text-xs'
+          : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text transition-colors duration-150 truncate text-start min-w-0 {isOffline
           ? 'line-through'
           : ''}"
       >
@@ -143,7 +151,7 @@
       </p>
     </div>
 
-    {#if formatLabel}
+    {#if !compact && formatLabel}
       <p class="mt-0.5 text-xs text-brand-text-secondary font-medium truncate">
         {formatLabel}
       </p>

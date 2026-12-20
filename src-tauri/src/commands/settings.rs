@@ -100,15 +100,15 @@ impl Default for UiPreferences {
             seekbar_mode: "waveform".into(),
             fanart_api_key: String::new(),
             albums_view_mode: "cards".into(),
-            artists_view_mode: "cards".into(),
+            artists_view_mode: "compact".into(),
             playlists_auto_view_mode: "cards".into(),
             playlists_custom_view_mode: "cards".into(),
             genre_view_mode: "genre".into(),
             genre_cards_view_mode: "cards".into(),
             pinned_view_mode: "cards".into(),
-            mixes_view_mode: "cards".into(),
-            radio_saved_view_mode: "cards".into(),
-            radio_station_lists_view_mode: "cards".into(),
+            mixes_view_mode: "compact".into(),
+            radio_saved_view_mode: "rows".into(),
+            radio_station_lists_view_mode: "compact".into(),
             artist_releases_view_mode: "cards".into(),
             genre_sort_field: "name".into(),
             genre_sort_asc: true,
@@ -140,7 +140,7 @@ impl UiPreferences {
     fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 16] {
         const RATING: &[&str] = &["heart", "stars", "both"];
         const SEEKBAR: &[&str] = &["waveform", "bands"];
-        const VIEW: &[&str] = &["cards", "rows"];
+        const VIEW: &[&str] = &["cards", "compact", "rows"];
         const GENRE_VIEW: &[&str] = &["genre", "tags"];
         const GENRE_SORT: &[&str] = &["name", "count"];
         const WEEK_START: &[&str] = &["sunday", "monday"];
@@ -593,19 +593,27 @@ mod tests {
     }
 
     #[test]
-    fn pinned_and_artist_view_modes_default_to_cards_and_reject_unknown_values() {
+    fn view_modes_use_expected_defaults_and_reject_unknown_values() {
         let prefs = load_ui_preferences(&app_state_conn());
         assert_eq!(prefs.pinned_view_mode, "cards");
+        assert_eq!(prefs.albums_view_mode, "cards");
+        assert_eq!(prefs.genre_cards_view_mode, "cards");
+        assert_eq!(prefs.mixes_view_mode, "compact");
+        assert_eq!(prefs.artists_view_mode, "compact");
+        assert_eq!(prefs.radio_saved_view_mode, "rows");
+        assert_eq!(prefs.radio_station_lists_view_mode, "compact");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
 
         let conn = app_state_conn();
         conn.execute_batch(
             "INSERT INTO app_state VALUES ('pinned_view_mode', 'rows');
+             INSERT INTO app_state VALUES ('albums_view_mode', 'compact');
              INSERT INTO app_state VALUES ('artist_releases_view_mode', 'bogus');",
         )
         .unwrap();
         let prefs = load_ui_preferences(&conn);
         assert_eq!(prefs.pinned_view_mode, "rows");
+        assert_eq!(prefs.albums_view_mode, "compact");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
     }
 

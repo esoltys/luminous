@@ -26,6 +26,14 @@ export function discoverArtistPrimaryTitle(
     : i18n.t("discover.openListenBrainz", {}, "Open on ListenBrainz");
 }
 
+/** Comma-separated seed artist names behind a Discover recommendation (no prefix). */
+export function discoverArtistSeedNames(item: Pick<DiscoverRecommendation, "reasons">): string {
+  return item.reasons
+    .map((r) => r.artist_name)
+    .filter(Boolean)
+    .join(", ");
+}
+
 /** Human-readable "Because you like ..." summary for a Discover recommendation. */
 export function discoverArtistReasonText(item: Pick<DiscoverRecommendation, "reasons">): string {
   const names = item.reasons.map((r) => r.artist_name).filter(Boolean);

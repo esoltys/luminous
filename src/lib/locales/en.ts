@@ -599,6 +599,7 @@ export const en = {
     noArtistsTitle: "No artists found",
     noArtistsMatchQuery: "No artists match your query:",
     viewCards: "Card view",
+    viewCompact: "Compact card view",
     viewRows: "Row view",
     sortAlbumNameAsc: "Sort: Album name (A-Z)",
     sortAlbumNameDesc: "Sort: Album name (Z-A)",

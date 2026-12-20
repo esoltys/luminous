@@ -687,6 +687,7 @@ export const uk = {
     noArtistsTitle: "Виконавців не знайдено",
     noArtistsMatchQuery: "Немає виконавців за запитом:",
     viewCards: "Вигляд карток",
+    viewCompact: "Компактні картки",
     viewRows: "Вигляд рядків",
     sortAlbumNameAsc: "Сортувати: назва альбому (А–Я)",
     sortAlbumNameDesc: "Сортувати: назва альбому (Я–А)",

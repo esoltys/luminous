@@ -9,6 +9,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
+  import { COLLECTION_GRID_CLASS } from "../utils/viewMode";
   import type { Playlist } from "../types";
   import PlaylistCard from "./PlaylistCard.svelte";
   import PlaylistRowCard from "./PlaylistRowCard.svelte";
@@ -539,11 +540,7 @@
 
       <div class="px-6 pb-8">
         {#if navigationStore.playlistsSubTab === "auto"}
-          <div
-            class="grid {activeViewMode === 'rows'
-              ? 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2'
-              : 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-5'}"
-          >
+          <div class="grid {COLLECTION_GRID_CLASS[activeViewMode]}">
             {#each sortedAutoDefs as def (def.id)}
               {#if activeViewMode === "rows"}
                 <AutoPlaylistRowCard
@@ -564,6 +561,7 @@
                   playlistId={def.playlistId}
                   updated={def.updated}
                   trackCount={def.trackCount}
+                  compact={activeViewMode === "compact"}
                   onclick={() => openAuto(def)}
                   oncontextmenu={(e) => handleAutoContextMenu(e, def)}
                 />
@@ -572,11 +570,7 @@
           </div>
         {:else}
           {#snippet playlistGrid(items: typeof sortedPlaylists)}
-            <div
-              class="grid {activeViewMode === 'rows'
-                ? 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2'
-                : 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-5'}"
-            >
+            <div class="grid {COLLECTION_GRID_CLASS[activeViewMode]}">
               {#each items as pl (pl.id)}
                 {#if activeViewMode === "rows"}
                   <PlaylistRowCard
@@ -588,6 +582,7 @@
                   <PlaylistCard
                     playlist={pl}
                     widthClass="w-full"
+                    compact={activeViewMode === "compact"}
                     onclick={() => openPlaylist(pl)}
                     oncontextmenu={(e) => handlePlaylistContextMenu(e, pl)}
                   />

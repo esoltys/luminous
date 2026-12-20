@@ -919,6 +919,7 @@
             {:else}
               <AlbumCard
                 {album}
+                compact={mode === "compact"}
                 onclick={() => openAlbum(album)}
                 oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
               />
@@ -945,6 +946,7 @@
             {:else}
               <AlbumCard
                 {album}
+                compact={mode === "compact"}
                 onclick={() => openAlbum(album)}
                 oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
               />
@@ -1007,6 +1009,7 @@
             {:else}
               <AlbumCard
                 {album}
+                compact={mode === "compact"}
                 onclick={() => openAlbum(album)}
                 oncontextmenu={(e) => handleAlbumContextMenu(e, album)}
               />
@@ -1035,6 +1038,7 @@
             {:else}
               <PlaylistCard
                 {playlist}
+                compact={mode === "compact"}
                 onclick={() => openPlaylist(playlist)}
                 oncontextmenu={(e) => handlePlaylistContextMenu(e, playlist)}
               />

@@ -614,6 +614,7 @@ export const de = {
     noArtistsTitle: "Keine Interpreten gefunden",
     noArtistsMatchQuery: "Keine Interpreten passen zu deiner Anfrage:",
     viewCards: "Kartenansicht",
+    viewCompact: "Kompakte Kartenansicht",
     viewRows: "Zeilenansicht",
     sortAlbumNameAsc: "Sortierung: Albumname (A–Z)",
     sortAlbumNameDesc: "Sortierung: Albumname (Z–A)",

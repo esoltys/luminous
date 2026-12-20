@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DotsSixVerticalIcon as GripVertical } from "phosphor-svelte";
   import { tagsStore } from "../stores/tags.svelte";
+  import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import {
@@ -34,9 +35,8 @@
     onOpenGenreEdge: (root: string, child: string) => void;
     sortField?: "name" | "count";
     sortAsc?: boolean;
-    /** Collapses cards down to compact header-only rows (mirrors the
-     * Albums/Artists cards-vs-rows toggle). */
-    compact?: boolean;
+    /** Controls full cards, compact single-label cards, or collapsed header rows. */
+    viewMode?: CollectionViewMode;
     /** Songs with no genre value at all — rendered as a trailing card in the
      * same grid, matching the genre cards' size/styling, rather than as a
      * separate full-width element below the grid. */
@@ -49,10 +49,13 @@
     onOpenGenreEdge,
     sortField = "name",
     sortAsc = true,
-    compact = false,
+    viewMode = "cards",
     noGenreCount = 0,
     onOpenNoGenre,
   }: Props = $props();
+
+  let isCompact = $derived(viewMode === "compact");
+  let isRows = $derived(viewMode === "rows");
 
   // Portaled to document.body (see the imported `portal` action) rather than
   // positioned absolute inside the card — the card has overflow-hidden (so
@@ -308,7 +311,11 @@
 
 <svelte:window onmousedown={handleWindowMouseDown} />
 
-<div class="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3">
+<div
+  class="grid {isCompact
+    ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3'
+    : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3'}"
+>
   {#each sortedHierarchy as group (group.name)}
     {@const cardHighlighted =
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
@@ -381,14 +388,16 @@
               : ''}"
           >
             <span class="text-sm font-semibold text-brand-text-primary truncate">{group.name}</span>
-            <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
-              {i18n.plural("songTags.songCount", group.song_count)}
-            </span>
+            {#if !isCompact}
+              <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
+                {i18n.plural("songTags.songCount", group.song_count)}
+              </span>
+            {/if}
           </button>
         {/if}
       </div>
 
-      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {compact ? 'hidden' : ''}">
+      <div class="px-3 pb-3 flex flex-wrap gap-1.5 min-h-9 {isRows || isCompact ? 'hidden' : ''}">
         {#if group.children.length === 0}
           <p class="text-xs text-brand-text-secondary italic py-1">
             {i18n.t("songTags.noSubgenresYet", {}, "No sub-genres yet — drag a tag here")}
@@ -451,12 +460,14 @@
           <span class="text-sm font-semibold text-brand-text-primary truncate">
             {i18n.t("songTags.noGenre", {}, "No genre")}
           </span>
-          <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
-            {i18n.plural("songTags.songCount", noGenreCount)}
-          </span>
+          {#if !isCompact}
+            <span class="text-xs text-brand-text-secondary tabular-nums shrink-0">
+              {i18n.plural("songTags.songCount", noGenreCount)}
+            </span>
+          {/if}
         </span>
       </div>
-      <div class="px-3 pb-3 min-h-9 {compact ? 'hidden' : ''}"></div>
+      <div class="px-3 pb-3 min-h-9 {isRows || isCompact ? 'hidden' : ''}"></div>
     </CardShell>
   {/if}
 </div>

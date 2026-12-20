@@ -28,6 +28,8 @@
     /** Replaces the kind glyph in the corner (radio, file-backed and conflicted playlists). */
     glyph?: Component<{ class?: string }>;
     glyphTitle?: string;
+    /** Controls whether the top-left corner glyph or flag overlay renders. */
+    showGlyph?: boolean;
   }
 
   let {
@@ -41,6 +43,7 @@
     class: className = "",
     glyph,
     glyphTitle,
+    showGlyph = true,
   }: Props = $props();
 
   let resolvedKind = $derived<PlaylistCardThemeKind>(
@@ -95,25 +98,27 @@
     </div>
   {/if}
 
-  <!-- Double-sized glyph in the top-left corner: the card's override (radio, file, conflict),
-       else the kind glyph (or circular country flag). -->
-  <!-- The cover ignores pointer events, so only a glyph with a tooltip takes them back. -->
-  <div
-    class="absolute top-1 left-1 z-20 {glyphTitle ? '' : 'pointer-events-none'}"
-    title={glyphTitle}
-    data-testid={glyph ? "playlist-corner-glyph" : undefined}
-  >
-    {#if glyph}
-      {@const Glyph = glyph}
-      <Glyph class="{glyphSizeClass} text-white drop-shadow-md" />
-    {:else}
-      <PlaylistKindIcon
-        kind={resolvedKind}
-        {countryCode}
-        sizeClass={glyphSizeClass}
-        variant="overlay"
-        flagTestId="playlist-template-country-flag"
-      />
-    {/if}
-  </div>
+  {#if showGlyph}
+    <!-- Double-sized glyph in the top-left corner: the card's override (radio, file, conflict),
+         else the kind glyph (or circular country flag). -->
+    <!-- The cover ignores pointer events, so only a glyph with a tooltip takes them back. -->
+    <div
+      class="absolute top-1 left-1 z-20 {glyphTitle ? '' : 'pointer-events-none'}"
+      title={glyphTitle}
+      data-testid={glyph ? "playlist-corner-glyph" : undefined}
+    >
+      {#if glyph}
+        {@const Glyph = glyph}
+        <Glyph class="{glyphSizeClass} text-white drop-shadow-md" />
+      {:else}
+        <PlaylistKindIcon
+          kind={resolvedKind}
+          {countryCode}
+          sizeClass={glyphSizeClass}
+          variant="overlay"
+          flagTestId="playlist-template-country-flag"
+        />
+      {/if}
+    </div>
+  {/if}
 </div>

@@ -620,6 +620,7 @@ export const fr: DeepStringRecord<typeof en> = {
     noArtistsTitle: "Aucun artiste trouvé",
     noArtistsMatchQuery: "Aucun artiste ne correspond à votre recherche :",
     viewCards: "Vue en cartes",
+    viewCompact: "Vue en cartes compactes",
     viewRows: "Vue en lignes",
     sortAlbumNameAsc: "Trier : Nom d'album (A-Z)",
     sortAlbumNameDesc: "Trier : Nom d'album (Z-A)",

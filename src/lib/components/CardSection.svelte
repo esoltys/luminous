@@ -2,6 +2,7 @@
   import { CaretRightIcon as ChevronRight } from "phosphor-svelte";
   import type { Snippet } from "svelte";
   import type { CollectionViewMode } from "../stores/prefs.svelte";
+  import { COLLECTION_GRID_CLASS } from "../utils/viewMode";
   import ViewModeToggle from "./ViewModeToggle.svelte";
 
   interface Props {
@@ -12,9 +13,11 @@
     onHeaderClick?: () => void;
     /** Cards or rows layout; the grid tracks follow it. */
     viewMode?: CollectionViewMode;
-    /** When provided, a Cards/Rows toggle appears in the header. Omit it on
+    /** When provided, a Cards/Compact/Rows toggle appears in the header. Omit it on
      * sections that share a mode with a sibling that owns the toggle. */
     onViewModeChange?: (mode: CollectionViewMode) => void;
+    /** Overrides the default grid track/gap classes for sections with wider text-only items. */
+    gridClass?: string;
     /** Items for the current layout; each must fill its grid cell (`w-full`, and `h-full` to match the equalized `auto-rows-fr` row height). */
     children: Snippet<[CollectionViewMode]>;
   }
@@ -25,6 +28,7 @@
     onHeaderClick,
     viewMode = "cards",
     onViewModeChange,
+    gridClass,
     children,
   }: Props = $props();
 </script>
@@ -61,9 +65,7 @@
   {/if}
 
   <div
-    class="grid auto-rows-fr {viewMode === 'rows'
-      ? 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2'
-      : 'grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-6'}"
+    class="grid auto-rows-fr {gridClass ?? COLLECTION_GRID_CLASS[viewMode]}"
     data-testid="card-section-grid"
   >
     {@render children(viewMode)}

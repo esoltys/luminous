@@ -7,6 +7,10 @@ describe("ViewModeToggle", () => {
     const { getByRole } = render(ViewModeToggle, { mode: "rows", onchange: vi.fn() });
 
     expect(getByRole("button", { name: "Row view" })).toHaveAttribute("aria-pressed", "true");
+    expect(getByRole("button", { name: "Compact card view" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     expect(getByRole("button", { name: "Card view" })).toHaveAttribute("aria-pressed", "false");
   });
 
@@ -14,10 +18,11 @@ describe("ViewModeToggle", () => {
     const onchange = vi.fn();
     const { getByRole } = render(ViewModeToggle, { mode: "cards", onchange });
 
+    await fireEvent.click(getByRole("button", { name: "Compact card view" }));
     await fireEvent.click(getByRole("button", { name: "Row view" }));
     await fireEvent.click(getByRole("button", { name: "Card view" }));
 
-    expect(onchange.mock.calls).toEqual([["rows"], ["cards"]]);
+    expect(onchange.mock.calls).toEqual([["compact"], ["rows"], ["cards"]]);
   });
 
   it("exposes the walkthrough anchor when given one", () => {

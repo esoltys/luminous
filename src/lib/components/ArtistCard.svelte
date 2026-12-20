@@ -24,6 +24,8 @@
     artistAlbums: AlbumItem[];
     artistSongs?: Song[];
     fullAlbumCount?: number;
+    /** Renders a denser tile showing only the artist name below the portrait. */
+    compact?: boolean;
     onclick?: (e: MouseEvent) => void;
     oncontextmenu?: (e: MouseEvent) => void;
   }
@@ -33,6 +35,7 @@
     artistAlbums,
     artistSongs = [],
     fullAlbumCount: _fullAlbumCount,
+    compact = false,
     onclick: customClick,
     oncontextmenu: customContextMenu,
   }: Props = $props();
@@ -74,10 +77,12 @@
   coverTarget={artistCoverTarget(artist.name)}
   class="artist-card h-full flex flex-col items-start text-start select-none {plain
     ? 'focus-visible:outline-none'
-    : 'bg-brand-sidebar border border-brand-border/60 rounded-xl p-4 outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200'}"
+    : `bg-brand-sidebar border border-brand-border/60 rounded-xl ${compact ? 'p-2.5' : 'p-4'} outline-2 -outline-offset-2 outline-transparent hover:outline-brand-accent transition-[outline-color,border-color] duration-200`}"
 >
   <div
-    class="aspect-square w-full mb-3 bg-brand-main relative flex items-center justify-center overflow-hidden {plain
+    class="aspect-square w-full {compact
+      ? 'mb-2'
+      : 'mb-3'} bg-brand-main relative flex items-center justify-center overflow-hidden {plain
       ? PLAIN_TILE_COVER
       : ''}"
   >
@@ -107,16 +112,20 @@
 
   <span
     dir="auto"
-    class="font-semibold text-sm text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
+    class="font-semibold {compact
+      ? 'text-xs'
+      : 'text-sm'} text-brand-text-primary group-hover:text-brand-accent-text group-hover:underline transition-colors duration-150 text-start truncate w-full"
     title={i18n.t("collection.filterByArtist", {
       artist: artist.name || i18n.t("collection.unknownArtist"),
     })}
   >
     {artist.name || i18n.t("collection.unknownArtist")}
   </span>
-  <span class="text-xs text-brand-text-secondary font-medium truncate w-full mt-0.5 text-start">
-    {i18n.plural("playlists.songsCount", artist.song_count)}
-  </span>
+  {#if !compact}
+    <span class="text-xs text-brand-text-secondary font-medium truncate w-full mt-0.5 text-start">
+      {i18n.plural("playlists.songsCount", artist.song_count)}
+    </span>
+  {/if}
 </CardShell>
 
 <style>

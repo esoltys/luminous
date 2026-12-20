@@ -27,7 +27,8 @@
   import type { AlbumStatsPayload } from "../utils/stats";
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
-  import { prefs } from "../stores/prefs.svelte";
+  import { prefs, type CollectionViewMode } from "../stores/prefs.svelte";
+  import { parseCollectionViewMode } from "../utils/viewMode";
   import { toastStore } from "../stores/toast.svelte";
   import HomeRowList from "./HomeRowList.svelte";
   import IconActionButton from "./IconActionButton.svelte";
@@ -72,8 +73,8 @@
   let discoverItems = $state<DiscoverRecommendation[]>([]);
   let discoverOnline = $state(true);
   let discoverLoading = $state(false);
-  let discoverViewMode = $derived<"cards" | "rows">(
-    appSettingsStore.get("home_discover_view") === "rows" ? "rows" : "cards",
+  let discoverViewMode = $derived<CollectionViewMode>(
+    parseCollectionViewMode(appSettingsStore.get("home_discover_view") ?? "compact"),
   );
   let mixMenu = $state<{
     x: number;
@@ -422,6 +423,7 @@
                       playlistId={daypartMixPlaylist.id}
                       updated={daypartMixPlaylist.updated}
                       trackCount={daypartMixPlaylist.track_count}
+                      compact={mode === "compact"}
                       onclick={openMomentMix}
                       oncontextmenu={openMomentMenu}
                     />
@@ -471,6 +473,7 @@
                       updatedLabel=""
                       trackCount={mix.songCount}
                       countLabel=""
+                      compact={mode === "compact"}
                     >
                       {#snippet cover()}
                         <PlaylistTemplateCover
@@ -478,6 +481,7 @@
                           seed={mix.key}
                           {covers}
                           hoverEffect
+                          showGlyph={mode !== "compact"}
                         />
                       {/snippet}
                     </PlaylistCardShell>
@@ -523,6 +527,9 @@
             <CardSection
               title={i18n.t("discover.title", {}, "Discover artists")}
               viewMode={discoverViewMode}
+              gridClass={discoverViewMode === "compact"
+                ? "grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3"
+                : undefined}
               onViewModeChange={(mode) => {
                 appSettingsStore.set("home_discover_view", mode);
               }}

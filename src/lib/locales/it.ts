@@ -612,6 +612,7 @@ export const it = {
     noArtistsTitle: "Nessun artista trovato",
     noArtistsMatchQuery: "Nessun artista corrisponde alla tua ricerca:",
     viewCards: "Vista a schede",
+    viewCompact: "Vista a schede compatte",
     viewRows: "Vista a righe",
     sortAlbumNameAsc: "Ordina: nome album (A-Z)",
     sortAlbumNameDesc: "Ordina: nome album (Z-A)",
