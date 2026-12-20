@@ -74,7 +74,7 @@
     "@storybook/addon-vitest": "^11.0.5",
     "@storybook/sveltekit": "^11.0.5",
     "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/kit": "^3.5.3",
     "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tauri-apps/cli": "^2.13.0",
