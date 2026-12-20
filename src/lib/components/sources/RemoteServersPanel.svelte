@@ -84,13 +84,13 @@
             {#if server.needsPassword}
               <span class="flex items-center gap-1">
                 <AlertTriangle class="w-3 h-3" />
-                {i18n.t("settings.remoteNeedsPassword", {}, "Needs password to sync on this PC.")}
+                {i18n.t("settings.remoteNeedsPassword")}
                 <LinkButton
                   tone="accent"
                   onclick={() => list.openEdit(server)}
                   class="ms-1.5 font-medium"
                 >
-                  {i18n.t("settings.remoteEnterPassword", {}, "Enter password")}
+                  {i18n.t("settings.remoteEnterPassword")}
                 </LinkButton>
               </span>
             {:else if !reachable}

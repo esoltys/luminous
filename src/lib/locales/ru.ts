@@ -982,6 +982,10 @@ export const ru = {
     folderCreatePlaylist: "Создать умный список воспроизведения из папки",
     folderItemUnavailable: "Недоступно (диск отключён?)",
     folderLocate: "Найти…",
+    suggestedFoldersTitle: "Предложено с других ПК",
+    suggestedFoldersHint:
+      "Синхронизированные папки никогда не добавляются и не сканируются автоматически. Выберите соответствующую папку на этом ПК или отклоните предложение.",
+    suggestedFolderChoose: "Выбрать папку…",
     folderLocation: "Расположение",
     folderChangeLocation: "Изменить расположение…",
     folderLocateHint:
@@ -1287,6 +1291,8 @@ export const ru = {
     webdavStatusNeverSynced: "Ещё не синхронизировалось",
     webdavStatusSynced: "Последняя синхронизация: {time}",
     webdavStatusDisconnected: "Отключено (сервер недоступен?)",
+    remoteNeedsPassword: "Для синхронизации на этом ПК требуется пароль.",
+    remoteEnterPassword: "Ввести пароль",
     webdavNextSyncIn: "Следующая автосинхронизация через {minutes} мин",
     folderSyncNowBtn: "Синхронизировать",
     folderSyncNowHint:
@@ -2582,6 +2588,7 @@ export const ru = {
     expand: "Развернуть",
     collapse: "Свернуть",
     close: "Закрыть",
+    dismiss: "Скрыть",
     cancel: "Отмена",
     save: "Сохранить",
     saved: "Сохранено",

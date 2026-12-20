@@ -44,7 +44,7 @@ pub fn apply_music_source(
     source: Option<&MusicSourceSnapshot>,
 ) -> Result<bool> {
     let Some(snapshot) = source else {
-        return Ok(remove_music_source(conn, source_key)?);
+        return remove_music_source(conn, source_key);
     };
 
     match snapshot {

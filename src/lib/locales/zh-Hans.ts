@@ -822,6 +822,10 @@ export const zhHans = {
     folderCreatePlaylist: "从此文件夹创建智能播放列表",
     folderItemUnavailable: "不可用（驱动器已断开？）",
     folderLocate: "定位…",
+    suggestedFoldersTitle: "来自其他电脑的建议",
+    suggestedFoldersHint:
+      "同步的文件夹绝不会自动添加或扫描。请在此电脑上选择对应的文件夹，或忽略此建议。",
+    suggestedFolderChoose: "选择文件夹…",
     folderLocation: "位置",
     folderChangeLocation: "更改位置…",
     folderLocateHint:
@@ -1092,6 +1096,8 @@ export const zhHans = {
     webdavStatusNeverSynced: "从未同步",
     webdavStatusSynced: "上次同步：{time}",
     webdavStatusDisconnected: "已断开连接（服务器不可达？）",
+    remoteNeedsPassword: "需要输入密码才能在此电脑上同步。",
+    remoteEnterPassword: "输入密码",
     webdavNextSyncIn: "{minutes} 分钟后进行下次自动同步",
     folderSyncNowBtn: "立即同步",
     folderSyncNowHint: "立即执行增量扫描以获取此文件夹的更改。",
@@ -2234,6 +2240,7 @@ export const zhHans = {
     expand: "展开",
     collapse: "折叠",
     close: "关闭",
+    dismiss: "忽略",
     cancel: "取消",
     save: "保存",
     saved: "已保存",

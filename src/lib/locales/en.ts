@@ -880,6 +880,10 @@ export const en = {
     folderCreatePlaylist: "Create smart playlist from folder",
     folderItemUnavailable: "Unavailable (drive disconnected?)",
     folderLocate: "Locate…",
+    suggestedFoldersTitle: "Suggested from other PCs",
+    suggestedFoldersHint:
+      "Synced folders are never added or scanned automatically. Choose the matching folder on this PC or dismiss the suggestion.",
+    suggestedFolderChoose: "Choose folder…",
     folderLocation: "Location",
     folderChangeLocation: "Change location…",
     folderLocateHint:
@@ -1169,6 +1173,8 @@ export const en = {
     webdavStatusNeverSynced: "Never synced",
     webdavStatusSynced: "Last synced {time}",
     webdavStatusDisconnected: "Disconnected (server unreachable?)",
+    remoteNeedsPassword: "Needs password to sync on this PC.",
+    remoteEnterPassword: "Enter password",
     webdavNextSyncIn: "Next auto-sync in {minutes} min",
     folderSyncNowBtn: "Sync now",
     folderSyncNowHint: "Run an incremental rescan to pick up this folder's changes now.",
@@ -2378,6 +2384,7 @@ export const en = {
     expand: "Expand",
     collapse: "Collapse",
     close: "Close",
+    dismiss: "Dismiss",
     cancel: "Cancel",
     save: "Save",
     saved: "Saved",

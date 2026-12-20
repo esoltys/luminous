@@ -977,6 +977,10 @@ export const uk = {
     folderCreatePlaylist: "Створити розумний список відтворення з папки",
     folderItemUnavailable: "Недоступна (диск відключено?)",
     folderLocate: "Указати розташування…",
+    suggestedFoldersTitle: "Запропоновано з інших ПК",
+    suggestedFoldersHint:
+      "Синхронізовані теки ніколи не додаються й не скануються автоматично. Виберіть відповідну теку на цьому ПК або відхиліть пропозицію.",
+    suggestedFolderChoose: "Вибрати теку…",
     folderLocation: "Розташування",
     folderChangeLocation: "Змінити розташування…",
     folderLocateHint:
@@ -1282,6 +1286,8 @@ export const uk = {
     webdavStatusNeverSynced: "Ніколи не синхронізовано",
     webdavStatusSynced: "Остання синхронізація: {time}",
     webdavStatusDisconnected: "Відключено (сервер недоступний?)",
+    remoteNeedsPassword: "Для синхронізації на цьому ПК потрібен пароль.",
+    remoteEnterPassword: "Ввести пароль",
     webdavNextSyncIn: "Наступна автосинхронізація через {minutes} хв",
     folderSyncNowBtn: "Синхронізувати зараз",
     folderSyncNowHint:
@@ -2573,6 +2579,7 @@ export const uk = {
     expand: "Розгорнути",
     collapse: "Згорнути",
     close: "Закрити",
+    dismiss: "Приховати",
     cancel: "Скасувати",
     save: "Зберегти",
     saved: "Збережено",

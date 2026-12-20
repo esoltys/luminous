@@ -38,7 +38,8 @@
 
   async function loadSuggestions() {
     try {
-      suggestions = await invoke<SyncedFolderSuggestion[]>("sync_list_suggested_folders");
+      const result = await invoke<SyncedFolderSuggestion[] | null>("sync_list_suggested_folders");
+      suggestions = Array.isArray(result) ? result : [];
     } catch {
       suggestions = [];
     }
@@ -229,14 +230,10 @@
     <div class="pt-3 space-y-2 border-t border-brand-border/60">
       <div class="space-y-0.5">
         <h4 class="text-xs font-semibold text-brand-text-primary">
-          {i18n.t("settings.suggestedFoldersTitle", {}, "Suggested from other PCs")}
+          {i18n.t("settings.suggestedFoldersTitle")}
         </h4>
         <p class="text-xs text-brand-text-secondary">
-          {i18n.t(
-            "settings.suggestedFoldersHint",
-            {},
-            "Synced folders are never added or scanned automatically. Choose the matching folder on this PC or dismiss the suggestion.",
-          )}
+          {i18n.t("settings.suggestedFoldersHint")}
         </p>
       </div>
       {#each suggestions as suggestion (suggestion.sourceKey)}
@@ -259,13 +256,13 @@
               onclick={() => chooseFolderForSuggestion(suggestion.sourceKey)}
               class="text-xs font-medium"
             >
-              {i18n.t("settings.suggestedFolderChoose", {}, "Choose folder…")}
+              {i18n.t("settings.suggestedFolderChoose")}
             </LinkButton>
             <LinkButton
               onclick={() => dismissSuggestion(suggestion.sourceKey)}
               class="text-xs text-brand-text-secondary"
             >
-              {i18n.t("common.dismiss", {}, "Dismiss")}
+              {i18n.t("common.dismiss")}
             </LinkButton>
           </div>
         </div>

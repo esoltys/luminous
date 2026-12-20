@@ -901,6 +901,10 @@ export const it = {
     folderCreatePlaylist: "Crea playlist intelligente dalla cartella",
     folderItemUnavailable: "Non disponibile (unità scollegata?)",
     folderLocate: "Individua…",
+    suggestedFoldersTitle: "Suggerite da altri PC",
+    suggestedFoldersHint:
+      "Le cartelle sincronizzate non vengono mai aggiunte né analizzate automaticamente. Scegli la cartella corrispondente su questo PC oppure ignora il suggerimento.",
+    suggestedFolderChoose: "Scegli cartella…",
     folderLocation: "Posizione",
     folderChangeLocation: "Cambia posizione…",
     folderLocateHint:
@@ -1201,6 +1205,8 @@ export const it = {
     webdavStatusNeverSynced: "Mai sincronizzato",
     webdavStatusSynced: "Ultima sincronizzazione: {time}",
     webdavStatusDisconnected: "Disconnesso (server non raggiungibile?)",
+    remoteNeedsPassword: "È necessaria una password per sincronizzare su questo PC.",
+    remoteEnterPassword: "Inserisci password",
     webdavNextSyncIn: "Prossima sincronizzazione automatica tra {minutes} min",
     folderSyncNowBtn: "Sincronizza ora",
     folderSyncNowHint:
@@ -2441,6 +2447,7 @@ export const it = {
     expand: "Espandi",
     collapse: "Comprimi",
     close: "Chiudi",
+    dismiss: "Ignora",
     cancel: "Annulla",
     save: "Salva",
     saved: "Salvato",

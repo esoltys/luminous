@@ -1041,6 +1041,10 @@ export const ar = {
     folderCreatePlaylist: "إنشاء قائمة تشغيل ذكية من المجلد",
     folderItemUnavailable: "غير متاح (هل محرك الأقراص مفصول؟)",
     folderLocate: "تحديد الموقع…",
+    suggestedFoldersTitle: "مقترحة من أجهزة أخرى",
+    suggestedFoldersHint:
+      "لا تُضاف المجلدات المتزامنة ولا تُفحص تلقائيًا أبدًا. اختر المجلد المطابق على هذا الجهاز أو تجاهل الاقتراح.",
+    suggestedFolderChoose: "اختر مجلدًا…",
     folderLocation: "الموقع",
     folderChangeLocation: "تغيير الموقع…",
     folderLocateHint:
@@ -1353,6 +1357,8 @@ export const ar = {
     webdavStatusNeverSynced: "لم تتم المزامنة مطلقًا",
     webdavStatusSynced: "آخر مزامنة: {time}",
     webdavStatusDisconnected: "غير متصل (هل تعذّر الوصول إلى الخادم؟)",
+    remoteNeedsPassword: "يتطلب كلمة مرور للمزامنة على هذا الجهاز.",
+    remoteEnterPassword: "إدخال كلمة المرور",
     webdavNextSyncIn: "المزامنة التلقائية التالية خلال {minutes} د",
     folderSyncNowBtn: "مزامنة الآن",
     folderSyncNowHint: "شغّل إعادة فحص تزايدية لالتقاط تغييرات هذا المجلد الآن.",
@@ -2671,6 +2677,7 @@ export const ar = {
     expand: "توسيع",
     collapse: "طي",
     close: "إغلاق",
+    dismiss: "تجاهل",
     cancel: "إلغاء الأمر",
     save: "حفظ",
     saved: "محفوظ",

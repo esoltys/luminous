@@ -903,6 +903,10 @@ export const de = {
     folderCreatePlaylist: "Intelligente Wiedergabeliste aus Ordner erstellen",
     folderItemUnavailable: "Nicht verfügbar (Laufwerk getrennt?)",
     folderLocate: "Suchen…",
+    suggestedFoldersTitle: "Von anderen PCs vorgeschlagen",
+    suggestedFoldersHint:
+      "Synchronisierte Ordner werden niemals automatisch hinzugefügt oder gescannt. Wählen Sie den passenden Ordner auf diesem PC aus oder verwerfen Sie den Vorschlag.",
+    suggestedFolderChoose: "Ordner wählen…",
     folderLocation: "Speicherort",
     folderChangeLocation: "Speicherort ändern…",
     folderLocateHint:
@@ -1202,6 +1206,8 @@ export const de = {
     webdavStatusNeverSynced: "Nie synchronisiert",
     webdavStatusSynced: "Zuletzt synchronisiert {time}",
     webdavStatusDisconnected: "Getrennt (Server nicht erreichbar?)",
+    remoteNeedsPassword: "Benötigt ein Passwort zur Synchronisierung auf diesem PC.",
+    remoteEnterPassword: "Passwort eingeben",
     webdavNextSyncIn: "Nächste automatische Synchronisierung in {minutes} Min.",
     folderSyncNowBtn: "Jetzt synchronisieren",
     folderSyncNowHint:
@@ -2449,6 +2455,7 @@ export const de = {
     expand: "Erweitern",
     collapse: "Reduzieren",
     close: "Schließen",
+    dismiss: "Verwerfen",
     cancel: "Abbrechen",
     save: "Speichern",
     saved: "Gespeichert",
