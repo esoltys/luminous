@@ -412,6 +412,21 @@ fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
                 None
             }
         }
+        SyncPayload::SetMusicSource { source_key, source } => {
+            if apply_lww(
+                &mut state.music_sources,
+                source_key.clone(),
+                source.clone(),
+                hlc,
+            ) {
+                Some(LocalChange::SetMusicSource {
+                    source_key: source_key.clone(),
+                    source: source.clone(),
+                })
+            } else {
+                None
+            }
+        }
         SyncPayload::SetLyricOffset {
             sync_key,
             offset_ms,
@@ -698,6 +713,15 @@ pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutco
         |station_uuid, snap| LocalChange::SetRadioStation {
             station_uuid: station_uuid.clone(),
             station: snap.clone(),
+        },
+    );
+    merge_lww_map(
+        &mut next.music_sources,
+        &snapshot.music_sources,
+        &mut changes,
+        |source_key, snap| LocalChange::SetMusicSource {
+            source_key: source_key.clone(),
+            source: snap.clone(),
         },
     );
     merge_lww_map(

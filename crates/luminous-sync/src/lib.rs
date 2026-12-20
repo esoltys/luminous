@@ -33,8 +33,10 @@ pub use onedrive_format::{
     MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
 pub use ops::{
-    station_key, station_key_id, AlbumProfileField, ArtistProfileField, EqPresetSnapshot,
-    LocalChange, LoudnessSettingsSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
-    SmartPlaylistSnapshot, SyncKey, SyncOp, SyncPayload, ThemeSnapshot, CURRENT_SCHEMA_VERSION,
+    local_folder_source_key, onedrive_source_key, station_key, station_key_id, subsonic_source_key,
+    webdav_source_key, AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange,
+    LoudnessSettingsSnapshot, MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
+    SmartPlaylistSnapshot, SourceAppearance, SyncKey, SyncOp, SyncPayload, ThemeSnapshot,
+    CURRENT_SCHEMA_VERSION,
 };
 pub use state::{is_valid_sync_key_hint, LwwRegister, PlayHistoryEntry, SyncedState};
