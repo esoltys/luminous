@@ -12,8 +12,8 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 10
     ignore:
-      # svelte-check's --tsgo mode requires typescript@~6.x installed
-      # alongside @typescript/native-preview@~7.x (the tsgo binary) - bumping
-      # typescript itself past 6.x breaks that dual-version pairing. See #522.
+      # `typescript` is the TypeScript 6 compiler API, kept for Storybook's
+      # Controls and Docs args tables; type checking runs on TypeScript 7 from
+      # `@typescript/native`. Keep it on 6.x until #3034 removes it.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
