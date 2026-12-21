@@ -736,7 +736,7 @@
           </div>
         {:else}
           <div class="relative flex-1 min-h-0 flex">
-            <!-- pe-16 / end-10 clears the 34px inline-end info notch (RightPanelHost) when unpinned. -->
+            <!-- pe-16 / end-10 clears the inline-end info notch (RightPanelHost) when unpinned. -->
             <div
               bind:this={columnEls[column]}
               class="flex-1 min-h-0 p-1.5 {windowLayoutStore.hasRightNotch && sortColumn === 'name'
