@@ -36,12 +36,12 @@
   const OPEN_DELAY_MS = 120;
   const CLOSE_DELAY_MS = 250;
 
-  // Continuous S-curve silhouette for the 34x88 end-edge notch: 17px circular-arc
-  // concave flares into the window edge, inflecting seamlessly into 17px convex corners.
+  // Continuous S-curve silhouette for the 26x88 end-edge notch: 13x17px elliptical-arc
+  // concave flares into the window edge, inflecting seamlessly into 13x17px convex corners.
   const NOTCH_EDGE_PATH_LTR =
-    "M 34 0 C 34 9.4 26.4 17 17 17 C 7.6 17 0 24.6 0 34 L 0 54 C 0 63.4 7.6 71 17 71 C 26.4 71 34 78.6 34 88";
+    "M 26 0 C 26 9.4 20.2 17 13 17 C 5.8 17 0 24.6 0 34 L 0 54 C 0 63.4 5.8 71 13 71 C 20.2 71 26 78.6 26 88";
   const NOTCH_EDGE_PATH_RTL =
-    "M 0 0 C 0 9.4 7.6 17 17 17 C 26.4 17 34 24.6 34 34 L 34 54 C 34 63.4 26.4 71 17 71 C 7.6 71 0 78.6 0 88";
+    "M 0 0 C 0 9.4 5.8 17 13 17 C 20.2 17 26 24.6 26 34 L 26 54 C 26 63.4 20.2 71 13 71 C 5.8 71 0 78.6 0 88";
 
   let notchEdgePath = $derived(i18n.isRtl ? NOTCH_EDGE_PATH_RTL : NOTCH_EDGE_PATH_LTR);
   let notchSilhouettePath = $derived(`${notchEdgePath} Z`);
@@ -214,7 +214,7 @@
     aria-label={i18n.t("topNav.rightPanelRail", {}, "Info sidebar")}
     style:top={dockVisible ? `calc(50% - ${PLAYER_DOCK_CLEARANCE_PX / 2}px)` : "50%"}
     style:clip-path={`path('${notchSilhouettePath}')`}
-    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[88px] w-[34px] flex items-center justify-center bg-brand-sidebar {themeStore.isGlassTheme
+    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[88px] w-[26px] flex items-center justify-center bg-brand-sidebar {themeStore.isGlassTheme
       ? 'glass-surface'
       : ''}"
     onpointerenter={onNotchEnter}
@@ -222,7 +222,7 @@
   >
     <!-- Stroke along the exact clip-path boundary: width 2 leaves a 1px inner border after clipping. -->
     <svg
-      viewBox="0 0 34 88"
+      viewBox="0 0 26 88"
       class="pointer-events-none absolute inset-0 w-full h-full"
       aria-hidden="true"
     >
