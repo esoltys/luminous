@@ -4,6 +4,7 @@
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
+  import { focusAndSelect } from "../utils/focusAndSelect";
   import { genreColorHsl, getGenreColorChoices } from "../utils/genrePalette";
   import { portal } from "../utils/portal";
   import { startPointerDrag, type PointerDragHandle } from "../utils/pointerDrag";
@@ -83,11 +84,6 @@
   function startRename(name: string) {
     renamingTag = name;
     renameValue = name;
-  }
-
-  function focusAndSelect(node: HTMLInputElement) {
-    node.focus();
-    node.select();
   }
 
   async function commitRename() {
@@ -313,7 +309,7 @@
         </div>
         {#if renamingTag === group.name}
           <input
-            use:focusAndSelect
+            {@attach focusAndSelect}
             bind:value={renameValue}
             onblur={commitRename}
             onkeydown={(e) => {
@@ -360,7 +356,7 @@
               style={`border-color: ${genreColorHsl(group.color_index)};`}
             >
               <input
-                use:focusAndSelect
+                {@attach focusAndSelect}
                 bind:value={renameValue}
                 onblur={commitRename}
                 onkeydown={(e) => {
@@ -413,7 +409,7 @@
 {#if colorPopoverFor && colorPopoverPos}
   {@const group = effectiveHierarchy.find((g) => g.name === colorPopoverFor)}
   <div
-    use:portal
+    {@attach portal}
     bind:this={colorPopoverEl}
     class="fixed z-50 p-2 rounded-lg bg-brand-main border border-brand-border shadow-2xl"
     style={`left: ${colorPopoverPos.x}px; top: ${colorPopoverPos.y}px;`}

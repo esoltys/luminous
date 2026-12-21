@@ -125,7 +125,7 @@
      own px-6 (and sm:end-22 = the w-16 logo + the header's gap-6), so the
      toast's end edge lines up with the search box's when they overlap. -->
 <div
-  use:portal
+  {@attach portal}
   class="fixed top-0 end-0 sm:end-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
 >
   <!-- Nothing paints until saved notification preferences are applied (see loadPreferences). -->

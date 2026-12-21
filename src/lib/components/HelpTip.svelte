@@ -61,12 +61,12 @@
   }
 
   // Keep the popover inside the viewport horizontally once its width is known.
-  function clampToViewport(node: HTMLElement) {
+  const clampToViewport = (node: HTMLElement) => {
     const rect = node.getBoundingClientRect();
     const overflowRight = rect.right - (window.innerWidth - EDGE);
     if (overflowRight > 0) node.style.translate = `${-overflowRight}px 0`;
     else if (rect.left < EDGE) node.style.translate = `${EDGE - rect.left}px 0`;
-  }
+  };
 
   $effect(() => {
     if (!open) return;
@@ -131,8 +131,8 @@
 
 {#if open}
   <div
-    use:portal
-    use:clampToViewport
+    {@attach portal}
+    {@attach clampToViewport}
     aria-hidden="true"
     class="fixed z-[130] w-max max-w-xs -translate-x-1/2 px-2.5 py-1.5 rounded-md border border-brand-border bg-brand-sidebar text-brand-text-primary text-xs font-normal normal-case tracking-normal leading-snug shadow-xl pointer-events-none whitespace-pre-line {position.placeAbove
       ? '-translate-y-full'

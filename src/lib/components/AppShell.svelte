@@ -386,12 +386,12 @@
          wings beside the max-w-[1200px] PlayerBar pill on wide windows never
          swallow clicks on the sidebar, resize dividers, or main content; PlayerBar
          re-enables pointer-events-auto on the pill itself, and events still
-         bubble to `use:immersiveDock.attach`. -->
+         bubble to `{@attach immersiveDock.attach}`. -->
       {#if dockVisible}
         <div
           class="absolute inset-x-4 bottom-4 z-40 pointer-events-none"
           data-testid="player-dock-zone"
-          use:immersiveDock.attach
+          {@attach immersiveDock.attach}
         >
           <div
             data-testid="immersive-dock-motion"

@@ -901,7 +901,7 @@
     <div
       data-testid="autoplaylist-song-scroll"
       class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto scroll-layer border border-brand-border/60 rounded-xl acrylic-chrome relative"
-      use:rememberScroll={`autoplaylist:${view.kind}:${view.selector ?? ""}`}
+      {@attach rememberScroll(`autoplaylist:${view.kind}:${view.selector ?? ""}`)}
     >
       <SongTable
         rows={tableRows}

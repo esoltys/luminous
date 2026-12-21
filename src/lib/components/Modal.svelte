@@ -99,7 +99,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div
-  use:portal
+  {@attach portal}
   role="presentation"
   class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-scrim select-none"
   style="padding-bottom: {dockClearance + 16}px"

@@ -388,9 +388,9 @@
     }
   }
 
-  function verticalOrient(node: HTMLInputElement) {
+  const verticalOrient = (node: HTMLInputElement) => {
     node.setAttribute("orient", "vertical");
-  }
+  };
 
   // --- Loudness normalization (#77) ---
   type LoudnessMode = "track" | "album";
@@ -927,7 +927,7 @@
                 min={ranges.eq.gain_db.min}
                 max={ranges.eq.gain_db.max}
                 step="0.25"
-                use:verticalOrient
+                {@attach verticalOrient}
                 bind:value={gains[idx]}
                 oninput={handleBandChange}
                 class="accent-brand-accent cursor-ns-resize"

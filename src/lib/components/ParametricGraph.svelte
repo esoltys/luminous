@@ -153,24 +153,20 @@
   }
 
   /** Wheel over a node scales its Q. Registered non-passive so the panel doesn't scroll. */
-  function wheelQ(node: HTMLElement, idx: number) {
-    let index = idx;
-    const handler = (e: WheelEvent) => {
-      const band = bands[index];
-      if (!band || e.deltaY === 0) return;
-      e.preventDefault();
-      onselect(index);
-      const q = clampQ(band.q * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
-      if (q !== band.q) onchange(index, { ...band, q });
-    };
-    node.addEventListener("wheel", handler, { passive: false });
-    return {
-      update(next: number) {
-        index = next;
-      },
-      destroy() {
+  function wheelQ(index: number) {
+    return (node: HTMLElement) => {
+      const handler = (e: WheelEvent) => {
+        const band = bands[index];
+        if (!band || e.deltaY === 0) return;
+        e.preventDefault();
+        onselect(index);
+        const q = clampQ(band.q * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+        if (q !== band.q) onchange(index, { ...band, q });
+      };
+      node.addEventListener("wheel", handler, { passive: false });
+      return () => {
         node.removeEventListener("wheel", handler);
-      },
+      };
     };
   }
 
@@ -331,7 +327,7 @@
             if (selected !== idx) onselect(idx);
           }}
           onkeydown={(e) => onNodeKeyDown(e, idx)}
-          use:wheelQ={idx}
+          {@attach wheelQ(idx)}
         >
           {idx + 1}
         </div>

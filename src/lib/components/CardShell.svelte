@@ -18,6 +18,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLAttributes } from "svelte/elements";
+  import type { Attachment } from "svelte/attachments";
   import { coverDropTarget } from "../utils/coverDropTarget";
   import type { LabelledCoverTarget } from "../types/coverTarget";
 
@@ -46,24 +47,27 @@
     ...rest
   }: Props = $props();
 
-  // Whole-card pointer listeners are attached as an action rather than as `on*` attributes:
+  // Whole-card pointer listeners are attached as an attachment rather than as `on*` attributes:
   // the container is deliberately not interactive (the button is), and the attributes would
   // need an a11y suppression for exactly the problem this component solves.
-  function cardEvents(node: HTMLElement) {
+  const cardEvents: Attachment<HTMLElement> = (node) => {
     const dbl = (e: MouseEvent) => ondblclick?.(e);
     const ctx = (e: MouseEvent) => oncontextmenu?.(e);
     node.addEventListener("dblclick", dbl);
     node.addEventListener("contextmenu", ctx);
-    return {
-      destroy() {
-        node.removeEventListener("dblclick", dbl);
-        node.removeEventListener("contextmenu", ctx);
-      },
+    return () => {
+      node.removeEventListener("dblclick", dbl);
+      node.removeEventListener("contextmenu", ctx);
     };
-  }
+  };
 </script>
 
-<div use:cardEvents use:coverDropTarget={coverTarget} class="group relative {className}" {...rest}>
+<div
+  {@attach cardEvents}
+  {@attach coverDropTarget(coverTarget)}
+  class="group relative {className}"
+  {...rest}
+>
   <button
     type="button"
     data-card-primary

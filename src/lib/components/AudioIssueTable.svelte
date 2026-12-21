@@ -36,6 +36,7 @@
     type AudioIssueGroup,
     type AudioIssueRow,
   } from "../utils/audioIssueColumns";
+  import type { Attachment } from "svelte/attachments";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
   import LinkButton from "./LinkButton.svelte";
@@ -89,24 +90,20 @@
 
   let groupHeights = $state<Record<string, number>>({});
 
-  function measureGroupHeight(node: HTMLElement, issueCode: string) {
-    const update = () => {
-      const h = node.offsetHeight;
-      if (h > 0 && groupHeights[issueCode] !== h) {
-        groupHeights = { ...groupHeights, [issueCode]: h };
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(node);
-    return {
-      update(nextCode: string) {
-        issueCode = nextCode;
-        update();
-      },
-      destroy() {
+  function measureGroupHeight(issueCode: string): Attachment<HTMLElement> {
+    return (node) => {
+      const update = () => {
+        const h = node.offsetHeight;
+        if (h > 0 && groupHeights[issueCode] !== h) {
+          groupHeights = { ...groupHeights, [issueCode]: h };
+        }
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(node);
+      return () => {
         ro.disconnect();
-      },
+      };
     };
   }
 
@@ -438,7 +435,7 @@
 
 {#snippet headerCell(col: AudioIssueColumnDef)}
   {#if col.field}
-    <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
+    <div {@attach columnResize(() => bindResize(col.key))} class="relative overflow-hidden">
       <SortableHeader
         active={audioHealthStore.sortField === col.field}
         sortAsc={audioHealthStore.sortAsc}
@@ -568,7 +565,7 @@
               {@const group = row.group}
               {@const groupCopy = [group.description, group.hint].filter(Boolean).join(" ")}
               <div
-                use:measureGroupHeight={group.issueCode}
+                {@attach measureGroupHeight(group.issueCode)}
                 data-audio-issue-group={group.issueCode}
                 role="row"
                 class="border-b border-brand-border/60 bg-brand-sidebar/55 select-none"

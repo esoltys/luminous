@@ -1,3 +1,4 @@
+import type { Attachment } from "svelte/attachments";
 import type { LabelledCoverTarget } from "../types/coverTarget";
 
 /**
@@ -12,24 +13,19 @@ const HOST_ATTRIBUTE = "data-cover-drop";
 /** Painted on the card the drag is over. Inset so it is not clipped by the grid cell. */
 const HIGHLIGHT_CLASSES = ["ring-2", "ring-inset", "ring-brand-accent"];
 
-/** Svelte action: `use:coverDropTarget={{ target, label }}` makes the element a drop target. */
-export function coverDropTarget(node: HTMLElement, params: LabelledCoverTarget | null | undefined) {
-  function apply(next: LabelledCoverTarget | null | undefined) {
-    if (next) {
-      registry.set(node, next);
-      node.setAttribute(HOST_ATTRIBUTE, "");
-    } else {
+/** Svelte attachment: `{@attach coverDropTarget({ target, label })}` makes the element a drop target. */
+export function coverDropTarget(
+  params: LabelledCoverTarget | null | undefined,
+): Attachment<HTMLElement> {
+  return (node) => {
+    if (!params) return;
+    registry.set(node, params);
+    node.setAttribute(HOST_ATTRIBUTE, "");
+    return () => {
       registry.delete(node);
       node.removeAttribute(HOST_ATTRIBUTE);
-    }
-  }
-  apply(params);
-  return {
-    update: apply,
-    destroy() {
-      registry.delete(node);
       node.classList.remove(...HIGHLIGHT_CLASSES);
-    },
+    };
   };
 }
 

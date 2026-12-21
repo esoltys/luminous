@@ -355,7 +355,7 @@
   <MixDetailView mixKey={navigationStore.selectedMixKey} />
 {:else}
   <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-    <div class="flex-1 overflow-y-auto scroll-layer pb-dock" use:rememberScroll={"home"}>
+    <div class="flex-1 overflow-y-auto scroll-layer pb-dock" {@attach rememberScroll("home")}>
       {#if !showEmptyWelcome}
         <div class="px-6 pt-6">
           <h1

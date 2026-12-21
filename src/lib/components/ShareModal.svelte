@@ -235,12 +235,12 @@
    * Centres the picker on its first selected line when the dialog opens. Waits a frame because
    * the list has no layout yet at mount.
    */
-  function scrollToExcerpt(list: HTMLElement) {
+  const scrollToExcerpt = (list: HTMLElement) => {
     requestAnimationFrame(() => {
       const line = list.querySelector(`[data-line="${lyricExcerpt.start}"]`);
       if (line) centerInScroller(list, line, "instant");
     });
-  }
+  };
 
   let playlistArtists = $derived(
     entity.kind === "playlist" ? playlistArtistNames(entity.songs) : [],
@@ -1042,7 +1042,7 @@
           </div>
         </div>
         <ul
-          use:scrollToExcerpt
+          {@attach scrollToExcerpt}
           aria-labelledby="share-lyrics-picker-label"
           aria-describedby="share-lyrics-picker-hint"
           class="relative h-40 overflow-y-auto rounded-lg border border-brand-border bg-brand-main p-1"

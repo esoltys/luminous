@@ -570,7 +570,7 @@
         <div class="relative flex-1 min-h-0 flex">
           <div
             class="flex-1 overflow-y-auto scroll-layer border border-brand-border rounded-lg bg-brand-sidebar/40 min-h-0"
-            use:rememberScroll={"collection:songs"}
+            {@attach rememberScroll("collection:songs")}
           >
             <SongTable
               bind:this={songTable}
@@ -615,7 +615,7 @@
         <div class="relative flex-1 min-h-0 flex flex-col">
           <div
             class="flex-1 overflow-y-auto scroll-layer min-h-0 pb-dock"
-            use:rememberScroll={`collection:${navigationStore.activeSubTab}`}
+            {@attach rememberScroll(`collection:${navigationStore.activeSubTab}`)}
           >
             <CollectionHeader
               bind:height={gridHeaderHeight}

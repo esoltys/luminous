@@ -511,7 +511,7 @@
       : col.align === "center"
         ? "justify-center text-center px-1"
         : "text-start pe-3"}
-  <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
+  <div {@attach columnResize(() => bindResize(col.key))} class="relative overflow-hidden">
     {#if isColumnSortable(col)}
       <SortableHeader
         active={sortField === col.sortField}

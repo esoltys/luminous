@@ -752,11 +752,14 @@
 {#snippet headerCell(col: (typeof SONG_TABLE_COLUMNS)[number])}
   {@const meta = HEADER_META[col.key]}
   {#if col.key === "actions"}
-    <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden text-center">
+    <div
+      {@attach columnResize(() => bindResize(col.key))}
+      class="relative overflow-hidden text-center"
+    >
       {i18n.t("collection.tableHeaderActions")}
     </div>
   {:else if meta}
-    <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
+    <div {@attach columnResize(() => bindResize(col.key))} class="relative overflow-hidden">
       <SortableHeader
         active={sortField === headerActiveField(col)}
         {sortAsc}

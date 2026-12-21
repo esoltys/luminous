@@ -1,10 +1,11 @@
+import type { Attachment } from "svelte/attachments";
 import { windowLayoutStore } from "./windowLayout.svelte";
 import { PLAYER_DOCK_CONTENT_RESERVE_PX } from "../constants";
 
 /**
  * Manages the auto-hide and reveal lifecycle of the floating PlayerBar dock in
  * immersive mode, including pointer hover/hold tracking and DOM/window event
- * wiring via `use:immersiveDock.attach`.
+ * wiring via `{@attach immersiveDock.attach}`.
  */
 class ImmersiveDockStore {
   static readonly HIDE_DELAY_MS = 2500;
@@ -126,10 +127,10 @@ class ImmersiveDockStore {
   }
 
   /**
-   * Svelte action that wires dock pointer/focus listeners and the window-level
+   * Svelte attachment that wires dock pointer/focus listeners and the window-level
    * bottom-zone `pointermove` detector onto the floating dock element.
    */
-  attach = (node: HTMLElement) => {
+  attach: Attachment<HTMLElement> = (node) => {
     const onPointerEnter = () => this.setHovered(true);
     const onPointerMove = () => this.setHovered(true);
     const onPointerLeave = () => this.setHovered(false);
@@ -151,16 +152,14 @@ class ImmersiveDockStore {
     node.addEventListener("focusin", onFocusIn);
     window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
 
-    return {
-      destroy: () => {
-        node.removeEventListener("pointerenter", onPointerEnter);
-        node.removeEventListener("pointermove", onPointerMove);
-        node.removeEventListener("pointerleave", onPointerLeave);
-        node.removeEventListener("pointerdown", onPointerDown);
-        node.removeEventListener("focusin", onFocusIn);
-        window.removeEventListener("pointermove", onWindowPointerMove);
-        this.endHold();
-      },
+    return () => {
+      node.removeEventListener("pointerenter", onPointerEnter);
+      node.removeEventListener("pointermove", onPointerMove);
+      node.removeEventListener("pointerleave", onPointerLeave);
+      node.removeEventListener("pointerdown", onPointerDown);
+      node.removeEventListener("focusin", onFocusIn);
+      window.removeEventListener("pointermove", onWindowPointerMove);
+      this.endHold();
     };
   };
 }
