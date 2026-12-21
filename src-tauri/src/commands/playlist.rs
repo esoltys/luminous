@@ -62,6 +62,18 @@ pub async fn rename_playlist(
 }
 
 #[tauri::command]
+pub async fn reorder_playlists(
+    order: Vec<i64>,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    with_playlists(&state, |pm| pm.reorder_playlists(&order)).await?;
+    use tauri::Emitter;
+    let _ = app.emit("playlists-changed", &order);
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn get_playlists(state: State<'_, AppState>) -> Result<Vec<Playlist>, String> {
     with_playlists(&state, |pm| pm.get_playlists()).await
 }

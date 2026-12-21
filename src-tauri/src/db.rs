@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 122;
+pub const CURRENT_SCHEMA_VERSION: i32 = 123;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1497,6 +1497,35 @@ const MIGRATIONS: &[Migration] = &[
             }
 
             crate::pins::prune_orphan_playlist_pins(conn)?;
+            Ok(())
+        },
+    },
+    Migration {
+        version: 123,
+        description: "add position column to playlists for drag-and-drop reordering (#2938)",
+        apply: |conn| {
+            let has_position: bool = conn.query_row(
+                "SELECT COUNT(*) > 0 FROM pragma_table_info('playlists') WHERE name = 'position'",
+                [],
+                |r| r.get(0),
+            )?;
+            if !has_position {
+                conn.execute_batch(
+                    "ALTER TABLE playlists ADD COLUMN position INTEGER NOT NULL DEFAULT 0;",
+                )?;
+                let ids: Vec<i64> = {
+                    let mut stmt =
+                        conn.prepare("SELECT id FROM playlists ORDER BY created ASC, id ASC")?;
+                    let rows = stmt.query_map([], |r| r.get(0))?;
+                    rows.collect::<rusqlite::Result<Vec<_>>>()?
+                };
+                for (pos, id) in ids.into_iter().enumerate() {
+                    conn.execute(
+                        "UPDATE playlists SET position = ?1 WHERE id = ?2",
+                        params![pos as i64, id],
+                    )?;
+                }
+            }
             Ok(())
         },
     },

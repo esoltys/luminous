@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/svelte";
 import type {
   Playlist,
@@ -912,5 +912,182 @@ describe("RadioView", () => {
     expect(discoverBody).toContainElement(discoverView);
     expect(discoverBody).toHaveClass("pb-dock");
     expect(discoverBody).not.toHaveClass("pb-4");
+  });
+
+  describe("reordering pinned stations and radio playlists (#2938)", () => {
+    const originalElementFromPoint = document.elementFromPoint;
+
+    afterEach(() => {
+      document.elementFromPoint = originalElementFromPoint;
+    });
+
+    function makeStatus(): RadioDirectoryStatus {
+      return {
+        optedIn: true,
+        stationCount: 10,
+        playableStationCount: 10,
+        lastSyncedAt: 1700000000,
+        lastFullSyncAt: 1700000000,
+        nextAutoSyncAt: null,
+        syncInProgress: false,
+        lastError: null,
+        attributionUrl: "https://www.radio-browser.info",
+      };
+    }
+
+    function makeStationList(id: number, name: string): Playlist {
+      return {
+        id,
+        name,
+        dynamic_enabled: false,
+        dynamic_spec: "radio_manual",
+        is_queue: false,
+        kind: "station_list",
+        created: id,
+        updated: id,
+        track_count: 2,
+      };
+    }
+
+    it("drags a pinned station starting from CardShell's primary button (#2669/#2938)", async () => {
+      const s1 = makeStation({ stationuuid: "uuid-1", name: "Station One" });
+      const s2 = makeStation({ stationuuid: "uuid-2", name: "Station Two" });
+      mockInvoke.mockImplementation(async (cmd: string) => {
+        if (cmd === "get_radio_directory_status") return makeStatus();
+        if (cmd === "get_saved_radio_stations") return [s1, s2];
+        if (cmd === "get_recent_radio_stations") return [];
+        if (cmd === "get_radio_playlist_ids") return [];
+        return null;
+      });
+      radioStore.savedStations = [];
+      radioStore.subView = "my_stations";
+      const { container } = render(RadioView);
+
+      await waitFor(() => {
+        expect(container.querySelectorAll("[data-saved-station-index]")).toHaveLength(2);
+      });
+      const first = container.querySelector<HTMLElement>('[data-saved-station-index="0"]')!;
+      const second = container.querySelector<HTMLElement>('[data-saved-station-index="1"]')!;
+      const primaryBtn = first.querySelector<HTMLElement>("[data-card-primary]")!;
+      expect(primaryBtn).not.toBeNull();
+
+      await fireEvent.pointerDown(primaryBtn, {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      document.elementFromPoint = () => second;
+      await fireEvent.pointerMove(window, { clientX: 60, clientY: 60 });
+      expect(screen.getByTestId("saved-station-drag-ghost")).toHaveTextContent("Station One");
+      await fireEvent.pointerUp(window);
+
+      expect(mockInvoke).toHaveBeenCalledWith("reorder_saved_stations", {
+        order: ["uuid-2", "uuid-1"],
+      });
+    });
+
+    it("reorders pinned stations with Alt+ArrowDown and ignores same-slot drop", async () => {
+      const s1 = makeStation({ stationuuid: "uuid-1", name: "Station One" });
+      const s2 = makeStation({ stationuuid: "uuid-2", name: "Station Two" });
+      mockInvoke.mockImplementation(async (cmd: string) => {
+        if (cmd === "get_radio_directory_status") return makeStatus();
+        if (cmd === "get_saved_radio_stations") return [s1, s2];
+        if (cmd === "get_recent_radio_stations") return [];
+        if (cmd === "get_radio_playlist_ids") return [];
+        return null;
+      });
+      radioStore.savedStations = [];
+      radioStore.subView = "my_stations";
+      const { container } = render(RadioView);
+
+      await waitFor(() => {
+        expect(container.querySelectorAll("[data-saved-station-index]")).toHaveLength(2);
+      });
+      const first = container.querySelector<HTMLElement>('[data-saved-station-index="0"]')!;
+      const primaryBtn = first.querySelector<HTMLElement>("[data-card-primary]")!;
+
+      // Dropping onto itself is a no-op.
+      await fireEvent.pointerDown(primaryBtn, {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      document.elementFromPoint = () => first;
+      await fireEvent.pointerMove(window, { clientX: 40, clientY: 40 });
+      await fireEvent.pointerUp(window);
+      expect(mockInvoke).not.toHaveBeenCalledWith("reorder_saved_stations", expect.anything());
+
+      // Keyboard reorder moves station 0 -> 1.
+      await fireEvent.keyDown(primaryBtn, { key: "ArrowDown", altKey: true });
+      expect(mockInvoke).toHaveBeenCalledWith("reorder_saved_stations", {
+        order: ["uuid-2", "uuid-1"],
+      });
+    });
+
+    it("drags and Alt+Arrow reorders radio playlists starting from CardShell's primary button", async () => {
+      const p1 = makeStationList(10, "Morning Radio");
+      const p2 = makeStationList(20, "Late Night Radio");
+      const custom: Playlist = {
+        id: 30,
+        name: "My Custom",
+        dynamic_enabled: false,
+        is_queue: false,
+        kind: "custom",
+        created: 30,
+        updated: 30,
+        track_count: 5,
+      };
+      playlistsStore.playlists = [p1, custom, p2];
+
+      mockInvoke.mockImplementation(async (cmd: string) => {
+        if (cmd === "get_radio_directory_status") return makeStatus();
+        if (cmd === "get_saved_radio_stations") return [];
+        if (cmd === "get_recent_radio_stations") return [];
+        if (cmd === "get_radio_playlist_ids") return [10, 20];
+        if (cmd === "get_playlist_tracks") return [];
+        if (cmd === "get_playlists") return playlistsStore.playlists;
+        return null;
+      });
+      radioStore.subView = "my_stations";
+      const { container } = render(RadioView);
+
+      await waitFor(() => {
+        expect(container.querySelectorAll("[data-station-list-index]")).toHaveLength(2);
+      });
+      const first = container.querySelector<HTMLElement>('[data-station-list-index="0"]')!;
+      const second = container.querySelector<HTMLElement>('[data-station-list-index="1"]')!;
+      const primaryBtn = first.querySelector<HTMLElement>("[data-card-primary]")!;
+      expect(primaryBtn).not.toBeNull();
+
+      await fireEvent.pointerDown(primaryBtn, {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      });
+      document.elementFromPoint = () => second;
+      await fireEvent.pointerMove(window, { clientX: 60, clientY: 60 });
+      expect(screen.getByTestId("station-list-drag-ghost")).toHaveTextContent("Morning Radio");
+      await fireEvent.pointerUp(window);
+
+      await waitFor(() => {
+        expect(mockInvoke).toHaveBeenCalledWith("reorder_playlists", { order: [20, 10] });
+      });
+      // Custom playlist stays in its middle slot.
+      expect(playlistsStore.playlists.map((p) => p.id)).toEqual([20, 30, 10]);
+
+      // Alt+ArrowDown moves the first slot back to swap again.
+      const updatedFirstBtn = container.querySelector<HTMLElement>(
+        '[data-station-list-index="0"] [data-card-primary]',
+      )!;
+      mockInvoke.mockClear();
+      await fireEvent.keyDown(updatedFirstBtn, { key: "ArrowDown", altKey: true });
+      await waitFor(() => {
+        expect(mockInvoke).toHaveBeenCalledWith("reorder_playlists", { order: [10, 20] });
+      });
+      expect(playlistsStore.playlists.map((p) => p.id)).toEqual([10, 30, 20]);
+    });
   });
 });

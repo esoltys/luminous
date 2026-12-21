@@ -360,6 +360,37 @@ export class PlaylistsStore {
     await this.refreshPlaylists();
   }
 
+  /**
+   * Reorders a subset (or all) of playlists using the same slot-preserving
+   * semantics as the backend: omitted playlists stay in their existing slots,
+   * unknown/deleted IDs are ignored, and duplicates keep their first entry.
+   */
+  async reorderPlaylists(order: number[]): Promise<void> {
+    if (order.length <= 1) return;
+    const knownIds = new Set(this.playlists.map((p) => p.id));
+    const byId = new Map(this.playlists.map((p) => [p.id, p]));
+    const seen = new Set<number>();
+    const orderedValid = order.filter((id) => {
+      if (!knownIds.has(id) || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    if (orderedValid.length <= 1) return;
+
+    let cursor = 0;
+    this.playlists = this.playlists.map((p) =>
+      seen.has(p.id) ? byId.get(orderedValid[cursor++])! : p,
+    );
+
+    try {
+      await invoke("reorder_playlists", { order: orderedValid });
+    } catch (err) {
+      console.error("Failed to reorder playlists:", err);
+    } finally {
+      await this.refreshPlaylists();
+    }
+  }
+
   /** Add songs to the built-in Queue. The backend appends the DB rows and
    * mirrors them into the live play order in one call, so callers no longer
    * pair add_to_playlist with a live-queue append. */

@@ -1265,6 +1265,7 @@ pub fn run() {
             commands::playlist::create_playlist,
             commands::playlist::delete_playlist,
             commands::playlist::rename_playlist,
+            commands::playlist::reorder_playlists,
             commands::playlist::get_playlists,
             commands::playlist::sync_all_auto_playlists,
             commands::playlist::get_songs_by_decade,
