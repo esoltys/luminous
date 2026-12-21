@@ -972,4 +972,16 @@ describe("AlbumDetailView.svelte - Play vs Shuffle Play Queue navigation", () =>
     expect(infoColumn!.className).toContain("min-w-0");
     expect(infoColumn!.className).not.toContain("max-w-xl");
   });
+
+  it("includes Add to playlist in the overflow menu (#2946)", async () => {
+    const { getByTitle, findByText, queryByText } = render(AlbumDetailView, {
+      props: { albumName: mockAlbumName },
+    });
+    await fireEvent.click(getByTitle("More actions"));
+    expect(await findByText("Add to playlist")).toBeInTheDocument();
+    // Header already exposes Play / Pin / Share, so overflow omits them.
+    expect(queryByText("Play album")).not.toBeInTheDocument();
+    expect(queryByText("Pin to home")).not.toBeInTheDocument();
+    expect(queryByText("Share card…")).not.toBeInTheDocument();
+  });
 });

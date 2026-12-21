@@ -1,6 +1,12 @@
 <script lang="ts">
   import { sameAlbum } from "$lib/utils/albumKey";
-  import { isRemoteSource } from "../utils/remoteSource";
+  import {
+    albumEnrichmentTaskId,
+    findReleaseGroupMbid,
+    refreshAlbumMetadata,
+    retrieveAlbumArt as fetchAlbumArt,
+    retrieveAlbumDetailsTask,
+  } from "../utils/albumDetails";
   import { tick } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
@@ -40,39 +46,24 @@
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import BlurredCover from "./BlurredCover.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
-  import ViewInFilesItem from "./ViewInFilesItem.svelte";
+  import AlbumMenuItems from "./AlbumMenuItems.svelte";
   import CommunityRating from "./CommunityRating.svelte";
   import {
     PlayIcon as Play,
-    StackIcon as Layers,
-    PencilSimpleIcon as Edit3,
-    ArrowsClockwiseIcon as RefreshCw,
-    DownloadSimpleIcon as RetrieveDetails,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
-    ArrowSquareOutIcon as OpenInPicard,
-    ArrowSquareOutIcon as ExternalLink,
-    ChartBarIcon as BarChart2,
     ShareNetworkIcon as Share,
-    ShieldCheckIcon as ShieldCheck,
   } from "phosphor-svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import ShareModal from "./ShareModal.svelte";
   import AlbumProfileEditor from "./AlbumProfileEditor.svelte";
   import { contextStore, entitySubject } from "../stores/context.svelte";
   import type { Song, AlbumItem, PlayContext } from "../types";
-  import { getCoverArtUrl, resolveArtUrl, isLocalLosslessSong } from "../types";
+  import { getCoverArtUrl, resolveArtUrl } from "../types";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import { formatHoursMinutes } from "../utils/formatters";
-  import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
-  import { picardStore } from "../stores/picard.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { toastStore } from "../stores/toast.svelte";
-  import { provenanceStore } from "../stores/provenance.svelte";
-  import { TOAST_DURATION_MS } from "../constants";
   import { compareSongs } from "../utils/songSort";
   import { formatAlbumYear } from "../utils/albumYear";
   import { rememberScroll } from "../utils/scrollMemory";
@@ -121,26 +112,21 @@
       // "another install/tool edited this file" case it exists for (#956).
       // `rescanSongs` is awaited end-to-end and bypasses the mtime-skip a
       // normal scan uses, so it always reflects what's actually on disk.
-      await collectionStore.rescanSongs(songs.map((s) => s.id));
+      const ok = await refreshAlbumMetadata(
+        songs.map((s) => s.id),
+        { shouldNotify: () => albumName === requested && albumKey === requestedKey },
+      );
+      if (!ok) return;
       const fetchedSongs = await fetchAlbumSongs(requested, requestedKey);
       if (albumName !== requested || albumKey !== requestedKey) return;
       songs = fetchedSongs;
       artworkRefreshToken++;
-      toastStore.show(
-        i18n.t("albumDetail.refreshSuccess", {}, "Album metadata and artwork refreshed"),
-      );
-    } catch (err) {
-      console.error("Failed to refresh album:", err);
-      toastStore.show(i18n.t("albumDetail.refreshError", {}, "Failed to refresh album metadata"));
     } finally {
       refreshing = false;
     }
   }
 
-  let releaseGroupMbid = $derived(
-    songs.map((s) => (s.musicbrainz_release_group_id ?? "").trim()).find((id) => id.length > 0) ??
-      "",
-  );
+  let releaseGroupMbid = $derived(findReleaseGroupMbid(songs));
   let hasReleaseGroupMbid = $derived(releaseGroupMbid.length > 0);
 
   // Everything fetched about the album (description, links, ratings) lives in contextStore and shows in
@@ -150,53 +136,18 @@
   /** CritiqueBrainz or MusicBrainz community rating for the album's release group. */
   let communityRating = $derived(hasReleaseGroupMbid ? info.communityRating : null);
 
-  /** fanart.tv cover and disc art (#1277). New disc art re-scans the cover
-   * stack so it's counted. Failures only warn: art is a bonus on top of
-   * the details. */
   async function retrieveAlbumArt(onlyMissing: boolean) {
-    if (!prefs.onlineEnabled) return;
-    try {
-      const result = await collectionStore.retrieveAlbumArt(albumName, { onlyMissing, albumKey });
-      if (result.disc_uri) artworkRefreshToken++;
-    } catch (e) {
-      console.warn("Failed to retrieve album art:", e);
+    if (await fetchAlbumArt(albumName, { onlyMissing, albumKey })) {
+      artworkRefreshToken++;
     }
   }
 
-  // The manual action fetches every art type; the automatic one
-  // (`auto`) only the enabled types not yet attempted, and fails quietly —
-  // the user didn't ask for it, so a network error isn't worth a toast;
-  // `details_fetched` stays unset and the next visit retries.
   async function handleRetrieveAlbumDetails(auto = false) {
     if (retrievingDetails || !hasReleaseGroupMbid || !prefs.onlineEnabled) return;
     retrievingDetails = true;
-    const taskId = `album-enrichment-${albumName.toLowerCase()}`;
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("albumDetail.retrievingDetails", {}, "Retrieving album details..."),
-      taskName: i18n.t("albumDetail.retrievingAlbumTask", {}, "Retrieving album information"),
-      total: 1,
-    });
     try {
-      const result = await collectionStore.retrieveAlbumDetails(albumName, albumKey);
-      const label =
-        result.added_count > 1
-          ? i18n.plural("albumDetail.retrieveDetailsSuccess", result.added_count)
-          : i18n.t(
-              "albumDetail.retrieveDetailsNoResults",
-              {},
-              "No additional details found on MusicBrainz",
-            );
-      await retrieveAlbumArt(auto);
-      tasksStore.completeTask(taskId, label);
-    } catch (err) {
-      if (auto) {
-        console.warn("Automatic album details retrieval failed:", err);
-        tasksStore.clearTask(taskId);
-      } else {
-        console.error("Failed to retrieve album details:", err);
-        tasksStore.failTask(taskId, String(err));
-      }
+      const { discArtUpdated } = await retrieveAlbumDetailsTask(albumName, albumKey, { auto });
+      if (discArtUpdated) artworkRefreshToken++;
     } finally {
       retrievingDetails = false;
     }
@@ -353,7 +304,7 @@
       if (
         !enabled ||
         retrievingDetails ||
-        tasksStore.isTaskActive(`album-enrichment-${currentAlbum.toLowerCase()}`)
+        tasksStore.isTaskActive(albumEnrichmentTaskId(currentAlbum))
       )
         return;
       if (detailsFetched) {
@@ -560,24 +511,6 @@
   function handleOpenAlbumInPicard() {
     if (songs.length === 0) return;
     openInPicard(songs.map((s) => s.id));
-  }
-
-  const localLosslessSongs = $derived(songs.filter(isLocalLosslessSong));
-
-  async function handleVerifyAlbum() {
-    if (localLosslessSongs.length === 0) return;
-    try {
-      await provenanceStore.verifySongs(
-        localLosslessSongs.map((s) => s.id),
-        albumName,
-      );
-    } catch (err) {
-      console.error("Failed to verify album provenance:", err);
-    }
-  }
-
-  async function handleToggleStatsExcluded() {
-    await statsExclusionsStore.toggleWithToast("album", albumName);
   }
 
   async function handleTagEditorSaved(isAlbumEdit: boolean = false) {
@@ -904,132 +837,27 @@
       overflowMenuPos = null;
     }}
   >
-    <ContextMenuItem
-      icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
-      onclick={() => {
-        handleAddAlbumToQueue();
-        overflowMenuPos = null;
-      }}
-      disabled={loading || songs.length === 0}
-    />
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={Edit3}
-      label={i18n.t("albumDetail.editAlbumDetails", {}, "Edit Album Details")}
-      onclick={() => {
+    <AlbumMenuItems
+      {albumName}
+      albumKey={albumItem?.album_key ?? albumKey ?? undefined}
+      {artistName}
+      mode="overflow"
+      {songs}
+      {loading}
+      {refreshing}
+      {retrievingDetails}
+      onAddToQueue={handleAddAlbumToQueue}
+      onEditAlbum={() => {
         isEditorOpen = true;
-        overflowMenuPos = null;
       }}
-      disabled={loading}
-    />
-    <ContextMenuItem
-      icon={RefreshCw}
-      label={i18n.t("albumDetail.refresh", {}, "Refresh album")}
-      title={i18n.t("albumDetail.refreshTooltip")}
-      onclick={() => {
-        handleRefreshAlbum();
-        overflowMenuPos = null;
-      }}
-      disabled={loading || collectionStore.isScanning || refreshing}
-    />
-    {#if prefs.onlineEnabled}
-      <ContextMenuItem
-        icon={RetrieveDetails}
-        label={i18n.t("albumDetail.retrieveAlbumDetails", {}, "Retrieve album details")}
-        title={hasReleaseGroupMbid
-          ? i18n.t(
-              "albumDetail.retrieveAlbumDetailsTooltip",
-              {},
-              "Fetch Discogs, AllMusic, Wikidata and lyrics links from MusicBrainz",
-            )
-          : i18n.t(
-              "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
-              {},
-              "No MusicBrainz release group ID found for this album",
-            )}
-        onclick={() => {
-          handleRetrieveAlbumDetails();
-          overflowMenuPos = null;
-        }}
-        disabled={loading || retrievingDetails || !hasReleaseGroupMbid}
-      />
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={ExternalLink}
-        label={i18n.t("albumDetail.reviewOnCritiqueBrainz", {}, "Review on CritiqueBrainz")}
-        title={hasReleaseGroupMbid
-          ? i18n.t(
-              "albumDetail.reviewOnCritiqueBrainzTooltip",
-              {},
-              "Open this album on CritiqueBrainz to read or write reviews",
-            )
-          : i18n.t(
-              "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
-              {},
-              "No MusicBrainz release group ID found for this album",
-            )}
-        onclick={() => {
-          openCritiqueBrainz();
-          overflowMenuPos = null;
-        }}
-        disabled={loading || !hasReleaseGroupMbid}
-      />
-    {/if}
-    <ContextMenuItem
-      icon={OpenInPicard}
-      label={i18n.t("picard.openInPicard")}
-      onclick={() => {
-        handleOpenAlbumInPicard();
-        overflowMenuPos = null;
-      }}
-      disabled={loading ||
-        songs.length === 0 ||
-        !picardStore.available ||
-        songs.every(isRemoteSource)}
-      title={!picardStore.available
-        ? i18n.t("picard.notFoundTooltip")
-        : songs.length > 0 && songs.every(isRemoteSource)
-          ? i18n.t("picard.remoteNotSupportedTooltip")
-          : undefined}
-    />
-    {#if localLosslessSongs.length > 0}
-      <ContextMenuItem
-        icon={ShieldCheck}
-        label={i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
-        onclick={() => {
-          handleVerifyAlbum();
-          overflowMenuPos = null;
-        }}
-        disabled={loading}
-      />
-    {/if}
-    <ViewInFilesItem
-      album={albumName}
+      onRefreshAlbum={handleRefreshAlbum}
+      onRetrieveDetails={() => handleRetrieveAlbumDetails()}
+      onOpenCritiqueBrainz={openCritiqueBrainz}
+      onOpenInPicard={handleOpenAlbumInPicard}
       onClose={() => {
         overflowMenuPos = null;
       }}
     />
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={BarChart2}
-      label={statsExclusionsStore.isExcluded("album", albumName)
-        ? i18n.t("stats.includeInStats")
-        : i18n.t("stats.excludeFromStats")}
-      onclick={() => {
-        handleToggleStatsExcluded();
-        overflowMenuPos = null;
-      }}
-    />
-    {#if coverTarget}
-      <ContextMenuDivider />
-      <CoverArtMenuItems
-        target={coverTarget.target}
-        onClose={() => {
-          overflowMenuPos = null;
-        }}
-      />
-    {/if}
   </ContextMenu>
 {/if}
 
