@@ -249,11 +249,8 @@ pub fn detect_filetype_from_url(url: &str) -> FileType {
             "alac" => FileType::Alac,
             "wav" => FileType::Wav,
             "aiff" | "aif" => FileType::Aiff,
-            "wv" => FileType::WavPack,
-            "mpc" => FileType::Mpc,
-            "ape" => FileType::Ape,
-            "dsf" => FileType::Dsf,
-            "dff" => FileType::Dsdiff,
+            // Formats the engine can't decode (WavPack, Monkey's Audio, Musepack,
+            // DSD, ...) stay `Unknown` so remote scans skip them like local ones (#3073).
             _ => FileType::Unknown,
         }
     } else {

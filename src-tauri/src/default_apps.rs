@@ -148,4 +148,70 @@ mod tests {
             }
         }
     }
+
+    /// Luminous must not be offered as the handler for a file it won't scan, or
+    /// play (#3073): every association in each packaging surface has to be an
+    /// extension of `AUDIO_EXTENSIONS` or a playlist format.
+    #[test]
+    fn test_file_associations_only_name_supported_extensions() {
+        let supported = |ext: &str| {
+            let ext = ext.trim_start_matches('.').to_ascii_lowercase();
+            crate::collection::AUDIO_EXTENSIONS.contains(&ext.as_str())
+                || luminous_metadata::playlist::PlaylistFormat::EXTENSIONS.contains(&ext.as_str())
+        };
+        let mut found: Vec<(&str, String)> = Vec::new();
+
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        for assoc in conf["bundle"]["fileAssociations"].as_array().unwrap() {
+            for ext in assoc["ext"].as_array().unwrap() {
+                found.push(("tauri.conf.json", ext.as_str().unwrap().to_string()));
+            }
+        }
+        for line in include_str!("../windows/installer-hooks.nsh").lines() {
+            if let Some(rest) = line
+                .trim()
+                .strip_prefix("!insertmacro LuminousDeclareFileType \".")
+            {
+                found.push((
+                    "installer-hooks.nsh",
+                    rest.split('"').next().unwrap().to_string(),
+                ));
+            }
+        }
+        for line in include_str!("../gen/windows/AppxManifest.xml.template").lines() {
+            if let Some(rest) = line.trim().strip_prefix("<uap:FileType>") {
+                found.push((
+                    "AppxManifest.xml.template",
+                    rest.trim_end_matches("</uap:FileType>").to_string(),
+                ));
+            }
+        }
+        let desktop = include_str!("../../flatpak/org.luminous.music.desktop");
+        let mime_line = desktop
+            .lines()
+            .find(|l| l.starts_with("MimeType="))
+            .unwrap();
+        let unplayable_mimes = [
+            "audio/x-wavpack",
+            "audio/x-musepack",
+            "audio/x-ape",
+            "audio/x-tta",
+            "audio/x-dsf",
+            "audio/x-dff",
+            "application/vnd.ms-asf",
+            "audio/x-ms-wma",
+        ];
+        for mime in unplayable_mimes {
+            assert!(
+                !mime_line.split(['=', ';']).any(|m| m == mime),
+                "org.luminous.music.desktop still lists {mime}"
+            );
+        }
+
+        assert!(found.len() > 10, "parsed too few associations: {found:?}");
+        for (file, ext) in found {
+            assert!(supported(&ext), "{file} associates unsupported .{ext}");
+        }
+    }
 }

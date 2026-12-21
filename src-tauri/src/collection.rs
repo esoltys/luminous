@@ -2262,8 +2262,8 @@ pub(crate) fn is_in_reserved_folder(path: &Path, root: &Path) -> bool {
 /// Extensions the scanner indexes: only formats the engine can decode and
 /// `lofty` can read tags from. WavPack, Monkey's Audio, Musepack, TTA, DSD and
 /// WMA/ASF are deliberately absent: Symphonia has no demuxer for them, so an
-/// indexed file could never play (and `lofty` rejects TTA, DSD and ASF
-/// outright). Adding one back means adding the decoder first.
+/// indexed file could never play. Adding one back means adding the decoder
+/// first.
 pub(crate) const AUDIO_EXTENSIONS: &[&str] = &[
     "mp3", "flac", "ogg", "opus", "m4a", "aac", "alac", "wav", "aiff", "aif", "m4b",
 ];
