@@ -31,9 +31,7 @@
   import IconActionButton from "./IconActionButton.svelte";
   import SaveAsCustomPlaylistModal from "./SaveAsCustomPlaylistModal.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
+  import AutoPlaylistMenuItems from "./AutoPlaylistMenuItems.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import ShareModal from "./ShareModal.svelte";
   import PlaylistSizeLimitPopover from "./PlaylistSizeLimitPopover.svelte";
@@ -42,17 +40,10 @@
     PlayIcon as Play,
     ListPlusIcon as ListPlus,
     MusicNotesIcon as Music,
-    ArrowsClockwiseIcon as RefreshCw,
-    ArrowCounterClockwiseIcon as RotateCcw,
-    ArrowClockwiseIcon as RotateCw,
-    EraserIcon as Eraser,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
-    ArrowSquareOutIcon as OpenInPicard,
     ShareNetworkIcon as Share,
-    UsbIcon as Usb,
   } from "phosphor-svelte";
-  import Plus from "./PlusIcon.svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import type { PlaylistItem, QueuePopulationMode, Song } from "../types";
   import { i18n } from "../stores/i18n.svelte";
@@ -69,9 +60,8 @@
   } from "../utils/playlist";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
-  import { picardStore } from "../stores/picard.svelte";
   import { compareSongs } from "../utils/songSort";
-  import { toTitleCase, formatHoursMinutes, formatStorageSize } from "../utils/formatters";
+  import { toTitleCase, formatHoursMinutes } from "../utils/formatters";
   import Button from "./Button.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
 
@@ -488,6 +478,20 @@
       songs.map((s) => s.id),
       0,
       { clearShuffle: true },
+    );
+  }
+
+  async function handleAddAllToQueue() {
+    if (songs.length === 0) return;
+    const playable = songs.filter((s) => !s.not_included && !s.unavailable);
+    if (playable.length === 0) return;
+    await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
+    toastStore.show(
+      i18n.t(
+        "playlists.addedToQueueSuccess",
+        { name: displayName },
+        `Added ${displayName} to Queue`,
+      ),
     );
   }
 
@@ -1010,123 +1014,33 @@
       overflowMenuPos = null;
     }}
   >
-    {#if playlistId !== undefined}
-      {const historyId = $derived(playlistId)}
-      <ContextMenuItem
-        icon={RotateCcw}
-        label={i18n.t("playlists.undoBtn")}
-        onclick={() => {
-          playlistsStore.undo(historyId);
-          overflowMenuPos = null;
-        }}
-      />
-      <ContextMenuItem
-        icon={RotateCw}
-        label={i18n.t("playlists.redoBtn")}
-        onclick={() => {
-          playlistsStore.redo(historyId);
-          overflowMenuPos = null;
-        }}
-      />
-    {/if}
-    {#if listedPlaylist || (hasBackingRow(kind) && playlistId !== undefined)}
-      <ContextMenuDivider />
-      {#if hasBackingRow(kind) && playlistId !== undefined}
-        <ContextMenuItem
-          icon={RefreshCw}
-          label={i18n.t("playlists.refreshPlaylistBtn", {}, "Refresh playlist")}
-          onclick={() => {
-            handleRefreshAutoPlaylist();
-            overflowMenuPos = null;
-          }}
-          disabled={loading || isRefreshing}
-        />
-      {/if}
-      {#if listedPlaylist}
-        <ContextMenuItem
-          icon={Usb}
-          label={i18n.t("playlists.sizeLimitMenuItem", {
-            value: listedPlaylist.size_limit_bytes
-              ? formatStorageSize(listedPlaylist.size_limit_bytes)
-              : i18n.t("playlists.sizeLimitNotSet"),
-          })}
-          onclick={() => {
-            showSizeLimitPopover = true;
-            overflowMenuPos = null;
-          }}
-        />
-      {/if}
-    {/if}
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={Plus}
-      label={playlistsStore.activeCustomPlaylist
-        ? i18n.t("albumDetail.addAllToPlaylistTooltip", {
-            name: playlistsStore.activeCustomPlaylist.name,
-          })
-        : i18n.t("albumDetail.addAllToPlaylistTooltipDefault")}
-      onclick={() => {
-        handleAddAllToPlaylist();
+    <AutoPlaylistMenuItems
+      autoPlaylist={view}
+      label={displayName}
+      mode="overflow"
+      {songs}
+      {loading}
+      {isRefreshing}
+      {playlistId}
+      {listedPlaylist}
+      {selectedKeys}
+      onAddToQueue={handleAddAllToQueue}
+      onRefresh={handleRefreshAutoPlaylist}
+      onOpenSizeLimit={() => {
+        showSizeLimitPopover = true;
         overflowMenuPos = null;
       }}
-      disabled={loading || songs.length === 0}
-    />
-    <ContextMenuItem
-      icon={CustomPlaylistIcon}
-      label={i18n.t("playlists.saveAsCustomTooltip")}
-      onclick={() => {
+      onAddAllToPlaylist={handleAddAllToPlaylist}
+      onSaveAsCustom={() => {
         handleSaveAsCustomPlaylist();
         overflowMenuPos = null;
       }}
-      disabled={loading || songs.length === 0}
+      onOpenAllInPicard={handleOpenAllInPicard}
+      onClearHistory={handleClearHistory}
+      onClose={() => {
+        overflowMenuPos = null;
+      }}
     />
-
-    {#if kind === "missing_metadata" || kind === "missing_musicbrainz"}
-      {const picardTargets = $derived(
-        selectedKeys.size > 0 ? songs.filter((s) => selectedKeys.has(String(s.id))) : songs,
-      )}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={OpenInPicard}
-        label={selectedKeys.size > 0
-          ? i18n.t("picard.openSelectedInPicard", { count: selectedKeys.size })
-          : i18n.t("picard.openAllInPicard")}
-        onclick={() => {
-          handleOpenAllInPicard();
-          overflowMenuPos = null;
-        }}
-        disabled={loading ||
-          songs.length === 0 ||
-          !picardStore.available ||
-          picardTargets.every(isRemoteSource)}
-        title={!picardStore.available
-          ? i18n.t("picard.notFoundTooltip")
-          : picardTargets.length > 0 && picardTargets.every(isRemoteSource)
-            ? i18n.t("picard.remoteNotSupportedTooltip")
-            : undefined}
-      />
-    {/if}
-
-    {#if hasBackingRow(kind) && playlistId !== undefined}
-      <ContextMenuDivider />
-      <CoverArtMenuItems
-        target={{ kind: "playlist", id: playlistId }}
-        onClose={() => {
-          overflowMenuPos = null;
-        }}
-      />
-    {/if}
-
-    {#if kind === "history"}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={Eraser}
-        destructive
-        label={i18n.t("playerBar.clearHistory")}
-        onclick={handleClearHistory}
-        disabled={loading || songs.length === 0}
-      />
-    {/if}
   </ContextMenu>
 {/if}
 

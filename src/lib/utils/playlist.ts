@@ -370,7 +370,7 @@ export async function addPlaylistToQueue(playlist: Playlist): Promise<void> {
   }
 }
 
-async function fetchAutoPlaylistSongs(ap: AutoPlaylistItem): Promise<Song[]> {
+export async function fetchAutoPlaylistSongs(ap: AutoPlaylistItem): Promise<Song[]> {
   const { kind, selector, playlistId } = ap;
   if (
     (kind === "genre" ||

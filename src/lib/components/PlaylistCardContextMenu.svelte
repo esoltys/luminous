@@ -1,27 +1,16 @@
 <script lang="ts">
-  import {
-    PlayIcon as Play,
-    StackIcon as Layers,
-    PushPinIcon as Pin,
-    PushPinSlashIcon as PinOff,
-    ShareNetworkIcon as Share,
-  } from "phosphor-svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
-  import { pinnedStore } from "../stores/pinned.svelte";
+  import { navigationStore } from "../stores/navigation.svelte";
+  import { playlistsStore } from "../stores/playlists.svelte";
   import type { Playlist, PlaylistItem, Song } from "../types";
-  import {
-    getPlaylistCapabilities,
-    getPlaylistDisplayName,
-    queuePlaylistAsPlaylist,
-    addPlaylistToQueue,
-  } from "../utils/playlist";
+  import { getPlaylistCapabilities, getPlaylistDisplayName } from "../utils/playlist";
+  import ConfirmDialog from "./ConfirmDialog.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
+  import ExportPlaylistModal from "./ExportPlaylistModal.svelte";
+  import PlaylistMenuItems from "./PlaylistMenuItems.svelte";
+  import StationListModal from "./radio/StationListModal.svelte";
   import ShareModal from "./ShareModal.svelte";
-  import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
 
   interface Props {
     x: number;
@@ -37,13 +26,17 @@
   let title = $derived(
     getPlaylistDisplayName(playlist) || i18n.t("playlists.untitledPlaylistName"),
   );
+  let capabilities = $derived(getPlaylistCapabilities(playlist));
 
   let showShareModal = $state(false);
+  let showExportModal = $state(false);
+  let showDeleteConfirm = $state(false);
+  let showStationListEditModal = $state(false);
   let shareSongs = $state<Song[]>([]);
   // See AlbumContextMenu.svelte for why the menu must be hidden (not left
-  // mounted) the instant Share is clicked: ContextMenu's outside-click
-  // listener would otherwise treat any click inside the portalled
-  // ShareModal as "outside this menu" and tear the whole thing down.
+  // mounted) the instant a modal opens: ContextMenu's outside-click listener
+  // would otherwise treat any click inside a portalled modal as "outside this
+  // menu" and tear the whole thing down.
   let menuVisible = $state(true);
 
   async function handleShareCard() {
@@ -59,6 +52,16 @@
     menuVisible = false;
     showShareModal = true;
   }
+
+  async function handleDeletePlaylist() {
+    if (!capabilities.deletable) return;
+    showDeleteConfirm = false;
+    await playlistsStore.deletePlaylist(playlist.id);
+    if (navigationStore.selectedPlaylistId === playlist.id) {
+      navigationStore.selectedPlaylistId = null;
+    }
+    onClose();
+  }
 </script>
 
 {#if menuVisible}
@@ -69,64 +72,30 @@
       {title}
     </div>
 
-    <ContextMenuItem
-      icon={Play}
-      accent
-      label={i18n.t("playlists.contextMenuPlayPlaylist", {}, "Play playlist")}
-      onclick={async () => {
-        if (onPlay) {
-          onPlay();
-        } else {
-          await queuePlaylistAsPlaylist(playlist);
-        }
-        onClose();
+    <PlaylistMenuItems
+      {playlist}
+      mode="context"
+      {onPlay}
+      {onAddToQueue}
+      onEditDefinition={capabilities.editableDefinition === "station_list"
+        ? () => {
+            menuVisible = false;
+            showStationListEditModal = true;
+          }
+        : undefined}
+      onExport={() => {
+        menuVisible = false;
+        showExportModal = true;
       }}
-    />
-
-    <ContextMenuItem
-      icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
-      onclick={async () => {
-        if (onAddToQueue) {
-          onAddToQueue();
-        } else {
-          await addPlaylistToQueue(playlist);
-        }
-        onClose();
+      onDelete={() => {
+        menuVisible = false;
+        showDeleteConfirm = true;
       }}
+      onShare={() => {
+        void handleShareCard();
+      }}
+      {onClose}
     />
-
-    {#if !playlist.is_queue}
-      {#if getPlaylistCapabilities(playlist).syncsToDevices}
-        <AddToDeviceMenuItem
-          source={{ kind: "playlist", id: playlist.id }}
-          sourceName={title}
-          {onClose}
-        />
-      {/if}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={Share}
-        label={i18n.t("shareModal.menuItem")}
-        onclick={() => {
-          handleShareCard();
-        }}
-      />
-      {#if getPlaylistCapabilities(playlist).pinnableToHome}
-        <ContextMenuItem
-          icon={pinnedStore.isPinned("playlist", String(playlist.id)) ? PinOff : Pin}
-          label={pinnedStore.isPinned("playlist", String(playlist.id))
-            ? i18n.t("playlists.contextMenuUnpinHome")
-            : i18n.t("playlists.contextMenuPinHome")}
-          onclick={() => {
-            pinnedStore.toggle("playlist", String(playlist.id));
-            onClose();
-          }}
-        />
-      {/if}
-    {/if}
-    <ContextMenuDivider />
-    <CoverArtMenuItems target={{ kind: "playlist", id: playlist.id }} {onClose} />
   </ContextMenu>
 {/if}
 
@@ -135,6 +104,49 @@
     entity={{ kind: "playlist", title, songs: shareSongs, playlistKind: playlist.kind }}
     onClose={() => {
       showShareModal = false;
+      onClose();
+    }}
+  />
+{/if}
+
+{#if showExportModal}
+  <ExportPlaylistModal
+    {playlist}
+    onClose={() => {
+      showExportModal = false;
+      onClose();
+    }}
+  />
+{/if}
+
+{#if showDeleteConfirm}
+  <ConfirmDialog
+    title={i18n.t("playlists.confirmDeletePlaylistTitle")}
+    message={playlist.source_path
+      ? i18n.t("playlists.confirmDeleteFilePlaylist", {
+          name: playlist.name,
+          path: playlist.source_path,
+        })
+      : i18n.t("playlists.confirmDeletePlaylist", { name: playlist.name })}
+    confirmLabel={i18n.t("playlists.deletePlaylistBtn")}
+    cancelLabel={i18n.t("playlists.cancel")}
+    onConfirm={handleDeletePlaylist}
+    onCancel={() => {
+      showDeleteConfirm = false;
+      onClose();
+    }}
+  />
+{/if}
+
+{#if showStationListEditModal && playlist.station_list_spec}
+  <StationListModal
+    editing={{
+      id: playlist.id,
+      name: playlist.name,
+      spec: playlist.station_list_spec,
+    }}
+    onClose={() => {
+      showStationListEditModal = false;
       onClose();
     }}
   />

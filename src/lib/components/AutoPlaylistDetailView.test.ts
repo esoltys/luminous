@@ -4,11 +4,12 @@ import { render, fireEvent, waitFor } from "@testing-library/svelte";
 import AutoPlaylistDetailView from "./AutoPlaylistDetailView.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { collectionStore } from "../stores/collection.svelte";
+import { devicesStore } from "../stores/devices.svelte";
 import { tagsStore } from "../stores/tags.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import { HEIGHT_BREAKPOINT_PINNED_HEADER_PX } from "../constants";
 import { invoke } from "@tauri-apps/api/core";
-import type { Playlist, PlaylistItem, PlaylistSizeFit, Song } from "../types";
+import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
@@ -263,5 +264,21 @@ describe("AutoPlaylistDetailView genre aliases (#1994)", () => {
     expect(mosaic).not.toBeNull();
     expect(mosaic?.parentElement).toHaveClass("flex-1", "justify-end");
     expect(mosaic?.parentElement).not.toHaveClass("p-3.5", "border");
+  });
+
+  it("includes Add to queue and Add to device in the overflow menu (#2949)", async () => {
+    devicesStore.devices = [{ id: "dev1", defaultName: "Walkman", profile: {} } as ConnectedDevice];
+    vi.spyOn(devicesStore, "refreshSyncState").mockResolvedValue(null);
+    try {
+      const { findByTitle, findByRole, queryByText } = render(AutoPlaylistDetailView, {
+        view: { kind: "genre" as const, selector: "Synthwave", playlistId: 5 },
+      });
+      await fireEvent.click(await findByTitle("More actions"));
+      expect(await findByRole("menuitem", { name: "Add to queue" })).toBeInTheDocument();
+      expect(queryByText(/Walkman/)).not.toBeNull();
+    } finally {
+      devicesStore.devices = [];
+      vi.restoreAllMocks();
+    }
   });
 });

@@ -4,10 +4,11 @@ import { render, fireEvent, within } from "@testing-library/svelte";
 import PlaylistView from "./PlaylistView.svelte";
 import { playlistsStore } from "../stores/playlists.svelte";
 import { collectionStore } from "../stores/collection.svelte";
+import { devicesStore } from "../stores/devices.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { invoke } from "@tauri-apps/api/core";
-import type { Playlist, PlaylistItem, PlaylistSizeFit } from "../types";
+import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   // Lists for every command except the size-limit answer, which is an object or null.
@@ -950,6 +951,34 @@ describe("PlaylistView.svelte", () => {
         expect(playSongsSpy).toHaveBeenCalledWith([102], 0, undefined, undefined, "My playlist");
       } finally {
         playSongsSpy.mockRestore();
+      }
+    });
+
+    it("includes Add to queue and Add to device in overflow menu for custom playlists, not Queue", async () => {
+      devicesStore.devices = [
+        { id: "dev1", defaultName: "Walkman", profile: {} } as ConnectedDevice,
+      ];
+      vi.spyOn(devicesStore, "refreshSyncState").mockResolvedValue(null);
+      try {
+        const custom = render(PlaylistView);
+        await fireEvent.click(custom.getByRole("button", { name: "More actions" }));
+        expect(custom.getByRole("menuitem", { name: "Add to queue" })).toBeInTheDocument();
+        expect(custom.queryByText(/Walkman/)).not.toBeNull();
+        custom.unmount();
+
+        playlistsStore.activePlaylistId = queuePlaylist.id;
+        navigationStore.selectedPlaylistId = queuePlaylist.id;
+        playlistsStore.activePlaylistTracks = mockTracks.map((t) => ({
+          ...t,
+          playlist_id: queuePlaylist.id,
+        }));
+        const queue = render(PlaylistView);
+        await fireEvent.click(queue.getByRole("button", { name: "More actions" }));
+        expect(queue.queryByRole("menuitem", { name: "Add to queue" })).toBeNull();
+        expect(queue.queryByText(/Walkman/)).toBeNull();
+      } finally {
+        devicesStore.devices = [];
+        vi.restoreAllMocks();
       }
     });
   });
