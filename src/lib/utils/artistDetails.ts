@@ -30,7 +30,7 @@ export function hasArtistMusicBrainzId(
   songs: Song[],
 ): boolean {
   return (
-    Boolean(profile?.musicbrainz_artist_id) ||
+    Boolean(profile?.musicbrainz_artist_id?.trim()) ||
     songs.some(
       (s) => (s.musicbrainz_artist_id ?? s.musicbrainz_album_artist_id ?? "").trim().length > 0,
     )
@@ -52,7 +52,10 @@ export async function refreshArtistMetadata(
 ): Promise<boolean> {
   const shouldNotify = options.shouldNotify ?? (() => true);
   try {
-    await collectionStore.rescanSongs(songs.map((s) => s.id));
+    const songIds = songs.map((s) => s.id);
+    if (songIds.length > 0) {
+      await collectionStore.rescanSongs(songIds);
+    }
     const currentSongs = options.refetchSongs ? await options.refetchSongs() : songs;
     const [artwork] = await Promise.all([
       collectionStore.getExtendedArtworkForArtist(artistName, true),

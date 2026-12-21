@@ -4,8 +4,6 @@
     artistEnrichmentTaskId,
     hasArtistMusicBrainzId,
     refreshArtistMetadata,
-    retrieveArtistDetailsTask,
-    retrieveArtistImageTask,
   } from "../utils/artistDetails";
   import { invoke } from "@tauri-apps/api/core";
   import { playInQueue } from "../utils/playlist";
@@ -53,7 +51,7 @@
   } from "phosphor-svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import { contextStore, entitySubject } from "../stores/context.svelte";
-  import { addArtistToQueue, startArtistRadio } from "../utils/playlist";
+  import { startArtistRadio } from "../utils/playlist";
   import ShareModal from "./ShareModal.svelte";
   import type {
     Song,
@@ -88,8 +86,6 @@
   let compilations = $state<AlbumItem[]>([]);
   let loading = $state(true);
   let refreshing = $state(false);
-  let retrievingDetails = $state(false);
-  let retrievingImage = $state(false);
 
   let albumContextMenuState = $state<{ x: number; y: number; album: AlbumItem } | null>(null);
   let playlistContextMenuState = $state<{ x: number; y: number; playlist: Playlist } | null>(null);
@@ -124,11 +120,6 @@
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       overflowMenuPos = { x: rect.left, y: rect.bottom + 4 };
     }
-  }
-
-  function handleOpenAllInPicard() {
-    if (songs.length === 0) return;
-    openInPicard(songs.map((s) => s.id));
   }
 
   let artistProfile = $derived(collectionStore.getArtistProfile(artistName));
@@ -224,11 +215,9 @@
     return songs;
   }
 
-  // Rescans disk for this artist's tracks, local portrait/band logo/fanart
-  // banner (#761) and re-fetches its MusicBrainz/Wikipedia context (#23),
-  // bypassing both caches — mirrors AlbumDetailView's handleRefreshAlbum.
-  // Fixes #867 & #1399: rescans only this artist's songs via `rescanSongs`
-  // rather than triggering a whole-library scan.
+  // Rescans this artist's tracks, extended artwork (#761), and context (#23)
+  // via `refreshArtistMetadata` (which rescans only this artist's songs rather
+  // than triggering a whole-library scan, #867/#1399).
   async function handleRescanArtist() {
     if (refreshing || collectionStore.isScanning) return;
     refreshing = true;
@@ -342,31 +331,6 @@
       }
     });
   });
-
-  // The artist detail overflow menu's "Retrieve Artist Details" (#1123) —
-  // the artist-level equivalent of AlbumDetailView's handleRetrieveAlbumDetails.
-  async function handleRetrieveArtistDetails() {
-    if (retrievingDetails || !hasMusicbrainzArtistId || !prefs.onlineEnabled) return;
-    retrievingDetails = true;
-    try {
-      await retrieveArtistDetailsTask(artistName);
-    } finally {
-      retrievingDetails = false;
-    }
-  }
-
-  // Artist detail overflow menu's "Retrieve Artist Image" (#1127) — fetches the
-  // photo, logo and background from fanart.tv (if a key is configured), whatever
-  // the Settings toggles say, with Wikidata as the photo fallback.
-  async function handleRetrieveArtistImage() {
-    if (retrievingImage || !hasMusicbrainzArtistId || !prefs.onlineEnabled) return;
-    retrievingImage = true;
-    try {
-      await retrieveArtistImageTask(artistName);
-    } finally {
-      retrievingImage = false;
-    }
-  }
 
   async function handleTagEditorSaved(editedSongId?: number) {
     await refetchSongs();
@@ -1091,17 +1055,11 @@
       {songs}
       {loading}
       {refreshing}
-      {retrievingDetails}
-      {retrievingImage}
-      onAddToQueue={() => addArtistToQueue(artistName)}
       onStartRadio={handleStartArtistRadio}
       onEditArtist={() => {
         isEditorOpen = true;
       }}
       onRefreshArtist={handleRescanArtist}
-      onRetrieveDetails={handleRetrieveArtistDetails}
-      onRetrieveImage={handleRetrieveArtistImage}
-      onOpenInPicard={handleOpenAllInPicard}
       onClose={() => {
         overflowMenuPos = null;
       }}

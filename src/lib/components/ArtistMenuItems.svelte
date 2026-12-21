@@ -63,18 +63,11 @@
     loading?: boolean;
     /** Optional refresh in-flight flag owned by the host. */
     refreshing?: boolean;
-    /** Optional details-enrichment in-flight flag owned by the host. */
-    retrievingDetails?: boolean;
-    /** Optional image-enrichment in-flight flag owned by the host. */
-    retrievingImage?: boolean;
     onPlay?: () => void;
     onAddToQueue?: () => void;
     onStartRadio?: () => void;
     onEditArtist?: () => void;
     onRefreshArtist?: () => void;
-    onRetrieveDetails?: () => void;
-    onRetrieveImage?: () => void;
-    onOpenInPicard?: () => void;
     onShare?: () => void;
     onClose: () => void;
   }
@@ -85,16 +78,11 @@
     songs,
     loading = false,
     refreshing = false,
-    retrievingDetails = false,
-    retrievingImage = false,
     onPlay,
     onAddToQueue,
     onStartRadio,
     onEditArtist,
     onRefreshArtist,
-    onRetrieveDetails,
-    onRetrieveImage,
-    onOpenInPicard,
     onShare,
     onClose,
   }: ArtistMenuItemsProps = $props();
@@ -144,12 +132,10 @@
   const hasMusicbrainzArtistId = $derived(hasArtistMusicBrainzId(artistProfile, effectiveSongs));
   const allRemote = $derived(effectiveSongs.length > 0 && effectiveSongs.every(isRemoteSource));
   const detailsActive = $derived(
-    retrievingDetails ||
-      (artistName ? tasksStore.isTaskActive(artistDetailsTaskId(artistName)) : false),
+    artistName ? tasksStore.isTaskActive(artistDetailsTaskId(artistName)) : false,
   );
   const imageActive = $derived(
-    retrievingImage ||
-      (artistName ? tasksStore.isTaskActive(artistImageTaskId(artistName)) : false),
+    artistName ? tasksStore.isTaskActive(artistImageTaskId(artistName)) : false,
   );
   const songsUnavailable = $derived(loading || (songsLoaded && effectiveSongs.length === 0));
 
@@ -350,11 +336,7 @@
       title={detailsTooltip}
       disabled={loading || detailsActive || !hasMusicbrainzArtistId}
       onclick={() => {
-        if (onRetrieveDetails) {
-          onRetrieveDetails();
-        } else {
-          void handleDefaultRetrieveDetails();
-        }
+        void handleDefaultRetrieveDetails();
         onClose();
       }}
     />
@@ -364,11 +346,7 @@
       title={imageTooltip}
       disabled={loading || imageActive || !hasMusicbrainzArtistId}
       onclick={() => {
-        if (onRetrieveImage) {
-          onRetrieveImage();
-        } else {
-          void handleDefaultRetrieveImage();
-        }
+        void handleDefaultRetrieveImage();
         onClose();
       }}
     />
@@ -380,11 +358,7 @@
     disabled={songsUnavailable || !picardStore.available || allRemote}
     title={picardTooltip}
     onclick={async () => {
-      if (onOpenInPicard) {
-        onOpenInPicard();
-      } else {
-        await handleDefaultOpenInPicard();
-      }
+      await handleDefaultOpenInPicard();
       onClose();
     }}
   />
