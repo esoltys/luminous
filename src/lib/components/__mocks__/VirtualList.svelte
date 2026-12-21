@@ -8,7 +8,7 @@
     children?: Snippet<[{ item: any }]>;
   }
 
-  let { items = [], start = $bindable(0), end = $bindable(0), children }: Props = $props();
+  let { items = [], start = $bindable(), end = $bindable(), children }: Props = $props();
 
   $effect(() => {
     start = 0;
