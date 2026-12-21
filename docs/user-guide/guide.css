@@ -381,6 +381,33 @@ p, .p {
   margin: 0 0 20px;
 }
 
+/* Semantic lists (EN guide; other locales migrate as they are updated). */
+.content ul,
+.content ol {
+  margin: 0 0 28px;
+  padding-inline-start: 22px;
+  max-width: 640px;
+  font-size: 14px;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+.content ul { list-style-type: disc; }
+.content ol { list-style-type: decimal; }
+.content li { padding-inline-start: 4px; }
+.content li + li { margin-top: 14px; }
+.content li::marker { color: var(--color-accent-text); font-weight: 700; }
+.content ul ul,
+.content ol ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+  list-style-type: "– ";
+}
+.content ul ul li + li,
+.content ol ul li + li { margin-top: 6px; }
+.content ul.icon-list { list-style: none; padding-inline-start: 0; }
+.content ul.icon-list li { padding-inline-start: 0; }
+
+/* Legacy div-based lists kept for locales not yet migrated to semantic lists. */
 .list { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin-bottom: 28px; }
 .list.gap-16 { gap: 16px; }
 .row { display: flex; gap: 14px; font-size: 14px; color: var(--text-body); line-height: 1.6; }
