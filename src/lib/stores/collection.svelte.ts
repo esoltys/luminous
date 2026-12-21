@@ -3,6 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { stripEnclosingQuotes } from "../utils/filterParser";
 import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
+import { collectUniqueValues } from "../utils/multiValue";
 import { i18n } from "./i18n.svelte";
 import { updateModalStore } from "./updateModal.svelte";
 import { appSettingsStore } from "./appSettings.svelte";
@@ -1610,6 +1611,30 @@ class CollectionStore {
   /** Stops listening to backend events. */
   dispose() {
     this.events.dispose();
+  }
+
+  /**
+   * Deduplicated, sorted autocomplete lists for multi-value tag fields
+   * derived from the current library snapshot. Album artists include track
+   * artists so artists who only appear on singles/compilations are offered.
+   */
+  get tagSuggestions(): { artists: string[]; albumArtists: string[]; composers: string[] } {
+    const artistValues: (string | null | undefined)[] = [];
+    const albumArtistValues: (string | null | undefined)[] = [];
+    const composerValues: (string | null | undefined)[] = [];
+    for (const song of this.songs) {
+      if (song.artist) {
+        artistValues.push(song.artist);
+        albumArtistValues.push(song.artist);
+      }
+      if (song.album_artist) albumArtistValues.push(song.album_artist);
+      if (song.composer) composerValues.push(song.composer);
+    }
+    return {
+      artists: collectUniqueValues(artistValues),
+      albumArtists: collectUniqueValues(albumArtistValues),
+      composers: collectUniqueValues(composerValues),
+    };
   }
 }
 

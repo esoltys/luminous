@@ -4,7 +4,6 @@
   import { i18n } from "../stores/i18n.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { tagsStore } from "../stores/tags.svelte";
-  import { collectUniqueValues } from "../utils/multiValue";
   import FormField from "./FormField.svelte";
   import Input from "./Input.svelte";
   import ChipInput from "./ChipInput.svelte";
@@ -29,12 +28,7 @@
 
   const VARIOUS_ARTISTS = "Various Artists";
 
-  let albumArtistSuggestions = $derived(
-    collectUniqueValues(collectionStore.songs.flatMap((s) => [s.album_artist, s.artist])),
-  );
-  let composerSuggestions = $derived(
-    collectUniqueValues(collectionStore.songs.map((s) => s.composer)),
-  );
+  let tagSuggestions = $derived(collectionStore.tagSuggestions);
   // Puts back whatever was in Album Artist before the Compilation toggle
   // overwrote it, so unchecking restores it instead of leaving "Various
   // Artists" behind.
@@ -93,7 +87,7 @@
           fields.albumArtist.showsMixed,
           i18n.t("albumTagEditor.albumArtistPlaceholder"),
         )}
-        suggestions={albumArtistSuggestions}
+        suggestions={tagSuggestions.albumArtists}
         class="w-full"
       />
     {/if}
@@ -115,7 +109,7 @@
       bind:value={() => fields.composer.value ?? "", (v) => fields.composer.set(v)}
       {disabled}
       placeholder={mixedOr(fields.composer.showsMixed, i18n.t("tagEditor.composerPlaceholder"))}
-      suggestions={composerSuggestions}
+      suggestions={tagSuggestions.composers}
       class="w-full"
     />
   </FormField>

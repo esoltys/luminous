@@ -58,9 +58,8 @@
       .slice(0, 8);
   });
 
-  let suggestionsOpen = $derived(
-    hasSuggestions && showSuggestions && matchingSuggestions.length > 0,
-  );
+  let hasMatches = $derived(matchingSuggestions.length > 0);
+  let suggestionsOpen = $derived(showSuggestions && hasMatches);
   // Clamp against the current match list so `activeIndex` can never point out
   // of bounds even if `chips` or `suggestions` changes externally.
   let effectiveActiveIndex = $derived(
@@ -71,6 +70,22 @@
       ? `${listboxId}-opt-${effectiveActiveIndex}`
       : undefined,
   );
+
+  function moveActiveSuggestion(step: 1 | -1) {
+    const len = matchingSuggestions.length;
+    if (!showSuggestions) {
+      showSuggestions = true;
+      activeIndex = step === 1 ? 0 : len - 1;
+    } else {
+      activeIndex =
+        effectiveActiveIndex < 0
+          ? step === 1
+            ? 0
+            : len - 1
+          : (effectiveActiveIndex + step + len) % len;
+    }
+    scrollActiveOptionIntoView(activeIndex);
+  }
 
   function scrollActiveOptionIntoView(index: number) {
     tick().then(() => {
@@ -165,26 +180,9 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "ArrowDown" && hasSuggestions && matchingSuggestions.length > 0) {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hasMatches) {
       e.preventDefault();
-      if (!showSuggestions) {
-        showSuggestions = true;
-        activeIndex = 0;
-      } else {
-        activeIndex =
-          effectiveActiveIndex < matchingSuggestions.length - 1 ? effectiveActiveIndex + 1 : 0;
-      }
-      scrollActiveOptionIntoView(activeIndex);
-    } else if (e.key === "ArrowUp" && hasSuggestions && matchingSuggestions.length > 0) {
-      e.preventDefault();
-      if (!showSuggestions) {
-        showSuggestions = true;
-        activeIndex = matchingSuggestions.length - 1;
-      } else {
-        activeIndex =
-          effectiveActiveIndex > 0 ? effectiveActiveIndex - 1 : matchingSuggestions.length - 1;
-      }
-      scrollActiveOptionIntoView(activeIndex);
+      moveActiveSuggestion(e.key === "ArrowDown" ? 1 : -1);
     } else if (e.key === "Escape" && suggestionsOpen) {
       // Dismiss suggestions first without closing an enclosing Modal (which
       // listens for Escape on window in the bubble phase).

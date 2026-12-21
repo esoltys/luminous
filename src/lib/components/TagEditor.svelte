@@ -33,7 +33,6 @@
   import ChipInput from "./ChipInput.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { tagsStore } from "../stores/tags.svelte";
-  import { collectUniqueValues } from "../utils/multiValue";
   import HelpTip from "./HelpTip.svelte";
   import { formatDate, formatFileSize } from "../utils/formatters";
   import { registerTap } from "../utils/tapTempo";
@@ -66,13 +65,7 @@
   let albumArtist = $state("");
   let composer = $state("");
   let genre = $state("");
-  let artistSuggestions = $derived(collectUniqueValues(collectionStore.songs.map((s) => s.artist)));
-  let albumArtistSuggestions = $derived(
-    collectUniqueValues(collectionStore.songs.flatMap((s) => [s.album_artist, s.artist])),
-  );
-  let composerSuggestions = $derived(
-    collectUniqueValues(collectionStore.songs.map((s) => s.composer)),
-  );
+  let tagSuggestions = $derived(collectionStore.tagSuggestions);
   let language = $state("");
   let track = $state<number | null>(null);
   let disc = $state<number | null>(null);
@@ -862,7 +855,7 @@
               bind:value={artist}
               disabled={isSaving}
               placeholder={i18n.t("tagEditor.artistPlaceholder")}
-              suggestions={artistSuggestions}
+              suggestions={tagSuggestions.artists}
               class="w-full"
             />
           </FormField>
@@ -877,7 +870,7 @@
               bind:value={composer}
               disabled={isSaving}
               placeholder={i18n.t("tagEditor.composerPlaceholder")}
-              suggestions={composerSuggestions}
+              suggestions={tagSuggestions.composers}
               class="w-full"
             />
           </FormField>
@@ -902,7 +895,7 @@
                 bind:value={albumArtist}
                 disabled={isSaving}
                 placeholder={i18n.t("tagEditor.albumArtistPlaceholder")}
-                suggestions={albumArtistSuggestions}
+                suggestions={tagSuggestions.albumArtists}
                 class="w-full"
               />
             {/if}
