@@ -3721,7 +3721,7 @@ export const es = {
     shaderSkippedShaders: "{name} omitido: los preajustes con shaders aún no son compatibles",
     shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
     shaderSkippedHung: "{name} omitido: dejó de responder",
-    shaderFolderEmpty: "Aún no hay preajustes. Añade archivos .milk desde Ajustes > Temas",
+    shaderFolderEmpty: "Aún no hay preajustes. Añade archivos .milk a la carpeta de preajustes",
     choosePreset: "Elegir un preajuste",
     filterPresets: "Filtrar preajustes…",
     noMatchingPresets: "Ningún preajuste coincide",

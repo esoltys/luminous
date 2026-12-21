@@ -3730,7 +3730,7 @@ export const de = {
     shaderSkippedShaders: "{name} übersprungen: Presets mit Shadern werden noch nicht unterstützt",
     shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
     shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",
-    shaderFolderEmpty: "Noch keine Presets. Füge .milk-Dateien über Einstellungen > Designs hinzu",
+    shaderFolderEmpty: "Noch keine Presets. Lege .milk-Dateien in den Preset-Ordner",
     choosePreset: "Preset auswählen",
     filterPresets: "Presets filtern…",
     noMatchingPresets: "Keine passenden Presets",

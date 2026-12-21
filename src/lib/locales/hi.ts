@@ -3597,7 +3597,7 @@ export const hi = {
     shaderSkippedShaders: "{name} छोड़ा गया: शेडर वाले प्रीसेट अभी समर्थित नहीं हैं",
     shaderSkippedInvalid: "{name} छोड़ा गया: यह प्रीसेट चलाया नहीं जा सकता",
     shaderSkippedHung: "{name} छोड़ा गया: इसने जवाब देना बंद कर दिया",
-    shaderFolderEmpty: "अभी कोई प्रीसेट नहीं है। सेटिंग्स > थीम से .milk फ़ाइलें जोड़ें",
+    shaderFolderEmpty: "अभी कोई प्रीसेट नहीं है। प्रीसेट फ़ोल्डर में .milk फ़ाइलें जोड़ें",
     choosePreset: "प्रीसेट चुनें",
     filterPresets: "प्रीसेट फ़िल्टर करें…",
     noMatchingPresets: "कोई प्रीसेट मेल नहीं खाता",

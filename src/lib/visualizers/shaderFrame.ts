@@ -30,12 +30,14 @@ interface Reply {
 const REPLY_TIMEOUT_MS = 5000;
 
 /**
- * One hidden frame. Callers await each call before making the next. After a `hung`
- * answer the frame is gone: dispose of it and make another.
+ * One hidden frame. Calls may overlap: requests are sent one at a time, so each gets its
+ * own answer. After a `hung` answer the frame is gone: dispose of it and make another.
  */
 export class ShaderFrame {
   private readonly element: HTMLIFrameElement;
   private readonly ready: Promise<Reply | null>;
+  /** The newest request; the next one waits for it. */
+  private last: Promise<unknown>;
   private settle: ((reply: Reply | null) => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
@@ -52,12 +54,14 @@ export class ShaderFrame {
     this.element = element;
     window.addEventListener("message", this.onMessage);
     this.ready = this.nextReply();
+    this.last = this.ready;
     element.src = url;
     document.body.appendChild(element);
   }
 
+  /** Rejects when the frame never started, which no other preset would change. */
   async load(name: string, text: string, size: FrameSize): Promise<PresetFailure | null> {
-    if (!(await this.ready)) return "hung";
+    if (!(await this.ready)) throw new Error("the visualizer frame did not start");
     const reply = await this.ask({ kind: "load", name, text, ...size });
     if (!reply) return "hung";
     if (reply.kind === "loaded") return null;
@@ -82,6 +86,12 @@ export class ShaderFrame {
   }
 
   private ask(message: Record<string, unknown>): Promise<Reply | null> {
+    const reply = this.last.then(() => this.send(message));
+    this.last = reply;
+    return reply;
+  }
+
+  private send(message: Record<string, unknown>): Promise<Reply | null> {
     if (this.disposed) return Promise.resolve(null);
     const reply = this.nextReply();
     // The frame's origin is opaque, so "*" is the only usable target.

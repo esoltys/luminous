@@ -3925,7 +3925,7 @@ export const uk = {
     shaderSkippedShaders: "{name} пропущено: пресети з шейдерами поки не підтримуються",
     shaderSkippedInvalid: "{name} пропущено: цей пресет не можна відтворити",
     shaderSkippedHung: "{name} пропущено: він перестав відповідати",
-    shaderFolderEmpty: "Пресетів ще немає. Додайте файли .milk через Налаштування > Теми",
+    shaderFolderEmpty: "Пресетів ще немає. Додайте файли .milk у теку пресетів",
     choosePreset: "Вибрати пресет",
     filterPresets: "Фільтр пресетів…",
     noMatchingPresets: "Немає відповідних пресетів",

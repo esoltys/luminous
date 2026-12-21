@@ -3698,7 +3698,7 @@ export const ptBR = {
     shaderSkippedInvalid: "{name} ignorado: não é possível reproduzir esta predefinição",
     shaderSkippedHung: "{name} ignorado: parou de responder",
     shaderFolderEmpty:
-      "Ainda não há predefinições. Adicione arquivos .milk em Configurações > Temas",
+      "Ainda não há predefinições. Adicione arquivos .milk à pasta de predefinições",
     choosePreset: "Escolher uma predefinição",
     filterPresets: "Filtrar predefinições…",
     noMatchingPresets: "Nenhuma predefinição encontrada",

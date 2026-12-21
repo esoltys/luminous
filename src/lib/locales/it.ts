@@ -3714,7 +3714,7 @@ export const it = {
     shaderSkippedShaders: "{name} saltato: i preset con shader non sono ancora supportati",
     shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
     shaderSkippedHung: "{name} saltato: ha smesso di rispondere",
-    shaderFolderEmpty: "Ancora nessun preset. Aggiungi file .milk da Impostazioni > Temi",
+    shaderFolderEmpty: "Ancora nessun preset. Aggiungi file .milk alla cartella dei preset",
     choosePreset: "Scegli un preset",
     filterPresets: "Filtra preset…",
     noMatchingPresets: "Nessun preset corrisponde",

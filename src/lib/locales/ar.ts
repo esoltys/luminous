@@ -4085,7 +4085,7 @@ export const ar = {
     shaderSkippedShaders: "تم تخطي {name}: الإعدادات التي تستخدم برامج التظليل غير مدعومة بعد",
     shaderSkippedInvalid: "تم تخطي {name}: لا يمكن تشغيل هذا الإعداد المسبق",
     shaderSkippedHung: "تم تخطي {name}: توقف عن الاستجابة",
-    shaderFolderEmpty: "لا توجد إعدادات مسبقة بعد. أضف ملفات ‎.milk من الإعدادات > السمات",
+    shaderFolderEmpty: "لا توجد إعدادات مسبقة بعد. أضف ملفات ‎.milk إلى مجلد الإعدادات المسبقة",
     choosePreset: "اختيار إعداد مسبق",
     filterPresets: "تصفية الإعدادات المسبقة…",
     noMatchingPresets: "لا توجد إعدادات مطابقة",

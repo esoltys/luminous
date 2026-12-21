@@ -32,9 +32,13 @@ const FAILURE_KEYS: Record<PresetFailure, string> = {
   hung: "visualizers.shaderSkippedHung",
 };
 
+function withoutExtension(file: string): string {
+  return file.replace(/\.(milk|json)$/i, "");
+}
+
 /** The file name without folders or extension. */
 function displayName(file: string): string {
-  return file.slice(file.lastIndexOf("/") + 1).replace(/\.(milk|json)$/i, "");
+  return withoutExtension(file.slice(file.lastIndexOf("/") + 1));
 }
 
 class StillSlot implements VisualizerInstance {
@@ -62,11 +66,12 @@ class StillSlot implements VisualizerInstance {
 
 class ShaderStage implements VisualizerInstance {
   private frame: ShaderFrame | null = null;
-  private files: string[] = [];
   private current: string | null = null;
   /** The file last asked for, by the user's saved choice or the list. */
   private requested = appSettingsStore.get(FILE_SETTING) ?? "";
   private picture: ImageBitmap | null = null;
+  /** A preset has loaded that `picture` doesn't show yet. */
+  private stale = false;
   private loading = false;
   private rendering = false;
   private playing = false;
@@ -128,7 +133,8 @@ class ShaderStage implements VisualizerInstance {
     ctx.fillRect(0, 0, width, height);
     if (this.picture) ctx.drawImage(this.picture, 0, 0, width, height);
     if (this.noticeMs > 0 || !this.picture) this.drawNotice(ctx, width, height);
-    const wanted = !this.picture || (this.playing && !reducedMotion && !preview);
+    // A new preset is drawn once even while paused or under reduced motion.
+    const wanted = !this.picture || this.stale || (this.playing && !reducedMotion && !preview);
     if (wanted && this.current !== null && !this.loading && !this.rendering) void this.draw();
   }
 
@@ -157,9 +163,12 @@ class ShaderStage implements VisualizerInstance {
 
   private async draw(): Promise<void> {
     this.rendering = true;
-    const picture = await this.frame?.render(this.left, this.right, this.size);
+    this.stale = false;
+    const frame = this.frame;
+    const picture = await frame?.render(this.left, this.right, this.size);
     this.rendering = false;
-    if (this.disposed) {
+    // A frame replaced meanwhile says nothing about the current one.
+    if (this.disposed || this.frame !== frame) {
       picture?.close();
     } else if (picture) {
       this.picture?.close();
@@ -184,18 +193,23 @@ class ShaderStage implements VisualizerInstance {
     this.loading = true;
     const asked = this.requested;
     try {
-      this.files = await invoke<string[]>("list_shader_presets");
+      const files = await invoke<string[]>("list_shader_presets");
       const from = step ? (this.current ?? asked) : asked;
-      const at = this.files.indexOf(from);
+      const at = files.indexOf(from);
       const start = at < 0 ? 0 : at + step;
       let failure = "";
-      for (let tried = 0; tried < this.files.length && !this.disposed; tried++) {
-        const file = this.files[(start + tried) % this.files.length];
+      for (let tried = 0; tried < files.length && !this.disposed; tried++) {
+        const file = files[(start + tried) % files.length];
         const problem = await this.tryLoad(file);
+        if (this.disposed) return;
         if (!problem) {
           this.current = file;
-          if (this.requested === asked) this.requested = file;
-          appSettingsStore.set(FILE_SETTING, file);
+          this.stale = true;
+          // Saving over a file picked during this load would undo the pick.
+          if (this.requested === asked) {
+            this.requested = file;
+            appSettingsStore.set(FILE_SETTING, file);
+          }
           this.say(failure || displayName(file));
           return;
         }
@@ -203,7 +217,7 @@ class ShaderStage implements VisualizerInstance {
         this.say(failure);
       }
       this.current = null;
-      if (!this.files.length) this.say(i18n.t("visualizers.shaderFolderEmpty"));
+      if (!files.length) this.say(i18n.t("visualizers.shaderFolderEmpty"));
     } catch (e) {
       console.error("Failed to open a shader preset:", e);
       this.say(i18n.t("visualizers.shaderUnavailable"));
@@ -236,7 +250,7 @@ const PRESET_FILES: VisualizerVariants = {
   list: () => invoke<string[]>("list_shader_presets"),
   selected: () => appSettingsStore.get(FILE_SETTING) || null,
   select: (name) => appSettingsStore.set(FILE_SETTING, name),
-  label: (name) => name.replace(/\.(milk|json)$/i, ""),
+  label: withoutExtension,
 };
 
 /** The preset for a pack whose page is at `url`. */

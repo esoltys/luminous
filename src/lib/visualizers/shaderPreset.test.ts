@@ -15,6 +15,7 @@ vi.mock("./shaderFrame", () => ({
       return answers[name] ?? null;
     }
     async render() {
+      renders++;
       return { close: () => {} };
     }
     dispose() {}
@@ -22,6 +23,7 @@ vi.mock("./shaderFrame", () => ({
 }));
 
 let files: string[] = [];
+let renders = 0;
 
 /** A canvas context that remembers the text drawn on it. */
 function context() {
@@ -81,6 +83,29 @@ describe("shader preset", () => {
     instance.setVariant?.("c.milk");
     await settle();
     expect(loads).toEqual(["a.milk", "c.milk"]);
+  });
+
+  it("keeps a file picked while another is still loading", async () => {
+    const instance = shaderPreset("frame.html").create("full");
+    appSettingsStore.set("shader_preset_file", "c.milk");
+    instance.setVariant?.("c.milk");
+    await settle();
+    expect(loads).toEqual(["a.milk", "c.milk"]);
+    expect(appSettingsStore.get("shader_preset_file")).toBe("c.milk");
+  });
+
+  it("draws a newly picked file while paused", async () => {
+    const instance = await stage();
+    shown(instance);
+    await settle();
+    renders = 0;
+    shown(instance);
+    expect(renders).toBe(0);
+
+    instance.setVariant?.("b.milk");
+    await settle();
+    shown(instance);
+    expect(renders).toBe(1);
   });
 
   it("passes over a file it cannot play and says why", async () => {

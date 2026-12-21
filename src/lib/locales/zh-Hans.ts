@@ -3415,7 +3415,7 @@ export const zhHans = {
     shaderSkippedShaders: "已跳过 {name}：暂不支持带着色器的预设",
     shaderSkippedInvalid: "已跳过 {name}：无法播放此预设",
     shaderSkippedHung: "已跳过 {name}：它停止了响应",
-    shaderFolderEmpty: "还没有预设。请在“设置 > 主题”中添加 .milk 文件",
+    shaderFolderEmpty: "还没有预设。请将 .milk 文件添加到预设文件夹",
     choosePreset: "选择预设",
     filterPresets: "筛选预设…",
     noMatchingPresets: "没有匹配的预设",
