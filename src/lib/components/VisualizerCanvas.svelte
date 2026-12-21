@@ -70,6 +70,11 @@
   let destroyed = false;
   let resizeObserver: ResizeObserver | null = null;
 
+  // A caller's prop expression may read unrelated state (a settings value, say), which would
+  // re-run the effects below. Deriving makes them follow the preset and size themselves.
+  const activePreset = $derived(preset);
+  const activeSize = $derived(size);
+
   const isPlaying = $derived(playerStore.state === "playing");
 
   // The track handed to presets that vary with it. Keyed by song id, so it only changes (and
@@ -146,8 +151,8 @@
 
   // A new preset (or size) gets a fresh instance, primed with the current theme and data.
   $effect.pre(() => {
-    const p = preset;
-    const s = size;
+    const p = activePreset;
+    const s = activeSize;
     untrack(() => {
       instance?.dispose?.();
       instance = p.create(s);
@@ -173,7 +178,7 @@
   // Hold the feeds the preset needs only while active.
   $effect(() => {
     if (!active) return;
-    const needs = preset.needs;
+    const needs = activePreset.needs;
     for (const feed of needs) FEEDS[feed].acquire();
     return () => {
       for (const feed of needs) FEEDS[feed].release();
