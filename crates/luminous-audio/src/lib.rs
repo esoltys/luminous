@@ -495,6 +495,8 @@ impl Default for OutputDescriptor {
 /// Shared ring buffers and enable flags for the spectrum visualizer and
 /// stereo vectorscope taps fed by the audio callback.
 pub(crate) struct VisualizerTaps {
+    /// Mono downmix of what plays, taken before master volume, for the
+    /// spectrum and onsets (`spectrum.rs`).
     pub(crate) visualizer_buf: spectrum::AudioVisualizerBuffer,
     /// Whether the output callback feeds `visualizer_buf` at all: the
     /// downmix is skipped while nothing displays a spectrum.
@@ -942,8 +944,10 @@ impl AudioEngine {
 
     /// The spectrum of what is playing now, and the strongest bass onset
     /// played since the previous call, for a loop calling this ~30 times a
-    /// second. `None` while the visualizer is off or playback isn't running;
-    /// the onset detector then starts afresh, so resuming isn't a beat.
+    /// second. Levels are measured before master volume; muted counts as
+    /// silence. `None` while the visualizer is off or playback isn't running
+    /// (the onset detector then starts afresh, so resuming isn't a beat), and
+    /// after about two seconds of silence, until a signal returns.
     pub fn visualizer_frame(&self) -> Option<VisualizerFrame> {
         let mut analyzer = self.visualizer.lock();
         if !self.spectrum_enabled() || self.current_state() != EngineState::Playing {
@@ -951,8 +955,8 @@ impl AudioEngine {
             return None;
         }
         let sample_rate = self.shared.output.read().sample_rate;
-        let gain = self.shared.current_volume();
-        Some(analyzer.frame(&self.shared.visualizer.visualizer_buf, sample_rate, gain))
+        let muted = self.shared.current_volume() <= 0.0;
+        analyzer.frame(&self.shared.visualizer.visualizer_buf, sample_rate, muted)
     }
 
     /// Start or stop feeding the vectorscope. While it is off the output
@@ -1935,11 +1939,34 @@ impl OutputRenderer {
             }
         }
 
-        // The vectorscope meters what is playing (normalized, equalized,
-        // faded) but not how loud the listener set it, so it taps here,
-        // before volume, in both the software and hardware volume paths.
+        // The visualizers show what is playing (normalized, equalized,
+        // faded) but not how loud the listener set it, so both feeds tap
+        // here, before volume, in the software and hardware volume paths.
         if played > 0 && self.shared.visualizer.scope_enabled.load(Ordering::Relaxed) {
             self.tap_stereo(&output[..played]);
+        }
+
+        if played > 0
+            && self
+                .shared
+                .visualizer
+                .spectrum_enabled
+                .load(Ordering::Relaxed)
+        {
+            let channels_u = self.channels as usize;
+            self.mono_scratch.clear();
+            for chunk in output[..played].chunks(channels_u) {
+                let sum: f32 = chunk.iter().sum();
+                // Reserved to buffer_capacity up front and cleared per callback.
+                // ast-grep-ignore: audio-callback-no-alloc
+                self.mono_scratch.push(sum / self.channels as f32);
+            }
+            // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
+            // ast-grep-ignore: audio-callback-no-alloc
+            self.shared
+                .visualizer
+                .visualizer_buf
+                .push(&self.mono_scratch);
         }
 
         // 4) Master volume: bypassed when hardware volume is active (keeps samples bit-perfect)
@@ -1962,33 +1989,6 @@ impl OutputRenderer {
             for sample in output[..played].iter_mut() {
                 *sample = sample.clamp(-TRUE_PEAK_CEILING, TRUE_PEAK_CEILING);
             }
-        }
-
-        if played > 0
-            && self
-                .shared
-                .visualizer
-                .spectrum_enabled
-                .load(Ordering::Relaxed)
-        {
-            let channels_u = self.channels as usize;
-            self.mono_scratch.clear();
-            // When hardware volume is active, `output` remains bit-perfect at full scale,
-            // so scale the visualizer copy by `vol` so spectrum-driven visuals match listening level.
-            let vis_scale = if skip_software_volume { vol } else { 1.0 };
-            for chunk in output[..played].chunks(channels_u) {
-                let sum: f32 = chunk.iter().sum();
-                // Reserved to buffer_capacity up front and cleared per callback.
-                // ast-grep-ignore: audio-callback-no-alloc
-                self.mono_scratch
-                    .push((sum / self.channels as f32) * vis_scale);
-            }
-            // Fixed-size ring buffer: overwrites the oldest samples, never allocates.
-            // ast-grep-ignore: audio-callback-no-alloc
-            self.shared
-                .visualizer
-                .visualizer_buf
-                .push(&self.mono_scratch);
         }
 
         if self.shared.silent_output && played > 0 {
@@ -4059,6 +4059,36 @@ mod tests {
         renderer.render(&mut out2);
         assert!((out2[0] - (-0.4)).abs() < 1e-6);
         assert!((out2[1] - (-0.4)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn spectrum_tap_ignores_volume() {
+        for hardware in [false, true] {
+            let shared = test_shared();
+            shared.volume.store(0.25f32.to_bits(), Ordering::Relaxed);
+            shared.set_hardware_volume(hardware);
+            shared
+                .visualizer
+                .spectrum_enabled
+                .store(true, Ordering::Relaxed);
+            let shared = Arc::new(shared);
+            let rb = HeapRb::<f32>::new(4);
+            let (mut prod, cons) = rb.split();
+            let _ = prod.try_push(0.8);
+            let _ = prod.try_push(0.4);
+            let mut renderer = OutputRenderer::new(
+                Arc::clone(&shared),
+                Arc::new(Mutex::new(cons)),
+                Arc::new(AtomicU64::new(0)),
+                44100,
+                2,
+                0,
+            );
+            renderer.render(&mut [0.0f32; 2]);
+            let mut tapped = [0.0f32; 1];
+            shared.visualizer.visualizer_buf.latest(&mut tapped);
+            assert!((tapped[0] - 0.6).abs() < 1e-6, "hardware = {hardware}");
+        }
     }
 
     #[test]

@@ -17,8 +17,12 @@ const FFT_SIZE: usize = 1024;
 /// the onset detector restarts: the reader was away (window minimized, say)
 /// and a beat from that long ago is no use to anyone.
 const MAX_BACKLOG_MS: u64 = 250;
-/// A gain change bigger than this restarts onset detection.
-const GAIN_JUMP_DB: f32 = 3.0;
+/// The level, in dB relative to full scale, that reads 0; 0 dB reads 1.
+const FLOOR_DB: f32 = -60.0;
+/// Silent frames are sent for this long, then none until a signal returns.
+const SILENCE_TAIL_MS: u64 = 2000;
+/// Spectrum bands per frame.
+const BANDS: usize = 32;
 
 // ---------------------------------------------------------------------------
 // Real-time playback buffer
@@ -132,8 +136,8 @@ impl AudioVisualizerBuffer {
 /// One frame of visualizer data.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct VisualizerFrame {
-    /// 32 log-spaced spectrum bands, bass to treble, in `[0, 1]` relative to
-    /// the frame's own loudest band.
+    /// 32 log-spaced spectrum bands, bass to treble, in `[0, 1]`: the level
+    /// of each, linear in dB from -60 dBFS (0) to full scale (1).
     pub bands: Vec<f32>,
     /// Strength in `(0, 1]` of the strongest bass onset played since the
     /// previous frame; 0 when there was none.
@@ -146,30 +150,35 @@ pub struct VisualizerFrame {
 pub(crate) struct VisualizerAnalyzer {
     /// Output rate `onset` was built for; 0 until the first frame.
     sample_rate: u32,
-    /// Playback volume at the previous frame; `None` until the first.
-    gain: Option<f32>,
     read_pos: Option<u64>,
+    /// Stream position of the first of the silent frames sent since the last
+    /// signal; `None` while there is a signal.
+    silent_since: Option<u64>,
     onset: OnsetDetector,
     unread: Vec<f32>,
     fft: Arc<dyn Fft<f32>>,
     window: Vec<f32>,
     recent: Vec<f32>,
     fft_buf: Vec<Complex<f32>>,
-    magnitudes: Vec<f32>,
+    power: Vec<f32>,
+    /// Summed bin power of a full-scale sine under `window`: 0 dB.
+    full_scale_power: f32,
 }
 
 impl VisualizerAnalyzer {
     pub(crate) fn new() -> Self {
-        let window = (0..FFT_SIZE)
+        let window: Vec<f32> = (0..FFT_SIZE)
             .map(|i| {
                 // Hann window, to reduce spectral leakage.
                 0.5 * (1.0 - (2.0 * std::f32::consts::PI * i as f32 / (FFT_SIZE - 1) as f32).cos())
             })
             .collect();
+        // Parseval: a unit sine's power in the positive bins.
+        let full_scale_power = FFT_SIZE as f32 * window.iter().map(|w| w * w).sum::<f32>() / 4.0;
         Self {
             sample_rate: 0,
-            gain: None,
             read_pos: None,
+            silent_since: None,
             // Rebuilt by the first frame, for the real output rate.
             onset: OnsetDetector::new(0),
             unread: Vec::new(),
@@ -177,7 +186,8 @@ impl VisualizerAnalyzer {
             window,
             recent: vec![0.0; FFT_SIZE],
             fft_buf: vec![Complex { re: 0.0, im: 0.0 }; FFT_SIZE],
-            magnitudes: vec![0.0; FFT_SIZE / 2],
+            power: vec![0.0; FFT_SIZE / 2],
+            full_scale_power,
         }
     }
 
@@ -186,125 +196,108 @@ impl VisualizerAnalyzer {
     /// arrives first is never counted as an onset.
     pub(crate) fn reset(&mut self) {
         self.read_pos = None;
+        self.silent_since = None;
         self.onset.reset();
     }
 
     /// The next frame, from what `buffer` received at `sample_rate` since the
-    /// previous one, played at volume `gain` (linear, whoever set it).
+    /// previous one. A window at or below -60 dBFS, or a `muted` output, is
+    /// silent: its bands are all zero. After about two seconds of silent
+    /// frames, `None` until a signal returns.
     pub(crate) fn frame(
         &mut self,
         buffer: &AudioVisualizerBuffer,
         sample_rate: u32,
-        gain: f32,
-    ) -> VisualizerFrame {
+        muted: bool,
+    ) -> Option<VisualizerFrame> {
         if sample_rate != self.sample_rate {
             self.sample_rate = sample_rate;
             self.onset = OnsetDetector::new(sample_rate);
             self.read_pos = None;
         }
-        // A volume jump scales the samples like an attack would, so it
-        // restarts detection; a drag's small steps don't.
-        if self.gain.is_some_and(|before| is_gain_jump(before, gain)) {
-            self.reset();
-        }
-        self.gain = Some(gain);
-        let onset = match self.read_pos {
-            None => {
-                self.read_pos = Some(buffer.written());
-                0.0
-            }
+        let (onset, position) = match self.read_pos {
+            None => (0.0, buffer.written()),
             Some(pos) => {
                 let max_backlog = (u64::from(sample_rate) * MAX_BACKLOG_MS / 1000) as usize;
                 let read = buffer.read_since(pos, max_backlog, &mut self.unread);
-                self.read_pos = Some(read.next);
-                if read.gap {
+                let onset = if read.gap {
                     self.onset.reset();
                     0.0
                 } else {
+                    // Fed even while muted, so unmuting isn't an onset.
                     self.onset.process(&self.unread)
-                }
+                };
+                (onset, read.next)
             }
         };
+        self.read_pos = Some(position);
+
         buffer.latest(&mut self.recent);
-        VisualizerFrame {
-            bands: self.bands(sample_rate),
-            onset,
+        let floor_amplitude = 10.0f32.powf(FLOOR_DB / 20.0);
+        let silent = muted || self.recent.iter().all(|s| s.abs() <= floor_amplitude);
+        if silent {
+            // Counted from the first silent frame, not the last signal, so the
+            // reader gets its zero bands even if it was away when the signal
+            // stopped.
+            let since = *self.silent_since.get_or_insert(position);
+            if position - since >= u64::from(sample_rate) * SILENCE_TAIL_MS / 1000 {
+                return None;
+            }
+        } else {
+            self.silent_since = None;
         }
+        Some(VisualizerFrame {
+            bands: if silent {
+                vec![0.0; BANDS]
+            } else {
+                self.bands(sample_rate)
+            },
+            onset: if muted { 0.0 } else { onset },
+        })
     }
 
-    /// 32 log-spaced frequency-bin magnitudes (bass→treble, roughly
-    /// perceptually normalized to `[0, 1]`) of the samples in `recent`.
+    /// The level of 32 log-spaced frequency bands (bass to treble) of the
+    /// samples in `recent`, on the [`VisualizerFrame::bands`] scale.
     fn bands(&mut self, sample_rate: u32) -> Vec<f32> {
         for ((slot, &s), &w) in self.fft_buf.iter_mut().zip(&self.recent).zip(&self.window) {
             *slot = Complex { re: s * w, im: 0.0 };
         }
         self.fft.process(&mut self.fft_buf);
 
-        // Magnitudes of the first half (positive frequencies).
+        // Power of the first half (positive frequencies).
         let half_size = FFT_SIZE / 2;
-        for (m, c) in self.magnitudes.iter_mut().zip(&self.fft_buf[..half_size]) {
-            *m = (c.re * c.re + c.im * c.im).sqrt();
+        for (p, c) in self.power.iter_mut().zip(&self.fft_buf[..half_size]) {
+            *p = c.norm_sqr();
         }
-        let spectrum = &self.magnitudes;
 
-        // Downsample/group the spectrum into 32 bins, log-spaced by actual
-        // frequency (not raw FFT index) so each output bin corresponds to a
-        // consistent, real Hz range regardless of sample rate. The 62.5 Hz -
-        // 16 kHz window is chosen so bin 8 lands exactly on 250 Hz and bin 20
-        // on 2 kHz — the same bass/mid/treble cutoffs `band_waveform.rs` uses — which
-        // is what the frontend's slice(0,8)/slice(8,20)/slice(20,32) split
-        // assumes.
+        // Group the spectrum into bands log-spaced by actual frequency (not
+        // raw FFT index) so each band is a consistent Hz range regardless of
+        // sample rate. The 62.5 Hz - 16 kHz window is chosen so band 8 lands
+        // exactly on 250 Hz and band 20 on 2 kHz — the same bass/mid/treble
+        // cutoffs `band_waveform.rs` uses — which is what the frontend's
+        // slice(0,8)/slice(8,20)/slice(20,32) split assumes.
         const LOW_FREQ: f32 = 62.5;
         const HIGH_FREQ: f32 = 16_000.0;
-        let num_bins = 32;
-        let mut bins = vec![0.0f32; num_bins];
         let nyquist = sample_rate as f32 / 2.0;
         let hz_per_fft_bin = sample_rate as f32 / FFT_SIZE as f32;
 
-        for (i, bin) in bins.iter_mut().enumerate() {
-            let freq_lo = LOW_FREQ * (HIGH_FREQ / LOW_FREQ).powf(i as f32 / num_bins as f32);
-            let freq_hi = (LOW_FREQ
-                * (HIGH_FREQ / LOW_FREQ).powf((i + 1) as f32 / num_bins as f32))
-            .min(nyquist);
+        (0..BANDS)
+            .map(|i| {
+                let freq_lo = LOW_FREQ * (HIGH_FREQ / LOW_FREQ).powf(i as f32 / BANDS as f32);
+                let freq_hi = (LOW_FREQ
+                    * (HIGH_FREQ / LOW_FREQ).powf((i + 1) as f32 / BANDS as f32))
+                .min(nyquist);
 
-            let start_idx = ((freq_lo / hz_per_fft_bin) as usize).min(half_size.saturating_sub(1));
-            let end_idx = ((freq_hi / hz_per_fft_bin) as usize).clamp(start_idx + 1, half_size);
+                let start = ((freq_lo / hz_per_fft_bin) as usize).min(half_size - 1);
+                let end = ((freq_hi / hz_per_fft_bin) as usize).clamp(start + 1, half_size);
 
-            let count = end_idx - start_idx;
-            let sum: f32 = spectrum[start_idx..end_idx].iter().sum();
-
-            *bin = if count > 0 { sum / count as f32 } else { 0.0 };
-        }
-
-        // Raw FFT magnitude falls off steeply with frequency for typical music,
-        // so treated linearly a wide swath of the loudest (usually low-end)
-        // bins all clip to the same "maxed out" display value while quieter
-        // bins crater to near zero — a flat plateau + cliff instead of a
-        // smooth decreasing shape. Normalizing every bin relative to the
-        // frame's own peak and applying a cube-root curve compresses that
-        // dynamic range: the loudest bin lands at 1.0, and quieter bins are
-        // boosted (more so the quieter they are) instead of being swallowed.
-        // This is self-calibrating — it doesn't depend on absolute FFT
-        // magnitude scale or playback volume — and it means no single band
-        // is structurally destined to stay pinned at maximum.
-        let peak = bins.iter().cloned().fold(0.0f32, f32::max);
-        if peak > 0.0 {
-            for bin in bins.iter_mut() {
-                *bin = (*bin / peak).cbrt();
-            }
-        }
-
-        bins
-    }
-}
-
-/// Whether playback volume moving from `before` to `after` (linear) is a
-/// jump: more than [`GAIN_JUMP_DB`], or to or from silence (mute).
-fn is_gain_jump(before: f32, after: f32) -> bool {
-    if before <= 0.0 || after <= 0.0 {
-        before != after
-    } else {
-        (20.0 * (after / before).log10()).abs() > GAIN_JUMP_DB
+                // Summed, not averaged: a tone reads the same in a wide band
+                // as in a narrow one.
+                let power: f32 = self.power[start..end].iter().sum();
+                let db = 10.0 * (power / self.full_scale_power).log10();
+                (1.0 - db / FLOOR_DB).clamp(0.0, 1.0)
+            })
+            .collect()
     }
 }
 
@@ -400,11 +393,11 @@ mod tests {
         let rate = 48_000;
         let buf = AudioVisualizerBuffer::new();
         let mut analyzer = VisualizerAnalyzer::new();
-        analyzer.frame(&buf, rate, 1.0); // starts reading from here
+        next_frame(&mut analyzer, &buf, rate); // starts reading from here
         let mut onsets = 0;
         for tick in kick_after_silence(rate).chunks(1600) {
             buf.push(tick);
-            let frame = analyzer.frame(&buf, rate, 1.0);
+            let frame = next_frame(&mut analyzer, &buf, rate);
             assert_eq!(frame.bands.len(), 32);
             if frame.onset > 0.0 {
                 onsets += 1;
@@ -418,94 +411,119 @@ mod tests {
         let rate = 48_000;
         let buf = AudioVisualizerBuffer::new();
         let mut analyzer = VisualizerAnalyzer::new();
-        analyzer.frame(&buf, rate, 1.0);
+        next_frame(&mut analyzer, &buf, rate);
         // A whole second (kick included) played while nobody read.
         buf.push(&kick_after_silence(rate));
-        assert_eq!(analyzer.frame(&buf, rate, 1.0).onset, 0.0);
+        assert_eq!(next_frame(&mut analyzer, &buf, rate).onset, 0.0);
     }
 
-    /// Feeds `samples` played at volume `gain` to `analyzer` in ~33 ms
-    /// ticks; counts frames with an onset.
-    fn count_frames_with_onsets(
+    fn next_frame(
         analyzer: &mut VisualizerAnalyzer,
         buf: &AudioVisualizerBuffer,
-        samples: &[f32],
         rate: u32,
-        gain: f32,
-    ) -> usize {
-        samples
-            .chunks(1600)
-            .filter(|tick| {
-                buf.push(tick);
-                analyzer.frame(buf, rate, gain).onset > 0.0
-            })
-            .count()
+    ) -> VisualizerFrame {
+        analyzer.frame(buf, rate, false).expect("a frame")
     }
 
-    fn bass_tone(secs: f32, gain: f32, rate: u32) -> Vec<f32> {
+    fn tone(secs: f32, hz: f32, amplitude: f32, rate: u32) -> Vec<f32> {
         (0..(secs * rate as f32) as usize)
-            .map(|i| {
-                gain * 0.1 * (2.0 * std::f32::consts::PI * 70.0 * i as f32 / rate as f32).sin()
-            })
+            .map(|i| amplitude * (2.0 * std::f32::consts::PI * hz * i as f32 / rate as f32).sin())
             .collect()
     }
 
-    #[test]
-    fn a_volume_jump_is_not_an_onset() {
+    /// The bands of a steady tone, and the index of the loudest.
+    fn tone_bands(hz: f32, amplitude: f32) -> (Vec<f32>, usize) {
         let rate = 48_000;
         let buf = AudioVisualizerBuffer::new();
-        let mut analyzer = VisualizerAnalyzer::new();
-        analyzer.frame(&buf, rate, 1.0);
-        let mut onsets =
-            count_frames_with_onsets(&mut analyzer, &buf, &bass_tone(1.0, 1.0, rate), rate, 1.0);
-        // +12 dB, with 50 ms still queued for output at the old gain.
-        onsets +=
-            count_frames_with_onsets(&mut analyzer, &buf, &bass_tone(0.05, 1.0, rate), rate, 4.0);
-        onsets +=
-            count_frames_with_onsets(&mut analyzer, &buf, &bass_tone(1.0, 4.0, rate), rate, 4.0);
-        assert_eq!(onsets, 0);
+        buf.push(&tone(0.1, hz, amplitude, rate));
+        let bands = next_frame(&mut VisualizerAnalyzer::new(), &buf, rate).bands;
+        let loudest = (0..bands.len())
+            .max_by(|&a, &b| bands[a].total_cmp(&bands[b]))
+            .unwrap();
+        (bands, loudest)
     }
 
     #[test]
-    fn unmuting_is_not_an_onset() {
-        let rate = 48_000;
-        let buf = AudioVisualizerBuffer::new();
-        let mut analyzer = VisualizerAnalyzer::new();
-        analyzer.frame(&buf, rate, 1.0);
-        let mut onsets =
-            count_frames_with_onsets(&mut analyzer, &buf, &bass_tone(1.0, 5.0, rate), rate, 1.0);
-        let muted = vec![0.0; rate as usize / 2];
-        onsets += count_frames_with_onsets(&mut analyzer, &buf, &muted, rate, 0.0);
-        // Unmuted, with 50 ms of silence still queued for output.
-        onsets += count_frames_with_onsets(&mut analyzer, &buf, &vec![0.0; 2400], rate, 1.0);
-        onsets +=
-            count_frames_with_onsets(&mut analyzer, &buf, &bass_tone(1.0, 5.0, rate), rate, 1.0);
-        assert_eq!(onsets, 0);
+    fn a_full_scale_tone_reads_one_in_a_narrow_or_wide_band() {
+        // FFT bins 3 and 320 at 48 kHz: a one-bin band and a ~50-bin one.
+        for (hz, band) in [(140.625, 6), (15_000.0, 31)] {
+            let (bands, loudest) = tone_bands(hz, 1.0);
+            assert_eq!(loudest, band, "{hz} Hz");
+            assert!(bands[band] > 0.95, "{hz} Hz reads {}", bands[band]);
+        }
     }
 
     #[test]
-    fn a_small_volume_step_keeps_detecting() {
-        let rate = 48_000;
-        let buf = AudioVisualizerBuffer::new();
-        let mut analyzer = VisualizerAnalyzer::new();
-        analyzer.frame(&buf, rate, 1.0);
-        let quiet = vec![0.0; rate as usize / 2];
-        count_frames_with_onsets(&mut analyzer, &buf, &quiet, rate, 1.0);
-        // A 1 dB nudge, then a kick 100 ms later: a restart would hide it.
-        let kick = &kick_after_silence(rate)[rate as usize * 4 / 10..];
-        assert_eq!(
-            count_frames_with_onsets(&mut analyzer, &buf, kick, rate, 1.12),
-            1
-        );
+    fn a_band_is_linear_in_db_down_to_the_floor() {
+        let (full, band) = tone_bands(15_000.0, 1.0);
+        let (quieter, _) = tone_bands(15_000.0, 0.1); // -20 dB
+        assert!((full[band] - quieter[band] - 20.0 / 60.0).abs() < 0.01);
+        let (floor, _) = tone_bands(15_000.0, 0.001); // -60 dB
+        assert!(floor.iter().all(|&b| b == 0.0));
     }
 
     #[test]
-    fn is_gain_jump_flags_big_steps_and_mute_only() {
-        assert!(!is_gain_jump(1.0, 1.12)); // +1 dB
-        assert!(is_gain_jump(1.0, 2.0)); // +6 dB
-        assert!(is_gain_jump(1.0, 0.25)); // -12 dB
-        assert!(is_gain_jump(0.5, 0.0) && is_gain_jump(0.0, 0.5));
-        assert!(!is_gain_jump(0.0, 0.0));
+    fn silence_sends_zero_bands_for_two_seconds_then_stops_until_a_signal() {
+        let rate = 48_000;
+        let buf = AudioVisualizerBuffer::new();
+        let mut analyzer = VisualizerAnalyzer::new();
+        next_frame(&mut analyzer, &buf, rate);
+        buf.push(&tone(0.1, 1000.0, 0.5, rate));
+        next_frame(&mut analyzer, &buf, rate);
+
+        let tick = vec![0.0; 4800]; // 100 ms
+        for i in 1..=20 {
+            buf.push(&tick);
+            let frame = next_frame(&mut analyzer, &buf, rate);
+            assert!(frame.bands.iter().all(|&b| b == 0.0), "tick {i}");
+        }
+        for _ in 0..3 {
+            buf.push(&tick);
+            assert_eq!(analyzer.frame(&buf, rate, false), None);
+        }
+        buf.push(&tone(0.1, 1000.0, 0.5, rate));
+        assert!(next_frame(&mut analyzer, &buf, rate)
+            .bands
+            .iter()
+            .any(|&b| b > 0.0));
+    }
+
+    #[test]
+    fn silence_missed_by_the_reader_still_sends_zero_bands() {
+        let rate = 48_000;
+        let buf = AudioVisualizerBuffer::new();
+        let mut analyzer = VisualizerAnalyzer::new();
+        next_frame(&mut analyzer, &buf, rate);
+        buf.push(&tone(0.1, 1000.0, 0.5, rate));
+        next_frame(&mut analyzer, &buf, rate);
+        // Three seconds of silence played while nobody read.
+        buf.push(&vec![0.0; rate as usize * 3]);
+        let frame = next_frame(&mut analyzer, &buf, rate);
+        assert!(frame.bands.iter().all(|&b| b == 0.0));
+    }
+
+    #[test]
+    fn muted_counts_as_silence_and_unmuting_is_not_an_onset() {
+        let rate = 48_000;
+        let buf = AudioVisualizerBuffer::new();
+        let mut analyzer = VisualizerAnalyzer::new();
+        next_frame(&mut analyzer, &buf, rate);
+        let bass = tone(3.0, 70.0, 0.5, rate);
+        let mut ticks = bass.chunks(1600);
+        for tick in ticks.by_ref().take(15) {
+            buf.push(tick);
+            next_frame(&mut analyzer, &buf, rate);
+        }
+        for tick in ticks.by_ref().take(30) {
+            buf.push(tick);
+            let frame = analyzer.frame(&buf, rate, true).expect("tail");
+            assert_eq!(frame.onset, 0.0);
+            assert!(frame.bands.iter().all(|&b| b == 0.0));
+        }
+        for tick in ticks {
+            buf.push(tick);
+            assert_eq!(next_frame(&mut analyzer, &buf, rate).onset, 0.0);
+        }
     }
 
     #[test]
@@ -513,6 +531,7 @@ mod tests {
         let rate = 48_000;
         let buf = AudioVisualizerBuffer::new();
         buf.push(&kick_after_silence(rate));
-        assert_eq!(VisualizerAnalyzer::new().frame(&buf, rate, 1.0).onset, 0.0);
+        let mut analyzer = VisualizerAnalyzer::new();
+        assert_eq!(next_frame(&mut analyzer, &buf, rate).onset, 0.0);
     }
 }
