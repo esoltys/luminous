@@ -137,6 +137,14 @@ mod tests {
             detect_filetype_from_url("/files/album/unknown.xyz"),
             FileType::Unknown
         );
+        // No decoder, so remote scans must skip them as local ones do (#3073).
+        for ext in ["wv", "ape", "mpc", "tta", "dsf", "dff", "asf", "wma"] {
+            assert_eq!(
+                detect_filetype_from_url(&format!("/files/album/track.{ext}")),
+                FileType::Unknown,
+                ".{ext}"
+            );
+        }
     }
 
     /// rclone encodes `&` in directory names as `&amp;` in the XML response body.

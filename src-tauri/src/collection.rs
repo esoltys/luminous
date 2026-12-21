@@ -2259,9 +2259,13 @@ pub(crate) fn is_in_reserved_folder(path: &Path, root: &Path) -> bool {
         .any(|c| is_reserved_dir_name(c.as_os_str()))
 }
 
+/// Extensions the scanner indexes: only formats the engine can decode and
+/// `lofty` can read tags from. WavPack, Monkey's Audio, Musepack, TTA, DSD and
+/// WMA/ASF are deliberately absent: Symphonia has no demuxer for them, so an
+/// indexed file could never play. Adding one back means adding the decoder
+/// first.
 pub(crate) const AUDIO_EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "ogg", "opus", "m4a", "aac", "alac", "wav", "aiff", "aif", "wv", "mpc", "ape",
-    "tta", "dsf", "dff", "asf", "wma", "m4b",
+    "mp3", "flac", "ogg", "opus", "m4a", "aac", "alac", "wav", "aiff", "aif", "m4b",
 ];
 
 pub(crate) fn is_audio_file(path: &Path) -> bool {
@@ -3509,6 +3513,26 @@ mod tests {
     use super::*;
     use crate::models::{FileType, Song, SongSource};
     use lofty::prelude::*;
+
+    /// The engine (Symphonia + libopus + the platform AAC decoder) has no
+    /// demuxer for these, and lofty can't read TTA, DSD or ASF tags, so an
+    /// indexed file could never play (#3073). Add the decoder before the extension.
+    #[test]
+    fn test_scanner_skips_formats_the_engine_cannot_decode() {
+        for ext in ["wv", "ape", "mpc", "tta", "dsf", "dff", "asf", "wma"] {
+            assert!(
+                !is_audio_file(Path::new(&format!("song.{ext}"))),
+                ".{ext} has no decoder and must not be scanned"
+            );
+            assert!(
+                !is_audio_file(Path::new(&format!("SONG.{}", ext.to_uppercase()))),
+                ".{ext} must be rejected case-insensitively"
+            );
+        }
+        for ext in ["mp3", "flac", "ogg", "opus", "m4a", "wav", "aiff", "m4b"] {
+            assert!(is_audio_file(Path::new(&format!("song.{ext}"))));
+        }
+    }
     use lofty::probe::Probe;
     use lofty::tag::{Accessor, ItemKey, Tag};
     use luminous_metadata::audio::{
