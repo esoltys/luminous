@@ -493,7 +493,7 @@
     fullAlbums.length > 0 ? "albums" : eps.length > 0 ? "eps" : "compilations",
   );
 
-  function viewModeChangeFor(section: string) {
+  function viewModeChangeFor(section: "albums" | "eps" | "compilations") {
     return section === viewModeSection
       ? (mode: CollectionViewMode) => prefs.setArtistReleasesViewMode(mode)
       : undefined;

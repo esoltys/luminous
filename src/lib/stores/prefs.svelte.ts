@@ -181,7 +181,7 @@ class PrefsStore {
     this.radioSavedViewMode = prefs.radio_saved_view_mode ?? "rows";
     this.radioStationListsViewMode = prefs.radio_station_lists_view_mode ?? "compact";
     this.artistReleasesViewMode = prefs.artist_releases_view_mode;
-    this.artistPlaylistsViewMode = prefs.artist_playlists_view_mode ?? "cards";
+    this.artistPlaylistsViewMode = prefs.artist_playlists_view_mode;
     this.genreSortField = prefs.genre_sort_field;
     this.genreSortAsc = prefs.genre_sort_asc;
     this.weekStart = prefs.week_start;
