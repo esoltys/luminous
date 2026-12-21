@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  collectUniqueValues,
   effectiveArtist,
   parseMultiValue,
   joinMultiValue,
@@ -52,5 +53,24 @@ describe("multiValue utils", () => {
     expect(effectiveArtist("  Various Artists ", "A; B")).toBe("Various Artists");
     expect(effectiveArtist(" ", " ; AC/DC; B")).toBe("AC/DC");
     expect(effectiveArtist(null, undefined)).toBeNull();
+  });
+
+  describe("collectUniqueValues", () => {
+    it("splits multi-value entries, deduplicates case-insensitively, skips empties, and sorts", () => {
+      expect(
+        collectUniqueValues([
+          "Opeth; Porcupine Tree",
+          "opeth; Alice In Chains",
+          null,
+          undefined,
+          "   ",
+          "alice in chains; Katatonia",
+        ]),
+      ).toEqual(["Alice In Chains", "Katatonia", "Opeth", "Porcupine Tree"]);
+    });
+
+    it("returns an empty array for empty input", () => {
+      expect(collectUniqueValues([])).toEqual([]);
+    });
   });
 });
