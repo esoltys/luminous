@@ -36,12 +36,13 @@
   const OPEN_DELAY_MS = 120;
   const CLOSE_DELAY_MS = 250;
 
-  // Continuous S-curve silhouette for the 26x88 end-edge notch: 13x17px elliptical-arc
-  // concave flares into the window edge, inflecting seamlessly into 13x17px convex corners.
+  // Continuous S-curve silhouette for the 26x88 end-edge notch. Its arcs share the 17px radius of
+  // the pill-shaped view toggle it sits beside: a concave flare into the window edge, inflecting
+  // seamlessly into a convex corner. Each pair turns ~76deg, which spans 26px across and 33px down.
   const NOTCH_EDGE_PATH_LTR =
-    "M 26 0 C 26 9.4 20.2 17 13 17 C 5.8 17 0 24.6 0 34 L 0 54 C 0 63.4 5.8 71 13 71 C 20.2 71 26 78.6 26 88";
+    "M 26 0 C 26 7.8 20.6 14.7 13 16.5 C 5.4 18.3 0 25.2 0 33 L 0 55 C 0 62.8 5.4 69.7 13 71.5 C 20.6 73.3 26 80.2 26 88";
   const NOTCH_EDGE_PATH_RTL =
-    "M 0 0 C 0 9.4 5.8 17 13 17 C 20.2 17 26 24.6 26 34 L 26 54 C 26 63.4 20.2 71 13 71 C 5.8 71 0 78.6 0 88";
+    "M 0 0 C 0 7.8 5.4 14.7 13 16.5 C 20.6 18.3 26 25.2 26 33 L 26 55 C 26 62.8 20.6 69.7 13 71.5 C 5.4 73.3 0 80.2 0 88";
 
   let notchEdgePath = $derived(i18n.isRtl ? NOTCH_EDGE_PATH_RTL : NOTCH_EDGE_PATH_LTR);
   let notchSilhouettePath = $derived(`${notchEdgePath} Z`);
