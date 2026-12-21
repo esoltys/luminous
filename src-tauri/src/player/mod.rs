@@ -427,8 +427,9 @@ impl Player {
 
         let (loudness_gain, loudness_source, loudness_gain_db) =
             if let Some(ref song) = restored_song {
-                let settings = crate::loudness::get_settings(&db).unwrap_or_default();
-                Self::compute_loudness_gain(&settings, song)
+                let (settings, album_lufs) =
+                    crate::loudness::gain_inputs(&db, song.id).unwrap_or_default();
+                Self::compute_loudness_gain(&settings, album_lufs, song)
             } else {
                 (1.0, LoudnessGainSource::Disabled, None)
             };
@@ -902,21 +903,26 @@ impl Player {
     /// while a caller holds `AppState.player`'s async mutex, so blocking the
     /// worker here would stall every other IPC command waiting on that lock
     /// for as long as the r2d2 pool takes to hand back a connection.
-    async fn load_loudness_settings(db: &Arc<Database>) -> Result<crate::models::LoudnessSettings> {
+    async fn load_loudness_inputs(
+        db: &Arc<Database>,
+        song_id: i64,
+    ) -> Result<(crate::models::LoudnessSettings, Option<f64>)> {
         let db = db.clone();
-        tokio::task::spawn_blocking(move || crate::loudness::get_settings(&db))
+        tokio::task::spawn_blocking(move || crate::loudness::gain_inputs(&db, song_id))
             .await
             .map_err(|e| anyhow!("loudness settings task panicked: {e}"))?
     }
 
     fn compute_loudness_gain(
         settings: &crate::models::LoudnessSettings,
+        album_lufs: Option<f64>,
         song: &Song,
     ) -> (f32, LoudnessGainSource, Option<f32>) {
         // Loudness normalization and ReplayGain are never applied to live streams (#2002).
         if settings.enabled && PlaybackProfile::for_song(song).normalizes_loudness {
             let result = crate::loudness::compute_gain(
                 song.ebur128_integrated_loudness_lufs,
+                album_lufs,
                 song.replaygain_track_gain,
                 song.replaygain_album_gain,
                 song.dynamic_range_rms,
@@ -936,14 +942,14 @@ impl Player {
     /// global and flipping it early would affect the still-draining previous
     /// track's tail.
     async fn apply_loudness_gain(&mut self, song: &Song) {
-        let settings = match Self::load_loudness_settings(&self.db).await {
+        let (settings, album_lufs) = match Self::load_loudness_inputs(&self.db, song.id).await {
             Ok(s) => s,
             Err(e) => {
                 log::warn!("Failed to load loudness settings: {e}");
                 return;
             }
         };
-        let (gain, source, gain_db) = Self::compute_loudness_gain(&settings, song);
+        let (gain, source, gain_db) = Self::compute_loudness_gain(&settings, album_lufs, song);
         self.current_loudness_source = source;
         self.current_loudness_gain_db = gain_db;
         self.audio.lock().await.set_loudness_gain(gain);
@@ -959,14 +965,15 @@ impl Player {
         let Some(song) = self.current_song.clone() else {
             return;
         };
-        let settings = match Self::load_loudness_settings(&self.db).await {
+        let (settings, album_lufs) = match Self::load_loudness_inputs(&self.db, song.id).await {
             Ok(s) => s,
             Err(e) => {
                 log::warn!("Failed to load loudness settings: {e}");
                 return;
             }
         };
-        let (target_gain, source, gain_db) = Self::compute_loudness_gain(&settings, &song);
+        let (target_gain, source, gain_db) =
+            Self::compute_loudness_gain(&settings, album_lufs, &song);
         self.current_loudness_source = source;
         self.current_loudness_gain_db = gain_db;
 
@@ -1348,8 +1355,10 @@ impl Player {
             );
             // The engine switches to the incoming track's loudness gain at
             // the overlap's first sample, so it needs that gain up front.
-            let incoming_gain = match Self::load_loudness_settings(&self.db).await {
-                Ok(settings) => Self::compute_loudness_gain(&settings, &song).0,
+            let incoming_gain = match Self::load_loudness_inputs(&self.db, song.id).await {
+                Ok((settings, album_lufs)) => {
+                    Self::compute_loudness_gain(&settings, album_lufs, &song).0
+                }
                 Err(e) => {
                     log::warn!("Failed to load loudness settings: {e}");
                     1.0
@@ -2951,12 +2960,12 @@ mod tests {
             replaygain_track_gain: Some(-6.0),
             ..Song::default()
         };
-        let (local_gain, local_src, _) = Player::compute_loudness_gain(&settings, &song);
+        let (local_gain, local_src, _) = Player::compute_loudness_gain(&settings, None, &song);
         assert_ne!(local_src, LoudnessGainSource::Disabled);
         assert!((local_gain - 1.0).abs() > 1e-3);
 
         song.source = crate::models::SongSource::RadioBrowser;
-        let (live_gain, live_src, live_db) = Player::compute_loudness_gain(&settings, &song);
+        let (live_gain, live_src, live_db) = Player::compute_loudness_gain(&settings, None, &song);
         assert_eq!(live_gain, 1.0);
         assert_eq!(live_src, LoudnessGainSource::Disabled);
         assert_eq!(live_db, None);
