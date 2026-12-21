@@ -583,7 +583,7 @@
 
         <div class="space-y-2.5">
           {#each rules as rule (rule.id)}
-            {@const fieldType = availableFields.find((f) => f.key === rule.field)?.type}
+            {const fieldType = $derived(availableFields.find((f) => f.key === rule.field)?.type)}
             <div
               class="flex flex-wrap items-center gap-2 bg-brand-main/60 p-2.5 rounded-xl border border-brand-border/40"
             >
@@ -667,7 +667,7 @@
                   />
                 </div>
               {:else if fieldType === "date"}
-                {@const relative = parseRelative(rule.value)}
+                {const relative = $derived(parseRelative(rule.value))}
                 {#if relative}
                   <div class="flex-1 min-w-48 flex items-center gap-1.5">
                     <Input
@@ -716,7 +716,7 @@
                   {/each}
                 </Select>
               {:else if fieldType === "onedrive"}
-                {@const selectedFolder = findOnedriveFolder(rule.value)}
+                {const selectedFolder = $derived(findOnedriveFolder(rule.value))}
                 <Select
                   value={selectedFolder ? onedriveMusicStore.folderKey(selectedFolder) : rule.value}
                   onchange={(e) => {

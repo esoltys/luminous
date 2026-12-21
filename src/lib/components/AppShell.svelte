@@ -434,7 +434,7 @@
   {/if}
 
   {#if tagEditorStore.target !== null}
-    {@const t = tagEditorStore.target}
+    {const t = $derived(tagEditorStore.target)}
     {#key tagEditorStore.openSeq}
       <TagEditor
         songId={t.kind === "song" ? t.songId : undefined}

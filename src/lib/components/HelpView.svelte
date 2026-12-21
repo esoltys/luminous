@@ -74,7 +74,7 @@
   {/if}
   <div class="absolute top-4 end-6 z-20 flex flex-wrap justify-end gap-2">
     {#each supportLinks as link (link.key)}
-      {@const label = i18n.t(link.key, {}, link.fallback)}
+      {const label = $derived(i18n.t(link.key, {}, link.fallback))}
       <Button
         onclick={() => openExternalUrl(link.url)}
         variant="secondary"

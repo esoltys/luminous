@@ -303,7 +303,7 @@
       </svg>
 
       {#each bands as band, idx (idx)}
-        {@const style = KIND_STYLES[band.kind]}
+        {const style = $derived(KIND_STYLES[band.kind])}
         <div
           data-node={idx}
           role="button"

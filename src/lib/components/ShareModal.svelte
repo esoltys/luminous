@@ -1048,8 +1048,9 @@
           class="relative h-40 overflow-y-auto rounded-lg border border-brand-border bg-brand-main p-1"
         >
           {#each lyricLines as line, i (i)}
-            {@const selected =
-              i >= lyricExcerpt.start && i < lyricExcerpt.start + lyricExcerpt.count}
+            {const selected = $derived(
+              i >= lyricExcerpt.start && i < lyricExcerpt.start + lyricExcerpt.count,
+            )}
             <li>
               <button
                 data-line={i}

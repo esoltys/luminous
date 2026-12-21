@@ -260,10 +260,11 @@
     : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3'}"
 >
   {#each sortedHierarchy as group (group.name)}
-    {@const cardHighlighted =
+    {const cardHighlighted = $derived(
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
-      dropTarget.group === group.name &&
-      (draggedChip || draggedCard)}
+        dropTarget.group === group.name &&
+        (draggedChip || draggedCard),
+    )}
     <div
       data-artist-card-name={group.name}
       class="relative rounded-lg bg-brand-sidebar border-2 overflow-hidden transition-[opacity,box-shadow,border-color,transform] {draggedCard ===
@@ -347,7 +348,9 @@
           </p>
         {/if}
         {#each group.children as child (child.name)}
-          {@const chipClass = `relative z-10 inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] artist-drag-handle ${draggedChip?.name === child.name ? "is-dragging opacity-40" : ""} ${dropTarget?.kind === "chip" && dropTarget.chip === child.name ? "ring-4 ring-brand-accent scale-110" : ""}`}
+          {const chipClass = $derived(
+            `relative z-10 inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] artist-drag-handle ${draggedChip?.name === child.name ? "is-dragging opacity-40" : ""} ${dropTarget?.kind === "chip" && dropTarget.chip === child.name ? "ring-4 ring-brand-accent scale-110" : ""}`,
+          )}
           {#if renamingTag === child.name}
             <span
               data-artist-chip-key={child.name}
@@ -407,7 +410,7 @@
 {/if}
 
 {#if colorPopoverFor && colorPopoverPos}
-  {@const group = effectiveHierarchy.find((g) => g.name === colorPopoverFor)}
+  {const group = $derived(effectiveHierarchy.find((g) => g.name === colorPopoverFor))}
   <div
     {@attach portal}
     bind:this={colorPopoverEl}

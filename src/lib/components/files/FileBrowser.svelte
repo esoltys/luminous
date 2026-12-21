@@ -572,10 +572,12 @@
   data-testid="file-browser"
 >
   {#each levels as dir, column (keyOf(dir))}
-    {@const isCurrent = column === levels.length - 1}
-    {@const loaded = listings[keyOf(dir)]}
+    {const isCurrent = $derived(column === levels.length - 1)}
+    {const loaded = $derived(listings[keyOf(dir)])}
     {#if !isCurrent}
-      {@const visibility = column === levels.length - 2 ? "hidden @xl:flex" : "hidden @3xl:flex"}
+      {const visibility = $derived(
+        column === levels.length - 2 ? "hidden @xl:flex" : "hidden @3xl:flex",
+      )}
       <div
         bind:this={columnEls[column]}
         style:width="{columnWidth}px"
@@ -595,7 +597,7 @@
             bind:end={ends[column]}
           >
             {#snippet children({ item: entry }: { item: FileEntry })}
-              {@const selected = path[dir.length] === entry.name}
+              {const selected = $derived(path[dir.length] === entry.name)}
               <button
                 class="w-full h-[31px] flex items-center gap-2 px-2.5 rounded-md text-[13px] text-start transition-colors {selected
                   ? 'bg-brand-accent/20 text-brand-text-primary font-semibold'
@@ -754,11 +756,13 @@
                 bind:end={ends[column]}
               >
                 {#snippet children({ item: entry }: { item: FileEntry })}
-                  {@const selected = selection.includes(entry.name)}
-                  {@const muted = MUTED.includes(entry.status)}
-                  {@const name = shownName(entry.name, entry.missingTag)}
-                  {@const isArrival = entry.name === arrived && selected && selection.length === 1}
-                  {@const Icon = fileIcon(entry)}
+                  {const selected = $derived(selection.includes(entry.name))}
+                  {const muted = $derived(MUTED.includes(entry.status))}
+                  {const name = $derived(shownName(entry.name, entry.missingTag))}
+                  {const isArrival = $derived(
+                    entry.name === arrived && selected && selection.length === 1,
+                  )}
+                  {const Icon = $derived(fileIcon(entry))}
                   <div
                     class={[
                       "w-full h-[31px] flex items-center gap-3 px-2.5 rounded-md text-[13px] cursor-default transition-colors",

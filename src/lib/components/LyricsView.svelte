@@ -582,7 +582,7 @@
         {#if isSynced}
           <div class="flex flex-col gap-6 @3xl:gap-8 pb-32">
             {#each parsedLines as line, idx}
-              {@const isActive = idx === activeLineIndex}
+              {const isActive = $derived(idx === activeLineIndex)}
               <p
                 data-index={idx}
                 dir="auto"
@@ -597,7 +597,7 @@
                 >
                   {#if isActive && line.words && line.words.length > 0}
                     {#each line.words as word}
-                      {@const isWordSung = currentMs >= word.timeMs}
+                      {const isWordSung = $derived(currentMs >= word.timeMs)}
                       <span
                         class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
                           ? LYRIC_WORD_SUNG

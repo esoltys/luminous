@@ -62,9 +62,9 @@
 
   <div class="space-y-2">
     {#each list.servers as server (server.id)}
-      {@const reachable = list.isReachable(server)}
-      {@const syncing = list.isSyncing(server)}
-      {@const nextSync = list.nextSyncText(server)}
+      {const reachable = $derived(list.isReachable(server))}
+      {const syncing = $derived(list.isSyncing(server))}
+      {const nextSync = $derived(list.nextSyncText(server))}
       <div
         class="flex items-center justify-between bg-brand-main border border-brand-border/60 rounded-xl p-4 hover:border-brand-border transition-colors"
         data-testid="{list.kind}-server-row"

@@ -897,9 +897,10 @@
 {/if}
 
 {#if contextMenuState}
-  {@const song = contextMenuState.song}
-  {@const selectedSongs =
-    selectedKeys.size > 1 ? filteredSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined}
+  {const song = $derived(contextMenuState.song)}
+  {const selectedSongs = $derived(
+    selectedKeys.size > 1 ? filteredSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined,
+  )}
   <SongContextMenu
     x={contextMenuState.x}
     y={contextMenuState.y}
@@ -936,7 +937,7 @@
 {/if}
 
 {#if albumContextMenuState}
-  {@const album = albumContextMenuState.album}
+  {const album = $derived(albumContextMenuState.album)}
   <AlbumContextMenu
     x={albumContextMenuState.x}
     y={albumContextMenuState.y}

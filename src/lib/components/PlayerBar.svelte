@@ -457,7 +457,7 @@
             {playerStore.currentSongDisplayTitle}
           </span>
           {#if playerStore.currentSong}
-            {@const radioUuid = stationUuidFromPath(playerStore.currentSong.path)}
+            {const radioUuid = $derived(stationUuidFromPath(playerStore.currentSong.path))}
             {#if radioUuid}
               <RadioSaveButton stationuuid={radioUuid} size="sm" />
             {:else}
@@ -490,7 +490,7 @@
             {playerStore.currentSongDisplaySubtitle}
           </span>
         {:else if isLiveSong(playerStore.currentSong) && playerStore.currentSong?.artist}
-          {@const radioUuid = stationUuidFromPath(playerStore.currentSong.path)}
+          {const radioUuid = $derived(stationUuidFromPath(playerStore.currentSong.path))}
           {#if radioUuid}
             {@render metadataLink(
               playerStore.currentSong.artist,
@@ -557,7 +557,7 @@
               title={shuffleModeTooltip(playerStore.shuffleMode)}
             >
               {#if shuffleTypeIcon(playerStore.shuffleMode)}
-                {@const ShuffleTypeIcon = shuffleTypeIcon(playerStore.shuffleMode)}
+                {const ShuffleTypeIcon = $derived(shuffleTypeIcon(playerStore.shuffleMode))}
                 <ShuffleTypeIcon class="w-4 h-4" />
               {/if}
               <Shuffle class="w-4 h-4" />
@@ -614,7 +614,7 @@
             >
               <Repeat class="w-4 h-4" />
               {#if repeatTypeIcon(playerStore.repeatMode)}
-                {@const RepeatTypeIcon = repeatTypeIcon(playerStore.repeatMode)}
+                {const RepeatTypeIcon = $derived(repeatTypeIcon(playerStore.repeatMode))}
                 <RepeatTypeIcon class="w-4 h-4" />
               {/if}
             </button>
@@ -794,7 +794,7 @@
 {/if}
 
 {#if contextMenuState && playerStore.currentSong}
-  {@const song = playerStore.currentSong}
+  {const song = $derived(playerStore.currentSong)}
   <SongContextMenu
     x={contextMenuState.x}
     y={contextMenuState.y}

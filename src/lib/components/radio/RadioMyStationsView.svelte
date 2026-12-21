@@ -181,7 +181,7 @@
         onViewModeChange={(m) => prefs.setRadioSavedViewMode(m)}
       >
         {#snippet children(mode)}
-          {@const rows = mode === "rows"}
+          {const rows = $derived(mode === "rows")}
           {#each radioStore.savedStations as station, index (station.stationuuid)}
             <!-- Not a widget itself: the card inside is the control. This wrapper only adds the
                  pointer drag and the Alt+arrow reorder, enhancements over the card's own keyboard
@@ -246,11 +246,11 @@
         {/snippet}
         {#snippet children(mode)}
           {#each stationLists as pl (pl.id)}
-            {@const open = () => navigationStore.viewPlaylist(pl.id)}
-            {@const openMenu = (e: MouseEvent) => {
+            {const open = $derived(() => navigationStore.viewPlaylist(pl.id))}
+            {const openMenu = $derived((e: MouseEvent) => {
               e.preventDefault();
               listMenu = { x: e.clientX, y: e.clientY, playlist: pl };
-            }}
+            })}
             {#if mode === "rows"}
               <PlaylistRowCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
             {:else}
@@ -307,7 +307,7 @@
 </div>
 
 {#if ghostPos && draggedIndex !== null && radioStore.savedStations[draggedIndex]}
-  {@const dragged = radioStore.savedStations[draggedIndex]}
+  {const dragged = $derived(radioStore.savedStations[draggedIndex])}
   <DragGhost
     x={ghostPos.x}
     y={ghostPos.y}

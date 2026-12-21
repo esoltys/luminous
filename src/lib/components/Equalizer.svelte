@@ -714,7 +714,7 @@
             {i18n.t("equalizer.preamp")}:
           </label>
           {#if ranges}
-            {@const preampRange = ranges.eq.preamp}
+            {const preampRange = $derived(ranges.eq.preamp)}
             <TickedRangeSlider
               id="eq-preamp"
               min={preampRange.min}
@@ -1095,7 +1095,7 @@
         />
       </div>
       {#if fadePauseEnabled && ranges}
-        {@const fadeRange = ranges.fade_pause_duration_ms}
+        {const fadeRange = $derived(ranges.fade_pause_duration_ms)}
         <div class="flex items-center justify-between text-xs text-brand-text-secondary">
           <span>{i18n.t("fades.fadeDuration")}</span>
           <span class="font-mono font-bold text-brand-text-primary">{fadePauseDurationMs}ms</span>
@@ -1127,7 +1127,7 @@
         />
       </div>
       {#if crossfadeAutoEnabled && ranges}
-        {@const crossfadeRange = ranges.crossfade_auto_duration_secs}
+        {const crossfadeRange = $derived(ranges.crossfade_auto_duration_secs)}
         <div class="flex items-center justify-between text-xs text-brand-text-secondary">
           <span>{i18n.t("fades.crossfadeDuration")}</span>
           <span class="font-mono font-bold text-brand-text-primary">

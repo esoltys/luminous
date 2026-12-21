@@ -104,7 +104,7 @@
       {disabled}
     >
       {#if option.icon}
-        {@const Icon = option.icon}
+        {const Icon = $derived(option.icon)}
         <Icon class="{iconSize} shrink-0" />
       {/if}
       {#if option.label}

@@ -197,9 +197,9 @@
        viewBox and get clipped — making Morning's left border and Late
        Night's right border look half as thick as the internal dividers. -->
   {#each displayReveals as h, i}
-    {@const y = Math.min(H - 1.5, Math.max(1.5, H - h))}
-    {@const xLeft = i === 0 ? 1.5 : i * BAND_W}
-    {@const xRight = i === displayReveals.length - 1 ? W - 1.5 : (i + 1) * BAND_W}
+    {const y = $derived(Math.min(H - 1.5, Math.max(1.5, H - h)))}
+    {const xLeft = $derived(i === 0 ? 1.5 : i * BAND_W)}
+    {const xRight = $derived(i === displayReveals.length - 1 ? W - 1.5 : (i + 1) * BAND_W)}
     <polyline
       points="{xLeft},{H} {xLeft},{y} {xRight},{y} {xRight},{H}"
       fill="none"

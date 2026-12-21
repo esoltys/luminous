@@ -202,7 +202,7 @@
           </span>
           <span class="font-semibold text-end text-brand-text-primary">
             {#if pipeline.eq_enabled}
-              {@const eqMode = eqModeLabel(pipeline.eq_mode)}
+              {const eqMode = $derived(eqModeLabel(pipeline.eq_mode))}
               {i18n.t(
                 "audioPipeline.equalizerActive",
                 { mode: eqMode, bands: pipeline.eq_active_bands_count },
@@ -221,9 +221,11 @@
           </span>
           <span class="font-semibold text-end text-brand-text-primary">
             {#if pipeline.loudness_source !== "disabled"}
-              {@const gain = pipeline.loudness_gain_db ?? 0}
-              {@const formattedGain = `${gain >= 0 ? "+" : ""}${formatNumber(gain, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`}
-              {@const source = loudnessSourceLabel(pipeline.loudness_source)}
+              {const gain = $derived(pipeline.loudness_gain_db ?? 0)}
+              {const formattedGain = $derived(
+                `${gain >= 0 ? "+" : ""}${formatNumber(gain, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`,
+              )}
+              {const source = $derived(loudnessSourceLabel(pipeline.loudness_source))}
               {i18n.t(
                 "audioPipeline.normalizationGain",
                 { gain: formattedGain, source },

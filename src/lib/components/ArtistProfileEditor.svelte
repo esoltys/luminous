@@ -253,7 +253,7 @@
         {#if tags.length > 0}
           <div class="flex flex-wrap gap-1.5">
             {#each tags as tag, idx (tag)}
-              {@const isGenreDupe = genreNames.has(tag.toLowerCase())}
+              {const isGenreDupe = $derived(genreNames.has(tag.toLowerCase()))}
               <span
                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-brand-accent/15 text-brand-text-primary border border-brand-accent/25"
                 title={isGenreDupe
@@ -402,7 +402,7 @@
         {:else}
           <div class="flex flex-col gap-2">
             {#each socialLinks as link, idx}
-              {@const platformInfo = getPlatformInfo(link.platform)}
+              {const platformInfo = $derived(getPlatformInfo(link.platform))}
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <!-- Platform Select -->
                 <div class="relative sm:w-40 shrink-0">

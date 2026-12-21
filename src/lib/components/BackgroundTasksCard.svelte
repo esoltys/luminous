@@ -98,10 +98,10 @@
 
     <div class="space-y-3">
       {#each activeTasks as task (task.id)}
-        {@const safeTotal = Math.max(task.total, task.remaining)}
-        {@const completed = safeTotal - task.remaining}
-        {@const percent = safeTotal > 0 ? Math.floor((completed / safeTotal) * 100) : 0}
-        {@const unreadable = task.unreadable ?? 0}
+        {const safeTotal = $derived(Math.max(task.total, task.remaining))}
+        {const completed = $derived(safeTotal - task.remaining)}
+        {const percent = $derived(safeTotal > 0 ? Math.floor((completed / safeTotal) * 100) : 0)}
+        {const unreadable = $derived(task.unreadable ?? 0)}
         <div class="bg-brand-main border border-brand-border/60 rounded-lg p-3 space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <div class="min-w-0 flex flex-wrap items-baseline gap-x-2">

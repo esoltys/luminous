@@ -370,7 +370,7 @@
             </span>
           {/snippet}
           {#each onedriveStore.pendingSuggestions.folders as folder (folder)}
-            {@const isDefault = folder === sourceDefaultLibrary}
+            {const isDefault = $derived(folder === sourceDefaultLibrary)}
             {#if !missingSet.has(folder)}
               <div class="flex items-center justify-between gap-2">
                 <Checkbox
@@ -384,7 +384,7 @@
                 {/if}
               </div>
             {:else}
-              {@const mapped = mappedFolders[folder] ?? ""}
+              {const mapped = $derived(mappedFolders[folder] ?? "")}
               <div class="flex flex-wrap items-center justify-between gap-2 py-0.5">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 min-w-0">

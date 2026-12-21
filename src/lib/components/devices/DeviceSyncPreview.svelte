@@ -334,7 +334,7 @@
     <div class="grid grid-cols-1 @container">
       <div class="grid grid-cols-1 @3xl:grid-cols-3 gap-6">
         {#each lists as { key, list, heading, more } (key)}
-          {@const items = expanded[key] ?? list.items}
+          {const items = $derived(expanded[key] ?? list.items)}
           <section class="min-w-0 flex flex-col">
             <h2 class="text-sm font-bold text-brand-text-primary mb-1">{heading}</h2>
             <ul class="flex flex-col">

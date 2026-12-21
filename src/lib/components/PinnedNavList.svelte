@@ -123,7 +123,7 @@
 
 <!-- Context Menus -->
 {#if contextMenuState}
-  {@const item = contextMenuState.item}
+  {const item = $derived(contextMenuState.item)}
   {#if item.type === "album"}
     <AlbumContextMenu
       x={contextMenuState.x}

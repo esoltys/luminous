@@ -310,7 +310,7 @@
   </ContextMenu>
 {:else if songIds.length > 0}
   {#if songs && songs.length > 0}
-    {@const song = songs[0]}
+    {const song = $derived(songs[0])}
     <SongContextMenu
       {x}
       {y}

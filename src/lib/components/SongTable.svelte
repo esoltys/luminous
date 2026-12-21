@@ -750,7 +750,7 @@
 </script>
 
 {#snippet headerCell(col: (typeof SONG_TABLE_COLUMNS)[number])}
-  {@const meta = HEADER_META[col.key]}
+  {const meta = $derived(HEADER_META[col.key])}
   {#if col.key === "actions"}
     <div
       {@attach columnResize(() => bindResize(col.key))}
@@ -832,13 +832,15 @@
           {song.artist || row.disabledTooltip}
         </span>
       {:else if song.artist}
-        {@const albumArtist = song.album_artist?.trim()}
-        {@const artistTokens = parseMultiValue(song.artist)}
+        {const albumArtist = $derived(song.album_artist?.trim())}
+        {const artistTokens = $derived(parseMultiValue(song.artist))}
         <!-- When album_artist is set, display the track artist while linking to
              album_artist so collab/featured credits still resolve to a library artist page (#2756). -->
-        {@const artistLinks = albumArtist
-          ? [{ display: artistTokens.join(", "), target: albumArtist }]
-          : artistTokens.map((name) => ({ display: name, target: name }))}
+        {const artistLinks = $derived(
+          albumArtist
+            ? [{ display: artistTokens.join(", "), target: albumArtist }]
+            : artistTokens.map((name) => ({ display: name, target: name })),
+        )}
         {#each artistLinks as { display, target }, i (display)}
           {#if i > 0}<span class="{secondaryColor(song)}/50 shrink-0">,&nbsp;</span>{/if}
           <LinkButton
@@ -898,9 +900,9 @@
       {song.album_artist || "—"}
     </div>
   {:else if col.key === "artist_tag"}
-    {@const artistKey = song.album_artist || song.artist || ""}
-    {@const profile = collectionStore.getArtistProfile(artistKey)}
-    {@const tags = profile?.tags ?? []}
+    {const artistKey = $derived(song.album_artist || song.artist || "")}
+    {const profile = $derived(collectionStore.getArtistProfile(artistKey))}
+    {const tags = $derived(profile?.tags ?? [])}
     <div class="truncate pe-2 min-w-0" title={tags.join("; ")}>
       {#if tags.length > 0}
         <ArtistTagChips {tags} />
@@ -909,7 +911,7 @@
       {/if}
     </div>
   {:else if col.key === "format"}
-    {@const verdict = song.id ? provenanceStore.getVerdict(song.id) : undefined}
+    {const verdict = $derived(song.id ? provenanceStore.getVerdict(song.id) : undefined)}
     <div
       class="{secondaryColor(
         song,
@@ -918,8 +920,8 @@
       <span>{song.filetype ? song.filetype.toUpperCase() : "—"}</span>
       <!-- Verdict at a glance; the info sidebar's Format row carries the details (#2535). -->
       {#if isLosslessFileType(song.filetype) && verdict}
-        {@const label = provenanceVerdictLabel(verdict)}
-        {@const suspect = isSuspectVerdict(verdict)}
+        {const label = $derived(provenanceVerdictLabel(verdict))}
+        {const suspect = $derived(isSuspectVerdict(verdict))}
         <span
           role="img"
           aria-label={label}
@@ -962,7 +964,7 @@
       {song.grouping || "—"}
     </div>
   {:else if col.key === "bpm"}
-    {@const cell = musicalCell(formatBpm(song.bpm), song.bpm_detected)}
+    {const cell = $derived(musicalCell(formatBpm(song.bpm), song.bpm_detected))}
     <div
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={cell.title}
@@ -970,7 +972,7 @@
       {cell.text}
     </div>
   {:else if col.key === "initial_key"}
-    {@const cell = musicalCell(song.initial_key, song.key_detected)}
+    {const cell = $derived(musicalCell(song.initial_key, song.key_detected))}
     <div
       class="{secondaryColor(song)} truncate pe-2 min-w-0 text-xs font-medium"
       title={cell.title}
@@ -1044,7 +1046,7 @@
       {song.path || "—"}
     </div>
   {:else if col.key === "library"}
-    {@const dir = collectionStore.getDirectoryForPath(song.path)}
+    {const dir = $derived(collectionStore.getDirectoryForPath(song.path))}
     <div class="truncate pe-2 min-w-0 flex items-center">
       {#if dir}
         <LibraryBadge directory={dir} size="xs" />
@@ -1102,7 +1104,7 @@
 {/snippet}
 
 {#snippet leadingCell(row: SongTableRow, displayIndex: number)}
-  {@const song = row.song}
+  {const song = $derived(row.song)}
   <div class="text-center flex justify-center relative w-9 h-6 items-center">
     {#if song && rowIsPlaying(row) && playerStore.state === "playing"}
       <div
@@ -1143,8 +1145,8 @@
 {/snippet}
 
 {#snippet row_(row: SongTableRow, displayIndex: number)}
-  {@const song = row.song}
-  {@const disabled = rowDisabled(row)}
+  {const song = $derived(row.song)}
+  {const disabled = $derived(rowDisabled(row))}
   {#if row.dividerBefore && row.dividerVariant === "break"}
     <div
       data-row-divider="true"

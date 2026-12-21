@@ -193,8 +193,8 @@
           <CheckCircle2 class="w-4 h-4 text-brand-accent-text anim-check-pop" />
         </span>
       {:else if toast.variant === "milestone"}
-        {@const milestoneIcon = toast.milestoneIcon ?? "sparkle"}
-        {@const MilestoneIcon = MILESTONE_ICONS[milestoneIcon]}
+        {const milestoneIcon = $derived(toast.milestoneIcon ?? "sparkle")}
+        {const MilestoneIcon = $derived(MILESTONE_ICONS[milestoneIcon])}
         <span
           class="relative inline-flex w-5 h-5 shrink-0 items-center justify-center translate-y-[calc((1lh-1.25rem)/2)]"
         >
@@ -322,7 +322,7 @@
 </div>
 
 {#if menu && menuToast}
-  {@const typeName = notificationTypeLabel(menu.type)}
+  {const typeName = $derived(notificationTypeLabel(menu.type))}
   <ContextMenu
     x={menu.x}
     y={menu.y}

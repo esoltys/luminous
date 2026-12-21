@@ -405,7 +405,7 @@
       {:else}
         <ul class="flex flex-col gap-1 max-w-3xl">
           {#each filesStore.sources as entry (sourceKey(entry.source))}
-            {@const Icon = sourceIcon(entry.source)}
+            {const Icon = $derived(sourceIcon(entry.source))}
             <li>
               <button
                 class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-brand-border/40 hover:bg-brand-accent/10 transition-colors text-start {entry.available

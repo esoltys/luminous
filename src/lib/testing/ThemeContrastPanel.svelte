@@ -94,7 +94,7 @@
 
   <ul class="flex flex-col gap-2">
     {#each SAMPLES as sample (sample.variable)}
-      {@const ratio = ratios[sample.variable] ?? 0}
+      {const ratio = $derived(ratios[sample.variable] ?? 0)}
       <li class="flex items-center justify-between gap-3">
         <span class="font-medium" style="color: var({sample.variable})">{sample.label}</span>
         <span class="text-sm tabular-nums text-brand-text-secondary">

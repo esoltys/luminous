@@ -127,8 +127,8 @@
       </span>
       <div class="grid grid-cols-5 gap-2">
         {#each ICON_CHOICES as choice}
-          {@const Icon = choice.icon}
-          {@const isSelected = selectedIcon === choice.id}
+          {const Icon = $derived(choice.icon)}
+          {const isSelected = $derived(selectedIcon === choice.id)}
           <button
             type="button"
             onclick={() => {

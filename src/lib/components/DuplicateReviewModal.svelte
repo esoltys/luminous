@@ -306,8 +306,8 @@
         <!-- Side-by-Side Comparison Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           {#each candidates as candidate, idx (candidate.song.id)}
-            {@const isSelected = candidate.song.id === selectedKeepId}
-            {@const isRecommended = idx === 0}
+            {const isSelected = $derived(candidate.song.id === selectedKeepId)}
+            {const isRecommended = $derived(idx === 0)}
             <div
               role="button"
               tabindex="0"

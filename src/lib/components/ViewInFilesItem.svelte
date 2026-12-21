@@ -47,7 +47,7 @@
 </script>
 
 {#if target}
-  {@const found = target}
+  {const found = $derived(target)}
   <ContextMenuItem
     icon={FolderIcon}
     label={i18n.t("files.viewInFiles")}

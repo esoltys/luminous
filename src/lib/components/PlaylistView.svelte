@@ -1243,7 +1243,7 @@
 </div>
 
 {#if stationContextMenu}
-  {@const row = stationContextMenu.row}
+  {const row = $derived(stationContextMenu.row)}
   <RadioStationContextMenu
     x={stationContextMenu.x}
     y={stationContextMenu.y}
@@ -1259,21 +1259,22 @@
 {/if}
 
 {#if contextMenuState}
-  {@const singleItem = contextMenuState.item}
-  {@const selectedTracks = playlistsStore.activePlaylistTracks.filter(
-    (t) => selectedUuids.has(t.uuid) && t.song,
+  {const singleItem = $derived(contextMenuState.item)}
+  {const selectedTracks = $derived(
+    playlistsStore.activePlaylistTracks.filter((t) => selectedUuids.has(t.uuid) && t.song),
   )}
-  {@const batchEditable = [
+  {const batchEditable = $derived([
     ...new Map(
       selectedTracks.filter((t) => !isItemUnavailable(t)).map((t) => [t.song!.id, t.song!]),
     ).values(),
-  ]}
-  {@const picardTargets =
+  ])}
+  {const picardTargets = $derived(
     selectedTracks.length > 0
       ? selectedTracks.map((t) => t.song!)
       : singleItem.song
         ? [singleItem.song]
-        : []}
+        : [],
+  )}
   <PlaylistContextMenu
     x={contextMenuState.x}
     y={contextMenuState.y}

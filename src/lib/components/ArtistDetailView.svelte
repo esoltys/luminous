@@ -1053,7 +1053,7 @@
 </div>
 
 {#if albumContextMenuState}
-  {@const album = albumContextMenuState.album}
+  {const album = $derived(albumContextMenuState.album)}
   <AlbumContextMenu
     x={albumContextMenuState.x}
     y={albumContextMenuState.y}
@@ -1109,9 +1109,10 @@
 {/if}
 
 {#if singleContextMenuState}
-  {@const song = singleContextMenuState.song}
-  {@const selectedSongs =
-    selectedKeys.size > 1 ? singleSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined}
+  {const song = $derived(singleContextMenuState.song)}
+  {const selectedSongs = $derived(
+    selectedKeys.size > 1 ? singleSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined,
+  )}
   <SongContextMenu
     x={singleContextMenuState.x}
     y={singleContextMenuState.y}

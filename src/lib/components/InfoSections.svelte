@@ -124,7 +124,7 @@
           >
             <h3>{i18n.t("playerBar.wikipediaSectionLabel", {}, "Wikipedia")}</h3>
             {#if section.wikipediaUrl}
-              {@const url = section.wikipediaUrl}
+              {const url = $derived(section.wikipediaUrl)}
               <button
                 type="button"
                 onclick={() => openExternalUrl(url)}

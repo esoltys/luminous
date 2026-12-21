@@ -990,12 +990,12 @@
             <div class="flex-1 min-h-0">
               <VirtualList items={filteredItems} height="100%" itemHeight={46}>
                 {#snippet children(rawRow: any)}
-                  {@const item = getItemObj(rawRow)}
-                  {@const st = getItemStatus(item)}
-                  {@const displayTitle = getTrackTitle(item)}
-                  {@const displaySubtitle = getTrackSubtitle(item)}
-                  {@const displayFrom = getDisplayPath(item.from_path, commonPrefix)}
-                  {@const displayTo = getDisplayPath(item.to_path, commonPrefix)}
+                  {const item = $derived(getItemObj(rawRow))}
+                  {const st = $derived(getItemStatus(item))}
+                  {const displayTitle = $derived(getTrackTitle(item))}
+                  {const displaySubtitle = $derived(getTrackSubtitle(item))}
+                  {const displayFrom = $derived(getDisplayPath(item.from_path, commonPrefix))}
+                  {const displayTo = $derived(getDisplayPath(item.to_path, commonPrefix))}
                   <div
                     class="h-[46px] px-3 flex items-center border-b border-brand-border/20 text-[11px] hover:bg-brand-accent/10 transition-colors whitespace-nowrap group relative cursor-default"
                     ondblclick={() => handleRowDblClick(item)}
