@@ -103,7 +103,8 @@ converter, so a user folder holds converted presets in the first version.
    supplied as JavaScript, which I did not exercise or rule out. The safer design keeps the engine in the sandboxed
    iframe, with PCM sent by `postMessage` (about 3 KB per frame) and the iframe drawn over the immersive stage. The
    playbar slot would then show a still. The alternative, running the engine in the main webview, gives up the sandbox.
-   This choice needs a decision from the owner before implementation.
+   **Decided (owner, 2026-12-21): keep the engine in the sandboxed iframe, and show a static image in the playbar slot
+   for these presets.** The CSP for this pack may add `'wasm-unsafe-eval'` and nothing broader.
 3. **Raw `.milk` files** are not supported without the converter.
 4. **Frame cost on weaker GPUs** is unknown; the follow-up should measure on an integrated GPU and cap the frame rate.
 
