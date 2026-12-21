@@ -3,7 +3,6 @@ import {
   compareAlbumsByYear,
   formatAlbumWithYear,
   formatAlbumYear,
-  getAlbumSortYear,
   getEffectiveAlbumYear,
 } from "./albumYear";
 
@@ -26,24 +25,6 @@ describe("albumYear", () => {
       expect(getEffectiveAlbumYear({ originalyear: 0, year: 0 })).toBeNull();
       expect(getEffectiveAlbumYear({ originalyear: -1, year: Number.NaN })).toBeNull();
       expect(getEffectiveAlbumYear({})).toBeNull();
-    });
-  });
-
-  describe("getAlbumSortYear", () => {
-    it("prefers originalyear over year when both are set", () => {
-      expect(getAlbumSortYear({ originalyear: 1973, year: 2011 })).toBe(1973);
-    });
-
-    it("falls back to year when originalyear is null, undefined, or 0", () => {
-      expect(getAlbumSortYear({ originalyear: null, year: 2011 })).toBe(2011);
-      expect(getAlbumSortYear({ year: 2011 })).toBe(2011);
-      expect(getAlbumSortYear({ originalyear: 0, year: 2011 })).toBe(2011);
-    });
-
-    it("returns null when neither year is valid", () => {
-      expect(getAlbumSortYear({ originalyear: null, year: null })).toBeNull();
-      expect(getAlbumSortYear({ originalyear: 0, year: 0 })).toBeNull();
-      expect(getAlbumSortYear({})).toBeNull();
     });
   });
 

@@ -9,18 +9,10 @@ function normalizeYear(value: number | null | undefined): number | null {
 
 /**
  * Returns the effective chronological year for an album:
- * `originalyear` when present and positive, falling back to `year`.
+ * `originalyear` when present, finite, and positive, falling back to `year`.
  */
 export function getEffectiveAlbumYear(album: AlbumYearFields): number | null {
   return normalizeYear(album.originalyear) ?? normalizeYear(album.year);
-}
-
-/**
- * Returns the effective chronological year for sorting an album:
- * `originalyear` when present and positive, falling back to `year`.
- */
-export function getAlbumSortYear(album: AlbumYearFields): number | null {
-  return getEffectiveAlbumYear(album);
 }
 
 function compareNullableNumbers(a: number | null, b: number | null, asc: boolean): number {
@@ -36,7 +28,7 @@ function compareNullableNumbers(a: number | null, b: number | null, asc: boolean
  * the release `year`.
  */
 export function compareAlbumsByYear(a: AlbumYearFields, b: AlbumYearFields, asc = true): number {
-  const primary = compareNullableNumbers(getAlbumSortYear(a), getAlbumSortYear(b), asc);
+  const primary = compareNullableNumbers(getEffectiveAlbumYear(a), getEffectiveAlbumYear(b), asc);
   if (primary !== 0) return primary;
   return compareNullableNumbers(normalizeYear(a.year), normalizeYear(b.year), asc);
 }

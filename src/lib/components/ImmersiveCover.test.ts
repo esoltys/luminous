@@ -16,7 +16,7 @@ import { playerStore } from "../stores/player.svelte";
 import { windowLayoutStore } from "../stores/windowLayout.svelte";
 import type { Song } from "../types";
 
-describe("ImmersiveCover.svelte (#2372)", () => {
+describe("ImmersiveCover.svelte", () => {
   const song = {
     id: 42,
     source: "local_file",
