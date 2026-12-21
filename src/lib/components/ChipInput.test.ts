@@ -183,4 +183,208 @@ describe("ChipInput.svelte", () => {
 
     expect(getByText("Artist B")).toBeInTheDocument();
   });
+
+  describe("suggestion dropdown keyboard navigation", () => {
+    const SUGGESTIONS = ["Folk Metal", "Folk Rock", "Folktronica", "Progressive Metal", "Rock"];
+
+    it("exposes combobox ARIA attributes only when suggestions are provided", async () => {
+      const plain = render(ChipInput, { value: "" });
+      const plainInput = plain.getByRole("textbox");
+      expect(plainInput).not.toHaveAttribute("aria-expanded");
+      expect(plainInput).not.toHaveAttribute("aria-controls");
+      plain.unmount();
+
+      const { getByRole, queryByRole } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox");
+      expect(combo).toHaveAttribute("aria-autocomplete", "list");
+      expect(combo).toHaveAttribute("aria-expanded", "false");
+      expect(combo).not.toHaveAttribute("aria-controls");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+
+      const listbox = getByRole("listbox");
+      expect(combo).toHaveAttribute("aria-expanded", "true");
+      expect(combo).toHaveAttribute("aria-controls", listbox.id);
+      expect(combo).not.toHaveAttribute("aria-activedescendant");
+      expect(queryByRole("option", { name: "Folk Metal" })).toHaveAttribute(
+        "aria-selected",
+        "false",
+      );
+    });
+
+    it("steps through suggestions with ArrowDown and ArrowUp, wrapping at both ends", async () => {
+      const { getByRole, getAllByRole } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+
+      const options = getAllByRole("option");
+      expect(options.map((o) => o.textContent?.trim())).toEqual([
+        "Folk Metal",
+        "Folk Rock",
+        "Folktronica",
+      ]);
+
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(combo).toHaveAttribute("aria-activedescendant", options[0].id);
+      expect(options[0]).toHaveAttribute("aria-selected", "true");
+
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(combo).toHaveAttribute("aria-activedescendant", options[1].id);
+
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(combo).toHaveAttribute("aria-activedescendant", options[2].id);
+
+      // Wrap from end back to start
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(combo).toHaveAttribute("aria-activedescendant", options[0].id);
+
+      // Wrap from start back to end
+      await fireEvent.keyDown(combo, { key: "ArrowUp" });
+      expect(combo).toHaveAttribute("aria-activedescendant", options[2].id);
+    });
+
+    it("picks the highlighted suggestion on Enter and commits raw draft when none is active", async () => {
+      const { getByRole, getByText, queryByRole } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox") as HTMLInputElement;
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      await fireEvent.keyDown(combo, { key: "Enter" });
+
+      expect(getByText("Folk Rock")).toBeInTheDocument();
+      expect(combo.value).toBe("");
+      expect(queryByRole("listbox")).not.toBeInTheDocument();
+
+      // With no highlighted suggestion, Enter commits the typed draft literally
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+      await fireEvent.keyDown(combo, { key: "Enter" });
+      expect(getByText("Folk")).toBeInTheDocument();
+    });
+
+    it("commits draft literally on comma even when a suggestion is highlighted", async () => {
+      const { getByRole, getByText, queryByText } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      await fireEvent.keyDown(combo, { key: "," });
+
+      expect(getByText("Folk")).toBeInTheDocument();
+      expect(queryByText("Folk Metal")).not.toBeInTheDocument();
+    });
+
+    it("dismisses open suggestions on Escape and stops propagation, then bubbles when closed", async () => {
+      let windowEscapes = 0;
+      const onWindowKeydown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") windowEscapes++;
+      };
+      window.addEventListener("keydown", onWindowKeydown);
+
+      try {
+        const { getByRole, queryByRole } = render(ChipInput, {
+          value: "",
+          suggestions: SUGGESTIONS,
+        });
+        const combo = getByRole("combobox");
+
+        await fireEvent.focus(combo);
+        await fireEvent.input(combo, { target: { value: "Folk" } });
+        expect(getByRole("listbox")).toBeInTheDocument();
+
+        // First Escape closes dropdown and stops propagation to window/Modal
+        await fireEvent.keyDown(combo, { key: "Escape" });
+        expect(queryByRole("listbox")).not.toBeInTheDocument();
+        expect(combo).toHaveAttribute("aria-expanded", "false");
+        expect(windowEscapes).toBe(0);
+
+        // Second Escape bubbles so an enclosing Modal can close
+        await fireEvent.keyDown(combo, { key: "Escape" });
+        expect(windowEscapes).toBe(1);
+
+        // ArrowDown reopens the dismissed dropdown at index 0
+        await fireEvent.keyDown(combo, { key: "ArrowDown" });
+        expect(getByRole("listbox")).toBeInTheDocument();
+        expect(getByRole("option", { name: "Folk Metal" })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+      } finally {
+        window.removeEventListener("keydown", onWindowKeydown);
+      }
+    });
+
+    it("resets active highlight when typing narrows the match list", async () => {
+      const { getByRole, getAllByRole } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(combo).toHaveAttribute("aria-activedescendant");
+
+      await fireEvent.input(combo, { target: { value: "Folkt" } });
+      expect(combo).not.toHaveAttribute("aria-activedescendant");
+      expect(getAllByRole("option")[0]).toHaveAttribute("aria-selected", "false");
+    });
+
+    it("unifies mouse hover with keyboard activeIndex so only one option is highlighted", async () => {
+      const { getByRole, getAllByRole } = render(ChipInput, {
+        value: "",
+        suggestions: SUGGESTIONS,
+      });
+      const combo = getByRole("combobox");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "Folk" } });
+      const options = getAllByRole("option");
+
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      expect(options[0]).toHaveAttribute("aria-selected", "true");
+
+      await fireEvent.mouseEnter(options[2]);
+      expect(options[0]).toHaveAttribute("aria-selected", "false");
+      expect(options[2]).toHaveAttribute("aria-selected", "true");
+      expect(combo).toHaveAttribute("aria-activedescendant", options[2].id);
+
+      await fireEvent.mouseDown(options[2]);
+      expect(combo).toHaveAttribute("aria-expanded", "false");
+    });
+
+    it("works with artist suggestions identically to genre suggestions", async () => {
+      const { getByRole, getByText } = render(ChipInput, {
+        value: "",
+        suggestions: ["Alice In Chains", "Opeth", "Porcupine Tree"],
+      });
+      const combo = getByRole("combobox");
+
+      await fireEvent.focus(combo);
+      await fireEvent.input(combo, { target: { value: "op" } });
+      await fireEvent.keyDown(combo, { key: "ArrowDown" });
+      await fireEvent.keyDown(combo, { key: "Enter" });
+
+      expect(getByText("Opeth")).toBeInTheDocument();
+    });
+  });
 });

@@ -3,6 +3,7 @@
   A text field for multi-value tags such as genres. Each value shows as a removable chip, and typing offers matching `suggestions` that aren't already chips. Reads and writes the values as one `;`-separated string, the way tags store them.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
   import X from "./XIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
@@ -18,9 +19,9 @@
     /** Fires on every draft keystroke, before a chip is committed. */
     oninput?: () => void;
     /** Existing values to autocomplete the draft against (e.g. every known
-        genre/tag name) — shown as a dropdown of case-insensitive prefix
-        matches, excluding values already added as chips. Omit for plain
-        free-text input with no suggestions. */
+        genre, artist, or composer name) — shown as a dropdown of
+        case-insensitive substring matches, excluding values already added
+        as chips. Omit for plain free-text input with no suggestions. */
     suggestions?: string[];
   }
 
@@ -34,11 +35,16 @@
     suggestions,
   }: Props = $props();
 
+  const uid = $props.id();
+  const listboxId = `${uid}-suggestions`;
+
   let chips = $derived(parseMultiValue(value));
   let draft = $state("");
   let draggedIndex = $state<number | null>(null);
   let dragOverIndex = $state<number | null>(null);
   let showSuggestions = $state(false);
+  let activeIndex = $state(-1);
+  let hasSuggestions = $derived(suggestions !== undefined);
 
   let matchingSuggestions = $derived.by(() => {
     if (!suggestions || draft.trim() === "") return [];
@@ -52,10 +58,49 @@
       .slice(0, 8);
   });
 
+  let hasMatches = $derived(matchingSuggestions.length > 0);
+  let suggestionsOpen = $derived(showSuggestions && hasMatches);
+  // Clamp against the current match list so `activeIndex` can never point out
+  // of bounds even if `chips` or `suggestions` changes externally.
+  let effectiveActiveIndex = $derived(
+    activeIndex >= 0 && activeIndex < matchingSuggestions.length ? activeIndex : -1,
+  );
+  let activeOptionId = $derived(
+    suggestionsOpen && effectiveActiveIndex >= 0
+      ? `${listboxId}-opt-${effectiveActiveIndex}`
+      : undefined,
+  );
+
+  function moveActiveSuggestion(step: 1 | -1) {
+    const len = matchingSuggestions.length;
+    if (!showSuggestions) {
+      showSuggestions = true;
+      activeIndex = step === 1 ? 0 : len - 1;
+    } else {
+      activeIndex =
+        effectiveActiveIndex < 0
+          ? step === 1
+            ? 0
+            : len - 1
+          : (effectiveActiveIndex + step + len) % len;
+    }
+    scrollActiveOptionIntoView(activeIndex);
+  }
+
+  function scrollActiveOptionIntoView(index: number) {
+    tick().then(() => {
+      const el = document.getElementById(`${listboxId}-opt-${index}`);
+      if (el && typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
   function pickSuggestion(name: string) {
     draft = name;
     commitDraft();
     showSuggestions = false;
+    activeIndex = -1;
   }
 
   function reorderChip(fromIndex: number, toIndex: number) {
@@ -135,13 +180,36 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === "Enter" || e.key === ",") {
-      // Enter here commits a chip, it must not also bubble up to the
-      // enclosing modal's "Enter submits the form" handler and save/close
-      // the editor out from under the user before the chip even renders.
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hasMatches) {
+      e.preventDefault();
+      moveActiveSuggestion(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "Escape" && suggestionsOpen) {
+      // Dismiss suggestions first without closing an enclosing Modal (which
+      // listens for Escape on window in the bubble phase).
+      e.preventDefault();
+      e.stopPropagation();
+      showSuggestions = false;
+      activeIndex = -1;
+    } else if (e.key === "Enter") {
+      // Enter here commits a chip (or picks the highlighted suggestion); it
+      // must not also bubble up to the enclosing modal's "Enter submits the
+      // form" handler and save/close the editor out from under the user.
+      e.preventDefault();
+      e.stopPropagation();
+      if (suggestionsOpen && effectiveActiveIndex >= 0) {
+        pickSuggestion(matchingSuggestions[effectiveActiveIndex]);
+      } else {
+        commitDraft();
+        showSuggestions = false;
+        activeIndex = -1;
+      }
+    } else if (e.key === ",") {
+      // Comma always commits the typed draft literally, never the highlighted
+      // suggestion.
       e.preventDefault();
       e.stopPropagation();
       commitDraft();
+      activeIndex = -1;
     } else if (e.key === "Backspace" && draft === "" && chips.length > 0) {
       removeChip(chips.length - 1);
     }
@@ -194,6 +262,11 @@
       bind:value={draft}
       {disabled}
       placeholder={chips.length === 0 ? (placeholder ?? "") : ""}
+      role={hasSuggestions ? "combobox" : undefined}
+      aria-autocomplete={hasSuggestions ? "list" : undefined}
+      aria-expanded={hasSuggestions ? suggestionsOpen : undefined}
+      aria-controls={suggestionsOpen ? listboxId : undefined}
+      aria-activedescendant={activeOptionId}
       onkeydown={handleKeydown}
       onfocus={() => {
         showSuggestions = true;
@@ -201,30 +274,43 @@
       onblur={() => {
         commitDraft();
         showSuggestions = false;
+        activeIndex = -1;
       }}
       oninput={() => {
         showSuggestions = true;
+        activeIndex = -1;
         oninput?.();
       }}
       class="flex-1 min-w-[80px] bg-transparent outline-none text-xs text-brand-text-primary placeholder:text-brand-text-secondary py-0.5"
     />
   </div>
-  {#if showSuggestions && matchingSuggestions.length > 0}
-    <div
+  {#if suggestionsOpen}
+    <ul
+      id={listboxId}
+      role="listbox"
       class="absolute z-20 top-full mt-1 left-0 right-0 max-h-40 overflow-y-auto rounded-lg bg-brand-sidebar border border-brand-border shadow-2xl"
     >
-      {#each matchingSuggestions as name (name)}
-        <button
-          type="button"
+      {#each matchingSuggestions as name, i (name)}
+        <li
+          id="{listboxId}-opt-{i}"
+          role="option"
+          tabindex="-1"
+          aria-selected={i === effectiveActiveIndex}
+          onmouseenter={() => {
+            activeIndex = i;
+          }}
           onmousedown={(e) => {
             e.preventDefault();
             pickSuggestion(name);
           }}
-          class="w-full text-start px-3 py-1.5 text-xs text-brand-text-primary hover:bg-brand-accent/15 transition-colors"
+          class="w-full text-start px-3 py-1.5 text-xs text-brand-text-primary cursor-pointer transition-colors {i ===
+          effectiveActiveIndex
+            ? 'bg-brand-accent/15'
+            : ''}"
         >
           {name}
-        </button>
+        </li>
       {/each}
-    </div>
+    </ul>
   {/if}
 </div>

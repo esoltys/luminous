@@ -43,3 +43,24 @@ export function effectiveArtist(
 export function joinMultiValue(values: string[]): string {
   return values.join(MULTI_VALUE_DELIMITER);
 }
+
+/**
+ * Splits a collection of `;`-delimited tag fields into a sorted,
+ * case-insensitively deduplicated list of individual values (keeping
+ * first-seen casing). Used to build autocomplete suggestion lists for
+ * multi-value tag fields such as artist, album artist, and composer.
+ */
+export function collectUniqueValues(values: Iterable<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    if (!raw) continue;
+    for (const part of parseMultiValue(raw)) {
+      const key = part.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(part);
+    }
+  }
+  return result.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
