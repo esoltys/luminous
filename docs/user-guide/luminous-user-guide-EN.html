@@ -269,7 +269,7 @@
 
     <section id="playlists" data-section>
       <h1>Playlists</h1>
-      <p>There are three kinds of playlist:</p>
+      <p>There are four kinds of playlist:</p>
       <div class="list">
         <div class="row"><div class="mk">•</div><div><b>Custom</b>: build it yourself by dragging songs in.</div></div>
         <div class="row"><div class="mk">•</div><div><b>Smart</b>: set rules, such as "Genre is Rock and Year is after 2015", and Luminous keeps it up to date.</div></div>
@@ -350,6 +350,33 @@
       </figure>
       <figure class="shot mw-640 mb-28">
         <img src="assets/en-CA/screenshots/dark/radio-discover.webp" alt="Internet Radio — Discover" width="1440" height="900" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="organize" data-section>
+      <h1>Organize</h1>
+      <p>A tidy library, without the housework. Luminous renames and moves your files to match their tags, and nothing changes until you click <b>Organize music…</b>.</p>
+      <div class="list">
+        <div class="row"><div class="mk">1</div><div>Open <b>Naming &amp; destination</b> to pick a pattern: <b>Default</b>, <b>Alternative</b>, or <b>Custom</b> to write your own. Each card outlines the folders it creates and how files are named.</div></div>
+        <div class="row"><div class="mk">2</div><div>In the same panel, choose a destination: the original library folder, or <b>Custom…</b> to pick another.</div></div>
+        <div class="row"><div class="mk">3</div><div>Choose whether to <b>Move sidecar files</b>, <b>Replace spaces with underscores</b>, and <b>Change accented letters and punctuation</b>.</div></div>
+        <div class="row"><div class="mk">4</div><div>Check the preview. It lists only the files that will move, with their old and new locations.</div></div>
+        <div class="row"><div class="mk">5</div><div>Click <b>Organize Music</b> (or press <kbd>Enter</kbd>). A confirmation dialog shows the exact count of files and folders that will move, along with empty directory cleanup and companion file details, before any file is moved.</div></div>
+      </div>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Draft templates</b>: Changing a pattern does nothing until you confirm. If Auto-organize is on, it pauses while you edit, so a half-finished pattern is never applied in the background. You can go back to your saved pattern at any time.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Tag readiness &amp; curation</b>: Songs missing a tag your pattern needs (such as Artist, Album or Track Number) wait in a review section, with tag editors right there, instead of landing in an Unknown folder.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Compare duplicate pressings</b>: If you have several copies of the same recording, click <b>Compare</b> to see their audio details and file paths. When you merge them, your play history, ratings, favourites, tags and playlist spots move to the copy you keep.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Library curation shelf</b>: A quiet shelf below the file preview points out albums missing cover art or track numbers and songs missing key tags, each with a button to sort it out: edit the album, open it in Picard or review the tags.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Audio Health &amp; Provenance</b>: songs that fail to decode or fail file verification, and lossless files that look transcoded, upsampled or padded, are listed in one table, grouped by problem with the most serious first. Filter by severity or category, and right-click a row to <b>Re-verify</b>, <b>Fix File…</b>, <b>Ignore Warning</b> or <b>Move to Trash…</b>. Ignored warnings wait under <b>Ignored</b>. A FLAC checksum mismatch is fixed in place; other repairs need <a href="#integrations">FFmpeg</a> and move the original file to the Trash. Before anything changes, the confirmation says what each repair does.</div></div>
+        <div class="row"><div class="mk">•</div><div>Turn on <b>Auto-organize</b> in the top right (or in <b>Settings → Sources</b>) to have Luminous rename and move new songs and tag edits for you in the background. A prompt explains what will happen before it starts.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Clean Up Library</b> removes missing songs, empty folders and duplicate entries. You'll find it, and <b>Clean Up Tags…</b>, in the <b>⋯</b> menu at the top of Organize.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Clean Up Tags…</b> finds tag clutter across your library: promotional download links in comments and other fields, encoder banners, rip group signatures such as PMEDIA, iTunes volume data and old ID3v1 tags. Untick anything you want to keep, then click <b>Remove Selected</b>. Title, artist, album, artwork and other core tags are never changed. The check and the removal run in the background; click <b>Run in Background</b> to keep using Luminous, then <b>Review</b> on the notification when the check is done. The same button in the tag editor cleans a single song.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>Missing folder or drive</b>: if a large share of a folder's songs disappear at once, as when an external drive is unplugged, Luminous keeps them in your library and shows a notice. Click <b>Review</b>, then <b>Keep Songs</b> to wait for the drive to come back, or <b>Remove Songs</b> to remove them. <b>Clean Up Library</b> asks the same question before removing them.</div></div>
+        <div class="row"><div class="mk">•</div><div>To write your own pattern, see <a href="#advanced-organize">Advanced Organize</a>.</div></div>
+      </div>
+      <figure class="shot mw-640 mb-28">
+        <img src="assets/en-CA/screenshots/dark/organize.webp" alt="Organize page" width="928" height="733" loading="lazy">
       </figure>
     </section>
 
@@ -617,31 +644,32 @@
       </div>
     </section>
 
-    <section id="organize" data-section>
-      <h1>Organize</h1>
-      <p>A tidy library, without the housework. Luminous renames and moves your files to match their tags, and nothing changes until you click <b>Organize music…</b>.</p>
-      <div class="list">
-        <div class="row"><div class="mk">1</div><div>Open <b>Naming &amp; destination</b> to pick a pattern: <b>Default</b>, <b>Alternative</b>, or <b>Custom</b> to write your own. Each card outlines the folders it creates and how files are named.</div></div>
-        <div class="row"><div class="mk">2</div><div>In the same panel, choose a destination: the original library folder, or <b>Custom…</b> to pick another.</div></div>
-        <div class="row"><div class="mk">3</div><div>Choose whether to <b>Move sidecar files</b>, <b>Replace spaces with underscores</b>, and <b>Change accented letters and punctuation</b>.</div></div>
-        <div class="row"><div class="mk">4</div><div>Check the preview. It lists only the files that will move, with their old and new locations.</div></div>
-        <div class="row"><div class="mk">5</div><div>Click <b>Organize Music</b> (or press <kbd>Enter</kbd>). A confirmation dialog shows the exact count of files and folders that will move, along with empty directory cleanup and companion file details, before any file is moved.</div></div>
-      </div>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div><b>Draft templates</b>: Changing a pattern does nothing until you confirm. If Auto-organize is on, it pauses while you edit, so a half-finished pattern is never applied in the background. You can go back to your saved pattern at any time.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Tag readiness &amp; curation</b>: Songs missing a tag your pattern needs (such as Artist, Album or Track Number) wait in a review section, with tag editors right there, instead of landing in an Unknown folder.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Compare duplicate pressings</b>: If you have several copies of the same recording, click <b>Compare</b> to see their audio details and file paths. When you merge them, your play history, ratings, favourites, tags and playlist spots move to the copy you keep.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Library curation shelf</b>: A quiet shelf below the file preview points out albums missing cover art or track numbers and songs missing key tags, each with a button to sort it out: edit the album, open it in Picard or review the tags.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Audio Health &amp; Provenance</b>: songs that fail to decode or fail file verification, and lossless files that look transcoded, upsampled or padded, are listed in one table, grouped by problem with the most serious first. Filter by severity or category, and right-click a row to <b>Re-verify</b>, <b>Fix File…</b>, <b>Ignore Warning</b> or <b>Move to Trash…</b>. Ignored warnings wait under <b>Ignored</b>. A FLAC checksum mismatch is fixed in place; other repairs need <a href="#integrations">FFmpeg</a> and move the original file to the Trash. Before anything changes, the confirmation says what each repair does.</div></div>
-        <div class="row"><div class="mk">•</div><div>Turn on <b>Auto-organize</b> in the top right (or in <b>Settings → Sources</b>) to have Luminous rename and move new songs and tag edits for you in the background. A prompt explains what will happen before it starts.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Clean Up Library</b> removes missing songs, empty folders and duplicate entries. You'll find it, and <b>Clean Up Tags…</b>, in the <b>⋯</b> menu at the top of Organize.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Clean Up Tags…</b> finds tag clutter across your library: promotional download links in comments and other fields, encoder banners, rip group signatures such as PMEDIA, iTunes volume data and old ID3v1 tags. Untick anything you want to keep, then click <b>Remove Selected</b>. Title, artist, album, artwork and other core tags are never changed. The check and the removal run in the background; click <b>Run in Background</b> to keep using Luminous, then <b>Review</b> on the notification when the check is done. The same button in the tag editor cleans a single song.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>Missing folder or drive</b>: if a large share of a folder's songs disappear at once, as when an external drive is unplugged, Luminous keeps them in your library and shows a notice. Click <b>Review</b>, then <b>Keep Songs</b> to wait for the drive to come back, or <b>Remove Songs</b> to remove them. <b>Clean Up Library</b> asks the same question before removing them.</div></div>
-        <div class="row"><div class="mk">•</div><div>To write your own pattern, see <a href="#advanced-organize">Advanced Organize</a>.</div></div>
-      </div>
+    <section id="ui-themes" data-section>
+      <h1>UI themes</h1>
       <figure class="shot mw-640 mb-28">
-        <img src="assets/en-CA/screenshots/dark/organize.webp" alt="Organize page" width="928" height="733" loading="lazy">
+        <img src="assets/en-CA/screenshots/dark/themes.webp" alt="Theme picker" width="1440" height="900" loading="lazy">
       </figure>
+      <h2>Dress it up to match your mood</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div><b>Luminous</b> colours the whole app from the playing album's cover. Like a result? Save it as a custom theme. Its surfaces share one hue, and the accent can take another from the cover.</div></div>
+        <div class="row"><div class="mk">•</div><div><b>System</b> follows your light or dark setting. Use the <b>Light</b>, <b>Dark</b> and <b>System</b> buttons on its card to pin one.</div></div>
+        <div class="row"><div class="mk">•</div><div>Click any <b>Predefined</b> theme to switch to it.</div></div>
+        <div class="row"><div class="mk">•</div><div>In the other themes, the player bar's glow takes its colour from the playing cover.</div></div>
+      </div>
+      <h2>Add-on supporter themes (Microsoft Store version only)</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Extra themes with their own art and animation. Click the card's button (<b>Buy for…</b>, <b>Buy for Free</b> or <b>Get</b>) to add one, then click the card to use it.</div></div>
+        <div class="row"><div class="mk">•</div><div>Don't see your purchase? Click <b>Check Purchases</b>.</div></div>
+        <div class="row"><div class="mk">•</div><div>The <b>Holidays 2026</b> bundle adds four festive overlays: gift wrap, falling snow, snowflake patterns and strings of lights.</div></div>
+        <div class="row"><div class="mk">•</div><div>Add-on themes keep their own colours and can't be edited. Add-on overlays, such as the ones in Holidays 2026, take on the colours of the theme you're using.</div></div>
+      </div>
+      <h2>Make your own</h2>
+      <div class="list">
+        <div class="row"><div class="mk">•</div><div>Open the <b>Custom Theme Builder</b> to set your own colours.</div></div>
+        <div class="row"><div class="mk">•</div><div>Use <b>Import Theme</b> to add a theme from a file. Each custom theme card can be edited, exported or deleted.</div></div>
+      </div>
+      <h2>Motion</h2>
+      <p>With your system's reduce-motion setting on, sliding animations become gentle fades.</p>
     </section>
 
     <section id="equalizer" data-section>
@@ -696,34 +724,15 @@
       </div>
     </section>
 
-    <section id="ui-themes" data-section>
-      <h1>UI themes</h1>
+    <section id="about" data-section>
+      <h1>About &amp; credits</h1>
+      <p class="note">Hi, I'm Eric, the Canadian senior software developer behind Luminous. I really enjoy working on this app, and I hope it shows. Please reach out to say hello and share your feedback. You'll find me at <a href="https://esoltys.dev" target="_blank" rel="noopener">esoltys.dev</a>.</p>
+      <span class="signature" role="img" aria-label="Eric"></span>
+      <p>The source code is on <a href="https://github.com/esoltys/luminous" target="_blank" rel="noopener">GitHub</a>, with the credits for every library Luminous uses and the licence it's shared under. Open Source means, to me, that we can learn and build upon what came before.</p>
+      <p><b>Updates</b>: check for a new version and choose what happens when one is out. Microsoft Store installs update themselves. After an update, a window shows what's new in that version; <b>See all release notes (English only)</b> opens the full list.</p>
       <figure class="shot mw-640 mb-28">
-        <img src="assets/en-CA/screenshots/dark/themes.webp" alt="Theme picker" width="1440" height="900" loading="lazy">
+        <img src="assets/en-CA/screenshots/dark/settings-about.webp" alt="About &amp; Credits" width="1440" height="950" loading="lazy">
       </figure>
-      <h2>Dress it up to match your mood</h2>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div><b>Luminous</b> colours the whole app from the playing album's cover. Like a result? Save it as a custom theme. Its surfaces share one hue, and the accent can take another from the cover.</div></div>
-        <div class="row"><div class="mk">•</div><div><b>System</b> follows your light or dark setting. Use the <b>Light</b>, <b>Dark</b> and <b>System</b> buttons on its card to pin one.</div></div>
-        <div class="row"><div class="mk">•</div><div>Click any <b>Predefined</b> theme to switch to it.</div></div>
-        <div class="row"><div class="mk">•</div><div>In the other themes, the player bar's glow takes its colour from the playing cover.</div></div>
-      </div>
-      <h2>Add-on supporter themes (Microsoft Store version only)</h2>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div>Extra themes with their own art and animation. Click the card's button (<b>Buy for…</b>, <b>Buy for Free</b> or <b>Get</b>) to add one, then click the card to use it.</div></div>
-        <div class="row"><div class="mk">•</div><div>Don't see your purchase? Click <b>Check Purchases</b>.</div></div>
-        <div class="row"><div class="mk">•</div><div>The <b>Holidays 2026</b> bundle adds four festive overlays: gift wrap, falling snow, snowflake patterns and strings of lights.</div></div>
-        <div class="row"><div class="mk">•</div><div>Add-on themes keep their own colours and can't be edited. Add-on overlays, such as the ones in Holidays 2026, take on the colours of the theme you're using.</div></div>
-      </div>
-      <h2>Make your own</h2>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div>Open the <b>Custom Theme Builder</b> to set your own colours.</div></div>
-        <div class="row"><div class="mk">•</div><div>Use <b>Import Theme</b> to add a theme from a file. Each custom theme card can be edited, exported or deleted.</div></div>
-      </div>
-      <h2>Motion</h2>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div>With your system's reduce-motion setting on, sliding animations become gentle fades.</div></div>
-      </div>
     </section>
 
     <section id="shortcuts" data-section>
@@ -766,19 +775,6 @@
       <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>/</kbd></div><div>Show this list</div></div>
       </div>
       <div class="footnote">Mouse side buttons and dedicated browser back/forward keys also navigate history. Media buttons on your keyboard or device also control playback.</div>
-    </section>
-
-    <section id="about" data-section>
-      <h1>About &amp; credits</h1>
-      <p class="note">Hi, I'm Eric, the Canadian senior software developer behind Luminous. I really enjoy working on this app, and I hope it shows. Please reach out to say hello and share your feedback. You'll find me at <a href="https://esoltys.dev" target="_blank" rel="noopener">esoltys.dev</a>.</p>
-      <span class="signature" role="img" aria-label="Eric"></span>
-      <p>The source code is on <a href="https://github.com/esoltys/luminous" target="_blank" rel="noopener">GitHub</a>, with the credits for every library Luminous uses and the licence it's shared under. Open Source means, to me, that we can learn and build upon what came before.</p>
-      <div class="list">
-        <div class="row"><div class="mk">•</div><div><b>Updates</b>: check for a new version and choose what happens when one is out. Microsoft Store installs update themselves. After an update, a window shows what's new in that version; <b>See all release notes (English only)</b> opens the full list.</div></div>
-      </div>
-      <figure class="shot mw-640 mb-28">
-        <img src="assets/en-CA/screenshots/dark/settings-about.webp" alt="About &amp; Credits" width="1440" height="950" loading="lazy">
-      </figure>
     </section>
 
     <section id="context-menus" data-section>
