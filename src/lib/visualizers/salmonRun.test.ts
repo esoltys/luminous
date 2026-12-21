@@ -77,7 +77,13 @@ describe("SALMON_RUN_PRESET", () => {
       instance.setTheme(LUMINOUS_DARK_COLORS);
       instance.setTrack?.({ key: "1" });
       instance.setTrack?.(null);
-      instance.push({ bands: new Array(32).fill(0.3), onset: 0, playing: true, scope: null });
+      instance.push({
+        bands: new Array(32).fill(0.3),
+        onset: 0,
+        playing: true,
+        scope: null,
+        detail: null,
+      });
       expect(instance.step(16, false)).toBe(true);
     }
   });
@@ -92,7 +98,13 @@ describe("SALMON_RUN_PRESET", () => {
       const instance = SALMON_RUN_PRESET.create("full");
       instance.setTheme(LUMINOUS_DARK_COLORS);
       instance.setTrack?.({ key: "fit" });
-      instance.push({ bands: new Array(32).fill(0.5), onset: 0.8, playing: true, scope: null });
+      instance.push({
+        bands: new Array(32).fill(0.5),
+        onset: 0.8,
+        playing: true,
+        scope: null,
+        detail: null,
+      });
       for (let t = 0; t < 120; t++) instance.step(16, false);
       const { ctx, points, fills } = recordingContext(width, height);
       instance.render(ctx, width, height, { reducedMotion: false, preview: false });

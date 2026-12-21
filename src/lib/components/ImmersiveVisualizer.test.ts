@@ -142,6 +142,18 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     expect(getByTestId("immersive-visualizer-canvas")).toHaveAttribute("data-preset", "voxel");
   });
 
+  it("runs the detail feed for the spectrogram and listens for its frames (#2860)", () => {
+    visualizerStore.select("spectrogram");
+    try {
+      render(ImmersiveVisualizer, { active: true });
+      expect(invoke).toHaveBeenCalledWith("set_detail_enabled", { enabled: true });
+      expect(listen).toHaveBeenCalledWith("detail-data", expect.any(Function));
+    } finally {
+      visualizerStore.select("voxel");
+      localStorage.clear();
+    }
+  });
+
   describe("preset switching (#2245)", () => {
     afterEach(() => {
       visualizerStore.select("voxel");
@@ -265,7 +277,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     it("opens the preset menu on right-click of the stage", async () => {
       const { getByTestId, getAllByRole } = render(ImmersiveVisualizer, { active: true });
       await fireEvent.contextMenu(getByTestId("immersive-visualizer-canvas"));
-      expect(getAllByRole("menuitemradio")).toHaveLength(5);
+      expect(getAllByRole("menuitemradio")).toHaveLength(6);
     });
 
     it("shows the Salmon Run scoreboard at bottom center, keeps score within a song, and resets + celebrates winner on next track", async () => {

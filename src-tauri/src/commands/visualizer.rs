@@ -138,6 +138,14 @@ pub async fn set_scope_enabled(state: State<'_, AppState>, enabled: bool) -> Res
     Ok(())
 }
 
+/// Start or stop the detail feed (`detail-data` events).
+#[tauri::command]
+pub async fn set_detail_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    let engine = state.audio.lock().await;
+    engine.set_detail_enabled(enabled);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use rusqlite::Connection;

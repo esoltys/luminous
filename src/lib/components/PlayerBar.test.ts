@@ -1041,7 +1041,7 @@ describe("PlayerBar.svelte", () => {
     });
   });
 
-  it("offers the built-in voxel spectrum, vectorscope, VU meter and salmon run presets (#2247, #2248)", async () => {
+  it("offers the built-in presets (#2247, #2248)", async () => {
     playerStore.currentSong = mockSong;
     const { getByTestId } = render(PlayerBar);
     expect(getByTestId("visualizer-next")).toHaveAttribute(
@@ -1053,14 +1053,16 @@ describe("PlayerBar.svelte", () => {
     expect(options.map((o) => o.getAttribute("data-preset"))).toEqual([
       "voxel",
       "voxel-iso",
+      "spectrogram",
       "vectorscope",
       "vu-meter",
       "salmon-run",
     ]);
     expect(options[1]).toHaveTextContent("Voxel waterfall");
-    expect(options[2]).toHaveTextContent("Vectorscope");
-    expect(options[3]).toHaveTextContent("VU meter");
-    expect(options[4]).toHaveTextContent("Salmon run");
+    expect(options[2]).toHaveTextContent("Spectrogram");
+    expect(options[3]).toHaveTextContent("Vectorscope");
+    expect(options[4]).toHaveTextContent("VU meter");
+    expect(options[5]).toHaveTextContent("Salmon run");
   });
 
   it("orders trailing song menu items into Track & Audio and Window & View groups", async () => {

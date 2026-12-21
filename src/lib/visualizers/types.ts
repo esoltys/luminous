@@ -1,4 +1,5 @@
 import type { ThemeColors } from "../stores/theme.svelte";
+import type { DetailFrame } from "../utils/detailFeed";
 import type { ScopeFrame } from "../utils/scopeFeed";
 
 /**
@@ -12,7 +13,7 @@ export type VisualizerSize = "mini" | "full";
  * A backend data feed a preset reads. The host turns on only the feeds the selected
  * preset needs, so an unused feed costs nothing.
  */
-export type VisualizerFeed = "spectrum" | "scope";
+export type VisualizerFeed = "spectrum" | "scope" | "detail";
 
 /** The latest audio data, handed to a preset each time it changes. */
 export interface VisualizerFrame {
@@ -27,6 +28,8 @@ export interface VisualizerFrame {
    * carries none, e.g. a playback-state change or a spectrum event.
    */
   readonly scope: ScopeFrame | null;
+  /** A new `detail` feed frame that arrived with this push; otherwise null. */
+  readonly detail: DetailFrame | null;
 }
 
 /** The track a visualizer is showing, for presets that vary with it. */
