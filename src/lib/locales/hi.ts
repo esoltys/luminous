@@ -3593,7 +3593,7 @@ export const hi = {
     vectorscope: "वेक्टरस्कोप",
     salmonRun: "सैमन रन",
     salmonRunScoreboard: "सैमन {salmon} • भालू {bears}",
-    shaderPresets: "Visualizer Engine",
+    shaderPresets: "Visualizer engine",
     shaderSkippedShaders: "{name} छोड़ा गया: शेडर वाले प्रीसेट अभी समर्थित नहीं हैं",
     shaderSkippedInvalid: "{name} छोड़ा गया: यह प्रीसेट चलाया नहीं जा सकता",
     shaderSkippedHung: "{name} छोड़ा गया: इसने जवाब देना बंद कर दिया",

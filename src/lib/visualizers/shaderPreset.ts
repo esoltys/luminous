@@ -1,5 +1,5 @@
 /**
- * The "Visualizer Engine" visualizer (#3092): plays the files in the user's preset folder
+ * The "Visualizer engine" visualizer (#3092): plays the files in the user's preset folder
  * through an add-on's sandboxed engine. One entry in the selector; clicking the stage
  * moves to the next file, and the files are its variants.
  */

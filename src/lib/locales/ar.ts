@@ -4081,7 +4081,7 @@ export const ar = {
     vectorscope: "راسم المتجهات",
     salmonRun: "هجرة السلمون",
     salmonRunScoreboard: "السلمون {salmon} • الدببة {bears}",
-    shaderPresets: "Visualizer Engine",
+    shaderPresets: "Visualizer engine",
     shaderSkippedShaders: "تم تخطي {name}: الإعدادات التي تستخدم برامج التظليل غير مدعومة بعد",
     shaderSkippedInvalid: "تم تخطي {name}: لا يمكن تشغيل هذا الإعداد المسبق",
     shaderSkippedHung: "تم تخطي {name}: توقف عن الاستجابة",

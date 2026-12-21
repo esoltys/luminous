@@ -104,7 +104,7 @@ export interface AddonVisualizerEntry {
 export const ADDON_VISUALIZERS: readonly AddonVisualizerEntry[] = [
   {
     id: "shader-visualizer",
-    name: "Visualizer Engine",
+    name: "Visualizer engine",
     descriptionKey: "settings.addonDescriptionShaderVisualizer",
     art: ["addons/shader-visualizer-lantern.png", "addons/shader-visualizer-tidal-ring.png"],
   },
