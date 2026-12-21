@@ -29,71 +29,6 @@
   let scrollEl: HTMLElement | null = $state(null);
   let listMenu = $state<{ x: number; y: number; playlist: Playlist } | null>(null);
 
-  let draggedIndex = $state<number | null>(null);
-  let dragOverIndex = $state<number | null>(null);
-  let ghostPos = $state<{ x: number; y: number } | null>(null);
-  let stationDrag: PointerDragHandle | null = null;
-
-  function commitSavedReorder(targetIndex: number) {
-    if (draggedIndex === null) return;
-    moveStation(draggedIndex, targetIndex);
-  }
-
-  function moveStation(fromIndex: number, targetIndex: number) {
-    if (targetIndex === fromIndex) return;
-    const items = [...radioStore.savedStations];
-    const [moved] = items.splice(fromIndex, 1);
-    if (!moved) return;
-    items.splice(targetIndex, 0, moved);
-    void radioStore.reorderSavedStations(items.map((s) => s.stationuuid));
-  }
-
-  function resetStationDrag() {
-    draggedIndex = null;
-    dragOverIndex = null;
-    ghostPos = null;
-    stationDrag = null;
-  }
-
-  // Keyboard alternative to dragging: Alt+arrow on a focused station card moves it one place
-  // (utils/rowKeyboard.ts). Key events bubble up from the card's own button to its wrapper.
-  async function handleStationKeyDown(e: KeyboardEvent, index: number) {
-    const intent = rowKeyIntent(e, {
-      axis: "both",
-      rtl: getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl",
-    });
-    if (intent?.type !== "reorder") return;
-    const to = index + intent.direction;
-    if (to < 0 || to >= radioStore.savedStations.length) return;
-    e.preventDefault();
-    moveStation(index, to);
-    await tick();
-    focusRowControl(document.querySelector<HTMLElement>(`[data-saved-station-index="${to}"]`));
-  }
-
-  function handleStationPointerDown(e: PointerEvent, index: number) {
-    stationDrag = startPointerDrag(e, {
-      captureOn: "arm",
-      onMove: (pos) => {
-        ghostPos = pos;
-        const el = document
-          .elementFromPoint(pos.x, pos.y)
-          ?.closest("[data-saved-station-index]") as HTMLElement | null;
-        const idx = el?.dataset.savedStationIndex;
-        dragOverIndex = idx !== undefined ? Number(idx) : null;
-      },
-      onDrop: () => {
-        if (dragOverIndex !== null) commitSavedReorder(dragOverIndex);
-        resetStationDrag();
-      },
-      onTap: resetStationDrag,
-      onCancel: resetStationDrag,
-    });
-    if (stationDrag) draggedIndex = index;
-  }
-
-  $effect(() => () => stationDrag?.cancel());
-
   const recentStations = $derived(radioStore.recentStations.slice(0, 10));
 
   const stationLists = $derived.by(() =>
@@ -103,6 +38,120 @@
   const hasDynamicStationLists = $derived(stationLists.some((pl) => pl.dynamic_enabled));
 
   const updatedAgoLabel = $derived(formatUpdatedAgo(radioStore.status?.lastSyncedAt ?? null));
+
+  type DragKind = "station" | "station-list";
+  const DRAG_ATTR: Record<DragKind, string> = {
+    station: "data-saved-station-index",
+    "station-list": "data-station-list-index",
+  };
+  const DRAG_DATASET_KEY: Record<DragKind, "savedStationIndex" | "stationListIndex"> = {
+    station: "savedStationIndex",
+    "station-list": "stationListIndex",
+  };
+
+  let activeDragKind = $state<DragKind | null>(null);
+  let draggedIndex = $state<number | null>(null);
+  let dragOverIndex = $state<number | null>(null);
+  let ghostPos = $state<{ x: number; y: number } | null>(null);
+  let activeDrag: PointerDragHandle | null = null;
+
+  function moveAt<T>(items: T[], fromIndex: number, targetIndex: number): T[] | null {
+    if (targetIndex === fromIndex) return null;
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return null;
+    next.splice(targetIndex, 0, moved);
+    return next;
+  }
+
+  function moveItem(kind: DragKind, fromIndex: number, targetIndex: number) {
+    if (kind === "station") {
+      const next = moveAt(radioStore.savedStations, fromIndex, targetIndex);
+      if (next) void radioStore.reorderSavedStations(next.map((s) => s.stationuuid));
+    } else {
+      const next = moveAt(stationLists, fromIndex, targetIndex);
+      if (next) void playlistsStore.reorderPlaylists(next.map((pl) => pl.id));
+    }
+  }
+
+  const activeDragGhost = $derived.by(() => {
+    if (!ghostPos || draggedIndex === null || activeDragKind === null) return null;
+    if (activeDragKind === "station") {
+      const station = radioStore.savedStations[draggedIndex];
+      if (!station) return null;
+      return {
+        testId: "saved-station-drag-ghost",
+        label: station.name || i18n.t("radio.unnamedStation"),
+      };
+    }
+    const pl = stationLists[draggedIndex];
+    if (!pl) return null;
+    return {
+      testId: "station-list-drag-ghost",
+      label: pl.name,
+    };
+  });
+
+  function itemCount(kind: DragKind): number {
+    return kind === "station" ? radioStore.savedStations.length : stationLists.length;
+  }
+
+  function resetDrag() {
+    activeDragKind = null;
+    draggedIndex = null;
+    dragOverIndex = null;
+    ghostPos = null;
+    activeDrag = null;
+  }
+
+  // Keyboard alternative to dragging: Alt+arrow on a focused card moves it one place
+  // (utils/rowKeyboard.ts). Key events bubble up from the card's own button to its wrapper.
+  async function handleReorderKeyDown(e: KeyboardEvent, kind: DragKind, index: number) {
+    const intent = rowKeyIntent(e, {
+      axis: "both",
+      rtl: getComputedStyle(e.currentTarget as HTMLElement).direction === "rtl",
+    });
+    if (intent?.type !== "reorder") return;
+    const to = index + intent.direction;
+    if (to < 0 || to >= itemCount(kind)) return;
+    e.preventDefault();
+    moveItem(kind, index, to);
+    await tick();
+    focusRowControl(document.querySelector<HTMLElement>(`[${DRAG_ATTR[kind]}="${to}"]`));
+  }
+
+  function handleReorderPointerDown(e: PointerEvent, kind: DragKind, index: number) {
+    const attr = DRAG_ATTR[kind];
+    const datasetKey = DRAG_DATASET_KEY[kind];
+    activeDrag = startPointerDrag(e, {
+      captureOn: "arm",
+      // CardShell's stretched primary <button data-card-primary> covers the card/row surface, so
+      // allow dragging from it while still ignoring nested interactive controls (links, buttons).
+      allowSelector: "[data-card-primary]",
+      onMove: (pos) => {
+        ghostPos = pos;
+        const el = document
+          .elementFromPoint(pos.x, pos.y)
+          ?.closest(`[${attr}]`) as HTMLElement | null;
+        const idx = el?.dataset[datasetKey];
+        dragOverIndex = idx !== undefined ? Number(idx) : null;
+      },
+      onDrop: () => {
+        if (draggedIndex !== null && dragOverIndex !== null) {
+          moveItem(kind, draggedIndex, dragOverIndex);
+        }
+        resetDrag();
+      },
+      onTap: resetDrag,
+      onCancel: resetDrag,
+    });
+    if (activeDrag) {
+      activeDragKind = kind;
+      draggedIndex = index;
+    }
+  }
+
+  $effect(() => () => activeDrag?.cancel());
 
   function toTopListItem({
     station,
@@ -189,12 +238,14 @@
             <div
               role="presentation"
               data-saved-station-index={index}
-              onpointerdown={(e) => handleStationPointerDown(e, index)}
-              onkeydown={(e) => handleStationKeyDown(e, index)}
+              onpointerdown={(e) => handleReorderPointerDown(e, "station", index)}
+              onkeydown={(e) => handleReorderKeyDown(e, "station", index)}
               ondragstart={(e) => e.preventDefault()}
-              class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[role=button]]:cursor-[inherit] {rows
+              class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[data-card-primary]]:cursor-[inherit] {rows
                 ? 'rounded-lg'
-                : 'rounded-xl'} {draggedIndex === index ? 'opacity-40' : ''}"
+                : 'rounded-xl'} {activeDragKind === 'station' && draggedIndex === index
+                ? 'opacity-40'
+                : ''}"
             >
               {#if rows}
                 <RadioStationRowCard
@@ -210,7 +261,7 @@
                   onPlay={(s) => void radioStore.playStation(s)}
                 />
               {/if}
-              {#if dragOverIndex === index && draggedIndex !== null && draggedIndex !== index}
+              {#if activeDragKind === "station" && dragOverIndex === index && draggedIndex !== null && draggedIndex !== index}
                 <div
                   class="absolute inset-0 bg-brand-accent/30 pointer-events-none {rows
                     ? 'rounded-lg'
@@ -245,22 +296,46 @@
           {/if}
         {/snippet}
         {#snippet children(mode)}
-          {#each stationLists as pl (pl.id)}
+          {const rows = $derived(mode === "rows")}
+          {#each stationLists as pl, index (pl.id)}
             {const open = $derived(() => navigationStore.viewPlaylist(pl.id))}
             {const openMenu = $derived((e: MouseEvent) => {
               e.preventDefault();
               listMenu = { x: e.clientX, y: e.clientY, playlist: pl };
             })}
-            {#if mode === "rows"}
-              <PlaylistRowCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
-            {:else}
-              <PlaylistCard
-                playlist={pl}
-                compact={mode === "compact"}
-                onclick={open}
-                oncontextmenu={openMenu}
-              />
-            {/if}
+            <!-- Not a widget itself: the card inside is the control. This wrapper only adds the
+                 pointer drag and the Alt+arrow reorder, enhancements over the card's own keyboard
+                 support, so it is presentational. -->
+            <div
+              role="presentation"
+              data-station-list-index={index}
+              onpointerdown={(e) => handleReorderPointerDown(e, "station-list", index)}
+              onkeydown={(e) => handleReorderKeyDown(e, "station-list", index)}
+              ondragstart={(e) => e.preventDefault()}
+              class="relative h-full [&>*:first-child]:h-full transition-opacity cursor-grab active:cursor-grabbing [&_[data-card-primary]]:cursor-[inherit] {rows
+                ? 'rounded-lg'
+                : 'rounded-xl'} {activeDragKind === 'station-list' && draggedIndex === index
+                ? 'opacity-40'
+                : ''}"
+            >
+              {#if rows}
+                <PlaylistRowCard playlist={pl} onclick={open} oncontextmenu={openMenu} />
+              {:else}
+                <PlaylistCard
+                  playlist={pl}
+                  compact={mode === "compact"}
+                  onclick={open}
+                  oncontextmenu={openMenu}
+                />
+              {/if}
+              {#if activeDragKind === "station-list" && dragOverIndex === index && draggedIndex !== null && draggedIndex !== index}
+                <div
+                  class="absolute inset-0 bg-brand-accent/30 pointer-events-none {rows
+                    ? 'rounded-lg'
+                    : 'rounded-xl'}"
+                ></div>
+              {/if}
+            </div>
           {/each}
         {/snippet}
       </CardSection>
@@ -306,16 +381,15 @@
   </div>
 </div>
 
-{#if ghostPos && draggedIndex !== null && radioStore.savedStations[draggedIndex]}
-  {const dragged = $derived(radioStore.savedStations[draggedIndex])}
+{#if ghostPos && activeDragGhost}
   <DragGhost
     x={ghostPos.x}
     y={ghostPos.y}
     overTarget={dragOverIndex !== null && dragOverIndex !== draggedIndex}
-    testId="saved-station-drag-ghost"
+    testId={activeDragGhost.testId}
   >
     <Broadcast class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-    <span class="max-w-[180px] truncate">{dragged.name || i18n.t("radio.unnamedStation")}</span>
+    <span class="max-w-[180px] truncate">{activeDragGhost.label}</span>
   </DragGhost>
 {/if}
 

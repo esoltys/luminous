@@ -399,9 +399,14 @@ impl PlaylistManager {
         }
         let now = crate::clock::unix_now();
         let sync_id = uuid::Uuid::new_v4().to_string();
+        let next_position: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM playlists",
+            [],
+            |row| row.get(0),
+        )?;
         conn.execute(
-            "INSERT INTO playlists (name, updated, sync_id, dynamic_spec) VALUES (?1, ?2, ?3, ?4)",
-            params![name, now, sync_id, spec],
+            "INSERT INTO playlists (name, updated, sync_id, dynamic_spec, position) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![name, now, sync_id, spec, next_position],
         )?;
         let id = conn.last_insert_rowid();
         let kind = crate::models::Playlist::classify_row(name, false, false, spec, false);
@@ -520,6 +525,64 @@ impl PlaylistManager {
         Ok(())
     }
 
+    /// Persists a new display order for the given playlist IDs in a single
+    /// transaction. Accepts any subset of playlist IDs (e.g. only station
+    /// lists): omitted playlists remain in their existing slots, unknown or
+    /// deleted IDs are ignored, and duplicate IDs keep their first occurrence.
+    pub fn reorder_playlists(&self, order: &[i64]) -> Result<()> {
+        if order.is_empty() {
+            return Ok(());
+        }
+        let mut conn = self.db.pool.get()?;
+        let tx = conn.transaction()?;
+        let rows: Vec<(i64, i64)> = {
+            let mut stmt = tx.prepare(
+                "SELECT id, position FROM playlists ORDER BY position ASC, created ASC, id ASC",
+            )?;
+            let mapped = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            mapped.collect::<rusqlite::Result<Vec<_>>>()?
+        };
+
+        let known_ids: std::collections::HashSet<i64> = rows.iter().map(|(id, _)| *id).collect();
+        let mut seen = std::collections::HashSet::new();
+        let ordered_valid: Vec<i64> = order
+            .iter()
+            .copied()
+            .filter(|id| known_ids.contains(id) && seen.insert(*id))
+            .collect();
+
+        if ordered_valid.len() <= 1 {
+            return Ok(());
+        }
+
+        // Slot-preserving subset reorder: omitted playlists keep their existing
+        // slots while the requested IDs permute through the slots they occupied.
+        let mut iter = ordered_valid.into_iter();
+        let new_order: Vec<i64> = rows
+            .iter()
+            .map(|(id, _)| {
+                if seen.contains(id) {
+                    iter.next().unwrap_or(*id)
+                } else {
+                    *id
+                }
+            })
+            .collect();
+
+        let old_positions: std::collections::HashMap<i64, i64> = rows.iter().copied().collect();
+        for (new_pos, id) in new_order.into_iter().enumerate() {
+            let new_pos = new_pos as i64;
+            if old_positions.get(&id).copied() != Some(new_pos) {
+                tx.execute(
+                    "UPDATE playlists SET position = ?1 WHERE id = ?2",
+                    params![new_pos, id],
+                )?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
     pub fn get_playlists(&self) -> Result<Vec<Playlist>> {
         let conn = self.db.pool.get()?;
         let cols = &*PLAYLIST_SELECT_COLS;
@@ -528,7 +591,7 @@ impl PlaylistManager {
                  FROM playlists p
                  LEFT JOIN playlist_items pi ON pi.playlist_id = p.id
                  GROUP BY p.id
-                 ORDER BY p.created"
+                 ORDER BY p.position ASC, p.created ASC, p.id ASC"
         ))?;
         let playlists = stmt
             .query_map([], Playlist::from_row)?
@@ -555,7 +618,7 @@ impl PlaylistManager {
                        AND COALESCE(NULLIF(s.album_artist, ''), s.artist, '') = ?1
                        AND s.unavailable = 0
                  )
-                 ORDER BY p.created"
+                 ORDER BY p.position ASC, p.created ASC, p.id ASC"
             ),
         )?;
         let playlists = stmt
@@ -981,5 +1044,49 @@ mod tests {
         let queue = manager.queue().unwrap();
         let items = manager.get_playlist_tracks(queue.id).unwrap();
         assert_eq!(items.len(), 1);
+    }
+
+    #[test]
+    fn reorder_playlists_preserves_omitted_slots_and_ignores_unknown_or_duplicate_ids() {
+        let (_dir, db) = setup_test_db();
+        let db = Arc::new(db);
+        let manager = PlaylistManager::new(Arc::clone(&db)).unwrap();
+
+        let _ = manager.create_playlist("Custom A").unwrap();
+        let r1 = manager.create_station_list("Radio 1").unwrap();
+        let _ = manager.create_playlist("Custom B").unwrap();
+        let r2 = manager.create_station_list("Radio 2").unwrap();
+        let r3 = manager.create_station_list("Radio 3").unwrap();
+
+        // Newly created playlists append in order after the bootstrapped Queue.
+        let names = |pm: &PlaylistManager| -> Vec<String> {
+            pm.get_playlists()
+                .unwrap()
+                .into_iter()
+                .map(|p| p.name)
+                .collect()
+        };
+        assert_eq!(
+            names(&manager),
+            vec!["Custom A", "Radio 1", "Custom B", "Radio 2", "Radio 3"]
+        );
+
+        // Reordering only the station lists swaps them within their own slots;
+        // Custom A and Custom B never move. Unknown and duplicate IDs are ignored.
+        manager
+            .reorder_playlists(&[r3.id, 999999, r1.id, r3.id, r2.id])
+            .unwrap();
+        assert_eq!(
+            names(&manager),
+            vec!["Custom A", "Radio 3", "Custom B", "Radio 1", "Radio 2"]
+        );
+
+        // Empty or single-ID reorder is a no-op.
+        manager.reorder_playlists(&[]).unwrap();
+        manager.reorder_playlists(&[r1.id]).unwrap();
+        assert_eq!(
+            names(&manager),
+            vec!["Custom A", "Radio 3", "Custom B", "Radio 1", "Radio 2"]
+        );
     }
 }
