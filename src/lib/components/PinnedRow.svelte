@@ -384,6 +384,7 @@
       x={contextMenuState.x}
       y={contextMenuState.y}
       albumName={item.album.album || ""}
+      albumKey={item.album.album_key ?? undefined}
       artistName={item.album.artist || undefined}
       rating={item.album.album ? item.album.rating : undefined}
       onPlay={() => queueAlbumAsPlaylist(item.album)}

@@ -1058,6 +1058,7 @@
     x={albumContextMenuState.x}
     y={albumContextMenuState.y}
     albumName={album.album || i18n.t("collection.unknownAlbum")}
+    albumKey={album.album_key ?? undefined}
     artistName={album.artist || artistName}
     rating={album.album ? album.rating : undefined}
     onPlay={async () => {

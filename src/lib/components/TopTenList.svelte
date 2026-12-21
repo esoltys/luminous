@@ -510,6 +510,7 @@
       x={contextMenuState.x}
       y={contextMenuState.y}
       albumName={album.album || i18n.t("collection.unknownAlbum")}
+      albumKey={album.album_key ?? undefined}
       {artistName}
       rating={album.album ? album.rating : undefined}
       onPlay={() => queueAlbumAsPlaylist(album)}

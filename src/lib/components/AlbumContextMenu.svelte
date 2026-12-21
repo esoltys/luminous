@@ -1,40 +1,11 @@
 <script lang="ts">
-  import {
-    PlayIcon as Play,
-    ListPlusIcon as ListPlus,
-    MicrophoneStageIcon as Mic2,
-    StackIcon as Layers,
-    PushPinIcon as Pin,
-    PushPinSlashIcon as PinOff,
-    PencilSimpleIcon as Edit3,
-    ArrowSquareOutIcon as OpenInPicard,
-    ChartBarIcon as BarChart2,
-    ShareNetworkIcon as Share,
-    ShieldCheckIcon as ShieldCheck,
-  } from "phosphor-svelte";
-  import Plus from "./PlusIcon.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { playlistsStore } from "../stores/playlists.svelte";
-  import { pinnedStore } from "../stores/pinned.svelte";
-  import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
-  import { picardStore } from "../stores/picard.svelte";
-  import { toastStore } from "../stores/toast.svelte";
-  import { provenanceStore } from "../stores/provenance.svelte";
-  import { navigationStore } from "../stores/navigation.svelte";
-  import { openInPicard } from "../utils/picard";
   import { rateAlbum } from "../utils/stats";
-  import { invoke } from "@tauri-apps/api/core";
-  import { isLocalLosslessSong, type Song, type Playlist } from "../types";
-  import { TOAST_DURATION_MS } from "../constants";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
   import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
+  import AlbumMenuItems from "./AlbumMenuItems.svelte";
   import ShareModal from "./ShareModal.svelte";
   import StarRating from "./StarRating.svelte";
-  import ViewInFilesItem from "./ViewInFilesItem.svelte";
-  import AddToDeviceMenuItem from "./AddToDeviceMenuItem.svelte";
-  import AddToPlaylistSubmenu from "./AddToPlaylistSubmenu.svelte";
 
   let {
     x,
@@ -89,92 +60,6 @@
   // it and its listener) the instant Share is clicked, rather than leaving
   // it mounted underneath the modal.
   let menuVisible = $state(true);
-
-  async function handleDefaultAddToQueue() {
-    try {
-      const songs = await invoke<Song[]>("get_songs_by_album", { album: albumName || "" });
-      const playable = songs.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        const songIds = playable.map((s) => s.id);
-        await playlistsStore.addSongsToQueue(songIds);
-        const name = albumName || i18n.t("collection.unknownAlbum");
-        toastStore.show(
-          i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`),
-        );
-      }
-    } catch (err) {
-      console.error("Failed to add album to Queue:", err);
-    }
-  }
-
-  async function handleDefaultOpenInPicard() {
-    try {
-      const songs = await invoke<Song[]>("get_songs_by_album", { album: albumName || "" });
-      if (songs.length > 0) {
-        await openInPicard(songs.map((s) => s.id));
-      }
-    } catch (err) {
-      console.error("Failed to open album in Picard:", err);
-    }
-  }
-
-  async function handleToggleStatsExcluded() {
-    await statsExclusionsStore.toggleWithToast("album", albumName);
-  }
-
-  async function handleVerifyAlbum() {
-    try {
-      const songs = await invoke<Song[]>("get_songs_by_album", { album: albumName || "" });
-      const lossless = songs.filter(isLocalLosslessSong);
-      if (lossless.length > 0) {
-        await provenanceStore.verifySongs(
-          lossless.map((s) => s.id),
-          albumName,
-        );
-      } else {
-        toastStore.show(
-          i18n.t("collection.noLosslessTracks", {}, "No local lossless tracks in this album"),
-          "info",
-          TOAST_DURATION_MS,
-        );
-      }
-    } catch (err) {
-      console.error("Failed to verify album authenticity:", err);
-    }
-  }
-
-  async function fetchPlayableSongIds(): Promise<number[]> {
-    const songs = await invoke<Song[]>("get_songs_by_album", { album: albumName || "" });
-    return songs.filter((s) => !s.not_included).map((s) => s.id);
-  }
-
-  async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
-    if (
-      onAddToPlaylist &&
-      playlistsStore.activeCustomPlaylist &&
-      targetPlaylist.id === playlistsStore.activeCustomPlaylist.id
-    ) {
-      onAddToPlaylist();
-      return;
-    }
-    try {
-      const songIds = await fetchPlayableSongIds();
-      if (songIds.length > 0) {
-        await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
-      }
-    } catch (err) {
-      console.error("Failed to add album to playlist:", err);
-    }
-  }
-
-  async function handleCreateAndAddToPlaylist(name: string) {
-    try {
-      const songIds = await fetchPlayableSongIds();
-      await playlistsStore.createPlaylistWithSongs(name, songIds);
-    } catch (err) {
-      console.error("Failed to create playlist and add album:", err);
-    }
-  }
 </script>
 
 {#if menuVisible}
@@ -197,126 +82,23 @@
       <ContextMenuDivider />
     {/if}
 
-    <ContextMenuItem
-      icon={Play}
-      accent
-      label={i18n.t("playlists.contextMenuPlayAlbum")}
-      onclick={() => {
-        onPlay();
-        onClose();
+    <AlbumMenuItems
+      {albumName}
+      {albumKey}
+      {artistName}
+      mode="context"
+      {onPlay}
+      {onAddToQueue}
+      {onAddToPlaylist}
+      {onGoToArtist}
+      {onEditAlbum}
+      {onOpenInPicard}
+      onShare={() => {
+        menuVisible = false;
+        showShareModal = true;
       }}
-    />
-
-    <ContextMenuItem
-      icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
-      onclick={async () => {
-        if (onAddToQueue) {
-          onAddToQueue();
-        } else {
-          await handleDefaultAddToQueue();
-        }
-        onClose();
-      }}
-    />
-
-    <AddToPlaylistSubmenu
-      onSelectPlaylist={handleAddToCustomPlaylist}
-      onCreatePlaylist={handleCreateAndAddToPlaylist}
       {onClose}
     />
-
-    {#if albumName}
-      <AddToDeviceMenuItem
-        source={{ kind: "album", album: albumName, artist: artistName || "" }}
-        sourceName={artistName ? `${albumName} — ${artistName}` : albumName}
-        {onClose}
-      />
-    {/if}
-
-    {#if onGoToArtist && artistName}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={Mic2}
-        label={i18n.t("playlists.contextMenuGoArtist")}
-        onclick={() => {
-          onGoToArtist?.();
-          onClose();
-        }}
-      />
-    {/if}
-
-    {#if albumName}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={Edit3}
-        label={i18n.t("albumDetail.editInfoTooltip")}
-        onclick={() => {
-          if (onEditAlbum) {
-            onEditAlbum();
-          } else {
-            navigationStore.viewAlbum(albumName, undefined, albumKey);
-          }
-          onClose();
-        }}
-      />
-      <ContextMenuItem
-        icon={OpenInPicard}
-        label={i18n.t("picard.openInPicard")}
-        onclick={async () => {
-          if (onOpenInPicard) {
-            onOpenInPicard();
-          } else {
-            await handleDefaultOpenInPicard();
-          }
-          onClose();
-        }}
-        disabled={!picardStore.available}
-        title={picardStore.available ? undefined : i18n.t("picard.notFoundTooltip")}
-      />
-      <ContextMenuItem
-        icon={ShieldCheck}
-        label={i18n.t("collection.verifyAuthenticity", {}, "Verify audio authenticity")}
-        onclick={() => {
-          handleVerifyAlbum();
-          onClose();
-        }}
-      />
-      <ViewInFilesItem album={albumName} {onClose} />
-      <ContextMenuItem
-        icon={Share}
-        label={i18n.t("shareModal.menuItem")}
-        onclick={() => {
-          menuVisible = false;
-          showShareModal = true;
-        }}
-      />
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={pinnedStore.isPinned("album", albumName) ? PinOff : Pin}
-        label={pinnedStore.isPinned("album", albumName)
-          ? i18n.t("playlists.contextMenuUnpinHome")
-          : i18n.t("playlists.contextMenuPinHome")}
-        onclick={() => {
-          pinnedStore.toggle("album", albumName);
-          onClose();
-        }}
-      />
-      <ContextMenuItem
-        icon={BarChart2}
-        label={statsExclusionsStore.isExcluded("album", albumName)
-          ? i18n.t("stats.includeInStats")
-          : i18n.t("stats.excludeFromStats")}
-        onclick={() => {
-          handleToggleStatsExcluded();
-          onClose();
-        }}
-      />
-    {/if}
-    {#if albumKey}
-      <ContextMenuDivider />
-      <CoverArtMenuItems target={{ kind: "album", album_key: albumKey }} {onClose} />
-    {/if}
   </ContextMenu>
 {/if}
 
