@@ -16,7 +16,7 @@ export type VisualizerFeed = "spectrum" | "scope";
 
 /** The latest audio data, handed to a preset each time it changes. */
 export interface VisualizerFrame {
-  /** 32 log-spaced spectrum bands in [0, 1], normalized to the frame's own peak. */
+  /** 32 log-spaced spectrum band levels, linear in dB: 0 at -60 dBFS or less, 1 at full scale. */
   readonly bands: readonly number[];
   /** False while paused or stopped; a preset settles to rest on its own. */
   readonly playing: boolean;
