@@ -3,12 +3,13 @@
    * Draws one visualizer preset on a canvas. Owns everything that's the same for every
    * preset and every place one is shown: turning on the data feeds the preset needs,
    * listening for their data, drawing on animation frames only while there's something
-   * new to show, pausing while the window is hidden, redrawing on resize, re-theming and
+   * new to show and no more often than the view needs, pausing while the window is hidden, redrawing on resize, re-theming and
    * handing over the current track.
    */
   import { onDestroy, onMount, untrack } from "svelte";
   import { playerStore } from "../stores/player.svelte";
   import { themeStore } from "../stores/theme.svelte";
+  import { createDrawSchedule } from "../utils/drawSchedule";
   import { prefersReducedMotion } from "../utils/motion";
   import { acquireScope, listenScope, releaseScope, type ScopeFrame } from "../utils/scopeFeed";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
@@ -46,6 +47,9 @@
     scope: { acquire: acquireScope, release: releaseScope },
   };
   const NO_BANDS: readonly number[] = [];
+  // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
+  // small enough that the data rate (about 30 a second) is all it needs (#2861).
+  const MAX_FPS: Record<VisualizerSize, number> = { mini: 30, full: 60 };
 
   let canvas = $state<HTMLCanvasElement | null>(null);
   let pointerInteractive = $state(false);
@@ -53,6 +57,7 @@
   // below would re-run on every spectrum event. `instance` is created by the first run of
   // the $effect.pre below, before any other effect reads it.
   let instance!: VisualizerInstance;
+  let isDrawDue!: (now: number) => boolean;
   let bands: readonly number[] = NO_BANDS;
   let rafId = 0;
   let lastFrameTime = 0;
@@ -87,7 +92,12 @@
   function frame(now: number) {
     rafId = 0;
     if (!active || isHidden()) {
-      lastFrameTime = 0;
+      stopLoop();
+      return;
+    }
+    // Too soon: wait for a later frame. lastFrameTime stays, so the next step() covers the gap.
+    if (!isDrawDue(now)) {
+      rafId = requestAnimationFrame(frame);
       return;
     }
     const dtMs = lastFrameTime > 0 ? now - lastFrameTime : 16.67;
@@ -107,7 +117,7 @@
     }
   }
 
-  /** Draws on the next animation frame; repeated calls before it fires share one draw. */
+  /** Draws on the next animation frame the schedule allows; repeated calls share that one draw. */
   function requestFrame() {
     if (!active || isHidden() || rafId) return;
     rafId = requestAnimationFrame(frame);
@@ -125,6 +135,7 @@
     const s = size;
     untrack(() => {
       instance = p.create(s);
+      isDrawDue = createDrawSchedule(MAX_FPS[s]);
       instance.setTheme(themeStore.resolvedColors);
       instance.setTrack?.(track);
       pushCurrent();
