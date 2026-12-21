@@ -1046,8 +1046,11 @@
                 {#key playerStore.currentSong?.id}
                   <div class="w-full h-full" in:fade={{ duration: 200 }}>
                     {#if playerStore.currentSong}
+                      <!-- Live stations have no embedded/folder/album art to query by songId. -->
                       <CoverArt
-                        songId={playerStore.currentSong.id}
+                        songId={isLiveSong(playerStore.currentSong)
+                          ? undefined
+                          : playerStore.currentSong.id}
                         artEmbedded={playerStore.currentSong.art_embedded}
                         artAutomatic={playerStore.currentSong.art_automatic}
                         artManual={playerStore.currentSong.art_manual}
