@@ -439,7 +439,7 @@
   <div class="flex-1 flex flex-col overflow-hidden bg-brand-main text-brand-text-secondary h-full">
     <div
       class="flex-1 overflow-y-auto scroll-layer pb-dock"
-      use:rememberScroll={`playlists:${navigationStore.playlistsSubTab}`}
+      {@attach rememberScroll(`playlists:${navigationStore.playlistsSubTab}`)}
     >
       <CollectionHeader
         title={navigationStore.playlistsSubTab === "auto"

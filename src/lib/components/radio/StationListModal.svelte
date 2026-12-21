@@ -196,7 +196,7 @@
           </div>
           <div class="flex flex-wrap gap-1.5" data-testid="station-list-suggestions">
             {#each radioStore.suggestedLibraryGenres as genre (genre.name)}
-              {@const active = hasTag(genre.name)}
+              {const active = $derived(hasTag(genre.name))}
               <ToggleChip size="sm" pressed={active} onclick={() => toggleTag(genre.name)}>
                 <span>{genre.name}</span>
                 <span class="opacity-70 text-[10px]">{genre.stationcount}</span>
@@ -251,7 +251,7 @@
             <p class="text-xs text-brand-text-secondary p-2">{i18n.t("radio.noMatchingGenres")}</p>
           {:else}
             {#each filteredTags as tag (tag.name)}
-              {@const active = hasTag(tag.name)}
+              {const active = $derived(hasTag(tag.name))}
               <button
                 type="button"
                 onclick={() => toggleTag(tag.name)}

@@ -135,7 +135,7 @@
 
 <!-- A non-modal dialog: the page stays usable and focus isn't trapped, so no aria-modal. -->
 <div
-  use:portal
+  {@attach portal}
   bind:this={popoverEl}
   {style}
   in:bloomIn|global

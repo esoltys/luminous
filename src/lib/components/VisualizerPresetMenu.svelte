@@ -51,7 +51,7 @@
     {i18n.t("visualizers.menuTitle", {}, "Visualizer")}
   </div>
   {#each visualizerStore.presets as preset, i (preset.id)}
-    {@const selected = preset.id === visualizerStore.preset.id}
+    {const selected = $derived(preset.id === visualizerStore.preset.id)}
     <ContextMenuItem
       radio
       truncate

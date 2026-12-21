@@ -389,9 +389,9 @@
 </script>
 
 <svelte:window
-  on:keydown={handleKeyDown}
-  on:mouseup={handleMouseUp}
-  on:mousedown={handleWindowMouseDown}
+  onkeydown={handleKeyDown}
+  onmouseup={handleMouseUp}
+  onmousedown={handleWindowMouseDown}
 />
 
 <header
@@ -703,11 +703,13 @@
                               {#await collectionStore.getExtendedArtworkForArtist(artist.name)}
                                 <User class="w-4 h-4 text-brand-text-secondary" />
                               {:then artwork}
-                                {@const portraitUrl = resolveArtistPortraitUrl(
-                                  artwork.artist_portrait_uri,
-                                  collectionStore.getArtistProfile(artist.name)
-                                    ?.fetched_image_filename,
-                                  artist.name,
+                                {const portraitUrl = $derived(
+                                  resolveArtistPortraitUrl(
+                                    artwork.artist_portrait_uri,
+                                    collectionStore.getArtistProfile(artist.name)
+                                      ?.fetched_image_filename,
+                                    artist.name,
+                                  ),
                                 )}
                                 {#if portraitUrl}
                                   <img
@@ -1041,10 +1043,12 @@
                             <User class="w-4 h-4 text-brand-text-secondary" />
                           </div>
                         {:then artwork}
-                          {@const portraitUrl = resolveArtistPortraitUrl(
-                            artwork.artist_portrait_uri,
-                            collectionStore.getArtistProfile(item.title)?.fetched_image_filename,
-                            item.title,
+                          {const portraitUrl = $derived(
+                            resolveArtistPortraitUrl(
+                              artwork.artist_portrait_uri,
+                              collectionStore.getArtistProfile(item.title)?.fetched_image_filename,
+                              item.title,
+                            ),
                           )}
                           {#if portraitUrl}
                             <div

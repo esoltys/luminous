@@ -267,7 +267,7 @@
 
 {#if contextMenuState}
   {#if contextMenuState.item.type === "song"}
-    {@const song = contextMenuState.item.song}
+    {const song = $derived(contextMenuState.item.song)}
     <SongContextMenu
       x={contextMenuState.x}
       y={contextMenuState.y}
@@ -281,7 +281,7 @@
       }}
     />
   {:else}
-    {@const album = contextMenuState.item.album}
+    {const album = $derived(contextMenuState.item.album)}
     <AlbumContextMenu
       x={contextMenuState.x}
       y={contextMenuState.y}

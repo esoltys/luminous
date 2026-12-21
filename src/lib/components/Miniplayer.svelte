@@ -377,7 +377,7 @@
   {/if}
 
   {#if isSessionCompleted}
-    {@const session = playerStore.completedSession}
+    {const session = $derived(playerStore.completedSession)}
     <!-- SESSION WRAP COMPLETION SCREEN (#1379) -->
     <div
       class="relative z-10 w-full h-full flex flex-col items-center justify-between pointer-events-auto"
@@ -538,7 +538,7 @@
             {:else if isSynced}
               <div class="flex flex-col gap-4 py-16 w-full">
                 {#each parsedLines as line, idx}
-                  {@const isActive = idx === activeLineIndex}
+                  {const isActive = $derived(idx === activeLineIndex)}
                   <p
                     data-index={idx}
                     dir="auto"
@@ -553,7 +553,7 @@
                     >
                       {#if isActive && line.words && line.words.length > 0}
                         {#each line.words as word}
-                          {@const isWordSung = currentMs >= word.timeMs}
+                          {const isWordSung = $derived(currentMs >= word.timeMs)}
                           <span
                             class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
                               ? LYRIC_WORD_SUNG
@@ -677,7 +677,7 @@
           {playerStore.currentSongDisplaySubtitle}
         </span>
         {#if playerStore.currentSong}
-          {@const radioUuid = stationUuidFromPath(playerStore.currentSong.path)}
+          {const radioUuid = $derived(stationUuidFromPath(playerStore.currentSong.path))}
           <div class="mt-1.5">
             {#if radioUuid}
               <RadioSaveButton stationuuid={radioUuid} size="md" />
@@ -705,7 +705,7 @@
             title={shuffleModeTooltip(playerStore.shuffleMode)}
           >
             {#if shuffleTypeIcon(playerStore.shuffleMode)}
-              {@const ShuffleTypeIcon = shuffleTypeIcon(playerStore.shuffleMode)}
+              {const ShuffleTypeIcon = $derived(shuffleTypeIcon(playerStore.shuffleMode))}
               <ShuffleTypeIcon class="w-4.5 h-4.5" />
             {/if}
             <Shuffle class="w-4.5 h-4.5" />
@@ -755,7 +755,7 @@
           >
             <Repeat class="w-4.5 h-4.5" />
             {#if repeatTypeIcon(playerStore.repeatMode)}
-              {@const RepeatTypeIcon = repeatTypeIcon(playerStore.repeatMode)}
+              {const RepeatTypeIcon = $derived(repeatTypeIcon(playerStore.repeatMode))}
               <RepeatTypeIcon class="w-4.5 h-4.5" />
             {/if}
           </button>

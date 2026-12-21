@@ -28,8 +28,8 @@
   style={columns ? `grid-template-columns: repeat(${columns}, min-content);` : ""}
 >
   {#each choices as choice}
-    {@const isSelected = value === choice.value}
-    {@const swatchColor = choice.swatchColor ?? choice.value}
+    {const isSelected = $derived(value === choice.value)}
+    {const swatchColor = $derived(choice.swatchColor ?? choice.value)}
     <button
       type="button"
       onclick={() => onchange(choice.value)}

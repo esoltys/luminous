@@ -112,8 +112,8 @@
       : ''}"
   >
     {#if currentSong}
-      {@const showViewedPill = Boolean(inspectorStore.otherViewedKind)}
-      {@const showPlayingPill = !isPlayingSubject && Boolean(playerStore.currentSong)}
+      {const showViewedPill = $derived(Boolean(inspectorStore.otherViewedKind))}
+      {const showPlayingPill = $derived(!isPlayingSubject && Boolean(playerStore.currentSong))}
       <div class="space-y-2.5">
         <h2
           class="flex items-center gap-3 {SIDEBAR_NAV_TEXT_CLASS} text-brand-text-primary min-w-0"
@@ -151,7 +151,7 @@
       </div>
 
       {#if isPlayingSubject && playerStore.stationNowPlaying}
-        {@const np = playerStore.stationNowPlaying}
+        {const np = $derived(playerStore.stationNowPlaying)}
         <!-- The track the station announces right now (#2008). -->
         <div data-station-now-playing class="flex items-start justify-between gap-3 text-xs">
           <span class="text-brand-text-secondary shrink-0">

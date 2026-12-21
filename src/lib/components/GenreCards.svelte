@@ -4,6 +4,7 @@
   import type { CollectionViewMode } from "../stores/prefs.svelte";
   import { i18n } from "../stores/i18n.svelte";
   import { toastStore } from "../stores/toast.svelte";
+  import { focusAndSelect } from "../utils/focusAndSelect";
   import {
     genreColorHsl,
     genreColorHslBright,
@@ -110,11 +111,6 @@
   function startRename(name: string) {
     renamingTag = name;
     renameValue = name;
-  }
-
-  function focusAndSelect(node: HTMLInputElement) {
-    node.focus();
-    node.select();
   }
 
   /** Renaming a tag is just a merge where the destination name doesn't have
@@ -317,10 +313,11 @@
     : 'grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-3 gap-3'}"
 >
   {#each sortedHierarchy as group (group.name)}
-    {@const cardHighlighted =
+    {const cardHighlighted = $derived(
       (dropTarget?.kind === "card" || dropTarget?.kind === "header") &&
-      dropTarget.group === group.name &&
-      (draggedChip || draggedCard)}
+        dropTarget.group === group.name &&
+        (draggedChip || draggedCard),
+    )}
     <div
       data-card-name={group.name}
       class="relative rounded-lg bg-brand-sidebar border-2 overflow-hidden transition-[opacity,box-shadow,border-color,transform] {draggedCard ===
@@ -366,7 +363,7 @@
         </div>
         {#if renamingTag === group.name}
           <input
-            use:focusAndSelect
+            {@attach focusAndSelect}
             bind:value={renameValue}
             onblur={commitRename}
             onkeydown={(e) => {
@@ -404,7 +401,9 @@
           </p>
         {/if}
         {#each group.children as child (child.name)}
-          {@const chipClass = `relative z-10 inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle ${draggedChip?.name === child.name ? "is-dragging opacity-40" : ""} ${dropTarget?.kind === "chip" && dropTarget.chip === child.name ? "ring-4 ring-brand-accent scale-110" : ""}`}
+          {const chipClass = $derived(
+            `relative z-10 inline-flex items-center gap-1 ps-2 pe-1.5 py-0.5 rounded-full border-2 bg-[color-mix(in_srgb,var(--color-brand-accent)_15%,var(--color-brand-sidebar))] text-brand-text-primary text-xs font-medium select-none touch-none transition-[opacity,box-shadow,transform] genre-drag-handle ${draggedChip?.name === child.name ? "is-dragging opacity-40" : ""} ${dropTarget?.kind === "chip" && dropTarget.chip === child.name ? "ring-4 ring-brand-accent scale-110" : ""}`,
+          )}
           {#if renamingTag === child.name}
             <span
               data-chip-key={child.name}
@@ -413,7 +412,7 @@
               style={`border-color: ${genreColorHsl(group.color_index)};`}
             >
               <input
-                use:focusAndSelect
+                {@attach focusAndSelect}
                 bind:value={renameValue}
                 onblur={commitRename}
                 onkeydown={(e) => {
@@ -485,9 +484,9 @@
 {/if}
 
 {#if colorPopoverFor && colorPopoverPos}
-  {@const group = sortedHierarchy.find((g) => g.name === colorPopoverFor)}
+  {const group = $derived(sortedHierarchy.find((g) => g.name === colorPopoverFor))}
   <div
-    use:portal
+    {@attach portal}
     bind:this={colorPopoverEl}
     class="fixed z-50 p-2 rounded-lg bg-brand-main border border-brand-border shadow-2xl"
     style={`left: ${colorPopoverPos.x}px; top: ${colorPopoverPos.y}px;`}

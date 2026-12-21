@@ -821,14 +821,14 @@
           }}
         >
           {#snippet groupActions(group)}
-            {@const fixableSongs = [
+            {const fixableSongs = $derived([
               ...new Map(
                 group.items
                   .filter((entry) => isAudioIssueFixableNow(entry, ffmpegStore.available))
                   .map((entry) => [entry.song.id, entry.song]),
               ).values(),
-            ]}
-            {@const ffmpegBlockedSongs =
+            ])}
+            {const ffmpegBlockedSongs = $derived(
               fixableSongs.length === 0 && !ffmpegStore.available
                 ? [
                     ...new Map(
@@ -837,7 +837,8 @@
                         .map((entry) => [entry.song.id, entry.song]),
                     ).values(),
                   ]
-                : []}
+                : [],
+            )}
             {#if fixableSongs.length > 0}
               <Button
                 variant="primary"
@@ -973,9 +974,10 @@
 {/if}
 
 {#if pendingFixSongs && pendingFixSongs.length > 0}
-  {@const onlyChecksum =
+  {const onlyChecksum = $derived(
     pendingFixItems.length > 0 &&
-    pendingFixItems.every((entry) => entry.issue_code === "checksum_mismatch")}
+      pendingFixItems.every((entry) => entry.issue_code === "checksum_mismatch"),
+  )}
   <ConfirmDialog
     title={onlyChecksum
       ? i18n.t("curation.confirmFixTitle", {}, "Repair FLAC header?")

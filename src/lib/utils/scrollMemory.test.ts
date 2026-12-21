@@ -27,51 +27,56 @@ describe("scrollMemory", () => {
 
   it("restores a previously saved scrollTop for the same key", () => {
     const first = makeScrollableDiv();
-    const action1 = rememberScroll(first, "collection:albums");
+    const detach1 = rememberScroll("collection:albums")(first);
     first.scrollTop = 250;
     first.dispatchEvent(new Event("scroll"));
-    action1.destroy();
+    detach1?.();
 
     const second = makeScrollableDiv();
-    rememberScroll(second, "collection:albums");
+    rememberScroll("collection:albums")(second);
     expect(second.scrollTop).toBe(250);
   });
 
   it("defaults to 0 for a key that was never scrolled", () => {
     const div = makeScrollableDiv();
-    rememberScroll(div, "artist-detail:Radiohead");
+    rememberScroll("artist-detail:Radiohead")(div);
     expect(div.scrollTop).toBe(0);
   });
 
-  it("re-attaches and restores under the new key when the action updates", () => {
+  it("re-attaches and restores under the new key when the attachment re-runs", () => {
     const div = makeScrollableDiv();
-    const action = rememberScroll(div, "collection:albums");
+    let detach = rememberScroll("collection:albums")(div);
     div.scrollTop = 100;
     div.dispatchEvent(new Event("scroll"));
 
-    action.update("collection:artists");
+    detach?.();
+    detach = rememberScroll("collection:artists")(div);
     expect(div.scrollTop).toBe(0);
 
     div.scrollTop = 40;
     div.dispatchEvent(new Event("scroll"));
 
-    action.update("collection:albums");
+    detach?.();
+    detach = rememberScroll("collection:albums")(div);
     expect(div.scrollTop).toBe(100);
 
-    action.update("collection:artists");
+    detach?.();
+    detach = rememberScroll("collection:artists")(div);
     expect(div.scrollTop).toBe(40);
   });
 
   it("ignores scroll events after a falsy key opts out", () => {
     const div = makeScrollableDiv();
-    const action = rememberScroll(div, "home");
+    let detach = rememberScroll("home")(div);
     div.scrollTop = 300;
     div.dispatchEvent(new Event("scroll"));
-    action.update(null);
+    detach?.();
+    detach = rememberScroll(null)(div);
     div.scrollTop = 999;
     div.dispatchEvent(new Event("scroll"));
 
-    action.update("home");
+    detach?.();
+    rememberScroll("home")(div);
     expect(div.scrollTop).toBe(300);
   });
 });

@@ -36,6 +36,7 @@
     type AudioIssueGroup,
     type AudioIssueRow,
   } from "../utils/audioIssueColumns";
+  import type { Attachment } from "svelte/attachments";
   import { columnResize } from "../utils/columnResize";
   import { rowTops, visibleRows } from "../utils/rowWindow";
   import LinkButton from "./LinkButton.svelte";
@@ -89,24 +90,20 @@
 
   let groupHeights = $state<Record<string, number>>({});
 
-  function measureGroupHeight(node: HTMLElement, issueCode: string) {
-    const update = () => {
-      const h = node.offsetHeight;
-      if (h > 0 && groupHeights[issueCode] !== h) {
-        groupHeights = { ...groupHeights, [issueCode]: h };
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(node);
-    return {
-      update(nextCode: string) {
-        issueCode = nextCode;
-        update();
-      },
-      destroy() {
+  function measureGroupHeight(issueCode: string): Attachment<HTMLElement> {
+    return (node) => {
+      const update = () => {
+        const h = node.offsetHeight;
+        if (h > 0 && groupHeights[issueCode] !== h) {
+          groupHeights = { ...groupHeights, [issueCode]: h };
+        }
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(node);
+      return () => {
         ro.disconnect();
-      },
+      };
     };
   }
 
@@ -438,7 +435,7 @@
 
 {#snippet headerCell(col: AudioIssueColumnDef)}
   {#if col.field}
-    <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
+    <div {@attach columnResize(() => bindResize(col.key))} class="relative overflow-hidden">
       <SortableHeader
         active={audioHealthStore.sortField === col.field}
         sortAsc={audioHealthStore.sortAsc}
@@ -479,8 +476,8 @@
       {formatAudioIssueCell(item, col.key)}
     </div>
   {:else if col.key === "artist" && item.song.artist?.trim()}
-    {@const artist = item.song.artist.trim()}
-    {@const targetArtist = item.song.album_artist?.trim() || artist}
+    {const artist = $derived(item.song.artist.trim())}
+    {const targetArtist = $derived(item.song.album_artist?.trim() || artist)}
     <div class="min-w-0 pe-3 flex">
       <LinkButton
         onclick={(e) => {
@@ -495,7 +492,7 @@
       </LinkButton>
     </div>
   {:else if col.key === "album" && item.song.album?.trim()}
-    {@const album = item.song.album.trim()}
+    {const album = $derived(item.song.album.trim())}
     <div class="min-w-0 pe-3 flex">
       <LinkButton
         onclick={(e) => {
@@ -565,10 +562,12 @@
         <div class="absolute inset-x-0 top-0" style:transform="translateY({tops[windowStart]}px)">
           {#each windowRows as row (row.key)}
             {#if row.kind === "group"}
-              {@const group = row.group}
-              {@const groupCopy = [group.description, group.hint].filter(Boolean).join(" ")}
+              {const group = $derived(row.group)}
+              {const groupCopy = $derived(
+                [group.description, group.hint].filter(Boolean).join(" "),
+              )}
               <div
-                use:measureGroupHeight={group.issueCode}
+                {@attach measureGroupHeight(group.issueCode)}
                 data-audio-issue-group={group.issueCode}
                 role="row"
                 class="border-b border-brand-border/60 bg-brand-sidebar/55 select-none"
@@ -628,8 +627,8 @@
                 </div>
               </div>
             {:else}
-              {@const item = row.item}
-              {@const playing = isPlayingItem(item)}
+              {const item = $derived(row.item)}
+              {const playing = $derived(isPlayingItem(item))}
               <div
                 data-audio-issue-row="true"
                 data-key={row.key}

@@ -55,7 +55,7 @@
     {i18n.t("organizer.placeholders")}:
   </span>
   {#each VARIABLE_CHIPS as chip}
-    {@const shown = chip.label === "/" ? i18n.t("organizer.chipFolderLabel") : chip.label}
+    {const shown = $derived(chip.label === "/" ? i18n.t("organizer.chipFolderLabel") : chip.label)}
     <HelpTip
       text={i18n.t(chip.descKey)}
       label={shown}

@@ -14,7 +14,7 @@
 
 <span class="inline-flex">
   {#each [0, 1, 2] as dotIdx (dotIdx)}
-    {@const isLit = dotIdx < litCount}
+    {const isLit = $derived(dotIdx < litCount)}
     <span
       data-break-dot={dotIdx}
       data-lit={isLit ? "true" : "false"}

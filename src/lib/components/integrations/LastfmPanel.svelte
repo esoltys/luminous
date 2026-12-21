@@ -215,7 +215,7 @@
                 {i18n.t("lastfm.syncLovedBtn")}
               </span>
               {#if scrobblerStore.syncRatingsResult}
-                {@const r = scrobblerStore.syncRatingsResult}
+                {const r = $derived(scrobblerStore.syncRatingsResult)}
                 <p class="text-[11px] text-brand-text-primary font-medium">
                   {i18n.t("lastfm.syncLovedSuccess", {
                     loved: r.pulled_loved,

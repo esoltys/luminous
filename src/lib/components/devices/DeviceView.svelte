@@ -1,5 +1,6 @@
 <script lang="ts">
   import IconActionButton from "../IconActionButton.svelte";
+  import { focusAndSelect } from "../../utils/focusAndSelect";
   import RadioGroup from "../RadioGroup.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
@@ -102,11 +103,6 @@
     } catch (err) {
       console.error("Failed to rename device:", err);
     }
-  }
-
-  function focusAndSelect(node: HTMLInputElement) {
-    node.focus();
-    node.select();
   }
 
   function setTab(next: DeviceTab) {
@@ -253,7 +249,7 @@
               placeholder={device.defaultName}
               aria-label={i18n.t("devices.rename")}
               class="min-w-0 bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
-              use:focusAndSelect
+              {@attach focusAndSelect}
             />
             <IconActionButton
               variant="ghost"

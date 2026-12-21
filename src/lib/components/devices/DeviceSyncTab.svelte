@@ -470,8 +470,8 @@
                 {group.label}
               </h3>
               {#each group.sources as source (sourceKey(source))}
-                {@const size = sizeOf(source)}
-                {@const checked = isChecked(source)}
+                {const size = $derived(sizeOf(source))}
+                {const checked = $derived(isChecked(source))}
                 <Checkbox
                   {checked}
                   onchange={() => toggle(source)}

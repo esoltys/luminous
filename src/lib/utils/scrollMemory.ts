@@ -1,3 +1,5 @@
+import type { Attachment } from "svelte/attachments";
+
 // Remembers each scrollable view's scrollTop for the lifetime of the app session,
 // so navigating away (a different tab, a detail view, back/forward history) and
 // returning restores the offset instead of snapping back to the top. Keyed by a
@@ -57,19 +59,10 @@ function attachScrollMemory(node: HTMLElement, key: string): () => void {
 }
 
 /**
- * Svelte action: restores `node.scrollTop` from the cache for `key` on mount,
+ * Svelte attachment: restores `node.scrollTop` from the cache for `key` on mount,
  * and keeps the cache updated as the user scrolls. Pass a falsy key to opt out
  * (e.g. before the view's identity — such as an album name — is known).
  */
-export function rememberScroll(node: HTMLElement, key: string | null | undefined) {
-  let detach = key ? attachScrollMemory(node, key) : () => {};
-  return {
-    update(newKey: string | null | undefined) {
-      detach();
-      detach = newKey ? attachScrollMemory(node, newKey) : () => {};
-    },
-    destroy() {
-      detach();
-    },
-  };
+export function rememberScroll(key: string | null | undefined): Attachment<HTMLElement> {
+  return (node) => (key ? attachScrollMemory(node, key) : undefined);
 }

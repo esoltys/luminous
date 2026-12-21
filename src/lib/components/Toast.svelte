@@ -125,7 +125,7 @@
      own px-6 (and sm:end-22 = the w-16 logo + the header's gap-6), so the
      toast's end edge lines up with the search box's when they overlap. -->
 <div
-  use:portal
+  {@attach portal}
   class="fixed top-0 end-0 sm:end-22 z-[100] grid grid-rows-[minmax(5rem,auto)] justify-items-end gap-2 pointer-events-none px-6 [&>:first-child]:self-center"
 >
   <!-- Nothing paints until saved notification preferences are applied (see loadPreferences). -->
@@ -193,8 +193,8 @@
           <CheckCircle2 class="w-4 h-4 text-brand-accent-text anim-check-pop" />
         </span>
       {:else if toast.variant === "milestone"}
-        {@const milestoneIcon = toast.milestoneIcon ?? "sparkle"}
-        {@const MilestoneIcon = MILESTONE_ICONS[milestoneIcon]}
+        {const milestoneIcon = $derived(toast.milestoneIcon ?? "sparkle")}
+        {const MilestoneIcon = $derived(MILESTONE_ICONS[milestoneIcon])}
         <span
           class="relative inline-flex w-5 h-5 shrink-0 items-center justify-center translate-y-[calc((1lh-1.25rem)/2)]"
         >
@@ -211,8 +211,10 @@
         <div class="flex-1 min-w-0 flex flex-col justify-center">
           <div class="flex items-center justify-between gap-3">
             <span
-              class="text-pretty transition-all duration-200"
-              class:text-brand-text-secondary={toast.task.status === "done"}
+              class={[
+                "text-pretty transition-all duration-200",
+                { "text-brand-text-secondary": toast.task.status === "done" },
+              ]}
             >
               {toast.task.status === "done"
                 ? toast.task.completedText || toast.task.taskName || toast.text
@@ -320,7 +322,7 @@
 </div>
 
 {#if menu && menuToast}
-  {@const typeName = notificationTypeLabel(menu.type)}
+  {const typeName = $derived(notificationTypeLabel(menu.type))}
   <ContextMenu
     x={menu.x}
     y={menu.y}

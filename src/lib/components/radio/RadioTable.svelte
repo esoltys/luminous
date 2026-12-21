@@ -505,13 +505,14 @@
 </script>
 
 {#snippet headerCell(col: RadioTableColumnDef)}
-  {@const alignClass =
+  {const alignClass = $derived(
     col.align === "right"
       ? "justify-end text-end pe-3"
       : col.align === "center"
         ? "justify-center text-center px-1"
-        : "text-start pe-3"}
-  <div use:columnResize={bindResize(col.key)} class="relative overflow-hidden">
+        : "text-start pe-3",
+  )}
+  <div {@attach columnResize(() => bindResize(col.key))} class="relative overflow-hidden">
     {#if isColumnSortable(col)}
       <SortableHeader
         active={sortField === col.sortField}
@@ -532,14 +533,14 @@
 {/snippet}
 
 {#snippet bodyCell(col: RadioTableColumnDef, row: RadioTableRow)}
-  {@const station = row.station}
-  {@const song = row.song}
+  {const station = $derived(row.station)}
+  {const song = $derived(row.song)}
   {#if col.key === "name"}
-    {@const artUrl = resolveArtUrl(station.favicon)}
-    {@const artFailed = failedFavicons.has(station.stationuuid)}
-    {@const offline = rowOffline(row)}
-    {@const disabled = rowDisabled(row)}
-    {@const statusTooltip = rowStatusTooltip(row)}
+    {const artUrl = $derived(resolveArtUrl(station.favicon))}
+    {const artFailed = $derived(failedFavicons.has(station.stationuuid))}
+    {const offline = $derived(rowOffline(row))}
+    {const disabled = $derived(rowDisabled(row))}
+    {const statusTooltip = $derived(rowStatusTooltip(row))}
     <div class="flex items-center gap-3 min-w-0 pe-3">
       <div
         class="w-8 h-8 rounded overflow-hidden flex items-center justify-center shrink-0 bg-brand-accent/15 text-brand-accent-text"
@@ -604,7 +605,7 @@
       {radioLanguageList(station.language, i18n.currentLocale) || "—"}
     </div>
   {:else if col.key === "tags"}
-    {@const tagList = parseTags(station.tags)}
+    {const tagList = $derived(parseTags(station.tags))}
     <div class="flex items-center gap-1 overflow-hidden pe-3">
       {#if tagList.length === 0}
         <span class="text-brand-text-secondary">—</span>
@@ -647,8 +648,8 @@
       {station.bitrate > 0 ? `${station.bitrate} kbps` : "—"}
     </div>
   {:else if col.key === "clickcount"}
-    {@const tier = popularityTierByKey.get(row.key) ?? "veryLow"}
-    {@const meta = POPULARITY_LABELS[tier]}
+    {const tier = $derived(popularityTierByKey.get(row.key) ?? "veryLow")}
+    {const meta = $derived(POPULARITY_LABELS[tier])}
     <div class="truncate pe-3 text-xs {meta.className}" title={formatCount(station.clickcount)}>
       {i18n.t(meta.key)}
     </div>
@@ -725,7 +726,7 @@
       {song?.added ? formatDateAdded(song.added) : "—"}
     </div>
   {:else if col.key === "saved"}
-    {@const isSaved = radioStore.isSaved(station.stationuuid)}
+    {const isSaved = $derived(radioStore.isSaved(station.stationuuid))}
     <div class="flex items-center justify-center">
       <IconActionButton
         variant="ghost"
@@ -775,8 +776,8 @@
 {/snippet}
 
 {#snippet leadingCell(row: RadioTableRow, displayIndex: number)}
-  {@const playing = rowIsPlaying(row)}
-  {@const disabled = rowDisabled(row)}
+  {const playing = $derived(rowIsPlaying(row))}
+  {const disabled = $derived(rowDisabled(row))}
   <div class="text-center flex justify-center relative w-9 h-6 items-center">
     {#if playing && playerStore.state === "playing"}
       <div
@@ -817,9 +818,9 @@
 {/snippet}
 
 {#snippet row_(row: RadioTableRow, displayIndex: number)}
-  {@const disabled = rowDisabled(row)}
-  {@const offline = rowOffline(row)}
-  {@const playing = rowIsPlaying(row)}
+  {const disabled = $derived(rowDisabled(row))}
+  {const offline = $derived(rowOffline(row))}
+  {const playing = $derived(rowIsPlaying(row))}
   <div
     data-radio-row="true"
     data-station-uuid={row.station.stationuuid}

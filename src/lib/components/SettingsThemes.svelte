@@ -205,7 +205,7 @@
       </h4>
       <div class="grid grid-cols-1 @xl:grid-cols-2 gap-4">
         {#each DYNAMIC_THEMES as theme}
-          {@const previewColors = getPreviewColors(theme)}
+          {const previewColors = $derived(getPreviewColors(theme))}
           <div
             class="bg-brand-main/50 border-2 rounded-xl p-4 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full relative {themeStore.activeThemeId ===
             theme.id
@@ -302,7 +302,7 @@
       </h4>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
         {#each STATIC_PREDEFINED_THEMES as theme}
-          {@const previewColors = getPreviewColors(theme)}
+          {const previewColors = $derived(getPreviewColors(theme))}
           <button
             onclick={() => themeStore.setTheme(theme.id)}
             class="bg-brand-main/50 border-2 rounded-xl p-3.5 flex flex-col items-start gap-3 text-start transition-colors duration-200 group hover:border-brand-accent/40 w-full overflow-hidden relative {themeStore.activeThemeId ===

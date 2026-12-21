@@ -83,7 +83,7 @@
 
 {#if showMenu}
   <div
-    use:portal
+    {@attach portal}
     data-testid="column-selector-menu"
     class="column-selector-menu fixed bg-brand-sidebar border border-brand-border rounded-xl shadow-2xl p-3 z-50 w-64 overflow-y-auto flex flex-col gap-0.5 select-none custom-scrollbar"
     style="top: {menuTop}px; left: {menuLeft}px; max-height: {menuMaxHeight}px"

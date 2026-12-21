@@ -281,7 +281,7 @@
       </thead>
       <tbody bind:this={scaleBody}>
         {#each TYPE_SCALE as step (step.token)}
-          {@const m = metrics[step.token]}
+          {const m = $derived(metrics[step.token])}
           <tr class="align-baseline border-b border-brand-border">
             <td class="py-2.5 pr-3"><code class="text-xs">{step.token}</code></td>
             <td class="py-2.5 pr-3 text-xs text-brand-text-secondary tabular-nums">

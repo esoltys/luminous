@@ -97,8 +97,8 @@
       : `${/\b(?:inline-)?(?:grid|flex)\b/.test(className) ? "" : "inline-flex"} rounded-lg bg-brand-main/60 border border-brand-border/40 p-0.5 ${className}`}
   >
     {#each options as opt, i (String(opt.value))}
-      {@const isSelected = value === opt.value}
-      {@const isDisabled = disabled || Boolean(opt.disabled)}
+      {const isSelected = $derived(value === opt.value)}
+      {const isDisabled = $derived(disabled || Boolean(opt.disabled))}
       <button
         bind:this={buttonEls[i]}
         type="button"
@@ -134,8 +134,8 @@
     class="flex flex-col gap-2 {className}"
   >
     {#each options as opt (String(opt.value))}
-      {@const isSelected = value === opt.value}
-      {@const isDisabled = disabled || Boolean(opt.disabled)}
+      {const isSelected = $derived(value === opt.value)}
+      {const isDisabled = $derived(disabled || Boolean(opt.disabled))}
       <label
         title={opt.title}
         class="flex {opt.description ? 'items-start' : 'items-center'} gap-2 select-none {isDisabled

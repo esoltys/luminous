@@ -61,8 +61,8 @@
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
     {#each bundle.items as item (item.id)}
-      {@const itemOwned = addonsStore.isUsable(item.id)}
-      {@const isActive = itemOwned && themeStore.activeOverlayAddonId === item.id}
+      {const itemOwned = $derived(addonsStore.isUsable(item.id))}
+      {const isActive = $derived(itemOwned && themeStore.activeOverlayAddonId === item.id)}
       {#snippet itemContent()}
         <img
           src={item.art}

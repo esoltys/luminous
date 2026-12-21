@@ -737,7 +737,7 @@
 
 <div
   class="flex-1 flex flex-col overflow-y-auto scroll-layer bg-brand-main text-brand-text-secondary h-full"
-  use:rememberScroll={`artist-detail:${artistName}`}
+  {@attach rememberScroll(`artist-detail:${artistName}`)}
 >
   <div
     class="relative z-30 w-full border-b border-brand-border/60 acrylic-chrome-tint [--surface-tint:var(--color-brand-main)] px-6 {windowLayoutStore.isDetailHeaderCollapsed
@@ -828,7 +828,7 @@
              the logo is directly left of the end-aligned mosaic and both gaps are this row's gap-6. -->
         <div
           class="hidden @xl:flex items-center justify-end gap-6 min-w-0 flex-1"
-          use:coverDropTarget={artistCoverTarget(artistName)}
+          {@attach coverDropTarget(artistCoverTarget(artistName))}
         >
           {#if bandLogoUrl}
             <img
@@ -1053,7 +1053,7 @@
 </div>
 
 {#if albumContextMenuState}
-  {@const album = albumContextMenuState.album}
+  {const album = $derived(albumContextMenuState.album)}
   <AlbumContextMenu
     x={albumContextMenuState.x}
     y={albumContextMenuState.y}
@@ -1109,9 +1109,10 @@
 {/if}
 
 {#if singleContextMenuState}
-  {@const song = singleContextMenuState.song}
-  {@const selectedSongs =
-    selectedKeys.size > 1 ? singleSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined}
+  {const song = $derived(singleContextMenuState.song)}
+  {const selectedSongs = $derived(
+    selectedKeys.size > 1 ? singleSongs.filter((s) => selectedKeys.has(String(s.id))) : undefined,
+  )}
   <SongContextMenu
     x={singleContextMenuState.x}
     y={singleContextMenuState.y}

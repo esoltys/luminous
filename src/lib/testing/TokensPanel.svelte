@@ -122,8 +122,8 @@
         </thead>
         <tbody>
           {#each group.tokens as token (token.path)}
-            {@const value = live[token.path]}
-            {@const measured = contrast(token)}
+            {const value = $derived(live[token.path])}
+            {const measured = $derived(contrast(token))}
             <tr class="align-top border-b border-brand-border">
               <td class="py-2 pr-3">
                 <div class="flex items-center gap-2">

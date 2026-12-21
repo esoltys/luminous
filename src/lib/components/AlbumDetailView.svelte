@@ -603,7 +603,7 @@
   class="relative flex-1 flex flex-col overflow-y-auto scroll-layer text-brand-text-secondary h-full {backdropUrl
     ? ''
     : 'bg-brand-main'}"
-  use:rememberScroll={`album-detail:${albumName}`}
+  {@attach rememberScroll(`album-detail:${albumName}`)}
 >
   {#if backdropUrl}
     <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -704,7 +704,10 @@
       </div>
 
       {#if !windowLayoutStore.isDetailHeaderCollapsed}
-        <div class="relative w-40 h-40 hidden @xl:block shrink-0" use:coverDropTarget={coverTarget}>
+        <div
+          class="relative w-40 h-40 hidden @xl:block shrink-0"
+          {@attach coverDropTarget(coverTarget)}
+        >
           <div class="absolute inset-0 overflow-hidden border border-brand-border/60 shadow-2xl">
             <CoverStack
               covers={[
@@ -791,9 +794,10 @@
 {/if}
 
 {#if contextMenuState && contextMenuState.song}
-  {@const song = contextMenuState.song}
-  {@const selectedSongs =
-    selectedKeys.size > 1 ? songs.filter((s) => selectedKeys.has(String(s.id))) : undefined}
+  {const song = $derived(contextMenuState.song)}
+  {const selectedSongs = $derived(
+    selectedKeys.size > 1 ? songs.filter((s) => selectedKeys.has(String(s.id))) : undefined,
+  )}
   <SongContextMenu
     x={contextMenuState.x}
     y={contextMenuState.y}

@@ -255,7 +255,7 @@
       >
         {#if groups.length > 0}
           {#each groups as group, groupIdx (group.id)}
-            {@const groupItems = items.filter((item) => item.group === group.id)}
+            {const groupItems = $derived(items.filter((item) => item.group === group.id))}
             {#if groupItems.length > 0}
               <li
                 role="presentation"
@@ -266,9 +266,9 @@
                 </div>
                 <ul role="group" aria-label={group.label}>
                   {#each groupItems as item (item.id)}
-                    {@const selectableIdx = selectableItems.indexOf(item)}
-                    {@const isFocused = focusedIndex === selectableIdx}
-                    {@const isSelected = value === item.value}
+                    {const selectableIdx = $derived(selectableItems.indexOf(item))}
+                    {const isFocused = $derived(focusedIndex === selectableIdx)}
+                    {const isSelected = $derived(value === item.value)}
                     <li
                       id={item.id}
                       role="option"
@@ -301,9 +301,9 @@
           {/each}
         {:else}
           {#each items as item (item.id)}
-            {@const selectableIdx = selectableItems.indexOf(item)}
-            {@const isFocused = focusedIndex === selectableIdx}
-            {@const isSelected = value === item.value}
+            {const selectableIdx = $derived(selectableItems.indexOf(item))}
+            {const isFocused = $derived(focusedIndex === selectableIdx)}
+            {const isSelected = $derived(value === item.value)}
             <li
               id={item.id}
               role="option"

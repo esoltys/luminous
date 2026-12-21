@@ -361,7 +361,7 @@
   });
 
   // Auto-scroll to active lyric line. The very first scroll after opening
-  // this view (or switching songs) must be instant: use:rememberScroll on
+  // this view (or switching songs) must be instant: `{@attach rememberScroll}` on
   // the container re-forces scrollTop back to its remembered value (0 for a
   // song viewed for the first time) for ~20 animation frames after mount,
   // and an animated "smooth" scroll loses that race — it gets nudged toward
@@ -533,7 +533,7 @@
   <div
     class="flex-1 overflow-y-auto scroll-layer px-6 py-12 pb-dock"
     bind:this={containerEl}
-    use:rememberScroll={"lyrics"}
+    {@attach rememberScroll("lyrics")}
   >
     {#if isLoading}
       <div class="w-full h-full flex flex-col items-center justify-center gap-3">
@@ -582,7 +582,7 @@
         {#if isSynced}
           <div class="flex flex-col gap-6 @3xl:gap-8 pb-32">
             {#each parsedLines as line, idx}
-              {@const isActive = idx === activeLineIndex}
+              {const isActive = $derived(idx === activeLineIndex)}
               <p
                 data-index={idx}
                 dir="auto"
@@ -597,7 +597,7 @@
                 >
                   {#if isActive && line.words && line.words.length > 0}
                     {#each line.words as word}
-                      {@const isWordSung = currentMs >= word.timeMs}
+                      {const isWordSung = $derived(currentMs >= word.timeMs)}
                       <span
                         class="inline-block whitespace-pre-wrap transition-all duration-150 {isWordSung
                           ? LYRIC_WORD_SUNG

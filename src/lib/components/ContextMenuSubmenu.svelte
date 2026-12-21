@@ -126,7 +126,7 @@
 
 {#if isOpen}
   <div
-    use:portal
+    {@attach portal}
     bind:this={flyoutEl}
     {...{ [CONTEXT_MENU_LAYER_ATTR]: "" }}
     bind:offsetHeight={flyoutHeight}

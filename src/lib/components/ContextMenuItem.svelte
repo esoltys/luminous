@@ -92,9 +92,11 @@
     />
   {/if}
   <span
-    class:font-semibold={isDefault || (radio && checked)}
-    class:truncate
-    class:flex-1={truncate}
+    class={{
+      "font-semibold": isDefault || (radio && checked),
+      truncate,
+      "flex-1": truncate,
+    }}
   >
     {label}
   </span>

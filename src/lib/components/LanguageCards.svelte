@@ -46,7 +46,7 @@
       : 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4'}"
 >
   {#each sortedLanguages as item (item.code)}
-    {@const displayName = getLanguageDisplayName(item.code)}
+    {const displayName = $derived(getLanguageDisplayName(item.code))}
     <CardShell
       label={`${displayName}, ${i18n.plural("playlists.songsCount", item.song_count)}`}
       onclick={() => onOpenLanguage(item.code)}

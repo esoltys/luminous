@@ -101,7 +101,7 @@
 </script>
 
 <div
-  use:portal
+  {@attach portal}
   bind:this={menuEl}
   bind:offsetHeight={measuredHeight}
   style:width={widthPx === undefined ? undefined : `${widthPx}px`}

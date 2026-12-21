@@ -1,3 +1,4 @@
+import type { Attachment } from "svelte/attachments";
 import type { VisibleColumns } from "../stores/collection.svelte";
 import type { RatingStyle } from "../stores/prefs.svelte";
 import { inlineResizeDelta, isElementRtl } from "./rtl";
@@ -102,7 +103,7 @@ export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
  *
  * Usage:
  * ```svelte
- * <div use:columnResize={{ column: "title", onResize: handleResize, onReset: handleReset }}
+ * <div {@attach columnResize(() => ({ column: "title", onResize: handleResize, onReset: handleReset }))}
  *      style="position: relative;">
  *   Title
  * </div>
@@ -110,97 +111,96 @@ export interface ColumnResizeOptions<K extends string = keyof VisibleColumns> {
  *
  * The header cell must have `position: relative` (or any non-static positioning)
  * for the absolutely-positioned handle overlay to work correctly.
+ *
+ * Accepts a getter so fresh option objects created during parent re-renders do not
+ * tear down and re-create the handle element mid-drag.
  */
 export function columnResize<K extends string = keyof VisibleColumns>(
-  node: HTMLElement,
-  opts: ColumnResizeOptions<K>,
-): { update: (newOpts: ColumnResizeOptions<K>) => void; destroy: () => void } {
-  ensureStyles();
+  getOpts: () => ColumnResizeOptions<K>,
+): Attachment<HTMLElement> {
+  return (node) => {
+    ensureStyles();
 
-  let currentOpts = opts;
+    // Inject the drag handle div
+    const handle = document.createElement("div");
+    handle.className = "col-resize-handle";
+    handle.setAttribute("aria-hidden", "true");
+    node.appendChild(handle);
 
-  // Inject the drag handle div
-  const handle = document.createElement("div");
-  handle.className = "col-resize-handle";
-  handle.setAttribute("aria-hidden", "true");
-  node.appendChild(handle);
+    // --- Drag state ---
+    let dragging = false;
+    let startX = 0;
+    let startWidth = 0;
+    let rtl = false;
 
-  // --- Drag state ---
-  let dragging = false;
-  let startX = 0;
-  let startWidth = 0;
-  let rtl = false;
+    function markerXForWidth(width: number): number {
+      // Place the marker at the inline-end edge of the column as it would be after resize.
+      const rect = node.getBoundingClientRect();
+      return rtl ? rect.right - width - 1 : rect.left + width - 1; // -1 so the 2px line is centred on the border
+    }
 
-  function markerXForWidth(width: number): number {
-    // Place the marker at the inline-end edge of the column as it would be after resize.
-    const rect = node.getBoundingClientRect();
-    return rtl ? rect.right - width - 1 : rect.left + width - 1; // -1 so the 2px line is centred on the border
-  }
+    function onPointerDown(e: PointerEvent) {
+      // Only respond to primary button
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
 
-  function onPointerDown(e: PointerEvent) {
-    // Only respond to primary button
-    if (e.button !== 0) return;
-    e.preventDefault();
-    e.stopPropagation();
+      dragging = true;
+      startX = e.clientX;
+      rtl = isElementRtl(node);
+      // Measure the current rendered width of the header cell (works for both px and fr columns)
+      startWidth = node.getBoundingClientRect().width;
 
-    dragging = true;
-    startX = e.clientX;
-    rtl = isElementRtl(node);
-    // Measure the current rendered width of the header cell (works for both px and fr columns)
-    startWidth = node.getBoundingClientRect().width;
+      handle.classList.add("col-resize-dragging");
+      handle.setPointerCapture(e.pointerId);
 
-    handle.classList.add("col-resize-dragging");
-    handle.setPointerCapture(e.pointerId);
+      showMarker(markerXForWidth(startWidth));
+    }
 
-    showMarker(markerXForWidth(startWidth));
-  }
+    function onPointerMove(e: PointerEvent) {
+      if (!dragging) return;
+      const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
+      const newWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
+      // Live-update the node width so the user sees feedback immediately;
+      // the actual grid column value is updated only on pointerup to avoid
+      // triggering excessive store writes and re-renders.
+      node.style.width = `${newWidth}px`;
+      moveMarker(markerXForWidth(newWidth));
+    }
 
-  function onPointerMove(e: PointerEvent) {
-    if (!dragging) return;
-    const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
-    const newWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
-    // Live-update the node width so the user sees feedback immediately;
-    // the actual grid column value is updated only on pointerup to avoid
-    // triggering excessive store writes and re-renders.
-    node.style.width = `${newWidth}px`;
-    moveMarker(markerXForWidth(newWidth));
-  }
+    function onPointerUp(e: PointerEvent) {
+      if (!dragging) return;
+      dragging = false;
+      handle.classList.remove("col-resize-dragging");
+      hideMarker();
 
-  function onPointerUp(e: PointerEvent) {
-    if (!dragging) return;
-    dragging = false;
-    handle.classList.remove("col-resize-dragging");
-    hideMarker();
+      const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
+      const finalWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
+      // Clear the inline width — the grid will now take over with the stored px value
+      node.style.width = "";
 
-    const delta = inlineResizeDelta(e.clientX - startX, "start", rtl);
-    const finalWidth = Math.max(MIN_WIDTH_PX, startWidth + delta);
-    // Clear the inline width — the grid will now take over with the stored px value
-    node.style.width = "";
+      const opts = getOpts();
+      opts.onResize(opts.column, Math.round(finalWidth));
+    }
 
-    currentOpts.onResize(currentOpts.column, Math.round(finalWidth));
-  }
+    function onDoubleClick(e: MouseEvent) {
+      e.preventDefault();
+      e.stopPropagation();
+      const opts = getOpts();
+      opts.onReset?.(opts.column);
+    }
 
-  function onDoubleClick(e: MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    currentOpts.onReset?.(currentOpts.column);
-  }
+    handle.addEventListener("pointerdown", onPointerDown);
+    handle.addEventListener("pointermove", onPointerMove);
+    handle.addEventListener("pointerup", onPointerUp);
+    handle.addEventListener("dblclick", onDoubleClick);
 
-  handle.addEventListener("pointerdown", onPointerDown);
-  handle.addEventListener("pointermove", onPointerMove);
-  handle.addEventListener("pointerup", onPointerUp);
-  handle.addEventListener("dblclick", onDoubleClick);
-
-  return {
-    update(newOpts: ColumnResizeOptions<K>) {
-      currentOpts = newOpts;
-    },
-    destroy() {
+    return () => {
       handle.removeEventListener("pointerdown", onPointerDown);
       handle.removeEventListener("pointermove", onPointerMove);
       handle.removeEventListener("pointerup", onPointerUp);
       handle.removeEventListener("dblclick", onDoubleClick);
       handle.remove();
-    },
+    };
   };
 }

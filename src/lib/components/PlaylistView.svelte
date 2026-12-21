@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isRemoteSource } from "../utils/remoteSource";
+  import { focusAndSelect } from "../utils/focusAndSelect";
   import { onMount } from "svelte";
   import { fade } from "../utils/motion";
   import { playlistsStore } from "../stores/playlists.svelte";
@@ -164,15 +165,6 @@
     const rect = overflowButtonEl.getBoundingClientRect();
     overflowMenuPos = { x: rect.right - CONTEXT_MENU_WIDTH_PX, y: rect.bottom + 8 };
     showOverflowMenu = true;
-  }
-
-  // Focuses and selects an input's text on mount, without the a11y-flagged
-  // `autofocus` attribute (the rename input only appears after an explicit
-  // user action — double-click or the rename button — so this isn't a
-  // page-load autofocus).
-  function focusAndSelect(node: HTMLInputElement) {
-    node.focus();
-    node.select();
   }
 
   function startRename() {
@@ -901,7 +893,7 @@
                       else if (e.key === "Escape") cancelRename();
                     }}
                     class="bg-brand-sidebar border border-brand-accent text-brand-text-primary px-3 py-1 text-2xl font-bold rounded-lg focus:outline-none"
-                    use:focusAndSelect
+                    {@attach focusAndSelect}
                   />
                   <IconActionButton
                     variant="ghost"
@@ -1167,7 +1159,7 @@
         <div
           data-testid="playlist-song-scroll"
           class="flex-1 min-h-0 overflow-x-hidden overflow-y-auto scroll-layer border border-brand-border/60 rounded-xl acrylic-chrome relative"
-          use:rememberScroll={`playlist:${playlistsStore.activePlaylistId}`}
+          {@attach rememberScroll(`playlist:${playlistsStore.activePlaylistId}`)}
         >
           {#if isStationPlaylist}
             <RadioTable
@@ -1251,7 +1243,7 @@
 </div>
 
 {#if stationContextMenu}
-  {@const row = stationContextMenu.row}
+  {const row = $derived(stationContextMenu.row)}
   <RadioStationContextMenu
     x={stationContextMenu.x}
     y={stationContextMenu.y}
@@ -1267,21 +1259,22 @@
 {/if}
 
 {#if contextMenuState}
-  {@const singleItem = contextMenuState.item}
-  {@const selectedTracks = playlistsStore.activePlaylistTracks.filter(
-    (t) => selectedUuids.has(t.uuid) && t.song,
+  {const singleItem = $derived(contextMenuState.item)}
+  {const selectedTracks = $derived(
+    playlistsStore.activePlaylistTracks.filter((t) => selectedUuids.has(t.uuid) && t.song),
   )}
-  {@const batchEditable = [
+  {const batchEditable = $derived([
     ...new Map(
       selectedTracks.filter((t) => !isItemUnavailable(t)).map((t) => [t.song!.id, t.song!]),
     ).values(),
-  ]}
-  {@const picardTargets =
+  ])}
+  {const picardTargets = $derived(
     selectedTracks.length > 0
       ? selectedTracks.map((t) => t.song!)
       : singleItem.song
         ? [singleItem.song]
-        : []}
+        : [],
+  )}
   <PlaylistContextMenu
     x={contextMenuState.x}
     y={contextMenuState.y}
@@ -1540,7 +1533,7 @@
 
 {#if showExportOptionsModal}
   <div
-    use:portal
+    {@attach portal}
     class="fixed inset-0 z-50 flex items-center justify-center modal-scrim select-none"
   >
     <div

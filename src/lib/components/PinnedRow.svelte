@@ -230,8 +230,8 @@
     onViewModeChange={(m) => prefs.setPinnedViewMode(m)}
   >
     {#snippet children(mode)}
-      {@const rows = mode === "rows"}
-      {@const compact = mode === "compact"}
+      {const rows = $derived(mode === "rows")}
+      {const compact = $derived(mode === "compact")}
       {#each visibleItems as item, index (keyFor(item))}
         <!-- CardShell's primary <button data-card-primary> would otherwise show cursor-pointer instead of
              this wrapper's grab cursor. :first-child stretches the card/row to the grid row height
@@ -355,7 +355,7 @@
 {/if}
 
 {#if ghostPos && draggedIndex !== null && visibleItems[draggedIndex]}
-  {@const dragged = visibleItems[draggedIndex]}
+  {const dragged = $derived(visibleItems[draggedIndex])}
   <DragGhost
     x={ghostPos.x}
     y={ghostPos.y}
@@ -378,7 +378,7 @@
 {/if}
 
 {#if contextMenuState}
-  {@const item = contextMenuState.item}
+  {const item = $derived(contextMenuState.item)}
   {#if item.type === "album"}
     <AlbumContextMenu
       x={contextMenuState.x}

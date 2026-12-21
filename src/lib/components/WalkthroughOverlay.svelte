@@ -135,7 +135,7 @@
 />
 
 {#if walkthroughStore.isActive && targetRect && walkthroughStore.currentStep}
-  <div use:portal class="fixed inset-0 z-[110] select-none" role="presentation">
+  <div {@attach portal} class="fixed inset-0 z-[110] select-none" role="presentation">
     <svg class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
       <defs>
         <mask id="walkthrough-spotlight-mask">

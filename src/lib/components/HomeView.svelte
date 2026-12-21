@@ -355,7 +355,7 @@
   <MixDetailView mixKey={navigationStore.selectedMixKey} />
 {:else}
   <div class="flex flex-col h-full w-full bg-brand-main overflow-hidden">
-    <div class="flex-1 overflow-y-auto scroll-layer pb-dock" use:rememberScroll={"home"}>
+    <div class="flex-1 overflow-y-auto scroll-layer pb-dock" {@attach rememberScroll("home")}>
       {#if !showEmptyWelcome}
         <div class="px-6 pt-6">
           <h1
@@ -383,19 +383,20 @@
             >
               {#snippet children(mode)}
                 {#if hasMomentMix && daypartMixPlaylist}
-                  {@const momentLabel = getPlaylistDisplayName(daypartMixPlaylist)}
-                  {@const momentItem: AutoPlaylistItem = {
+                  {const momentLabel = $derived(getPlaylistDisplayName(daypartMixPlaylist))}
+                  {const momentItem: AutoPlaylistItem = $derived({
                     kind: "daypart",
                     playlistId: daypartMixPlaylist.id,
                     updated: daypartMixPlaylist.updated,
                     trackCount: daypartMixPlaylist.track_count,
-                  }}
-                  {@const openMomentMix = () =>
+                  })}
+                  {const openMomentMix = $derived(() =>
                     navigationStore.viewAutoPlaylist({
                       kind: "daypart",
                       playlistId: daypartMixPlaylist.id,
-                    })}
-                  {@const openMomentMenu = (e: MouseEvent) => {
+                    }),
+                  )}
+                  {const openMomentMenu = $derived((e: MouseEvent) => {
                     e.preventDefault();
                     mixMenu = {
                       x: e.clientX,
@@ -405,7 +406,7 @@
                       onSave: () =>
                         void saveMomentMixAsPlaylist(daypartMixPlaylist.id, momentLabel),
                     };
-                  }}
+                  })}
                   {#if mode === "rows"}
                     <AutoPlaylistRowCard
                       label={momentLabel}
@@ -430,12 +431,12 @@
                   {/if}
                 {/if}
                 {#each mixes as mix (mix.key)}
-                  {@const covers = songsToCoverStack(mix.coverSongs)}
-                  {@const mixThemeKind = getMixThemeKind(mix.kind)}
-                  {@const mixTheme = getPlaylistCardTheme(mixThemeKind)}
-                  {@const title = getMixTitle(mix.kind)}
-                  {@const subtitle = getMixSubtitle(mix)}
-                  {@const openMixMenu = (e: MouseEvent) => {
+                  {const covers = $derived(songsToCoverStack(mix.coverSongs))}
+                  {const mixThemeKind = $derived(getMixThemeKind(mix.kind))}
+                  {const mixTheme = $derived(getPlaylistCardTheme(mixThemeKind))}
+                  {const title = $derived(getMixTitle(mix.kind))}
+                  {const subtitle = $derived(getMixSubtitle(mix))}
+                  {const openMixMenu = $derived((e: MouseEvent) => {
                     e.preventDefault();
                     mixMenu = {
                       x: e.clientX,
@@ -444,7 +445,7 @@
                       onPlay: () => void playMix(mix),
                       onSave: () => void saveMixAsPlaylist(mix),
                     };
-                  }}
+                  })}
                   {#if mode === "rows"}
                     <PlaylistRowShell
                       onclick={() => navigationStore.viewMix(mix.key)}
@@ -459,7 +460,7 @@
                         {#if covers.length > 0}
                           <CoverStack {covers} sizeClass="w-full h-full" />
                         {:else}
-                          {@const MixIcon = mixTheme.icon}
+                          {const MixIcon = $derived(mixTheme.icon)}
                           <MixIcon class="w-5 h-5 {mixTheme.iconColorClass}" />
                         {/if}
                       {/snippet}
@@ -572,7 +573,7 @@
   </div>
 
   {#if mixMenu}
-    {@const menu = mixMenu}
+    {const menu = $derived(mixMenu)}
     <ContextMenu
       x={menu.x}
       y={menu.y}

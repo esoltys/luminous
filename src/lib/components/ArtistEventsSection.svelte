@@ -200,9 +200,9 @@
                 class="col-start-1 row-start-1 space-y-2 w-full"
               >
                 {#each pagedUpcomingEvents as event (event.id)}
-                  {@const { month, day, year } = parseDateParts(event.begin_date)}
-                  {@const primaryTicketUrl = event.ticket_urls?.[0]}
-                  {@const primaryEventUrl = event.event_urls?.[0]}
+                  {const { month, day, year } = $derived(parseDateParts(event.begin_date))}
+                  {const primaryTicketUrl = $derived(event.ticket_urls?.[0])}
+                  {const primaryEventUrl = $derived(event.event_urls?.[0])}
                   <div
                     class="flex items-start justify-between gap-3 p-2.5 rounded-lg border border-brand-border/50 bg-brand-main/40 hover:bg-brand-main/70 transition-colors"
                   >
@@ -404,8 +404,8 @@
             {#if showPast}
               <div class="mt-2 space-y-1.5 opacity-80">
                 {#each pastEvents as event (event.id)}
-                  {@const { month, day, year } = parseDateParts(event.begin_date)}
-                  {@const linkUrl = event.ticket_urls?.[0] || event.event_urls?.[0]}
+                  {const { month, day, year } = $derived(parseDateParts(event.begin_date))}
+                  {const linkUrl = $derived(event.ticket_urls?.[0] || event.event_urls?.[0])}
                   <div
                     class="flex items-center justify-between gap-3 px-2 py-1.5 rounded border border-brand-border/30 bg-brand-main/20 text-[11px]"
                   >

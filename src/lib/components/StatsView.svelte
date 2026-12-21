@@ -115,7 +115,7 @@
 <div
   class="flex-1 flex flex-col h-full bg-brand-main text-brand-text-primary select-none overflow-hidden relative"
 >
-  <div class="flex-1 overflow-y-auto scroll-layer px-6 pb-dock" use:rememberScroll={"stats"}>
+  <div class="flex-1 overflow-y-auto scroll-layer px-6 pb-dock" {@attach rememberScroll("stats")}>
     <div class="pt-4 pb-4">
       <div class="flex items-center justify-between gap-2">
         <SegmentedToggle

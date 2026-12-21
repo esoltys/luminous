@@ -108,7 +108,7 @@
       data-testid={glyph ? "playlist-corner-glyph" : undefined}
     >
       {#if glyph}
-        {@const Glyph = glyph}
+        {const Glyph = $derived(glyph)}
         <Glyph class="{glyphSizeClass} text-white drop-shadow-md" />
       {:else}
         <PlaylistKindIcon

@@ -415,7 +415,7 @@
       {:else}
         <div class="flex flex-col gap-2">
           {#each links as link, idx}
-            {@const platformInfo = getPlatformInfo(link.platform)}
+            {const platformInfo = $derived(getPlatformInfo(link.platform))}
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <!-- Platform Select -->
               <div class="relative sm:w-40 shrink-0">

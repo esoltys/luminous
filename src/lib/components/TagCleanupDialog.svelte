@@ -178,7 +178,7 @@
               {i18n.t(KIND_LABEL_KEYS[section.kind])}
             </h4>
             {#each section.groups as group (group.key)}
-              {@const descriptionKey = KIND_DESCRIPTION_KEYS[group.kind]}
+              {const descriptionKey = $derived(KIND_DESCRIPTION_KEYS[group.kind])}
               <Checkbox
                 align="start"
                 checked={!kept[group.key]}

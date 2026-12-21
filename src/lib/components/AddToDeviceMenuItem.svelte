@@ -48,8 +48,8 @@
 </script>
 
 {#if devices.length === 1}
-  {@const dev = devices[0]}
-  {@const inSync = isDeviceInSync(dev)}
+  {const dev = $derived(devices[0])}
+  {const inSync = $derived(isDeviceInSync(dev))}
   <ContextMenuItem
     icon={DeviceMobileSpeakerIcon}
     label={inSync
@@ -67,9 +67,9 @@
   >
     {#snippet children(close)}
       {#each devices as dev (dev.id)}
-        {@const name = deviceName(dev)}
-        {@const storage = syncStorage(dev, devicesStore.syncStates[dev.id]?.settings)}
-        {@const inSync = isDeviceInSync(dev)}
+        {const name = $derived(deviceName(dev))}
+        {const storage = $derived(syncStorage(dev, devicesStore.syncStates[dev.id]?.settings))}
+        {const inSync = $derived(isDeviceInSync(dev))}
         <ContextMenuItem
           icon={DeviceMobileSpeakerIcon}
           label={name}

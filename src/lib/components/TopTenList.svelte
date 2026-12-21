@@ -238,7 +238,7 @@
 {/snippet}
 
 {#snippet movementSnippet(item: StatsTopItem, rank: number, alignedColumn: boolean = false)}
-  {@const label = movementLabel(item, rank)}
+  {const label = $derived(movementLabel(item, rank))}
   <!-- alignedColumn reserves one fixed width for every row, empty for steady entries, so the
        years or bitrates beside it line up whatever the message says. The width fits the longest message
        in any locale at this size; anything longer is cut short with an ellipsis. -->
@@ -311,7 +311,7 @@
 
   <div class="flex-1 flex flex-col {rowListGap(appearance)}">
     {#each items as item, i (item.key)}
-      {@const itemPercent = getItemPercent(item)}
+      {const itemPercent = $derived(getItemPercent(item))}
       <div class="flex items-center gap-3">
         {#if !rankInsideRow}
           {@render rankSnippet(i + 1)}
@@ -319,20 +319,22 @@
 
         <div class="min-w-0 flex-1">
           {#if kind === "album"}
-            {@const albumItem: AlbumItem = item.album_item ?? {
-              album: item.label,
-              artist: item.secondary || secondaryFallback || null,
-              year: item.year ?? null,
-              originalyear: item.originalyear ?? null,
-              sample_song_id: item.sample_song_id,
-              art_embedded: item.art_embedded ?? false,
-              art_automatic: item.art_automatic ?? null,
-              art_manual: item.art_manual ?? null,
-              rating: item.rating ?? -1,
-              track_count: 0,
-              disc_count: 0,
-              total_duration_nanosec: 0,
-            }}
+            {const albumItem: AlbumItem = $derived(
+              item.album_item ?? {
+                album: item.label,
+                artist: item.secondary || secondaryFallback || null,
+                year: item.year ?? null,
+                originalyear: item.originalyear ?? null,
+                sample_song_id: item.sample_song_id,
+                art_embedded: item.art_embedded ?? false,
+                art_automatic: item.art_automatic ?? null,
+                art_manual: item.art_manual ?? null,
+                rating: item.rating ?? -1,
+                track_count: 0,
+                disc_count: 0,
+                total_duration_nanosec: 0,
+              },
+            )}
             {#snippet rankPrefix()}
               {@render rankSnippet(i + 1)}
             {/snippet}
@@ -368,14 +370,16 @@
               note={rankInsideRow ? stationMovement : undefined}
             />
           {:else if kind === "artist"}
-            {@const artist = collectionStore.artists.find((a) => a.name === item.label) ?? {
-              name: item.label,
-              album_count: 0,
-              song_count: 0,
-              genre: item.secondary || undefined,
-            }}
-            {@const artistAlbums = getArtistAlbums(collectionStore.albums, artist.name)}
-            {@const artistSongs = getArtistSongs(collectionStore.songs, artist.name)}
+            {const artist = $derived(
+              collectionStore.artists.find((a) => a.name === item.label) ?? {
+                name: item.label,
+                album_count: 0,
+                song_count: 0,
+                genre: item.secondary || undefined,
+              },
+            )}
+            {const artistAlbums = $derived(getArtistAlbums(collectionStore.albums, artist.name))}
+            {const artistSongs = $derived(getArtistSongs(collectionStore.songs, artist.name))}
             <ArtistRowCard
               {artist}
               {artistAlbums}
@@ -490,7 +494,7 @@
 
 {#if contextMenuState}
   {#if contextMenuState.kind === "song"}
-    {@const song = contextMenuState.song}
+    {const song = $derived(contextMenuState.song)}
     <SongContextMenu
       x={contextMenuState.x}
       y={contextMenuState.y}
@@ -504,8 +508,8 @@
       }}
     />
   {:else}
-    {@const album = contextMenuState.album}
-    {@const artistName = contextMenuState.artistName}
+    {const album = $derived(contextMenuState.album)}
+    {const artistName = $derived(contextMenuState.artistName)}
     <AlbumContextMenu
       x={contextMenuState.x}
       y={contextMenuState.y}

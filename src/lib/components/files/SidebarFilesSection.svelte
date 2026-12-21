@@ -116,7 +116,7 @@
         </button>
       {/if}
       {#each filesStore.sources as entry (sourceKey(entry.source))}
-        {@const Icon = sourceIcon(entry.source)}
+        {const Icon = $derived(sourceIcon(entry.source))}
         <button
           onclick={() => navigationStore.viewFiles(entry.source)}
           class="{sidebarSubItemClass(isOpen(entry.source))} {entry.available ? '' : 'opacity-60'}"
@@ -131,11 +131,11 @@
         <div class="mx-2.5 my-1.5 border-t border-brand-border/40" role="separator"></div>
       {/if}
       {#each filesStore.devices as device (device.id)}
-        {@const Icon = deviceIcon(device)}
-        {@const fraction = syncFraction(device.id)}
-        {@const space = syncSpace(device)}
-        {@const open = isOpen({ kind: "device", id: device.id })}
-        {@const name = deviceName(device)}
+        {const Icon = $derived(deviceIcon(device))}
+        {const fraction = $derived(syncFraction(device.id))}
+        {const space = $derived(syncSpace(device))}
+        {const open = $derived(isOpen({ kind: "device", id: device.id }))}
+        {const name = $derived(deviceName(device))}
         <div class="flex items-center gap-1" data-testid="sidebar-device">
           <button
             onclick={() => {

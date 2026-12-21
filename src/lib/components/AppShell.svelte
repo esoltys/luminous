@@ -227,14 +227,20 @@
          on top of it (absolute, below) so scrolled content passes underneath
          the glass footer instead of stopping above it. -->
       <div
-        class="flex-1 relative overflow-hidden flip-perspective"
-        class:no-3d={themeStore.gpuCompositing === false || prefersReducedMotion()}
-        class:instant-layout={instantLayout}
+        class={[
+          "flex-1 relative overflow-hidden flip-perspective",
+          {
+            "no-3d": themeStore.gpuCompositing === false || prefersReducedMotion(),
+            "instant-layout": instantLayout,
+          },
+        ]}
       >
         <!-- Inner Card Wrapper -->
         <div
-          class="w-full h-full relative flip-card"
-          class:flipped={windowLayoutStore.effectiveImmersiveMode}
+          class={[
+            "w-full h-full relative flip-card",
+            { flipped: windowLayoutStore.effectiveImmersiveMode },
+          ]}
         >
           <!-- FRONT FACE: Normal App Layout -->
           <div
@@ -380,17 +386,16 @@
          wings beside the max-w-[1200px] PlayerBar pill on wide windows never
          swallow clicks on the sidebar, resize dividers, or main content; PlayerBar
          re-enables pointer-events-auto on the pill itself, and events still
-         bubble to `use:immersiveDock.attach`. -->
+         bubble to `{@attach immersiveDock.attach}`. -->
       {#if dockVisible}
         <div
           class="absolute inset-x-4 bottom-4 z-40 pointer-events-none"
           data-testid="player-dock-zone"
-          use:immersiveDock.attach
+          {@attach immersiveDock.attach}
         >
           <div
             data-testid="immersive-dock-motion"
-            class="immersive-dock"
-            class:immersive-dock-hidden={immersiveDock.isHidden}
+            class={["immersive-dock", { "immersive-dock-hidden": immersiveDock.isHidden }]}
           >
             <PlayerBar />
           </div>
@@ -429,7 +434,7 @@
   {/if}
 
   {#if tagEditorStore.target !== null}
-    {@const t = tagEditorStore.target}
+    {const t = $derived(tagEditorStore.target)}
     {#key tagEditorStore.openSeq}
       <TagEditor
         songId={t.kind === "song" ? t.songId : undefined}
