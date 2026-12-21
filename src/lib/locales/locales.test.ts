@@ -1716,6 +1716,8 @@ describe("User guide sentence case", () => {
 
     const violations: string[] = [];
     for (const text of headingsAndNavLabels) {
+      // The sidebars' title is fixed by VOICE.md in luminous-posts.
+      if (text === "Tech Info") continue;
       const words = text.replace(/[()]/g, " ").split(/\s+/).filter(Boolean);
       for (let i = 1; i < words.length; i++) {
         const w = words[i];
