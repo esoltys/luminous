@@ -758,6 +758,84 @@ describe("ArtistDetailView", () => {
       }
     });
 
+    it("renders an independent view-mode toggle on Playlists featuring when releases are present", async () => {
+      const release = {
+        artist: "Shania Twain",
+        year: 1997,
+        art_embedded: false,
+        art_automatic: null,
+        art_manual: null,
+        rating: -1,
+      };
+      collectionStore.albums = [
+        {
+          ...release,
+          album: "Come On Over",
+          track_count: 16,
+          disc_count: 1,
+          total_duration_nanosec: 3_600_000_000_000,
+        },
+      ];
+      vi.mocked(invoke).mockImplementation((cmd: string) => {
+        if (cmd === "get_songs_by_artist") return Promise.resolve([SONG] as any);
+        if (cmd === "get_playlists_by_artist")
+          return Promise.resolve([
+            {
+              id: 77,
+              name: "Country Hits",
+              kind: "custom",
+              track_count: 12,
+              is_queue: false,
+              dynamic_enabled: false,
+            },
+          ] as any);
+        if (cmd === "get_playlist_tracks") return Promise.resolve([] as any);
+        if (cmd === "get_compilations_by_artist") return Promise.resolve([]);
+        if (cmd === "get_artist_profile")
+          return Promise.resolve(collectionStore.artistProfiles["shania twain"]);
+        return Promise.resolve();
+      });
+      const setReleasesMode = vi
+        .spyOn(prefs, "setArtistReleasesViewMode")
+        .mockImplementation(() => {});
+      const setPlaylistsMode = vi
+        .spyOn(prefs, "setArtistPlaylistsViewMode")
+        .mockImplementation(() => {});
+      prefs.artistReleasesViewMode = "cards";
+      prefs.artistPlaylistsViewMode = "rows";
+
+      try {
+        const { findByText, getAllByRole, container } = render(ArtistDetailView, {
+          props: { artistName: "Shania Twain" },
+        });
+        await findByText("Come On Over");
+        await findByText("Country Hits");
+
+        const grids = container.querySelectorAll("[data-testid=card-section-grid]");
+        expect(grids).toHaveLength(2);
+        // Releases stay in cards grid; playlists use rows grid independently.
+        expect(grids[0].className).not.toContain("minmax(280px,1fr)");
+        expect(grids[1].className).toContain("minmax(280px,1fr)");
+
+        const cardToggles = getAllByRole("button", { name: "Card view" });
+        expect(cardToggles).toHaveLength(2);
+        await fireEvent.click(cardToggles[1]);
+        expect(setPlaylistsMode).toHaveBeenCalledWith("cards");
+        expect(setReleasesMode).not.toHaveBeenCalled();
+
+        const rowToggles = getAllByRole("button", { name: "Row view" });
+        expect(rowToggles).toHaveLength(2);
+        await fireEvent.click(rowToggles[0]);
+        expect(setReleasesMode).toHaveBeenCalledWith("rows");
+        expect(setPlaylistsMode).toHaveBeenCalledTimes(1);
+      } finally {
+        prefs.artistReleasesViewMode = "cards";
+        prefs.artistPlaylistsViewMode = "cards";
+        setReleasesMode.mockRestore();
+        setPlaylistsMode.mockRestore();
+      }
+    });
+
     it("renders multi-disc albums in the Albums section with disc icons and no Sets section", async () => {
       const release = {
         artist: "Shania Twain",

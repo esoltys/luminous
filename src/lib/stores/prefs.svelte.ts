@@ -46,6 +46,7 @@ interface UiPreferences {
   radio_saved_view_mode: CollectionViewMode;
   radio_station_lists_view_mode: CollectionViewMode;
   artist_releases_view_mode: CollectionViewMode;
+  artist_playlists_view_mode: CollectionViewMode;
   genre_sort_field: GenreSortField;
   genre_sort_asc: boolean;
   week_start: WeekStart;
@@ -96,8 +97,10 @@ class PrefsStore {
   mixesViewMode = $state<CollectionViewMode>("compact");
   radioSavedViewMode = $state<CollectionViewMode>("rows");
   radioStationListsViewMode = $state<CollectionViewMode>("compact");
-  /** Shared by every release and playlist section of the artist view. */
+  /** Shared by the release sections (Albums, EPs, Compilations) of the artist view. */
   artistReleasesViewMode = $state<CollectionViewMode>("cards");
+  /** Controls the "Playlists featuring" section of the artist view independently from releases (#2934). */
+  artistPlaylistsViewMode = $state<CollectionViewMode>("cards");
   /** Sorts both the primary-genre cards and each card's own sub-genre chips —
    * display-only, doesn't touch the persisted drag-reorder sort_order. */
   genreSortField = $state<GenreSortField>("name");
@@ -178,6 +181,7 @@ class PrefsStore {
     this.radioSavedViewMode = prefs.radio_saved_view_mode ?? "rows";
     this.radioStationListsViewMode = prefs.radio_station_lists_view_mode ?? "compact";
     this.artistReleasesViewMode = prefs.artist_releases_view_mode;
+    this.artistPlaylistsViewMode = prefs.artist_playlists_view_mode ?? "cards";
     this.genreSortField = prefs.genre_sort_field;
     this.genreSortAsc = prefs.genre_sort_asc;
     this.weekStart = prefs.week_start;
@@ -243,6 +247,7 @@ class PrefsStore {
       radio_saved_view_mode: this.radioSavedViewMode,
       radio_station_lists_view_mode: this.radioStationListsViewMode,
       artist_releases_view_mode: this.artistReleasesViewMode,
+      artist_playlists_view_mode: this.artistPlaylistsViewMode,
       genre_sort_field: this.genreSortField,
       genre_sort_asc: this.genreSortAsc,
       week_start: this.weekStart,
@@ -374,6 +379,11 @@ class PrefsStore {
 
   setArtistReleasesViewMode(mode: CollectionViewMode) {
     this.artistReleasesViewMode = mode;
+    this.save();
+  }
+
+  setArtistPlaylistsViewMode(mode: CollectionViewMode) {
+    this.artistPlaylistsViewMode = mode;
     this.save();
   }
 

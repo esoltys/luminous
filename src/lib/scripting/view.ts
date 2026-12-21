@@ -11,6 +11,7 @@ const VIEW_MODE_SETTERS: Record<ScriptViewSurface, (mode: ScriptViewMode) => voi
   genres: (m) => prefs.setGenreCardsViewMode(m),
   pinned: (m) => prefs.setPinnedViewMode(m),
   artistReleases: (m) => prefs.setArtistReleasesViewMode(m),
+  artistPlaylists: (m) => prefs.setArtistPlaylistsViewMode(m),
 };
 
 /**
