@@ -3403,6 +3403,7 @@ export const zhHans = {
   visualizers: {
     voxel: "体素频谱",
     voxelIso: "体素瀑布图",
+    spectrogram: "频谱图",
     vectorscope: "矢量示波器",
     salmonRun: "鲑鱼洄游",
     salmonRunScoreboard: "鲑鱼 {salmon} • 棕熊 {bears}",

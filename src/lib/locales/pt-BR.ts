@@ -3685,6 +3685,7 @@ export const ptBR = {
   visualizers: {
     voxel: "Espectro em voxels",
     voxelIso: "Cascata em voxels",
+    spectrogram: "Espectrograma",
     vectorscope: "Vetorscópio",
     salmonRun: "Subida do salmão",
     salmonRunScoreboard: "Salmões {salmon} • Ursos {bears}",

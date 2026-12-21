@@ -4073,6 +4073,7 @@ export const ar = {
   visualizers: {
     voxel: "طيف فوكسل",
     voxelIso: "شلال فوكسل",
+    spectrogram: "مخطط الطيف",
     vectorscope: "راسم المتجهات",
     salmonRun: "هجرة السلمون",
     salmonRunScoreboard: "السلمون {salmon} • الدببة {bears}",
