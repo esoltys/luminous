@@ -1074,7 +1074,7 @@ export const uk = {
     addonDescriptionMothman:
       "Крихітний криптид танцює вздовж верхнього краю панелі плеєра. Оновлено для адаптації до вашої кольорової теми.",
     addonDescriptionShaderVisualizer:
-      "Відтворює пресети в стилі MilkDrop, що реагують на музику, зокрема ваші.",
+      "Відтворює пресети в стилі MilkDrop, зокрема ваші, що реагують на музику.",
     addonFindPresets: "Знайти пресети на milkdrop.org",
     addonOpenPresetFolder: "Відкрити теку пресетів",
     addonDescriptionGiftWrap: "Загортає тему у відповідну стрічку, бант і подарунковий папір.",

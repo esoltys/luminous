@@ -1079,7 +1079,7 @@ export const ru = {
     addonDescriptionMothman:
       "Крошечный криптид пляшет по верхнему краю панели проигрывателя. Обновлено для адаптации к вашей цветовой теме.",
     addonDescriptionShaderVisualizer:
-      "Проигрывает пресеты в стиле MilkDrop, реагирующие на музыку, в том числе ваши.",
+      "Проигрывает пресеты в стиле MilkDrop, в том числе ваши, реагирующие на музыку.",
     addonFindPresets: "Найти пресеты на milkdrop.org",
     addonOpenPresetFolder: "Открыть папку пресетов",
     addonDescriptionGiftWrap: "Оборачивает тему в подходящую ленту, бант и подарочную бумагу.",

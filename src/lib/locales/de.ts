@@ -994,7 +994,7 @@ export const de = {
     addonDescriptionMothman:
       "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste. Aktualisiert, um sich deinem Farbthema anzupassen.",
     addonDescriptionShaderVisualizer:
-      "Spielt Presets im MilkDrop-Stil ab, die auf deine Musik reagieren, auch deine eigenen.",
+      "Spielt Presets im MilkDrop-Stil ab, auch deine eigenen, die auf deine Musik reagieren.",
     addonFindPresets: "Presets auf milkdrop.org finden",
     addonOpenPresetFolder: "Preset-Ordner öffnen",
     addonDescriptionGiftWrap:

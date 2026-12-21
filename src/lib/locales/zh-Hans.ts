@@ -907,7 +907,7 @@ export const zhHans = {
     addonDescriptionMothman:
       "一只小小的神秘生物会在播放栏上方欢快起舞。已更新为可自适应你的配色主题。",
     addonDescriptionShaderVisualizer:
-      "播放随音乐律动的 MilkDrop 风格预设，也可以播放你自己的预设。",
+      "播放 MilkDrop 风格的预设（包括你自己的预设），画面随音乐律动。",
     addonFindPresets: "在 milkdrop.org 查找预设",
     addonOpenPresetFolder: "打开预设文件夹",
     addonDescriptionGiftWrap: "用与当前主题配色相配的丝带、蝴蝶结和包装纸装点界面。",

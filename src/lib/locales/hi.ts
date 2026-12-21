@@ -964,7 +964,7 @@ export const hi = {
     addonDescriptionMothman:
       "एक छोटा-सा क्रिप्टिड प्लेयर बार के ऊपर नाचता है। आपकी कलर थीम के अनुसार ढलने के लिए अपडेट किया गया।",
     addonDescriptionShaderVisualizer:
-      "आपके संगीत पर प्रतिक्रिया करने वाले MilkDrop-शैली के प्रीसेट चलाता है, आपके अपने भी।",
+      "MilkDrop-शैली के प्रीसेट चलाता है, आपके अपने प्रीसेट भी, जो आपके संगीत पर प्रतिक्रिया करते हैं।",
     addonFindPresets: "milkdrop.org पर प्रीसेट खोजें",
     addonOpenPresetFolder: "प्रीसेट फ़ोल्डर खोलें",
     addonDescriptionGiftWrap: "आपकी थीम को मेल खाते रिबन, बो और गिफ्ट रैप से सजाता है।",

@@ -970,7 +970,7 @@ export const en = {
     addonDescriptionMothman:
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
     addonDescriptionShaderVisualizer:
-      "Plays MilkDrop-style presets that react to your music, including your own.",
+      "Plays MilkDrop-style presets, including your own, that react to your music.",
     addonFindPresets: "Find presets at milkdrop.org",
     addonOpenPresetFolder: "Open preset folder",
     addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",
