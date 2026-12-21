@@ -3585,6 +3585,7 @@ export const hi = {
   visualizers: {
     voxel: "वॉक्सेल स्पेक्ट्रम",
     voxelIso: "वॉक्सेल वॉटरफ़ॉल",
+    spectrogram: "स्पेक्ट्रोग्राम",
     vectorscope: "वेक्टरस्कोप",
     salmonRun: "सैमन रन",
     salmonRunScoreboard: "सैमन {salmon} • भालू {bears}",

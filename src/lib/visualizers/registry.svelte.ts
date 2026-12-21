@@ -1,4 +1,5 @@
 import { SALMON_RUN_PRESET } from "./salmonRun";
+import { SPECTROGRAM_PRESET } from "./spectrogram";
 import type { VisualizerPreset } from "./types";
 import { VECTORSCOPE_PRESET } from "./vectorscope";
 import { VOXEL_PRESET } from "./voxel";
@@ -14,6 +15,7 @@ export const DEFAULT_PRESET: VisualizerPreset = VOXEL_PRESET;
 let presets = $state.raw<readonly VisualizerPreset[]>([
   VOXEL_PRESET,
   VOXEL_ISO_PRESET,
+  SPECTROGRAM_PRESET,
   VECTORSCOPE_PRESET,
   VU_METER_PRESET,
   SALMON_RUN_PRESET,

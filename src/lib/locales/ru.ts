@@ -3923,6 +3923,7 @@ export const ru = {
   visualizers: {
     voxel: "Воксельный спектр",
     voxelIso: "Воксельный каскад",
+    spectrogram: "Спектрограмма",
     vectorscope: "Векторскоп",
     salmonRun: "Ход лосося",
     salmonRunScoreboard: "Лососи {salmon} • Медведи {bears}",

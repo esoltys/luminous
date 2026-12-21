@@ -1,11 +1,13 @@
 //! The real-time visualizer feed: a ring buffer of recently played samples
-//! fed by the audio callback, and the analyzer that turns it into spectrum
-//! bands and bass onsets. Callers see only `AudioEngine::visualizer_frame`.
+//! fed by the audio callback, the analyzer that turns it into spectrum bands
+//! and bass onsets, and the [`PowerSpectrum`] it shares with the detail feed
+//! (`detail.rs`). Callers see only `AudioEngine::visualizer_frame`.
 
 use crate::onset::OnsetDetector;
 use parking_lot::Mutex;
 use rustfft::{num_complex::Complex, Fft, FftPlanner};
 use serde::Serialize;
+use std::ops::Range;
 use std::sync::Arc;
 
 /// Samples the ring buffer holds: about 340 ms at 384 kHz, so a ~33 ms
@@ -130,6 +132,75 @@ impl AudioVisualizerBuffer {
 }
 
 // ---------------------------------------------------------------------------
+// Levels
+// ---------------------------------------------------------------------------
+
+/// The power spectrum of one window of samples, read as levels. Every
+/// visualizer feed reads its levels here, so they all share one dB scale:
+/// -60 dBFS or less is 0, a full-scale sine is 1. Which bins make up a band is
+/// each feed's own business.
+pub(crate) struct PowerSpectrum {
+    fft: Arc<dyn Fft<f32>>,
+    window: Vec<f32>,
+    fft_buf: Vec<Complex<f32>>,
+    power: Vec<f32>,
+    /// Summed bin power of a full-scale sine under `window`: 0 dB.
+    full_scale_power: f32,
+}
+
+impl PowerSpectrum {
+    /// An analysis of `size` samples at a time.
+    pub(crate) fn new(size: usize) -> Self {
+        let window: Vec<f32> = (0..size)
+            .map(|i| {
+                // Hann window, to reduce spectral leakage.
+                0.5 * (1.0 - (2.0 * std::f32::consts::PI * i as f32 / (size - 1) as f32).cos())
+            })
+            .collect();
+        // Parseval: a unit sine's power in the positive bins.
+        let full_scale_power = size as f32 * window.iter().map(|w| w * w).sum::<f32>() / 4.0;
+        Self {
+            fft: FftPlanner::new().plan_fft_forward(size),
+            window,
+            fft_buf: vec![Complex { re: 0.0, im: 0.0 }; size],
+            power: vec![0.0; size / 2],
+            full_scale_power,
+        }
+    }
+
+    pub(crate) fn size(&self) -> usize {
+        self.window.len()
+    }
+
+    /// Positive-frequency bins, `sample_rate / size` Hz apart from 0 Hz.
+    pub(crate) fn bins(&self) -> usize {
+        self.power.len()
+    }
+
+    /// Take the spectrum of `samples`, `size` of them.
+    pub(crate) fn analyse(&mut self, samples: &[f32]) {
+        for ((slot, &s), &w) in self.fft_buf.iter_mut().zip(samples).zip(&self.window) {
+            *slot = Complex { re: s * w, im: 0.0 };
+        }
+        self.fft.process(&mut self.fft_buf);
+
+        // Power of the first half (positive frequencies).
+        let half_size = self.power.len();
+        for (p, c) in self.power.iter_mut().zip(&self.fft_buf[..half_size]) {
+            *p = c.norm_sqr();
+        }
+    }
+
+    /// The level of `bins` together, in `[0, 1]`. Summed, not averaged: a tone
+    /// reads the same in a wide band as in a narrow one.
+    pub(crate) fn level(&self, bins: Range<usize>) -> f32 {
+        let power: f32 = self.power[bins].iter().sum();
+        let db = 10.0 * (power / self.full_scale_power).log10();
+        (1.0 - db / FLOOR_DB).clamp(0.0, 1.0)
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Analyzer
 // ---------------------------------------------------------------------------
 
@@ -156,25 +227,12 @@ pub(crate) struct VisualizerAnalyzer {
     silent_since: Option<u64>,
     onset: OnsetDetector,
     unread: Vec<f32>,
-    fft: Arc<dyn Fft<f32>>,
-    window: Vec<f32>,
     recent: Vec<f32>,
-    fft_buf: Vec<Complex<f32>>,
-    power: Vec<f32>,
-    /// Summed bin power of a full-scale sine under `window`: 0 dB.
-    full_scale_power: f32,
+    spectrum: PowerSpectrum,
 }
 
 impl VisualizerAnalyzer {
     pub(crate) fn new() -> Self {
-        let window: Vec<f32> = (0..FFT_SIZE)
-            .map(|i| {
-                // Hann window, to reduce spectral leakage.
-                0.5 * (1.0 - (2.0 * std::f32::consts::PI * i as f32 / (FFT_SIZE - 1) as f32).cos())
-            })
-            .collect();
-        // Parseval: a unit sine's power in the positive bins.
-        let full_scale_power = FFT_SIZE as f32 * window.iter().map(|w| w * w).sum::<f32>() / 4.0;
         Self {
             sample_rate: 0,
             read_pos: None,
@@ -182,12 +240,8 @@ impl VisualizerAnalyzer {
             // Rebuilt by the first frame, for the real output rate.
             onset: OnsetDetector::new(0),
             unread: Vec::new(),
-            fft: FftPlanner::new().plan_fft_forward(FFT_SIZE),
-            window,
             recent: vec![0.0; FFT_SIZE],
-            fft_buf: vec![Complex { re: 0.0, im: 0.0 }; FFT_SIZE],
-            power: vec![0.0; FFT_SIZE / 2],
-            full_scale_power,
+            spectrum: PowerSpectrum::new(FFT_SIZE),
         }
     }
 
@@ -259,16 +313,7 @@ impl VisualizerAnalyzer {
     /// The level of 32 log-spaced frequency bands (bass to treble) of the
     /// samples in `recent`, on the [`VisualizerFrame::bands`] scale.
     fn bands(&mut self, sample_rate: u32) -> Vec<f32> {
-        for ((slot, &s), &w) in self.fft_buf.iter_mut().zip(&self.recent).zip(&self.window) {
-            *slot = Complex { re: s * w, im: 0.0 };
-        }
-        self.fft.process(&mut self.fft_buf);
-
-        // Power of the first half (positive frequencies).
-        let half_size = FFT_SIZE / 2;
-        for (p, c) in self.power.iter_mut().zip(&self.fft_buf[..half_size]) {
-            *p = c.norm_sqr();
-        }
+        self.spectrum.analyse(&self.recent);
 
         // Group the spectrum into bands log-spaced by actual frequency (not
         // raw FFT index) so each band is a consistent Hz range regardless of
@@ -280,6 +325,7 @@ impl VisualizerAnalyzer {
         const HIGH_FREQ: f32 = 16_000.0;
         let nyquist = sample_rate as f32 / 2.0;
         let hz_per_fft_bin = sample_rate as f32 / FFT_SIZE as f32;
+        let half_size = self.spectrum.bins();
 
         (0..BANDS)
             .map(|i| {
@@ -290,12 +336,7 @@ impl VisualizerAnalyzer {
 
                 let start = ((freq_lo / hz_per_fft_bin) as usize).min(half_size - 1);
                 let end = ((freq_hi / hz_per_fft_bin) as usize).clamp(start + 1, half_size);
-
-                // Summed, not averaged: a tone reads the same in a wide band
-                // as in a narrow one.
-                let power: f32 = self.power[start..end].iter().sum();
-                let db = 10.0 * (power / self.full_scale_power).log10();
-                (1.0 - db / FLOOR_DB).clamp(0.0, 1.0)
+                self.spectrum.level(start..end)
             })
             .collect()
     }

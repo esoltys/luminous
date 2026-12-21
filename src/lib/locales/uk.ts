@@ -3913,6 +3913,7 @@ export const uk = {
   visualizers: {
     voxel: "Воксельний спектр",
     voxelIso: "Воксельний каскад",
+    spectrogram: "Спектрограма",
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",
     salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",

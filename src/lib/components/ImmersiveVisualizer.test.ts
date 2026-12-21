@@ -265,7 +265,7 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
     it("opens the preset menu on right-click of the stage", async () => {
       const { getByTestId, getAllByRole } = render(ImmersiveVisualizer, { active: true });
       await fireEvent.contextMenu(getByTestId("immersive-visualizer-canvas"));
-      expect(getAllByRole("menuitemradio")).toHaveLength(5);
+      expect(getAllByRole("menuitemradio")).toHaveLength(6);
     });
 
     it("shows the Salmon Run scoreboard at bottom center, keeps score within a song, and resets + celebrates winner on next track", async () => {

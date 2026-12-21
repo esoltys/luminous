@@ -499,15 +499,22 @@ fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEng
             // previous frame, so a tick skipped above only drops stale beats.
             // Each feed is on only while something shows it, so either can
             // be `None` while the other runs.
-            let (spectrum, scope) = {
+            let (spectrum, scope, detail) = {
                 let engine = audio.lock().await;
-                (engine.visualizer_frame(), engine.scope_frame())
+                (
+                    engine.visualizer_frame(),
+                    engine.scope_frame(),
+                    engine.detail_frame(),
+                )
             };
             if let Some(frame) = spectrum {
                 let _ = app_handle.emit("spectrum-data", frame);
             }
             if let Some(frame) = scope {
                 let _ = app_handle.emit("scope-data", frame);
+            }
+            if let Some(frame) = detail {
+                let _ = app_handle.emit("detail-data", frame);
             }
         }
     });
@@ -1316,6 +1323,7 @@ pub fn run() {
             commands::visualizer::get_band_waveform_data,
             commands::visualizer::set_spectrum_enabled,
             commands::visualizer::set_scope_enabled,
+            commands::visualizer::set_detail_enabled,
             // Equalizer commands
             commands::equalizer::get_active_output_device_name,
             commands::equalizer::get_equalizer_state,

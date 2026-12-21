@@ -27,10 +27,11 @@ function setOtherBuiltinsAside(): () => void {
 }
 
 describe("visualizer registry (#2245)", () => {
-  it("ships the voxel spectrum, vectorscope, VU meter and salmon run, spectrum first", () => {
+  it("ships the built-in presets in selector order, voxel spectrum first", () => {
     expect(listPresets().map((p) => p.id)).toEqual([
       "voxel",
       "voxel-iso",
+      "spectrogram",
       "vectorscope",
       "vu-meter",
       "salmon-run",

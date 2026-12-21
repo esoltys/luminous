@@ -43,6 +43,7 @@
 mod aac;
 pub mod asio;
 mod codecs;
+mod detail;
 mod onset;
 pub mod pcm;
 mod prefetch;
@@ -71,6 +72,7 @@ use std::path::Path;
 
 pub use aac::decodes_full_he_aac;
 pub use codecs::{can_play_stream, plays_at_reduced_quality};
+pub use detail::DetailFrame;
 pub use prefetch::{
     open_prefetch_file, ChunkSource, ChunkedPrefetchReader, FetchedChunk as PrefetchedChunk,
     DEFAULT_CHUNK_SIZE,
@@ -492,15 +494,17 @@ impl Default for OutputDescriptor {
     }
 }
 
-/// Shared ring buffers and enable flags for the spectrum visualizer and
-/// stereo vectorscope taps fed by the audio callback.
+/// Shared ring buffers and enable flags for the spectrum, detail and stereo
+/// vectorscope taps fed by the audio callback.
 pub(crate) struct VisualizerTaps {
     /// Mono downmix of what plays, taken before master volume, for the
-    /// spectrum and onsets (`spectrum.rs`).
+    /// spectrum and onsets (`spectrum.rs`) and the detail feed (`detail.rs`).
     pub(crate) visualizer_buf: spectrum::AudioVisualizerBuffer,
-    /// Whether the output callback feeds `visualizer_buf` at all: the
-    /// downmix is skipped while nothing displays a spectrum.
+    /// Whether something shows the spectrum. The downmix into
+    /// `visualizer_buf` is skipped while this and `detail_enabled` are off.
     pub(crate) spectrum_enabled: AtomicBool,
+    /// Whether something shows the detail feed.
+    pub(crate) detail_enabled: AtomicBool,
     /// L/R pairs of what plays, taken before master volume, for the
     /// vectorscope (`scope.rs`).
     pub(crate) scope_buf: spectrum::AudioVisualizerBuffer,
@@ -518,6 +522,7 @@ impl VisualizerTaps {
         Self {
             visualizer_buf: spectrum::AudioVisualizerBuffer::new(),
             spectrum_enabled: AtomicBool::new(false),
+            detail_enabled: AtomicBool::new(false),
             scope_buf: scope::new_stereo_buffer(),
             scope_enabled: AtomicBool::new(false),
             scope_epoch: AtomicU64::new(0),
@@ -697,6 +702,7 @@ pub struct AudioEngine {
     shared: Arc<AudioShared>,
     /// Reader side of `shared.visualizer.visualizer_buf`: read position and onset state.
     visualizer: Mutex<spectrum::VisualizerAnalyzer>,
+    detail: Mutex<detail::DetailAnalyzer>,
     /// Reader side of `shared.visualizer.scope_buf`: read position and meter state.
     scope: Mutex<scope::ScopeAnalyzer>,
 }
@@ -757,6 +763,7 @@ impl AudioEngine {
             cmd_tx,
             event_rx: Mutex::new(Some(event_rx)),
             visualizer: Mutex::new(spectrum::VisualizerAnalyzer::new()),
+            detail: Mutex::new(detail::DetailAnalyzer::new()),
             scope: Mutex::new(scope::ScopeAnalyzer::new()),
             shared,
         }
@@ -957,6 +964,39 @@ impl AudioEngine {
         let sample_rate = self.shared.output.read().sample_rate;
         let muted = self.shared.current_volume() <= 0.0;
         analyzer.frame(&self.shared.visualizer.visualizer_buf, sample_rate, muted)
+    }
+
+    /// Start or stop the detail feed. While it is off `detail_frame` returns
+    /// `None`, and the output callback skips the downmix unless the spectrum
+    /// needs it.
+    pub fn set_detail_enabled(&self, enabled: bool) {
+        self.shared
+            .visualizer
+            .detail_enabled
+            .store(enabled, Ordering::Relaxed);
+    }
+
+    /// The fine-grained spectrum of what is playing now, for a history view
+    /// calling this ~30 times a second. Levels are measured before master
+    /// volume, so neither volume nor mute changes them. `None` while the feed
+    /// is off or playback isn't running; silence while playing is a frame of
+    /// zeros.
+    pub fn detail_frame(&self) -> Option<DetailFrame> {
+        if !self
+            .shared
+            .visualizer
+            .detail_enabled
+            .load(Ordering::Relaxed)
+            || self.current_state() != EngineState::Playing
+        {
+            return None;
+        }
+        let sample_rate = self.shared.output.read().sample_rate;
+        Some(
+            self.detail
+                .lock()
+                .frame(&self.shared.visualizer.visualizer_buf, sample_rate),
+        )
     }
 
     /// Start or stop feeding the vectorscope. While it is off the output
@@ -1946,12 +1986,10 @@ impl OutputRenderer {
             self.tap_stereo(&output[..played]);
         }
 
+        let taps = &self.shared.visualizer;
         if played > 0
-            && self
-                .shared
-                .visualizer
-                .spectrum_enabled
-                .load(Ordering::Relaxed)
+            && (taps.spectrum_enabled.load(Ordering::Relaxed)
+                || taps.detail_enabled.load(Ordering::Relaxed))
         {
             let channels_u = self.channels as usize;
             self.mono_scratch.clear();

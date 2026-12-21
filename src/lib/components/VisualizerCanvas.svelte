@@ -9,13 +9,15 @@
   import { onDestroy, onMount, untrack } from "svelte";
   import { playerStore } from "../stores/player.svelte";
   import { themeStore } from "../stores/theme.svelte";
+  import { acquireDetail, listenDetail, releaseDetail } from "../utils/detailFeed";
   import { createDrawSchedule } from "../utils/drawSchedule";
   import { prefersReducedMotion } from "../utils/motion";
-  import { acquireScope, listenScope, releaseScope, type ScopeFrame } from "../utils/scopeFeed";
+  import { acquireScope, listenScope, releaseScope } from "../utils/scopeFeed";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
   import { prepareCanvas2d } from "../visualizers/canvas";
   import type {
     VisualizerFeed,
+    VisualizerFrame,
     VisualizerInstance,
     VisualizerPreset,
     VisualizerSize,
@@ -45,6 +47,7 @@
   const FEEDS: Record<VisualizerFeed, { acquire(): void; release(): void }> = {
     spectrum: { acquire: acquireSpectrum, release: releaseSpectrum },
     scope: { acquire: acquireScope, release: releaseScope },
+    detail: { acquire: acquireDetail, release: releaseDetail },
   };
   const NO_BANDS: readonly number[] = [];
   // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
@@ -82,11 +85,13 @@
   }
 
   /**
-   * Hands the preset the latest data. `onset` and `scope` belong to one event, so only
-   * that event passes them.
+   * Hands the preset the latest data. `onset`, `scope` and `detail` belong to one event, so
+   * only that event passes them.
    */
-  function pushCurrent(onset = 0, scope: ScopeFrame | null = null) {
-    instance.push({ bands, playing: isPlaying, onset, scope });
+  function pushCurrent(
+    event: Partial<Pick<VisualizerFrame, "onset" | "scope" | "detail">> = {},
+  ): void {
+    instance.push({ bands, playing: isPlaying, onset: 0, scope: null, detail: null, ...event });
   }
 
   function frame(now: number) {
@@ -199,17 +204,24 @@
       keepListening(
         listenSpectrum((data) => {
           bands = data.bands;
-          pushCurrent(data.onset);
+          pushCurrent({ onset: data.onset });
           if (!preview) requestFrame();
         }),
         "spectrum",
       ),
       keepListening(
         listenScope((data) => {
-          pushCurrent(0, data);
+          pushCurrent({ scope: data });
           if (!preview) requestFrame();
         }),
         "scope",
+      ),
+      keepListening(
+        listenDetail((data) => {
+          pushCurrent({ detail: data });
+          if (!preview) requestFrame();
+        }),
+        "detail",
       ),
     ]);
   });
