@@ -8,6 +8,8 @@
     children?: Snippet<[{ item: any }]>;
   }
 
+  // No fallback defaults: callers bind initially-undefined slots (e.g. `starts[column]`),
+  // and Svelte 5 throws `props_invalid_value` when binding `undefined` to a defaulted `$bindable`.
   let { items = [], start = $bindable(), end = $bindable(), children }: Props = $props();
 
   $effect(() => {

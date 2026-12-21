@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import type { Attachment } from "svelte/attachments";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
   import type { EqRanges, ParametricBand, ParametricKind, SettingRange } from "../types/equalizer";
   import {
@@ -153,7 +154,7 @@
   }
 
   /** Wheel over a node scales its Q. Registered non-passive so the panel doesn't scroll. */
-  function wheelQ(index: number) {
+  function wheelQ(index: number): Attachment<HTMLElement> {
     return (node: HTMLElement) => {
       const handler = (e: WheelEvent) => {
         const band = bands[index];

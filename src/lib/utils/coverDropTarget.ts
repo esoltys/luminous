@@ -25,6 +25,7 @@ export function coverDropTarget(
       registry.delete(node);
       node.removeAttribute(HOST_ATTRIBUTE);
       node.classList.remove(...HIGHLIGHT_CLASSES);
+      if (highlighted === node) highlighted = null;
     };
   };
 }
