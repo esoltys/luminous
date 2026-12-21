@@ -92,7 +92,18 @@
 
     <section id="collection" data-section>
       <h1>Tu biblioteca</h1>
+      <div class="with-tech">
+      <div>
       <p>Tu música vive en <b>Biblioteca</b>, en la barra lateral, con cuatro vistas: artistas, álbumes, canciones y géneros. Cada una se abre con su nombre, el total debajo («315 álbumes», o «42 de 315 álbumes» mientras buscas) y los controles de orden y vista arriba a la derecha. Configuración, <b>Conectar</b> / <b>Conectado</b> (cuando los Servicios en línea están activados) y Ayuda se quedan al final de la barra lateral. Haz clic en un encabezado de la barra lateral, como <b>Biblioteca</b> o <b>Listas de reproducción</b>, para plegar o desplegar sus elementos; Luminous recuerda tu elección.</p>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Reproduce MP3, AAC, ALAC, FLAC, Ogg Vorbis, Opus, WAV y AIFF.</li>
+          <li>Una hoja .cue junto a un único archivo de audio lo divide en canciones.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/es/screenshots/dark/albums.webp" alt="Cuadrícula de álbumes" width="1440" height="900" loading="lazy">
       </figure>
@@ -192,12 +203,25 @@
       <h2>Explorar archivos en el reproductor</h2>
       <p>La pestaña <b>Archivos</b> muestra lo que hay en el reproductor. Los archivos que Luminous no copió aparecen como <b>No es de Luminous</b> y la sincronización nunca los quita. Selecciona canciones (con Ctrl o Mayús para varias) para <b>Reproducir</b> o <b>Eliminar del dispositivo</b>.</p>
       <h2>Sincronizar música con el reproductor</h2>
+      <div class="with-tech">
+      <div>
       <ol>
         <li>En la pestaña <b>Sincronización</b>, marca las listas de reproducción, artistas, álbumes o carpetas que quieras en el reproductor, y elige si las canciones que desmarques se quitan o se quedan en él. La barra de arriba muestra si todo cabe.</li>
         <li>Abre <b>Carpetas en el dispositivo</b> para elegir cómo se llaman las carpetas, y <b>Ajustes de sincronización</b> para elegir qué convertir, dónde van las listas y cuánto espacio dejar libre; cada tarjeta resume la configuración actual en una línea.</li>
         <li>Haz clic en <b>Ver los cambios</b> para ver qué se copiará, quitará y actualizará antes de escribir nada. Si no cabe, Luminous dice cuánto sobra y sugiere qué desmarcar o convertir.</li>
         <li>Haz clic en <b>Iniciar sincronización</b>. El progreso aparece encima de la barra de reproducción mientras sigues usando Luminous. Al detenerla se conservan las canciones ya copiadas.</li>
       </ol>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Convierte a AAC, MP3 u Opus; AAC a 192 kbps por defecto.</li>
+          <li>AAC y MP3 hasta 320 kbps, Opus hasta 256 kbps.</li>
+          <li>Opus siempre está disponible. AAC y MP3 dependen de los codificadores del equipo (integrados en Windows, FFmpeg en Linux).</li>
+          <li>Opus se escribe a 48 kHz, AAC y MP3 a 44,1 o 48 kHz; en mono o estéreo.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/es/screenshots/dark/device-sync.webp" alt="Vista de sincronización del reproductor portátil" width="1440" height="900" loading="lazy">
       </figure>
@@ -231,6 +255,8 @@
         <img src="assets/es/screenshots/dark/playbar.webp" alt="Barra del reproductor" width="1200" height="80" loading="lazy">
       </figure>
       <h2>Barra del reproductor</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Haz clic en la carátula para abrir el modo inmersivo (<kbd>Ctrl</kbd><kbd>2</kbd>). Pulsa <kbd>Esc</kbd> para salir del modo inmersivo.</li>
         <li>Haz clic en el corazón o en las estrellas para valorar la canción. Elige el estilo en <b>Configuración → General</b>.</li>
@@ -251,6 +277,16 @@
         <li>Haz clic en la insignia de calidad para abrir el panel de la <b>Cadena de audio</b> y seguir la señal desde el formato y la frecuencia de muestreo originales, pasando por la normalización de volumen y el ecualizador, hasta tu dispositivo de salida.</li>
         <li>Las teclas multimedia y los controles multimedia del sistema funcionan aunque Luminous no esté en primer plano.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Velocidad de reproducción: de 0,25× a 3× en pasos de 0,05, sin cambiar el tono (estiramiento temporal WSOLA).</li>
+          <li>Sin cortes entre canciones con la misma frecuencia de muestreo.</li>
+          <li>Fundido cruzado automático: hasta 8 s, de potencia constante.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Visualizadores</h2>
       <p>Haz clic en el minivisualizador (o pulsa <kbd>Ctrl</kbd><kbd>4</kbd>) para abrir el escenario del visualizador a pantalla completa en modo inmersivo, con ajustes como <b>Espectro de vóxeles</b> y <b>Cascada de vóxeles</b>. Pasa el cursor por el minivisualizador para usar las flechas, gira la rueda del ratón o pulsa <kbd>[</kbd> / <kbd>]</kbd> para cambiar de ajuste; haz clic derecho en el minivisualizador o en el escenario a pantalla completa para elegir en el menú de ajustes con miniaturas en vivo.</p>
       <h3>Vectorscopio</h3>
@@ -342,12 +378,23 @@
         <img src="assets/es/screenshots/dark/playlist-size-limit.webp" alt="Límite de tamaño de la lista" width="368" height="387" loading="lazy">
       </figure>
       <h2>Importar y exportar</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Importa o exporta listas de reproducción .m3u, .m3u8, .pls y .xspf.</li>
         <li>Al exportar, elige <b>Usar rutas de archivo relativas (portátiles)</b> para que la lista siga funcionando en otra carpeta o en otra computadora.</li>
         <li>Los archivos de listas de reproducción de tus carpetas de biblioteca aparecen en <b>Listas personalizadas</b> con la insignia <b>Archivo</b>. Lo que cambias en Luminous se guarda en el archivo, y los cambios hechos al archivo en otro lugar aparecen en Luminous. Cambiar el nombre de la lista cambia el de su archivo, y eliminarla envía el archivo a la papelera. Una lista que solo contiene las canciones de su propia carpeta de álbum se omite.</li>
         <li>Si la lista y su archivo cambian antes de que Luminous guarde, la lista te pregunta cuál conservar: elige <b>Conservar la versión de Luminous</b> o <b>Conservar la versión del archivo</b>.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>M3U, M3U8, PLS y XSPF.</li>
+          <li>Lee UTF-8, UTF-16 y Latin-1. Al guardar un archivo vinculado se conserva su codificación.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Listas por BPM</h2>
       <p class="mb-16">Las listas por BPM usan el BPM de cada canción. Activa <b>Detectar tempo y tonalidad</b> en <b>Configuración → General</b> y Luminous calcula el tempo de las canciones sin etiqueta BPM, sin reemplazar nunca un BPM que hayas etiquetado tú. Crea tus propios rangos con una lista inteligente.</p>
       <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
@@ -365,11 +412,23 @@
       <h1>Radio por internet</h1>
       <p>Escucha emisoras en directo de todo el mundo, incluso si tu biblioteca local está vacía. En tu primera visita, elige <b>Descargar índice de emisoras</b> para obtener el directorio público de Radio Browser y buscar emisoras sin conexión.</p>
       <h2>Descubrir emisoras</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Busca por nombre, etiqueta, país, idioma o formato, y ordena por popularidad, votos o tasa de bits. Fija una tasa de bits mínima para omitir los flujos de baja calidad, o elige <b>Todos los formatos (incl. no compatibles)</b> para ver flujos en formatos aún no compatibles.</li>
         <li>Haz clic derecho en un encabezado de columna para elegir qué columnas ver (como <b>Códec</b>, <b>Popularidad</b> o <b>Sitio web</b>), haz clic en un encabezado para ordenar y arrastra su borde para cambiar el ancho.</li>
         <li>Cuando una emisora indica lo que está sonando, ves la canción y el artista en la barra del reproductor, el minirreproductor, la barra lateral de información, los controles multimedia del sistema y la bandeja. El panel de información también muestra contexto de la emisora (como su sitio web y el resumen de Wikipedia o Wikidata) cuando está disponible. Las canciones escuchadas en la radio no se scrobblean ni cuentan en tus estadísticas.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>MP3, AAC-LC, HE-AAC, Ogg Vorbis, Opus, FLAC, WAV, AIFF, Matroska/WebM.</li>
+          <li>HLS: AAC, MP3 o FLAC en MPEG-TS, audio empaquetado o fMP4. El HLS cifrado no se reproduce.</li>
+          <li>El HE-AAC completo requiere Windows, o Linux con libavcodec. Si no, solo suena el núcleo AAC: casi nada por encima de 11 kHz, y HE-AACv2 en mono.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Mi radio y emisoras personalizadas</h2>
       <ul>
         <li><b>Mi radio</b> es tu página de inicio para la radio: primero van tus <b>Emisoras ancladas</b>, después tus <b>Listas de reproducción de emisoras</b> y luego las escuchadas recientemente junto a las <b>Emisoras más escuchadas de la semana</b>, ordenadas por tiempo de escucha. Alterna entre tarjetas y filas para las emisoras ancladas y las listas de emisoras, y arrastra las ancladas para reordenarlas.</li>
@@ -454,6 +513,8 @@
 
     <section id="lyrics" data-section>
       <h1>Letras</h1>
+      <div class="with-tech">
+      <div>
       <p>Activa <b>Letras</b> en la barra del reproductor y canta a coro: la línea actual se ilumina al compás de la música.</p>
       <ul>
         <li>Haz clic en una línea para saltar a ella.</li>
@@ -466,6 +527,15 @@
         <li>Haz clic en el botón de compartir para poner unas líneas en una <a href="#share">tarjeta para compartir</a>. Se abre en la línea que se está cantando: haz clic en una línea para empezar ahí, o Mayús+clic para elegir un rango, y ajusta cuántas con <b>Líneas</b>, hasta 10.</li>
         <li>Las letras también se muestran en el <a href="#now-playing">minirreproductor</a>: usa su botón de letras para cambiar la carátula por la letra en vivo.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Archivos auxiliares: .lrc, .vtt y .srt, en ese orden de preferencia.</li>
+          <li>Los .vtt y .srt se leen como letras sincronizadas y nunca se reescriben; los cambios van a un archivo .lrc.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/es/screenshots/dark/lyrics.webp" alt="Letra sincronizada" width="1440" height="900" loading="lazy">
       </figure>
@@ -748,6 +818,8 @@
       <h1>Ecualizador</h1>
       <p>Lo encuentras en <b>Configuración → Ecualizador</b>. Cada cambio se aplica al instante, incluso con la canción en marcha.</p>
       <h2>10 bandas</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Activa <b>Activar ecualizador</b> y elige uno de los 17 ajustes preestablecidos integrados o da forma a tu propia curva.</li>
         <li>Arrastra un control deslizante para realzar o atenuar su frecuencia, hasta ±20&nbsp;dB.</li>
@@ -755,6 +827,17 @@
         <li>Los modos de 10 bandas y paramétrico conservan por separado sus bandas, preamplificador y ajuste, por lo que cambiar de uno a otro nunca modifica el otro.</li>
         <li>El ecualizador recuerda sus ajustes para cada dispositivo de reproducción. Su título indica el dispositivo al que se aplican, y al cambiar de salida vuelve la curva propia de ese dispositivo.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Filtros biquad RBJ.</li>
+          <li>10 bandas: de 31,25 Hz a 16 kHz, separadas una octava; las dos bandas extremas son de estante (shelf).</li>
+          <li>Paramétrico: de 1 a 20 bandas (campana, shelf de graves, shelf de agudos), de 20 Hz a 20 kHz, Q de 0,1 a 10, ±20 dB.</li>
+          <li>Preamplificador: de −24 a +12 dB.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/es/screenshots/dark/equalizer.webp" alt="Ecualizador de 10 bandas" width="1440" height="1500" loading="lazy">
       </figure>
@@ -781,6 +864,8 @@
         <li>El perfil se guarda en <b>Mis ajustes</b> y se aplica de inmediato. Si Luminous no puede reproducirlo con exactitud, indica la línea con el problema y no cambia nada.</li>
       </ol>
       <h2>Normalización de volumen</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Actívala para igualar el volumen entre canciones.</li>
         <li><b>Nivel objetivo</b> define qué tan fuerte suena todo.</li>
@@ -788,6 +873,17 @@
         <li>Las canciones que aún no se han analizado usan sus etiquetas ReplayGain o la <b>Ganancia alternativa</b>.</li>
         <li>¿Quieres los detalles técnicos, como la norma ISO&nbsp;266 de las bandas o cómo se mide el volumen? Haz clic en el icono <b>ⓘ</b> junto al control.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Información técnica</h3>
+        <ul>
+          <li>Medición según ITU-R BS.1770-4 (integrada, canales frontales izquierdo y derecho).</li>
+          <li>Objetivo: de −23 a −9 LUFS, −16 por defecto.</li>
+          <li>Origen de la ganancia, por orden: medición, etiqueta ReplayGain, registro DR, valor de reserva (de −12 a 0 dB, −6 por defecto).</li>
+          <li>Cuando el ecualizador o la normalización modifican la señal, las muestras se limitan a −1 dBFS.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Fundidos de reproducción y fundido cruzado</h2>
       <ul>
         <li><b>Fundido al pausar o detener</b> baja el volumen poco a poco en lugar de cortarlo.</li>

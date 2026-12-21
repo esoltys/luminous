@@ -496,6 +496,59 @@ figure { margin: 0; }
 .kb-or { color: var(--text-muted); font-size: 11px; margin: 0 2px; align-self: center; }
 .footnote { font-size: 13px; color: var(--text-muted); line-height: 1.6; max-width: 520px; margin-top: 24px; }
 
+/* ── Tech Info sidebars ───────────────────────────────── */
+
+/* Specs for readers who want them, in a .with-tech row: the text first, then
+   the sidebar. It sits in a column beside the text when there is room, and
+   below that text otherwise. */
+.content { container-type: inline-size; }
+.tech-info {
+  max-width: 640px;
+  margin-block: 0 24px;
+  border-inline-start: 2px solid var(--color-accent);
+  padding-inline-start: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+@container (min-width: 880px) {
+  .with-tech {
+    display: grid;
+    grid-template-columns: minmax(0, 640px) 200px;
+    column-gap: 32px;
+    align-items: start;
+  }
+}
+.content .tech-info h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-accent-text);
+}
+/* The app's Phosphor CPU icon, as a mask so it takes the title's colour. */
+.tech-info h3::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M152,96H104a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V104A8,8,0,0,0,152,96Zm-8,48H112V112h32Zm88,0H216V112h16a8,8,0,0,0,0-16H216V56a16,16,0,0,0-16-16H160V24a8,8,0,0,0-16,0V40H112V24a8,8,0,0,0-16,0V40H56A16,16,0,0,0,40,56V96H24a8,8,0,0,0,0,16H40v32H24a8,8,0,0,0,0,16H40v40a16,16,0,0,0,16,16H96v16a8,8,0,0,0,16,0V216h32v16a8,8,0,0,0,16,0V216h40a16,16,0,0,0,16-16V160h16a8,8,0,0,0,0-16Zm-32,56H56V56H200v95.87s0,.09,0,.13,0,.09,0,.13V200Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M152,96H104a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V104A8,8,0,0,0,152,96Zm-8,48H112V112h32Zm88,0H216V112h16a8,8,0,0,0,0-16H216V56a16,16,0,0,0-16-16H160V24a8,8,0,0,0-16,0V40H112V24a8,8,0,0,0-16,0V40H56A16,16,0,0,0,40,56V96H24a8,8,0,0,0,0,16H40v32H24a8,8,0,0,0,0,16H40v40a16,16,0,0,0,16,16H96v16a8,8,0,0,0,16,0V216h32v16a8,8,0,0,0,16,0V216h40a16,16,0,0,0,16-16V160h16a8,8,0,0,0,0-16Zm-32,56H56V56H200v95.87s0,.09,0,.13,0,.09,0,.13V200Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.content .tech-info ul {
+  margin: 0;
+  padding-inline-start: 14px;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.content .tech-info li { padding-inline-start: 2px; }
+.content .tech-info li + li { margin-top: 6px; }
+.content .tech-info li::marker { color: inherit; font-weight: 400; }
+
 /* Utilities (listed after components so they win) */
 .mw-460 { max-width: 460px; }
 .mw-640 { max-width: 640px; }

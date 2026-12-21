@@ -92,7 +92,18 @@
 
     <section id="collection" data-section>
       <h1>您的媒体库</h1>
+      <div class="with-tech">
+      <div>
       <p>您的音乐存放在侧边栏的<b>媒体库</b>中，分为四个视图：艺术家、专辑、歌曲和流派。每个视图顶部都会显示名称、下方的数量统计（例如“315 张专辑”，或在搜索时显示“42 / 315 张专辑”），以及右上角的排序和视图切换控件。设置、<b>连接</b> / <b>已连接</b>（当开启在线服务时）以及帮助始终位于侧边栏底部。点击侧边栏分类标题（例如<b>媒体库</b>或<b>播放列表</b>）即可折叠或展开其中的项目，Luminous 会记住您的选择。</p>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>可播放 MP3、AAC、ALAC、FLAC、Ogg Vorbis、Opus、WAV 和 AIFF。</li>
+          <li>单个音频文件旁的 .cue 文件可将其分割为多首歌曲。</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/zh-Hans/screenshots/dark/albums.webp" alt="专辑网格视图" width="1440" height="900" loading="lazy">
       </figure>
@@ -192,12 +203,25 @@
       <h2>浏览播放器上的文件</h2>
       <p><b>文件</b>选项卡显示设备上已有的内容。非 Luminous 复制的文件会标记为<b>非 Luminous 同步</b>，同步操作绝不会移除它们。使用 Ctrl 或 Shift 选择歌曲，即可<b>播放</b>或<b>从设备中删除</b>。</p>
       <h2>将音乐同步到播放器</h2>
+      <div class="with-tech">
+      <div>
       <ol>
         <li>在<b>同步</b>选项卡中，勾选要放入播放器的播放列表、艺术家、专辑或文件夹，并选择取消勾选的歌曲是从设备移除还是保留在设备上。顶部的容量条会实时显示空间是否足够。</li>
         <li>打开<b>设备上的文件夹结构</b>可设置文件夹命名方式，打开<b>同步设置</b>可选择需要转换哪些格式、播放列表文件的保存位置以及保留多少可用空间；每张卡片都会用一行概括当前设置。</li>
         <li>点击<b>预览更改</b>，即可在实际写入任何文件前查看将要复制、移除和更新的项目。如果空间不足，Luminous 会提示超出多少空间，并建议取消勾选或转换哪些内容。</li>
         <li>点击<b>开始同步</b>。进度会显示在播放栏上方，在此期间您仍可继续使用 Luminous。中途停止同步会保留已复制的歌曲。</li>
       </ol>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>可转换为 AAC、MP3 或 Opus；默认 AAC 192 kbps。</li>
+          <li>AAC 和 MP3 最高 320 kbps，Opus 最高 256 kbps。</li>
+          <li>Opus 始终可用。AAC 和 MP3 取决于电脑上的编码器（Windows 内置，Linux 上为 FFmpeg）。</li>
+          <li>Opus 以 48 kHz 写入，AAC 和 MP3 以 44.1 或 48 kHz 写入；单声道或立体声。</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/zh-Hans/screenshots/dark/device-sync.webp" alt="便携播放器同步视图" width="1440" height="900" loading="lazy">
       </figure>
@@ -231,6 +255,8 @@
         <img src="assets/zh-Hans/screenshots/dark/playbar.webp" alt="播放栏" width="1200" height="80" loading="lazy">
       </figure>
       <h2>播放栏</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>点击专辑封面即可进入沉浸模式（<kbd>Ctrl</kbd><kbd>2</kbd>）。按 <kbd>Esc</kbd> 即可退出沉浸模式。</li>
         <li>点击红心或星级为歌曲评分。可在<b>设置 → 常规</b>中选择评分样式。</li>
@@ -251,6 +277,16 @@
         <li>点击音质徽章可打开<b>音频管线</b>面板，追踪信号从源格式和采样率经过响度标准化、均衡器直至输出设备的完整路径。</li>
         <li>即使 Luminous 不在前台窗口，键盘媒体键和系统的媒体控制栏也依然可用。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>播放速度：0.25× 至 3×，步长 0.05，音高保持不变（WSOLA 时间拉伸）。</li>
+          <li>采样率相同的歌曲之间无缝衔接。</li>
+          <li>自动交叉淡化：最长 8 秒，等功率。</li>
+        </ul>
+      </aside>
+      </div>
       <h2>可视化器</h2>
       <p>点击迷你可视化器（或按 <kbd>Ctrl</kbd><kbd>4</kbd>）可在沉浸模式中打开全屏可视化舞台，包含<b>体素频谱</b>和<b>体素瀑布图</b>等预设。将鼠标悬停在迷你可视化器上以显示切换箭头、滚动鼠标滚轮，或按 <kbd>[</kbd> / <kbd>]</kbd> 即可循环切换预设；右键点击迷你可视化器或全屏舞台，可通过带实时缩略图的菜单选择预设。</p>
       <h3>矢量示波器</h3>
@@ -342,12 +378,23 @@
         <img src="assets/zh-Hans/screenshots/dark/playlist-size-limit.webp" alt="播放列表容量上限面板" width="368" height="348" loading="lazy">
       </figure>
       <h2>导入与导出</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>支持导入或导出 .m3u、.m3u8、.pls 和 .xspf 格式的播放列表。</li>
         <li>导出时选择<b>使用相对（便携）文件路径</b>，即可确保播放列表在移动文件夹或更换电脑后依然有效。</li>
         <li>位于媒体库文件夹中的播放列表文件会显示在<b>自定义播放列表</b>下并带有<b>文件</b>徽章。您在 Luminous 中所做的修改会同步保存回该文件，而在外部对文件进行的修改也会反映到 Luminous 中。重命名播放列表会同时重命名其文件，删除它则会将文件移至回收站。仅列出其所在专辑文件夹内歌曲的播放列表会被自动忽略。</li>
         <li>如果在 Luminous 保存前，播放列表与其对应的文件同时发生了变化，系统会询问保留哪一个版本：选择<b>保留 Luminous 版本</b>或<b>保留文件版本</b>。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>M3U、M3U8、PLS 和 XSPF。</li>
+          <li>可读取 UTF-8、UTF-16 和 Latin-1。保存链接的文件时保留其编码。</li>
+        </ul>
+      </aside>
+      </div>
       <h2>BPM 播放列表</h2>
       <p class="mb-16">BPM 播放列表依据每首歌曲的 BPM 数值归类。在<b>设置 → 常规</b>中开启<b>检测节拍速度和调性</b>后，Luminous 会自动测定未包含 BPM 标签歌曲的节拍速度，且绝不会覆盖您自行填写的 BPM。您也可以通过智能播放列表自定速度区间。</p>
       <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
@@ -365,11 +412,23 @@
       <h1>网络电台</h1>
       <p>即使您的本地媒体库为空，也可以随时收听来自世界各地的实时电台。首次访问时，选择<b>下载电台索引</b>获取公开的 Radio Browser 目录，以便离线搜索和筛选电台。</p>
       <h2>发现电台</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>按名称、标签、国家/地区、语言或格式搜索，并按热度、投票或比特率排序。设置最低比特率可跳过低音质电台流，或选择<b>所有格式（含不支持的格式）</b>查看音频引擎暂不支持的电台流。</li>
         <li>右键点击列标题可选择要显示的列（如<b>编码格式</b>、<b>热度</b>或<b>主页</b>），点击列标题可排序，拖动标题边缘可调整列宽。</li>
         <li>当电台广播当前曲目信息时，歌曲和艺术家名称会显示在播放栏、迷你播放器、信息侧边栏、系统媒体控件和系统托盘中。信息面板还会在有数据时展示电台相关背景（如官方网站及维基百科或 Wikidata 摘要）。收听电台时听到的歌曲不会进行 Scrobble，也不会计入统计数据。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>MP3、AAC-LC、HE-AAC、Ogg Vorbis、Opus、FLAC、WAV、AIFF、Matroska/WebM。</li>
+          <li>HLS：MPEG-TS、打包音频或 fMP4 中的 AAC、MP3 或 FLAC。不支持加密的 HLS。</li>
+          <li>完整的 HE-AAC 需要 Windows，或装有 libavcodec 的 Linux。否则只播放 AAC 核心层：11 kHz 以上几乎没有声音，HE-AACv2 为单声道。</li>
+        </ul>
+      </aside>
+      </div>
       <h2>我的电台与自定义电台</h2>
       <ul>
         <li><b>我的电台</b>相当于电台专属主页。最上方是<b>已固定的电台</b>，其下是<b>电台播放列表</b>，再下方是并排显示的<b>最近播放</b>与<b>本周热门电台</b>（按收听时长排名）。已固定的电台和电台播放列表支持在卡片与列表视图间切换，还可拖动已固定的电台调整顺序。</li>
@@ -454,6 +513,8 @@
 
     <section id="lyrics" data-section>
       <h1>歌词</h1>
+      <div class="with-tech">
+      <div>
       <p>在播放栏开启<b>歌词</b>即可同步跟唱：当前演唱的行会随音乐节奏实时高亮显示。</p>
       <ul>
         <li>点击任意一行歌词即可跳转到对应时间点。</li>
@@ -466,6 +527,15 @@
         <li>点击分享按钮，即可将几行歌词放到<a href="#share">分享卡片</a>上。卡片会从正在演唱的那一行开始：点击某一行从该行开始，或按住 Shift 点击以选择范围，并通过<b>行数</b>设置行数，最多 10 行。</li>
         <li>歌词同样支持在<a href="#now-playing">迷你播放器</a>中显示：点击其歌词按钮即可将专辑封面切换为实时歌词。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>附属文件：.lrc、.vtt 和 .srt，按此优先顺序。</li>
+          <li>.vtt 和 .srt 作为同步歌词读取，从不改写；编辑内容保存到 .lrc 文件。</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/zh-Hans/screenshots/dark/lyrics.webp" alt="同步歌词界面" width="1440" height="900" loading="lazy">
       </figure>
@@ -748,6 +818,8 @@
       <h1>均衡器</h1>
       <p>可在<b>设置 → 均衡器</b>中找到。所有调整都会即时生效，即使在歌曲播放中途也不中断。</p>
       <h2>10 段图形均衡器</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>开启<b>启用均衡器</b>，然后从 17 个内置预设中选择或自行调节曲线。</li>
         <li>拖动滑块可提升或衰减对应频段，范围可达 ±20&nbsp;dB。</li>
@@ -755,6 +827,17 @@
         <li>10 段图形模式与参数模式各自独立保存频段、前级增益和预设，切换模式互不影响。</li>
         <li>均衡器会为每个播放设备单独记忆设置。标题栏会显示当前设置适用的设备名称，切换输出设备时会自动恢复该设备专属的曲线。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>RBJ 双二阶滤波器。</li>
+          <li>10 段：31.25 Hz 至 16 kHz，间隔一个倍频程；两端频段为搁架滤波器。</li>
+          <li>参数均衡：1 至 20 个频段（峰值、低频搁架、高频搁架），20 Hz 至 20 kHz，Q 值 0.1 至 10，±20 dB。</li>
+          <li>前级增益：−24 至 +12 dB。</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/zh-Hans/screenshots/dark/equalizer.webp" alt="10 段图形均衡器" width="1440" height="1500" loading="lazy">
       </figure>
@@ -781,6 +864,8 @@
         <li>配置会保存在<b>我的预设</b>下并立即生效。如果 Luminous 无法精确还原该配置，会指明出问题的行且不作任何更改。</li>
       </ol>
       <h2>响度标准化</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>开启此功能可平衡不同歌曲之间的播放音量。</li>
         <li><b>目标响度</b>用于设定整体播放音量基准。</li>
@@ -788,6 +873,17 @@
         <li>尚未分析的歌曲会使用其 ReplayGain 标签或<b>备用增益</b>。</li>
         <li>想了解 ISO&nbsp;266 频段标准或响度测量方法等技术细节？点击控件旁的 <b>ⓘ</b> 图标即可查看。</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>技术信息</h3>
+        <ul>
+          <li>按 ITU-R BS.1770-4 测量（整体响度，前左与前右声道）。</li>
+          <li>目标：−23 至 −9 LUFS，默认 −16。</li>
+          <li>增益来源按此顺序：测量值、ReplayGain 标签、DR 日志、备用值（−12 至 0 dB，默认 −6）。</li>
+          <li>当均衡器或响度标准化改变信号时，采样值限制在 −1 dBFS。</li>
+        </ul>
+      </aside>
+      </div>
       <h2>播放淡入淡出与交叉淡入淡出</h2>
       <ul>
         <li><b>暂停/停止时淡出</b>会在暂停或停止时平滑降低音量，而不是生硬切断。</li>
