@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sameAlbum } from "$lib/utils/albumKey";
   import {
+    albumEnrichmentTaskId,
     findReleaseGroupMbid,
     refreshAlbumMetadata,
     retrieveAlbumArt as fetchAlbumArt,
@@ -303,7 +304,7 @@
       if (
         !enabled ||
         retrievingDetails ||
-        tasksStore.isTaskActive(`album-enrichment-${currentAlbum.toLowerCase()}`)
+        tasksStore.isTaskActive(albumEnrichmentTaskId(currentAlbum))
       )
         return;
       if (detailsFetched) {

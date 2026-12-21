@@ -39,6 +39,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { isLocalLosslessSong, type Playlist, type Song } from "../types";
   import {
+    albumEnrichmentTaskId,
     findReleaseGroupMbid,
     refreshAlbumMetadata,
     retrieveAlbumDetailsTask,
@@ -143,6 +144,7 @@
     };
   });
 
+  const songsLoaded = $derived(songs !== undefined || fetchedSongs !== null);
   const effectiveSongs = $derived(songs ?? fetchedSongs ?? []);
   const releaseGroupMbid = $derived(findReleaseGroupMbid(effectiveSongs));
   const hasReleaseGroupMbid = $derived(releaseGroupMbid.length > 0);
@@ -150,9 +152,9 @@
   const allRemote = $derived(effectiveSongs.length > 0 && effectiveSongs.every(isRemoteSource));
   const enrichmentActive = $derived(
     retrievingDetails ||
-      (albumName ? tasksStore.isTaskActive(`album-enrichment-${albumName.toLowerCase()}`) : false),
+      (albumName ? tasksStore.isTaskActive(albumEnrichmentTaskId(albumName)) : false),
   );
-  const songsUnavailable = $derived(loading || (songs !== undefined && songs.length === 0));
+  const songsUnavailable = $derived(loading || (songsLoaded && effectiveSongs.length === 0));
 
   async function resolveSongs(album: string, key?: string): Promise<Song[]> {
     if (songs !== undefined) return songs;
@@ -275,6 +277,13 @@
         ? i18n.t("picard.remoteNotSupportedTooltip")
         : undefined,
   );
+  const noMbidTooltip = $derived(
+    i18n.t(
+      "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
+      {},
+      "No MusicBrainz release group ID found for this album",
+    ),
+  );
   const mbidTooltip = $derived(
     hasReleaseGroupMbid
       ? i18n.t(
@@ -282,11 +291,7 @@
           {},
           "Fetch Discogs, AllMusic, Wikidata and lyrics links from MusicBrainz",
         )
-      : i18n.t(
-          "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
-          {},
-          "No MusicBrainz release group ID found for this album",
-        ),
+      : noMbidTooltip,
   );
   const critiqueBrainzTooltip = $derived(
     hasReleaseGroupMbid
@@ -295,11 +300,7 @@
           {},
           "Open this album on CritiqueBrainz to read or write reviews",
         )
-      : i18n.t(
-          "albumDetail.retrieveAlbumDetailsNoMbidTooltip",
-          {},
-          "No MusicBrainz release group ID found for this album",
-        ),
+      : noMbidTooltip,
   );
 </script>
 

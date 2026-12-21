@@ -5,6 +5,11 @@ import { tasksStore } from "../stores/tasks.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import type { Song } from "../types";
 
+/** Canonical `tasksStore` identifier for an album's enrichment task. */
+export function albumEnrichmentTaskId(albumName: string): string {
+  return `album-enrichment-${albumName.toLowerCase()}`;
+}
+
 /** First non-empty MusicBrainz release group ID found across an album's tracks. */
 export function findReleaseGroupMbid(songs: Song[]): string {
   return (
@@ -43,7 +48,7 @@ export async function retrieveAlbumDetailsTask(
   options: { auto?: boolean } = {},
 ): Promise<{ discArtUpdated: boolean }> {
   const auto = options.auto ?? false;
-  const taskId = `album-enrichment-${albumName.toLowerCase()}`;
+  const taskId = albumEnrichmentTaskId(albumName);
   tasksStore.startTask({
     id: taskId,
     label: i18n.t("albumDetail.retrievingDetails", {}, "Retrieving album details..."),
