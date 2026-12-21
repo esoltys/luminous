@@ -46,6 +46,7 @@ mod codecs;
 mod detail;
 mod onset;
 pub mod pcm;
+mod pcm_feed;
 mod prefetch;
 mod scope;
 pub mod sink;
@@ -73,6 +74,7 @@ use std::path::Path;
 pub use aac::decodes_full_he_aac;
 pub use codecs::{can_play_stream, plays_at_reduced_quality};
 pub use detail::DetailFrame;
+pub use pcm_feed::PcmFrame;
 pub use prefetch::{
     open_prefetch_file, ChunkSource, ChunkedPrefetchReader, FetchedChunk as PrefetchedChunk,
     DEFAULT_CHUNK_SIZE,
@@ -506,11 +508,13 @@ pub(crate) struct VisualizerTaps {
     /// Whether something shows the detail feed.
     pub(crate) detail_enabled: AtomicBool,
     /// L/R pairs of what plays, taken before master volume, for the
-    /// vectorscope (`scope.rs`).
+    /// vectorscope (`scope.rs`) and the PCM feed (`pcm_feed.rs`).
     pub(crate) scope_buf: spectrum::AudioVisualizerBuffer,
-    /// Whether the output callback feeds `scope_buf`: the copy is skipped
-    /// while no vectorscope is shown.
+    /// Whether a vectorscope is shown. The stereo copy into `scope_buf` is
+    /// skipped while this and `pcm_enabled` are off.
     pub(crate) scope_enabled: AtomicBool,
+    /// Whether something reads the PCM feed.
+    pub(crate) pcm_enabled: AtomicBool,
     /// Bumped whenever the programme changes (a seek, a new track, gapless
     /// or not, or a rebuilt device), so the vectorscope's meters, peak hold
     /// and loudness history start afresh instead of spanning the change.
@@ -525,6 +529,7 @@ impl VisualizerTaps {
             detail_enabled: AtomicBool::new(false),
             scope_buf: scope::new_stereo_buffer(),
             scope_enabled: AtomicBool::new(false),
+            pcm_enabled: AtomicBool::new(false),
             scope_epoch: AtomicU64::new(0),
         }
     }
@@ -1025,6 +1030,29 @@ impl AudioEngine {
         let sample_rate = self.shared.output.read().sample_rate;
         let epoch = self.shared.visualizer.scope_epoch.load(Ordering::Relaxed);
         analyzer.frame(&self.shared.visualizer.scope_buf, sample_rate, epoch)
+    }
+
+    /// Start or stop the PCM feed. While it is off `pcm_frame` returns `None`.
+    pub fn set_pcm_enabled(&self, enabled: bool) {
+        self.shared
+            .visualizer
+            .pcm_enabled
+            .store(enabled, Ordering::Relaxed);
+    }
+
+    /// The newest samples that played, for a loop calling this ~30 times a
+    /// second. `None` while the feed is off or playback isn't running.
+    pub fn pcm_frame(&self) -> Option<PcmFrame> {
+        if !self.shared.visualizer.pcm_enabled.load(Ordering::Relaxed)
+            || self.current_state() != EngineState::Playing
+        {
+            return None;
+        }
+        let sample_rate = self.shared.output.read().sample_rate;
+        Some(pcm_feed::latest_frame(
+            &self.shared.visualizer.scope_buf,
+            sample_rate,
+        ))
     }
 
     /// The output stage as currently configured, with sensible defaults
@@ -1980,9 +2008,13 @@ impl OutputRenderer {
         }
 
         // The visualizers show what is playing (normalized, equalized,
-        // faded) but not how loud the listener set it, so both feeds tap
+        // faded) but not how loud the listener set it, so every feed taps
         // here, before volume, in the software and hardware volume paths.
-        if played > 0 && self.shared.visualizer.scope_enabled.load(Ordering::Relaxed) {
+        let taps = &self.shared.visualizer;
+        if played > 0
+            && (taps.scope_enabled.load(Ordering::Relaxed)
+                || taps.pcm_enabled.load(Ordering::Relaxed))
+        {
             self.tap_stereo(&output[..played]);
         }
 

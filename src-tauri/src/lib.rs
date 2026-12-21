@@ -455,8 +455,8 @@ fn restore_audio_output_from_db(db: &Database, audio_engine: &AudioEngine) {
 }
 
 /// Spawns the ~30 FPS visualizer loop that pushes `spectrum-data`,
-/// `scope-data` and `detail-data` events to the frontend while their feed is
-/// enabled and something is playing.
+/// `scope-data`, `detail-data` and `pcm-data` events to the frontend while
+/// their feed is enabled and something is playing.
 fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEngine>>) {
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_millis(33));
@@ -503,12 +503,13 @@ fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEng
             // previous frame, so a tick skipped above only drops stale beats.
             // Each feed is on only while something shows it, so any of them
             // can be `None` while another runs.
-            let (spectrum, scope, detail) = {
+            let (spectrum, scope, detail, pcm) = {
                 let engine = audio.lock().await;
                 (
                     engine.visualizer_frame(),
                     engine.scope_frame(),
                     engine.detail_frame(),
+                    engine.pcm_frame(),
                 )
             };
             if let Some(frame) = spectrum {
@@ -519,6 +520,9 @@ fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEng
             }
             if let Some(frame) = detail {
                 let _ = app_handle.emit("detail-data", frame);
+            }
+            if let Some(frame) = pcm {
+                let _ = app_handle.emit("pcm-data", frame);
             }
         }
     });
@@ -1328,6 +1332,7 @@ pub fn run() {
             commands::visualizer::set_spectrum_enabled,
             commands::visualizer::set_scope_enabled,
             commands::visualizer::set_detail_enabled,
+            commands::visualizer::set_pcm_enabled,
             // Equalizer commands
             commands::equalizer::get_active_output_device_name,
             commands::equalizer::get_equalizer_state,

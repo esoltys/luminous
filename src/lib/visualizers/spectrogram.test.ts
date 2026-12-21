@@ -49,6 +49,7 @@ describe("spectrogram preset (#2860)", () => {
       onset: 0,
       scope: null,
       detail: { rows: new Array<number>(128).fill(1) },
+      pcm: null,
     });
     const ctx = {
       clearRect: vi.fn(),

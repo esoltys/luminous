@@ -11,6 +11,7 @@
   import { themeStore } from "../stores/theme.svelte";
   import { acquireDetail, listenDetail, releaseDetail } from "../utils/detailFeed";
   import { createDrawSchedule } from "../utils/drawSchedule";
+  import { acquirePcm, listenPcm, releasePcm } from "../utils/pcmFeed";
   import { prefersReducedMotion } from "../utils/motion";
   import { acquireScope, listenScope, releaseScope } from "../utils/scopeFeed";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
@@ -48,6 +49,7 @@
     spectrum: { acquire: acquireSpectrum, release: releaseSpectrum },
     scope: { acquire: acquireScope, release: releaseScope },
     detail: { acquire: acquireDetail, release: releaseDetail },
+    pcm: { acquire: acquirePcm, release: releasePcm },
   };
   const NO_BANDS: readonly number[] = [];
   // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
@@ -85,13 +87,21 @@
   }
 
   /**
-   * Hands the preset the latest data. `onset`, `scope` and `detail` belong to one event, so
+   * Hands the preset the latest data. `onset`, `scope`, `detail` and `pcm` belong to one event, so
    * only that event passes them.
    */
   function pushCurrent(
-    event: Partial<Pick<VisualizerFrame, "onset" | "scope" | "detail">> = {},
+    event: Partial<Pick<VisualizerFrame, "onset" | "scope" | "detail" | "pcm">> = {},
   ): void {
-    instance.push({ bands, playing: isPlaying, onset: 0, scope: null, detail: null, ...event });
+    instance.push({
+      bands,
+      playing: isPlaying,
+      onset: 0,
+      scope: null,
+      detail: null,
+      pcm: null,
+      ...event,
+    });
   }
 
   function frame(now: number) {
@@ -222,6 +232,13 @@
           if (!preview) requestFrame();
         }),
         "detail",
+      ),
+      keepListening(
+        listenPcm((data) => {
+          pushCurrent({ pcm: data });
+          if (!preview) requestFrame();
+        }),
+        "pcm",
       ),
     ]);
   });

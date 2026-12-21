@@ -83,6 +83,7 @@ describe("SALMON_RUN_PRESET", () => {
         playing: true,
         scope: null,
         detail: null,
+        pcm: null,
       });
       expect(instance.step(16, false)).toBe(true);
     }
@@ -104,6 +105,7 @@ describe("SALMON_RUN_PRESET", () => {
         playing: true,
         scope: null,
         detail: null,
+        pcm: null,
       });
       for (let t = 0; t < 120; t++) instance.step(16, false);
       const { ctx, points, fills } = recordingContext(width, height);
