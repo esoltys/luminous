@@ -56,10 +56,7 @@
   async function handleDeletePlaylist() {
     if (!capabilities.deletable) return;
     showDeleteConfirm = false;
-    await playlistsStore.deletePlaylist(playlist.id);
-    if (navigationStore.selectedPlaylistId === playlist.id) {
-      navigationStore.selectedPlaylistId = null;
-    }
+    await navigationStore.deletePlaylist(playlist);
     onClose();
   }
 </script>

@@ -529,8 +529,7 @@
   async function handleDeletePlaylist() {
     if (!activePlaylist || !capabilities.deletable) return;
     showDeleteConfirm = false;
-    await playlistsStore.deletePlaylist(activePlaylist.id);
-    navigationStore.selectedPlaylistId = null;
+    await navigationStore.deletePlaylist(activePlaylist);
   }
 
   /** Plays a clicked/double-clicked row. Inside the Queue, jumps directly by

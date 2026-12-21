@@ -7,6 +7,7 @@ import { collectionStore } from "../stores/collection.svelte";
 import { devicesStore } from "../stores/devices.svelte";
 import { navigationStore } from "../stores/navigation.svelte";
 import { playerStore } from "../stores/player.svelte";
+import { radioStore } from "../stores/radio.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit } from "../types";
 
@@ -981,5 +982,46 @@ describe("PlaylistView.svelte", () => {
         vi.restoreAllMocks();
       }
     });
+  });
+});
+
+describe("PlaylistView.svelte - deleting a playlist (#2983)", () => {
+  async function deleteOpenPlaylist(kind: Playlist["kind"]) {
+    const playlist: Playlist = {
+      id: 7,
+      name: "Doomed",
+      track_count: 0,
+      created: 1700000000,
+      updated: 1700000000,
+      dynamic_enabled: false,
+      is_queue: false,
+      kind,
+    };
+    let deleted = false;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "delete_playlist") deleted = true;
+      if (cmd === "get_playlists") return deleted ? [] : [playlist];
+      return cmd === "get_playlist_size_fit" ? null : [];
+    });
+    playlistsStore.playlists = [playlist];
+    navigationStore.viewPlaylist(playlist.id);
+
+    const { getByRole, getAllByRole } = render(PlaylistView);
+    await fireEvent.click(getByRole("button", { name: "More actions" }));
+    await fireEvent.click(getByRole("menuitem", { name: /^Delete/ }));
+    await fireEvent.click(getAllByRole("button", { name: "Delete" }).at(-1)!);
+    await vi.waitFor(() => expect(navigationStore.selectedPlaylistId).toBeNull());
+  }
+
+  it("returns to My Radio after deleting a station list", async () => {
+    radioStore.subView = "discover";
+    await deleteOpenPlaylist("station_list");
+    expect(navigationStore.activeTab).toBe("radio");
+    expect(radioStore.subView).toBe("my_stations");
+  });
+
+  it("stays on Playlists after deleting any other playlist", async () => {
+    await deleteOpenPlaylist("custom");
+    expect(navigationStore.activeTab).toBe("playlists");
   });
 });

@@ -832,10 +832,7 @@ class RadioStore {
     if (lists.length === 0) return;
     const showMyStations = {
       label: i18n.t("radio.showStationLists"),
-      onClick: () => {
-        this.subView = "my_stations";
-        navigationStore.activeTab = "radio";
-      },
+      onClick: () => navigationStore.viewMyStations(),
     };
     let imported = 0;
     for (const list of lists) {

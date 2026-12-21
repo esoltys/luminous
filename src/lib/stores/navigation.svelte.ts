@@ -6,7 +6,7 @@ import { sameAlbum, albumKey as computeAlbumKey } from "$lib/utils/albumKey";
 import { isStationList, isSystemAutoPlaylist } from "../utils/playlist";
 import { appSettingsStore } from "./appSettings.svelte";
 import { radioStore } from "./radio.svelte";
-import type { FileNavigationTarget, FileSource } from "../types";
+import type { FileNavigationTarget, FileSource, Playlist } from "../types";
 
 export type ActiveTab =
   | "home"
@@ -722,6 +722,26 @@ class NavigationStore {
     this.selectedAutoPlaylist = null;
     this.selectedPlaylistId = id;
     playlistsStore.selectPlaylist(id);
+  }
+
+  viewMyStations() {
+    collectionStore.searchQuery = "";
+    collectionStore.searchResults = [];
+    radioStore.subView = "my_stations";
+    this.activeTab = "radio";
+  }
+
+  /** Deletes a playlist and, if it was selected, leaves it. A station list open
+   * on the Playlists tab came from My Radio, so it returns there (#2983). */
+  async deletePlaylist(playlist: Playlist) {
+    // Read before deleting: the list reloads mid-delete, which can clear the
+    // selection or bounce a radio-only user off the Playlists tab.
+    const wasSelected = this.selectedPlaylistId === playlist.id;
+    const wasOpenStationList =
+      wasSelected && this.activeTab === "playlists" && isStationList(playlist);
+    await playlistsStore.deletePlaylist(playlist.id);
+    if (wasSelected) this.selectedPlaylistId = null;
+    if (wasOpenStationList) this.viewMyStations();
   }
 
   viewAutoPlaylist(ref: AutoPlaylistRef) {
