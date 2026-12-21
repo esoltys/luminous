@@ -1,22 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { compareAlbumsByYear, formatAlbumYear, getAlbumSortYear } from "./albumYear";
+import {
+  compareAlbumsByYear,
+  formatAlbumWithYear,
+  formatAlbumYear,
+  getEffectiveAlbumYear,
+} from "./albumYear";
 
 describe("albumYear", () => {
-  describe("getAlbumSortYear", () => {
+  describe("getEffectiveAlbumYear", () => {
     it("prefers originalyear over year when both are set", () => {
-      expect(getAlbumSortYear({ originalyear: 1973, year: 2011 })).toBe(1973);
+      expect(getEffectiveAlbumYear({ originalyear: 1973, year: 2011 })).toBe(1973);
     });
 
-    it("falls back to year when originalyear is null, undefined, or 0", () => {
-      expect(getAlbumSortYear({ originalyear: null, year: 2011 })).toBe(2011);
-      expect(getAlbumSortYear({ year: 2011 })).toBe(2011);
-      expect(getAlbumSortYear({ originalyear: 0, year: 2011 })).toBe(2011);
+    it("falls back to year when originalyear is missing or non-positive", () => {
+      expect(getEffectiveAlbumYear({ originalyear: null, year: 2011 })).toBe(2011);
+      expect(getEffectiveAlbumYear({ year: 2011 })).toBe(2011);
+      expect(getEffectiveAlbumYear({ originalyear: 0, year: 2011 })).toBe(2011);
+      expect(getEffectiveAlbumYear({ originalyear: -5, year: 2011 })).toBe(2011);
+      expect(getEffectiveAlbumYear({ originalyear: Number.NaN, year: 2011 })).toBe(2011);
     });
 
     it("returns null when neither year is valid", () => {
-      expect(getAlbumSortYear({ originalyear: null, year: null })).toBeNull();
-      expect(getAlbumSortYear({ originalyear: 0, year: 0 })).toBeNull();
-      expect(getAlbumSortYear({})).toBeNull();
+      expect(getEffectiveAlbumYear({ originalyear: null, year: null })).toBeNull();
+      expect(getEffectiveAlbumYear({ originalyear: 0, year: 0 })).toBeNull();
+      expect(getEffectiveAlbumYear({ originalyear: -1, year: Number.NaN })).toBeNull();
+      expect(getEffectiveAlbumYear({})).toBeNull();
     });
   });
 
@@ -38,6 +46,44 @@ describe("albumYear", () => {
     it("returns empty string when neither year is set", () => {
       expect(formatAlbumYear({ originalyear: null, year: null })).toBe("");
       expect(formatAlbumYear({})).toBe("");
+    });
+  });
+
+  describe("formatAlbumWithYear", () => {
+    it("prefers originalyear without nested parentheses on reissues", () => {
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: 2015, year: 2024 })).toBe(
+        "Twelvefour (2015)",
+      );
+    });
+
+    it("falls back to year when originalyear is missing or non-positive", () => {
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: null, year: 2015 })).toBe(
+        "Twelvefour (2015)",
+      );
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: 0, year: 2015 })).toBe(
+        "Twelvefour (2015)",
+      );
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: -10, year: 2015 })).toBe(
+        "Twelvefour (2015)",
+      );
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: Number.NaN, year: 2015 })).toBe(
+        "Twelvefour (2015)",
+      );
+    });
+
+    it("omits parentheses when neither year is valid", () => {
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: null, year: null })).toBe(
+        "Twelvefour",
+      );
+      expect(formatAlbumWithYear("Twelvefour", { originalyear: 0, year: 0 })).toBe("Twelvefour");
+      expect(formatAlbumWithYear("  Twelvefour  ", {})).toBe("Twelvefour");
+    });
+
+    it("returns empty string when album name is empty, whitespace-only, or missing", () => {
+      expect(formatAlbumWithYear("", { originalyear: 2015 })).toBe("");
+      expect(formatAlbumWithYear("   ", { year: 2015 })).toBe("");
+      expect(formatAlbumWithYear(null, { originalyear: 2015 })).toBe("");
+      expect(formatAlbumWithYear(undefined, { year: 2015 })).toBe("");
     });
   });
 

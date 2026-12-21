@@ -8,10 +8,10 @@ function normalizeYear(value: number | null | undefined): number | null {
 }
 
 /**
- * Returns the effective chronological year for sorting an album:
- * `originalyear` when present and positive, falling back to `year`.
+ * Returns the effective chronological year for an album:
+ * `originalyear` when present, finite, and positive, falling back to `year`.
  */
-export function getAlbumSortYear(album: AlbumYearFields): number | null {
+export function getEffectiveAlbumYear(album: AlbumYearFields): number | null {
   return normalizeYear(album.originalyear) ?? normalizeYear(album.year);
 }
 
@@ -28,7 +28,7 @@ function compareNullableNumbers(a: number | null, b: number | null, asc: boolean
  * the release `year`.
  */
 export function compareAlbumsByYear(a: AlbumYearFields, b: AlbumYearFields, asc = true): number {
-  const primary = compareNullableNumbers(getAlbumSortYear(a), getAlbumSortYear(b), asc);
+  const primary = compareNullableNumbers(getEffectiveAlbumYear(a), getEffectiveAlbumYear(b), asc);
   if (primary !== 0) return primary;
   return compareNullableNumbers(normalizeYear(a.year), normalizeYear(b.year), asc);
 }
@@ -48,4 +48,21 @@ export function formatAlbumYear(album: AlbumYearFields): string {
   }
   const single = orig ?? rel;
   return single !== null ? String(single) : "";
+}
+
+/**
+ * Formats an album name with its single effective release year (`originalyear ?? year`)
+ * in parentheses:
+ * - `"{album} ({year})"` when a valid year is present
+ * - `"{album}"` when neither year is valid
+ * - `""` when the album name is empty or whitespace-only
+ */
+export function formatAlbumWithYear(
+  albumName: string | null | undefined,
+  fields: AlbumYearFields,
+): string {
+  const trimmed = albumName?.trim();
+  if (!trimmed) return "";
+  const year = getEffectiveAlbumYear(fields);
+  return year !== null ? `${trimmed} (${year})` : trimmed;
 }

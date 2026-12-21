@@ -3,6 +3,7 @@
   import { playerStore } from "../stores/player.svelte";
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import { isLiveSong } from "../types";
+  import { formatAlbumWithYear } from "../utils/albumYear";
   import CoverArt from "./CoverArt.svelte";
 
   // The immersive cover view: the current song's art beside its details. Below `md` the details
@@ -31,7 +32,7 @@
 
   let sizes = $derived(windowLayoutStore.isFullscreen ? FULLSCREEN : WINDOWED);
   let song = $derived(playerStore.currentSong);
-  let album = $derived(song?.album?.trim());
+  let album = $derived(song ? formatAlbumWithYear(song.album, song) : "");
 </script>
 
 {#if song}
