@@ -36,13 +36,10 @@
   const OPEN_DELAY_MS = 120;
   const CLOSE_DELAY_MS = 250;
 
-  // Continuous S-curve silhouette for the 26x88 end-edge notch. Its arcs share the 17px radius of
-  // the pill-shaped view toggle it sits beside: a concave flare into the window edge, inflecting
-  // seamlessly into a convex corner. Each pair turns ~76deg, which spans 26px across and 33px down.
-  const NOTCH_EDGE_PATH_LTR =
-    "M 26 0 C 26 7.8 20.6 14.7 13 16.5 C 5.4 18.3 0 25.2 0 33 L 0 55 C 0 62.8 5.4 69.7 13 71.5 C 20.6 73.3 26 80.2 26 88";
-  const NOTCH_EDGE_PATH_RTL =
-    "M 0 0 C 0 7.8 5.4 14.7 13 16.5 C 20.6 18.3 26 25.2 26 33 L 26 55 C 26 62.8 20.6 69.7 13 71.5 C 5.4 73.3 0 80.2 0 88";
+  // The 30x34 end-edge notch is the rounded end of the pill-shaped view toggle it sits beside:
+  // the same 34px height and 17px radius, running straight into the window edge.
+  const NOTCH_EDGE_PATH_LTR = "M 30 0 L 17 0 A 17 17 0 0 0 17 34 L 30 34";
+  const NOTCH_EDGE_PATH_RTL = "M 0 0 L 13 0 A 17 17 0 0 1 13 34 L 0 34";
 
   let notchEdgePath = $derived(i18n.isRtl ? NOTCH_EDGE_PATH_RTL : NOTCH_EDGE_PATH_LTR);
   let notchSilhouettePath = $derived(`${notchEdgePath} Z`);
@@ -215,7 +212,7 @@
     aria-label={i18n.t("topNav.rightPanelRail", {}, "Info sidebar")}
     style:top={dockVisible ? `calc(50% - ${PLAYER_DOCK_CLEARANCE_PX / 2}px)` : "50%"}
     style:clip-path={`path('${notchSilhouettePath}')`}
-    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[88px] w-[26px] flex items-center justify-center bg-brand-sidebar {themeStore.isGlassTheme
+    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[34px] w-[30px] flex items-center justify-start ps-[5px] bg-brand-sidebar {themeStore.isGlassTheme
       ? 'glass-surface'
       : ''}"
     onpointerenter={onNotchEnter}
@@ -223,7 +220,7 @@
   >
     <!-- Stroke along the exact clip-path boundary: width 2 leaves a 1px inner border after clipping. -->
     <svg
-      viewBox="0 0 26 88"
+      viewBox="0 0 30 34"
       class="pointer-events-none absolute inset-0 w-full h-full"
       aria-hidden="true"
     >

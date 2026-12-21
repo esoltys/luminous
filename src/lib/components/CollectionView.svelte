@@ -750,7 +750,7 @@
               {/if}
             {/snippet}
 
-            <!-- pe-16 / end-10 clears the 26px inline-end info notch (RightPanelHost) when unpinned. -->
+            <!-- pe-16 / end-10 clears the 30px inline-end info notch (RightPanelHost) when unpinned. -->
             <div
               class="ps-6 {windowLayoutStore.hasRightNotch && showGridScrubber ? 'pe-16' : 'pe-8'}"
             >
