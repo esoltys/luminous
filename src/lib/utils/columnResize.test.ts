@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { columnResize } from "./columnResize";
 
-describe("columnResize action", () => {
+describe("columnResize attachment", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -25,7 +25,7 @@ describe("columnResize action", () => {
     });
     document.body.appendChild(ltrCell);
 
-    const ltrAction = columnResize(ltrCell, { column: "title", onResize });
+    const ltrCleanup = columnResize(() => ({ column: "title", onResize }))(ltrCell);
     const ltrHandle = ltrCell.querySelector<HTMLElement>(".col-resize-handle")!;
     ltrHandle.setPointerCapture = vi.fn();
 
@@ -36,7 +36,7 @@ describe("columnResize action", () => {
     expect(ltrCell.style.width).toBe("180px");
     ltrHandle.dispatchEvent(new PointerEvent("pointerup", { clientX: 280, pointerId: 1 }));
     expect(onResize).toHaveBeenLastCalledWith("title", 180);
-    ltrAction.destroy();
+    ltrCleanup?.();
 
     const rtlCell = document.createElement("div");
     rtlCell.style.direction = "rtl";
@@ -53,7 +53,7 @@ describe("columnResize action", () => {
     });
     document.body.appendChild(rtlCell);
 
-    const rtlAction = columnResize(rtlCell, { column: "artist", onResize });
+    const rtlCleanup = columnResize(() => ({ column: "artist", onResize }))(rtlCell);
     const rtlHandle = rtlCell.querySelector<HTMLElement>(".col-resize-handle")!;
     rtlHandle.setPointerCapture = vi.fn();
 
@@ -65,6 +65,6 @@ describe("columnResize action", () => {
     expect(rtlCell.style.width).toBe("180px");
     rtlHandle.dispatchEvent(new PointerEvent("pointerup", { clientX: 70, pointerId: 2 }));
     expect(onResize).toHaveBeenLastCalledWith("artist", 180);
-    rtlAction.destroy();
+    rtlCleanup?.();
   });
 });

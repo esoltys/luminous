@@ -225,7 +225,7 @@ describe("OpenerStore", () => {
     const at = { x: 10, y: 20 };
     let handler: ((event: Ev) => void) | undefined;
     let card: HTMLElement;
-    let teardown: { destroy(): void };
+    let teardown: (() => void) | void;
 
     const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -248,17 +248,17 @@ describe("OpenerStore", () => {
       });
       card = document.createElement("div");
       document.body.appendChild(card);
-      teardown = coverDropTarget(card, {
+      teardown = coverDropTarget({
         target: { kind: "playlist", id: 9 },
         label: "Road trip",
-      });
+      })(card);
       document.elementFromPoint = vi.fn(() => card);
       store.attachDragDrop();
       await flush();
     });
 
     afterEach(() => {
-      teardown.destroy();
+      teardown?.();
       card.remove();
     });
 

@@ -79,9 +79,9 @@ describe("ImmersiveDockStore", () => {
     expect(immersiveDock.isHidden).toBe(false);
   });
 
-  it("wires dock pointer, focus, and window bottom-zone listeners via attach() and cleans up on destroy", () => {
+  it("wires dock pointer, focus, and window bottom-zone listeners via attach() and cleans up on detach", () => {
     const dockEl = document.createElement("div");
-    const action = immersiveDock.attach(dockEl);
+    const detach = immersiveDock.attach(dockEl);
 
     try {
       windowLayoutStore.toggleImmersiveMode("cover");
@@ -126,17 +126,17 @@ describe("ImmersiveDockStore", () => {
       // Unmounting while held releases the hold and removes listeners
       dockEl.dispatchEvent(new Event("pointerdown"));
       expect(immersiveDock.isHidden).toBe(false);
-      action.destroy();
+      detach?.();
       vi.advanceTimersByTime(2500);
       expect(immersiveDock.isHidden).toBe(true);
 
-      // Listeners no longer fire after destroy
+      // Listeners no longer fire after detach
       dockEl.dispatchEvent(new Event("pointerenter"));
       expect(immersiveDock.isHidden).toBe(true);
       window.dispatchEvent(createPointerMoveEvent(800));
       expect(immersiveDock.isHidden).toBe(true);
     } finally {
-      action.destroy();
+      detach?.();
     }
   });
 });
