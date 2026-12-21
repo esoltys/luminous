@@ -55,28 +55,42 @@
   let ghostPos = $state<{ x: number; y: number } | null>(null);
   let activeDrag: PointerDragHandle | null = null;
 
-  function moveStation(fromIndex: number, targetIndex: number) {
-    if (targetIndex === fromIndex) return;
-    const items = [...radioStore.savedStations];
-    const [moved] = items.splice(fromIndex, 1);
-    if (!moved) return;
-    items.splice(targetIndex, 0, moved);
-    void radioStore.reorderSavedStations(items.map((s) => s.stationuuid));
-  }
-
-  function moveStationList(fromIndex: number, targetIndex: number) {
-    if (targetIndex === fromIndex) return;
-    const items = [...stationLists];
-    const [moved] = items.splice(fromIndex, 1);
-    if (!moved) return;
-    items.splice(targetIndex, 0, moved);
-    void playlistsStore.reorderPlaylists(items.map((pl) => pl.id));
+  function moveAt<T>(items: T[], fromIndex: number, targetIndex: number): T[] | null {
+    if (targetIndex === fromIndex) return null;
+    const next = [...items];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return null;
+    next.splice(targetIndex, 0, moved);
+    return next;
   }
 
   function moveItem(kind: DragKind, fromIndex: number, targetIndex: number) {
-    if (kind === "station") moveStation(fromIndex, targetIndex);
-    else moveStationList(fromIndex, targetIndex);
+    if (kind === "station") {
+      const next = moveAt(radioStore.savedStations, fromIndex, targetIndex);
+      if (next) void radioStore.reorderSavedStations(next.map((s) => s.stationuuid));
+    } else {
+      const next = moveAt(stationLists, fromIndex, targetIndex);
+      if (next) void playlistsStore.reorderPlaylists(next.map((pl) => pl.id));
+    }
   }
+
+  const activeDragGhost = $derived.by(() => {
+    if (!ghostPos || draggedIndex === null || activeDragKind === null) return null;
+    if (activeDragKind === "station") {
+      const station = radioStore.savedStations[draggedIndex];
+      if (!station) return null;
+      return {
+        testId: "saved-station-drag-ghost",
+        label: station.name || i18n.t("radio.unnamedStation"),
+      };
+    }
+    const pl = stationLists[draggedIndex];
+    if (!pl) return null;
+    return {
+      testId: "station-list-drag-ghost",
+      label: pl.name,
+    };
+  });
 
   function itemCount(kind: DragKind): number {
     return kind === "station" ? radioStore.savedStations.length : stationLists.length;
@@ -367,29 +381,15 @@
   </div>
 </div>
 
-{#if ghostPos && draggedIndex !== null && activeDragKind === "station" && radioStore.savedStations[draggedIndex]}
-  {const dragged = $derived(radioStore.savedStations[draggedIndex])}
+{#if ghostPos && activeDragGhost}
   <DragGhost
     x={ghostPos.x}
     y={ghostPos.y}
     overTarget={dragOverIndex !== null && dragOverIndex !== draggedIndex}
-    testId="saved-station-drag-ghost"
+    testId={activeDragGhost.testId}
   >
     <Broadcast class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-    <span class="max-w-[180px] truncate">{dragged.name || i18n.t("radio.unnamedStation")}</span>
-  </DragGhost>
-{/if}
-
-{#if ghostPos && draggedIndex !== null && activeDragKind === "station-list" && stationLists[draggedIndex]}
-  {const dragged = $derived(stationLists[draggedIndex])}
-  <DragGhost
-    x={ghostPos.x}
-    y={ghostPos.y}
-    overTarget={dragOverIndex !== null && dragOverIndex !== draggedIndex}
-    testId="station-list-drag-ghost"
-  >
-    <Broadcast class="w-3.5 h-3.5 text-brand-accent shrink-0" />
-    <span class="max-w-[180px] truncate">{dragged.name}</span>
+    <span class="max-w-[180px] truncate">{activeDragGhost.label}</span>
   </DragGhost>
 {/if}
 

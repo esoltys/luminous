@@ -399,13 +399,11 @@ impl PlaylistManager {
         }
         let now = crate::clock::unix_now();
         let sync_id = uuid::Uuid::new_v4().to_string();
-        let next_position: i64 = conn
-            .query_row(
-                "SELECT COALESCE(MAX(position), -1) + 1 FROM playlists",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap_or(0);
+        let next_position: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM playlists",
+            [],
+            |row| row.get(0),
+        )?;
         conn.execute(
             "INSERT INTO playlists (name, updated, sync_id, dynamic_spec, position) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![name, now, sync_id, spec, next_position],
@@ -531,8 +529,6 @@ impl PlaylistManager {
     /// transaction. Accepts any subset of playlist IDs (e.g. only station
     /// lists): omitted playlists remain in their existing slots, unknown or
     /// deleted IDs are ignored, and duplicate IDs keep their first occurrence.
-    /// Only rows whose `position` actually changed are updated (matching
-    /// `pins::reorder`).
     pub fn reorder_playlists(&self, order: &[i64]) -> Result<()> {
         if order.is_empty() {
             return Ok(());
@@ -1056,9 +1052,9 @@ mod tests {
         let db = Arc::new(db);
         let manager = PlaylistManager::new(Arc::clone(&db)).unwrap();
 
-        let a = manager.create_playlist("Custom A").unwrap();
+        let _ = manager.create_playlist("Custom A").unwrap();
         let r1 = manager.create_station_list("Radio 1").unwrap();
-        let b = manager.create_playlist("Custom B").unwrap();
+        let _ = manager.create_playlist("Custom B").unwrap();
         let r2 = manager.create_station_list("Radio 2").unwrap();
         let r3 = manager.create_station_list("Radio 3").unwrap();
 
@@ -1092,8 +1088,5 @@ mod tests {
             names(&manager),
             vec!["Custom A", "Radio 3", "Custom B", "Radio 1", "Radio 2"]
         );
-
-        // Unused bindings check
-        let _ = (a, b);
     }
 }

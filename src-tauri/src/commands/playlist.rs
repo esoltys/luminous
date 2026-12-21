@@ -69,7 +69,9 @@ pub async fn reorder_playlists(
 ) -> Result<(), String> {
     with_playlists(&state, |pm| pm.reorder_playlists(&order)).await?;
     use tauri::Emitter;
-    let _ = app.emit("playlists-changed", &order);
+    // Empty ID list: only playlist display order changed, not any playlist's tracks,
+    // so subscribers refresh the list without refetching the active playlist's items.
+    let _ = app.emit("playlists-changed", Vec::<i64>::new());
     Ok(())
 }
 
