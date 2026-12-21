@@ -992,6 +992,10 @@ export const it = {
     addonTryAgain: "Riprova",
     addonDescriptionMothman:
       "Un minuscolo criptide danza lungo il bordo superiore della barra del lettore. Aggiornato per adattarsi al tuo tema di colori.",
+    addonDescriptionShaderVisualizer:
+      "Riproduce preset in stile MilkDrop, compresi i tuoi, che reagiscono alla tua musica.",
+    addonFindPresets: "Trova preset su milkdrop.org",
+    addonOpenPresetFolder: "Apri la cartella dei preset",
     addonDescriptionGiftWrap: "Avvolge il tema con nastro, fiocco e carta da regalo coordinati.",
     addonDescriptionSnowFalling: "La neve scende dall'alto e si posa sulla barra del lettore.",
     addonDescriptionSnowflake:
@@ -3706,6 +3710,15 @@ export const it = {
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
+    shaderPresets: "Visualizer engine",
+    shaderSkippedShaders: "{name} saltato: i preset con shader non sono ancora supportati",
+    shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
+    shaderSkippedHung: "{name} saltato: ha smesso di rispondere",
+    shaderFolderEmpty: "Ancora nessun preset. Aggiungi file .milk alla cartella dei preset",
+    choosePreset: "Scegli un preset",
+    filterPresets: "Filtra preset…",
+    noMatchingPresets: "Nessun preset corrisponde",
+    shaderUnavailable: "Impossibile aprire la cartella dei preset",
     vuMeter: "Indicatori VU",
     vu: {
       left: "SINISTRO",

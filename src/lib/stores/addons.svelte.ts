@@ -95,6 +95,15 @@ export interface AddonTheme {
   areaBackgrounds?: Partial<Record<AppArea, AreaBackgroundSpec>>;
 }
 
+/** Payload of `addon-visualizer-defined`: a verified pack that renders visualizer presets. */
+export interface AddonVisualizer {
+  id: string;
+  name: string;
+  version: string;
+  /** The pack's page, rendered in a hidden sandboxed frame. */
+  visualizerEntry: string;
+}
+
 /** Payload of the backend's `addon-price-defined` event: the Store's own price text. */
 export interface AddonPrice {
   id: string;
@@ -113,6 +122,8 @@ type Listener = () => void;
 export class AddonsStore {
   /** Registered definitions, keyed by id. */
   themes = $state<Record<string, AddonTheme>>({});
+  /** Registered visualizer packs, keyed by id. */
+  visualizers = $state<Record<string, AddonVisualizer>>({});
   /** Store price per add-on id, from `addon-price-defined`. Absent until the Store reports one. */
   prices = $state<Record<string, AddonPrice>>({});
   /** Last state reported by the backend, keyed by id. Absent means `unavailable`. */
@@ -133,6 +144,10 @@ export class AddonsStore {
       }),
       this.events.listen<AddonTheme>("addon-theme-defined", (event) => {
         this.register(event.payload);
+      }),
+      this.events.listen<AddonVisualizer>("addon-visualizer-defined", (event) => {
+        this.visualizers[event.payload.id] = event.payload;
+        this.notify();
       }),
       this.events.listen<AddonPrice>("addon-price-defined", (event) => {
         this.prices[event.payload.id] = event.payload;

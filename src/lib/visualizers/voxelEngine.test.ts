@@ -225,6 +225,7 @@ describe("voxel preset (#2245)", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     expect(mini.step(16, false)).toBe(false);
 
@@ -243,6 +244,7 @@ describe("voxel preset (#2245)", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     mini.render(ctx, 96, 28, { reducedMotion: false, preview: false });
     expect(ctx.fillRect).toHaveBeenCalledTimes(16);
@@ -263,6 +265,7 @@ describe("voxel preset (#2245)", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     expect(full.step(16, false)).toBe(true);
 
@@ -272,6 +275,7 @@ describe("voxel preset (#2245)", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     let moving = true;
     for (let i = 0; i < 500 && moving; i++) moving = full.step(16, false);

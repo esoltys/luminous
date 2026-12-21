@@ -26,6 +26,7 @@ describe("VOXEL_ISO_PRESET", () => {
       onset: 0.5,
       scope: null,
       detail: null,
+      pcm: null,
     });
     expect(instance.step(90, false)).toBe(true);
 
@@ -45,6 +46,7 @@ describe("VOXEL_ISO_PRESET", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     let moving = true;
     for (let i = 0; i < 80 && moving; i++) moving = instance.step(100, false);
@@ -60,6 +62,7 @@ describe("VOXEL_ISO_PRESET", () => {
       onset: 0,
       scope: null,
       detail: null,
+      pcm: null,
     });
     mini.step(16, true);
     const ctx = fakeIsoCtx();

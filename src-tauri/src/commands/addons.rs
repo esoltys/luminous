@@ -2,7 +2,9 @@
 //! results arrive as `addon-state-changed` / `addon-theme-defined` events.
 
 use crate::AppState;
-use luminous_addons::{AddonManager, AddonState, Events, ProductPrice, ThemeDefinition};
+use luminous_addons::{
+    AddonManager, AddonState, Events, ProductPrice, ThemeDefinition, VisualizerDefinition,
+};
 use serde::Serialize;
 use std::sync::Arc;
 #[cfg(target_os = "windows")]
@@ -44,6 +46,12 @@ impl Events for TauriEvents {
         }
     }
 
+    fn visualizer_defined(&self, visualizer: &VisualizerDefinition) {
+        if let Err(e) = self.0.emit("addon-visualizer-defined", visualizer) {
+            log::warn!("failed to emit addon-visualizer-defined: {e}");
+        }
+    }
+
     fn price_defined(&self, id: &str, price: &ProductPrice) {
         let payload = PriceDefined {
             id,
@@ -77,10 +85,10 @@ fn watch_dev_folder(app: &AppHandle) {
     };
     let app = app.clone();
     let events = TauriEvents(app.clone());
-    let watching = devloader::watch(root.clone(), move |id, loaded| match loaded {
-        Ok(theme) => {
+    let announcer = Arc::new(TauriEvents(app.clone()));
+    let watching = devloader::watch(root.clone(), announcer, move |id, loaded| match loaded {
+        Ok(()) => {
             log::info!("add-on {id}: reloaded from disk");
-            events.theme_defined(&theme);
             events.state(id, AddonState::Owned, None);
             let _ = app.emit("addon-dev-reloaded", id);
         }

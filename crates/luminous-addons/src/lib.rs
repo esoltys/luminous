@@ -22,13 +22,13 @@ mod verifier;
 
 pub use entitlement::{
     default_backend, known_addon, AddonManager, AddonState, Events, KnownAddon, ProductPrice,
-    PurchaseOutcome, StoreBackend, StoreError, ThemeDefinition, KNOWN_ADDONS,
+    PurchaseOutcome, StoreBackend, StoreError, ThemeDefinition, VisualizerDefinition, KNOWN_ADDONS,
 };
 
 /// Version of the host→overlay message API (see `docs/ADDONS.md` in the private
 /// esoltys/luminous-store repo). Bumped when a message shape changes
 /// incompatibly; manifests declare `minApiVersion`.
-pub(crate) const OVERLAY_API_VERSION: u32 = 1;
+pub(crate) const OVERLAY_API_VERSION: u32 = 2;
 
 /// Served with every add-on response. The overlay runs in an iframe with
 /// `sandbox="allow-scripts"` (opaque origin, no Tauri IPC); this is the second
@@ -37,6 +37,13 @@ const CONTENT_SECURITY_POLICY: &str = "default-src 'none'; script-src 'self'; \
 style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; \
 media-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; \
 base-uri 'none'; form-action 'none'";
+
+/// [`CONTENT_SECURITY_POLICY`] for a signed manifest with the `wasm`
+/// capability: WebAssembly may compile. Strings still never evaluate.
+const WASM_CONTENT_SECURITY_POLICY: &str = "default-src 'none'; \
+script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; \
+img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'none'; \
+frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 /// One decrypted asset: its declared content type and bytes.
 #[derive(Debug, Clone)]
@@ -48,13 +55,34 @@ pub(crate) struct Asset {
 /// Decrypted assets of one add-on, keyed by bundle-relative path.
 pub(crate) type AddonAssets = HashMap<String, Asset>;
 
-type Registry = HashMap<String, Arc<AddonAssets>>;
+/// What is served for one add-on.
+#[derive(Debug)]
+pub(crate) struct Registration {
+    assets: AddonAssets,
+    csp: &'static str,
+}
+
+impl Registration {
+    fn new(assets: AddonAssets, allows_wasm: bool) -> Self {
+        let csp = if allows_wasm {
+            WASM_CONTENT_SECURITY_POLICY
+        } else {
+            CONTENT_SECURITY_POLICY
+        };
+        Self { assets, csp }
+    }
+}
+
+type Registry = HashMap<String, Arc<Registration>>;
 
 static REGISTRY: LazyLock<RwLock<Registry>> = LazyLock::new(|| RwLock::new(HashMap::new()));
 
 /// Make an add-on's assets servable, replacing any earlier registration.
-pub(crate) fn register(id: &str, assets: AddonAssets) {
-    REGISTRY.write().insert(id.to_string(), Arc::new(assets));
+pub(crate) fn register(id: &str, assets: AddonAssets, allows_wasm: bool) {
+    let registration = Registration::new(assets, allows_wasm);
+    REGISTRY
+        .write()
+        .insert(id.to_string(), Arc::new(registration));
 }
 
 /// Whether an add-on currently has assets registered.
@@ -80,13 +108,16 @@ fn serve_request_from(registry: &Registry, uri: &str) -> AssetResponse {
     let Some((id, path)) = parse_request(uri) else {
         return empty_response(404);
     };
-    let Some(asset) = registry.get(&id).and_then(|assets| assets.get(&path)) else {
+    let Some(addon) = registry.get(&id) else {
+        return empty_response(404);
+    };
+    let Some(asset) = addon.assets.get(&path) else {
         return empty_response(404);
     };
     http::Response::builder()
         .status(200)
         .header("content-type", asset.content_type.as_str())
-        .header("content-security-policy", CONTENT_SECURITY_POLICY)
+        .header("content-security-policy", addon.csp)
         .header("x-content-type-options", "nosniff")
         .header("cache-control", "no-store")
         // The sandboxed frame has an opaque origin, so module scripts and
@@ -154,7 +185,7 @@ mod tests {
             },
         );
         let mut reg = Registry::new();
-        reg.insert("fixture".into(), Arc::new(assets));
+        reg.insert("fixture".into(), Arc::new(Registration::new(assets, false)));
         reg
     }
 
@@ -170,6 +201,28 @@ mod tests {
         assert!(csp.contains("connect-src 'none'"));
         assert!(!csp.contains("unsafe-eval"));
         assert_eq!(res.body().as_slice(), b"<html></html>");
+    }
+
+    #[test]
+    fn only_a_wasm_add_on_may_compile_webassembly() {
+        let assets = registry().remove("fixture").unwrap().assets.clone();
+        let mut reg = registry();
+        reg.insert("engine".into(), Arc::new(Registration::new(assets, true)));
+        let csp = |id: &str| {
+            let res = serve_request_from(
+                &reg,
+                &format!("luminous-addon://localhost/{id}/overlay.html"),
+            );
+            res.headers()["content-security-policy"]
+                .to_str()
+                .unwrap()
+                .to_string()
+        };
+        assert!(!csp("fixture").contains("eval"));
+        assert_eq!(
+            csp("engine"),
+            csp("fixture").replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+        );
     }
 
     #[test]
@@ -204,7 +257,8 @@ mod tests {
     fn unregister_stops_serving() {
         register(
             "unit-test-addon",
-            registry().remove("fixture").map(|a| (*a).clone()).unwrap(),
+            registry().remove("fixture").unwrap().assets.clone(),
+            false,
         );
         let uri = "luminous-addon://localhost/unit-test-addon/overlay.html";
         assert_eq!(serve_request(uri).status(), 200);

@@ -991,6 +991,10 @@ export const es = {
     addonTryAgain: "Intentar de nuevo",
     addonDescriptionMothman:
       "Un pequeño críptido baila en la parte superior de la barra del reproductor. Actualizado para adaptarse a tu tema de color.",
+    addonDescriptionShaderVisualizer:
+      "Reproduce preajustes de estilo MilkDrop, incluidos los tuyos, que reaccionan a tu música.",
+    addonFindPresets: "Buscar preajustes en milkdrop.org",
+    addonOpenPresetFolder: "Abrir carpeta de preajustes",
     addonDescriptionGiftWrap: "Envuelve tu tema con cinta, lazo y papel de regalo a juego.",
     addonDescriptionSnowFalling:
       "Cae nieve por arriba y se acumula sobre la barra del reproductor.",
@@ -3713,6 +3717,15 @@ export const es = {
     vectorscope: "Vectorscopio",
     salmonRun: "Remonte del salmón",
     salmonRunScoreboard: "Salmones {salmon} • Osos {bears}",
+    shaderPresets: "Visualizer engine",
+    shaderSkippedShaders: "{name} omitido: los preajustes con shaders aún no son compatibles",
+    shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
+    shaderSkippedHung: "{name} omitido: dejó de responder",
+    shaderFolderEmpty: "Aún no hay preajustes. Añade archivos .milk a la carpeta de preajustes",
+    choosePreset: "Elegir un preajuste",
+    filterPresets: "Filtrar preajustes…",
+    noMatchingPresets: "Ningún preajuste coincide",
+    shaderUnavailable: "No se pudo abrir la carpeta de preajustes",
     vuMeter: "Vúmetro",
     vu: {
       left: "IZQUIERDO",

@@ -146,6 +146,14 @@ pub async fn set_detail_enabled(state: State<'_, AppState>, enabled: bool) -> Re
     Ok(())
 }
 
+/// Start or stop the PCM feed (`pcm-data` events).
+#[tauri::command]
+pub async fn set_pcm_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    let engine = state.audio.lock().await;
+    engine.set_pcm_enabled(enabled);
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use rusqlite::Connection;

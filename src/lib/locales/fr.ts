@@ -1002,6 +1002,10 @@ export const fr: DeepStringRecord<typeof en> = {
     addonTryAgain: "Réessayer",
     addonDescriptionMothman:
       "Un minuscule cryptide danse en haut de la barre de lecture. Mis à jour pour s'adapter à votre thème de couleurs.",
+    addonDescriptionShaderVisualizer:
+      "Joue des préréglages de style MilkDrop, y compris les vôtres, qui réagissent à votre musique.",
+    addonFindPresets: "Trouver des préréglages sur milkdrop.org",
+    addonOpenPresetFolder: "Ouvrir le dossier des préréglages",
     addonDescriptionGiftWrap:
       "Enveloppe votre thème d'un ruban, d'un nœud et de papier cadeau assortis.",
     addonDescriptionSnowFalling: "La neige tombe en haut et s'accumule sur la barre de lecture.",
@@ -3734,6 +3738,16 @@ export const fr: DeepStringRecord<typeof en> = {
     vectorscope: "Vectorscope",
     salmonRun: "Montaison des saumons",
     salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
+    shaderPresets: "Visualizer engine",
+    shaderSkippedShaders:
+      "{name} ignoré : les préréglages avec shaders ne sont pas encore pris en charge",
+    shaderSkippedInvalid: "{name} ignoré : ce préréglage ne peut pas être lu",
+    shaderSkippedHung: "{name} ignoré : il a cessé de répondre",
+    shaderFolderEmpty: "Aucun préréglage. Ajoutez des fichiers .milk au dossier des préréglages",
+    choosePreset: "Choisir un préréglage",
+    filterPresets: "Filtrer les préréglages…",
+    noMatchingPresets: "Aucun préréglage trouvé",
+    shaderUnavailable: "Impossible d'ouvrir le dossier des préréglages",
     vuMeter: "Vumètre",
     vu: {
       left: "GAUCHE",

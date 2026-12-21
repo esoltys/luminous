@@ -10,6 +10,7 @@
   import SalmonRunWinner from "./SalmonRunWinner.svelte";
   import VisualizerCanvas from "./VisualizerCanvas.svelte";
   import VisualizerPresetMenu from "./VisualizerPresetMenu.svelte";
+  import VisualizerVariantPicker from "./VisualizerVariantPicker.svelte";
 
   let { active = true }: { active?: boolean } = $props();
 
@@ -106,6 +107,20 @@
           </p>
         </div>
       </div>
+    </div>
+  {/if}
+
+  <!-- Unmounted while the stage is hidden: its list is portalled out and would stay behind. -->
+  {#if active && visualizerStore.preset.variants}
+    <!-- In the top corner the song header leaves free; it leaves with the player dock. -->
+    <div
+      class="absolute top-8 z-10 {headerSide === 'right'
+        ? 'left-4'
+        : 'right-4'} transition-opacity duration-200 {immersiveDock.isHidden
+        ? 'opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto'
+        : ''}"
+    >
+      <VisualizerVariantPicker variants={visualizerStore.preset.variants} />
     </div>
   {/if}
 

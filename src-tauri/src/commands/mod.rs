@@ -25,6 +25,7 @@ pub mod provenance;
 pub mod radio_directory;
 pub mod scrobbler;
 pub mod settings;
+pub mod shader_presets;
 pub mod share;
 pub mod stats;
 pub mod subsonic;

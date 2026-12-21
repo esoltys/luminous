@@ -906,6 +906,10 @@ export const zhHans = {
     addonTryAgain: "重试",
     addonDescriptionMothman:
       "一只小小的神秘生物会在播放栏上方欢快起舞。已更新为可自适应你的配色主题。",
+    addonDescriptionShaderVisualizer:
+      "播放 MilkDrop 风格的预设（包括你自己的预设），画面随音乐律动。",
+    addonFindPresets: "在 milkdrop.org 查找预设",
+    addonOpenPresetFolder: "打开预设文件夹",
     addonDescriptionGiftWrap: "用与当前主题配色相配的丝带、蝴蝶结和包装纸装点界面。",
     addonDescriptionSnowFalling: "雪花从顶部飘落，并在播放栏上方堆积。",
     addonDescriptionSnowflake: "随主题配色的雪花纹理铺满各个区域背景。",
@@ -3407,6 +3411,15 @@ export const zhHans = {
     vectorscope: "矢量示波器",
     salmonRun: "鲑鱼洄游",
     salmonRunScoreboard: "鲑鱼 {salmon} • 棕熊 {bears}",
+    shaderPresets: "Visualizer engine",
+    shaderSkippedShaders: "已跳过 {name}：暂不支持带着色器的预设",
+    shaderSkippedInvalid: "已跳过 {name}：无法播放此预设",
+    shaderSkippedHung: "已跳过 {name}：它停止了响应",
+    shaderFolderEmpty: "还没有预设。请将 .milk 文件添加到预设文件夹",
+    choosePreset: "选择预设",
+    filterPresets: "筛选预设…",
+    noMatchingPresets: "没有匹配的预设",
+    shaderUnavailable: "无法打开预设文件夹",
     vuMeter: "VU 表",
     vu: {
       left: "左",

@@ -11,6 +11,7 @@
   import { themeStore } from "../stores/theme.svelte";
   import { acquireDetail, listenDetail, releaseDetail } from "../utils/detailFeed";
   import { createDrawSchedule } from "../utils/drawSchedule";
+  import { acquirePcm, listenPcm, releasePcm } from "../utils/pcmFeed";
   import { prefersReducedMotion } from "../utils/motion";
   import { acquireScope, listenScope, releaseScope } from "../utils/scopeFeed";
   import { acquireSpectrum, listenSpectrum, releaseSpectrum } from "../utils/spectrumEnable";
@@ -48,6 +49,7 @@
     spectrum: { acquire: acquireSpectrum, release: releaseSpectrum },
     scope: { acquire: acquireScope, release: releaseScope },
     detail: { acquire: acquireDetail, release: releaseDetail },
+    pcm: { acquire: acquirePcm, release: releasePcm },
   };
   const NO_BANDS: readonly number[] = [];
   // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
@@ -68,6 +70,11 @@
   let destroyed = false;
   let resizeObserver: ResizeObserver | null = null;
 
+  // A caller's prop expression may read unrelated state (a settings value, say), which would
+  // re-run the effects below. Deriving makes them follow the preset and size themselves.
+  const activePreset = $derived(preset);
+  const activeSize = $derived(size);
+
   const isPlaying = $derived(playerStore.state === "playing");
 
   // The track handed to presets that vary with it. Keyed by song id, so it only changes (and
@@ -85,13 +92,21 @@
   }
 
   /**
-   * Hands the preset the latest data. `onset`, `scope` and `detail` belong to one event, so
+   * Hands the preset the latest data. `onset`, `scope`, `detail` and `pcm` belong to one event, so
    * only that event passes them.
    */
   function pushCurrent(
-    event: Partial<Pick<VisualizerFrame, "onset" | "scope" | "detail">> = {},
+    event: Partial<Pick<VisualizerFrame, "onset" | "scope" | "detail" | "pcm">> = {},
   ): void {
-    instance.push({ bands, playing: isPlaying, onset: 0, scope: null, detail: null, ...event });
+    instance.push({
+      bands,
+      playing: isPlaying,
+      onset: 0,
+      scope: null,
+      detail: null,
+      pcm: null,
+      ...event,
+    });
   }
 
   function frame(now: number) {
@@ -136,9 +151,10 @@
 
   // A new preset (or size) gets a fresh instance, primed with the current theme and data.
   $effect.pre(() => {
-    const p = preset;
-    const s = size;
+    const p = activePreset;
+    const s = activeSize;
     untrack(() => {
+      instance?.dispose?.();
       instance = p.create(s);
       claimDraw = createDrawSchedule(MAX_FPS[s]);
       instance.setTheme(themeStore.resolvedColors);
@@ -159,10 +175,19 @@
     untrack(requestFrame);
   });
 
+  $effect(() => {
+    const variant = activePreset.variants?.selected();
+    if (variant == null) return;
+    untrack(() => {
+      instance.setVariant?.(variant);
+      requestFrame();
+    });
+  });
+
   // Hold the feeds the preset needs only while active.
   $effect(() => {
     if (!active) return;
-    const needs = preset.needs;
+    const needs = activePreset.needs;
     for (const feed of needs) FEEDS[feed].acquire();
     return () => {
       for (const feed of needs) FEEDS[feed].release();
@@ -223,6 +248,13 @@
         }),
         "detail",
       ),
+      keepListening(
+        listenPcm((data) => {
+          pushCurrent({ pcm: data });
+          if (!preview) requestFrame();
+        }),
+        "pcm",
+      ),
     ]);
   });
 
@@ -240,6 +272,7 @@
   onDestroy(() => {
     destroyed = true;
     stopLoop();
+    instance.dispose?.();
     resizeObserver?.disconnect();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
