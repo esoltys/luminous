@@ -6,9 +6,9 @@
 
   Owns the canonical item order, divider grouping, i18n labels, capability gating via
   `getPlaylistCapabilities(playlist)`, and default playlist action dispatchers.
-  Callbacks that may open a sibling modal in a card context menu (`onShare`, `onExport`,
-  `onDelete`, and `onEditDefinition` for station lists) do not call `onClose()` so the
-  host can hide `<ContextMenu>` while keeping the modal mounted.
+  Callbacks that may open a sibling modal or popover (`onShare`, `onExport`, `onDelete`,
+  `onOpenSizeLimit`, and `onEditDefinition` for station lists) do not call `onClose()` so
+  the host can hide `<ContextMenu>` while keeping the modal or popover mounted.
 -->
 <script lang="ts">
   import {
@@ -168,7 +168,7 @@
 {/if}
 
 {#if mode === "overflow"}
-  {#if !playlist.is_queue || capabilities.syncsToDevices}
+  {#if !playlist.is_queue}
     <ContextMenuDivider />
   {/if}
   <ContextMenuItem

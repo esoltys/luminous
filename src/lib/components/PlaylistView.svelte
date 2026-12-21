@@ -30,6 +30,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import type { PlaylistItem, QueuePopulationMode, RadioDirectoryStation, Song } from "../types";
   import {
+    addSongsToQueueWithToast,
     autoContinueRunStarts,
     formatPlaylistItemCount,
     getPlaylistCapabilities,
@@ -714,18 +715,10 @@
 
   async function handleAddAllToQueue() {
     if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
-    const playable = playlistsStore.activePlaylistTracks
-      .filter((t) => t.song && !t.song.not_included && !isItemUnavailable(t))
+    const available = playlistsStore.activePlaylistTracks
+      .filter((t) => t.song && !isItemUnavailable(t))
       .map((t) => t.song as Song);
-    if (playable.length === 0) return;
-    await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-    toastStore.show(
-      i18n.t(
-        "playlists.addedToQueueSuccess",
-        { name: displayTitle },
-        `Added ${displayTitle} to Queue`,
-      ),
-    );
+    await addSongsToQueueWithToast(available, displayTitle);
   }
 
   // Population-mode tabs and Refresh apply to dynamic (smart) playlists only:

@@ -6,8 +6,9 @@
 
   Owns the canonical item order, divider grouping, i18n labels, backing-row guards
   (`hasBackingRow(kind) && playlistId !== undefined`), and default auto-playlist action
-  dispatchers. `onSaveAsCustom` does not call `onClose()` so a card context menu can hide
-  `<ContextMenu>` while keeping its sibling `SaveAsCustomPlaylistModal` mounted.
+  dispatchers. Callbacks that own closing or replacing the menu (`onSaveAsCustom`,
+  `onOpenSizeLimit`, and `onClearHistory`) do not call `onClose()` so a card context menu
+  can hide `<ContextMenu>` while keeping a sibling modal mounted.
 -->
 <script lang="ts">
   import {

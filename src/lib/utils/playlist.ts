@@ -299,15 +299,25 @@ export async function queueArtistAsPlaylist(artistName: string): Promise<void> {
   }
 }
 
+async function addSongIdsToQueueWithToast(songIds: number[], name: string): Promise<void> {
+  if (songIds.length === 0) return;
+  await playlistsStore.addSongsToQueue(songIds);
+  toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
+}
+
+export async function addSongsToQueueWithToast(songs: Song[], name: string): Promise<void> {
+  const playable = songs.filter((s) => !s.not_included && !s.unavailable);
+  await addSongIdsToQueueWithToast(
+    playable.map((s) => s.id),
+    name,
+  );
+}
+
 export async function addArtistToQueue(artistName: string): Promise<void> {
   try {
     const songs = await invoke<Song[]>("get_songs_by_artist", { artist: artistName || "" });
-    const playable = songs.filter((s) => !s.not_included && !s.unavailable);
-    if (playable.length > 0) {
-      await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-      const name = artistName || i18n.t("collection.unknownArtist");
-      toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
-    }
+    const name = artistName || i18n.t("collection.unknownArtist");
+    await addSongsToQueueWithToast(songs, name);
   } catch (err) {
     console.error("Failed to add artist to Queue:", err);
   }
@@ -357,14 +367,8 @@ export async function queuePlaylistAsPlaylist(playlist: Playlist): Promise<void>
 export async function addPlaylistToQueue(playlist: Playlist): Promise<void> {
   try {
     const items = await invoke<PlaylistItem[]>("get_playlist_tracks", { playlistId: playlist.id });
-    const playable = items
-      .filter((t) => t.song && !t.song.not_included && !t.song.unavailable)
-      .map((t) => t.song as Song);
-    if (playable.length > 0) {
-      await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-      const name = getPlaylistDisplayName(playlist);
-      toastStore.show(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
-    }
+    const songs = items.filter((t) => !!t.song).map((t) => t.song as Song);
+    await addSongsToQueueWithToast(songs, getPlaylistDisplayName(playlist));
   } catch (err) {
     console.error("Failed to add playlist to Queue:", err);
   }
@@ -443,12 +447,10 @@ export async function queueAutoPlaylistAsPlaylist(
 export async function addAutoPlaylistToQueue(ap: AutoPlaylistItem, label: string): Promise<void> {
   try {
     const playable = await fetchAutoPlaylistSongs(ap);
-    if (playable.length > 0) {
-      await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-      toastStore.show(
-        i18n.t("playlists.addedToQueueSuccess", { name: label }, `Added ${label} to Queue`),
-      );
-    }
+    await addSongIdsToQueueWithToast(
+      playable.map((s) => s.id),
+      label,
+    );
   } catch (err) {
     console.error("Failed to add auto-playlist to Queue:", err);
   }

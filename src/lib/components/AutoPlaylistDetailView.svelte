@@ -1,7 +1,7 @@
 <script lang="ts">
   import { isRemoteSource } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
-  import { playInQueue } from "../utils/playlist";
+  import { addSongsToQueueWithToast, playInQueue } from "../utils/playlist";
   import { listen } from "@tauri-apps/api/event";
   import { applySongStats, type SongStatsPayload } from "../utils/stats";
   import { collectionStore } from "../stores/collection.svelte";
@@ -482,17 +482,7 @@
   }
 
   async function handleAddAllToQueue() {
-    if (songs.length === 0) return;
-    const playable = songs.filter((s) => !s.not_included && !s.unavailable);
-    if (playable.length === 0) return;
-    await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-    toastStore.show(
-      i18n.t(
-        "playlists.addedToQueueSuccess",
-        { name: displayName },
-        `Added ${displayName} to Queue`,
-      ),
-    );
+    await addSongsToQueueWithToast(songs, displayName);
   }
 
   async function handleAddSongToPlaylist(songId: number) {
