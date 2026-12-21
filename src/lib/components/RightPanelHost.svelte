@@ -36,12 +36,22 @@
   const OPEN_DELAY_MS = 120;
   const CLOSE_DELAY_MS = 250;
 
-  // The 30x34 end-edge notch is the rounded end of the pill-shaped view toggle it sits beside:
-  // the same 34px height and 17px radius, running straight into the window edge.
-  const NOTCH_EDGE_PATH_LTR = "M 30 0 L 17 0 A 17 17 0 0 0 17 34 L 30 34";
-  const NOTCH_EDGE_PATH_RTL = "M 0 0 L 13 0 A 17 17 0 0 1 13 34 L 0 34";
+  // The notch echoes the pill-shaped view toggle that section headers put next to it: the same
+  // height and end radius, running straight into the window edge. The info button starts
+  // NOTCH_RADIUS - 12px in (`ps-[5px]`), which centres it on the arc.
+  const NOTCH_WIDTH = 30;
+  const NOTCH_HEIGHT = 34;
+  const NOTCH_RADIUS = NOTCH_HEIGHT / 2;
 
-  let notchEdgePath = $derived(i18n.isRtl ? NOTCH_EDGE_PATH_RTL : NOTCH_EDGE_PATH_LTR);
+  /** The notch outline, open along the window edge: at x = width in LTR, x = 0 in RTL. */
+  function notchPath(rtl: boolean): string {
+    const edge = rtl ? 0 : NOTCH_WIDTH;
+    const arcX = rtl ? NOTCH_WIDTH - NOTCH_RADIUS : NOTCH_RADIUS;
+    const sweep = rtl ? 1 : 0;
+    return `M ${edge} 0 L ${arcX} 0 A ${NOTCH_RADIUS} ${NOTCH_RADIUS} 0 0 ${sweep} ${arcX} ${NOTCH_HEIGHT} L ${edge} ${NOTCH_HEIGHT}`;
+  }
+
+  let notchEdgePath = $derived(notchPath(i18n.isRtl));
   let notchSilhouettePath = $derived(`${notchEdgePath} Z`);
 
   let overlayEl = $state<HTMLElement | null>(null);
@@ -211,8 +221,10 @@
     role="group"
     aria-label={i18n.t("topNav.rightPanelRail", {}, "Info sidebar")}
     style:top={dockVisible ? `calc(50% - ${PLAYER_DOCK_CLEARANCE_PX / 2}px)` : "50%"}
+    style:width="{NOTCH_WIDTH}px"
+    style:height="{NOTCH_HEIGHT}px"
     style:clip-path={`path('${notchSilhouettePath}')`}
-    class="notch-surface absolute end-0 -translate-y-1/2 z-30 h-[34px] w-[30px] flex items-center justify-start ps-[5px] bg-brand-sidebar {themeStore.isGlassTheme
+    class="notch-surface absolute end-0 -translate-y-1/2 z-30 flex items-center justify-start ps-[5px] bg-brand-sidebar {themeStore.isGlassTheme
       ? 'glass-surface'
       : ''}"
     onpointerenter={onNotchEnter}
@@ -220,7 +232,7 @@
   >
     <!-- Stroke along the exact clip-path boundary: width 2 leaves a 1px inner border after clipping. -->
     <svg
-      viewBox="0 0 30 34"
+      viewBox="0 0 {NOTCH_WIDTH} {NOTCH_HEIGHT}"
       class="pointer-events-none absolute inset-0 w-full h-full"
       aria-hidden="true"
     >
