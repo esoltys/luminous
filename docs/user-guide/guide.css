@@ -373,6 +373,13 @@ h2 {
   letter-spacing: -0.01em;
   margin: 36px 0 14px;
 }
+h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--color-text-primary);
+  margin: 24px 0 8px;
+}
 p, .p {
   font-size: 15px;
   color: var(--text-body);
