@@ -92,7 +92,18 @@
 
     <section id="collection" data-section>
       <h1>Your library</h1>
+      <div class="with-tech">
+      <div>
       <p>Your music lives under <b>Library</b> in the sidebar, in four views: Artists, Albums, Songs and Genres. Each one opens with its name, a count underneath ("315 albums", or "42 of 315 albums" while you search), and sort and view controls at the top right. Settings, <b>Connect</b> / <b>Connected</b> (when Online Services are on), and Help stay at the bottom of the sidebar. Click a sidebar heading, such as <b>Library</b> or <b>Playlists</b>, to fold its items away or bring them back; Luminous remembers your choice.</p>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>Plays MP3, AAC, ALAC, FLAC, Ogg Vorbis, Opus, WAV and AIFF.</li>
+          <li>A .cue sheet beside a single audio file splits it into songs.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/en-CA/screenshots/dark/albums.webp" alt="Albums grid" width="1440" height="900" loading="lazy">
       </figure>
@@ -192,12 +203,25 @@
       <h2>Browse files on the player</h2>
       <p>The <b>Files</b> tab shows what is on the player. Files Luminous didn't copy show as <b>Not from Luminous</b>, and syncing never removes them. Select songs, using Ctrl or Shift for several, to <b>Play</b> them or <b>Delete from device</b>.</p>
       <h2>Sync music to the player</h2>
+      <div class="with-tech">
+      <div>
       <ol>
         <li>On the <b>Sync</b> tab, check the playlists, artists, albums or folders to put on the player, and choose whether songs you uncheck are removed from it or left on it. The bar at the top shows whether everything fits.</li>
         <li>Open <b>Folders on the device</b> to choose how folders are named, and <b>Sync settings</b> to choose what to convert, where playlist files go and how much space to keep free; each card shows the current choices in one line.</li>
         <li>Click <b>Preview changes</b> to see what will be copied, removed and updated before anything is written. If it doesn't fit, Luminous says by how much and suggests what to uncheck or convert.</li>
         <li>Click <b>Start sync</b>. Progress shows above the player bar while you keep using Luminous. Stopping keeps the songs already copied.</li>
       </ol>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>Converts to AAC, MP3 or Opus; default AAC 192 kbps.</li>
+          <li>AAC and MP3 up to 320 kbps, Opus up to 256 kbps.</li>
+          <li>Opus is always available. AAC and MP3 depend on the computer’s encoders (built into Windows, FFmpeg on Linux).</li>
+          <li>Opus is written at 48 kHz, AAC and MP3 at 44.1 or 48 kHz; mono or stereo.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-700 mb-28">
         <img src="assets/en-CA/screenshots/dark/device-sync.webp" alt="Portable player sync view" width="1440" height="900" loading="lazy">
       </figure>
@@ -231,6 +255,8 @@
         <img src="assets/en-CA/screenshots/dark/playbar.webp" alt="Player bar" width="1200" height="80" loading="lazy">
       </figure>
       <h2>Player bar</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Click the cover art for Immersive Mode (<kbd>Ctrl</kbd><kbd>2</kbd>). Press <kbd>Esc</kbd> to leave Immersive Mode.</li>
         <li>Click the heart or stars to rate the song. Choose the style in <b>Settings → General</b>.</li>
@@ -251,6 +277,16 @@
         <li>Click the quality badge to open the <b>Audio Pipeline</b> panel and trace the signal from source format and sample rate through loudness normalization and EQ to your output device.</li>
         <li>Media keys and your system's media controls work even when Luminous isn't in front.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>Playback speed: 0.25× to 3× in 0.05 steps, pitch preserved (WSOLA time-stretch).</li>
+          <li>Gapless between songs at the same sample rate.</li>
+          <li>Automatic crossfade: up to 8 s, equal-power.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Visualizers</h2>
       <p>Click the mini-visualizer (or press <kbd>Ctrl</kbd><kbd>4</kbd>) to open the full-screen visualizer stage in Immersive Mode, including presets like <b>Voxel spectrum</b> and <b>Voxel waterfall</b>. Hover the mini-visualizer for step arrows, scroll the mouse wheel, or press <kbd>[</kbd> / <kbd>]</kbd> to cycle presets; right-click either the mini-visualizer or the full-screen stage to pick from the preset menu with live thumbnails.</p>
       <h3>Spectrogram</h3>
@@ -344,12 +380,23 @@
         <img src="assets/en-CA/screenshots/dark/playlist-size-limit.webp" alt="Playlist size limit panel" width="368" height="368" loading="lazy">
       </figure>
       <h2>Import &amp; export</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Import or export .m3u, .m3u8, .pls and .xspf playlists.</li>
         <li>When exporting, choose <b>Use relative (portable) file paths</b> so the playlist still works in another folder or on another computer.</li>
         <li>Playlist files in your library folders show up under <b>Custom Playlists</b> with a <b>File</b> badge. Edits you make in Luminous are saved to the file, and changes made to the file elsewhere show up in Luminous. Renaming the playlist renames its file, and deleting it moves the file to the trash. A playlist that only lists the songs in its own album folder is left out.</li>
         <li>If the playlist and its file both change before Luminous saves, the playlist asks which to keep: choose <b>Keep Luminous version</b> or <b>Keep file version</b>.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>M3U, M3U8, PLS and XSPF.</li>
+          <li>Reads UTF-8, UTF-16 and Latin-1. Saving a linked file keeps its encoding.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>BPM playlists</h2>
       <p class="mb-16">BPM playlists use each song's BPM. Turn on <b>Detect tempo and key</b> in <b>Settings → General</b> and Luminous works out the tempo of songs without a BPM tag, and never replaces a BPM you've tagged yourself. Make your own ranges with a smart playlist.</p>
       <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
@@ -367,11 +414,23 @@
       <h1>Internet radio</h1>
       <p>Tune in to live stations from around the world, even if your local library is empty. On your first visit, choose <b>Download station index</b> to fetch the public Radio Browser directory so you can search and filter stations offline.</p>
       <h2>Discover stations</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Search by name, tag, country, language or format, and sort by popularity, votes or bitrate. Set a minimum bitrate to skip low-quality streams, or pick <b>All formats (incl. unsupported)</b> to see streams the engine cannot play yet.</li>
         <li>Right-click a column header to pick which columns you see (such as <b>Codec</b>, <b>Popularity</b> or <b>Homepage</b>), click one to sort, and drag a header's edge to resize it.</li>
         <li>When a station reports what it is playing, the song and artist appear in the player bar, mini-player, info sidebar, system media controls and tray. The info panel also shows station context (website, Wikipedia or Wikidata summary) when available. Radio tracks are not scrobbled or counted in your stats.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>MP3, AAC-LC, HE-AAC, Ogg Vorbis, Opus, FLAC, WAV, AIFF, Matroska/WebM.</li>
+          <li>HLS: AAC, MP3 or FLAC in MPEG-TS, packed audio or fMP4. Encrypted HLS doesn’t play.</li>
+          <li>Full HE-AAC needs Windows, or Linux with libavcodec. Otherwise only the AAC core plays: little above 11 kHz, and HE-AACv2 in mono.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>My radio &amp; custom stations</h2>
       <ul>
         <li><b>My Radio</b> is your home page for radio: <b>Pinned Stations</b> come first, then <b>Radio Playlists</b>, then <b>Recently Played</b> beside <b>Top stations this week</b> (ranked by listening time). Switch pinned stations and playlists between cards and rows, and drag pinned stations to reorder them.</li>
@@ -456,6 +515,8 @@
 
     <section id="lyrics" data-section>
       <h1>Lyrics</h1>
+      <div class="with-tech">
+      <div>
       <p>Turn on <b>Lyrics</b> in the player bar and sing along: the current line lights up in time with the music.</p>
       <ul>
         <li>Click a line to jump to it.</li>
@@ -468,6 +529,15 @@
         <li>Click the share button to put a few lines on a <a href="#share">share card</a>. It opens on the line being sung: click a line to start there, or Shift-click to choose a range, and set how many with <b>Lines</b>, up to 10.</li>
         <li>Lyrics also show in the <a href="#now-playing">mini-player</a>: use its lyrics button to swap the cover for live lyrics.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>Sidecar files: .lrc, .vtt and .srt, preferred in that order.</li>
+          <li>.vtt and .srt are read as synced lyrics and never rewritten; edits go to a .lrc file.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/en-CA/screenshots/dark/lyrics.webp" alt="Synced lyrics" width="1440" height="900" loading="lazy">
       </figure>
@@ -750,6 +820,8 @@
       <h1>Equalizer</h1>
       <p>Find it under <b>Settings → Equalizer</b>. Every change applies instantly, even mid-song.</p>
       <h2>10-band</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Turn on <b>Enable EQ</b>, then pick one of the 17 built-in presets or shape your own curve.</li>
         <li>Drag a slider to boost or cut its frequency, up to ±20&nbsp;dB.</li>
@@ -757,6 +829,17 @@
         <li>10-band and Parametric keep separate bands, preamp and preset, so switching never changes the other.</li>
         <li>The equalizer remembers its settings for each playback device. Its title names the device they apply to, and switching outputs brings back that device's own curve.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>RBJ biquad filters.</li>
+          <li>10-band: 31.25 Hz to 16 kHz, one octave apart; the two end bands are shelves.</li>
+          <li>Parametric: 1 to 20 bands (peak, low shelf, high shelf), 20 Hz to 20 kHz, Q 0.1 to 10, ±20 dB.</li>
+          <li>Preamp: −24 to +12 dB.</li>
+        </ul>
+      </aside>
+      </div>
       <figure class="shot mw-640 mb-28">
         <img src="assets/en-CA/screenshots/dark/equalizer.webp" alt="10-band equalizer" width="1440" height="1500" loading="lazy">
       </figure>
@@ -783,6 +866,8 @@
         <li>The profile is saved under <b>My presets</b> and applied right away. If Luminous can't reproduce it exactly, it names the problem line and changes nothing.</li>
       </ol>
       <h2>Loudness normalization</h2>
+      <div class="with-tech">
+      <div>
       <ul>
         <li>Turn it on to even out the volume between songs.</li>
         <li><b>Target Level</b> sets how loud everything plays.</li>
@@ -790,6 +875,17 @@
         <li>Songs not analyzed yet use their ReplayGain tags, or the <b>Fallback Gain</b>.</li>
         <li>Want the technical details, like the ISO&nbsp;266 band standard or how loudness is measured? Click the <b>ⓘ</b> icon beside the control.</li>
       </ul>
+      </div>
+      <aside class="tech-info">
+        <h3>Tech Info</h3>
+        <ul>
+          <li>Measured per ITU-R BS.1770-4 (integrated, front left and right channels).</li>
+          <li>Target: −23 to −9 LUFS, default −16.</li>
+          <li>Gain source, in order: measurement, ReplayGain tag, DR log, fallback (−12 to 0 dB, default −6).</li>
+          <li>With EQ or normalization changing the signal, samples are capped at −1 dBFS.</li>
+        </ul>
+      </aside>
+      </div>
       <h2>Playback fades &amp; crossfade</h2>
       <ul>
         <li><b>Fade on Pause/Stop</b> ramps the volume down instead of cutting it.</li>
