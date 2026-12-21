@@ -55,6 +55,8 @@ export interface VisualizerRenderOptions {
  * not allocate or parse colours: build anything theme-derived in `setTheme`.
  */
 export interface VisualizerInstance {
+  /** Optional. Called once when the host drops this instance. */
+  dispose?(): void;
   /** Called on creation and whenever the theme changes. */
   setTheme(colors: ThemeColors): void;
   /**

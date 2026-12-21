@@ -993,6 +993,10 @@ export const de = {
     addonTryAgain: "Erneut versuchen",
     addonDescriptionMothman:
       "Ein winziges Fabelwesen tanzt am oberen Rand der Wiedergabeleiste. Aktualisiert, um sich deinem Farbthema anzupassen.",
+    addonDescriptionShaderVisualizer:
+      "Spielt Presets im MilkDrop-Stil ab, die auf deine Musik reagieren, auch deine eigenen.",
+    addonFindPresets: "Presets auf milkdrop.org finden",
+    addonOpenPresetFolder: "Preset-Ordner öffnen",
     addonDescriptionGiftWrap:
       "Verpackt dein Thema mit passendem Band, Schleife und Geschenkpapier.",
     addonDescriptionSnowFalling:
@@ -3722,6 +3726,12 @@ export const de = {
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
+    shaderPresets: "Shader-Presets",
+    shaderSkippedShaders: "{name} übersprungen: Presets mit Shadern werden noch nicht unterstützt",
+    shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
+    shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",
+    shaderFolderEmpty: "Noch keine Presets. Füge .milk-Dateien über Einstellungen > Designs hinzu",
+    shaderUnavailable: "Der Preset-Ordner konnte nicht geöffnet werden",
     vuMeter: "VU-Meter",
     vu: {
       left: "LINKS",

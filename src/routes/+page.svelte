@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { themeStore } from "../lib/stores/theme.svelte";
   import { addonsStore } from "../lib/stores/addons.svelte";
+  import { syncAddonVisualizers } from "../lib/visualizers/addonVisualizers";
   import { collectionStore } from "../lib/stores/collection.svelte";
   import {
     navigationStore,
@@ -77,6 +78,7 @@
 
     (async () => {
       // Initialize theme store first to prevent flash of default theme
+      syncAddonVisualizers();
       await addonsStore.init();
       await themeStore.init();
       // The backend answers with `addon-state-changed` events; asking only after the

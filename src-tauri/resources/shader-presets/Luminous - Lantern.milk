@@ -1,0 +1,28 @@
+[preset00]
+// Luminous - Lantern. An original preset by the Luminous project, CC0 1.0.
+fDecay=0.955
+fGammaAdj=1.800
+nWaveMode=0
+bAdditiveWaves=1
+bMaximizeWaveColor=1
+fWaveAlpha=1.200
+fWaveScale=1.100
+fWaveSmoothing=0.650
+zoom=0.985
+rot=0.000
+warp=0.015
+wave_r=1.000
+wave_g=0.650
+wave_b=0.250
+wave_x=0.500
+wave_y=0.500
+ob_size=0.000
+ib_size=0.000
+mv_a=0.000
+per_frame_1=wave_r = 0.75 + 0.25*sin(time*0.31);
+per_frame_2=wave_g = 0.45 + 0.25*sin(time*0.23);
+per_frame_3=wave_b = 0.35 + 0.30*sin(time*0.17 + 2);
+per_frame_4=rot = 0.012*sin(time*0.19);
+per_frame_5=zoom = 0.985 - 0.012*max(bass_att - 1, 0);
+per_pixel_1=zoom = zoom + 0.018*sin(rad*9 - time*1.6);
+per_pixel_2=rot = rot + 0.008*sin(ang*6 + time*0.7)*rad;

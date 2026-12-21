@@ -1143,6 +1143,10 @@ export const ar = {
     addonTryAgain: "إعادة المحاولة",
     addonDescriptionMothman:
       "مخلوق غامض صغير يرقص على طول الحافة العلوية لشريط المشغل. تم تحديثه ليتكيف مع سمة ألوانك.",
+    addonDescriptionShaderVisualizer:
+      "يشغّل إعدادات مسبقة بأسلوب MilkDrop تتفاعل مع موسيقاك، بما فيها إعداداتك.",
+    addonFindPresets: "ابحث عن إعدادات مسبقة على milkdrop.org",
+    addonOpenPresetFolder: "فتح مجلد الإعدادات المسبقة",
     addonDescriptionGiftWrap: "يغلف السمة بشريط وعقدة وورق هدايا متناسق مع ألوانها.",
     addonDescriptionSnowFalling: "يتساقط الثلج من الأعلى ويتراكم فوق شريط المشغل.",
     addonDescriptionSnowflake: "أنماط رقاقات ثلج بألوان السمة تملأ خلفية كل منطقة.",
@@ -4077,6 +4081,12 @@ export const ar = {
     vectorscope: "راسم المتجهات",
     salmonRun: "هجرة السلمون",
     salmonRunScoreboard: "السلمون {salmon} • الدببة {bears}",
+    shaderPresets: "إعدادات التظليل المسبقة",
+    shaderSkippedShaders: "تم تخطي {name}: الإعدادات التي تستخدم برامج التظليل غير مدعومة بعد",
+    shaderSkippedInvalid: "تم تخطي {name}: لا يمكن تشغيل هذا الإعداد المسبق",
+    shaderSkippedHung: "تم تخطي {name}: توقف عن الاستجابة",
+    shaderFolderEmpty: "لا توجد إعدادات مسبقة بعد. أضف ملفات ‎.milk من الإعدادات > السمات",
+    shaderUnavailable: "تعذّر فتح مجلد الإعدادات المسبقة",
     vuMeter: "مقياس VU",
     vu: {
       left: "يسار",

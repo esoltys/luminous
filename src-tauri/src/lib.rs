@@ -71,6 +71,7 @@ pub mod remote_probe;
 pub mod remote_scheduler;
 pub mod restart_manager;
 pub mod scrobbler;
+pub mod shader_presets;
 pub mod shell_open;
 pub mod similar_artists;
 pub mod song_mix;
@@ -1333,6 +1334,9 @@ pub fn run() {
             commands::visualizer::set_scope_enabled,
             commands::visualizer::set_detail_enabled,
             commands::visualizer::set_pcm_enabled,
+            commands::shader_presets::list_shader_presets,
+            commands::shader_presets::read_shader_preset,
+            commands::shader_presets::open_shader_preset_folder,
             // Equalizer commands
             commands::equalizer::get_active_output_device_name,
             commands::equalizer::get_equalizer_state,

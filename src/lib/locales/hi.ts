@@ -963,6 +963,10 @@ export const hi = {
     addonTryAgain: "पुनः प्रयास करें",
     addonDescriptionMothman:
       "एक छोटा-सा क्रिप्टिड प्लेयर बार के ऊपर नाचता है। आपकी कलर थीम के अनुसार ढलने के लिए अपडेट किया गया।",
+    addonDescriptionShaderVisualizer:
+      "आपके संगीत पर प्रतिक्रिया करने वाले MilkDrop-शैली के प्रीसेट चलाता है, आपके अपने भी।",
+    addonFindPresets: "milkdrop.org पर प्रीसेट खोजें",
+    addonOpenPresetFolder: "प्रीसेट फ़ोल्डर खोलें",
     addonDescriptionGiftWrap: "आपकी थीम को मेल खाते रिबन, बो और गिफ्ट रैप से सजाता है।",
     addonDescriptionSnowFalling: "ऊपर से बर्फ गिरती है और प्लेयर बार के ऊपर जमती है।",
     addonDescriptionSnowflake: "थीम के रंगों वाले स्नोफ्लेक पैटर्न हर हिस्से की पृष्ठभूमि भरते हैं।",
@@ -3589,6 +3593,12 @@ export const hi = {
     vectorscope: "वेक्टरस्कोप",
     salmonRun: "सैमन रन",
     salmonRunScoreboard: "सैमन {salmon} • भालू {bears}",
+    shaderPresets: "शेडर प्रीसेट",
+    shaderSkippedShaders: "{name} छोड़ा गया: शेडर वाले प्रीसेट अभी समर्थित नहीं हैं",
+    shaderSkippedInvalid: "{name} छोड़ा गया: यह प्रीसेट चलाया नहीं जा सकता",
+    shaderSkippedHung: "{name} छोड़ा गया: इसने जवाब देना बंद कर दिया",
+    shaderFolderEmpty: "अभी कोई प्रीसेट नहीं है। सेटिंग्स > थीम से .milk फ़ाइलें जोड़ें",
+    shaderUnavailable: "प्रीसेट फ़ोल्डर नहीं खुल सका",
     vuMeter: "VU मीटर",
     vu: {
       left: "बायाँ",

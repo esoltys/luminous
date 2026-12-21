@@ -36,6 +36,11 @@ pub struct KnownAddon {
 
 pub const KNOWN_ADDONS: &[KnownAddon] = &[
     KnownAddon {
+        // No Store product yet (#3092): see `StoreBackend::lists`.
+        id: "shader-visualizer",
+        store_id: "",
+    },
+    KnownAddon {
         id: "mothman",
         store_id: "9NGWPL7T7LV7",
     },
@@ -135,6 +140,11 @@ impl ProductPrice {
 pub trait StoreBackend: Send + Sync {
     /// False off-Windows and when the app has no package identity.
     fn is_available(&self) -> bool;
+    /// Whether the Store can be asked about this product. An add-on whose
+    /// product has not been created yet has no id, and stays hidden.
+    fn lists(&self, store_id: &str) -> bool {
+        !store_id.is_empty()
+    }
     fn is_owned(&self, store_id: &str) -> Result<bool, StoreError>;
     /// The Store's price for the add-on, or `None` when it reports none. A
     /// build with no Store has no price to show.
@@ -496,7 +506,7 @@ impl AddonManager {
         let Some(addon) = known_addon(id) else {
             return;
         };
-        if !self.backend.is_available() {
+        if !self.backend.is_available() || !self.backend.lists(addon.store_id) {
             self.emit(id, AddonState::Unavailable);
             return;
         }
@@ -529,7 +539,7 @@ impl AddonManager {
         let Some(addon) = known_addon(id) else {
             return;
         };
-        if !self.backend.is_available() {
+        if !self.backend.is_available() || !self.backend.lists(addon.store_id) {
             self.emit(id, AddonState::Unavailable);
             return;
         }
@@ -842,6 +852,10 @@ mod fake {
 
     impl StoreBackend for FakeStore {
         fn is_available(&self) -> bool {
+            true
+        }
+        // Stands in for products that don't exist yet, too.
+        fn lists(&self, _: &str) -> bool {
             true
         }
         fn is_owned(&self, _: &str) -> Result<bool, StoreError> {

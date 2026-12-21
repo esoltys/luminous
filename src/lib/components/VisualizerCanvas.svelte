@@ -149,6 +149,7 @@
     const p = preset;
     const s = size;
     untrack(() => {
+      instance?.dispose?.();
       instance = p.create(s);
       claimDraw = createDrawSchedule(MAX_FPS[s]);
       instance.setTheme(themeStore.resolvedColors);
@@ -257,6 +258,7 @@
   onDestroy(() => {
     destroyed = true;
     stopLoop();
+    instance.dispose?.();
     resizeObserver?.disconnect();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", handleVisibilityChange);

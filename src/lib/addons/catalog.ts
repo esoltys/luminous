@@ -92,6 +92,24 @@ export const ADDON_BUNDLES: readonly AddonBundleEntry[] = [
   },
 ];
 
+/** A visualizer pack: no palette, so it is never part of the theme lists. */
+export interface AddonVisualizerEntry {
+  id: string;
+  name: string;
+  descriptionKey: string;
+  /** Public stills of what it draws. */
+  art: readonly string[];
+}
+
+export const ADDON_VISUALIZERS: readonly AddonVisualizerEntry[] = [
+  {
+    id: "shader-visualizer",
+    name: "Shader Visualizer",
+    descriptionKey: "settings.addonDescriptionShaderVisualizer",
+    art: ["addons/shader-visualizer-lantern.png", "addons/shader-visualizer-tidal-ring.png"],
+  },
+];
+
 /** Order of the theme colours shown as swatches. */
 export const SWATCH_KEYS = [
   "bg-main",

@@ -1078,6 +1078,10 @@ export const ru = {
     addonTryAgain: "Повторить",
     addonDescriptionMothman:
       "Крошечный криптид пляшет по верхнему краю панели проигрывателя. Обновлено для адаптации к вашей цветовой теме.",
+    addonDescriptionShaderVisualizer:
+      "Проигрывает пресеты в стиле MilkDrop, реагирующие на музыку, в том числе ваши.",
+    addonFindPresets: "Найти пресеты на milkdrop.org",
+    addonOpenPresetFolder: "Открыть папку пресетов",
     addonDescriptionGiftWrap: "Оборачивает тему в подходящую ленту, бант и подарочную бумагу.",
     addonDescriptionSnowFalling: "Снег падает сверху и ложится на панель проигрывателя.",
     addonDescriptionSnowflake: "Узоры из снежинок в цветах темы заполняют фон областей.",
@@ -3927,6 +3931,12 @@ export const ru = {
     vectorscope: "Векторскоп",
     salmonRun: "Ход лосося",
     salmonRunScoreboard: "Лососи {salmon} • Медведи {bears}",
+    shaderPresets: "Шейдерные пресеты",
+    shaderSkippedShaders: "{name} пропущен: пресеты с шейдерами пока не поддерживаются",
+    shaderSkippedInvalid: "{name} пропущен: этот пресет нельзя воспроизвести",
+    shaderSkippedHung: "{name} пропущен: он перестал отвечать",
+    shaderFolderEmpty: "Пресетов пока нет. Добавьте файлы .milk через Настройки > Темы",
+    shaderUnavailable: "Не удалось открыть папку пресетов",
     vuMeter: "VU-метр",
     vu: {
       left: "ЛЕВЫЙ",

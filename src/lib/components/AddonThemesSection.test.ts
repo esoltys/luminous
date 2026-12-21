@@ -296,4 +296,16 @@ describe("AddonThemesSection.svelte", () => {
     expect(getByText("Gift Wrap v1.0.0")).toBeInTheDocument();
     expect(getByText("Snow Falling")).toBeInTheDocument();
   });
+
+  it("offers the preset site and, once owned, the preset folder for the visualizer", async () => {
+    addonsStore.applyEvent({ id: "shader-visualizer", state: "owned" });
+    const { getByRole, container } = render(AddonThemesSection);
+    expect(getByRole("link", { name: /milkdrop\.org/ })).toHaveAttribute(
+      "href",
+      "https://milkdrop.org/presets/",
+    );
+    await fireEvent.click(getByRole("button", { name: "Open preset folder" }));
+    expect(invoke).toHaveBeenCalledWith("open_shader_preset_folder");
+    expect(container.querySelector('[data-addon-card="shader-visualizer"]')).not.toBeNull();
+  });
 });

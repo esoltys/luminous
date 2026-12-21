@@ -969,6 +969,10 @@ export const en = {
     addonTryAgain: "Try again",
     addonDescriptionMothman:
       "A tiny cryptid dances along the top of the player bar. Updated to adapt to your colour theme.",
+    addonDescriptionShaderVisualizer:
+      "Plays MilkDrop-style presets that react to your music, including your own.",
+    addonFindPresets: "Find presets at milkdrop.org",
+    addonOpenPresetFolder: "Open preset folder",
     addonDescriptionGiftWrap: "Wraps your theme in matching ribbon, bow, and festive paper.",
     addonDescriptionSnowFalling: "Snow falls along the top and drifts across the player bar.",
     addonDescriptionSnowflake: "Tinted snowflake patterns fill the background of every area.",
@@ -3626,6 +3630,12 @@ export const en = {
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
     salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
+    shaderPresets: "Shader presets",
+    shaderSkippedShaders: "Skipped {name}: presets with shaders aren't supported yet",
+    shaderSkippedInvalid: "Skipped {name}: not a preset that can be played",
+    shaderSkippedHung: "Skipped {name}: it stopped responding",
+    shaderFolderEmpty: "No presets yet. Add .milk files to the preset folder",
+    shaderUnavailable: "Couldn't open the preset folder",
     vuMeter: "VU meter",
     vu: {
       left: "LEFT",
