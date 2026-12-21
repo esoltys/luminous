@@ -1686,7 +1686,7 @@ describe("User guide sentence case", () => {
       }),
     )[0] as string;
     // Proper nouns and acronyms that legitimately keep uppercase mid-heading.
-    const allowedUppercase = new Set(["UI", "BPM", "Microsoft", "Store"]);
+    const allowedUppercase = new Set(["UI", "BPM", "Microsoft", "OneDrive", "Store"]);
     const decode = (raw: string) =>
       raw
         .replace(/<[^>]+>/g, "")

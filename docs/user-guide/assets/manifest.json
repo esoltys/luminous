@@ -516,16 +516,16 @@
           "height": 900
         },
         {
-          "src": "assets/en-CA/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/en-CA/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/en-CA/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/en-CA/screenshots/dark/albums.webp",
@@ -666,6 +666,12 @@
           "height": 900
         },
         {
+          "src": "assets/en-CA/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/en-CA/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -726,10 +732,10 @@
           "height": 612
         },
         {
-          "src": "assets/en-CA/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/en-CA/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/en-CA/screenshots/dark/equalizer.webp",
@@ -742,12 +748,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/en-CA/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/en-CA/screenshots/dark/settings-about.webp",

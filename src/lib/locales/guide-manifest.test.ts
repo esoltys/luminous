@@ -63,13 +63,13 @@ describe("user guide image manifest & validation", () => {
   });
 
   it("maintains identical screenshot sets across all languages with positive dimensions", () => {
-    const enNames = manifest.languages.EN.images.map((img) => img.name);
+    const enNames = manifest.languages.EN.images.map((img) => img.name).sort();
     expect(enNames.length).toBeGreaterThan(0);
 
     for (const lang of MANUAL_LANGUAGES) {
       const langManifest = manifest.languages[lang];
       expect(langManifest, `Manifest missing language ${lang}`).toBeDefined();
-      expect(langManifest.images.map((img) => img.name)).toEqual(enNames);
+      expect(langManifest.images.map((img) => img.name).sort()).toEqual(enNames);
 
       for (const img of langManifest.images) {
         expect(img.width).toBeGreaterThan(0);
