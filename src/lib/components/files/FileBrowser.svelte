@@ -760,13 +760,15 @@
                   {@const isArrival = entry.name === arrived && selected && selection.length === 1}
                   {@const Icon = fileIcon(entry)}
                   <div
-                    class="w-full h-[31px] flex items-center gap-3 px-2.5 rounded-md text-[13px] cursor-default transition-colors {selected
-                      ? 'bg-brand-accent/20'
-                      : 'hover:bg-brand-accent/10'} {songDrag.isDragging && selected
-                      ? 'opacity-60'
-                      : ''}"
-                    class:arrival={isArrival}
-                    class:arrival-halo={isArrival && haloShown}
+                    class={[
+                      "w-full h-[31px] flex items-center gap-3 px-2.5 rounded-md text-[13px] cursor-default transition-colors",
+                      selected ? "bg-brand-accent/20" : "hover:bg-brand-accent/10",
+                      {
+                        "opacity-60": songDrag.isDragging && selected,
+                        arrival: isArrival,
+                        "arrival-halo": isArrival && haloShown,
+                      },
+                    ]}
                     role="option"
                     aria-selected={selected}
                     tabindex="-1"

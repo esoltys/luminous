@@ -389,9 +389,9 @@
 </script>
 
 <svelte:window
-  on:keydown={handleKeyDown}
-  on:mouseup={handleMouseUp}
-  on:mousedown={handleWindowMouseDown}
+  onkeydown={handleKeyDown}
+  onmouseup={handleMouseUp}
+  onmousedown={handleWindowMouseDown}
 />
 
 <header

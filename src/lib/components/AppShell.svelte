@@ -227,14 +227,20 @@
          on top of it (absolute, below) so scrolled content passes underneath
          the glass footer instead of stopping above it. -->
       <div
-        class="flex-1 relative overflow-hidden flip-perspective"
-        class:no-3d={themeStore.gpuCompositing === false || prefersReducedMotion()}
-        class:instant-layout={instantLayout}
+        class={[
+          "flex-1 relative overflow-hidden flip-perspective",
+          {
+            "no-3d": themeStore.gpuCompositing === false || prefersReducedMotion(),
+            "instant-layout": instantLayout,
+          },
+        ]}
       >
         <!-- Inner Card Wrapper -->
         <div
-          class="w-full h-full relative flip-card"
-          class:flipped={windowLayoutStore.effectiveImmersiveMode}
+          class={[
+            "w-full h-full relative flip-card",
+            { flipped: windowLayoutStore.effectiveImmersiveMode },
+          ]}
         >
           <!-- FRONT FACE: Normal App Layout -->
           <div
@@ -389,8 +395,7 @@
         >
           <div
             data-testid="immersive-dock-motion"
-            class="immersive-dock"
-            class:immersive-dock-hidden={immersiveDock.isHidden}
+            class={["immersive-dock", { "immersive-dock-hidden": immersiveDock.isHidden }]}
           >
             <PlayerBar />
           </div>

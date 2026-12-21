@@ -213,10 +213,10 @@
 
 <aside
   style="width: {width}px;"
-  class="bg-brand-sidebar flex flex-col h-full text-brand-text-secondary select-none flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out {themeStore.isGlassTheme
-    ? 'glass-surface'
-    : ''}"
-  class:transition-none={resizing}
+  class={[
+    "bg-brand-sidebar flex flex-col h-full text-brand-text-secondary select-none flex-shrink-0 overflow-hidden transition-[width] duration-200 ease-out",
+    { "glass-surface": themeStore.isGlassTheme, "transition-none": resizing },
+  ]}
 >
   <AreaPatternLayer area="leftSidebar" />
   <nav
@@ -568,7 +568,7 @@
   {/if}
 
   <!-- Bottom spacer for player bar when it overlaps the sidebar -->
-  <div data-testid="sidebar-dock-spacer" class:mb-24={reserveDockSpace}></div>
+  <div data-testid="sidebar-dock-spacer" class={{ "mb-24": reserveDockSpace }}></div>
 </aside>
 
 <style>

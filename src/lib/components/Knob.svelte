@@ -148,8 +148,10 @@
 >
   <div
     bind:this={knobElement}
-    class="relative rounded-full cursor-grab active:cursor-grabbing group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-    class:cursor-grabbing={isDragging}
+    class={[
+      "relative rounded-full cursor-grab active:cursor-grabbing group focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
+      { "cursor-grabbing": isDragging },
+    ]}
     onpointerdown={handlePointerDown}
     onkeydown={handleKeyDown}
     role="slider"

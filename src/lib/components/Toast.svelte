@@ -211,8 +211,10 @@
         <div class="flex-1 min-w-0 flex flex-col justify-center">
           <div class="flex items-center justify-between gap-3">
             <span
-              class="text-pretty transition-all duration-200"
-              class:text-brand-text-secondary={toast.task.status === "done"}
+              class={[
+                "text-pretty transition-all duration-200",
+                { "text-brand-text-secondary": toast.task.status === "done" },
+              ]}
             >
               {toast.task.status === "done"
                 ? toast.task.completedText || toast.task.taskName || toast.text
