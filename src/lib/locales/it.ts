@@ -3710,7 +3710,7 @@ export const it = {
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
-    shaderPresets: "Preset shader",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "{name} saltato: i preset con shader non sono ancora supportati",
     shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
     shaderSkippedHung: "{name} saltato: ha smesso di rispondere",

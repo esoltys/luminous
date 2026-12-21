@@ -3630,7 +3630,7 @@ export const en = {
     vectorscope: "Vectorscope",
     salmonRun: "Salmon run",
     salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
-    shaderPresets: "Shader presets",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "Skipped {name}: presets with shaders aren't supported yet",
     shaderSkippedInvalid: "Skipped {name}: not a preset that can be played",
     shaderSkippedHung: "Skipped {name}: it stopped responding",

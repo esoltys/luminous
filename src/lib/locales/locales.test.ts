@@ -1466,6 +1466,7 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
 ]);
 
 const SENTENCE_CASE_PROPER_PHRASES = [
+  "Visualizer Engine",
   "Last.fm",
   "fanart.tv",
   "picard.musicbrainz.org",

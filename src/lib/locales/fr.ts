@@ -3738,7 +3738,7 @@ export const fr: DeepStringRecord<typeof en> = {
     vectorscope: "Vectorscope",
     salmonRun: "Montaison des saumons",
     salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
-    shaderPresets: "Préréglages shader",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders:
       "{name} ignoré : les préréglages avec shaders ne sont pas encore pris en charge",
     shaderSkippedInvalid: "{name} ignoré : ce préréglage ne peut pas être lu",

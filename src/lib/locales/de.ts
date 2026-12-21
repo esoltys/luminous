@@ -3726,7 +3726,7 @@ export const de = {
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
-    shaderPresets: "Shader-Presets",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "{name} übersprungen: Presets mit Shadern werden noch nicht unterstützt",
     shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
     shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",

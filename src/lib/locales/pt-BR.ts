@@ -3693,7 +3693,7 @@ export const ptBR = {
     vectorscope: "Vetorscópio",
     salmonRun: "Subida do salmão",
     salmonRunScoreboard: "Salmões {salmon} • Ursos {bears}",
-    shaderPresets: "Predefinições de shader",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "{name} ignorado: predefinições com shaders ainda não são compatíveis",
     shaderSkippedInvalid: "{name} ignorado: não é possível reproduzir esta predefinição",
     shaderSkippedHung: "{name} ignorado: parou de responder",

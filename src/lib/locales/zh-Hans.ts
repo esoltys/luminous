@@ -3411,7 +3411,7 @@ export const zhHans = {
     vectorscope: "矢量示波器",
     salmonRun: "鲑鱼洄游",
     salmonRunScoreboard: "鲑鱼 {salmon} • 棕熊 {bears}",
-    shaderPresets: "着色器预设",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "已跳过 {name}：暂不支持带着色器的预设",
     shaderSkippedInvalid: "已跳过 {name}：无法播放此预设",
     shaderSkippedHung: "已跳过 {name}：它停止了响应",

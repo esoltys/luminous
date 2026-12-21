@@ -3921,7 +3921,7 @@ export const uk = {
     vectorscope: "Векторскоп",
     salmonRun: "Хід лосося",
     salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",
-    shaderPresets: "Шейдерні пресети",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "{name} пропущено: пресети з шейдерами поки не підтримуються",
     shaderSkippedInvalid: "{name} пропущено: цей пресет не можна відтворити",
     shaderSkippedHung: "{name} пропущено: він перестав відповідати",

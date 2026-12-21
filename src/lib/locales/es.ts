@@ -3717,7 +3717,7 @@ export const es = {
     vectorscope: "Vectorscopio",
     salmonRun: "Remonte del salmón",
     salmonRunScoreboard: "Salmones {salmon} • Osos {bears}",
-    shaderPresets: "Preajustes de shader",
+    shaderPresets: "Visualizer Engine",
     shaderSkippedShaders: "{name} omitido: los preajustes con shaders aún no son compatibles",
     shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
     shaderSkippedHung: "{name} omitido: dejó de responder",
