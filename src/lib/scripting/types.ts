@@ -326,7 +326,8 @@ export type ScriptViewSurface =
   | "playlistsCustom"
   | "genres"
   | "pinned"
-  | "artistReleases";
+  | "artistReleases"
+  | "artistPlaylists";
 
 /**
  * Persistent view preferences scenes need to set without clicking through menus.

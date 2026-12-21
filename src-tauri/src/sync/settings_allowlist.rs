@@ -24,6 +24,7 @@ pub const SYNCABLE_SETTING_KEYS: &[&str] = &[
     "radio_saved_view_mode",
     "radio_station_lists_view_mode",
     "artist_releases_view_mode",
+    "artist_playlists_view_mode",
     "genre_sort_field",
     "genre_sort_asc",
     "week_start",

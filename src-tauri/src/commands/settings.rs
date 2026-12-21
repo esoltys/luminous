@@ -48,9 +48,12 @@ pub struct UiPreferences {
     pub radio_saved_view_mode: String,
     /// Cards/Rows layout of Internet Radio > Station Playlists (#2470).
     pub radio_station_lists_view_mode: String,
-    /// Cards/Rows layout shared by every release and playlist section of the
-    /// artist view (#1620).
+    /// Cards/Compact/Rows layout shared by the release sections (Albums, EPs,
+    /// Compilations) of the artist view (#1620).
     pub artist_releases_view_mode: String,
+    /// Cards/Compact/Rows layout of the "Playlists featuring" section in the
+    /// artist view (#2934).
+    pub artist_playlists_view_mode: String,
     pub genre_sort_field: String,
     pub genre_sort_asc: bool,
     pub week_start: String,
@@ -110,6 +113,7 @@ impl Default for UiPreferences {
             radio_saved_view_mode: "rows".into(),
             radio_station_lists_view_mode: "compact".into(),
             artist_releases_view_mode: "cards".into(),
+            artist_playlists_view_mode: "cards".into(),
             genre_sort_field: "name".into(),
             genre_sort_asc: true,
             week_start: "sunday".into(),
@@ -137,7 +141,7 @@ impl Default for UiPreferences {
 impl UiPreferences {
     /// Field ↔ app_state key mapping, shared by load and store so the two
     /// can't drift.
-    fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 16] {
+    fn fields(&mut self) -> [(&'static str, &mut String, &'static [&'static str]); 17] {
         const RATING: &[&str] = &["heart", "stars", "both"];
         const SEEKBAR: &[&str] = &["waveform", "bands"];
         const VIEW: &[&str] = &["cards", "compact", "rows"];
@@ -182,6 +186,11 @@ impl UiPreferences {
             (
                 "artist_releases_view_mode",
                 &mut self.artist_releases_view_mode,
+                VIEW,
+            ),
+            (
+                "artist_playlists_view_mode",
+                &mut self.artist_playlists_view_mode,
                 VIEW,
             ),
             ("genre_sort_field", &mut self.genre_sort_field, GENRE_SORT),
@@ -603,18 +612,29 @@ mod tests {
         assert_eq!(prefs.radio_saved_view_mode, "rows");
         assert_eq!(prefs.radio_station_lists_view_mode, "compact");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
+        assert_eq!(prefs.artist_playlists_view_mode, "cards");
 
         let conn = app_state_conn();
         conn.execute_batch(
             "INSERT INTO app_state VALUES ('pinned_view_mode', 'rows');
              INSERT INTO app_state VALUES ('albums_view_mode', 'compact');
-             INSERT INTO app_state VALUES ('artist_releases_view_mode', 'bogus');",
+             INSERT INTO app_state VALUES ('artist_releases_view_mode', 'bogus');
+             INSERT INTO app_state VALUES ('artist_playlists_view_mode', 'rows');",
         )
         .unwrap();
         let prefs = load_ui_preferences(&conn);
         assert_eq!(prefs.pinned_view_mode, "rows");
         assert_eq!(prefs.albums_view_mode, "compact");
         assert_eq!(prefs.artist_releases_view_mode, "cards");
+        assert_eq!(prefs.artist_playlists_view_mode, "rows");
+
+        let conn = app_state_conn();
+        conn.execute_batch("INSERT INTO app_state VALUES ('artist_playlists_view_mode', 'bogus');")
+            .unwrap();
+        assert_eq!(
+            load_ui_preferences(&conn).artist_playlists_view_mode,
+            "cards"
+        );
     }
 
     #[test]

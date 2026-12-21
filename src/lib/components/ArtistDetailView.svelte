@@ -486,19 +486,14 @@
     albums.filter((a) => classifyRelease(a.track_count, a.total_duration_nanosec) === "single"),
   );
 
-  // One Cards/Rows toggle serves every release and playlist section; it sits
-  // on the header of the top-most one that is showing.
+  // One Cards/Compact/Rows toggle serves the release sections (Albums, EPs,
+  // Compilations); it sits on the header of the top-most one that is showing.
+  // Playlists featuring the artist owns its own toggle (#2934).
   let viewModeSection = $derived(
-    fullAlbums.length > 0
-      ? "albums"
-      : eps.length > 0
-        ? "eps"
-        : compilations.length > 0
-          ? "compilations"
-          : "playlists",
+    fullAlbums.length > 0 ? "albums" : eps.length > 0 ? "eps" : "compilations",
   );
 
-  function viewModeChangeFor(section: string) {
+  function viewModeChangeFor(section: "albums" | "eps" | "compilations") {
     return section === viewModeSection
       ? (mode: CollectionViewMode) => prefs.setArtistReleasesViewMode(mode)
       : undefined;
@@ -919,8 +914,8 @@
     <div class="px-6 pt-10 pb-dock">
       <CardSection
         title={i18n.t("artistDetail.playlistsFeaturing", { artist: artistName })}
-        viewMode={prefs.artistReleasesViewMode}
-        onViewModeChange={viewModeChangeFor("playlists")}
+        viewMode={prefs.artistPlaylistsViewMode}
+        onViewModeChange={(mode) => prefs.setArtistPlaylistsViewMode(mode)}
       >
         {#snippet children(mode)}
           {#each playlists as playlist (playlist.id)}
