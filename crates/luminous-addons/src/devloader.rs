@@ -67,6 +67,12 @@ pub(crate) fn load_folder(root: &Path, id: &str) -> Result<(Manifest, AddonAsset
         return Err(InstallError::UnsupportedApi(manifest.min_api_version));
     }
 
+    if !manifest.has_content() {
+        return Err(InstallError::Io(
+            "manifest has no colors or visualizerEntry".into(),
+        ));
+    }
+
     let mut assets = AddonAssets::new();
     let mut total = 0usize;
     for declared in &manifest.assets {
@@ -105,7 +111,7 @@ pub(crate) fn load_folder(root: &Path, id: &str) -> Result<(Manifest, AddonAsset
 /// Load a folder and make it servable, replacing any earlier registration.
 pub(crate) fn install_folder(root: &Path, id: &str) -> Result<Manifest, InstallError> {
     let (manifest, assets) = load_folder(root, id)?;
-    super::register(id, assets);
+    super::register(id, assets, manifest.allows_wasm());
     Ok(manifest)
 }
 
@@ -135,13 +141,14 @@ impl Provisioner for DevFolderProvisioner {
     }
 }
 
-/// Re-register an add-on whenever a file under `<root>/<id>/` changes. A load
+/// Re-register and re-announce an add-on whenever a file under `<root>/<id>/` changes. A load
 /// that fails (a half-saved manifest, say) is reported and the previous
 /// registration keeps serving. The watcher lives on its own thread for the rest
 /// of the process.
 pub fn watch(
     root: PathBuf,
-    on_reload: impl Fn(&str, Result<crate::ThemeDefinition, String>) + Send + 'static,
+    events: Arc<dyn crate::Events>,
+    on_reload: impl Fn(&str, Result<(), String>) + Send + 'static,
 ) -> notify::Result<()> {
     let (tx, rx) = mpsc::channel();
     let mut watcher = notify::recommended_watcher(tx)?;
@@ -170,7 +177,7 @@ pub fn watch(
                     // untouched folder must not appear without being acquired.
                     if super::is_registered(&id) {
                         let res = install_folder(&root, &id)
-                            .map(|m| crate::ThemeDefinition::from(&m))
+                            .map(|m| crate::entitlement::announce(events.as_ref(), &m))
                             .map_err(|e| e.to_string());
                         on_reload(&id, res);
                     }

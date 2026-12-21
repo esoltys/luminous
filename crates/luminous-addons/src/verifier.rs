@@ -145,8 +145,13 @@ pub(crate) struct Manifest {
     pub(crate) version: String,
     pub(crate) store_product_id: String,
     pub(crate) min_api_version: u32,
-    pub(crate) colors: Palette,
+    /// Present on a theme add-on; absent on a visualizer pack.
+    #[serde(default)]
+    pub(crate) colors: Option<Palette>,
     pub(crate) overlay_entry: Option<String>,
+    /// The page a visualizer pack renders in, hidden, one frame per request.
+    #[serde(default)]
+    pub(crate) visualizer_entry: Option<String>,
     #[serde(default)]
     pub(crate) top_overlay_entry: Option<String>,
     #[serde(default)]
@@ -160,6 +165,21 @@ pub(crate) struct Manifest {
     pub(crate) adapt_to_theme: bool,
     #[serde(default)]
     pub(crate) area_backgrounds: HashMap<String, AreaBackgroundSpec>,
+}
+
+/// Capability a signed manifest names when its scripts compile WebAssembly.
+const WASM_CAPABILITY: &str = "wasm";
+
+impl Manifest {
+    /// Whether this add-on's pages may compile WebAssembly.
+    pub(crate) fn allows_wasm(&self) -> bool {
+        self.capabilities.iter().any(|c| c == WASM_CAPABILITY)
+    }
+
+    /// An add-on must be a theme, a visualizer pack, or both.
+    pub(crate) fn has_content(&self) -> bool {
+        self.colors.is_some() || self.visualizer_entry.is_some()
+    }
 }
 
 pub(crate) struct Addin {
@@ -310,6 +330,11 @@ pub(crate) fn open(
             .map_err(|_| Error::Malformed("bad manifest"))?;
     if manifest.id.as_bytes() != p.id {
         return Err(Error::IdMismatch);
+    }
+    if !manifest.has_content() {
+        return Err(Error::Malformed(
+            "manifest has no colors or visualizerEntry",
+        ));
     }
     for a in &manifest.assets {
         let data = files

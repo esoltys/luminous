@@ -223,13 +223,14 @@ pub struct ThemeDefinition {
     pub area_backgrounds: std::collections::HashMap<String, verifier::AreaBackgroundSpec>,
 }
 
-impl From<&verifier::Manifest> for ThemeDefinition {
-    fn from(m: &verifier::Manifest) -> Self {
-        Self {
+impl ThemeDefinition {
+    /// `None` for an add-on with no palette, which is not a theme.
+    fn from_manifest(m: &verifier::Manifest) -> Option<Self> {
+        Some(Self {
             id: m.id.clone(),
             name: m.name.clone(),
             version: m.version.clone(),
-            colors: m.colors.clone(),
+            colors: m.colors.clone()?,
             overlay_entry: m.overlay_entry.clone(),
             top_overlay_entry: m.top_overlay_entry.clone(),
             corner_overlay_entry: m.corner_overlay_entry.clone(),
@@ -237,7 +238,33 @@ impl From<&verifier::Manifest> for ThemeDefinition {
             capabilities: m.capabilities.clone(),
             adapt_to_theme: m.adapt_to_theme,
             area_backgrounds: m.area_backgrounds.clone(),
-        }
+        })
+    }
+}
+
+/// What the frontend needs to offer a visualizer pack, sent as
+/// `addon-visualizer-defined` once its bundle is verified.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct VisualizerDefinition {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub visualizer_entry: String,
+}
+
+/// Tell the UI what a freshly registered add-on offers.
+pub(crate) fn announce(events: &dyn Events, m: &verifier::Manifest) {
+    if let Some(theme) = ThemeDefinition::from_manifest(m) {
+        events.theme_defined(&theme);
+    }
+    if let Some(entry) = &m.visualizer_entry {
+        events.visualizer_defined(&VisualizerDefinition {
+            id: m.id.clone(),
+            name: m.name.clone(),
+            version: m.version.clone(),
+            visualizer_entry: entry.clone(),
+        });
     }
 }
 
@@ -245,6 +272,7 @@ impl From<&verifier::Manifest> for ThemeDefinition {
 pub trait Events: Send + Sync {
     fn state(&self, id: &str, state: AddonState, error: Option<&str>);
     fn theme_defined(&self, theme: &ThemeDefinition);
+    fn visualizer_defined(&self, _visualizer: &VisualizerDefinition) {}
     fn price_defined(&self, _id: &str, _price: &ProductPrice) {}
 }
 
@@ -561,7 +589,7 @@ impl AddonManager {
         self.emit(id, AddonState::Downloading);
         match self.provision(id).await {
             Ok(manifest) => {
-                self.events.theme_defined(&ThemeDefinition::from(&manifest));
+                announce(self.events.as_ref(), &manifest);
                 self.emit(id, AddonState::Owned);
             }
             Err(code) => {
@@ -1538,7 +1566,7 @@ mod tests {
     #[test]
     fn theme_definition_preserves_manifest_version() {
         let m = manifest("mothman");
-        let theme = ThemeDefinition::from(&m);
+        let theme = ThemeDefinition::from_manifest(&m).unwrap();
         assert_eq!(theme.version, "1.0.0");
         let json = serde_json::to_value(&theme).unwrap();
         assert_eq!(json["version"], "1.0.0");

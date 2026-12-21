@@ -271,7 +271,7 @@ pub(crate) async fn install(
         cache.store(id, &bundle, &sig, &addin.manifest.version)?;
     }
     let assets = to_assets(&mut addin);
-    super::register(id, assets);
+    super::register(id, assets, addin.manifest.allows_wasm());
     Ok(addin.manifest)
 }
 
