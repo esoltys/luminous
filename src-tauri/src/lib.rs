@@ -454,13 +454,17 @@ fn restore_audio_output_from_db(db: &Database, audio_engine: &AudioEngine) {
     let _ = audio_engine.set_output_config(config);
 }
 
-/// Spawns the ~30 FPS visualizer loop that pushes `spectrum-data` and
-/// `scope-data` events to the frontend while their feed is enabled and
-/// something is playing.
+/// Spawns the ~30 FPS visualizer loop that pushes `spectrum-data`,
+/// `scope-data` and `detail-data` events to the frontend while their feed is
+/// enabled and something is playing.
 fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEngine>>) {
     tauri::async_runtime::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_millis(33)); // ~30 FPS
-        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let mut interval = tokio::time::interval(std::time::Duration::from_millis(33));
+        // `Skip` keeps ticks on the 33 ms grid. `Delay` restarted the wait after
+        // every late wake-up, which Windows' timer granularity makes routine,
+        // and the rate fell to about 21 a second; the spectrogram's time axis
+        // counts these frames (#2860).
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut is_minimized_or_hidden = false;
         let mut ticks_until_visibility_check: u32 = 0;
         loop {
@@ -497,17 +501,24 @@ fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEng
 
             // `{ bands, onset }`: the onset covers everything played since the
             // previous frame, so a tick skipped above only drops stale beats.
-            // Each feed is on only while something shows it, so either can
-            // be `None` while the other runs.
-            let (spectrum, scope) = {
+            // Each feed is on only while something shows it, so any of them
+            // can be `None` while another runs.
+            let (spectrum, scope, detail) = {
                 let engine = audio.lock().await;
-                (engine.visualizer_frame(), engine.scope_frame())
+                (
+                    engine.visualizer_frame(),
+                    engine.scope_frame(),
+                    engine.detail_frame(),
+                )
             };
             if let Some(frame) = spectrum {
                 let _ = app_handle.emit("spectrum-data", frame);
             }
             if let Some(frame) = scope {
                 let _ = app_handle.emit("scope-data", frame);
+            }
+            if let Some(frame) = detail {
+                let _ = app_handle.emit("detail-data", frame);
             }
         }
     });
@@ -1316,6 +1327,7 @@ pub fn run() {
             commands::visualizer::get_band_waveform_data,
             commands::visualizer::set_spectrum_enabled,
             commands::visualizer::set_scope_enabled,
+            commands::visualizer::set_detail_enabled,
             // Equalizer commands
             commands::equalizer::get_active_output_device_name,
             commands::equalizer::get_equalizer_state,

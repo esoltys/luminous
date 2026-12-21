@@ -3718,6 +3718,7 @@ export const de = {
   visualizers: {
     voxel: "Voxel-Spektrum",
     voxelIso: "Voxel-Wasserfall",
+    spectrogram: "Spektrogramm",
     vectorscope: "Vektorskop",
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",

@@ -3702,6 +3702,7 @@ export const it = {
   visualizers: {
     voxel: "Spettro a voxel",
     voxelIso: "Cascata a voxel",
+    spectrogram: "Spettrogramma",
     vectorscope: "Vettorscopio",
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",

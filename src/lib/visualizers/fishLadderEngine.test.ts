@@ -21,7 +21,7 @@ const NUDGE_TREBLE = [...new Array(20).fill(0.2), ...new Array(12).fill(0.36)];
 const FRAME_MS = 1000 / 60;
 
 function frame(bands: readonly number[], onset = 0, playing = true): VisualizerFrame {
-  return { bands, onset, playing, scope: null };
+  return { bands, onset, playing, scope: null, detail: null };
 }
 
 /** Steps `ladder` for `seconds` at 60 fps; returns the last step's result. */
