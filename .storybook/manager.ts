@@ -59,7 +59,7 @@ function buildBrandTitle(palette: ManagerPalette): string {
   return `
     <span style="display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;color:${palette.text};">
       <img
-        src="./assets/luminous-mark.svg"
+        src="./brand/luminous-mark.svg"
         alt=""
         width="30"
         height="30"
