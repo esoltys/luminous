@@ -976,8 +976,8 @@ impl AudioEngine {
             .store(enabled, Ordering::Relaxed);
     }
 
-    /// The fine-grained spectrum of what is playing now, for a history view
-    /// calling this ~30 times a second. Levels are measured before master
+    /// The fine-grained spectrum of what is playing now, for a loop calling
+    /// this ~30 times a second. Levels are measured before master
     /// volume, so neither volume nor mute changes them. `None` while the feed
     /// is off or playback isn't running; silence while playing is a frame of
     /// zeros.

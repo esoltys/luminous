@@ -1,12 +1,16 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { createFeedToggle } from "./feedToggle";
 
+/** The frequency range the rows span on a log scale; mirrors `crates/luminous-audio/src/detail.rs`. */
+export const DETAIL_LOW_HZ = 20;
+export const DETAIL_HIGH_HZ = 20_000;
+
 /**
  * One `detail-data` event: the backend's `luminous_audio::DetailFrame`. Levels are measured
  * before master volume, so neither the volume slider nor mute changes them.
  */
 export interface DetailFrame {
-  /** 128 log-spaced levels from 20 Hz to 20 kHz, lowest first: 0 at -60 dBFS or less, 1 at full scale. */
+  /** 128 log-spaced levels from `DETAIL_LOW_HZ` to `DETAIL_HIGH_HZ`, lowest first: 0 at -60 dBFS or less, 1 at full scale. */
   rows: number[];
 }
 

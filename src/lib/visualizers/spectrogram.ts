@@ -1,5 +1,6 @@
 import type { ThemeColors } from "../stores/theme.svelte";
 import { hexToRgb, mixRgb } from "../utils/colorUtils";
+import { DETAIL_HIGH_HZ, DETAIL_LOW_HZ } from "../utils/detailFeed";
 import { SpectrogramEngine } from "./spectrogramEngine";
 import type {
   VisualizerFrame,
@@ -16,14 +17,12 @@ const HISTORY: Record<VisualizerSize, { columns: number; rows: number }> = {
 };
 /** Under reduced motion the picture moves this many columns at a time, about 5 times a second. */
 const REDUCED_STEP_COLUMNS = 6;
-/** The frequencies labelled on the immersive stage, on the feed's 20 Hz to 20 kHz log scale. */
+/** The frequencies labelled on the immersive stage. */
 const LABELS: readonly { hz: number; text: string }[] = [
   { hz: 100, text: "100" },
   { hz: 1000, text: "1k" },
   { hz: 10_000, text: "10k" },
 ];
-const LOW_HZ = 20;
-const HIGH_HZ = 20_000;
 const FONT = '500 12px "Fira Sans", system-ui, sans-serif';
 
 /**
@@ -197,7 +196,7 @@ class SpectrogramInstance implements VisualizerInstance {
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     for (const { hz, text } of LABELS) {
-      const position = Math.log(hz / LOW_HZ) / Math.log(HIGH_HZ / LOW_HZ);
+      const position = Math.log(hz / DETAIL_LOW_HZ) / Math.log(DETAIL_HIGH_HZ / DETAIL_LOW_HZ);
       ctx.fillText(text, left - 8, top + (1 - position) * plotHeight);
     }
   }

@@ -135,8 +135,8 @@ impl AudioVisualizerBuffer {
 // Levels
 // ---------------------------------------------------------------------------
 
-/// The power spectrum of one window of samples, read as levels. Every
-/// visualizer feed reads its levels here, so they all share one dB scale:
+/// The power spectrum of one window of samples, read as levels. The band and
+/// detail feeds both read their levels here, so they share one dB scale:
 /// -60 dBFS or less is 0, a full-scale sine is 1. Which bins make up a band is
 /// each feed's own business.
 pub(crate) struct PowerSpectrum {
@@ -178,7 +178,7 @@ impl PowerSpectrum {
     }
 
     /// Take the spectrum of `samples`, `size` of them.
-    pub(crate) fn analyse(&mut self, samples: &[f32]) {
+    pub(crate) fn analyze(&mut self, samples: &[f32]) {
         for ((slot, &s), &w) in self.fft_buf.iter_mut().zip(samples).zip(&self.window) {
             *slot = Complex { re: s * w, im: 0.0 };
         }
@@ -313,7 +313,7 @@ impl VisualizerAnalyzer {
     /// The level of 32 log-spaced frequency bands (bass to treble) of the
     /// samples in `recent`, on the [`VisualizerFrame::bands`] scale.
     fn bands(&mut self, sample_rate: u32) -> Vec<f32> {
-        self.spectrum.analyse(&self.recent);
+        self.spectrum.analyze(&self.recent);
 
         // Group the spectrum into bands log-spaced by actual frequency (not
         // raw FFT index) so each band is a consistent Hz range regardless of

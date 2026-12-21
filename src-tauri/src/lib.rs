@@ -501,8 +501,8 @@ fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEng
 
             // `{ bands, onset }`: the onset covers everything played since the
             // previous frame, so a tick skipped above only drops stale beats.
-            // Each feed is on only while something shows it, so either can
-            // be `None` while the other runs.
+            // Each feed is on only while something shows it, so any of them
+            // can be `None` while another runs.
             let (spectrum, scope, detail) = {
                 let engine = audio.lock().await;
                 (

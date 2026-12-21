@@ -22,8 +22,6 @@ pub struct DetailFrame {
 /// Turns the ring buffer into [`DetailFrame`]s, keeping its FFT plan between
 /// frames.
 pub(crate) struct DetailAnalyzer {
-    /// Output rate `spectrum` was sized for; 0 until the first frame.
-    sample_rate: u32,
     spectrum: PowerSpectrum,
     recent: Vec<f32>,
 }
@@ -39,7 +37,6 @@ fn fft_size(sample_rate: u32) -> usize {
 impl DetailAnalyzer {
     pub(crate) fn new() -> Self {
         Self {
-            sample_rate: 0,
             spectrum: PowerSpectrum::new(fft_size(0)),
             recent: Vec::new(),
         }
@@ -52,16 +49,13 @@ impl DetailAnalyzer {
         buffer: &AudioVisualizerBuffer,
         sample_rate: u32,
     ) -> DetailFrame {
-        if sample_rate != self.sample_rate {
-            self.sample_rate = sample_rate;
-            let size = fft_size(sample_rate);
-            if size != self.spectrum.size() {
-                self.spectrum = PowerSpectrum::new(size);
-            }
+        let size = fft_size(sample_rate);
+        if size != self.spectrum.size() {
+            self.spectrum = PowerSpectrum::new(size);
         }
-        self.recent.resize(self.spectrum.size(), 0.0);
+        self.recent.resize(size, 0.0);
         buffer.latest(&mut self.recent);
-        self.spectrum.analyse(&self.recent);
+        self.spectrum.analyze(&self.recent);
         DetailFrame {
             rows: (0..ROWS).map(|row| self.row(row, sample_rate)).collect(),
         }

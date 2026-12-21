@@ -28,7 +28,7 @@ export interface VisualizerFrame {
    * carries none, e.g. a playback-state change or a spectrum event.
    */
   readonly scope: ScopeFrame | null;
-  /** A new spectrogram column (`detail` feed) that arrived with this push; otherwise null. */
+  /** A new `detail` feed frame that arrived with this push; otherwise null. */
   readonly detail: DetailFrame | null;
 }
 
