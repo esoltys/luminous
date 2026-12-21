@@ -3,9 +3,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import ArtistContextMenu from "./ArtistContextMenu.svelte";
 import { invoke } from "@tauri-apps/api/core";
+import { collectionStore } from "../stores/collection.svelte";
+import { navigationStore } from "../stores/navigation.svelte";
 import { pinnedStore } from "../stores/pinned.svelte";
+import { prefs } from "../stores/prefs.svelte";
 import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
 import { picardStore } from "../stores/picard.svelte";
+import { toastStore } from "../stores/toast.svelte";
 
 describe("ArtistContextMenu.svelte", () => {
   beforeEach(() => {
@@ -87,14 +91,122 @@ describe("ArtistContextMenu.svelte", () => {
   });
 
   it("offers the same library actions as the album menu", () => {
-    const { getByText, queryByText } = render(ArtistContextMenu, {
+    const prevOnline = prefs.onlineEnabled;
+    prefs.onlineEnabled = true;
+    try {
+      const { getByText } = render(ArtistContextMenu, {
+        props: { x: 100, y: 100, artistName: "Radiohead", onClose: vi.fn() },
+      });
+
+      expect(getByText("Edit artist details…")).toBeInTheDocument();
+      expect(getByText("Refresh artist")).toBeInTheDocument();
+      expect(getByText("Retrieve artist details")).toBeInTheDocument();
+      expect(getByText("Retrieve artist image")).toBeInTheDocument();
+      expect(getByText("Open in Picard")).toBeInTheDocument();
+      expect(getByText("Share card…")).toBeInTheDocument();
+      expect(getByText("Don't include in stats")).toBeInTheDocument();
+    } finally {
+      prefs.onlineEnabled = prevOnline;
+    }
+  });
+
+  it("navigates to the artist view when Edit artist details… is clicked", async () => {
+    const viewArtist = vi.spyOn(navigationStore, "viewArtist").mockImplementation(() => {});
+    const onClose = vi.fn();
+    const { getByText } = render(ArtistContextMenu, {
+      props: { x: 100, y: 100, artistName: "Radiohead", onClose },
+    });
+
+    await fireEvent.click(getByText("Edit artist details…"));
+    expect(viewArtist).toHaveBeenCalledWith("Radiohead");
+    expect(onClose).toHaveBeenCalled();
+    viewArtist.mockRestore();
+  });
+
+  it("hides online retrieve actions when offline", () => {
+    const prevOnline = prefs.onlineEnabled;
+    prefs.onlineEnabled = false;
+    try {
+      const { queryByText } = render(ArtistContextMenu, {
+        props: { x: 100, y: 100, artistName: "Radiohead", onClose: vi.fn() },
+      });
+
+      expect(queryByText("Retrieve artist details")).not.toBeInTheDocument();
+      expect(queryByText("Retrieve artist image")).not.toBeInTheDocument();
+    } finally {
+      prefs.onlineEnabled = prevOnline;
+    }
+  });
+
+  it("runs Refresh artist and Retrieve actions when online with an MBID", async () => {
+    const prevOnline = prefs.onlineEnabled;
+    prefs.onlineEnabled = true;
+    const rescanSpy = vi.spyOn(collectionStore, "rescanSongs").mockResolvedValue(undefined);
+    const artworkSpy = vi
+      .spyOn(collectionStore, "getExtendedArtworkForArtist")
+      .mockResolvedValue({} as never);
+    const retrieveDetailsSpy = vi
+      .spyOn(collectionStore, "retrieveArtistDetails")
+      .mockResolvedValue({ added_count: 2 } as never);
+    const retrieveImageSpy = vi
+      .spyOn(collectionStore, "retrieveArtistImage")
+      .mockResolvedValue({ uri: "file:///img.jpg", source: "fanart" } as never);
+    const toastSpy = vi.spyOn(toastStore, "show");
+
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_songs_by_artist") {
+        return [{ id: 1, artist: "Radiohead", musicbrainz_artist_id: "mbid-123" }];
+      }
+      return undefined;
+    });
+
+    try {
+      const { getByText } = render(ArtistContextMenu, {
+        props: { x: 100, y: 100, artistName: "Radiohead", onClose: vi.fn() },
+      });
+
+      const detailsBtn = await vi.waitFor(() => {
+        const btn = getByText("Retrieve artist details").closest("button");
+        expect(btn).not.toBeDisabled();
+        return btn!;
+      });
+      await fireEvent.click(detailsBtn);
+      await vi.waitFor(() => expect(retrieveDetailsSpy).toHaveBeenCalledWith("Radiohead"));
+
+      await fireEvent.click(getByText("Retrieve artist image"));
+      await vi.waitFor(() => expect(retrieveImageSpy).toHaveBeenCalledWith("Radiohead"));
+
+      await fireEvent.click(getByText("Refresh artist"));
+      await vi.waitFor(() => expect(rescanSpy).toHaveBeenCalledWith([1]));
+      await vi.waitFor(() => expect(artworkSpy).toHaveBeenCalledWith("Radiohead", true));
+      await vi.waitFor(() => expect(toastSpy).toHaveBeenCalled());
+    } finally {
+      prefs.onlineEnabled = prevOnline;
+      rescanSpy.mockRestore();
+      artworkSpy.mockRestore();
+      retrieveDetailsSpy.mockRestore();
+      retrieveImageSpy.mockRestore();
+      toastSpy.mockRestore();
+    }
+  });
+
+  it("disables Open in Picard when all tracks for the artist are remote", async () => {
+    picardStore.path = "C:/Picard/picard.exe";
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_songs_by_artist") {
+        return [{ id: 1, artist: "Radiohead", source: "web_dav", path: "https://server/a.flac" }];
+      }
+      return undefined;
+    });
+
+    const { getByText } = render(ArtistContextMenu, {
       props: { x: 100, y: 100, artistName: "Radiohead", onClose: vi.fn() },
     });
 
-    expect(getByText("Open in Picard")).toBeInTheDocument();
-    expect(queryByText("Edit artist details")).not.toBeInTheDocument();
-    expect(getByText("Share card…")).toBeInTheDocument();
-    expect(getByText("Don't include in stats")).toBeInTheDocument();
+    await vi.waitFor(() => {
+      const btn = getByText("Open in Picard").closest("button");
+      expect(btn).toBeDisabled();
+    });
   });
 
   it("Open in Picard sends every song by the artist", async () => {
