@@ -97,6 +97,12 @@
   let showEmptyWelcome = $derived(
     !isLoading && topAlbums.length === 0 && recentlyAdded.length === 0,
   );
+  let showMixes = $derived(hasMomentMix || mixes.length > 0);
+  let showDiscover = $derived(
+    prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading),
+  );
+  /** The welcome block only takes most of the viewport when nothing follows it (#2939). */
+  let welcomeFillsView = $derived(!showMixes && !showDiscover && featuredAlbums.length === 0);
 
   /** Polled rather than computed once, so the greeting (and the Daypart Mix
    * pin's implicit "current bucket") actually flips while the user sits on
@@ -375,7 +381,15 @@
         {:else}
           <PinnedRow />
 
-          {#if hasMomentMix || mixes.length > 0}
+          {#if showEmptyWelcome}
+            <div
+              class="flex items-center justify-center py-8 {welcomeFillsView ? 'min-h-[65vh]' : ''}"
+            >
+              <LibraryWelcome />
+            </div>
+          {/if}
+
+          {#if showMixes}
             <CardSection
               title={i18n.t("home.mixes")}
               viewMode={prefs.mixesViewMode}
@@ -524,7 +538,7 @@
             </div>
           {/if}
 
-          {#if prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading)}
+          {#if showDiscover}
             <CardSection
               title={i18n.t("discover.title", {}, "Discover artists")}
               viewMode={discoverViewMode}
@@ -560,12 +574,6 @@
                 {/each}
               {/snippet}
             </CardSection>
-          {/if}
-
-          {#if showEmptyWelcome}
-            <div class="flex items-center justify-center min-h-[65vh] py-8">
-              <LibraryWelcome />
-            </div>
           {/if}
         {/if}
       </div>
