@@ -12,16 +12,16 @@
           "height": 900
         },
         {
-          "src": "assets/ar/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/ar/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/ar/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/ar/screenshots/dark/albums.webp",
@@ -162,6 +162,12 @@
           "height": 900
         },
         {
+          "src": "assets/ar/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/ar/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -222,10 +228,10 @@
           "height": 656
         },
         {
-          "src": "assets/ar/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/ar/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/ar/screenshots/dark/equalizer.webp",
@@ -238,12 +244,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 976
-        },
-        {
-          "src": "assets/ar/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/ar/screenshots/dark/settings-about.webp",
@@ -264,16 +264,16 @@
           "height": 900
         },
         {
-          "src": "assets/de/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/de/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/de/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/de/screenshots/dark/albums.webp",
@@ -414,6 +414,12 @@
           "height": 900
         },
         {
+          "src": "assets/de/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/de/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -474,10 +480,10 @@
           "height": 653
         },
         {
-          "src": "assets/de/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/de/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/de/screenshots/dark/equalizer.webp",
@@ -490,12 +496,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/de/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/de/screenshots/dark/settings-about.webp",
@@ -768,16 +768,16 @@
           "height": 900
         },
         {
-          "src": "assets/es/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/es/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/es/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/es/screenshots/dark/albums.webp",
@@ -918,6 +918,12 @@
           "height": 900
         },
         {
+          "src": "assets/es/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/es/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -978,10 +984,10 @@
           "height": 664
         },
         {
-          "src": "assets/es/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/es/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/es/screenshots/dark/equalizer.webp",
@@ -994,12 +1000,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 1002
-        },
-        {
-          "src": "assets/es/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/es/screenshots/dark/settings-about.webp",
@@ -1020,16 +1020,16 @@
           "height": 900
         },
         {
-          "src": "assets/fr-CA/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/fr-CA/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/fr-CA/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/fr-CA/screenshots/dark/albums.webp",
@@ -1170,6 +1170,12 @@
           "height": 900
         },
         {
+          "src": "assets/fr-CA/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/fr-CA/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -1230,10 +1236,10 @@
           "height": 675
         },
         {
-          "src": "assets/fr-CA/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/fr-CA/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/fr-CA/screenshots/dark/equalizer.webp",
@@ -1246,12 +1252,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/fr-CA/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/fr-CA/screenshots/dark/settings-about.webp",
@@ -1272,16 +1272,16 @@
           "height": 900
         },
         {
-          "src": "assets/hi/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/hi/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/hi/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/hi/screenshots/dark/albums.webp",
@@ -1422,6 +1422,12 @@
           "height": 900
         },
         {
+          "src": "assets/hi/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/hi/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -1482,10 +1488,10 @@
           "height": 612
         },
         {
-          "src": "assets/hi/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/hi/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/hi/screenshots/dark/equalizer.webp",
@@ -1498,12 +1504,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/hi/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/hi/screenshots/dark/settings-about.webp",
@@ -1524,16 +1524,16 @@
           "height": 900
         },
         {
-          "src": "assets/it/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/it/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/it/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/it/screenshots/dark/albums.webp",
@@ -1674,6 +1674,12 @@
           "height": 900
         },
         {
+          "src": "assets/it/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/it/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -1734,10 +1740,10 @@
           "height": 644
         },
         {
-          "src": "assets/it/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/it/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/it/screenshots/dark/equalizer.webp",
@@ -1750,12 +1756,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/it/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/it/screenshots/dark/settings-about.webp",
@@ -1776,16 +1776,16 @@
           "height": 900
         },
         {
-          "src": "assets/pt-BR/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/pt-BR/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/pt-BR/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/pt-BR/screenshots/dark/albums.webp",
@@ -1926,6 +1926,12 @@
           "height": 900
         },
         {
+          "src": "assets/pt-BR/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/pt-BR/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -1986,10 +1992,10 @@
           "height": 644
         },
         {
-          "src": "assets/pt-BR/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/pt-BR/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/pt-BR/screenshots/dark/equalizer.webp",
@@ -2002,12 +2008,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 986
-        },
-        {
-          "src": "assets/pt-BR/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/pt-BR/screenshots/dark/settings-about.webp",
@@ -2028,16 +2028,16 @@
           "height": 900
         },
         {
-          "src": "assets/ru/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/ru/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/ru/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/ru/screenshots/dark/albums.webp",
@@ -2178,6 +2178,12 @@
           "height": 900
         },
         {
+          "src": "assets/ru/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/ru/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -2238,10 +2244,10 @@
           "height": 630
         },
         {
-          "src": "assets/ru/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/ru/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/ru/screenshots/dark/equalizer.webp",
@@ -2254,12 +2260,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 1002
-        },
-        {
-          "src": "assets/ru/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/ru/screenshots/dark/settings-about.webp",
@@ -2280,16 +2280,16 @@
           "height": 900
         },
         {
-          "src": "assets/uk/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/uk/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/uk/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/uk/screenshots/dark/albums.webp",
@@ -2430,6 +2430,12 @@
           "height": 900
         },
         {
+          "src": "assets/uk/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/uk/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -2490,10 +2496,10 @@
           "height": 660
         },
         {
-          "src": "assets/uk/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/uk/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/uk/screenshots/dark/equalizer.webp",
@@ -2506,12 +2512,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 1034
-        },
-        {
-          "src": "assets/uk/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/uk/screenshots/dark/settings-about.webp",
@@ -2532,16 +2532,16 @@
           "height": 900
         },
         {
-          "src": "assets/zh-Hans/screenshots/dark/home.webp",
-          "name": "home",
-          "width": 1920,
-          "height": 1200
-        },
-        {
           "src": "assets/zh-Hans/screenshots/dark/walkthrough.webp",
           "name": "walkthrough",
           "width": 1640,
           "height": 1090
+        },
+        {
+          "src": "assets/zh-Hans/screenshots/dark/home.webp",
+          "name": "home",
+          "width": 1920,
+          "height": 1200
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/albums.webp",
@@ -2682,6 +2682,12 @@
           "height": 900
         },
         {
+          "src": "assets/zh-Hans/screenshots/dark/organize.webp",
+          "name": "organize",
+          "width": 928,
+          "height": 733
+        },
+        {
           "src": "assets/zh-Hans/screenshots/dark/stats.webp",
           "name": "stats",
           "width": 1330,
@@ -2742,10 +2748,10 @@
           "height": 580
         },
         {
-          "src": "assets/zh-Hans/screenshots/dark/organize.webp",
-          "name": "organize",
-          "width": 928,
-          "height": 733
+          "src": "assets/zh-Hans/screenshots/dark/themes.webp",
+          "name": "themes",
+          "width": 1440,
+          "height": 900
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/equalizer.webp",
@@ -2758,12 +2764,6 @@
           "name": "equalizer-parametric",
           "width": 800,
           "height": 970
-        },
-        {
-          "src": "assets/zh-Hans/screenshots/dark/themes.webp",
-          "name": "themes",
-          "width": 1440,
-          "height": 900
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/settings-about.webp",

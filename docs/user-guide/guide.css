@@ -388,7 +388,7 @@ p, .p {
   margin: 0 0 20px;
 }
 
-/* Semantic lists (EN guide; other locales migrate as they are updated). */
+/* Semantic lists */
 .content ul,
 .content ol {
   margin: 0 0 28px;
@@ -413,15 +413,6 @@ p, .p {
 .content ol ul li + li { margin-top: 6px; }
 .content ul.icon-list { list-style: none; padding-inline-start: 0; }
 .content ul.icon-list li { padding-inline-start: 0; }
-
-/* Legacy div-based lists kept for locales not yet migrated to semantic lists. */
-.list { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin-bottom: 28px; }
-.list.gap-16 { gap: 16px; }
-.row { display: flex; gap: 14px; font-size: 14px; color: var(--text-body); line-height: 1.6; }
-.mk { color: var(--color-accent-text); font-weight: 700; flex-shrink: 0; }
-.nested { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.subnote { color: var(--color-text-secondary); font-size: 13px; margin-top: 2px; }
-.sublist { margin: 4px 0 0; margin-inline-start: -10px; padding-inline-start: 20px; }
 
 /* Hand-signed note on About & Credits. The SVG is used as a mask so the
    signature takes the theme's text colour in light and dark. */
