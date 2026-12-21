@@ -16,7 +16,7 @@ use crate::db::Database;
 use crate::models::{local_song_where, LoudnessMode, LoudnessSettings};
 use anyhow::{Context, Result};
 pub use luminous_analysis::{
-    compute_gain, GainResult, ANALYSIS_FAILED_SENTINEL, PLAUSIBLE_LUFS_RANGE,
+    album_loudness, compute_gain, GainResult, ANALYSIS_FAILED_SENTINEL, PLAUSIBLE_LUFS_RANGE,
 };
 use rusqlite::{params, OptionalExtension};
 use std::path::Path;
@@ -30,6 +30,34 @@ use tauri::{AppHandle, Emitter};
 pub fn get_settings(db: &Database) -> Result<LoudnessSettings> {
     let conn = db.pool.get().context("failed to get db connection")?;
     settings_on(&conn)
+}
+
+/// Everything `compute_gain` needs from the database for one song: the
+/// settings and, in album mode, the measured loudness of the song's album.
+pub(crate) fn gain_inputs(db: &Database, song_id: i64) -> Result<(LoudnessSettings, Option<f64>)> {
+    let conn = db.pool.get().context("failed to get db connection")?;
+    let settings = settings_on(&conn)?;
+    let album = match settings.mode {
+        LoudnessMode::Album => album_lufs_on(&conn, song_id)?,
+        LoudnessMode::Track => None,
+    };
+    Ok((settings, album))
+}
+
+/// The measured loudness of the album `song_id` belongs to, from the
+/// available local songs sharing its album key.
+fn album_lufs_on(conn: &rusqlite::Connection, song_id: i64) -> Result<Option<f64>> {
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT s.ebur128_integrated_loudness_lufs, COALESCE(s.length_nanosec, 0)
+         FROM songs s
+         WHERE s.album_key = (SELECT album_key FROM songs WHERE id = ?1)
+           AND s.album_key <> '' AND {}",
+        local_song_where("s")
+    ))?;
+    let tracks = stmt
+        .query_map([song_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(album_loudness(&tracks))
 }
 
 /// Whether background R128 loudness analysis is currently opted in.
@@ -241,6 +269,43 @@ pub fn progress(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn album_mode_reads_the_loudness_of_the_songs_album_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        for (id, album_key, lufs) in [
+            (1, "artist\u{1f}one", -20.0),
+            (2, "artist\u{1f}one", -10.0),
+            (3, "artist\u{1f}two", -40.0),
+        ] {
+            conn.execute(
+                "INSERT INTO songs (id, source, path, album_key, length_nanosec,
+                                    ebur128_integrated_loudness_lufs)
+                 VALUES (?1, ?2, ?3, ?4, 1000, ?5)",
+                params![
+                    id,
+                    crate::models::SongSource::LocalFile as i32,
+                    format!("/m/{id}.flac"),
+                    album_key,
+                    lufs
+                ],
+            )
+            .unwrap();
+        }
+        assert_eq!(gain_inputs(&db, 1).unwrap().1, None);
+
+        conn.execute(
+            "UPDATE loudness_settings SET mode = 'album' WHERE id = 1",
+            [],
+        )
+        .unwrap();
+        let first = gain_inputs(&db, 1).unwrap().1.unwrap();
+        assert_eq!(gain_inputs(&db, 2).unwrap().1, Some(first));
+        // Energy mean of -20 and -10 LUFS.
+        assert!((first - 10.0 * 0.055f64.log10()).abs() < 1e-9, "{first}");
+    }
 
     /// A fallback gain saved under the old -24 dB floor loads inside the
     /// range the UI can show and set (#1249).

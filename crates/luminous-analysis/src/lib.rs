@@ -12,9 +12,9 @@ pub mod visualizer;
 pub use integrity::{is_file_reachable, verify_audio_file, IntegrityVerdict};
 
 pub use loudness::{
-    analyze_integrated_loudness, analyze_integrated_loudness_file, compute_gain, GainResult,
-    LoudnessGainSource, LoudnessMode, LoudnessSettings, SettingRange, ANALYSIS_FAILED_SENTINEL,
-    FALLBACK_GAIN_DB_RANGE, PLAUSIBLE_LUFS_RANGE, TARGET_LUFS_RANGE,
+    album_loudness, analyze_integrated_loudness, analyze_integrated_loudness_file, compute_gain,
+    GainResult, LoudnessGainSource, LoudnessMode, LoudnessSettings, SettingRange,
+    ANALYSIS_FAILED_SENTINEL, FALLBACK_GAIN_DB_RANGE, PLAUSIBLE_LUFS_RANGE, TARGET_LUFS_RANGE,
 };
 pub use musical::{analyze_musical_properties, KeySignature, MusicalAnalysis};
 pub use provenance::{

@@ -134,15 +134,38 @@ pub struct GainResult {
     pub source: LoudnessGainSource,
 }
 
+/// The loudness of an album from its tracks' measurements, given as
+/// `(integrated LUFS, duration)` pairs: the duration-weighted mean of their
+/// energies. This approximates a BS.1770 measurement of the whole album
+/// without decoding it again. `None` while any track is still unmeasured, so
+/// the album's level doesn't drift as analysis progresses. Tracks whose
+/// analysis failed are left out.
+pub fn album_loudness(tracks: &[(Option<f64>, i64)]) -> Option<f64> {
+    let mut energy = 0.0;
+    let mut total = 0.0;
+    for &(lufs, duration) in tracks {
+        let lufs = lufs?;
+        if PLAUSIBLE_LUFS_RANGE.contains(&lufs) && duration > 0 {
+            energy += duration as f64 * 10f64.powf(lufs / 10.0);
+            total += duration as f64;
+        }
+    }
+    (total > 0.0).then(|| 10.0 * (energy / total).log10())
+}
+
 /// Compute the gain to apply for a track, given whatever loudness
-/// information is available and the user's settings. Priority: measured R128
-/// loudness -> ReplayGain tag (track/album per `settings.mode`, falling back
-/// to the other if the preferred one is missing) -> DR Meter log Peak/RMS
-/// (#57) -> fixed fallback gain. The result is clamped to a sane range to
-/// guard against runaway gain from bad tags or measurements.
+/// information is available and the user's settings. In track mode the
+/// priority is: measured track loudness -> ReplayGain tag (track, else
+/// album). In album mode, album-wide values come first, so the tracks of an
+/// album keep their relative levels: measured album loudness -> ReplayGain
+/// album tag -> measured track loudness -> ReplayGain track tag. Either mode
+/// then falls back to a DR Meter log's Peak/RMS (#57) and finally the fixed
+/// fallback gain. The result is clamped to a sane range to guard against
+/// runaway gain from bad tags or measurements.
 #[allow(clippy::too_many_arguments)]
 pub fn compute_gain(
     measured_lufs: Option<f64>,
+    measured_album_lufs: Option<f64>,
     rg_track_gain: Option<f64>,
     rg_album_gain: Option<f64>,
     dr_rms_db: Option<f64>,
@@ -150,34 +173,37 @@ pub fn compute_gain(
     settings: &LoudnessSettings,
 ) -> GainResult {
     let target = settings.target_lufs as f64;
-    let usable_measurement =
-        measured_lufs.filter(|l| l.is_finite() && PLAUSIBLE_LUFS_RANGE.contains(l));
-
-    let (gain_db, source) = if let Some(lufs) = usable_measurement {
-        (target - lufs, LoudnessGainSource::Analyzed)
-    } else {
-        let rg = match settings.mode {
-            LoudnessMode::Album => rg_album_gain.or(rg_track_gain),
-            LoudnessMode::Track => rg_track_gain.or(rg_album_gain),
-        };
-        match rg {
-            // ReplayGain tags are stored normalized to the -18 LUFS RG
-            // reference; adjust by the difference to the user's target.
-            Some(rg_db) => (rg_db + (target + 18.0), LoudnessGainSource::ReplayGain),
-            None => match (dr_rms_db, dr_peak_db) {
-                // Aim for the target loudness from RMS, but never boost
-                // past the point where Peak would clip (0 dBFS headroom).
-                (Some(rms), Some(peak)) if rms.is_finite() && peak.is_finite() => (
-                    f64::min(target - rms, -peak),
-                    LoudnessGainSource::DynamicRangeLog,
-                ),
-                _ => (
-                    settings.fallback_gain_db as f64,
-                    LoudnessGainSource::Fallback,
-                ),
-            },
-        }
+    let plausible = |l: &f64| l.is_finite() && PLAUSIBLE_LUFS_RANGE.contains(l);
+    let from_measurement = |lufs: Option<f64>| {
+        lufs.filter(plausible)
+            .map(|l| (target - l, LoudnessGainSource::Analyzed))
     };
+    // ReplayGain tags are stored normalized to the -18 LUFS RG reference;
+    // adjust by the difference to the user's target.
+    let from_tag =
+        |rg: Option<f64>| rg.map(|db| (db + (target + 18.0), LoudnessGainSource::ReplayGain));
+
+    let measured_or_tagged = match settings.mode {
+        LoudnessMode::Track => {
+            from_measurement(measured_lufs).or_else(|| from_tag(rg_track_gain.or(rg_album_gain)))
+        }
+        LoudnessMode::Album => from_measurement(measured_album_lufs)
+            .or_else(|| from_tag(rg_album_gain))
+            .or_else(|| from_measurement(measured_lufs))
+            .or_else(|| from_tag(rg_track_gain)),
+    };
+    let (gain_db, source) = measured_or_tagged.unwrap_or_else(|| match (dr_rms_db, dr_peak_db) {
+        // Aim for the target loudness from RMS, but never boost past the
+        // point where Peak would clip (0 dBFS headroom).
+        (Some(rms), Some(peak)) if rms.is_finite() && peak.is_finite() => (
+            f64::min(target - rms, -peak),
+            LoudnessGainSource::DynamicRangeLog,
+        ),
+        _ => (
+            settings.fallback_gain_db as f64,
+            LoudnessGainSource::Fallback,
+        ),
+    });
 
     let clamped_db = gain_db.clamp(-30.0, 12.0);
     GainResult {
@@ -293,7 +319,7 @@ mod tests {
     fn measured_loudness_takes_priority() {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
         // Track measured at -12 LUFS needs -6 dB to reach -18 target.
-        let result = compute_gain(Some(-12.0), Some(3.0), None, None, None, &s);
+        let result = compute_gain(Some(-12.0), None, Some(3.0), None, None, None, &s);
         let expected = 10f32.powf(-6.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -307,7 +333,7 @@ mod tests {
     fn replaygain_tag_used_when_unanalyzed() {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
         // At the -18 LUFS reference (== target), RG gain applies unmodified.
-        let result = compute_gain(None, Some(-4.0), None, None, None, &s);
+        let result = compute_gain(None, None, Some(-4.0), None, None, None, &s);
         let expected = 10f32.powf(-4.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -322,7 +348,7 @@ mod tests {
         // Target is 4 dB louder than the RG reference (-18 -> -14), so the
         // effective gain shifts up by 4 dB.
         let s = settings(-14.0, LoudnessMode::Track, -6.0);
-        let result = compute_gain(None, Some(-4.0), None, None, None, &s);
+        let result = compute_gain(None, None, Some(-4.0), None, None, None, &s);
         let expected = 10f32.powf(0.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -334,7 +360,7 @@ mod tests {
     #[test]
     fn falls_back_when_nothing_available() {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
-        let result = compute_gain(None, None, None, None, None, &s);
+        let result = compute_gain(None, None, None, None, None, None, &s);
         let expected = 10f32.powf(-6.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -349,6 +375,7 @@ mod tests {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
         let result = compute_gain(
             Some(ANALYSIS_FAILED_SENTINEL),
+            None,
             Some(-2.0),
             None,
             None,
@@ -366,7 +393,7 @@ mod tests {
     #[test]
     fn album_mode_prefers_album_gain() {
         let s = settings(-18.0, LoudnessMode::Album, -6.0);
-        let result = compute_gain(None, Some(-4.0), Some(-2.0), None, None, &s);
+        let result = compute_gain(None, None, Some(-4.0), Some(-2.0), None, None, &s);
         let expected = 10f32.powf(-2.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -375,11 +402,54 @@ mod tests {
     }
 
     #[test]
+    fn album_mode_gives_every_track_the_album_gain() {
+        let s = settings(-18.0, LoudnessMode::Album, -6.0);
+        let quiet = compute_gain(Some(-20.0), Some(-12.0), None, None, None, None, &s);
+        let loud = compute_gain(Some(-10.0), Some(-12.0), None, None, None, None, &s);
+        assert_eq!(quiet.gain_db, loud.gain_db);
+        assert!((quiet.gain_db - -6.0).abs() < 1e-3, "{}", quiet.gain_db);
+    }
+
+    #[test]
+    fn track_mode_ignores_the_album_measurement() {
+        let s = settings(-18.0, LoudnessMode::Track, -6.0);
+        let result = compute_gain(Some(-20.0), Some(-12.0), None, None, None, None, &s);
+        assert!((result.gain_db - 2.0).abs() < 1e-3, "{}", result.gain_db);
+    }
+
+    #[test]
+    fn album_mode_prefers_the_album_tag_over_a_track_measurement() {
+        let s = settings(-18.0, LoudnessMode::Album, -6.0);
+        let result = compute_gain(Some(-10.0), None, None, Some(-2.0), None, None, &s);
+        assert!((result.gain_db - -2.0).abs() < 1e-3, "{}", result.gain_db);
+        assert_eq!(result.source, LoudnessGainSource::ReplayGain);
+    }
+
+    #[test]
+    fn album_loudness_weights_energy_by_duration() {
+        let equal = album_loudness(&[(Some(-14.0), 1), (Some(-14.0), 5)]).unwrap();
+        assert!((equal - -14.0).abs() < 1e-9, "{equal}");
+        // Nine parts at -20 and one at -10 average to 0.019 of full energy.
+        let mixed = album_loudness(&[(Some(-20.0), 9), (Some(-10.0), 1)]).unwrap();
+        assert!((mixed - 10.0 * 0.019f64.log10()).abs() < 1e-9, "{mixed}");
+    }
+
+    #[test]
+    fn album_loudness_waits_for_every_track_and_skips_failed_ones() {
+        assert_eq!(album_loudness(&[(Some(-14.0), 1), (None, 1)]), None);
+        assert_eq!(album_loudness(&[]), None);
+        assert_eq!(album_loudness(&[(Some(ANALYSIS_FAILED_SENTINEL), 1)]), None);
+        let skipped =
+            album_loudness(&[(Some(-14.0), 1), (Some(ANALYSIS_FAILED_SENTINEL), 1)]).unwrap();
+        assert!((skipped - -14.0).abs() < 1e-9, "{skipped}");
+    }
+
+    #[test]
     fn dr_log_used_when_no_analysis_or_replaygain() {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
         // RMS -17.46 dB needs -0.54 dB to reach -18 target; Peak -0.80 dB
         // only allows +0.80 dB before clipping — RMS-driven gain wins here.
-        let result = compute_gain(None, None, None, Some(-17.46), Some(-0.80), &s);
+        let result = compute_gain(None, None, None, None, Some(-17.46), Some(-0.80), &s);
         let expected = 10f32.powf(-0.54 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -394,7 +464,7 @@ mod tests {
         let s = settings(-14.0, LoudnessMode::Track, -6.0);
         // Target-vs-RMS wants +8 dB, but Peak at -3 dB only leaves 3 dB of
         // headroom before clipping — the smaller (Peak-derived) gain wins.
-        let result = compute_gain(None, None, None, Some(-22.0), Some(-3.0), &s);
+        let result = compute_gain(None, None, None, None, Some(-22.0), Some(-3.0), &s);
         let expected = 10f32.powf(3.0 / 20.0);
         assert!(
             (result.linear - expected).abs() < 1e-3,
@@ -407,7 +477,7 @@ mod tests {
     #[test]
     fn dr_log_falls_back_to_fixed_gain_when_incomplete() {
         let s = settings(-18.0, LoudnessMode::Track, -6.0);
-        let result = compute_gain(None, None, None, Some(-17.46), None, &s);
+        let result = compute_gain(None, None, None, None, Some(-17.46), None, &s);
         assert_eq!(result.source, LoudnessGainSource::Fallback);
     }
 
