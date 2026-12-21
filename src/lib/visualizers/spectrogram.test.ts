@@ -50,7 +50,13 @@ describe("spectrogram preset (#2860)", () => {
       scope: null,
       detail: { rows: new Array<number>(128).fill(1) },
     });
-    const ctx = { clearRect: vi.fn(), drawImage: vi.fn(), fillText: vi.fn() };
+    const ctx = {
+      clearRect: vi.fn(),
+      drawImage: vi.fn(),
+      fillText: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+    };
     instance.render(ctx as unknown as CanvasRenderingContext2D, 1000, 600, {
       reducedMotion: false,
       preview: false,

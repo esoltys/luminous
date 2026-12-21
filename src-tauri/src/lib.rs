@@ -454,13 +454,17 @@ fn restore_audio_output_from_db(db: &Database, audio_engine: &AudioEngine) {
     let _ = audio_engine.set_output_config(config);
 }
 
-/// Spawns the ~30 FPS visualizer loop that pushes `spectrum-data` and
-/// `scope-data` events to the frontend while their feed is enabled and
-/// something is playing.
+/// Spawns the ~30 FPS visualizer loop that pushes `spectrum-data`,
+/// `scope-data` and `detail-data` events to the frontend while their feed is
+/// enabled and something is playing.
 fn spawn_visualizer_loop(app_handle: tauri::AppHandle, audio: Arc<Mutex<AudioEngine>>) {
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_millis(33)); // ~30 FPS
-        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+                                                                                        // `Skip` keeps ticks on the 33 ms grid. `Delay` restarted the wait after
+                                                                                        // every late wake-up, which Windows' timer granularity makes routine,
+                                                                                        // and the rate fell to about 21 a second; the spectrogram's time axis
+                                                                                        // counts these frames (#2860).
+        interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut is_minimized_or_hidden = false;
         let mut ticks_until_visibility_check: u32 = 0;
         loop {

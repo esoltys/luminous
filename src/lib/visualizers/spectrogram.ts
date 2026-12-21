@@ -108,10 +108,14 @@ class HistoryImage {
     // The ring slot after the newest column holds the oldest, which goes on the left.
     const split = this.painted % columns;
     const olderWidth = ((columns - split) / columns) * width;
+    // Smoothing would blend the other side of the ring into each piece's edge.
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.canvas!, split, 0, columns - split, rows, x, y, olderWidth, height);
     if (split > 0) {
       ctx.drawImage(this.canvas!, 0, 0, split, rows, x + olderWidth, y, width - olderWidth, height);
     }
+    ctx.restore();
   }
 }
 
