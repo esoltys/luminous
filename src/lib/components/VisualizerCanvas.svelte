@@ -3,8 +3,8 @@
    * Draws one visualizer preset on a canvas. Owns everything that's the same for every
    * preset and every place one is shown: turning on the data feeds the preset needs,
    * listening for their data, drawing on animation frames only while there's something
-   * new to show and no more often than the view needs, pausing while the window is hidden, redrawing on resize, re-theming and
-   * handing over the current track.
+   * new to show and no more often than the view needs, pausing while the window is hidden,
+   * redrawing on resize, re-theming and handing over the current track.
    */
   import { onDestroy, onMount, untrack } from "svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -54,10 +54,10 @@
   let canvas = $state<HTMLCanvasElement | null>(null);
   let pointerInteractive = $state(false);
   // Plain (non-reactive) on purpose: the draw loop reads these, and as $state the effects
-  // below would re-run on every spectrum event. `instance` is created by the first run of
-  // the $effect.pre below, before any other effect reads it.
+  // below would re-run on every spectrum event. `instance` and `claimDraw` are created by the
+  // first run of the $effect.pre below, before anything else reads them.
   let instance!: VisualizerInstance;
-  let isDrawDue!: (now: number) => boolean;
+  let claimDraw!: (now: number) => boolean;
   let bands: readonly number[] = NO_BANDS;
   let rafId = 0;
   let lastFrameTime = 0;
@@ -96,7 +96,7 @@
       return;
     }
     // Too soon: wait for a later frame. lastFrameTime stays, so the next step() covers the gap.
-    if (!isDrawDue(now)) {
+    if (!claimDraw(now)) {
       rafId = requestAnimationFrame(frame);
       return;
     }
@@ -135,7 +135,7 @@
     const s = size;
     untrack(() => {
       instance = p.create(s);
-      isDrawDue = createDrawSchedule(MAX_FPS[s]);
+      claimDraw = createDrawSchedule(MAX_FPS[s]);
       instance.setTheme(themeStore.resolvedColors);
       instance.setTrack?.(track);
       pushCurrent();
