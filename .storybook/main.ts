@@ -8,7 +8,9 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-vitest"],
   staticDirs: [
     { from: "../src/lib/fonts", to: "/fonts" },
-    { from: "./assets", to: "/assets" },
+    // Never serve this under /assets: that is Vite's build.assetsDir, so both would
+    // mkdir storybook-static/assets at once and the build intermittently fails (#3089).
+    { from: "./brand", to: "/brand" },
   ],
   // Relative hrefs resolve under both localhost:6006/ and /luminous/storybook/.
   managerHead: (head) => `
