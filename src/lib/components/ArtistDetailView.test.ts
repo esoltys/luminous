@@ -86,13 +86,14 @@ describe("ArtistDetailView", () => {
     });
   });
 
-  it("exposes Add to Queue in the overflow menu", async () => {
+  it("exposes Add to Queue and Add to playlist in the overflow menu", async () => {
     render(ArtistDetailView, { props: { artistName: "Shania Twain" } });
 
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
     expect(screen.getByText("Add to queue")).toBeTruthy();
+    expect(screen.getByText("Add to playlist")).toBeTruthy();
   });
 
   it("renders the artist's tags in the header", async () => {
@@ -136,7 +137,7 @@ describe("ArtistDetailView", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("clicking Open All in Picard in overflow menu invokes open_in_picard", async () => {
+  it("clicking Open in Picard in overflow menu invokes open_in_picard", async () => {
     picardStore.path = "/mock/picard";
     const invokeMock = vi.mocked(invoke);
     invokeMock.mockImplementation((cmd: string, args?: any) => {
@@ -170,7 +171,7 @@ describe("ArtistDetailView", () => {
     const moreBtn = screen.getByTitle("More actions");
     await fireEvent.click(moreBtn);
 
-    const picardBtn = screen.getByText("Open all in Picard");
+    const picardBtn = screen.getByText("Open in Picard");
     await fireEvent.click(picardBtn);
 
     expect(invokeMock).toHaveBeenCalledWith("open_in_picard", { songIds: [10, 11] });

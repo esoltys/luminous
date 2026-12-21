@@ -1,6 +1,12 @@
 <script lang="ts">
   import { sameAlbum } from "$lib/utils/albumKey";
-  import { isRemoteSource } from "../utils/remoteSource";
+  import {
+    artistEnrichmentTaskId,
+    hasArtistMusicBrainzId,
+    refreshArtistMetadata,
+    retrieveArtistDetailsTask,
+    retrieveArtistImageTask,
+  } from "../utils/artistDetails";
   import { invoke } from "@tauri-apps/api/core";
   import { playInQueue } from "../utils/playlist";
   import { collectionStore } from "../stores/collection.svelte";
@@ -9,7 +15,6 @@
   import { playerStore } from "../stores/player.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
-  import { statsExclusionsStore } from "../stores/statsExclusions.svelte";
   import { formatDuration, formatHoursMinutes } from "../utils/formatters";
   import CoverArt from "./CoverArt.svelte";
   import CoverMosaic from "./CoverMosaic.svelte";
@@ -39,22 +44,12 @@
   import SongSelectionToolbar from "./SongSelectionToolbar.svelte";
   import SongTable, { type SongTableRow } from "./SongTable.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
+  import ArtistMenuItems from "./ArtistMenuItems.svelte";
   import {
     PlayIcon as Play,
-    StackIcon as Layers,
-    PencilSimpleIcon as Edit3,
-    ArrowSquareOutIcon as OpenInPicard,
-    ArrowsClockwiseIcon as RefreshCw,
-    DownloadSimpleIcon as RetrieveDetails,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
-    ChartBarIcon as BarChart2,
     ShareNetworkIcon as Share,
-    ImageIcon as RetrieveImage,
-    RadioIcon as Radio,
   } from "phosphor-svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import { contextStore, entitySubject } from "../stores/context.svelte";
@@ -81,8 +76,6 @@
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { autoPlaylistRefFromPlaylist } from "../utils/playlist";
   import { i18n } from "../stores/i18n.svelte";
-  import { picardStore } from "../stores/picard.svelte";
-  import { toastStore } from "../stores/toast.svelte";
   import { orderPlaylists } from "../utils/playlistOrder";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -144,12 +137,7 @@
   // "Retrieve Artist Details" needs a MusicBrainz artist MBID: either
   // already captured on the profile (via "Retrieve Album Details" or a
   // previous run of this action), or resolvable from a tagged song.
-  let hasMusicbrainzArtistId = $derived(
-    !!artistProfile?.musicbrainz_artist_id ||
-      songs.some(
-        (s) => (s.musicbrainz_artist_id ?? s.musicbrainz_album_artist_id ?? "").trim().length > 0,
-      ),
-  );
+  let hasMusicbrainzArtistId = $derived(hasArtistMusicBrainzId(artistProfile, songs));
 
   // Everything fetched about the artist (facts, bio, events, links) lives in contextStore and shows
   // in the info sidebar; this view only refreshes it after curation and offers the toggle.
@@ -230,9 +218,10 @@
     tagEditorStore.open(song, { onSaved: () => handleTagEditorSaved(song.id) });
   }
 
-  async function refetchSongs() {
+  async function refetchSongs(): Promise<Song[]> {
     const fetchedSongs = await invoke<Song[]>("get_songs_by_artist", { artist: artistName });
     songs = Array.isArray(fetchedSongs) ? fetchedSongs : [];
+    return songs;
   }
 
   // Rescans disk for this artist's tracks, local portrait/band logo/fanart
@@ -243,20 +232,15 @@
   async function handleRescanArtist() {
     if (refreshing || collectionStore.isScanning) return;
     refreshing = true;
+    const requested = artistName;
     try {
-      await collectionStore.rescanSongs(songs.map((s) => s.id));
-      await refetchSongs();
-      const [artwork] = await Promise.all([
-        collectionStore.getExtendedArtworkForArtist(artistName, true),
-        contextStore.refresh(infoSubject),
-      ]);
-      artistArtwork = artwork;
-      toastStore.show(
-        i18n.t("artistDetail.refreshSuccess", {}, "Artist artwork and bio refreshed"),
-      );
-    } catch (err) {
-      console.error("Failed to refresh artist:", err);
-      toastStore.show(i18n.t("artistDetail.refreshError", {}, "Failed to refresh artist"), "error");
+      await refreshArtistMetadata(requested, songs, {
+        refetchSongs,
+        onArtwork: (artwork) => {
+          if (artistName === requested) artistArtwork = artwork;
+        },
+        shouldNotify: () => artistName === requested,
+      });
     } finally {
       refreshing = false;
     }
@@ -270,7 +254,7 @@
   async function handleRetrieveArtistAll() {
     if (retrievingAll || !hasMusicbrainzArtistId) return;
     retrievingAll = true;
-    const taskId = `artist-enrichment-${artistName.toLowerCase()}`;
+    const taskId = artistEnrichmentTaskId(artistName);
     const taskName = i18n.t(
       "artistDetail.retrievingArtistTask",
       {},
@@ -345,7 +329,7 @@
       if (
         !enabled ||
         retrievingAll ||
-        tasksStore.isTaskActive(`artist-enrichment-${currentArtist.toLowerCase()}`)
+        tasksStore.isTaskActive(artistEnrichmentTaskId(currentArtist))
       )
         return;
       if (detailsFetched) {
@@ -364,27 +348,8 @@
   async function handleRetrieveArtistDetails() {
     if (retrievingDetails || !hasMusicbrainzArtistId || !prefs.onlineEnabled) return;
     retrievingDetails = true;
-    const taskId = `artist-details-${artistName.toLowerCase()}`;
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("artistDetail.retrievingDetails", {}, "Retrieving artist details..."),
-      taskName: i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve artist details"),
-      total: 1,
-    });
     try {
-      const result = await collectionStore.retrieveArtistDetails(artistName);
-      const label =
-        result.added_count > 1
-          ? i18n.plural("artistDetail.retrieveDetailsSuccess", result.added_count)
-          : i18n.t(
-              "artistDetail.retrieveDetailsNoResults",
-              {},
-              "No additional details found on MusicBrainz",
-            );
-      tasksStore.completeTask(taskId, label);
-    } catch (err) {
-      console.error("Failed to retrieve artist details:", err);
-      tasksStore.failTask(taskId, String(err));
+      await retrieveArtistDetailsTask(artistName);
     } finally {
       retrievingDetails = false;
     }
@@ -396,38 +361,8 @@
   async function handleRetrieveArtistImage() {
     if (retrievingImage || !hasMusicbrainzArtistId || !prefs.onlineEnabled) return;
     retrievingImage = true;
-    const taskId = `artist-image-${artistName.toLowerCase()}`;
-    tasksStore.startTask({
-      id: taskId,
-      label: i18n.t("artistDetail.retrievingImage", {}, "Retrieving artist image..."),
-      taskName: i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve artist image"),
-      total: 1,
-    });
     try {
-      const result = await collectionStore.retrieveArtistImage(artistName);
-      const label = result.uri
-        ? result.source === "fanart"
-          ? i18n.t(
-              "artistDetail.retrieveImageSuccessFanart",
-              {},
-              "Artist image retrieved from fanart.tv",
-            )
-          : i18n.t(
-              "artistDetail.retrieveImageSuccessWikidata",
-              {},
-              "Artist image retrieved from Wikidata",
-            )
-        : result.logo_uri || result.background_uri
-          ? i18n.t(
-              "artistDetail.retrieveArtworkSuccessFanart",
-              {},
-              "Artist artwork retrieved from fanart.tv",
-            )
-          : i18n.t("artistDetail.retrieveImageNoResults", {}, "No artist image found");
-      tasksStore.completeTask(taskId, label);
-    } catch (err) {
-      console.error("Failed to retrieve artist image:", err);
-      tasksStore.failTask(taskId, String(err));
+      await retrieveArtistImageTask(artistName);
     } finally {
       retrievingImage = false;
     }
@@ -704,10 +639,6 @@
     navigationStore.viewPlaylist(playlist.id);
   }
 
-  async function handleToggleStatsExcluded() {
-    await statsExclusionsStore.toggleWithToast("artist", artistName);
-  }
-
   async function handlePlayAll() {
     if (playableSongs.length === 0) return;
     const queuePl = await playlistsStore.requireQueue();
@@ -793,8 +724,8 @@
           <IconActionButton
             onclick={() => pinnedStore.toggle("artist", artistName)}
             title={pinnedStore.isPinned("artist", artistName)
-              ? i18n.t("artistDetail.unpinHome")
-              : i18n.t("artistDetail.pinHome")}
+              ? i18n.t("playlists.contextMenuUnpinHome")
+              : i18n.t("playlists.contextMenuPinHome")}
           >
             {#snippet icon()}
               {#if pinnedStore.isPinned("artist", artistName)}
@@ -1154,117 +1085,23 @@
       overflowMenuPos = null;
     }}
   >
-    <ContextMenuItem
-      icon={Radio}
-      label={i18n.t("artistDetail.startArtistRadio", {}, "Start artist radio")}
-      onclick={() => {
-        handleStartArtistRadio();
-        overflowMenuPos = null;
-      }}
-      disabled={loading || songs.length === 0}
-    />
-    <ContextMenuItem
-      icon={Layers}
-      label={i18n.t("playlists.contextMenuAddQueue", {}, "Add to queue")}
-      onclick={() => {
-        addArtistToQueue(artistName);
-        overflowMenuPos = null;
-      }}
-      disabled={loading || songs.length === 0}
-    />
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={Edit3}
-      label={i18n.t("artistDetail.editArtistDetails", {}, "Edit Artist Details")}
-      onclick={() => {
+    <ArtistMenuItems
+      {artistName}
+      mode="overflow"
+      {songs}
+      {loading}
+      {refreshing}
+      {retrievingDetails}
+      {retrievingImage}
+      onAddToQueue={() => addArtistToQueue(artistName)}
+      onStartRadio={handleStartArtistRadio}
+      onEditArtist={() => {
         isEditorOpen = true;
-        overflowMenuPos = null;
       }}
-    />
-    <ContextMenuItem
-      icon={RefreshCw}
-      label={i18n.t("artistDetail.refresh", {}, "Refresh artist")}
-      title={i18n.t("artistDetail.refreshTooltip")}
-      onclick={() => {
-        handleRescanArtist();
-        overflowMenuPos = null;
-      }}
-      disabled={loading || collectionStore.isScanning || refreshing}
-    />
-    {#if prefs.onlineEnabled}
-      <ContextMenuItem
-        icon={RetrieveDetails}
-        label={i18n.t("artistDetail.retrieveArtistDetails", {}, "Retrieve artist details")}
-        title={hasMusicbrainzArtistId
-          ? i18n.t(
-              "artistDetail.retrieveArtistDetailsTooltip",
-              {},
-              "Fetch Discogs, AllMusic, Wikidata, IMDb and social links from MusicBrainz",
-            )
-          : i18n.t(
-              "artistDetail.retrieveArtistDetailsNoMbidTooltip",
-              {},
-              "No MusicBrainz artist ID found for this artist",
-            )}
-        onclick={() => {
-          handleRetrieveArtistDetails();
-          overflowMenuPos = null;
-        }}
-        disabled={loading || retrievingDetails || !hasMusicbrainzArtistId}
-      />
-      <ContextMenuItem
-        icon={RetrieveImage}
-        label={i18n.t("artistDetail.retrieveArtistImage", {}, "Retrieve artist image")}
-        title={hasMusicbrainzArtistId
-          ? i18n.t(
-              "artistDetail.retrieveArtistImageTooltip",
-              {},
-              "Retrieve an artist portrait from fanart.tv or Wikidata",
-            )
-          : i18n.t(
-              "artistDetail.retrieveArtistDetailsNoMbidTooltip",
-              {},
-              "No MusicBrainz artist ID found for this artist",
-            )}
-        onclick={() => {
-          handleRetrieveArtistImage();
-          overflowMenuPos = null;
-        }}
-        disabled={loading || retrievingImage || !hasMusicbrainzArtistId}
-      />
-    {/if}
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={OpenInPicard}
-      label={i18n.t("picard.openAllInPicard")}
-      onclick={() => {
-        handleOpenAllInPicard();
-        overflowMenuPos = null;
-      }}
-      disabled={loading ||
-        songs.length === 0 ||
-        !picardStore.available ||
-        songs.every(isRemoteSource)}
-      title={!picardStore.available
-        ? i18n.t("picard.notFoundTooltip")
-        : songs.length > 0 && songs.every(isRemoteSource)
-          ? i18n.t("picard.remoteNotSupportedTooltip")
-          : undefined}
-    />
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={BarChart2}
-      label={statsExclusionsStore.isExcluded("artist", artistName)
-        ? i18n.t("stats.includeInStats")
-        : i18n.t("stats.excludeFromStats")}
-      onclick={() => {
-        handleToggleStatsExcluded();
-        overflowMenuPos = null;
-      }}
-    />
-    <ContextMenuDivider />
-    <CoverArtMenuItems
-      target={{ kind: "artist", key: artistName }}
+      onRefreshArtist={handleRescanArtist}
+      onRetrieveDetails={handleRetrieveArtistDetails}
+      onRetrieveImage={handleRetrieveArtistImage}
+      onOpenInPicard={handleOpenAllInPicard}
       onClose={() => {
         overflowMenuPos = null;
       }}
