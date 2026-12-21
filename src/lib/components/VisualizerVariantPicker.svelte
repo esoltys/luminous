@@ -82,8 +82,13 @@
       e.preventDefault();
       choose(matches[active]);
     }
-    // Keys typed here must not reach the app's playback shortcuts.
-    if (e.key !== "Escape" && e.key !== "Tab") e.stopPropagation();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      open = false;
+    }
+    // Plain keys typed here must not reach the app (Space plays, Escape leaves the stage);
+    // its modified shortcuts still do.
+    if (e.key !== "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation();
   }
 
   function onfilter() {

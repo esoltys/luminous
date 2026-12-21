@@ -110,7 +110,8 @@
     </div>
   {/if}
 
-  {#if visualizerStore.preset.variants}
+  <!-- Unmounted while the stage is hidden: its list is portalled out and would stay behind. -->
+  {#if active && visualizerStore.preset.variants}
     <!-- In the top corner the song header leaves free; it leaves with the player dock. -->
     <div
       class="absolute top-8 z-10 {headerSide === 'right'
