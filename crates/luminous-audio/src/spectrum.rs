@@ -19,9 +19,7 @@ const FFT_SIZE: usize = 1024;
 const MAX_BACKLOG_MS: u64 = 250;
 /// The level, in dB relative to full scale, that reads 0; 0 dB reads 1.
 const FLOOR_DB: f32 = -60.0;
-/// [`FLOOR_DB`] as a sample amplitude: a window peaking no higher is silent.
-const FLOOR_AMPLITUDE: f32 = 0.001;
-/// Silence lasting this long stops the frames.
+/// Silent frames are sent for this long, then none until a signal returns.
 const SILENCE_TAIL_MS: u64 = 2000;
 /// Spectrum bands per frame.
 const BANDS: usize = 32;
@@ -153,8 +151,9 @@ pub(crate) struct VisualizerAnalyzer {
     /// Output rate `onset` was built for; 0 until the first frame.
     sample_rate: u32,
     read_pos: Option<u64>,
-    /// Stream position of the last frame that had a signal.
-    last_signal: u64,
+    /// Stream position of the first of the silent frames sent since the last
+    /// signal; `None` while there is a signal.
+    silent_since: Option<u64>,
     onset: OnsetDetector,
     unread: Vec<f32>,
     fft: Arc<dyn Fft<f32>>,
@@ -179,7 +178,7 @@ impl VisualizerAnalyzer {
         Self {
             sample_rate: 0,
             read_pos: None,
-            last_signal: 0,
+            silent_since: None,
             // Rebuilt by the first frame, for the real output rate.
             onset: OnsetDetector::new(0),
             unread: Vec::new(),
@@ -197,13 +196,14 @@ impl VisualizerAnalyzer {
     /// arrives first is never counted as an onset.
     pub(crate) fn reset(&mut self) {
         self.read_pos = None;
+        self.silent_since = None;
         self.onset.reset();
     }
 
     /// The next frame, from what `buffer` received at `sample_rate` since the
     /// previous one. A window at or below -60 dBFS, or a `muted` output, is
-    /// silent: its bands are all zero. `None` once silence has lasted about
-    /// two seconds, until a signal returns.
+    /// silent: its bands are all zero. After about two seconds of silent
+    /// frames, `None` until a signal returns.
     pub(crate) fn frame(
         &mut self,
         buffer: &AudioVisualizerBuffer,
@@ -216,11 +216,7 @@ impl VisualizerAnalyzer {
             self.read_pos = None;
         }
         let (onset, position) = match self.read_pos {
-            None => {
-                let now = buffer.written();
-                self.last_signal = now;
-                (0.0, now)
-            }
+            None => (0.0, buffer.written()),
             Some(pos) => {
                 let max_backlog = (u64::from(sample_rate) * MAX_BACKLOG_MS / 1000) as usize;
                 let read = buffer.read_since(pos, max_backlog, &mut self.unread);
@@ -237,11 +233,18 @@ impl VisualizerAnalyzer {
         self.read_pos = Some(position);
 
         buffer.latest(&mut self.recent);
-        let silent = muted || self.recent.iter().all(|s| s.abs() <= FLOOR_AMPLITUDE);
-        if !silent {
-            self.last_signal = position;
-        } else if position - self.last_signal >= u64::from(sample_rate) * SILENCE_TAIL_MS / 1000 {
-            return None;
+        let floor_amplitude = 10.0f32.powf(FLOOR_DB / 20.0);
+        let silent = muted || self.recent.iter().all(|s| s.abs() <= floor_amplitude);
+        if silent {
+            // Counted from the first silent frame, not the last signal, so the
+            // reader gets its zero bands even if it was away when the signal
+            // stopped.
+            let since = *self.silent_since.get_or_insert(position);
+            if position - since >= u64::from(sample_rate) * SILENCE_TAIL_MS / 1000 {
+                return None;
+            }
+        } else {
+            self.silent_since = None;
         }
         Some(VisualizerFrame {
             bands: if silent {
@@ -469,7 +472,7 @@ mod tests {
         next_frame(&mut analyzer, &buf, rate);
 
         let tick = vec![0.0; 4800]; // 100 ms
-        for i in 1..20 {
+        for i in 1..=20 {
             buf.push(&tick);
             let frame = next_frame(&mut analyzer, &buf, rate);
             assert!(frame.bands.iter().all(|&b| b == 0.0), "tick {i}");
@@ -483,6 +486,20 @@ mod tests {
             .bands
             .iter()
             .any(|&b| b > 0.0));
+    }
+
+    #[test]
+    fn silence_missed_by_the_reader_still_sends_zero_bands() {
+        let rate = 48_000;
+        let buf = AudioVisualizerBuffer::new();
+        let mut analyzer = VisualizerAnalyzer::new();
+        next_frame(&mut analyzer, &buf, rate);
+        buf.push(&tone(0.1, 1000.0, 0.5, rate));
+        next_frame(&mut analyzer, &buf, rate);
+        // Three seconds of silence played while nobody read.
+        buf.push(&vec![0.0; rate as usize * 3]);
+        let frame = next_frame(&mut analyzer, &buf, rate);
+        assert!(frame.bands.iter().all(|&b| b == 0.0));
     }
 
     #[test]
