@@ -154,7 +154,7 @@ class SpectrogramInstance implements VisualizerInstance {
 
   setTheme(colors: ThemeColors): void {
     this.colors = buildColorTable(colors);
-    this.labelColor = colors["color-text-secondary"];
+    this.labelColor = colors["color-text-primary"];
     this.live.invalidate();
     this.still?.invalidate();
   }
