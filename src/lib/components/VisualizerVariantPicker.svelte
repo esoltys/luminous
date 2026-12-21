@@ -135,8 +135,7 @@
         <div class="relative" style="height: {matches.length * ROW_PX}px">
           {#each shown as name, i (name)}
             {const index = $derived(first + i)}
-            <!-- The filter box holds focus and takes the keys for the list. -->
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_click_events_have_key_events — the filter box handles the keys -->
             <div
               id="variant-picker-{index}"
               role="option"

@@ -24,9 +24,9 @@ Luminous includes the following third-party libraries, icons, and fonts. See [CR
 - **Spectrum Analysis & Band Waveforms**: [rustfft](https://github.com/ejmahler/RustFFT)
 - **Playback Speed (pitch-preserving time-stretch)**: [wsola](https://crates.io/crates/wsola)
 
-## Shader Visualizer add-on
+## Visualizer Engine add-on
 
-The optional Shader Visualizer add-on, distributed through the Microsoft Store, includes these libraries. Their licence texts ship inside the add-on.
+The optional Visualizer Engine add-on, distributed through the Microsoft Store, includes these libraries. Their licence texts ship inside the add-on.
 
 - **Preset engine**: [Butterchurn](https://github.com/jberg/butterchurn) (MIT), with `eel-wasm` (MIT), `ecma-proposal-math-extensions` (MIT) and `@assemblyscript/loader` (Apache-2.0)
 - **Preset file parsing**: [milkdrop-preset-utils](https://github.com/jberg/milkdrop-preset-utils) (MIT) and [Lodash](https://lodash.com/) (MIT)
