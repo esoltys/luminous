@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
 import PlaylistCardContextMenu from "./PlaylistCardContextMenu.svelte";
 import { pinnedStore } from "../stores/pinned.svelte";
+import { playlistsStore } from "../stores/playlists.svelte";
 import { devicesStore } from "../stores/devices.svelte";
 import type { ConnectedDevice, Playlist } from "../types";
 
@@ -96,8 +97,8 @@ describe("PlaylistCardContextMenu.svelte", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("does not render pin button when playlist is the queue", () => {
-    const queuePlaylist: Playlist = { ...mockPlaylist, is_queue: true };
+  it("omits Add to queue, Pin, and CoverArtMenuItems when playlist is the queue", () => {
+    const queuePlaylist: Playlist = { ...mockPlaylist, kind: "queue", is_queue: true };
     const { queryByText } = render(PlaylistCardContextMenu, {
       props: {
         x: 100,
@@ -107,8 +108,10 @@ describe("PlaylistCardContextMenu.svelte", () => {
       },
     });
 
+    expect(queryByText("Add to queue")).toBeNull();
     expect(queryByText("Pin to home")).toBeNull();
     expect(queryByText("Unpin from home")).toBeNull();
+    expect(queryByText(/cover art/i)).toBeNull();
   });
 
   it("offers no Pin to Home for a station list (#2470)", () => {
@@ -138,5 +141,56 @@ describe("PlaylistCardContextMenu.svelte", () => {
     expect(stations.queryByText(/Walkman/)).toBeNull();
     devicesStore.devices = [];
     vi.restoreAllMocks();
+  });
+
+  it("shows Refresh and Edit smart playlist for smart playlists", () => {
+    const smartPlaylist: Playlist = {
+      ...mockPlaylist,
+      kind: "smart",
+      dynamic_enabled: true,
+      dynamic_spec: "genre:Rock",
+    };
+    const { getByText } = render(PlaylistCardContextMenu, {
+      props: { x: 100, y: 100, playlist: smartPlaylist, onClose: vi.fn() },
+    });
+
+    expect(getByText("Refresh playlist")).toBeInTheDocument();
+    expect(getByText("Edit smart playlist…")).toBeInTheDocument();
+  });
+
+  it("shows Make active for inactive custom playlists and hides it when active", () => {
+    playlistsStore.pinnedPlaylistId = 999;
+    const inactive = render(PlaylistCardContextMenu, {
+      props: { x: 100, y: 100, playlist: mockPlaylist, onClose: vi.fn() },
+    });
+    expect(inactive.getByText("Make active")).toBeInTheDocument();
+    inactive.unmount();
+
+    playlistsStore.pinnedPlaylistId = mockPlaylist.id;
+    const active = render(PlaylistCardContextMenu, {
+      props: { x: 100, y: 100, playlist: mockPlaylist, onClose: vi.fn() },
+    });
+    expect(active.queryByText("Make active")).toBeNull();
+    playlistsStore.pinnedPlaylistId = null;
+  });
+
+  it("hides the menu and opens ConfirmDialog when Delete playlist is clicked", async () => {
+    const { getByText, queryByText } = render(PlaylistCardContextMenu, {
+      props: { x: 100, y: 100, playlist: mockPlaylist, onClose: vi.fn() },
+    });
+
+    await fireEvent.click(getByText("Delete…"));
+    expect(queryByText("Play playlist")).toBeNull();
+    expect(getByText(/Are you sure you want to delete the playlist/i)).toBeInTheDocument();
+  });
+
+  it("hides the menu and opens ExportPlaylistModal when Export playlist is clicked", async () => {
+    const { getByText, queryByText } = render(PlaylistCardContextMenu, {
+      props: { x: 100, y: 100, playlist: mockPlaylist, onClose: vi.fn() },
+    });
+
+    await fireEvent.click(getByText(/Export playlist/i));
+    expect(queryByText("Play playlist")).toBeNull();
+    expect(getByText("Use relative (portable) file paths")).toBeInTheDocument();
   });
 });

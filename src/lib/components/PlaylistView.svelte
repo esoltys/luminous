@@ -11,36 +11,26 @@
   import { windowLayoutStore } from "../stores/windowLayout.svelte";
   import {
     TrashIcon as Trash2,
-    ArrowCounterClockwiseIcon as RotateCcw,
-    ArrowClockwiseIcon as RotateCw,
     WarningIcon as AlertTriangle,
     PlayIcon as Play,
-    FolderOpenIcon as FolderInput,
-    ExportIcon as FileOutput,
     PencilSimpleIcon as Pencil,
     CheckIcon as Check,
-    CopyIcon as CopyPlus,
     MusicNotesIcon as Music,
-    ArrowsClockwiseIcon as RefreshCw,
-    UsbIcon as Usb,
-    BroadcastIcon as Radio,
     StackIcon as Layers,
-    EraserIcon as Eraser,
     PushPinIcon as Pin,
     PushPinSlashIcon as PinOff,
     ShareNetworkIcon as Share,
     InfinityIcon as Infinity,
-    LinkIcon as Link,
   } from "phosphor-svelte";
   import X from "./XIcon.svelte";
   import MoreIcon from "./MoreIcon.svelte";
   import InlineMessage from "./InlineMessage.svelte";
-  import RadioGroup from "./RadioGroup.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { isLiveSong, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
   import type { PlaylistItem, QueuePopulationMode, RadioDirectoryStation, Song } from "../types";
   import {
+    addSongsToQueueWithToast,
     autoContinueRunStarts,
     formatPlaylistItemCount,
     getPlaylistCapabilities,
@@ -58,7 +48,7 @@
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
   import { invoke } from "@tauri-apps/api/core";
-  import { open, save } from "@tauri-apps/plugin-dialog";
+  import { open } from "@tauri-apps/plugin-dialog";
   import { tagEditorStore } from "../stores/tagEditor.svelte";
   import AlbumTagEditor from "./AlbumTagEditor.svelte";
   import BlurredCover from "./BlurredCover.svelte";
@@ -79,12 +69,10 @@
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
   import IconActionButton from "./IconActionButton.svelte";
   import ContextMenu from "./ContextMenu.svelte";
-  import ContextMenuItem from "./ContextMenuItem.svelte";
-  import ContextMenuDivider from "./ContextMenuDivider.svelte";
-  import CoverArtMenuItems from "./CoverArtMenuItems.svelte";
+  import ExportPlaylistModal from "./ExportPlaylistModal.svelte";
+  import PlaylistMenuItems from "./PlaylistMenuItems.svelte";
   import SearchEmptyState from "./SearchEmptyState.svelte";
   import { matchesSongSearch } from "../utils/songSearch";
-  import { portal } from "../utils/portal";
   import {
     formatSampleRate,
     formatBitDepth,
@@ -92,7 +80,6 @@
     formatFileSize,
     formatDuration,
     formatHoursMinutes,
-    formatStorageSize,
   } from "../utils/formatters";
   import { formatDateAdded } from "../utils/date";
   import { CONTEXT_MENU_WIDTH_PX } from "../constants";
@@ -216,29 +203,6 @@
   }
 
   let showExportOptionsModal = $state(false);
-  let exportRelative = $state(true);
-
-  async function triggerExport() {
-    if (!activePlaylist) return;
-    try {
-      const savePath = await save({
-        title: i18n.t("playlists.exportPlaylistTooltip"),
-        defaultPath: `${activePlaylist.name}.m3u8`,
-        filters: [
-          { name: "M3U8 Playlist (*.m3u8)", extensions: ["m3u8"] },
-          { name: "M3U Playlist (*.m3u)", extensions: ["m3u"] },
-          { name: "PLS Playlist (*.pls)", extensions: ["pls"] },
-          { name: "XSPF Playlist (*.xspf)", extensions: ["xspf"] },
-        ],
-      });
-      if (savePath && typeof savePath === "string") {
-        await playlistsStore.exportPlaylist(activePlaylist.id, savePath, exportRelative);
-        showExportOptionsModal = false;
-      }
-    } catch (err) {
-      console.error("Failed to export playlist:", err);
-    }
-  }
 
   function openTagEditor(song: { id: number; path?: string | null }) {
     tagEditorStore.open(song, { onSaved: handleTagEditorSaved });
@@ -747,6 +711,14 @@
     if (availableTracks.length === 0) return;
     const songIds = availableTracks.map((t) => t.song!.id);
     await playInQueue(songIds, 0, { clearShuffle: true });
+  }
+
+  async function handleAddAllToQueue() {
+    if (!activePlaylist || playlistsStore.activePlaylistTracks.length === 0) return;
+    const available = playlistsStore.activePlaylistTracks
+      .filter((t) => t.song && !isItemUnavailable(t))
+      .map((t) => t.song as Song);
+    await addSongsToQueueWithToast(available, displayTitle);
   }
 
   // Population-mode tabs and Refresh apply to dynamic (smart) playlists only:
@@ -1317,159 +1289,44 @@
       showOverflowMenu = false;
     }}
   >
-    <ContextMenuItem
-      icon={RotateCcw}
-      label={i18n.t("playlists.undoBtn")}
-      onclick={() => {
-        playlistsStore.undo(activePlaylist.id);
+    <PlaylistMenuItems
+      playlist={activePlaylist}
+      mode="overflow"
+      {isActive}
+      {isRefreshing}
+      {duplicateCount}
+      {missingFromLibraryCount}
+      {unavailableCount}
+      onAddToQueue={handleAddAllToQueue}
+      onRefresh={handleRefreshSmartPlaylist}
+      onEditDefinition={capabilities.editableDefinition === "smart"
+        ? handleEditSmartPlaylist
+        : capabilities.editableDefinition === "station_list"
+          ? () => {
+              showStationListEditModal = true;
+              showOverflowMenu = false;
+            }
+          : undefined}
+      onOpenSizeLimit={() => {
+        showSizeLimitPopover = true;
         showOverflowMenu = false;
       }}
-    />
-    <ContextMenuItem
-      icon={RotateCw}
-      label={i18n.t("playlists.redoBtn")}
-      onclick={() => {
-        playlistsStore.redo(activePlaylist.id);
-        showOverflowMenu = false;
-      }}
-    />
-    {#if capabilities.refreshable}
-      <ContextMenuDivider />
-      <ContextMenuItem
-        icon={RefreshCw}
-        label={i18n.t("playlists.refreshPlaylistBtn")}
-        disabled={isRefreshing}
-        onclick={() => {
-          handleRefreshSmartPlaylist();
-          showOverflowMenu = false;
-        }}
-      />
-      {#if capabilities.editableDefinition === "smart"}
-        <ContextMenuItem
-          icon={Pencil}
-          label={i18n.t("playlists.editSmartPlaylistBtn")}
-          onclick={() => {
-            handleEditSmartPlaylist();
-            showOverflowMenu = false;
-          }}
-        />
-      {:else if capabilities.editableDefinition === "station_list"}
-        <ContextMenuItem
-          icon={Pencil}
-          label={i18n.t("radio.editStationListMenuItem")}
-          onclick={() => {
-            showStationListEditModal = true;
-            showOverflowMenu = false;
-          }}
-        />
-      {/if}
-    {/if}
-    {#if capabilities.syncsToDevices}
-      {#if !capabilities.refreshable}<ContextMenuDivider />{/if}
-      <ContextMenuItem
-        icon={Usb}
-        label={i18n.t("playlists.sizeLimitMenuItem", {
-          value: activePlaylist.size_limit_bytes
-            ? formatStorageSize(activePlaylist.size_limit_bytes)
-            : i18n.t("playlists.sizeLimitNotSet"),
-        })}
-        onclick={() => {
-          showSizeLimitPopover = true;
-          showOverflowMenu = false;
-        }}
-      />
-      {#if !isActive && capabilities.canMakeActive}
-        <ContextMenuItem
-          icon={Radio}
-          label={i18n.t("playlists.makeActiveBtn")}
-          onclick={() => {
-            playlistsStore.pinPlaylist(activePlaylist.id);
-            showOverflowMenu = false;
-          }}
-        />
-      {/if}
-    {/if}
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={FolderInput}
-      label={i18n.t("playlists.importPlaylistBtn")}
-      onclick={() => {
-        handleImportPlaylist();
-        showOverflowMenu = false;
-      }}
-    />
-    <ContextMenuItem
-      icon={FileOutput}
-      label={i18n.t("playlists.exportPlaylistBtn")}
-      onclick={() => {
+      onImport={handleImportPlaylist}
+      onExport={() => {
         showExportOptionsModal = true;
         showOverflowMenu = false;
       }}
-    />
-
-    {#if duplicateCount > 0 || unavailableCount > 0}
-      <ContextMenuDivider />
-      {#if duplicateCount > 0}
-        <ContextMenuItem
-          icon={CopyPlus}
-          label={i18n.plural("playlists.removeDuplicatesBtn", duplicateCount)}
-          onclick={() => {
-            removeDuplicates();
-            showOverflowMenu = false;
-          }}
-        />
-      {/if}
-      {#if missingFromLibraryCount > 0}
-        <ContextMenuItem
-          icon={Link}
-          label={i18n.t("playlists.relinkMissingBtn", { count: missingFromLibraryCount })}
-          onclick={() => {
-            relinkMissingTracks();
-            showOverflowMenu = false;
-          }}
-        />
-      {/if}
-      {#if unavailableCount > 0}
-        <ContextMenuItem
-          icon={AlertTriangle}
-          label={i18n.t("playlists.removeUnavailableBtn", { count: unavailableCount })}
-          onclick={() => {
-            removeUnavailableTracks();
-            showOverflowMenu = false;
-          }}
-        />
-      {/if}
-    {/if}
-
-    {#if capabilities.artworkStyle !== "queue"}
-      <ContextMenuDivider />
-      <CoverArtMenuItems
-        target={{ kind: "playlist", id: activePlaylist.id }}
-        onClose={() => {
-          showOverflowMenu = false;
-        }}
-      />
-    {/if}
-    <ContextMenuDivider />
-    <ContextMenuItem
-      icon={Eraser}
-      label={i18n.t("playlists.clearPlaylistBtn")}
-      onclick={() => {
-        playlistsStore.clearPlaylist(activePlaylist.id);
+      onRemoveDuplicates={removeDuplicates}
+      onRelinkMissing={relinkMissingTracks}
+      onRemoveUnavailable={removeUnavailableTracks}
+      onDelete={() => {
+        showDeleteConfirm = true;
+        showOverflowMenu = false;
+      }}
+      onClose={() => {
         showOverflowMenu = false;
       }}
     />
-    {#if capabilities.deletable}
-      <ContextMenuItem
-        icon={Trash2}
-        destructive
-        label={i18n.t("playlists.deletePlaylistMenuItem")}
-        onclick={() => {
-          showDeleteConfirm = true;
-          showOverflowMenu = false;
-        }}
-      />
-    {/if}
   </ContextMenu>
 {/if}
 
@@ -1531,43 +1388,13 @@
   />
 {/if}
 
-{#if showExportOptionsModal}
-  <div
-    {@attach portal}
-    class="fixed inset-0 z-50 flex items-center justify-center modal-scrim select-none"
-  >
-    <div
-      class="bg-brand-sidebar border border-brand-border rounded-xl p-5 w-96 shadow-2xl space-y-4"
-    >
-      <h3 class="text-base font-bold text-brand-text-primary flex items-center gap-2">
-        <FileOutput class="w-5 h-5 text-brand-accent-text" />
-        {i18n.t("playlists.exportModalTitle")}
-      </h3>
-      <RadioGroup
-        name="exportPathType"
-        bind:value={exportRelative}
-        ariaLabel={i18n.t("playlists.exportModalTitle")}
-        options={[
-          { value: true, label: i18n.t("playlists.useRelativePaths") },
-          { value: false, label: i18n.t("playlists.useAbsolutePaths") },
-        ]}
-      />
-      <div class="flex justify-end gap-3 pt-2">
-        <Button
-          onclick={() => {
-            showExportOptionsModal = false;
-          }}
-          variant="secondary"
-          size="sm"
-        >
-          {i18n.t("playlists.cancelBtn")}
-        </Button>
-        <Button onclick={triggerExport} variant="primary" size="sm">
-          {i18n.t("playlists.exportBtn")}
-        </Button>
-      </div>
-    </div>
-  </div>
+{#if showExportOptionsModal && activePlaylist}
+  <ExportPlaylistModal
+    playlist={activePlaylist}
+    onClose={() => {
+      showExportOptionsModal = false;
+    }}
+  />
 {/if}
 
 {#if showSaveQueueModal}

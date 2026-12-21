@@ -92,4 +92,32 @@ describe("AutoPlaylistContextMenu.svelte", () => {
     expect(toggleSpy).toHaveBeenCalledWith("auto_playlist", "favourites");
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("shows Refresh playlist and CoverArtMenuItems only for row-backed auto-playlists", () => {
+    const nonRow = render(AutoPlaylistContextMenu, {
+      props: {
+        x: 100,
+        y: 100,
+        autoPlaylist: { kind: "favourites", trackCount: 10, playlistId: 99 },
+        label: "Favourites",
+        onClose: vi.fn(),
+      },
+    });
+    expect(nonRow.queryByText("Refresh playlist")).toBeNull();
+    expect(nonRow.queryByText(/cover art/i)).toBeNull();
+    nonRow.unmount();
+
+    const rowBacked = render(AutoPlaylistContextMenu, {
+      props: {
+        x: 100,
+        y: 100,
+        autoPlaylist: { kind: "genre", selector: "Synthwave", trackCount: 10, playlistId: 5 },
+        label: "Synthwave",
+        onClose: vi.fn(),
+      },
+    });
+    expect(rowBacked.getByText("Refresh playlist")).toBeInTheDocument();
+    expect(rowBacked.getByText(/Add all songs to/i)).toBeInTheDocument();
+    expect(rowBacked.getByText(/Save as custom playlist/i)).toBeInTheDocument();
+  });
 });
