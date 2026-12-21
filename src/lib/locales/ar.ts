@@ -4086,6 +4086,9 @@ export const ar = {
     shaderSkippedInvalid: "تم تخطي {name}: لا يمكن تشغيل هذا الإعداد المسبق",
     shaderSkippedHung: "تم تخطي {name}: توقف عن الاستجابة",
     shaderFolderEmpty: "لا توجد إعدادات مسبقة بعد. أضف ملفات ‎.milk من الإعدادات > السمات",
+    choosePreset: "اختيار إعداد مسبق",
+    filterPresets: "تصفية الإعدادات المسبقة…",
+    noMatchingPresets: "لا توجد إعدادات مطابقة",
     shaderUnavailable: "تعذّر فتح مجلد الإعدادات المسبقة",
     vuMeter: "مقياس VU",
     vu: {

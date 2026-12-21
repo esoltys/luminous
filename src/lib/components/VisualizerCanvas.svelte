@@ -175,6 +175,15 @@
     untrack(requestFrame);
   });
 
+  $effect(() => {
+    const variant = activePreset.variants?.selected();
+    if (variant == null) return;
+    untrack(() => {
+      instance.setVariant?.(variant);
+      requestFrame();
+    });
+  });
+
   // Hold the feeds the preset needs only while active.
   $effect(() => {
     if (!active) return;

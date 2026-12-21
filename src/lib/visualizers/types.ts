@@ -55,6 +55,11 @@ export interface VisualizerRenderOptions {
  * not allocate or parse colours: build anything theme-derived in `setTheme`.
  */
 export interface VisualizerInstance {
+  /**
+   * Optional. Called with the preset's selected variant, on creation and whenever it may
+   * have changed; the same one again changes nothing.
+   */
+  setVariant?(name: string): void;
   /** Optional. Called once when the host drops this instance. */
   dispose?(): void;
   /** Called on creation and whenever the theme changes. */
@@ -83,6 +88,17 @@ export interface VisualizerInstance {
   ): void;
 }
 
+/** Named variations of one preset that the user picks between, such as preset files. */
+export interface VisualizerVariants {
+  /** Every variant there is now, in the order the preset steps through them. */
+  list(): Promise<string[]>;
+  /** The saved choice; reading it in an effect follows later changes. */
+  selected(): string | null;
+  select(name: string): void;
+  /** The name to show for one of them. */
+  label(name: string): string;
+}
+
 /** A selectable visualizer, registered in `registry.ts`. */
 export interface VisualizerPreset {
   /** Stable id, saved as the user's choice. */
@@ -96,5 +112,7 @@ export interface VisualizerPreset {
    * Omitted: the header follows the UI's reading direction (left in LTR, right in RTL).
    */
   readonly headerSide?: "left" | "right";
+  /** Set for a preset with variants; the immersive stage offers a searchable list of them. */
+  readonly variants?: VisualizerVariants;
   create(size: VisualizerSize): VisualizerInstance;
 }

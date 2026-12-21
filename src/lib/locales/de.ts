@@ -3731,6 +3731,9 @@ export const de = {
     shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
     shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",
     shaderFolderEmpty: "Noch keine Presets. Füge .milk-Dateien über Einstellungen > Designs hinzu",
+    choosePreset: "Preset auswählen",
+    filterPresets: "Presets filtern…",
+    noMatchingPresets: "Keine passenden Presets",
     shaderUnavailable: "Der Preset-Ordner konnte nicht geöffnet werden",
     vuMeter: "VU-Meter",
     vu: {

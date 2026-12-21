@@ -1,7 +1,7 @@
 /**
  * The "Shader presets" visualizer (#3092): plays the files in the user's preset folder
  * through an add-on's sandboxed engine. One entry in the selector; clicking the stage
- * moves to the next file.
+ * moves to the next file, and the files are its variants.
  */
 import { invoke } from "@tauri-apps/api/core";
 import { appSettingsStore } from "../stores/appSettings.svelte";
@@ -14,6 +14,7 @@ import type {
   VisualizerPreset,
   VisualizerRenderOptions,
   VisualizerSize,
+  VisualizerVariants,
 } from "./types";
 
 const SHADER_PRESET_ID = "shader-presets";
@@ -63,6 +64,8 @@ class ShaderStage implements VisualizerInstance {
   private frame: ShaderFrame | null = null;
   private files: string[] = [];
   private current: string | null = null;
+  /** The file last asked for, by the user's saved choice or the list. */
+  private requested = appSettingsStore.get(FILE_SETTING) ?? "";
   private picture: ImageBitmap | null = null;
   private loading = false;
   private rendering = false;
@@ -77,6 +80,13 @@ class ShaderStage implements VisualizerInstance {
 
   constructor(private readonly url: string) {
     void this.open(0);
+  }
+
+  setVariant(name: string): void {
+    if (name === this.requested) return;
+    this.requested = name;
+    // A load in progress picks this up when it finishes.
+    if (!this.loading) void this.open(0);
   }
 
   setTheme(colors: ThemeColors): void {
@@ -172,9 +182,10 @@ class ShaderStage implements VisualizerInstance {
    */
   private async open(step: 0 | 1): Promise<void> {
     this.loading = true;
+    const asked = this.requested;
     try {
       this.files = await invoke<string[]>("list_shader_presets");
-      const from = this.current ?? appSettingsStore.get(FILE_SETTING) ?? "";
+      const from = step ? (this.current ?? asked) : asked;
       const at = this.files.indexOf(from);
       const start = at < 0 ? 0 : at + step;
       let failure = "";
@@ -183,6 +194,7 @@ class ShaderStage implements VisualizerInstance {
         const problem = await this.tryLoad(file);
         if (!problem) {
           this.current = file;
+          if (this.requested === asked) this.requested = file;
           appSettingsStore.set(FILE_SETTING, file);
           this.say(failure || displayName(file));
           return;
@@ -197,6 +209,10 @@ class ShaderStage implements VisualizerInstance {
       this.say(i18n.t("visualizers.shaderUnavailable"));
     } finally {
       this.loading = false;
+      // Another file was picked while this one was loading.
+      if (!this.disposed && this.requested !== asked && this.requested !== this.current) {
+        void this.open(0);
+      }
     }
   }
 
@@ -216,12 +232,20 @@ class ShaderStage implements VisualizerInstance {
   }
 }
 
+const PRESET_FILES: VisualizerVariants = {
+  list: () => invoke<string[]>("list_shader_presets"),
+  selected: () => appSettingsStore.get(FILE_SETTING) || null,
+  select: (name) => appSettingsStore.set(FILE_SETTING, name),
+  label: (name) => name.replace(/\.(milk|json)$/i, ""),
+};
+
 /** The preset for a pack whose page is at `url`. */
 export function shaderPreset(url: string): VisualizerPreset {
   return {
     id: SHADER_PRESET_ID,
     labelKey: "visualizers.shaderPresets",
     needs: ["pcm"],
+    variants: PRESET_FILES,
     create(size: VisualizerSize): VisualizerInstance {
       return size === "mini" ? new StillSlot() : new ShaderStage(url);
     },

@@ -3936,6 +3936,9 @@ export const ru = {
     shaderSkippedInvalid: "{name} пропущен: этот пресет нельзя воспроизвести",
     shaderSkippedHung: "{name} пропущен: он перестал отвечать",
     shaderFolderEmpty: "Пресетов пока нет. Добавьте файлы .milk через Настройки > Темы",
+    choosePreset: "Выбрать пресет",
+    filterPresets: "Фильтр пресетов…",
+    noMatchingPresets: "Нет подходящих пресетов",
     shaderUnavailable: "Не удалось открыть папку пресетов",
     vuMeter: "VU-метр",
     vu: {

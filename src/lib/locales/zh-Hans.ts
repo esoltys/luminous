@@ -3416,6 +3416,9 @@ export const zhHans = {
     shaderSkippedInvalid: "已跳过 {name}：无法播放此预设",
     shaderSkippedHung: "已跳过 {name}：它停止了响应",
     shaderFolderEmpty: "还没有预设。请在“设置 > 主题”中添加 .milk 文件",
+    choosePreset: "选择预设",
+    filterPresets: "筛选预设…",
+    noMatchingPresets: "没有匹配的预设",
     shaderUnavailable: "无法打开预设文件夹",
     vuMeter: "VU 表",
     vu: {

@@ -3699,6 +3699,9 @@ export const ptBR = {
     shaderSkippedHung: "{name} ignorado: parou de responder",
     shaderFolderEmpty:
       "Ainda não há predefinições. Adicione arquivos .milk em Configurações > Temas",
+    choosePreset: "Escolher uma predefinição",
+    filterPresets: "Filtrar predefinições…",
+    noMatchingPresets: "Nenhuma predefinição encontrada",
     shaderUnavailable: "Não foi possível abrir a pasta de predefinições",
     vuMeter: "Medidor VU",
     vu: {

@@ -3745,6 +3745,9 @@ export const frFR: DeepStringRecord<typeof en> = {
     shaderSkippedInvalid: "{name} ignoré : ce préréglage ne peut pas être lu",
     shaderSkippedHung: "{name} ignoré : il a cessé de répondre",
     shaderFolderEmpty: "Aucun préréglage. Ajoutez des fichiers .milk depuis Paramètres > Thèmes",
+    choosePreset: "Choisir un préréglage",
+    filterPresets: "Filtrer les préréglages…",
+    noMatchingPresets: "Aucun préréglage trouvé",
     shaderUnavailable: "Impossible d'ouvrir le dossier des préréglages",
     vuMeter: "Vumètre",
     vu: {

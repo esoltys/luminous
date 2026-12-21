@@ -3722,6 +3722,9 @@ export const es = {
     shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
     shaderSkippedHung: "{name} omitido: dejó de responder",
     shaderFolderEmpty: "Aún no hay preajustes. Añade archivos .milk desde Ajustes > Temas",
+    choosePreset: "Elegir un preajuste",
+    filterPresets: "Filtrar preajustes…",
+    noMatchingPresets: "Ningún preajuste coincide",
     shaderUnavailable: "No se pudo abrir la carpeta de preajustes",
     vuMeter: "Vúmetro",
     vu: {

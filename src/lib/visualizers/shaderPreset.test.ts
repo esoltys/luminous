@@ -75,6 +75,14 @@ describe("shader preset", () => {
     expect(shown(instance)).toContain("c");
   });
 
+  it("opens a file picked from the list, once", async () => {
+    const instance = await stage();
+    instance.setVariant?.("c.milk");
+    instance.setVariant?.("c.milk");
+    await settle();
+    expect(loads).toEqual(["a.milk", "c.milk"]);
+  });
+
   it("passes over a file it cannot play and says why", async () => {
     answers = { "a.milk": "shaders" };
     const instance = await stage();

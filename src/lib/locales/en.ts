@@ -3635,6 +3635,9 @@ export const en = {
     shaderSkippedInvalid: "Skipped {name}: not a preset that can be played",
     shaderSkippedHung: "Skipped {name}: it stopped responding",
     shaderFolderEmpty: "No presets yet. Add .milk files to the preset folder",
+    choosePreset: "Choose a preset",
+    filterPresets: "Filter presets…",
+    noMatchingPresets: "No presets match",
     shaderUnavailable: "Couldn't open the preset folder",
     vuMeter: "VU meter",
     vu: {

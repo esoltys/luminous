@@ -3715,6 +3715,9 @@ export const it = {
     shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
     shaderSkippedHung: "{name} saltato: ha smesso di rispondere",
     shaderFolderEmpty: "Ancora nessun preset. Aggiungi file .milk da Impostazioni > Temi",
+    choosePreset: "Scegli un preset",
+    filterPresets: "Filtra preset…",
+    noMatchingPresets: "Nessun preset corrisponde",
     shaderUnavailable: "Impossibile aprire la cartella dei preset",
     vuMeter: "Indicatori VU",
     vu: {

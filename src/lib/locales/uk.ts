@@ -3926,6 +3926,9 @@ export const uk = {
     shaderSkippedInvalid: "{name} пропущено: цей пресет не можна відтворити",
     shaderSkippedHung: "{name} пропущено: він перестав відповідати",
     shaderFolderEmpty: "Пресетів ще немає. Додайте файли .milk через Налаштування > Теми",
+    choosePreset: "Вибрати пресет",
+    filterPresets: "Фільтр пресетів…",
+    noMatchingPresets: "Немає відповідних пресетів",
     shaderUnavailable: "Не вдалося відкрити теку пресетів",
     vuMeter: "VU-метр",
     vu: {
