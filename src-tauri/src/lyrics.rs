@@ -991,7 +991,7 @@ mod tests {
         )
         .unwrap();
 
-        let lyrics_manager = LyricsManager::new();
+        let lyrics_manager = LyricsManager::new(crate::APP_USER_AGENT);
         let result = get_lyrics_for_song(&db, &lyrics_manager, 1, false).await;
         assert_eq!(
             result,
@@ -1044,7 +1044,7 @@ mod tests {
         )
         .unwrap();
 
-        let lyrics_manager = LyricsManager::new();
+        let lyrics_manager = LyricsManager::new(crate::APP_USER_AGENT);
         let result = get_lyrics_for_song(&db, &lyrics_manager, 1, false).await;
         assert_eq!(
             result,
@@ -1100,7 +1100,7 @@ mod tests {
         )
         .unwrap();
 
-        let lyrics_manager = LyricsManager::new();
+        let lyrics_manager = LyricsManager::new(crate::APP_USER_AGENT);
         let result = get_lyrics_for_song(&db, &lyrics_manager, 1, false).await;
         assert_eq!(
             result,
@@ -1140,13 +1140,15 @@ mod tests {
         )
         .unwrap();
 
-        let result = get_lyrics_for_song(&db, &LyricsManager::new(), 1, false).await;
+        let result =
+            get_lyrics_for_song(&db, &LyricsManager::new(crate::APP_USER_AGENT), 1, false).await;
         assert_eq!(result, Err(OFFLINE_LYRICS_ERROR.to_string()));
 
         // Cached lyrics are still served, and the cache is left unmarked.
         conn.execute("UPDATE songs SET lyrics = 'Cached line' WHERE id = 1", [])
             .unwrap();
-        let result = get_lyrics_for_song(&db, &LyricsManager::new(), 1, true).await;
+        let result =
+            get_lyrics_for_song(&db, &LyricsManager::new(crate::APP_USER_AGENT), 1, true).await;
         assert_eq!(
             result,
             Ok(LyricsPayload {

@@ -3,6 +3,7 @@
 //! Provides directory enumeration via WebDAV `PROPFIND` (RFC 4918), connection testing,
 //! and HTTP Range byte fetching for remote files without full file downloads.
 
+use crate::http::blocking_client_builder;
 use anyhow::{anyhow, Context, Result};
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, RANGE};
@@ -45,9 +46,10 @@ impl WebDavClient {
         base_url: String,
         username: Option<String>,
         password: Option<String>,
+        user_agent: &str,
     ) -> Result<Self> {
         let trimmed_url = base_url.trim_end_matches('/').to_string();
-        let client = Client::builder()
+        let client = blocking_client_builder(user_agent)
             .timeout(Duration::from_secs(30))
             .build()
             .context("failed to create http client")?;
@@ -411,6 +413,38 @@ mod tests {
         assert_eq!(items[1].etag.as_deref(), Some("\"abcd1234efgh\""));
     }
 
+    /// Some servers refuse requests without a `User-Agent` (#3105).
+    #[tokio::test]
+    async fn identifies_itself_to_a_server_that_requires_a_user_agent() {
+        use wiremock::matchers::header;
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        // Anything without the header matches no mock and gets a 404.
+        let server = MockServer::start().await;
+        Mock::given(header("user-agent", "Test/1.0"))
+            .respond_with(ResponseTemplate::new(207).set_body_string(
+                r#"<D:multistatus xmlns:D="DAV:"><D:response><D:href>/song.mp3</D:href></D:response></D:multistatus>"#,
+            ))
+            .mount(&server)
+            .await;
+
+        let base = server.uri();
+        let (connected, items, bytes) = tokio::task::spawn_blocking(move || {
+            let client = WebDavClient::new(base, None, None, "Test/1.0").unwrap();
+            let url = client.build_url("/song.mp3");
+            (
+                client.test_connection(),
+                client.list_directory("/"),
+                client.fetch_range(&url, 0, 3),
+            )
+        })
+        .await
+        .unwrap();
+        assert!(connected.unwrap());
+        assert_eq!(items.unwrap().len(), 1);
+        assert!(bytes.is_ok(), "{bytes:?}");
+    }
+
     /// A FLAC whose tags sit behind more than the head probe's worth of data used
     /// to lose them entirely (#1493): the probe reads on past a big picture block
     /// and stands in for the padding that follows it instead of downloading it.
@@ -456,7 +490,7 @@ mod tests {
         let total = file.len() as u64;
         let head = file[..256 * 1024].to_vec();
         let (buf, complete) = tokio::task::spawn_blocking(move || {
-            let client = WebDavClient::new(base, None, None).unwrap();
+            let client = WebDavClient::new(base, None, None, "Test/1.0").unwrap();
             client.extend_probe_head(&url, head, total)
         })
         .await
@@ -530,7 +564,7 @@ mod tests {
         let head = file[..256 * 1024].to_vec();
         let expected = file[256 * 1024..metadata_len].to_vec();
         let (buf, complete) = tokio::task::spawn_blocking(move || {
-            let client = WebDavClient::new(base, None, None).unwrap();
+            let client = WebDavClient::new(base, None, None, "Test/1.0").unwrap();
             client.extend_probe_head(&url, head, total)
         })
         .await
@@ -552,6 +586,7 @@ mod tests {
             "http://127.0.0.1:8080".to_string(),
             Some("test".to_string()),
             Some("test".to_string()),
+            "Test/1.0",
         )
         .unwrap();
 

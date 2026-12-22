@@ -242,6 +242,7 @@ pub struct OneDriveManager {
 impl OneDriveManager {
     pub fn new() -> Self {
         let http = reqwest::Client::builder()
+            .user_agent(crate::APP_USER_AGENT)
             .timeout(std::time::Duration::from_secs(30))
             .build()
             .expect("OneDriveManager reqwest::Client");
@@ -259,7 +260,7 @@ impl OneDriveManager {
             tokens: Arc::clone(&tokens),
             app: Arc::clone(&app),
         });
-        let graph = GraphClient::new(token_source);
+        let graph = GraphClient::new(token_source, crate::APP_USER_AGENT);
         Self {
             http,
             client_id,

@@ -11,7 +11,7 @@ pub async fn get_lyrics(
     let force_refresh = force_refresh.unwrap_or(false);
     log::debug!("get_lyrics called for song_id: {song_id}, force_refresh: {force_refresh}");
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(crate::APP_USER_AGENT);
     let result = get_lyrics_for_song(&state.db, &lyrics_manager, song_id, force_refresh).await;
 
     match &result {

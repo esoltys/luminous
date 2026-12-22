@@ -3,6 +3,7 @@
 //! Tries LRCLIB (synced `.lrc` lyrics, preferred) and NetEase Cloud Music
 //! before falling back to Lyrics.ovh (plain text only).
 
+use crate::http::client_builder;
 use anyhow::{anyhow, Result};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -224,40 +225,16 @@ pub struct LyricsClient {
 
 pub type LyricsManager = LyricsClient;
 
-impl Default for LyricsClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl LyricsClient {
-    pub fn new() -> Self {
-        Self::with_client_and_endpoints(
-            Client::builder()
-                .timeout(Duration::from_secs(6))
-                .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
-                .build()
-                .unwrap_or_default(),
-            LyricsEndpoints::default(),
-        )
+    pub fn new(user_agent: &str) -> Self {
+        Self::with_endpoints(LyricsEndpoints::default(), user_agent)
     }
 
-    pub fn with_client(client: Client) -> Self {
-        Self::with_client_and_endpoints(client, LyricsEndpoints::default())
-    }
-
-    pub fn with_endpoints(endpoints: LyricsEndpoints) -> Self {
-        Self::with_client_and_endpoints(
-            Client::builder()
-                .timeout(Duration::from_secs(6))
-                .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
-                .build()
-                .unwrap_or_default(),
-            endpoints,
-        )
-    }
-
-    pub fn with_client_and_endpoints(client: Client, endpoints: LyricsEndpoints) -> Self {
+    pub fn with_endpoints(endpoints: LyricsEndpoints, user_agent: &str) -> Self {
+        let client = client_builder(user_agent)
+            .timeout(Duration::from_secs(6))
+            .build()
+            .expect("the HTTP client should build from the app's User-Agent");
         Self { client, endpoints }
     }
 
@@ -721,6 +698,7 @@ mod tests {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/api/get"))
+            .and(wiremock::matchers::header("user-agent", "Test/1.0"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "_id": 42,
                 "syncedLyrics": "[00:05.00] Synced line",
@@ -729,11 +707,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track")
             .with_album("Album")
@@ -780,11 +761,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track")
             .with_album("Album")
@@ -829,11 +813,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track")
             .with_album("Album")
@@ -884,11 +871,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track (feat. Guest)")
             .with_album("Album")
@@ -924,11 +914,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track");
         let result = client.fetch_with_fallback(&query).await;
@@ -969,11 +962,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track").with_duration(180);
 
@@ -1037,11 +1033,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist feat. Guest", "Track")
             .with_album("Album")
@@ -1091,11 +1090,14 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client = LyricsClient::with_endpoints(LyricsEndpoints {
-            lrclib_base_url: server.uri(),
-            netease_base_url: server.uri(),
-            lyrics_ovh_base_url: server.uri(),
-        });
+        let client = LyricsClient::with_endpoints(
+            LyricsEndpoints {
+                lrclib_base_url: server.uri(),
+                netease_base_url: server.uri(),
+                lyrics_ovh_base_url: server.uri(),
+            },
+            "Test/1.0",
+        );
 
         let query = LyricsQuery::new("Artist", "Track")
             .with_album("Album")

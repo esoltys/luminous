@@ -50,7 +50,7 @@ pub async fn reject_song_lyrics(
     drop(conn);
 
     // Attempt to resolve lyrics again with the rejected provider excluded
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(crate::APP_USER_AGENT);
     match get_lyrics_for_song(&state.db, &lyrics_manager, song_id, true).await {
         Ok(payload) => Ok(Some(payload)),
         Err(_) => Ok(None),

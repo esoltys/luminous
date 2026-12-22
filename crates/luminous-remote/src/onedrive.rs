@@ -11,6 +11,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::http::client_builder;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};
@@ -486,12 +487,16 @@ pub struct GraphClient {
 }
 
 impl GraphClient {
-    pub fn new(token_source: Arc<dyn TokenSource>) -> Self {
-        Self::with_base_url(token_source, DEFAULT_GRAPH_BASE_URL)
+    pub fn new(token_source: Arc<dyn TokenSource>, user_agent: &str) -> Self {
+        Self::with_base_url(token_source, DEFAULT_GRAPH_BASE_URL, user_agent)
     }
 
-    pub fn with_base_url(token_source: Arc<dyn TokenSource>, base_url: impl Into<String>) -> Self {
-        let http = reqwest::Client::builder()
+    pub fn with_base_url(
+        token_source: Arc<dyn TokenSource>,
+        base_url: impl Into<String>,
+        user_agent: &str,
+    ) -> Self {
+        let http = client_builder(user_agent)
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(60))
             .build()
@@ -1083,7 +1088,11 @@ mod tests {
     }
 
     fn client_for(server: &MockServer) -> GraphClient {
-        GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok")), server.uri())
+        GraphClient::with_base_url(
+            Arc::new(FakeTokenSource::new("tok", "tok")),
+            server.uri(),
+            "Test/1.0",
+        )
     }
 
     #[tokio::test]
@@ -1093,6 +1102,7 @@ mod tests {
         let delta_link = format!("{}/me/drive/root/delta?token=abc", server.uri());
         Mock::given(method("GET"))
             .and(path("/me/drive/root/delta"))
+            .and(wiremock::matchers::header("user-agent", "Test/1.0"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "value": [{"id": "f1", "name": "Music", "folder": {}, "parentReference": {"id": "root"}}],
                 "@odata.nextLink": page2
@@ -1228,7 +1238,7 @@ mod tests {
             .await;
 
         let tokens = Arc::new(FakeTokenSource::new("tok1", "tok2"));
-        let client = GraphClient::with_base_url(tokens, server.uri());
+        let client = GraphClient::with_base_url(tokens, server.uri(), "Test/1.0");
         let items: Vec<Item> = client.get_paged("/items").await.unwrap();
         assert_eq!(
             items,
@@ -1261,7 +1271,7 @@ mod tests {
             .await;
 
         let tokens = Arc::new(FakeTokenSource::new("expired", "fresh"));
-        let client = GraphClient::with_base_url(tokens.clone(), server.uri());
+        let client = GraphClient::with_base_url(tokens.clone(), server.uri(), "Test/1.0");
         let drive: Item = client.get_json("/me/drive").await.unwrap();
         assert_eq!(
             drive,
@@ -1292,7 +1302,7 @@ mod tests {
             .await;
 
         let tokens = Arc::new(FakeTokenSource::new("tok", "tok"));
-        let client = GraphClient::with_base_url(tokens, server.uri())
+        let client = GraphClient::with_base_url(tokens, server.uri(), "Test/1.0")
             .with_retry_delay(Duration::from_millis(1));
         let res: Item = client.get_json("/throttled").await.unwrap();
         assert_eq!(res, Item { id: "ok".into() });
@@ -1399,8 +1409,11 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client =
-            GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok2")), server.uri());
+        let client = GraphClient::with_base_url(
+            Arc::new(FakeTokenSource::new("tok", "tok2")),
+            server.uri(),
+            "Test/1.0",
+        );
         let mut recorded_session = String::new();
         let item = client
             .upload_resumable(
@@ -1468,8 +1481,11 @@ mod tests {
             .mount(&server)
             .await;
 
-        let client =
-            GraphClient::with_base_url(Arc::new(FakeTokenSource::new("tok", "tok2")), server.uri());
+        let client = GraphClient::with_base_url(
+            Arc::new(FakeTokenSource::new("tok", "tok2")),
+            server.uri(),
+            "Test/1.0",
+        );
         assert!(client
             .list_approot_children("backups")
             .await

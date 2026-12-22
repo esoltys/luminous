@@ -318,7 +318,8 @@ pub async fn test_webdav_connection(
     password: Option<String>,
 ) -> Result<bool, String> {
     tokio::task::spawn_blocking(move || {
-        let client = WebDavClient::new(url, username, password).map_err(|e| e.to_string())?;
+        let client = WebDavClient::new(url, username, password, crate::APP_USER_AGENT)
+            .map_err(|e| e.to_string())?;
         client.test_connection().map_err(|e| e.to_string())
     })
     .await
@@ -343,7 +344,8 @@ pub async fn check_webdav_connection(id: i64, state: State<'_, AppState>) -> Res
                 |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .map_err(|e| e.to_string())?;
-        let client = WebDavClient::new(url, username, password).map_err(|e| e.to_string())?;
+        let client = WebDavClient::new(url, username, password, crate::APP_USER_AGENT)
+            .map_err(|e| e.to_string())?;
         client.test_connection().map_err(|e| e.to_string())
     })
     .await
@@ -441,7 +443,7 @@ pub async fn sync_webdav_server_inner(
             },
         );
 
-        let client = match WebDavClient::new(url.clone(), username, password) {
+        let client = match WebDavClient::new(url.clone(), username, password, crate::APP_USER_AGENT) {
             Ok(c) => c,
             Err(e) => {
                 let _ = conn.execute(

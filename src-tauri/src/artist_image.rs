@@ -417,7 +417,7 @@ pub async fn download_and_cache_artist_image(
 pub fn new_http_client() -> Result<Client> {
     Ok(Client::builder()
         .timeout(Duration::from_secs(10))
-        .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
+        .user_agent(crate::APP_USER_AGENT)
         .build()?)
 }
 

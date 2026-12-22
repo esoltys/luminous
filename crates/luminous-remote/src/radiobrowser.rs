@@ -7,9 +7,9 @@
 //!
 //! Must never depend on `tauri` or `rusqlite` (#1767, epic #1762).
 
+use crate::http::client_builder;
 use parking_lot::Mutex;
 use rand::seq::SliceRandom;
-use reqwest::header::{HeaderMap, HeaderValue, USER_AGENT};
 use reqwest::{Client, Url};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::HashSet;
@@ -364,7 +364,6 @@ pub struct ChangedStationsBatch {
 /// randomises the server order, and retries the next mirror on failure.
 pub struct RadioBrowserClient {
     client: Client,
-    user_agent: String,
     /// Ordered list of active mirror base URLs (e.g. `https://de1.api.radio-browser.info`).
     /// Index 0 is tried first; when index 0 fails, servers are rotated so the first
     /// working mirror becomes the new index 0.
@@ -379,12 +378,10 @@ pub struct RadioBrowserClient {
 impl RadioBrowserClient {
     /// Creates a client that discovers mirrors dynamically via DNS lookup of
     /// [`RADIO_BROWSER_DNS_HOST`] and sends `user_agent` (e.g. `"Luminous/4.0.0"`).
-    pub fn new(user_agent: impl Into<String>) -> Self {
-        let user_agent = Self::sanitize_user_agent(user_agent.into());
-        let client = Self::build_http_client(&user_agent);
+    pub fn new(user_agent: &str) -> Self {
+        let client = Self::build_http_client(user_agent);
         Self {
             client,
-            user_agent,
             servers: Mutex::new(Vec::new()),
             pinned_servers: false,
             retry_delays: DEFAULT_RETRY_DELAYS.to_vec(),
@@ -393,16 +390,14 @@ impl RadioBrowserClient {
 
     /// Creates a client configured with an explicit list of mirror base URLs (in order,
     /// without random shuffling or DNS lookup). Ideal for deterministic tests against fake servers.
-    pub fn with_servers(servers: Vec<String>, user_agent: impl Into<String>) -> Self {
-        let user_agent = Self::sanitize_user_agent(user_agent.into());
-        let client = Self::build_http_client(&user_agent);
+    pub fn with_servers(servers: Vec<String>, user_agent: &str) -> Self {
+        let client = Self::build_http_client(user_agent);
         let normalized: Vec<String> = servers
             .into_iter()
             .filter_map(|s| normalize_base_url(&s))
             .collect();
         Self {
             client,
-            user_agent,
             servers: Mutex::new(normalized),
             pinned_servers: true,
             retry_delays: DEFAULT_RETRY_DELAYS.to_vec(),
@@ -415,37 +410,18 @@ impl RadioBrowserClient {
         self
     }
 
-    /// Returns the User-Agent string sent with every request.
-    pub fn user_agent(&self) -> &str {
-        &self.user_agent
-    }
-
     /// Returns a snapshot of the currently configured/discovered mirror base URLs.
     pub fn servers(&self) -> Vec<String> {
         self.servers.lock().clone()
     }
 
-    fn sanitize_user_agent(ua: String) -> String {
-        let trimmed = ua.trim();
-        if trimmed.is_empty() {
-            concat!("Luminous/", env!("CARGO_PKG_VERSION")).to_string()
-        } else {
-            trimmed.to_string()
-        }
-    }
-
     fn build_http_client(user_agent: &str) -> Client {
-        let mut headers = HeaderMap::new();
-        if let Ok(val) = HeaderValue::from_str(user_agent) {
-            headers.insert(USER_AGENT, val);
-        }
-        Client::builder()
-            .default_headers(headers)
+        client_builder(user_agent)
             .timeout(Duration::from_secs(60))
             .read_timeout(Duration::from_secs(20))
             .connect_timeout(Duration::from_secs(10))
             .build()
-            .unwrap_or_default()
+            .expect("the HTTP client should build from the app's User-Agent")
     }
 
     /// Discovers Radio Browser mirror base URLs by querying

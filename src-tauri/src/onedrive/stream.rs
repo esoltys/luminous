@@ -30,7 +30,7 @@ static LINKS: LazyLock<Mutex<HashMap<String, (String, Instant)>>> =
 
 static CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
-        .user_agent(crate::media_source::AUDIO_USER_AGENT)
+        .user_agent(crate::APP_USER_AGENT)
         .timeout(Duration::from_secs(30))
         .tcp_keepalive(Duration::from_secs(60))
         .build()

@@ -107,6 +107,12 @@ pub use db::Database;
 pub use player::Player;
 pub use playlist::PlaylistManager;
 
+/// How the app identifies itself to the servers it talks to. Some refuse
+/// requests without a `User-Agent` (#2982, #3105), and `reqwest` sends none by
+/// default: give this to every HTTP client. The clients in `luminous_remote`
+/// require one.
+pub const APP_USER_AGENT: &str = concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION"));
+
 /// Shared application state injected into every Tauri command.
 pub struct AppState {
     pub db: Arc<Database>,
@@ -1826,6 +1832,22 @@ mod open_file_args_tests {
 fn ensure_pqc_tls_provider() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+    }
+}
+
+#[cfg(test)]
+mod user_agent_tests {
+    /// Compared with `package.json`, not `CARGO_PKG_VERSION`: that one is only the
+    /// app's version in this crate (#3105).
+    #[test]
+    fn user_agent_carries_the_app_version() {
+        let package: serde_json::Value =
+            serde_json::from_str(include_str!("../../package.json")).unwrap();
+        let version = package["version"].as_str().unwrap();
+        assert_eq!(
+            super::APP_USER_AGENT,
+            format!("LuminousMusicPlayer/{version}")
+        );
     }
 }
 

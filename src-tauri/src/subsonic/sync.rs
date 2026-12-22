@@ -1000,7 +1000,8 @@ mod tests {
         let db2 = Arc::clone(&db);
         let dir2 = dir.path().to_path_buf();
         let stats = tokio::task::spawn_blocking(move || {
-            let client = SubsonicClient::new(&uri, Auth::token("u", "p")).unwrap();
+            let client =
+                SubsonicClient::new(&uri, Auth::token("u", "p"), crate::APP_USER_AGENT).unwrap();
             let covers = CoverManager::new(Arc::clone(&db2), dir2);
             let lib = fetch_library(&client, |_| {}).unwrap();
             assert_eq!(lib.songs.len(), 2);
@@ -1051,7 +1052,7 @@ mod tests {
         let uri = server.uri();
         let lib = tokio::task::spawn_blocking(move || {
             fetch_library(
-                &SubsonicClient::new(&uri, Auth::token("u", "p")).unwrap(),
+                &SubsonicClient::new(&uri, Auth::token("u", "p"), crate::APP_USER_AGENT).unwrap(),
                 |_| {},
             )
         })
@@ -1079,7 +1080,7 @@ mod tests {
         let uri = server.uri();
         let result = tokio::task::spawn_blocking(move || {
             fetch_library(
-                &SubsonicClient::new(&uri, Auth::token("u", "p")).unwrap(),
+                &SubsonicClient::new(&uri, Auth::token("u", "p"), crate::APP_USER_AGENT).unwrap(),
                 |_| {},
             )
         })

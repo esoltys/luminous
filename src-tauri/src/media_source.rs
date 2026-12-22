@@ -7,6 +7,7 @@
 //! credentials and the HTTP client never cross into the engine crate.
 
 use crate::db::Database;
+use crate::APP_USER_AGENT;
 use luminous_audio::{
     open_prefetch_file, ChunkSource, ChunkedPrefetchReader, IcyHeaders, MediaSource,
     OfflineDecoder, OpenedSource, PrefetchedChunk, DEFAULT_CHUNK_SIZE,
@@ -21,19 +22,12 @@ use std::time::Duration;
 /// URI scheme for saved/directory internet radio stations (#2002, #2004).
 pub const RADIO_URI_SCHEME: &str = "radio://";
 
-/// How the app identifies itself to servers it plays audio from. Some stations
-/// refuse requests without a `User-Agent` (#2982). Nothing sets this for a new
-/// client: give it to any client that fetches audio, and to the station test,
-/// or a station can pass the test and still not play.
-pub(crate) const AUDIO_USER_AGENT: &str =
-    concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION"));
-
 /// Global shared HTTP client for finite media sources (WebDAV, Subsonic, OneDrive).
 /// Reuses connection pools, DNS caching, and TLS 1.3 session tickets across
 /// sequential track playback, prefetching, and offline analysis.
 static SHARED_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
-        .user_agent(AUDIO_USER_AGENT)
+        .user_agent(APP_USER_AGENT)
         .timeout(Duration::from_secs(30))
         .tcp_keepalive(Duration::from_secs(60))
         .pool_idle_timeout(Duration::from_secs(90))
@@ -45,7 +39,7 @@ static SHARED_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
 /// with NO total-response timeout, and redirect following enabled.
 static LIVE_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
-        .user_agent(AUDIO_USER_AGENT)
+        .user_agent(APP_USER_AGENT)
         .connect_timeout(Duration::from_secs(10))
         .tcp_keepalive(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::limited(10))
@@ -1193,7 +1187,7 @@ fn connect_shoutcast_v1_fallback(
         format!("{host}:{port}")
     };
     let mut request = format!(
-        "GET {path_and_query} HTTP/1.0\r\nHost: {host_header}\r\nUser-Agent: {AUDIO_USER_AGENT}\r\nIcy-MetaData: 1\r\nConnection: close\r\n"
+        "GET {path_and_query} HTTP/1.0\r\nHost: {host_header}\r\nUser-Agent: {APP_USER_AGENT}\r\nIcy-MetaData: 1\r\nConnection: close\r\n"
     );
     if let Some(auth) = auth_header {
         request.push_str(&format!("Authorization: {auth}\r\n"));
@@ -1388,7 +1382,7 @@ mod tests {
 
         let server = MockServer::start().await;
         let data = b"0123456789";
-        Mock::given(header("user-agent", AUDIO_USER_AGENT))
+        Mock::given(header("user-agent", APP_USER_AGENT))
             .respond_with(ResponseTemplate::new(200).set_body_bytes(data))
             .mount(&server)
             .await;
@@ -2222,7 +2216,7 @@ mod tests {
                 assert!(
                     req_text
                         .to_ascii_lowercase()
-                        .contains(&format!("user-agent: {AUDIO_USER_AGENT}\r\n").to_lowercase()),
+                        .contains(&format!("user-agent: {APP_USER_AGENT}\r\n").to_lowercase()),
                     "connection {conn_idx} must identify the app: {req_text}"
                 );
 

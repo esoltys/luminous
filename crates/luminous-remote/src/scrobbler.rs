@@ -3,6 +3,7 @@
 //! Handles token validation, listen submission, feedback, and user ratings retrieval.
 //! SQLite caching and offline queuing remain in `src-tauri`.
 
+use crate::http::client_builder;
 use reqwest::header::{HeaderMap, AUTHORIZATION, RETRY_AFTER};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -187,7 +188,11 @@ struct ListenBrainzAdditionalInfo<'a> {
 }
 
 impl ListenTrackInfo {
-    fn to_payload<'a>(&'a self, listened_at: Option<i64>) -> ListenBrainzPayload<'a> {
+    fn to_payload<'a>(
+        &'a self,
+        listened_at: Option<i64>,
+        app_version: &'a str,
+    ) -> ListenBrainzPayload<'a> {
         let artist_mbids_vec: Option<Vec<&str>> = self.artist_mbids.as_deref().map(|s| {
             s.split(';')
                 .map(str::trim)
@@ -203,7 +208,7 @@ impl ListenTrackInfo {
                 release_name: self.album.as_deref(),
                 additional_info: ListenBrainzAdditionalInfo {
                     submission_client: SUBMISSION_CLIENT_NAME,
-                    submission_client_version: env!("CARGO_PKG_VERSION"),
+                    submission_client_version: app_version,
                     duration_ms: self.duration_ms,
                     tracknumber: self.track_number,
                     recording_mbid: self.recording_mbid.as_deref(),
@@ -231,35 +236,21 @@ struct FeedbackRequest {
 pub struct ListenBrainzClient {
     client: Client,
     api_base: String,
-}
-
-impl Default for ListenBrainzClient {
-    fn default() -> Self {
-        Self::new()
-    }
+    app_version: String,
 }
 
 impl ListenBrainzClient {
-    pub fn new() -> Self {
-        Self::with_base_url(LISTENBRAINZ_API_BASE)
-    }
-
-    /// Create a client targeting a custom base URL (useful for mock-server tests).
-    pub fn with_base_url(api_base: impl Into<String>) -> Self {
-        let client = Client::builder()
+    /// Create a client for the API at `api_base`, normally [`LISTENBRAINZ_API_BASE`].
+    /// `app_version` is recorded with every listen as `submission_client_version`.
+    pub fn new(api_base: impl Into<String>, user_agent: &str, app_version: &str) -> Self {
+        let client = client_builder(user_agent)
             .timeout(Duration::from_secs(15))
             .build()
-            .unwrap_or_default();
+            .expect("the HTTP client should build from the app's User-Agent");
         Self {
             client,
             api_base: api_base.into().trim_end_matches('/').to_string(),
-        }
-    }
-
-    pub fn with_client(client: Client) -> Self {
-        Self {
-            client,
-            api_base: LISTENBRAINZ_API_BASE.to_string(),
+            app_version: app_version.to_string(),
         }
     }
 
@@ -304,7 +295,7 @@ impl ListenBrainzClient {
     ) -> Result<(), String> {
         let request = ListenBrainzSubmitRequest {
             listen_type: "playing_now",
-            payload: vec![track.to_payload(None)],
+            payload: vec![track.to_payload(None, &self.app_version)],
         };
 
         let resp = self
@@ -337,7 +328,7 @@ impl ListenBrainzClient {
 
         let payloads: Vec<ListenBrainzPayload> = listens
             .iter()
-            .map(|e| e.to_payload(e.listened_at))
+            .map(|e| e.to_payload(e.listened_at, &self.app_version))
             .collect();
 
         let listen_type = if listens.len() == 1 {
@@ -458,22 +449,12 @@ pub struct CritiqueBrainzClient {
     client: Client,
 }
 
-impl Default for CritiqueBrainzClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl CritiqueBrainzClient {
-    pub fn new() -> Self {
-        let client = Client::builder()
+    pub fn new(user_agent: &str) -> Self {
+        let client = client_builder(user_agent)
             .timeout(Duration::from_secs(15))
             .build()
-            .unwrap_or_default();
-        Self { client }
-    }
-
-    pub fn with_client(client: Client) -> Self {
+            .expect("the HTTP client should build from the app's User-Agent");
         Self { client }
     }
 
@@ -593,7 +574,7 @@ mod tests {
                 .mount(&server)
                 .await;
 
-            let client = ListenBrainzClient::with_base_url(server.uri());
+            let client = ListenBrainzClient::new(server.uri(), "Test/1.0", "1.0");
             let err = client.submit_listens("tok", &sample).await.unwrap_err();
             match (expected_kind, &err) {
                 ("rejected", SubmitError::Rejected { .. }) => {}

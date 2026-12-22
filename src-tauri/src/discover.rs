@@ -917,7 +917,7 @@ async fn resolve_labs_hits_for_mbids(
 
     let Ok(client) = reqwest::Client::builder()
         .timeout(LABS_TIMEOUT)
-        .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
+        .user_agent(crate::APP_USER_AGENT)
         .build()
     else {
         return hits_by_mbid;

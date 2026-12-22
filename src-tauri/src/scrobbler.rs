@@ -100,7 +100,8 @@ pub fn resolve_lastfm_credentials(settings: &ScrobblerSettings) -> Option<(Strin
 
 /// A Last.fm client for the credentials in effect, or `None` when unconfigured.
 pub fn resolve_lastfm_client(settings: &ScrobblerSettings) -> Option<LastFmClient> {
-    resolve_lastfm_credentials(settings).map(|(key, secret)| LastFmClient::new(key, secret))
+    resolve_lastfm_credentials(settings)
+        .map(|(key, secret)| LastFmClient::new(key, secret, crate::APP_USER_AGENT))
 }
 
 /// A ready-to-use client and its session key, only when Last.fm is enabled,
@@ -220,16 +221,13 @@ pub struct ScrobblerManager {
 
 impl ScrobblerManager {
     pub fn new(db: Arc<Database>) -> Self {
-        Self::with_listenbrainz(db, ListenBrainzClient::new())
+        Self::with_listenbrainz_base_url(db, LISTENBRAINZ_API_BASE)
     }
 
-    #[cfg(test)]
-    pub fn with_listenbrainz_base_url(db: Arc<Database>, api_base: impl Into<String>) -> Self {
-        Self::with_listenbrainz(db, ListenBrainzClient::with_base_url(api_base))
-    }
-
-    fn with_listenbrainz(db: Arc<Database>, listenbrainz: ListenBrainzClient) -> Self {
-        let critiquebrainz = CritiqueBrainzClient::new();
+    fn with_listenbrainz_base_url(db: Arc<Database>, api_base: &str) -> Self {
+        let listenbrainz =
+            ListenBrainzClient::new(api_base, crate::APP_USER_AGENT, env!("CARGO_PKG_VERSION"));
+        let critiquebrainz = CritiqueBrainzClient::new(crate::APP_USER_AGENT);
 
         let initial_settings = Self::load_settings_from_db(&db);
         let paused = Arc::new(std::sync::atomic::AtomicBool::new(
@@ -1874,6 +1872,33 @@ mod tests {
             .await
             .unwrap();
         (dir, db, manager)
+    }
+
+    /// ListenBrainz records the submitting app's version with every listen; it used
+    /// to be told the version of the `luminous-remote` crate (#3105).
+    #[tokio::test]
+    async fn listens_carry_the_app_version() {
+        use wiremock::matchers::{body_partial_json, header};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        Mock::given(header("user-agent", crate::APP_USER_AGENT))
+            .and(body_partial_json(serde_json::json!({
+                "payload": [{ "track_metadata": { "additional_info": {
+                    "submission_client": "Luminous",
+                    "submission_client_version": env!("CARGO_PKG_VERSION"),
+                }}}]
+            })))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server)
+            .await;
+
+        let (_dir, _db, manager) = setup_lb_manager(&server.uri()).await;
+        let sent = manager
+            .listenbrainz
+            .submit_now_playing("valid-token", &ListenTrackInfo::default())
+            .await;
+        assert_eq!(sent, Ok(()));
     }
 
     #[tokio::test]
