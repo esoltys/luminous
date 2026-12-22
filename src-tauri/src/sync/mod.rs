@@ -16,12 +16,14 @@ use crate::models::library_song_where;
 use crate::sync_key::{find_sync_key_collisions, SyncKeyCollision};
 use anyhow::Result;
 use luminous_sync::{
-    station_key, DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload,
-    CURRENT_SCHEMA_VERSION,
+    station_key, DbVersion, DeviceId, Hlc, HlcClock, LocalChange, OpId, SyncOp, SyncPayload,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::cell::Cell;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// This build's database version, which decides the ops it may apply.
+pub(crate) const BUILD: DbVersion = crate::db::CURRENT_SCHEMA_VERSION as DbVersion;
 
 const META_SYNC_ENABLED: &str = "sync_enabled";
 const META_PAID_SYNC_ENABLED: &str = "paid_sync_enabled";
@@ -176,8 +178,9 @@ pub fn record(conn: &Connection, change: LocalChange) -> Result<()> {
         return Ok(());
     };
     let hlc = next_hlc(conn)?;
-    let op_id = OpId::generate();
-    let payload_json = serde_json::to_string(&payload)?;
+    let op = SyncOp::new(OpId::generate(), hlc.device_id.clone(), hlc, payload)
+        .with_min_writer_version(crate::db::min_writer_version(conn)?.max(0) as DbVersion);
+    let payload_json = serde_json::to_string(&op.payload)?;
     let now_secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -185,14 +188,16 @@ pub fn record(conn: &Connection, change: LocalChange) -> Result<()> {
 
     conn.execute(
         "INSERT INTO sync_pending_ops
-             (op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, payload_json, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+             (op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, min_writer_version,
+              payload_json, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
-            op_id.as_str(),
-            hlc.device_id.as_str(),
-            hlc.wall_ms as i64,
-            i64::from(hlc.counter),
-            i64::from(CURRENT_SCHEMA_VERSION),
+            op.op_id.as_str(),
+            op.device_id.as_str(),
+            op.hlc.wall_ms as i64,
+            i64::from(op.hlc.counter),
+            i64::from(op.schema_version),
+            i64::from(op.min_writer_version),
             payload_json,
             now_secs,
         ],
@@ -460,7 +465,7 @@ pub fn pending_count(conn: &Connection) -> Result<usize> {
 /// (`seq ASC`) order, returning `(seq, SyncOp)` pairs.
 pub fn pending_ops(conn: &Connection, limit: usize) -> Result<Vec<(i64, SyncOp)>> {
     let mut stmt = conn.prepare(
-        "SELECT seq, op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, payload_json
+        "SELECT seq, op_id, device_id, hlc_wall_ms, hlc_logical, min_writer_version, payload_json
          FROM sync_pending_ops
          ORDER BY seq ASC
          LIMIT ?1",
@@ -471,7 +476,7 @@ pub fn pending_ops(conn: &Connection, limit: usize) -> Result<Vec<(i64, SyncOp)>
         let device_id: String = r.get(2)?;
         let hlc_wall_ms: i64 = r.get(3)?;
         let hlc_logical: i64 = r.get(4)?;
-        let schema_version: i64 = r.get(5)?;
+        let min_writer_version: i64 = r.get(5)?;
         let payload_json: String = r.get(6)?;
         Ok((
             seq,
@@ -479,16 +484,16 @@ pub fn pending_ops(conn: &Connection, limit: usize) -> Result<Vec<(i64, SyncOp)>
             device_id,
             hlc_wall_ms,
             hlc_logical,
-            schema_version,
+            min_writer_version,
             payload_json,
         ))
     })?;
 
     let mut out = Vec::new();
     for row in rows {
-        let (seq, op_id, device_id, wall_ms, logical, schema_version, payload_json) = row?;
+        let (seq, op_id, device_id, wall_ms, logical, min_writer_version, payload_json) = row?;
         let payload: SyncPayload = serde_json::from_str(&payload_json)?;
-        let mut op = SyncOp::new(
+        let op = SyncOp::new(
             OpId::new(op_id),
             DeviceId::new(device_id.clone()),
             Hlc::new(
@@ -497,8 +502,8 @@ pub fn pending_ops(conn: &Connection, limit: usize) -> Result<Vec<(i64, SyncOp)>
                 DeviceId::new(device_id),
             ),
             payload,
-        );
-        op.schema_version = schema_version.max(1) as u32;
+        )
+        .with_min_writer_version(min_writer_version.max(0) as DbVersion);
         out.push((seq, op));
     }
     Ok(out)
@@ -1046,4 +1051,57 @@ pub(crate) fn portable_smart_rules(conn: &Connection, spec: &str) -> String {
         .ok()
         .flatten()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::Database;
+
+    fn dismiss(conn: &Connection, key: &str) {
+        let change = LocalChange::SetDismissal {
+            dismissal_key: key.into(),
+            dismissed: true,
+        };
+        record(conn, change).unwrap();
+    }
+
+    #[test]
+    fn an_op_is_stamped_with_the_writer_floor_of_the_moment_it_was_recorded() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Database::new(tmp.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        set_onedrive_sync_enabled(&conn, true).unwrap();
+
+        dismiss(&conn, "before");
+        conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES ('min_writer_version', 200)",
+            [],
+        )
+        .unwrap();
+        dismiss(&conn, "after");
+
+        let stamps: Vec<_> = pending_ops(&conn, 10)
+            .unwrap()
+            .into_iter()
+            .map(|(_, op)| (op.min_writer_version, op.schema_version))
+            .collect();
+        assert_eq!(stamps, [(0, 1), (200, 2)]);
+    }
+
+    #[test]
+    fn an_op_queued_before_ops_were_stamped_is_unrestricted() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Database::new(tmp.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            r#"INSERT INTO sync_pending_ops
+                 (op_id, device_id, hlc_wall_ms, hlc_logical, schema_version, payload_json, created_at)
+               VALUES ('op', 'dev', 5, 0, 1, '{"op":"delete_playlist","playlist_id":"p"}', 0)"#,
+            [],
+        )
+        .unwrap();
+        let (_, op) = pending_ops(&conn, 1).unwrap().remove(0);
+        assert_eq!((op.min_writer_version, op.schema_version), (0, 1));
+    }
 }

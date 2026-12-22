@@ -1,10 +1,34 @@
 use crate::clock::{DeviceId, Hlc};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 
 /// Current operation schema version understood by this build of `luminous-sync`.
-pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+///
+/// Version 2 means "carries a `min_writer_version` stamp" and is written only
+/// for stamped data (see [`wire_schema_version`]). Builds that know only
+/// version 1 refuse version 2, so they leave stamped data alone instead of
+/// ignoring the stamp and misapplying it.
+pub const CURRENT_SCHEMA_VERSION: u32 = 2;
+
+/// The schema version to write for data stamped `min_writer_version`: the
+/// lowest one whose readers handle it correctly.
+pub(crate) fn wire_schema_version(min_writer_version: u32) -> u32 {
+    if min_writer_version == 0 {
+        1
+    } else {
+        2
+    }
+}
+
+/// A database schema version, as numbered by the app's migrations. Not to be
+/// confused with [`CURRENT_SCHEMA_VERSION`], which versions the sync format.
+pub type DbVersion = u32;
+
+pub(crate) fn is_unstamped(min_writer_version: &DbVersion) -> bool {
+    *min_writer_version == 0
+}
 
 /// Globally unique identifier for a single sync operation (used for idempotent deduplication).
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize, Deserialize)]
@@ -449,7 +473,10 @@ pub enum SyncPayload {
         key: String,
         value: serde_json::Value,
     },
-    /// Preserved operation from a newer schema version that this build cannot interpret yet.
+    /// The original JSON of an operation not interpreted yet: from a newer
+    /// schema version, of an unknown kind, or stamped with a
+    /// `min_writer_version`. Interpreting drops fields this build does not know,
+    /// so it waits until [`SyncOp::payload_for`] can tell that is safe.
     #[serde(skip)]
     Unknown {
         schema_version: u32,
@@ -615,28 +642,61 @@ impl SyncPayload {
 }
 
 /// A single versioned, causally ordered sync operation.
+///
+/// Read `payload` through [`Self::payload_for`] for any op that came from
+/// another device.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SyncOp {
     pub op_id: OpId,
     pub schema_version: u32,
+    /// The oldest database version that may apply this op: the emitting
+    /// database's own writer floor when the change was made. 0 means any.
+    pub min_writer_version: DbVersion,
     pub device_id: DeviceId,
     pub hlc: Hlc,
     pub payload: SyncPayload,
 }
 
 impl SyncOp {
-    /// Creates a new v1 [`SyncOp`].
+    /// Creates a new [`SyncOp`] that any build may apply.
     pub fn new(op_id: OpId, device_id: DeviceId, hlc: Hlc, payload: SyncPayload) -> Self {
         let schema_version = match &payload {
             SyncPayload::Unknown { schema_version, .. } => *schema_version,
-            _ => CURRENT_SCHEMA_VERSION,
+            _ => wire_schema_version(0),
         };
         Self {
             op_id,
             schema_version,
+            min_writer_version: 0,
             device_id,
             hlc,
             payload,
+        }
+    }
+
+    /// Stamps the op with the emitting database's writer floor (0 for none).
+    pub fn with_min_writer_version(mut self, min_writer_version: DbVersion) -> Self {
+        self.min_writer_version = min_writer_version;
+        self.schema_version = self
+            .schema_version
+            .max(wire_schema_version(min_writer_version));
+        self
+    }
+
+    /// Whether only a newer build than `build` may apply this op.
+    pub fn needs_newer_build(&self, build: DbVersion) -> bool {
+        self.schema_version > CURRENT_SCHEMA_VERSION || self.min_writer_version > build
+    }
+
+    /// The payload, if a build whose database version is `build` may apply it.
+    /// `None` means the op must be kept as it is for a later build.
+    pub fn payload_for(&self, build: DbVersion) -> Option<Cow<'_, SyncPayload>> {
+        if self.needs_newer_build(build) {
+            return None;
+        }
+        match &self.payload {
+            SyncPayload::Unknown { raw, .. } => SyncPayload::deserialize(raw).ok().map(Cow::Owned),
+            known => Some(Cow::Borrowed(known)),
         }
     }
 }
@@ -645,6 +705,8 @@ impl SyncOp {
 struct SyncOpWire {
     op_id: OpId,
     schema_version: u32,
+    #[serde(default, skip_serializing_if = "is_unstamped")]
+    min_writer_version: DbVersion,
     device_id: DeviceId,
     hlc: Hlc,
     payload: serde_json::Value,
@@ -659,6 +721,7 @@ impl Serialize for SyncOp {
         let wire = SyncOpWire {
             op_id: self.op_id.clone(),
             schema_version: self.schema_version,
+            min_writer_version: self.min_writer_version,
             device_id: self.device_id.clone(),
             hlc: self.hlc.clone(),
             payload: payload_value,
@@ -670,22 +733,20 @@ impl Serialize for SyncOp {
 impl<'de> Deserialize<'de> for SyncOp {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let wire = SyncOpWire::deserialize(deserializer)?;
-        let payload = if wire.schema_version > CURRENT_SCHEMA_VERSION {
-            SyncPayload::Unknown {
-                schema_version: wire.schema_version,
-                raw: wire.payload,
-            }
-        } else {
-            serde_json::from_value::<SyncPayload>(wire.payload.clone()).unwrap_or(
-                SyncPayload::Unknown {
-                    schema_version: wire.schema_version,
-                    raw: wire.payload,
-                },
-            )
-        };
+        let interpreted =
+            if wire.schema_version > CURRENT_SCHEMA_VERSION || wire.min_writer_version > 0 {
+                None
+            } else {
+                SyncPayload::deserialize(&wire.payload).ok()
+            };
+        let payload = interpreted.unwrap_or(SyncPayload::Unknown {
+            schema_version: wire.schema_version,
+            raw: wire.payload,
+        });
         Ok(Self {
             op_id: wire.op_id,
             schema_version: wire.schema_version,
+            min_writer_version: wire.min_writer_version,
             device_id: wire.device_id,
             hlc: wire.hlc,
             payload,
@@ -720,6 +781,51 @@ mod tests {
         let reserialized = serde_json::to_value(&op).expect("re-serialize unknown op");
         assert_eq!(reserialized["payload"]["op"], "quantum_mood_ring");
         assert_eq!(reserialized["payload"]["color"], "indigo");
+    }
+
+    fn rating_op() -> SyncOp {
+        SyncOp::new(
+            OpId::new("op-1"),
+            DeviceId::new("dev-1"),
+            Hlc::new(100, 0, DeviceId::new("dev-1")),
+            SyncPayload::SetSongRating {
+                sync_key: "aud:1".into(),
+                rating: Some(8),
+            },
+        )
+    }
+
+    #[test]
+    fn an_unstamped_op_is_written_exactly_as_released_builds_expect() {
+        let json = serde_json::to_value(rating_op()).unwrap();
+        assert_eq!(json["schema_version"], 1);
+        assert!(json.get("min_writer_version").is_none());
+
+        let decoded: SyncOp = serde_json::from_value(json).unwrap();
+        assert_eq!(decoded, rating_op(), "a missing field means unrestricted");
+        assert!(!decoded.needs_newer_build(0));
+    }
+
+    #[test]
+    fn a_stamped_op_is_refused_by_released_builds_and_readable_from_its_stamp_on() {
+        let op = rating_op().with_min_writer_version(130);
+        let json = serde_json::to_value(&op).unwrap();
+        assert_eq!(json["schema_version"], 2, "released builds refuse 2");
+        assert_eq!(json["min_writer_version"], 130);
+
+        let decoded: SyncOp = serde_json::from_value(json).unwrap();
+        assert_eq!(decoded.payload_for(129), None);
+        assert_eq!(decoded.payload_for(130).unwrap().as_ref(), &op.payload);
+        assert_eq!(decoded.payload_for(131).unwrap().as_ref(), &op.payload);
+    }
+
+    #[test]
+    fn a_stamped_op_keeps_fields_this_build_does_not_know() {
+        let mut json = serde_json::to_value(rating_op().with_min_writer_version(130)).unwrap();
+        json["payload"]["half_steps"] = serde_json::json!(17);
+
+        let held: SyncOp = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&held).unwrap(), json);
     }
 
     #[test]

@@ -26,7 +26,15 @@ External tools (the Luminous MCP server) read and write columns of the app's SQL
 | ro_compat | Data still reads correctly, but writing back what an older build believes it looks like would corrupt it (a change to how playlists or preferences are stored or interpreted). | `Break::Write` | `min_writer_version` | opens it read-only |
 | incompat | A table or column was dropped or renamed, or means something else. | `Break::Read` | `min_reader_version` and `min_writer_version` | refuses to show it and asks the user to update |
 
-For app authors: list a migration that is not purely additive in `BREAKING` in `db.rs` and the migration runner raises the floors when it applies it. Ask whether an older build, which has never heard of the change, could do harm by reading (`Break::Read`) or only by writing (`Break::Write`). The check lives in `Database::access()`: a build whose `CURRENT_SCHEMA_VERSION` is below a floor gets `DbAccess::ReadOnly` or `DbAccess::Blocked`, every connection then runs with `PRAGMA query_only`, and the startup code skips everything that exists only to write (scans, background reads, sync schedulers, reconcilers, sidecar files). Builds from before #3010 do not check these keys, so a marked migration protects only against builds that ship this check or later. Sync does not yet hold ops a build cannot apply (#3011).
+For app authors: list a migration that is not purely additive in `BREAKING` in `db.rs` and the migration runner raises the floors when it applies it. Ask whether an older build, which has never heard of the change, could do harm by reading (`Break::Read`) or only by writing (`Break::Write`). The check lives in `Database::access()`: a build whose `CURRENT_SCHEMA_VERSION` is below a floor gets `DbAccess::ReadOnly` or `DbAccess::Blocked`, every connection then runs with `PRAGMA query_only`, and the startup code skips everything that exists only to write (scans, background reads, sync schedulers, reconcilers, sidecar files). Builds from before #3010 do not check these keys, so a marked migration protects only against builds that ship this check or later.
+
+Sync holds other PCs to the same rule. Every queued op carries the `min_writer_version` its database had when the change was made, and a compacted snapshot carries the highest one merged into it. A PC on an older build:
+
+- keeps such an op, with its original JSON, in `SyncedState.deferred_ops`, and leaves such a snapshot (and that PC's later files) in OneDrive
+- merges them at the start of the first sync after it updates, where they still win or lose by when they were made
+- postpones the once-per-install steps that publish preferences, station lists and covers no other PC has, since it can't yet see everything the others have
+
+Stamped data is written as sync schema version 2, which builds from before #3011 refuse rather than misapply; unstamped data stays at version 1. A database opened read-only takes no part in sync. The stamp only protects data written after a `BREAKING` migration, so a change to what a synced op means needs one even if no table changes.
 
 ### External readers
 

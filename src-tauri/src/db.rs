@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 123;
+pub const CURRENT_SCHEMA_VERSION: i32 = 124;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1529,6 +1529,25 @@ const MIGRATIONS: &[Migration] = &[
             Ok(())
         },
     },
+    Migration {
+        version: 124,
+        description: "sync_pending_ops.min_writer_version, the oldest database version that may apply a queued op (#3011)",
+        apply: |conn| {
+            let has_column: bool = conn.query_row(
+                "SELECT COUNT(*) > 0 FROM pragma_table_info('sync_pending_ops')
+                 WHERE name = 'min_writer_version'",
+                [],
+                |r| r.get(0),
+            )?;
+            if !has_column {
+                conn.execute_batch(
+                    "ALTER TABLE sync_pending_ops
+                     ADD COLUMN min_writer_version INTEGER NOT NULL DEFAULT 0;",
+                )?;
+            }
+            Ok(())
+        },
+    },
 ];
 
 /// Migration 115: the OneDrive music source (#2824). `onedrive_sources` are the
@@ -1689,6 +1708,12 @@ fn read_app_state_floor(conn: &rusqlite::Connection, key: &str) -> Result<i32> {
         .optional()
         .with_context(|| format!("failed to read app_state.{key}"))?
         .unwrap_or(0))
+}
+
+/// The oldest schema version that may write this database, 0 when any may.
+/// Changes sent to other PCs carry it, so theirs is held to the same rule.
+pub(crate) fn min_writer_version(conn: &rusqlite::Connection) -> Result<i32> {
+    read_app_state_floor(conn, MIN_WRITER_KEY)
 }
 
 /// Migration 99: previously materialized Radio Browser and custom stream
@@ -2646,7 +2671,7 @@ impl Database {
             DbAccess::for_build(
                 CURRENT_SCHEMA_VERSION,
                 read_app_state_floor(&conn, MIN_READER_KEY)?,
-                read_app_state_floor(&conn, MIN_WRITER_KEY)?,
+                min_writer_version(&conn)?,
             )
         };
         let db = if access.is_full() {
@@ -5757,7 +5782,7 @@ mod tests {
         }
     }
 
-    fn min_writer_version(conn: &rusqlite::Connection) -> Option<i32> {
+    fn stored_min_writer_version(conn: &rusqlite::Connection) -> Option<i32> {
         conn.query_row(
             "SELECT CAST(value AS INTEGER) FROM app_state WHERE key = 'min_writer_version'",
             [],
@@ -5783,21 +5808,21 @@ mod tests {
         let conn = db.pool.get().unwrap();
         let reader_before = min_reader_version(&conn);
         assert_eq!(
-            min_writer_version(&conn),
+            stored_min_writer_version(&conn),
             None,
             "no row means no restriction"
         );
 
         raise_floors_for(&conn, 200, Break::Write).unwrap();
-        assert_eq!(min_writer_version(&conn), Some(200));
+        assert_eq!(stored_min_writer_version(&conn), Some(200));
         assert_eq!(min_reader_version(&conn), reader_before);
 
         raise_floors_for(&conn, 210, Break::Read).unwrap();
-        assert_eq!(min_writer_version(&conn), Some(210));
+        assert_eq!(stored_min_writer_version(&conn), Some(210));
         assert_eq!(min_reader_version(&conn), 210);
 
         raise_floors_for(&conn, 150, Break::Write).unwrap();
-        assert_eq!(min_writer_version(&conn), Some(210), "never lowered");
+        assert_eq!(stored_min_writer_version(&conn), Some(210), "never lowered");
     }
 
     /// Stamps `key` onto the database at `dir`, as a newer build's migration would.

@@ -5,6 +5,7 @@
 //! own `sync/<device-id>/` folder, and pulls all other devices' folders on a
 //! ~60s + startup poll. Corrupt or half-synced files are skipped and retried.
 
+use std::borrow::Cow;
 #[cfg(test)]
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet};
@@ -16,10 +17,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
     cover_file_path, device_folder_path, is_valid_cover_filename, merge, merge_snapshot,
-    ops_file_path, parse_sync_file_kind, plan_compaction, snapshot_file_path, DeviceId,
-    LocalChange, RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload, SyncFileKind, SyncOp,
-    SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES,
-    MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
+    ops_file_path, parse_sync_file_kind, plan_compaction, release_held_ops, snapshot_file_path,
+    DbVersion, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload, SyncError,
+    SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
+    DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -181,6 +182,8 @@ pub struct SyncCoordinator {
     sync_lock: Arc<Mutex<()>>,
     compact_max_ops_files: usize,
     compact_max_ops_bytes: u64,
+    /// This build's database version; anything stamped above it is held.
+    build: DbVersion,
 }
 
 impl Default for SyncCoordinator {
@@ -197,18 +200,23 @@ impl SyncCoordinator {
             sync_lock: Arc::new(Mutex::new(())),
             compact_max_ops_files: DEFAULT_COMPACT_MAX_OPS_FILES,
             compact_max_ops_bytes: DEFAULT_COMPACT_MAX_OPS_BYTES,
+            build: sync::BUILD,
         }
     }
 
     #[cfg(test)]
     pub fn with_compaction_thresholds(max_ops_files: usize, max_ops_bytes: u64) -> Self {
         Self {
-            busy: Arc::new(AtomicBool::new(false)),
-            show_notification: Arc::new(AtomicBool::new(false)),
-            sync_lock: Arc::new(Mutex::new(())),
             compact_max_ops_files: max_ops_files,
             compact_max_ops_bytes: max_ops_bytes,
+            ..Self::new()
         }
+    }
+
+    /// The coordinator as another version of Luminous would run it.
+    #[cfg(test)]
+    fn as_build(self, build: DbVersion) -> Self {
+        Self { build, ..self }
     }
 
     fn promote_notification(&self, app: Option<&AppHandle>, db: &Database) {
@@ -276,6 +284,7 @@ impl SyncCoordinator {
         app_data_dir: &Path,
         trigger: SyncTrigger,
     ) -> Result<OneDriveSyncStatus, String> {
+        require_writable(db)?;
         if !onedrive.status().signed_in {
             return Err("Sign in to Microsoft OneDrive first.".to_string());
         }
@@ -315,6 +324,7 @@ impl SyncCoordinator {
         app_data_dir: &Path,
         trigger: SyncTrigger,
     ) -> Result<OneDriveSyncStatus, String> {
+        require_writable(db)?;
         let _guard = self.sync_lock.lock().await;
         let initial_notify = trigger == SyncTrigger::Manual;
         self.show_notification
@@ -389,7 +399,7 @@ impl SyncCoordinator {
 
         let state_path = app_data_dir.join(LOCAL_STATE_FILE);
         let covers_dir = app_data_dir.join("covers");
-        let mut local_state = load_local_state(&state_path);
+        let mut local_state = load_local_state(&state_path, self.build);
         let mut total_remote_bytes = 0u64;
 
         // Fetch `sync/covers/` once per cycle so upload, byte accounting, and
@@ -427,7 +437,13 @@ impl SyncCoordinator {
 
         // 2. Pull remote device folders under `sync/`.
         let root_entries = store.list_children(SYNC_ROOT_DIR).await?;
-        let mut all_changes: Vec<LocalChange> = Vec::new();
+        // Nothing pulled is saved or marked seen until its changes are in the
+        // library, so a cycle that fails part-way pulls it all again.
+        let released = release_held_ops(&local_state, self.build);
+        local_state = released.state;
+        let mut all_changes: Vec<LocalChange> = released.changes;
+        let mut pulled_files: Vec<PulledFile> = Vec::new();
+        let mut holding_files = false;
         let mut saw_snapshot = false;
         let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
 
@@ -465,16 +481,31 @@ impl SyncCoordinator {
             // Apply snapshots before ops, oldest-to-newest within each tier.
             parsed.sort_by_key(|(tier, ts, _)| (*tier, *ts));
 
+            // A device's files count on the ones before them (plays recorded after
+            // a snapshot add to its total), so once one is held the rest wait.
+            let mut holding_device = false;
             for (_, _, file) in parsed {
                 let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
                 let remote_dev = entry.name.clone();
                 let file_name = file.name.clone();
                 let etag_check = etag.clone();
-                let already_seen = run_db(db, move |conn| {
-                    Ok(is_file_seen(conn, &remote_dev, &file_name, &etag_check)?)
+                let build = self.build;
+                let known = run_db(db, move |conn| {
+                    Ok(file_state(
+                        conn,
+                        &remote_dev,
+                        &file_name,
+                        &etag_check,
+                        build,
+                    )?)
                 })
                 .await?;
-                if already_seen {
+                match known {
+                    FileState::Merged => continue,
+                    FileState::Held => holding_device = true,
+                    FileState::New => {}
+                }
+                if holding_device {
                     continue;
                 }
 
@@ -485,8 +516,21 @@ impl SyncCoordinator {
                         continue;
                     }
                 };
-                let decoded = match SyncEnvelope::decode(&raw) {
+                let decoded = match SyncEnvelope::decode(&raw, self.build) {
                     Ok(d) => d,
+                    Err(SyncError::NeedsNewerBuild) => {
+                        log::info!(
+                            "OneDrive sync holding {} until Luminous is updated",
+                            file.name
+                        );
+                        holding_device = true;
+                        pulled_files.push(PulledFile {
+                            device: entry.name.clone(),
+                            name: file.name.clone(),
+                            marker: held_marker(&etag, self.build),
+                        });
+                        continue;
+                    }
                     Err(e) => {
                         log::warn!(
                             "OneDrive sync skipping corrupt/half-synced file {}: {e}",
@@ -497,7 +541,7 @@ impl SyncCoordinator {
                 };
 
                 let outcome = match decoded.payload {
-                    SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops),
+                    SyncEnvelopePayload::Ops { ops } => merge(&local_state, &ops, self.build),
                     SyncEnvelopePayload::Snapshot { state } => {
                         saw_snapshot = true;
                         self.promote_notification(app, db);
@@ -510,14 +554,13 @@ impl SyncCoordinator {
                     self.promote_notification(app, db);
                 }
 
-                let remote_dev = entry.name.clone();
-                let file_name = file.name.clone();
-                run_db(db, move |conn| {
-                    mark_file_seen(conn, &remote_dev, &file_name, &etag)?;
-                    Ok(())
-                })
-                .await?;
+                pulled_files.push(PulledFile {
+                    device: entry.name.clone(),
+                    name: file.name.clone(),
+                    marker: etag,
+                });
             }
+            holding_files |= holding_device;
         }
 
         let downloaded_covers = download_missing_covers(
@@ -546,20 +589,25 @@ impl SyncCoordinator {
                 .map_err(|e| format!("Failed to apply remote sync changes: {e}"))?;
         }
         save_local_state(&state_path, &device_id, now_epoch_ms(), &local_state)?;
+        run_db(db, move |conn| mark_files_seen(conn, &pulled_files)).await?;
 
-        repair_overwritten_preferences(app, db, store).await?;
+        // Only once every remote change is in, held ones included: publishing
+        // first would bring back a list another PC has deleted, or undo its
+        // newer edits. Each step stays due until it has run.
+        if holding_files || local_state.is_holding(self.build) {
+            log::debug!("OneDrive sync is holding changes until Luminous is updated");
+        } else {
+            self.repair_overwritten_preferences(app, db, store).await?;
 
-        let remote = local_state.clone();
-        run_db(db, move |conn| publish_preferences(conn, &remote)).await?;
-
-        // Only once remote changes are in: publishing first would bring back a
-        // list another PC has deleted, or undo its newer edits.
-        run_db(db, move |conn| {
-            sync::export::publish_station_lists_once(conn, &held_station_lists)?;
-            sync::export::publish_custom_covers_once(conn, &held_custom_covers)?;
-            sync::export::publish_artist_album_covers_once(conn, &held_artist_album_covers)
-        })
-        .await?;
+            let remote = local_state.clone();
+            run_db(db, move |conn| {
+                publish_preferences(conn, &remote)?;
+                sync::export::publish_station_lists_once(conn, &held_station_lists)?;
+                sync::export::publish_custom_covers_once(conn, &held_custom_covers)?;
+                sync::export::publish_artist_album_covers_once(conn, &held_artist_album_covers)
+            })
+            .await?;
+        }
         self.push_pending_ops(app, db, store, &device_id, &state_path, &mut local_state)
             .await?;
 
@@ -584,10 +632,7 @@ impl SyncCoordinator {
             self.promote_notification(app, db);
             let now_ms = now_epoch_ms();
             let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
-            // Snapshots merge idempotently via HLC, BTreeSet, and max() counters, so
-            // clearing seen_op_ids keeps snapshot size bounded across long histories.
-            let mut compacted_state = local_state.clone();
-            compacted_state.seen_op_ids.clear();
+            let mut compacted_state = local_state.to_published_snapshot();
             let referenced_aud = compacted_state.referenced_audio_keys();
             let hints = run_db(db, move |conn| {
                 crate::sync_key::collect_sync_key_hints(conn, &referenced_aud)
@@ -656,7 +701,7 @@ impl SyncCoordinator {
 
             store.upload_bytes(&path, &bytes).await?;
 
-            let outcome = merge(local_state, &ops);
+            let outcome = merge(local_state, &ops, self.build);
             *local_state = outcome.state;
             save_local_state(state_path, device_id, now_ms, local_state)?;
 
@@ -668,6 +713,94 @@ impl SyncCoordinator {
         }
         Ok(())
     }
+
+    /// Once per install, puts back preferences that a new PC's first sync replaced
+    /// with its defaults (#2979), and queues them for every other PC. While a file
+    /// can't be downloaded the repair stays due, without holding up the sync.
+    async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
+        &self,
+        app: Option<&AppHandle>,
+        db: &Arc<Database>,
+        store: &S,
+    ) -> Result<(), String> {
+        let done = run_db(db, |conn| {
+            Ok(sync::get_meta(conn, KEY_PREFERENCE_REPAIR)?.is_some())
+        })
+        .await?;
+        if done {
+            return Ok(());
+        }
+
+        let mut devices = Vec::new();
+        let mut download_failed = false;
+        for folder in store.list_children(SYNC_ROOT_DIR).await? {
+            if !folder.is_folder {
+                continue;
+            }
+            let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
+            let mut history = DeviceHistory::default();
+            for file in store.list_children(&path).await? {
+                if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
+                    continue;
+                }
+                let decoded = match store.download_bytes(&file.id).await {
+                    Ok(raw) => SyncEnvelope::decode(&raw, self.build).map_err(|e| e.to_string()),
+                    Err(e) => {
+                        download_failed = true;
+                        Err(e)
+                    }
+                };
+                match decoded.map(|d| d.payload) {
+                    Ok(SyncEnvelopePayload::Ops { ops }) => {
+                        history.ops.extend(ops.into_iter().map(|mut op| {
+                            if let Some(payload) = op.payload_for(self.build).map(Cow::into_owned) {
+                                op.payload = payload;
+                            }
+                            op
+                        }));
+                    }
+                    Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
+                    // Without it the history is partial, so this device can't be judged.
+                    Err(e) => {
+                        log::warn!("Preference repair skipping {}: {e}", file.name);
+                        history.snapshots.push(SyncedState::default());
+                    }
+                }
+            }
+            devices.push(history);
+        }
+
+        let changes = repair_preferences(&devices);
+        if !changes.is_empty() {
+            log::info!(
+                "Restoring {} preference(s) overwritten by a new PC",
+                changes.len()
+            );
+            sync::apply::apply_changes_batched(db, app, changes.clone())
+                .await
+                .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
+        }
+        run_db(db, move |conn| {
+            for change in changes {
+                sync::record(conn, change)?;
+            }
+            if !download_failed {
+                sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")?;
+            }
+            Ok(())
+        })
+        .await
+    }
+}
+
+/// Sync writes on both sides, so a library this build may only read (#3010)
+/// takes no part in it.
+fn require_writable(db: &Database) -> Result<(), String> {
+    if db.access.is_full() {
+        Ok(())
+    } else {
+        Err("Update Luminous to sync this library.".to_string())
+    }
 }
 
 pub fn clear_last_error(app: &AppHandle, db: &Database) {
@@ -676,76 +809,6 @@ pub fn clear_last_error(app: &AppHandle, db: &Database) {
         let status = read_status_on_conn(&conn, false, false);
         let _ = app.emit("onedrive-sync-updated", &status);
     }
-}
-
-/// Once per install, puts back preferences that a new PC's first sync replaced
-/// with its defaults (#2979), and queues them for every other PC. While a file
-/// can't be downloaded the repair stays due, without holding up the sync.
-async fn repair_overwritten_preferences<S: SyncAppFolderStore>(
-    app: Option<&AppHandle>,
-    db: &Arc<Database>,
-    store: &S,
-) -> Result<(), String> {
-    let done = run_db(db, |conn| {
-        Ok(sync::get_meta(conn, KEY_PREFERENCE_REPAIR)?.is_some())
-    })
-    .await?;
-    if done {
-        return Ok(());
-    }
-
-    let mut devices = Vec::new();
-    let mut download_failed = false;
-    for folder in store.list_children(SYNC_ROOT_DIR).await? {
-        if !folder.is_folder {
-            continue;
-        }
-        let path = format!("{SYNC_ROOT_DIR}/{}", folder.name);
-        let mut history = DeviceHistory::default();
-        for file in store.list_children(&path).await? {
-            if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
-                continue;
-            }
-            let decoded = match store.download_bytes(&file.id).await {
-                Ok(raw) => SyncEnvelope::decode(&raw).map_err(|e| e.to_string()),
-                Err(e) => {
-                    download_failed = true;
-                    Err(e)
-                }
-            };
-            match decoded.map(|d| d.payload) {
-                Ok(SyncEnvelopePayload::Ops { ops }) => history.ops.extend(ops),
-                Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
-                // Without it the history is partial, so this device can't be judged.
-                Err(e) => {
-                    log::warn!("Preference repair skipping {}: {e}", file.name);
-                    history.snapshots.push(SyncedState::default());
-                }
-            }
-        }
-        devices.push(history);
-    }
-
-    let changes = repair_preferences(&devices);
-    if !changes.is_empty() {
-        log::info!(
-            "Restoring {} preference(s) overwritten by a new PC",
-            changes.len()
-        );
-        sync::apply::apply_changes_batched(db, app, changes.clone())
-            .await
-            .map_err(|e| format!("Failed to restore synced preferences: {e}"))?;
-    }
-    run_db(db, move |conn| {
-        for change in changes {
-            sync::record(conn, change)?;
-        }
-        if !download_failed {
-            sync::set_meta(conn, KEY_PREFERENCE_REPAIR, "1")?;
-        }
-        Ok(())
-    })
-    .await
 }
 
 /// Calls `f` for every custom cover hash referenced by a playlist or its
@@ -1181,12 +1244,34 @@ fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlit
     Ok(())
 }
 
-fn is_file_seen(
+/// A remote file this cycle dealt with, and what to remember about it.
+struct PulledFile {
+    device: String,
+    name: String,
+    /// Its etag once merged, or [`held_marker`].
+    marker: String,
+}
+
+enum FileState {
+    New,
+    Merged,
+    /// Found unreadable by this same build, so not worth downloading again.
+    Held,
+}
+
+/// Marks a file `build` had to leave for a later version. It matches no etag,
+/// so the file counts as new again after an update.
+fn held_marker(etag: &str, build: DbVersion) -> String {
+    format!("held:{build}:{etag}")
+}
+
+fn file_state(
     conn: &Connection,
     device_id: &str,
     file_name: &str,
     etag: &str,
-) -> rusqlite::Result<bool> {
+    build: DbVersion,
+) -> rusqlite::Result<FileState> {
     let existing: Option<String> = conn
         .query_row(
             "SELECT etag FROM sync_onedrive_seen_files WHERE device_id = ?1 AND file_name = ?2",
@@ -1194,33 +1279,36 @@ fn is_file_seen(
             |r| r.get(0),
         )
         .optional()?;
-    Ok(existing.as_deref() == Some(etag))
+    Ok(match existing {
+        Some(marker) if marker == etag => FileState::Merged,
+        Some(marker) if marker == held_marker(etag, build) => FileState::Held,
+        _ => FileState::New,
+    })
 }
 
-fn mark_file_seen(
-    conn: &Connection,
-    device_id: &str,
-    file_name: &str,
-    etag: &str,
-) -> rusqlite::Result<()> {
+fn mark_files_seen(conn: &Connection, files: &[PulledFile]) -> anyhow::Result<()> {
     let now = now_epoch_secs() as i64;
-    conn.execute(
-        "INSERT INTO sync_onedrive_seen_files (device_id, file_name, etag, seen_at)
-         VALUES (?1, ?2, ?3, ?4)
-         ON CONFLICT(device_id, file_name) DO UPDATE SET etag = excluded.etag, seen_at = excluded.seen_at",
-        params![device_id, file_name, etag, now],
-    )?;
+    let tx = conn.unchecked_transaction()?;
+    for file in files {
+        tx.execute(
+            "INSERT INTO sync_onedrive_seen_files (device_id, file_name, etag, seen_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(device_id, file_name) DO UPDATE SET etag = excluded.etag, seen_at = excluded.seen_at",
+            params![file.device, file.name, file.marker, now],
+        )?;
+    }
+    tx.commit()?;
     Ok(())
 }
 
-fn load_local_state(path: &Path) -> SyncedState {
+fn load_local_state(path: &Path, build: DbVersion) -> SyncedState {
     let Ok(bytes) = std::fs::read(path) else {
         return SyncedState::default();
     };
-    match SyncEnvelope::decode(&bytes) {
+    match SyncEnvelope::decode(&bytes, build) {
         Ok(decoded) => match decoded.payload {
             SyncEnvelopePayload::Snapshot { state } => *state,
-            SyncEnvelopePayload::Ops { ops } => merge(&SyncedState::default(), &ops).state,
+            SyncEnvelopePayload::Ops { ops } => merge(&SyncedState::default(), &ops, build).state,
         },
         Err(e) => {
             log::warn!("Ignoring unreadable local OneDrive sync state cache: {e}");
@@ -1650,6 +1738,215 @@ mod tests {
         assert!(paths.iter().any(|p| p.contains("snapshot-")));
     }
 
+    const NEWER: DbVersion = sync::BUILD + 1;
+
+    /// Marks `db` as changed by a migration only build `NEWER` knows.
+    fn raise_writer_floor(db: &Database) {
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES ('min_writer_version', ?1)",
+                params![NEWER],
+            )
+            .unwrap();
+    }
+
+    async fn sync_as(build: DbVersion, db: &Arc<Database>, store: &MockAppFolderStore, dir: &Path) {
+        SyncCoordinator::new()
+            .as_build(build)
+            .run_sync_with_store(None, db, store, dir)
+            .await
+            .unwrap();
+    }
+
+    fn add_plays(db: &Database, delta: u64) {
+        let change = LocalChange::AddPlays {
+            sync_key: "aud:same_song".into(),
+            delta,
+        };
+        sync::record(&db.pool.get().unwrap(), change).unwrap();
+    }
+
+    fn rate(db: &Database, song_id: i64, rating: f32) {
+        stats::set_rating(&db.pool.get().unwrap(), song_id, rating).unwrap();
+    }
+
+    fn rating_and_plays(db: &Database, song_id: i64) -> (f64, i64) {
+        db.pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT rating, playcount FROM songs WHERE id = ?1",
+                params![song_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn changes_from_a_newer_database_wait_until_this_pc_updates() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (new_pc, new_song) = seed_profile_with_song(tmp.path(), "new", "aud:same_song");
+        let (old_pc, old_song) = seed_profile_with_song(tmp.path(), "old", "aud:same_song");
+        let (new_dir, old_dir) = (tmp.path().join("n"), tmp.path().join("o"));
+        let store = MockAppFolderStore::default();
+
+        // Changed before the migration, so any build may apply it.
+        add_plays(&new_pc, 1);
+        raise_writer_floor(&new_pc);
+        rate(&new_pc, new_song, 4.5);
+        add_plays(&new_pc, 2);
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+
+        for _ in 0..2 {
+            sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+            assert_eq!(rating_and_plays(&old_pc, old_song), (-1.0, 1));
+        }
+
+        sync_as(NEWER, &old_pc, &store, &old_dir).await;
+        assert_eq!(rating_and_plays(&old_pc, old_song), (4.5, 3));
+    }
+
+    #[tokio::test]
+    async fn an_edit_made_while_a_change_was_held_still_wins_after_the_update() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (new_pc, new_song) = seed_profile_with_song(tmp.path(), "new", "aud:same_song");
+        let (old_pc, old_song) = seed_profile_with_song(tmp.path(), "old", "aud:same_song");
+        let (new_dir, old_dir) = (tmp.path().join("n"), tmp.path().join("o"));
+        let store = MockAppFolderStore::default();
+
+        raise_writer_floor(&new_pc);
+        rate(&new_pc, new_song, 4.5);
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+        sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+        rate(&old_pc, old_song, 2.0);
+        sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+
+        sync_as(NEWER, &old_pc, &store, &old_dir).await;
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+        assert_eq!(rating_and_plays(&old_pc, old_song).0, 2.0);
+        assert_eq!(rating_and_plays(&new_pc, new_song).0, 2.0);
+    }
+
+    #[tokio::test]
+    async fn a_held_snapshot_and_the_plays_around_it_add_up_after_the_update() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (new_pc, _) = seed_profile_with_song(tmp.path(), "new", "aud:same_song");
+        let (old_pc, old_song) = seed_profile_with_song(tmp.path(), "old", "aud:same_song");
+        let (new_dir, old_dir) = (tmp.path().join("n"), tmp.path().join("o"));
+        let store = MockAppFolderStore::default();
+        raise_writer_floor(&new_pc);
+
+        // Held as an op, then folded into a snapshot, then more plays on top.
+        add_plays(&new_pc, 3);
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+        sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+        add_plays(&new_pc, 2);
+        SyncCoordinator::with_compaction_thresholds(1, u64::MAX)
+            .as_build(NEWER)
+            .run_sync_with_store(None, &new_pc, &store, &new_dir)
+            .await
+            .unwrap();
+        assert!(store
+            .list_all_paths()
+            .iter()
+            .any(|p| p.contains("snapshot-")));
+        add_plays(&new_pc, 1);
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+
+        for _ in 0..2 {
+            sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+            assert_eq!(rating_and_plays(&old_pc, old_song).1, 0);
+        }
+        for _ in 0..2 {
+            sync_as(NEWER, &old_pc, &store, &old_dir).await;
+            assert_eq!(rating_and_plays(&old_pc, old_song).1, 6);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_joining_pc_does_not_overrule_preferences_it_is_holding() {
+        let tmp = tempfile::tempdir().unwrap();
+        let new_pc = seed_joining_profile(tmp.path(), "new", Some("fr-CA"));
+        raise_writer_floor(&new_pc);
+        let old_pc = seed_joining_profile(tmp.path(), "old", Some("en-CA"));
+        let (new_dir, old_dir) = (tmp.path().join("n"), tmp.path().join("o"));
+        let store = MockAppFolderStore::default();
+
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+        sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
+        assert_eq!(preferences(&old_pc).0, "en-CA");
+
+        sync_as(NEWER, &old_pc, &store, &old_dir).await;
+        sync_as(NEWER, &new_pc, &store, &new_dir).await;
+        assert_eq!(preferences(&old_pc).0, "fr-CA");
+        assert_eq!(preferences(&new_pc).0, "fr-CA");
+    }
+
+    #[tokio::test]
+    async fn a_cycle_that_fails_after_pulling_pulls_the_same_changes_again() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, song_a) = seed_profile_with_song(tmp.path(), "a", "aud:same_song");
+        let (db_b, song_b) = seed_profile_with_song(tmp.path(), "b", "aud:same_song");
+        let store = MockAppFolderStore::default();
+        rate(&db_a, song_a, 4.5);
+        sync_profile(&db_a, &store, &tmp.path().join("sa")).await;
+
+        // Where the state file goes there is a directory, so saving it fails.
+        let dir_b = tmp.path().join("sb");
+        let blocker = dir_b.join(LOCAL_STATE_FILE);
+        std::fs::create_dir_all(blocker.join("x")).unwrap();
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db_b, &store, &dir_b)
+            .await
+            .unwrap_err();
+        std::fs::remove_dir_all(&blocker).unwrap();
+
+        rate(&db_b, song_b, -1.0);
+        db_b.pool
+            .get()
+            .unwrap()
+            .execute("DELETE FROM sync_pending_ops", [])
+            .unwrap();
+        sync_profile(&db_b, &store, &dir_b).await;
+        assert_eq!(rating_and_plays(&db_b, song_b).0, 4.5);
+    }
+
+    #[tokio::test]
+    async fn a_read_only_library_neither_pushes_nor_applies() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (other, other_song) = seed_profile_with_song(tmp.path(), "other", "aud:same_song");
+        let store = MockAppFolderStore::default();
+        rate(&other, other_song, 4.5);
+        sync_profile(&other, &store, &tmp.path().join("o")).await;
+        let before = store.list_all_paths();
+
+        let (db, song_id) = seed_profile_with_song(tmp.path(), "ro", "aud:same_song");
+        add_plays(&db, 1);
+        raise_writer_floor(&db);
+        drop(db);
+        let db = Arc::new(Database::new(tmp.path().join("ro.db")).unwrap());
+        assert_eq!(db.access, crate::db::DbAccess::ReadOnly);
+
+        let dir = tmp.path().join("r");
+        SyncCoordinator::new()
+            .run_sync_with_store(None, &db, &store, &dir)
+            .await
+            .unwrap_err();
+        assert_eq!(store.list_all_paths(), before);
+        assert!(!dir.exists(), "no sync state was written");
+        assert_eq!(rating_and_plays(&db, song_id), (-1.0, 0));
+
+        let change = LocalChange::SetSongRating {
+            sync_key: "aud:same_song".into(),
+            rating: Some(9),
+        };
+        sync::apply::apply_changes_batched(&db, None, vec![change])
+            .await
+            .unwrap_err();
+    }
+
     #[test]
     fn turning_on_paid_sync_disables_onedrive_sync() {
         let tmp = tempfile::tempdir().unwrap();
@@ -1999,7 +2296,7 @@ mod tests {
         let republished = store.files.lock().iter().any(|(path, bytes)| {
             path.starts_with(&own_folder)
                 && matches!(
-                    SyncEnvelope::decode(bytes).unwrap().payload,
+                    SyncEnvelope::decode(bytes, sync::BUILD).unwrap().payload,
                     SyncEnvelopePayload::Ops { ops }
                         if ops.iter().any(|op| matches!(
                             &op.payload,

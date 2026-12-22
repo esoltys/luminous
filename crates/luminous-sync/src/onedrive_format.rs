@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 
 use crate::clock::DeviceId;
 use crate::error::SyncError;
-use crate::ops::{SyncOp, CURRENT_SCHEMA_VERSION};
+use crate::ops::{wire_schema_version, DbVersion, SyncOp, CURRENT_SCHEMA_VERSION};
 use crate::state::SyncedState;
 
 /// Top-level folder under OneDrive AppFolder (`/Apps/Luminous Music Player/sync`).
@@ -54,6 +54,17 @@ pub struct SyncEnvelopeHeader {
 pub enum SyncEnvelopePayload {
     Ops { ops: Vec<SyncOp> },
     Snapshot { state: Box<SyncedState> },
+}
+
+impl SyncEnvelopePayload {
+    /// The sync schema version a reader needs. An envelope is accepted or
+    /// refused whole, so it takes the highest of its contents.
+    fn schema_version(&self) -> u32 {
+        match self {
+            Self::Ops { ops } => ops.iter().map(|op| op.schema_version).max().unwrap_or(1),
+            Self::Snapshot { state } => wire_schema_version(state.min_writer_version),
+        }
+    }
 }
 
 /// Verified, decoded envelope returned by [`SyncEnvelope::decode`].
@@ -282,7 +293,7 @@ impl SyncEnvelope {
         let sha = sha256_hex(&json);
         let header = SyncEnvelopeHeader {
             format_version: FORMAT_VERSION,
-            schema_version: CURRENT_SCHEMA_VERSION,
+            schema_version: payload.schema_version(),
             device_id: device_id.clone(),
             created_at_ms,
             payload_sha256: sha,
@@ -305,9 +316,13 @@ impl SyncEnvelope {
         Ok(out)
     }
 
-    /// Decodes and verifies a `LSYN1` envelope, rejecting truncated, corrupt,
-    /// or unsupported-version payloads.
-    pub fn decode(bytes: &[u8]) -> Result<DecodedEnvelope, SyncError> {
+    /// Decodes and verifies a `LSYN1` envelope for a build whose database
+    /// version is `build`, rejecting truncated or corrupt payloads.
+    ///
+    /// Returns [`SyncError::NeedsNewerBuild`] for an intact envelope this build
+    /// may not read: a newer sync schema, or a snapshot stamped above `build`.
+    /// Ops are held one by one instead, by [`crate::merge()`].
+    pub fn decode(bytes: &[u8], build: DbVersion) -> Result<DecodedEnvelope, SyncError> {
         let rest = bytes
             .strip_prefix(MAGIC)
             .ok_or_else(|| SyncError::InvalidInput("missing LSYN1 magic header".to_string()))?;
@@ -323,10 +338,7 @@ impl SyncEnvelope {
             )));
         }
         if header.schema_version > CURRENT_SCHEMA_VERSION {
-            return Err(SyncError::InvalidInput(format!(
-                "unsupported sync schema version {}",
-                header.schema_version
-            )));
+            return Err(SyncError::NeedsNewerBuild);
         }
 
         let compressed = &rest[nl + 1..];
@@ -351,6 +363,10 @@ impl SyncEnvelope {
         }
 
         let payload: SyncEnvelopePayload = serde_json::from_slice(&raw)?;
+        if matches!(&payload, SyncEnvelopePayload::Snapshot { state } if state.min_writer_version > build)
+        {
+            return Err(SyncError::NeedsNewerBuild);
+        }
         Ok(DecodedEnvelope { header, payload })
     }
 }
@@ -398,16 +414,70 @@ mod tests {
             .unwrap(),
         );
         let bytes = SyncEnvelope::encode_ops(&dev, 1000, std::slice::from_ref(&op)).unwrap();
-        let decoded = SyncEnvelope::decode(&bytes).unwrap();
+        let decoded = SyncEnvelope::decode(&bytes, 123).unwrap();
         assert_eq!(decoded.header.device_id, dev);
         assert_eq!(decoded.payload, SyncEnvelopePayload::Ops { ops: vec![op] });
 
         // Truncated or bit-flipped envelopes are rejected cleanly.
-        assert!(SyncEnvelope::decode(&bytes[..bytes.len() - 4]).is_err());
+        assert!(SyncEnvelope::decode(&bytes[..bytes.len() - 4], 123).is_err());
         let mut corrupt = bytes.clone();
         let last = corrupt.len() - 1;
         corrupt[last] ^= 0xFF;
-        assert!(SyncEnvelope::decode(&corrupt).is_err());
+        assert!(SyncEnvelope::decode(&corrupt, 123).is_err());
+    }
+
+    fn header_schema_version(bytes: &[u8]) -> u32 {
+        let rest = bytes.strip_prefix(MAGIC).unwrap();
+        let end = rest.iter().position(|&b| b == b'\n').unwrap();
+        serde_json::from_slice::<SyncEnvelopeHeader>(&rest[..end])
+            .unwrap()
+            .schema_version
+    }
+
+    #[test]
+    fn only_stamped_envelopes_are_refused_by_released_builds() {
+        let dev = DeviceId::new("pc-1");
+        let op = SyncOp::new(
+            OpId::new("op-1"),
+            dev.clone(),
+            Hlc::new(1000, 0, dev.clone()),
+            SyncPayload::DeletePlaylist {
+                playlist_id: "p".into(),
+            },
+        );
+        let stamped = SyncOp {
+            op_id: OpId::new("op-2"),
+            ..op.clone()
+        }
+        .with_min_writer_version(130);
+
+        let plain = SyncEnvelope::encode_ops(&dev, 1, std::slice::from_ref(&op)).unwrap();
+        assert_eq!(header_schema_version(&plain), 1);
+        let mixed = SyncEnvelope::encode_ops(&dev, 1, &[op, stamped]).unwrap();
+        assert_eq!(header_schema_version(&mixed), 2);
+        assert!(
+            SyncEnvelope::decode(&mixed, 123).is_ok(),
+            "this build holds the stamped op on its own"
+        );
+    }
+
+    #[test]
+    fn a_snapshot_is_readable_from_its_stamp_on() {
+        let dev = DeviceId::new("pc-1");
+        let plain = SyncEnvelope::encode_snapshot(&dev, 1, &SyncedState::default()).unwrap();
+        assert_eq!(header_schema_version(&plain), 1);
+
+        let state = SyncedState {
+            min_writer_version: 130,
+            ..Default::default()
+        };
+        let bytes = SyncEnvelope::encode_snapshot(&dev, 1, &state).unwrap();
+        assert_eq!(header_schema_version(&bytes), 2);
+        assert!(matches!(
+            SyncEnvelope::decode(&bytes, 129),
+            Err(SyncError::NeedsNewerBuild)
+        ));
+        assert!(SyncEnvelope::decode(&bytes, 130).is_ok());
     }
 
     #[test]

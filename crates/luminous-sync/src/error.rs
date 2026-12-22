@@ -2,9 +2,8 @@ use thiserror::Error;
 
 /// Errors returned by `luminous-sync` operations.
 ///
-/// Duplicate ops, out-of-order delivery, unknown future schema versions, and
-/// deleting non-existent items are handled by the merge rules and never produce
-/// errors.
+/// Duplicate ops, out-of-order delivery, ops from newer builds, and deleting
+/// non-existent items are handled by the merge rules and never produce errors.
 #[derive(Debug, Error)]
 pub enum SyncError {
     /// The provided passphrase could not unlock the E2EE vault.
@@ -34,6 +33,11 @@ pub enum SyncError {
     /// The sync server rejected a request with a non-retryable status.
     #[error("server error ({status}): {message}")]
     Server { status: u16, message: String },
+
+    /// Intact data that only a newer build may read. Keep it and try again
+    /// after an update.
+    #[error("written by a newer version of Luminous; update to read it")]
+    NeedsNewerBuild,
 
     /// Caller supplied invalid configuration or input.
     #[error("invalid input: {0}")]
