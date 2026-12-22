@@ -107,6 +107,25 @@ describe("PlaylistsStore", () => {
     });
   });
 
+  it("marks every loaded row of a song as it fails and as it recovers (#2978)", async () => {
+    const song = (id: number) => ({ id, title: `Station ${id}`, unavailable: false }) as Song;
+    const store = new PlaylistsStore();
+    await vi.waitFor(() => expect(eventCallbacks["song-availability"]).toBeDefined());
+    store.activePlaylistTracks = [10, 20, 10].map((id, i) => ({
+      ...mockTracks[0],
+      uuid: `item-${i}`,
+      song: song(id),
+    }));
+    const flags = () => store.activePlaylistTracks.map((t) => t.song?.unavailable);
+
+    eventCallbacks["song-availability"]({ payload: { songId: 10, unavailable: true } });
+    expect(flags()).toEqual([true, false, true]);
+    eventCallbacks["song-availability"]({ payload: { songId: 20, unavailable: true } });
+    expect(flags()).toEqual([true, true, true]);
+    eventCallbacks["song-availability"]({ payload: { songId: 10, unavailable: false } });
+    expect(flags()).toEqual([false, true, false]);
+  });
+
   it("creates a new playlist and selects it", async () => {
     await playlistsStore.createPlaylist("Chill Beats");
 
@@ -520,6 +539,9 @@ describe("PlaylistsStore", () => {
   });
 
   describe("auto-playlist counts debouncing (#1960)", () => {
+    /** Lets a new store finish starting up, however many awaits that takes. */
+    const settle = () => vi.advanceTimersByTimeAsync(0);
+
     beforeEach(() => {
       vi.useFakeTimers();
       vi.mocked(invoke).mockImplementation(async (cmd: string) => {
@@ -540,6 +562,7 @@ describe("PlaylistsStore", () => {
             ];
           case "get_favourite_songs":
             return [{ id: 10 }] as Song[];
+          case "get_playlist_tracks":
           case "get_recently_added_songs":
           case "get_most_played_songs":
           case "get_recently_played_songs":
@@ -556,7 +579,7 @@ describe("PlaylistsStore", () => {
 
     it("coalesces bursts of song-stats-changed into a single debounced count refresh", async () => {
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
       vi.mocked(invoke).mockClear();
 
       expect(eventCallbacks["song-stats-changed"]).toBeDefined();
@@ -576,7 +599,7 @@ describe("PlaylistsStore", () => {
 
     it("refreshes auto-playlist counts when playlists-changed fires", async () => {
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
       vi.mocked(invoke).mockClear();
 
       expect(eventCallbacks["playlists-changed"]).toBeDefined();
@@ -594,7 +617,7 @@ describe("PlaylistsStore", () => {
       const { toastStore } = await import("./toast.svelte");
       toastStore.messages = [];
       new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
 
       eventCallbacks["playlist-file-conflict"]({ payload: { playlistId: 102, name: "Workout" } });
 
@@ -616,7 +639,7 @@ describe("PlaylistsStore", () => {
       });
 
       new PlaylistsStore();
-      for (let i = 0; i < 20; i++) await Promise.resolve();
+      await settle();
 
       expect(toastStore.messages.some((m) => m.text.includes("Favorites"))).toBe(true);
     });
@@ -625,7 +648,7 @@ describe("PlaylistsStore", () => {
       const { toastStore } = await import("./toast.svelte");
       toastStore.messages = [];
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
       store.playlists = [{ ...mockPlaylists[0], source_path: "Z:/m/Road Trip.m3u" }];
       vi.mocked(invoke).mockImplementation(async (cmd: string) => {
         if (cmd === "delete_playlist") throw "the Recycle Bin is not available on this drive";
@@ -642,7 +665,7 @@ describe("PlaylistsStore", () => {
 
     it("sends the kept side of a conflict to the backend", async () => {
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
 
       await store.resolveFileConflict(101, "file");
 
@@ -656,7 +679,7 @@ describe("PlaylistsStore", () => {
       const { toastStore } = await import("./toast.svelte");
       toastStore.messages = [];
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
       eventCallbacks["playlist-file-conflict"]({ payload: { playlistId: 102, name: "Workout" } });
       expect(toastStore.messages.some((m) => m.text.includes("Workout"))).toBe(true);
 
@@ -667,7 +690,7 @@ describe("PlaylistsStore", () => {
 
     it("refreshes auto-playlist counts when library-changed fires", async () => {
       const store = new PlaylistsStore();
-      for (let i = 0; i < 10; i++) await Promise.resolve();
+      await settle();
       vi.mocked(invoke).mockClear();
 
       expect(eventCallbacks["library-changed"]).toBeDefined();

@@ -9,7 +9,9 @@ import { navigationStore } from "../stores/navigation.svelte";
 import { playerStore } from "../stores/player.svelte";
 import { radioStore } from "../stores/radio.svelte";
 import { invoke } from "@tauri-apps/api/core";
-import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit } from "../types";
+import { tick } from "svelte";
+import { stationForPlaylistItem } from "../utils/radioColumns";
+import type { ConnectedDevice, Playlist, PlaylistItem, PlaylistSizeFit, Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   // Lists for every command except the size-limit answer, which is an object or null.
@@ -1024,6 +1026,76 @@ describe("PlaylistView.svelte - deleting a playlist (#2983)", () => {
     await deleteOpenPlaylist("custom");
     expect(navigationStore.activeTab).toBe("playlists");
   });
+});
+
+describe("PlaylistView.svelte - offline stations in a station list (#2978)", () => {
+  it("follows each song's availability in both directions, whatever the directory cached", async () => {
+    const playlist: Playlist = {
+      id: 9,
+      name: "Stations",
+      track_count: 2,
+      created: 1700000000,
+      updated: 1700000000,
+      dynamic_enabled: false,
+      is_queue: false,
+      kind: "station_list",
+    };
+    const names = ["Alpha FM", "Beta FM"];
+    // The directory lookup says every station is offline; it is never refetched.
+    vi.spyOn(radioStore, "getStationsByUuids").mockResolvedValue(
+      names.map((name, i) => ({
+        ...stationForPlaylistItem(stationItem(i, name), `station-${i}`, undefined, false),
+        country: "Directoryland",
+        unavailable: true,
+      })),
+    );
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "get_playlists") return [playlist];
+      if (cmd === "get_playlist_tracks") return names.map((name, i) => stationItem(i, name));
+      return cmd === "get_playlist_size_fit" ? null : [];
+    });
+    playlistsStore.playlists = [playlist];
+    playlistsStore.activePlaylistId = playlist.id;
+    playlistsStore.activePlaylistTracks = names.map((name, i) => stationItem(i, name));
+    navigationStore.viewPlaylist(playlist.id);
+
+    const { findAllByText, getByText } = render(PlaylistView);
+    await findAllByText("Directoryland");
+    const crossedOut = () =>
+      names.filter((name) => getByText(name).classList.contains("line-through"));
+    expect(crossedOut()).toEqual([]);
+
+    const setUnavailable = async (index: number, unavailable: boolean) => {
+      playlistsStore.activePlaylistTracks[index].song!.unavailable = unavailable;
+      await tick();
+    };
+    await setUnavailable(0, true);
+    expect(crossedOut()).toEqual(["Alpha FM"]);
+    await setUnavailable(1, true);
+    expect(crossedOut()).toEqual(["Alpha FM", "Beta FM"]);
+    await setUnavailable(0, false);
+    expect(crossedOut()).toEqual(["Beta FM"]);
+    vi.restoreAllMocks();
+  });
+
+  function stationItem(index: number, name: string): PlaylistItem {
+    return {
+      id: 50 + index,
+      playlist_id: 9,
+      position: index,
+      item_type: "song",
+      uuid: `item-${index}`,
+      song: {
+        id: 500 + index,
+        source: "radio_browser",
+        filetype: "Stream",
+        path: `radio://station-${index}`,
+        title: name,
+        unavailable: false,
+        isLive: true,
+      } as unknown as Song,
+    };
+  }
 });
 
 describe("PlaylistView.svelte - a linked file in a Flatpak (#2972)", () => {

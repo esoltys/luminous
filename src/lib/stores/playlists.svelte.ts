@@ -89,6 +89,19 @@ export class PlaylistsStore {
         this.scheduleRefreshAutoPlaylistCounts(300);
       });
 
+      // Every play attempt reports whether the song could be played, so rows
+      // are crossed out and restored as it happens (#2978).
+      await this.events.listen<{ songId: number; unavailable: boolean }>(
+        "song-availability",
+        (event) => {
+          for (const item of this.activePlaylistTracks) {
+            if (item.song?.id === event.payload.songId) {
+              item.song.unavailable = event.payload.unavailable;
+            }
+          }
+        },
+      );
+
       // The backend reconciles dynamic playlists whenever the library or
       // song stats change (see reconcile_and_sync in playlist.rs) and
       // announces which ones changed — refresh so views reflect the new

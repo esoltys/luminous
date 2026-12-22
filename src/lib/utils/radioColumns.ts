@@ -54,14 +54,21 @@ export function computePopularityTiers(
 /**
  * Resolves a `RadioDirectoryStation` for a playlist item, merging directory
  * metadata when available and falling back to the materialized `Song` fields.
+ *
+ * Whether the station is offline comes from the item's song alone, which follows
+ * each play attempt; `dir` is a cached lookup whose own flag may be stale (#2978).
+ *
+ * @param missing the item has no playable song at all, as opposed to a station
+ *   that is merely offline and can be retried
  */
 export function stationForPlaylistItem(
   item: PlaylistItem,
   uuid: string,
   dir: RadioDirectoryStation | undefined,
-  unavailable: boolean,
+  missing: boolean,
 ): RadioDirectoryStation {
   const song = item.song;
+  const unavailable = !missing && song?.unavailable === true;
   const fallback: RadioDirectoryStation = {
     stationuuid: uuid || item.uuid,
     name: song?.title || item.url || "",
@@ -77,10 +84,11 @@ export function stationForPlaylistItem(
     hls: false,
     votes: 0,
     clickcount: 0,
-    lastcheckok: !unavailable,
+    lastcheckok: !missing,
     changeuuid: "",
     updatedAt: song?.mtime ?? 0,
-    playable: !unavailable,
+    playable: !missing,
+    unavailable,
     reducedQuality: false,
   };
   if (!dir) return fallback;
@@ -88,6 +96,7 @@ export function stationForPlaylistItem(
     ...dir,
     name: dir.name || fallback.name,
     favicon: dir.favicon || fallback.favicon,
+    unavailable,
   };
 }
 
