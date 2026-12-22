@@ -1834,6 +1834,7 @@ export const ru = {
     visualizerTooltip: "Включить или отключить визуализатор звука",
     seekBarLabel: "Перемотка",
     seekBarValueText: "{elapsed} из {total}",
+    seekBarLiveValueText: "Эфир, прошло {elapsed}",
     bandsLegend:
       "Частотные полосы: синий — низкие (бас), янтарный — средние (вокал, малый барабан, соло), белый — высокие (хай-хэты, тарелки, атаки); чем выше полоса, тем больше энергии",
     songLabel: "Песня",

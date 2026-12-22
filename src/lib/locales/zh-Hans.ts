@@ -1560,6 +1560,7 @@ export const zhHans = {
     visualizerTooltip: "切换音频可视化效果",
     seekBarLabel: "播放进度",
     seekBarValueText: "{elapsed} / {total}",
+    seekBarLiveValueText: "直播，已播放 {elapsed}",
     bandsLegend:
       "频段说明 — 蓝色 = 低频（贝斯），琥珀色 = 中频（人声/军鼓/主奏），白色 = 高频（踩镲/铙钹/瞬态）；柱条越高表示能量越强",
     songLabel: "歌曲",

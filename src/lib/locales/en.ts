@@ -1673,6 +1673,7 @@ export const en = {
     visualizerTooltip: "Toggle audio visualizer",
     seekBarLabel: "Seek",
     seekBarValueText: "{elapsed} of {total}",
+    seekBarLiveValueText: "Live, {elapsed} elapsed",
     bandsLegend:
       "Frequency bands — blue = low (bass), amber = mid (vocals/snares/leads), white = high (hi-hats/cymbals/transients); taller bands carry more energy",
     songLabel: "Song",

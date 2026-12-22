@@ -1655,6 +1655,7 @@ export const hi = {
     visualizerTooltip: "ऑडियो विज़ुअलाइज़र टॉगल करें",
     seekBarLabel: "खोजें",
     seekBarValueText: "{total} में से {elapsed}",
+    seekBarLiveValueText: "लाइव, {elapsed} बीते",
     bandsLegend:
       "आवृत्ति बैंड — नीला = कम (बास), एम्बर = मध्य (स्वर/स्नेयर/लीड), सफ़ेद = उच्च (हाई-हैट/सिंबल/ट्रांज़िएंट); ऊँचे बैंड अधिक ऊर्जा दर्शाते हैं",
     songLabel: "गीत",

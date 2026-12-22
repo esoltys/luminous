@@ -1913,6 +1913,7 @@ export const ar = {
     visualizerTooltip: "تبديل العارض المرئي للصوت",
     seekBarLabel: "البحث في الأغنية",
     seekBarValueText: "{elapsed} من {total}",
+    seekBarLiveValueText: "مباشر، انقضى {elapsed}",
     bandsLegend:
       "نطاقات التردد — الأزرق = المنخفضة (الجهير)، الكهرماني = المتوسطة (الغناء/الطبول/المقدمة)، الأبيض = المرتفعة (الصنوج/الحدة)؛ النطاقات الأطول تحمل طاقة أكبر",
     songLabel: "الأغنية",

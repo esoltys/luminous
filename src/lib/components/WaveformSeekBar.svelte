@@ -30,6 +30,8 @@
   const MID_BAND_COLOR = "#f59e0b"; // amber — vocals/snares/mid instruments
   const HIGH_BAND_COLOR = "#f9fafb"; // white — hi-hats/cymbals/transients
 
+  const isLive = $derived(isLiveSong(playerStore.currentSong));
+
   let containerEl = $state<HTMLDivElement | null>(null);
   let canvas = $state<HTMLCanvasElement | null>(null);
   let waveformData = $state<number[]>([]);
@@ -51,7 +53,7 @@
   let animFrameId: number | null = null;
 
   function isAnimatingLive(): boolean {
-    return isLiveSong(playerStore.currentSong) && playerStore.state === "playing";
+    return isLive && playerStore.state === "playing";
   }
 
   function startLoadingAnimation() {
@@ -361,7 +363,7 @@
     const songId = song?.id;
     const mode = prefs.seekBarMode;
 
-    if (isLiveSong(song)) {
+    if (isLive) {
       if (songId !== loadedSongId || mode !== loadedMode) {
         loadedSongId = songId;
         loadedMode = mode;
@@ -431,16 +433,15 @@
 
   // Handle seek actions (click / drag)
   function seekToX(clientX: number) {
-    if (!canvas || !playerStore.currentSong || !playerStore.canSeek) return;
+    if (!canvas || seekableNs === null) return;
     const rect = canvas.getBoundingClientRect();
     const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
     const pct = x / rect.width;
-    const targetNs = pct * (playerStore.currentSong.length_nanosec || 0);
-    playerStore.seek(targetNs);
+    playerStore.seek(pct * seekableNs);
   }
 
   function handleMouseDown(e: MouseEvent) {
-    if (!playerStore.canSeek) return;
+    if (seekableNs === null) return;
     isDragging = true;
     seekToX(e.clientX);
   }
@@ -456,25 +457,33 @@
   }
 
   // Slider contract for assistive tech: the value is the playback position in whole seconds.
-  const durationNs = $derived(playerStore.currentSong?.length_nanosec ?? 0);
-  const canSeekNow = $derived(playerStore.canSeek && durationNs > 0);
-  const valueNowSec = $derived(Math.floor(Math.min(playerStore.positionNanosec, durationNs) / 1e9));
-  const valueMaxSec = $derived(Math.floor(durationNs / 1e9));
-  const valueText = $derived(
-    i18n.t(
+  /** Null when there is no total: a live stream, or a song whose length isn't known. */
+  const totalNs = $derived(isLive ? null : playerStore.currentSong?.length_nanosec || null);
+  /** The length the user can seek within, or null when seeking isn't possible. */
+  const seekableNs = $derived(playerStore.canSeek ? totalNs : null);
+  // With no total the range ends at the current position, so the bar sits at its end (the live
+  // edge). Neither attribute can be left out: a slider requires aria-valuenow, and a missing
+  // aria-valuemax means 100, which the position would pass.
+  const rangeEndNs = $derived(totalNs ?? playerStore.positionNanosec);
+  const valueNowSec = $derived(Math.floor(Math.min(playerStore.positionNanosec, rangeEndNs) / 1e9));
+  const valueMaxSec = $derived(Math.floor(rangeEndNs / 1e9));
+  const valueText = $derived.by(() => {
+    const elapsed = formatDuration(playerStore.positionNanosec);
+    if (isLive) {
+      return i18n.t("playerBar.seekBarLiveValueText", { elapsed }, "Live, {elapsed} elapsed");
+    }
+    if (totalNs === null) return elapsed;
+    return i18n.t(
       "playerBar.seekBarValueText",
-      {
-        elapsed: formatDuration(playerStore.positionNanosec),
-        total: formatDuration(durationNs),
-      },
+      { elapsed, total: formatDuration(totalNs) },
       "{elapsed} of {total}",
-    ),
-  );
+    );
+  });
 
   // Handled keys call preventDefault(), which the window-level shortcuts honor, so the
   // Left/Right arrows seek here instead of skipping tracks while the bar has focus.
   function handleKeyDown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !canSeekNow) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || seekableNs === null) return;
     let request: Promise<void>;
     switch (e.key) {
       case "ArrowLeft":
@@ -493,7 +502,7 @@
         request = playerStore.seek(0);
         break;
       case "End":
-        request = playerStore.seek(durationNs);
+        request = playerStore.seek(seekableNs);
         break;
       default:
         return;
@@ -510,17 +519,17 @@
   onmousedown={handleMouseDown}
   onkeydown={handleKeyDown}
   role="slider"
-  tabindex={canSeekNow ? 0 : -1}
+  tabindex={seekableNs === null ? -1 : 0}
   aria-label={i18n.t("playerBar.seekBarLabel", {}, "Seek")}
   aria-valuemin={0}
   aria-valuemax={valueMaxSec}
   aria-valuenow={valueNowSec}
   aria-valuetext={valueText}
-  aria-disabled={canSeekNow ? undefined : "true"}
+  aria-disabled={seekableNs === null ? "true" : undefined}
   data-waveform-container
   data-waveform-loading={isLoadingWaveform || isLoadingBands ? "true" : "false"}
   class="relative flex-1 h-7 overflow-hidden flex items-center group select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent"
-  title={prefs.seekBarMode === "bands" && !isLiveSong(playerStore.currentSong)
+  title={prefs.seekBarMode === "bands" && !isLive
     ? i18n.t(
         "playerBar.bandsLegend",
         {},
