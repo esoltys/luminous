@@ -50,6 +50,7 @@ import { navigationStore } from "./navigation.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { tagsStore } from "./tags.svelte";
 import { toastStore } from "./toast.svelte";
+import { resolveDisplayPath } from "./displayPath.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { prefs } from "./prefs.svelte";
 import {
@@ -1401,8 +1402,9 @@ class CollectionStore {
         newPath,
       });
       await this.refreshDirectories();
+      const shownPath = await resolveDisplayPath(newPath);
       toastStore.show(
-        i18n.plural("settings.folderLocateSuccess", result.songs_relocated, { path: newPath }),
+        i18n.plural("settings.folderLocateSuccess", result.songs_relocated, { path: shownPath }),
         "success",
       );
       this.startScan(false, "folder_relocated");

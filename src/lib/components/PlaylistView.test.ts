@@ -1025,3 +1025,31 @@ describe("PlaylistView.svelte - deleting a playlist (#2983)", () => {
     expect(navigationStore.activeTab).toBe("playlists");
   });
 });
+
+describe("PlaylistView.svelte - a linked file in a Flatpak (#2972)", () => {
+  it("shows the host location in the conflict banner's tooltip", async () => {
+    const playlist: Playlist = {
+      id: 8,
+      name: "Linked",
+      track_count: 0,
+      created: 1700000000,
+      updated: 1700000000,
+      dynamic_enabled: false,
+      is_queue: false,
+      kind: "custom",
+      source_path: "/run/user/1000/doc/c3d4/Lists/linked.m3u",
+      source_conflict: true,
+    };
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      if (cmd === "resolve_display_path") return "/home/emma/Lists";
+      if (cmd === "get_playlists") return [playlist];
+      return cmd === "get_playlist_size_fit" ? null : [];
+    });
+    playlistsStore.playlists = [playlist];
+    navigationStore.viewPlaylist(playlist.id);
+
+    const { findByTitle } = render(PlaylistView);
+
+    expect(await findByTitle("/home/emma/Lists/linked.m3u")).toBeInTheDocument();
+  });
+});

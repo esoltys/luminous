@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { isRemoteSource } from "../utils/remoteSource";
   import { focusAndSelect } from "../utils/focusAndSelect";
   import { onMount } from "svelte";
@@ -1106,7 +1107,7 @@
             data-testid="playlist-file-conflict"
           >
             <InlineMessage class="flex-1 min-w-60">
-              <span title={activePlaylist.source_path}>
+              <span title={displayPath(activePlaylist.source_path)}>
                 {i18n.t("playlists.fileConflictBanner", {
                   path: (activePlaylist.source_path ?? "").split(/[\\/]/).pop() ?? "",
                 })}
@@ -1379,7 +1380,7 @@
     message={activePlaylist.source_path
       ? i18n.t("playlists.confirmDeleteFilePlaylist", {
           name: activePlaylist.name,
-          path: activePlaylist.source_path,
+          path: displayPath(activePlaylist.source_path),
         })
       : i18n.t("playlists.confirmDeletePlaylist", { name: activePlaylist.name })}
     confirmLabel={i18n.t("playlists.deletePlaylistBtn")}

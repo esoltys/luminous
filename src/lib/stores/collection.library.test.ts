@@ -656,6 +656,22 @@ describe("CollectionStore - directories, scanning, and library stats", () => {
       ]);
     });
 
+    it("names a Flatpak folder by its host location, not its portal path (#2972)", async () => {
+      vi.mocked(open).mockResolvedValue("/run/user/1000/doc/a1b2/Music");
+      const base = vi.mocked(invoke).getMockImplementation()!;
+      vi.mocked(invoke).mockImplementation(async (cmd: string, args?: any) => {
+        if (cmd === "relocate_directory") return { songs_relocated: 2 };
+        if (cmd === "resolve_display_path") return "/home/emma/Music";
+        return base(cmd, args);
+      });
+
+      await collectionStore.relocateDirectoryDialog("/home/emma/Old");
+
+      expect(toastStore.messages.map((m) => m.text)).toContain(
+        "Re-linked 2 songs to /home/emma/Music",
+      );
+    });
+
     it("does nothing when the folder picker is cancelled", async () => {
       vi.mocked(open).mockResolvedValue(null);
 
