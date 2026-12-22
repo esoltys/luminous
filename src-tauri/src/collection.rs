@@ -2017,6 +2017,19 @@ impl CollectionScanner {
         }
         report.dr_logs_ms = dr_logs_started.elapsed().as_millis();
 
+        // A deleted folder image is replaced first, since its songs would
+        // otherwise keep pointing at it until they are next read.
+        let replaced = self
+            .db
+            .pool
+            .get()
+            .map_err(anyhow::Error::from)
+            .and_then(|conn| folder_art::replace_missing_folder_art(&conn, &cover_manager))
+            .unwrap_or_else(|e| {
+                log::warn!("Failed to replace deleted folder covers during scan: {e}");
+                0
+            });
+
         // A folder image added since its songs were last read replaces their
         // cached cover, as it would have on a first scan.
         let adopted = self
@@ -2040,6 +2053,7 @@ impl CollectionScanner {
         let skip_artwork_pass = report.reread == 0
             && report.external_changes == 0
             && !resolve_remote_art
+            && replaced == 0
             && folder_art_by_dir.is_empty();
         if !skip_artwork_pass {
             if let Ok(conn) = self.db.pool.get() {
@@ -6015,6 +6029,55 @@ Official DR value: DR13\n",
         assert_eq!(dr_again, 14);
 
         let _ = std::fs::remove_dir_all(temp_dir);
+    }
+
+    #[tokio::test]
+    async fn test_rescan_replaces_a_deleted_folder_cover() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let app_data_dir = temp.path().join("app_data");
+        let music = temp.path().join("music");
+        let album_dir = music.join("Album");
+        std::fs::create_dir_all(&album_dir).unwrap();
+        let track = album_dir.join("01.wav");
+        write_test_wav_with_embedded_art(&track, Some("Album"));
+        let cover = album_dir.join("cover.jpg");
+        let other = album_dir.join("folder.jpg");
+        std::fs::write(&cover, b"image").unwrap();
+        std::fs::write(&other, b"image").unwrap();
+
+        let db = Arc::new(Database::new(temp.path().to_path_buf()).unwrap());
+        let scanner = CollectionScanner::new(Arc::clone(&db));
+        scanner.add_directory(&music.to_string_lossy()).unwrap();
+        let rescan = || scanner.scan_all_core(app_data_dir.clone(), false, false, false, |_| {});
+        let art = || -> Option<String> {
+            db.pool
+                .get()
+                .unwrap()
+                .query_row("SELECT art_automatic FROM songs", [], |row| row.get(0))
+                .unwrap()
+        };
+
+        rescan().await.unwrap();
+        assert_eq!(art().as_deref(), Some(cover.to_string_lossy().as_ref()));
+
+        // Another cover file takes over.
+        std::fs::remove_file(&cover).unwrap();
+        rescan().await.unwrap();
+        assert_eq!(art().as_deref(), Some(other.to_string_lossy().as_ref()));
+
+        // With none left, the song's own picture does.
+        std::fs::remove_file(&other).unwrap();
+        rescan().await.unwrap();
+        assert!(art()
+            .unwrap()
+            .starts_with(crate::covermanager::CACHED_ART_PREFIX));
+
+        // A folder that's gone altogether, as on an unplugged drive, changes nothing.
+        std::fs::write(&cover, b"image").unwrap();
+        rescan().await.unwrap();
+        std::fs::rename(&album_dir, temp.path().join("away")).unwrap();
+        rescan().await.unwrap();
+        assert_eq!(art().as_deref(), Some(cover.to_string_lossy().as_ref()));
     }
 
     #[tokio::test]
