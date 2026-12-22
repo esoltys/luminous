@@ -284,6 +284,8 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
           list: async () => ["one"],
           selected: () => "one",
           select: () => {},
+          pinned: () => new Set<string>(),
+          setPinned: () => {},
           label: (name) => name,
         },
         create: () => ({ setTheme() {}, push() {}, step: () => false, render() {} }),

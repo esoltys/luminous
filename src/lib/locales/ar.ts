@@ -4102,6 +4102,9 @@ export const ar = {
     filterPresets: "تصفية الإعدادات المسبقة…",
     noMatchingPresets: "لا توجد إعدادات مطابقة",
     presetFailed: "تعذّر تشغيله في المحاولة الأخيرة",
+    pinPreset: "تثبيت {name}",
+    unpinPreset: "إلغاء تثبيت {name}",
+    pinShortcut: "يثبّت Ctrl+Enter الإعداد المسبق المميَّز أو يلغي تثبيته",
     shaderUnavailable: "تعذّر فتح مجلد الإعدادات المسبقة",
     vuMeter: "مقياس VU",
     vu: {

@@ -20,6 +20,8 @@ import type {
 
 const SHADER_PRESET_ID = "shader-presets";
 const FILE_SETTING = "shader_preset_file";
+/** A JSON list of file names, synced across PCs. */
+const PINNED_SETTING = "shader_preset_pinned";
 /** The still shown in the playbar slot, where the engine never runs. */
 const STILL = "addons/shader-visualizer-lantern.png";
 /** The engine never draws larger than this; the canvas scales it up. */
@@ -274,10 +276,22 @@ class ShaderStage implements VisualizerInstance {
   }
 }
 
+function pinnedFiles(): Set<string> {
+  const saved = appSettingsStore.getJson<unknown>(PINNED_SETTING, []);
+  return new Set(Array.isArray(saved) ? saved : []);
+}
+
 const PRESET_FILES: VisualizerVariants = {
   list: () => invoke<string[]>("list_shader_presets"),
   selected: () => appSettingsStore.get(FILE_SETTING) || null,
   select: (name) => appSettingsStore.set(FILE_SETTING, name),
+  pinned: pinnedFiles,
+  setPinned: (name, pinned) => {
+    const files = pinnedFiles();
+    if (pinned) files.add(name);
+    else files.delete(name);
+    appSettingsStore.setJson(PINNED_SETTING, [...files]);
+  },
   label: withoutExtension,
   failed: (name) => failedFiles.has(name),
 };

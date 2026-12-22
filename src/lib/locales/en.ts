@@ -3653,6 +3653,9 @@ export const en = {
     filterPresets: "Filter presets…",
     noMatchingPresets: "No presets match",
     presetFailed: "Couldn't be played when last tried",
+    pinPreset: "Pin {name}",
+    unpinPreset: "Unpin {name}",
+    pinShortcut: "Ctrl+Enter pins or unpins the highlighted preset",
     shaderUnavailable: "Couldn't open the preset folder",
     vuMeter: "VU meter",
     vu: {

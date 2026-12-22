@@ -128,6 +128,16 @@ describe("shader preset", () => {
     expect(variants?.failed?.("a.milk")).toBe(false);
   });
 
+  it("saves pinned files, and pinning twice changes nothing", () => {
+    const variants = shaderPreset("frame.html").variants;
+    variants?.setPinned("b.milk", true);
+    variants?.setPinned("b.milk", true);
+    variants?.setPinned("a.milk", true);
+    variants?.setPinned("b.milk", false);
+    expect([...(variants?.pinned() ?? [])]).toEqual(["a.milk"]);
+    expect(appSettingsStore.get("shader_preset_pinned")).toBe(JSON.stringify(["a.milk"]));
+  });
+
   it("says how to add presets when the folder is empty", async () => {
     files = [];
     const instance = await stage();

@@ -3750,6 +3750,9 @@ export const de = {
     filterPresets: "Presets filtern…",
     noMatchingPresets: "Keine passenden Presets",
     presetFailed: "Konnte beim letzten Versuch nicht abgespielt werden",
+    pinPreset: "{name} anheften",
+    unpinPreset: "{name} lösen",
+    pinShortcut: "Strg+Enter heftet das markierte Preset an oder löst es",
     shaderUnavailable: "Der Preset-Ordner konnte nicht geöffnet werden",
     vuMeter: "VU-Meter",
     vu: {

@@ -3944,6 +3944,9 @@ export const uk = {
     filterPresets: "Фільтр пресетів…",
     noMatchingPresets: "Немає відповідних пресетів",
     presetFailed: "Не вдалося відтворити під час останньої спроби",
+    pinPreset: "Закріпити {name}",
+    unpinPreset: "Відкріпити {name}",
+    pinShortcut: "Ctrl+Enter закріплює або відкріплює виділений пресет",
     shaderUnavailable: "Не вдалося відкрити теку пресетів",
     vuMeter: "VU-метр",
     vu: {
