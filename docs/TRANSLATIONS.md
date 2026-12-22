@@ -1,6 +1,6 @@
 # Translating the Luminous UI
 
-This covers the in-app UI strings and the user guide, which has one translation per UI language (the Help view follows the UI language). Store listings are not localized per language. All UI languages are produced and maintained in this repo; outside translation contributions are not accepted as a workflow.
+This covers the in-app UI strings and the user guide, which has one translation per UI language (the app's links to the guide follow the UI language). Store listings are not localized per language. All UI languages are produced and maintained in this repo; outside translation contributions are not accepted as a workflow.
 
 ## Adding a locale
 

@@ -115,7 +115,7 @@ own Luminous closed:
     changing any scene's `tall(...)`; raise scene + manifest together if an Integrations handle card
     is cropped; **delete the ignored `build/` dir afterwards** (or `release-gating.test.ts` fails).
   - Read resulting PNGs (at least `en-CA` and `ru` or `uk`), then run `bun run guide-webp` and
-    `bun scripts/guide-manifest.ts` (or `bun run sync-docs`).
+    `bun scripts/guide-manifest.ts`.
 - **Sub-agent `store-listing-updater`** (in `esoltys/luminous-store`, its own PR; run after
   `release-notes-writer` so it can reuse `docs/release-notes/vX.Y.Z.md`):
   - Summarize `docs/release-notes/vX.Y.Z.md` into `ReleaseNotes` and update captions in every

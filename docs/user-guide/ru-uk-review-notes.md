@@ -3,7 +3,7 @@
 For a native speaker (or a second opinion). Both guides were translated from the English guide by an AI translator and have not been reviewed by a native speaker. Pull request: https://github.com/esoltys/luminous/pull/1594
 
 - Files: `docs/user-guide/luminous-user-guide-RU.html` and `luminous-user-guide-UK.html`.
-- To read them as the app shows them: set the UI language to Русский or Українська and open Help. Or run `bun run sync-docs` and open `static/luminous-user-guide-RU.html` in a browser.
+- To read them as published: run `bun run guide:web`, serve `guide-site/` with any static server and open `ru/` or `uk/`.
 - Terminology source: the app's own catalogs, `src/lib/locales/ru.ts` and `uk.ts`. Anything in **bold** in the guide that names a button, setting or view is copied from the catalog so it matches the screen; please leave those exactly as they are. Reviewer questions are about the surrounding prose, and about the words listed below that have no catalog string.
 - House rules: `docs/TRANSLATIONS.md`, sections "ru" and "uk". Russian: polite «вы», no «ты», «ёлочки», ё where it disambiguates. Ukrainian: polite plural imperative, native terms over Russian-derived ones, typographic apostrophe ’.
 
