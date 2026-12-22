@@ -724,6 +724,7 @@ class NavigationStore {
     playlistsStore.selectPlaylist(id);
   }
 
+  /** Opens Radio on My Radio, where saved stations and station lists live. */
   viewMyStations() {
     collectionStore.searchQuery = "";
     collectionStore.searchResults = [];

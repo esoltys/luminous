@@ -294,6 +294,25 @@ describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
     );
   });
 
+  it("calls onError when the lookup after a rejection returns the same image (#2975)", async () => {
+    prefs.onlineEnabled = true;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_cover_art_uri" ? "luminous-art://abc_cover.jpg" : null,
+    );
+    const onError = vi.fn();
+    const { container } = render(CoverArt, { props: { songId: 7, onError } });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await fireEvent.error(img);
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("keeps valid radio station logos (`contain`) in large frames without calling fetch_remote_cover", async () => {
     vi.mocked(invoke).mockClear();
     const onError = vi.fn();

@@ -44,8 +44,8 @@
   let imgSrc = $state<string | null>(null);
   let isLoading = $state(false);
   // The URL that errored or was too small. It stays rejected while it is the one
-  // to show: the loading effect re-runs on every `playback-state`, and would
-  // otherwise bring the same image back each time (#2975).
+  // to show, because the loading effect can re-run with unchanged art (a parent
+  // handing over a new song object) and must not bring it back (#2975).
   let failedSrc = $state<string | null>(null);
   let loadToken = 0;
   // The box's widest measured width in device pixels, so a card loads a
@@ -165,7 +165,8 @@
   async function handleImageError() {
     failedSrc = displaySrc;
     const recovered = await triggerRemoteFetch();
-    if (!recovered) onError?.();
+    // A lookup can hand back the URL just rejected, which recovers nothing.
+    if (!recovered || displaySrc === failedSrc) onError?.();
   }
 
   function handleImageLoad(e: Event) {
