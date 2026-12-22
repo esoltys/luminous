@@ -41,6 +41,9 @@ pub struct PlaybackErrorOutcome {
     /// result (its file was confirmed gone at the moment of failure) — the
     /// caller should let the frontend know its cached library data is stale.
     pub flagged_unavailable: bool,
+    /// True if the failed song is `unavailable` in the DB after this failure,
+    /// including when an earlier failure had already flagged it.
+    pub is_unavailable: bool,
 }
 
 /// Whether a playback failure should flag a song `unavailable = 1` in the DB.
@@ -1161,6 +1164,7 @@ impl Player {
         let should_stop = self.consecutive_playback_errors >= MAX_CONSECUTIVE_PLAYBACK_ERRORS;
 
         let mut flagged_unavailable = false;
+        let mut is_unavailable = false;
         if let Some(song) = &self.current_song {
             // See `UnavailableOnError` / `PlaybackProfile::for_song` for source-specific policy.
             let should_flag_unavailable = match PlaybackProfile::for_song(song).unavailable_on_error
@@ -1175,13 +1179,12 @@ impl Player {
             };
             if should_flag_unavailable {
                 if let Ok(conn) = self.db.pool.get() {
-                    flagged_unavailable = conn
-                        .execute(
-                            "UPDATE songs SET unavailable = 1 WHERE id = ?1 AND unavailable = 0",
-                            rusqlite::params![song.id],
-                        )
-                        .map(|n| n > 0)
-                        .unwrap_or(false);
+                    let updated = conn.execute(
+                        "UPDATE songs SET unavailable = 1 WHERE id = ?1 AND unavailable = 0",
+                        rusqlite::params![song.id],
+                    );
+                    is_unavailable = updated.is_ok();
+                    flagged_unavailable = updated.is_ok_and(|n| n > 0);
                 }
             }
         }
@@ -1190,6 +1193,7 @@ impl Player {
             failed_song: self.current_song.clone(),
             should_stop,
             flagged_unavailable,
+            is_unavailable,
         }
     }
 

@@ -47,6 +47,18 @@ pub(crate) struct PlaybackErrorPayload {
     pub message: String,
 }
 
+/// Whether a song can be played, as just proven by a playback attempt. Sent even
+/// when the stored flag was already right, so a listener holding a stale copy of
+/// the song catches up. Not sent when an attempt proves nothing: a failure whose
+/// policy leaves the flag alone (`UnavailableOnError`), or a gapless transition,
+/// which only ever reaches songs already known to be available.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SongAvailabilityPayload {
+    pub song_id: i64,
+    pub unavailable: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct OutputFallbackPayload {
     pub requested: AudioBackendKind,
@@ -70,6 +82,7 @@ pub(crate) struct PlaybackChange {
     emit_pipeline_changed: bool,
     emit_playback_state: bool,
     playback_error: Option<PlaybackErrorPayload>,
+    song_availability: Option<SongAvailabilityPayload>,
     library_changed: bool,
     output_fallback: Option<OutputFallbackPayload>,
     output_unavailable: Option<String>,
@@ -99,6 +112,7 @@ pub(crate) trait PlaybackEventSink {
     async fn mirror_media_session(&self, state: &PlaybackState);
     fn emit_playback_state(&self, state: &PlaybackState);
     fn emit_playback_error(&self, error: &PlaybackErrorPayload);
+    fn emit_song_availability(&self, payload: SongAvailabilityPayload);
     fn emit_library_changed(&self);
     fn emit_output_fallback(&self, payload: &OutputFallbackPayload);
     fn emit_output_unavailable(&self, message: &str);
@@ -200,6 +214,10 @@ impl PlaybackEventSink for TauriPlaybackSink {
 
     fn emit_playback_error(&self, error: &PlaybackErrorPayload) {
         let _ = self.app.emit("playback-error", error);
+    }
+
+    fn emit_song_availability(&self, payload: SongAvailabilityPayload) {
+        let _ = self.app.emit("song-availability", payload);
     }
 
     fn emit_library_changed(&self) {
@@ -335,6 +353,10 @@ pub(crate) async fn apply_event(
             let cleared_unavailable = p.reset_playback_errors();
             let mut change = build_track_started(&mut p, audio, true).await;
             change.library_changed = cleared_unavailable;
+            change.song_availability = p.current_song.as_ref().map(|s| SongAvailabilityPayload {
+                song_id: s.id,
+                unavailable: false,
+            });
             change
         }
         AudioEvent::TrackTransitioned { track_id, .. } => {
@@ -445,6 +467,7 @@ pub(crate) async fn apply_event(
             // A dropped station stream no longer announces anything.
             let cleared_station = p.clear_station_now_playing();
             let mut playback_error = None;
+            let mut song_availability = None;
             let mut library_changed = false;
 
             if p.try_heal_and_retry_current_track().await {
@@ -466,6 +489,10 @@ pub(crate) async fn apply_event(
                         path: song.path.clone(),
                         is_live,
                         message: display_message,
+                    });
+                    song_availability = outcome.is_unavailable.then_some(SongAvailabilityPayload {
+                        song_id: song.id,
+                        unavailable: true,
                     });
                 }
                 if outcome.flagged_unavailable {
@@ -492,6 +519,7 @@ pub(crate) async fn apply_event(
                 station_now_playing: cleared_station.then_some(None),
                 emit_playback_state: true,
                 playback_error,
+                song_availability,
                 library_changed,
                 state: Some(state),
                 ..Default::default()
@@ -510,7 +538,7 @@ pub(crate) async fn apply_event(
 /// 6. `track-changed` / `audio-pipeline-changed`
 /// 7. OS media session (`mirror_state`, updated on `Error` as well)
 /// 8. `playback-state`
-/// 9. `playback-error` / `library-changed` / `audio-output-fallback` / `audio-output-unavailable`
+/// 9. `playback-error` / `song-availability` / `library-changed` / `audio-output-fallback` / `audio-output-unavailable`
 /// 10. Auto Continue top-up (spawns outside `player` so `playlists` never nests under it)
 pub(crate) async fn publish<S: PlaybackEventSink>(sink: &S, mut change: PlaybackChange) {
     // 1. Device EQ sync
@@ -596,9 +624,12 @@ pub(crate) async fn publish<S: PlaybackEventSink>(sink: &S, mut change: Playback
         }
     }
 
-    // 9. playback-error / library-changed / output alerts
+    // 9. playback-error / song-availability / library-changed / output alerts
     if let Some(ref error) = change.playback_error {
         sink.emit_playback_error(error);
+    }
+    if let Some(availability) = change.song_availability {
+        sink.emit_song_availability(availability);
     }
     if change.library_changed {
         sink.emit_library_changed();
@@ -752,6 +783,7 @@ mod tests {
             station_now_playing: Option<StationNowPlaying>,
         },
         PlaybackError(PlaybackErrorPayload),
+        SongAvailability(SongAvailabilityPayload),
         LibraryChanged,
         OutputFallback(OutputFallbackPayload),
         OutputUnavailable(String),
@@ -856,6 +888,12 @@ mod tests {
             self.calls
                 .lock()
                 .push(RecordedCall::PlaybackError(error.clone()));
+        }
+
+        fn emit_song_availability(&self, payload: SongAvailabilityPayload) {
+            self.calls
+                .lock()
+                .push(RecordedCall::SongAvailability(payload));
         }
 
         fn emit_library_changed(&self) {
@@ -1027,6 +1065,10 @@ mod tests {
                     volume: 1.0,
                     station_now_playing: None,
                 },
+                RecordedCall::SongAvailability(SongAvailabilityPayload {
+                    song_id: 1,
+                    unavailable: false,
+                }),
                 RecordedCall::AutoContinue(AutoContinueSeed {
                     playlist_id: 7,
                     song_ids: vec![1],
@@ -1437,6 +1479,10 @@ mod tests {
                     is_live: true,
                     message: "Station offline".to_string(),
                 }),
+                RecordedCall::SongAvailability(SongAvailabilityPayload {
+                    song_id: 1,
+                    unavailable: true,
+                }),
                 RecordedCall::LibraryChanged,
             ]
         );
@@ -1481,6 +1527,140 @@ mod tests {
             volume: 1.0,
             station_now_playing: None,
         }));
+    }
+
+    /// #2978: open station lists follow `song-availability`, so it must report
+    /// every attempt, including one that finds the flag already as it should be.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn song_availability_reports_every_station_failure_and_recovery() {
+        let (_dir, db) = setup_test_db();
+        let station = |id, path| {
+            (
+                id,
+                SongSource::RadioBrowser,
+                FileType::Stream,
+                path,
+                "Station",
+                "Radio",
+            )
+        };
+        insert_test_songs(
+            &db,
+            &[
+                station(1, "radio://one"),
+                station(2, "radio://two"),
+                station(3, "radio://three"),
+            ],
+        );
+        db.pool
+            .get()
+            .unwrap()
+            .execute("UPDATE songs SET unavailable = 1 WHERE id = 2", [])
+            .unwrap();
+        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let mut p = Player::new(Arc::clone(&db), Arc::clone(&audio));
+        p.set_repeat_mode(RepeatMode::Off);
+        p.play_playlist(
+            (1..=3)
+                .map(|id| PlaylistItem::new_song(5, (id - 1) as i32, load_song(&db, id)))
+                .collect(),
+            0,
+            5,
+            None,
+        )
+        .await
+        .unwrap();
+        let player = Arc::new(Mutex::new(p));
+        let sink = MockSink::default();
+        let error = || AudioEvent::Error {
+            message: "connection refused".to_string(),
+        };
+        let playing = || AudioEvent::Playing { track_id: 3 };
+
+        // (event, expected song, expected flag, whether the stored flag changed)
+        let steps = [
+            (error(), 1, true, true),
+            (error(), 2, true, false),
+            (playing(), 3, false, false),
+        ];
+        for (event, song_id, unavailable, library_changed) in steps {
+            let calls = dispatch(event, &player, &audio, &sink).await;
+            assert!(
+                calls.contains(&RecordedCall::SongAvailability(SongAvailabilityPayload {
+                    song_id,
+                    unavailable,
+                })),
+                "station {song_id}: {calls:?}"
+            );
+            assert_eq!(
+                calls.contains(&RecordedCall::LibraryChanged),
+                library_changed,
+                "station {song_id}"
+            );
+        }
+
+        // Station 3 drops, then recovers: the flag goes up and comes back down.
+        player.lock().await.note_playback_error();
+        assert!(load_song(&db, 3).unavailable);
+        let calls = dispatch(playing(), &player, &audio, &sink).await;
+        assert!(
+            calls.contains(&RecordedCall::SongAvailability(SongAvailabilityPayload {
+                song_id: 3,
+                unavailable: false,
+            }))
+        );
+        assert!(calls.contains(&RecordedCall::LibraryChanged));
+        assert!(!load_song(&db, 3).unavailable);
+    }
+
+    /// A failure that doesn't prove the song is gone says nothing about it.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn failed_remote_song_reports_no_availability() {
+        let (_dir, db) = setup_test_db();
+        insert_test_songs(
+            &db,
+            &[(
+                1,
+                SongSource::WebDav,
+                FileType::Mp3,
+                "webdav://server/track.mp3",
+                "Remote",
+                "Artist",
+            )],
+        );
+        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let mut p = Player::new(Arc::clone(&db), Arc::clone(&audio));
+        p.current_song = Some(load_song(&db, 1));
+        let player = Arc::new(Mutex::new(p));
+
+        let calls = dispatch(
+            AudioEvent::Error {
+                message: "timeout".to_string(),
+            },
+            &player,
+            &audio,
+            &MockSink::default(),
+        )
+        .await;
+
+        assert!(calls
+            .iter()
+            .any(|c| matches!(c, RecordedCall::PlaybackError(_))));
+        assert!(!calls
+            .iter()
+            .any(|c| matches!(c, RecordedCall::SongAvailability(_))));
+    }
+
+    #[test]
+    fn song_availability_payload_uses_frontend_field_names() {
+        let payload = SongAvailabilityPayload {
+            song_id: 7,
+            unavailable: true,
+        };
+        assert_eq!(
+            serde_json::to_value(payload).unwrap(),
+            serde_json::json!({ "songId": 7, "unavailable": true })
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

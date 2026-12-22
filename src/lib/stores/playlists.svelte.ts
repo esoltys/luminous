@@ -81,13 +81,20 @@ export class PlaylistsStore {
       // so rapid bursts (e.g. Last.fm/ListenBrainz sync or multi-selection edits)
       // don't overwhelm IPC (#1960).
       await this.events.listen<SongStatsPayload>("song-stats-changed", (event) => {
-        for (const item of this.activePlaylistTracks) {
-          if (item.song?.id === event.payload.song_id) {
-            applySongStats(item.song, event.payload);
-          }
-        }
+        this.patchLoadedSong(event.payload.song_id, (song) => applySongStats(song, event.payload));
         this.scheduleRefreshAutoPlaylistCounts(300);
       });
+
+      // Cross rows out, and restore them, as playback finds out whether each
+      // song can be played (#2978).
+      await this.events.listen<{ songId: number; unavailable: boolean }>(
+        "song-availability",
+        (event) => {
+          this.patchLoadedSong(event.payload.songId, (song) => {
+            song.unavailable = event.payload.unavailable;
+          });
+        },
+      );
 
       // The backend reconciles dynamic playlists whenever the library or
       // song stats change (see reconcile_and_sync in playlist.rs) and
@@ -146,6 +153,14 @@ export class PlaylistsStore {
       console.error("Failed to initialize PlaylistsStore:", err);
     }
     this.startDaypartBoundaryWatch();
+  }
+
+  /** Updates a song in place in every loaded row that holds it; a playlist can
+   * list the same song more than once. */
+  private patchLoadedSong(songId: number, patch: (song: Song) => void) {
+    for (const item of this.activePlaylistTracks) {
+      if (item.song?.id === songId) patch(item.song);
+    }
   }
 
   private lastKnownDaypartBucket = getDaypartBucket();

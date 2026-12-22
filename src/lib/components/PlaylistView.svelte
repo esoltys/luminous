@@ -406,14 +406,13 @@
   );
 
   function itemToRow(item: PlaylistItem): SongTableRow {
-    const trueUnavailable = isItemUnavailable(item);
-    const disconnected =
-      !trueUnavailable && collectionStore.isPathOnDisconnectedDrive(item.song?.path);
+    const missing = isItemUnavailable(item);
+    const disconnected = !missing && collectionStore.isPathOnDisconnectedDrive(item.song?.path);
     return {
       key: item.uuid,
       song: item.song,
-      disabled: trueUnavailable || disconnected,
-      disabledTooltip: trueUnavailable
+      disabled: missing || disconnected,
+      disabledTooltip: missing
         ? i18n.t(
             isItemMissingFromLibrary(item)
               ? "playlists.notInLibraryTooltip"
@@ -422,7 +421,7 @@
         : disconnected
           ? i18n.t("collection.driveDisconnectedTooltip")
           : undefined,
-      disabledVariant: trueUnavailable ? "strikethrough" : "dim",
+      disabledVariant: missing ? "strikethrough" : "dim",
       isDuplicate: duplicateUuidSet.has(item.uuid),
       underlyingIndex: indexByUuid.get(item.uuid) ?? -1,
       ...(autoContinueStarts.has(item.uuid)
@@ -478,24 +477,19 @@
   function itemToRadioRow(item: PlaylistItem): RadioTableRow {
     const song = item.song;
     const uuid = stationUuidFromPath(song?.path)?.toLowerCase() ?? "";
-    const trueUnavailable = isItemUnavailable(item);
-    const isOfflineStation =
-      !trueUnavailable && Boolean(song && isLiveSong(song) && song.unavailable);
+    const missing = isItemUnavailable(item);
     const station = stationForPlaylistItem(
       item,
       uuid,
       uuid ? stationMetaByUuid.get(uuid) : undefined,
-      trueUnavailable,
+      missing,
     );
-    if (isOfflineStation) {
-      station.unavailable = true;
-    }
     return {
       key: item.uuid,
       station,
       song,
-      disabled: trueUnavailable,
-      disabledTooltip: trueUnavailable
+      disabled: missing,
+      disabledTooltip: missing
         ? i18n.t(
             isItemMissingFromLibrary(item)
               ? "playlists.notInLibraryTooltip"
