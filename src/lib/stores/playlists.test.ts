@@ -585,9 +585,9 @@ describe("PlaylistsStore", () => {
       expect(eventCallbacks["song-stats-changed"]).toBeDefined();
 
       // Rapid burst
-      eventCallbacks["song-stats-changed"]({ song_id: 10, loved: 1 });
-      eventCallbacks["song-stats-changed"]({ song_id: 11, loved: 1 });
-      eventCallbacks["song-stats-changed"]({ song_id: 12, loved: 1 });
+      eventCallbacks["song-stats-changed"]({ payload: { song_id: 10, loved: 1 } });
+      eventCallbacks["song-stats-changed"]({ payload: { song_id: 11, loved: 1 } });
+      eventCallbacks["song-stats-changed"]({ payload: { song_id: 12, loved: 1 } });
 
       expect(invoke).not.toHaveBeenCalledWith("get_favourite_songs");
 
