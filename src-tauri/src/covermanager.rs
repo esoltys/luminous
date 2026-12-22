@@ -141,6 +141,11 @@ impl ExtendedArtworkSet {
     }
 }
 
+/// Filename prefix of the covers this module copies into `covers_dir`
+/// (extracted or downloaded). A `songs.art_automatic` starting with it is such
+/// a cached copy; a cover used in place is stored as a full path.
+pub(crate) const CACHED_ART_PREFIX: &str = "album-";
+
 /// File stems that make an image in an album folder that album's cover, best
 /// first. Shared by the folder-art lookup, the artwork hierarchy and the
 /// organizer.
@@ -1243,7 +1248,7 @@ impl CoverManager {
             hash ^= byte as u64;
             hash = hash.wrapping_mul(0x100000001b3u64);
         }
-        format!("album-{:016x}", hash)
+        format!("{CACHED_ART_PREFIX}{:016x}", hash)
     }
 
     /// Same FNV-1a hashing as `get_album_hash`, keyed on an artist's
@@ -1754,8 +1759,12 @@ impl CoverManager {
     /// instance — used by `organizer.rs` after relocating a file, where no
     /// manager is in scope.
     pub fn scan_folder_art_static(audio_path: &Path) -> Option<PathBuf> {
-        let parent_dir = audio_path.parent()?;
+        Self::folder_cover_in(audio_path.parent()?)
+    }
 
+    /// The cover file of the folder `parent_dir`, or `None` if it has none or
+    /// mixes albums.
+    pub(crate) fn folder_cover_in(parent_dir: &Path) -> Option<PathBuf> {
         if !folder_holds_one_album(parent_dir) {
             return None;
         }
@@ -1763,7 +1772,7 @@ impl CoverManager {
         let files = std::fs::read_dir(parent_dir)
             .ok()?
             .filter_map(|e| e.ok())
-            // Deliberately not canonicalized: `audio_path` is already absolute
+            // Deliberately not canonicalized: `parent_dir` is already absolute
             // in the same form as `songs.path`, and on Windows `canonicalize()`
             // rewrites a mapped network drive (`Z:\...`) to
             // `\\?\UNC\server\...`, which stripping `\\?\` left as the
@@ -2083,7 +2092,7 @@ impl CoverManager {
         }
 
         if let Some(auto) = art_automatic {
-            return Ok(Some(if auto.starts_with("album-") {
+            return Ok(Some(if auto.starts_with(CACHED_ART_PREFIX) {
                 self.covers_dir.join(auto)
             } else {
                 PathBuf::from(auto)
@@ -2131,7 +2140,7 @@ impl CoverManager {
 
         if let Some(ref auto) = art_automatic {
             // If it's a cached filename (starts with album-), serve via custom protocol
-            if auto.starts_with("album-") {
+            if auto.starts_with(CACHED_ART_PREFIX) {
                 return Ok(Some(format!("luminous-art://{}", auto)));
             } else {
                 // An absolute local path (folder art): a cached thumbnail, or
@@ -2175,7 +2184,7 @@ impl CoverManager {
 
         if !art_unset && art_manual.is_none() && art_embedded && on_disk {
             if let (Some(auto), Some(path)) = (art_automatic, path) {
-                if auto.starts_with("album-") && !path.contains("://") {
+                if auto.starts_with(CACHED_ART_PREFIX) && !path.contains("://") {
                     return Ok(Some(embedded_art_uri(&auto, &path)));
                 }
             }
@@ -2201,7 +2210,11 @@ impl CoverManager {
             if !meta.is_file() {
                 continue;
             }
-            if entry.file_name().to_string_lossy().starts_with("album-") {
+            if entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(CACHED_ART_PREFIX)
+            {
                 usage.album_art_bytes += meta.len();
             } else {
                 usage.artist_art_bytes += meta.len();
@@ -2250,7 +2263,7 @@ impl CoverManager {
             let Ok(name) = entry.file_name().into_string() else {
                 continue;
             };
-            if !name.starts_with("album-") || fanart.contains(&name) {
+            if !name.starts_with(CACHED_ART_PREFIX) || fanart.contains(&name) {
                 continue;
             }
             let Ok(meta) = entry.metadata() else {

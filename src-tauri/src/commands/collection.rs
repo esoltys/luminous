@@ -2356,15 +2356,16 @@ where
         let mut result = ArtworkSweepResult::default();
 
         // 1. Sweep album covers
-        let mut album_stmt = conn.prepare(
+        let mut album_stmt = conn.prepare(&format!(
             "SELECT DISTINCT album, COALESCE(NULLIF(album_artist, ''), artist), MIN(path), art_automatic, album_key
              FROM songs
-             WHERE art_automatic LIKE 'album-%'
+             WHERE art_automatic LIKE '{}%'
                AND (source IN (1, 2) OR source IS NULL)
                AND album IS NOT NULL AND TRIM(album) != ''
                AND path IS NOT NULL
              GROUP BY album_key, art_automatic",
-        )?;
+            crate::covermanager::CACHED_ART_PREFIX
+        ))?;
 
         let albums: Vec<(String, String, String, String, Option<String>)> = album_stmt
             .query_map([], |row| {

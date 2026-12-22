@@ -301,6 +301,8 @@ enum WatchedPathChange {
     Audio,
     /// A playlist file appeared or changed (#2280).
     Playlist,
+    /// A folder image appeared or changed; the songs beside it may need it.
+    FolderArt,
     /// A directory appeared (created, or renamed/moved in) — its contents may
     /// never get per-file events of their own, so it needs a rescan.
     NewDir,
@@ -317,6 +319,8 @@ fn classify_watched_path(kind: &notify::EventKind, path: &Path) -> WatchedPathCh
         WatchedPathChange::Audio
     } else if path.is_file() && crate::playlist::file_sync::is_playlist_file(path) {
         WatchedPathChange::Playlist
+    } else if path.is_file() && crate::covermanager::folder_art_rank(path).is_some() {
+        WatchedPathChange::FolderArt
     } else if path.is_dir()
         && matches!(
             kind,
@@ -547,6 +551,7 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                 let mut added_paths = std::collections::HashSet::new();
                 let mut dir_paths = std::collections::HashSet::new();
                 let mut playlist_paths = std::collections::HashSet::new();
+                let mut folder_images = std::collections::HashSet::new();
                 let roots = db_for_thread
                     .pool
                     .get()
@@ -583,6 +588,7 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                             WatchedPathChange::Audio
                             | WatchedPathChange::NewDir
                             | WatchedPathChange::Playlist
+                            | WatchedPathChange::FolderArt
                                 if is_in_reserved_folder(&path, &roots) => {}
                             WatchedPathChange::Playlist => {
                                 playlist_paths.insert(path);
@@ -592,6 +598,9 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                             }
                             WatchedPathChange::NewDir => {
                                 dir_paths.insert(path);
+                            }
+                            WatchedPathChange::FolderArt => {
+                                folder_images.insert(path);
                             }
                             WatchedPathChange::Ignore => {}
                         }
@@ -825,6 +834,17 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                                 phase: BatchPhase::Done,
                             },
                         );
+                    }
+
+                    // After the additions above, so songs that arrived with the
+                    // image are already in the library.
+                    match super::folder_art::adopt_changed_folder_art(&conn, &folder_images) {
+                        Ok(0) => {}
+                        Ok(n) => {
+                            log::info!("Watcher switched {n} song(s) to a new folder cover");
+                            let _ = app_clone.emit("library-changed", ());
+                        }
+                        Err(e) => log::warn!("Failed to apply a new folder cover: {e}"),
                     }
 
                     // Continuous auto-organization hook for newly detected files (#1468)
@@ -1131,6 +1151,18 @@ mod tests {
         );
         assert_eq!(
             classify(EventKind::Modify(ModifyKind::Any), &partial),
+            WatchedPathChange::Ignore
+        );
+        let cover = album.join("Cover.JPG");
+        std::fs::write(&cover, b"x").unwrap();
+        assert_eq!(
+            classify(EventKind::Create(CreateKind::File), &cover),
+            WatchedPathChange::FolderArt
+        );
+        let other_image = album.join("booklet.jpg");
+        std::fs::write(&other_image, b"x").unwrap();
+        assert_eq!(
+            classify(EventKind::Create(CreateKind::File), &other_image),
             WatchedPathChange::Ignore
         );
         assert_eq!(
