@@ -265,6 +265,9 @@ bun run monitor-cdp --watch
 bun run monitor-cdp --eval "document.title"
 bun run monitor-cdp --eval "document.querySelectorAll('canvas').length"
 
+# Each evaluation fails with a timeout error after 15s; allow a slow one longer
+bun run monitor-cdp --eval "window.__LUMINOUS_SCRIPT__.wait.visualsSettled(30000)" --timeout 40
+
 # Test window minimization, background responsiveness, and restoration
 bun run monitor-cdp --minimize --duration 15
 ```

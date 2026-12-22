@@ -4,6 +4,51 @@ import { themeStore } from "../stores/theme.svelte";
 import { playerStore } from "../stores/player.svelte";
 import type { ScriptWaitApi } from "./types";
 
+/** How long one unloaded image may hold up `visualsSettled` before it is skipped. */
+const IMAGE_LOAD_TIMEOUT_MS = 2000;
+
+/**
+ * Resolves once `img` is decoded, has failed, or hasn't loaded within the cap. Never rejects.
+ * An image that hits the cap is skipped without decoding: `decode()` waits for the load, and
+ * off-screen `loading="lazy"` artwork may never load. Decoding itself has no limit here.
+ */
+async function imageReady(img: HTMLImageElement): Promise<void> {
+  if (!img.complete) {
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        img.removeEventListener("load", finish);
+        img.removeEventListener("error", finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, IMAGE_LOAD_TIMEOUT_MS);
+      img.addEventListener("load", finish);
+      img.addEventListener("error", finish);
+    });
+  }
+  if (img.complete && img.naturalWidth > 0) await img.decode?.().catch(() => {});
+}
+
+/**
+ * Settles as `work` does, or rejects with `timeoutMessage()` once `timeoutMs` has passed.
+ * `work` isn't cancelled: whatever it leaves running must end by itself.
+ */
+async function withDeadline(
+  work: () => Promise<void>,
+  timeoutMs: number,
+  timeoutMessage: () => string,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(timeoutMessage())), timeoutMs);
+  });
+  try {
+    await Promise.race([work(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Creates the event and state synchronization wait controller.
  */
@@ -98,61 +143,40 @@ export function createWaitController(): ScriptWaitApi {
     },
 
     async visualsSettled(timeoutMs = 10000): Promise<void> {
-      const startTime = Date.now();
-      const remainingTime = () => Math.max(100, timeoutMs - (Date.now() - startTime));
+      let step = "";
 
-      // 1. Initial microtasks and DOM layout settlement
-      await this.settled();
+      const settleAll = async () => {
+        step = "a DOM render and animation frame";
+        await this.settled();
 
-      // 2. Dynamic artwork palette wait
-      if (themeStore.activeThemeId === "dynamic-artwork" && playerStore.currentSong) {
-        await this.forState(() => !themeStore.isExtractingArtworkColors, remainingTime());
-      }
+        // The waits below get the full budget: their clocks start after the deadline's,
+        // so the deadline always reports first and they then stop polling by themselves.
+        if (themeStore.activeThemeId === "dynamic-artwork" && playerStore.currentSong) {
+          step = "dynamic artwork colours";
+          await this.forState(() => !themeStore.isExtractingArtworkColors, timeoutMs);
+        }
 
-      // 3. Waveform / band seekbar loading wait
-      if (playerStore.currentSong) {
-        await this.forState(() => {
-          if (typeof document === "undefined") return true;
-          const loadingEls = document.querySelectorAll('[data-waveform-loading="true"]');
-          return loadingEls.length === 0;
-        }, remainingTime());
-      }
+        if (playerStore.currentSong) {
+          step = "waveform or band data";
+          await this.forState(
+            () => document.querySelector('[data-waveform-loading="true"]') === null,
+            timeoutMs,
+          );
+        }
 
-      // 4. Artwork decode wait: all <img> elements
-      if (typeof document !== "undefined") {
-        const images = Array.from(document.querySelectorAll("img"));
-        await Promise.all(
-          images.map((img) => {
-            if (img.complete) {
-              return img.naturalWidth > 0 && typeof img.decode === "function"
-                ? img.decode().catch(() => {})
-                : Promise.resolve();
-            }
-            return new Promise<void>((resolve) => {
-              let timer: ReturnType<typeof setTimeout> | null = null;
-              const finish = () => {
-                if (timer) clearTimeout(timer);
-                img.removeEventListener("load", finish);
-                img.removeEventListener("error", finish);
-                if (typeof img.decode === "function") {
-                  img
-                    .decode()
-                    .catch(() => {})
-                    .finally(() => resolve());
-                } else {
-                  resolve();
-                }
-              };
-              img.addEventListener("load", finish, { once: true });
-              img.addEventListener("error", finish, { once: true });
-              timer = setTimeout(finish, Math.min(2000, remainingTime()));
-            });
-          }),
-        );
-      }
+        step = "artwork decoding";
+        await Promise.all(Array.from(document.querySelectorAll("img"), imageReady));
 
-      // 5. Final render and frame paint flush
-      await this.settled();
+        step = "the final paint";
+        await this.settled();
+      };
+
+      // One deadline over every step: animation frames stop while the window is hidden or
+      // minimized, and an image decode can stall, so no step is trusted to finish.
+      await withDeadline(settleAll, timeoutMs, () => {
+        const hint = document.hidden ? "; the window is hidden, so it paints no frames" : "";
+        return `Timed out waiting for visuals to settle after ${timeoutMs}ms (stuck on ${step}${hint})`;
+      });
     },
   };
 }
