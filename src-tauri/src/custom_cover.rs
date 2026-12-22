@@ -34,7 +34,8 @@ pub const FILE_PREFIX: &str = "custom-";
 /// Largest source image read, so a mistaken drop of a huge file can't exhaust memory.
 const MAX_SOURCE_BYTES: u64 = 40 * 1024 * 1024;
 
-/// Image extensions the app accepts for a custom cover.
+/// Image extensions the app accepts, for a custom cover and for the artwork
+/// files it finds in music folders.
 pub const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "gif", "bmp"];
 
 /// What a custom cover belongs to. `album_key` is the backend's composite

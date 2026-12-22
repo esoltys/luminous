@@ -124,6 +124,8 @@ impl ExtendedArtworkSet {
                 .file_name()
                 .map(|n| n.to_string_lossy().to_lowercase());
             let preference = (e.category == ArtworkCategory::PrimaryCover).then(|| {
+                // Fewer path components puts the album folder's covers ahead
+                // of those in its artwork subfolders.
                 let rank = folder_art_rank(&e.path).map_or(usize::MAX, |(rank, _)| rank);
                 (e.path.components().count(), rank)
             });
@@ -140,8 +142,8 @@ impl ExtendedArtworkSet {
 }
 
 /// File stems that make an image in an album folder that album's cover, best
-/// first. Every reader of cover files goes through this list: the folder-art
-/// lookup, the artwork hierarchy and the organizer.
+/// first. Shared by the folder-art lookup, the artwork hierarchy and the
+/// organizer.
 const COVER_NAMES: &[&str] = &[
     "cover",
     "folder",
@@ -167,7 +169,7 @@ fn cover_name_rank(stem_lower: &str) -> Option<usize> {
 }
 
 /// Whether `path` has one of the artwork formats, in any letter case.
-pub fn has_artwork_extension(path: &Path) -> bool {
+pub(crate) fn has_artwork_extension(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
         .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
@@ -177,7 +179,7 @@ pub fn has_artwork_extension(path: &Path) -> bool {
 /// `AlbumArt.PNG`, ...). Otherwise its preference among the covers of one
 /// folder, lowest first, so the choice doesn't depend on listing order. Reads
 /// only the name, so remote listings (WebDAV, OneDrive) can use it too.
-pub fn folder_art_rank(path: &Path) -> Option<(usize, String)> {
+pub(crate) fn folder_art_rank(path: &Path) -> Option<(usize, String)> {
     if !has_artwork_extension(path) {
         return None;
     }
@@ -186,9 +188,22 @@ pub fn folder_art_rank(path: &Path) -> Option<(usize, String)> {
     Some((cover_name_rank(&stem)?, name))
 }
 
+/// The folder cover among `candidates`, each named by `path_of`: the one with
+/// the lowest `folder_art_rank`, or `None` if none is named like a cover.
+pub(crate) fn best_folder_art<T>(
+    candidates: impl IntoIterator<Item = T>,
+    path_of: impl Fn(&T) -> &Path,
+) -> Option<T> {
+    candidates
+        .into_iter()
+        .filter_map(|c| Some((folder_art_rank(path_of(&c))?, c)))
+        .min_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, c)| c)
+}
+
 /// Whether `stem_lower` names an album-level image (cover, back, disc,
 /// booklet or tray).
-pub fn is_album_art_stem(stem_lower: &str) -> bool {
+pub(crate) fn is_album_art_stem(stem_lower: &str) -> bool {
     categorize_album_art_name(stem_lower, None).is_some()
 }
 
@@ -1745,7 +1760,7 @@ impl CoverManager {
             return None;
         }
 
-        std::fs::read_dir(parent_dir)
+        let files = std::fs::read_dir(parent_dir)
             .ok()?
             .filter_map(|e| e.ok())
             // Deliberately not canonicalized: `audio_path` is already absolute
@@ -1754,10 +1769,8 @@ impl CoverManager {
             // `\\?\UNC\server\...`, which stripping `\\?\` left as the
             // relative, unservable `UNC\server\...`.
             .map(|e| e.path())
-            .filter_map(|path| Some((folder_art_rank(&path)?, path)))
-            .filter(|(_, path)| path.is_file())
-            .min_by(|a, b| a.0.cmp(&b.0))
-            .map(|(_, path)| path)
+            .filter(|path| folder_art_rank(path).is_some() && path.is_file());
+        best_folder_art(files, |path| path)
     }
 
     /// Cleans/detects `data`'s image format and caches it under `covers_dir`
