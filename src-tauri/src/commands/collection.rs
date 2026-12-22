@@ -12,7 +12,7 @@ use crate::{
     AppState,
 };
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
@@ -725,7 +725,7 @@ fn extract_bio_prose(content: &str) -> Option<String> {
     }
 }
 
-/// Reads an artist/album's bio/description sidecar file, if the
+/// Reads an album's description sidecar file, if the
 /// corresponding song folder can be resolved and the file exists — returning
 /// only its prose portion (see `extract_bio_prose`).
 fn read_bio_sidecar(
@@ -738,7 +738,45 @@ fn read_bio_sidecar(
     extract_bio_prose(&content)
 }
 
-/// Writes `content` out to its `artist.md`/`album.md` sidecar file (or
+/// The artist's bio from the first of their folders that has an `artist.md`.
+fn read_artist_bio_sidecar(folders: &[PathBuf]) -> Option<String> {
+    folders
+        .iter()
+        .find_map(|dir| biomanager::read_bio(dir, biomanager::ARTIST_BIO_FILENAME))
+        .and_then(|content| extract_bio_prose(&content))
+}
+
+/// Where the artist's `artist.md` is, or would be created: the folder that
+/// already has one, else their first folder that's on disk.
+fn artist_bio_path(folders: &[PathBuf]) -> Option<PathBuf> {
+    let path = |dir: &PathBuf| dir.join(biomanager::ARTIST_BIO_FILENAME);
+    folders
+        .iter()
+        .map(path)
+        .find(|p| p.is_file())
+        .or_else(|| folders.iter().find(|dir| dir.is_dir()).map(path))
+}
+
+/// Mirrors a saved bio to `artist.md`. Clearing it removes the file from every
+/// one of the artist's folders, so a second copy can't bring it back. Folders
+/// that aren't theirs are never touched; with none, the bio stays in the
+/// database only. Failures are logged, as in [`write_bio_sidecar`].
+fn write_artist_bio_sidecar(folders: &[PathBuf], content: Option<&str>, artist: &str) {
+    let filename = biomanager::ARTIST_BIO_FILENAME;
+    let result = match content {
+        Some(text) if !text.trim().is_empty() => artist_bio_path(folders)
+            .and_then(|path| path.parent().map(Path::to_path_buf))
+            .map_or(Ok(()), |dir| biomanager::write_bio(&dir, filename, text)),
+        _ => folders
+            .iter()
+            .try_for_each(|dir| biomanager::remove_bio(dir, filename)),
+    };
+    if let Err(e) = result {
+        log::warn!("Failed to sync {} for '{}': {}", filename, artist, e);
+    }
+}
+
+/// Writes `content` out to its `album.md` sidecar file (or
 /// removes the file when there's nothing to write) so the folder stays
 /// portable across Luminous instances (see `biomanager.rs`). Failures are
 /// logged, not propagated — the DB write is what the caller actually
@@ -793,10 +831,8 @@ pub async fn get_artist_profile(
     artist: String,
     state: State<'_, AppState>,
 ) -> Result<ArtistProfile, String> {
-    let db = state.db.clone();
-    crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        let conn = db.pool.get()?;
-        let mut profile = crate::profiles::get_artist_profile(&conn, &artist)?;
+    crate::db::run_blocking(&state.db, move |conn| {
+        let mut profile = crate::profiles::get_artist_profile(conn, &artist)?;
 
         // Self-heal a bio value polluted by an earlier bug where the whole
         // sidecar file — including its generated "## Tags"/"## Links" sections —
@@ -805,21 +841,15 @@ pub async fn get_artist_profile(
         if cleaned_bio != profile.bio {
             profile.bio = cleaned_bio;
             let _ =
-                crate::profiles::set_artist_bio(&conn, &profile.artist_key, profile.bio.as_deref());
+                crate::profiles::set_artist_bio(conn, &profile.artist_key, profile.bio.as_deref());
         }
 
         if profile.bio.is_none() {
-            let song_path = scanner
-                .get_representative_song_path_for_artist(&artist)
-                .unwrap_or(None);
-            if let Some(bio) = read_bio_sidecar(
-                song_path,
-                biomanager::artist_dir,
-                biomanager::ARTIST_BIO_FILENAME,
-            ) {
+            let folders = crate::artist_folder::artist_folders(conn, &artist)?;
+            if let Some(bio) = read_artist_bio_sidecar(&folders) {
                 profile.bio = Some(bio);
                 let _ = crate::profiles::set_artist_bio(
-                    &conn,
+                    conn,
                     &profile.artist_key,
                     profile.bio.as_deref(),
                 );
@@ -837,23 +867,14 @@ pub async fn get_artist_profile(
 /// (a MusicBrainz-sourced link merge) so both go through the same
 /// persistence path — same convention as `save_album_profile_with_sidecar`.
 fn save_artist_profile_with_sidecar(
-    scanner: &CollectionScanner,
     conn: &rusqlite::Connection,
     profile: &ArtistProfile,
 ) -> anyhow::Result<ArtistProfile> {
     let saved = crate::profiles::set_artist_profile(conn, profile)?;
 
-    let song_path = scanner
-        .get_representative_song_path_for_artist(&saved.artist_key)
-        .unwrap_or(None);
+    let folders = crate::artist_folder::artist_folders(conn, &saved.artist_key)?;
     let content = build_artist_md_content(&saved);
-    write_bio_sidecar(
-        song_path,
-        biomanager::artist_dir,
-        biomanager::ARTIST_BIO_FILENAME,
-        content.as_deref(),
-        &saved.artist_key,
-    );
+    write_artist_bio_sidecar(&folders, content.as_deref(), &saved.artist_key);
 
     Ok(saved)
 }
@@ -1012,15 +1033,9 @@ pub async fn set_artist_profile(
     // platforms) and kick off a redundant full rescan on top of the
     // in-memory update this command's return value already applies (#1123).
     let _watcher_pause_guard = WatcherPauseGuard::new(Arc::clone(&state.watcher_paused));
-    let db = state.db.clone();
-    let saved = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        let conn = db.pool.get()?;
-        let stored = crate::profiles::get_artist_profile(&conn, &profile.artist_key)?;
-        save_artist_profile_with_sidecar(
-            scanner,
-            &conn,
-            &merge_artist_profile_edit(stored, profile),
-        )
+    let saved = crate::db::run_blocking(&state.db, move |conn| {
+        let stored = crate::profiles::get_artist_profile(conn, &profile.artist_key)?;
+        save_artist_profile_with_sidecar(conn, &merge_artist_profile_edit(stored, profile))
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -1165,15 +1180,14 @@ pub async fn open_artist_bio_file(
     current_content: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<String, String> {
-    let song_path = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        scanner.get_representative_song_path_for_artist(&artist)
+    let folders = crate::db::run_blocking(&state.db, move |conn| {
+        crate::artist_folder::artist_folders(conn, &artist)
     })
     .await
-    .map_err(|e| e.to_string())?
-    .ok_or_else(|| "No local audio files found for this artist.".to_string())?;
+    .map_err(|e| e.to_string())?;
 
-    let sidecar_path = biomanager::artist_bio_path(Path::new(&song_path))
-        .ok_or_else(|| "Could not determine folder for this artist.".to_string())?;
+    let sidecar_path = artist_bio_path(&folders)
+        .ok_or_else(|| "No folder on disk belongs to this artist alone.".to_string())?;
 
     if !sidecar_path.exists() {
         if let Some(parent) = sidecar_path.parent() {
@@ -1197,17 +1211,13 @@ pub async fn read_artist_bio_file(
     artist: String,
     state: State<'_, AppState>,
 ) -> Result<Option<String>, String> {
-    let song_path = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        scanner.get_representative_song_path_for_artist(&artist)
+    let folders = crate::db::run_blocking(&state.db, move |conn| {
+        crate::artist_folder::artist_folders(conn, &artist)
     })
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_bio_sidecar(
-        song_path,
-        biomanager::artist_dir,
-        biomanager::ARTIST_BIO_FILENAME,
-    ))
+    Ok(read_artist_bio_sidecar(&folders))
 }
 
 /// Opens an album's `album.md` bio sidecar file in the OS default editor.
@@ -1650,24 +1660,21 @@ pub async fn retrieve_artist_details(
         })
         .collect();
 
-    let db = state.db.clone();
-    let (profile, added_count) =
-        crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-            let conn = db.pool.get()?;
-            let stored = crate::profiles::get_artist_profile(&conn, &artist)?;
-            let (updated_profile, added_count) = merge_artist_details_retrieval(
-                stored,
-                &artist,
-                &artist_mbid,
-                &official_homepages,
-                fetched_links,
-                country.as_deref(),
-            );
-            let saved = save_artist_profile_with_sidecar(scanner, &conn, &updated_profile)?;
-            Ok((saved, added_count))
-        })
-        .await
-        .map_err(|e| e.to_string())?;
+    let (profile, added_count) = crate::db::run_blocking(&state.db, move |conn| {
+        let stored = crate::profiles::get_artist_profile(conn, &artist)?;
+        let (updated_profile, added_count) = merge_artist_details_retrieval(
+            stored,
+            &artist,
+            &artist_mbid,
+            &official_homepages,
+            fetched_links,
+            country.as_deref(),
+        );
+        let saved = save_artist_profile_with_sidecar(conn, &updated_profile)?;
+        Ok((saved, added_count))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
 
     // A country filled in from MusicBrainz can move songs into a smart
     // playlist, and nothing else announces a profile change (see
@@ -1918,39 +1925,29 @@ pub async fn retrieve_artist_image(
         ..Default::default()
     };
 
-    let scanner = CollectionScanner::new(Arc::clone(&state.db));
-    let artist_dir = scanner
-        .get_representative_song_path_for_artist(&artist)
-        .ok()
-        .flatten()
-        .and_then(|p| biomanager::artist_dir(Path::new(&p)));
-
     if want_photo {
         match photo {
             None => update.mark_photo_fetched = true,
             Some((url, source)) => {
                 let mut sidecar_written = false;
-                if let Some(ref dir) = artist_dir {
-                    if let Ok(resp) = client.get(&url).send().await {
-                        if let Ok(bytes) = resp.bytes().await {
-                            if let Some(sidecar_path) = state
-                                .cover_manager
-                                .try_save_artist_portrait_sidecar(dir, &artist, &bytes)
-                            {
-                                let local_uri =
-                                    crate::covermanager::local_artwork_uri(&sidecar_path);
-                                result.uri = Some(local_uri);
-                                result.source = Some(source.as_str().to_string());
-                                update.photo = Some((None, source.as_str().to_string()));
-                                update.mark_photo_fetched = true;
-                                sidecar_written = true;
-                                let _ = std::fs::remove_file(
-                                    state.cover_manager.covers_dir().join(format!("{stem}.jpg")),
-                                );
-                                let _ = std::fs::remove_file(
-                                    state.cover_manager.covers_dir().join(format!("{stem}.png")),
-                                );
-                            }
+                if let Ok(resp) = client.get(&url).send().await {
+                    if let Ok(bytes) = resp.bytes().await {
+                        if let Some(sidecar_path) = state
+                            .cover_manager
+                            .try_save_artist_portrait_sidecar(&artist, &bytes)
+                        {
+                            let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
+                            result.uri = Some(local_uri);
+                            result.source = Some(source.as_str().to_string());
+                            update.photo = Some((None, source.as_str().to_string()));
+                            update.mark_photo_fetched = true;
+                            sidecar_written = true;
+                            let _ = std::fs::remove_file(
+                                state.cover_manager.covers_dir().join(format!("{stem}.jpg")),
+                            );
+                            let _ = std::fs::remove_file(
+                                state.cover_manager.covers_dir().join(format!("{stem}.png")),
+                            );
                         }
                     }
                 }
@@ -1973,32 +1970,29 @@ pub async fn retrieve_artist_image(
             None => update.mark_logo_fetched = true,
             Some(url) => {
                 let mut sidecar_written = false;
-                if let Some(ref dir) = artist_dir {
-                    if let Ok(resp) = client.get(&url).send().await {
-                        if let Ok(bytes) = resp.bytes().await {
-                            if let Some(sidecar_path) = state
-                                .cover_manager
-                                .try_save_band_logo_sidecar(dir, &artist, &bytes)
-                            {
-                                let local_uri =
-                                    crate::covermanager::local_artwork_uri(&sidecar_path);
-                                result.logo_uri = Some(local_uri);
-                                update.logo_filename = Some(None);
-                                update.mark_logo_fetched = true;
-                                sidecar_written = true;
-                                let _ = std::fs::remove_file(
-                                    state
-                                        .cover_manager
-                                        .covers_dir()
-                                        .join(format!("{stem}_logo.jpg")),
-                                );
-                                let _ = std::fs::remove_file(
-                                    state
-                                        .cover_manager
-                                        .covers_dir()
-                                        .join(format!("{stem}_logo.png")),
-                                );
-                            }
+                if let Ok(resp) = client.get(&url).send().await {
+                    if let Ok(bytes) = resp.bytes().await {
+                        if let Some(sidecar_path) = state
+                            .cover_manager
+                            .try_save_band_logo_sidecar(&artist, &bytes)
+                        {
+                            let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
+                            result.logo_uri = Some(local_uri);
+                            update.logo_filename = Some(None);
+                            update.mark_logo_fetched = true;
+                            sidecar_written = true;
+                            let _ = std::fs::remove_file(
+                                state
+                                    .cover_manager
+                                    .covers_dir()
+                                    .join(format!("{stem}_logo.jpg")),
+                            );
+                            let _ = std::fs::remove_file(
+                                state
+                                    .cover_manager
+                                    .covers_dir()
+                                    .join(format!("{stem}_logo.png")),
+                            );
                         }
                     }
                 }
@@ -2027,32 +2021,29 @@ pub async fn retrieve_artist_image(
             }
             Some(url) => {
                 let mut sidecar_written = false;
-                if let Some(ref dir) = artist_dir {
-                    if let Ok(resp) = client.get(&url).send().await {
-                        if let Ok(bytes) = resp.bytes().await {
-                            if let Some(sidecar_path) = state
-                                .cover_manager
-                                .try_save_fanart_banner_sidecar(dir, &artist, &bytes)
-                            {
-                                let local_uri =
-                                    crate::covermanager::local_artwork_uri(&sidecar_path);
-                                result.background_uri = Some(local_uri);
-                                update.background_filename = Some(None);
-                                update.mark_background_fetched = true;
-                                sidecar_written = true;
-                                let _ = std::fs::remove_file(
-                                    state
-                                        .cover_manager
-                                        .covers_dir()
-                                        .join(format!("{stem}_background.jpg")),
-                                );
-                                let _ = std::fs::remove_file(
-                                    state
-                                        .cover_manager
-                                        .covers_dir()
-                                        .join(format!("{stem}_background.png")),
-                                );
-                            }
+                if let Ok(resp) = client.get(&url).send().await {
+                    if let Ok(bytes) = resp.bytes().await {
+                        if let Some(sidecar_path) = state
+                            .cover_manager
+                            .try_save_fanart_banner_sidecar(&artist, &bytes)
+                        {
+                            let local_uri = crate::covermanager::local_artwork_uri(&sidecar_path);
+                            result.background_uri = Some(local_uri);
+                            update.background_filename = Some(None);
+                            update.mark_background_fetched = true;
+                            sidecar_written = true;
+                            let _ = std::fs::remove_file(
+                                state
+                                    .cover_manager
+                                    .covers_dir()
+                                    .join(format!("{stem}_background.jpg")),
+                            );
+                            let _ = std::fs::remove_file(
+                                state
+                                    .cover_manager
+                                    .covers_dir()
+                                    .join(format!("{stem}_background.png")),
+                            );
                         }
                     }
                 }
@@ -2071,12 +2062,10 @@ pub async fn retrieve_artist_image(
         }
     }
 
-    let db = state.db.clone();
-    let profile = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        let conn = db.pool.get()?;
-        let stored = crate::profiles::get_artist_profile(&conn, &artist)?;
+    let profile = crate::db::run_blocking(&state.db, move |conn| {
+        let stored = crate::profiles::get_artist_profile(conn, &artist)?;
         let merged = merge_artist_image_retrieval(stored, &artist, update);
-        save_artist_profile_with_sidecar(scanner, &conn, &merged)
+        save_artist_profile_with_sidecar(conn, &merged)
     })
     .await
     .map_err(|e| e.to_string())?;
@@ -2351,7 +2340,6 @@ where
     F: Fn(ArtworkSweepProgressPayload) + Send + Sync + 'static,
 {
     let on_progress = Arc::new(on_progress);
-    let db_for_closure = Arc::clone(&db);
     crate::db::run_blocking(&db, move |conn| {
         let mut result = ArtworkSweepResult::default();
 
@@ -2466,7 +2454,6 @@ where
             }
         }
 
-        let scanner = CollectionScanner::new(Arc::clone(&db_for_closure));
         for entry in artists {
             current += 1;
             if current.is_multiple_of(5) || current == total {
@@ -2477,15 +2464,6 @@ where
                 });
             }
 
-            let song_path_str = scanner.get_representative_song_path_for_artist(&entry.artist_key).ok().flatten();
-            let Some(song_path_str) = song_path_str else {
-                continue;
-            };
-            let song_path = Path::new(&song_path_str);
-            let Some(artist_dir) = biomanager::artist_dir(song_path) else {
-                continue;
-            };
-
             let mut updated_photo = entry.photo_fn.clone();
             let mut updated_logo = entry.logo_fn.clone();
             let mut updated_bg = entry.bg_fn.clone();
@@ -2494,7 +2472,7 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_artist_portrait_sidecar(&artist_dir, &entry.artist_key, &bytes).is_some() {
+                        if cover_manager.try_save_artist_portrait_sidecar(&entry.artist_key, &bytes).is_some() {
                             let _ = std::fs::remove_file(&p);
                             updated_photo = None;
                             result.artist_portraits_exported += 1;
@@ -2507,7 +2485,7 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_band_logo_sidecar(&artist_dir, &entry.artist_key, &bytes).is_some() {
+                        if cover_manager.try_save_band_logo_sidecar(&entry.artist_key, &bytes).is_some() {
                             let _ = std::fs::remove_file(&p);
                             updated_logo = None;
                             result.band_logos_exported += 1;
@@ -2520,7 +2498,7 @@ where
                 let p = covers_dir.join(filename);
                 if p.exists() {
                     if let Ok(bytes) = std::fs::read(&p) {
-                        if cover_manager.try_save_fanart_banner_sidecar(&artist_dir, &entry.artist_key, &bytes).is_some() {
+                        if cover_manager.try_save_fanart_banner_sidecar(&entry.artist_key, &bytes).is_some() {
                             let _ = std::fs::remove_file(&p);
                             updated_bg = None;
                             result.banners_exported += 1;
@@ -3032,6 +3010,33 @@ mod tests {
             extract_bio_prose("## Links\n- [Website](https://example.com)"),
             None
         );
+    }
+
+    #[test]
+    fn test_artist_bio_is_written_once_and_cleared_everywhere() {
+        let temp = tempfile::tempdir().unwrap();
+        let first = temp.path().join("one");
+        let second = temp.path().join("two");
+        let unrelated = temp.path().join("unrelated");
+        for dir in [&first, &second, &unrelated] {
+            std::fs::create_dir(dir).unwrap();
+        }
+        std::fs::write(second.join("artist.md"), "Old").unwrap();
+        std::fs::write(unrelated.join("artist.md"), "Someone else").unwrap();
+        let folders = [first.clone(), second.clone()];
+
+        // The copy that exists is updated, not shadowed by a new one.
+        write_artist_bio_sidecar(&folders, Some("New"), "Band");
+        assert_eq!(read_artist_bio_sidecar(&folders).as_deref(), Some("New"));
+        assert!(!first.join("artist.md").exists());
+
+        std::fs::write(first.join("artist.md"), "Second copy").unwrap();
+        write_artist_bio_sidecar(&folders, None, "Band");
+        assert_eq!(read_artist_bio_sidecar(&folders), None);
+
+        // No folder of their own: nothing is written or removed.
+        write_artist_bio_sidecar(&[], None, "Guest");
+        assert!(unrelated.join("artist.md").exists());
     }
 
     #[test]

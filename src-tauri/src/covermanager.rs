@@ -383,9 +383,8 @@ fn scan_subfolder(dir: &Path, album_name: Option<&str>, out: &mut Vec<ArtworkEnt
 /// Full hierarchical artwork scan for a song at `audio_path`, per #98's
 /// Standardized Artwork Hierarchy: the album directory (primary/secondary
 /// categories, including an exact `{album_name}.*` match), its artwork
-/// subfolders (`Artwork/`, `Art/`, `Scans/`, `extrafanart/`), and the parent
-/// (artist-level) directory (artist portraits, band logos, fanart/backdrop
-/// banners). Purely a discovery pass — doesn't touch the DB or copy/cache
+/// subfolders (`Artwork/`, `Art/`, `Scans/`, `extrafanart/`). Artist images
+/// come from [`scan_artist_artwork`]. Purely a discovery pass — doesn't touch the DB or copy/cache
 /// anything; call `.sorted()` on the result for hierarchy order.
 pub fn scan_extended_artwork(audio_path: &Path, album_name: Option<&str>) -> ExtendedArtworkSet {
     let mut entries = Vec::new();
@@ -415,11 +414,21 @@ pub fn scan_extended_artwork(audio_path: &Path, album_name: Option<&str>) -> Ext
         }
     }
 
-    if let Some(artist_dir) = album_dir.parent() {
-        scan_dir_for_category(artist_dir, categorize_artist_folder_name, &mut entries);
-    }
-
     ExtendedArtworkSet { entries }
+}
+
+/// The artist portraits, band logos and banners in the artist's folders
+/// ([`crate::artist_folder::artist_folders`], best first). Each category comes
+/// from the first folder that has it.
+pub fn scan_artist_artwork(folders: &[PathBuf]) -> ExtendedArtworkSet {
+    let mut entries: Vec<ArtworkEntry> = Vec::new();
+    for folder in folders {
+        let mut found = Vec::new();
+        scan_dir_for_category(folder, categorize_artist_folder_name, &mut found);
+        found.retain(|f| entries.iter().all(|e| e.category != f.category));
+        entries.append(&mut found);
+    }
+    ExtendedArtworkSet { entries }.sorted()
 }
 
 /// Build a `luminous-art://local/` webview URI for an absolute filesystem
@@ -1337,87 +1346,6 @@ impl CoverManager {
         seen_albums.contains(&album_name.trim().to_lowercase())
     }
 
-    /// Check if `artist_dir` is eligible for writing an `artist.jpg` sidecar file:
-    /// - It is a valid local directory (not remote).
-    /// - It is not a watched library root in `directories`.
-    /// - It does not contain songs from multiple distinct artists.
-    pub fn is_eligible_artist_dir(&self, artist_dir: &Path, artist_name: &str) -> bool {
-        if artist_name.trim().is_empty() || !artist_dir.is_dir() {
-            return false;
-        }
-        let dir_str = artist_dir.to_string_lossy();
-        if dir_str.contains("://") {
-            return false;
-        }
-
-        let Ok(conn) = self.db.pool.get() else {
-            return false;
-        };
-
-        // Don't write artist.jpg into a top-level watched library directory
-        let Ok(mut dir_stmt) = conn.prepare("SELECT path FROM directories") else {
-            return false;
-        };
-        let dir_rows = dir_stmt.query_map([], |row| row.get::<_, String>(0));
-        if let Ok(dirs) = dir_rows {
-            for dir in dirs.flatten() {
-                if library_paths::same(Path::new(&dir), artist_dir) {
-                    return false;
-                }
-            }
-        }
-
-        let dir_bs = dir_str.replace('/', "\\");
-        let dir_fs = dir_str.replace('\\', "/");
-        let prefix_bs = format!("{}%", dir_bs.trim_end_matches('\\'));
-        let prefix_fs = format!("{}%", dir_fs.trim_end_matches('/'));
-        let sql = format!(
-            "SELECT COALESCE(NULLIF(album_artist, ''), artist), path FROM songs
-             WHERE (path LIKE ?1 OR path LIKE ?2)
-               AND (source IN ({}) OR source IS NULL)",
-            *crate::models::FILE_SOURCES_SQL
-        );
-        let Ok(mut stmt) = conn.prepare(&sql) else {
-            return false;
-        };
-
-        let rows = match stmt.query_map(params![prefix_bs, prefix_fs], |row| {
-            Ok((row.get::<_, Option<String>>(0)?, row.get::<_, String>(1)?))
-        }) {
-            Ok(r) => r,
-            Err(_) => return false,
-        };
-
-        let mut seen_artists = std::collections::HashSet::new();
-        let mut song_count = 0;
-        for row in rows.flatten() {
-            let (song_artist, song_path_str) = row;
-            let p = Path::new(&song_path_str);
-            if let Some(parent) = p.parent() {
-                let in_artist_dir = library_paths::same(parent, artist_dir)
-                    || parent
-                        .parent()
-                        .map(|g| library_paths::same(g, artist_dir))
-                        .unwrap_or(false);
-                if in_artist_dir {
-                    song_count += 1;
-                    match song_artist {
-                        Some(a) if !a.trim().is_empty() => {
-                            seen_artists.insert(a.trim().to_lowercase());
-                        }
-                        _ => return false,
-                    }
-                }
-            }
-        }
-
-        if song_count == 0 || seen_artists.len() != 1 {
-            return false;
-        }
-
-        seen_artists.contains(&artist_name.trim().to_lowercase())
-    }
-
     /// Attempt to write a `cover.jpg` sidecar file next to `audio_path`:
     /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
     pub fn try_save_album_cover_sidecar(
@@ -1474,11 +1402,10 @@ impl CoverManager {
         Some(cover_path)
     }
 
-    /// Attempt to write an `artist.jpg` sidecar file into `artist_dir`:
+    /// Attempt to write an `artist.jpg` sidecar file into the artist's folder:
     /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
     pub fn try_save_artist_portrait_sidecar(
         &self,
-        artist_dir: &Path,
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
@@ -1488,9 +1415,10 @@ impl CoverManager {
             return None;
         }
 
-        if !self.is_eligible_artist_dir(artist_dir, artist_name) {
-            return None;
-        }
+        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
+            .ok()?
+            .into_iter()
+            .find(|dir| dir.is_dir())?;
 
         // Never overwrite an existing portrait
         if ARTIST_PORTRAIT_NAMES.iter().any(|stem| {
@@ -1531,11 +1459,10 @@ impl CoverManager {
         Some(artist_path)
     }
 
-    /// Attempt to write a `logo.png` (or `.jpg`) sidecar file into `artist_dir`:
+    /// Attempt to write a `logo.png` (or `.jpg`) sidecar file into the artist's folder:
     /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
     pub fn try_save_band_logo_sidecar(
         &self,
-        artist_dir: &Path,
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
@@ -1545,9 +1472,10 @@ impl CoverManager {
             return None;
         }
 
-        if !self.is_eligible_artist_dir(artist_dir, artist_name) {
-            return None;
-        }
+        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
+            .ok()?
+            .into_iter()
+            .find(|dir| dir.is_dir())?;
 
         // Never overwrite an existing logo
         if BAND_LOGO_NAMES.iter().any(|stem| {
@@ -1586,11 +1514,10 @@ impl CoverManager {
         Some(logo_path)
     }
 
-    /// Attempt to write a `banner.jpg` (or `.png`) sidecar file into `artist_dir`:
+    /// Attempt to write a `banner.jpg` (or `.png`) sidecar file into the artist's folder:
     /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
     pub fn try_save_fanart_banner_sidecar(
         &self,
-        artist_dir: &Path,
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
@@ -1600,9 +1527,10 @@ impl CoverManager {
             return None;
         }
 
-        if !self.is_eligible_artist_dir(artist_dir, artist_name) {
-            return None;
-        }
+        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
+            .ok()?
+            .into_iter()
+            .find(|dir| dir.is_dir())?;
 
         // Never overwrite an existing fanart banner
         if FANART_NAMES.iter().any(|stem| {
@@ -3454,33 +3382,28 @@ mod tests {
     }
 
     #[test]
-    fn test_scan_extended_artwork_finds_artist_folder_media() {
-        // Layout: {artist_dir}/{album_dir}/song.mp3, artist-level images
-        // (artist.jpg, logo.png, fanart.jpg) sit in {artist_dir}.
-        let artist_dir_guard = unique_temp_dir("artist_media");
-        let artist_dir = artist_dir_guard.path().to_path_buf();
-        let album_dir = artist_dir.join("Greatest Hits");
-        let _ = std::fs::create_dir_all(&album_dir);
+    fn test_scan_artist_artwork_takes_each_category_from_the_first_folder_with_it() {
+        let temp = unique_temp_dir("artist_media");
+        let first = temp.path().join("one");
+        let second = temp.path().join("two");
+        std::fs::create_dir_all(&first).unwrap();
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(first.join("logo.png"), b"logo").unwrap();
+        std::fs::write(second.join("logo.png"), b"other logo").unwrap();
+        std::fs::write(second.join("artist.jpg"), b"portrait").unwrap();
+        std::fs::write(second.join("fanart.jpg"), b"fanart").unwrap();
 
-        let audio_path = album_dir.join("song.mp3");
-        std::fs::write(&audio_path, b"fake audio").unwrap();
-        std::fs::write(artist_dir.join("artist.jpg"), b"portrait").unwrap();
-        std::fs::write(artist_dir.join("logo.png"), b"logo").unwrap();
-        std::fs::write(artist_dir.join("fanart.jpg"), b"fanart").unwrap();
+        let set = scan_artist_artwork(&[first.clone(), second.clone()]);
 
-        let set = scan_extended_artwork(&audio_path, None).sorted();
-
-        let categories: Vec<ArtworkCategory> = set.entries.iter().map(|e| e.category).collect();
+        let found: Vec<PathBuf> = set.entries.into_iter().map(|e| e.path).collect();
         assert_eq!(
-            categories,
+            found,
             vec![
-                ArtworkCategory::ArtistPortrait,
-                ArtworkCategory::BandLogo,
-                ArtworkCategory::FanartBanner,
+                second.join("artist.jpg"),
+                first.join("logo.png"),
+                second.join("fanart.jpg"),
             ]
         );
-
-        let _ = std::fs::remove_dir_all(&artist_dir);
     }
 
     #[test]
@@ -3713,44 +3636,6 @@ mod tests {
     }
 
     #[test]
-    fn test_is_eligible_artist_dir() {
-        let temp_dir_guard = unique_temp_dir("eligible_artist");
-        let temp_dir = temp_dir_guard.path().to_path_buf();
-        let db = Arc::new(Database::new(temp_dir.clone()).unwrap());
-        let artist_dir = temp_dir.join("Music").join("Band");
-        let album_dir = artist_dir.join("Album");
-        std::fs::create_dir_all(&album_dir).unwrap();
-
-        let song1 = album_dir.join("track1.flac");
-        std::fs::write(&song1, b"test").unwrap();
-
-        let conn = db.pool.get().unwrap();
-        crate::collection::upsert_song(
-            &conn,
-            &crate::models::Song {
-                artist: Some("Band".into()),
-                album: Some("Album".into()),
-                title: Some("Track 1".into()),
-                source: crate::models::SongSource::LocalFile,
-                path: Some(song1.to_string_lossy().to_string()),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-
-        let manager = CoverManager::new(db.clone(), temp_dir.clone());
-        assert!(manager.is_eligible_artist_dir(&artist_dir, "Band"));
-
-        // If artist_dir is a watched library root in directories, it should NOT be eligible
-        conn.execute(
-            "INSERT INTO directories (path) VALUES (?1)",
-            params![artist_dir.to_string_lossy().to_string()],
-        )
-        .unwrap();
-        assert!(!manager.is_eligible_artist_dir(&artist_dir, "Band"));
-    }
-
-    #[test]
     fn test_try_save_album_cover_sidecar() {
         let temp_dir_guard = unique_temp_dir("save_cover_sidecar");
         let temp_dir = temp_dir_guard.path().to_path_buf();
@@ -3850,7 +3735,7 @@ mod tests {
 
         // 1. Off by default
         assert_eq!(
-            manager.try_save_artist_portrait_sidecar(&artist_dir, "Band", raw_art),
+            manager.try_save_artist_portrait_sidecar("Band", raw_art),
             None
         );
         assert!(!artist_dir.join("artist.jpg").exists());
@@ -3862,12 +3747,12 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_artist_portrait_sidecar(&artist_dir, "Band", raw_art);
+        let written = manager.try_save_artist_portrait_sidecar("Band", raw_art);
         assert_eq!(written, Some(artist_dir.join("artist.jpg")));
         assert!(artist_dir.join("artist.jpg").exists());
 
         // 3. Never overwrite existing portrait
-        let written_again = manager.try_save_artist_portrait_sidecar(&artist_dir, "Band", raw_art);
+        let written_again = manager.try_save_artist_portrait_sidecar("Band", raw_art);
         assert_eq!(written_again, None);
     }
 
@@ -3904,10 +3789,7 @@ mod tests {
         let png_bytes = &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00];
 
         // 1. Off by default
-        assert_eq!(
-            manager.try_save_band_logo_sidecar(&artist_dir, "Band", png_bytes),
-            None
-        );
+        assert_eq!(manager.try_save_band_logo_sidecar("Band", png_bytes), None);
         assert!(!artist_dir.join("logo.png").exists());
 
         // 2. Enable
@@ -3917,12 +3799,12 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_band_logo_sidecar(&artist_dir, "Band", png_bytes);
+        let written = manager.try_save_band_logo_sidecar("Band", png_bytes);
         assert_eq!(written, Some(artist_dir.join("logo.png")));
         assert!(artist_dir.join("logo.png").exists());
 
         // 3. Never overwrite existing logo
-        let written_again = manager.try_save_band_logo_sidecar(&artist_dir, "Band", png_bytes);
+        let written_again = manager.try_save_band_logo_sidecar("Band", png_bytes);
         assert_eq!(written_again, None);
     }
 
@@ -3961,7 +3843,7 @@ mod tests {
 
         // 1. Off by default
         assert_eq!(
-            manager.try_save_fanart_banner_sidecar(&artist_dir, "Band", raw_art),
+            manager.try_save_fanart_banner_sidecar("Band", raw_art),
             None
         );
         assert!(!artist_dir.join("banner.jpg").exists());
@@ -3973,12 +3855,12 @@ mod tests {
         )
         .unwrap();
 
-        let written = manager.try_save_fanart_banner_sidecar(&artist_dir, "Band", raw_art);
+        let written = manager.try_save_fanart_banner_sidecar("Band", raw_art);
         assert_eq!(written, Some(artist_dir.join("banner.jpg")));
         assert!(artist_dir.join("banner.jpg").exists());
 
         // 3. Never overwrite existing banner
-        let written_again = manager.try_save_fanart_banner_sidecar(&artist_dir, "Band", raw_art);
+        let written_again = manager.try_save_fanart_banner_sidecar("Band", raw_art);
         assert_eq!(written_again, None);
     }
 }

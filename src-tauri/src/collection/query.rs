@@ -1047,25 +1047,6 @@ impl CollectionScanner {
         Ok(artists)
     }
 
-    /// Resolve a representative song's file path for an artist, used to
-    /// locate the artist-level directory for `artist.md`/`artist.jpg` (#98) —
-    /// same query `get_extended_artwork_for_artist` uses for artwork.
-    pub fn get_representative_song_path_for_artist(&self, artist: &str) -> Result<Option<String>> {
-        let conn = self.db.pool.get()?;
-        let path = conn
-            .query_row(
-                "SELECT path FROM songs
-                 WHERE (album_artist = ?1 COLLATE NOCASE OR artist = ?1 COLLATE NOCASE)
-                   AND path IS NOT NULL
-                 LIMIT 1",
-                params![artist],
-                |row| row.get::<_, Option<String>>(0),
-            )
-            .optional()?
-            .flatten();
-        Ok(path)
-    }
-
     fn query_representative_album_field(
         &self,
         select_expr: &str,

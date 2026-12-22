@@ -2,7 +2,8 @@
 //!
 //! Bios follow the same folder convention as artwork (#98): `album.md` sits
 //! in the album directory (a song's parent folder), right where `cover.jpg`
-//! lives; `artist.md` sits one level up, right where `artist.jpg` lives. That
+//! lives; `artist.md` sits in the artist's folder ([`crate::artist_folder`]),
+//! right where `artist.jpg` lives. That
 //! means a curated bio travels with the library folder itself — copy, sync,
 //! or share the folder and another Luminous instance (or a human with a text
 //! editor) picks it up the same way it already picks up folder artwork.
@@ -24,20 +25,9 @@ pub fn album_dir(audio_path: &Path) -> Option<PathBuf> {
     audio_path.parent().map(Path::to_path_buf)
 }
 
-/// Artist directory for a song at `audio_path` — the album directory's
-/// parent, same convention `covermanager` uses for `artist.jpg`.
-pub fn artist_dir(audio_path: &Path) -> Option<PathBuf> {
-    album_dir(audio_path)?.parent().map(Path::to_path_buf)
-}
-
 /// Sidecar path for an album bio file given a song at `audio_path`.
 pub fn album_bio_path(audio_path: &Path) -> Option<PathBuf> {
     album_dir(audio_path).map(|d| d.join(ALBUM_BIO_FILENAME))
-}
-
-/// Sidecar path for an artist bio file given a song at `audio_path`.
-pub fn artist_bio_path(audio_path: &Path) -> Option<PathBuf> {
-    artist_dir(audio_path).map(|d| d.join(ARTIST_BIO_FILENAME))
 }
 
 /// Read a bio file's contents (trimmed), or `None` if it's missing, empty, or
@@ -75,20 +65,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_album_dir_and_artist_dir_walk_up_from_song_path() {
+    fn test_album_dir_and_album_bio_path_from_song_path() {
         let song = Path::new("/music/Artist Name/Album Name/01 Track.mp3");
         assert_eq!(
             album_dir(song),
             Some(PathBuf::from("/music/Artist Name/Album Name"))
         );
-        assert_eq!(artist_dir(song), Some(PathBuf::from("/music/Artist Name")));
         assert_eq!(
             album_bio_path(song),
             Some(PathBuf::from("/music/Artist Name/Album Name/album.md"))
-        );
-        assert_eq!(
-            artist_bio_path(song),
-            Some(PathBuf::from("/music/Artist Name/artist.md"))
         );
     }
 
