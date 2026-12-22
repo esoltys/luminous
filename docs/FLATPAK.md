@@ -116,4 +116,6 @@ The shared repo needs a one-time bootstrap in `esoltys/esoltys.github.io` before
 `esoltys.dev` is already served by GitHub Pages from that repo's `CNAME` — no DNS change is needed.
 Once the secrets exist, every tagged release's `flatpak-build` job regenerates and pushes only the
 `flatpak/repo` subtree of `esoltys.github.io`, leaving other content (and any other project's own
-ref in the same OSTree repo) untouched.
+ref in the same OSTree repo) untouched. The job also prunes the repo to each app's current and
+previous builds, so users can go back one version (`flatpak update --commit=<commit>`) and the site
+stays under GitHub Pages' 1 GB limit.

@@ -372,11 +372,14 @@ jobs:
           mkdir -p "$DST"/refs/{heads,remotes,mirrors} "$DST"/{tmp,extensions,state}
 
           # Re-sign the unsigned `repo/` the builder step produced into the
-          # shared repo, then regenerate its index/appstream/deltas.
+          # shared repo, then regenerate its index/appstream/deltas. Pruning
+          # keeps each app's current and previous builds: every build adds
+          # about 50 MB, and GitHub Pages serves at most 1 GB.
           flatpak build-commit-from --src-repo=repo --gpg-sign="$FLATPAK_REPO_GPG_KEY_ID" "$DST" \
             app/org.luminous.music/x86_64/master
 
           flatpak build-update-repo --generate-static-deltas \
+            --prune --prune-depth=1 \
             --gpg-sign="$FLATPAK_REPO_GPG_KEY_ID" pages-repo/flatpak/repo
 
           cd pages-repo
