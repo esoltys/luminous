@@ -666,6 +666,95 @@ describe("In-app scripting API", () => {
       expect(decoded).toBe(true);
       document.body.removeChild(img);
     });
+
+    describe("when a step never finishes", () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        playerStore.currentSong = undefined;
+        themeStore.activeThemeId = "system";
+      });
+
+      afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+        document.body.replaceChildren();
+      });
+
+      /** Runs `visualsSettled(timeoutMs)` and records how it ended and after how long. */
+      function track(timeoutMs: number) {
+        const startedAt = Date.now();
+        const run: { outcome?: string; elapsedMs?: number } = {};
+        const finish = (outcome: string) => {
+          run.outcome = outcome;
+          run.elapsedMs = Date.now() - startedAt;
+        };
+        createWaitController()
+          .visualsSettled(timeoutMs)
+          .then(
+            () => finish("resolved"),
+            (err: Error) => finish(err.message),
+          );
+        return run;
+      }
+
+      function addImage(props: { complete: boolean; naturalWidth: number }) {
+        const img = document.createElement("img");
+        Object.defineProperty(img, "complete", { value: props.complete });
+        Object.defineProperty(img, "naturalWidth", { value: props.naturalWidth });
+        img.decode = vi.fn(() => new Promise<void>(() => {}));
+        document.body.appendChild(img);
+        return img;
+      }
+
+      it("rejects at the deadline when a hidden window paints no frames", async () => {
+        vi.stubGlobal("requestAnimationFrame", () => 0);
+        vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+
+        const run = track(1000);
+        await vi.advanceTimersByTimeAsync(999);
+        expect(run.outcome).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(run.elapsedMs).toBe(1000);
+        expect(run.outcome).toContain("Timed out waiting for visuals to settle after 1000ms");
+        expect(run.outcome).toContain("animation frame; the window is hidden");
+      });
+
+      it("rejects at the deadline when an image decode stalls", async () => {
+        addImage({ complete: true, naturalWidth: 300 });
+
+        const run = track(1000);
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(run.elapsedMs).toBe(1000);
+        expect(run.outcome).toContain("stuck on artwork decoding");
+      });
+
+      it("names the waveform step and leaves no polling behind", async () => {
+        playerStore.currentSong = { id: 1, title: "Test Song" } as any;
+        document.body.innerHTML = '<div data-waveform-loading="true"></div>';
+
+        const run = track(1000);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(run.elapsedMs).toBe(1000);
+        expect(run.outcome).toContain("stuck on waveform or band data");
+
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(vi.getTimerCount()).toBe(0);
+      });
+
+      it("skips a lazy image that never loads, without decoding it", async () => {
+        const img = addImage({ complete: false, naturalWidth: 0 });
+
+        const run = track(10000);
+        await vi.advanceTimersByTimeAsync(2100);
+
+        expect(run.outcome).toBe("resolved");
+        expect(img.decode).not.toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
+      });
+    });
   });
 
   describe("Overlay controller (cursor, caption, keystroke, clear)", () => {

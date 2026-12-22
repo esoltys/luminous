@@ -307,8 +307,12 @@ export interface ScriptWaitApi {
    * 1. In-flight navigation and Svelte DOM renders have flushed
    * 2. Waveform or frequency band data for the current track is loaded and drawn
    * 3. Dynamic Artwork colors are extracted and CSS variables applied
-   * 4. All visible artwork and avatar <img> elements are loaded and decoded
+   * 4. Artwork and avatar <img> elements are loaded and decoded; one that hasn't loaded
+   *    within 2s (such as off-screen lazy artwork) is skipped
    * 5. Double animation frames have painted to the compositor
+   *
+   * Rejects with the step it was stuck on if that takes longer than `timeoutMs` overall,
+   * which it always does while the window is hidden or minimized.
    *
    * @param timeoutMs Maximum time to wait before rejecting (default: 10000ms).
    */

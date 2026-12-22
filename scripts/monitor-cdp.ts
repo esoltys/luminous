@@ -14,6 +14,7 @@
  *   bun run scripts/monitor-cdp.ts --watch                  # Continuous heartbeat monitoring
  *   bun run scripts/monitor-cdp.ts --watch --interval 3     # Poll every 3 seconds
  *   bun run scripts/monitor-cdp.ts --eval "document.title"  # Evaluate arbitrary JS in webview
+ *   bun run scripts/monitor-cdp.ts --eval "<js>" --timeout 60 # Allow a slow expression 60s
  *   bun run scripts/monitor-cdp.ts --minimize --duration 10 # Minimize, monitor for 10s, and restore
  */
 
@@ -31,11 +32,17 @@ interface EvalResult {
   error?: string;
 }
 
+/** Above the 10s default of the in-app `wait.*` helpers, so their more specific error arrives first. */
+const DEFAULT_EVAL_TIMEOUT_SEC = 15;
+
 export class CdpClient {
   private ws: WebSocket | null = null;
   private nextId = 1;
   private pending = new Map<number, { resolve: (val: any) => void; reject: (err: any) => void }>();
   private targetId: string | null = null;
+
+  /** @param evalTimeoutSec Longest any one `eval` may take before it reports a timeout. */
+  constructor(private readonly evalTimeoutSec = DEFAULT_EVAL_TIMEOUT_SEC) {}
 
   async connect(port = 9222): Promise<string> {
     const jsonEndpoint = `http://127.0.0.1:${port}/json`;
@@ -160,13 +167,30 @@ export class CdpClient {
     return pageTitle;
   }
 
-  send(method: string, params: Record<string, any> = {}): Promise<any> {
+  /** Sends a raw CDP command. Without `timeoutSec` it waits for the reply indefinitely. */
+  send(method: string, params: Record<string, any> = {}, timeoutSec?: number): Promise<any> {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error("CDP WebSocket is not connected"));
     }
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      this.pending.set(id, { resolve, reject });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      if (timeoutSec !== undefined) {
+        timer = setTimeout(() => {
+          this.pending.delete(id);
+          reject(new Error(`Timed out after ${timeoutSec}s waiting for ${method} to finish`));
+        }, timeoutSec * 1000);
+      }
+      this.pending.set(id, {
+        resolve: (val) => {
+          clearTimeout(timer);
+          resolve(val);
+        },
+        reject: (err) => {
+          clearTimeout(timer);
+          reject(err);
+        },
+      });
       if (this.targetId) {
         this.ws!.send(
           JSON.stringify({
@@ -184,20 +208,29 @@ export class CdpClient {
     });
   }
 
+  /**
+   * Evaluates `expression` in the page, awaiting a promise result. Never rejects: a thrown
+   * error, a rejected promise or a timeout (a promise that never settles, or a blocked
+   * renderer) comes back as `error`.
+   */
   async eval(expression: string, awaitPromise = true): Promise<EvalResult> {
     const t0 = performance.now();
     try {
-      const res = await this.send("Runtime.evaluate", {
-        expression,
-        returnByValue: true,
-        awaitPromise,
-      });
+      const res = await this.send(
+        "Runtime.evaluate",
+        { expression, returnByValue: true, awaitPromise },
+        this.evalTimeoutSec,
+      );
       const latencyMs = Number((performance.now() - t0).toFixed(2));
       if (res?.exceptionDetails) {
         return {
           value: undefined,
           latencyMs,
-          error: res.exceptionDetails.text || "Evaluation exception",
+          // For a rejected promise `text` is only "Uncaught (in promise)"; the message is here.
+          error:
+            res.exceptionDetails.exception?.description ||
+            res.exceptionDetails.text ||
+            "Evaluation exception",
         };
       }
       return {
@@ -222,14 +255,21 @@ export class CdpClient {
   }
 }
 
-function parseArgs() {
-  const args = process.argv.slice(2);
+export function parseArgs(args: string[]) {
   const get = (flag: string) => {
     const i = args.indexOf(flag);
     return i !== -1 && i + 1 < args.length ? args[i + 1] : undefined;
   };
 
+  const timeoutSec = args.includes("--timeout")
+    ? Number(get("--timeout"))
+    : DEFAULT_EVAL_TIMEOUT_SEC;
+  if (!(timeoutSec > 0 && Number.isFinite(timeoutSec))) {
+    throw new Error("--timeout needs a positive number of seconds");
+  }
+
   return {
+    timeoutSec,
     port: Number(get("--port") ?? "9222"),
     watch: args.includes("--watch"),
     intervalSec: Number(get("--interval") ?? "2"),
@@ -239,6 +279,11 @@ function parseArgs() {
     unminimize: args.includes("--unminimize") || args.includes("--restore"),
     help: args.includes("--help") || args.includes("-h"),
   };
+}
+
+/** An evaluation's value for display, or its error in place of a misleading `undefined`. */
+function show(res: EvalResult): string {
+  return res.error ? `<${res.error}>` : String(res.value);
 }
 
 function printHelp() {
@@ -254,6 +299,7 @@ Options:
   --interval <sec>    Interval between checks in seconds (default: 2)
   --duration <sec>    Total duration to run monitoring before exiting
   --eval <expr>       Evaluate an arbitrary JavaScript expression in the webview
+  --timeout <sec>     Longest any one evaluation may take (default: ${DEFAULT_EVAL_TIMEOUT_SEC})
   --minimize          Minimize the window, monitor for duration (default 10s), then restore
   --unminimize        Restore / unminimize the window
   --help, -h          Show this help message
@@ -261,14 +307,14 @@ Options:
 }
 
 async function main() {
-  const opts = parseArgs();
+  const opts = parseArgs(process.argv.slice(2));
 
   if (opts.help) {
     printHelp();
     return;
   }
 
-  const client = new CdpClient();
+  const client = new CdpClient(opts.timeoutSec);
   const pageTitle = await client.connect(opts.port);
   console.log(`Connected to Luminous WebView (Target: "${pageTitle}")`);
 
@@ -313,7 +359,7 @@ async function main() {
         client.eval("document.hidden"),
       ]);
       console.log(
-        `  [+${tick * opts.intervalSec}s] Title: '${titleRes.value}' | hidden: ${hiddenRes.value} | Latency: ${titleRes.latencyMs}ms`,
+        `  [+${tick * opts.intervalSec}s] Title: '${show(titleRes)}' | hidden: ${show(hiddenRes)} | Latency: ${titleRes.latencyMs}ms`,
       );
     }
 
@@ -323,7 +369,7 @@ async function main() {
     );
     const postTitle = await client.eval("document.title");
     console.log(
-      `Restored window in ${restoreRes.latencyMs}ms. Current title: '${postTitle.value}' (heartbeat: ${postTitle.latencyMs}ms)`,
+      `Restored window in ${restoreRes.latencyMs}ms. Current title: '${show(postTitle)}' (heartbeat: ${postTitle.latencyMs}ms)`,
     );
     client.close();
     return;
@@ -344,7 +390,7 @@ async function main() {
       ]);
       const timestamp = new Date().toLocaleTimeString();
       console.log(
-        `[${timestamp}] Latency: ${titleRes.latencyMs.toFixed(1).padStart(5)}ms | Title: '${titleRes.value}' | hidden: ${hiddenRes.value}`,
+        `[${timestamp}] Latency: ${titleRes.latencyMs.toFixed(1).padStart(5)}ms | Title: '${show(titleRes)}' | hidden: ${show(hiddenRes)}`,
       );
       await new Promise((r) => setTimeout(r, opts.intervalSec * 1000));
     }
@@ -360,9 +406,9 @@ async function main() {
   ]);
 
   console.log("\n--- Luminous Webview Status ---");
-  console.log(`Document Title: '${titleRes.value}'`);
-  console.log(`Ready State:    ${readyRes.value}`);
-  console.log(`Hidden:         ${hiddenRes.value}`);
+  console.log(`Document Title: '${show(titleRes)}'`);
+  console.log(`Ready State:    ${show(readyRes)}`);
+  console.log(`Hidden:         ${show(hiddenRes)}`);
   console.log(`CDP Latency:    ${titleRes.latencyMs}ms`);
 
   if (titleRes.latencyMs > 100) {
