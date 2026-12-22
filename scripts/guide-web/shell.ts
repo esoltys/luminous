@@ -102,19 +102,19 @@ export const sectionIcon = (section: Section) =>
   `<span class="icon" aria-hidden="true">${section.icon}</span>`;
 
 /**
- * The guide's contents beside the page: a column on a wide window, and on a
- * narrow one a menu that the header's button opens without any script.
+ * The guide's contents beside a section: a column on a wide window, and on a
+ * narrow one a menu that the header's button opens without any script. The
+ * contents page lists the same sections itself, so it has neither.
  */
 function sidebar(guide: LanguageGuide, rest: string): string {
   const strings = stringsFor(guide.code);
-  const up = rest ? "../" : "./";
   const current = (at: boolean) => (at ? ' aria-current="page"' : "");
   const groups = guide.groups
     .map((group, i) => {
       const items = group.sections
         .map(
           (s) =>
-            `      <li><a href="${up}${s.id}/"${current(rest === `${s.id}/`)}>${sectionIcon(s)}${escapeHtml(s.title)}</a></li>`,
+            `      <li><a href="../${s.id}/"${current(rest === `${s.id}/`)}>${sectionIcon(s)}${escapeHtml(s.title)}</a></li>`,
         )
         .join("\n");
       return `    <p class="nav-label" id="nav-group-${i}">${escapeHtml(group.label)}</p>
@@ -126,7 +126,7 @@ ${items}
   return `  <nav class="sidebar" id="guide-nav" popover aria-label="${strings.contents}">
     <button type="button" class="nav-close" popovertarget="guide-nav" popovertargetaction="hide">${strings.close}</button>
     <ul class="nav-group">
-      <li><a href="${up}"${current(!rest)}>${strings.contents}</a></li>
+      <li><a href="../">${strings.contents}</a></li>
     </ul>
 ${groups}
   </nav>`;
@@ -162,6 +162,10 @@ export function pageDocument(
       return `          <li><a href="${up}${g.code}/${rest}" data-lang="${g.code}" hreflang="${g.htmlLang}" lang="${g.htmlLang}"${current}>${stringsFor(g.code).name}</a></li>`;
     })
     .join("\n");
+  const navToggle = rest
+    ? `    <button type="button" class="nav-toggle" popovertarget="guide-nav">${ICONS.menu}${strings.contents}</button>\n`
+    : "";
+  const nav = rest ? `${sidebar(guide, rest)}\n` : "";
   const preview = SHOW_PREVIEW_LABEL ? `\n    <span class="preview">${strings.preview}</span>` : "";
   return `<!DOCTYPE html>
 <html lang="${guide.htmlLang}" dir="${guide.dir}" data-web>
@@ -183,8 +187,7 @@ ${headTags({ title, description, url, alternates: alternatesOf(guides, rest, res
     <a class="sub" href="${up}${guide.code}/">${escapeHtml(guide.subtitle)}</a>${preview}
   </div>
   <div class="site-header__actions">
-    <button type="button" class="nav-toggle" popovertarget="guide-nav">${ICONS.menu}${strings.contents}</button>
-    <details class="lang-menu">
+${navToggle}    <details class="lang-menu">
       <summary>${ICONS.globe}<span class="visually-hidden">${strings.language}: </span>${guide.code.toUpperCase()}</summary>
         <ul>
 ${languages}
@@ -195,8 +198,7 @@ ${languages}
   </div>
 </header>
 <div class="layout">
-${sidebar(guide, rest)}
-  <main class="content" id="main" tabindex="-1">
+${nav}  <main class="content" id="main" tabindex="-1">
 ${main}
   </main>
 </div>

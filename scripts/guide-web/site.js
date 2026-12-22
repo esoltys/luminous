@@ -64,6 +64,7 @@
 
   function initSidebar() {
     const nav = document.getElementById("guide-nav");
+    if (!nav) return; // The contents page has none.
     const reveal = () => {
       const current = nav.querySelector('[aria-current="page"]');
       // Scrolls the sidebar only, never the page.

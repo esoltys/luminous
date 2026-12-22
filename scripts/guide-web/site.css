@@ -428,6 +428,13 @@ h2,
   content: " ←" / "";
 }
 
+/* The contents page has no sidebar, so it spans the header's width. */
+@media (min-width: 901px) {
+  .content:only-child {
+    max-width: none;
+    padding-inline: 28px;
+  }
+}
 .contents h2 {
   margin: 32px 0 12px;
   font-family: var(--font-sans);

@@ -66,13 +66,13 @@ describe("website user guide", () => {
     expect(pages.some((html) => html.includes('href="../advanced-search/"'))).toBe(true);
   });
 
-  it("marks the current section in the sidebar, on section and contents pages", () => {
+  it("marks the current section in the sidebar, which the contents page does without", () => {
     const current = (file: string) =>
       [...read(file).matchAll(/<a href="([^"]*)" aria-current="page"><span class="icon"/g)].map(
         (m) => m[1],
       );
     expect(current("en/sources/index.html")).toEqual(["../sources/"]);
-    expect(read("en/index.html")).toContain('<a href="./" aria-current="page">Contents</a>');
+    expect(read("en/index.html")).not.toContain("guide-nav");
   });
 
   it("lists a long section's headings, leaving out Tech Info", () => {
