@@ -13,7 +13,7 @@
 pub mod playlist;
 pub mod segment;
 
-use crate::media_source::AUDIO_USER_AGENT;
+use crate::APP_USER_AGENT;
 use luminous_audio::{MediaSource, OpenedSource};
 use parking_lot::Mutex;
 use playlist::{MediaPlaylist, Playlist};
@@ -28,7 +28,7 @@ use std::time::Duration;
 /// Icecast client, these requests get a total timeout.
 static HLS_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
-        .user_agent(AUDIO_USER_AGENT)
+        .user_agent(APP_USER_AGENT)
         .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::limited(10))

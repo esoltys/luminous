@@ -4,6 +4,7 @@
 //! now-playing announcements, batch scrobble submissions, and loved tracks synchronization.
 //! Does not depend on Tauri, SQLite, or local storage (CI-checked).
 
+use crate::http::client_builder;
 use anyhow::{anyhow, Context, Result};
 use md5::{Digest, Md5};
 use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
@@ -21,7 +22,6 @@ const QUERY_ESCAPE: &AsciiSet = &NON_ALPHANUMERIC
 
 pub const LASTFM_API_BASE: &str = "https://ws.audioscrobbler.com/2.0/";
 pub const LASTFM_AUTH_BASE: &str = "https://www.last.fm/api/auth/";
-pub const SUBMISSION_CLIENT_NAME: &str = "Luminous";
 
 // There is deliberately no built-in API key: Last.fm requires a Pro subscription
 // on the account that owns a key (#2165), so every user supplies their own. The
@@ -75,12 +75,13 @@ pub struct LastFmClient {
 
 impl LastFmClient {
     /// Create a new Last.fm client using the specified API credentials.
-    pub fn new(api_key: String, api_secret: String) -> Self {
+    pub fn new(api_key: String, api_secret: String, user_agent: &str) -> Self {
         Self::with_endpoints(
             api_key,
             api_secret,
             LASTFM_API_BASE.to_string(),
             LASTFM_AUTH_BASE.to_string(),
+            user_agent,
         )
     }
 
@@ -90,15 +91,12 @@ impl LastFmClient {
         api_secret: String,
         api_base: String,
         auth_base: String,
+        user_agent: &str,
     ) -> Self {
-        let client = Client::builder()
+        let client = client_builder(user_agent)
             .timeout(Duration::from_secs(15))
-            .user_agent(format!(
-                "{SUBMISSION_CLIENT_NAME}/{}",
-                env!("CARGO_PKG_VERSION")
-            ))
             .build()
-            .unwrap_or_else(|_| Client::new());
+            .expect("the HTTP client should build from the app's User-Agent");
 
         Self {
             api_key,
@@ -701,6 +699,7 @@ mod tests {
         Mock::given(method("GET"))
             .and(path("/"))
             .and(query_param("method", "auth.getToken"))
+            .and(wiremock::matchers::header("user-agent", "Test/1.0"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
                 "token": "tok_12345"
             })))
@@ -712,6 +711,7 @@ mod tests {
             "test_secret".into(),
             server.uri(),
             format!("{}/auth", server.uri()),
+            "Test/1.0",
         );
 
         let token = client.get_auth_token().await.unwrap();
@@ -743,6 +743,7 @@ mod tests {
             "test_secret".into(),
             server.uri(),
             format!("{}/auth", server.uri()),
+            "Test/1.0",
         );
 
         let session = client.get_session("tok_12345").await.unwrap();
@@ -768,6 +769,7 @@ mod tests {
             "test_secret".into(),
             server.uri(),
             format!("{}/auth", server.uri()),
+            "Test/1.0",
         );
 
         let err = client.get_session("invalid").await.unwrap_err();
@@ -797,6 +799,7 @@ mod tests {
             "test_secret".into(),
             server.uri(),
             format!("{}/auth", server.uri()),
+            "Test/1.0",
         );
 
         let tracks = vec![
@@ -860,6 +863,7 @@ mod tests {
                 "s".into(),
                 server.uri(),
                 format!("{}/auth", server.uri()),
+                "Test/1.0",
             );
             let err = client.scrobble_batch("sk", &track).await.unwrap_err();
             match (expected, &err) {
@@ -886,6 +890,7 @@ mod tests {
             "s".into(),
             server.uri(),
             format!("{}/auth", server.uri()),
+            "Test/1.0",
         );
         let err = client.scrobble_batch("sk", &track).await.unwrap_err();
         assert_eq!(

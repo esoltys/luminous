@@ -13,6 +13,7 @@
 //!   (`musicBrainzId: ""`, `replayGain: {}`, `bitDepth: 0`, album
 //!   `userRating: 0`), so those are normalized to `None` on the way in.
 
+use crate::http::blocking_client_builder;
 use anyhow::{anyhow, Context, Result};
 use md5::{Digest, Md5};
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
@@ -577,15 +578,15 @@ pub struct SubsonicClient {
 impl SubsonicClient {
     /// A client with no credentials, for the few endpoints a server answers
     /// without sign-in (`getOpenSubsonicExtensions`).
-    pub fn anonymous(base_url: &str) -> Result<Self> {
-        Self::new(base_url, Auth::default())
+    pub fn anonymous(base_url: &str, user_agent: &str) -> Result<Self> {
+        Self::new(base_url, Auth::default(), user_agent)
     }
 
     /// `base_url` is the server root (e.g. `https://music.example.com`); a
     /// trailing `/rest` or `/` is tolerated, since users often paste either.
-    pub fn new(base_url: &str, auth: Auth) -> Result<Self> {
+    pub fn new(base_url: &str, auth: Auth, user_agent: &str) -> Result<Self> {
         let base_url = normalize_base_url(base_url)?;
-        let client = Client::builder()
+        let client = blocking_client_builder(user_agent)
             .timeout(Duration::from_secs(30))
             .build()
             .context("failed to create http client")?;
@@ -1108,25 +1109,35 @@ mod tests {
             "https://music.example.com/rest",
             "https://music.example.com/rest/",
         ] {
-            let c = SubsonicClient::new(input, test_auth_token("u")).unwrap();
+            let c = SubsonicClient::new(input, test_auth_token("u"), "Test/1.0").unwrap();
             let url = c.signed_url("ping", &[]).unwrap();
             assert_eq!(url.path(), "/rest/ping.view", "input: {input}");
         }
         // Sub-path installs keep their prefix.
-        let c =
-            SubsonicClient::new("https://example.com/navidrome/", test_auth_token("u")).unwrap();
+        let c = SubsonicClient::new(
+            "https://example.com/navidrome/",
+            test_auth_token("u"),
+            "Test/1.0",
+        )
+        .unwrap();
         assert_eq!(
             c.signed_url("ping", &[]).unwrap().path(),
             "/navidrome/rest/ping.view"
         );
-        assert!(SubsonicClient::new("music.example.com", test_auth_token("u")).is_err());
+        assert!(
+            SubsonicClient::new("music.example.com", test_auth_token("u"), "Test/1.0").is_err()
+        );
     }
 
     #[test]
     fn signed_url_carries_extra_params_and_no_password() {
         let pwd = test_password();
-        let c =
-            SubsonicClient::new("https://music.example.com", Auth::token("alice", &pwd)).unwrap();
+        let c = SubsonicClient::new(
+            "https://music.example.com",
+            Auth::token("alice", &pwd),
+            "Test/1.0",
+        )
+        .unwrap();
         let url = c
             .signed_url("stream", &[("id", "abc"), ("format", "raw")])
             .unwrap();
@@ -1168,7 +1179,7 @@ mod tests {
 
             let uri = server.uri();
             let probe = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, super::test_auth_token("alice"))
+                SubsonicClient::new(&uri, super::test_auth_token("alice"), "Test/1.0")
                     .unwrap()
                     .probe()
             })
@@ -1180,6 +1191,30 @@ mod tests {
                 probe.extension_names(),
                 vec!["transcodeOffset", "formPost", "songLyrics"]
             );
+        }
+
+        /// Some servers refuse requests without a `User-Agent` (#3105).
+        #[tokio::test]
+        async fn identifies_itself_to_a_server_that_requires_a_user_agent() {
+            // Anything without the header matches no mock and gets a 404.
+            let server = MockServer::start().await;
+            Mock::given(wiremock::matchers::header("user-agent", "Test/1.0"))
+                .and(path("/rest/ping.view"))
+                .respond_with(json(
+                    r#"{"subsonic-response":{"status":"ok","version":"1.15.0"}}"#,
+                ))
+                .mount(&server)
+                .await;
+
+            let uri = server.uri();
+            let probe = tokio::task::spawn_blocking(move || {
+                SubsonicClient::new(&uri, super::test_auth_token("alice"), "Test/1.0")
+                    .unwrap()
+                    .probe()
+            })
+            .await
+            .unwrap();
+            assert!(probe.is_ok(), "{:?}", probe.err());
         }
 
         #[tokio::test]
@@ -1201,7 +1236,7 @@ mod tests {
 
             let uri = server.uri();
             let probe = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, super::test_auth_token("alice"))
+                SubsonicClient::new(&uri, super::test_auth_token("alice"), "Test/1.0")
                     .unwrap()
                     .probe()
             })
@@ -1226,7 +1261,7 @@ mod tests {
 
             let uri = server.uri();
             let err = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, Auth::token("alice", &bad_pwd))
+                SubsonicClient::new(&uri, Auth::token("alice", &bad_pwd), "Test/1.0")
                     .unwrap()
                     .ping()
             })
@@ -1246,7 +1281,7 @@ mod tests {
 
             let uri = server.uri();
             let err = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, super::test_auth_token("alice"))
+                SubsonicClient::new(&uri, super::test_auth_token("alice"), "Test/1.0")
                     .unwrap()
                     .ping()
             })
@@ -1276,9 +1311,13 @@ mod tests {
 
             let uri = server.uri();
             tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, Auth::new(AuthMode::Password, "alice", &pwd))
-                    .unwrap()
-                    .ping()
+                SubsonicClient::new(
+                    &uri,
+                    Auth::new(AuthMode::Password, "alice", &pwd),
+                    "Test/1.0",
+                )
+                .unwrap()
+                .ping()
             })
             .await
             .unwrap()
@@ -1304,7 +1343,7 @@ mod tests {
 
             let uri = server.uri();
             let probe = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, Auth::new(AuthMode::ApiKey, "", &key))
+                SubsonicClient::new(&uri, Auth::new(AuthMode::ApiKey, "", &key), "Test/1.0")
                     .unwrap()
                     .probe()
             })
@@ -1347,7 +1386,7 @@ mod tests {
 
             let uri = server.uri();
             let err = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, Auth::new(AuthMode::ApiKey, "", &key))
+                SubsonicClient::new(&uri, Auth::new(AuthMode::ApiKey, "", &key), "Test/1.0")
                     .unwrap()
                     .probe()
             })
@@ -1373,7 +1412,9 @@ mod tests {
 
             let uri = server.uri();
             let supported = tokio::task::spawn_blocking(move || {
-                SubsonicClient::anonymous(&uri).unwrap().supports_api_key()
+                SubsonicClient::anonymous(&uri, "Test/1.0")
+                    .unwrap()
+                    .supports_api_key()
             })
             .await
             .unwrap()
@@ -1394,7 +1435,7 @@ mod tests {
 
             let uri = server.uri();
             let err = tokio::task::spawn_blocking(move || {
-                SubsonicClient::new(&uri, super::test_auth_token("alice"))
+                SubsonicClient::new(&uri, super::test_auth_token("alice"), "Test/1.0")
                     .unwrap()
                     .probe()
             })

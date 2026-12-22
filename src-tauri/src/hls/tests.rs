@@ -4,7 +4,8 @@
 use super::segment::tests::{
     adts_frame, fmp4_aac_init, fmp4_flac_init, fmp4_media_segment, id3_tag, ts_segment,
 };
-use crate::media_source::{LiveHttpSource, AUDIO_USER_AGENT};
+use crate::media_source::LiveHttpSource;
+use crate::APP_USER_AGENT;
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -133,7 +134,7 @@ async fn station_that_requires_a_user_agent_plays() {
     for (route, body, mime) in bodies {
         Mock::given(method("GET"))
             .and(path(route))
-            .and(header("user-agent", AUDIO_USER_AGENT))
+            .and(header("user-agent", APP_USER_AGENT))
             .respond_with(ResponseTemplate::new(200).set_body_raw(body, mime))
             .mount(&server)
             .await;

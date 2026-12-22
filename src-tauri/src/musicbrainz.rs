@@ -24,7 +24,7 @@ pub struct MusicBrainzManager {
 impl MusicBrainzManager {
     pub fn new(db: Arc<Database>) -> Self {
         Self {
-            remote: MusicBrainzClient::new(),
+            remote: MusicBrainzClient::new(crate::APP_USER_AGENT),
             db,
             active_session: Arc::new(parking_lot::Mutex::new(None)),
         }

@@ -1552,7 +1552,11 @@ mod tests {
                 let conn = db.pool.get().unwrap();
                 add_folder(&conn, "d1", "music", "Music", "/Music").unwrap();
             }
-            let graph = GraphClient::with_base_url(Arc::new(StaticToken), server.uri());
+            let graph = GraphClient::with_base_url(
+                Arc::new(StaticToken),
+                server.uri(),
+                crate::APP_USER_AGENT,
+            );
 
             let first = sync_drive(&graph, &db, &covers, |_| {}).await.unwrap();
             assert_eq!((first.added, first.errors), (1, 0));

@@ -443,7 +443,11 @@ pub async fn test_subsonic_connection(
         (None, None) => return Err(missing_secret_message(mode).into()),
     };
     tokio::task::spawn_blocking(move || {
-        let client = SubsonicClient::new(&url, Auth::new(mode, username.trim(), &secret))?;
+        let client = SubsonicClient::new(
+            &url,
+            Auth::new(mode, username.trim(), &secret),
+            crate::APP_USER_AGENT,
+        )?;
         Ok(client.probe()?)
     })
     .await
@@ -463,7 +467,7 @@ pub struct SubsonicAuthSupport {
 #[tauri::command]
 pub async fn get_subsonic_auth_support(url: String) -> Result<SubsonicAuthSupport, String> {
     tokio::task::spawn_blocking(move || {
-        let api_key = SubsonicClient::anonymous(url.trim())
+        let api_key = SubsonicClient::anonymous(url.trim(), crate::APP_USER_AGENT)
             .and_then(|c| c.supports_api_key())
             .unwrap_or(false);
         Ok(SubsonicAuthSupport { api_key })
@@ -487,7 +491,7 @@ pub async fn check_subsonic_connection(
         let (url, auth) = load_credentials(&conn, id)?;
         drop(conn);
 
-        let client = SubsonicClient::new(&url, auth).map_err(|e| format!("{e:#}"))?;
+        let client = SubsonicClient::new(&url, auth, crate::APP_USER_AGENT).map_err(|e| format!("{e:#}"))?;
         let probe = client.probe().map_err(|e| format!("{e:#}"))?;
 
         let extensions_json =
@@ -588,7 +592,7 @@ pub async fn sync_subsonic_server_inner(
         emit(&name, "listing", 0, &empty, false, None);
 
         let result = (|| -> anyhow::Result<SubsonicSyncStats> {
-            let client = SubsonicClient::new(&url, auth)?;
+            let client = SubsonicClient::new(&url, auth, crate::APP_USER_AGENT)?;
             let library = sync::fetch_library(&client, |n| {
                 emit(&name, "listing", n, &empty, false, None)
             })?;

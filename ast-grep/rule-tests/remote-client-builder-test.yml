@@ -1,0 +1,13 @@
+id: remote-client-builder
+valid:
+  - let client = client_builder(user_agent).build();
+  - let client = blocking_client_builder(user_agent).build();
+  - let client = WebDavClient::new(url, None, None, user_agent);
+  - mod tests { fn t() { let client = reqwest::Client::new(); } }
+invalid:
+  - let client = Client::builder().timeout(t).build();
+  - let client = reqwest::Client::builder().build();
+  - let client = reqwest::blocking::Client::builder().build();
+  - let client = reqwest::Client::new();
+  - let client = Client::default();
+  - let client = ClientBuilder::new().build();

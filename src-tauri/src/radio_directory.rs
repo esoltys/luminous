@@ -17,8 +17,8 @@
 //!   back to a full paged resync and prunes stations no longer present in the upstream directory.
 
 use crate::db::Database;
-use crate::media_source::AUDIO_USER_AGENT;
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
+use crate::APP_USER_AGENT;
 use anyhow::Result;
 use luminous_audio::{can_play_stream, plays_at_reduced_quality};
 use luminous_remote::radiobrowser::{
@@ -32,7 +32,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
 /// Build-derived `Luminous/<version>` User-Agent sent to Radio Browser mirrors (#2003).
-/// Requests to a station's own server use `AUDIO_USER_AGENT` instead.
+/// Requests to a station's own server use `APP_USER_AGENT` instead.
 pub const RADIO_BROWSER_USER_AGENT: &str = concat!("Luminous/", env!("CARGO_PKG_VERSION"));
 
 /// Singleton server ID used by [`RemoteKind::RadioBrowser`] in `remote_scheduler.rs`.
@@ -2191,7 +2191,7 @@ fn classify_playlist_content_type(
 /// playback does, so a station is tested as it will be played (#2982).
 fn station_client(timeout: std::time::Duration) -> reqwest::Result<reqwest::Client> {
     reqwest::Client::builder()
-        .user_agent(AUDIO_USER_AGENT)
+        .user_agent(APP_USER_AGENT)
         .timeout(timeout)
         .build()
 }
@@ -3800,7 +3800,7 @@ mod tests {
             ("/live.mp3", String::new(), "audio/mpeg"),
         ] {
             Mock::given(path(route))
-                .and(wiremock::matchers::header("user-agent", AUDIO_USER_AGENT))
+                .and(wiremock::matchers::header("user-agent", APP_USER_AGENT))
                 .respond_with(ResponseTemplate::new(200).set_body_raw(body, mime))
                 .mount(&server)
                 .await;

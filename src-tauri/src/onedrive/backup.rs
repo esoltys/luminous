@@ -1490,7 +1490,11 @@ mod tests {
             .mount(&server)
             .await;
 
-        let graph = GraphClient::with_base_url(Arc::new(StaticTokenSource), server.uri());
+        let graph = GraphClient::with_base_url(
+            Arc::new(StaticTokenSource),
+            server.uri(),
+            crate::APP_USER_AGENT,
+        );
         let first =
             run_backup_with_graph(&graph, &db, dir.path(), "2027.1.0", 512, 7, |_| {}).await;
         assert!(first.is_err(), "first attempt should fail on chunk 2");

@@ -1,5 +1,6 @@
 use luminous_lib::db::Database;
 use luminous_lib::lyrics::{get_lyrics_for_song, LyricsManager};
+use luminous_lib::APP_USER_AGENT;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -20,7 +21,7 @@ async fn test_cached_lyrics_returned_immediately_without_network() {
     )
     .unwrap();
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(APP_USER_AGENT);
     let start = std::time::Instant::now();
     let result = get_lyrics_for_song(&db, &lyrics_manager, song_id, false).await;
     let elapsed = start.elapsed();
@@ -56,7 +57,7 @@ async fn test_sidecar_lrc_lyrics_returned_without_network() {
     )
     .unwrap();
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(APP_USER_AGENT);
     let start = std::time::Instant::now();
     let result = get_lyrics_for_song(&db, &lyrics_manager, song_id, false).await;
     let elapsed = start.elapsed();
@@ -93,7 +94,7 @@ async fn test_sidecar_srt_lyrics_returned_without_network() {
     )
     .unwrap();
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(APP_USER_AGENT);
     let start = std::time::Instant::now();
     let result = get_lyrics_for_song(&db, &lyrics_manager, song_id, false).await;
     let elapsed = start.elapsed();
@@ -132,7 +133,7 @@ async fn test_sidecar_vtt_lyrics_returned_without_network() {
     )
     .unwrap();
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(APP_USER_AGENT);
     let start = std::time::Instant::now();
     let result = get_lyrics_for_song(&db, &lyrics_manager, song_id, false).await;
     let elapsed = start.elapsed();
@@ -182,7 +183,7 @@ async fn test_embedded_synced_lyrics_returned_without_network() {
     )
     .unwrap();
 
-    let lyrics_manager = LyricsManager::new();
+    let lyrics_manager = LyricsManager::new(APP_USER_AGENT);
     let start = std::time::Instant::now();
     let result = get_lyrics_for_song(&db, &lyrics_manager, song_id, false).await;
     let elapsed = start.elapsed();
@@ -235,11 +236,14 @@ async fn test_blocked_lyrics_provider_is_skipped() {
         .mount(&server)
         .await;
 
-    let lyrics_manager = LyricsClient::with_endpoints(LyricsEndpoints {
-        lrclib_base_url: server.uri(),
-        netease_base_url: server.uri(),
-        lyrics_ovh_base_url: server.uri(),
-    });
+    let lyrics_manager = LyricsClient::with_endpoints(
+        LyricsEndpoints {
+            lrclib_base_url: server.uri(),
+            netease_base_url: server.uri(),
+            lyrics_ovh_base_url: server.uri(),
+        },
+        APP_USER_AGENT,
+    );
 
     let conn = db.pool.get().expect("db conn failed");
     conn.execute(

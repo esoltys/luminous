@@ -58,7 +58,7 @@ fn load_server(conn: &Connection, server_id: i64) -> Result<Option<Server>> {
         &username,
         &secret.unwrap_or_default(),
     );
-    let client = SubsonicClient::new(&url, auth)?;
+    let client = SubsonicClient::new(&url, auth, crate::APP_USER_AGENT)?;
     Ok(Some(Server {
         id: server_id,
         report_plays,

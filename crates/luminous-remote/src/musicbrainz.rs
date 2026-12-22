@@ -4,10 +4,11 @@
 //! token refresh, user profile retrieval, collections lookup, and token revocation.
 //! Loopback listener, SQLite token storage, and Tauri events remain in `src-tauri`.
 
+use crate::http::client_builder;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use rand::RngExt;
-use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION, USER_AGENT};
+use reqwest::header::AUTHORIZATION;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -133,30 +134,14 @@ pub struct MusicBrainzClient {
     client: Client,
 }
 
-impl Default for MusicBrainzClient {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl MusicBrainzClient {
-    pub fn new() -> Self {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            USER_AGENT,
-            HeaderValue::from_static(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION"))),
-        );
-
-        let client = Client::builder()
-            .default_headers(headers)
+    /// MusicBrainz requires a `user_agent` that names the application and its version.
+    pub fn new(user_agent: &str) -> Self {
+        let client = client_builder(user_agent)
             .timeout(Duration::from_secs(15))
             .build()
-            .unwrap_or_default();
+            .expect("the HTTP client should build from the app's User-Agent");
 
-        Self { client }
-    }
-
-    pub fn with_client(client: Client) -> Self {
         Self { client }
     }
 

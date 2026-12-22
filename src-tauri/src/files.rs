@@ -1398,7 +1398,12 @@ fn list_webdav(db: &Database, id: i64, path: &[String]) -> Result<DirListing> {
         (server, songs)
     };
     let dir = webdav_dir_href(&server.remote_path, path);
-    let client = crate::webdav::WebDavClient::new(server.url, server.username, server.password)?;
+    let client = crate::webdav::WebDavClient::new(
+        server.url,
+        server.username,
+        server.password,
+        crate::APP_USER_AGENT,
+    )?;
     let items = client.list_directory(&dir).context("server-unreachable")?;
 
     let entries = items

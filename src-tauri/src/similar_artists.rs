@@ -82,7 +82,7 @@ impl SimilarArtistsCache {
             .get_or_init(|| {
                 reqwest::Client::builder()
                     .timeout(LISTENBRAINZ_TIMEOUT)
-                    .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
+                    .user_agent(crate::APP_USER_AGENT)
                     .build()
                     .map_err(|e| log::warn!("Failed to build ListenBrainz HTTP client: {e}"))
                     .ok()

@@ -829,7 +829,7 @@ impl ContextManager {
         Self {
             client: Client::builder()
                 .timeout(Duration::from_secs(6))
-                .user_agent(concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION")))
+                .user_agent(crate::APP_USER_AGENT)
                 .build()
                 .unwrap_or_default(),
         }
