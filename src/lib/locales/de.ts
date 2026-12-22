@@ -746,7 +746,6 @@ export const de = {
     aboutViewLicense: "MIT-Lizenz anzeigen",
     aboutHomepage: "Luminous-Website",
     aboutDiscussions: "Reddit-Community",
-    aboutIssues: "Fehler melden",
     aboutInfluences: "Inspirationen und Dank",
     aboutInfluencesText:
       "Inspiriert von Open-Source- und Indie-Mediaplayern: Audacious, Strawberry Music Player, Elisa (KDE) und MusicBee.",
@@ -1664,9 +1663,23 @@ export const de = {
     heatmapLegendMore: "Mehr",
   },
   help: {
-    getHelp: "Hilfe erhalten",
-    reportBug: "Fehler melden",
-    loading: "Benutzerhandbuch wird geladen…",
+    guideTitle: "Benutzerhandbuch",
+    guideDesc: "Im Web nachlesen, wie alles in Luminous funktioniert.",
+    redditDesc: "Fragen stellen und Tipps mit anderen austauschen.",
+    githubDesc: "Den Quellcode ansehen und Änderungen verfolgen.",
+    walkthroughTitle: "Rundgang",
+    walkthroughDesc: "Den Rundgang noch einmal machen, direkt in der App.",
+    reportTitle: "Problem melden",
+    reportDesc: "Fehlerformular öffnen und eine Diagnosedatei zum Anhängen erhalten.",
+    opensInBrowser: "Wird im Browser geöffnet",
+    offline:
+      "Keine Internetverbindung. Die Links ins Web brauchen eine Verbindung; der Rundgang funktioniert weiterhin.",
+    reportSaved:
+      "{file} prüfen, da Datei- und Ordnernamen enthalten sein können, dann in das Fehlerformular ziehen.",
+    reportSavedNotShown:
+      "Diagnosedatei unter {path} gespeichert. Prüfen und dann an das Fehlerformular anhängen.",
+    reportNotSaved:
+      "Die Diagnosedatei konnte nicht gespeichert werden. Das Fehlerformular wurde ohne sie geöffnet.",
   },
   tray: {
     playPause: "Wiedergabe/Pause",
@@ -3116,7 +3129,6 @@ export const de = {
   },
   walkthrough: {
     takeTour: "Kurze Tour starten",
-    restartTour: "Funktionsrundgang neu starten",
     skip: "Überspringen",
     back: "Zurück",
     next: "Weiter",

@@ -743,7 +743,6 @@ export const it = {
     aboutViewLicense: "Visualizza la licenza MIT",
     aboutHomepage: "Sito di Luminous",
     aboutDiscussions: "Community su Reddit",
-    aboutIssues: "Segnala un bug",
     aboutInfluences: "Influenze e ringraziamenti",
     aboutInfluencesText:
       "Ispirato a lettori multimediali open source e indipendenti: Audacious, Strawberry Music Player, Elisa (KDE) e MusicBee.",
@@ -1660,9 +1659,23 @@ export const it = {
     heatmapLegendMore: "Più",
   },
   help: {
-    getHelp: "Ottieni aiuto",
-    reportBug: "Segnala un bug",
-    loading: "Caricamento del manuale utente…",
+    guideTitle: "Guida utente",
+    guideDesc: "Leggi sul web come funziona tutto in Luminous.",
+    redditDesc: "Fai domande e scambia consigli con altri ascoltatori.",
+    githubDesc: "Esplora il codice sorgente e guarda cosa cambia.",
+    walkthroughTitle: "Presentazione",
+    walkthroughDesc: "Rivedi la presentazione, direttamente nell'app.",
+    reportTitle: "Segnala un problema",
+    reportDesc: "Apri il modulo per i bug e ottieni un file di diagnostica da allegare.",
+    opensInBrowser: "Si apre nel browser",
+    offline:
+      "Sei offline. I collegamenti al web richiedono una connessione a Internet; la presentazione funziona comunque.",
+    reportSaved:
+      "Controlla {file}, perché può contenere nomi di file e cartelle, poi trascinalo nel modulo per i bug.",
+    reportSavedNotShown:
+      "File di diagnostica salvato in {path}. Controllalo, poi allegalo al modulo per i bug.",
+    reportNotSaved:
+      "Salvataggio del file di diagnostica non riuscito. Il modulo per i bug è stato aperto senza.",
   },
   tray: {
     playPause: "Riproduci/Pausa",
@@ -3106,7 +3119,6 @@ export const it = {
   },
   walkthrough: {
     takeTour: "Fai un rapido tour",
-    restartTour: "Riavvia la presentazione delle funzionalità",
     skip: "Salta",
     back: "Indietro",
     next: "Avanti",

@@ -752,7 +752,6 @@ export const fr: DeepStringRecord<typeof en> = {
     aboutViewLicense: "Voir la licence MIT",
     aboutHomepage: "Page d'accueil de Luminous",
     aboutDiscussions: "Communauté Reddit",
-    aboutIssues: "Signaler un bogue",
     aboutInfluences: "Influences et remerciements",
     aboutInfluencesText:
       "Inspiré par des lecteurs multimédias indépendants à code source ouvert : Audacious, Strawberry Music Player, Elisa (KDE) et MusicBee.",
@@ -1675,9 +1674,23 @@ export const fr: DeepStringRecord<typeof en> = {
     heatmapLegendMore: "Plus",
   },
   help: {
-    getHelp: "Obtenir de l'aide",
-    reportBug: "Signaler un bogue",
-    loading: "Chargement du guide d'utilisation…",
+    guideTitle: "Guide d'utilisation",
+    guideDesc: "Découvrez en ligne le fonctionnement de tout ce que propose Luminous.",
+    redditDesc: "Posez vos questions et échangez des astuces avec d'autres mélomanes.",
+    githubDesc: "Parcourez le code source et suivez les changements.",
+    walkthroughTitle: "Visite guidée",
+    walkthroughDesc: "Refaites la visite, ici même dans l'application.",
+    reportTitle: "Signaler un problème",
+    reportDesc: "Ouvrez le formulaire de bogue et obtenez un fichier de diagnostic à joindre.",
+    opensInBrowser: "S'ouvre dans votre navigateur",
+    offline:
+      "Vous êtes hors ligne. Les liens vers le Web nécessitent une connexion Internet; la visite guidée fonctionne toujours.",
+    reportSaved:
+      "Vérifiez {file}, qui peut contenir des noms de fichiers et de dossiers, puis glissez-le dans le formulaire de bogue.",
+    reportSavedNotShown:
+      "Fichier de diagnostic enregistré dans {path}. Vérifiez-le, puis joignez-le au formulaire de bogue.",
+    reportNotSaved:
+      "Impossible d'enregistrer le fichier de diagnostic. Le formulaire de bogue est ouvert sans lui.",
   },
   tray: {
     playPause: "Lecture/Pause",
@@ -3129,7 +3142,6 @@ export const fr: DeepStringRecord<typeof en> = {
   },
   walkthrough: {
     takeTour: "Faire une visite rapide",
-    restartTour: "Relancer la visite guidée",
     skip: "Passer",
     back: "Précédent",
     next: "Suivant",

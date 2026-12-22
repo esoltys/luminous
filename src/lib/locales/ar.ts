@@ -892,7 +892,6 @@ export const ar = {
     aboutViewLicense: "عرض رخصة MIT",
     aboutHomepage: "الصفحة الرئيسية لـ Luminous",
     aboutDiscussions: "مجتمع Reddit",
-    aboutIssues: "الإبلاغ عن خطأ",
     aboutInfluences: "المؤثرات والشكر والتقدير",
     aboutInfluencesText:
       "مستوحى من مشغلات الوسائط المستقلة ومفتوحة المصدر: Audacious وStrawberry Music Player وElisa (KDE) وMusicBee.",
@@ -1861,9 +1860,20 @@ export const ar = {
     heatmapLegendMore: "أكثر",
   },
   help: {
-    getHelp: "الحصول على مساعدة",
-    reportBug: "الإبلاغ عن خطأ",
-    loading: "جارٍ تحميل دليل المستخدم…",
+    guideTitle: "دليل المستخدم",
+    guideDesc: "اقرأ على الويب كيف يعمل كل شيء في Luminous.",
+    redditDesc: "اطرح أسئلتك وتبادل النصائح مع مستمعين آخرين.",
+    githubDesc: "تصفّح الشفرة المصدرية واطّلع على ما يتغيّر.",
+    walkthroughTitle: "جولة تعريفية",
+    walkthroughDesc: "خذ الجولة مرة أخرى، هنا داخل التطبيق.",
+    reportTitle: "الإبلاغ عن مشكلة",
+    reportDesc: "افتح نموذج الأخطاء واحصل على ملف تشخيص لإرفاقه.",
+    opensInBrowser: "يُفتح في متصفحك",
+    offline:
+      "أنت غير متصل بالإنترنت. تحتاج روابط الويب إلى اتصال، أما الجولة التعريفية فتعمل كالمعتاد.",
+    reportSaved: "راجع {file}، فقد يتضمن أسماء ملفات ومجلدات، ثم اسحبه إلى نموذج الأخطاء.",
+    reportSavedNotShown: "حُفظ ملف التشخيص في {path}. راجعه ثم أرفقه بنموذج الأخطاء.",
+    reportNotSaved: "تعذّر حفظ ملف التشخيص. فُتح نموذج الأخطاء من دونه.",
   },
   tray: {
     playPause: "تشغيل/إيقاف مؤقت",
@@ -3411,7 +3421,6 @@ export const ar = {
   },
   walkthrough: {
     takeTour: "جولة سريعة",
-    restartTour: "إعادة تشغيل جولة الميزات",
     skip: "تخطي",
     back: "رجوع",
     next: "التالي",

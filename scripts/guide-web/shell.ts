@@ -1,11 +1,12 @@
 // The HTML document around the pages: head, header, language menu, theme, search
 // box, sidebar and the root's language picker. What goes inside a page is
 // render.ts's business.
+import { GUIDE_BASE_URL } from "../../src/lib/utils/guideUrl";
 import type { AssetVersions } from "./assets";
 import type { LanguageGuide, Section } from "./model";
 import { stringsFor } from "./strings";
 
-export const BASE_URL = "https://esoltys.dev/luminous/guide/";
+export const BASE_URL = GUIDE_BASE_URL;
 
 /** The guide may describe features not released yet. Set to false at 2027.1.0. */
 const SHOW_PREVIEW_LABEL = true;
@@ -164,7 +165,7 @@ export function pageDocument(
     .join("\n");
   const preview = SHOW_PREVIEW_LABEL ? `\n    <span class="preview">${strings.preview}</span>` : "";
   return `<!DOCTYPE html>
-<html lang="${guide.htmlLang}" dir="${guide.dir}" data-web>
+<html lang="${guide.htmlLang}" dir="${guide.dir}">
 <head>
 ${headTags({ title, description, url, alternates: alternatesOf(guides, rest, rest ? `en/${rest}` : "") })}
   <meta name="color-scheme" content="light dark">

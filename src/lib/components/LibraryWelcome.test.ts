@@ -3,9 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import LibraryWelcome from "./LibraryWelcome.svelte";
 import { collectionStore } from "../stores/collection.svelte";
-import { navigationStore } from "../stores/navigation.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openExternalUrl } from "../utils/openExternalUrl";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async (cmd: string) => {
@@ -15,6 +15,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     return { played: 0, skipped: 0 };
   }),
 }));
+
+vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: vi.fn(),
@@ -89,14 +91,13 @@ describe("LibraryWelcome.svelte", () => {
     });
   });
 
-  it("opens the Getting Started help section from the Help link", async () => {
-    navigationStore.activeTab = "home";
-    navigationStore.helpSection = null;
+  it("opens Getting started in the web guide from the guide link", async () => {
     render(LibraryWelcome);
 
-    await fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    await fireEvent.click(screen.getByRole("button", { name: "User guide" }));
 
-    expect(navigationStore.activeTab).toBe("help");
-    expect(navigationStore.helpSection).toBe("getting-started");
+    expect(openExternalUrl).toHaveBeenCalledWith(
+      "https://esoltys.dev/luminous/guide/en/#getting-started",
+    );
   });
 });
