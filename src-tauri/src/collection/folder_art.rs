@@ -1,4 +1,4 @@
-//! Folder images that arrive after their songs were read.
+//! Folder images that arrive or disappear after their songs were read.
 //!
 //! A folder image outranks embedded and downloaded covers (see the
 //! `covermanager` module docs). Reading a song applies that order, but an
@@ -7,7 +7,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use anyhow::Result;
@@ -96,6 +96,72 @@ pub(super) fn adopt_folder_art(
     tx.commit()?;
 
     Ok(changed)
+}
+
+/// Gives local songs whose folder cover no longer exists the art a fresh read
+/// would give them (another cover in the folder, the embedded picture, or
+/// none, which leaves them to the online lookup), and returns how many changed.
+///
+/// A cover counts as deleted only when its folder can still be listed and the
+/// song can still be read, so songs on an unplugged drive or an unreachable
+/// share keep their art.
+pub(super) fn replace_missing_folder_art(
+    conn: &Connection,
+    cover_manager: &CoverManager,
+) -> Result<usize> {
+    let sql = format!(
+        "SELECT id, path, art_automatic FROM songs
+         WHERE {local_where} AND art_automatic IS NOT NULL",
+        local_where = local_song_where("")
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+        ))
+    })?;
+
+    // A folder cover is stored as its full path, a cached copy as a bare file
+    // name. Songs share covers, so each is looked for once.
+    let mut deleted: HashMap<String, bool> = HashMap::new();
+    let mut orphaned = Vec::new();
+    for row in rows {
+        let (id, path, art) = row?;
+        if !Path::new(&art).is_absolute() {
+            continue;
+        }
+        if *deleted
+            .entry(art)
+            .or_insert_with_key(|art| is_deleted(Path::new(art)))
+        {
+            orphaned.push((id, PathBuf::from(path)));
+        }
+    }
+
+    let tx = conn.unchecked_transaction()?;
+    let mut changed = 0;
+    for (id, path) in orphaned {
+        let Ok(song) = super::read_and_prepare_song(cover_manager, &path) else {
+            continue;
+        };
+        changed += tx.execute(
+            "UPDATE songs SET art_automatic = ?1, art_unset = 0 WHERE id = ?2",
+            params![song.art_automatic, id],
+        )?;
+    }
+    tx.commit()?;
+
+    Ok(changed)
+}
+
+/// Whether `file` is gone from a folder that is still there to be listed.
+fn is_deleted(file: &Path) -> bool {
+    matches!(file.try_exists(), Ok(false))
+        && file
+            .parent()
+            .is_some_and(|dir| std::fs::read_dir(dir).is_ok())
 }
 
 #[cfg(test)]

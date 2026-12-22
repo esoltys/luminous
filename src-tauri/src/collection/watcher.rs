@@ -552,6 +552,7 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                 let mut dir_paths = std::collections::HashSet::new();
                 let mut playlist_paths = std::collections::HashSet::new();
                 let mut folder_images = std::collections::HashSet::new();
+                let mut folder_image_removed = false;
                 let roots = db_for_thread
                     .pool
                     .get()
@@ -583,6 +584,8 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                                 if crate::playlist::file_sync::is_playlist_file(&path) {
                                     playlist_paths.insert(path.clone());
                                 }
+                                folder_image_removed |=
+                                    crate::covermanager::folder_art_rank(&path).is_some();
                                 removed_paths.insert(path);
                             }
                             WatchedPathChange::Audio
@@ -834,6 +837,17 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
                                 phase: BatchPhase::Done,
                             },
                         );
+                    }
+
+                    if let Some(cm) = cover_manager.as_ref().filter(|_| folder_image_removed) {
+                        match super::folder_art::replace_missing_folder_art(&conn, cm) {
+                            Ok(0) => {}
+                            Ok(n) => {
+                                log::info!("Watcher replaced a deleted folder cover on {n} song(s)");
+                                let _ = app_clone.emit("library-changed", ());
+                            }
+                            Err(e) => log::warn!("Failed to replace a deleted folder cover: {e}"),
+                        }
                     }
 
                     // After the additions above, so songs that arrived with the
