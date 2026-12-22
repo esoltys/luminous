@@ -67,10 +67,9 @@
       return [];
     });
     query = "";
-    active = Math.max(0, matches.indexOf(selected ?? ""));
-    // With pins the list opens on them, so a selected preset further down isn't highlighted.
-    const onPins = matches.length > 0 && pinned.has(matches[0]);
-    if (onPins && !pinned.has(selected ?? "")) active = 0;
+    // With pins the list opens on them, even if the selected preset is further down.
+    const pinsAbove = pinned.has(matches[0] ?? "") && !pinned.has(selected ?? "");
+    active = pinsAbove ? 0 : Math.max(0, matches.indexOf(selected ?? ""));
     scrollTop = 0;
     open = true;
     await tick();
@@ -183,10 +182,13 @@
             {const row = $derived(parts(name))}
             {const failed = $derived(variants.failed?.(name) ?? false)}
             {const isPinned = $derived(pinned.has(name))}
+            <!-- A press keeps focus in the filter box: a focused pin button would take the keys,
+                 and lose them when its row moves out of view. -->
             <div
               role="row"
               tabindex="-1"
               aria-rowindex={index + 1}
+              onmousedown={(e) => e.preventDefault()}
               onpointermove={() => (active = index)}
               class="absolute inset-x-0 flex items-center gap-1 pr-1 rounded-md text-xs {index ===
               active
@@ -244,10 +246,11 @@
           {/each}
         </div>
       </div>
-      <p class="px-2 text-[10px] text-brand-text-secondary">
-        {i18n.t("visualizers.pinShortcut")}
-      </p>
-      {#if !matches.length}
+      {#if matches.length}
+        <p class="px-2 text-[10px] text-brand-text-secondary">
+          {i18n.t("visualizers.pinShortcut")}
+        </p>
+      {:else}
         <p class="px-2 pb-1 text-xs text-brand-text-secondary">
           {i18n.t("visualizers.noMatchingPresets")}
         </p>

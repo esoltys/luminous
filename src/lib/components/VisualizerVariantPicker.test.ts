@@ -93,7 +93,10 @@ describe("VisualizerVariantPicker.svelte", () => {
     await fireEvent.click(getByRole("button", { name: "preset 0" }));
     const filter = await findByRole("combobox");
 
-    await fireEvent.click(getByRole("button", { name: "Unpin preset 2" }));
+    // A press must not move focus off the filter box, which handles the keys.
+    const unpin = getByRole("button", { name: "Unpin preset 2" });
+    expect(await fireEvent.mouseDown(unpin)).toBe(false);
+    await fireEvent.click(unpin);
     expect(source.setPinned).toHaveBeenLastCalledWith("preset 2.milk", false);
     await fireEvent.click(getByRole("button", { name: "Pin preset 1" }));
     expect(source.setPinned).toHaveBeenLastCalledWith("preset 1.milk", true);
