@@ -4,7 +4,7 @@
 //! and batch file relocation with atomic SQLite path updates.
 
 use crate::collection::is_audio_file;
-use crate::covermanager::CoverManager;
+use crate::covermanager::{has_artwork_extension, is_album_art_stem, CoverManager};
 use crate::db::Database;
 use crate::models::{self, local_song_where, Song};
 use anyhow::{anyhow, Result};
@@ -1023,30 +1023,7 @@ const ARTIST_SIDE_STEMS: &[&str] = &[
     "backdrop",
     "background",
 ];
-const ARTIST_IMAGE_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp"];
 const LYRIC_EXTS: &[&str] = &["lrc", "vtt", "srt"];
-const ALBUM_SIDE_STEMS: &[&str] = &[
-    "cover",
-    "folder",
-    "front",
-    "album",
-    "albumart",
-    "back",
-    "rear",
-    "backcover",
-    "disc",
-    "cd",
-    "discart",
-    "medium",
-    "booklet",
-    "insert",
-    "inlay",
-    "liner",
-    "tray",
-    "matrix",
-    "spine",
-];
-const ALBUM_IMAGE_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp"];
 
 /// Determines the companion scope of a file based on its filename stem and extension.
 pub fn classify_companion_file(path: &Path) -> Option<CompanionScope> {
@@ -1071,7 +1048,7 @@ pub fn classify_companion_file(path: &Path) -> Option<CompanionScope> {
     if file_name.eq_ignore_ascii_case("artist.md") {
         return Some(CompanionScope::Artist);
     }
-    if ARTIST_IMAGE_EXTS.contains(&ext.as_str()) && ARTIST_SIDE_STEMS.contains(&stem.as_str()) {
+    if has_artwork_extension(path) && ARTIST_SIDE_STEMS.contains(&stem.as_str()) {
         return Some(CompanionScope::Artist);
     }
 
@@ -1079,7 +1056,7 @@ pub fn classify_companion_file(path: &Path) -> Option<CompanionScope> {
     if file_name.eq_ignore_ascii_case("album.md") || ext == "cue" || ext == "pdf" {
         return Some(CompanionScope::Album);
     }
-    if ALBUM_IMAGE_EXTS.contains(&ext.as_str()) && ALBUM_SIDE_STEMS.contains(&stem.as_str()) {
+    if has_artwork_extension(path) && is_album_art_stem(&stem) {
         return Some(CompanionScope::Album);
     }
 
@@ -3513,6 +3490,20 @@ mod tests {
             classify_companion_file(Path::new("booklet.pdf")),
             Some(CompanionScope::Album)
         );
+
+        // Every accepted cover name and format moves with its album
+        for name in [
+            "artwork.jpg",
+            "Cover-Art.gif",
+            "AlbumArt.bmp",
+            "folder-art.webp",
+        ] {
+            assert_eq!(
+                classify_companion_file(Path::new(name)),
+                Some(CompanionScope::Album),
+                "{name}"
+            );
+        }
 
         // Other non-audio files
         assert_eq!(

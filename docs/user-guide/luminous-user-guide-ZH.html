@@ -722,13 +722,13 @@
       <p class="mb-18">音乐文件夹里已经有封面、艺术家照片、乐队标志或横幅了吗？只要文件使用以下名称，Luminous 就会在专辑和艺术家页面上显示它们：</p>
       <div class="table roomy file-names mw-640 mb-24" style="--cols: 2fr 3fr">
         <div class="tr th"><div>图片</div><div>文件名</div></div>
-        <div class="tr"><div>专辑封面，放在专辑文件夹中</div><div><code>cover</code>、<code>folder</code>、<code>album</code>、<code>front</code>、<code>artwork</code>、<code>cover-art</code>、<code>album-art</code>、<code>folder-art</code></div></div>
+        <div class="tr"><div>专辑封面，放在专辑文件夹中</div><div><code>cover</code>、<code>folder</code>、<code>front</code>、<code>album</code>、<code>albumart</code>、<code>artwork</code>、<code>cover-art</code>、<code>album-art</code>、<code>folder-art</code></div></div>
         <div class="tr"><div>艺术家照片，放在艺术家文件夹中</div><div><code>artist</code>、<code>folder</code>、<code>thumb</code>、<code>photo</code></div></div>
         <div class="tr"><div>乐队标志，放在艺术家文件夹中</div><div><code>logo</code>、<code>clearlogo</code></div></div>
         <div class="tr"><div>横幅，放在艺术家文件夹中</div><div><code>banner</code>、<code>fanart</code>、<code>backdrop</code>、<code>background</code></div></div>
       </div>
       <ul>
-        <li>文件可以是 JPG、JPEG、PNG 或 WebP 格式，例如 <code>cover.jpg</code> 或 <code>logo.png</code>。专辑封面还可以是 GIF 或 BMP 格式。文件名不区分大小写。</li>
+        <li>文件可以是 JPG、JPEG、PNG、WebP、GIF 或 BMP 格式，例如 <code>cover.jpg</code> 或 <code>logo.png</code>。文件名不区分大小写。如果专辑文件夹中有多个封面文件，将使用上面列表中名称排在最前的那个。</li>
         <li>专辑文件夹是存放歌曲的文件夹，艺术家文件夹是它的上一级文件夹，例如 <code>Artist/Album/song.flac</code>。只有按这种方式组织文件夹，才能找到艺术家照片、标志和横幅。</li>
         <li>在受监视文件夹中，如果某个文件夹里的歌曲来自多张专辑，其中的封面文件会被跳过。</li>
         <li>优先显示您在 Luminous 中选择的图片，其次是文件夹中的文件，然后是歌曲内嵌的封面，最后是下载的图片。没有专辑标签的歌曲会优先使用自身内嵌的封面，而不是文件夹中的封面。</li>

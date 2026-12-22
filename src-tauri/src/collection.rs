@@ -1,7 +1,7 @@
 //! Collection module — library scanner, file watcher, and DB integration.
 
 use crate::{
-    covermanager::CoverManager,
+    covermanager::{folder_art_rank, CoverManager},
     db::Database,
     library_paths,
     models::{
@@ -1632,15 +1632,13 @@ impl CollectionScanner {
                             .entry(parent.to_path_buf())
                             .or_insert_with(|| path.to_path_buf());
                     }
-                } else if let (Some(stem), Some(ext)) = (
-                    path.file_stem().and_then(|s| s.to_str()),
-                    path.extension().and_then(|e| e.to_str()),
-                ) {
-                    if CoverManager::is_folder_art_filename(stem, ext) {
-                        if let Some(parent) = path.parent() {
-                            folder_art_by_dir
-                                .entry(parent.to_path_buf())
-                                .or_insert_with(|| path.to_path_buf());
+                } else if let Some(rank) = folder_art_rank(path) {
+                    if let Some(parent) = path.parent() {
+                        let best = folder_art_by_dir
+                            .entry(parent.to_path_buf())
+                            .or_insert_with(|| path.to_path_buf());
+                        if folder_art_rank(best).is_some_and(|current| rank < current) {
+                            *best = path.to_path_buf();
                         }
                     }
                 }
