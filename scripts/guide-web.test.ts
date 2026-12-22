@@ -54,8 +54,8 @@ describe("website user guide", () => {
   it("sends <lang>/#<id> to the page holding the id", () => {
     const [, json] = read("de/index.html").match(/id="guide-anchors">([^<]*)</)!;
     const anchors = JSON.parse(json);
-    expect(anchors.sources).toBe("sources/");
-    expect(anchors["own-artwork"]).toBe("sources/#own-artwork");
+    expect(anchors.sources).toBe("sources");
+    expect(anchors["own-artwork"]).toBe("sources");
   });
 
   it("points links between sections at their pages", () => {

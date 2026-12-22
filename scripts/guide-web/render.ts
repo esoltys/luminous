@@ -88,12 +88,13 @@ function contentsContent(guide: LanguageGuide): string {
   return `  <div class="contents">\n    <h1>${escapeHtml(guide.title)}</h1>\n${groups}\n  </div>`;
 }
 
-/** Where `<lang>/#<id>` leads, read by site.js on the contents page. */
+/**
+ * The section holding each id, read by site.js on the contents page to send
+ * `<lang>/#<id>` there. Ids only: the script builds the URL.
+ */
 function anchorData(sectionOf: ReadonlyMap<string, string>): string {
-  const anchors = Object.fromEntries(
-    [...sectionOf].map(([id, to]) => [id, id === to ? `${to}/` : `${to}/#${id}`]),
-  );
-  return `\n  <script type="application/json" id="guide-anchors">${JSON.stringify(anchors)}</script>`;
+  const anchors = JSON.stringify(Object.fromEntries(sectionOf));
+  return `\n  <script type="application/json" id="guide-anchors">${anchors}</script>`;
 }
 
 export function renderSite(guides: LanguageGuide[], guideDir: string, outDir: string): void {
