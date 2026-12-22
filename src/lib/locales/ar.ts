@@ -4101,6 +4101,7 @@ export const ar = {
     choosePreset: "اختيار إعداد مسبق",
     filterPresets: "تصفية الإعدادات المسبقة…",
     noMatchingPresets: "لا توجد إعدادات مطابقة",
+    presetFailed: "تعذّر تشغيله في المحاولة الأخيرة",
     shaderUnavailable: "تعذّر فتح مجلد الإعدادات المسبقة",
     vuMeter: "مقياس VU",
     vu: {

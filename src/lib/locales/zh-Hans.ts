@@ -3430,6 +3430,7 @@ export const zhHans = {
     choosePreset: "选择预设",
     filterPresets: "筛选预设…",
     noMatchingPresets: "没有匹配的预设",
+    presetFailed: "上次尝试时无法播放",
     shaderUnavailable: "无法打开预设文件夹",
     vuMeter: "VU 表",
     vu: {

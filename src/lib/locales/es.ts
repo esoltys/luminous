@@ -3740,6 +3740,7 @@ export const es = {
     choosePreset: "Elegir un preajuste",
     filterPresets: "Filtrar preajustes…",
     noMatchingPresets: "Ningún preajuste coincide",
+    presetFailed: "No se pudo reproducir en el último intento",
     shaderUnavailable: "No se pudo abrir la carpeta de preajustes",
     vuMeter: "Vúmetro",
     vu: {

@@ -3733,6 +3733,7 @@ export const it = {
     choosePreset: "Scegli un preset",
     filterPresets: "Filtra preset…",
     noMatchingPresets: "Nessun preset corrisponde",
+    presetFailed: "Impossibile riprodurlo all'ultimo tentativo",
     shaderUnavailable: "Impossibile aprire la cartella dei preset",
     vuMeter: "Indicatori VU",
     vu: {

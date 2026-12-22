@@ -3943,6 +3943,7 @@ export const uk = {
     choosePreset: "Вибрати пресет",
     filterPresets: "Фільтр пресетів…",
     noMatchingPresets: "Немає відповідних пресетів",
+    presetFailed: "Не вдалося відтворити під час останньої спроби",
     shaderUnavailable: "Не вдалося відкрити теку пресетів",
     vuMeter: "VU-метр",
     vu: {

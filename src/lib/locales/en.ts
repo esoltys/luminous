@@ -3652,6 +3652,7 @@ export const en = {
     choosePreset: "Choose a preset",
     filterPresets: "Filter presets…",
     noMatchingPresets: "No presets match",
+    presetFailed: "Couldn't be played when last tried",
     shaderUnavailable: "Couldn't open the preset folder",
     vuMeter: "VU meter",
     vu: {

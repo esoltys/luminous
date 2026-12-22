@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { tick } from "svelte";
-  import { CaretDownIcon as CaretDown } from "phosphor-svelte";
+  import { CaretDownIcon as CaretDown, WarningIcon as AlertTriangle } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
   import type { VisualizerVariants } from "../visualizers/types";
   import Button from "./Button.svelte";
@@ -156,6 +156,7 @@
           {#each shown as name, i (name)}
             {const index = $derived(first + i)}
             {const row = $derived(parts(name))}
+            {const failed = $derived(variants.failed?.(name) ?? false)}
             <!-- svelte-ignore a11y_click_events_have_key_events — the filter box handles the keys -->
             <div
               id="variant-picker-{index}"
@@ -170,8 +171,20 @@
                 : ''} {name === selected ? 'text-brand-accent-text font-medium' : ''}"
               style="top: {index * ROW_PX}px; height: {ROW_PX}px"
             >
+              {#if failed}
+                <span
+                  class="mr-1.5 shrink-0"
+                  role="img"
+                  title={i18n.t("visualizers.presetFailed")}
+                  aria-label={i18n.t("visualizers.presetFailed")}
+                >
+                  <AlertTriangle class="w-3.5 h-3.5 text-brand-text-primary" />
+                </span>
+              {/if}
               <span class="min-w-0" title={row.label}>
-                <span class="line-clamp-2 break-words leading-4">{row.name}</span>
+                <span class="line-clamp-2 break-words leading-4 {failed ? 'line-through' : ''}">
+                  {row.name}
+                </span>
                 {#if row.folder}
                   <span class="block truncate text-[10px] leading-3.5 text-brand-text-secondary">
                     {row.folder}

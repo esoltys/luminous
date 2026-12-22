@@ -52,4 +52,16 @@ describe("VisualizerVariantPicker.svelte", () => {
     expect(getAllByRole("option")).toHaveLength(1);
     expect(getByText("pack/Drawing/Trails")).toBeInTheDocument();
   });
+
+  it("crosses out a preset that failed", async () => {
+    const source = { ...variants(2), failed: (name: string) => name === "preset 1.milk" };
+    const { getByRole, findByRole, getByText } = render(VisualizerVariantPicker, {
+      variants: source,
+    });
+    await fireEvent.click(getByRole("button", { name: "preset 0" }));
+    await findByRole("combobox");
+
+    expect(getByRole("img", { name: "Couldn't be played when last tried" })).toBeInTheDocument();
+    expect(getByText("preset 1")).toHaveClass("line-through");
+  });
 });

@@ -3717,6 +3717,7 @@ export const ptBR = {
     choosePreset: "Escolher uma predefinição",
     filterPresets: "Filtrar predefinições…",
     noMatchingPresets: "Nenhuma predefinição encontrada",
+    presetFailed: "Não foi possível reproduzir na última tentativa",
     shaderUnavailable: "Não foi possível abrir a pasta de predefinições",
     vuMeter: "Medidor VU",
     vu: {

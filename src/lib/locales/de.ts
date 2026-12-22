@@ -3749,6 +3749,7 @@ export const de = {
     choosePreset: "Preset auswählen",
     filterPresets: "Presets filtern…",
     noMatchingPresets: "Keine passenden Presets",
+    presetFailed: "Konnte beim letzten Versuch nicht abgespielt werden",
     shaderUnavailable: "Der Preset-Ordner konnte nicht geöffnet werden",
     vuMeter: "VU-Meter",
     vu: {

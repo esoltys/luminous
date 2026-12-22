@@ -3762,6 +3762,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     choosePreset: "Choisir un préréglage",
     filterPresets: "Filtrer les préréglages…",
     noMatchingPresets: "Aucun préréglage trouvé",
+    presetFailed: "Lecture impossible au dernier essai",
     shaderUnavailable: "Impossible d'ouvrir le dossier des préréglages",
     vuMeter: "Vumètre",
     vu: {

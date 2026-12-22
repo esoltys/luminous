@@ -3613,6 +3613,7 @@ export const hi = {
     choosePreset: "प्रीसेट चुनें",
     filterPresets: "प्रीसेट फ़िल्टर करें…",
     noMatchingPresets: "कोई प्रीसेट मेल नहीं खाता",
+    presetFailed: "पिछली कोशिश में चलाया नहीं जा सका",
     shaderUnavailable: "प्रीसेट फ़ोल्डर नहीं खुल सका",
     vuMeter: "VU मीटर",
     vu: {
