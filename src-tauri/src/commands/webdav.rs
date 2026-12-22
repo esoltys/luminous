@@ -1,6 +1,6 @@
 //! Tauri IPC commands for remote WebDAV server management and synchronization (#682).
 
-use crate::covermanager::{best_folder_art, CoverManager};
+use crate::covermanager::{best_folder_art, holds_one_album, CoverManager};
 use crate::db::Database;
 use crate::models::{SongSource, WebDavServer, WebDavSyncStats};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
@@ -536,6 +536,7 @@ pub async fn sync_webdav_server_inner(
                 // (rare) row fix-up; new or changed ones go to the probe list.
                 let mut to_probe: Vec<ProbeTask> = Vec::new();
                 let mut fixups: Vec<(i64, String)> = Vec::new();
+                let mut kept_albums: Vec<String> = Vec::new();
                 for item in items {
                     // Avoid infinite loops matching the directory itself
                     if crate::webdav::is_listed_collection(&item.href, &current_path) {
@@ -574,6 +575,7 @@ pub async fn sync_webdav_server_inner(
                             // server's URL changed since) and the song may have been flagged
                             // unavailable while the file was missing. Repair both, so a rescan
                             // fixes previously-synced songs, not just new ones.
+                            kept_albums.extend(cached.album.clone());
                             let path_stale = cached.song_path.as_deref() != Some(playback_url.as_str());
                             if path_stale || cached.unavailable {
                                 if path_stale {
@@ -594,7 +596,7 @@ pub async fn sync_webdav_server_inner(
                     }
                 }
 
-                works.push(DirWork { path: current_path, folder_art_item, fixups, to_probe });
+                works.push(DirWork { path: current_path, folder_art_item, kept_albums, fixups, to_probe });
             }
 
             // Probe remote tags using byte ranges, concurrently across every
@@ -629,19 +631,20 @@ pub async fn sync_webdav_server_inner(
             }
 
             for (work, probed) in works.into_iter().zip(probed_by_dir) {
-                let DirWork { path: current_path, folder_art_item, fixups, .. } = work;
+                let DirWork { path: current_path, folder_art_item, kept_albums, fixups, .. } = work;
 
                 // When any song in the directory still lacks embedded picture bytes
                 // from the tag probe (#1823), fall back to this directory's
                 // folder-art image, same as a local scan's `scan_folder_art`
-                // fallback (#1082 follow-up). Fetched before the write transaction
-                // opens so the network never holds the database's write lock.
+                // fallback (#1082 follow-up), unless the directory mixes albums
+                // (#3114). Fetched before the write transaction opens so the
+                // network never holds the database's write lock.
                 let mut folder_art_bytes: Option<Vec<u8>> = None;
                 if let Some(art_item) = &folder_art_item {
                     let needs_art = probed.iter().any(|(_, r)| {
                         matches!(r, Ok((song, embedded)) if song.art_automatic.is_none() && embedded.is_none())
                     });
-                    if needs_art {
+                    if needs_art && holds_one_album(folder_albums(&kept_albums, &probed, &cache)) {
                         let art_started = std::time::Instant::now();
                         let art_url = client.build_url(&art_item.href);
                         match client.fetch_full(&art_url) {
@@ -911,6 +914,21 @@ fn failure_report(failures: &[(String, String)]) -> String {
     out
 }
 
+/// The album tags of one directory's songs: those of the unchanged files
+/// (`kept`) plus those just `probed`. A file that couldn't be read this time
+/// counts with the album the last sync recorded for it.
+fn folder_albums<'a>(
+    kept: &'a [String],
+    probed: &'a [(ProbeTask, ProbeResult)],
+    cache: &'a HashMap<String, CachedRemoteFile>,
+) -> impl Iterator<Item = &'a str> {
+    let read = probed.iter().filter_map(|(task, result)| match result {
+        Ok((song, _)) => song.album.as_deref(),
+        Err(_) => cache.get(&task.item.href)?.album.as_deref(),
+    });
+    kept.iter().map(String::as_str).chain(read)
+}
+
 /// Longest an auto-sync may go without listing every folder (#1483).
 const FULL_LISTING_INTERVAL_SECS: i64 = 24 * 60 * 60;
 /// Directory listings in flight at once during a sync (#1483).
@@ -927,6 +945,8 @@ struct CachedRemoteFile {
     song_id: i64,
     song_path: Option<String>,
     unavailable: bool,
+    /// The song's album tag, for the one-album folder-art rule (#3114).
+    album: Option<String>,
     /// The song has no duration: its tags never parsed (e.g. cut off by a short
     /// probe, #1493), so it is probed again even though the file is unchanged.
     tags_unread: bool,
@@ -938,9 +958,14 @@ struct CachedRemoteFile {
 struct DirWork {
     path: String,
     folder_art_item: Option<crate::webdav::WebDavItem>,
+    /// Album tags of the files that aren't probed again.
+    kept_albums: Vec<String>,
     fixups: Vec<(i64, String)>,
     to_probe: Vec<ProbeTask>,
 }
+
+/// What reading one file's tags gave: the song and its embedded picture.
+type ProbeResult = anyhow::Result<(crate::models::Song, Option<Vec<u8>>)>;
 
 /// A new or changed remote file waiting for its tags to be read.
 struct ProbeTask {
@@ -956,7 +981,7 @@ fn load_remote_cache(
     server_id: i64,
 ) -> rusqlite::Result<HashMap<String, CachedRemoteFile>> {
     let mut stmt = conn.prepare(
-        "SELECT c.remote_path, c.etag, c.size, c.song_id, s.path, COALESCE(s.unavailable, 0), COALESCE(s.length_nanosec, 0) = 0, c.missed_syncs
+        "SELECT c.remote_path, c.etag, c.size, c.song_id, s.path, COALESCE(s.unavailable, 0), COALESCE(s.length_nanosec, 0) = 0, c.missed_syncs, s.album
          FROM webdav_cache c LEFT JOIN songs s ON s.id = c.song_id
          WHERE c.server_id = ?1 AND c.song_id IS NOT NULL",
     )?;
@@ -971,6 +996,7 @@ fn load_remote_cache(
                 unavailable: r.get::<_, i64>(5)? != 0,
                 tags_unread: r.get::<_, i64>(6)? != 0,
                 missed_syncs: r.get(7)?,
+                album: r.get(8)?,
             },
         ))
     })?;
@@ -1230,6 +1256,7 @@ mod tests {
             unavailable: false,
             tags_unread: false,
             missed_syncs: 0,
+            album: None,
         }
     }
 
@@ -1248,6 +1275,39 @@ mod tests {
             &item(Some("b"), 10)
         ));
         assert!(remote_file_changed(&cached(Some("a"), 10), &item(None, 11)));
+    }
+
+    #[test]
+    fn folder_albums_covers_unchanged_read_and_unreadable_files() {
+        let kept = vec!["Kept".to_string()];
+        let probed = |href: &str, result: ProbeResult| {
+            let task = ProbeTask {
+                item: WebDavItem {
+                    href: href.to_string(),
+                    ..item(None, 10)
+                },
+                probe_url: String::new(),
+                file_size: 10,
+                playback_url: String::new(),
+            };
+            (task, result)
+        };
+        let song = Song {
+            album: Some("Read".to_string()),
+            ..Default::default()
+        };
+        let mut failed = cached(Some("a"), 10);
+        failed.album = Some("Before".to_string());
+        let cache = HashMap::from([("/m/failed.mp3".to_string(), failed)]);
+        let read = [
+            probed("/m/changed.mp3", Ok((song, None))),
+            probed("/m/failed.mp3", Err(anyhow::anyhow!("404"))),
+            probed("/m/new.mp3", Err(anyhow::anyhow!("404"))),
+        ];
+
+        let albums: Vec<&str> = folder_albums(&kept, &read, &cache).collect();
+
+        assert_eq!(albums, ["Kept", "Read", "Before"]);
     }
 
     #[test]

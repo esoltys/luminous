@@ -558,19 +558,34 @@ fn serve_sized_copy(
 static ONE_ALBUM_DIRS: LazyLock<Mutex<HashMap<PathBuf, (SystemTime, bool)>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-/// Album tag of one audio file, trimmed and lowercased; `None` when the file
-/// is unreadable or has no album, so such files never count as a second album.
+/// Whether the songs of one folder name at most one album. A folder image
+/// (`cover.jpg`) can only be one album's cover, so watched, WebDAV and OneDrive
+/// folders all use it only when this holds; in a flat folder shared by several
+/// albums it would otherwise paint one cover over all of them.
+///
+/// `albums` are album tags as written. Case and surrounding whitespace don't
+/// tell albums apart, and a blank tag never counts as an album. Stops reading
+/// `albums` at the second one.
+pub(crate) fn holds_one_album<S: AsRef<str>>(albums: impl IntoIterator<Item = S>) -> bool {
+    let mut titles = albums
+        .into_iter()
+        .map(|album| crate::album_key::album_key(album.as_ref()))
+        .filter(|title| !title.is_empty());
+    match titles.next() {
+        Some(first) => titles.all(|title| title == first),
+        None => true,
+    }
+}
+
+/// Album tag of one audio file; `None` when the file is unreadable or has no
+/// album.
 fn read_album_tag(path: &Path) -> Option<String> {
     let tagged = Probe::open(path).ok()?.read().ok()?;
     let tag = tagged.primary_tag().or_else(|| tagged.first_tag())?;
-    let album = tag.album()?.trim().to_lowercase();
-    (!album.is_empty()).then_some(album)
+    tag.album().map(|album| album.into_owned())
 }
 
-/// Whether the audio files in `dir` carry at most one distinct album tag.
-/// A folder image (`cover.jpg`) can only be one album's cover, so folder art
-/// is meaningful only when this holds; in a flat folder shared by several
-/// albums it would otherwise paint one cover over all of them.
+/// [`holds_one_album`] for the audio files in the local folder `dir`.
 fn folder_holds_one_album(dir: &Path) -> bool {
     let mtime = std::fs::metadata(dir).and_then(|m| m.modified()).ok();
     if let Some(mtime) = mtime {
@@ -581,26 +596,15 @@ fn folder_holds_one_album(dir: &Path) -> bool {
         }
     }
 
-    let mut first: Option<String> = None;
-    let mut one_album = true;
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for path in entries.filter_map(|e| e.ok()).map(|e| e.path()) {
-            if !crate::collection::is_audio_file(&path) {
-                continue;
-            }
-            let Some(album) = read_album_tag(&path) else {
-                continue;
-            };
-            match &first {
-                None => first = Some(album),
-                Some(seen) if *seen != album => {
-                    one_album = false;
-                    break;
-                }
-                Some(_) => {}
-            }
-        }
-    }
+    let one_album = std::fs::read_dir(dir).map_or(true, |entries| {
+        holds_one_album(
+            entries
+                .filter_map(|e| e.ok())
+                .map(|e| e.path())
+                .filter(|path| crate::collection::is_audio_file(path))
+                .filter_map(|path| read_album_tag(&path)),
+        )
+    });
 
     if let Some(mtime) = mtime {
         ONE_ALBUM_DIRS
