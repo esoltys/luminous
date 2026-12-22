@@ -1,6 +1,6 @@
 //! Tauri IPC commands for remote WebDAV server management and synchronization (#682).
 
-use crate::covermanager::CoverManager;
+use crate::covermanager::{folder_art_rank, CoverManager};
 use crate::db::Database;
 use crate::models::{SongSource, WebDavServer, WebDavSyncStats};
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
@@ -528,20 +528,10 @@ pub async fn sync_webdav_server_inner(
                 // here shares the same folder image.
                 let folder_art_item = items
                     .iter()
-                    .find(|it| {
-                        !it.is_directory
-                            && std::path::Path::new(&it.href)
-                                .file_stem()
-                                .zip(std::path::Path::new(&it.href).extension())
-                                .map(|(stem, ext)| {
-                                    CoverManager::is_folder_art_filename(
-                                        &stem.to_string_lossy(),
-                                        &ext.to_string_lossy(),
-                                    )
-                                })
-                                .unwrap_or(false)
-                    })
-                    .cloned();
+                    .filter(|it| !it.is_directory)
+                    .filter_map(|it| Some((folder_art_rank(std::path::Path::new(&it.href))?, it)))
+                    .min_by(|a, b| a.0.cmp(&b.0))
+                    .map(|(_, it)| it.clone());
 
                 // Classify the directory's files. Unchanged ones only need a
                 // (rare) row fix-up; new or changed ones go to the probe list.

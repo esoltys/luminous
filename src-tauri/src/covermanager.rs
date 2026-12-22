@@ -16,6 +16,7 @@
 //! under `covers_dir`, keyed by `get_album_hash`.
 
 use crate::collection::SelfWriteTracker;
+use crate::custom_cover::IMAGE_EXTENSIONS;
 use crate::db::Database;
 use crate::library_paths;
 use anyhow::{Context, Result};
@@ -113,20 +114,20 @@ pub struct ExtendedArtworkSet {
 impl ExtendedArtworkSet {
     /// Entries ordered by the Standardized Artwork Hierarchy (category, then
     /// filename as a tiebreaker) — not flat alphabetical, which would put
-    /// e.g. `booklet.jpg` ahead of `cover.jpg`.
+    /// e.g. `booklet.jpg` ahead of `cover.jpg`. Primary covers are ordered
+    /// album folder before subfolders, then by `COVER_NAMES`, so the first one
+    /// is the file `folder_art_rank` picks as the album's cover.
     pub fn sorted(mut self) -> Self {
-        self.entries.sort_by(|a, b| {
-            a.category.cmp(&b.category).then_with(|| {
-                let a_name = a
-                    .path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_lowercase());
-                let b_name = b
-                    .path
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_lowercase());
-                a_name.cmp(&b_name)
-            })
+        self.entries.sort_by_cached_key(|e| {
+            let name = e
+                .path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_lowercase());
+            let preference = (e.category == ArtworkCategory::PrimaryCover).then(|| {
+                let rank = folder_art_rank(&e.path).map_or(usize::MAX, |(rank, _)| rank);
+                (e.path.components().count(), rank)
+            });
+            (e.category, preference, name)
         });
         self
     }
@@ -138,7 +139,20 @@ impl ExtendedArtworkSet {
     }
 }
 
-const PRIMARY_COVER_NAMES: &[&str] = &["cover", "folder", "front", "album", "albumart"];
+/// File stems that make an image in an album folder that album's cover, best
+/// first. Every reader of cover files goes through this list: the folder-art
+/// lookup, the artwork hierarchy and the organizer.
+const COVER_NAMES: &[&str] = &[
+    "cover",
+    "folder",
+    "front",
+    "album",
+    "albumart",
+    "artwork",
+    "cover-art",
+    "album-art",
+    "folder-art",
+];
 const BACK_COVER_NAMES: &[&str] = &["back", "rear", "backcover"];
 const DISC_MEDIA_NAMES: &[&str] = &["disc", "cd", "discart", "medium"];
 const BOOKLET_NAMES: &[&str] = &["booklet", "insert", "inlay", "liner"];
@@ -147,7 +161,36 @@ const ARTIST_PORTRAIT_NAMES: &[&str] = &["artist", "folder", "thumb", "photo"];
 const BAND_LOGO_NAMES: &[&str] = &["logo", "clearlogo"];
 const FANART_NAMES: &[&str] = &["fanart", "backdrop", "background", "banner"];
 const SUBFOLDER_DIR_NAMES: &[&str] = &["artwork", "art", "scans", "extrafanart"];
-const EXTENDED_ARTWORK_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp"];
+
+fn cover_name_rank(stem_lower: &str) -> Option<usize> {
+    COVER_NAMES.iter().position(|name| *name == stem_lower)
+}
+
+/// Whether `path` has one of the artwork formats, in any letter case.
+pub fn has_artwork_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|ext| IMAGE_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
+}
+
+/// `None` unless `path` is named like a folder cover (`cover.jpg`,
+/// `AlbumArt.PNG`, ...). Otherwise its preference among the covers of one
+/// folder, lowest first, so the choice doesn't depend on listing order. Reads
+/// only the name, so remote listings (WebDAV, OneDrive) can use it too.
+pub fn folder_art_rank(path: &Path) -> Option<(usize, String)> {
+    if !has_artwork_extension(path) {
+        return None;
+    }
+    let stem = path.file_stem()?.to_str()?.to_lowercase();
+    let name = path.file_name()?.to_str()?.to_lowercase();
+    Some((cover_name_rank(&stem)?, name))
+}
+
+/// Whether `stem_lower` names an album-level image (cover, back, disc,
+/// booklet or tray).
+pub fn is_album_art_stem(stem_lower: &str) -> bool {
+    categorize_album_art_name(stem_lower, None).is_some()
+}
 
 /// Categorize a same-album-directory (or subfolder) filename stem against the
 /// album-level categories (Primary Cover, Back Cover, Disc/Vinyl Media,
@@ -160,7 +203,7 @@ fn categorize_album_art_name(
     stem_lower: &str,
     album_name: Option<&str>,
 ) -> Option<ArtworkCategory> {
-    if PRIMARY_COVER_NAMES.contains(&stem_lower) {
+    if cover_name_rank(stem_lower).is_some() {
         return Some(ArtworkCategory::PrimaryCover);
     }
     if let Some(album) = album_name {
@@ -200,13 +243,6 @@ fn categorize_artist_folder_name(stem_lower: &str) -> Option<ArtworkCategory> {
     None
 }
 
-fn has_extended_artwork_extension(path: &Path) -> bool {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .map(|ext| EXTENDED_ARTWORK_EXTENSIONS.contains(&ext.to_lowercase().as_str()))
-        .unwrap_or(false)
-}
-
 /// Windows Media Player's album-art cache: alongside `Folder.jpg` it writes
 /// `AlbumArtSmall.jpg` and `AlbumArt_{GUID}_Large.jpg`/`_Small.jpg`, which are
 /// resized copies of the same cover. Counting them would show one cover as
@@ -221,7 +257,7 @@ fn is_wmp_album_art_thumbnail(stem_lower: &str) -> bool {
 /// extension, and not one of WMP's derived thumbnails.
 fn is_extended_artwork_candidate(path: &Path) -> bool {
     path.is_file()
-        && has_extended_artwork_extension(path)
+        && has_artwork_extension(path)
         && !path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -1438,7 +1474,7 @@ impl CoverManager {
 
         // Never overwrite an existing portrait
         if ARTIST_PORTRAIT_NAMES.iter().any(|stem| {
-            EXTENDED_ARTWORK_EXTENSIONS
+            IMAGE_EXTENSIONS
                 .iter()
                 .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
         }) {
@@ -1495,7 +1531,7 @@ impl CoverManager {
 
         // Never overwrite an existing logo
         if BAND_LOGO_NAMES.iter().any(|stem| {
-            EXTENDED_ARTWORK_EXTENSIONS
+            IMAGE_EXTENSIONS
                 .iter()
                 .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
         }) {
@@ -1550,7 +1586,7 @@ impl CoverManager {
 
         // Never overwrite an existing fanart banner
         if FANART_NAMES.iter().any(|stem| {
-            EXTENDED_ARTWORK_EXTENSIONS
+            IMAGE_EXTENSIONS
                 .iter()
                 .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
         }) {
@@ -1709,52 +1745,19 @@ impl CoverManager {
             return None;
         }
 
-        if let Ok(entries) = std::fs::read_dir(parent_dir) {
-            for entry in entries.filter_map(|e| e.ok()) {
-                let path = entry.path();
-                if path.is_file() {
-                    let stem = path.file_stem().and_then(|s| s.to_str());
-                    let ext = path.extension().and_then(|e| e.to_str());
-                    if let (Some(stem), Some(ext)) = (stem, ext) {
-                        if Self::is_folder_art_filename(stem, ext) {
-                            // Deliberately not canonicalized: `audio_path` is
-                            // already absolute in the same form as `songs.path`,
-                            // and on Windows `canonicalize()` rewrites a mapped
-                            // network drive (`Z:\...`) to `\\?\UNC\server\...`,
-                            // which stripping `\\?\` left as the relative,
-                            // unservable `UNC\server\...`.
-                            return Some(path);
-                        }
-                    }
-                }
-            }
-        }
-        None
-    }
-
-    /// Whether a file's stem/extension match the standalone-folder-art
-    /// naming convention (`cover.jpg`, `folder.png`, etc.) — shared by
-    /// `scan_folder_art_static` (local filesystem scan) and the WebDAV sync
-    /// loop (`commands::webdav::sync_webdav_server_inner`, #1082), which has
-    /// no filesystem to `read_dir` but gets the same filenames from a
-    /// directory's PROPFIND listing.
-    pub fn is_folder_art_filename(stem: &str, extension: &str) -> bool {
-        const COMMON_NAMES: [&str; 8] = [
-            "cover",
-            "folder",
-            "album",
-            "front",
-            "artwork",
-            "cover-art",
-            "album-art",
-            "folder-art",
-        ];
-        const COMMON_EXTENSIONS: [&str; 6] = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
-
-        COMMON_NAMES.iter().any(|n| stem.eq_ignore_ascii_case(n))
-            && COMMON_EXTENSIONS
-                .iter()
-                .any(|e| extension.eq_ignore_ascii_case(e))
+        std::fs::read_dir(parent_dir)
+            .ok()?
+            .filter_map(|e| e.ok())
+            // Deliberately not canonicalized: `audio_path` is already absolute
+            // in the same form as `songs.path`, and on Windows `canonicalize()`
+            // rewrites a mapped network drive (`Z:\...`) to
+            // `\\?\UNC\server\...`, which stripping `\\?\` left as the
+            // relative, unservable `UNC\server\...`.
+            .map(|e| e.path())
+            .filter_map(|path| Some((folder_art_rank(&path)?, path)))
+            .filter(|(_, path)| path.is_file())
+            .min_by(|a, b| a.0.cmp(&b.0))
+            .map(|(_, path)| path)
     }
 
     /// Cleans/detects `data`'s image format and caches it under `covers_dir`
@@ -2709,12 +2712,54 @@ mod tests {
     }
 
     #[test]
-    fn test_is_folder_art_filename_matches_common_names_case_insensitively() {
-        assert!(CoverManager::is_folder_art_filename("cover", "jpg"));
-        assert!(CoverManager::is_folder_art_filename("Album", "PNG"));
-        assert!(CoverManager::is_folder_art_filename("folder-art", "webp"));
-        assert!(!CoverManager::is_folder_art_filename("cover", "txt"));
-        assert!(!CoverManager::is_folder_art_filename("thumbnail", "jpg"));
+    fn test_folder_art_rank_matches_common_names_case_insensitively() {
+        let ranked = |name: &str| folder_art_rank(Path::new(name)).is_some();
+        assert!(ranked("cover.jpg"));
+        assert!(ranked("Album.PNG"));
+        assert!(ranked("AlbumArt.jpg"));
+        assert!(ranked("folder-art.webp"));
+        assert!(!ranked("cover.txt"));
+        assert!(!ranked("thumbnail.jpg"));
+        assert!(!ranked("AlbumArtSmall.jpg"));
+    }
+
+    #[test]
+    fn test_every_folder_cover_name_is_a_primary_cover_in_every_format() {
+        for stem in COVER_NAMES {
+            assert_eq!(
+                categorize_album_art_name(stem, None),
+                Some(ArtworkCategory::PrimaryCover),
+                "{stem}"
+            );
+            for ext in IMAGE_EXTENSIONS {
+                let path = PathBuf::from(format!("{stem}.{ext}"));
+                assert!(folder_art_rank(&path).is_some(), "{path:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_best_ranked_cover_wins_and_leads_the_cover_stack() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let audio_path = temp_dir.path().join("song.mp3");
+        std::fs::write(&audio_path, b"fake audio").unwrap();
+        std::fs::create_dir(temp_dir.path().join("Artwork")).unwrap();
+        for name in [
+            "Artwork/cover.jpg",
+            "album.jpg",
+            "albumart.jpg",
+            "folder.gif",
+        ] {
+            std::fs::write(temp_dir.path().join(name), b"image").unwrap();
+        }
+        let expected = temp_dir.path().join("folder.gif");
+
+        assert_eq!(
+            CoverManager::scan_folder_art_static(&audio_path),
+            Some(expected.clone())
+        );
+        let stack = scan_extended_artwork(&audio_path, None).sorted();
+        assert_eq!(stack.primary().unwrap().path, expected);
     }
 
     /// A WebDAV directory's PROPFIND listing has no filesystem to `read_dir`

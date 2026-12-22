@@ -23,7 +23,7 @@ use luminous_remote::onedrive::{DeltaChanges, DeltaItem, GraphClient, GraphError
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
-use crate::covermanager::CoverManager;
+use crate::covermanager::{folder_art_rank, CoverManager};
 use crate::db::Database;
 use crate::models::{FileType, Song, SongSource};
 
@@ -119,21 +119,15 @@ impl Node {
     }
 
     fn is_folder_art(&self) -> bool {
-        !self.is_folder && is_folder_art_name(&self.name)
+        self.folder_art_rank().is_some()
+    }
+
+    fn folder_art_rank(&self) -> Option<(usize, String)> {
+        folder_art_rank(std::path::Path::new(&self.name)).filter(|_| !self.is_folder)
     }
 
     fn needs_probe(&self) -> bool {
         self.song_id.is_none() || self.probed_version != self.version
-    }
-}
-
-fn is_folder_art_name(name: &str) -> bool {
-    let path = std::path::Path::new(name);
-    match (path.file_stem(), path.extension()) {
-        (Some(stem), Some(ext)) => {
-            CoverManager::is_folder_art_filename(&stem.to_string_lossy(), &ext.to_string_lossy())
-        }
-        _ => false,
     }
 }
 
@@ -268,13 +262,12 @@ impl DriveTree {
     /// A folder image next to `item_id`, if its folder has one.
     fn sibling_folder_art(&self, item_id: &str) -> Option<String> {
         let parent = self.nodes.get(item_id)?.parent_id.as_deref()?;
-        let mut art: Vec<(&String, &Node)> = self
-            .nodes
+        self.nodes
             .iter()
-            .filter(|(_, n)| n.parent_id.as_deref() == Some(parent) && n.is_folder_art())
-            .collect();
-        art.sort_by_key(|(_, n)| n.name.to_lowercase());
-        art.first().map(|(id, _)| (*id).clone())
+            .filter(|(_, n)| n.parent_id.as_deref() == Some(parent))
+            .filter_map(|(id, n)| Some((n.folder_art_rank()?, id)))
+            .min()
+            .map(|(_, id)| id.clone())
     }
 }
 
