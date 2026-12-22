@@ -134,6 +134,7 @@ function readLanguage(file: string, code: string): LanguageGuide {
       const techInfo = h.parentNode.classList.contains("tech-info");
       return { id: h.id, level, text: text(h), techInfo };
     });
+    if (headings[0]?.level === 3) fail(`"#${headings[0].id}" is an h3 with no h2 before it`);
     return {
       id,
       title: text(el.querySelector("h1")),

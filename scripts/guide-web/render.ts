@@ -42,18 +42,6 @@ ${list}
   </nav>`;
 }
 
-/**
- * A Tech Info heading ahead of the section's first h2 would skip a level after
- * the title; tell assistive technology it is at the second.
- */
-function levelTechInfo(section: Section, html: string): string {
-  const first = section.headings.findIndex((h) => h.level === 2);
-  return section.headings
-    .slice(0, first === -1 ? undefined : first)
-    .filter((h) => h.techInfo)
-    .reduce((out, h) => out.replace(`<h3 id="${h.id}"`, `$& aria-level="2"`), html);
-}
-
 /** Links to the sections before and after this one in sidebar order. */
 function pager(guide: LanguageGuide, section: Section): string {
   const strings = stringsFor(guide.code);
@@ -79,7 +67,7 @@ function sectionContent(
     const hash = id === to ? "" : `#${id}`;
     return to === section.id ? hash || "./" : `../${to}/${hash}`;
   };
-  const html = levelTechInfo(section, section.html)
+  const html = section.html
     .trimEnd()
     .replace(/\shref="#([^"]*)"/g, (_, id) => ` href="${link(id)}"`)
     .replace(/\ssrc="assets\//g, ' src="../../assets/');

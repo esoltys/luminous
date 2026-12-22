@@ -140,6 +140,13 @@ describe("website user guide", () => {
     expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/heading levels/);
   });
 
+  it("refuses a section whose headings skip a level", () => {
+    const dir = editedGuide("luminous-user-guide-EN.html", (html) =>
+      html.replace(/<h2( id="lyrics-tech-info">.*?)<\/h2>/, "<h3$1</h3>"),
+    );
+    expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/no h2 before it/);
+  });
+
   it("refuses a heading without an id", () => {
     const dir = editedGuide("luminous-user-guide-EN.html", (html) =>
       html.replace(' id="own-artwork"', ""),

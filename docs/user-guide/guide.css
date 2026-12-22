@@ -525,17 +525,20 @@ figure { margin: 0; }
     align-items: start;
   }
 }
-.content .tech-info h3 {
+/* An h2 where the section has none before it, an h3 elsewhere; they look alike. */
+.content .tech-info :is(h2, h3) {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0 0 8px;
+  font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;
+  letter-spacing: normal;
   color: var(--color-accent-text);
 }
 /* The app's Phosphor CPU icon, as a mask so it takes the title's colour. */
-.tech-info h3::before {
+.tech-info :is(h2, h3)::before {
   content: '';
   flex: none;
   width: 14px;
