@@ -7,6 +7,7 @@
   3. Explanation of background matching, live hashing progress, and waiting song count.
 -->
 <script lang="ts">
+  import { displayPath } from "../../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { onMount, untrack } from "svelte";
@@ -256,10 +257,15 @@
                     />
                     <div class="min-w-0 space-y-0.5">
                       <p class="text-xs font-medium text-brand-text-primary truncate">
-                        {folder.nickname || folder.path}
+                        {folder.nickname || displayPath(folder.path)}
                       </p>
-                      <p class="text-[11px] text-brand-text-secondary truncate" title={folder.path}>
-                        {folder.path}{#if folder.originDeviceName}{" · "}{folder.originDeviceName}{/if}
+                      <p
+                        class="text-[11px] text-brand-text-secondary truncate"
+                        title={displayPath(folder.path)}
+                      >
+                        {displayPath(
+                          folder.path,
+                        )}{#if folder.originDeviceName}{" · "}{folder.originDeviceName}{/if}
                       </p>
                     </div>
                   </div>

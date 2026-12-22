@@ -5,6 +5,7 @@
   empty state. The Add folder action sits in the modal header, owned by the page.
 -->
 <script lang="ts">
+  import { displayPath } from "../../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { confirm } from "@tauri-apps/plugin-dialog";
@@ -71,7 +72,7 @@
   });
 
   async function handleRemoveDirectory(path: string) {
-    if (await confirm(i18n.t("settings.confirmRemoveFolder", { path }))) {
+    if (await confirm(i18n.t("settings.confirmRemoveFolder", { path: displayPath(path) }))) {
       await collectionStore.removeDirectory(path);
       // Removing the default library's folder unlinks it backend-side.
       await hierarchySidecarStore.refresh().catch(() => {});
@@ -123,7 +124,9 @@
       <div class="min-w-0 flex-1 space-y-1">
         <div class="flex items-center gap-2.5 min-w-0">
           <LibraryBadge directory={dir} size="sm" />
-          <p class="text-xs text-brand-text-secondary truncate" title={dir.path}>{dir.path}</p>
+          <p class="text-xs text-brand-text-secondary truncate" title={displayPath(dir.path)}>
+            {displayPath(dir.path)}
+          </p>
         </div>
         <p
           class="text-xs {dir.is_available === false
@@ -242,11 +245,17 @@
           data-testid="synced-folder-suggestion"
         >
           <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="text-xs text-brand-text-primary truncate" title={suggestion.path}>
-              {suggestion.nickname || suggestion.path}
+            <p
+              class="text-xs text-brand-text-primary truncate"
+              title={displayPath(suggestion.path)}
+            >
+              {suggestion.nickname || displayPath(suggestion.path)}
             </p>
-            <p class="text-xs text-brand-text-secondary truncate" title={suggestion.path}>
-              {suggestion.path}{#if suggestion.originDeviceName}
+            <p
+              class="text-xs text-brand-text-secondary truncate"
+              title={displayPath(suggestion.path)}
+            >
+              {displayPath(suggestion.path)}{#if suggestion.originDeviceName}
                 · {suggestion.originDeviceName}{/if}
             </p>
           </div>

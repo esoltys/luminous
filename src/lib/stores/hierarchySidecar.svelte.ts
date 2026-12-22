@@ -1,3 +1,4 @@
+import { displayPath } from "./displayPath.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
 import { i18n } from "./i18n.svelte";
@@ -81,8 +82,8 @@ class HierarchySidecarStore {
 function brokenText(path: string) {
   return i18n.t(
     "settings.defaultLibraryFileBroken",
-    { path },
-    `The genre hierarchy file in ${path} is broken.`,
+    { path: displayPath(path) },
+    `The genre hierarchy file in ${displayPath(path)} is broken.`,
   );
 }
 
@@ -90,7 +91,11 @@ function brokenText(path: string) {
 function refusalText(code: string, path: string | null) {
   if (path && code === "broken") return brokenText(path);
   if (path && code === "unavailable") {
-    return i18n.t("settings.defaultLibraryUnavailable", { path }, `${path} isn't available.`);
+    return i18n.t(
+      "settings.defaultLibraryUnavailable",
+      { path: displayPath(path) },
+      `${displayPath(path)} isn't available.`,
+    );
   }
   return i18n.t(
     "settings.defaultLibraryChangeFailed",

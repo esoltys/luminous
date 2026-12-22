@@ -1,3 +1,4 @@
+import { displayPath } from "../stores/displayPath.svelte";
 import type { ColumnGroup } from "../components/ColumnSelector.svelte";
 import type { AudioIssueColumnKey, AudioIssueSortField } from "../stores/audioHealth.svelte";
 import { formatNumber, i18n } from "../stores/i18n.svelte";
@@ -342,7 +343,7 @@ export function formatAudioIssueCell(item: AudioIssueItem, key: AudioIssueColumn
     case "duration":
       return formatDuration(s.length_nanosec);
     case "path":
-      return s.path || "—";
+      return displayPath(s.path) || "—";
     case "added":
       return formatDateAdded(s.added);
     case "checked":

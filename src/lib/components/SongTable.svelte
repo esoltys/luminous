@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { displayPath } from "../stores/displayPath.svelte";
   import type { Song } from "../types";
 
   let songTableInstanceCount = 0;
@@ -1042,8 +1043,11 @@
         : formatDuration(song.length_nanosec)}
     </div>
   {:else if col.key === "path"}
-    <div class="{secondaryColor(song)} truncate pe-4 min-w-0 text-xs font-medium" title={song.path}>
-      {song.path || "—"}
+    <div
+      class="{secondaryColor(song)} truncate pe-4 min-w-0 text-xs font-medium"
+      title={displayPath(song.path)}
+    >
+      {displayPath(song.path) || "—"}
     </div>
   {:else if col.key === "library"}
     {const dir = $derived(collectionStore.getDirectoryForPath(song.path))}

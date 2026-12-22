@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     CaretLeftIcon as CaretLeft,
@@ -447,9 +448,9 @@
                   </div>
                   <p
                     class="text-[11px] text-brand-text-secondary font-mono truncate"
-                    title={candidate.song.path}
+                    title={displayPath(candidate.song.path)}
                   >
-                    {candidate.song.path || "—"}
+                    {displayPath(candidate.song.path) || "—"}
                   </p>
                 </div>
 

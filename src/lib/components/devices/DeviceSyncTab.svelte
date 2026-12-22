@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../../stores/displayPath.svelte";
   import { untrack } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -256,7 +257,7 @@
         return i18n.t("collection.unknownSong");
       }
       case "folder":
-        return source.path;
+        return displayPath(source.path);
     }
   }
 

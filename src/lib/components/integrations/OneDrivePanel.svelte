@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../../stores/displayPath.svelte";
   import { onMount } from "svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import {
@@ -406,10 +407,10 @@
                 >
                   <option value="">{i18n.t("onedrive.suggestionsSkipFolder")}</option>
                   {#each collectionStore.directories as dir (dir.path)}
-                    <option value={dir.path}>{dir.path}</option>
+                    <option value={dir.path}>{displayPath(dir.path)}</option>
                   {/each}
                   {#if mapped && !collectionStore.directories.some((d) => d.path === mapped)}
-                    <option value={mapped}>{mapped}</option>
+                    <option value={mapped}>{displayPath(mapped)}</option>
                   {/if}
                   <option value={BROWSE_OPTION}>
                     {i18n.t("onedrive.suggestionsBrowseFolder")}

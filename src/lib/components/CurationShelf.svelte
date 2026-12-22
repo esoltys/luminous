@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { onDestroy } from "svelte";
@@ -310,8 +311,8 @@
       songs.length === 1
         ? i18n.t(
             "curation.confirmFixAudioSingleMessage",
-            { title: songs[0].title || songs[0].path },
-            `Repair "${songs[0].title || songs[0].path}"?`,
+            { title: songs[0].title || displayPath(songs[0].path) },
+            `Repair "${songs[0].title || displayPath(songs[0].path)}"?`,
           )
         : i18n.plural("curation.confirmFixMultipleMessage", songs.length, {
             count: songs.length,
@@ -1005,8 +1006,8 @@
     message={pendingTrashSongs.length === 1
       ? i18n.t(
           "curation.confirmTrashSingleMessage",
-          { title: pendingTrashSongs[0].title || pendingTrashSongs[0].path },
-          `Move "${pendingTrashSongs[0].title || pendingTrashSongs[0].path}" to the Trash and remove it from your Luminous library?`,
+          { title: pendingTrashSongs[0].title || displayPath(pendingTrashSongs[0].path) },
+          `Move "${pendingTrashSongs[0].title || displayPath(pendingTrashSongs[0].path)}" to the Trash and remove it from your Luminous library?`,
         )
       : i18n.plural("curation.confirmTrashMultipleMessage", pendingTrashSongs.length, {
           count: pendingTrashSongs.length,

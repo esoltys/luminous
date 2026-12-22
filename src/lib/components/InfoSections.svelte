@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import {
     ArrowSquareOutIcon as ExternalLink,
     ArrowsClockwiseIcon as RefreshCw,
@@ -65,13 +66,14 @@
 
   let displayFolderPath = $derived.by(() => {
     if (!folderPath) return "";
-    const isWindows = folderPath.includes("\\");
+    const shown = displayPath(folderPath);
+    const isWindows = shown.includes("\\");
     const sep = isWindows ? "\\" : "/";
-    const segments = folderPath.split(/[\/\\]/).filter(Boolean);
+    const segments = shown.split(/[\/\\]/).filter(Boolean);
     if (segments.length > 2) {
       return `…${sep}${segments.slice(-2).join(sep)}`;
     }
-    return folderPath;
+    return shown;
   });
 </script>
 
@@ -279,7 +281,7 @@
         {#if picardStore.available && canOpenPicard && song && displayFolderPath}
           <div
             class="flex items-center gap-1.5 text-xs text-brand-text-secondary min-w-0"
-            title={folderPath}
+            title={displayPath(folderPath)}
           >
             <Folder class="w-3.5 h-3.5 shrink-0" />
             <span class="truncate">{displayFolderPath}</span>

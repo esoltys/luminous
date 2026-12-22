@@ -11,6 +11,15 @@ use crate::AppState;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
+/// The location to show the user for a Flatpak document portal path; `None`
+/// to show `path` as it is. See `crate::document_portal`.
+#[tauri::command]
+pub async fn resolve_display_path(path: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::document_portal::host_path(&path))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 /// Every watched folder and media server, with its library song count.
 /// Devices come from `get_connected_devices`.
 #[tauri::command]

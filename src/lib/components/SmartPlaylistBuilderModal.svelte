@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath, storedPath } from "../stores/displayPath.svelte";
   import { untrack } from "svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -735,7 +736,7 @@
                 <div class="flex-1 min-w-52 flex items-center gap-1.5">
                   <Input
                     type="text"
-                    bind:value={rule.value}
+                    bind:value={() => displayPath(rule.value), (v) => (rule.value = storedPath(v))}
                     oninput={() => {
                       if (!userHasEditedName) playlistName = generateSuggestedName(rules);
                     }}

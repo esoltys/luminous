@@ -7,6 +7,7 @@
   text so each locale key stays greppable at its use site.
 -->
 <script lang="ts">
+  import { displayPath, storedPath } from "../../stores/displayPath.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -97,7 +98,7 @@
       <Input
         id={inputId}
         type="text"
-        bind:value={customPath}
+        bind:value={() => displayPath(customPath), (v) => (customPath = storedPath(v))}
         onchange={saveCustomPath}
         placeholder={labels.placeholder}
         class="w-full"
@@ -113,7 +114,9 @@
     <div class="flex flex-col gap-0.5 min-w-0 flex-1">
       <SettingsStatusLine {status} />
       {#if store.available && store.path}
-        <p class="text-xs text-brand-text-secondary ps-5.5 min-w-0 wrap-anywhere">{store.path}</p>
+        <p class="text-xs text-brand-text-secondary ps-5.5 min-w-0 wrap-anywhere">
+          {displayPath(store.path)}
+        </p>
       {/if}
     </div>
     <IconActionButton

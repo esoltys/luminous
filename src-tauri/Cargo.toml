@@ -189,6 +189,8 @@ tauri-winrt-notification = "0.8"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+# Reads the document portal's host path for display (#2972).
+xattr = "1"
 # --- OS "Now Playing" integration: MPRIS2 (#576) ---
 # Hand-rolled org.mpris.MediaPlayer2(.Player) D-Bus interfaces via zbus's
 # pure-Rust client, replacing souvlaki's `use_zbus` backend.

@@ -1,3 +1,4 @@
+import { resolveDisplayPath } from "../../stores/displayPath.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { playerStore } from "../../stores/player.svelte";
 import { playlistsStore } from "../../stores/playlists.svelte";
@@ -136,7 +137,8 @@ export async function openFile(source: FileSource, path: string[], entry: FileEn
 /** Copies local paths to the clipboard, one per line. */
 export async function copyPaths(locations: string[]) {
   try {
-    await navigator.clipboard.writeText(locations.join("\n"));
+    const shown = await Promise.all(locations.map(resolveDisplayPath));
+    await navigator.clipboard.writeText(shown.join("\n"));
     toastStore.show(i18n.plural("files.pathsCopied", locations.length), "success", 3000);
   } catch (err) {
     console.error("Failed to copy paths:", err);

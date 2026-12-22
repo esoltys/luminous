@@ -6,6 +6,7 @@
   rescan buttons and the disk-size tooltip keep their own actions.
 -->
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { folderSuggestionsStore } from "../stores/folderSuggestions.svelte";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
@@ -213,7 +214,7 @@
           ></div>
         </div>
         <p class="text-xs text-brand-text-secondary truncate">
-          {collectionStore.scanProgress?.current_path || ""}
+          {displayPath(collectionStore.scanProgress?.current_path)}
         </p>
       </div>
     {/if}
