@@ -42,6 +42,18 @@ function makeTopAlbum(
   };
 }
 
+function makeMix(overrides: Partial<MixSummary> = {}): MixSummary {
+  return {
+    key: "on_repeat",
+    kind: { type: "on_repeat" },
+    seedArtists: [],
+    songCount: 15,
+    coverSongs: [],
+    updated: 1_700_000_000,
+    ...overrides,
+  };
+}
+
 // Captures listen() callbacks by event name so tests can fire them directly,
 // mirroring how the real backend would emit scan-progress/library-changed.
 const { listenCallbacks } = vi.hoisted(() => ({
@@ -145,28 +157,19 @@ describe("HomeView.svelte", () => {
   it("fills the view with LibraryWelcome when it is the only section (#2939)", async () => {
     render(HomeView);
 
-    const title = await screen.findByRole("heading", { name: "Play your music" });
-    expect(title.closest(".py-8.justify-center:not(.flex-col)")).toHaveClass("min-h-[65vh]");
+    await screen.findByRole("heading", { name: "Play your music" });
+    expect(screen.getByTestId("home-welcome")).toHaveClass("min-h-[65vh]");
   });
 
   it("puts LibraryWelcome above Mixes, without reserving the viewport (#2939)", async () => {
-    mockMixes = [
-      {
-        key: "on_repeat",
-        kind: { type: "on_repeat" },
-        seedArtists: [],
-        songCount: 15,
-        coverSongs: [],
-        updated: 1_700_000_000,
-      },
-    ];
+    mockMixes = [makeMix()];
 
     render(HomeView);
 
     const mixes = await screen.findByRole("heading", { name: "Mixes" });
     const title = screen.getByRole("heading", { name: "Play your music" });
     expect(title.compareDocumentPosition(mixes)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(title.closest(".py-8.justify-center:not(.flex-col)")).not.toHaveClass("min-h-[65vh]");
+    expect(screen.getByTestId("home-welcome")).not.toHaveClass("min-h-[65vh]");
   });
 
   it("does not show LibraryWelcome once recentlyAdded has content, even with zero plays", async () => {
@@ -381,30 +384,14 @@ describe("HomeView.svelte", () => {
     expect(screen.queryByText("Mixes")).not.toBeInTheDocument();
 
     mockMixes = [
-      {
-        key: "on_repeat",
-        kind: { type: "on_repeat" },
-        seedArtists: [],
-        songCount: 15,
-        coverSongs: [],
-        updated: 1_700_000_000,
-      },
-      {
-        key: "rewind",
-        kind: { type: "rewind" },
-        seedArtists: [],
-        songCount: 20,
-        coverSongs: [],
-        updated: 1_700_000_000,
-      },
-      {
+      makeMix(),
+      makeMix({ key: "rewind", kind: { type: "rewind" }, songCount: 20 }),
+      makeMix({
         key: "daily:1",
         kind: { type: "daily", number: 1 },
         seedArtists: ["Artist One", "Artist Two"],
         songCount: 25,
-        coverSongs: [],
-        updated: 1_700_000_000,
-      },
+      }),
     ];
     render(HomeView);
     await waitFor(() => {
@@ -452,11 +439,7 @@ describe("HomeView.svelte", () => {
   it("opens a Mix when clicking its card button (#2669)", async () => {
     navigationStore.selectedMixKey = null;
     mockMixes = [
-      {
-        key: "on_repeat",
-        kind: { type: "on_repeat" },
-        seedArtists: [],
-        songCount: 15,
+      makeMix({
         coverSongs: [
           {
             id: 1,
@@ -473,8 +456,7 @@ describe("HomeView.svelte", () => {
             art_manual: null,
           } as Song,
         ],
-        updated: 1_700_000_000,
-      },
+      }),
     ];
 
     render(HomeView);

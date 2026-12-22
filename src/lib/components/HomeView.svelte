@@ -98,11 +98,15 @@
     !isLoading && topAlbums.length === 0 && recentlyAdded.length === 0,
   );
   let showMixes = $derived(hasMomentMix || mixes.length > 0);
+  let showLibraryRows = $derived(
+    topAlbums.length > 0 || featuredAlbums.length > 0 || recentlyAdded.length > 0,
+  );
   let showDiscover = $derived(
     prefs.discoverEnabled && (discoverItems.length > 0 || discoverLoading),
   );
-  /** The welcome block only takes most of the viewport when nothing follows it (#2939). */
-  let welcomeFillsView = $derived(!showMixes && !showDiscover && featuredAlbums.length === 0);
+  /** The welcome block only takes most of the viewport when nothing follows it
+   * (#2939). A new section below it belongs here too. */
+  let welcomeFillsView = $derived(!showMixes && !showLibraryRows && !showDiscover);
 
   /** Polled rather than computed once, so the greeting (and the Daypart Mix
    * pin's implicit "current bucket") actually flips while the user sits on
@@ -381,8 +385,11 @@
         {:else}
           <PinnedRow />
 
+          <!-- Ahead of every library section: with an empty library, setting one
+               up comes before anything a first scan has already filled in. -->
           {#if showEmptyWelcome}
             <div
+              data-testid="home-welcome"
               class="flex items-center justify-center py-8 {welcomeFillsView ? 'min-h-[65vh]' : ''}"
             >
               <LibraryWelcome />
@@ -506,7 +513,7 @@
             </CardSection>
           {/if}
 
-          {#if topAlbums.length > 0 || featuredAlbums.length > 0 || recentlyAdded.length > 0}
+          {#if showLibraryRows}
             <div class="grid grid-cols-1 @5xl:grid-cols-2 gap-8">
               {#if recentlyAdded.length > 0}
                 <HomeRowList

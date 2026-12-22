@@ -24,6 +24,6 @@
   });
 </script>
 
-<Story name="Empty library" parameters={{ ipc: { get_mixes: [] } }} />
+<Story name="Empty library" />
 <!-- A first scan can fill a mix before any album is listed (#2939). -->
 <Story name="Empty library with mixes" parameters={{ ipc: { get_mixes: mixes } }} />
