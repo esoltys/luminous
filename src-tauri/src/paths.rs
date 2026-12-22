@@ -8,6 +8,19 @@ pub struct AppDataDirInfo {
     pub is_portable: bool,
 }
 
+impl AppDataDirInfo {
+    /// Whether this run keeps everything in its data folder: portable mode, or
+    /// a folder redirected with `LUMINOUS_DATA_DIR`.
+    pub fn is_self_contained(&self) -> bool {
+        self.is_portable || std::env::var_os("LUMINOUS_DATA_DIR").is_some()
+    }
+}
+
+/// Whether Luminous is running inside a Flatpak sandbox.
+pub fn is_flatpak_sandbox() -> bool {
+    Path::new("/.flatpak-info").exists() || std::env::var_os("FLATPAK_ID").is_some()
+}
+
 /// Detects the directory containing the running executable or package binary.
 /// On Linux AppImage, `APPIMAGE` env var points to the `.AppImage` bundle,
 /// whose parent is the host directory where the user placed it.
@@ -127,7 +140,7 @@ pub fn resolve_app_data_dir<R: Runtime>(app: &impl Manager<R>) -> PathBuf {
 /// (`LUMINOUS_DATA_DIR`) runs.
 pub fn resolve_cache_dir<R: Runtime>(app: &impl Manager<R>) -> PathBuf {
     let info = resolve_app_data_dir_info(app);
-    if info.is_portable || std::env::var_os("LUMINOUS_DATA_DIR").is_some() {
+    if info.is_self_contained() {
         return info.path.join("cache");
     }
     app.path()

@@ -421,6 +421,11 @@ impl DiagnosticsEnvironment {
     }
 }
 
+/// Said in the file itself, where it is read before the file is shared: log
+/// entries can name files and folders.
+const PRIVACY_NOTICE: &str = "This file can include file and folder names. \
+    Look it over before sharing it publicly.\n";
+
 /// Gathers the crash log(s) plus app/OS metadata into a single text blob
 /// for `export_diagnostics` to write wherever the user picks a save path.
 /// Excludes entries older than [`LOG_RETENTION_DAYS`] and caps the combined
@@ -433,7 +438,7 @@ pub fn build_diagnostics_bundle(
     build_diagnostics_bundle_at(
         app_data_dir,
         app_version,
-        option_env!("BUILD_COMMIT_HASH").unwrap_or(""),
+        crate::system_info::COMMIT_HASH,
         env,
         jiff::Timestamp::now(),
     )
@@ -451,15 +456,15 @@ fn build_diagnostics_bundle_at(
 
     let mut out = String::new();
     out.push_str("Luminous diagnostics export\n");
+    out.push_str(PRIVACY_NOTICE);
     out.push_str(&format!("Generated: {}\n", crate::clock::local_rfc3339()));
-    if commit_hash.is_empty() {
-        out.push_str(&format!("App version: {app_version}\n"));
-    } else {
-        out.push_str(&format!("App version: {app_version} ({commit_hash})\n"));
-    }
+    out.push_str(&format!(
+        "App version: {}\n",
+        crate::system_info::version_label(app_version, commit_hash)
+    ));
     out.push_str(&format!(
         "OS: {} ({})\n",
-        crate::problem_report::os_description(),
+        crate::system_info::os_description(),
         std::env::consts::ARCH
     ));
     if let Some(env) = env {
@@ -552,6 +557,16 @@ fn build_diagnostics_bundle_at(
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn the_bundle_opens_with_what_it_can_contain() {
+        let dir = tempdir().unwrap();
+        let bundle = build_diagnostics_bundle(dir.path(), "1.9.0", None);
+        assert_eq!(
+            bundle.lines().nth(1),
+            Some("This file can include file and folder names. Look it over before sharing it publicly.")
+        );
+    }
 
     #[test]
     fn app_version_line_includes_commit_hash_when_present() {

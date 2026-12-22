@@ -1,4 +1,5 @@
 use crate::problem_report::{self, ProblemReport};
+use crate::system_info;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
@@ -60,19 +61,11 @@ pub async fn prepare_problem_report(
     tokio::task::spawn_blocking(move || {
         let data = crate::paths::resolve_app_data_dir_info(&app);
         let version = app.package_info().version.to_string();
-        let gpu = problem_report::tidy_gpu(gpu.as_deref());
-        let environment = problem_report::environment_line(
-            &version,
-            option_env!("BUILD_COMMIT_HASH").unwrap_or(""),
-            gpu.as_deref(),
-        );
+        let gpu = system_info::tidy_gpu(gpu.as_deref());
+        let environment = problem_report::environment_line(&version, gpu.as_deref());
         let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&db).with_gpu(gpu);
         let bundle = crate::diagnostics::build_diagnostics_bundle(&data.path, &version, Some(&env));
-        let keep_with_data = data.is_portable
-            || std::env::var_os("LUMINOUS_DATA_DIR").is_some()
-            || std::env::var_os("FLATPAK_ID").is_some();
-        let dir =
-            problem_report::report_dir(data.path, app.path().download_dir().ok(), keep_with_data);
+        let dir = problem_report::report_dir(data, app.path().download_dir().ok());
         problem_report::prepare(environment, &dir, &bundle, |file| {
             Ok(app.opener().reveal_item_in_dir(file)?)
         })
