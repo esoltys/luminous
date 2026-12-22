@@ -30,6 +30,7 @@ pub mod devices;
 pub mod diagnostics;
 pub mod discord;
 pub mod discover;
+pub mod document_portal;
 pub mod eq_store;
 pub mod fade;
 pub mod ffmpeg;
@@ -1577,6 +1578,7 @@ pub fn run() {
             // Portable device commands (#835)
             commands::devices::get_connected_devices,
             commands::files::list_file_sources,
+            commands::files::resolve_display_path,
             commands::files::list_source_dir,
             commands::files::get_source_songs,
             commands::files::locate_song_in_files,

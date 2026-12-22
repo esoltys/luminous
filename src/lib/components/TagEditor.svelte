@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { isRemotePath } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
   import SegmentedToggle from "./SegmentedToggle.svelte";
@@ -721,7 +722,9 @@
             <span class="label-field text-brand-text-secondary">
               {i18n.t("tagEditor.locationField")}
             </span>
-            <span class="text-xs text-brand-text-secondary break-all select-text">{path}</span>
+            <span class="text-xs text-brand-text-secondary break-all select-text">
+              {displayPath(path)}
+            </span>
           </div>
           {#if !isRemoteSource}
             <Button
@@ -1199,7 +1202,7 @@
                         {i18n.t("tagEditor.locationField")}:
                       </span>
                       <span class="ms-1 text-brand-text-primary font-mono text-[11px]">
-                        {tagHistory.source.path}
+                        {displayPath(tagHistory.source.path)}
                       </span>
                     </div>
                     <div class="col-span-2 flex items-start justify-between gap-2">

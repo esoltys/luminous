@@ -1,3 +1,4 @@
+import { displayPath } from "./displayPath.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
 import type { Playlist, PlaylistItem, QueuePopulationMode, Song } from "../types";
@@ -328,7 +329,7 @@ export class PlaylistsStore {
         return;
       }
       toastStore.show(
-        i18n.t("playlists.fileTrashFailed", { path }),
+        i18n.t("playlists.fileTrashFailed", { path: displayPath(path) }),
         "error",
         undefined,
         undefined,

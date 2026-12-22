@@ -3,6 +3,7 @@
   A playlist in a grid, with a stack of its album covers in a frame tinted for its kind (custom, smart, queue and so on). The top-left glyph shows a file when it is linked to a playlist file, and a warning when that file is in conflict.
 -->
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { invoke } from "@tauri-apps/api/core";
   import {
     BroadcastIcon as Broadcast,
@@ -88,11 +89,15 @@
       return playlist.source_conflict
         ? {
             glyph: WarningIcon,
-            title: i18n.t("playlists.fileConflictTooltip", { path: playlist.source_path }),
+            title: i18n.t("playlists.fileConflictTooltip", {
+              path: displayPath(playlist.source_path),
+            }),
           }
         : {
             glyph: FileAudioIcon,
-            title: i18n.t("playlists.fileLinkedTooltip", { path: playlist.source_path }),
+            title: i18n.t("playlists.fileLinkedTooltip", {
+              path: displayPath(playlist.source_path),
+            }),
           };
     }
     if (isStationList(playlist)) {

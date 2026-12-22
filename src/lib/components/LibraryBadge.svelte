@@ -4,6 +4,7 @@
   or a muted warning state when `directory.is_available` is `false`.
 -->
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import type { Component } from "svelte";
   import type { BadgeSource } from "../types";
   import { getDirectoryDisplayName } from "../utils/pathUtils";
@@ -59,8 +60,8 @@
   muted={isUnavailable}
   borderColor={directory.color}
   title={isUnavailable
-    ? `${displayName} (Disconnected) — ${directory.path}`
-    : `${displayName} — ${directory.path}`}
+    ? `${displayName} (Disconnected) — ${displayPath(directory.path)}`
+    : `${displayName} — ${displayPath(directory.path)}`}
   class={className}
 >
   {#snippet icon(iconClass)}

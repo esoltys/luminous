@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { untrack } from "svelte";
   import type { MusicDirectory } from "../types";
   import { collectionStore } from "../stores/collection.svelte";
@@ -83,7 +84,7 @@
 
 <Modal
   title={i18n.t("settings.editFolderTitle")}
-  subtitle={directory.path}
+  subtitle={displayPath(directory.path)}
   {onClose}
   closeOnBackdropClick
 >
@@ -169,7 +170,9 @@
         {i18n.t("settings.folderLocation")}
       </span>
       <div class="flex items-center justify-between gap-3">
-        <p class="text-xs text-brand-text-primary break-all min-w-0">{directory.path}</p>
+        <p class="text-xs text-brand-text-primary break-all min-w-0">
+          {displayPath(directory.path)}
+        </p>
         {#if !onSave}
           <Button
             type="button"

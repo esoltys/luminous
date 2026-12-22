@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath, storedPath } from "../stores/displayPath.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -233,8 +234,8 @@
     const allPaths: string[] = [];
     for (const raw of displayedItems) {
       const i = getItemObj(raw);
-      if (i.from_path) allPaths.push(i.from_path);
-      if (i.to_path) allPaths.push(i.to_path);
+      if (i.from_path) allPaths.push(displayPath(i.from_path));
+      if (i.to_path) allPaths.push(displayPath(i.to_path));
     }
     if (allPaths.length < 2) return "";
     let prefix = allPaths[0];
@@ -258,7 +259,7 @@
     return prefix;
   });
 
-  function getDisplayPath(fullPath: string, prefix: string): string {
+  function withoutPrefix(fullPath: string, prefix: string): string {
     if (!fullPath) return "";
     if (prefix && prefix.length > 3 && fullPath.startsWith(prefix)) {
       return "…" + fullPath.slice(prefix.length - 1);
@@ -648,7 +649,9 @@
       bullets.push(i18n.t("organizer.confirmApplyAutoOrganize"));
     }
     if (destinationMode === "custom" && customDestinationDir) {
-      bullets.push(i18n.t("organizer.confirmApplyCustomDest", { path: customDestinationDir }));
+      bullets.push(
+        i18n.t("organizer.confirmApplyCustomDest", { path: displayPath(customDestinationDir) }),
+      );
     }
     if (bullets.length > 0) {
       msg += "\n\n" + bullets.map((b) => `• ${b}`).join("\n");
@@ -839,7 +842,9 @@
             type="text"
             size="sm"
             surface="sidebar"
-            bind:value={customDestinationDir}
+            bind:value={
+              () => displayPath(customDestinationDir), (v) => (customDestinationDir = storedPath(v))
+            }
             placeholder={i18n.t("organizer.destinationDirLabel")}
             class="flex-1 truncate"
           />
@@ -994,8 +999,12 @@
                   {const st = $derived(getItemStatus(item))}
                   {const displayTitle = $derived(getTrackTitle(item))}
                   {const displaySubtitle = $derived(getTrackSubtitle(item))}
-                  {const displayFrom = $derived(getDisplayPath(item.from_path, commonPrefix))}
-                  {const displayTo = $derived(getDisplayPath(item.to_path, commonPrefix))}
+                  {const displayFrom = $derived(
+                    withoutPrefix(displayPath(item.from_path), commonPrefix),
+                  )}
+                  {const displayTo = $derived(
+                    withoutPrefix(displayPath(item.to_path), commonPrefix),
+                  )}
                   <div
                     class="h-[46px] px-3 flex items-center border-b border-brand-border/20 text-[11px] hover:bg-brand-accent/10 transition-colors whitespace-nowrap group relative cursor-default"
                     ondblclick={() => handleRowDblClick(item)}
@@ -1068,7 +1077,7 @@
                         ? 'text-brand-text-secondary'
                         : 'text-brand-text-primary font-medium'}"
                       style="width: {fromColWidth}px;"
-                      title={item.from_path}
+                      title={displayPath(item.from_path)}
                     >
                       {@html highlightPathHtml(displayFrom || i18n.t("organizer.noPathRecorded"))}
                     </div>
@@ -1079,8 +1088,8 @@
                       class="px-2 overflow-x-auto scrollbar-none shrink-0 text-brand-text-primary font-medium"
                       style="width: {toColWidth}px;"
                       title={item.error_message
-                        ? `${item.to_path ? item.to_path + " — " : ""}${item.error_message}`
-                        : item.to_path}
+                        ? `${item.to_path ? displayPath(item.to_path) + " — " : ""}${item.error_message}`
+                        : displayPath(item.to_path)}
                     >
                       {#if st === "error"}
                         <span class="text-brand-text-secondary font-medium">

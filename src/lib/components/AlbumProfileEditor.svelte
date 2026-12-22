@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayPath } from "../stores/displayPath.svelte";
   import { isRemotePath } from "../utils/remoteSource";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
@@ -273,7 +274,7 @@
             {i18n.t("albumTagEditor.locationField")}
           </span>
           <span class="text-xs text-brand-text-secondary break-all select-text">
-            {albumFolderPath}
+            {displayPath(albumFolderPath)}
           </span>
         </div>
         {#if !isRemoteSource}
