@@ -4,6 +4,7 @@
  * moves to the next file, and the files are its variants.
  */
 import { invoke } from "@tauri-apps/api/core";
+import { SvelteSet } from "svelte/reactivity";
 import { appSettingsStore } from "../stores/appSettings.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import type { ThemeColors } from "../stores/theme.svelte";
@@ -31,6 +32,30 @@ const FAILURE_KEYS: Record<PresetFailure, string> = {
   invalid: "visualizers.shaderSkippedInvalid",
   hung: "visualizers.shaderSkippedHung",
 };
+
+/** Files that failed when last tried. Kept on this machine only: it depends on its GPU. */
+const FAILED_KEY = "shader_preset_failures";
+const failedFiles = new SvelteSet<string>(readFailed());
+
+function readFailed(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(FAILED_KEY) ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function setFailed(file: string, failed: boolean): void {
+  if (failedFiles.has(file) === failed) return;
+  if (failed) failedFiles.add(file);
+  else failedFiles.delete(file);
+  try {
+    localStorage.setItem(FAILED_KEY, JSON.stringify([...failedFiles]));
+  } catch (e) {
+    console.warn("Could not save the failed shader presets:", e);
+  }
+}
 
 function withoutExtension(file: string): string {
   return file.replace(/\.(milk|json)$/i, "");
@@ -174,6 +199,7 @@ class ShaderStage implements VisualizerInstance {
       this.picture?.close();
       this.picture = picture;
     } else {
+      if (this.current !== null) setFailed(this.current, true);
       this.say(i18n.t(FAILURE_KEYS.hung, { name: displayName(this.current ?? "") }));
       this.discardFrame();
       this.current = null;
@@ -202,6 +228,8 @@ class ShaderStage implements VisualizerInstance {
         const file = files[(start + tried) % files.length];
         const problem = await this.tryLoad(file);
         if (this.disposed) return;
+        // A frame that hangs while loading may be the engine's fault, not the file's.
+        if (problem !== "hung") setFailed(file, problem !== null);
         if (!problem) {
           this.current = file;
           this.stale = true;
@@ -251,6 +279,7 @@ const PRESET_FILES: VisualizerVariants = {
   selected: () => appSettingsStore.get(FILE_SETTING) || null,
   select: (name) => appSettingsStore.set(FILE_SETTING, name),
   label: withoutExtension,
+  failed: (name) => failedFiles.has(name),
 };
 
 /** The preset for a pack whose page is at `url`. */

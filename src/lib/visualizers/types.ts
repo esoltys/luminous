@@ -95,8 +95,10 @@ export interface VisualizerVariants {
   /** The saved choice; reading it in an effect follows later changes. */
   selected(): string | null;
   select(name: string): void;
-  /** The name to show for one of them. */
+  /** The name to show for one of them, with any folders it is in ahead of it, `/`-separated. */
   label(name: string): string;
+  /** Optional. True for one that couldn't be shown when last tried; it can still be picked. */
+  failed?(name: string): boolean;
 }
 
 /** A selectable visualizer, registered in `registry.ts`. */

@@ -112,7 +112,20 @@ describe("shader preset", () => {
     answers = { "a.milk": "shaders" };
     const instance = await stage();
     expect(loads).toEqual(["a.milk", "b.milk"]);
-    expect(shown(instance).join()).toContain("a: presets with shaders");
+    expect(shown(instance).join()).toContain("Skipped a: its shaders");
+  });
+
+  it("remembers that a file failed until it plays again", async () => {
+    const variants = shaderPreset("frame.html").variants;
+    answers = { "a.milk": "shaders" };
+    const instance = await stage();
+    expect(variants?.failed?.("a.milk")).toBe(true);
+    expect(variants?.failed?.("b.milk")).toBe(false);
+
+    answers = {};
+    instance.setVariant?.("a.milk");
+    await settle();
+    expect(variants?.failed?.("a.milk")).toBe(false);
   });
 
   it("says how to add presets when the folder is empty", async () => {

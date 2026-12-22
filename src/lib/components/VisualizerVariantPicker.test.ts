@@ -39,4 +39,29 @@ describe("VisualizerVariantPicker.svelte", () => {
     await fireEvent.input(await findByRole("combobox"), { target: { value: "zzz" } });
     expect(await findByText("No presets match")).toBeInTheDocument();
   });
+
+  it("shows a preset's name apart from its folders, and filters on both", async () => {
+    const file = "pack/Drawing/Trails/geiss - witchcraft.milk";
+    const source = { ...variants(0), list: async () => [file], selected: () => file };
+    const { getByRole, findByRole, getAllByRole, getByText } = render(VisualizerVariantPicker, {
+      variants: source,
+    });
+    await fireEvent.click(getByRole("button", { name: "geiss - witchcraft" }));
+
+    await fireEvent.input(await findByRole("combobox"), { target: { value: "trails" } });
+    expect(getAllByRole("option")).toHaveLength(1);
+    expect(getByText("pack/Drawing/Trails")).toBeInTheDocument();
+  });
+
+  it("crosses out a preset that failed", async () => {
+    const source = { ...variants(2), failed: (name: string) => name === "preset 1.milk" };
+    const { getByRole, findByRole, getByText } = render(VisualizerVariantPicker, {
+      variants: source,
+    });
+    await fireEvent.click(getByRole("button", { name: "preset 0" }));
+    await findByRole("combobox");
+
+    expect(getByRole("img", { name: "Couldn't be played when last tried" })).toBeInTheDocument();
+    expect(getByText("preset 1")).toHaveClass("line-through");
+  });
 });
