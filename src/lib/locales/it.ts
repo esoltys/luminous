@@ -1715,6 +1715,7 @@ export const it = {
     visualizerTooltip: "Attiva/disattiva il visualizzatore audio",
     seekBarLabel: "Posizione di riproduzione",
     seekBarValueText: "{elapsed} di {total}",
+    seekBarLiveValueText: "Dal vivo, {elapsed} trascorsi",
     bandsLegend:
       "Bande di frequenza: blu = basse (bassi), ambra = medie (voci/rullanti/solisti), bianco = alte (hi-hat/piatti/transienti); le bande più alte trasportano più energia",
     songLabel: "Brano",

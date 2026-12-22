@@ -1826,6 +1826,7 @@ export const uk = {
     visualizerTooltip: "Перемкнути аудіовізуалізатор",
     seekBarLabel: "Перемотування",
     seekBarValueText: "{elapsed} з {total}",
+    seekBarLiveValueText: "Наживо, минуло {elapsed}",
     bandsLegend:
       "Смуги частот — синій = низькі (бас), бурштиновий = середні (вокал/малий барабан/соло), білий = високі (хет/тарілки/транзієнти); вищі смуги несуть більше енергії",
     songLabel: "Пісня",

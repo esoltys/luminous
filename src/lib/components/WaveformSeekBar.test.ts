@@ -6,6 +6,7 @@ import WaveformSeekBar from "./WaveformSeekBar.svelte";
 import { themeStore } from "../stores/theme.svelte";
 import { prefs } from "../stores/prefs.svelte";
 import { playerStore } from "../stores/player.svelte";
+import type { Song } from "../types";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
@@ -123,8 +124,8 @@ describe("WaveformSeekBar.svelte", () => {
   describe("slider semantics", () => {
     const SEC = 1_000_000_000;
 
-    function renderSlider(canSeek = true) {
-      playerStore.currentSong = { id: 7, length_nanosec: 200 * SEC } as any;
+    function renderSlider(canSeek = true, song: Partial<Song> = {}) {
+      playerStore.currentSong = { id: 7, length_nanosec: 200 * SEC, ...song } as any;
       playerStore.positionNanosec = 65 * SEC;
       playerStore.canSeek = canSeek;
       const { container } = render(WaveformSeekBar);
@@ -139,6 +140,31 @@ describe("WaveformSeekBar.svelte", () => {
       expect(slider).toHaveAttribute("aria-valuenow", "65");
       expect(slider).toHaveAttribute("aria-valuetext", "1:05 of 3:20");
       expect(slider).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("announces a live station as live, with the elapsed time and no total", () => {
+      const slider = renderSlider(false, { isLive: true, length_nanosec: null });
+      expect(slider).toHaveAttribute("aria-valuetext", "Live, 1:05 elapsed");
+      expect(slider).toHaveAttribute("aria-disabled", "true");
+
+      // Past 100, the maximum assistive technology assumes when none is given.
+      playerStore.positionNanosec = 150 * SEC;
+      flushSync();
+      expect(slider).toHaveAttribute("aria-valuetext", "Live, 2:30 elapsed");
+      expect(slider).toHaveAttribute("aria-valuenow", "150");
+      expect(slider).toHaveAttribute("aria-valuemax", "150");
+    });
+
+    it("announces only the elapsed time for a song of unknown length, and ignores clicks", () => {
+      const slider = renderSlider(true, { length_nanosec: null });
+      const seek = vi.spyOn(playerStore, "seek").mockResolvedValue();
+      slider.dispatchEvent(new MouseEvent("mousedown", { clientX: 50, bubbles: true }));
+      expect(seek).not.toHaveBeenCalled();
+      seek.mockRestore();
+      expect(slider).toHaveAttribute("aria-valuetext", "1:05");
+      expect(slider).toHaveAttribute("aria-valuenow", "65");
+      expect(slider).toHaveAttribute("aria-valuemax", "65");
+      expect(slider).toHaveAttribute("aria-disabled", "true");
     });
 
     it("follows playback position", () => {

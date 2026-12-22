@@ -1731,6 +1731,7 @@ export const fr: DeepStringRecord<typeof en> = {
     visualizerTooltip: "Activer/désactiver le visualiseur",
     seekBarLabel: "Position de lecture",
     seekBarValueText: "{elapsed} sur {total}",
+    seekBarLiveValueText: "En direct, temps écoulé : {elapsed}",
     bandsLegend:
       "Bandes de fréquences — bleu = graves, ambre = médiums (voix/caisse claire/instruments solistes), blanc = aigus (charleston/cymbales/transitoires); plus la bande est haute, plus elle porte d'énergie",
     songLabel: "Chanson",

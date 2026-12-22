@@ -1705,6 +1705,7 @@ export const ptBR = {
     visualizerTooltip: "Alternar visualizador de áudio",
     seekBarLabel: "Posição da reprodução",
     seekBarValueText: "{elapsed} de {total}",
+    seekBarLiveValueText: "Ao vivo, {elapsed} decorridos",
     bandsLegend:
       "Faixas de frequência — azul = graves, âmbar = médios (vozes/caixas/solos), branco = agudos (pratos/transientes); barras mais altas indicam mais energia",
     songLabel: "Música",
