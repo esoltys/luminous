@@ -6,11 +6,19 @@
 // ids). Anything else throws here, so no later step has to handle a missing page.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parse, type HTMLElement } from "node-html-parser";
+import { NodeType, parse, type HTMLElement, type Node } from "node-html-parser";
 
 interface Heading {
   readonly id: string;
   readonly level: 2 | 3;
+  readonly text: string;
+}
+
+/** A stretch of a section's text under one listed heading. */
+interface Part {
+  /** The heading's id; empty for the text before the first one. */
+  readonly id: string;
+  readonly heading: string;
   readonly text: string;
 }
 
@@ -21,6 +29,10 @@ export interface Section {
   /** Its sidebar icon, as inline SVG markup. */
   readonly icon: string;
   readonly headings: readonly Heading[];
+  /** The headings a contents list shows: all but those of Tech Info sidebars. */
+  readonly contents: readonly Heading[];
+  /** The section's words, for search: its opening, then one part per listed heading. */
+  readonly parts: readonly Part[];
   /** Every id inside the section, not counting the section's own. */
   readonly anchors: readonly string[];
   /** The section's markup as written in the guide: relative `assets/` images, `#id` links. */
@@ -55,6 +67,37 @@ function text(el: HTMLElement | null | undefined): string {
   return el?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 }
 
+/** Elements whose words must not run into their neighbours'. */
+const SEPARATE_TAGS = new Set(
+  "aside br div figcaption figure h2 h3 kbd li ol p table td tr ul".split(" "),
+);
+
+/** The section's words, cut at the headings in `contents`. */
+function partsOf(section: HTMLElement, contents: readonly Heading[]): Part[] {
+  const parts = [{ id: "", heading: "", text: "" }];
+  const listed = new Map(contents.map((h) => [h.id, h]));
+  const walk = (node: Node) => {
+    if (node.nodeType === NodeType.TEXT_NODE) parts.at(-1)!.text += node.textContent;
+    if (node.nodeType !== NodeType.ELEMENT_NODE) return;
+    const el = node as HTMLElement;
+    const tag = el.rawTagName.toLowerCase();
+    const heading = listed.get(el.id);
+    if (heading) {
+      parts.push({ id: heading.id, heading: heading.text, text: "" });
+      return;
+    }
+    // The title is indexed by itself, and every Tech Info sidebar is headed alike.
+    const isTechInfoHeading = tag === "h3" && el.parentNode.classList.contains("tech-info");
+    if (tag === "h1" || tag === "svg" || isTechInfoHeading) return;
+    const separate = SEPARATE_TAGS.has(tag);
+    if (separate) parts.at(-1)!.text += " ";
+    el.childNodes.forEach(walk);
+    if (separate) parts.at(-1)!.text += " ";
+  };
+  section.childNodes.forEach(walk);
+  return parts.map((p) => ({ ...p, text: p.text.replace(/\s+/g, " ").trim() }));
+}
+
 function describe(section: HTMLElement): string {
   const full = text(section.querySelector("p") ?? section.querySelector("li"));
   if (full.length <= DESCRIPTION_LENGTH) return full;
@@ -86,11 +129,16 @@ function readLanguage(file: string, code: string): LanguageGuide {
       if (!h.id) return fail(`heading "${text(h)}" needs an id (the same one in every language)`);
       return { id: h.id, level: h.rawTagName.toLowerCase() === "h2" ? 2 : 3, text: text(h) };
     });
+    const contents = headings.filter(
+      (h) => !el.querySelector(`[id="${h.id}"]`)!.parentNode.classList.contains("tech-info"),
+    );
     return {
       id,
       title: text(el.querySelector("h1")),
       icon,
       headings,
+      contents,
+      parts: partsOf(el, contents),
       anchors: [...el.querySelectorAll("[id]")].map((e) => e.id),
       html: el.innerHTML,
       description: describe(el),

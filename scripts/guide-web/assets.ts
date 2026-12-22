@@ -29,6 +29,7 @@ export function publishAssets(
     path.join(guideDir, "guide.js"),
     path.join(HERE, "site.css"),
     path.join(HERE, "site.js"),
+    path.join(HERE, "search.js"),
   ]) {
     const name = path.basename(source);
     copy(source, `static/${name}`);

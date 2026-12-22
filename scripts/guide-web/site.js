@@ -1,5 +1,5 @@
-// The website guide's header and language handling. The pages read fine without
-// it. The storage keys and values are the Luminous landing page's (main.js), so a
+// The website guide's header, language handling and sidebar, and the start of
+// search. The pages read fine without it. The storage keys and values are the Luminous landing page's (main.js), so a
 // choice made on either carries over.
 (function () {
   "use strict";
@@ -62,8 +62,48 @@
     sync();
   }
 
+  function initSidebar() {
+    const nav = document.getElementById("guide-nav");
+    const reveal = () => {
+      const current = nav.querySelector('[aria-current="page"]');
+      // Scrolls the sidebar only, never the page.
+      const off = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+      nav.scrollTop += off - nav.clientHeight / 2;
+    };
+    nav.addEventListener("toggle", (e) => {
+      if (e.newState === "open") reveal();
+    });
+    // A menu left open would float over the column it becomes.
+    matchMedia("(min-width: 901px)").addEventListener("change", () => {
+      if (nav.matches(":popover-open")) nav.hidePopover();
+    });
+    reveal();
+  }
+
+  // Search's code and index are fetched when the reader first goes to use it.
+  function initSearch() {
+    const box = document.querySelector(".guide-search");
+    const input = box.querySelector("input");
+    let started = false;
+    const start = async () => {
+      if (started) return;
+      started = true;
+      try {
+        const module = await import(new URL(box.dataset.module, location.href).href);
+        module.startSearch(box);
+      } catch {
+        started = false;
+      }
+    };
+    input.addEventListener("focus", start);
+    input.addEventListener("input", start);
+    box.hidden = false;
+  }
+
   followAnchor();
   window.addEventListener("hashchange", followAnchor);
   initLanguageMenu();
   initThemeToggle();
+  initSidebar();
+  initSearch();
 })();

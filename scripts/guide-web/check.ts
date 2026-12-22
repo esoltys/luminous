@@ -5,6 +5,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { HtmlValidate } from "html-validate";
 import { parse } from "node-html-parser";
+import type { Index } from "./search.js";
 import { BASE_URL } from "./shell";
 
 /** The same rules the site repository runs, less those the guide's markup is not written for. */
@@ -70,6 +71,22 @@ export async function checkGuideSite(outDir: string): Promise<string[]> {
     }
   };
 
+  const checkedIndexes = new Set<string>();
+  /** The search box's files, and that every result it can give leads somewhere. */
+  const followSearch = (page: string) => {
+    const box = documents.get(page)!.querySelector(".guide-search");
+    if (!box) return;
+    follow(page, box.getAttribute("data-module")!);
+    const url = box.getAttribute("data-index")!;
+    follow(page, url);
+    const file = new URL(url, BASE_URL + page).pathname.slice(GUIDE_PATH.length);
+    if (!files.has(file) || checkedIndexes.has(file)) return;
+    checkedIndexes.add(file);
+    for (const [id, , parts] of JSON.parse(read(file)) as Index) {
+      for (const [anchor] of parts) follow(file, anchor ? `${id}/#${anchor}` : `${id}/`);
+    }
+  };
+
   const validator = new HtmlValidate(HTML_RULES);
   for (const [page, doc] of documents) {
     const report = await validator.validateString(read(page), path.join(outDir, page));
@@ -83,6 +100,7 @@ export async function checkGuideSite(outDir: string): Promise<string[]> {
     if (anchors) {
       for (const to of Object.values<string>(JSON.parse(anchors.textContent!))) follow(page, to);
     }
+    followSearch(page);
     if (doc.querySelector("[data-section]")) {
       problems.push(`${page}: has in-app section markup (data-section)`);
     }
