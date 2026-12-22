@@ -117,8 +117,7 @@ function readLanguage(file: string, code: string): LanguageGuide {
   const doc = parse(fs.readFileSync(file, "utf8"));
   const root = doc.querySelector("html")!;
 
-  // A repeated id would make the website and the in-app guide follow a link to
-  // different places.
+  // A repeated id would leave a link to it with two places to go.
   const seen = new Set<string>();
   for (const { id } of doc.querySelectorAll("[id]")) {
     if (seen.has(id)) fail(`id "${id}" is used more than once`);

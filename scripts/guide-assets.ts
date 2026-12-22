@@ -1,12 +1,11 @@
 // scripts/guide-assets.ts
-// Decides which user-guide assets ship inside the app, and keeps their WebP copies current.
+// Lists the screenshots the user guide shows and keeps their WebP copies current.
 //
 // docs/user-guide/assets/ holds the PNG captures. They stay PNG because the Microsoft Store
-// listing and the esoltys.dev landing page take them as-is. The app only needs the subset the
-// guides actually show, so each guide references a lossy WebP copy (`<name>.webp` next to
-// `<name>.png`) that is committed alongside the PNG. Committing the copies means the app build
-// (including the offline Flatpak build) never needs an image encoder; only the capture scripts
-// do. Usage: bun run guide-webp   (re-encodes any WebP copy that is missing or older than its PNG)
+// listing and the esoltys.dev landing page take them as-is. The website guide shows a lossy
+// WebP copy (`<name>.webp`, committed next to each PNG), so publishing needs no image encoder;
+// only the capture scripts do. Usage: bun run guide-webp   (re-encodes any WebP copy that is
+// missing or older than its PNG)
 import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
@@ -21,8 +20,9 @@ const ASSET_REF = /\b(?:src|href)="(assets\/[^"#?]+)"/g;
 const WEBP_QUALITY = 80;
 
 /**
- * Every asset the guides can display, as paths relative to the user-guide folder. The markup
- * names the dark capture; guide.js swaps in the light one, so both are included when present.
+ * Every screenshot of the guides, as paths relative to the user-guide folder. The markup names
+ * the dark capture, which is what the website publishes; its light twin is listed too, since the
+ * manifest requires both.
  */
 export function referencedAssets(guideDir: string = USER_GUIDE_DIR): string[] {
   const refs = new Set<string>();
@@ -33,7 +33,7 @@ export function referencedAssets(guideDir: string = USER_GUIDE_DIR): string[] {
       if (ref.includes("/dark/")) refs.add(ref.replace("/dark/", "/light/"));
     }
   }
-  // A light twin that was never captured is fine: guide.js falls back to the dark one.
+  // A light twin that was never captured has nothing to encode.
   return [...refs]
     .filter(
       (ref) => fs.existsSync(path.join(guideDir, ref)) || fs.existsSync(pngMaster(guideDir, ref)),

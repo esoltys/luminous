@@ -3,7 +3,7 @@
 //
 // External capture tools consume docs/user-guide/assets/manifest.json to know what
 // images to produce per language, target paths, and expected pixel dimensions.
-// Both `sync-docs.ts` and the test suite call validateGuideAssets() to guarantee
+// Both `guide-web.ts` and the test suite call validateGuideAssets() to guarantee
 // complete parity between the guide HTML, manifest, and disk files.
 import * as fs from "node:fs";
 import * as path from "node:path";

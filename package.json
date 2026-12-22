@@ -6,10 +6,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "bun run sync-docs && svelte-kit sync && vite dev",
-    "build": "bun run sync-docs && svelte-kit sync && vite build",
-    "build:capture": "bun run sync-docs && svelte-kit sync && vite build --mode capture",
-    "sync-docs": "bun run scripts/sync-docs.ts",
+    "dev": "svelte-kit sync && vite dev",
+    "build": "svelte-kit sync && vite build",
+    "build:capture": "svelte-kit sync && vite build --mode capture",
     "guide-webp": "bun run scripts/guide-assets.ts",
     "guide:web": "bun run scripts/guide-web.ts",
     "guide:web:a11y": "bun run scripts/guide-web-a11y.ts",

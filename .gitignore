@@ -38,7 +38,8 @@ vite.config.ts.timestamp-*
 /WALKTHROUGH.md
 /walkthrough.md
 
-# Synced from docs/user-guide/ by `bun run sync-docs` (see scripts/sync-docs.ts)
+# Copies of the user guide that builds before #3087 wrote into static/. Delete them
+# from an older checkout: anything left in static/ is still embedded in the app.
 /static/luminous-user-guide-*.html
 /static/guide.css
 /static/guide.js

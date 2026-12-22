@@ -47,8 +47,8 @@ describe("website user guide", () => {
         "https://github.com/esoltys/luminous/issues/new?template=bug_report.yml",
       );
     }
-    expect(read("ar/sources/index.html")).toContain('<html lang="ar" dir="rtl" data-web>');
-    expect(read("pt/sources/index.html")).toContain('<html lang="pt-BR" dir="ltr" data-web>');
+    expect(read("ar/sources/index.html")).toContain('<html lang="ar" dir="rtl">');
+    expect(read("pt/sources/index.html")).toContain('<html lang="pt-BR" dir="ltr">');
   });
 
   it("sends <lang>/#<id> to the page holding the id", () => {

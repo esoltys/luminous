@@ -1,7 +1,6 @@
-/* Luminous user guide — shared styles for luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK}.html.
-   Every colour derives from the app's theme variables (same names that
-   theme.svelte.ts writes). guide.js copies the live values from the app when the
-   guide is embedded in the Help view; the defaults below cover standalone use. */
+/* Luminous user guide: how the guide's own content looks. It is published as
+   website pages, where scripts/guide-web/site.css supplies the colours and the
+   header, search and narrow-window menu. */
 
 @font-face {
   font-family: 'Expose';
@@ -218,36 +217,6 @@
 }
 
 :root {
-  color-scheme: light;
-  --bg-main: #eee9df;
-  --bg-sidebar: #e5e0d4;
-  --bg-playerbar: #e5e0d4;
-  --color-accent: #4f5bd5;
-  --color-accent-text: #4f5bd5;
-  --color-accent-text-hover: #3a45b0;
-  --color-accent-contrast: #ffffff;
-  --color-text-primary: #16181d;
-  --color-text-secondary: #5a6072;
-  --color-border: #4f5bd5;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg-main: #191918;
-    --bg-sidebar: #222220;
-    --bg-playerbar: #2a2a27;
-    --color-accent: #4f5bd5;
-    --color-accent-text: #707add;
-    --color-accent-text-hover: #6b77e9;
-    --color-accent-contrast: #ffffff;
-    --color-text-primary: #f1f3f8;
-    --color-text-secondary: #a6adc4;
-    --color-border: #4f5bd5;
-  }
-}
-
-:root {
   --text-body: color-mix(in srgb, var(--color-text-primary) 80%, var(--color-text-secondary));
   --text-muted: color-mix(in srgb, var(--color-text-secondary) 65%, var(--bg-main));
   --line: color-mix(in srgb, var(--color-border) 55%, var(--bg-main));
@@ -291,19 +260,6 @@ kbd {
 
 /* ── Shell ────────────────────────────────────────────── */
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 32px;
-  background: color-mix(in srgb, var(--bg-playerbar) 85%, transparent);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--line);
-}
 .brand { display: flex; align-items: baseline; gap: 9px; }
 .wordmark { font-family: 'Expose', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 .brand .sub { font-size: 12px; color: var(--color-text-secondary); }
@@ -353,9 +309,6 @@ kbd {
 .nav-group .icon svg { width: 100%; height: 100%; }
 
 .content { flex: 1; min-width: 0; padding: 56px 56px 140px; }
-
-/* Without guide.js every section shows, so the page still reads top to bottom. */
-.js [data-section]:not(.active) { display: none; }
 
 /* ── Content ──────────────────────────────────────────── */
 
@@ -666,8 +619,6 @@ figure { margin: 0; }
 
 /* ── Narrow windows ───────────────────────────────────── */
 
-/* The Help view sits between the app's sidebar and Now Playing panel, so keep
-   the nav beside the content for as long as it fits. */
 @media (max-width: 900px) {
   .sidebar { width: 200px; padding-left: 8px; padding-right: 8px; }
   .content { padding: 40px 28px 120px; }
@@ -675,7 +626,6 @@ figure { margin: 0; }
 }
 
 @media (max-width: 520px) {
-  .topbar { padding: 14px 16px; }
   .layout { flex-direction: column; }
   .sidebar { position: static; width: auto; max-height: none; padding: 16px 16px 0; }
   .content { padding: 32px 16px 96px; }

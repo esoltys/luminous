@@ -3,6 +3,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateGuideAssets } from "./guide-manifest";
 import { checkGuideSite } from "./guide-web/check";
 import { readGuide } from "./guide-web/model";
 import { renderSite } from "./guide-web/render";
@@ -28,7 +29,10 @@ export { checkGuideSite };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   buildGuideSite(OUT_DIR);
-  const problems = await checkGuideSite(OUT_DIR);
+  const problems = [
+    ...validateGuideAssets().issues.map((issue) => issue.message),
+    ...(await checkGuideSite(OUT_DIR)),
+  ];
   if (problems.length) {
     console.error(
       problems
