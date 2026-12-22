@@ -145,7 +145,8 @@ pub fn device_id(conn: &Connection) -> Result<DeviceId> {
 }
 
 /// Advances the persistent HLC clock for a local event and saves the new
-/// `(wall_ms, logical)` state into `sync_meta`.
+/// `(wall_ms, logical)` state into `sync_meta`. The caller holds the database's
+/// write lock, or two threads could be handed the same clock.
 fn next_hlc(conn: &Connection) -> Result<Hlc> {
     let dev = device_id(conn)?;
     let last_wall = get_meta(conn, META_HLC_WALL_MS)?
@@ -177,6 +178,22 @@ pub fn record(conn: &Connection, change: LocalChange) -> Result<()> {
     let Some(payload) = SyncPayload::from_local_change(&change) else {
         return Ok(());
     };
+    // Stamping reads the saved clock and writes it back, so both, and the op
+    // itself, happen under one write lock: two threads never read the same
+    // clock (#3142). A savepoint, because the caller may be in a transaction.
+    conn.execute_batch("SAVEPOINT sync_record")?;
+    let stored = store_pending_op(conn, payload);
+    if stored.is_err() {
+        conn.execute_batch("ROLLBACK TO sync_record")?;
+    }
+    conn.execute_batch("RELEASE sync_record")?;
+    stored
+}
+
+/// Stamps `payload` and adds it to `sync_pending_ops`.
+fn store_pending_op(conn: &Connection, payload: SyncPayload) -> Result<()> {
+    // Writes nothing, but takes the write lock before anything is read.
+    conn.execute("UPDATE sync_meta SET value = value WHERE 0", [])?;
     let hlc = next_hlc(conn)?;
     let op = SyncOp::new(OpId::generate(), hlc.device_id.clone(), hlc, payload)
         .with_min_writer_version(crate::db::min_writer_version(conn)?.max(0) as DbVersion);
@@ -1064,6 +1081,36 @@ mod tests {
             dismissed: true,
         };
         record(conn, change).unwrap();
+    }
+
+    #[test]
+    fn changes_recorded_at_once_never_share_a_clock() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = Database::new(tmp.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        set_onedrive_sync_enabled(&conn, true).unwrap();
+        // A saved clock ahead of this PC's leaves only the counter to advance,
+        // so any two threads reading it together would stamp the same value.
+        set_meta(&conn, META_HLC_WALL_MS, &(u64::MAX / 2).to_string()).unwrap();
+
+        std::thread::scope(|scope| {
+            for thread in 0..4 {
+                let db = &db;
+                scope.spawn(move || {
+                    let conn = db.pool.get().unwrap();
+                    for i in 0..50 {
+                        dismiss(&conn, &format!("{thread}-{i}"));
+                    }
+                });
+            }
+        });
+
+        let clocks: std::collections::HashSet<_> = pending_ops(&conn, 500)
+            .unwrap()
+            .into_iter()
+            .map(|(_, op)| (op.hlc.wall_ms, op.hlc.counter))
+            .collect();
+        assert_eq!(clocks.len(), 200);
     }
 
     #[test]
