@@ -4,11 +4,11 @@
 use super::segment::tests::{
     adts_frame, fmp4_aac_init, fmp4_flac_init, fmp4_media_segment, id3_tag, ts_segment,
 };
-use crate::media_source::LiveHttpSource;
+use crate::media_source::{LiveHttpSource, AUDIO_USER_AGENT};
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{any, header, method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 const PLAYLIST_MIME: &str = "application/vnd.apple.mpegurl";
@@ -103,6 +103,53 @@ async fn master_playlist_without_m3u8_extension_plays_live_ts_and_follows_the_wi
         let mut got = vec![0u8; expected.len()];
         reader.read_exact(&mut got).expect("read five segments");
         assert_eq!(got, expected, "segments 11..=15 in order, video dropped");
+    })
+    .await
+    .unwrap();
+}
+
+/// Some stations answer 403 to requests without a `User-Agent` (#2982).
+#[tokio::test]
+async fn station_that_requires_a_user_agent_plays() {
+    let server = MockServer::start().await;
+    let bodies = [
+        (
+            "/station.m3u8",
+            b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=48000,CODECS=\"mp4a.40.2\"\nhls/audio.m3u8\n"
+                .to_vec(),
+            PLAYLIST_MIME,
+        ),
+        (
+            "/hls/audio.m3u8",
+            media_playlist(0, 1, true).into_bytes(),
+            PLAYLIST_MIME,
+        ),
+        (
+            "/hls/seg/0.ts",
+            ts_segment(0x0f, &[segment_audio(0)]),
+            "video/mp2t",
+        ),
+    ];
+    for (route, body, mime) in bodies {
+        Mock::given(method("GET"))
+            .and(path(route))
+            .and(header("user-agent", AUDIO_USER_AGENT))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(body, mime))
+            .mount(&server)
+            .await;
+    }
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(403))
+        .mount(&server)
+        .await;
+
+    let url = format!("{}/station.m3u8", server.uri());
+    tokio::task::spawn_blocking(move || {
+        let mut opened = LiveHttpSource::open_with_backoffs(&url, Some("Test FM"), Vec::new())
+            .expect("open HLS station");
+        let mut got = Vec::new();
+        opened.reader.read_to_end(&mut got).expect("read station");
+        assert_eq!(got, segment_audio(0));
     })
     .await
     .unwrap();
