@@ -30,6 +30,26 @@ async function imageReady(img: HTMLImageElement): Promise<void> {
 }
 
 /**
+ * Settles as `work` does, or rejects with `timeoutMessage()` once `timeoutMs` has passed.
+ * `work` isn't cancelled: whatever it leaves running must end by itself.
+ */
+async function withDeadline(
+  work: () => Promise<void>,
+  timeoutMs: number,
+  timeoutMessage: () => string,
+): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(timeoutMessage())), timeoutMs);
+  });
+  try {
+    await Promise.race([work(), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Creates the event and state synchronization wait controller.
  */
 export function createWaitController(): ScriptWaitApi {
@@ -153,22 +173,10 @@ export function createWaitController(): ScriptWaitApi {
 
       // One deadline over every step: animation frames stop while the window is hidden or
       // minimized, and an image decode can stall, so no step is trusted to finish.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          const hint = document.hidden ? "; the window is hidden, so it paints no frames" : "";
-          reject(
-            new Error(
-              `Timed out waiting for visuals to settle after ${timeoutMs}ms (stuck on ${step}${hint})`,
-            ),
-          );
-        }, timeoutMs);
+      await withDeadline(settleAll, timeoutMs, () => {
+        const hint = document.hidden ? "; the window is hidden, so it paints no frames" : "";
+        return `Timed out waiting for visuals to settle after ${timeoutMs}ms (stuck on ${step}${hint})`;
       });
-      try {
-        await Promise.race([settleAll(), deadline]);
-      } finally {
-        clearTimeout(timer);
-      }
     },
   };
 }

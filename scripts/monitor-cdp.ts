@@ -172,25 +172,16 @@ export class CdpClient {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return Promise.reject(new Error("CDP WebSocket is not connected"));
     }
+    let timer: ReturnType<typeof setTimeout> | undefined;
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
-      let timer: ReturnType<typeof setTimeout> | undefined;
       if (timeoutSec !== undefined) {
         timer = setTimeout(() => {
           this.pending.delete(id);
           reject(new Error(`Timed out after ${timeoutSec}s waiting for ${method} to finish`));
         }, timeoutSec * 1000);
       }
-      this.pending.set(id, {
-        resolve: (val) => {
-          clearTimeout(timer);
-          resolve(val);
-        },
-        reject: (err) => {
-          clearTimeout(timer);
-          reject(err);
-        },
-      });
+      this.pending.set(id, { resolve, reject });
       if (this.targetId) {
         this.ws!.send(
           JSON.stringify({
@@ -205,7 +196,7 @@ export class CdpClient {
       } else {
         this.ws!.send(JSON.stringify({ id, method, params }));
       }
-    });
+    }).finally(() => clearTimeout(timer));
   }
 
   /**
