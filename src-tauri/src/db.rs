@@ -10,7 +10,7 @@ use std::sync::Arc;
 pub type DbPool = Pool<SqliteConnectionManager>;
 
 /// Current schema version. Increment when adding migrations.
-pub const CURRENT_SCHEMA_VERSION: i32 = 124;
+pub const CURRENT_SCHEMA_VERSION: i32 = 125;
 
 /// SQL predicate (over `songs s` joined to a sidecar table `alias` with `mtime`
 /// and nullable `filesize`) that holds when the sidecar row still matches
@@ -1548,7 +1548,143 @@ const MIGRATIONS: &[Migration] = &[
             Ok(())
         },
     },
+    Migration {
+        version: 125,
+        description: "clear folder art assigned to every album of a mixed-album WebDAV or OneDrive folder, and read those files again (#3114)",
+        apply: migrate_reread_mixed_remote_folder_art,
+    },
 ];
+
+/// Migration 125: the one-album folder rule now covers WebDAV and OneDrive
+/// (#3114). A remote sync keeps a song's automatic art and skips unchanged
+/// files, so clear that art (never a manual pick) for songs in mixed folders
+/// and mark their files to be read again, which restores embedded art. The
+/// cached copy doesn't say whether it came from the folder or the song, so
+/// both are cleared. A cleared copy no song uses any more is deleted, or the
+/// online cover lookup would find it and give the song the same image again.
+fn migrate_reread_mixed_remote_folder_art(conn: &rusqlite::Connection) -> Result<()> {
+    use std::collections::{HashMap, HashSet};
+
+    struct RemoteSong {
+        id: i64,
+        folder: (String, String),
+        album: String,
+        has_automatic_art: bool,
+    }
+
+    // Each row's first two columns locate the folder; a WebDAV file's second
+    // column is its own path, so its folder is that path's parent.
+    let songs_of = |sql: &str, folder_of: fn(String) -> String| -> Result<Vec<RemoteSong>> {
+        let songs = conn
+            .prepare(sql)?
+            .query_map([], |r| {
+                Ok(RemoteSong {
+                    id: r.get(2)?,
+                    folder: (r.get(0)?, folder_of(r.get(1)?)),
+                    album: r.get(3)?,
+                    has_automatic_art: r.get(4)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(songs)
+    };
+    let in_mixed_folders = |songs: &[RemoteSong]| -> Vec<i64> {
+        let mut folders: HashMap<&(String, String), Vec<&RemoteSong>> = HashMap::new();
+        for song in songs {
+            folders.entry(&song.folder).or_default().push(song);
+        }
+        folders
+            .values()
+            .filter(|f| !crate::covermanager::holds_one_album(f.iter().map(|s| &s.album)))
+            .flatten()
+            .filter(|s| s.has_automatic_art)
+            .map(|s| s.id)
+            .collect()
+    };
+
+    let columns = "s.id, COALESCE(s.album, ''),
+                   s.art_automatic IS NOT NULL AND s.art_manual IS NULL";
+    let webdav = in_mixed_folders(&songs_of(
+        &format!(
+            "SELECT CAST(c.server_id AS TEXT), c.remote_path, {columns}
+             FROM webdav_cache c JOIN songs s ON s.id = c.song_id"
+        ),
+        |path| {
+            path.rsplit_once('/')
+                .map_or_else(String::new, |p| p.0.to_string())
+        },
+    )?);
+    let onedrive = in_mixed_folders(&songs_of(
+        &format!(
+            "SELECT i.drive_id, COALESCE(i.parent_id, ''), {columns}
+             FROM onedrive_items i JOIN songs s ON s.id = i.song_id"
+        ),
+        |parent| parent,
+    )?);
+
+    let mut cleared: HashSet<String> = HashSet::new();
+    for id in webdav.iter().chain(&onedrive) {
+        cleared.insert(conn.query_row(
+            "SELECT art_automatic FROM songs WHERE id = ?1",
+            [id],
+            |r| r.get(0),
+        )?);
+        conn.execute(
+            "UPDATE songs SET art_automatic = NULL, art_unset = 0 WHERE id = ?1",
+            [id],
+        )?;
+    }
+    delete_unused_cached_covers(conn, cleared)?;
+    // A size no file has, and no etag, make the next sync probe the file.
+    for id in &webdav {
+        conn.execute(
+            "UPDATE webdav_cache SET etag = NULL, size = -1 WHERE song_id = ?1",
+            [id],
+        )?;
+    }
+    if !webdav.is_empty() {
+        conn.execute_batch(
+            "DELETE FROM webdav_dir_cache;
+             UPDATE webdav_servers SET last_full_listing_at = NULL;",
+        )?;
+    }
+    for id in &onedrive {
+        conn.execute(
+            "UPDATE onedrive_items SET probed_version = '' WHERE song_id = ?1",
+            [id],
+        )?;
+    }
+    Ok(())
+}
+
+/// Deletes those of `files` (cover cache file names) that no song refers to.
+/// The cache is the `covers` folder beside the database. A file that can't be
+/// removed is only logged: it must not stop the database from opening.
+fn delete_unused_cached_covers(
+    conn: &rusqlite::Connection,
+    files: impl IntoIterator<Item = String>,
+) -> Result<()> {
+    let Some(data_dir) = conn.path().and_then(|p| std::path::Path::new(p).parent()) else {
+        return Ok(());
+    };
+    let covers_dir = data_dir.join("covers");
+    let mut in_use = conn.prepare(
+        "SELECT EXISTS (SELECT 1 FROM songs WHERE art_automatic = ?1 OR art_manual = ?1)",
+    )?;
+    for file in files {
+        let is_cache_name =
+            file.starts_with(crate::covermanager::CACHED_ART_PREFIX) && !file.contains(['/', '\\']);
+        if !is_cache_name || in_use.query_row([&file], |r| r.get(0))? {
+            continue;
+        }
+        if let Err(e) = std::fs::remove_file(covers_dir.join(&file)) {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                log::warn!("Failed to delete cached cover {file}: {e}");
+            }
+        }
+    }
+    Ok(())
+}
 
 /// Migration 115: the OneDrive music source (#2824). `onedrive_sources` are the
 /// folders the user picked; `onedrive_drive_state` holds each drive's saved
@@ -6478,6 +6614,81 @@ mod tests {
         assert_eq!(row(&plain), Some((plain.clone(), plain)));
         assert!(row(embedded).is_none());
         assert!(row("http://u:p@radio/stream").is_some());
+    }
+
+    #[test]
+    fn migration_125_rereads_remote_songs_in_mixed_album_folders() {
+        let temp_dir_guard = tempfile::Builder::new()
+            .prefix("luminous_migration125_test_")
+            .tempdir()
+            .unwrap();
+        let db = Database::new(temp_dir_guard.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute_batch(
+            "INSERT INTO webdav_servers (id, name, url, remote_path, last_full_listing_at)
+                 VALUES (1, 'NAS', 'http://nas/dav', '/', 100);
+             INSERT INTO webdav_dir_cache (server_id, remote_path, etag) VALUES (1, '/mixed', 'e');
+             INSERT INTO songs (id, path, source, album, art_automatic, art_manual) VALUES
+                 (1, 'w1', 10, 'A', 'album-1', NULL),
+                 (2, 'w2', 10, 'B', 'album-2', 'mine.jpg'),
+                 (3, 'w3', 10, 'C', 'album-3', NULL),
+                 (4, 'w4', 10, ' c ', 'album-3', NULL),
+                 (8, 'w8', 10, NULL, NULL, NULL),
+                 (5, 'o1', 11, 'A', 'album-1', NULL),
+                 (6, 'o2', 11, 'B', 'album-2', NULL),
+                 (7, 'o3', 11, 'C', 'album-3', NULL);
+             INSERT INTO webdav_cache (server_id, remote_path, etag, size, song_id) VALUES
+                 (1, '/mixed/1.mp3', 'e1', 10, 1),
+                 (1, '/mixed/2.mp3', 'e2', 10, 2),
+                 (1, '/one/3.mp3', 'e3', 10, 3),
+                 (1, '/one/4.mp3', 'e4', 10, 4),
+                 (1, '/one/8.mp3', 'e8', 10, 8);
+             INSERT INTO onedrive_items (drive_id, item_id, parent_id, name, is_folder, probed_version, song_id) VALUES
+                 ('d', 'i5', 'mixed', '5.mp3', 0, 'c1', 5),
+                 ('d', 'i6', 'mixed', '6.mp3', 0, 'c1', 6),
+                 ('d', 'i7', 'one', '7.mp3', 0, 'c1', 7);",
+        )
+        .unwrap();
+
+        let covers = temp_dir_guard.path().join("covers");
+        std::fs::create_dir_all(&covers).unwrap();
+        for file in ["album-1", "album-2", "album-3"] {
+            std::fs::write(covers.join(file), b"art").unwrap();
+        }
+
+        migrate_reread_mixed_remote_folder_art(&conn).unwrap();
+
+        // Song 2, left alone for its manual pick, still refers to `album-2`,
+        // and the single-album folder still uses `album-3`.
+        assert!(!covers.join("album-1").exists());
+        assert!(covers.join("album-2").exists());
+        assert!(covers.join("album-3").exists());
+
+        let ids = |sql: &str| -> Vec<i64> {
+            conn.prepare(sql)
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        assert_eq!(
+            ids("SELECT id FROM songs WHERE art_automatic IS NULL ORDER BY id"),
+            [1, 5, 6, 8]
+        );
+        assert_eq!(
+            ids("SELECT song_id FROM webdav_cache WHERE etag IS NULL AND size = -1"),
+            [1]
+        );
+        assert_eq!(
+            ids("SELECT song_id FROM onedrive_items WHERE probed_version = '' ORDER BY song_id"),
+            [5, 6]
+        );
+        assert_eq!(ids("SELECT COUNT(*) FROM webdav_dir_cache"), [0]);
+        assert_eq!(
+            ids("SELECT COUNT(*) FROM webdav_servers WHERE last_full_listing_at IS NULL"),
+            [1]
+        );
     }
 
     #[test]

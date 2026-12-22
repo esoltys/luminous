@@ -23,7 +23,7 @@ use luminous_remote::onedrive::{DeltaChanges, DeltaItem, GraphClient, GraphError
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
-use crate::covermanager::{best_folder_art, folder_art_rank, CoverManager};
+use crate::covermanager::{best_folder_art, folder_art_rank, holds_one_album, CoverManager};
 use crate::db::Database;
 use crate::models::{FileType, Song, SongSource};
 
@@ -255,14 +255,20 @@ impl DriveTree {
         verdict
     }
 
-    /// A folder image next to `item_id`, if its folder has one.
-    fn sibling_folder_art(&self, item_id: &str) -> Option<String> {
-        let parent = self.nodes.get(item_id)?.parent_id.as_deref()?;
-        let siblings = self
-            .nodes
-            .iter()
-            .filter(|(_, n)| n.parent_id.as_deref() == Some(parent) && n.is_folder_art());
-        best_folder_art(siblings, |(_, n)| std::path::Path::new(&n.name)).map(|(id, _)| id.clone())
+    /// The items directly inside each folder of `folders`, by folder id.
+    fn contents_of<'a>(
+        &'a self,
+        folders: &HashSet<&str>,
+    ) -> HashMap<&'a str, Vec<(&'a String, &'a Node)>> {
+        let mut contents: HashMap<&str, Vec<_>> = HashMap::new();
+        for (id, node) in &self.nodes {
+            if let Some(parent) = node.parent_id.as_deref() {
+                if folders.contains(parent) {
+                    contents.entry(parent).or_default().push((id, node));
+                }
+            }
+        }
+        contents
     }
 }
 
@@ -683,36 +689,84 @@ async fn probe_all(
     out
 }
 
-/// Downloads the folder images next to songs that have no embedded art.
+/// The folder image each newly read song without embedded art should use, as
+/// audio item id to image item id. A folder whose songs name more than one
+/// album gives its image to none of them (#3114), counting the songs already in
+/// the library as well as the ones just read.
+fn folder_art_for(
+    conn: &Connection,
+    tree: &DriveTree,
+    probed: &[Probed],
+) -> rusqlite::Result<HashMap<String, String>> {
+    let parent_of = |item_id: &str| tree.nodes.get(item_id)?.parent_id.as_deref();
+    // Each newly read song that has no picture of its own, with its folder.
+    let artless: Vec<(&str, &str)> = probed
+        .iter()
+        .filter(|p| matches!(p.result, Ok((_, None))))
+        .filter_map(|p| Some((p.item_id.as_str(), parent_of(&p.item_id)?)))
+        .collect();
+    let folders: HashSet<&str> = artless.iter().map(|(_, folder)| *folder).collect();
+    let read: HashMap<&str, &Song> = probed
+        .iter()
+        .filter_map(|p| Some((p.item_id.as_str(), &p.result.as_ref().ok()?.0)))
+        .collect();
+    let mut library_album = conn.prepare("SELECT album FROM songs WHERE id = ?1")?;
+
+    let mut art_by_folder: HashMap<&str, &String> = HashMap::new();
+    for (folder, items) in tree.contents_of(&folders) {
+        let images = items.iter().filter(|(_, n)| n.is_folder_art());
+        let Some((art_id, _)) = best_folder_art(images, |(_, n)| std::path::Path::new(&n.name))
+        else {
+            continue;
+        };
+        let mut albums: Vec<String> = Vec::new();
+        for (id, node) in &items {
+            if let Some(song) = read.get(id.as_str()) {
+                albums.extend(song.album.clone());
+            } else if let Some(song_id) = node.song_id {
+                let album = library_album
+                    .query_row([song_id], |r| r.get::<_, Option<String>>(0))
+                    .optional()?;
+                albums.extend(album.flatten());
+            }
+        }
+        if holds_one_album(&albums) {
+            art_by_folder.insert(folder, art_id);
+        }
+    }
+
+    Ok(artless
+        .into_iter()
+        .filter_map(|(item_id, folder)| {
+            let art_id = art_by_folder.get(folder)?;
+            Some((item_id.to_string(), (*art_id).clone()))
+        })
+        .collect())
+}
+
+/// Downloads the folder images chosen by [`folder_art_for`].
 async fn fetch_folder_art(
     graph: &GraphClient,
     drive_id: &str,
     tree: &DriveTree,
-    probed: &[Probed],
+    art_for: &HashMap<String, String>,
 ) -> HashMap<String, Vec<u8>> {
-    let mut wanted: HashSet<String> = HashSet::new();
-    for p in probed {
-        if let Ok((_, None)) = &p.result {
-            if let Some(art_id) = tree.sibling_folder_art(&p.item_id) {
-                wanted.insert(art_id);
-            }
-        }
-    }
+    let wanted: HashSet<&String> = art_for.values().collect();
     let mut out = HashMap::new();
     for art_id in wanted {
         if tree
             .nodes
-            .get(&art_id)
+            .get(art_id)
             .is_some_and(|n| n.size > MAX_FOLDER_ART_BYTES)
         {
             continue;
         }
-        let Ok(url) = graph.download_url(drive_id, &art_id).await else {
+        let Ok(url) = graph.download_url(drive_id, art_id).await else {
             continue;
         };
         match tokio::task::spawn_blocking(move || fetch_whole(&url)).await {
             Ok(Ok(bytes)) => {
-                out.insert(art_id, bytes);
+                out.insert(art_id.clone(), bytes);
             }
             Ok(Err(e)) => log::warn!("Failed to download OneDrive folder art: {e}"),
             Err(e) => log::warn!("OneDrive folder art task failed: {e}"),
@@ -853,7 +907,14 @@ pub async fn sync_drive(
     })
     .await;
     progress.read = probed.len();
-    let folder_art = fetch_folder_art(graph, &drive_id, &tree, &probed).await;
+    let art_for = {
+        let conn = db.pool.get().map_err(|e| GraphError::Http {
+            status: 0,
+            message: format!("Database error: {e}"),
+        })?;
+        folder_art_for(&conn, &tree, &probed).map_err(db_err)?
+    };
+    let folder_art = fetch_folder_art(graph, &drive_id, &tree, &art_for).await;
 
     let db = Arc::clone(db);
     let cover_manager = Arc::clone(cover_manager);
@@ -865,6 +926,7 @@ pub async fn sync_drive(
             &drive_id,
             tree,
             probed,
+            &art_for,
             &folder_art,
             &gone,
             &still_available,
@@ -889,6 +951,7 @@ fn write_scan(
     drive_id: &str,
     mut tree: DriveTree,
     probed: Vec<Probed>,
+    art_for: &HashMap<String, String>,
     folder_art: &HashMap<String, Vec<u8>>,
     gone: &[i64],
     still_available: &[i64],
@@ -916,8 +979,9 @@ fn write_scan(
         song.url = Some(location.clone());
         song.stream_url = Some(location.clone());
         let art_bytes = embedded.as_ref().or_else(|| {
-            tree.sibling_folder_art(&p.item_id)
-                .and_then(|art_id| folder_art.get(&art_id))
+            art_for
+                .get(&p.item_id)
+                .and_then(|art_id| folder_art.get(art_id))
         });
         if let (None, Some(bytes)) = (&song.art_automatic, art_bytes) {
             let artist = song
@@ -1356,8 +1420,48 @@ mod tests {
         assert_eq!(tree.audio_files_under(&roots), ["a", "b"]);
         let roots = HashSet::from(["rock".to_string(), "docs".to_string()]);
         assert_eq!(tree.audio_files_under(&roots), ["a", "c"]);
-        assert_eq!(tree.sibling_folder_art("a").as_deref(), Some("art"));
-        assert_eq!(tree.sibling_folder_art("b"), None);
+    }
+
+    /// A newly read song with no embedded art.
+    fn read(item_id: &str, album: &str) -> Probed {
+        let song = Song {
+            album: Some(album.to_string()),
+            ..Default::default()
+        };
+        Probed {
+            item_id: item_id.to_string(),
+            version: None,
+            result: Ok((song, None)),
+        }
+    }
+
+    #[test]
+    fn folder_art_goes_only_to_folders_holding_one_album() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE songs (id INTEGER PRIMARY KEY, album TEXT);
+             INSERT INTO songs (id, album) VALUES (7, 'Other');",
+        )
+        .unwrap();
+        let mut tree = sample_tree();
+        tree.apply(&[file("a2", "rock", "a2.flac", "c1")], false);
+        let art_for =
+            |tree: &DriveTree, probed: &[Probed]| folder_art_for(&conn, tree, probed).unwrap();
+
+        let one = art_for(
+            &tree,
+            &[read("a", "Blue"), read("a2", " blue "), read("b", "Loose")],
+        );
+        assert_eq!(one.get("a").map(String::as_str), Some("art"));
+        assert_eq!(one.get("a2").map(String::as_str), Some("art"));
+        assert!(!one.contains_key("b"), "its folder has no image");
+
+        assert!(art_for(&tree, &[read("a", "Blue"), read("a2", "Red")]).is_empty());
+
+        // Only `a` is read; `a2` is already in the library under another album.
+        tree.nodes.get_mut("a2").unwrap().song_id = Some(7);
+        assert!(art_for(&tree, &[read("a", "Blue")]).is_empty());
+        assert!(art_for(&tree, &[read("a", "Other")]).contains_key("a"));
     }
 
     #[test]
