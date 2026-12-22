@@ -1235,6 +1235,8 @@ export const es = {
     webdavTestFailed: "La conexión falló: {error}",
     webdavSyncBtn: "Sincronizar ahora",
     webdavSyncing: "Sincronizando…",
+    coverRepairSync:
+      "Una actualización corrigió que distintos álbumes compartieran la misma portada. Sincronizando {name} para recuperar las correctas; hasta que termine, puede que algunos álbumes no tengan portada.",
     webdavSyncComplete:
       "Sincronización terminada: {added} agregadas, {updated} actualizadas, {errors} errores.",
     webdavSyncErrorsHint:

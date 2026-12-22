@@ -1195,6 +1195,8 @@ export const hi = {
     webdavTestFailed: "कनेक्शन विफल: {error}",
     webdavSyncBtn: "अभी सिंक करें",
     webdavSyncing: "सिंक हो रहा है…",
+    coverRepairSync:
+      "एक अपडेट ने अलग-अलग एल्बमों में एक ही कवर दिखने की समस्या ठीक की है। सही कवर लौटाने के लिए {name} सिंक हो रहा है; पूरा होने तक कुछ एल्बमों पर कवर नहीं दिख सकता।",
     webdavSyncComplete: "सिंक पूरा हुआ: {added} जोड़े गए, {updated} अपडेट हुए, {errors} त्रुटियाँ।",
     webdavSyncErrorsHint: "विफल हुई फ़ाइलों के लिए सेटिंग्स में डायग्नोस्टिक्स निर्यात करें देखें।",
     syncAlreadyRunning: "{name} पहले से सिंक हो रहा है। इसके पूरा होने की प्रतीक्षा करें।",

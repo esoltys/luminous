@@ -1638,8 +1638,8 @@ fn migrate_reread_mixed_remote_folder_art(conn: &rusqlite::Connection) -> Result
     // A size no file has, and no etag, make the next sync probe the file.
     for id in &webdav {
         conn.execute(
-            "UPDATE webdav_cache SET etag = NULL, size = -1 WHERE song_id = ?1",
-            [id],
+            "UPDATE webdav_cache SET etag = NULL, size = ?2 WHERE song_id = ?1",
+            params![id, crate::commands::webdav::REREAD_SIZE],
         )?;
     }
     if !webdav.is_empty() {
@@ -1650,8 +1650,8 @@ fn migrate_reread_mixed_remote_folder_art(conn: &rusqlite::Connection) -> Result
     }
     for id in &onedrive {
         conn.execute(
-            "UPDATE onedrive_items SET probed_version = '' WHERE song_id = ?1",
-            [id],
+            "UPDATE onedrive_items SET probed_version = ?2 WHERE song_id = ?1",
+            params![id, crate::onedrive::music_source::REREAD_VERSION],
         )?;
     }
     Ok(())
@@ -6683,6 +6683,10 @@ mod tests {
         assert_eq!(
             ids("SELECT song_id FROM onedrive_items WHERE probed_version = '' ORDER BY song_id"),
             [5, 6]
+        );
+        assert_eq!(
+            crate::commands::webdav::servers_awaiting_reread(&conn).unwrap(),
+            [1]
         );
         assert_eq!(ids("SELECT COUNT(*) FROM webdav_dir_cache"), [0]);
         assert_eq!(

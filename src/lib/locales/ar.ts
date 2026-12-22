@@ -1386,6 +1386,8 @@ export const ar = {
     webdavTestFailed: "فشل الاتصال: {error}",
     webdavSyncBtn: "مزامنة الآن",
     webdavSyncing: "جارٍ المزامنة…",
+    coverRepairSync:
+      "أصلح تحديثٌ مشكلة مشاركة ألبومات مختلفة لغلاف واحد. تجري مزامنة {name} لاستعادة الأغلفة الصحيحة، وقد تبقى بعض الألبومات بلا غلاف حتى تنتهي.",
     webdavSyncComplete: "انتهت المزامنة: أُضيف {added}، حُدّث {updated}، أخطاء {errors}.",
     webdavSyncErrorsHint: "راجع «تصدير ملفات التشخيص» في الإعدادات لمعرفة الملفات التي فشلت.",
     syncAlreadyRunning: "«{name}» قيد المزامنة بالفعل. انتظر حتى تنتهي.",

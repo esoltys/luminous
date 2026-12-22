@@ -78,6 +78,9 @@ impl RemoteKind {
 
 type ScheduleKey = (RemoteKind, i64);
 
+/// How long after launch a server with files to read again is synced.
+const REREAD_SYNC_DELAY: std::time::Duration = std::time::Duration::from_secs(15);
+
 /// Servers with a sync running right now (#1491). In memory rather than the
 /// `sync_status` column: a crash can't leave it stuck, and a manual "Sync Now"
 /// and an auto-sync can't both pass a check-then-set race. A `Vec` because a
@@ -251,6 +254,29 @@ impl AutoSyncScheduler {
                 crate::radio_directory::RADIO_BROWSER_SCHEDULER_ID,
                 crate::radio_directory::RADIO_BROWSER_SYNC_INTERVAL_MINUTES,
             ));
+        }
+        // A migration can leave files waiting to be read again. Their songs
+        // have no cover until then, so don't wait for the first timer tick,
+        // and sync even with auto-sync off (#3139).
+        match crate::commands::webdav::servers_awaiting_reread(&conn) {
+            Ok(waiting) => {
+                for server_id in waiting {
+                    let (app, db, cover_manager) =
+                        (app.clone(), Arc::clone(&db), Arc::clone(&cover_manager));
+                    tauri::async_runtime::spawn(async move {
+                        // Time for the window to start listening, so it can
+                        // say why this sync is running.
+                        tokio::time::sleep(REREAD_SYNC_DELAY).await;
+                        if let Err(e) = RemoteKind::WebDav
+                            .sync(server_id, app, db, cover_manager)
+                            .await
+                        {
+                            log::warn!("Sync to reread WebDAV server {server_id} failed: {e}");
+                        }
+                    });
+                }
+            }
+            Err(e) => log::warn!("Failed to look for WebDAV files to read again: {e}"),
         }
         drop(conn);
 
