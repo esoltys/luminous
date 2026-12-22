@@ -584,6 +584,10 @@ impl SyncCoordinator {
             })
             .await?;
         }
+        // Before the changes land, so an edit made on top of one is stamped later.
+        if let Some(seen) = local_state.max_hlc() {
+            run_db(db, move |conn| sync::observe_clock(conn, &seen)).await?;
+        }
         if !all_changes.is_empty() {
             sync::apply::apply_changes_batched_with_covers(db, app, all_changes, &covers_dir)
                 .await
@@ -1621,6 +1625,42 @@ mod tests {
         sync::persist_and_record_setting(&conn, "rating_style", "stars").unwrap();
         sync::persist_and_record_setting(&conn, "rating_style", "heart").unwrap();
         assert_eq!(sync::pending_count(&conn).unwrap(), 2);
+    }
+
+    #[tokio::test]
+    async fn an_edit_made_after_a_sync_beats_a_change_from_a_pc_with_a_faster_clock() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (db_a, song_a) = seed_profile_with_song(tmp.path(), "pc_a", "aud:same_song");
+        let (db_b, song_b) = seed_profile_with_song(tmp.path(), "pc_b", "aud:same_song");
+        let store = MockAppFolderStore::default();
+
+        // PC A's change carries a clock far ahead of PC B's.
+        {
+            let conn = db_a.pool.get().unwrap();
+            sync::set_meta(&conn, "hlc_last_wall_ms", &(u64::MAX / 2).to_string()).unwrap();
+            stats::set_rating(&conn, song_a, 2.0).unwrap();
+        }
+        sync_profile(&db_a, &store, &tmp.path().join("a")).await;
+        sync_profile(&db_b, &store, &tmp.path().join("b")).await;
+
+        // PC B has seen that rating and replaces it.
+        stats::set_rating(&db_b.pool.get().unwrap(), song_b, 4.0).unwrap();
+        sync_profile(&db_b, &store, &tmp.path().join("b")).await;
+        sync_profile(&db_a, &store, &tmp.path().join("a")).await;
+
+        for (db, song) in [(&db_a, song_a), (&db_b, song_b)] {
+            let rating: f64 = db
+                .pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT rating FROM songs WHERE id = ?1",
+                    params![song],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(rating, 4.0);
+        }
     }
 
     #[tokio::test]
