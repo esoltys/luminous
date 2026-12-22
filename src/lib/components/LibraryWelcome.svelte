@@ -14,7 +14,8 @@
   import LinkButton from "./LinkButton.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { GUIDE_SECTIONS, guideUrl } from "../utils/guideUrl";
+  import { GUIDE_SECTIONS } from "../utils/guideUrl";
+  import { openGuide } from "../utils/openGuide";
   import AppLogo from "./AppLogo.svelte";
 
   // A database a newer Luminous build changed incompatibly looks identical to a
@@ -100,8 +101,7 @@
 
     <div class="flex items-center gap-3 mt-3 text-xs">
       <LinkButton
-        onclick={() =>
-          openExternalUrl(guideUrl(i18n.manualLanguage, GUIDE_SECTIONS.gettingStarted))}
+        onclick={() => openGuide(GUIDE_SECTIONS.gettingStarted)}
         class="text-brand-text-secondary"
       >
         {i18n.t("help.guideTitle")}

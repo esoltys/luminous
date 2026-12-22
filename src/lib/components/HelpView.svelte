@@ -12,7 +12,7 @@
   } from "phosphor-svelte";
   import { GET_HELP_URL, GITHUB_REPO_URL } from "../utils/supportLinks";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { guideUrl } from "../utils/guideUrl";
+  import { openGuide } from "../utils/openGuide";
   import { reportProblem } from "../utils/reportProblem";
 
   let online = $state(true);
@@ -24,7 +24,7 @@
       description: "help.guideDesc",
       icon: BookOpen,
       leavesApp: true,
-      activate: () => openExternalUrl(guideUrl(i18n.manualLanguage)),
+      activate: () => openGuide(),
     },
     {
       id: "reddit",

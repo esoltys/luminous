@@ -14,7 +14,8 @@
   import { picardStore } from "../stores/picard.svelte";
   import type { ContextView } from "../stores/context.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { GUIDE_SECTIONS, guideUrl } from "../utils/guideUrl";
+  import { GUIDE_SECTIONS } from "../utils/guideUrl";
+  import { openGuide } from "../utils/openGuide";
   import { getAlbumFolderPath, getParentFolder } from "../utils/pathUtils";
   import { openInPicard } from "../utils/picard";
   import { isLiveSong } from "../types";
@@ -304,8 +305,7 @@
       <div class="pt-1">
         <LinkButton
           tone="accent"
-          onclick={() =>
-            openExternalUrl(guideUrl(i18n.manualLanguage, GUIDE_SECTIONS.metadataEnrichment))}
+          onclick={() => openGuide(GUIDE_SECTIONS.metadataEnrichment)}
           class="gap-1.5 text-xs font-medium"
         >
           {#snippet icon()}
