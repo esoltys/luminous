@@ -10,6 +10,7 @@
 //   playlist  — Playlist CRUD + undo/redo
 
 pub mod album_key;
+pub mod artist_folder;
 pub mod artist_image;
 pub mod audio;
 pub mod background_reads;

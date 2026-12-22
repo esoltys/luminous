@@ -56,9 +56,52 @@ pub fn segments_under(file: &str, folder: &str) -> Option<Vec<String>> {
     inside.then(|| file.split_off(folder.len()))
 }
 
+/// Whether `name` is one disc of a multi-disc album (`CD1`, `Disc 2`, `disk - b`).
+pub fn is_disc_folder_name(name: &str) -> bool {
+    let s = name.trim().to_ascii_lowercase();
+    if let Some(rest) = s
+        .strip_prefix("disc")
+        .or_else(|| s.strip_prefix("disk"))
+        .or_else(|| s.strip_prefix("cd"))
+    {
+        let trimmed_rest = rest.trim();
+        if trimmed_rest.is_empty() {
+            return false;
+        }
+        if trimmed_rest.chars().all(|c| c.is_ascii_digit()) {
+            return true;
+        }
+        let id = rest.trim_matches(|c: char| c.is_whitespace() || c == '-' || c == '_');
+        if (rest.starts_with(' ') || rest.starts_with('-') || rest.starts_with('_'))
+            && id.len() == 1
+            && id.chars().next().unwrap().is_ascii_alphabetic()
+        {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_is_disc_folder_name() {
+        assert!(is_disc_folder_name("Disc 1"));
+        assert!(is_disc_folder_name("disc 02"));
+        assert!(is_disc_folder_name("CD1"));
+        assert!(is_disc_folder_name("CD 2"));
+        assert!(is_disc_folder_name("Disk 1"));
+        assert!(is_disc_folder_name("CD A"));
+        assert!(is_disc_folder_name("disc - b"));
+
+        assert!(!is_disc_folder_name(""));
+        assert!(!is_disc_folder_name("Albatross"));
+        assert!(!is_disc_folder_name("2012 - Albatross"));
+        assert!(!is_disc_folder_name("Discography"));
+        assert!(!is_disc_folder_name("CDs"));
+    }
 
     #[test]
     fn folders_contain_only_their_own_files() {

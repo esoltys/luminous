@@ -1,9 +1,10 @@
 use crate::covermanager::{
-    local_artwork_uri, scan_extended_artwork, ArtworkCategory, ExtendedArtworkSet,
+    local_artwork_uri, scan_artist_artwork, scan_extended_artwork, ArtworkCategory,
+    ExtendedArtworkSet,
 };
 use crate::custom_cover::{self, CoverTarget};
 use crate::AppState;
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, Emitter, State};
@@ -267,47 +268,25 @@ pub async fn get_extended_artwork_for_song(
     Ok(build_extended_artwork_response(album_level_artwork(set)))
 }
 
-/// Artist-level slice of the same hierarchical scan (portrait, band logo,
-/// fanart/backdrop banner only — album-level categories are excluded here
-/// since they're not meaningful without a specific album in context).
-/// Resolved via any one song credited to the artist (as `album_artist` or
-/// `artist`), same rationale as `get_extended_artwork_for_song`.
+/// The artist's portrait, band logo and fanart/backdrop banner, from their
+/// folders on disk ([`crate::artist_folder`]).
 #[tauri::command]
 pub async fn get_extended_artwork_for_artist(
     state: State<'_, AppState>,
     artist: String,
 ) -> Result<ExtendedArtworkResponse, String> {
-    let path = crate::db::run_blocking(&state.db, move |conn| {
-        Ok(conn
-            .query_row(
-                "SELECT path FROM songs
-                 WHERE (album_artist = ?1 COLLATE NOCASE OR artist = ?1 COLLATE NOCASE)
-                   AND path IS NOT NULL
-                 LIMIT 1",
-                params![artist],
-                |row| row.get::<_, Option<String>>(0),
-            )
-            .optional()?
-            .flatten())
+    let folders = crate::db::run_blocking(&state.db, move |conn| {
+        crate::artist_folder::artist_folders(conn, &artist)
     })
     .await
     .map_err(|e| e.to_string())?;
 
-    let Some(path) = path else {
-        return Ok(ExtendedArtworkResponse::default());
-    };
+    // Off the runtime for the same reason as `scan_extended_artwork_blocking`.
+    let set = tokio::task::spawn_blocking(move || scan_artist_artwork(&folders))
+        .await
+        .map_err(|e| e.to_string())?;
 
-    let set = scan_extended_artwork_blocking(path, None).await?;
-    let artist_only = ExtendedArtworkSet {
-        entries: set
-            .entries
-            .into_iter()
-            .filter(|e| e.category.is_artist_level())
-            .collect(),
-    }
-    .sorted();
-
-    Ok(build_extended_artwork_response(artist_only))
+    Ok(build_extended_artwork_response(set))
 }
 
 /// Open a discovered artwork path with the OS's default image viewer, for
