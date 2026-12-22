@@ -45,6 +45,7 @@ pub(crate) fn scan_thread_count() -> usize {
         .max(1)
 }
 
+mod folder_art;
 mod query;
 pub(crate) mod reconcile;
 pub mod relocate;
@@ -2015,6 +2016,20 @@ impl CollectionScanner {
             log::error!("Failed to resolve foo_dr.txt logs during scan: {e}");
         }
         report.dr_logs_ms = dr_logs_started.elapsed().as_millis();
+
+        // A folder image added since its songs were last read replaces their
+        // cached cover, as it would have on a first scan.
+        let adopted = self
+            .db
+            .pool
+            .get()
+            .map_err(anyhow::Error::from)
+            .and_then(|conn| folder_art::adopt_folder_art(&conn, &folder_art_by_dir));
+        match adopted {
+            Ok(0) => {}
+            Ok(n) => log::info!("Switched {n} song(s) to a folder cover during scan"),
+            Err(e) => log::warn!("Failed to apply folder covers during scan: {e}"),
+        }
 
         // Phase 3: Resolve missing album artwork (local & remote) and backfill visualizers.
         // When nothing was re-read, no remote art is requested, and no folder cover files
@@ -6062,6 +6077,98 @@ Official DR value: DR13\n",
             art_after.as_deref(),
             Some(cover_path.to_string_lossy().as_ref())
         );
+    }
+
+    /// A multi-disc album scanned with embedded covers, then given a
+    /// `cover.jpg` in one disc's folder only: that disc switches, as on a
+    /// first scan, and a cover the user chose stays.
+    #[tokio::test]
+    async fn test_scan_switches_cached_covers_to_a_later_folder_image() {
+        let temp_dir = tempfile::tempdir().expect("temp dir");
+        let app_data_dir = temp_dir.path().join("app_data");
+        let music = temp_dir.path().join("music");
+        let disc_one = music.join("Album").join("CD1");
+        let disc_two = music.join("Album").join("CD2");
+        std::fs::create_dir_all(&disc_one).unwrap();
+        std::fs::create_dir_all(&disc_two).unwrap();
+        let first = disc_one.join("01.wav");
+        let second = disc_two.join("01.wav");
+        write_test_wav_with_embedded_art(&first, Some("Album"));
+        write_test_wav_with_embedded_art(&second, Some("Album"));
+
+        let db = Arc::new(Database::new(temp_dir.path().to_path_buf()).unwrap());
+        let scanner = CollectionScanner::new(Arc::clone(&db));
+        scanner.add_directory(&music.to_string_lossy()).unwrap();
+        scanner
+            .scan_all_core(app_data_dir.clone(), false, false, false, |_| {})
+            .await
+            .unwrap();
+        db.pool
+            .get()
+            .unwrap()
+            .execute("UPDATE songs SET art_manual = 'chosen.jpg'", [])
+            .unwrap();
+
+        let cover = disc_one.join("cover.jpg");
+        std::fs::write(&cover, b"fake-jpeg-bytes").unwrap();
+        let rescan = scanner
+            .scan_all_core(app_data_dir, false, false, false, |_| {})
+            .await
+            .unwrap();
+        assert_eq!(rescan.reread, 0, "audio files were untouched");
+
+        let art_of = |path: &Path| -> (String, String) {
+            db.pool
+                .get()
+                .unwrap()
+                .query_row(
+                    "SELECT art_automatic, art_manual FROM songs WHERE path = ?1",
+                    params![path.to_string_lossy()],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap()
+        };
+        let (switched, manual) = art_of(&first);
+        assert_eq!(switched, cover.to_string_lossy());
+        assert_eq!(manual, "chosen.jpg");
+        let (kept, _) = art_of(&second);
+        assert!(kept.starts_with("album-"), "got {kept}");
+    }
+
+    #[tokio::test]
+    async fn test_scan_keeps_cached_covers_in_a_mixed_album_folder() {
+        let temp_dir = tempfile::tempdir().expect("temp dir");
+        let app_data_dir = temp_dir.path().join("app_data");
+        let music = temp_dir.path().join("music");
+        std::fs::create_dir_all(&music).unwrap();
+        write_test_wav_with_embedded_art(&music.join("one.wav"), Some("Album One"));
+        write_test_wav_with_embedded_art(&music.join("two.wav"), Some("Album Two"));
+
+        let db = Arc::new(Database::new(temp_dir.path().to_path_buf()).unwrap());
+        let scanner = CollectionScanner::new(Arc::clone(&db));
+        scanner.add_directory(&music.to_string_lossy()).unwrap();
+        scanner
+            .scan_all_core(app_data_dir.clone(), false, false, false, |_| {})
+            .await
+            .unwrap();
+
+        std::fs::write(music.join("cover.jpg"), b"fake-jpeg-bytes").unwrap();
+        scanner
+            .scan_all_core(app_data_dir, false, false, false, |_| {})
+            .await
+            .unwrap();
+
+        let switched: i64 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM songs WHERE art_automatic NOT LIKE 'album-%'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(switched, 0);
     }
 
     #[tokio::test]
