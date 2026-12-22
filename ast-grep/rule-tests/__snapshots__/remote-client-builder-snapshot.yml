@@ -1,0 +1,62 @@
+id: remote-client-builder
+snapshots:
+  "let client = Client::builder().timeout(t).build();":
+    labels:
+    - source: Client::builder()
+      style: primary
+      start: 13
+      end: 30
+    - source: Client::builder
+      style: secondary
+      start: 13
+      end: 28
+  "let client = Client::default();":
+    labels:
+    - source: Client::default()
+      style: primary
+      start: 13
+      end: 30
+    - source: Client::default
+      style: secondary
+      start: 13
+      end: 28
+  "let client = ClientBuilder::new().build();":
+    labels:
+    - source: ClientBuilder::new()
+      style: primary
+      start: 13
+      end: 33
+    - source: ClientBuilder::new
+      style: secondary
+      start: 13
+      end: 31
+  "let client = reqwest::Client::builder().build();":
+    labels:
+    - source: reqwest::Client::builder()
+      style: primary
+      start: 13
+      end: 39
+    - source: reqwest::Client::builder
+      style: secondary
+      start: 13
+      end: 37
+  "let client = reqwest::Client::new();":
+    labels:
+    - source: reqwest::Client::new()
+      style: primary
+      start: 13
+      end: 35
+    - source: reqwest::Client::new
+      style: secondary
+      start: 13
+      end: 33
+  "let client = reqwest::blocking::Client::builder().build();":
+    labels:
+    - source: reqwest::blocking::Client::builder()
+      style: primary
+      start: 13
+      end: 49
+    - source: reqwest::blocking::Client::builder
+      style: secondary
+      start: 13
+      end: 47

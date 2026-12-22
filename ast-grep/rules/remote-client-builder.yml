@@ -1,0 +1,24 @@
+id: remote-client-builder
+language: Rust
+severity: error
+message: Build HTTP clients with `crate::http::client_builder` or `blocking_client_builder`, not `Client::builder()` or `Client::new()`.
+note: |
+  Issue #3105: `reqwest` sends no `User-Agent` by default, and some servers
+  refuse requests without one. The helpers in `crates/luminous-remote/src/http.rs`
+  require it, so a new client can't leave it out.
+files:
+  - "crates/luminous-remote/src/**/*.rs"
+ignores:
+  - "**/http.rs"
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: ^(reqwest::)?(blocking::)?(Client::(builder|new|default)|ClientBuilder::new)$
+  not:
+    inside:
+      kind: mod_item
+      stopBy: end
+      has:
+        field: name
+        regex: ^tests$
