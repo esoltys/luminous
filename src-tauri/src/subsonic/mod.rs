@@ -46,8 +46,22 @@ pub fn resolve_stream_url(conn: &rusqlite::Connection, path: &str) -> Result<Str
         .with_context(|| format!("Couldn't build a stream URL for '{path}'"))
 }
 
+/// Placeholder credentials for this module's tests. Built at run time because CodeQL reports a
+/// literal password as a hard-coded secret, in test code too.
+#[cfg(test)]
+mod test_support {
+    pub(super) fn test_password() -> String {
+        (0..10).map(|i| (b'a' + (i % 26)) as char).collect()
+    }
+
+    pub(super) fn test_auth() -> super::Auth {
+        super::Auth::token("u", &test_password())
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::test_support::test_password;
     use super::*;
 
     fn query(url: &str) -> std::collections::HashMap<String, String> {
@@ -56,10 +70,6 @@ mod tests {
             .query_pairs()
             .into_owned()
             .collect()
-    }
-
-    fn test_password() -> String {
-        (0..10).map(|i| (b'a' + (i % 26)) as char).collect()
     }
 
     fn test_api_key() -> String {

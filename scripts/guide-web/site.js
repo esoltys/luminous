@@ -22,7 +22,11 @@
     if (!map || !location.hash) return;
     const anchors = JSON.parse(map.textContent);
     const id = location.hash.slice(1);
-    if (Object.hasOwn(anchors, id)) location.replace(anchors[id]);
+    if (!Object.hasOwn(anchors, id)) return;
+    // Encoded, and relative from "./", so the page's text cannot name a scheme or a host.
+    const section = anchors[id];
+    const hash = id === section ? "" : `#${encodeURIComponent(id)}`;
+    location.replace(`./${encodeURIComponent(section)}/${hash}`);
   }
 
   function initLanguageMenu() {

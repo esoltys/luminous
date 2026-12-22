@@ -98,7 +98,10 @@ export async function checkGuideSite(outDir: string): Promise<string[]> {
     }
     const anchors = doc.getElementById("guide-anchors");
     if (anchors) {
-      for (const to of Object.values<string>(JSON.parse(anchors.textContent!))) follow(page, to);
+      const sections: Record<string, string> = JSON.parse(anchors.textContent!);
+      for (const [id, section] of Object.entries(sections)) {
+        follow(page, id === section ? `${section}/` : `${section}/#${id}`);
+      }
     }
     followSearch(page);
   }
