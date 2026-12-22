@@ -16,7 +16,7 @@ use crate::covermanager::{holds_one_album, CoverManager};
 
 /// A song waiting for its folder's image, with the cached name it will have.
 pub(crate) struct Needing {
-    pub song_id: i64,
+    song_id: i64,
     stem: String,
 }
 
@@ -70,13 +70,14 @@ pub(crate) fn songs_needing(
     Ok(needing)
 }
 
-/// Caches `image` and makes it the cover of the songs in `needing`.
+/// Caches `image`, makes it the cover of the songs in `needing` and returns
+/// their ids.
 pub(crate) fn apply(
     conn: &Connection,
     cover_manager: &CoverManager,
     needing: &[Needing],
     image: &[u8],
-) -> Result<()> {
+) -> Result<Vec<i64>> {
     let mut names = std::collections::HashMap::new();
     for song in needing {
         if !names.contains_key(&song.stem) {
@@ -91,7 +92,7 @@ pub(crate) fn apply(
         )?;
     }
     tx.commit()?;
-    Ok(())
+    Ok(needing.iter().map(|song| song.song_id).collect())
 }
 
 #[cfg(test)]

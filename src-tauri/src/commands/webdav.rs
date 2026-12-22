@@ -950,8 +950,7 @@ fn apply_folder_art(
         return Ok(Vec::new());
     }
     let image = client.fetch_full(&client.build_url(&art_item.href))?;
-    crate::remote_folder_art::apply(conn, cover_manager, &needing, &image)?;
-    Ok(needing.iter().map(|n| n.song_id).collect())
+    crate::remote_folder_art::apply(conn, cover_manager, &needing, &image)
 }
 
 /// Longest an auto-sync may go without listing every folder (#1483).

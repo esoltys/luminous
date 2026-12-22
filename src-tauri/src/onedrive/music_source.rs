@@ -727,16 +727,23 @@ fn folder_covers(tree: &DriveTree) -> Vec<FolderCover> {
 }
 
 /// Gives each folder image to the songs that should have it (see
-/// `remote_folder_art`), downloading only the images some song is missing, and
-/// returns those songs' ids. A folder that fails is left for the next scan.
+/// `remote_folder_art`), downloading only the images some song is missing.
+/// Returns how many songs changed besides those of the `read` files. A folder
+/// that fails is left for the next scan.
 async fn apply_folder_art(
     db: &Arc<Database>,
     cover_manager: &Arc<CoverManager>,
     graph: &GraphClient,
     drive_id: &str,
-) -> anyhow::Result<Vec<i64>> {
-    let covers = folder_covers(&load_tree(&*db.pool.get()?, drive_id)?);
-    let mut given = Vec::new();
+    read: &HashSet<String>,
+) -> anyhow::Result<usize> {
+    let tree = load_tree(&*db.pool.get()?, drive_id)?;
+    let just_read: HashSet<i64> = read
+        .iter()
+        .filter_map(|id| tree.nodes.get(id)?.song_id)
+        .collect();
+    let covers = folder_covers(&tree);
+    let mut updated = 0;
     for cover in covers {
         let needing = crate::remote_folder_art::songs_needing(
             &*db.pool.get()?,
@@ -747,22 +754,21 @@ async fn apply_folder_art(
         if needing.is_empty() {
             continue;
         }
-        let ids: Vec<i64> = needing.iter().map(|n| n.song_id).collect();
         let Ok(url) = graph.download_url(drive_id, &cover.art_id).await else {
             continue;
         };
         let (db, cover_manager) = (Arc::clone(db), Arc::clone(cover_manager));
-        let stored = tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
+        let stored = tokio::task::spawn_blocking(move || -> anyhow::Result<Vec<i64>> {
             let image = fetch_whole(&url)?;
             crate::remote_folder_art::apply(&*db.pool.get()?, &cover_manager, &needing, &image)
         })
         .await?;
         match stored {
-            Ok(()) => given.extend(ids),
+            Ok(ids) => updated += ids.iter().filter(|id| !just_read.contains(id)).count(),
             Err(e) => log::warn!("Failed to apply OneDrive folder art: {e}"),
         }
     }
-    Ok(given)
+    Ok(updated)
 }
 
 /// One scan at a time: a scheduled scan and a click on "Sync now" never overlap.
@@ -903,7 +909,7 @@ pub async fn sync_drive(
     })
     .await;
     progress.read = probed.len();
-    // Songs stored by this scan, already counted as added or updated.
+    // Files read by this scan, already counted as added or updated.
     let read: HashSet<String> = probed.iter().map(|p| p.item_id.clone()).collect();
     let (write_db, write_covers) = (Arc::clone(db), Arc::clone(cover_manager));
     let write_drive = drive_id.clone();
@@ -927,20 +933,8 @@ pub async fn sync_drive(
         message: format!("OneDrive scan task failed: {e}"),
     })?
     .map_err(db_err)?;
-    match apply_folder_art(db, cover_manager, graph, &drive_id).await {
-        Ok(given) if !given.is_empty() => {
-            let conn = db.pool.get().map_err(|e| GraphError::Http {
-                status: 0,
-                message: format!("Database error: {e}"),
-            })?;
-            let tree = load_tree(&conn, &drive_id).map_err(db_err)?;
-            let just_read: HashSet<i64> = read
-                .iter()
-                .filter_map(|id| tree.nodes.get(id)?.song_id)
-                .collect();
-            result.updated += given.iter().filter(|id| !just_read.contains(id)).count();
-        }
-        Ok(_) => {}
+    match apply_folder_art(db, cover_manager, graph, &drive_id, &read).await {
+        Ok(updated) => result.updated += updated,
         Err(e) => log::warn!("Failed to apply OneDrive folder art: {e}"),
     }
     on_progress(&result);
