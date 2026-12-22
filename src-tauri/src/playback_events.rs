@@ -1065,6 +1065,10 @@ mod tests {
                     volume: 1.0,
                     station_now_playing: None,
                 },
+                RecordedCall::SongAvailability(SongAvailabilityPayload {
+                    song_id: 1,
+                    unavailable: false,
+                }),
                 RecordedCall::AutoContinue(AutoContinueSeed {
                     playlist_id: 7,
                     song_ids: vec![1],
