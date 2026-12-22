@@ -21,6 +21,7 @@ use crate::weekly_chart::{
 };
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension, ToSql};
+use std::path::PathBuf;
 
 /// SQL predicate identifying tracks missing any core identity tag (title, artist, or album).
 /// Shared between `get_songs_missing_core_tags` and curation health queries (`curation.rs`).
@@ -1069,16 +1070,39 @@ impl CollectionScanner {
         .map_err(Into::into)
     }
 
-    /// Resolve a representative song's file path for an album, used to
-    /// locate the album directory for `album.md`/`cover.jpg`.
-    /// Accepts either a composite `album_key` or a bare album title.
-    pub fn get_representative_song_path_for_album(&self, album: &str) -> Result<Option<String>> {
-        self.query_representative_album_field("path", "path IS NOT NULL", album)
+    /// The folders that can hold an album's `album.md`, best first
+    /// ([`crate::biomanager::album_folders`]). Empty when it has no local files.
+    /// Accepts either a composite `album_key` or a bare album title; a title
+    /// that several artists share answers for one of them only, so clearing a
+    /// description never reaches another album's file.
+    pub fn get_album_folders(&self, album: &str) -> Result<Vec<PathBuf>> {
+        let conn = self.db.pool.get()?;
+        let (key_where, key_params) = album_key_filter(album, None);
+        let sql = format!(
+            "SELECT album_key, path FROM songs
+             WHERE {key_where} AND path IS NOT NULL AND (source IN ({}) OR source IS NULL)
+             ORDER BY album_key",
+            *crate::models::FILE_SOURCES_SQL
+        );
+        let songs = conn
+            .prepare(&sql)?
+            .query_map(rusqlite::params_from_iter(key_params.iter()), |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let first_key = songs.first().map(|(key, _)| key.clone());
+        let paths: Vec<String> = songs
+            .into_iter()
+            .filter(|(key, path)| Some(key) == first_key.as_ref() && !path.contains("://"))
+            .map(|(_, path)| path)
+            .collect();
+        let library_folders = crate::library_paths::library_folder_keys(&conn)?;
+        Ok(crate::biomanager::album_folders(&paths, &library_folders))
     }
 
     /// A MusicBrainz release-group MBID for this album, read off whichever
     /// of its songs has one tagged — same "representative song" convention
-    /// as `get_representative_song_path_for_album`. Used by the album
+    /// as `get_representative_artist_for_album`. Used by the album
     /// details overflow menu's "Retrieve Album Details" action to know
     /// which release group to query MusicBrainz for.
     /// Accepts either a composite `album_key` or a bare album title.
@@ -3431,10 +3455,13 @@ mod tests {
             .get_representative_artist_for_album("Blood, Sweat & Beers")
             .unwrap()
             .is_some());
-        assert!(scanner
-            .get_representative_song_path_for_album("Blood, Sweat & Beers")
-            .unwrap()
-            .is_some());
+        assert_eq!(
+            scanner
+                .get_album_folders("Blood, Sweat & Beers")
+                .unwrap()
+                .len(),
+            1
+        );
 
         // Explicit composite key disambiguates same-title albums by different artists.
         assert_eq!(
@@ -3462,16 +3489,12 @@ mod tests {
             Some("Other Band".to_string())
         );
         assert_eq!(
-            scanner
-                .get_representative_song_path_for_album(&reklaws_key)
-                .unwrap(),
-            Some("/music/reklaws/track1.flac".to_string())
+            scanner.get_album_folders(&reklaws_key).unwrap(),
+            [PathBuf::from("/music/reklaws")]
         );
         assert_eq!(
-            scanner
-                .get_representative_song_path_for_album(&other_key)
-                .unwrap(),
-            Some("/music/other/track1.flac".to_string())
+            scanner.get_album_folders(&other_key).unwrap(),
+            [PathBuf::from("/music/other")]
         );
 
         let _ = std::fs::remove_dir_all(temp_dir);

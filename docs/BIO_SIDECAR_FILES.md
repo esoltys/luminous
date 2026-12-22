@@ -3,7 +3,7 @@
 Artist bios and album descriptions are mirrored to `artist.md`/`album.md` files that live
 next to your music — the same folder convention `artist.jpg`/`cover.jpg` already use:
 
-- `album.md` sits in the album folder, next to `cover.jpg`.
+- `album.md` sits in the album folder, next to `cover.jpg`. For a multi-disc album it sits above the disc folders (`CD1`, `Disc 2`), unless that is a library folder; one already in a disc folder is still read and updated.
 - `artist.md` sits in the artist's folder, next to `artist.jpg`: normally one folder up, skipping a disc folder such as `CD1`, or the songs' own folder when it is named after the artist. The folder must be named after the artist or hold only their songs, and a library folder never counts.
 
 ```

@@ -1258,17 +1258,6 @@ pub async fn clear_album_cover_art(
     Ok(cleared.len() as u32)
 }
 
-fn resolve_album_dir(dir: &std::path::Path) -> std::path::PathBuf {
-    if let Some(file_name) = dir.file_name().and_then(|n| n.to_str()) {
-        if crate::library_paths::is_disc_folder_name(file_name) {
-            if let Some(parent) = dir.parent() {
-                return parent.to_path_buf();
-            }
-        }
-    }
-    dir.to_path_buf()
-}
-
 /// Opens the containing folder of the first of `song_ids` that has a local
 /// file (in the OS file manager), for the Song/Album Details "Open Folder"
 /// action. Songs sharing an album normally share one folder, so the first
@@ -1301,7 +1290,7 @@ pub async fn open_song_folder(
             .and_then(|p| p.parent())
             .map(|p| {
                 if song_ids.len() > 1 {
-                    resolve_album_dir(p)
+                    crate::library_paths::album_folder(p).to_path_buf()
                 } else {
                     p.to_path_buf()
                 }
@@ -1321,7 +1310,6 @@ pub async fn open_song_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
 
     /// The album editors send `{ mode: "keep" }` for a mixed field the user
     /// didn't touch, which must leave every track's own value alone (#1940).
@@ -1414,18 +1402,6 @@ mod tests {
         assert_eq!(non_blank(Some("  Live  ".into())), Some("Live".into()));
         assert_eq!(non_blank(Some("   ".into())), None);
         assert_eq!(non_blank(None), None);
-    }
-
-    #[test]
-    fn test_resolve_album_dir() {
-        let disc_dir = Path::new("/Music/Pink Floyd/The Wall/Disc 1");
-        assert_eq!(
-            resolve_album_dir(disc_dir),
-            Path::new("/Music/Pink Floyd/The Wall")
-        );
-
-        let album_dir = Path::new("/Music/Big Wreck/2012 - Albatross");
-        assert_eq!(resolve_album_dir(album_dir), album_dir);
     }
 }
 
