@@ -316,8 +316,9 @@
     let maxTo = AUTO_FIT_MIN_TO_WIDTH_PX;
     for (const raw of items) {
       const i = getItemObj(raw);
-      if (i.from_path) maxFrom = Math.max(maxFrom, i.from_path.length * PX_PER_CHAR_ESTIMATE);
-      if (i.to_path) maxTo = Math.max(maxTo, i.to_path.length * PX_PER_CHAR_ESTIMATE);
+      if (i.from_path)
+        maxFrom = Math.max(maxFrom, displayPath(i.from_path).length * PX_PER_CHAR_ESTIMATE);
+      if (i.to_path) maxTo = Math.max(maxTo, displayPath(i.to_path).length * PX_PER_CHAR_ESTIMATE);
     }
     fromColWidth = Math.min(COL_MAX_WIDTH_PX, Math.max(AUTO_FIT_MIN_FROM_WIDTH_PX, maxFrom));
     toColWidth = Math.min(COL_MAX_WIDTH_PX, Math.max(AUTO_FIT_MIN_TO_WIDTH_PX, maxTo));
