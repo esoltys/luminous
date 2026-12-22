@@ -81,17 +81,6 @@ impl ArtworkCategory {
                 | ArtworkCategory::Subfolder
         )
     }
-
-    /// True for categories that belong to an artist (artist portrait,
-    /// band logo, fanart/backdrop banner).
-    pub fn is_artist_level(&self) -> bool {
-        matches!(
-            self,
-            ArtworkCategory::ArtistPortrait
-                | ArtworkCategory::BandLogo
-                | ArtworkCategory::FanartBanner
-        )
-    }
 }
 
 /// One discovered artwork file, categorized and ready to sort by
@@ -384,8 +373,9 @@ fn scan_subfolder(dir: &Path, album_name: Option<&str>, out: &mut Vec<ArtworkEnt
 /// Standardized Artwork Hierarchy: the album directory (primary/secondary
 /// categories, including an exact `{album_name}.*` match), its artwork
 /// subfolders (`Artwork/`, `Art/`, `Scans/`, `extrafanart/`). Artist images
-/// come from [`scan_artist_artwork`]. Purely a discovery pass — doesn't touch the DB or copy/cache
-/// anything; call `.sorted()` on the result for hierarchy order.
+/// come from [`scan_artist_artwork`]. Purely a discovery pass — doesn't touch
+/// the DB or copy/cache anything; call `.sorted()` on the result for hierarchy
+/// order.
 pub fn scan_extended_artwork(audio_path: &Path, album_name: Option<&str>) -> ExtendedArtworkSet {
     let mut entries = Vec::new();
 
@@ -1402,6 +1392,29 @@ impl CoverManager {
         Some(cover_path)
     }
 
+    /// Where an artist image of one kind (`stems`) may be written: the artist's
+    /// first folder on disk. `None` when saving to folders is off, no folder is
+    /// theirs, or any of their folders already has one, which a new file in
+    /// an earlier folder would hide.
+    fn artist_sidecar_dir(&self, artist_name: &str, stems: &[&str]) -> Option<PathBuf> {
+        let conn = self.db.pool.get().ok()?;
+        if !crate::commands::settings::load_ui_preferences(&conn).save_artwork_to_folders {
+            return None;
+        }
+        let folders = crate::artist_folder::artist_folders(&conn, artist_name).ok()?;
+        let taken = folders.iter().any(|dir| {
+            stems.iter().any(|stem| {
+                IMAGE_EXTENSIONS
+                    .iter()
+                    .any(|ext| dir.join(format!("{stem}.{ext}")).exists())
+            })
+        });
+        if taken {
+            return None;
+        }
+        folders.into_iter().find(|dir| dir.is_dir())
+    }
+
     /// Attempt to write an `artist.jpg` sidecar file into the artist's folder:
     /// Returns `Some(PathBuf)` if written, or `None` if skipped/failed/disabled (#1274).
     pub fn try_save_artist_portrait_sidecar(
@@ -1409,25 +1422,7 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let conn = self.db.pool.get().ok()?;
-        let prefs = crate::commands::settings::load_ui_preferences(&conn);
-        if !prefs.save_artwork_to_folders {
-            return None;
-        }
-
-        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
-            .ok()?
-            .into_iter()
-            .find(|dir| dir.is_dir())?;
-
-        // Never overwrite an existing portrait
-        if ARTIST_PORTRAIT_NAMES.iter().any(|stem| {
-            IMAGE_EXTENSIONS
-                .iter()
-                .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
-        }) {
-            return None;
-        }
+        let artist_dir = self.artist_sidecar_dir(artist_name, ARTIST_PORTRAIT_NAMES)?;
 
         let artist_path = artist_dir.join("artist.jpg");
         if let Err(e) = crate::test_guard::check_library_write_path(&artist_path) {
@@ -1466,25 +1461,7 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let conn = self.db.pool.get().ok()?;
-        let prefs = crate::commands::settings::load_ui_preferences(&conn);
-        if !prefs.save_artwork_to_folders {
-            return None;
-        }
-
-        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
-            .ok()?
-            .into_iter()
-            .find(|dir| dir.is_dir())?;
-
-        // Never overwrite an existing logo
-        if BAND_LOGO_NAMES.iter().any(|stem| {
-            IMAGE_EXTENSIONS
-                .iter()
-                .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
-        }) {
-            return None;
-        }
+        let artist_dir = self.artist_sidecar_dir(artist_name, BAND_LOGO_NAMES)?;
 
         let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
         let filename = format!("logo.{ext}");
@@ -1521,25 +1498,7 @@ impl CoverManager {
         artist_name: &str,
         raw_data: &[u8],
     ) -> Option<PathBuf> {
-        let conn = self.db.pool.get().ok()?;
-        let prefs = crate::commands::settings::load_ui_preferences(&conn);
-        if !prefs.save_artwork_to_folders {
-            return None;
-        }
-
-        let artist_dir = crate::artist_folder::artist_folders(&conn, artist_name)
-            .ok()?
-            .into_iter()
-            .find(|dir| dir.is_dir())?;
-
-        // Never overwrite an existing fanart banner
-        if FANART_NAMES.iter().any(|stem| {
-            IMAGE_EXTENSIONS
-                .iter()
-                .any(|ext| artist_dir.join(format!("{stem}.{ext}")).exists())
-        }) {
-            return None;
-        }
+        let artist_dir = self.artist_sidecar_dir(artist_name, FANART_NAMES)?;
 
         let (cleaned, _mime, ext) = detect_image_format_and_clean(raw_data);
         let filename = format!("banner.{ext}");
@@ -3311,7 +3270,6 @@ mod tests {
         ];
         for cat in &album_categories {
             assert!(cat.is_album_level(), "{cat:?} must be album level");
-            assert!(!cat.is_artist_level(), "{cat:?} must not be artist level");
         }
 
         let artist_categories = [
@@ -3320,7 +3278,6 @@ mod tests {
             ArtworkCategory::FanartBanner,
         ];
         for cat in &artist_categories {
-            assert!(cat.is_artist_level(), "{cat:?} must be artist level");
             assert!(!cat.is_album_level(), "{cat:?} must not be album level");
         }
     }
@@ -3754,6 +3711,23 @@ mod tests {
         // 3. Never overwrite existing portrait
         let written_again = manager.try_save_artist_portrait_sidecar("Band", raw_art);
         assert_eq!(written_again, None);
+
+        // 4. A portrait in any of the artist's folders counts: writing one
+        // into an earlier folder would hide it.
+        let other_album = temp_dir.join("Other").join("Band").join("Album");
+        std::fs::create_dir_all(&other_album).unwrap();
+        for name in ["a.flac", "b.flac"] {
+            conn.execute(
+                "INSERT INTO songs (path, artist, source) VALUES (?1, 'Band', 1)",
+                params![other_album.join(name).to_string_lossy().to_string()],
+            )
+            .unwrap();
+        }
+        assert_eq!(
+            manager.try_save_artist_portrait_sidecar("Band", raw_art),
+            None
+        );
+        assert!(!other_album.with_file_name("artist.jpg").exists());
     }
 
     #[test]

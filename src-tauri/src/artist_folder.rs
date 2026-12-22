@@ -5,7 +5,9 @@
 //! library folder.
 //!
 //! A folder is the artist's when it isn't a library folder and is either named
-//! after them or holds only their songs, at any depth. Candidates are the
+//! after them or holds only their songs, at any depth. A folder that contains a
+//! library folder has to be named after them: the rest of what's in it is
+//! outside the library, so the songs can't vouch for it. Candidates are the
 //! folder above each of their albums, plus a song's own folder when it's named
 //! after them (`Artist/song.flac`).
 
@@ -59,7 +61,12 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
         {
             dir = dir.parent().unwrap_or(dir);
         }
-        albums.entry(dir.to_path_buf()).or_default().count(own, 1);
+        let songs = albums.entry(dir.to_path_buf()).or_default();
+        if own {
+            songs.own += 1;
+        } else {
+            songs.guest += 1;
+        }
     }
 
     let is_library =
@@ -68,8 +75,8 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
     for (album_dir, songs) in &albums {
         if let Some(parent) = album_dir.parent() {
             let entry = parents.entry(parent.to_path_buf()).or_default();
-            entry.count(true, songs.own);
-            entry.count(false, songs.guest);
+            entry.own += songs.own;
+            entry.guest += songs.guest;
         }
     }
 
@@ -79,16 +86,27 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
             continue;
         }
         let named = is_named_after(&dir, artist);
-        if named || holds_only(conn, &dir, artist)? {
+        let key = library_paths::key(&dir.to_string_lossy());
+        let contains_library = library_folders
+            .iter()
+            .any(|folder| library_paths::is_under_key(folder, &key));
+        if named || (!contains_library && holds_only(conn, &dir, artist)?) {
             accepted.push((named, songs, dir));
         }
     }
 
-    // A song folder named after the artist only stands in when the folder
-    // above it isn't theirs, or a self-titled album would pass for one.
-    let above: HashSet<PathBuf> = accepted.iter().map(|(_, _, d)| d.clone()).collect();
+    // A song folder named after the artist counts unless the folder above it is
+    // named after them too: that one is the artist folder, and this is a
+    // self-titled album. An unnamed folder above (`Rock/Band`) doesn't outrank it.
+    let listed: HashSet<PathBuf> = accepted.iter().map(|(_, _, d)| d.clone()).collect();
+    let named_above: HashSet<PathBuf> = accepted
+        .iter()
+        .filter(|(named, _, _)| *named)
+        .map(|(_, _, d)| d.clone())
+        .collect();
     for (dir, songs) in albums {
-        let covered = above.contains(&dir) || dir.parent().is_some_and(|p| above.contains(p));
+        let covered =
+            listed.contains(&dir) || dir.parent().is_some_and(|p| named_above.contains(p));
         if !covered && !is_library(&dir) && is_named_after(&dir, artist) {
             accepted.push((true, songs, dir));
         }
@@ -103,16 +121,6 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
 struct Candidate {
     own: usize,
     guest: usize,
-}
-
-impl Candidate {
-    fn count(&mut self, own: bool, songs: usize) {
-        if own {
-            self.own += songs;
-        } else {
-            self.guest += songs;
-        }
-    }
 }
 
 fn same_artist(a: &str, b: &str) -> bool {
@@ -269,6 +277,29 @@ mod tests {
         conn.execute("INSERT INTO directories VALUES ('/music/Band/')", [])
             .unwrap();
         assert!(folders(&conn, "Band").is_empty());
+    }
+
+    #[test]
+    fn a_named_folder_outranks_an_unnamed_one_around_it() {
+        let conn = library(&[("/music/Rock/Band/a.flac", "Band", "")]);
+        assert_eq!(
+            folders(&conn, "Band"),
+            keys(&["/music/Rock/Band", "/music/Rock"])
+        );
+    }
+
+    #[test]
+    fn a_folder_around_a_library_folder_must_be_named_after_the_artist() {
+        let conn = library(&[
+            ("/downloads/Album/a.flac", "Band", ""),
+            ("/elsewhere/Band/Album/b.flac", "Band", ""),
+        ]);
+        conn.execute_batch(
+            "INSERT INTO directories VALUES ('/downloads/Album');
+             INSERT INTO directories VALUES ('/elsewhere/Band/Album');",
+        )
+        .unwrap();
+        assert_eq!(folders(&conn, "Band"), keys(&["/elsewhere/Band"]));
     }
 
     #[test]

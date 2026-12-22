@@ -725,16 +725,12 @@ fn extract_bio_prose(content: &str) -> Option<String> {
     }
 }
 
-/// Reads an album's description sidecar file, if the
-/// corresponding song folder can be resolved and the file exists — returning
-/// only its prose portion (see `extract_bio_prose`).
-fn read_bio_sidecar(
-    song_path: Option<String>,
-    resolve_dir: impl Fn(&Path) -> Option<std::path::PathBuf>,
-    filename: &str,
-) -> Option<String> {
-    let dir = resolve_dir(Path::new(&song_path?))?;
-    let content = biomanager::read_bio(&dir, filename)?;
+/// Reads an album's `album.md` sidecar, if the corresponding song folder can
+/// be resolved and the file exists, returning only its prose portion (see
+/// `extract_bio_prose`).
+fn read_album_bio_sidecar(song_path: Option<String>) -> Option<String> {
+    let dir = biomanager::album_dir(Path::new(&song_path?))?;
+    let content = biomanager::read_bio(&dir, biomanager::ALBUM_BIO_FILENAME)?;
     extract_bio_prose(&content)
 }
 
@@ -760,7 +756,7 @@ fn artist_bio_path(folders: &[PathBuf]) -> Option<PathBuf> {
 /// Mirrors a saved bio to `artist.md`. Clearing it removes the file from every
 /// one of the artist's folders, so a second copy can't bring it back. Folders
 /// that aren't theirs are never touched; with none, the bio stays in the
-/// database only. Failures are logged, as in [`write_bio_sidecar`].
+/// database only. Failures are logged, not propagated.
 fn write_artist_bio_sidecar(folders: &[PathBuf], content: Option<&str>, artist: &str) {
     let filename = biomanager::ARTIST_BIO_FILENAME;
     let result = match content {
@@ -776,19 +772,17 @@ fn write_artist_bio_sidecar(folders: &[PathBuf], content: Option<&str>, artist: 
     }
 }
 
-/// Writes `content` out to its `album.md` sidecar file (or
-/// removes the file when there's nothing to write) so the folder stays
-/// portable across Luminous instances (see `biomanager.rs`). Failures are
-/// logged, not propagated — the DB write is what the caller actually
-/// depends on.
-fn write_bio_sidecar(
-    song_path: Option<String>,
-    resolve_dir: impl Fn(&Path) -> Option<std::path::PathBuf>,
-    filename: &str,
-    content: Option<&str>,
-    key: &str,
-) {
-    let Some(dir) = song_path.as_deref().map(Path::new).and_then(resolve_dir) else {
+/// Writes `content` out to the album's `album.md` sidecar (or removes the file
+/// when there's nothing to write) so the folder stays portable across Luminous
+/// instances (see `biomanager.rs`). Failures are logged, not propagated — the
+/// DB write is what the caller actually depends on.
+fn write_album_bio_sidecar(song_path: Option<String>, content: Option<&str>, key: &str) {
+    let filename = biomanager::ALBUM_BIO_FILENAME;
+    let Some(dir) = song_path
+        .as_deref()
+        .map(Path::new)
+        .and_then(biomanager::album_dir)
+    else {
         return;
     };
     let result = match content {
@@ -870,11 +864,18 @@ fn save_artist_profile_with_sidecar(
     conn: &rusqlite::Connection,
     profile: &ArtistProfile,
 ) -> anyhow::Result<ArtistProfile> {
+    let stored = crate::profiles::get_artist_profile(conn, &profile.artist_key)?;
+    let had_bio = build_artist_md_content(&stored).is_some();
     let saved = crate::profiles::set_artist_profile(conn, profile)?;
 
-    let folders = crate::artist_folder::artist_folders(conn, &saved.artist_key)?;
+    // A profile that never had a bio here may still have a hand-written
+    // `artist.md` nothing has read yet; saving its images or links must not
+    // delete that.
     let content = build_artist_md_content(&saved);
-    write_artist_bio_sidecar(&folders, content.as_deref(), &saved.artist_key);
+    if content.is_some() || had_bio {
+        let folders = crate::artist_folder::artist_folders(conn, &saved.artist_key)?;
+        write_artist_bio_sidecar(&folders, content.as_deref(), &saved.artist_key);
+    }
 
     Ok(saved)
 }
@@ -1085,11 +1086,7 @@ pub async fn get_album_profile(
             let song_path = scanner
                 .get_representative_song_path_for_album(&album)
                 .unwrap_or(None);
-            if let Some(description) = read_bio_sidecar(
-                song_path,
-                biomanager::album_dir,
-                biomanager::ALBUM_BIO_FILENAME,
-            ) {
+            if let Some(description) = read_album_bio_sidecar(song_path) {
                 profile.description = Some(description);
                 if let Ok(saved) = crate::profiles::set_album_profile(&conn, &profile) {
                     profile = saved;
@@ -1118,13 +1115,7 @@ fn save_album_profile_with_sidecar(
         .get_representative_song_path_for_album(&saved.album_key)
         .unwrap_or(None);
     let content = build_album_md_content(&saved);
-    write_bio_sidecar(
-        song_path,
-        biomanager::album_dir,
-        biomanager::ALBUM_BIO_FILENAME,
-        content.as_deref(),
-        &saved.album_key,
-    );
+    write_album_bio_sidecar(song_path, content.as_deref(), &saved.album_key);
 
     Ok(saved)
 }
@@ -1267,11 +1258,7 @@ pub async fn read_album_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_bio_sidecar(
-        song_path,
-        biomanager::album_dir,
-        biomanager::ALBUM_BIO_FILENAME,
-    ))
+    Ok(read_album_bio_sidecar(song_path))
 }
 
 /// Shared domain blacklist for external links (artist social links, album release links).
@@ -3037,6 +3024,32 @@ mod tests {
         // No folder of their own: nothing is written or removed.
         write_artist_bio_sidecar(&[], None, "Guest");
         assert!(unrelated.join("artist.md").exists());
+    }
+
+    #[test]
+    fn test_saving_a_profile_only_removes_a_bio_it_had() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("Band");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join("artist.md"), "Hand-written").unwrap();
+        let db = crate::db::Database::new(temp.path().join("data")).unwrap();
+        let conn = db.pool.get().unwrap();
+        conn.execute(
+            "INSERT INTO songs (path, artist, source) VALUES (?1, 'Band', 1)",
+            [folder.join("a.flac").to_string_lossy().to_string()],
+        )
+        .unwrap();
+        let mut profile = crate::profiles::get_artist_profile(&conn, "Band").unwrap();
+
+        // Saving links or images, with no bio ever stored.
+        save_artist_profile_with_sidecar(&conn, &profile).unwrap();
+        assert!(folder.join("artist.md").exists());
+
+        profile.bio = Some("Edited".into());
+        save_artist_profile_with_sidecar(&conn, &profile).unwrap();
+        profile.bio = None;
+        save_artist_profile_with_sidecar(&conn, &profile).unwrap();
+        assert!(!folder.join("artist.md").exists());
     }
 
     #[test]
