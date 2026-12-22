@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, fireEvent } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import CoverArt from "./CoverArt.svelte";
 import { prefs } from "../stores/prefs.svelte";
@@ -261,6 +262,55 @@ describe("CoverArt.svelte - low-resolution rejection (#2713)", () => {
       expect(container.querySelector("img")).toBeNull();
       expect(onError).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("keeps a rejected image rejected when the same art is loaded again (#2975)", async () => {
+    const props = { songId: undefined, artAutomatic: "https://example.com/favicon.ico" };
+    const { container, rerender } = render(CoverArt, { props: { ...props, contain: true } });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    Object.defineProperties(img, {
+      naturalWidth: { value: 32, configurable: true },
+      naturalHeight: { value: 32, configurable: true },
+      clientWidth: { value: 160, configurable: true },
+      clientHeight: { value: 160, configurable: true },
+    });
+    await fireEvent.load(img);
+    await vi.waitFor(() => expect(container.querySelector("img")).toBeNull());
+
+    // Any dependency of the loading effect re-runs it with the same art.
+    collectionStore.coverArtVersion++;
+    await tick();
+    expect(container.querySelector("img")).toBeNull();
+
+    // A different source gets its own chance.
+    await rerender({ artAutomatic: "https://example.com/logo.png" });
+    await vi.waitFor(() =>
+      expect(container.querySelector("img")?.getAttribute("src")).toContain("logo.png"),
+    );
+  });
+
+  it("calls onError when the lookup after a rejection returns the same image (#2975)", async () => {
+    prefs.onlineEnabled = true;
+    vi.mocked(invoke).mockImplementation(async (cmd: string) =>
+      cmd === "get_cover_art_uri" ? "luminous-art://abc_cover.jpg" : null,
+    );
+    const onError = vi.fn();
+    const { container } = render(CoverArt, { props: { songId: 7, onError } });
+
+    const img = await vi.waitFor(() => {
+      const el = container.querySelector("img");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await fireEvent.error(img);
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(container.querySelector("img")).toBeNull();
   });
 
   it("keeps valid radio station logos (`contain`) in large frames without calling fetch_remote_cover", async () => {

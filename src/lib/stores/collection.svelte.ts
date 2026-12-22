@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { getVersion } from "@tauri-apps/api/app";
 import { stripEnclosingQuotes } from "../utils/filterParser";
 import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
@@ -402,14 +403,9 @@ class CollectionStore {
         // previously recorded version (never on first run).
         let appVersion = "";
         try {
-          appVersion = await invoke<string>("get_app_version");
+          appVersion = await getVersion();
         } catch {
-          try {
-            const { getVersion } = await import("@tauri-apps/api/app");
-            appVersion = await getVersion();
-          } catch {
-            /* not in Tauri context */
-          }
+          /* not in Tauri context */
         }
         if (appVersion && settings.launched_version !== appVersion) {
           invoke("set_app_setting", { key: "launched_version", value: appVersion });
