@@ -1236,6 +1236,8 @@ export const it = {
     webdavTestFailed: "Connessione non riuscita: {error}",
     webdavSyncBtn: "Sincronizza ora",
     webdavSyncing: "Sincronizzazione in corso…",
+    coverRepairSync:
+      "Un aggiornamento ha corretto le copertine condivise tra album diversi. Sincronizzazione di {name} per ripristinare quelle giuste; fino al termine alcuni album potrebbero essere senza copertina.",
     webdavSyncComplete:
       "Sincronizzazione terminata: {added} aggiunti, {updated} aggiornati, {errors} errori.",
     webdavSyncErrorsHint:

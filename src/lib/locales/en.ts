@@ -1202,6 +1202,8 @@ export const en = {
     webdavTestFailed: "Connection failed: {error}",
     webdavSyncBtn: "Sync now",
     webdavSyncing: "Syncing…",
+    coverRepairSync:
+      "An update fixed covers being shared between different albums. Syncing {name} to restore the right ones; some albums may have no cover until it finishes.",
     webdavSyncComplete: "Sync finished: {added} added, {updated} updated, {errors} errors.",
     webdavSyncErrorsHint: "See export diagnostics in settings for the files that failed.",
     syncAlreadyRunning: "{name} is already syncing. Wait for it to finish.",

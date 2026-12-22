@@ -1250,6 +1250,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     webdavTestFailed: "Échec de la connexion : {error}",
     webdavSyncBtn: "Synchroniser",
     webdavSyncing: "Synchronisation…",
+    coverRepairSync:
+      "Une mise à jour a corrigé le partage d’une même pochette entre différents albums. Synchronisation de {name} pour rétablir les bonnes ; certains albums peuvent être sans pochette en attendant.",
     webdavSyncComplete:
       "Synchronisation terminée : {added} ajoutés, {updated} mis à jour, {errors} erreurs.",
     webdavSyncErrorsHint:

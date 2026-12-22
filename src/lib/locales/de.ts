@@ -1237,6 +1237,8 @@ export const de = {
     webdavTestFailed: "Verbindung fehlgeschlagen: {error}",
     webdavSyncBtn: "Jetzt synchronisieren",
     webdavSyncing: "Wird synchronisiert…",
+    coverRepairSync:
+      "Ein Update hat behoben, dass sich verschiedene Alben ein Cover teilten. {name} wird synchronisiert, um die richtigen wiederherzustellen; bis dahin haben manche Alben vielleicht kein Cover.",
     webdavSyncComplete:
       "Synchronisierung abgeschlossen: {added} hinzugefügt, {updated} aktualisiert, {errors} Fehler.",
     webdavSyncErrorsHint:

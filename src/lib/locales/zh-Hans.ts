@@ -1125,6 +1125,8 @@ export const zhHans = {
     webdavTestFailed: "连接失败：{error}",
     webdavSyncBtn: "立即同步",
     webdavSyncing: "正在同步…",
+    coverRepairSync:
+      "本次更新修复了不同专辑共用同一封面的问题。正在同步 {name} 以恢复正确的封面；完成之前，部分专辑可能没有封面。",
     webdavSyncComplete: "同步完成：新增 {added}，更新 {updated}，错误 {errors}。",
     webdavSyncErrorsHint: "请在设置中使用“导出诊断日志”查看失败的文件。",
     syncAlreadyRunning: "{name} 正在同步中，请等待其完成。",

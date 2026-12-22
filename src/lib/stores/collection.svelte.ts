@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { announceCoverRepair } from "$lib/utils/coverRepairNotice";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getVersion } from "@tauri-apps/api/app";
 import { stripEnclosingQuotes } from "../utils/filterParser";
@@ -561,6 +562,7 @@ class CollectionStore {
       await this.events.listen<WebDavSyncProgressPayload>("webdav-sync-progress", (event) => {
         const { server_id, server_name, current_count, added, updated, errors, done, daily_check } =
           event.payload;
+        if (event.payload.cover_repair) announceCoverRepair(server_name);
         const taskId = `webdav-sync-${server_id}`;
         if (done) {
           const summary = i18n.t(

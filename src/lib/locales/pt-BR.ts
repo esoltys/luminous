@@ -1227,6 +1227,8 @@ export const ptBR = {
     webdavTestFailed: "Falha na conexão: {error}",
     webdavSyncBtn: "Sincronizar agora",
     webdavSyncing: "Sincronizando…",
+    coverRepairSync:
+      "Uma atualização corrigiu capas compartilhadas entre álbuns diferentes. Sincronizando {name} para restaurar as corretas; alguns álbuns podem ficar sem capa até terminar.",
     webdavSyncComplete:
       "Sincronização concluída: {added} adicionados, {updated} atualizados, {errors} erros.",
     webdavSyncErrorsHint:

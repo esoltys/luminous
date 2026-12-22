@@ -93,10 +93,17 @@ pub struct MusicSyncProgress {
     pub removed: usize,
     pub errors: usize,
     pub done: bool,
+    /// The scan is rereading songs whose covers were cleared as wrongly shared
+    /// (#3139), so the app can say why.
+    pub cover_repair: bool,
     /// Terminal failure message, set only when the scan aborts with an error.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
+
+/// A `probed_version` no file has, which makes the next scan read the file
+/// again. Migration 125 sets it.
+pub(crate) const REREAD_VERSION: &str = "";
 
 /// One mirrored drive item: a folder, an audio file or a folder image.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -890,7 +897,13 @@ pub async fn sync_drive(
         .cloned()
         .collect();
 
+    let cover_repair = to_probe.iter().any(|id| {
+        tree.nodes
+            .get(id)
+            .is_some_and(|n| n.probed_version.as_deref() == Some(REREAD_VERSION))
+    });
     let mut progress = MusicSyncProgress {
+        cover_repair,
         to_read: to_probe.len(),
         ..Default::default()
     };

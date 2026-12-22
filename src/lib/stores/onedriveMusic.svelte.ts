@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { announceCoverRepair } from "$lib/utils/coverRepairNotice";
 import { formatCommandError } from "../utils/frontendError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { MusicDirectory } from "../types";
@@ -38,6 +39,7 @@ interface OneDriveMusicProgress {
   removed: number;
   errors: number;
   done: boolean;
+  coverRepair?: boolean;
   /** Terminal failure message when the scan aborted with an error. */
   error?: string;
 }
@@ -89,6 +91,7 @@ class OneDriveMusicStore {
 
   /** Applies one `onedrive-music-sync-progress` event from the backend lifecycle stream. */
   handleProgress(payload: OneDriveMusicProgress): void {
+    if (payload.coverRepair) announceCoverRepair("OneDrive");
     this.syncing = !payload.done;
     this.progress = payload.done ? null : payload;
     if (payload.done) {

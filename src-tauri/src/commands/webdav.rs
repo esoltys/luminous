@@ -25,6 +25,24 @@ pub struct WebDavSyncProgressPayload {
     pub done: bool,
     /// True while an auto-sync is doing its once-a-day full listing (#1483).
     pub daily_check: bool,
+    /// True while the sync is rereading songs whose covers were cleared as
+    /// wrongly shared (#3139), so the app can say why.
+    pub cover_repair: bool,
+}
+
+/// A `webdav_cache.size` no file has, which makes the next sync read the file
+/// again. Migration 125 sets it.
+pub(crate) const REREAD_SIZE: i64 = -1;
+
+/// The enabled servers holding files marked with [`REREAD_SIZE`].
+pub(crate) fn servers_awaiting_reread(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<i64>> {
+    conn.prepare(
+        "SELECT DISTINCT c.server_id FROM webdav_cache c
+         JOIN webdav_servers s ON s.id = c.server_id
+         WHERE c.size = ?1 AND s.enabled = 1",
+    )?
+    .query_map([REREAD_SIZE], |r| r.get(0))?
+    .collect()
 }
 
 /// List all configured WebDAV servers.
@@ -440,6 +458,7 @@ pub async fn sync_webdav_server_inner(
                 errors: 0,
                 done: false,
                 daily_check,
+                cover_repair: false,
             },
         );
 
@@ -467,6 +486,8 @@ pub async fn sync_webdav_server_inner(
             }
         };
 
+        let cover_repair = cache.values().any(|c| c.size == REREAD_SIZE);
+
         // Folders whose etag matched the last complete sync: not listed again.
         let mut skipped_dirs: HashSet<String> = HashSet::new();
         // Etags seen this sync, saved if the sync completes.
@@ -474,7 +495,7 @@ pub async fn sync_webdav_server_inner(
 
         let mut stats = WebDavSyncStats::default();
         let mut current_count = 0usize;
-        let mut progress = ProgressThrottle::new(daily_check);
+        let mut progress = ProgressThrottle::new(daily_check, cover_repair);
         // Audio files the server listed this sync, for remote-deletion detection.
         let mut seen: HashSet<String> = HashSet::new();
         // Set false by any failed listing or write: a partial view of the
@@ -855,6 +876,7 @@ pub async fn sync_webdav_server_inner(
                 errors: stats.errors,
                 done: true,
                 daily_check,
+                cover_repair,
             },
         );
 
@@ -1169,13 +1191,15 @@ fn run_bounded<T: Send, R: Send>(
 struct ProgressThrottle {
     last_emit: Option<std::time::Instant>,
     daily_check: bool,
+    cover_repair: bool,
 }
 
 impl ProgressThrottle {
-    fn new(daily_check: bool) -> Self {
+    fn new(daily_check: bool, cover_repair: bool) -> Self {
         Self {
             last_emit: None,
             daily_check,
+            cover_repair,
         }
     }
 
@@ -1207,6 +1231,7 @@ impl ProgressThrottle {
                 errors: stats.errors,
                 done: false,
                 daily_check: self.daily_check,
+                cover_repair: self.cover_repair,
             },
         );
     }
