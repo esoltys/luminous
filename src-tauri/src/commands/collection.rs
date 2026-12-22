@@ -1234,7 +1234,7 @@ pub async fn open_album_bio_file(
     .map_err(|e| e.to_string())?;
 
     let sidecar_path = bio_sidecar_path(&folders, biomanager::ALBUM_BIO_FILENAME)
-        .ok_or_else(|| "No local audio files found for this album.".to_string())?;
+        .ok_or_else(|| "No folder on disk for this album.".to_string())?;
 
     if !sidecar_path.exists() {
         if let Some(parent) = sidecar_path.parent() {

@@ -1096,11 +1096,7 @@ impl CollectionScanner {
             .filter(|(key, path)| Some(key) == first_key.as_ref() && !path.contains("://"))
             .map(|(_, path)| path)
             .collect();
-        let library_folders = conn
-            .prepare("SELECT path FROM directories")?
-            .query_map([], |row| row.get::<_, String>(0))?
-            .map(|path| path.map(|p| crate::library_paths::key(&p)))
-            .collect::<rusqlite::Result<_>>()?;
+        let library_folders = crate::library_paths::library_folder_keys(&conn)?;
         Ok(crate::biomanager::album_folders(&paths, &library_folders))
     }
 

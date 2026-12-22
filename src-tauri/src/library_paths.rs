@@ -4,6 +4,8 @@
 //! same file?" about stored song paths goes through here, so a song is never
 //! in a folder for one feature and outside it for another.
 
+use rusqlite::Connection;
+use std::collections::HashSet;
 use std::path::Path;
 
 /// `path` in the one form two spellings of the same location share: `/`
@@ -54,6 +56,14 @@ pub fn segments_under(file: &str, folder: &str) -> Option<Vec<String>> {
         && file.len() > folder.len()
         && folder.iter().zip(&file).all(|(a, b)| key(a) == key(b));
     inside.then(|| file.split_off(folder.len()))
+}
+
+/// The library's folders, as [`key`]s.
+pub fn library_folder_keys(conn: &Connection) -> rusqlite::Result<HashSet<String>> {
+    conn.prepare("SELECT path FROM directories")?
+        .query_map([], |row| row.get::<_, String>(0))?
+        .map(|path| path.map(|p| key(&p)))
+        .collect()
 }
 
 /// The album folder for a song in `song_dir`: the folder above when `song_dir`

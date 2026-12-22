@@ -28,12 +28,7 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
         return Ok(Vec::new());
     }
 
-    let library_folders: HashSet<String> = conn
-        .prepare("SELECT path FROM directories")?
-        .query_map([], |row| row.get::<_, String>(0))?
-        .filter_map(|r| r.ok())
-        .map(|p| library_paths::key(&p))
-        .collect();
+    let library_folders = library_paths::library_folder_keys(conn)?;
 
     let mut albums: HashMap<PathBuf, Candidate> = HashMap::new();
     let sql = format!(

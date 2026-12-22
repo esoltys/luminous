@@ -26,26 +26,26 @@ pub const ALBUM_BIO_FILENAME: &str = "album.md";
 ///
 /// `library_folders` are [`library_paths::key`]s.
 pub fn album_folders(song_paths: &[String], library_folders: &HashSet<String>) -> Vec<PathBuf> {
-    let mut albums: HashMap<&Path, usize> = HashMap::new();
-    let mut discs: Vec<&Path> = Vec::new();
+    let mut album_dirs: HashMap<&Path, usize> = HashMap::new();
+    let mut disc_dirs: Vec<&Path> = Vec::new();
     for song_dir in song_paths.iter().filter_map(|p| Path::new(p).parent()) {
         let mut album = library_paths::album_folder(song_dir);
         if library_folders.contains(&library_paths::key(&album.to_string_lossy())) {
             album = song_dir;
         }
-        *albums.entry(album).or_default() += 1;
+        *album_dirs.entry(album).or_default() += 1;
         if album != song_dir {
-            discs.push(song_dir);
+            disc_dirs.push(song_dir);
         }
     }
-    let mut albums: Vec<(&Path, usize)> = albums.into_iter().collect();
-    albums.sort_by(|a, b| (b.1, a.0).cmp(&(a.1, b.0)));
-    discs.sort_unstable();
-    discs.dedup();
-    albums
+    let mut album_dirs: Vec<(&Path, usize)> = album_dirs.into_iter().collect();
+    album_dirs.sort_by(|a, b| (b.1, a.0).cmp(&(a.1, b.0)));
+    disc_dirs.sort_unstable();
+    disc_dirs.dedup();
+    album_dirs
         .into_iter()
         .map(|(dir, _)| dir)
-        .chain(discs)
+        .chain(disc_dirs)
         .map(Path::to_path_buf)
         .collect()
 }
