@@ -56,6 +56,18 @@ pub fn segments_under(file: &str, folder: &str) -> Option<Vec<String>> {
     inside.then(|| file.split_off(folder.len()))
 }
 
+/// The album folder for a song in `song_dir`: the folder above when `song_dir`
+/// is one disc of a multi-disc album, else `song_dir` itself.
+pub fn album_folder(song_dir: &Path) -> &Path {
+    let is_disc = song_dir
+        .file_name()
+        .is_some_and(|n| is_disc_folder_name(&n.to_string_lossy()));
+    match song_dir.parent() {
+        Some(parent) if is_disc && !parent.as_os_str().is_empty() => parent,
+        _ => song_dir,
+    }
+}
+
 /// Whether `name` is one disc of a multi-disc album (`CD1`, `Disc 2`, `disk - b`).
 pub fn is_disc_folder_name(name: &str) -> bool {
     let s = name.trim().to_ascii_lowercase();
@@ -85,6 +97,14 @@ pub fn is_disc_folder_name(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_album_folder_steps_over_a_disc_folder() {
+        let album = Path::new("/Music/Big Wreck/2012 - Albatross");
+        assert_eq!(album_folder(&album.join("Disc 1")), album);
+        assert_eq!(album_folder(album), album);
+        assert_eq!(album_folder(Path::new("CD1")), Path::new("CD1"));
+    }
 
     #[test]
     fn test_is_disc_folder_name() {

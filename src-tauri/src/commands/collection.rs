@@ -725,27 +725,19 @@ fn extract_bio_prose(content: &str) -> Option<String> {
     }
 }
 
-/// Reads an album's `album.md` sidecar, if the corresponding song folder can
-/// be resolved and the file exists, returning only its prose portion (see
-/// `extract_bio_prose`).
-fn read_album_bio_sidecar(song_path: Option<String>) -> Option<String> {
-    let dir = biomanager::album_dir(Path::new(&song_path?))?;
-    let content = biomanager::read_bio(&dir, biomanager::ALBUM_BIO_FILENAME)?;
-    extract_bio_prose(&content)
-}
-
-/// The artist's bio from the first of their folders that has an `artist.md`.
-fn read_artist_bio_sidecar(folders: &[PathBuf]) -> Option<String> {
+/// The bio from the first of `folders` that has `filename`, returning only its
+/// prose portion (see `extract_bio_prose`).
+fn read_bio_sidecar(folders: &[PathBuf], filename: &str) -> Option<String> {
     folders
         .iter()
-        .find_map(|dir| biomanager::read_bio(dir, biomanager::ARTIST_BIO_FILENAME))
+        .find_map(|dir| biomanager::read_bio(dir, filename))
         .and_then(|content| extract_bio_prose(&content))
 }
 
-/// Where the artist's `artist.md` is, or would be created: the folder that
-/// already has one, else their first folder that's on disk.
-fn artist_bio_path(folders: &[PathBuf]) -> Option<PathBuf> {
-    let path = |dir: &PathBuf| dir.join(biomanager::ARTIST_BIO_FILENAME);
+/// Where `filename` is, or would be created: the folder that already has one,
+/// else the first folder that's on disk.
+fn bio_sidecar_path(folders: &[PathBuf], filename: &str) -> Option<PathBuf> {
+    let path = |dir: &PathBuf| dir.join(filename);
     folders
         .iter()
         .map(path)
@@ -775,41 +767,20 @@ impl SidecarUpdate {
     }
 }
 
-/// Mirrors a saved bio to `artist.md`. Removing takes the file from every one
-/// of the artist's folders, so a second copy can't bring it back. Folders that
-/// aren't theirs are never touched; with none, the bio stays in the database
-/// only. Failures are logged, not propagated.
-fn write_artist_bio_sidecar(folders: &[PathBuf], update: &SidecarUpdate, artist: &str) {
-    let filename = biomanager::ARTIST_BIO_FILENAME;
+/// Mirrors a saved bio or description to its sidecar file, so the folder stays
+/// portable across Luminous instances (see `biomanager.rs`). `folders` are the
+/// artist's or album's, best first. Removing takes the file from every one of
+/// them, so a second copy can't bring it back; with no folder, the text stays
+/// in the database only. Failures are logged, not propagated — the DB write is
+/// what the caller actually depends on.
+fn write_bio_sidecar(folders: &[PathBuf], filename: &str, update: &SidecarUpdate, key: &str) {
     let result = match update {
-        SidecarUpdate::Write(text) => artist_bio_path(folders)
+        SidecarUpdate::Write(text) => bio_sidecar_path(folders, filename)
             .and_then(|path| path.parent().map(Path::to_path_buf))
             .map_or(Ok(()), |dir| biomanager::write_bio(&dir, filename, text)),
         SidecarUpdate::Remove => folders
             .iter()
             .try_for_each(|dir| biomanager::remove_bio(dir, filename)),
-        SidecarUpdate::Keep => return,
-    };
-    if let Err(e) = result {
-        log::warn!("Failed to sync {} for '{}': {}", filename, artist, e);
-    }
-}
-
-/// Mirrors a saved description to the album's `album.md` sidecar, so the folder
-/// stays portable across Luminous instances (see `biomanager.rs`). Failures are
-/// logged, not propagated — the DB write is what the caller actually depends on.
-fn write_album_bio_sidecar(song_path: Option<String>, update: &SidecarUpdate, key: &str) {
-    let filename = biomanager::ALBUM_BIO_FILENAME;
-    let Some(dir) = song_path
-        .as_deref()
-        .map(Path::new)
-        .and_then(biomanager::album_dir)
-    else {
-        return;
-    };
-    let result = match update {
-        SidecarUpdate::Write(text) => biomanager::write_bio(&dir, filename, text),
-        SidecarUpdate::Remove => biomanager::remove_bio(&dir, filename),
         SidecarUpdate::Keep => return,
     };
     if let Err(e) = result {
@@ -863,7 +834,7 @@ pub async fn get_artist_profile(
 
         if profile.bio.is_none() {
             let folders = crate::artist_folder::artist_folders(conn, &artist)?;
-            if let Some(bio) = read_artist_bio_sidecar(&folders) {
+            if let Some(bio) = read_bio_sidecar(&folders, biomanager::ARTIST_BIO_FILENAME) {
                 profile.bio = Some(bio);
                 let _ = crate::profiles::set_artist_bio(
                     conn,
@@ -896,7 +867,12 @@ fn save_artist_profile_with_sidecar(
     );
     if update != SidecarUpdate::Keep {
         let folders = crate::artist_folder::artist_folders(conn, &saved.artist_key)?;
-        write_artist_bio_sidecar(&folders, &update, &saved.artist_key);
+        write_bio_sidecar(
+            &folders,
+            biomanager::ARTIST_BIO_FILENAME,
+            &update,
+            &saved.artist_key,
+        );
     }
 
     Ok(saved)
@@ -1105,10 +1081,8 @@ pub async fn get_album_profile(
         }
 
         if profile.description.is_none() {
-            let song_path = scanner
-                .get_representative_song_path_for_album(&album)
-                .unwrap_or(None);
-            if let Some(description) = read_album_bio_sidecar(song_path) {
+            let folders = scanner.get_album_folders(&album).unwrap_or_default();
+            if let Some(description) = read_bio_sidecar(&folders, biomanager::ALBUM_BIO_FILENAME) {
                 profile.description = Some(description);
                 if let Ok(saved) = crate::profiles::set_album_profile(&conn, &profile) {
                     profile = saved;
@@ -1139,10 +1113,15 @@ fn save_album_profile_with_sidecar(
         build_album_md_content(&saved),
     );
     if update != SidecarUpdate::Keep {
-        let song_path = scanner
-            .get_representative_song_path_for_album(&saved.album_key)
-            .unwrap_or(None);
-        write_album_bio_sidecar(song_path, &update, &saved.album_key);
+        let folders = scanner
+            .get_album_folders(&saved.album_key)
+            .unwrap_or_default();
+        write_bio_sidecar(
+            &folders,
+            biomanager::ALBUM_BIO_FILENAME,
+            &update,
+            &saved.album_key,
+        );
     }
 
     Ok(saved)
@@ -1205,7 +1184,7 @@ pub async fn open_artist_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    let sidecar_path = artist_bio_path(&folders)
+    let sidecar_path = bio_sidecar_path(&folders, biomanager::ARTIST_BIO_FILENAME)
         .ok_or_else(|| "No folder on disk belongs to this artist alone.".to_string())?;
 
     if !sidecar_path.exists() {
@@ -1236,7 +1215,7 @@ pub async fn read_artist_bio_file(
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_artist_bio_sidecar(&folders))
+    Ok(read_bio_sidecar(&folders, biomanager::ARTIST_BIO_FILENAME))
 }
 
 /// Opens an album's `album.md` bio sidecar file in the OS default editor.
@@ -1248,15 +1227,14 @@ pub async fn open_album_bio_file(
     current_content: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<String, String> {
-    let song_path = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        scanner.get_representative_song_path_for_album(&album)
+    let folders = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
+        scanner.get_album_folders(&album)
     })
     .await
-    .map_err(|e| e.to_string())?
-    .ok_or_else(|| "No local audio files found for this album.".to_string())?;
+    .map_err(|e| e.to_string())?;
 
-    let sidecar_path = biomanager::album_bio_path(Path::new(&song_path))
-        .ok_or_else(|| "Could not determine folder for this album.".to_string())?;
+    let sidecar_path = bio_sidecar_path(&folders, biomanager::ALBUM_BIO_FILENAME)
+        .ok_or_else(|| "No local audio files found for this album.".to_string())?;
 
     if !sidecar_path.exists() {
         if let Some(parent) = sidecar_path.parent() {
@@ -1280,13 +1258,13 @@ pub async fn read_album_bio_file(
     album: String,
     state: State<'_, AppState>,
 ) -> Result<Option<String>, String> {
-    let song_path = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
-        scanner.get_representative_song_path_for_album(&album)
+    let folders = crate::collection::with_collection_scanner(state.db.clone(), move |scanner| {
+        scanner.get_album_folders(&album)
     })
     .await
     .map_err(|e| e.to_string())?;
 
-    Ok(read_album_bio_sidecar(song_path))
+    Ok(read_bio_sidecar(&folders, biomanager::ALBUM_BIO_FILENAME))
 }
 
 /// Shared domain blacklist for external links (artist social links, album release links).
@@ -3041,16 +3019,37 @@ mod tests {
         let folders = [first.clone(), second.clone()];
 
         // The copy that exists is updated, not shadowed by a new one.
-        write_artist_bio_sidecar(&folders, &SidecarUpdate::Write("New".into()), "Band");
-        assert_eq!(read_artist_bio_sidecar(&folders).as_deref(), Some("New"));
+        write_bio_sidecar(
+            &folders,
+            biomanager::ARTIST_BIO_FILENAME,
+            &SidecarUpdate::Write("New".into()),
+            "Band",
+        );
+        assert_eq!(
+            read_bio_sidecar(&folders, biomanager::ARTIST_BIO_FILENAME).as_deref(),
+            Some("New")
+        );
         assert!(!first.join("artist.md").exists());
 
         std::fs::write(first.join("artist.md"), "Second copy").unwrap();
-        write_artist_bio_sidecar(&folders, &SidecarUpdate::Remove, "Band");
-        assert_eq!(read_artist_bio_sidecar(&folders), None);
+        write_bio_sidecar(
+            &folders,
+            biomanager::ARTIST_BIO_FILENAME,
+            &SidecarUpdate::Remove,
+            "Band",
+        );
+        assert_eq!(
+            read_bio_sidecar(&folders, biomanager::ARTIST_BIO_FILENAME),
+            None
+        );
 
         // No folder of their own: nothing is written or removed.
-        write_artist_bio_sidecar(&[], &SidecarUpdate::Remove, "Guest");
+        write_bio_sidecar(
+            &[],
+            biomanager::ARTIST_BIO_FILENAME,
+            &SidecarUpdate::Remove,
+            "Guest",
+        );
         assert!(unrelated.join("artist.md").exists());
     }
 
@@ -3115,6 +3114,52 @@ mod tests {
         profile.description = None;
         save_album_profile_with_sidecar(&scanner, &conn, &profile).unwrap();
         assert!(!folder.join("album.md").exists());
+    }
+
+    #[test]
+    fn test_a_multi_disc_album_keeps_album_md_above_its_disc_folders() {
+        let temp = tempfile::tempdir().unwrap();
+        let album = temp.path().join("Album");
+        let discs = [album.join("CD1"), album.join("CD2")];
+        let db = std::sync::Arc::new(crate::db::Database::new(temp.path().join("data")).unwrap());
+        let conn = db.pool.get().unwrap();
+        let key = crate::album_key::album_key_for("Album", None, Some("Band"), false);
+        for disc in &discs {
+            std::fs::create_dir_all(disc).unwrap();
+            conn.execute(
+                "INSERT INTO songs (path, artist, album, album_key, source)
+                 VALUES (?1, 'Band', 'Album', ?2, 1)",
+                rusqlite::params![disc.join("a.flac").to_string_lossy().to_string(), key],
+            )
+            .unwrap();
+        }
+        let scanner = CollectionScanner::new(db.clone());
+        let read = || {
+            let folders = scanner.get_album_folders(&key).unwrap();
+            read_bio_sidecar(&folders, biomanager::ALBUM_BIO_FILENAME)
+        };
+        let mut profile = crate::profiles::get_album_profile(&conn, &key).unwrap();
+
+        // A new file goes above the discs.
+        profile.description = Some("New".into());
+        save_album_profile_with_sidecar(&scanner, &conn, &profile).unwrap();
+        assert!(album.join("album.md").exists());
+        assert!(!discs[0].join("album.md").exists());
+
+        // One already in a disc folder is read and updated where it is.
+        std::fs::remove_file(album.join("album.md")).unwrap();
+        std::fs::write(discs[1].join("album.md"), "On disc two").unwrap();
+        assert_eq!(read().as_deref(), Some("On disc two"));
+        profile.description = Some("Edited".into());
+        save_album_profile_with_sidecar(&scanner, &conn, &profile).unwrap();
+        assert_eq!(read().as_deref(), Some("Edited"));
+        assert!(!album.join("album.md").exists());
+
+        // Clearing leaves no copy to bring it back.
+        std::fs::write(album.join("album.md"), "Another").unwrap();
+        profile.description = None;
+        save_album_profile_with_sidecar(&scanner, &conn, &profile).unwrap();
+        assert_eq!(read(), None);
     }
 
     #[test]

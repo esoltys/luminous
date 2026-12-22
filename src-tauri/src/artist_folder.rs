@@ -52,15 +52,9 @@ pub fn artist_folders(conn: &Connection, artist: &str) -> Result<Vec<PathBuf>> {
         }
         let owner: Option<String> = row.get(1)?;
         let own = owner.is_some_and(|o| same_artist(&o, artist));
-        let Some(mut dir) = Path::new(&path).parent() else {
+        let Some(dir) = Path::new(&path).parent().map(library_paths::album_folder) else {
             continue;
         };
-        if dir
-            .file_name()
-            .is_some_and(|n| library_paths::is_disc_folder_name(&n.to_string_lossy()))
-        {
-            dir = dir.parent().unwrap_or(dir);
-        }
         let songs = albums.entry(dir.to_path_buf()).or_default();
         if own {
             songs.own += 1;
