@@ -21,11 +21,19 @@ use std::time::Duration;
 /// URI scheme for saved/directory internet radio stations (#2002, #2004).
 pub const RADIO_URI_SCHEME: &str = "radio://";
 
-/// Global shared HTTP client for finite media sources (WebDAV, Subsonic).
+/// How the app identifies itself to servers it plays audio from. Some stations
+/// refuse requests without a `User-Agent` (#2982). Nothing sets this for a new
+/// client: give it to any client that fetches audio, and to the station test,
+/// or a station can pass the test and still not play.
+pub(crate) const AUDIO_USER_AGENT: &str =
+    concat!("LuminousMusicPlayer/", env!("CARGO_PKG_VERSION"));
+
+/// Global shared HTTP client for finite media sources (WebDAV, Subsonic, OneDrive).
 /// Reuses connection pools, DNS caching, and TLS 1.3 session tickets across
 /// sequential track playback, prefetching, and offline analysis.
 static SHARED_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
+        .user_agent(AUDIO_USER_AGENT)
         .timeout(Duration::from_secs(30))
         .tcp_keepalive(Duration::from_secs(60))
         .pool_idle_timeout(Duration::from_secs(90))
@@ -37,6 +45,7 @@ static SHARED_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
 /// with NO total-response timeout, and redirect following enabled.
 static LIVE_CLIENT: LazyLock<reqwest::blocking::Client> = LazyLock::new(|| {
     reqwest::blocking::Client::builder()
+        .user_agent(AUDIO_USER_AGENT)
         .connect_timeout(Duration::from_secs(10))
         .tcp_keepalive(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::limited(10))
@@ -1184,7 +1193,7 @@ fn connect_shoutcast_v1_fallback(
         format!("{host}:{port}")
     };
     let mut request = format!(
-        "GET {path_and_query} HTTP/1.0\r\nHost: {host_header}\r\nIcy-MetaData: 1\r\nConnection: close\r\n"
+        "GET {path_and_query} HTTP/1.0\r\nHost: {host_header}\r\nUser-Agent: {AUDIO_USER_AGENT}\r\nIcy-MetaData: 1\r\nConnection: close\r\n"
     );
     if let Some(auth) = auth_header {
         request.push_str(&format!("Authorization: {auth}\r\n"));
@@ -1370,6 +1379,33 @@ mod tests {
                 format!("bytes {start}-{end}/{}", data.len()),
             )
             .set_body_bytes(data[start..=end].to_vec())
+    }
+
+    #[tokio::test]
+    async fn http_range_reader_plays_from_a_server_that_requires_a_user_agent() {
+        use wiremock::matchers::{any, header};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+
+        let server = MockServer::start().await;
+        let data = b"0123456789";
+        Mock::given(header("user-agent", AUDIO_USER_AGENT))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(data))
+            .mount(&server)
+            .await;
+        Mock::given(any())
+            .respond_with(ResponseTemplate::new(403))
+            .mount(&server)
+            .await;
+
+        let url = format!("{}/track.mp3", server.uri());
+        tokio::task::spawn_blocking(move || {
+            let mut reader = HttpRangeReader::new(&url).expect("open");
+            let mut got = Vec::new();
+            reader.read_to_end(&mut got).expect("read");
+            assert_eq!(got, data);
+        })
+        .await
+        .unwrap();
     }
 
     #[tokio::test]
@@ -2182,6 +2218,12 @@ mod tests {
                 assert!(
                     req_text.to_ascii_lowercase().contains("icy-metadata: 1"),
                     "client must send Icy-MetaData: 1"
+                );
+                assert!(
+                    req_text
+                        .to_ascii_lowercase()
+                        .contains(&format!("user-agent: {AUDIO_USER_AGENT}\r\n").to_lowercase()),
+                    "connection {conn_idx} must identify the app: {req_text}"
                 );
 
                 match conn_idx {

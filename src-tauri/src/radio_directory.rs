@@ -17,6 +17,7 @@
 //!   back to a full paged resync and prunes stations no longer present in the upstream directory.
 
 use crate::db::Database;
+use crate::media_source::AUDIO_USER_AGENT;
 use crate::remote_scheduler::{RemoteKind, SyncGuard};
 use anyhow::Result;
 use luminous_audio::{can_play_stream, plays_at_reduced_quality};
@@ -31,6 +32,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 
 /// Build-derived `Luminous/<version>` User-Agent sent to Radio Browser mirrors (#2003).
+/// Requests to a station's own server use `AUDIO_USER_AGENT` instead.
 pub const RADIO_BROWSER_USER_AGENT: &str = concat!("Luminous/", env!("CARGO_PKG_VERSION"));
 
 /// Singleton server ID used by [`RemoteKind::RadioBrowser`] in `remote_scheduler.rs`.
@@ -2185,15 +2187,21 @@ fn classify_playlist_content_type(
     }
 }
 
+/// The client for requests to a station's own server. Identifies itself the way
+/// playback does, so a station is tested as it will be played (#2982).
+fn station_client(timeout: std::time::Duration) -> reqwest::Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent(AUDIO_USER_AGENT)
+        .timeout(timeout)
+        .build()
+}
+
 /// Resolves a user-supplied station URL. If the URL points to a `.pls`, `.m3u`,
 /// or `.m3u8` playlist, fetches it, validates `Content-Type`, and extracts the
 /// first `http(s)://` stream URL (#2009). Direct stream URLs are validated and
 /// returned without fetching.
 pub async fn resolve_station_url(raw_url: &str) -> Result<ResolvedStationUrl> {
-    let client = reqwest::Client::builder()
-        .user_agent(RADIO_BROWSER_USER_AGENT)
-        .timeout(std::time::Duration::from_secs(15))
-        .build()?;
+    let client = station_client(std::time::Duration::from_secs(15))?;
     resolve_station_url_with_client(&client, raw_url).await
 }
 
@@ -2312,11 +2320,7 @@ impl RadioConnectionTestResult {
 /// the resulting stream with a short-timeout `GET`, reading only status and
 /// headers without buffering the audio stream (#2393).
 pub async fn test_station_url(raw_url: &str) -> RadioConnectionTestResult {
-    let client = match reqwest::Client::builder()
-        .user_agent(RADIO_BROWSER_USER_AGENT)
-        .timeout(std::time::Duration::from_secs(8))
-        .build()
-    {
+    let client = match station_client(std::time::Duration::from_secs(8)) {
         Ok(c) => c,
         Err(e) => {
             return RadioConnectionTestResult::failure(
@@ -3785,6 +3789,32 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.to_string().contains("Content-Type"));
+    }
+
+    #[tokio::test]
+    async fn station_requests_identify_themselves_the_way_playback_does() {
+        let server = MockServer::start().await;
+        let pls = format!("[playlist]\nFile1={}/live.mp3\n", server.uri());
+        for (route, body, mime) in [
+            ("/listen.pls", pls, "audio/x-scpls"),
+            ("/live.mp3", String::new(), "audio/mpeg"),
+        ] {
+            Mock::given(path(route))
+                .and(wiremock::matchers::header("user-agent", AUDIO_USER_AGENT))
+                .respond_with(ResponseTemplate::new(200).set_body_raw(body, mime))
+                .mount(&server)
+                .await;
+        }
+        Mock::given(wiremock::matchers::any())
+            .respond_with(ResponseTemplate::new(403))
+            .mount(&server)
+            .await;
+
+        let url = format!("{}/listen.pls", server.uri());
+        let resolved = resolve_station_url(&url).await.unwrap();
+        assert_eq!(resolved.stream_url, format!("{}/live.mp3", server.uri()));
+        let result = test_station_url(&url).await;
+        assert!(result.ok, "{result:?}");
     }
 
     #[tokio::test]
