@@ -838,16 +838,7 @@ fn start_watcher(app: AppHandle, state: &crate::AppState) {
 
                     // After the additions above, so songs that arrived with the
                     // image are already in the library.
-                    // The folder's best cover, which needn't be the file that
-                    // changed.
-                    let folder_art_by_dir = folder_images
-                        .iter()
-                        .filter_map(|image| {
-                            let art = CoverManager::scan_folder_art_static(image)?;
-                            Some((image.parent()?.to_path_buf(), art))
-                        })
-                        .collect();
-                    match super::folder_art::adopt_folder_art(&conn, &folder_art_by_dir) {
+                    match super::folder_art::adopt_changed_folder_art(&conn, &folder_images) {
                         Ok(0) => {}
                         Ok(n) => {
                             log::info!("Watcher switched {n} song(s) to a new folder cover");

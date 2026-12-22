@@ -5,7 +5,10 @@
 //! unchanged song isn't read again, so the library scan and the file watcher
 //! apply it here to the songs they already know.
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    path::PathBuf,
+};
 
 use anyhow::Result;
 use rusqlite::{params, Connection};
@@ -14,6 +17,22 @@ use crate::{
     covermanager::{CoverManager, CACHED_ART_PREFIX},
     models::local_song_where,
 };
+
+/// [`adopt_folder_art`] for the folders of `changed_images`, using each
+/// folder's best cover, which needn't be the image that changed.
+pub(super) fn adopt_changed_folder_art(
+    conn: &Connection,
+    changed_images: &HashSet<PathBuf>,
+) -> Result<usize> {
+    let folder_art_by_dir = changed_images
+        .iter()
+        .filter_map(|image| {
+            let dir = image.parent()?;
+            Some((dir.to_path_buf(), CoverManager::folder_cover_in(dir)?))
+        })
+        .collect();
+    adopt_folder_art(conn, &folder_art_by_dir)
+}
 
 /// Switches local album songs whose automatic cover is a cached copy to the
 /// folder image in their own folder, and returns how many changed.
@@ -77,4 +96,47 @@ pub(super) fn adopt_folder_art(
     tx.commit()?;
 
     Ok(changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        db::Database,
+        models::{Song, SongSource},
+    };
+
+    #[test]
+    fn test_changed_image_applies_the_folders_best_cover_to_album_songs() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let conn = db.pool.get().unwrap();
+        for (name, album) in [("01.flac", Some("Album")), ("single.flac", None)] {
+            let song = Song {
+                path: Some(dir.path().join(name).to_string_lossy().to_string()),
+                source: SongSource::LocalFile,
+                album: album.map(str::to_string),
+                art_automatic: Some(format!("{CACHED_ART_PREFIX}1.jpg")),
+                ..Default::default()
+            };
+            crate::collection::upsert_song(&conn, &song).unwrap();
+        }
+        let best = dir.path().join("cover.jpg");
+        let changed = dir.path().join("album.jpg");
+        std::fs::write(&best, b"image").unwrap();
+        std::fs::write(&changed, b"image").unwrap();
+
+        let switched = adopt_changed_folder_art(&conn, &HashSet::from([changed])).unwrap();
+
+        // The albumless single keeps its own cover.
+        assert_eq!(switched, 1);
+        let art: String = conn
+            .query_row(
+                "SELECT art_automatic FROM songs WHERE album = 'Album'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(art, best.to_string_lossy());
+    }
 }

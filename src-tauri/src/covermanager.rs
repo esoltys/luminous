@@ -1759,8 +1759,12 @@ impl CoverManager {
     /// instance — used by `organizer.rs` after relocating a file, where no
     /// manager is in scope.
     pub fn scan_folder_art_static(audio_path: &Path) -> Option<PathBuf> {
-        let parent_dir = audio_path.parent()?;
+        Self::folder_cover_in(audio_path.parent()?)
+    }
 
+    /// The cover file of the folder `parent_dir`, or `None` if it has none or
+    /// mixes albums.
+    pub(crate) fn folder_cover_in(parent_dir: &Path) -> Option<PathBuf> {
         if !folder_holds_one_album(parent_dir) {
             return None;
         }
@@ -1768,7 +1772,7 @@ impl CoverManager {
         let files = std::fs::read_dir(parent_dir)
             .ok()?
             .filter_map(|e| e.ok())
-            // Deliberately not canonicalized: `audio_path` is already absolute
+            // Deliberately not canonicalized: `parent_dir` is already absolute
             // in the same form as `songs.path`, and on Windows `canonicalize()`
             // rewrites a mapped network drive (`Z:\...`) to
             // `\\?\UNC\server\...`, which stripping `\\?\` left as the
