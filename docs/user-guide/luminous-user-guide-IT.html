@@ -48,13 +48,14 @@
     <div class="nav-group">
       <a href="#shortcuts"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></svg></span>Scorciatoie da tastiera</a>
       <a href="#tips"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M88,24V16a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31ZM219.31,184a16,16,0,0,1,0,22.63l-12.68,12.68a16,16,0,0,1-22.63,0L132.7,168,115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13L168,132.69ZM208,195.31,156.69,144h0a16,16,0,0,1,4.93-26l.32-.14,45.95-17.64L48,48l52.2,159.86,17.65-46c0-.11.08-.22.13-.33a16,16,0,0,1,11.69-9.34,16.72,16.72,0,0,1,3-.28,16,16,0,0,1,11.3,4.69L195.31,208Z"/></svg></span>Lo sapevi?</a>
+      <a href="#reporting-a-problem"><span class="icon"><svg viewBox="0 0 256 256" fill="currentColor"><path d="M144,92a12,12,0,1,1,12,12A12,12,0,0,1,144,92ZM100,80a12,12,0,1,0,12,12A12,12,0,0,0,100,80Zm116,64A87.76,87.76,0,0,1,213,167l22.24,9.72A8,8,0,0,1,232,192a7.89,7.89,0,0,1-3.2-.67L207.38,182a88,88,0,0,1-158.76,0L27.2,191.33A7.89,7.89,0,0,1,24,192a8,8,0,0,1-3.2-15.33L43,167A87.76,87.76,0,0,1,40,144v-8H16a8,8,0,0,1,0-16H40v-8a87.76,87.76,0,0,1,3-23L20.8,79.33a8,8,0,1,1,6.4-14.66L48.62,74a88,88,0,0,1,158.76,0l21.42-9.36a8,8,0,0,1,6.4,14.66L213,89.05a87.76,87.76,0,0,1,3,23v8h24a8,8,0,0,1,0,16H216ZM56,120H200v-8a72,72,0,0,0-144,0Zm64,95.54V136H56v8A72.08,72.08,0,0,0,120,215.54ZM200,144v-8H136v79.54A72.08,72.08,0,0,0,200,144Z"/></svg></span>Segnalare un problema</a>
     </div>
   </nav>
   <main class="content">
     <section id="getting-started" data-section>
       <h1>Per iniziare</h1>
       <p>Luminous riproduce la musica che hai già sul computer, senza bisogno di configurare nulla prima.</p>
-      <h2>Ascolta subito qualcosa</h2>
+      <h2 id="play-something-now">Ascolta subito qualcosa</h2>
       <ul>
         <li>Scegli <b>Apri file</b> o <b>Riproduci una cartella</b>, e la musica parte.</li>
         <li>Oppure trascina file e cartelle direttamente nella finestra.</li>
@@ -62,13 +63,13 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/home-welcome.webp" alt="Schermata di benvenuto" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Porta dentro la tua collezione</h2>
+      <h2 id="bring-in-your-collection">Porta dentro la tua collezione</h2>
       <ol>
         <li>Scegli <b>Aggiungi una cartella</b>, oppure aggiungi una cartella in <b>Impostazioni → Sorgenti</b>.</li>
         <li>Luminous la esplora e poi continua a tenerla d'occhio, così i file nuovi, spostati e rinominati compaiono da soli.</li>
         <li>Esplora la tua musica in <b>Libreria</b>, nella barra laterale.</li>
       </ol>
-      <h2>Fai il tour</h2>
+      <h2 id="take-the-tour">Fai il tour</h2>
       <ul>
         <li>Sei nuovo da queste parti? Una breve presentazione ti mostra l'interfaccia.</li>
         <li>Rivedila quando vuoi con <b>Riavvia la presentazione delle funzionalità</b> in Guida, oppure usa <b>Ottieni aiuto</b> e <b>Segnala un bug</b> dalla stessa pagina.</li>
@@ -76,7 +77,7 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/walkthrough.webp" alt="Presentazione delle funzionalità" width="1640" height="1090" loading="lazy">
       </figure>
-      <h2>Home</h2>
+      <h2 id="your-home-screen">Home</h2>
       <ul>
         <li>Nella Home vedi come stanno andando la tua libreria e i tuoi ascolti.</li>
         <li><b>Album più ascoltati della settimana</b> classifica gli album in base ai minuti riprodotti. Una parola accanto all'album indica come si è mosso: <b>Nuovo questa settimana</b>, <b>Rientro</b>, <b>Su di 2</b> o <b>Giù di 1</b>. Gli album che mantengono la posizione non mostrano nulla.</li>
@@ -96,8 +97,8 @@
       <div>
       <p>La tua musica sta sotto <b>Libreria</b>, nella barra laterale, in quattro viste: Artisti, Album, Brani e Generi. Ognuna si apre con il suo nome, il conteggio sotto («315 album», oppure «42 di 315 album» durante una ricerca) e i controlli di ordinamento e visualizzazione in alto a destra. Impostazioni, <b>Connetti</b> / <b>Connesso</b> (quando i Servizi online sono attivi) e Guida restano in fondo alla barra laterale. Fai clic su un'intestazione della barra laterale, come <b>Libreria</b> o <b>Playlist</b>, per comprimere o espandere le sue voci; Luminous ricorda la tua scelta.</p>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="collection-tech-info">
+        <h3 id="collection-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>Riproduce MP3, AAC, ALAC, FLAC, Ogg Vorbis, Opus, WAV e AIFF.</li>
           <li>Un foglio .cue accanto a un unico file audio lo divide in brani.</li>
@@ -107,7 +108,7 @@
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/albums.webp" alt="Griglia degli album" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Brani</h2>
+      <h2 id="songs">Brani</h2>
       <ul>
         <li>Vedi l'intera libreria come una tabella che puoi ordinare come preferisci.</li>
         <li>Fai clic con il tasto destro sull'intestazione di una colonna per scegliere quali campi vedere, come <b>Numero di riproduzioni</b> e <b>Numero di salti</b>.</li>
@@ -121,7 +122,7 @@
       <figure class="shot shot-native mb-28">
         <img src="assets/it/screenshots/dark/song-context-menu.webp" alt="Menu contestuale del brano" width="392" height="569" loading="lazy">
       </figure>
-      <h2>Generi</h2>
+      <h2 id="genres">Generi</h2>
       <ul>
         <li>Ogni genere è una scheda. Il suo conteggio dei brani include i sottogeneri.</li>
         <li>Trascina un sottogenere su un'altra scheda per spostarlo, oppure trascina la maniglia di una scheda per trasformare l'intero genere in un sottogenere.</li>
@@ -130,13 +131,13 @@
         <li>I tag che aggiungi nelle pagine degli artisti hanno le proprie schede in <b>Tag degli artisti</b>, sopra i generi dei brani.</li>
         <li>In alto a destra, passa dalla vista a schede a quella a righe e ordina per nome o per numero di brani. I brani senza genere sono raggruppati in <b>Nessun genere</b>.</li>
       </ul>
-      <h3>Alias di genere e duplicati</h3>
+      <h3 id="genre-aliases-and-duplicates">Alias di genere e duplicati</h3>
       <p>Fai clic con il tasto destro su un sottogenere o sull'intestazione di una scheda e scegli <b>Alias per…</b>, oppure fai clic su <b>Gestisci alias</b> in alto, per trattare una grafia di genere come un'altra (ad esempio, <i>Prog Rock</i> come <i>Progressive Rock</i>). I tag dei tuoi file restano invariati e rimuovere un alias ripristina la grafia originale. Aprendo un genere vedi gli alias inclusi; aprendo un alias viene mostrato il genere con cui viene letto.</p>
       <p>Se lo stesso tag compare con grafie leggermente diverse, come <b>Award-Winning</b> e <b>Award Winning</b>, sopra le schede compare un avviso. Fai clic su <b>Rivedi</b>, scegli la grafia da mantenere per ogni gruppo e fai clic sul pulsante di unione per far confluire le altre.</p>
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/genres.webp" alt="Vista Generi" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Album</h2>
+      <h2 id="albums">Album</h2>
       <ul>
         <li>Apri un album per vedere i suoi brani. Il pannello laterale mostra formato, bitrate, frequenza di campionamento e volume del file in riproduzione.</li>
         <li>Fai clic su <b>+</b> per aggiungere l'album o un brano alla playlist attiva (la coda, a meno che tu non ne scelga un'altra).</li>
@@ -147,24 +148,24 @@
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/album-detail.webp" alt="Pagina dell'album" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Scegli le tue copertine</h2>
+      <h2 id="choose-your-own-cover-art">Scegli le tue copertine</h2>
       <ul>
         <li>Trascina un'immagine su un album, un artista, una playlist o una stazione radio e conferma per usarla come copertina. In alternativa, fai clic con il pulsante destro e scegli <b>Cambia copertina…</b> per selezionare un file, oppure <b>Ripristina copertina</b> per tornare all'originale.</li>
         <li>La tua copertina resta dentro Luminous. Non viene mai scritta nei tuoi file o nelle tue cartelle musicali e continua a essere mostrata anche se l'immagine originale viene spostata.</li>
       </ul>
-      <h2>Metti in ordine i tuoi tag</h2>
+      <h2 id="fix-up-your-tags">Metti in ordine i tuoi tag</h2>
       <ul>
         <li>Fai clic sulla matita di un brano per aprire <b>Modifica tag del brano</b>.</li>
         <li>Artista, Artista album, Compositore e Genere accettano più valori. Premi Invio dopo ciascuno.</li>
         <li><b>Rimuovi copertina</b> elimina la copertina incorporata del brano.</li>
         <li>Un BPM o una tonalità rilevati dall'audio sono segnalati negli elenchi dei brani e sotto il campo nell'editor dei tag; modificali per mantenere il tuo valore. Fai clic su <b>Tocca il tempo</b> a ritmo con la musica per impostare il BPM a mano. Accanto alla tonalità compare un codice Camelot.</li>
       </ul>
-      <h3>Cronologia dei tag</h3>
+      <h3 id="tag-history">Cronologia dei tag</h3>
       <p>Espandi <b>Cronologia</b> per visualizzare i dettagli del file sorgente e le modifiche ai tag registrate da Luminous o da strumenti esterni rilevate durante le scansioni. Filtra per rilevamenti di scansione, fai clic su <b>Ripristina</b> su qualsiasi voce per riportare quel campo al valore precedente, su <b>Ripristina tutto</b> per annullare un'intera sessione di modifica tra più brani, oppure su <b>Cancella cronologia</b> per azzerare il registro.</p>
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/song-tag-editor.webp" alt="Modifica tag del brano" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Conosci meglio i tuoi artisti</h2>
+      <h2 id="get-to-know-your-artists">Conosci meglio i tuoi artisti</h2>
       <ul>
         <li>La pagina di un artista raccoglie tutto ciò che hai di lui o lei in <b>Discografia</b>: album, EP e singoli, poi le playlist in cui compare l'artista.</li>
         <li>Fai clic su <b>Modifica</b> per aggiungere una biografia, un sito web e link come Bandcamp, Spotify o Instagram; compaiono nel pannello Informazioni dell'artista.</li>
@@ -178,14 +179,14 @@
     <section id="files" data-section>
       <h1>File</h1>
       <p>Fai clic su <b>File</b> nella barra laterale per sfogliare le cartelle musicali e i server multimediali così come sono sul disco, cartella per cartella.</p>
-      <h2>Riproduci e gestisci le cartelle</h2>
+      <h2 id="play-and-manage-folders">Riproduci e gestisci le cartelle</h2>
       <ul>
         <li>La colonna <b>Nella libreria</b> indica se ogni file è nella tua libreria. Quando una cartella contiene nuovi file, fai clic su <b>Scansiona</b> nel piè di pagina o scegli <b>Scansiona questa cartella</b> dal menu per aggiungerli senza ripetere la scansione di tutto.</li>
         <li>Fai clic su <b>Riproduci cartella</b> per riprodurre tutto il contenuto della cartella aperta, oppure fai doppio clic su un brano per iniziare da lì. Il menu <b>⋯</b> accanto raccoglie le azioni della cartella: aggiungi la cartella alla coda, crea una nuova playlist da essa, scansiona la cartella, sincronizzala con un lettore portatile, mostrala nel gestore file o apri le Impostazioni cartella.</li>
         <li>Le cartelle che Luminous tiene fuori dalla libreria, come <code>Duplicates</code>, e i brani contrassegnati come non inclusi appaiono come <b>Escluso</b>.</li>
         <li>Con un lettore portatile collegato, scegli <b>Aggiungi alla sincronizzazione</b> dal menu ⋯ o dal menu contestuale della cartella per copiarvi la cartella alla prossima sincronizzazione.</li>
       </ul>
-      <h2>Seleziona e apri i file</h2>
+      <h2 id="select-and-open-files">Seleziona e apri i file</h2>
       <ul>
         <li>Usa i tasti freccia per spostarti tra cartelle e file, e Invio per aprire una cartella o riprodurre un brano. Ctrl+clic, Maiusc+clic o Maiusc+frecce selezionano più file, e Ctrl+A li seleziona tutti.</li>
         <li>Fai clic destro su un brano o un album e scegli <b>Mostra in File</b> per aprirne la cartella con il file selezionato. Premi Indietro per tornare dov'eri.</li>
@@ -200,9 +201,9 @@
     <section id="portable-players" data-section>
       <h1>Lettori portatili</h1>
       <p>Collega un lettore portatile o una scheda SD: compare sotto <b>File</b> nella barra laterale, con una barra che mostra quanto è pieno. Fai clic su <b>Espelli</b> prima di scollegarlo.</p>
-      <h2>Sfoglia i file sul lettore</h2>
+      <h2 id="browse-files-on-the-player">Sfoglia i file sul lettore</h2>
       <p>La scheda <b>File</b> mostra cosa c'è sul lettore. I file che Luminous non ha copiato sono indicati come <b>Non di Luminous</b> e la sincronizzazione non li rimuove mai. Seleziona dei brani (con Ctrl o Maiusc per più brani) per <b>Riprodurli</b> o <b>Eliminarli dal dispositivo</b>.</p>
-      <h2>Sincronizza la musica con il lettore</h2>
+      <h2 id="sync-music-to-the-player">Sincronizza la musica con il lettore</h2>
       <div class="with-tech">
       <div>
       <ol>
@@ -212,8 +213,8 @@
         <li>Fai clic su <b>Avvia sincronizzazione</b>. L'avanzamento compare sopra la barra di riproduzione mentre continui a usare Luminous. Interrompendo restano i brani già copiati.</li>
       </ol>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="sync-music-to-the-player sync-music-to-the-player-tech-info">
+        <h3 id="sync-music-to-the-player-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>Converte in AAC, MP3 o Opus; predefinito AAC a 192 kbps.</li>
           <li>AAC e MP3 fino a 320 kbps, Opus fino a 256 kbps.</li>
@@ -254,7 +255,7 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/playbar.webp" alt="Barra del lettore" width="1200" height="80" loading="lazy">
       </figure>
-      <h2>Barra del lettore</h2>
+      <h2 id="player-bar">Barra del lettore</h2>
       <div class="with-tech">
       <div>
       <ul>
@@ -278,8 +279,8 @@
         <li>I tasti multimediali e i controlli multimediali del sistema funzionano anche quando Luminous non è in primo piano.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="player-bar player-bar-tech-info">
+        <h3 id="player-bar-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>Velocità di riproduzione: da 0,25× a 3× a passi di 0,05, con intonazione invariata (time stretching WSOLA).</li>
           <li>Senza pause tra brani con la stessa frequenza di campionamento.</li>
@@ -287,25 +288,25 @@
         </ul>
       </aside>
       </div>
-      <h2>Visualizzatori</h2>
+      <h2 id="visualizers">Visualizzatori</h2>
       <p>Fai clic sul mini-visualizzatore (o premi <kbd>Ctrl</kbd><kbd>4</kbd>) per aprire la schermata del visualizzatore a schermo intero in modalità immersiva, inclusi preset come <b>Spettro a voxel</b> e <b>Cascata a voxel</b>. Passa il mouse sul mini-visualizzatore per mostrare le frecce, usa la rotellina o premi <kbd>[</kbd> / <kbd>]</kbd> per scorrere i preset; fai clic destro sul mini-visualizzatore o sulla schermata a schermo intero per scegliere dal menu dei preset con anteprime dal vivo.</p>
-      <h3>Spettrogramma</h3>
+      <h3 id="spectrogram">Spettrogramma</h3>
       <p>Per vedere da dove è passata la musica, scegli <b>Spettrogramma</b>: gli ultimi 15 secondi circa scorrono da destra a sinistra, con le note basse in basso, quelle alte in alto e colori più luminosi quanto più il suono è forte. Linee di basso, sweep in salita e cambi di sezione si colgono a colpo d’occhio. In pausa resta fermo e ignora il cursore del volume.</p>
-      <h3>Vettorscopio</h3>
+      <h3 id="vectorscope">Vettorscopio</h3>
       <p>Per vedere la tua musica come su un banco di mastering, scegli <b>Vettorscopio</b>. Il mono appare come una linea verticale, lo stereo ampio si allarga in una nuvola e ciò che si inclina di lato è fuori fase. Sotto trovi la correlazione di fase (rossa sotto lo zero), la loudness momentanea e a breve termine in LUFS, il picco reale più alto dall’inizio del brano, il bilanciamento sinistra/destra e una striscia con la loudness degli ultimi due minuti. Le letture ignorano il cursore del volume, quindi descrivono sempre la musica in sé.</p>
-      <h3>VU meter</h3>
+      <h3 id="vu-meter">VU meter</h3>
       <p>Per l’aspetto di un vecchio registratore a cassette, scegli <b>VU meter</b>: due strumenti a lancetta retroilluminati, uno per canale, con due spie di picco al centro. Le lancette seguono la musica e tornano a riposo quando metti in pausa. La zona rossa indica un livello più alto del solito: con la <b>Normalizzazione del volume</b> attiva segue il tuo livello di destinazione; da disattivata parte da un livello fisso adatto alle registrazioni moderne tipiche. La spia <b>+3 dB</b> si accende quando il livello raggiunge +3 sulla scala e la spia <b>+8 dB</b> quando la lancetta è a fondo scala. Come il Vettorscopio, gli strumenti ignorano il cursore del volume, quindi mostrano sempre la musica stessa.</p>
-      <h3>Risalita dei salmoni</h3>
+      <h3 id="salmon-run">Risalita dei salmoni</h3>
       <p>Per qualcosa di tranquillo da lasciare acceso, scegli <b>Risalita dei salmoni</b>: una scala di risalita fatta di vasche a gradini, costruita con blocchi nei colori del tuo tema, che i salmoni risalgono un gradino alla volta. Per salire, un salmone deve saltare da una vasca alla successiva: una nota acuta improvvisa ne fa salire uno di un gradino (se è troppo debole, ricade indietro), e il salmone che ha aspettato abbastanza salta da solo. I battiti increspano l’acqua delle vasche e fanno brillare le cascate e, al cambio di brano, una foglia scende lungo la scala. Quando metti in pausa, il fiume si calma. Nella barra del lettore, un salmone solitario resta fermo controcorrente.</p>
-      <h3>Visualizer engine</h3>
+      <h3 id="visualizer-engine">Visualizer engine</h3>
       <p>Con il componente aggiuntivo <b>Visualizer engine</b> (solo nelle versioni del Microsoft Store), il menu del visualizzatore include <b>Visualizer engine</b>, che riproduce preset in stile MilkDrop, compresi i tuoi. Ottienilo in <b>Impostazioni &gt; Temi</b>, poi usa <b>Apri la cartella dei preset</b> e inserisci file <code>.milk</code>, per esempio da <a href="https://milkdrop.org/presets/">milkdrop.org</a>. Fai clic sul palco a schermo intero per passare al successivo. I preset con shader non sono ancora supportati e vengono saltati con un avviso.</p>
-      <h2>Pannello informazioni e autenticità audio</h2>
+      <h2 id="info-panel-and-audio-authenticity">Pannello informazioni e autenticità audio</h2>
       <ul>
         <li>Il pannello informazioni segue ciò che stai guardando: seleziona un brano in un elenco, oppure apri un album o un artista, per vederne i dettagli. Senza selezione mostra il brano in riproduzione. Anche biografia, link e concerti di un artista o di un album compaiono lì.</li>
         <li>Fai clic sull’icona della puntina, in alto nel pannello, per sbloccarlo: il pannello si ritira in una sottile barra sul bordo destro, scorre sopra la pagina quando fermi il puntatore sulla barra e si chiude quando il puntatore esce. Fai clic sull’icona di informazioni sulla barra, o sulla puntina del pannello, per fissarlo di nuovo. Mentre è mostrato un brano selezionato, il link «Info sull’artista» o «Info sull’album», in alto nel pannello, riporta all’artista o all’album che stai guardando.</li>
         <li>Per controllare se un brano lossless è in realtà una conversione da un formato con perdita o un sovracampionamento, fai clic destro sul brano e scegli <b>Verifica autenticità audio</b>. Il risultato compare nella riga <b>Formato</b> del pannello con una breve spiegazione, e un brano non ancora controllato mostra lì un pulsante <b>Verifica</b>. Negli elenchi dei brani, uno scudo accanto al formato indica i brani controllati e uno scudo di avviso quelli sospetti.</li>
       </ul>
-      <h2>Scopri artisti e nuove uscite</h2>
+      <h2 id="discover-artists-and-new-releases">Scopri artisti e nuove uscite</h2>
       <ul>
         <li><b>Scopri artisti</b>: Quando i servizi online sono attivi, Home propone artisti fuori dalla tua libreria in base a ciò che ascolti e ami, spiegando il motivo di ogni scelta. Il pannello informazioni mostra anche artisti simili fuori dalla libreria per l’artista che stai guardando o ascoltando. Usa <b>Più simili a questo</b>, <b>Meno simili a questo</b> o <b>Non interessa</b>, oppure apri la scheda su MusicBrainz o ListenBrainz.</li>
         <li><b>Nuove uscite</b>: Nella pagina dell’artista, le uscite recenti che non possiedi ancora compaiono come etichetta <b>Nuova uscita</b> sulla riga dei tag. Fai clic per aprirle su MusicBrainz o ignorale con <b>×</b>.</li>
@@ -322,7 +323,7 @@
       <figure class="shot shot-native mb-28">
         <img src="assets/it/screenshots/dark/playback-speed.webp" alt="Pannello velocità di riproduzione" width="354" height="169" loading="lazy">
       </figure>
-      <h2>Miniplayer</h2>
+      <h2 id="mini-player">Miniplayer</h2>
       <ul>
         <li>Passa il mouse sul miniplayer per mostrare i controlli e valutare il brano.</li>
         <li>Trascina il suo bordo superiore per spostarlo.</li>
@@ -347,13 +348,13 @@
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/playlist-auto.webp" alt="Una playlist automatica" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Aggiungi brani</h2>
+      <h2 id="add-songs">Aggiungi brani</h2>
       <ul>
         <li>Fai clic su <b>+</b> accanto a un brano o a un album per aggiungerlo alla coda.</li>
         <li>Per aggiungerlo a un'altra playlist, fai prima clic su <b>Rendi attiva</b> su quella playlist.</li>
         <li>Trascina file o una cartella nella finestra per sostituire la coda e riprodurli. Tieni premuto <b>Maiusc</b> per aggiungerli invece alla fine.</li>
       </ul>
-      <h2>Playlist intelligenti</h2>
+      <h2 id="smart-playlists">Playlist intelligenti</h2>
       <ul>
         <li>Fai clic su <b>Nuova playlist intelligente</b>, aggiungi le regole, poi assegna un nome e salvala.</li>
         <li>Usa <b>Modifica playlist intelligente</b> per cambiarle in seguito.</li>
@@ -362,7 +363,7 @@
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/playlist-smart-edit.webp" alt="Modifica delle regole di una playlist intelligente" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Gestisci una playlist</h2>
+      <h2 id="manage-a-playlist">Gestisci una playlist</h2>
       <ul>
         <li>Fai doppio clic sul nome per rinominarla.</li>
         <li>Trascina le righe per riordinarle. Selezionane più di una per spostarle insieme.</li>
@@ -371,7 +372,7 @@
         <li>Usa i pulsanti di rimozione per eliminare i brani duplicati o non disponibili, e <b>Svuota playlist</b> per svuotarla.</li>
         <li>Fai clic con il tasto destro sull'intestazione di una colonna per aggiungere la colonna <b>Data di aggiunta</b>.</li>
       </ul>
-      <h2>Adattare una playlist a uno spazio</h2>
+      <h2 id="fit-a-playlist-to-a-size">Adattare una playlist a uno spazio</h2>
       <ul>
         <li>Fai clic su <b>Limite di spazio</b> e scegli una dimensione, come quella della tua chiavetta USB, oppure scrivi la tua.</li>
         <li>Per contare i brani con la dimensione che avranno dopo la conversione per un lettore, sceglilo in <b>Conta le dimensioni per</b>. Le dimensioni sono stimate finché il brano non viene convertito.</li>
@@ -381,7 +382,7 @@
       <figure class="shot shot-native mb-28">
         <img src="assets/it/screenshots/dark/playlist-size-limit.webp" alt="Limite di dimensione della playlist" width="368" height="387" loading="lazy">
       </figure>
-      <h2>Importa ed esporta</h2>
+      <h2 id="import-and-export">Importa ed esporta</h2>
       <div class="with-tech">
       <div>
       <ul>
@@ -391,15 +392,15 @@
         <li>Se la playlist e il suo file cambiano entrambi prima che Luminous salvi, la playlist ti chiede quale tenere: scegli <b>Tieni la versione di Luminous</b> o <b>Tieni la versione del file</b>.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="import-and-export import-and-export-tech-info">
+        <h3 id="import-and-export-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>M3U, M3U8, PLS e XSPF.</li>
           <li>Legge UTF-8, UTF-16 e Latin-1. Il salvataggio di un file collegato ne mantiene la codifica.</li>
         </ul>
       </aside>
       </div>
-      <h2>Playlist per BPM</h2>
+      <h2 id="bpm-playlists">Playlist per BPM</h2>
       <p class="mb-16">Le playlist per BPM usano il BPM di ogni brano. Attiva <b>Rileva tempo e tonalità</b> in <b>Impostazioni → Generale</b> e Luminous calcola il tempo dei brani senza tag BPM, senza mai sostituire un BPM che hai taggato tu. Crea i tuoi intervalli con una playlist intelligente.</p>
       <div class="table mw-460 mb-20" style="--cols: 1fr 1fr">
         <div class="tr th"><div>Categoria</div><div>Intervallo di BPM</div></div>
@@ -415,7 +416,7 @@
     <section id="internet-radio" data-section>
       <h1>Radio internet</h1>
       <p>Ascolta stazioni dal vivo da tutto il mondo, anche se la tua raccolta locale è vuota. Alla prima visita, scegli <b>Scarica indice stazioni</b> per ottenere l'elenco pubblico di Radio Browser e cercare stazioni offline.</p>
-      <h2>Scopri stazioni</h2>
+      <h2 id="discover-stations">Scopri stazioni</h2>
       <div class="with-tech">
       <div>
       <ul>
@@ -424,8 +425,8 @@
         <li>Quando una stazione indica cosa sta trasmettendo, vedi brano e artista nella barra del lettore, nel mini-player, nella barra laterale delle informazioni, nei controlli multimediali di sistema e nell'area di notifica. Quando disponibile, il pannello informazioni mostra anche il contesto della stazione (come il sito web e il riepilogo da Wikipedia o Wikidata). I brani ascoltati alla radio non vengono inviati con lo scrobbling né contati nelle tue statistiche.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="discover-stations discover-stations-tech-info">
+        <h3 id="discover-stations-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>MP3, AAC-LC, HE-AAC, Ogg Vorbis, Opus, FLAC, WAV, AIFF, Matroska/WebM.</li>
           <li>HLS: AAC, MP3 o FLAC in MPEG-TS, packed audio o fMP4. L’HLS cifrato non viene riprodotto.</li>
@@ -433,13 +434,13 @@
         </ul>
       </aside>
       </div>
-      <h2>La mia radio e stazioni personalizzate</h2>
+      <h2 id="my-radio-and-custom-stations">La mia radio e stazioni personalizzate</h2>
       <ul>
         <li><b>La mia radio</b> è la tua home per la radio: prima trovi le <b>Stazioni fissate</b>, poi le tue <b>Playlist di stazioni</b>, quindi quelle ascoltate di recente accanto alle <b>Stazioni più ascoltate della settimana</b>, ordinate per tempo di ascolto. Passa tra schede e righe per le stazioni fissate e le playlist di stazioni, e trascina quelle fissate per riordinarle.</li>
         <li>Fai clic su <b>Fissa</b> su una stazione, oppure fai clic destro e scegli <b>Fissa stazione</b>, per tenerla in <b>La mia radio</b>, dove basta un clic per ascoltarla. La Home resta dedicata alla tua libreria.</li>
         <li>Fai clic su <b>Aggiungi stazione</b> per aggiungere uno stream tramite URL (usa <b>Verifica connessione</b> per controllarlo prima di salvare). Facendo clic destro su una stazione fissata puoi modificarne i dettagli e testare di nuovo lo stream.</li>
       </ul>
-      <h2>Playlist di stazioni</h2>
+      <h2 id="radio-playlists">Playlist di stazioni</h2>
       <ul>
         <li>In <b>Scopri</b>, fai clic su <b>Nuova playlist di stazioni</b> per raccogliere tu le stazioni, poi fai clic destro su una stazione e scegli <b>Aggiungi alla playlist di stazioni</b>.</li>
         <li>Fai clic su <b>Nuova playlist intelligente di stazioni</b> per crearne una che si aggiorna da sola per genere, paese, lingua, codec, bitrate minimo o parola chiave, oppure fai clic su <b>Suggerisci dalla mia libreria</b> per abbinare stazioni ai generi della tua raccolta.</li>
@@ -464,20 +465,20 @@
         <li>Fai clic su <b>Organizza musica</b> (o premi <kbd>Invio</kbd>). Una finestra di dialogo mostra il conteggio esatto dei file e delle cartelle da spostare, insieme ai dettagli sulla rimozione delle cartelle vuote e sui file associati, prima di eseguire qualsiasi operazione.</li>
       </ol>
       <p>Modificare uno schema non cambia nulla finché non confermi. Se l'organizzazione automatica è attiva, si ferma mentre modifichi, così uno schema a metà non viene mai applicato in background. Puoi tornare allo schema salvato in qualsiasi momento. Per scrivere il tuo schema, consulta <a href="#advanced-organize">Organizzazione avanzata</a>.</p>
-      <h2>Esamina e riordina la libreria</h2>
+      <h2 id="review-and-tidy-your-library">Esamina e riordina la libreria</h2>
       <ul>
         <li><b>Prontezza dei tag</b>: i brani a cui manca un tag richiesto dal tuo schema (come artista, album o numero di traccia) aspettano in una sezione di revisione, con gli editor di tag a portata di mano, invece di finire in una cartella «Sconosciuto».</li>
         <li><b>Confronta edizioni duplicate</b>: se hai più copie della stessa registrazione, fai clic su <b>Confronta</b> per vederne i dettagli audio e i percorsi dei file. Quando le unisci, cronologia di ascolto, valutazioni, preferiti, tag personalizzati e playlist passano alla copia che tieni.</li>
         <li><b>Ripiano di cura della libreria</b>: sotto l'anteprima dei file, una sezione discreta segnala gli album senza copertina o con tracce incomplete e i brani senza tag di base, ognuno con un pulsante per risolvere: modificare l'album, aprirlo in Picard o controllare i tag.</li>
         <li><b>Cartella o unità mancante</b>: se gran parte dei brani di una cartella scompare all'improvviso, ad esempio quando si scollega un'unità esterna, Luminous li mantiene nella libreria e mostra un avviso. Fai clic su <b>Esamina</b>, poi su <b>Mantieni brani</b> per attendere che l'unità torni disponibile, oppure su <b>Rimuovi brani</b> per rimuoverli. <b>Pulisci libreria</b> pone la stessa domanda prima di rimuoverli.</li>
       </ul>
-      <h2>Risolvi problemi audio e tag superflui</h2>
-      <h3>Integrità e provenienza audio</h3>
+      <h2 id="fix-audio-issues-and-tag-clutter">Risolvi problemi audio e tag superflui</h2>
+      <h3 id="audio-health-and-provenance">Integrità e provenienza audio</h3>
       <p>I brani che non si decodificano o non superano la verifica del file, e i file lossless che sembrano transcodificati, sovracampionati o con bit di riempimento, sono elencati in un'unica tabella, raggruppati per problema e con i più gravi in cima. Filtra per gravità o categoria, e fai clic con il pulsante destro su una riga per <b>Verifica di nuovo</b>, <b>Ripara file…</b>, <b>Ignora avviso</b> o <b>Sposta nel cestino…</b>. Gli avvisi ignorati restano in <b>Ignorati</b>. Un checksum FLAC non corrispondente viene corretto direttamente nel file; le altre riparazioni richiedono <a href="#integrations">FFmpeg</a> e spostano il file originale nel Cestino. Prima di cambiare qualcosa, la conferma spiega cosa fa ogni riparazione.</p>
-      <h3>Pulisci libreria e tag</h3>
+      <h3 id="clean-up-library-and-tags">Pulisci libreria e tag</h3>
       <p>Apri il menu <b>⋯</b> in cima a Organizza per eseguire <b>Pulisci libreria</b> (rimuove i brani mancanti, le cartelle vuote e le voci duplicate) oppure <b>Ripulisci i tag…</b>.</p>
       <p><b>Ripulisci i tag…</b> trova i tag superflui in tutta la libreria: link di download promozionali nei commenti e in altri campi, indicazioni dell'encoder, firme di gruppi di rip come PMEDIA, dati di volume di iTunes e vecchi tag ID3v1. Togli la spunta a ciò che vuoi conservare, poi fai clic su <b>Rimuovi selezionati</b>. Titolo, artista, album, copertina e gli altri tag di base non vengono mai modificati. Fai clic su <b>Esegui in background</b> per continuare a usare Luminous, poi su <b>Esamina</b> nella notifica quando il controllo è terminato. Lo stesso pulsante nell'editor dei tag ripulisce un singolo brano.</p>
-      <h2>Organizzazione automatica</h2>
+      <h2 id="auto-organize">Organizzazione automatica</h2>
       <p>Attiva <b>Organizzazione automatica</b> in alto a destra (oppure in <b>Impostazioni → Sorgenti</b>) perché Luminous rinomini e sposti per te in background i nuovi brani e le modifiche ai tag. Prima di partire, una schermata ti spiega cosa succederà.</p>
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/organize.webp" alt="Pagina Organizza" width="928" height="733" loading="lazy">
@@ -532,8 +533,8 @@
         <li>I testi compaiono anche nel <a href="#now-playing">miniplayer</a>: usa il suo pulsante dei testi per sostituire la copertina con i testi in tempo reale.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="lyrics-tech-info">
+        <h3 id="lyrics-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>File di accompagnamento: .lrc, .vtt e .srt, in quest’ordine di preferenza.</li>
           <li>I .vtt e .srt sono letti come testi sincronizzati e mai riscritti; le modifiche finiscono in un file .lrc.</li>
@@ -551,7 +552,7 @@
       <figure class="shot mw-700 mb-28">
         <img src="assets/it/screenshots/dark/advanced-search.webp" alt="Ricerca avanzata" width="822" height="458" loading="lazy">
       </figure>
-      <h2>Sintassi</h2>
+      <h2 id="syntax">Sintassi</h2>
       <ul>
         <li>Un campo di testo senza operatore significa <b>contiene</b>: <code>genre:rock</code> corrisponde a qualsiasi genere che contenga «rock».</li>
         <li>Gli alias di genere vengono applicati: se <i>Prog Rock</i> è un alias di <i>Progressive Rock</i>, <code>genre:"Progressive Rock"</code> trova anche i brani con il tag <i>Prog Rock</i>, sia nella ricerca sia nelle playlist intelligenti. Usa <code>genre:=Rock</code> per trovare solo il genere completo <i>Rock</i> (non <i>Prog Rock</i>).</li>
@@ -560,7 +561,7 @@
         <li>Le parole senza due punti cercano in titolo, artista e album: <code>rating:&gt;=4 "tom cochrane"</code>.</li>
         <li>Metti tra virgolette i valori con spazi: <code>artist:"tom cochrane"</code>. I nomi dei campi non distinguono tra maiuscole e minuscole.</li>
       </ul>
-      <h2>Operatori</h2>
+      <h2 id="operators">Operatori</h2>
       <div class="table mw-460 mb-28" style="--cols: 100px 1fr">
         <div class="tr th"><div>Simbolo</div><div>Significato</div></div>
         <div class="tr"><code>=</code><div>uguale a</div></div>
@@ -571,7 +572,7 @@
         <div class="tr"><code>&lt;=</code><div>minore o uguale a</div></div>
         <div class="tr"><i>(nessuno)</i><div>contiene (testo) / uguale a (numerico)</div></div>
       </div>
-      <h2>Campi</h2>
+      <h2 id="fields">Campi</h2>
       <p class="mb-18">Ogni campo funziona nella barra di ricerca e come regola di una playlist intelligente.</p>
       <div class="table mw-820 mb-28" style="--cols: 220px 90px 1fr">
         <div class="tr th"><div>Campo (alias)</div><div>Tipo</div><div>Corrisponde a</div></div>
@@ -604,11 +605,11 @@
         <div class="tr"><code>compilation</code><div>0/1</div><div>Indicatore di compilation</div></div>
         <div class="tr"><code>duration / length</code><div>durata</div><div>Durata del brano, vedi sotto</div></div>
       </div>
-      <h2>Formati dei valori</h2>
+      <h2 id="value-formats">Formati dei valori</h2>
       <p><code>duration</code> accetta secondi (<code>duration:&gt;180</code>), <code>MM:SS</code> (<code>duration:&gt;3:30</code>) oppure <code>H:MM:SS</code> (<code>duration:&lt;1:02:03</code>).</p>
       <p><code>added</code> e <code>lastplayed</code> accettano una data (<code>added:&gt;=2026-01-31</code>) o un intervallo contato a ritroso da oggi: <code>-30d</code>, <code>-2w</code>, <code>-6m</code>, <code>-1y</code> (giorni, settimane, mesi, anni). <code>&gt;=</code> parte dall'inizio di quel giorno, <code>&lt;=</code> arriva alla fine e <code>=</code> corrisponde a qualsiasi momento di quel giorno. <code>added:&gt;=-30d</code> significa sempre gli ultimi 30 giorni. Un brano mai riprodotto conta come più vecchio di qualsiasi data, quindi <code>lastplayed:&lt;-1y</code> lo include.</p>
       <p><code>bitrate</code> e <code>samplerate</code> accettano unità: <code>bitrate:&gt;=320k</code> (kbps), <code>samplerate:&gt;=96k</code> (96.000 Hz). Qualsiasi campo numerico o di data accetta anche un intervallo, con un estremo facoltativo: <code>year:1970..1979</code>, <code>bitrate:128k..256k</code>, <code>added:-30d..</code>. Un intervallo che inizia dopo la fine non corrisponde a nulla.</p>
-      <h2>Esempi</h2>
+      <h2 id="advanced-search-examples">Esempi</h2>
       <div class="table mw-700" style="--cols: 1fr 260px">
         <div class="tr th"><div>Obiettivo</div><div>Query</div></div>
         <div class="tr"><div>Brani rock con 4 o più stelle usciti prima del 2000</div><code>rating:&gt;=4 year:&lt;2000 genre:rock</code></div>
@@ -622,14 +623,14 @@
         <div class="tr"><div>File senza perdita a 96 kHz o più</div><code>lossless:true samplerate:&gt;=96k</code></div>
         <div class="tr"><div>Brani degli anni Settanta</div><code>year:1970..1979</code></div>
       </div>
-      <h2>Salva una ricerca come playlist intelligente</h2>
+      <h2 id="save-a-search-as-a-smart-playlist">Salva una ricerca come playlist intelligente</h2>
       <p>Quando la ricerca contiene un termine <code>field:value</code>, fai clic su <b>Apri generatore →</b> nei risultati di ricerca. Ogni termine diventa una regola; aggiungine altre, assegna un nome alla playlist e salvala.</p>
     </section>
 
     <section id="advanced-organize" data-section>
       <h1>Organizzazione avanzata</h1>
       <p>Vuoi dare ai file i nomi che preferisci? Scegli <b>Personalizzato</b> nella pagina <a href="#organize">Organizza</a> e scrivi il tuo schema.</p>
-      <h2>Variabili dello schema</h2>
+      <h2 id="pattern-variables">Variabili dello schema</h2>
       <p class="mb-18">Combinale con il tuo testo. Racchiudi una parte tra <b>{ }</b> per ometterla quando il brano non ha quel valore; terminala con <b>/</b> all'interno delle parentesi graffe per trasformarla in una cartella.</p>
       <div class="table roomy mw-640 mb-24" style="--cols: 140px 1fr">
         <div class="tr th">
@@ -648,10 +649,10 @@
         <div class="tr"><code>%track3</code><div>Numero di traccia, con zeri iniziali fino a tre cifre</div></div>
         <div class="tr"><code>%rawtrack</code><div>Numero di traccia esattamente come memorizzato nel tag, senza zeri iniziali</div></div>
       </div>
-      <h2>Parti facoltative</h2>
+      <h2 id="optional-parts">Parti facoltative</h2>
       <p class="mb-18">Tutto ciò che sta tra <b>{ }</b> viene scritto solo se il brano ha un valore per una delle sue variabili. Altrimenti l'intera parte viene omessa, insieme al testo, agli spazi e alle barre tra le parentesi graffe. Così <code>{%year - }%album</code> dà «2019 - Reservoir», oppure solo «Reservoir» per un brano senza anno.</p>
       <p class="mb-24">Fuori dalle parentesi graffe, un valore mancante viene sostituito: Unknown Artist, Unknown Album o Unknown Genre, il nome del file per il titolo, 1 per il disco e 00 per la traccia. Un anno mancante resta vuoto, quindi <code>%year - %album</code> darebbe « - Reservoir».</p>
-      <h2>Esempi</h2>
+      <h2 id="advanced-organize-examples">Esempi</h2>
       <div class="table roomy mw-640 mb-8" style="--cols: 200px 1fr">
         <div class="tr th"><div>Schema</div><div>Risultato</div></div>
         <div class="tr"><code>%disc-%track</code><div>2-07</div></div>
@@ -673,9 +674,9 @@
         <li><b>Stile di valutazione dei brani</b>: un cuore, 5 stelle o entrambi.</li>
         <li><b>Playlist automatiche</b>: scegli quali playlist generate conserva Luminous: Genere, Decennio, Tag artista, BPM, Lingua, Paese e Mix del momento. Disattivare un tipo ne elimina le playlist; riattivarlo le ricrea.</li>
       </ul>
-      <h2>Notifiche</h2>
+      <h2 id="notifications">Notifiche</h2>
       <p>Scegli come viene mostrato ogni tipo di notifica: <b>Predefinito</b>, <b>Priorità alta</b> (resta finché non la chiudi), <b>Priorità bassa</b> (si chiude da sola dopo qualche secondo) o <b>Disattivate</b>. Puoi anche fare clic su <b>⋯</b> in una notifica per disattivarne il tipo, cambiarne la priorità o aprire queste impostazioni. Per le modifiche alla libreria, i dispositivi e la riproduzione puoi anche scegliere <b>Raggruppa ogni 10 secondi</b>, <b>ogni minuto</b> o <b>ogni 5 minuti</b>: Luminous attende e mostra una sola notifica che le somma, come «12 brani aggiunti», invece di una per ciascuna. Errori e avvisi vengono sempre mostrati subito.</p>
-      <h2>Rileva tempo e tonalità</h2>
+      <h2 id="detect-tempo-and-key">Rileva tempo e tonalità</h2>
       <p>Disattivato per impostazione predefinita. Compila i tag BPM e tonalità mancanti analizzando i brani in background. Legge ogni brano una volta, e può richiedere tempo con raccolte grandi o unità di rete; l'attività del disco può continuare dopo una scansione. Un avviso in <b>Impostazioni → Sorgenti</b> indica quanti brani restano. Compila solo i tag vuoti e non modifica i tuoi file.</p>
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/settings-general.webp" alt="Impostazioni generali" width="1440" height="900" loading="lazy">
@@ -684,15 +685,15 @@
 
     <section id="system" data-section>
       <h1>Sistema</h1>
-      <h2>Uscita audio</h2>
+      <h2 id="audio-output">Uscita audio</h2>
       <p>Scegli il dispositivo di riproduzione e la modalità di uscita.</p>
-      <h3>Windows — hardware diretto (ASIO)</h3>
+      <h3 id="windows-direct-hardware-asio">Windows — hardware diretto (ASIO)</h3>
       <p>Riproduzione diretta a bassa latenza e commutazione nativa della frequenza di campionamento su DAC esterni.</p>
-      <h3>Windows — modalità esclusiva (WASAPI)</h3>
+      <h3 id="windows-exclusive-mode-wasapi">Windows — modalità esclusiva (WASAPI)</h3>
       <p>Aggira il mixer di Windows su qualsiasi dispositivo di uscita per una riproduzione bit-perfect. Se un'altra app sta usando il dispositivo o il controllo esclusivo è disattivato in Windows, Luminous riproduce tramite l'uscita condivisa e ti indica il motivo. Se il dispositivo ha un proprio volume hardware, il cursore del volume di Luminous lo regola direttamente e segue le modifiche fatte con la manopola del dispositivo o con i tasti del volume di Windows.</p>
-      <h3>Linux — hardware diretto (ALSA)</h3>
+      <h3 id="linux-direct-hardware-alsa">Linux — hardware diretto (ALSA)</h3>
       <p>Apre direttamente la scheda audio o il DAC USB, aggirando PipeWire o PulseAudio, e riproduce ogni brano alla sua frequenza di campionamento. Luminous chiede a PipeWire di rilasciare il dispositivo e riproduce tramite l'uscita condivisa solo se un'altra app lo trattiene. Il cursore del volume di Luminous regola direttamente il volume hardware del dispositivo e segue le modifiche esterne da alsamixer o dalle manopole del dispositivo; i controlli del volume del desktop e i tasti di scelta rapida non hanno effetto finché PipeWire ha rilasciato la scheda.</p>
-      <h2>App e archiviazione</h2>
+      <h2 id="app-and-storage">App e archiviazione</h2>
       <ul>
         <li><b>Limite di volume</b>: limita il volume massimo di Luminous per proteggere l'udito e le apparecchiature ad alto guadagno (soprattutto in hardware diretto o in modalità esclusiva). Imposta la <b>Soglia di sicurezza</b> tra il 20% e il 95%; il cursore, le scorciatoie, i tasti multimediali e le manopole del dispositivo si fermano lì, e abbassare la soglia riduce subito un volume più alto.</li>
         <li><b>Imposta Luminous come lettore musicale predefinito</b> (Windows): apri le App predefinite di Windows per scegliere quali tipi di file apre Luminous.</li>
@@ -708,7 +709,7 @@
 
     <section id="sources" data-section>
       <h1>Sorgenti</h1>
-      <h2>Cartelle e scansione</h2>
+      <h2 id="folders-and-scanning">Cartelle e scansione</h2>
       <ul>
         <li>Fai clic su <b>Aggiungi cartella alla libreria</b> per aggiungere una cartella di musica. I file nuovi e modificati compaiono da soli.</li>
         <li>Disattiva <b>Monitoraggio delle cartelle in tempo reale</b> per cercare le modifiche solo quando riesegui la scansione.</li>
@@ -734,25 +735,25 @@
         <li>Hai aggiunto un'immagine a musica già presente nella libreria? Fai clic con il pulsante destro sull'album o sull'artista e scegli <b>Aggiorna album</b> o <b>Aggiorna artista</b>. <b>Forza scansione completa</b> recupera le nuove copertine di tutti gli album in una volta.</li>
         <li>Per la musica su WebDAV o OneDrive, la copertina salvata dentro il brano viene prima di quella nella cartella, e foto degli artisti, loghi e banner non vengono letti.</li>
       </ul>
-      <h3>Sposta o ricollega una cartella</h3>
+      <h3 id="move-or-relink-a-folder">Sposta o ricollega una cartella</h3>
       <ul>
         <li>Se una cartella risulta non disponibile perché la lettera dell'unità è cambiata o hai spostato la musica, fai clic su <b>Individua…</b> e scegli la nuova posizione. I brani mantengono conteggi delle riproduzioni, valutazioni e playlist.</li>
         <li>Per spostare una cartella ancora disponibile, fai clic su <b>Modifica dettagli della cartella</b>, poi su <b>Cambia posizione…</b>.</li>
       </ul>
-      <h3>Attività in background e verifica</h3>
+      <h3 id="background-tasks-and-verification">Attività in background e verifica</h3>
       <ul>
         <li>Attiva <b>Verifica l'integrità audio e la provenienza lossless in background</b> affinché Luminous controlli discretamente i file locali quando è inattivo per rilevare file danneggiati, transcodifiche lossy o sovracampionamento.</li>
         <li>Apri la scheda <b>Scansione</b> per regolare queste opzioni, incluso <b>Calcolo chiavi di sincronizzazione</b> per velocizzare l'abbinamento tra PC.</li>
         <li>La scheda <b>Attività in background</b> mostra l'avanzamento in tempo reale di analisi del volume, rilevamento di tempo e tonalità, verifica audio e calcolo delle chiavi di sincronizzazione, con collegamenti a ogni impostazione. Le schede delle sorgenti mostrano anche se una sorgente è in <b>Lettura/scrittura</b> o <b>Sola lettura</b>.</li>
       </ul>
-      <h2>Musica remota</h2>
+      <h2 id="remote-music">Musica remota</h2>
       <ul>
         <li><b>WebDAV remoto</b>: ascolta in streaming da Nextcloud, ownCloud, Synology e altri server WebDAV.</li>
         <li><b>Server multimediali</b>: collega un server OpenSubsonic come Navidrome, Gonic o LMS. Luminous sincronizza la sua libreria e può segnalare i tuoi ascolti.</li>
         <li><b>OneDrive</b>: ascolta in streaming la musica delle cartelle del tuo OneDrive senza scaricarla su questo computer. Accedi prima con Microsoft in <b>Integrazioni</b>, poi fai clic su <b>Aggiungi cartella OneDrive</b>; la prima volta Luminous chiede il permesso di leggere i tuoi file di OneDrive. Le scansioni successive controllano solo ciò che è cambiato.</li>
         <li>La musica remota è di sola lettura: le modifiche ai tag e alle copertine restano in Luminous.</li>
       </ul>
-      <h3>Sorgente OneDrive o cartella monitorata?</h3>
+      <h3 id="onedrive-source-or-watched-folder">Sorgente OneDrive o cartella monitorata?</h3>
       <p>La sorgente OneDrive è di sola lettura e non conserva nulla su questo PC, ideale per dischi piccoli e versioni senza l'app OneDrive. Se preferisci tenere i file qui e modificarne i tag, aggiungi invece la tua cartella OneDrive locale come cartella monitorata (con File su richiesta, la scansione scarica i file su questo PC).</p>
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/settings-folders.webp" alt="Impostazioni delle sorgenti" width="1440" height="1100" loading="lazy">
@@ -774,22 +775,22 @@
         <li><b>fanart.tv</b>: recupera loghi delle band, banner di sfondo e ritratti in alta risoluzione che Luminous non trova in locale. Luminous include una chiave predefinita; incolla la tua e fai clic su <b>Convalida e salva</b> per usarla, oppure su <b>Ripristina predefinito</b> per tornare a quella predefinita. Senza chiave, le foto degli artisti provengono da Deezer o Wikidata.</li>
         <li><b>FFmpeg</b>: uno strumento gratuito che Luminous usa per riparare i file danneggiati, troncati, con bit di riempimento o sovracampionati segnalati in <a href="#organize">Organizza</a>, mantenendo tag e copertine. Luminous lo trova da solo se è installato; altrimenti installalo da ffmpeg.org o indicalo in <b>Percorso personalizzato (opzionale)</b>.</li>
       </ul>
-      <h2>Last.fm</h2>
+      <h2 id="last-fm">Last.fm</h2>
       <p>Last.fm richiede la tua chiave API personale, e una chiave richiede un abbonamento Last.fm Pro sull'account che la possiede.</p>
       <ol>
         <li>Fai clic su <b>Crea una chiave API</b>, inserisci la chiave e il segreto condiviso in <b>Chiave API di Last.fm</b> e <b>Segreto condiviso di Last.fm</b> e fai clic su <b>Salva chiave</b>.</li>
         <li>Fai clic su <b>Connetti Last.fm</b>, autorizza Luminous nel browser, poi fai clic su <b>Completa accesso</b>.</li>
         <li>Attiva <b>Abilita scrobbling Last.fm</b> per inviare gli ascolti completati e <b>Sincronizza brani preferiti</b> per allineare i tuoi preferiti ai brani amati. Gli ascolti offline vengono messi in coda e inviati alla riconnessione.</li>
       </ol>
-      <h2>Microsoft OneDrive (Anteprima)</h2>
+      <h2 id="microsoft-onedrive-preview">Microsoft OneDrive (Anteprima)</h2>
       <p>Accedi con il tuo account Microsoft personale (gli account aziendali o scolastici non sono supportati) per usare le funzionalità di OneDrive come backup cloud, sincronizzazione e streaming. I token restano nell’archivio credenziali del sistema e ogni funzionalità chiede l’autorizzazione solo quando la attivi.</p>
-      <h3>Sincronizzazione libreria</h3>
+      <h3 id="library-sync">Sincronizzazione libreria</h3>
       <p>Attiva <b>Sincronizza lo stato della libreria tra PC</b> nel pannello OneDrive per una sincronizzazione gratuita e differita (~1 minuto) di valutazioni, cronologia, playlist, tag, profili e impostazioni portabili tramite la cartella app di OneDrive. È separata dalla sincronizzazione live a pagamento e non usa la crittografia end-to-end.</p>
       <ul>
         <li><b>Abbinamento dei brani:</b> le cartelle monitorate (Lettura/Scrittura) abbinano i brani per hash audio (<code>aud:</code>), mentre le sorgenti remote come OneDrive, WebDAV e Subsonic (Sola lettura) usano tag normalizzati (<code>tag:</code>), quindi entrambi i PC devono usare lo stesso livello.</li>
         <li><b>Aggiungere un altro PC:</b> quando quel PC ha già dati in OneDrive, una guida in tre passaggi mostra ciò che è stato applicato subito, aiuta ad abbinare le cartelle locali e le password dei server remoti e segue l’abbinamento in background. Riaprila quando vuoi con <b>Guida alla configurazione…</b>.</li>
       </ul>
-      <h3>Backup automatici della libreria</h3>
+      <h3 id="automatic-library-backups">Backup automatici della libreria</h3>
       <p>Attiva <b>Esegui backup automatico della libreria</b> nel pannello OneDrive per salvare un’istantanea giornaliera (e dopo grandi importazioni) nella cartella dell’app su OneDrive quando è a riposo, conservando le ultime 7. Usa <b>Esegui backup ora</b> in qualsiasi momento, oppure <b>Ripristina da OneDrive…</b> su un nuovo PC per recuperare valutazioni, cronologia e playlist controllando i percorsi delle cartelle suggeriti e le impostazioni audio.</p>
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/settings-integrations.webp" alt="Impostazioni delle integrazioni" width="1440" height="1260" loading="lazy">
@@ -812,33 +813,33 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/themes.webp" alt="Selettore dei temi" width="1440" height="900" loading="lazy">
       </figure>
-      <h2>Vestilo in base al tuo umore</h2>
+      <h2 id="dress-it-up-to-match-your-mood">Vestilo in base al tuo umore</h2>
       <ul>
         <li><b>Luminous</b> colora l'intera app a partire dalla copertina dell'album in riproduzione. Ti piace un risultato? Salvalo come tema personalizzato. Tutte le superfici condividono una sola tonalità e l'accento può prenderne un'altra dalla copertina.</li>
         <li><b>Sistema</b> segue l'impostazione chiara o scura del sistema. Usa i pulsanti <b>Chiaro</b>, <b>Scuro</b> e <b>Sistema</b> sulla sua scheda per fissarne uno.</li>
         <li>Fai clic su un qualsiasi tema <b>predefinito</b> per passare a esso.</li>
         <li>Negli altri temi, il bagliore della barra di riproduzione prende il colore della copertina in riproduzione.</li>
       </ul>
-      <h2>Temi aggiuntivi per i sostenitori (solo versione Microsoft Store)</h2>
+      <h2 id="add-on-supporter-themes-microsoft-store-version-only">Temi aggiuntivi per i sostenitori (solo versione Microsoft Store)</h2>
       <ul>
         <li>Temi extra con grafica e animazioni proprie. Fai clic sul pulsante della scheda (<b>Acquista a…</b>, <b>Acquista gratis</b> oppure <b>Ottieni</b>) per aggiungerne uno, poi fai clic sulla scheda per usarlo.</li>
         <li>Non vedi il tuo acquisto? Fai clic su <b>Verifica acquisti</b>.</li>
         <li>Il pacchetto <b>Feste 2026</b> aggiunge quattro decorazioni festive: carta regalo, neve che cade, motivi a fiocchi di neve e festoni di luci.</li>
         <li>I temi aggiuntivi mantengono i propri colori e non si possono modificare. Le decorazioni aggiuntive, come quelle di Feste 2026, prendono i colori del tema che stai usando.</li>
       </ul>
-      <h2>Crea il tuo</h2>
+      <h2 id="make-your-own">Crea il tuo</h2>
       <ul>
         <li>Apri il <b>Generatore di temi personalizzati</b> per impostare i tuoi colori.</li>
         <li>Usa <b>Importa tema</b> per aggiungere un tema da un file. Ogni scheda di tema personalizzato si può modificare, esportare o eliminare.</li>
       </ul>
-      <h2>Movimento</h2>
+      <h2 id="motion">Movimento</h2>
       <p>Se è attiva l'impostazione di riduzione del movimento del sistema, le animazioni a scorrimento diventano morbide dissolvenze.</p>
     </section>
 
     <section id="equalizer" data-section>
       <h1>Equalizzatore</h1>
       <p>Lo trovi in <b>Impostazioni → Equalizzatore</b>. Ogni modifica si applica subito, anche durante un brano.</p>
-      <h2>10 bande</h2>
+      <h2 id="ten-band">10 bande</h2>
       <div class="with-tech">
       <div>
       <ul>
@@ -849,8 +850,8 @@
         <li>L'equalizzatore ricorda le sue impostazioni per ogni dispositivo di riproduzione. Il titolo indica il dispositivo a cui si applicano e, cambiando uscita, torna la curva propria di quel dispositivo.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="ten-band ten-band-tech-info">
+        <h3 id="ten-band-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>Filtri biquad RBJ.</li>
           <li>10 bande: da 31,25 Hz a 16 kHz, a un’ottava di distanza; le due bande estreme sono a scaffale (shelf).</li>
@@ -862,7 +863,7 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/equalizer.webp" alt="Equalizzatore a 10 bande" width="1440" height="1500" loading="lazy">
       </figure>
-      <h2>Parametrico</h2>
+      <h2 id="parametric">Parametrico</h2>
       <ul>
         <li>Trascina un nodo per impostarne la frequenza e il guadagno. Scorri su di esso per renderlo più largo o più stretto (Q).</li>
         <li>Fai doppio clic sul grafico per aggiungere una banda, fino a 20. La tabella qui sotto elenca tipo, valori e interruttore di attivazione di ogni banda.</li>
@@ -878,13 +879,13 @@
       <figure class="shot mw-640 mb-28">
         <img src="assets/it/screenshots/dark/equalizer-parametric.webp" alt="Equalizzatore parametrico con il menu delle azioni sui preset aperto" width="800" height="986" loading="lazy">
       </figure>
-      <h2>Correggi le tue cuffie</h2>
+      <h2 id="correct-your-headphones">Correggi le tue cuffie</h2>
       <ol>
         <li>Trova le tue cuffie su <a href="https://autoeq.app" target="_blank" rel="noopener">AutoEq</a>, scegli <b>EqualizerAPO ParametricEq</b> come app di equalizzazione e scarica il file delle impostazioni.</li>
         <li>In Parametrico, scegli <b>Importa…</b> dal menu <b>⋯</b>, poi <b>Scegli file…</b> oppure incolla il testo.</li>
         <li>Il profilo viene salvato in <b>I miei preset</b> e applicato subito. Se Luminous non riesce a riprodurlo esattamente, indica la riga con il problema e non cambia nulla.</li>
       </ol>
-      <h2>Normalizzazione del volume</h2>
+      <h2 id="loudness-normalization">Normalizzazione del volume</h2>
       <div class="with-tech">
       <div>
       <ul>
@@ -895,8 +896,8 @@
         <li>Vuoi i dettagli tecnici, come lo standard ISO&nbsp;266 delle bande o come viene misurato il volume? Fai clic sull'icona <b>ⓘ</b> accanto al controllo.</li>
       </ul>
       </div>
-      <aside class="tech-info">
-        <h3>Informazioni tecniche</h3>
+      <aside class="tech-info" aria-labelledby="loudness-normalization loudness-normalization-tech-info">
+        <h3 id="loudness-normalization-tech-info">Informazioni tecniche</h3>
         <ul>
           <li>Misura secondo ITU-R BS.1770-4 (integrata, canali anteriori sinistro e destro).</li>
           <li>Obiettivo: da −23 a −9 LUFS, predefinito −16.</li>
@@ -905,7 +906,7 @@
         </ul>
       </aside>
       </div>
-      <h2>Dissolvenze di riproduzione e dissolvenza incrociata</h2>
+      <h2 id="playback-fades-and-crossfade">Dissolvenze di riproduzione e dissolvenza incrociata</h2>
       <ul>
         <li><b>Dissolvenza in pausa/arresto</b> abbassa gradualmente il volume invece di interromperlo di colpo.</li>
         <li><b>Dissolvenza incrociata manuale</b> fonde i brani quando passi al successivo; <b>Dissolvenza incrociata automatica</b> li fonde quando un brano finisce.</li>
@@ -926,7 +927,7 @@
 
     <section id="shortcuts" data-section>
       <h1>Scorciatoie da tastiera</h1>
-      <h2 class="kb-label">Riproduzione</h2>
+      <h2 id="playback" class="kb-label">Riproduzione</h2>
       <div class="kb-table">
       <div class="kb-row"><div class="kb-keys"><kbd>Spazio</kbd></div><div>Riproduci / pausa</div></div>
       <div class="kb-row"><div class="kb-keys"><kbd>←</kbd></div><div>Brano precedente</div></div>
@@ -936,7 +937,7 @@
       <div class="kb-row"><div class="kb-keys"><kbd>Pag ↑</kbd></div><div>Indietro di 10 s</div></div>
       <div class="kb-row"><div class="kb-keys"><kbd>Pag ↓</kbd></div><div>Avanti di 10 s</div></div>
       </div>
-      <h2 class="kb-label">Navigazione</h2>
+      <h2 id="navigation" class="kb-label">Navigazione</h2>
       <div class="kb-table">
       <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>L</kbd><span class="kb-or">oppure</span><kbd>Ctrl</kbd><kbd>F</kbd><span class="kb-or">oppure</span><kbd>/</kbd></div><div>Vai alla barra di ricerca</div></div>
       <div class="kb-row"><div class="kb-keys"><kbd>Esc</kbd></div><div>Chiudi i risultati di ricerca o annulla la selezione</div></div>
@@ -948,7 +949,7 @@
       <div class="kb-row"><div class="kb-keys"><kbd>Alt</kbd><kbd>↑</kbd><span class="kb-or">/</span><kbd>Alt</kbd><kbd>↓</kbd></div><div>Riordina un elemento fissato nella barra laterale</div></div>
       <div class="kb-row"><div class="kb-keys"><kbd>Canc</kbd><span class="kb-or">oppure</span><kbd>Backspace</kbd></div><div>Rimuovi i brani selezionati da una playlist</div></div>
       </div>
-      <h2 class="kb-label">Layout e visualizzazione</h2>
+      <h2 id="layout-and-view" class="kb-label">Layout e visualizzazione</h2>
       <div class="kb-table">
       <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>1</kbd></div><div>Mostra o nascondi la barra laterale sinistra</div></div>
       <div class="kb-row"><div class="kb-keys"><kbd>Ctrl</kbd><kbd>2</kbd></div><div>Attiva/disattiva copertina immersiva</div></div>
@@ -978,6 +979,36 @@
         <li>Trascina file o cartelle sulla finestra per riprodurli subito.</li>
         <li>Fai clic su un elemento fissato nella barra laterale, poi premi <kbd>Alt</kbd><kbd>↑</kbd> o <kbd>Alt</kbd><kbd>↓</kbd> per spostarlo in su o in giù.</li>
       </ul>
+    </section>
+
+    <section id="reporting-a-problem" data-section>
+      <h1>Segnalare un problema</h1>
+      <p>Qualcosa non funziona come ti aspettavi? Raccontamelo. Qualche dettaglio mi aiuta a trovare la causa e a risolverla.</p>
+      <h2 id="what-to-include">Cosa includere</h2>
+      <ul>
+        <li>Cosa è successo e cosa ti aspettavi.</li>
+        <li>I passaggi per farlo succedere di nuovo, uno alla volta.</li>
+        <li>La versione di Luminous, indicata in <b>Impostazioni → Informazioni e crediti</b>, e il tuo sistema operativo.</li>
+        <li>Se succede con tutti i brani o solo con certi file o formati.</li>
+        <li>Uno screenshot, se il problema si vede.</li>
+        <li>Il file di diagnostica (vedi sotto).</li>
+      </ul>
+      <h2 id="get-your-log-files">Recupera i file di log</h2>
+      <p>Il modo più semplice è aprire <b>Impostazioni → Sistema</b> e scegliere <b>Esporta diagnostica</b>. Salva un unico file con la versione, il sistema operativo e gli errori recenti, pronto da allegare.</p>
+      <p>Puoi anche aprire tu la cartella dei log. È la cartella <code dir="ltr">logs</code> dentro quella indicata in <b>Posizione di archiviazione dei dati</b>, nella stessa pagina.</p>
+      <div class="table log-paths mw-820 mb-20" style="--cols: minmax(0, 1fr) minmax(0, 2fr)">
+        <div class="tr th"><div>Il tuo sistema</div><div>Cartella dei log</div></div>
+        <div class="tr"><div>Windows</div><div><code dir="ltr">%APPDATA%\39231EricJamesSoltys.LuminousMusicPlayer\logs</code></div></div>
+        <div class="tr"><div>Windows (Microsoft Store), se quella cartella non c'è</div><div><code dir="ltr">%LOCALAPPDATA%\<wbr>Packages\<wbr>39231EricJamesSoltys.LuminousMusicPlayer_3cwpgnyg4f1v8\<wbr>LocalCache\<wbr>Roaming\<wbr>39231EricJamesSoltys.LuminousMusicPlayer\<wbr>logs</code></div></div>
+        <div class="tr"><div>ZIP per Windows o AppImage in modalità portatile</div><div>La cartella <code dir="ltr">data/logs</code> accanto all'app</div></div>
+        <div class="tr"><div>Linux</div><div><code dir="ltr">~/.local/share/org.luminous.music/logs</code></div></div>
+        <div class="tr"><div>Linux (Flatpak)</div><div><code dir="ltr">~/.var/app/org.luminous.music/data/org.luminous.music/logs</code></div></div>
+        <div class="tr"><div>macOS</div><div><code dir="ltr">~/Library/Application Support/org.luminous.music/logs</code><br>Al momento non c'è un download per macOS. Una copia compilata da te salva qui i log.</div></div>
+      </div>
+      <p>I file sono <code dir="ltr">crash.log</code> e, quando è pieno, <code dir="ltr">crash.log.old</code>. Compaiono solo dopo che qualcosa è andato storto, e le voci più vecchie di sette giorni vengono rimosse. Possono contenere nomi di file e cartelle, quindi dai un'occhiata prima di condividerli.</p>
+      <h2 id="send-your-report">Invia la segnalazione</h2>
+      <p>Il modulo per segnalare i bug è su GitHub, dove serve un account gratuito. <b>Segnala un bug</b>, in <b>Guida</b>, apre lo stesso modulo.</p>
+      <p><a href="https://github.com/esoltys/luminous/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Apri il modulo di segnalazione</a></p>
     </section>
   </main>
 </div>

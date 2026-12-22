@@ -32,6 +32,8 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 - [ ] Update the user manual (`docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html`) for any
       user-facing changes. Edit every guide in the same change, and quote button and menu
       names exactly as that locale's catalog shows them (see [TRANSLATIONS.md](TRANSLATIONS.md)).
+- [ ] For 2027.1.0 only: remove the website guide's "Preview" label (set `SHOW_PREVIEW_LABEL` to
+      `false` in `scripts/guide-web/shell.ts`, in the release PR so the publish picks it up).
 - [ ] Regenerate screenshots, with your own Luminous closed. Run Capture Studio in `esoltys/luminous-store`:
   ```bash
   cd ../luminous-store
@@ -150,6 +152,8 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 - [ ] Edit the draft GitHub release: replace the auto-generated body with the contents of
       `docs/release-notes/vX.Y.Z.md`, then publish it (the workflow creates it as a
       draft with `prerelease: false`, so it's just sitting there until published).
+- [ ] Publishing the release starts the "Publish user guide" workflow. Watch it, then check
+      <https://esoltys.dev/luminous/guide/>.
 - [ ] Microsoft Store submission is a separate, manual step in the private
       `esoltys/luminous-store` repo (not part of this repo's pipeline). Publish the GitHub
       release FIRST: the workflow downloads the `.msix` with `gh release download`, which

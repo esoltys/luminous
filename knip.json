@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/throwaway-profile.ts"],
-  "ignore": ["docs/**", "scripts/cdp-pane-client.js"],
+  "ignore": ["docs/**", "scripts/cdp-pane-client.js", "scripts/guide-web/site.{css,js}"],
   "ignoreDependencies": ["circle-flags"],
   "ignoreIssues": { "tsconfig.json": ["unlisted"], ".storybook/preview.ts": ["unlisted"] },
   "ignoreBinaries": ["magick", "zsyncmake"]

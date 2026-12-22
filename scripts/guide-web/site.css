@@ -1,0 +1,299 @@
+/* What the website pages add to docs/user-guide/guide.css. The colours are the
+   Luminous landing page's (esoltys.dev/luminous/styles.css): they follow the
+   system theme unless the reader toggled it. */
+
+:root {
+  color-scheme: light dark;
+  --bg-main: light-dark(#f5f6fb, #0e0f1e);
+  --bg-sidebar: light-dark(#e8eaf4, #181a30);
+  --bg-playerbar: light-dark(#f5f6fb, #0e0f1e);
+  --color-accent: #4f5bd5;
+  --color-accent-hover: #3a45b0;
+  --color-accent-contrast: #fff;
+  --color-accent-text: light-dark(#3a45b0, #9ba4ff);
+  --color-accent-text-hover: light-dark(#232c85, #c3c9ff);
+  --color-text-primary: light-dark(#17182b, #eef0fa);
+  --color-text-secondary: light-dark(#4d5069, #b0b3cb);
+  --color-border: light-dark(#c9cce0, #2f3360);
+  --text-muted: light-dark(#63667f, #8c8fab);
+  --font-display: "Expose", "Fira Sans", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Expose has no Cyrillic; the other scripts use the system's own fonts, as the
+   landing page does. */
+:root:lang(ru),
+:root:lang(uk) {
+  --font-display: "Fira Sans", system-ui, sans-serif;
+}
+:root:lang(hi) {
+  --font-sans: "Nirmala UI", "Noto Sans Devanagari", "Mangal", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+}
+:root:lang(zh) {
+  --font-sans:
+    "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+}
+:root:lang(ar) {
+  --font-sans: "Segoe UI", "Noto Sans Arabic", Tahoma, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+}
+
+h1,
+h2,
+.wordmark {
+  font-family: var(--font-display);
+}
+/* Letter spacing pulls joined scripts apart. */
+:root:lang(ar) :is(h1, h2, .wordmark),
+:root:lang(hi) :is(h1, h2) {
+  letter-spacing: normal;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 100;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--color-text-primary);
+  color: var(--bg-main);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ── Header ───────────────────────────────────────────── */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  padding-inline: max(16px, calc((100% - 1010px) / 2 + 56px));
+  background: color-mix(in srgb, var(--bg-main) 85%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.site-header .brand {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.site-header__home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.site-header__home:hover {
+  color: var(--color-text-primary);
+}
+.site-header .sub {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.preview {
+  padding: 1px 8px;
+  border: 1px solid var(--color-accent-text);
+  border-radius: 999px;
+  color: var(--color-accent-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-menu {
+  position: relative;
+}
+.lang-menu summary,
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: 700 12.5px var(--font-sans);
+  cursor: pointer;
+}
+.lang-menu summary {
+  padding-inline: 11px;
+  list-style: none;
+}
+.lang-menu summary::-webkit-details-marker {
+  display: none;
+}
+.theme-toggle {
+  width: 32px;
+  padding: 0;
+}
+.theme-toggle[hidden] {
+  display: none;
+}
+.lang-menu summary:hover,
+.theme-toggle:hover {
+  color: var(--color-text-primary);
+}
+.lang-menu ul {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 168px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.4);
+}
+.lang-menu a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  text-align: start;
+  text-decoration: none;
+}
+.lang-menu a:hover {
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+.lang-menu a[aria-current="page"] {
+  font-weight: 700;
+}
+
+/* The button shows the theme it switches to. */
+.theme-toggle .sun {
+  display: none;
+}
+:root[data-theme-applied="dark"] .theme-toggle .sun {
+  display: block;
+}
+:root[data-theme-applied="dark"] .theme-toggle .moon {
+  display: none;
+}
+
+/* ── Page ─────────────────────────────────────────────── */
+
+.content {
+  max-width: 1010px;
+  margin-inline: auto;
+  padding-top: 32px;
+  overflow-wrap: break-word;
+}
+.content code {
+  overflow-wrap: anywhere;
+}
+.content .file-names code {
+  overflow-wrap: normal;
+}
+.crumb {
+  display: inline-block;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.contents h2 {
+  margin: 32px 0 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: normal;
+  color: var(--text-muted);
+}
+.content .contents ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.content .contents li {
+  margin: 0;
+  padding: 0;
+}
+.contents a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.contents a:hover {
+  border-color: var(--color-accent);
+}
+.contents .icon {
+  display: flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-accent-text);
+}
+.contents .icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 520px) {
+  /* The header wraps to two rows here; let it scroll away rather than cover the page. */
+  .site-header {
+    position: static;
+  }
+  html {
+    scroll-padding-top: 16px;
+  }
+  .content {
+    padding-top: 24px;
+  }
+  /* guide.css keeps two mini-player shots side by side. */
+  .pair-native {
+    grid-template-columns: minmax(0, 340px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    backdrop-filter: none;
+  }
+}
