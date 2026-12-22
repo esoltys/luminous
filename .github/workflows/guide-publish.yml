@@ -1,0 +1,53 @@
+# Publishes the website copy of the user guide to
+# https://esoltys.dev/luminous/guide/ when a release is published, so the guide
+# matches the released app, and on demand. release.yml only ever leaves a draft
+# release; a person publishes it, which is what raises this event (a release
+# published with GITHUB_TOKEN would not).
+#
+# The push to the site repo skips its pull request checks, so `bun run guide:web`
+# checks the pages (HTML, links, anchors, images) and fails before anything is
+# pushed. It goes through scripts/publish-to-site.sh like Storybook.
+name: Publish user guide
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: guide-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build and publish the user guide
+    runs-on: ubuntu-latest
+    env:
+      ESOLTYS_IO_DEPLOY_TOKEN: ${{ secrets.ESOLTYS_IO_DEPLOY_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build and check the guide
+        run: bun run guide:web
+
+      - name: Publish to esoltys.dev
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN != '' }}
+        run: |
+          bash scripts/publish-to-site.sh guide-site luminous/guide \
+            "guide: publish luminous ${GITHUB_REF_NAME}"
+
+      - name: Skip without deploy token
+        if: ${{ env.ESOLTYS_IO_DEPLOY_TOKEN == '' }}
+        run: echo "ESOLTYS_IO_DEPLOY_TOKEN is not set; skipping the user guide publish."
