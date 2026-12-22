@@ -717,6 +717,23 @@
         <li><b>Save artwork next to your music</b> saves covers as <code>cover.jpg</code> in album folders and artist photos as <code>artist.jpg</code>. Existing folder art is never overwritten.</li>
         <li><b>Suggest folders to add to the library</b> controls the Home card that offers folders of files you've opened. Use <b>Reset</b> next to it to make ignored folders eligible again.</li>
       </ul>
+      <h3 id="own-artwork">Use your own artwork files</h3>
+      <p class="mb-18">Already have covers, artist photos, band logos or banners in your music folders? Luminous shows them on your albums and artist pages when the files have these names:</p>
+      <div class="table roomy mw-640 mb-24" style="--cols: 2fr 3fr">
+        <div class="tr th"><div>Artwork</div><div>File names</div></div>
+        <div class="tr"><div>Album cover, in the album folder</div><div><code>cover</code>, <code>folder</code>, <code>album</code>, <code>front</code>, <code>artwork</code>, <code>cover-art</code>, <code>album-art</code>, <code>folder-art</code></div></div>
+        <div class="tr"><div>Artist photo, in the artist folder</div><div><code>artist</code>, <code>folder</code>, <code>thumb</code>, <code>photo</code></div></div>
+        <div class="tr"><div>Band logo, in the artist folder</div><div><code>logo</code>, <code>clearlogo</code></div></div>
+        <div class="tr"><div>Banner, in the artist folder</div><div><code>banner</code>, <code>fanart</code>, <code>backdrop</code>, <code>background</code></div></div>
+      </div>
+      <ul>
+        <li>Files can be JPG, JPEG, PNG or WebP, such as <code>cover.jpg</code> or <code>logo.png</code>. Album covers can also be GIF or BMP. Capital letters don't matter.</li>
+        <li>The album folder is the one that holds the songs, and the artist folder is the one above it, as in <code>Artist/Album/song.flac</code>. Artist photos, logos and banners are found only when your folders are laid out this way.</li>
+        <li>A cover file in a watched folder is skipped when that folder holds songs from more than one album.</li>
+        <li>Art you chose in Luminous comes first, then the files in your folders, then covers saved inside your songs, then anything downloaded. Songs with no album tag use their own saved cover before the one in the folder.</li>
+        <li>Added an image to music that's already in your library? Right-click the album or artist and choose <b>Refresh album</b> or <b>Refresh artist</b>. <b>Force Full Re-Scan</b> picks up new covers for every album at once.</li>
+        <li>For music on WebDAV or OneDrive, a cover saved inside the song comes before one in the folder, and artist photos, logos and banners aren't read.</li>
+      </ul>
       <h3>Move or relink a folder</h3>
       <ul>
         <li>If a folder shows as unavailable because its drive letter changed or you moved the music, click <b>Locate…</b> and choose its new location. Songs keep their play counts, ratings and playlists.</li>

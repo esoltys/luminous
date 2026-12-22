@@ -717,6 +717,23 @@
         <li><b>Salva le copertine accanto alla musica</b> salva le copertine come <code>cover.jpg</code> nelle cartelle degli album e le foto degli artisti come <code>artist.jpg</code>. Le immagini già presenti nelle cartelle non vengono mai sovrascritte.</li>
         <li><b>Suggerisci cartelle da aggiungere alla libreria</b> controlla la scheda nella Home che propone le cartelle dei file che hai aperto. Usa <b>Ripristina</b> accanto per rendere di nuovo idonee le cartelle ignorate.</li>
       </ul>
+      <h3 id="own-artwork">Usa i tuoi file di immagini</h3>
+      <p class="mb-18">Hai già copertine, foto degli artisti, loghi di band o banner nelle tue cartelle musicali? Luminous li mostra negli album e nelle pagine degli artisti quando i file hanno questi nomi:</p>
+      <div class="table roomy mw-640 mb-24" style="--cols: 2fr 3fr">
+        <div class="tr th"><div>Immagine</div><div>Nomi dei file</div></div>
+        <div class="tr"><div>Copertina dell'album, nella cartella dell'album</div><div><code>cover</code>, <code>folder</code>, <code>album</code>, <code>front</code>, <code>artwork</code>, <code>cover-art</code>, <code>album-art</code>, <code>folder-art</code></div></div>
+        <div class="tr"><div>Foto dell'artista, nella cartella dell'artista</div><div><code>artist</code>, <code>folder</code>, <code>thumb</code>, <code>photo</code></div></div>
+        <div class="tr"><div>Logo della band, nella cartella dell'artista</div><div><code>logo</code>, <code>clearlogo</code></div></div>
+        <div class="tr"><div>Banner, nella cartella dell'artista</div><div><code>banner</code>, <code>fanart</code>, <code>backdrop</code>, <code>background</code></div></div>
+      </div>
+      <ul>
+        <li>I file possono essere JPG, JPEG, PNG o WebP, come <code>cover.jpg</code> o <code>logo.png</code>. Le copertine degli album possono essere anche GIF o BMP. Maiuscole e minuscole non fanno differenza.</li>
+        <li>La cartella dell'album è quella che contiene i brani, e quella dell'artista è la cartella subito sopra, come in <code>Artist/Album/song.flac</code>. Foto degli artisti, loghi e banner vengono trovati solo se le cartelle sono organizzate così.</li>
+        <li>Nelle cartelle monitorate, un file di copertina viene ignorato quando la sua cartella contiene brani di più album.</li>
+        <li>Prima vengono le immagini che hai scelto in Luminous, poi i file nelle tue cartelle, poi le copertine salvate dentro i brani e infine quelle scaricate. I brani senza tag dell'album usano la propria copertina prima di quella nella cartella.</li>
+        <li>Hai aggiunto un'immagine a musica già presente nella libreria? Fai clic con il pulsante destro sull'album o sull'artista e scegli <b>Aggiorna album</b> o <b>Aggiorna artista</b>. <b>Forza scansione completa</b> recupera le nuove copertine di tutti gli album in una volta.</li>
+        <li>Per la musica su WebDAV o OneDrive, la copertina salvata dentro il brano viene prima di quella nella cartella, e foto degli artisti, loghi e banner non vengono letti.</li>
+      </ul>
       <h3>Sposta o ricollega una cartella</h3>
       <ul>
         <li>Se una cartella risulta non disponibile perché la lettera dell'unità è cambiata o hai spostato la musica, fai clic su <b>Individua…</b> e scegli la nuova posizione. I brani mantengono conteggi delle riproduzioni, valutazioni e playlist.</li>

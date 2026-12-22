@@ -717,6 +717,23 @@
         <li><b>Cover neben der Musik speichern</b> speichert Cover als <code>cover.jpg</code> in Albumordnern und Interpretenfotos als <code>artist.jpg</code>. Vorhandene Ordnergrafiken werden nie überschrieben.</li>
         <li><b>Ordner zum Hinzufügen zur Mediathek vorschlagen</b> steuert die Karte auf der Startseite, die die Ordner geöffneter Dateien vorschlägt. <b>Zurücksetzen</b> daneben macht ignorierte Ordner wieder vorschlagbar.</li>
       </ul>
+      <h3 id="own-artwork">Eigene Bilddateien verwenden</h3>
+      <p class="mb-18">Du hast schon Cover, Interpretenfotos, Bandlogos oder Banner in deinen Musikordnern? Luminous zeigt sie bei deinen Alben und auf den Interpretenseiten an, wenn die Dateien so heißen:</p>
+      <div class="table roomy mw-640 mb-24" style="--cols: 2fr 3fr">
+        <div class="tr th"><div>Bild</div><div>Dateinamen</div></div>
+        <div class="tr"><div>Albumcover, im Albumordner</div><div><code>cover</code>, <code>folder</code>, <code>album</code>, <code>front</code>, <code>artwork</code>, <code>cover-art</code>, <code>album-art</code>, <code>folder-art</code></div></div>
+        <div class="tr"><div>Interpretenfoto, im Interpretenordner</div><div><code>artist</code>, <code>folder</code>, <code>thumb</code>, <code>photo</code></div></div>
+        <div class="tr"><div>Bandlogo, im Interpretenordner</div><div><code>logo</code>, <code>clearlogo</code></div></div>
+        <div class="tr"><div>Banner, im Interpretenordner</div><div><code>banner</code>, <code>fanart</code>, <code>backdrop</code>, <code>background</code></div></div>
+      </div>
+      <ul>
+        <li>Möglich sind JPG, JPEG, PNG und WebP, zum Beispiel <code>cover.jpg</code> oder <code>logo.png</code>. Albumcover dürfen auch GIF oder BMP sein. Groß- und Kleinschreibung spielt keine Rolle.</li>
+        <li>Der Albumordner ist der Ordner mit den Titeln, der Interpretenordner liegt direkt darüber, wie in <code>Artist/Album/song.flac</code>. Interpretenfotos, Logos und Banner werden nur gefunden, wenn deine Ordner so aufgebaut sind.</li>
+        <li>In überwachten Ordnern wird eine Coverdatei übersprungen, wenn ihr Ordner Titel aus mehreren Alben enthält.</li>
+        <li>Bilder, die du in Luminous ausgewählt hast, kommen zuerst, dann die Dateien in deinen Ordnern, dann in den Titeln gespeicherte Cover und zuletzt Heruntergeladenes. Titel ohne Album-Tag verwenden ihr eigenes Cover vor dem im Ordner.</li>
+        <li>Du hast ein Bild zu Musik hinzugefügt, die schon in deiner Mediathek ist? Klicke mit der rechten Maustaste auf das Album oder den Interpreten und wähle <b>Album aktualisieren</b> oder <b>Interpret aktualisieren</b>. <b>Vollständige Suche erzwingen</b> übernimmt neue Cover für alle Alben auf einmal.</li>
+        <li>Bei Musik auf WebDAV oder OneDrive kommt ein im Titel gespeichertes Cover vor dem im Ordner, und Interpretenfotos, Logos und Banner werden nicht gelesen.</li>
+      </ul>
       <h3>Ordner verschieben oder neu verknüpfen</h3>
       <ul>
         <li>Wird ein Ordner als nicht verfügbar angezeigt, weil sich sein Laufwerksbuchstabe geändert hat oder die Musik verschoben wurde, auf <b>Suchen…</b> klicken und den neuen Speicherort wählen. Die Titel behalten ihre Wiedergabeanzahl, Bewertungen und Wiedergabelisten.</li>
