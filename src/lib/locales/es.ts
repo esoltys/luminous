@@ -3741,6 +3741,9 @@ export const es = {
     filterPresets: "Filtrar preajustes…",
     noMatchingPresets: "Ningún preajuste coincide",
     presetFailed: "No se pudo reproducir en el último intento",
+    pinPreset: "Fijar {name}",
+    unpinPreset: "Desfijar {name}",
+    pinShortcut: "Ctrl+Intro fija o desfija el preajuste resaltado",
     shaderUnavailable: "No se pudo abrir la carpeta de preajustes",
     vuMeter: "Vúmetro",
     vu: {

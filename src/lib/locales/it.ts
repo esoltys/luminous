@@ -3734,6 +3734,9 @@ export const it = {
     filterPresets: "Filtra preset…",
     noMatchingPresets: "Nessun preset corrisponde",
     presetFailed: "Impossibile riprodurlo all'ultimo tentativo",
+    pinPreset: "Fissa {name}",
+    unpinPreset: "Rimuovi {name} dai fissati",
+    pinShortcut: "Ctrl+Invio fissa il preset evidenziato o lo rimuove dai fissati",
     shaderUnavailable: "Impossibile aprire la cartella dei preset",
     vuMeter: "Indicatori VU",
     vu: {

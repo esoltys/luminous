@@ -3614,6 +3614,9 @@ export const hi = {
     filterPresets: "प्रीसेट फ़िल्टर करें…",
     noMatchingPresets: "कोई प्रीसेट मेल नहीं खाता",
     presetFailed: "पिछली कोशिश में चलाया नहीं जा सका",
+    pinPreset: "{name} पिन करें",
+    unpinPreset: "{name} अनपिन करें",
+    pinShortcut: "Ctrl+Enter हाइलाइट किए गए प्रीसेट को पिन या अनपिन करता है",
     shaderUnavailable: "प्रीसेट फ़ोल्डर नहीं खुल सका",
     vuMeter: "VU मीटर",
     vu: {

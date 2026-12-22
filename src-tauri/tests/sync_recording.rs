@@ -264,6 +264,7 @@ fn settings_allowlist_excludes_machine_local_and_secrets() {
         "luminous_column_widths",
         "luminous_recent_searches",
         "visualizer_preset",
+        "shader_preset_pinned",
         "sort_auto_playlist_field",
         "sort_auto_playlist_asc",
         "sort_custom_playlist_field",

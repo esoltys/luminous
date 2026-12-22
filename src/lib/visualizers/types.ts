@@ -95,6 +95,13 @@ export interface VisualizerVariants {
   /** The saved choice; reading it in an effect follows later changes. */
   selected(): string | null;
   select(name: string): void;
+  /**
+   * The names the user pinned to the top of the list. May include some that `list` doesn't
+   * have now. Reading it in an effect follows later changes.
+   */
+  pinned(): ReadonlySet<string>;
+  /** Pins or unpins one; repeating the same call changes nothing. */
+  setPinned(name: string, pinned: boolean): void;
   /** The name to show for one of them, with any folders it is in ahead of it, `/`-separated. */
   label(name: string): string;
   /** Optional. True for one that couldn't be shown when last tried; it can still be picked. */

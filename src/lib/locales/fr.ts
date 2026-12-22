@@ -3762,6 +3762,9 @@ export const fr: DeepStringRecord<typeof en> = {
     filterPresets: "Filtrer les préréglages…",
     noMatchingPresets: "Aucun préréglage trouvé",
     presetFailed: "Lecture impossible au dernier essai",
+    pinPreset: "Épingler {name}",
+    unpinPreset: "Désépingler {name}",
+    pinShortcut: "Ctrl+Entrée épingle ou désépingle le préréglage en surbrillance",
     shaderUnavailable: "Impossible d'ouvrir le dossier des préréglages",
     vuMeter: "Vumètre",
     vu: {

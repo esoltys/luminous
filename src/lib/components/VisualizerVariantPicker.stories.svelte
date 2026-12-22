@@ -14,6 +14,8 @@
     list: async () => FILES,
     selected: () => FILES[0],
     select: () => {},
+    pinned: () => new Set([FILES[1]]),
+    setPinned: () => {},
     label: (name) => name.replace(/\.milk$/, ""),
     failed: (name) => name === FILES[2],
   };
@@ -27,7 +29,7 @@
 
 <Story name="Closed" />
 <Story
-  name="Open, with a folder and a failed preset"
+  name="Open, with a pinned, a foldered and a failed preset"
   play={async ({ canvasElement }) => {
     const button = canvasElement.querySelector("button");
     if (button) await userEvent.click(button);

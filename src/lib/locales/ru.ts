@@ -3954,6 +3954,9 @@ export const ru = {
     filterPresets: "Фильтр пресетов…",
     noMatchingPresets: "Нет подходящих пресетов",
     presetFailed: "Не удалось воспроизвести при последней попытке",
+    pinPreset: "Закрепить {name}",
+    unpinPreset: "Открепить {name}",
+    pinShortcut: "Ctrl+Enter закрепляет или открепляет выделенный пресет",
     shaderUnavailable: "Не удалось открыть папку пресетов",
     vuMeter: "VU-метр",
     vu: {

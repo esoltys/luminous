@@ -1471,6 +1471,7 @@ const SENTENCE_CASE_PROPER_WORDS = new Set([
   "Alt",
   "Cmd",
   "Esc",
+  "Enter",
   "Delete",
   "I",
 ]);
