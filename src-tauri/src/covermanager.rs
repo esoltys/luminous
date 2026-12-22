@@ -1680,9 +1680,24 @@ impl CoverManager {
     /// over HTTP, #1082). Returns the cache filename to store in
     /// `songs.art_automatic`.
     pub fn cache_art_bytes(&self, album_artist: &str, album: &str, data: &[u8]) -> Result<String> {
+        self.cache_art_as(&self.get_album_hash(album_artist, album), data)
+    }
+
+    /// The cache name, without extension, for one version of a remote folder
+    /// image as an album's cover (see `remote_folder_art`).
+    pub fn folder_art_stem(&self, album_artist: &str, album: &str, image_version: &str) -> String {
+        let version = self.get_album_hash(image_version, "");
+        format!(
+            "{}-{}",
+            self.get_album_hash(album_artist, album),
+            version.trim_start_matches(CACHED_ART_PREFIX)
+        )
+    }
+
+    /// [`Self::cache_art_bytes`] under the name `stem`.
+    pub fn cache_art_as(&self, stem: &str, data: &[u8]) -> Result<String> {
         let (cache_data, ext) = downscale_for_cache(data);
-        let hash_name = self.get_album_hash(album_artist, album);
-        let filename = format!("{}.{}", hash_name, ext);
+        let filename = format!("{stem}.{ext}");
         let dest_path = self.covers_dir.join(&filename);
 
         std::fs::write(&dest_path, cache_data)

@@ -70,6 +70,7 @@ pub mod radio;
 pub mod radio_directory;
 pub mod radio_listening;
 pub mod ratings_sync;
+mod remote_folder_art;
 pub mod remote_probe;
 pub mod remote_scheduler;
 pub mod restart_manager;
