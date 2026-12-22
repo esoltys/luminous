@@ -1,8 +1,8 @@
 use crate::clock::{DeviceId, Hlc};
 use crate::ops::{
-    AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LoudnessSettingsSnapshot,
-    MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot, SmartPlaylistSnapshot,
-    SyncKey, SyncOp, ThemeSnapshot,
+    is_unstamped, AlbumProfileField, ArtistProfileField, DbVersion, EqPresetSnapshot,
+    LoudnessSettingsSnapshot, MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
+    SmartPlaylistSnapshot, SyncKey, SyncOp, ThemeSnapshot,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,7 +36,14 @@ pub fn is_valid_sync_key_hint(tag_key: &str, aud_key: &str) -> bool {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SyncedState {
     pub seen_op_ids: BTreeSet<OpId>,
+    /// Ops this build may not apply yet, waiting for [`crate::release_held_ops`]
+    /// in a build that may.
     pub deferred_ops: BTreeMap<OpId, SyncOp>,
+    /// The highest [`SyncOp::min_writer_version`] merged into the values below.
+    /// They no longer show which op set them, so an older build must hold this
+    /// state as a whole.
+    #[serde(default, skip_serializing_if = "is_unstamped")]
+    pub min_writer_version: DbVersion,
 
     #[serde(with = "tuple_map")]
     pub device_plays: BTreeMap<(SyncKey, DeviceId), u64>,
@@ -85,6 +92,28 @@ pub struct SyncedState {
 }
 
 impl SyncedState {
+    /// Whether any op waits for a newer build than `build`, so this state may be
+    /// missing changes other devices have made.
+    pub fn is_holding(&self, build: DbVersion) -> bool {
+        self.deferred_ops
+            .values()
+            .any(|op| op.needs_newer_build(build))
+    }
+
+    /// The part of this state to publish as a compacted snapshot.
+    ///
+    /// Leaves out `seen_op_ids` (snapshots merge idempotently without them, and
+    /// they grow forever) and `deferred_ops`. Every device reads the emitting
+    /// device's own folder, so relaying a held op adds nothing, and would count
+    /// plays twice on a device that already merged them from a snapshot.
+    pub fn to_published_snapshot(&self) -> Self {
+        Self {
+            seen_op_ids: BTreeSet::new(),
+            deferred_ops: BTreeMap::new(),
+            ..self.clone()
+        }
+    }
+
     /// Returns the total play count for `sync_key` summed across all devices.
     pub fn total_plays(&self, sync_key: &str) -> u64 {
         self.device_plays

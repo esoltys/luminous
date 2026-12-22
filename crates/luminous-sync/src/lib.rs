@@ -24,7 +24,7 @@ pub use clock::{DeviceId, Hlc, HlcClock};
 pub use crypto::{E2eeVault, EncryptedOp, KdfParams, VaultMetadata};
 pub use engine::{SubscriptionId, SyncConfig, SyncEngine, SyncReport, SyncStatus};
 pub use error::SyncError;
-pub use merge::{merge, merge_snapshot, MergeOutcome};
+pub use merge::{merge, merge_snapshot, release_held_ops, MergeOutcome};
 pub use onedrive_format::{
     cover_file_path, device_folder_path, is_valid_cover_filename, ops_file_path,
     parse_sync_file_kind, plan_compaction, snapshot_file_path, validate_device_id, CompactionPlan,
@@ -34,9 +34,9 @@ pub use onedrive_format::{
 };
 pub use ops::{
     local_folder_source_key, onedrive_source_key, station_key, station_key_id, subsonic_source_key,
-    webdav_source_key, AlbumProfileField, ArtistProfileField, EqPresetSnapshot, LocalChange,
-    LoudnessSettingsSnapshot, MusicSourceSnapshot, OpId, PlaylistSnapshot, RadioStationSnapshot,
-    SmartPlaylistSnapshot, SourceAppearance, SyncKey, SyncOp, SyncPayload, ThemeSnapshot,
-    CURRENT_SCHEMA_VERSION,
+    webdav_source_key, AlbumProfileField, ArtistProfileField, DbVersion, EqPresetSnapshot,
+    LocalChange, LoudnessSettingsSnapshot, MusicSourceSnapshot, OpId, PlaylistSnapshot,
+    RadioStationSnapshot, SmartPlaylistSnapshot, SourceAppearance, SyncKey, SyncOp, SyncPayload,
+    ThemeSnapshot, CURRENT_SCHEMA_VERSION,
 };
 pub use state::{is_valid_sync_key_hint, LwwRegister, PlayHistoryEntry, SyncedState};

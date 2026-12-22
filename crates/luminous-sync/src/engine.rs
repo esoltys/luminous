@@ -2,8 +2,8 @@ use crate::client::{SyncClient, WireOp};
 use crate::clock::{DeviceId, HlcClock};
 use crate::crypto::E2eeVault;
 use crate::error::SyncError;
-use crate::merge::merge;
-use crate::ops::{LocalChange, OpId, SyncOp, SyncPayload};
+use crate::merge::{merge, release_held_ops};
+use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
 use crate::state::SyncedState;
 use parking_lot::Mutex;
 use std::collections::VecDeque;
@@ -19,6 +19,10 @@ pub struct SyncConfig {
     pub device_id: DeviceId,
     pub e2ee_enabled: bool,
     pub initial_cursor: Option<String>,
+    /// This build's database version: ops stamped above it are held.
+    pub build: DbVersion,
+    /// The local database's writer floor, stamped on every op recorded here.
+    pub min_writer_version: DbVersion,
 }
 
 /// Current operational status of [`SyncEngine`].
@@ -67,6 +71,8 @@ pub struct SyncEngine {
     inner: Mutex<EngineState>,
     sync_lock: AsyncMutex<()>,
     next_sub_id: AtomicU64,
+    build: DbVersion,
+    min_writer_version: DbVersion,
 }
 
 impl SyncEngine {
@@ -93,6 +99,8 @@ impl SyncEngine {
             }),
             sync_lock: AsyncMutex::new(()),
             next_sub_id: AtomicU64::new(1),
+            build: config.build,
+            min_writer_version: config.min_writer_version,
         })
     }
 
@@ -123,10 +131,11 @@ impl SyncEngine {
             self.clock.device_id().clone(),
             hlc,
             payload,
-        );
+        )
+        .with_min_writer_version(self.min_writer_version);
 
         let mut guard = self.inner.lock();
-        let outcome = merge(&guard.synced, std::slice::from_ref(&op));
+        let outcome = merge(&guard.synced, std::slice::from_ref(&op), self.build);
         guard.synced = outcome.state;
         guard.pending.push_back(op);
         let pending_len = guard.pending.len();
@@ -222,7 +231,9 @@ impl SyncEngine {
         let pulled = pulled_ops.len();
         let (changes, deferred_ops, subscribers) = {
             let mut guard = self.inner.lock();
-            let outcome = merge(&guard.synced, &pulled_ops);
+            let released = release_held_ops(&guard.synced, self.build);
+            let mut outcome = merge(&released.state, &pulled_ops, self.build);
+            outcome.changes.splice(0..0, released.changes);
             guard.synced = outcome.state;
             guard.cursor = cursor.clone();
             guard.status = if guard.pending.is_empty() {
@@ -343,6 +354,8 @@ mod tests {
             device_id: DeviceId::new("dev-a"),
             e2ee_enabled: false,
             initial_cursor: None,
+            build: 123,
+            min_writer_version: 0,
         };
         let engine = SyncEngine::new(config, SyncedState::default()).expect("engine");
 

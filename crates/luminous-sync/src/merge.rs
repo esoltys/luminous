@@ -1,5 +1,5 @@
 use crate::clock::Hlc;
-use crate::ops::{LocalChange, OpId, SyncOp, SyncPayload, CURRENT_SCHEMA_VERSION};
+use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
 use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
 use std::collections::BTreeMap;
 
@@ -12,19 +12,20 @@ pub struct MergeOutcome {
     pub changes: Vec<LocalChange>,
     /// IDs of newly applied operations (excludes duplicates and deferred unknown ops).
     pub applied_op_ids: Vec<OpId>,
-    /// Number of operations deferred due to an unknown/newer schema version.
+    /// Number of `incoming` operations this build may not apply yet.
     pub deferred_count: usize,
 }
 
-/// Pure, deterministic merge of `incoming` operations into `state`.
+/// Pure, deterministic merge of `incoming` operations into `state`, by a build
+/// whose database version is `build`.
 ///
 /// Guarantees:
 /// - **Commutative:** any delivery order of the same ops produces the identical `SyncedState`.
 /// - **Associative:** grouping ops into arbitrary batches produces the identical `SyncedState`.
 /// - **Idempotent:** duplicate `op_id`s and repeated ops are silent no-ops.
-/// - **Forward-compatible:** ops with `schema_version > CURRENT_SCHEMA_VERSION` or
-///   [`SyncPayload::Unknown`] are preserved in `state.deferred_ops` rather than dropped.
-pub fn merge(state: &SyncedState, incoming: &[SyncOp]) -> MergeOutcome {
+/// - **Forward-compatible:** ops this build may not apply ([`SyncOp::payload_for`])
+///   are preserved in `state.deferred_ops` rather than dropped.
+pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> MergeOutcome {
     let mut next = state.clone();
     let mut changes = Vec::new();
     let mut applied_op_ids = Vec::new();
@@ -35,18 +36,17 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp]) -> MergeOutcome {
             continue;
         }
 
-        if op.schema_version > CURRENT_SCHEMA_VERSION
-            || matches!(op.payload, SyncPayload::Unknown { .. })
-        {
+        let Some(payload) = op.payload_for(build) else {
             next.deferred_ops.insert(op.op_id.clone(), op.clone());
             deferred_count += 1;
             continue;
-        }
+        };
 
         next.seen_op_ids.insert(op.op_id.clone());
+        next.min_writer_version = next.min_writer_version.max(op.min_writer_version);
         applied_op_ids.push(op.op_id.clone());
 
-        if let Some(change) = apply_payload(&mut next, op) {
+        if let Some(change) = apply_payload(&mut next, op, &payload) {
             changes.push(change);
         }
     }
@@ -57,6 +57,21 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp]) -> MergeOutcome {
         applied_op_ids,
         deferred_count,
     }
+}
+
+/// Merges the ops in `state.deferred_ops` that `build` may apply, oldest first,
+/// and keeps the rest held.
+///
+/// Call it once per session, before merging anything new: a snapshot this build
+/// may read can already count the plays of an op still held here, and those are
+/// only counted once if the op goes first.
+pub fn release_held_ops(state: &SyncedState, build: DbVersion) -> MergeOutcome {
+    let mut next = state.clone();
+    let mut held: Vec<SyncOp> = std::mem::take(&mut next.deferred_ops)
+        .into_values()
+        .collect();
+    held.sort_by(|a, b| a.hlc.cmp(&b.hlc));
+    merge(&next, &held, build)
 }
 
 fn apply_lww<K: Ord, V: Clone + PartialEq>(
@@ -105,9 +120,13 @@ fn apply_lww_opt<V: PartialEq>(slot: &mut Option<LwwRegister<V>>, value: V, hlc:
     }
 }
 
-fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
+fn apply_payload(
+    state: &mut SyncedState,
+    op: &SyncOp,
+    payload: &SyncPayload,
+) -> Option<LocalChange> {
     let hlc = &op.hlc;
-    match &op.payload {
+    match payload {
         SyncPayload::SetSongRating { sync_key, rating } => {
             if apply_lww(&mut state.song_ratings, sync_key.clone(), *rating, hlc) {
                 Some(LocalChange::SetSongRating {
@@ -483,7 +502,7 @@ fn apply_payload(state: &mut SyncedState, op: &SyncOp) -> Option<LocalChange> {
                 None
             }
         }
-        SyncPayload::Unknown { .. } => None,
+        SyncPayload::Uninterpreted { .. } => None,
     }
 }
 
@@ -506,10 +525,14 @@ fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq>(
 /// LWW registers resolve by `Hlc`, play-history entries union by exact key,
 /// and per-device play/skip counters take `max(local, snapshot)` so replaying
 /// a snapshot after partial op delivery never double-counts.
+///
+/// The caller must not pass a snapshot whose `min_writer_version` is above its
+/// own build; `SyncEnvelope::decode` refuses those.
 pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutcome {
     let mut next = state.clone();
     let mut changes = Vec::new();
 
+    next.min_writer_version = next.min_writer_version.max(snapshot.min_writer_version);
     for op_id in &snapshot.seen_op_ids {
         next.seen_op_ids.insert(op_id.clone());
     }
@@ -786,6 +809,9 @@ mod tests {
     };
     use proptest::prelude::*;
 
+    /// The merging build's database version.
+    const BUILD: DbVersion = 123;
+
     fn arb_device() -> impl Strategy<Value = DeviceId> {
         prop_oneof![
             Just(DeviceId::new("dev-a")),
@@ -987,7 +1013,7 @@ mod tests {
                     value: serde_json::json!(b),
                 }
             }),
-            Just(SyncPayload::Unknown {
+            Just(SyncPayload::Uninterpreted {
                 schema_version: 99,
                 raw: serde_json::json!({ "kind": "future_op", "v": 1 }),
             }),
@@ -1025,9 +1051,9 @@ mod tests {
             let rot = (idx_seed as usize) % ops.len().max(1);
             rotated.rotate_left(rot);
 
-            let s1 = merge(&SyncedState::default(), &ops).state;
-            let s2 = merge(&SyncedState::default(), &reversed).state;
-            let s3 = merge(&SyncedState::default(), &rotated).state;
+            let s1 = merge(&SyncedState::default(), &ops, BUILD).state;
+            let s2 = merge(&SyncedState::default(), &reversed, BUILD).state;
+            let s3 = merge(&SyncedState::default(), &rotated, BUILD).state;
 
             prop_assert_eq!(&s1, &s2);
             prop_assert_eq!(&s1, &s3);
@@ -1038,17 +1064,17 @@ mod tests {
             let split_at = split % (ops.len() + 1);
             let (first, second) = ops.split_at(split_at);
 
-            let all_at_once = merge(&SyncedState::default(), &ops).state;
-            let step1 = merge(&SyncedState::default(), first).state;
-            let step2 = merge(&step1, second).state;
+            let all_at_once = merge(&SyncedState::default(), &ops, BUILD).state;
+            let step1 = merge(&SyncedState::default(), first, BUILD).state;
+            let step2 = merge(&step1, second, BUILD).state;
 
             prop_assert_eq!(all_at_once, step2);
         }
 
         #[test]
         fn merge_is_idempotent(ops in arb_ops()) {
-            let once = merge(&SyncedState::default(), &ops);
-            let twice = merge(&once.state, &ops);
+            let once = merge(&SyncedState::default(), &ops, BUILD);
+            let twice = merge(&once.state, &ops, BUILD);
 
             prop_assert_eq!(&once.state, &twice.state);
             prop_assert!(twice.changes.is_empty());
@@ -1068,13 +1094,120 @@ mod tests {
             let mut reversed_dups = with_dups.clone();
             reversed_dups.reverse();
 
-            let s_orig = merge(&SyncedState::default(), &ops).state;
-            let s_dups = merge(&SyncedState::default(), &with_dups).state;
-            let s_rev = merge(&SyncedState::default(), &reversed_dups).state;
+            let s_orig = merge(&SyncedState::default(), &ops, BUILD).state;
+            let s_dups = merge(&SyncedState::default(), &with_dups, BUILD).state;
+            let s_rev = merge(&SyncedState::default(), &reversed_dups, BUILD).state;
 
             prop_assert_eq!(&s_orig, &s_dups);
             prop_assert_eq!(&s_orig, &s_rev);
         }
+    }
+
+    proptest! {
+        #[test]
+        fn holding_ops_until_an_update_ends_in_the_same_state_as_applying_them_at_once(
+            ops in arb_ops(),
+            stamps in proptest::collection::vec(prop_oneof![Just(0u32), Just(BUILD + 1)], 25)
+        ) {
+            let ops: Vec<SyncOp> = ops
+                .into_iter()
+                .zip(stamps)
+                .map(|(op, stamp)| op.with_min_writer_version(stamp))
+                .collect();
+            let old_build = merge(&SyncedState::default(), &ops, BUILD).state;
+            let updated = release_held_ops(&old_build, BUILD + 1).state;
+            let at_once = merge(&SyncedState::default(), &ops, BUILD + 1).state;
+            prop_assert_eq!(updated, at_once);
+        }
+    }
+
+    fn op_at(id: &str, wall_ms: u64, stamp: DbVersion, payload: SyncPayload) -> SyncOp {
+        let dev = DeviceId::new(format!("dev-{id}"));
+        SyncOp::new(
+            OpId::new(id),
+            dev.clone(),
+            Hlc::new(wall_ms, 0, dev),
+            payload,
+        )
+        .with_min_writer_version(stamp)
+    }
+
+    fn rate(id: &str, wall_ms: u64, stamp: DbVersion, rating: u8) -> SyncOp {
+        op_at(
+            id,
+            wall_ms,
+            stamp,
+            SyncPayload::SetSongRating {
+                sync_key: "aud:1".into(),
+                rating: Some(rating),
+            },
+        )
+    }
+
+    #[test]
+    fn a_held_op_changes_nothing_until_a_build_that_may_apply_it() {
+        let held = merge(
+            &SyncedState::default(),
+            &[rate("a", 10, BUILD + 1, 8)],
+            BUILD,
+        );
+        assert_eq!((held.changes.len(), held.deferred_count), (0, 1));
+        assert!(held.state.is_holding(BUILD));
+        assert_eq!(
+            held.state.min_writer_version, 0,
+            "nothing stamped is merged"
+        );
+
+        let same_build = release_held_ops(&held.state, BUILD);
+        assert_eq!(same_build.state, held.state);
+        assert!(same_build.changes.is_empty());
+
+        let updated = release_held_ops(&held.state, BUILD + 1);
+        assert_eq!(updated.changes.len(), 1);
+        assert!(!updated.state.is_holding(BUILD + 1));
+        assert_eq!(updated.state.min_writer_version, BUILD + 1);
+    }
+
+    #[test]
+    fn a_released_op_loses_to_a_newer_edit_and_beats_an_older_one() {
+        for (local_ms, expected) in [(20, 2), (5, 8)] {
+            let ops = [
+                rate("held", 10, BUILD + 1, 8),
+                rate("local", local_ms, 0, 2),
+            ];
+            let state = merge(&SyncedState::default(), &ops, BUILD).state;
+            assert_eq!(state.song_ratings["aud:1"].value, Some(2));
+            let state = release_held_ops(&state, BUILD + 1).state;
+            assert_eq!(state.song_ratings["aud:1"].value, Some(expected));
+        }
+    }
+
+    #[test]
+    fn held_plays_are_counted_once_when_the_sender_compacts_meanwhile() {
+        let plays = op_at(
+            "a",
+            10,
+            BUILD + 1,
+            SyncPayload::AddPlays {
+                sync_key: "aud:1".into(),
+                delta: 3,
+            },
+        );
+        let sender = merge(
+            &SyncedState::default(),
+            std::slice::from_ref(&plays),
+            BUILD + 1,
+        )
+        .state;
+        let snapshot = sender.to_published_snapshot();
+        assert_eq!(snapshot.min_writer_version, BUILD + 1);
+
+        let holder = merge(&SyncedState::default(), &[plays], BUILD).state;
+        assert!(holder.to_published_snapshot().deferred_ops.is_empty());
+
+        let released = release_held_ops(&holder, BUILD + 1).state;
+        let merged = merge_snapshot(&released, &snapshot).state;
+        assert_eq!(merged.total_plays("aud:1"), 3);
     }
 
     #[test]
@@ -1108,7 +1241,7 @@ mod tests {
             },
         );
 
-        let out = merge(&SyncedState::default(), &[delete_op, stale_put]);
+        let out = merge(&SyncedState::default(), &[delete_op, stale_put], BUILD);
         assert_eq!(out.state.playlists["pl-missing"].value, None);
     }
 
@@ -1133,7 +1266,7 @@ mod tests {
             },
         );
 
-        let out = merge(&SyncedState::default(), &[op_a, op_b]);
+        let out = merge(&SyncedState::default(), &[op_a, op_b], BUILD);
         assert_eq!(out.state.total_plays("aud:abc"), 5);
     }
 
@@ -1175,7 +1308,7 @@ mod tests {
             },
         );
 
-        let outcome = merge(&SyncedState::default(), &[op_a, op_b]);
+        let outcome = merge(&SyncedState::default(), &[op_a, op_b], BUILD);
         assert!(outcome.state.custom_themes.contains_key("theme-a"));
         assert!(outcome.state.custom_themes.contains_key("theme-b"));
         assert_eq!(outcome.changes.len(), 2);
@@ -1221,6 +1354,7 @@ mod tests {
         let outcome = merge(
             &SyncedState::default(),
             &[newer_order, older_order, loudness_op],
+            BUILD,
         );
         assert_eq!(
             outcome.state.pinned_order.unwrap().value,

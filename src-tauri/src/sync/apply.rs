@@ -307,6 +307,11 @@ async fn apply_changes_batched_inner(
     if changes.is_empty() {
         return Ok(ApplyReport::default());
     }
+    // Each refused write would only be logged and skipped below, and the change lost.
+    anyhow::ensure!(
+        db.access.is_full(),
+        "this library can only be read by this version of Luminous"
+    );
 
     // Keep the final SetPinnedOrder until after every chunk so a pin added in a
     // later batch is already present when positions are assigned. Skip copying
@@ -2620,7 +2625,12 @@ mod tests {
             "pinning albums must record SetPinnedOrder matching Profile A's display order"
         );
 
-        let state_a = luminous_sync::merge(&luminous_sync::SyncedState::default(), &ops_a).state;
+        let state_a = luminous_sync::merge(
+            &luminous_sync::SyncedState::default(),
+            &ops_a,
+            crate::sync::BUILD,
+        )
+        .state;
         // Apply as a full snapshot (the BTreeMap path that previously reversed alphabetical order).
         let snap_outcome =
             luminous_sync::merge_snapshot(&luminous_sync::SyncedState::default(), &state_a);
@@ -2638,7 +2648,7 @@ mod tests {
         assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_after);
 
         let ops_a2 = drain_ops(&conn_a);
-        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2);
+        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2, crate::sync::BUILD);
         apply_changes_on_conn(&conn_b, &outcome_2.changes).unwrap();
         assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_after);
     }
