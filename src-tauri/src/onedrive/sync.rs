@@ -214,7 +214,7 @@ impl SyncCoordinator {
 
     /// The coordinator as another version of Luminous would run it.
     #[cfg(test)]
-    fn as_build(self, build: DbVersion) -> Self {
+    fn with_build(self, build: DbVersion) -> Self {
         Self { build, ..self }
     }
 
@@ -1759,7 +1759,7 @@ mod tests {
 
     async fn sync_as(build: DbVersion, db: &Arc<Database>, store: &MockAppFolderStore, dir: &Path) {
         SyncCoordinator::new()
-            .as_build(build)
+            .with_build(build)
             .run_sync_with_store(None, db, store, dir)
             .await
             .unwrap();
@@ -1849,7 +1849,7 @@ mod tests {
         sync_as(sync::BUILD, &old_pc, &store, &old_dir).await;
         add_plays(&new_pc, 2);
         SyncCoordinator::with_compaction_thresholds(1, u64::MAX)
-            .as_build(NEWER)
+            .with_build(NEWER)
             .run_sync_with_store(None, &new_pc, &store, &new_dir)
             .await
             .unwrap();
