@@ -47,9 +47,11 @@ pub(crate) struct PlaybackErrorPayload {
     pub message: String,
 }
 
-/// Whether a song can currently be played, as last proven by a playback
-/// attempt. Sent on every such attempt, not only on a change of the stored
-/// flag, so listeners holding a stale copy of the song always catch up.
+/// Whether a song can be played, as just proven by a playback attempt. Sent even
+/// when the stored flag was already right, so a listener holding a stale copy of
+/// the song catches up. Not sent when an attempt proves nothing: a failure whose
+/// policy leaves the flag alone (`UnavailableOnError`), or a gapless transition,
+/// which only ever reaches songs already known to be available.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SongAvailabilityPayload {
