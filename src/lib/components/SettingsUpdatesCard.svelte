@@ -4,6 +4,7 @@
   import { updaterStore, MICROSOFT_STORE_URL } from "../stores/updater.svelte";
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
+  import { getVersion } from "@tauri-apps/api/app";
   import { openExternalUrl } from "../utils/openExternalUrl";
   import Button from "./Button.svelte";
   import LinkButton from "./LinkButton.svelte";
@@ -175,7 +176,6 @@
   onMount(async () => {
     let ver = "";
     try {
-      const { getVersion } = await import("@tauri-apps/api/app");
       ver = await getVersion();
     } catch {
       // Not in Tauri context
@@ -197,14 +197,6 @@
     }
 
     updaterStore.init();
-
-    try {
-      if (appVersion === "") {
-        appVersion = await invoke("get_app_version");
-      }
-    } catch (e) {
-      console.error("Failed to fetch app version on mount:", e);
-    }
   });
 </script>
 

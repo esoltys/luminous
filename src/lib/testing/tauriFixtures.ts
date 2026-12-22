@@ -131,10 +131,9 @@ const FIXTURES: Record<string, Fixture> = {
   set_app_setting: () => null,
   // Tray and window labels pushed on every locale change; fire-and-forget.
   set_native_labels: () => null,
-  // No version: collectionStore's first-launch check (which runs as soon as the
-  // store loads) treats any version the empty settings haven't seen as a first
-  // launch and raises a welcome toast in every story and test.
-  get_app_version: () => null,
+  // What `getVersion()` asks for. No version, so collectionStore's new-version
+  // check (which runs as soon as the store loads) stays out of stories and tests.
+  "plugin:app|version": () => null,
   fetch_release_highlights: () => ({
     version: "",
     bullets: [],
