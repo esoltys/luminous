@@ -465,6 +465,8 @@ figure { margin: 0; }
    names whole, since one split at its hyphen reads as two. */
 .file-names .tr { column-gap: 12px; }
 .file-names code { white-space: nowrap; }
+/* Log folder paths are longer than a phone is wide. */
+.log-paths code { overflow-wrap: anywhere; }
 .tr.th {
   background: var(--surface);
   font-size: 11px;
