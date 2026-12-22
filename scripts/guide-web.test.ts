@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildGuideSite, checkGuideSite } from "./guide-web.ts";
 import { USER_GUIDE_DIR } from "./guide-assets.ts";
+import { buildIndex, createSearch } from "./guide-web/search.js";
 
 const LANGUAGES = ["ar", "de", "en", "es", "fr", "hi", "it", "pt", "ru", "uk", "zh"];
 
@@ -65,6 +66,45 @@ describe("website user guide", () => {
     expect(pages.some((html) => html.includes('href="../advanced-search/"'))).toBe(true);
   });
 
+  it("marks the current section in the sidebar, on section and contents pages", () => {
+    const current = (file: string) =>
+      [...read(file).matchAll(/<a href="([^"]*)" aria-current="page"><span class="icon"/g)].map(
+        (m) => m[1],
+      );
+    expect(current("en/sources/index.html")).toEqual(["../sources/"]);
+    expect(read("en/index.html")).toContain('<a href="./" aria-current="page">Contents</a>');
+  });
+
+  it("lists a long section's headings, leaving out Tech Info", () => {
+    const list = (file: string) =>
+      read(file).match(/<nav class="on-this-page"[\s\S]*?<\/nav>/)?.[0];
+    const playback = list("en/now-playing/index.html")!;
+    expect(playback).toContain('<a href="#spectrogram">');
+    expect(playback).not.toContain("tech-info");
+    // Two headings are not enough for a list.
+    expect(list("en/files/index.html")).toBeUndefined();
+  });
+
+  it("links the previous and next sections across groups", () => {
+    const pager = (file: string) =>
+      [...read(file).matchAll(/<a href="([^"]*)" rel="(prev|next)">/g)].map(
+        (m) => `${m[2]} ${m[1]}`,
+      );
+    expect(pager("en/getting-started/index.html")).toEqual(["next ../collection/"]);
+    // The last of "Basics" and the first of the next group.
+    expect(pager("en/lyrics/index.html")).toEqual(["prev ../share/", "next ../advanced-search/"]);
+    expect(pager("en/reporting-a-problem/index.html")).toEqual(["prev ../tips/"]);
+  });
+
+  it("reports a search result that leads nowhere", async () => {
+    const copy = path.join(temp, "stale-index");
+    fs.cpSync(site, copy, { recursive: true });
+    const index = JSON.parse(read("de/search.json", copy));
+    index[0][2][1][0] = "gone";
+    fs.writeFileSync(path.join(copy, "de", "search.json"), JSON.stringify(index));
+    expect((await checkGuideSite(copy)).join("\n")).toContain("getting-started/#gone");
+  }, 60_000);
+
   it("reports a missing image and a broken link", async () => {
     const copy = path.join(temp, "broken");
     fs.cpSync(site, copy, { recursive: true });
@@ -112,5 +152,84 @@ describe("website user guide", () => {
     fs.writeFileSync(path.join(dir, "keep.txt"), "mine");
     expect(() => buildGuideSite(dir)).toThrow(/not overwriting/);
     expect(read("keep.txt", dir)).toBe("mine");
+  });
+});
+
+describe("website user guide search", () => {
+  const searchOf = (lang: string) => createSearch(JSON.parse(read(`${lang}/search.json`)));
+  const urls = (lang: string, query: string) => searchOf(lang)(query).map((r) => r.url);
+
+  /** One section with a heading and a body to search. */
+  const searchText = (heading: string, text: string) =>
+    createSearch(buildIndex([{ id: "s", title: "-", parts: [{ id: "h", heading, text }] }])) as (
+      query: string,
+    ) => { extract: string[] }[];
+
+  it("finds a section of the built guide in Chinese, Hindi, Arabic and Russian", () => {
+    // Inside a run of characters with no spaces.
+    expect(urls("zh", "列表")[0]).toBe("playlists/");
+    expect(urls("hi", "प्लेलिस्ट")).toContain("playlists/");
+    // Typed with ha for ta marbuta, and without the article the guide writes.
+    expect(urls("ar", "مكتبه")).toContain("collection/");
+    expect(urls("ru", "ЭКВАЛАЙЗЕР")[0]).toBe("equalizer/");
+  });
+
+  it.each([
+    ["accents and case", "Égaliseur à l’écran", "ecran EGALI"],
+    ["a decomposed accent", "Re\u0301sume\u0301", "resume"],
+    ["ß and ligatures", "Straße, cœur", "strasse coeur"],
+    ["ё", "Всё", "все"],
+    ["harakat and alef forms", "إِعْدَادَات", "اعدادات"],
+    ["alef maksura", "مستوى", "مستوي"],
+    ["a preposition on the article", "بالمكتبة", "مكتبة"],
+    ["a nukta", "फ़ाइल", "फाइल"],
+    ["words without spaces", "打开设置页面", "设置"],
+    ["Latin beside Chinese", "打开Luminous", "lumi"],
+  ])("overlooks %s", (_, text, query) => {
+    expect(searchText("", text)(query)).toHaveLength(1);
+  });
+
+  it("matches the beginnings of words only", () => {
+    const search = searchText("", "Equalizer presets");
+    expect(search("pre equa")).toHaveLength(1);
+    expect(search("alizer")).toHaveLength(0);
+    expect(search("equalizer radio")).toHaveLength(0);
+    expect(search("  ")).toHaveLength(0);
+  });
+
+  it("keeps letters that their marks tell apart", () => {
+    expect(searchText("", "мой")("мои")).toHaveLength(0);
+    expect(searchText("", "गीत")("गत")).toHaveLength(0);
+  });
+
+  it("quotes whole letters around the match", () => {
+    const [hindi] = searchText("", "सभी गानों को")("गान");
+    expect(hindi.extract).toEqual(["सभी ", "गानों", " को"]);
+    const [arabic] = searchText("", "في المَكْتَبَةِ الآن")("مكتبه");
+    expect(arabic.extract[1]).toBe("مَكْتَبَةِ");
+    const [french] = searchText("", "Un écran noir")("ecran");
+    expect(french.extract).toEqual(["Un ", "écran", " noir"]);
+  });
+
+  it("ranks heading matches above matches in the text, then keeps the guide's order", () => {
+    const search = createSearch(
+      buildIndex([
+        {
+          id: "a",
+          title: "Playback",
+          parts: [{ id: "", heading: "", text: "Radio works too." }],
+        },
+        {
+          id: "b",
+          title: "Stations",
+          parts: [
+            { id: "", heading: "", text: "Listen live." },
+            { id: "r", heading: "My radio", text: "Add your own." },
+            { id: "s", heading: "Saved", text: "Radio favourites." },
+          ],
+        },
+      ]),
+    );
+    expect(search("radio").map((r) => r.url)).toEqual(["b/#r", "a/", "b/#s"]);
   });
 });

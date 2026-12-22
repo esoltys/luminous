@@ -17,6 +17,7 @@
   --color-border: light-dark(#c9cce0, #2f3360);
   --text-muted: light-dark(#63667f, #8c8fab);
   --font-display: "Expose", "Fira Sans", system-ui, sans-serif;
+  --header-height: 57px;
 }
 
 :root[data-theme="light"] {
@@ -57,6 +58,15 @@ h2,
   letter-spacing: normal;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
+}
+/* Focused only by the skip link, to move the reader there. */
+.content:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -93,7 +103,7 @@ h2,
   justify-content: space-between;
   gap: 8px 16px;
   padding-block: 12px;
-  padding-inline: max(16px, calc((100% - 1010px) / 2 + 56px));
+  padding-inline: max(16px, calc((100% - 1360px) / 2 + 28px));
   background: color-mix(in srgb, var(--bg-main) 85%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
@@ -136,7 +146,8 @@ h2,
   position: relative;
 }
 .lang-menu summary,
-.theme-toggle {
+.theme-toggle,
+.nav-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -156,6 +167,10 @@ h2,
 .lang-menu summary::-webkit-details-marker {
   display: none;
 }
+.nav-toggle {
+  display: none;
+  padding-inline: 11px;
+}
 .theme-toggle {
   width: 32px;
   padding: 0;
@@ -164,7 +179,8 @@ h2,
   display: none;
 }
 .lang-menu summary:hover,
-.theme-toggle:hover {
+.theme-toggle:hover,
+.nav-toggle:hover {
   color: var(--color-text-primary);
 }
 .lang-menu ul {
@@ -208,11 +224,127 @@ h2,
   display: none;
 }
 
+/* ── Search ───────────────────────────────────────────── */
+
+.guide-search input {
+  width: min(240px, 100%);
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--bg-main);
+  color: var(--color-text-primary);
+  font: 400 13px var(--font-sans);
+}
+.guide-search input::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+/* Placed against the header, so it never leaves the window. */
+.guide-search__panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-end: max(16px, calc((100% - 1360px) / 2 + 28px));
+  width: min(440px, 100% - 32px);
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.guide-search.open .guide-search__panel {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--bg-sidebar);
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.4);
+}
+.guide-search p {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.guide-search.open p {
+  padding: 10px 14px 6px;
+}
+.guide-search ul {
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+.guide-search.open ul:not(:empty) {
+  padding-bottom: 6px;
+}
+.guide-search a {
+  display: block;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+.guide-search a:hover,
+.guide-search a:focus-visible {
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  outline-offset: -2px;
+}
+.guide-search a span {
+  display: block;
+}
+.guide-search__title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.guide-search__section,
+.guide-search__extract {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+/* A tint only: a change of font would break Arabic and Devanagari letters
+   apart where the match ends. */
+.guide-search mark {
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  color: var(--color-text-primary);
+}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+
+/* guide.css styles the sidebar; here it is also a popover. */
+.sidebar {
+  inset: auto;
+  top: var(--header-height);
+  max-height: calc(100dvh - var(--header-height));
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.sidebar[popover] {
+  display: block;
+}
+.nav-close {
+  display: none;
+}
+/* Sentence case, as the contents page has it. */
+.nav-label {
+  margin-top: 0;
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.content .nav-group,
+.sidebar .nav-group {
+  margin-block: 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.nav-group .icon {
+  color: var(--color-accent-text);
+}
+
 /* ── Page ─────────────────────────────────────────────── */
 
 .content {
-  max-width: 1010px;
-  margin-inline: auto;
+  max-width: 1108px;
   padding-top: 32px;
   overflow-wrap: break-word;
 }
@@ -222,10 +354,78 @@ h2,
 .content .file-names code {
   overflow-wrap: normal;
 }
-.crumb {
+.content .on-this-page {
+  max-width: 640px;
+  margin-block: 0 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.content .on-this-page p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.content .on-this-page ul {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.content .on-this-page ul ul {
+  padding-inline-start: 16px;
+}
+.content .on-this-page li {
+  margin: 0;
+  padding: 0;
+}
+.on-this-page a {
   display: inline-block;
-  margin-bottom: 20px;
-  font-size: 13px;
+  padding-block: 2px;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 640px;
+  margin-top: 48px;
+}
+.pager a {
+  flex: 1 1 200px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-decoration: none;
+}
+.pager a:hover {
+  border-color: var(--color-accent);
+}
+.pager a[rel="next"] {
+  text-align: end;
+}
+.pager span {
+  display: block;
+}
+.pager__label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.pager__title {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.pager a[rel="prev"] .pager__label::before {
+  content: "← " / "";
+}
+.pager a[rel="next"] .pager__label::after {
+  content: " →" / "";
+}
+[dir="rtl"] .pager a[rel="prev"] .pager__label::before {
+  content: "→ " / "";
+}
+[dir="rtl"] .pager a[rel="next"] .pager__label::after {
+  content: " ←" / "";
 }
 
 .contents h2 {
@@ -275,14 +475,70 @@ h2,
   height: 100%;
 }
 
-@media (max-width: 520px) {
-  /* The header wraps to two rows here; let it scroll away rather than cover the page. */
+/* Narrow windows: the sidebar is a menu, and the header may wrap, so it
+   scrolls away rather than cover the page. */
+@media (max-width: 900px) {
+  /* Relative, not static: the search panel is placed against it. */
   .site-header {
-    position: static;
+    position: relative;
   }
   html {
     scroll-padding-top: 16px;
   }
+  .nav-toggle {
+    display: flex;
+  }
+  .sidebar[popover]:not(:popover-open) {
+    display: none;
+  }
+  .sidebar[popover]:popover-open {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0 auto;
+    width: min(300px, 85vw);
+    height: 100%;
+    max-height: none;
+    padding: 16px;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-border);
+    background: var(--bg-sidebar);
+  }
+  .sidebar::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .nav-close {
+    display: block;
+    margin-inline-start: auto;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: 700 12.5px var(--font-sans);
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header__actions {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .nav-toggle {
+    margin-inline-end: auto;
+  }
+  /* A row of its own, under the buttons. */
+  .guide-search {
+    flex: 1 0 100%;
+  }
+  .guide-search input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
   .content {
     padding-top: 24px;
   }

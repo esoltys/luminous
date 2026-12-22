@@ -11,6 +11,12 @@ const FONT_FAMILIES = ["expose", "fira-sans"];
 /** Versions of the styles and scripts, by file name, for their URLs. */
 export type AssetVersions = ReadonlyMap<string, string>;
 
+/** A file's version for its URL: it changes with the content, not with how the
+    checkout ends its lines. */
+export function contentVersion(content: string): string {
+  return createHash("sha256").update(content.replaceAll("\r\n", "\n")).digest("hex").slice(0, 8);
+}
+
 export function publishAssets(
   guides: readonly LanguageGuide[],
   guideDir: string,
@@ -29,11 +35,11 @@ export function publishAssets(
     path.join(guideDir, "guide.js"),
     path.join(HERE, "site.css"),
     path.join(HERE, "site.js"),
+    path.join(HERE, "search.js"),
   ]) {
     const name = path.basename(source);
     copy(source, `static/${name}`);
-    const content = fs.readFileSync(source, "utf8").replaceAll("\r\n", "\n");
-    versions.set(name, createHash("sha256").update(content).digest("hex").slice(0, 8));
+    versions.set(name, contentVersion(fs.readFileSync(source, "utf8")));
   }
   for (const name of ["luminous-mark.svg", "signature.svg"]) {
     copy(path.join(guideDir, name), `static/${name}`);

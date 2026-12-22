@@ -1,7 +1,8 @@
-// The HTML document around the pages: head, header, language menu, theme and the
-// root's language picker. What goes inside a page is render.ts's business.
+// The HTML document around the pages: head, header, language menu, theme, search
+// box, sidebar and the root's language picker. What goes inside a page is
+// render.ts's business.
 import type { AssetVersions } from "./assets";
-import type { LanguageGuide } from "./model";
+import type { LanguageGuide, Section } from "./model";
 import { stringsFor } from "./strings";
 
 export const BASE_URL = "https://esoltys.dev/luminous/guide/";
@@ -13,6 +14,7 @@ export const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const ICONS = {
+  menu: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>',
   globe:
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path></svg>',
   moon: '<svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path></svg>',
@@ -87,17 +89,68 @@ export interface Page {
   rest: string;
   title: string;
   description: string;
+  /** The language's search index, relative to this page. */
+  searchIndex: string;
   /** The markup inside <main>. */
   main: string;
   /** Extra markup for <head>. */
   head?: string;
 }
 
+/** A section's sidebar icon, which only decorates its title. */
+export const sectionIcon = (section: Section) =>
+  `<span class="icon" aria-hidden="true">${section.icon}</span>`;
+
+/**
+ * The guide's contents beside the page: a column on a wide window, and on a
+ * narrow one a menu that the header's button opens without any script.
+ */
+function sidebar(guide: LanguageGuide, rest: string): string {
+  const strings = stringsFor(guide.code);
+  const up = rest ? "../" : "./";
+  const current = (at: boolean) => (at ? ' aria-current="page"' : "");
+  const groups = guide.groups
+    .map((group, i) => {
+      const items = group.sections
+        .map(
+          (s) =>
+            `      <li><a href="${up}${s.id}/"${current(rest === `${s.id}/`)}>${sectionIcon(s)}${escapeHtml(s.title)}</a></li>`,
+        )
+        .join("\n");
+      return `    <p class="nav-label" id="nav-group-${i}">${escapeHtml(group.label)}</p>
+    <ul class="nav-group" aria-labelledby="nav-group-${i}">
+${items}
+    </ul>`;
+    })
+    .join("\n");
+  return `  <nav class="sidebar" id="guide-nav" popover aria-label="${strings.contents}">
+    <button type="button" class="nav-close" popovertarget="guide-nav" popovertargetaction="hide">${strings.close}</button>
+    <ul class="nav-group">
+      <li><a href="${up}"${current(!rest)}>${strings.contents}</a></li>
+    </ul>
+${groups}
+  </nav>`;
+}
+
+/** The search box, shown once site.js can run it; search.js does the rest. */
+function searchBox(guide: LanguageGuide, module: string, index: string): string {
+  const { search, results, noResults, searchUnavailable } = stringsFor(guide.code);
+  const messages = { results, noResults, unavailable: searchUnavailable };
+  return `<search class="guide-search" data-module="${module}" data-index="${index}" data-messages="${escapeHtml(JSON.stringify(messages))}" hidden>
+      <label class="visually-hidden" for="guide-search-input">${search}</label>
+      <input type="search" id="guide-search-input" placeholder="${search}" autocomplete="off" spellcheck="false">
+      <div class="guide-search__panel">
+        <p role="status"></p>
+        <ul aria-label="${search}"></ul>
+      </div>
+    </search>`;
+}
+
 /** One page of a language, as a whole document. */
 export function pageDocument(
   guides: readonly LanguageGuide[],
   versions: AssetVersions,
-  { guide, rest, title, description, main, head: extra = "" }: Page,
+  { guide, rest, title, description, searchIndex, main, head: extra = "" }: Page,
 ): string {
   const strings = stringsFor(guide.code);
   const url = `${guide.code}/${rest}`;
@@ -130,6 +183,7 @@ ${headTags({ title, description, url, alternates: alternatesOf(guides, rest, res
     <a class="sub" href="${up}${guide.code}/">${escapeHtml(guide.subtitle)}</a>${preview}
   </div>
   <div class="site-header__actions">
+    <button type="button" class="nav-toggle" popovertarget="guide-nav">${ICONS.menu}${strings.contents}</button>
     <details class="lang-menu">
       <summary>${ICONS.globe}<span class="visually-hidden">${strings.language}: </span>${guide.code.toUpperCase()}</summary>
         <ul>
@@ -137,11 +191,15 @@ ${languages}
         </ul>
     </details>
     <button type="button" class="theme-toggle" aria-label="${strings.theme}" hidden>${ICONS.moon}${ICONS.sun}</button>
+    ${searchBox(guide, asset("search.js"), searchIndex)}
   </div>
 </header>
-<main class="content" id="main">
+<div class="layout">
+${sidebar(guide, rest)}
+  <main class="content" id="main" tabindex="-1">
 ${main}
-</main>
+  </main>
+</div>
 </body>
 </html>
 `;

@@ -80,7 +80,8 @@ jobs:
   # longer compiles, or a component change that breaks one, fails the PR. Then
   # runs axe on every story under System light, System dark and System dark
   # with motion on (`bun run test:a11y`, #2611), so a new WCAG 2.2 AA
-  # violation fails it too.
+  # violation fails it too. The website user guide is checked here as well,
+  # since this job has a browser.
   storybook_build:
     name: Storybook Build
     runs-on: ubuntu-latest
@@ -121,6 +122,10 @@ jobs:
           command: bun run test:a11y
           attempt_limit: 2
           attempt_delay: 5000
+
+      - name: Accessibility of the website user guide (axe)
+        if: steps.scope.outputs.run == 'true'
+        run: bun run guide:web && bun run guide:web:a11y
 
   backend_test:
     name: Backend Tests
