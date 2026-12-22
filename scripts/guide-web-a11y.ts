@@ -37,17 +37,22 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-async function violations(page: Page): Promise<string[]> {
+/**
+ * What axe finds in the part of the page matching `scope`. With search or the
+ * menu open, that is the part on top: the page behind was checked uncovered, and
+ * a link the panel's edge happens to cross would count as too small to tap.
+ */
+async function violations(page: Page, scope: string): Promise<string[]> {
   await page.addScriptTag({ path: AXE });
-  const found = await page.evaluate(async () => {
+  const found = await page.evaluate(async (selector) => {
     const { axe } = window as unknown as { axe: typeof import("axe-core") };
-    const result = await axe.run(document, {
+    const result = await axe.run(selector, {
       runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
     });
     return result.violations.map(
       (v) => `${v.id}: ${v.help} at ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
     );
-  });
+  }, scope);
   return found;
 }
 
@@ -73,9 +78,9 @@ const browser = await chromium.launch();
 const problems: string[] = [];
 let checks = 0;
 
-async function check(page: Page, state: string) {
+async function check(page: Page, state: string, scope = "html") {
   checks++;
-  for (const problem of await violations(page)) problems.push(`${state}: ${problem}`);
+  for (const problem of await violations(page, scope)) problems.push(`${state}: ${problem}`);
 }
 
 try {
@@ -95,17 +100,17 @@ try {
         const input = page.locator(".guide-search input");
         await input.fill(query);
         await page.locator(".guide-search li a").first().waitFor({ timeout: 10_000 });
-        await check(page, `${state}, search results`);
+        await check(page, `${state}, search results`, ".site-header");
         await input.fill("qqqqqq");
         await page.locator(".guide-search li").first().waitFor({ state: "detached" });
-        await check(page, `${state}, no results`);
+        await check(page, `${state}, no results`, ".site-header");
         await input.press("Escape");
 
         const menu = page.locator(".nav-toggle");
         if (await menu.isVisible()) {
           await menu.click();
           await page.locator(".sidebar:popover-open").waitFor();
-          await check(page, `${state}, menu open`);
+          await check(page, `${state}, menu open`, ".sidebar");
         }
       }
       await context.close();
