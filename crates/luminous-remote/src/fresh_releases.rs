@@ -6,7 +6,8 @@
 use serde::{Deserialize, Serialize};
 
 pub const LISTENBRAINZ_API_BASE: &str = "https://api.listenbrainz.org/1";
-pub const DEFAULT_FRESH_RELEASES_DAYS: u8 = 90;
+/// How many days after its release date a release still counts as fresh.
+pub const DEFAULT_FRESH_RELEASES_DAYS: u8 = 30;
 
 /// One recent release returned by ListenBrainz's fresh-releases feed.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -148,7 +149,7 @@ mod tests {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
             .and(path("/explore/fresh-releases/"))
-            .and(query_param("days", "90"))
+            .and(query_param("days", "30"))
             .and(query_param("past", "true"))
             .and(query_param("future", "true"))
             .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
@@ -183,9 +184,10 @@ mod tests {
             .await;
 
         let client = reqwest::Client::new();
-        let hits = fetch_fresh_releases_from_base(&client, &server.uri(), 90)
-            .await
-            .unwrap();
+        let hits =
+            fetch_fresh_releases_from_base(&client, &server.uri(), DEFAULT_FRESH_RELEASES_DAYS)
+                .await
+                .unwrap();
 
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].release_group_mbid, "rg-1");

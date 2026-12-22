@@ -3,7 +3,8 @@
 //! Fetches ListenBrainz's keyless fresh-releases feed at most once per day,
 //! filters it to releases by artists in the user's library that are not yet
 //! owned, ranks by 90-day artist plays and release date, and caches the result
-//! in SQLite.
+//! in SQLite. Reads from the cache drop releases that have aged past
+//! `DEFAULT_FRESH_RELEASES_DAYS`.
 //!
 //! Separated into a pure, deterministic core (`filter_and_rank_releases`) and
 //! a stateful SQLite/network coordinator (`get_for_artist`, `dismiss_release`).
@@ -250,7 +251,7 @@ fn load_library_snapshot(conn: &Connection, now: i64) -> LibraryReleaseSnapshot 
         }
     }
 
-    // 5. Dismissed release groups.
+    // 4. Dismissed release groups.
     if let Ok(mut stmt) = conn.prepare("SELECT release_group_mbid FROM fresh_releases_dismissed") {
         if let Ok(rows) = stmt.query_map([], |row| row.get::<_, String>(0)) {
             for mbid in rows.flatten() {
@@ -372,7 +373,26 @@ fn persist_cache(conn: &Connection, items: &[FreshReleaseItem], now: i64) -> Res
     Ok(())
 }
 
-fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshReleaseItem> {
+/// Whether `release_date` is a valid date more than `DEFAULT_FRESH_RELEASES_DAYS`
+/// before `now` (Unix seconds), counted in UTC calendar days. Future, partial and
+/// unparseable dates are never expired.
+fn is_expired(release_date: &str, now: i64) -> bool {
+    let (Ok(released), Ok(timestamp)) = (
+        release_date.trim().parse::<jiff::civil::Date>(),
+        jiff::Timestamp::from_second(now),
+    ) else {
+        return false;
+    };
+    let today = timestamp.to_zoned_datetime(jiff::tz::TimeZone::UTC).date();
+    let window = jiff::Span::new().days(i64::from(DEFAULT_FRESH_RELEASES_DAYS));
+    released < today.saturating_sub(window)
+}
+
+/// Cached releases for `artist_name` that are still fresh at `now` and not
+/// dismissed. The only path from the cache to the UI, so age is enforced here:
+/// rows keep ageing after a refresh, and may have been fetched with a longer
+/// window by an earlier version.
+fn read_cached_for_artist(conn: &Connection, artist_name: &str, now: i64) -> Vec<FreshReleaseItem> {
     let key = fold_key(artist_name);
     if key.is_empty() {
         return Vec::new();
@@ -408,6 +428,7 @@ fn read_cached_for_artist(conn: &Connection, artist_name: &str) -> Vec<FreshRele
 
     let mut seen_titles = HashSet::new();
     rows.flatten()
+        .filter(|item| !is_expired(&item.release_date, now))
         .filter(|item| seen_titles.insert(fold_key(&item.release_name)))
         .collect()
 }
@@ -457,7 +478,7 @@ pub async fn get_for_artist(
 
     let artist = artist_name.to_string();
     crate::db::run_blocking(db, move |conn| {
-        let items = read_cached_for_artist(conn, &artist);
+        let items = read_cached_for_artist(conn, &artist, now);
         let updated_at = read_meta_updated_at(conn);
         Ok(FreshReleaseResponse {
             items,
@@ -501,6 +522,23 @@ pub async fn dismiss_release(db: &Arc<Database>, release_group_mbid: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 2026-12-01T23:00:00Z, the fixed "now" for every test here.
+    const NOW: i64 = 1_796_166_000;
+
+    fn cached(rg_mbid: &str, title: &str, date: &str) -> FreshReleaseItem {
+        FreshReleaseItem {
+            release_group_mbid: rg_mbid.to_string(),
+            release_mbid: None,
+            release_name: title.to_string(),
+            artist_key: "kings of leon".to_string(),
+            artist_name: "Kings of Leon".to_string(),
+            artist_mbid: "mbid-1".to_string(),
+            release_date: date.to_string(),
+            primary_type: Some("Album".to_string()),
+            artist_plays_90d: 12,
+        }
+    }
 
     fn hit(rg_mbid: &str, title: &str, artist_mbid: &str, date: &str) -> FreshReleaseHit {
         FreshReleaseHit {
@@ -577,33 +615,13 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let db = Database::new(dir.path().to_path_buf()).expect("temp db");
         let items = vec![
-            FreshReleaseItem {
-                release_group_mbid: "rg-1".to_string(),
-                release_mbid: Some("rel-1".to_string()),
-                release_name: "New Album".to_string(),
-                artist_key: "kings of leon".to_string(),
-                artist_name: "Kings of Leon".to_string(),
-                artist_mbid: "mbid-1".to_string(),
-                release_date: "2026-11-20".to_string(),
-                primary_type: Some("Album".to_string()),
-                artist_plays_90d: 12,
-            },
-            FreshReleaseItem {
-                release_group_mbid: "rg-2".to_string(),
-                release_mbid: None,
-                release_name: "New EP".to_string(),
-                artist_key: "kings of leon".to_string(),
-                artist_name: "Kings of Leon".to_string(),
-                artist_mbid: "mbid-1".to_string(),
-                release_date: "2026-11-25".to_string(),
-                primary_type: Some("EP".to_string()),
-                artist_plays_90d: 12,
-            },
+            cached("rg-1", "New Album", "2026-11-20"),
+            cached("rg-2", "New EP", "2026-11-25"),
         ];
 
         let conn = db.pool.get().expect("conn");
-        persist_cache(&conn, &items, 1_700_000_000).unwrap();
-        let loaded = read_cached_for_artist(&conn, "Kings of Leon");
+        persist_cache(&conn, &items, NOW).unwrap();
+        let loaded = read_cached_for_artist(&conn, "Kings of Leon", NOW);
         assert_eq!(loaded.len(), 2);
         assert_eq!(loaded[0].release_group_mbid, "rg-1");
 
@@ -612,8 +630,50 @@ mod tests {
             [],
         )
         .unwrap();
-        let after_dismiss = read_cached_for_artist(&conn, "Kings of Leon");
+        let after_dismiss = read_cached_for_artist(&conn, "Kings of Leon", NOW);
         assert_eq!(after_dismiss.len(), 1);
         assert_eq!(after_dismiss[0].release_group_mbid, "rg-1");
+    }
+
+    #[test]
+    fn cached_releases_past_the_window_are_hidden() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let db = Database::new(dir.path().to_path_buf()).expect("temp db");
+        let conn = db.pool.get().expect("conn");
+        let items = [
+            cached("rg-90d", "Old Single", "2026-09-02"),
+            cached("rg-31d", "Just Expired", "2026-10-31"),
+            cached("rg-30d", "Last Day", "2026-11-01"),
+            cached("rg-reissue-old", "Reissued", "2026-10-01"),
+            cached("rg-reissue-new", "Reissued", "2026-11-15"),
+            cached("rg-future", "Upcoming", "2027-01-15"),
+            cached("rg-undated", "Undated", ""),
+            cached("rg-partial", "Partial", "2026-09"),
+        ];
+        persist_cache(&conn, &items, NOW).unwrap();
+
+        let visible_at = |now| -> HashSet<String> {
+            read_cached_for_artist(&conn, "Kings of Leon", now)
+                .into_iter()
+                .map(|item| item.release_group_mbid)
+                .collect()
+        };
+        let ids = |ids: &[&str]| -> HashSet<String> { ids.iter().map(|s| s.to_string()).collect() };
+
+        assert_eq!(
+            visible_at(NOW),
+            ids(&[
+                "rg-30d",
+                "rg-reissue-new",
+                "rg-future",
+                "rg-undated",
+                "rg-partial"
+            ])
+        );
+        // The same rows, unrefreshed, keep ageing.
+        assert_eq!(
+            visible_at(NOW + 86_400),
+            ids(&["rg-reissue-new", "rg-future", "rg-undated", "rg-partial"])
+        );
     }
 }
