@@ -6,7 +6,8 @@
 #
 # The push to the site repo skips its pull request checks, so `bun run guide:web`
 # (HTML, links, anchors, images, search results) and `bun run guide:web:a11y`
-# (axe) check the pages and fail before anything is pushed. It goes through scripts/publish-to-site.sh like Storybook.
+# (axe) check the pages and fail before anything is pushed. It goes through
+# scripts/publish-to-site.sh like Storybook.
 name: Publish user guide
 
 on:

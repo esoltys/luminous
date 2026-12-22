@@ -1,6 +1,6 @@
 // The website guide's header, language handling and sidebar, and the start of
-// search. The pages read fine without it. The storage keys and values are the Luminous landing page's (main.js), so a
-// choice made on either carries over.
+// search. The pages read fine without it. The storage keys and values are the
+// Luminous landing page's (main.js), so a choice made on either carries over.
 (function () {
   "use strict";
 
@@ -81,22 +81,37 @@
   }
 
   // Search's code and index are fetched when the reader first goes to use it.
+  // Failing to get either is reported here, and the next use tries again.
   function initSearch() {
     const box = document.querySelector(".guide-search");
     const input = box.querySelector("input");
+    const status = box.querySelector("[role=status]");
     let started = false;
+    let failed = false;
+    const report = (message) => {
+      status.textContent = message;
+      box.classList.toggle("open", !!message);
+    };
     const start = async () => {
       if (started) return;
       started = true;
       try {
         const module = await import(new URL(box.dataset.module, location.href).href);
-        module.startSearch(box);
+        await module.startSearch(box);
+        failed = false;
       } catch {
         started = false;
+        failed = true;
+        if (document.activeElement === input) {
+          report(JSON.parse(box.dataset.messages).unavailable);
+        }
       }
     };
     input.addEventListener("focus", start);
     input.addEventListener("input", start);
+    input.addEventListener("blur", () => {
+      if (failed) report("");
+    });
     box.hidden = false;
   }
 

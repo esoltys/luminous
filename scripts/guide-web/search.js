@@ -187,7 +187,7 @@ export function createSearch(index) {
   };
 }
 
-const span = (tag, className, ...content) => {
+const element = (tag, className, ...content) => {
   const el = document.createElement(tag);
   el.className = className;
   el.append(...content);
@@ -195,15 +195,15 @@ const span = (tag, className, ...content) => {
 };
 
 /**
- * Makes the page's search box work. It names the language's index and messages
- * in its data attributes; the index is fetched now. site.js imports this by
- * URL, which knip cannot see.
+ * Fetches the language's index, then makes the page's search box work; rejects
+ * if there is no index to be had. The box names the index and messages in its
+ * data attributes. site.js imports this by URL, which knip cannot see.
  *
  * @public
  *
  * @param {HTMLElement} root
  */
-export function startSearch(root) {
+export async function startSearch(root) {
   const input = root.querySelector("input");
   const status = root.querySelector("[role=status]");
   const list = root.querySelector("ul");
@@ -211,24 +211,9 @@ export function startSearch(root) {
   const plurals = new Intl.PluralRules(document.documentElement.lang);
   // Result links are written from the index, which sits in the language folder.
   const folder = new URL(root.dataset.index, location.href);
-
-  let search = null;
-  let loading = false;
-  async function load() {
-    if (search || loading) return;
-    loading = true;
-    try {
-      const response = await fetch(folder);
-      if (!response.ok) throw new Error(response.statusText);
-      search = createSearch(await response.json());
-      if (root.contains(document.activeElement)) show();
-    } catch {
-      status.textContent = messages.unavailable;
-      root.classList.add("open");
-    } finally {
-      loading = false;
-    }
-  }
+  const response = await fetch(folder);
+  if (!response.ok) throw new Error(`${folder}: ${response.status}`);
+  const search = createSearch(await response.json());
 
   const close = () => {
     root.classList.remove("open");
@@ -237,20 +222,25 @@ export function startSearch(root) {
   };
 
   function show() {
-    if (!search) return load();
     if (!input.value.match(WORDS)) return close();
     const results = search(input.value);
     list.replaceChildren(
       ...results.map(({ url, section, heading, extract: [before, match, after] }) => {
-        const link = span(
+        const link = element(
           "a",
           "",
-          span("span", "guide-search__title", heading || section),
-          heading ? span("span", "guide-search__section", section) : "",
-          span("span", "guide-search__extract", before, match && span("mark", "", match), after),
+          element("span", "guide-search__title", heading || section),
+          heading ? element("span", "guide-search__section", section) : "",
+          element(
+            "span",
+            "guide-search__extract",
+            before,
+            match && element("mark", "", match),
+            after,
+          ),
         );
         link.href = new URL(url, folder).href;
-        return span("li", "", link);
+        return element("li", "", link);
       }),
     );
     const n = results.length;
@@ -296,5 +286,5 @@ export function startSearch(root) {
     if (!root.contains(/** @type {Node} */ (e.target))) close();
   });
 
-  load();
+  if (root.contains(document.activeElement)) show();
 }

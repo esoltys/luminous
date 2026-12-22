@@ -1,11 +1,11 @@
 // Turns the guide model into the website: one page per section per language, a
-// contents page and a search index per language, the language picker at the root and a sitemap, laid
-// out as served under https://esoltys.dev/luminous/guide/. Links between pages are
-// relative, so the output also works from any local server.
-import { createHash } from "node:crypto";
+// contents page and a search index per language, the language picker at the root
+// and a sitemap, laid out as served under https://esoltys.dev/luminous/guide/.
+// Links between pages are relative, so the output also works from any local
+// server.
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { publishAssets } from "./assets";
+import { contentVersion, publishAssets } from "./assets";
 import type { LanguageGuide, Section } from "./model";
 import { buildIndex } from "./search.js";
 import { BASE_URL, escapeHtml, pageDocument, rootDocument, sectionIcon } from "./shell";
@@ -50,7 +50,7 @@ function levelTechInfo(section: Section, html: string): string {
   const first = section.headings.findIndex((h) => h.level === 2);
   return section.headings
     .slice(0, first === -1 ? undefined : first)
-    .filter((h) => !section.contents.includes(h))
+    .filter((h) => h.techInfo)
     .reduce((out, h) => out.replace(`<h3 id="${h.id}"`, `$& aria-level="2"`), html);
 }
 
@@ -123,7 +123,7 @@ export function renderSite(guides: LanguageGuide[], guideDir: string, outDir: st
     );
     const index = JSON.stringify(buildIndex(guide.sections));
     write(`${guide.code}/search.json`, index);
-    const indexVersion = createHash("sha256").update(index).digest("hex").slice(0, 8);
+    const indexVersion = contentVersion(index);
     const writePage = (
       rest: string,
       title: string,

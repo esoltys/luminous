@@ -12,6 +12,8 @@ interface Heading {
   readonly id: string;
   readonly level: 2 | 3;
   readonly text: string;
+  /** It heads a Tech Info sidebar rather than a stretch of the section. */
+  readonly techInfo: boolean;
 }
 
 /** A stretch of a section's text under one listed heading. */
@@ -72,23 +74,24 @@ const SEPARATE_TAGS = new Set(
   "aside br div figcaption figure h2 h3 kbd li ol p table td tr ul".split(" "),
 );
 
-/** The section's words, cut at the headings in `contents`. */
-function partsOf(section: HTMLElement, contents: readonly Heading[]): Part[] {
+/** The section's words, cut at its headings; a Tech Info sidebar stays with the
+    text it follows. */
+function partsOf(section: HTMLElement, headings: readonly Heading[]): Part[] {
   const parts = [{ id: "", heading: "", text: "" }];
-  const listed = new Map(contents.map((h) => [h.id, h]));
+  const byId = new Map(headings.map((h) => [h.id, h]));
   const walk = (node: Node) => {
     if (node.nodeType === NodeType.TEXT_NODE) parts.at(-1)!.text += node.textContent;
     if (node.nodeType !== NodeType.ELEMENT_NODE) return;
     const el = node as HTMLElement;
     const tag = el.rawTagName.toLowerCase();
-    const heading = listed.get(el.id);
+    const heading = byId.get(el.id);
     if (heading) {
-      parts.push({ id: heading.id, heading: heading.text, text: "" });
+      // Every Tech Info sidebar is headed alike, so its heading is not indexed.
+      if (!heading.techInfo) parts.push({ id: heading.id, heading: heading.text, text: "" });
       return;
     }
-    // The title is indexed by itself, and every Tech Info sidebar is headed alike.
-    const isTechInfoHeading = tag === "h3" && el.parentNode.classList.contains("tech-info");
-    if (tag === "h1" || tag === "svg" || isTechInfoHeading) return;
+    // The title is indexed by itself.
+    if (tag === "h1" || tag === "svg") return;
     const separate = SEPARATE_TAGS.has(tag);
     if (separate) parts.at(-1)!.text += " ";
     el.childNodes.forEach(walk);
@@ -127,18 +130,17 @@ function readLanguage(file: string, code: string): LanguageGuide {
     if (!el?.hasAttribute("data-section")) return fail(`sidebar links to "#${id}", not a section`);
     const headings = [...el.querySelectorAll("h2, h3")].map((h): Heading => {
       if (!h.id) return fail(`heading "${text(h)}" needs an id (the same one in every language)`);
-      return { id: h.id, level: h.rawTagName.toLowerCase() === "h2" ? 2 : 3, text: text(h) };
+      const level = h.rawTagName.toLowerCase() === "h2" ? 2 : 3;
+      const techInfo = h.parentNode.classList.contains("tech-info");
+      return { id: h.id, level, text: text(h), techInfo };
     });
-    const contents = headings.filter(
-      (h) => !el.querySelector(`[id="${h.id}"]`)!.parentNode.classList.contains("tech-info"),
-    );
     return {
       id,
       title: text(el.querySelector("h1")),
       icon,
       headings,
-      contents,
-      parts: partsOf(el, contents),
+      contents: headings.filter((h) => !h.techInfo),
+      parts: partsOf(el, headings),
       anchors: [...el.querySelectorAll("[id]")].map((e) => e.id),
       html: el.innerHTML,
       description: describe(el),
