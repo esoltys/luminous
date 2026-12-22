@@ -83,17 +83,21 @@ describe("CdpClient.eval", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("reports a rejected promise's own message", async () => {
+  it.each([
+    {
+      kind: "an Error",
+      exception: { description: "Error: not settled" },
+      error: "Error: not settled",
+    },
+    { kind: "a string", exception: { value: "not allowed" }, error: "not allowed" },
+  ])("reports the reason of a promise rejected with $kind", async ({ exception, error }) => {
     evaluate = () => ({
       result: {},
-      exceptionDetails: {
-        text: "Uncaught (in promise)",
-        exception: { description: "Error: Timed out waiting for visuals to settle" },
-      },
+      exceptionDetails: { text: "Uncaught (in promise)", exception },
     });
     const client = await connected();
 
-    expect((await client.eval("x")).error).toBe("Error: Timed out waiting for visuals to settle");
+    expect((await client.eval("x")).error).toBe(error);
   });
 });
 

@@ -214,14 +214,15 @@ export class CdpClient {
       );
       const latencyMs = Number((performance.now() - t0).toFixed(2));
       if (res?.exceptionDetails) {
+        // For a rejected promise `text` is only "Uncaught (in promise)". The reason is on
+        // `exception`: `description` for an Error, `value` for a string (Tauri command errors).
+        const { exception, text } = res.exceptionDetails;
         return {
           value: undefined,
           latencyMs,
-          // For a rejected promise `text` is only "Uncaught (in promise)"; the message is here.
-          error:
-            res.exceptionDetails.exception?.description ||
-            res.exceptionDetails.text ||
-            "Evaluation exception",
+          error: String(
+            exception?.description || exception?.value || text || "Evaluation exception",
+          ),
         };
       }
       return {
