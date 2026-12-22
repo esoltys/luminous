@@ -39,7 +39,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
   cd ../luminous-store
   bun run studio
   ```
-  Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`; and `bun scripts/guide-manifest.ts` verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
+  Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`. `bun scripts/guide-manifest.ts` verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
   The `landing-*` scenes are the landing page's own captures: run them in the same session (`bun run guide`
   without `--name` includes them) and commit them with the rest. Before starting, go online (Home waits
   for the artist info) and connect the portable player that should show in the sidebar.

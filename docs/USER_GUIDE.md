@@ -23,7 +23,7 @@ The same files are published as web pages at <https://esoltys.dev/luminous/guide
 - Navigation comes from the guide's own sidebar and headings: the web sidebar (a menu at 900px and below), previous and next links in sidebar order, and an "On this page" list on sections with three or more `h2`/`h3` headings. Tech Info headings are never listed.
 - Search runs in the browser over `<lang>/search.json`, built with the pages and fetched when the reader first uses search. `scripts/guide-web/search.js` owns the index format and the matching, including what it overlooks (accents on Latin letters, ё, Arabic harakat and letter variants).
 - The words the website adds (labels, result counts) are in `scripts/guide-web/strings.ts`, in all 11 languages.
-- The app links to a heading through `src/lib/utils/guideUrl.ts`, which lists the ids it uses; `guideUrl.test.ts` fails if a guide loses one.
+- The app links to a heading through `openGuide()` (`src/lib/utils/openGuide.ts`); `guideUrl.ts` beside it lists the ids it uses, and `guideUrl.test.ts` fails if a guide loses one.
 - The pages use `guide.css` and `guide.js` (the screenshot lightbox), plus `scripts/guide-web/site.css` for the landing page's colours, header, sidebar and search. They share the landing page's saved language and theme.
 - `bun run guide:web:a11y` runs axe on a sample of the built pages in light and dark, at desktop and phone widths, with search and the phone menu open; CI runs it on frontend pull requests and before publishing. It needs `bunx playwright install chromium`. Everything but search and the theme button works without JavaScript.
 - Only the dark screenshots are published, and they show in both themes.
