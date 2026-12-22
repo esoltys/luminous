@@ -744,7 +744,6 @@ export const es = {
     aboutViewLicense: "Ver la licencia MIT",
     aboutHomepage: "Página de Luminous",
     aboutDiscussions: "Comunidad de Reddit",
-    aboutIssues: "Informar de un error",
     aboutInfluences: "Influencias y agradecimientos",
     aboutInfluencesText:
       "Inspirado en reproductores de código abierto e independientes: Audacious, Strawberry Music Player, Elisa (KDE) y MusicBee.",
@@ -1661,9 +1660,23 @@ export const es = {
     heatmapLegendMore: "Más",
   },
   help: {
-    getHelp: "Obtener ayuda",
-    reportBug: "Informar de un error",
-    loading: "Cargando la guía del usuario…",
+    guideTitle: "Guía del usuario",
+    guideDesc: "Consulta en la web cómo funciona todo en Luminous.",
+    redditDesc: "Haz preguntas e intercambia consejos con otras personas.",
+    githubDesc: "Explora el código fuente y mira qué está cambiando.",
+    walkthroughTitle: "Recorrido",
+    walkthroughDesc: "Vuelve a hacer el recorrido, aquí mismo en la aplicación.",
+    reportTitle: "Informar de un problema",
+    reportDesc: "Abre el formulario de errores y obtén un archivo de diagnóstico para adjuntar.",
+    opensInBrowser: "Se abre en tu navegador",
+    offline:
+      "No tienes conexión. Los enlaces a la web necesitan Internet; el recorrido sigue funcionando.",
+    reportSaved:
+      "Revisa {file}, ya que puede incluir nombres de archivos y carpetas, y arrástralo al formulario de errores.",
+    reportSavedNotShown:
+      "El archivo de diagnóstico se guardó en {path}. Revísalo y adjúntalo al formulario de errores.",
+    reportNotSaved:
+      "No se pudo guardar el archivo de diagnóstico. El formulario de errores se abrió sin él.",
   },
   tray: {
     playPause: "Reproducir/Pausar",
@@ -3107,7 +3120,6 @@ export const es = {
   },
   walkthrough: {
     takeTour: "Haz un recorrido rápido",
-    restartTour: "Reiniciar el recorrido por las funciones",
     skip: "Omitir",
     back: "Atrás",
     next: "Siguiente",

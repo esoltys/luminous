@@ -483,7 +483,7 @@ pub async fn set_autostart_enabled(app: tauri::AppHandle, enabled: bool) -> Resu
 
 #[tauri::command]
 pub fn get_commit_hash() -> String {
-    option_env!("BUILD_COMMIT_HASH").unwrap_or("").to_string()
+    crate::system_info::COMMIT_HASH.to_string()
 }
 
 #[derive(serde::Serialize)]

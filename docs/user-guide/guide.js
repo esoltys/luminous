@@ -1,16 +1,10 @@
-// Luminous user guide — section switching, app theme sync, screenshot lightbox.
-// Loaded synchronously in <head> so sections are hidden before first paint.
-// The website pages (scripts/guide-web/) set data-web on <html>: they have one
-// section per page and dark screenshots only, so only the lightbox runs there.
+// Luminous user guide: the screenshot lightbox. The guide is published as
+// website pages (scripts/guide-web/), which add the header, sidebar and search.
 (function () {
   "use strict";
 
   const root = document.documentElement;
-  const isWeb = root.hasAttribute("data-web");
-  if (!isWeb) root.classList.add("js");
 
-  const DEFAULT_SECTION = "getting-started";
-  const STORAGE_KEY = "luminous-guide-section";
   const LABELS_BY_LANG = {
     en: { fit: "Fit to screen", actual: "Actual size (1:1)", close: "Close (Esc)" },
     fr: { fit: "Ajuster à l’écran", actual: "Taille réelle (1:1)", close: "Fermer (Échap)" },
@@ -26,133 +20,6 @@
   };
   const baseLang = (root.lang || "").toLowerCase().split("-")[0];
   const LABELS = LABELS_BY_LANG[root.lang] || LABELS_BY_LANG[baseLang] || LABELS_BY_LANG.en;
-
-  // ── Theme: mirror the app's colours when embedded in the Help view ──
-
-  const THEME_VARS = [
-    "--bg-main", "--bg-sidebar", "--bg-playerbar",
-    "--color-accent", "--color-accent-hover", "--color-accent-contrast",
-    "--color-accent-text", "--color-accent-text-hover",
-    "--color-text-primary", "--color-text-secondary", "--color-border",
-  ];
-
-  function luminance(color) {
-    const probe = document.createElement("span");
-    probe.style.color = color;
-    document.body.appendChild(probe);
-    const computed = getComputedStyle(probe).color;
-    probe.remove();
-    const rgb = computed.match(/[\d.]+/g);
-    if (!rgb || rgb.length < 3) return null;
-    const [r, g, b] = rgb.slice(0, 3).map(Number);
-    // color(srgb …) (e.g. from color-mix) reports 0–1 channels; rgb() reports 0–255.
-    const scale = computed.startsWith("color(") ? 1 : 255;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / scale;
-  }
-
-  function syncTheme(parentDoc) {
-    const cs = parentDoc.defaultView.getComputedStyle(parentDoc.documentElement);
-    for (const name of THEME_VARS) {
-      const value = cs.getPropertyValue(name).trim();
-      if (value) root.style.setProperty(name, value);
-      else root.style.removeProperty(name);
-    }
-    const bg = cs.getPropertyValue("--bg-main").trim();
-    const lum = bg ? luminance(bg) : null;
-    if (lum !== null) root.style.colorScheme = lum < 0.5 ? "dark" : "light";
-    syncScreenshots();
-  }
-
-  // ── Screenshots: show the light or dark capture matching the guide's scheme ──
-  // The markup points at the dark capture (assets/{locale}/screenshots/dark/x.webp); swap the
-  // folder to follow the app theme when embedded, else the OS preference.
-  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  function syncScreenshots() {
-    const scheme = root.style.colorScheme || (darkQuery.matches ? "dark" : "light");
-    for (const img of document.querySelectorAll("img[src*='/dark/'], img[src*='/light/']")) {
-      const next = img.getAttribute("src").replace(/\/(?:light|dark)\//, `/${scheme}/`);
-      if (next !== img.getAttribute("src")) {
-        // Until a light capture exists, fall back to the dark one.
-        img.onerror = () => { img.onerror = null; img.setAttribute("src", next.replace("/light/", "/dark/")); };
-        img.setAttribute("src", next);
-      }
-    }
-  }
-  if (!isWeb) darkQuery.addEventListener("change", syncScreenshots);
-
-  function watchParentTheme() {
-    let parentDoc;
-    try {
-      if (window.parent === window) return;
-      parentDoc = window.parent.document; // throws when cross-origin
-    } catch {
-      return;
-    }
-    if (!parentDoc.getElementById("luminous-theme-style")) return;
-    let queued = false;
-    const update = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        try { syncTheme(parentDoc); } catch { /* keep the last good theme */ }
-      });
-    };
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(parentDoc.head, { childList: true, subtree: true, characterData: true });
-    observer.observe(parentDoc.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
-  }
-
-  // ── Sections ──
-
-  function sectionFor(id) {
-    if (!id) return null;
-    const el = document.getElementById(id);
-    if (!el) return null;
-    if (el.hasAttribute("data-section")) return el;
-    return el.closest("[data-section]");
-  }
-
-  function show(id, scroll) {
-    const target = sectionFor(id) || sectionFor(DEFAULT_SECTION);
-    for (const s of document.querySelectorAll("[data-section]")) s.classList.toggle("active", s === target);
-    for (const a of document.querySelectorAll(".sidebar a")) {
-      if (a.getAttribute("href") === "#" + target.id) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
-    }
-    try { localStorage.setItem(STORAGE_KEY, target.id); } catch { /* storage unavailable */ }
-    if (scroll) {
-      const subTarget = id && id !== target.id ? document.getElementById(id) : null;
-      if (subTarget) {
-        // Account for sticky topbar height (typically ~61px-65px)
-        const topbar = document.querySelector(".topbar");
-        const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 65;
-        const targetTop = subTarget.getBoundingClientRect().top + window.scrollY - topbarHeight - 16;
-        window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-      } else {
-        window.scrollTo(0, 0);
-      }
-    }
-  }
-
-  function initSections() {
-    let saved = null;
-    try { saved = localStorage.getItem(STORAGE_KEY); } catch { /* storage unavailable */ }
-    const initialId = location.hash.slice(1);
-    show(initialId || saved, !!initialId);
-
-    // Replace rather than push the hash: in the app the guide shares history with
-    // the Help view, and mouse back/forward buttons should navigate the app.
-    document.addEventListener("click", (e) => {
-      const a = e.target.closest('a[href^="#"]');
-      if (!a || !sectionFor(a.getAttribute("href").slice(1))) return;
-      e.preventDefault();
-      history.replaceState(null, "", a.getAttribute("href"));
-      show(a.getAttribute("href").slice(1), true);
-    });
-    window.addEventListener("hashchange", () => show(location.hash.slice(1), true));
-  }
 
   // ── Lightbox ──
 
@@ -257,17 +124,9 @@
     }
   }
 
-  function start() {
-    initLightbox();
-    if (isWeb) return;
-    initSections();
-    watchParentTheme();
-    syncScreenshots();
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
+    document.addEventListener("DOMContentLoaded", initLightbox);
   } else {
-    start();
+    initLightbox();
   }
 })();

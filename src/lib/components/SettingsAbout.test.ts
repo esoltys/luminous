@@ -6,10 +6,13 @@ import SettingsAbout from "./SettingsAbout.svelte";
 import { i18n } from "../stores/i18n.svelte";
 import { updaterStore } from "../stores/updater.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
+import { reportProblem } from "../utils/reportProblem";
 
 vi.mock("../utils/openExternalUrl", () => ({
   openExternalUrl: vi.fn(),
 }));
+
+vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn().mockImplementation((cmd: string) => {
@@ -68,12 +71,10 @@ describe("SettingsAbout.svelte", () => {
     expect(openExternalUrl).toHaveBeenCalledWith("https://github.com/sponsors/esoltys");
   });
 
-  it("labels the bug link plainly and opens the bug report form", async () => {
+  it("reports a problem through the same flow as Help", async () => {
     const { getByRole } = render(SettingsAbout);
-    await fireEvent.click(getByRole("button", { name: /Report a bug/ }));
-    expect(openExternalUrl).toHaveBeenCalledWith(
-      "https://github.com/esoltys/luminous/issues/new?template=bug_report.yml",
-    );
+    await fireEvent.click(getByRole("button", { name: /Report a problem/ }));
+    expect(reportProblem).toHaveBeenCalledOnce();
   });
 
   it("renders the updated personal home tagline", () => {

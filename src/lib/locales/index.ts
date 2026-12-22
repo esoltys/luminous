@@ -194,7 +194,7 @@ export function resolveLocale(preferred: readonly string[]): Locale {
   return BASE_LOCALE;
 }
 
-/** User guide languages shipped in `docs/user-guide/luminous-user-guide-{code}.html`: one per UI language. */
+/** User guide languages in `docs/user-guide/luminous-user-guide-{code}.html`, published to the web: one per UI language. */
 export const MANUAL_LANGUAGES = [
   "EN",
   "FR",

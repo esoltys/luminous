@@ -1,55 +1,72 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent } from "@testing-library/svelte";
-import { REPORT_BUG_URL, GET_HELP_URL } from "../utils/supportLinks";
+import "@testing-library/jest-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render } from "@testing-library/svelte";
 import HelpView from "./HelpView.svelte";
 import { openExternalUrl } from "../utils/openExternalUrl";
+import { reportProblem } from "../utils/reportProblem";
+import { walkthroughStore } from "../stores/walkthrough.svelte";
+import { i18n } from "../stores/i18n.svelte";
 
-vi.mock("../utils/openExternalUrl", () => ({
-  openExternalUrl: vi.fn(),
-}));
+vi.mock("../utils/openExternalUrl", () => ({ openExternalUrl: vi.fn() }));
+vi.mock("../utils/reportProblem", () => ({ reportProblem: vi.fn() }));
 
 describe("HelpView.svelte", () => {
   beforeEach(() => {
-    vi.mocked(openExternalUrl).mockClear();
+    vi.clearAllMocks();
+    i18n.currentLocale = "en-CA";
   });
+  afterEach(() => vi.restoreAllMocks());
 
-  /** Render the view and stand in a guide page for the iframe's content. */
-  async function renderGuide(body: string) {
-    const { container } = render(HelpView);
-    const frame = container.querySelector("iframe")!;
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(`<!doctype html><html><body>${body}</body></html>`);
-    doc.close();
-    await fireEvent.load(frame);
-    return doc;
-  }
-
-  it("opens a web link in the system browser instead of the iframe", async () => {
-    const doc = await renderGuide(
-      '<p>Look up your model on <a href="https://autoeq.app" target="_blank" rel="noopener"><b>AutoEq</b></a></p>',
+  it("offers five named directions, each described", () => {
+    const { getAllByRole, getByRole } = render(HelpView);
+    expect(getAllByRole("button")).toHaveLength(5);
+    expect(getByRole("button", { name: /^User guide/ })).toHaveAccessibleName(
+      /on the web.*Opens in your browser/,
     );
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    doc.querySelector("b")!.dispatchEvent(click);
-    expect(openExternalUrl).toHaveBeenCalledWith("https://autoeq.app/");
-    expect(click.defaultPrevented).toBe(true);
+    expect(getByRole("button", { name: /^Walkthrough/ })).not.toHaveAccessibleName(/browser/);
   });
 
-  it("leaves in-page anchors to the guide", async () => {
-    const doc = await renderGuide(
-      '<a href="#equalizer">Equalizer</a><h2 id="equalizer">Equalizer</h2>',
-    );
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    doc.querySelector("a")!.dispatchEvent(click);
-    expect(openExternalUrl).not.toHaveBeenCalled();
-    expect(click.defaultPrevented).toBe(false);
-  });
-
-  it("offers Report a bug and Get help up front", async () => {
+  it.each([
+    ["User guide", "https://esoltys.dev/luminous/guide/en/"],
+    ["Reddit community", "https://www.reddit.com/r/LuminousMusicPlayer/"],
+    ["GitHub repository", "https://github.com/esoltys/luminous"],
+  ])("opens %s in the browser", async (name, url) => {
     const { getByRole } = render(HelpView);
-    await fireEvent.click(getByRole("button", { name: "Report a bug" }));
-    expect(openExternalUrl).toHaveBeenLastCalledWith(REPORT_BUG_URL);
-    await fireEvent.click(getByRole("button", { name: "Get help" }));
-    expect(openExternalUrl).toHaveBeenLastCalledWith(GET_HELP_URL);
+    await fireEvent.click(getByRole("button", { name: new RegExp(`^${name}`) }));
+    expect(openExternalUrl).toHaveBeenCalledWith(url);
+  });
+
+  it("opens the guide in the app's language", async () => {
+    await i18n.setLocale("fr-CA");
+    const { getByRole } = render(HelpView);
+    await fireEvent.click(getByRole("button", { name: /^Guide d'utilisation/ }));
+    expect(openExternalUrl).toHaveBeenCalledWith("https://esoltys.dev/luminous/guide/fr/");
+  });
+
+  it("starts the walkthrough in the app and reports problems through the shared flow", async () => {
+    const start = vi.spyOn(walkthroughStore, "start").mockImplementation(() => {});
+    const { getByRole } = render(HelpView);
+
+    await fireEvent.click(getByRole("button", { name: /^Walkthrough/ }));
+    expect(start).toHaveBeenCalledOnce();
+    expect(openExternalUrl).not.toHaveBeenCalled();
+
+    await fireEvent.click(getByRole("button", { name: /^Report a problem/ }));
+    expect(reportProblem).toHaveBeenCalledOnce();
+  });
+
+  it("says when there is no connection, as it comes and goes", async () => {
+    const connection = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const { getByRole } = render(HelpView);
+    expect(getByRole("status")).toBeEmptyDOMElement();
+
+    connection.mockReturnValue(false);
+    await fireEvent(window, new Event("offline"));
+    expect(getByRole("status")).toHaveTextContent("You’re offline.");
+    expect(getByRole("button", { name: /^Walkthrough/ })).toBeEnabled();
+
+    connection.mockReturnValue(true);
+    await fireEvent(window, new Event("online"));
+    expect(getByRole("status")).toBeEmptyDOMElement();
   });
 });

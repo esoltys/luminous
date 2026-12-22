@@ -172,7 +172,7 @@ External screenshot capture tools consume `docs/user-guide/assets/manifest.json`
   3. No obsolete or unreferenced images are declared in the manifest.
   4. All referenced images exist on disk across schemes (`dark` and `light`) and formats (WebP and PNG masters).
   5. The actual pixel dimensions of the files on disk match the expected dimensions.
-- **Build Enforcement:** `bun run sync-docs` runs `validateGuideAssets()` before syncing assets to `static/` and exits with code 1 on any mismatch, preventing broken or distorted images from reaching development or production builds.
+- **Publish Enforcement:** `bun run guide:web` runs `validateGuideAssets()` and exits with code 1 on any mismatch, so a broken or distorted image is never published.
 - **Automated Tests:** `src/lib/locales/guide-manifest.test.ts` validates the manifest and assets in CI during `bun run test:run`.
 
 ## Testing against a local WebDAV server

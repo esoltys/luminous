@@ -1,4 +1,7 @@
-use tauri::AppHandle;
+use crate::problem_report::{self, ProblemReport};
+use crate::system_info;
+use tauri::{AppHandle, Manager};
+use tauri_plugin_opener::OpenerExt;
 
 /// Fire-and-forget like `set_app_setting` — logs failures internally and
 /// never rejects, so a broken diagnostics path can't itself throw inside
@@ -43,4 +46,30 @@ pub fn get_data_directory_info(app: AppHandle) -> DataDirectoryInfo {
         path: info.path.to_string_lossy().to_string(),
         is_portable: info.is_portable,
     }
+}
+
+/// Gets a bug report ready: saves the diagnostics bundle, shows it in the
+/// file manager, and returns the technical details for the bug form. `gpu` is
+/// the renderer name the webview reports, the one detail the backend can't see.
+#[tauri::command]
+pub async fn prepare_problem_report(
+    app: AppHandle,
+    state: tauri::State<'_, crate::AppState>,
+    gpu: Option<String>,
+) -> Result<ProblemReport, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || {
+        let data = crate::paths::resolve_app_data_dir_info(&app);
+        let version = app.package_info().version.to_string();
+        let gpu = system_info::tidy_gpu(gpu.as_deref());
+        let environment = problem_report::environment_line(&version, gpu.as_deref());
+        let env = crate::diagnostics::DiagnosticsEnvironment::from_db(&db).with_gpu(gpu);
+        let bundle = crate::diagnostics::build_diagnostics_bundle(&data.path, &version, Some(&env));
+        let dir = problem_report::report_dir(data, app.path().download_dir().ok());
+        problem_report::prepare(environment, &dir, &bundle, |file| {
+            Ok(app.opener().reveal_item_in_dir(file)?)
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())
 }

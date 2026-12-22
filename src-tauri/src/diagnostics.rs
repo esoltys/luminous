@@ -280,6 +280,7 @@ pub struct DiagnosticsEnvironment {
     watched_folders: Option<WatchedFolderCounts>,
     background_reads: Option<BackgroundReadFlags>,
     library_counts: Option<LibraryCounts>,
+    gpu: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -318,6 +319,7 @@ impl DiagnosticsEnvironment {
                 watched_folders: None,
                 background_reads: None,
                 library_counts: None,
+                gpu: None,
             };
         };
 
@@ -370,10 +372,20 @@ impl DiagnosticsEnvironment {
             watched_folders,
             background_reads,
             library_counts,
+            gpu: None,
         }
     }
 
+    /// Adds the graphics card, which only the webview knows.
+    pub fn with_gpu(mut self, gpu: Option<String>) -> Self {
+        self.gpu = gpu;
+        self
+    }
+
     fn write_header_lines(&self, out: &mut String) {
+        if let Some(gpu) = &self.gpu {
+            out.push_str(&format!("GPU: {gpu}\n"));
+        }
         if let Some(folders) = self.watched_folders {
             let total = folders.local + folders.network;
             if total == 0 {
@@ -409,6 +421,11 @@ impl DiagnosticsEnvironment {
     }
 }
 
+/// Said in the file itself, where it is read before the file is shared: log
+/// entries can name files and folders.
+const PRIVACY_NOTICE: &str = "This file can include file and folder names. \
+    Look it over before sharing it publicly.\n";
+
 /// Gathers the crash log(s) plus app/OS metadata into a single text blob
 /// for `export_diagnostics` to write wherever the user picks a save path.
 /// Excludes entries older than [`LOG_RETENTION_DAYS`] and caps the combined
@@ -421,7 +438,7 @@ pub fn build_diagnostics_bundle(
     build_diagnostics_bundle_at(
         app_data_dir,
         app_version,
-        option_env!("BUILD_COMMIT_HASH").unwrap_or(""),
+        crate::system_info::COMMIT_HASH,
         env,
         jiff::Timestamp::now(),
     )
@@ -439,15 +456,15 @@ fn build_diagnostics_bundle_at(
 
     let mut out = String::new();
     out.push_str("Luminous diagnostics export\n");
+    out.push_str(PRIVACY_NOTICE);
     out.push_str(&format!("Generated: {}\n", crate::clock::local_rfc3339()));
-    if commit_hash.is_empty() {
-        out.push_str(&format!("App version: {app_version}\n"));
-    } else {
-        out.push_str(&format!("App version: {app_version} ({commit_hash})\n"));
-    }
+    out.push_str(&format!(
+        "App version: {}\n",
+        crate::system_info::version_label(app_version, commit_hash)
+    ));
     out.push_str(&format!(
         "OS: {} ({})\n",
-        std::env::consts::OS,
+        crate::system_info::os_description(),
         std::env::consts::ARCH
     ));
     if let Some(env) = env {
@@ -540,6 +557,16 @@ fn build_diagnostics_bundle_at(
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn the_bundle_opens_with_what_it_can_contain() {
+        let dir = tempdir().unwrap();
+        let bundle = build_diagnostics_bundle(dir.path(), "1.9.0", None);
+        assert_eq!(
+            bundle.lines().nth(1),
+            Some("This file can include file and folder names. Look it over before sharing it publicly.")
+        );
+    }
 
     #[test]
     fn app_version_line_includes_commit_hash_when_present() {

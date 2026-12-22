@@ -740,7 +740,6 @@ export const ptBR = {
     aboutViewLicense: "Ver licença MIT",
     aboutHomepage: "Página inicial do Luminous",
     aboutDiscussions: "Comunidade no Reddit",
-    aboutIssues: "Relatar um problema",
     aboutInfluences: "Influências e agradecimentos",
     aboutInfluencesText:
       "Inspirado em reprodutores de mídia independentes e de código aberto: Audacious, Strawberry Music Player, Elisa (KDE) e MusicBee.",
@@ -1650,9 +1649,23 @@ export const ptBR = {
     heatmapLegendMore: "Mais",
   },
   help: {
-    getHelp: "Obter ajuda",
-    reportBug: "Relatar um erro",
-    loading: "Carregando guia do usuário…",
+    guideTitle: "Guia do usuário",
+    guideDesc: "Veja na web como tudo funciona no Luminous.",
+    redditDesc: "Tire dúvidas e troque dicas com outros ouvintes.",
+    githubDesc: "Explore o código-fonte e acompanhe o que está mudando.",
+    walkthroughTitle: "Apresentação de recursos",
+    walkthroughDesc: "Faça o tour de novo, aqui mesmo no aplicativo.",
+    reportTitle: "Relatar um problema",
+    reportDesc: "Abra o formulário de erros e receba um arquivo de diagnóstico para anexar.",
+    opensInBrowser: "Abre no seu navegador",
+    offline:
+      "Você está offline. Os links para a web precisam de conexão com a internet; a apresentação de recursos continua funcionando.",
+    reportSaved:
+      "Confira {file}, pois ele pode conter nomes de arquivos e pastas, e arraste-o para o formulário de erros.",
+    reportSavedNotShown:
+      "Arquivo de diagnóstico salvo em {path}. Confira e anexe ao formulário de erros.",
+    reportNotSaved:
+      "Não foi possível salvar o arquivo de diagnóstico. O formulário de erros foi aberto sem ele.",
   },
   tray: {
     playPause: "Reproduzir/Pausar",
@@ -3085,7 +3098,6 @@ export const ptBR = {
   },
   walkthrough: {
     takeTour: "Fazer um tour rápido",
-    restartTour: "Reiniciar apresentação de recursos",
     skip: "Pular",
     back: "Voltar",
     next: "Próximo",

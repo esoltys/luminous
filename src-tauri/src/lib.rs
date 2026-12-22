@@ -62,6 +62,7 @@ pub mod pins;
 mod playback_events;
 pub mod player;
 pub mod playlist;
+pub mod problem_report;
 pub mod profiles;
 pub mod provenance;
 pub mod radio;
@@ -82,6 +83,7 @@ pub mod stats_summary;
 pub mod subsonic;
 pub mod sync;
 pub mod sync_key;
+pub mod system_info;
 pub mod tag_cleanup;
 pub mod tag_history;
 pub mod tags;
@@ -1472,6 +1474,7 @@ pub fn run() {
             commands::settings::set_autostart_enabled,
             commands::diagnostics::log_frontend_error,
             commands::diagnostics::export_diagnostics,
+            commands::diagnostics::prepare_problem_report,
             commands::diagnostics::get_data_directory_info,
             install_format::get_install_format,
             commands::updates::fetch_release_highlights,

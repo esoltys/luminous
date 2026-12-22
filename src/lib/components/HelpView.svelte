@@ -2,117 +2,112 @@
   import { i18n } from "../stores/i18n.svelte";
   import { walkthroughStore } from "../stores/walkthrough.svelte";
   import {
-    CompassIcon as Compass,
+    ArrowUpRightIcon as ArrowUpRight,
+    BookOpenIcon as BookOpen,
     BugIcon as Bug,
-    LifebuoyIcon as Lifebuoy,
+    CompassIcon as Compass,
+    GithubLogoIcon as Github,
+    RedditLogoIcon as Reddit,
+    WifiSlashIcon as WifiSlash,
   } from "phosphor-svelte";
-  import { GET_HELP_URL, REPORT_BUG_URL } from "../utils/supportLinks";
-  import LoadingSpinner from "./LoadingSpinner.svelte";
-  import Button from "./Button.svelte";
+  import { GET_HELP_URL, GITHUB_REPO_URL } from "../utils/supportLinks";
   import { openExternalUrl } from "../utils/openExternalUrl";
+  import { openGuide } from "../utils/openGuide";
+  import { reportProblem } from "../utils/reportProblem";
 
-  import { navigationStore } from "../stores/navigation.svelte";
+  let online = $state(true);
 
-  /**
-   * Shown as icon-only buttons in narrow windows, so the name lives in the
-   * tooltip and accessible label rather than only in the visible text.
-   */
-  const supportLinks = [
-    { key: "help.getHelp", fallback: "Get help", url: GET_HELP_URL, icon: Lifebuoy },
-    { key: "help.reportBug", fallback: "Report a bug", url: REPORT_BUG_URL, icon: Bug },
+  const cards = [
+    {
+      id: "guide",
+      title: "help.guideTitle",
+      description: "help.guideDesc",
+      icon: BookOpen,
+      leavesApp: true,
+      activate: () => openGuide(),
+    },
+    {
+      id: "reddit",
+      title: "settings.aboutDiscussions",
+      description: "help.redditDesc",
+      icon: Reddit,
+      leavesApp: true,
+      activate: () => openExternalUrl(GET_HELP_URL),
+    },
+    {
+      id: "github",
+      title: "settings.aboutGitHubRepo",
+      description: "help.githubDesc",
+      icon: Github,
+      leavesApp: true,
+      activate: () => openExternalUrl(GITHUB_REPO_URL),
+    },
+    {
+      id: "walkthrough",
+      title: "help.walkthroughTitle",
+      description: "help.walkthroughDesc",
+      icon: Compass,
+      leavesApp: false,
+      activate: () => walkthroughStore.start(),
+    },
+    {
+      id: "report",
+      title: "help.reportTitle",
+      description: "help.reportDesc",
+      icon: Bug,
+      leavesApp: true,
+      activate: reportProblem,
+    },
   ] as const;
-
-  let isLoading = $state(true);
-  let frameElement = $state<HTMLIFrameElement | null>(null);
-
-  let targetSection = $derived(navigationStore.helpSection);
-  let iframeSrc = $derived(
-    targetSection
-      ? `/luminous-user-guide-${i18n.manualLanguage}.html#${targetSection}`
-      : `/luminous-user-guide-${i18n.manualLanguage}.html`,
-  );
-
-  $effect(() => {
-    if (!isLoading && targetSection && frameElement?.contentWindow) {
-      try {
-        const href = frameElement.contentWindow.location.href;
-        if (href && !href.startsWith("about:")) {
-          const frameHash = frameElement.contentWindow.location.hash.slice(1);
-          if (frameHash !== targetSection) {
-            frameElement.contentWindow.location.hash = targetSection;
-          }
-        }
-      } catch {
-        // Cross-origin fallback (should not occur since it is bundled locally)
-      }
-    }
-  });
-
-  /**
-   * Open the guide's web links in the system browser. Inside the iframe a
-   * link would otherwise navigate the guide away, or — with target=_blank —
-   * ask for a new webview window, which the app doesn't allow, so nothing
-   * happens. In-page anchors and the guide's own files are left alone.
-   */
-  function openWebLinksExternally(doc: Document) {
-    doc.addEventListener("click", (e) => {
-      const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!link || !/^https?:$/.test(link.protocol) || link.origin === doc.location.origin) return;
-      e.preventDefault();
-      openExternalUrl(link.href);
-    });
-  }
 </script>
 
-<div class="@container relative flex flex-col h-full overflow-hidden bg-brand-main">
-  {#if isLoading}
-    <div
-      class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-main"
-    >
-      <LoadingSpinner label={i18n.t("help.loading", {}, "Loading user guide...")} />
+<svelte:window bind:online />
+
+<div class="@container h-full overflow-y-auto bg-brand-main">
+  <div class="mx-auto max-w-3xl p-4 @md:p-8">
+    <h1 class="text-2xl font-bold text-brand-text-primary">{i18n.t("sidebar.help")}</h1>
+    <!-- Always present, so screen readers announce the text when it appears. -->
+    <div role="status">
+      {#if !online}
+        <p class="mt-3 flex items-start gap-2 text-sm text-brand-text-primary">
+          <WifiSlash class="w-4 h-4 shrink-0 translate-y-0.5" />
+          <span class="min-w-0">{i18n.t("help.offline")}</span>
+        </p>
+      {/if}
     </div>
-  {/if}
-  <div class="absolute top-4 end-6 z-20 flex flex-wrap justify-end gap-2">
-    {#each supportLinks as link (link.key)}
-      {const label = $derived(i18n.t(link.key, {}, link.fallback))}
-      <Button
-        onclick={() => openExternalUrl(link.url)}
-        variant="secondary"
-        size="sm"
-        title={label}
-        aria-label={label}
-      >
-        <link.icon class="w-3.5 h-3.5" />
-        <span class="hidden @3xl:inline">{label}</span>
-      </Button>
-    {/each}
-    <Button onclick={() => walkthroughStore.start()} variant="secondary" size="sm">
-      <Compass class="w-3.5 h-3.5" />
-      {i18n.t("walkthrough.restartTour", {}, "Restart feature walkthrough")}
-    </Button>
+    <ul class="mt-6 grid grid-cols-1 gap-4 @xl:grid-cols-2">
+      {#each cards as card (card.id)}
+        <!-- The guide takes the first row, leaving two even rows of two. -->
+        <li class="flex min-w-0 @xl:first:col-span-2">
+          <button
+            type="button"
+            onclick={card.activate}
+            class="group flex w-full min-w-0 items-start gap-4 rounded-2xl border border-brand-border bg-brand-sidebar p-5 @md:p-6 text-start transition-colors hover:border-brand-accent"
+          >
+            <span
+              class="flex w-12 h-12 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-main text-brand-accent-text"
+            >
+              <card.icon class="w-6 h-6" />
+            </span>
+            <span class="min-w-0 flex-1 wrap-break-word">
+              <span class="block text-lg font-bold text-brand-text-primary">
+                {i18n.t(card.title)}
+              </span>
+              <span class="mt-1 block text-sm text-brand-text-secondary">
+                {i18n.t(card.description)}
+                {#if card.leavesApp}
+                  <span class="sr-only">{i18n.t("help.opensInBrowser")}</span>
+                {/if}
+              </span>
+            </span>
+            {#if card.leavesApp}
+              <ArrowUpRight
+                class="w-4 h-4 shrink-0 text-brand-text-secondary group-hover:text-brand-accent-text rtl:-scale-x-100"
+              />
+            {/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
   </div>
-  <iframe
-    bind:this={frameElement}
-    src={iframeSrc}
-    title={i18n.t("sidebar.help")}
-    class="flex-1 w-full h-full border-0 transition-opacity duration-150 {isLoading
-      ? 'opacity-0'
-      : 'opacity-100'}"
-    onload={(e) => {
-      const frame = e.currentTarget as HTMLIFrameElement;
-      try {
-        const href = frame.contentWindow?.location.href;
-        if (!href || href.startsWith("about:")) {
-          return;
-        }
-      } catch {
-        // Ignore cross-origin checks
-      }
-      isLoading = false;
-      if (!targetSection) {
-        frame.contentWindow?.scrollTo(0, 0);
-      }
-      if (frame.contentDocument) openWebLinksExternally(frame.contentDocument);
-    }}
-  ></iframe>
 </div>

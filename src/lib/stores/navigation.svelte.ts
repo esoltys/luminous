@@ -193,14 +193,6 @@ class NavigationStore {
     }
   }
 
-  private _helpSection = $state<string | null>(null);
-  get helpSection() {
-    return this._helpSection;
-  }
-  set helpSection(val: string | null) {
-    this._helpSection = val;
-  }
-
   private _settingsTarget = $state<SettingsTarget | null>(null);
 
   /** Returns `true` and clears the pending deep-link target when it matches `target`. */
@@ -208,11 +200,6 @@ class NavigationStore {
     if (this._settingsTarget !== target) return false;
     this._settingsTarget = null;
     return true;
-  }
-
-  openHelp(section?: string) {
-    this._helpSection = section ?? null;
-    this.activeTab = "help";
   }
 
   openSettings(tab: SettingsTab = "general", target?: SettingsTarget) {

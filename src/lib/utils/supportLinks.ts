@@ -9,3 +9,14 @@ export const REPORT_BUG_URL =
 
 /** Questions and usage help; matches the contact link in .github/ISSUE_TEMPLATE/config.yml. */
 export const GET_HELP_URL = "https://www.reddit.com/r/LuminousMusicPlayer/";
+
+export const GITHUB_REPO_URL = "https://github.com/esoltys/luminous";
+
+/**
+ * The bug form with its "OS & Version" field filled in. The parameter is the
+ * field's id in .github/ISSUE_TEMPLATE/bug_report.yml.
+ */
+export function bugReportUrl(environment?: string): string {
+  if (!environment) return REPORT_BUG_URL;
+  return `${REPORT_BUG_URL}&environment=${encodeURIComponent(environment)}`;
+}

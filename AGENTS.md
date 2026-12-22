@@ -229,7 +229,7 @@ Follow [docs/ISSUES_AND_PRS.md](docs/ISSUES_AND_PRS.md) before creating an issue
 
 ## User Guide
 
-The in-app Help manual lives in `docs/user-guide/`, one HTML file per UI language. Read [docs/USER_GUIDE.md](docs/USER_GUIDE.md) before editing it. Update every language together in the same change; it must work offline. The same files are published to the website (`bun run guide:web`).
+The user guide lives in `docs/user-guide/`, one HTML file per UI language, and is published to the website only (`bun run guide:web`); the app links to it. Read [docs/USER_GUIDE.md](docs/USER_GUIDE.md) before editing it. Update every language together in the same change.
 
 ## Troubleshooting
 

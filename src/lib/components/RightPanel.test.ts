@@ -239,8 +239,6 @@ describe("RightPanel.svelte", () => {
 
     picardStore.path = null;
     playerStore.currentSong = mockSong;
-    const openHelpSpy = vi.spyOn(navigationStore, "openHelp");
-
     const { findByText, findByRole } = render(RightPanel);
 
     expect(await findByText("No details for this song yet")).toBeInTheDocument();
@@ -261,7 +259,9 @@ describe("RightPanel.svelte", () => {
     const helpBtn = await findByText("Learn how to get metadata & bios");
     expect(helpBtn).toBeInTheDocument();
     await fireEvent.click(helpBtn);
-    expect(openHelpSpy).toHaveBeenCalledWith("metadata-enrichment");
+    expect(openExternalUrlMock).toHaveBeenCalledWith(
+      "https://esoltys.dev/luminous/guide/en/#metadata-enrichment",
+    );
   });
 
   it("shows Open folder in Picard button in empty state when Picard is available and song is local", async () => {

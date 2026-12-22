@@ -677,7 +677,6 @@ export const zhHans = {
     aboutViewLicense: "查看 MIT 许可证",
     aboutHomepage: "Luminous 主页",
     aboutDiscussions: "Reddit 社区",
-    aboutIssues: "报告 Bug",
     aboutInfluences: "灵感来源与致谢",
     aboutInfluencesText:
       "灵感源自优秀的开源及独立媒体播放器：Audacious、Strawberry Music Player、Elisa (KDE) 以及 MusicBee。",
@@ -1508,9 +1507,19 @@ export const zhHans = {
     heatmapLegendMore: "多",
   },
   help: {
-    getHelp: "获取帮助",
-    reportBug: "报告 Bug",
-    loading: "正在加载用户指南…",
+    guideTitle: "用户指南",
+    guideDesc: "在网上了解 Luminous 的各项功能。",
+    redditDesc: "提问并与其他听众交流技巧。",
+    githubDesc: "浏览源代码，了解最新变化。",
+    walkthroughTitle: "功能导览",
+    walkthroughDesc: "在应用内重新观看导览。",
+    reportTitle: "报告问题",
+    reportDesc: "打开错误报告表单，并获取可附加的诊断文件。",
+    opensInBrowser: "在浏览器中打开",
+    offline: "当前处于离线状态。网页链接需要连接互联网；功能导览仍可使用。",
+    reportSaved: "请先检查 {file}（其中可能包含文件和文件夹名称），然后将其拖入错误报告表单。",
+    reportSavedNotShown: "诊断文件已保存到 {path}。请检查后附加到错误报告表单。",
+    reportNotSaved: "无法保存诊断文件。已打开错误报告表单，但未附带该文件。",
   },
   tray: {
     playPause: "播放/暂停",
@@ -2853,7 +2862,6 @@ export const zhHans = {
   },
   walkthrough: {
     takeTour: "快速导览",
-    restartTour: "重新开始功能导览",
     skip: "跳过",
     back: "上一步",
     next: "下一步",

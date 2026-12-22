@@ -1,7 +1,8 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
   import { openExternalUrl } from "../utils/openExternalUrl";
-  import { GET_HELP_URL, REPORT_BUG_URL } from "../utils/supportLinks";
+  import { GET_HELP_URL, GITHUB_REPO_URL } from "../utils/supportLinks";
+  import { reportProblem } from "../utils/reportProblem";
   import {
     HouseIcon as Home,
     InfoIcon as Info,
@@ -121,7 +122,7 @@
     </button>
 
     <button
-      onclick={() => openExternalUrl("https://github.com/esoltys/luminous")}
+      onclick={() => openExternalUrl(GITHUB_REPO_URL)}
       class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
@@ -142,7 +143,7 @@
     </button>
 
     <button
-      onclick={() => openExternalUrl(REPORT_BUG_URL)}
+      onclick={reportProblem}
       class="bg-brand-sidebar/60 border border-brand-border hover:border-brand-accent/50 rounded-xl p-4 flex items-center gap-3 text-start transition-all group"
     >
       <div
@@ -152,11 +153,9 @@
       </div>
       <div class="min-w-0">
         <p class="text-sm font-bold text-brand-text-primary truncate">
-          {i18n.t("settings.aboutIssues")}
+          {i18n.t("help.reportTitle")}
         </p>
-        <p class="text-xs text-brand-text-secondary truncate">
-          github.com/esoltys/luminous/issues/new
-        </p>
+        <p class="text-xs text-brand-text-secondary">{i18n.t("help.reportDesc")}</p>
       </div>
     </button>
 

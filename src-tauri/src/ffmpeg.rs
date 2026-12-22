@@ -21,18 +21,12 @@ pub struct FfmpegStatus {
     pub version: Option<String>,
 }
 
-/// Returns `true` if Luminous is executing inside a Linux Flatpak sandbox.
-#[cfg(not(windows))]
-fn is_flatpak_sandbox() -> bool {
-    Path::new("/.flatpak-info").exists() || std::env::var_os("FLATPAK_ID").is_some()
-}
-
 /// Constructs a `Command` targeting the host environment (via `flatpak-spawn --host`
 /// when sandboxed) with hidden console window on Windows.
 pub(crate) fn host_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             let mut cmd = Command::new("flatpak-spawn");
             cmd.arg("--host").arg(program);
             return cmd;
@@ -51,7 +45,7 @@ pub(crate) fn host_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
 fn path_is_file(path: &Path) -> bool {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             return host_command("test")
                 .arg("-f")
                 .arg(path)
@@ -66,7 +60,7 @@ fn path_is_file(path: &Path) -> bool {
 fn which_on_path(name: &str) -> Option<PathBuf> {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             let output = host_command("which").arg(name).output().ok()?;
             if output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);

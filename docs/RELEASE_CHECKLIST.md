@@ -29,7 +29,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
 
 ## Content
 
-- [ ] Update the user manual (`docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html`) for any
+- [ ] Update the user guide (`docs/user-guide/luminous-user-guide-{EN,FR,DE,ES,IT,RU,UK,PT,HI,ZH,AR}.html`) for any
       user-facing changes. Edit every guide in the same change, and quote button and menu
       names exactly as that locale's catalog shows them (see [TRANSLATIONS.md](TRANSLATIONS.md)).
 - [ ] For 2027.1.0 only: remove the website guide's "Preview" label (set `SHOW_PREVIEW_LABEL` to
@@ -39,7 +39,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
   cd ../luminous-store
   bun run studio
   ```
-  Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`; `scripts/guide-assets.test.ts` fails if the embedded set exceeds its size budget, and `bun scripts/guide-manifest.ts` (or `bun run sync-docs`) verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
+  Execute the guide recipes (`guide-*`) targeting the Luminous user guide directory (`docs/user-guide/assets/<tag>/screenshots/{light,dark}/`). Review the resulting PNGs before committing — at least en-CA and one Cyrillic locale (ru or uk). After replacing or updating any PNG, run `bun run guide-webp`. `bun scripts/guide-manifest.ts` verifies all assets match the `docs/user-guide/assets/manifest.json` contract.
   The `landing-*` scenes are the landing page's own captures: run them in the same session (`bun run guide`
   without `--name` includes them) and commit them with the rest. Before starting, go online (Home waits
   for the artist info) and connect the portable player that should show in the sidebar.
@@ -53,7 +53,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
     target dir can link another worktree's stale engine crates). `--out` must be shaped like a
     luminous checkout.
   - Before changing a scene's height, grep the scenes for every match. A blanket `sed` on
-    `tall(1500)` also resized the equalizer scene and broke the `sync-docs` manifest check.
+    `tall(1500)` also resized the equalizer scene and broke the guide manifest check.
   - A capture build leaves an ignored `build/` dir, which makes `release-gating.test.ts` fail
     inside `bun run release`. Delete `build/` after the capture.
   - A settings screen that shows an account handle (Integrations) is cropped at its manifest

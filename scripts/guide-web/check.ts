@@ -101,9 +101,6 @@ export async function checkGuideSite(outDir: string): Promise<string[]> {
       for (const to of Object.values<string>(JSON.parse(anchors.textContent!))) follow(page, to);
     }
     followSearch(page);
-    if (doc.querySelector("[data-section]")) {
-      problems.push(`${page}: has in-app section markup (data-section)`);
-    }
   }
   for (const css of [...files].filter((f) => f.endsWith(".css"))) {
     for (const [, url] of read(css).matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) {

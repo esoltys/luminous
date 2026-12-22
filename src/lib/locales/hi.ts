@@ -726,7 +726,6 @@ export const hi = {
     aboutViewLicense: "MIT लाइसेंस देखें",
     aboutHomepage: "Luminous होमपेज",
     aboutDiscussions: "Reddit समुदाय",
-    aboutIssues: "बग की रिपोर्ट करें",
     aboutInfluences: "प्रेरणा और आभार",
     aboutInfluencesText:
       "ओपन-सोर्स और इंडी मीडिया प्लेयर से प्रेरित: Audacious, Strawberry Music Player, Elisa (KDE), और MusicBee।",
@@ -1603,9 +1602,20 @@ export const hi = {
     heatmapLegendMore: "अधिक",
   },
   help: {
-    getHelp: "सहायता प्राप्त करें",
-    reportBug: "बग की रिपोर्ट करें",
-    loading: "उपयोगकर्ता मार्गदर्शिका लोड हो रही है…",
+    guideTitle: "उपयोगकर्ता मार्गदर्शिका",
+    guideDesc: "वेब पर पढ़ें कि Luminous में सब कुछ कैसे काम करता है।",
+    redditDesc: "सवाल पूछें और दूसरे श्रोताओं के साथ सुझाव साझा करें।",
+    githubDesc: "स्रोत कोड देखें और जानें कि क्या बदल रहा है।",
+    walkthroughTitle: "फ़ीचर परिचय",
+    walkthroughDesc: "परिचय दोबारा यहीं ऐप में देखें।",
+    reportTitle: "समस्या की रिपोर्ट करें",
+    reportDesc: "बग फ़ॉर्म खोलें और संलग्न करने के लिए डायग्नोस्टिक्स फ़ाइल पाएँ।",
+    opensInBrowser: "आपके ब्राउज़र में खुलता है",
+    offline: "आप ऑफ़लाइन हैं। वेब के लिंक के लिए इंटरनेट कनेक्शन चाहिए; फ़ीचर परिचय फिर भी काम करता है।",
+    reportSaved:
+      "{file} को जाँच लें, क्योंकि इसमें फ़ाइलों और फ़ोल्डरों के नाम हो सकते हैं, फिर इसे बग फ़ॉर्म में खींचकर डालें।",
+    reportSavedNotShown: "डायग्नोस्टिक्स फ़ाइल {path} में सहेजी गई। इसे जाँचकर बग फ़ॉर्म में संलग्न करें।",
+    reportNotSaved: "डायग्नोस्टिक्स फ़ाइल सहेजी नहीं जा सकी। बग फ़ॉर्म इसके बिना खोला गया है।",
   },
   tray: {
     playPause: "चलाएँ/रोकें",
@@ -3000,7 +3010,6 @@ export const hi = {
   },
   walkthrough: {
     takeTour: "त्वरित परिचय लें",
-    restartTour: "फ़ीचर परिचय पुनः शुरू करें",
     skip: "छोड़ें",
     back: "पीछे",
     next: "आगे",

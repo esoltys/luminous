@@ -730,7 +730,6 @@ export const en = {
     aboutViewLicense: "View MIT license",
     aboutHomepage: "Luminous homepage",
     aboutDiscussions: "Reddit community",
-    aboutIssues: "Report a bug",
     aboutInfluences: "Influences & acknowledgments",
     aboutInfluencesText:
       "Inspired by open-source and indie media players: Audacious, Strawberry Music Player, Elisa (KDE), and MusicBee.",
@@ -1618,9 +1617,22 @@ export const en = {
     heatmapLegendMore: "More",
   },
   help: {
-    getHelp: "Get help",
-    reportBug: "Report a bug",
-    loading: "Loading user guide…",
+    guideTitle: "User guide",
+    guideDesc: "Read how everything in Luminous works, on the web.",
+    redditDesc: "Ask questions and swap tips with other listeners.",
+    githubDesc: "Browse the source code and see what’s changing.",
+    walkthroughTitle: "Walkthrough",
+    walkthroughDesc: "Take the tour again, right here in the app.",
+    reportTitle: "Report a problem",
+    reportDesc: "Open the bug form and get a diagnostics file to attach.",
+    opensInBrowser: "Opens in your browser",
+    offline:
+      "You’re offline. The links to the web need an internet connection; the walkthrough still works.",
+    reportSaved:
+      "Look over {file}, as it can include file and folder names, then drag it into the bug form.",
+    reportSavedNotShown:
+      "Saved the diagnostics file to {path}. Look it over, then attach it to the bug form.",
+    reportNotSaved: "The diagnostics file couldn’t be saved. The bug form is open without it.",
   },
   tray: {
     playPause: "Play/pause",
@@ -3030,7 +3042,6 @@ export const en = {
   },
   walkthrough: {
     takeTour: "Take a quick tour",
-    restartTour: "Restart feature walkthrough",
     skip: "Skip",
     back: "Back",
     next: "Next",

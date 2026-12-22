@@ -17,19 +17,12 @@ use anyhow::{anyhow, Context, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Returns `true` if Luminous is executing inside a Linux Flatpak sandbox (#1668).
-/// Probed via `/.flatpak-info` presence or the standard `FLATPAK_ID` environment variable.
-#[cfg(not(windows))]
-fn is_flatpak_sandbox() -> bool {
-    Path::new("/.flatpak-info").exists() || std::env::var_os("FLATPAK_ID").is_some()
-}
-
 /// Constructs a `Command` targeting either the host environment (via `flatpak-spawn --host`
 /// when sandboxed) or running directly on the system.
 fn host_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             let mut cmd = Command::new("flatpak-spawn");
             cmd.arg("--host").arg(program);
             return cmd;
@@ -44,7 +37,7 @@ fn host_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
 fn path_is_file(path: &Path) -> bool {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             return host_command("test")
                 .arg("-f")
                 .arg(path)
@@ -150,7 +143,7 @@ fn parse_which_output(stdout: &str) -> Option<PathBuf> {
 fn which_on_path(name: &str) -> Option<PathBuf> {
     #[cfg(not(windows))]
     {
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             let output = host_command("which").arg(name).output().ok()?;
             if output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);
@@ -678,7 +671,7 @@ mod tests {
     fn host_command_dispatches_expected_program() {
         let cmd = host_command("test");
         let program = cmd.get_program();
-        if is_flatpak_sandbox() {
+        if crate::paths::is_flatpak_sandbox() {
             assert_eq!(program, "flatpak-spawn");
             let args: Vec<&std::ffi::OsStr> = cmd.get_args().collect();
             assert_eq!(args.first().and_then(|a| a.to_str()), Some("--host"));
