@@ -1,10 +1,13 @@
 // Luminous user guide — section switching, app theme sync, screenshot lightbox.
 // Loaded synchronously in <head> so sections are hidden before first paint.
+// The website pages (scripts/guide-web/) set data-web on <html>: they have one
+// section per page and dark screenshots only, so only the lightbox runs there.
 (function () {
   "use strict";
 
   const root = document.documentElement;
-  root.classList.add("js");
+  const isWeb = root.hasAttribute("data-web");
+  if (!isWeb) root.classList.add("js");
 
   const DEFAULT_SECTION = "getting-started";
   const STORAGE_KEY = "luminous-guide-section";
@@ -75,7 +78,7 @@
       }
     }
   }
-  darkQuery.addEventListener("change", syncScreenshots);
+  if (!isWeb) darkQuery.addEventListener("change", syncScreenshots);
 
   function watchParentTheme() {
     let parentDoc;
@@ -255,8 +258,9 @@
   }
 
   function start() {
-    initSections();
     initLightbox();
+    if (isWeb) return;
+    initSections();
     watchParentTheme();
     syncScreenshots();
   }

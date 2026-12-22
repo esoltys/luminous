@@ -58,3 +58,6 @@ a11y-report/
 
 # Cross-session release orchestrator checkpoints (.agents/skills/release/SKILL.md)
 /.release-state-*.md
+
+# Website copy of the user guide (bun run guide:web)
+/guide-site/
