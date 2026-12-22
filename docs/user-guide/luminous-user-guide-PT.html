@@ -717,6 +717,23 @@
         <li><b>Salvar capas e imagens ao lado das suas músicas</b> salva capas como <code>cover.jpg</code> nas pastas dos álbuns e fotos de artistas como <code>artist.jpg</code>. Imagens já existentes na pasta nunca são substituídas.</li>
         <li><b>Sugerir pastas para adicionar à biblioteca</b> controla o cartão em Início que oferece adicionar as pastas dos arquivos que você abriu. Use <b>Redefinir</b> ao lado para tornar elegíveis novamente as pastas ignoradas.</li>
       </ul>
+      <h3 id="own-artwork">Use seus próprios arquivos de imagem</h3>
+      <p class="mb-18">Já tem capas, fotos de artistas, logotipos de bandas ou banners nas suas pastas de música? O Luminous mostra essas imagens nos álbuns e nas páginas de artistas quando os arquivos têm estes nomes:</p>
+      <div class="table roomy file-names mw-640 mb-24" style="--cols: 2fr 3fr">
+        <div class="tr th"><div>Imagem</div><div>Nomes de arquivo</div></div>
+        <div class="tr"><div>Capa do álbum, na pasta do álbum</div><div><code>cover</code>, <code>folder</code>, <code>album</code>, <code>front</code>, <code>artwork</code>, <code>cover-art</code>, <code>album-art</code>, <code>folder-art</code></div></div>
+        <div class="tr"><div>Foto do artista, na pasta do artista</div><div><code>artist</code>, <code>folder</code>, <code>thumb</code>, <code>photo</code></div></div>
+        <div class="tr"><div>Logotipo da banda, na pasta do artista</div><div><code>logo</code>, <code>clearlogo</code></div></div>
+        <div class="tr"><div>Banner, na pasta do artista</div><div><code>banner</code>, <code>fanart</code>, <code>backdrop</code>, <code>background</code></div></div>
+      </div>
+      <ul>
+        <li>Os arquivos podem ser JPG, JPEG, PNG ou WebP, como <code>cover.jpg</code> ou <code>logo.png</code>. As capas de álbuns também podem ser GIF ou BMP. Maiúsculas e minúsculas não fazem diferença.</li>
+        <li>A pasta do álbum é a que contém as músicas, e a pasta do artista é a que fica logo acima, como em <code>Artist/Album/song.flac</code>. Fotos de artistas, logotipos e banners só são encontrados quando suas pastas estão organizadas assim.</li>
+        <li>Nas pastas monitoradas, um arquivo de capa é ignorado quando a pasta contém músicas de mais de um álbum.</li>
+        <li>Primeiro vêm as imagens que você escolheu no Luminous, depois os arquivos nas suas pastas, depois as capas salvas dentro das músicas e, por último, o que foi baixado. Músicas sem tag de álbum usam a própria capa antes da que está na pasta.</li>
+        <li>Adicionou uma imagem a músicas que já estão na sua biblioteca? Clique com o botão direito no álbum ou artista e escolha <b>Atualizar álbum</b> ou <b>Atualizar artista</b>. <b>Forçar verificação completa</b> encontra as capas novas de todos os álbuns de uma vez.</li>
+        <li>Para músicas no WebDAV ou no OneDrive, a capa salva dentro da música vem antes da que está na pasta, e fotos de artistas, logotipos e banners não são lidos.</li>
+      </ul>
       <h3>Mover ou revincular uma pasta</h3>
       <ul>
         <li>Se uma pasta aparecer indisponível porque a letra da unidade mudou ou você moveu as músicas, clique em <b>Localizar…</b> e escolha o novo local. As músicas mantêm reproduções, classificações e playlists.</li>
