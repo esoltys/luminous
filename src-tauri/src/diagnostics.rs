@@ -280,6 +280,7 @@ pub struct DiagnosticsEnvironment {
     watched_folders: Option<WatchedFolderCounts>,
     background_reads: Option<BackgroundReadFlags>,
     library_counts: Option<LibraryCounts>,
+    gpu: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -318,6 +319,7 @@ impl DiagnosticsEnvironment {
                 watched_folders: None,
                 background_reads: None,
                 library_counts: None,
+                gpu: None,
             };
         };
 
@@ -370,10 +372,20 @@ impl DiagnosticsEnvironment {
             watched_folders,
             background_reads,
             library_counts,
+            gpu: None,
         }
     }
 
+    /// Adds the graphics card, which only the webview knows.
+    pub fn with_gpu(mut self, gpu: Option<String>) -> Self {
+        self.gpu = gpu;
+        self
+    }
+
     fn write_header_lines(&self, out: &mut String) {
+        if let Some(gpu) = &self.gpu {
+            out.push_str(&format!("GPU: {gpu}\n"));
+        }
         if let Some(folders) = self.watched_folders {
             let total = folders.local + folders.network;
             if total == 0 {
@@ -447,7 +459,7 @@ fn build_diagnostics_bundle_at(
     }
     out.push_str(&format!(
         "OS: {} ({})\n",
-        std::env::consts::OS,
+        crate::problem_report::os_description(),
         std::env::consts::ARCH
     ));
     if let Some(env) = env {
