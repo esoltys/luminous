@@ -43,7 +43,10 @@
 
   let imgSrc = $state<string | null>(null);
   let isLoading = $state(false);
-  let hasFailed = $state(false);
+  // The URL that errored or was too small. It stays rejected while it is the one
+  // to show, because the loading effect can re-run with unchanged art (a parent
+  // handing over a new song object) and must not bring it back (#2975).
+  let failedSrc = $state<string | null>(null);
   let loadToken = 0;
   // The box's widest measured width in device pixels, so a card loads a
   // cover copy near its drawn size (#1528). Never shrinks, so a narrowing
@@ -86,12 +89,10 @@
     const id = songId;
     if (artManual) {
       imgSrc = resolveArtUrl(artManual, fullResolution);
-      hasFailed = false;
       return;
     }
     if (artAutomatic) {
       imgSrc = resolveArtUrl(artAutomatic, fullResolution);
-      hasFailed = false;
       // The cache holds a downscaled copy; show it at once, then swap in the
       // original embedded picture for large views.
       if (fullResolution && artEmbedded && id !== undefined && artAutomatic.startsWith("album-")) {
@@ -112,12 +113,10 @@
     // playlist item carries when its song left the library (song ids start at 1).
     if (!id) {
       imgSrc = null;
-      hasFailed = false;
       return;
     }
 
     isLoading = true;
-    hasFailed = false;
     try {
       const uri = await invoke<string | null>("get_cover_art_uri", { songId: id, fullResolution });
       if (token !== loadToken) return;
@@ -129,7 +128,7 @@
       }
     } catch (e) {
       console.error("Failed to load cover art URI:", e);
-      hasFailed = true;
+      imgSrc = null;
     } finally {
       isLoading = false;
     }
@@ -145,7 +144,6 @@
       if (token !== loadToken) return true;
       if (uri) {
         imgSrc = getCoverArtUrl(`luminous-art://${uri}`);
-        hasFailed = false;
         collectionStore.applyAutomaticCover(targetSongId, uri);
         return true;
       }
@@ -156,7 +154,6 @@
       if (token !== loadToken) return true;
       if (fallback) {
         imgSrc = getCoverArtUrl(fallback);
-        hasFailed = false;
         return true;
       }
     } catch (e) {
@@ -166,9 +163,10 @@
   }
 
   async function handleImageError() {
-    hasFailed = true;
+    failedSrc = displaySrc;
     const recovered = await triggerRemoteFetch();
-    if (!recovered) onError?.();
+    // A lookup can hand back the URL just rejected, which recovers nothing.
+    if (!recovered || displaySrc === failedSrc) onError?.();
   }
 
   function handleImageLoad(e: Event) {
@@ -206,7 +204,7 @@
   bind:this={box}
   class="{sizeClass} relative overflow-hidden rounded-[inherit] bg-brand-sidebar border border-brand-border flex items-center justify-center text-brand-text-secondary group shrink-0"
 >
-  {#if displaySrc && boxPixels !== null && !hasFailed}
+  {#if displaySrc && boxPixels !== null && displaySrc !== failedSrc}
     <img
       src={displaySrc}
       crossorigin={isLocalArtUrl ? "anonymous" : undefined}

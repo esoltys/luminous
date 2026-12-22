@@ -524,13 +524,15 @@
     }
   }
 
+  /** What the Queue header shows artwork for. */
+  let queueSong = $derived(playerStore.currentSong);
+
   let showDeleteConfirm = $state(false);
 
   async function handleDeletePlaylist() {
     if (!activePlaylist || !capabilities.deletable) return;
     showDeleteConfirm = false;
-    await playlistsStore.deletePlaylist(activePlaylist.id);
-    navigationStore.selectedPlaylistId = null;
+    await navigationStore.deletePlaylist(activePlaylist);
   }
 
   /** Plays a clicked/double-clicked row. Inside the Queue, jumps directly by
@@ -1045,14 +1047,15 @@
               >
                 {#key playerStore.currentSong?.id}
                   <div class="w-full h-full" in:fade={{ duration: 200 }}>
-                    {#if playerStore.currentSong}
+                    {#if queueSong}
+                      <!-- Live stations have no embedded/folder/album art to query by songId. -->
                       <CoverArt
-                        songId={playerStore.currentSong.id}
-                        artEmbedded={playerStore.currentSong.art_embedded}
-                        artAutomatic={playerStore.currentSong.art_automatic}
-                        artManual={playerStore.currentSong.art_manual}
+                        songId={isLiveSong(queueSong) ? undefined : queueSong.id}
+                        artEmbedded={queueSong.art_embedded}
+                        artAutomatic={queueSong.art_automatic}
+                        artManual={queueSong.art_manual}
                         sizeClass="w-full h-full"
-                        contain={isLiveSong(playerStore.currentSong)}
+                        contain={isLiveSong(queueSong)}
                       />
                     {:else}
                       <div class="w-full h-full flex items-center justify-center">
