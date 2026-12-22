@@ -66,6 +66,11 @@ export interface Snapshot {
   workingSetMb: number;
   privateBytesMb: number;
   windowState: WindowState;
+  /**
+   * Private bytes by process type: `app`, then WebView2's `browser`, `renderer`, `gpu-process`, `utility`
+   * and so on (Windows only; empty elsewhere).
+   */
+  privateMbByType: Readonly<Record<string, number>>;
   /** Cumulative CPU seconds per process id, across the app's process tree (Windows only; empty elsewhere). */
   cpuSeconds: ReadonlyMap<number, number>;
   /** `performance.now()` when the reading finished, to turn two CPU readings into a rate. */
@@ -136,7 +141,10 @@ Add-Type -Namespace LumMem -Name User32 -MemberDefinition @'
 '@
 $hwnd = $main.MainWindowHandle
 $winState = if ($hwnd -eq 0) { 'hidden' } elseif ([LumMem.User32]::IsIconic($hwnd)) { 'minimized' } elseif (-not [LumMem.User32]::IsWindowVisible($hwnd)) { 'hidden' } else { 'visible' }
-$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId
+$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, Name, CommandLine
+$info = @{}
+foreach ($p in $all) { $info[[int]$p.ProcessId] = $p }
+$byType = @{}
 $pids = New-Object System.Collections.Generic.HashSet[int]
 $pids.Add($main.Id) | Out-Null
 $frontier = @($main.Id)
@@ -155,11 +163,15 @@ foreach ($procId in $pids) {
   if ($proc) {
     $ws += $proc.WorkingSet64
     $priv += $proc.PrivateMemorySize64
+    $p = $info[[int]$procId]
+    $type = if ($procId -eq $main.Id) { 'app' } elseif ($p.CommandLine -match '--type=([a-z-]+)') { $Matches[1] } elseif ($p.Name -eq 'msedgewebview2.exe') { 'browser' } else { 'other' }
+    $byType[$type] += $proc.PrivateMemorySize64
     $count++
     try { $cpu += ('{0}={1}' -f $procId, $proc.TotalProcessorTime.TotalSeconds.ToString([cultureinfo]::InvariantCulture)) } catch {}
   }
 }
-Write-Output "$count,$ws,$priv,$winState,$($cpu -join '|')"
+$types = $byType.GetEnumerator() | ForEach-Object { '{0}={1}' -f $_.Key, $_.Value }
+Write-Output "$count,$ws,$priv,$winState,$($cpu -join '|'),$($types -join '|')"
 `;
 
 function parseWindowsSnapshot(raw: string): Snapshot {
@@ -169,7 +181,12 @@ function parseWindowsSnapshot(raw: string): Snapshot {
       `Process '${BINARY_NAME}' not found. Is Luminous running? (Task Manager shows the exe as "${BINARY_NAME}.exe")`,
     );
   }
-  const [count, ws, priv, winState, cpu = ""] = out.split(",");
+  const [count, ws, priv, winState, cpu = "", types = ""] = out.split(",");
+  const privateMbByType: Record<string, number> = {};
+  for (const entry of types.split("|")) {
+    const [type, bytes] = entry.split("=");
+    if (type && bytes) privateMbByType[type] = Number(bytes) / 1024 / 1024;
+  }
   const cpuSeconds = new Map<number, number>();
   for (const entry of cpu.split("|")) {
     const [pid, secs] = entry.split("=");
@@ -180,6 +197,7 @@ function parseWindowsSnapshot(raw: string): Snapshot {
     workingSetMb: Number(ws) / 1024 / 1024,
     privateBytesMb: Number(priv) / 1024 / 1024,
     windowState: winState as WindowState,
+    privateMbByType,
     cpuSeconds,
     takenAtMs: performance.now(),
   };
@@ -253,6 +271,7 @@ function snapshotLinux(): Snapshot {
     // No portable way to ask a Wayland/X11 compositor whether the window is
     // minimized — keep it on screen by hand when measuring on Linux.
     windowState: "unknown",
+    privateMbByType: {},
     cpuSeconds: new Map(),
     takenAtMs: performance.now(),
   };
@@ -367,6 +386,7 @@ export async function sampleMedian(
     workingSetMb: median(samples.map((s) => s.workingSetMb)),
     privateBytesMb: median(samples.map((s) => s.privateBytesMb)),
     windowState: last.windowState,
+    privateMbByType: last.privateMbByType,
     cpuSeconds: last.cpuSeconds,
     takenAtMs: last.takenAtMs,
     // CPU over the whole sampling window, from the first reading to the last (needs 2+ readings).
