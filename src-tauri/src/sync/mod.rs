@@ -145,7 +145,8 @@ pub fn device_id(conn: &Connection) -> Result<DeviceId> {
 }
 
 /// Advances the persistent HLC clock for a local event and saves the new
-/// `(wall_ms, logical)` state into `sync_meta`.
+/// `(wall_ms, logical)` state into `sync_meta`. The caller holds the database's
+/// write lock, or two threads could be handed the same clock.
 fn next_hlc(conn: &Connection) -> Result<Hlc> {
     let dev = device_id(conn)?;
     let last_wall = get_meta(conn, META_HLC_WALL_MS)?
