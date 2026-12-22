@@ -2648,7 +2648,7 @@ mod tests {
         assert_eq!(crate::pins::pinned_refs(&conn_a).unwrap(), expected_after);
 
         let ops_a2 = drain_ops(&conn_a);
-        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2);
+        let outcome_2 = luminous_sync::merge(&state_a, &ops_a2, crate::sync::BUILD);
         apply_changes_on_conn(&conn_b, &outcome_2.changes).unwrap();
         assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_after);
     }

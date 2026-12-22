@@ -14,7 +14,7 @@ pub const CURRENT_SCHEMA_VERSION: u32 = 2;
 
 /// The schema version to write for data stamped `min_writer_version`: the
 /// lowest one whose readers handle it correctly.
-pub(crate) fn wire_schema_version(min_writer_version: u32) -> u32 {
+pub(crate) fn wire_schema_version(min_writer_version: DbVersion) -> u32 {
     if min_writer_version == 0 {
         1
     } else {
@@ -478,7 +478,7 @@ pub enum SyncPayload {
     /// `min_writer_version`. Interpreting drops fields this build does not know,
     /// so it waits until [`SyncOp::payload_for`] can tell that is safe.
     #[serde(skip)]
-    Unknown {
+    Uninterpreted {
         schema_version: u32,
         raw: serde_json::Value,
     },
@@ -661,7 +661,7 @@ impl SyncOp {
     /// Creates a new [`SyncOp`] that any build may apply.
     pub fn new(op_id: OpId, device_id: DeviceId, hlc: Hlc, payload: SyncPayload) -> Self {
         let schema_version = match &payload {
-            SyncPayload::Unknown { schema_version, .. } => *schema_version,
+            SyncPayload::Uninterpreted { schema_version, .. } => *schema_version,
             _ => wire_schema_version(0),
         };
         Self {
@@ -695,9 +695,20 @@ impl SyncOp {
             return None;
         }
         match &self.payload {
-            SyncPayload::Unknown { raw, .. } => SyncPayload::deserialize(raw).ok().map(Cow::Owned),
+            SyncPayload::Uninterpreted { raw, .. } => {
+                SyncPayload::deserialize(raw).ok().map(Cow::Owned)
+            }
             known => Some(Cow::Borrowed(known)),
         }
+    }
+
+    /// The op with its payload interpreted, if `build` may apply it; otherwise
+    /// unchanged.
+    pub fn interpreted_for(mut self, build: DbVersion) -> Self {
+        if let Some(payload) = self.payload_for(build).map(Cow::into_owned) {
+            self.payload = payload;
+        }
+        self
     }
 }
 
@@ -715,7 +726,7 @@ struct SyncOpWire {
 impl Serialize for SyncOp {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let payload_value = match &self.payload {
-            SyncPayload::Unknown { raw, .. } => raw.clone(),
+            SyncPayload::Uninterpreted { raw, .. } => raw.clone(),
             other => serde_json::to_value(other).map_err(serde::ser::Error::custom)?,
         };
         let wire = SyncOpWire {
@@ -739,7 +750,7 @@ impl<'de> Deserialize<'de> for SyncOp {
             } else {
                 SyncPayload::deserialize(&wire.payload).ok()
             };
-        let payload = interpreted.unwrap_or(SyncPayload::Unknown {
+        let payload = interpreted.unwrap_or(SyncPayload::Uninterpreted {
             schema_version: wire.schema_version,
             raw: wire.payload,
         });
@@ -772,7 +783,7 @@ mod tests {
         assert_eq!(op.schema_version, 99);
         assert!(matches!(
             op.payload,
-            SyncPayload::Unknown {
+            SyncPayload::Uninterpreted {
                 schema_version: 99,
                 ..
             }

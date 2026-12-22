@@ -502,7 +502,7 @@ fn apply_payload(
                 None
             }
         }
-        SyncPayload::Unknown { .. } => None,
+        SyncPayload::Uninterpreted { .. } => None,
     }
 }
 
@@ -1013,7 +1013,7 @@ mod tests {
                     value: serde_json::json!(b),
                 }
             }),
-            Just(SyncPayload::Unknown {
+            Just(SyncPayload::Uninterpreted {
                 schema_version: 99,
                 raw: serde_json::json!({ "kind": "future_op", "v": 1 }),
             }),
@@ -1354,6 +1354,7 @@ mod tests {
         let outcome = merge(
             &SyncedState::default(),
             &[newer_order, older_order, loudness_op],
+            BUILD,
         );
         assert_eq!(
             outcome.state.pinned_order.unwrap().value,

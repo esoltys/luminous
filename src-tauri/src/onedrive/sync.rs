@@ -5,7 +5,6 @@
 //! own `sync/<device-id>/` folder, and pulls all other devices' folders on a
 //! ~60s + startup poll. Corrupt or half-synced files are skipped and retried.
 
-use std::borrow::Cow;
 #[cfg(test)]
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet};
@@ -527,7 +526,8 @@ impl SyncCoordinator {
                         pulled_files.push(PulledFile {
                             device: entry.name.clone(),
                             name: file.name.clone(),
-                            marker: held_marker(&etag, self.build),
+                            etag,
+                            held_by: Some(self.build),
                         });
                         continue;
                     }
@@ -557,7 +557,8 @@ impl SyncCoordinator {
                 pulled_files.push(PulledFile {
                     device: entry.name.clone(),
                     name: file.name.clone(),
-                    marker: etag,
+                    etag,
+                    held_by: None,
                 });
             }
             holding_files |= holding_device;
@@ -752,12 +753,9 @@ impl SyncCoordinator {
                 };
                 match decoded.map(|d| d.payload) {
                     Ok(SyncEnvelopePayload::Ops { ops }) => {
-                        history.ops.extend(ops.into_iter().map(|mut op| {
-                            if let Some(payload) = op.payload_for(self.build).map(Cow::into_owned) {
-                                op.payload = payload;
-                            }
-                            op
-                        }));
+                        history
+                            .ops
+                            .extend(ops.into_iter().map(|op| op.interpreted_for(self.build)));
                     }
                     Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
                     // Without it the history is partial, so this device can't be judged.
@@ -1244,12 +1242,15 @@ fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlit
     Ok(())
 }
 
-/// A remote file this cycle dealt with, and what to remember about it.
+/// A remote file this cycle dealt with, to remember in
+/// `sync_onedrive_seen_files`.
 struct PulledFile {
     device: String,
     name: String,
-    /// Its etag once merged, or [`held_marker`].
-    marker: String,
+    etag: String,
+    /// The build that had to leave the file for a later version; `None` once
+    /// merged.
+    held_by: Option<DbVersion>,
 }
 
 enum FileState {
@@ -1259,8 +1260,8 @@ enum FileState {
     Held,
 }
 
-/// Marks a file `build` had to leave for a later version. It matches no etag,
-/// so the file counts as new again after an update.
+/// Stored in place of the etag for a file `build` had to leave. It matches no
+/// etag and no other build, so the file counts as new again after an update.
 fn held_marker(etag: &str, build: DbVersion) -> String {
     format!("held:{build}:{etag}")
 }
@@ -1290,11 +1291,15 @@ fn mark_files_seen(conn: &Connection, files: &[PulledFile]) -> anyhow::Result<()
     let now = now_epoch_secs() as i64;
     let tx = conn.unchecked_transaction()?;
     for file in files {
+        let marker = match file.held_by {
+            Some(build) => held_marker(&file.etag, build),
+            None => file.etag.clone(),
+        };
         tx.execute(
             "INSERT INTO sync_onedrive_seen_files (device_id, file_name, etag, seen_at)
              VALUES (?1, ?2, ?3, ?4)
              ON CONFLICT(device_id, file_name) DO UPDATE SET etag = excluded.etag, seen_at = excluded.seen_at",
-            params![file.device, file.name, file.marker, now],
+            params![file.device, file.name, marker, now],
         )?;
     }
     tx.commit()?;
