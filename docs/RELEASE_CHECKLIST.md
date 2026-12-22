@@ -33,7 +33,7 @@ for the release notes and perf runs. Re-run it if the release slips into a new U
       user-facing changes. Edit every guide in the same change, and quote button and menu
       names exactly as that locale's catalog shows them (see [TRANSLATIONS.md](TRANSLATIONS.md)).
 - [ ] For 2027.1.0 only: remove the website guide's "Preview" label (set `SHOW_PREVIEW_LABEL` to
-      `false` in `scripts/guide-web/render.ts`, in the release PR so the publish picks it up).
+      `false` in `scripts/guide-web/shell.ts`, in the release PR so the publish picks it up).
 - [ ] Regenerate screenshots, with your own Luminous closed. Run Capture Studio in `esoltys/luminous-store`:
   ```bash
   cd ../luminous-store

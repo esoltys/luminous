@@ -71,6 +71,14 @@ function readLanguage(file: string, code: string): LanguageGuide {
   const doc = parse(fs.readFileSync(file, "utf8"));
   const root = doc.querySelector("html")!;
 
+  // A repeated id would make the website and the in-app guide follow a link to
+  // different places.
+  const seen = new Set<string>();
+  for (const { id } of doc.querySelectorAll("[id]")) {
+    if (seen.has(id)) fail(`id "${id}" is used more than once`);
+    seen.add(id);
+  }
+
   const readSection = (id: string, icon: string): Section => {
     const el = doc.getElementById(id);
     if (!el?.hasAttribute("data-section")) return fail(`sidebar links to "#${id}", not a section`);
@@ -114,7 +122,11 @@ function readLanguage(file: string, code: string): LanguageGuide {
 /** The guide's shape, which every language must share. */
 function shape(guide: LanguageGuide): string {
   return guide.groups
-    .map((g) => g.sections.map((s) => [s.id, ...s.anchors].join(" ")).join("\n"))
+    .map((g) =>
+      g.sections
+        .map((s) => [s.id, ...s.anchors, ...s.headings.map((h) => `h${h.level}:${h.id}`)].join(" "))
+        .join("\n"),
+    )
     .join("\n--\n");
 }
 
@@ -136,7 +148,7 @@ export function readGuide(guideDir: string): LanguageGuide[] {
       const actual = shape(guide).split("\n");
       const at = expected.findIndex((line, i) => line !== actual[i]);
       throw new Error(
-        `The ${guide.code} guide's sections or ids differ from English: expected "${expected[at]}", found "${actual[at]}"`,
+        `The ${guide.code} guide's sections, ids or heading levels differ from English: expected "${expected[at]}", found "${actual[at]}"`,
       );
     }
   }

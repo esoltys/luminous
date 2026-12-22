@@ -23,4 +23,4 @@ The same files are published as web pages at <https://esoltys.dev/luminous/guide
 - The pages use `guide.css` and `guide.js` (lightbox only), plus `scripts/guide-web/site.css` for the landing page's colours and header. They share the landing page's saved language and theme.
 - Only the dark screenshots are published, and they show in both themes.
 - `.github/workflows/guide-publish.yml` publishes to `luminous/guide/` when a release is published, so the site matches the released app. Run it by hand (`workflow_dispatch`) to publish between releases; that publishes the branch you pick.
-- The header says "Preview" until 2027.1.0 (`SHOW_PREVIEW_LABEL` in `scripts/guide-web/render.ts`).
+- The header says "Preview" until 2027.1.0 (`SHOW_PREVIEW_LABEL` in `scripts/guide-web/shell.ts`).

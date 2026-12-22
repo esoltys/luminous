@@ -86,6 +86,20 @@ describe("website user guide", () => {
     expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/fr guide/);
   });
 
+  it("refuses an id used twice", () => {
+    const dir = editedGuide("luminous-user-guide-EN.html", (html) =>
+      html.replace('id="metadata-enrichment"', 'id="own-artwork"'),
+    );
+    expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/"own-artwork"/);
+  });
+
+  it("refuses a heading at another level than in English", () => {
+    const dir = editedGuide("luminous-user-guide-FR.html", (html) =>
+      html.replace(/<h3( id="own-artwork"[^>]*>.*?)<\/h3>/, "<h2$1</h2>"),
+    );
+    expect(() => buildGuideSite(path.join(temp, "unused"), dir)).toThrow(/heading levels/);
+  });
+
   it("refuses a heading without an id", () => {
     const dir = editedGuide("luminous-user-guide-EN.html", (html) =>
       html.replace(' id="own-artwork"', ""),

@@ -5,7 +5,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { HtmlValidate } from "html-validate";
 import { parse } from "node-html-parser";
-import { BASE_URL } from "./render";
+import { BASE_URL } from "./shell";
 
 /** The same rules the site repository runs, less those the guide's markup is not written for. */
 const HTML_RULES = {
@@ -17,6 +17,8 @@ const HTML_RULES = {
   },
 };
 
+/** The guide's path on the site. */
+const GUIDE_PATH = new URL(BASE_URL).pathname;
 /** The one page on the site, outside the guide, that the pages link to. */
 const SITE_LINKS = new Set(["/luminous/"]);
 /** Folders of the output that hold files rather than a language. */
@@ -43,20 +45,19 @@ export async function checkGuideSite(outDir: string): Promise<string[]> {
 
   /** Resolves a URL written in `from`; reports it unless it leads somewhere real. */
   const follow = (from: string, url: string) => {
-    const local = url.startsWith(BASE_URL) ? `/luminous/guide/${url.slice(BASE_URL.length)}` : url;
-    if (/^https?:/.test(local)) return;
-    if (SITE_LINKS.has(local)) return;
-    if (/^[a-z][a-z0-9+.-]*:/i.test(local)) {
+    if (SITE_LINKS.has(url)) return;
+    const resolved = new URL(url, BASE_URL + from);
+    if (!/^https?:$/.test(resolved.protocol)) {
       problems.push(`${from}: "${url}" only works inside the app`);
       return;
     }
-    const resolved = new URL(local, `https://host/luminous/guide/${from}`);
-    let file = decodeURIComponent(resolved.pathname);
-    if (!file.startsWith("/luminous/guide/")) {
+    // Another site's page, written in full.
+    if (/^https?:/.test(url) && !url.startsWith(BASE_URL)) return;
+    if (!resolved.pathname.startsWith(GUIDE_PATH)) {
       problems.push(`${from}: "${url}" leaves the guide`);
       return;
     }
-    file = file.slice("/luminous/guide/".length);
+    let file = decodeURIComponent(resolved.pathname.slice(GUIDE_PATH.length));
     if (file === "" || file.endsWith("/")) file += "index.html";
     if (!files.has(file)) {
       problems.push(`${from}: "${url}" points at no file (names are case-sensitive)`);
