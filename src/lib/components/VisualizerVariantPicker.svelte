@@ -1,8 +1,9 @@
 <!--
   @component
   Picks one of a visualizer's variants: a button naming the current one, opening a
-  filterable list. Only the rows in view are rendered, since a preset folder can hold
-  thousands of files.
+  filterable list. A label's `/` separates folders: the name after the last one is shown
+  whole (up to two lines), the folders under it, and the filter matches both. Only the rows
+  in view are rendered, since a preset folder can hold thousands of files.
 -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -15,8 +16,10 @@
 
   let { variants }: { variants: VisualizerVariants } = $props();
 
-  const ROW_PX = 30;
-  const VIEW_ROWS = 10;
+  // Fixed, since only the rows in view are rendered: two lines of name and one of folders.
+  const ROW_PX = 52;
+  const VIEW_ROWS = 7;
+  const WIDTH_PX = 460;
   const OVERSCAN = 4;
 
   let anchor = $state<HTMLElement | null>(null);
@@ -35,6 +38,13 @@
   });
   let first = $derived(Math.max(0, Math.floor(scrollTop / ROW_PX) - OVERSCAN));
   let shown = $derived(matches.slice(first, first + VIEW_ROWS + 2 * OVERSCAN));
+
+  /** A label as the name to read and the folders it is in. */
+  function parts(name: string) {
+    const label = variants.label(name);
+    const slash = label.lastIndexOf("/");
+    return { label, name: label.slice(slash + 1), folder: label.slice(0, Math.max(0, slash)) };
+  }
 
   async function toggle() {
     if (open) {
@@ -106,15 +116,20 @@
     aria-haspopup="dialog"
     aria-expanded={open}
   >
-    <span class="truncate max-w-56">
-      {selected ? variants.label(selected) : i18n.t("visualizers.choosePreset")}
+    <span class="truncate max-w-72" title={selected ? variants.label(selected) : undefined}>
+      {selected ? parts(selected).name : i18n.t("visualizers.choosePreset")}
     </span>
     <CaretDown class="w-3 h-3 shrink-0" />
   </Button>
 </div>
 
 {#if open && anchor}
-  <Popover {anchor} title={i18n.t("visualizers.choosePreset")} onClose={() => (open = false)}>
+  <Popover
+    {anchor}
+    title={i18n.t("visualizers.choosePreset")}
+    widthPx={Math.min(WIDTH_PX, window.innerWidth - 16)}
+    onClose={() => (open = false)}
+  >
     <div class="p-2 flex flex-col gap-2">
       <Input
         type="search"
@@ -140,6 +155,7 @@
         <div class="relative" style="height: {matches.length * ROW_PX}px">
           {#each shown as name, i (name)}
             {const index = $derived(first + i)}
+            {const row = $derived(parts(name))}
             <!-- svelte-ignore a11y_click_events_have_key_events — the filter box handles the keys -->
             <div
               id="variant-picker-{index}"
@@ -154,7 +170,14 @@
                 : ''} {name === selected ? 'text-brand-accent-text font-medium' : ''}"
               style="top: {index * ROW_PX}px; height: {ROW_PX}px"
             >
-              <span class="truncate">{variants.label(name)}</span>
+              <span class="min-w-0" title={row.label}>
+                <span class="line-clamp-2 break-words leading-4">{row.name}</span>
+                {#if row.folder}
+                  <span class="block truncate text-[10px] leading-3.5 text-brand-text-secondary">
+                    {row.folder}
+                  </span>
+                {/if}
+              </span>
             </div>
           {/each}
         </div>

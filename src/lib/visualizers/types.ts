@@ -95,7 +95,7 @@ export interface VisualizerVariants {
   /** The saved choice; reading it in an effect follows later changes. */
   selected(): string | null;
   select(name: string): void;
-  /** The name to show for one of them. */
+  /** The name to show for one of them, with any folders it is in ahead of it, `/`-separated. */
   label(name: string): string;
 }
 
