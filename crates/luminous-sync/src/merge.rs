@@ -1,6 +1,9 @@
 use crate::clock::Hlc;
 use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
 use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
+use serde::Serialize;
+use std::cmp::Ordering;
+use std::collections::btree_map::Entry;
 use std::collections::BTreeMap;
 
 /// Result of a pure [`merge`] call.
@@ -74,42 +77,34 @@ pub fn release_held_ops(state: &SyncedState, build: DbVersion) -> MergeOutcome {
     merge(&next, &held, build)
 }
 
-fn apply_lww<K: Ord, V: Clone + PartialEq>(
+/// Writes `value` into the register under `key` if it wins, and returns whether
+/// the value changed.
+fn apply_lww<K: Ord, V: PartialEq + Serialize>(
     map: &mut BTreeMap<K, LwwRegister<V>>,
     key: K,
     value: V,
     hlc: &Hlc,
 ) -> bool {
-    match map.get_mut(&key) {
-        Some(existing) if existing.hlc >= *hlc => false,
-        Some(existing) => {
-            let changed = existing.value != value;
-            existing.value = value;
-            existing.hlc = hlc.clone();
-            changed
-        }
-        None => {
-            map.insert(
-                key,
-                LwwRegister {
-                    value,
-                    hlc: hlc.clone(),
-                },
-            );
+    match map.entry(key) {
+        Entry::Occupied(mut existing) => overwrite(existing.get_mut(), value, hlc),
+        Entry::Vacant(slot) => {
+            slot.insert(LwwRegister {
+                value,
+                hlc: hlc.clone(),
+            });
             true
         }
     }
 }
 
-fn apply_lww_opt<V: PartialEq>(slot: &mut Option<LwwRegister<V>>, value: V, hlc: &Hlc) -> bool {
+/// [`apply_lww`] for a register that isn't kept in a map.
+fn apply_lww_opt<V: PartialEq + Serialize>(
+    slot: &mut Option<LwwRegister<V>>,
+    value: V,
+    hlc: &Hlc,
+) -> bool {
     match slot {
-        Some(existing) if existing.hlc >= *hlc => false,
-        Some(existing) => {
-            let changed = existing.value != value;
-            existing.value = value;
-            existing.hlc = hlc.clone();
-            changed
-        }
+        Some(existing) => overwrite(existing, value, hlc),
         None => {
             *slot = Some(LwwRegister {
                 value,
@@ -118,6 +113,26 @@ fn apply_lww_opt<V: PartialEq>(slot: &mut Option<LwwRegister<V>>, value: V, hlc:
             true
         }
     }
+}
+
+/// The later clock wins. Two writes can carry the same clock (#3142), so a tie
+/// goes to the value that serialises higher: whichever arrives first, every
+/// device keeps the same one.
+fn overwrite<V: PartialEq + Serialize>(register: &mut LwwRegister<V>, value: V, hlc: &Hlc) -> bool {
+    let wins = match hlc.cmp(&register.hlc) {
+        Ordering::Greater => true,
+        Ordering::Less => false,
+        Ordering::Equal => {
+            serde_json::to_string(&value).ok() > serde_json::to_string(&register.value).ok()
+        }
+    };
+    if !wins {
+        return false;
+    }
+    let changed = register.value != value;
+    register.value = value;
+    register.hlc = hlc.clone();
+    changed
 }
 
 fn apply_payload(
@@ -506,7 +521,7 @@ fn apply_payload(
     }
 }
 
-fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq>(
+fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq + Serialize>(
     target: &mut BTreeMap<K, LwwRegister<V>>,
     incoming: &BTreeMap<K, LwwRegister<V>>,
     changes: &mut Vec<LocalChange>,
@@ -1038,6 +1053,29 @@ mod tests {
                     .collect()
             },
         )
+    }
+
+    #[test]
+    fn ops_with_the_same_clock_merge_the_same_in_either_order() {
+        let clock = Hlc::new(1000, 0, DeviceId::new("dev-a"));
+        let op = |id: &str, played_at_ms| {
+            SyncOp::new(
+                OpId::new(id),
+                DeviceId::new("dev-a"),
+                clock.clone(),
+                SyncPayload::SetLastPlayed {
+                    sync_key: "aud:222".into(),
+                    played_at_ms,
+                },
+            )
+        };
+        let ops = [op("op-1", 1000), op("op-2", 1001)];
+        let reversed = [ops[1].clone(), ops[0].clone()];
+
+        let forward = merge(&SyncedState::default(), &ops, BUILD).state;
+        let backward = merge(&SyncedState::default(), &reversed, BUILD).state;
+
+        assert_eq!(forward, backward);
     }
 
     proptest! {
