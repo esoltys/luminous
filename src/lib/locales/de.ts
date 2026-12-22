@@ -3742,7 +3742,7 @@ export const de = {
     salmonRun: "Lachswanderung",
     salmonRunScoreboard: "Lachse {salmon} • Bären {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} übersprungen: Presets mit Shadern werden noch nicht unterstützt",
+    shaderSkippedShaders: "{name} übersprungen: die Shader konnten nicht erstellt werden",
     shaderSkippedInvalid: "{name} übersprungen: Dieses Preset kann nicht abgespielt werden",
     shaderSkippedHung: "{name} übersprungen: Es reagiert nicht mehr",
     shaderFolderEmpty: "Noch keine Presets. Lege .milk-Dateien in den Preset-Ordner",

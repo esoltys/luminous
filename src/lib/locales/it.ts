@@ -3726,7 +3726,7 @@ export const it = {
     salmonRun: "Risalita dei salmoni",
     salmonRunScoreboard: "Salmoni {salmon} • Orsi {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} saltato: i preset con shader non sono ancora supportati",
+    shaderSkippedShaders: "{name} saltato: impossibile compilare i suoi shader",
     shaderSkippedInvalid: "{name} saltato: questo preset non può essere riprodotto",
     shaderSkippedHung: "{name} saltato: ha smesso di rispondere",
     shaderFolderEmpty: "Ancora nessun preset. Aggiungi file .milk alla cartella dei preset",

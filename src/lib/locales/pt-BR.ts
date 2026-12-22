@@ -3709,7 +3709,7 @@ export const ptBR = {
     salmonRun: "Subida do salmão",
     salmonRunScoreboard: "Salmões {salmon} • Ursos {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} ignorado: predefinições com shaders ainda não são compatíveis",
+    shaderSkippedShaders: "{name} ignorado: não foi possível compilar seus shaders",
     shaderSkippedInvalid: "{name} ignorado: não é possível reproduzir esta predefinição",
     shaderSkippedHung: "{name} ignorado: parou de responder",
     shaderFolderEmpty:

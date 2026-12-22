@@ -3606,7 +3606,7 @@ export const hi = {
     salmonRun: "सैमन रन",
     salmonRunScoreboard: "सैमन {salmon} • भालू {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} छोड़ा गया: शेडर वाले प्रीसेट अभी समर्थित नहीं हैं",
+    shaderSkippedShaders: "{name} छोड़ा गया: इसके शेडर नहीं बन सके",
     shaderSkippedInvalid: "{name} छोड़ा गया: यह प्रीसेट चलाया नहीं जा सकता",
     shaderSkippedHung: "{name} छोड़ा गया: इसने जवाब देना बंद कर दिया",
     shaderFolderEmpty: "अभी कोई प्रीसेट नहीं है। प्रीसेट फ़ोल्डर में .milk फ़ाइलें जोड़ें",

@@ -30,6 +30,7 @@ The optional Visualizer engine add-on, distributed through the Microsoft Store, 
 
 - **Preset engine**: [Butterchurn](https://github.com/jberg/butterchurn) (MIT), with `eel-wasm` (MIT), `ecma-proposal-math-extensions` (MIT) and `@assemblyscript/loader` (Apache-2.0)
 - **Preset file parsing**: [milkdrop-preset-utils](https://github.com/jberg/milkdrop-preset-utils) (MIT) and [Lodash](https://lodash.com/) (MIT)
+- **Preset shader translation**: [hlslparser](https://github.com/unknownworlds/hlslparser) (MIT), as maintained in [projectM](https://github.com/projectM-visualizer/projectm/tree/master/vendor/hlslparser)
 
 ## Metadata & Tagging
 

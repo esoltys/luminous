@@ -3936,7 +3936,7 @@ export const uk = {
     salmonRun: "Хід лосося",
     salmonRunScoreboard: "Лососі {salmon} • Ведмеді {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} пропущено: пресети з шейдерами поки не підтримуються",
+    shaderSkippedShaders: "{name} пропущено: не вдалося зібрати його шейдери",
     shaderSkippedInvalid: "{name} пропущено: цей пресет не можна відтворити",
     shaderSkippedHung: "{name} пропущено: він перестав відповідати",
     shaderFolderEmpty: "Пресетів ще немає. Додайте файли .milk у теку пресетів",

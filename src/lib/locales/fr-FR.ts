@@ -3755,8 +3755,7 @@ export const frFR: DeepStringRecord<typeof en> = {
     salmonRun: "Remontée des saumons",
     salmonRunScoreboard: "Saumons {salmon} • Ours {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders:
-      "{name} ignoré : les préréglages avec shaders ne sont pas encore pris en charge",
+    shaderSkippedShaders: "{name} ignoré : impossible de compiler ses shaders",
     shaderSkippedInvalid: "{name} ignoré : ce préréglage ne peut pas être lu",
     shaderSkippedHung: "{name} ignoré : il a cessé de répondre",
     shaderFolderEmpty: "Aucun préréglage. Ajoutez des fichiers .milk au dossier des préréglages",

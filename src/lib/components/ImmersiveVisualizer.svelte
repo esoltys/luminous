@@ -112,14 +112,8 @@
 
   <!-- Unmounted while the stage is hidden: its list is portalled out and would stay behind. -->
   {#if active && visualizerStore.preset.variants}
-    <!-- In the top corner the song header leaves free; it leaves with the player dock. -->
-    <div
-      class="absolute top-8 z-10 {headerSide === 'right'
-        ? 'left-4'
-        : 'right-4'} transition-opacity duration-200 {immersiveDock.isHidden
-        ? 'opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto'
-        : ''}"
-    >
+    <!-- In the top corner the song header leaves free. It stays when the player dock hides. -->
+    <div class="absolute top-8 z-10 {headerSide === 'right' ? 'left-4' : 'right-4'}">
       <VisualizerVariantPicker variants={visualizerStore.preset.variants} />
     </div>
   {/if}

@@ -112,7 +112,7 @@ describe("shader preset", () => {
     answers = { "a.milk": "shaders" };
     const instance = await stage();
     expect(loads).toEqual(["a.milk", "b.milk"]);
-    expect(shown(instance).join()).toContain("a: presets with shaders");
+    expect(shown(instance).join()).toContain("Skipped a: its shaders");
   });
 
   it("says how to add presets when the folder is empty", async () => {

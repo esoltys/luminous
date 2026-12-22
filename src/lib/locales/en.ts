@@ -3645,7 +3645,7 @@ export const en = {
     salmonRun: "Salmon run",
     salmonRunScoreboard: "Salmon {salmon} • Bears {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "Skipped {name}: presets with shaders aren't supported yet",
+    shaderSkippedShaders: "Skipped {name}: its shaders couldn't be built",
     shaderSkippedInvalid: "Skipped {name}: not a preset that can be played",
     shaderSkippedHung: "Skipped {name}: it stopped responding",
     shaderFolderEmpty: "No presets yet. Add .milk files to the preset folder",

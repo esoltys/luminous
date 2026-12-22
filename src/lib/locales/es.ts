@@ -3733,7 +3733,7 @@ export const es = {
     salmonRun: "Remonte del salmón",
     salmonRunScoreboard: "Salmones {salmon} • Osos {bears}",
     shaderPresets: "Visualizer engine",
-    shaderSkippedShaders: "{name} omitido: los preajustes con shaders aún no son compatibles",
+    shaderSkippedShaders: "{name} omitido: no se pudieron compilar sus shaders",
     shaderSkippedInvalid: "{name} omitido: no se puede reproducir este preajuste",
     shaderSkippedHung: "{name} omitido: dejó de responder",
     shaderFolderEmpty: "Aún no hay preajustes. Añade archivos .milk a la carpeta de preajustes",

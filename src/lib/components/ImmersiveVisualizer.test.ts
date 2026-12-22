@@ -274,6 +274,35 @@ describe("ImmersiveVisualizer.svelte (#2236)", () => {
       }
     });
 
+    it("keeps the variant picker showing after the player dock hides", async () => {
+      vi.useFakeTimers();
+      const unregister = registerPreset({
+        id: "with-files",
+        labelKey: "visualizers.bars",
+        needs: [],
+        variants: {
+          list: async () => ["one"],
+          selected: () => "one",
+          select: () => {},
+          label: (name) => name,
+        },
+        create: () => ({ setTheme() {}, push() {}, step: () => false, render() {} }),
+      });
+      try {
+        immersiveDock.reveal();
+        visualizerStore.select("with-files");
+        const { getByRole } = render(ImmersiveVisualizer, { active: true });
+        vi.advanceTimersByTime(2500);
+        await tick();
+        expect(immersiveDock.isHidden).toBe(true);
+        const picker = getByRole("button", { name: "one" });
+        expect(picker.closest(".opacity-0")).toBeNull();
+      } finally {
+        unregister();
+        vi.useRealTimers();
+      }
+    });
+
     it("opens the preset menu on right-click of the stage", async () => {
       const { getByTestId, getAllByRole } = render(ImmersiveVisualizer, { active: true });
       await fireEvent.contextMenu(getByTestId("immersive-visualizer-canvas"));
