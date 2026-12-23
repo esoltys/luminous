@@ -1840,7 +1840,7 @@ export const es = {
       "No se pudo iniciar {mode}: el dispositivo no acepta ningún formato estéreo que Luminous pueda enviar. Reproduciendo con audio compartido por ahora.",
     outputFallbackUnavailable:
       "No se pudo iniciar {mode}. Reproduciendo con audio compartido por ahora.",
-    outputFallbackRetry: "Reintentar",
+    tryAgain: "Reintentar",
     outputRestored:
       "{mode} vuelve a funcionar. Compruebe el volumen y pulse Reproducir para continuar.",
     tracksSkippedToast: {

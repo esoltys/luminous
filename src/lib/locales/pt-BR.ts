@@ -1829,7 +1829,7 @@ export const ptBR = {
       "Não foi possível iniciar {mode}: o dispositivo não aceita nenhum formato estéreo que o Luminous possa enviar. Reproduzindo pelo áudio compartilhado por enquanto.",
     outputFallbackUnavailable:
       "Não foi possível iniciar {mode}. Reproduzindo pelo áudio compartilhado por enquanto.",
-    outputFallbackRetry: "Tentar novamente",
+    tryAgain: "Tentar novamente",
     outputRestored: "{mode} voltou. Confira seu volume e pressione Reproduzir para continuar.",
     tracksSkippedToast: {
       one: "{count} música indisponível pulada.",

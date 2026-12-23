@@ -1843,7 +1843,7 @@ export const de = {
       "{mode} konnte nicht gestartet werden: Das Gerät akzeptiert kein Stereoformat, das Luminous senden kann. Wiedergabe vorerst über geteiltes Audio.",
     outputFallbackUnavailable:
       "{mode} konnte nicht gestartet werden. Wiedergabe vorerst über geteiltes Audio.",
-    outputFallbackRetry: "Erneut versuchen",
+    tryAgain: "Erneut versuchen",
     outputRestored: "{mode} funktioniert wieder. Prüfe die Lautstärke und drücke dann Wiedergabe.",
     tracksSkippedToast: {
       one: "{count} nicht verfügbarer Titel übersprungen.",

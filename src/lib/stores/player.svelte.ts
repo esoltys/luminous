@@ -312,7 +312,7 @@ export class PlayerStore {
           undefined,
           undefined,
           {
-            label: i18n.t("playerBar.outputFallbackRetry"),
+            label: i18n.t("playerBar.tryAgain"),
             onClick: () => void prefs.reapplyAudioOutput().catch(() => {}),
             icon: "refresh",
           },
@@ -481,7 +481,7 @@ export class PlayerStore {
     } catch (error) {
       this.dismissStartFailure();
       this._startFailedToastId = showError(i18n.t("playerBar.playbackStartFailedToast"), error, {
-        label: i18n.t("playerBar.outputFallbackRetry"),
+        label: i18n.t("playerBar.tryAgain"),
         onClick: () => void retry(),
         icon: "refresh",
       });

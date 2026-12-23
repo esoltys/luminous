@@ -1671,7 +1671,7 @@ export const zhHans = {
     outputFallbackFormatUnsupported:
       "无法启动 {mode}：该设备不接受 Luminous 可发送的任何立体声格式。暂改用共享音频播放。",
     outputFallbackUnavailable: "无法启动 {mode}。暂改用共享音频播放。",
-    outputFallbackRetry: "重试",
+    tryAgain: "重试",
     outputRestored: "{mode} 已恢复。请检查音量，然后按“播放”继续。",
     tracksSkippedToast: {
       other: "已跳过 {count} 首不可用歌曲。",

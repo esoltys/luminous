@@ -2037,7 +2037,7 @@ export const ar = {
     outputFallbackFormatUnsupported:
       "تعذّر بدء {mode}: لا يقبل الجهاز أي تنسيق ستيريو يمكن لـ Luminous إرساله. يجري التشغيل عبر الصوت المشترك حاليًا.",
     outputFallbackUnavailable: "تعذّر بدء {mode}. يجري التشغيل عبر الصوت المشترك حاليًا.",
-    outputFallbackRetry: "إعادة المحاولة",
+    tryAgain: "إعادة المحاولة",
     outputRestored: "عاد {mode} للعمل. تحقق من مستوى الصوت، ثم اضغط تشغيل للمتابعة.",
     tracksSkippedToast: {
       zero: "لم تُتخطَّ أي أغنية غير متاحة ({count}).",

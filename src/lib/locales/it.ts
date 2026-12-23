@@ -1839,7 +1839,7 @@ export const it = {
       "Impossibile avviare {mode}: il dispositivo non accetta alcun formato stereo che Luminous possa inviare. Riproduzione tramite audio condiviso per ora.",
     outputFallbackUnavailable:
       "Impossibile avviare {mode}. Riproduzione tramite audio condiviso per ora.",
-    outputFallbackRetry: "Riprova",
+    tryAgain: "Riprova",
     outputRestored:
       "{mode} funziona di nuovo. Controlla il volume, poi premi Riproduci per continuare.",
     tracksSkippedToast: {

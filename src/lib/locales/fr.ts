@@ -1856,7 +1856,7 @@ export const fr: DeepStringRecord<typeof en> = {
       "Impossible de démarrer {mode} : l'appareil n'accepte aucun format stéréo que Luminous peut lui envoyer. Lecture par l'audio partagé pour l'instant.",
     outputFallbackUnavailable:
       "Impossible de démarrer {mode}. Lecture par l'audio partagé pour l'instant.",
-    outputFallbackRetry: "Réessayer",
+    tryAgain: "Réessayer",
     outputRestored:
       "{mode} fonctionne de nouveau. Vérifiez le volume, puis appuyez sur Lire pour reprendre.",
     tracksSkippedToast: {

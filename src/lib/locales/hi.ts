@@ -1771,7 +1771,7 @@ export const hi = {
     outputFallbackFormatUnsupported:
       "{mode} शुरू नहीं किया जा सका: डिवाइस ऐसा कोई स्टीरियो फ़ॉर्मेट स्वीकार नहीं करता जिसे Luminous भेज सके। फ़िलहाल साझा ऑडियो के माध्यम से चल रहा है।",
     outputFallbackUnavailable: "{mode} शुरू नहीं किया जा सका। फ़िलहाल साझा ऑडियो के माध्यम से चल रहा है।",
-    outputFallbackRetry: "पुनः प्रयास करें",
+    tryAgain: "पुनः प्रयास करें",
     outputRestored: "{mode} वापस आ गया है। अपना वॉल्यूम जाँचें, फिर जारी रखने के लिए चलाएँ दबाएँ।",
     tracksSkippedToast: {
       one: "{count} अनुपलब्ध गीत छोड़ा गया।",

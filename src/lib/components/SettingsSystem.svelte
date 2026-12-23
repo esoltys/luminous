@@ -393,7 +393,7 @@
         class="shrink-0 text-xs px-3.5 py-1.5"
       >
         <RefreshCw class="w-3.5 h-3.5" />
-        {i18n.t("playerBar.outputFallbackRetry")}
+        {i18n.t("playerBar.tryAgain")}
       </Button>
     </div>
   {/if}
