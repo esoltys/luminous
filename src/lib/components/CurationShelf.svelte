@@ -182,19 +182,14 @@
     return counts;
   });
 
-  async function runTriageAction(
-    errorLog: string,
-    errorKey: string,
-    errorFallback: string,
-    action: () => Promise<void>,
-  ) {
+  async function runTriageAction(errorLog: string, errorKey: string, action: () => Promise<void>) {
     try {
       await action();
       await fetchOverview();
       onChanged?.();
     } catch (err) {
       console.error(errorLog, err);
-      toastStore.show(i18n.t(errorKey, {}, errorFallback), "error");
+      toastStore.show(i18n.t(errorKey), "error");
     }
   }
 
@@ -265,8 +260,7 @@
     const cmd = dismiss ? "dismiss_audio_issues" : "undismiss_audio_issues";
     const toastKey = dismiss ? "curation.ignoredCount" : "curation.restoredCount";
     const errorKey = dismiss ? "curation.ignoreError" : "curation.restoreError";
-    const errorFallback = dismiss ? "Failed to ignore warning" : "Failed to restore warning";
-    await runTriageAction(`Failed to ${cmd}:`, errorKey, errorFallback, async () => {
+    await runTriageAction(`Failed to ${cmd}:`, errorKey, async () => {
       const count = await invoke<number>(cmd, { items: keys });
       selectedAudioIssueKeys = new Set();
       toastStore.show(i18n.plural(toastKey, count, { count }), "success");
@@ -373,11 +367,10 @@
             return {
               failMessage:
                 report.fixed_ids.length > 0
-                  ? i18n.t(
-                      "curation.fixPartialError",
-                      { fixed: report.fixed_ids.length, failed: report.errors.length },
-                      `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
-                    )
+                  ? i18n.t("curation.fixPartialError", {
+                      fixed: report.fixed_ids.length,
+                      failed: report.errors.length,
+                    })
                   : i18n.t("curation.fixError"),
             };
           }
@@ -403,7 +396,6 @@
       await runTriageAction(
         "Failed to move audio files to Trash:",
         "curation.trashError",
-        "Failed to move files to Trash",
         async () => {
           const result = await invoke<TrashAudioIssuesResult>("trash_audio_issue_files", {
             songIds: songs.map((s) => s.id),
@@ -411,11 +403,10 @@
           selectedAudioIssueKeys = new Set();
           if (result.failed.length > 0) {
             toastStore.show(
-              i18n.t(
-                "curation.trashPartialError",
-                { trashed: result.trashed_count, failed: result.failed.length },
-                `Moved ${result.trashed_count} file(s) to Trash; ${result.failed.length} could not be moved`,
-              ),
+              i18n.t("curation.trashPartialError", {
+                trashed: result.trashed_count,
+                failed: result.failed.length,
+              }),
               "error",
             );
           } else {
