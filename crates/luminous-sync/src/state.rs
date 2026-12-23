@@ -49,6 +49,15 @@ pub struct SyncedState {
     pub device_plays: BTreeMap<(SyncKey, DeviceId), u64>,
     #[serde(with = "tuple_map")]
     pub device_skips: BTreeMap<(SyncKey, DeviceId), u64>,
+    /// How far a device's counters above are known to go: every play and skip
+    /// op it stamped up to this clock is already in them, so [`crate::merge`]
+    /// must not add one again. A published snapshot drops `seen_op_ids`, so
+    /// this is what stops its totals being counted twice.
+    ///
+    /// Only the device itself can say this: [`crate::merge_uploaded`] sets it,
+    /// and [`crate::merge_snapshot`] takes it from that device's snapshot.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub counted_through: BTreeMap<DeviceId, Hlc>,
 
     pub play_history: BTreeSet<PlayHistoryEntry>,
     pub last_played: BTreeMap<SyncKey, LwwRegister<u64>>,
@@ -100,16 +109,37 @@ impl SyncedState {
             .any(|op| op.needs_newer_build(build))
     }
 
-    /// The part of this state to publish as a compacted snapshot.
+    /// Whether `device`'s counters already include what it stamped `hlc`.
+    pub(crate) fn is_counted(&self, device: &DeviceId, hlc: &Hlc) -> bool {
+        self.counted_through
+            .get(device)
+            .is_some_and(|mark| hlc <= mark)
+    }
+
+    /// The part of this state for `publisher` to publish as a compacted snapshot.
     ///
-    /// Leaves out `seen_op_ids` (snapshots merge idempotently without them, and
-    /// they grow forever) and `deferred_ops`. Every device reads the emitting
-    /// device's own folder, so relaying a held op adds nothing, and would count
-    /// plays twice on a device that already merged them from a snapshot.
-    pub fn to_published_snapshot(&self) -> Self {
+    /// Leaves out `seen_op_ids` (they grow forever) and `deferred_ops`. Every
+    /// device reads every other device's own folder, so relaying a held op or
+    /// another device's counters adds nothing, and would count plays twice on a
+    /// device that reads that folder afterwards.
+    pub fn to_published_snapshot(&self, publisher: &DeviceId) -> Self {
+        let own = |map: &BTreeMap<(SyncKey, DeviceId), u64>| {
+            map.iter()
+                .filter(|((_, device), _)| device == publisher)
+                .map(|(key, count)| (key.clone(), *count))
+                .collect()
+        };
         Self {
             seen_op_ids: BTreeSet::new(),
             deferred_ops: BTreeMap::new(),
+            device_plays: own(&self.device_plays),
+            device_skips: own(&self.device_skips),
+            counted_through: self
+                .counted_through
+                .get_key_value(publisher)
+                .map(|(device, mark)| (device.clone(), mark.clone()))
+                .into_iter()
+                .collect(),
             ..self.clone()
         }
     }
@@ -205,6 +235,18 @@ impl SyncedState {
         .flatten()
         .max()
         .cloned()
+    }
+}
+
+/// Moves `device`'s mark in [`SyncedState::counted_through`] up to `hlc`,
+/// never down.
+pub(crate) fn raise_mark(marks: &mut BTreeMap<DeviceId, Hlc>, device: &DeviceId, hlc: &Hlc) {
+    match marks.get_mut(device) {
+        Some(mark) if *mark >= *hlc => {}
+        Some(mark) => *mark = hlc.clone(),
+        None => {
+            marks.insert(device.clone(), hlc.clone());
+        }
     }
 }
 

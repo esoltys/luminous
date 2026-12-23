@@ -1,10 +1,10 @@
-use crate::clock::Hlc;
-use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
+use crate::clock::{DeviceId, Hlc};
+use crate::ops::{DbVersion, LocalChange, OpId, SyncKey, SyncOp, SyncPayload};
 use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
 use serde::Serialize;
 use std::cmp::Ordering;
 use std::collections::btree_map::Entry;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Result of a pure [`merge`] call.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,6 +28,9 @@ pub struct MergeOutcome {
 /// - **Idempotent:** duplicate `op_id`s and repeated ops are silent no-ops.
 /// - **Forward-compatible:** ops this build may not apply ([`SyncOp::payload_for`])
 ///   are preserved in `state.deferred_ops` rather than dropped.
+///
+/// A play or skip op that `state.counted_through` covers adds nothing: a
+/// snapshot already brought it in.
 pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> MergeOutcome {
     let mut next = state.clone();
     let mut changes = Vec::new();
@@ -60,6 +63,26 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> Merg
         applied_op_ids,
         deferred_count,
     }
+}
+
+/// [`merge`] for a batch this device has just uploaded, noting in
+/// `counted_through` that its counters now include it.
+///
+/// The device's own earlier mark doesn't apply to what it is only now counting:
+/// ops queued by builds from before #3142 can repeat a clock. Upload order must
+/// otherwise be clock order, or a device that reads a snapshot would skip an op
+/// the snapshot lacks.
+pub fn merge_uploaded(state: &SyncedState, uploaded: &[SyncOp], build: DbVersion) -> MergeOutcome {
+    let mut unmarked = state.clone();
+    let mut marks = std::mem::take(&mut unmarked.counted_through);
+    let mut outcome = merge(&unmarked, uploaded, build);
+    for op in uploaded {
+        if outcome.state.seen_op_ids.contains(&op.op_id) {
+            crate::state::raise_mark(&mut marks, &op.device_id, &op.hlc);
+        }
+    }
+    outcome.state.counted_through = marks;
+    outcome
 }
 
 /// Merges the ops in `state.deferred_ops` that `build` may apply, oldest first,
@@ -163,6 +186,9 @@ fn apply_payload(
             }
         }
         SyncPayload::AddPlays { sync_key, delta } => {
+            if state.is_counted(&op.device_id, hlc) {
+                return None;
+            }
             let entry = state
                 .device_plays
                 .entry((sync_key.clone(), op.device_id.clone()))
@@ -178,6 +204,9 @@ fn apply_payload(
             }
         }
         SyncPayload::AddSkips { sync_key, delta } => {
+            if state.is_counted(&op.device_id, hlc) {
+                return None;
+            }
             let entry = state
                 .device_skips
                 .entry((sync_key.clone(), op.device_id.clone()))
@@ -534,16 +563,43 @@ fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq + Serialize>(
     }
 }
 
+/// Raises `target`'s counters to `publisher`'s in `incoming`, and returns the
+/// songs whose counter rose.
+fn max_counters(
+    target: &mut BTreeMap<(SyncKey, DeviceId), u64>,
+    incoming: &BTreeMap<(SyncKey, DeviceId), u64>,
+    publisher: &DeviceId,
+) -> BTreeSet<SyncKey> {
+    let mut raised = BTreeSet::new();
+    for (key, &count) in incoming {
+        if &key.1 != publisher {
+            continue;
+        }
+        let entry = target.entry(key.clone()).or_insert(0);
+        if count > *entry {
+            *entry = count;
+            raised.insert(key.0.clone());
+        }
+    }
+    raised
+}
+
 /// Pure, deterministic merge of a compacted remote [`SyncedState`] snapshot
 /// into `state`.
 ///
-/// LWW registers resolve by `Hlc`, play-history entries union by exact key,
-/// and per-device play/skip counters take `max(local, snapshot)` so replaying
-/// a snapshot after partial op delivery never double-counts.
+/// LWW registers resolve by `Hlc` and play-history entries union by exact key.
+/// Of the play/skip counters only `publisher`'s are read, as
+/// `max(local, snapshot)`: another device's may repeat ops that are still in
+/// that device's folder. `publisher`'s own mark in `counted_through` then keeps
+/// [`merge`] from adding its older ops on top.
 ///
 /// The caller must not pass a snapshot whose `min_writer_version` is above its
 /// own build; `SyncEnvelope::decode` refuses those.
-pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutcome {
+pub fn merge_snapshot(
+    state: &SyncedState,
+    snapshot: &SyncedState,
+    publisher: &DeviceId,
+) -> MergeOutcome {
     let mut next = state.clone();
     let mut changes = Vec::new();
 
@@ -559,37 +615,18 @@ pub fn merge_snapshot(state: &SyncedState, snapshot: &SyncedState) -> MergeOutco
         }
     }
 
-    let mut affected_play_keys = std::collections::BTreeSet::new();
-    for ((sync_key, dev_id), &count) in &snapshot.device_plays {
-        let entry = next
-            .device_plays
-            .entry((sync_key.clone(), dev_id.clone()))
-            .or_insert(0);
-        if count > *entry {
-            *entry = count;
-            affected_play_keys.insert(sync_key.clone());
-        }
+    if let Some(mark) = snapshot.counted_through.get(publisher) {
+        crate::state::raise_mark(&mut next.counted_through, publisher, mark);
     }
-    for sync_key in affected_play_keys {
+
+    for sync_key in max_counters(&mut next.device_plays, &snapshot.device_plays, publisher) {
         let total_plays = next.total_plays(&sync_key);
         changes.push(LocalChange::SetTotalPlayCount {
             sync_key,
             total_plays,
         });
     }
-
-    let mut affected_skip_keys = std::collections::BTreeSet::new();
-    for ((sync_key, dev_id), &count) in &snapshot.device_skips {
-        let entry = next
-            .device_skips
-            .entry((sync_key.clone(), dev_id.clone()))
-            .or_insert(0);
-        if count > *entry {
-            *entry = count;
-            affected_skip_keys.insert(sync_key.clone());
-        }
-    }
-    for sync_key in affected_skip_keys {
+    for sync_key in max_counters(&mut next.device_skips, &snapshot.device_skips, publisher) {
         let total_skips = next.total_skips(&sync_key);
         changes.push(LocalChange::SetTotalSkipCount {
             sync_key,
@@ -1237,15 +1274,146 @@ mod tests {
             BUILD + 1,
         )
         .state;
-        let snapshot = sender.to_published_snapshot();
+        let publisher = plays.device_id.clone();
+        let snapshot = sender.to_published_snapshot(&publisher);
         assert_eq!(snapshot.min_writer_version, BUILD + 1);
 
         let holder = merge(&SyncedState::default(), &[plays], BUILD).state;
-        assert!(holder.to_published_snapshot().deferred_ops.is_empty());
+        assert!(holder
+            .to_published_snapshot(&publisher)
+            .deferred_ops
+            .is_empty());
 
         let released = release_held_ops(&holder, BUILD + 1).state;
-        let merged = merge_snapshot(&released, &snapshot).state;
+        let merged = merge_snapshot(&released, &snapshot, &publisher).state;
         assert_eq!(merged.total_plays("aud:1"), 3);
+    }
+
+    /// A play and a skip count of `delta` that `device` stamped at `wall_ms`.
+    fn counted(device: &str, wall_ms: u64, delta: u64) -> Vec<SyncOp> {
+        let device_id = DeviceId::new(device);
+        let sync_key = "aud:1".to_string();
+        let payloads = [
+            SyncPayload::AddPlays {
+                sync_key: sync_key.clone(),
+                delta,
+            },
+            SyncPayload::AddSkips { sync_key, delta },
+        ];
+        payloads
+            .into_iter()
+            .enumerate()
+            .map(|(i, payload)| {
+                SyncOp::new(
+                    OpId::new(format!("{device}-{wall_ms}-{i}")),
+                    device_id.clone(),
+                    Hlc::new(wall_ms, i as u16, device_id.clone()),
+                    payload,
+                )
+            })
+            .collect()
+    }
+
+    /// What `device` holds after uploading `own` and reading `others`.
+    fn after_upload(device: &str, own: &[SyncOp], others: &[SyncOp]) -> SyncedState {
+        let state = merge_uploaded(&SyncedState::default(), own, BUILD).state;
+        let state = merge(&state, others, BUILD).state;
+        assert!(state.counted_through.contains_key(&DeviceId::new(device)));
+        state
+    }
+
+    #[derive(Debug)]
+    enum RemoteFile {
+        Ops(Vec<SyncOp>),
+        Snapshot(&'static str, Box<SyncedState>),
+    }
+
+    fn orders(len: usize) -> Vec<Vec<usize>> {
+        if len == 0 {
+            return vec![Vec::new()];
+        }
+        let mut out = Vec::new();
+        for shorter in orders(len - 1) {
+            for at in 0..len {
+                let mut order = shorter.clone();
+                order.insert(at, len - 1);
+                out.push(order);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn plays_and_skips_count_once_in_every_folder_order() {
+        let m_ops = counted("m", 10, 5);
+        let n_ops = counted("n", 20, 2);
+        let m_new = counted("m", 30, 1);
+        let m = after_upload("m", &m_ops, &n_ops);
+        let n = after_upload("n", &n_ops, &m_ops);
+        let publish = |state: &SyncedState, device: &str| {
+            Box::new(state.to_published_snapshot(&DeviceId::new(device)))
+        };
+        // As builds before this change published it: every device's counters.
+        let mut n_unfiltered = publish(&n, "n");
+        n_unfiltered.device_plays = n.device_plays.clone();
+        n_unfiltered.device_skips = n.device_skips.clone();
+        n_unfiltered.counted_through.clear();
+
+        // An unmarked snapshot can't protect its own folder's ops, so N's are
+        // gone beside that one, as compaction leaves them.
+        let cases = [
+            (publish(&n, "n"), n_ops.clone()),
+            (n_unfiltered, Vec::new()),
+        ];
+        for (n_snapshot, n_left_behind) in cases {
+            // M's first ops file is still there beside the snapshot that
+            // counts it, as when a delete fails or hasn't happened yet.
+            let files = [
+                RemoteFile::Ops(m_ops.clone()),
+                RemoteFile::Snapshot("m", publish(&m, "m")),
+                RemoteFile::Ops(m_new.clone()),
+                RemoteFile::Ops(n_left_behind),
+                RemoteFile::Snapshot("n", n_snapshot),
+            ];
+            // A folder's snapshot is read before the ops uploaded after it.
+            let at = |order: &[usize], file| order.iter().position(|&i| i == file);
+            for order in orders(files.len())
+                .into_iter()
+                .filter(|order| at(order, 1) < at(order, 2))
+            {
+                let mut joiner = SyncedState::default();
+                for &i in &order {
+                    joiner = match &files[i] {
+                        RemoteFile::Ops(ops) => merge(&joiner, ops, BUILD).state,
+                        RemoteFile::Snapshot(device, state) => {
+                            merge_snapshot(&joiner, state, &DeviceId::new(*device)).state
+                        }
+                    };
+                }
+                assert_eq!(
+                    (joiner.total_plays("aud:1"), joiner.total_skips("aud:1")),
+                    (8, 8),
+                    "{order:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_batch_repeating_the_last_uploaded_clock_is_still_counted() {
+        let first = counted("m", 10, 5);
+        let mut second = counted("m", 10, 2);
+        for op in &mut second {
+            op.op_id = OpId::new(format!("again-{}", op.op_id.0));
+        }
+        let state = merge_uploaded(&SyncedState::default(), &first, BUILD).state;
+        let state = merge_uploaded(&state, &second, BUILD).state;
+        // Uploading a batch again, after a failed cycle, adds nothing.
+        let state = merge_uploaded(&state, &second, BUILD).state;
+        assert_eq!(
+            (state.total_plays("aud:1"), state.total_skips("aud:1")),
+            (7, 7)
+        );
     }
 
     #[test]
@@ -1425,7 +1593,7 @@ mod tests {
             .sync_key_hints
             .insert("tag:xyz".into(), "bad:val".into());
 
-        let outcome = merge_snapshot(&legacy, &remote);
+        let outcome = merge_snapshot(&legacy, &remote, &DeviceId::new("dev-b"));
         assert_eq!(outcome.state.sync_key_hints.len(), 1);
         assert_eq!(
             outcome
