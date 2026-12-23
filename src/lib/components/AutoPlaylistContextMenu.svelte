@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AutoPlaylistItem } from "../types";
+  import { withFailureToast } from "../utils/actionError";
   import { fetchAutoPlaylistSongs } from "../utils/playlist";
   import AutoPlaylistMenuItems from "./AutoPlaylistMenuItems.svelte";
   import ContextMenu from "./ContextMenu.svelte";
@@ -24,13 +25,11 @@
   let saveSongIds = $state<number[]>([]);
 
   async function handleSaveAsCustom() {
-    try {
+    saveSongIds = [];
+    await withFailureToast("loadSongs", label, async () => {
       const songs = await fetchAutoPlaylistSongs(autoPlaylist);
       saveSongIds = songs.map((s) => s.id);
-    } catch (err) {
-      console.error("Failed to load auto-playlist songs to save:", err);
-      saveSongIds = [];
-    }
+    });
     if (saveSongIds.length === 0) {
       onClose();
       return;

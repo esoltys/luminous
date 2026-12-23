@@ -24,6 +24,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { Snippet } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { picardStore } from "../stores/picard.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
@@ -123,29 +124,33 @@
 
   async function handleDefaultAddToQueue() {
     const ids = selectedSongIds && selectedSongIds.length > 0 ? selectedSongIds : [song.id];
-    await playlistsStore.addSongsToQueue(ids);
     const name = songsName(ids.length);
-    showAdded(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
+    await withFailureToast("queue", name, async () => {
+      await playlistsStore.addSongsToQueue(ids);
+      showAdded(i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`));
+    });
   }
 
   /** The picked list is the song selection when there is one, else just this song. */
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
     const ids = selectedSongIds && selectedSongIds.length > 0 ? selectedSongIds : [song.id];
-    await playlistsStore.addSongsToPlaylist(targetPlaylist.id, ids);
-    showAdded(
-      i18n.t(
-        "playlists.addedToPlaylistSuccess",
-        { name: targetPlaylist.name },
-        `Added to ${targetPlaylist.name}`,
-      ),
-    );
-    if (onAddToPlaylist && onAddToPlaylist.length > 0) {
-      (onAddToPlaylist as (id: number) => void)(targetPlaylist.id);
-    }
+    await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
+      await playlistsStore.addSongsToPlaylist(targetPlaylist.id, ids);
+      showAdded(
+        i18n.t(
+          "playlists.addedToPlaylistSuccess",
+          { name: targetPlaylist.name },
+          `Added to ${targetPlaylist.name}`,
+        ),
+      );
+      if (onAddToPlaylist && onAddToPlaylist.length > 0) {
+        (onAddToPlaylist as (id: number) => void)(targetPlaylist.id);
+      }
+    });
   }
 
   async function handleCreateAndAddToPlaylist(name: string) {
-    try {
+    await withFailureToast("createPlaylist", name, async () => {
       const created = await playlistsStore.createPlaylist(name);
       if (created) {
         const ids = selectedSongIds && selectedSongIds.length > 0 ? selectedSongIds : [song.id];
@@ -158,9 +163,7 @@
           ),
         );
       }
-    } catch (err) {
-      console.error("Failed to create playlist from song menu:", err);
-    }
+    });
   }
 
   const hasLosslessSelected = $derived(

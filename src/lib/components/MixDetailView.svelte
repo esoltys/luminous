@@ -16,6 +16,8 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
+  import { getPlaylistDisplayName } from "../utils/playlist";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import { formatHoursMinutes } from "../utils/formatters";
   import { compareSongs } from "../utils/songSort";
@@ -204,7 +206,12 @@
   async function addSongsToActivePlaylist(songIds: number[]) {
     if (songIds.length === 0) return;
     if (playlistsStore.activePlaylistId) {
-      await playlistsStore.addSongsToPlaylist(playlistsStore.activePlaylistId, songIds);
+      const id = playlistsStore.activePlaylistId;
+      const target = playlistsStore.playlists.find((p) => p.id === id);
+      const name = target ? getPlaylistDisplayName(target) : mixTitle;
+      await withFailureToast("addToPlaylist", name, () =>
+        playlistsStore.addSongsToPlaylist(id, songIds),
+      );
     } else {
       toastStore.show(i18n.t("collection.selectPlaylistFirstAlert"));
     }

@@ -4,6 +4,7 @@
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { getPlaylistCardTheme } from "../utils/playlistCardTheme";
@@ -31,17 +32,14 @@
     const trimmed = playlistName.trim();
     if (!trimmed || songIds.length === 0 || isSaving) return;
     isSaving = true;
-    try {
+    await withFailureToast("createPlaylist", trimmed, async () => {
       const created = await playlistsStore.createPlaylist(trimmed);
       await playlistsStore.addSongsToPlaylist(created.id, songIds);
       playlistsStore.selectPlaylist(created.id);
       navigationStore.viewPlaylist(created.id);
       onClose();
-    } catch (err) {
-      console.error("Failed to save as custom playlist:", err);
-    } finally {
-      isSaving = false;
-    }
+    });
+    isSaving = false;
   }
 </script>
 

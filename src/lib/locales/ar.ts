@@ -3397,6 +3397,13 @@ export const ar = {
     setFailed: "تعذّر تعيين الغلاف: {error}",
     resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
   },
+  actionErrors: {
+    play: "تعذّر تشغيل «{name}».",
+    queue: "تعذّرت إضافة «{name}» إلى قائمة الانتظار.",
+    addToPlaylist: "تعذّرت إضافة الأغاني إلى «{name}».",
+    createPlaylist: "تعذّر إنشاء قائمة التشغيل «{name}».",
+    loadSongs: "تعذّر تحميل أغاني «{name}».",
+  },
   dragDrop: {
     overlayReplaceTitle: "أسقط لاستبدال قائمة الانتظار والتشغيل",
     overlayReplaceHint: "اضغط باستمرار على Shift للإلحاق بدلًا من ذلك",

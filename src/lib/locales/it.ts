@@ -3104,6 +3104,13 @@ export const it = {
     setFailed: "Impossibile impostare la copertina: {error}",
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
+  actionErrors: {
+    play: "Impossibile riprodurre {name}.",
+    queue: "Impossibile aggiungere {name} alla coda.",
+    addToPlaylist: "Impossibile aggiungere brani a {name}.",
+    createPlaylist: "Impossibile creare la playlist {name}.",
+    loadSongs: "Impossibile caricare i brani di {name}.",
+  },
   dragDrop: {
     overlayReplaceTitle: "Rilascia per sostituire la coda e riprodurre",
     overlayReplaceHint: "Tieni premuto Maiusc per accodare invece",

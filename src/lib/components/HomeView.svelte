@@ -56,6 +56,7 @@
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { rememberScroll } from "../utils/scrollMemory";
   import { getDaypartBucket } from "../utils/daypart";
   import { formatRelativeDate, formatWeekRange } from "../utils/date";
@@ -231,7 +232,7 @@
   }
 
   async function playMix(mix: MixSummary) {
-    try {
+    await withFailureToast("play", getMixTitle(mix.kind), async () => {
       const songs = await invoke<Song[]>("get_mix_songs", { mixKey: mix.key });
       if (songs.length === 0) return;
       playerStore.playSongs(
@@ -241,9 +242,7 @@
         undefined,
         getMixTitle(mix.kind),
       );
-    } catch (err) {
-      console.error("Failed to play mix:", err);
-    }
+    });
   }
 
   async function saveMomentMixAsPlaylist(playlistId: number, label: string) {

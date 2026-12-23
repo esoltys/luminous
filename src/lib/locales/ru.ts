@@ -3282,6 +3282,13 @@ export const ru = {
     setFailed: "Не удалось установить обложку: {error}",
     resetFailed: "Не удалось сбросить обложку: {error}",
   },
+  actionErrors: {
+    play: "Не удалось воспроизвести «{name}».",
+    queue: "Не удалось добавить «{name}» в очередь.",
+    addToPlaylist: "Не удалось добавить песни в «{name}».",
+    createPlaylist: "Не удалось создать список «{name}».",
+    loadSongs: "Не удалось загрузить песни из «{name}».",
+  },
   dragDrop: {
     overlayReplaceTitle: "Отпустите, чтобы заменить очередь и воспроизвести",
     overlayReplaceHint: "Удерживайте Shift, чтобы добавить в конец очереди",

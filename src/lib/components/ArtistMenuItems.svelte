@@ -27,6 +27,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
@@ -149,26 +150,22 @@
 
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
     const artist = artistName;
-    try {
+    await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
       const list = await resolveSongs(artist);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
       }
-    } catch (err) {
-      console.error("Failed to add artist songs to playlist:", err);
-    }
+    });
   }
 
   async function handleCreateAndAddToPlaylist(name: string) {
     const artist = artistName;
-    try {
+    await withFailureToast("createPlaylist", name, async () => {
       const list = await resolveSongs(artist);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
-    } catch (err) {
-      console.error("Failed to create playlist and add artist songs:", err);
-    }
+    });
   }
 
   async function handleDefaultRefreshArtist() {

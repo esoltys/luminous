@@ -2848,6 +2848,13 @@ export const zhHans = {
     setFailed: "无法设置封面：{error}",
     resetFailed: "无法重置封面：{error}",
   },
+  actionErrors: {
+    play: "无法播放 {name}。",
+    queue: "无法将 {name} 添加到播放队列。",
+    addToPlaylist: "无法将歌曲添加到 {name}。",
+    createPlaylist: "无法创建播放列表 {name}。",
+    loadSongs: "无法加载 {name} 中的歌曲。",
+  },
   dragDrop: {
     overlayReplaceTitle: "拖放以替换播放队列并立即播放",
     overlayReplaceHint: "按住 Shift 则改为追加到队列末尾",

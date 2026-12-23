@@ -27,6 +27,8 @@
   } from "phosphor-svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { i18n } from "../stores/i18n.svelte";
+  import { addSongIdsToQueueWithToast } from "../utils/playlist";
+  import { withFailureToast } from "../utils/actionError";
   import { collectionStore } from "../stores/collection.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { picardStore } from "../stores/picard.svelte";
@@ -167,19 +169,15 @@
   async function handleDefaultAddToQueue() {
     const album = albumName;
     const key = albumKey;
-    try {
+    const name = album || i18n.t("collection.unknownAlbum");
+    await withFailureToast("queue", name, async () => {
       const list = await resolveSongs(album, key);
       const playable = list.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        await playlistsStore.addSongsToQueue(playable.map((s) => s.id));
-        const name = album || i18n.t("collection.unknownAlbum");
-        toastStore.show(
-          i18n.t("playlists.addedToQueueSuccess", { name }, `Added ${name} to Queue`),
-        );
-      }
-    } catch (err) {
-      console.error("Failed to add album to Queue:", err);
-    }
+      await addSongIdsToQueueWithToast(
+        playable.map((s) => s.id),
+        name,
+      );
+    });
   }
 
   async function handleAddToCustomPlaylist(targetPlaylist: Playlist) {
@@ -193,27 +191,23 @@
     }
     const album = albumName;
     const key = albumKey;
-    try {
+    await withFailureToast("addToPlaylist", targetPlaylist.name, async () => {
       const list = await resolveSongs(album, key);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       if (songIds.length > 0) {
         await playlistsStore.addSongsToPlaylist(targetPlaylist.id, songIds);
       }
-    } catch (err) {
-      console.error("Failed to add album to playlist:", err);
-    }
+    });
   }
 
   async function handleCreateAndAddToPlaylist(name: string) {
     const album = albumName;
     const key = albumKey;
-    try {
+    await withFailureToast("createPlaylist", name, async () => {
       const list = await resolveSongs(album, key);
       const songIds = list.filter((s) => !s.not_included).map((s) => s.id);
       await playlistsStore.createPlaylistWithSongs(name, songIds);
-    } catch (err) {
-      console.error("Failed to create playlist and add album:", err);
-    }
+    });
   }
 
   async function handleDefaultRefreshAlbum() {

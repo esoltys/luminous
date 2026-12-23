@@ -74,6 +74,7 @@
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { autoPlaylistRefFromPlaylist } from "../utils/playlist";
   import { i18n } from "../stores/i18n.svelte";
+  import { withFailureToast } from "../utils/actionError";
   import { orderPlaylists } from "../utils/playlistOrder";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -600,19 +601,21 @@
 
   async function handlePlayAll() {
     if (playableSongs.length === 0) return;
-    const queuePl = await playlistsStore.requireQueue();
-    await playerStore.setShuffleMode("off");
-    await playerStore.playSongs(
-      playableSongs.map((s) => s.id),
-      0,
-      queuePl?.id,
-      undefined,
-      "Queue",
-    );
-    if (queuePl) {
-      playlistsStore.selectPlaylist(queuePl.id);
-      navigationStore.viewPlaylist(queuePl.id);
-    }
+    await withFailureToast("play", artistName, async () => {
+      const queuePl = await playlistsStore.requireQueue();
+      await playerStore.setShuffleMode("off");
+      await playerStore.playSongs(
+        playableSongs.map((s) => s.id),
+        0,
+        queuePl?.id,
+        undefined,
+        "Queue",
+      );
+      if (queuePl) {
+        playlistsStore.selectPlaylist(queuePl.id);
+        navigationStore.viewPlaylist(queuePl.id);
+      }
+    });
   }
 
   async function handleStartArtistRadio() {
@@ -951,32 +954,36 @@
     albumKey={album.album_key ?? undefined}
     artistName={album.artist || artistName}
     rating={album.album ? album.rating : undefined}
-    onPlay={async () => {
-      let songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
-      const playable = songs.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        const context: PlayContext = {
-          type: "album",
-          album: album.album || "",
-          albumArtist: album.artist || undefined,
-        };
-        playerStore.playSongs(
-          playable.map((s) => s.id),
-          0,
-          undefined,
-          context,
-        );
-      }
-    }}
-    onAddToPlaylist={async () => {
-      let songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
-      const playable = songs.filter((s) => !s.not_included);
-      if (playable.length > 0) {
-        await playlistsStore.addSongsToActiveTarget(
-          playable.map((s) => s.id),
-          album.album || i18n.t("collection.unknownAlbum"),
-        );
-      }
+    onPlay={() =>
+      withFailureToast("play", album.album || i18n.t("collection.unknownAlbum"), async () => {
+        const songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
+        const playable = songs.filter((s) => !s.not_included);
+        if (playable.length > 0) {
+          const context: PlayContext = {
+            type: "album",
+            album: album.album || "",
+            albumArtist: album.artist || undefined,
+          };
+          await playerStore.playSongs(
+            playable.map((s) => s.id),
+            0,
+            undefined,
+            context,
+          );
+        }
+      })}
+    onAddToPlaylist={() => {
+      const name = album.album || i18n.t("collection.unknownAlbum");
+      return withFailureToast("loadSongs", name, async () => {
+        const songs = await invoke<Song[]>("get_songs_by_album", { album: album.album || "" });
+        const playable = songs.filter((s) => !s.not_included);
+        if (playable.length > 0) {
+          await playlistsStore.addSongsToActiveTarget(
+            playable.map((s) => s.id),
+            name,
+          );
+        }
+      });
     }}
     onGoToArtist={album.artist && album.artist !== artistName
       ? () => navigationStore.viewArtist(album.artist || "")

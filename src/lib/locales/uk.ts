@@ -3270,6 +3270,13 @@ export const uk = {
     setFailed: "Не вдалося встановити обкладинку: {error}",
     resetFailed: "Не вдалося скинути обкладинку: {error}",
   },
+  actionErrors: {
+    play: "Не вдалося відтворити «{name}».",
+    queue: "Не вдалося додати «{name}» до черги.",
+    addToPlaylist: "Не вдалося додати пісні до «{name}».",
+    createPlaylist: "Не вдалося створити список відтворення «{name}».",
+    loadSongs: "Не вдалося завантажити пісні з «{name}».",
+  },
   dragDrop: {
     overlayReplaceTitle: "Відпустіть, щоб замінити чергу й відтворити",
     overlayReplaceHint: "Утримуйте Shift, щоб натомість додати в кінець",

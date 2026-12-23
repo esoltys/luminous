@@ -479,23 +479,26 @@ export class PlayerStore {
     this._lastSessionSongIds = [...songIds];
     this._playedSongIdsHistory = [];
     this.completedSession = null;
-    const queuePl = await playlistsStore.requireQueue();
-    const effectivePlaylistId = playlistId ?? queuePl?.id;
-    if (contextName) {
-      this.activeContextName = contextName;
-    } else if (context?.type === "album" && context.album) {
-      this.activeContextName = context.album;
-    } else if (context?.type === "playlist" && context.playlistId) {
-      const pl = playlistsStore.playlists.find((p) => p.id === context.playlistId);
-      if (pl) this.activeContextName = pl.name;
-    } else if (effectivePlaylistId) {
-      const pl = playlistsStore.playlists.find((p) => p.id === effectivePlaylistId);
-      if (pl) this.activeContextName = pl.name;
-    } else {
-      this.activeContextName = undefined;
-    }
-
+    // A missing Queue is reported like a refused `play_songs`, so no caller has
+    // to report a failed start itself.
+    let queuePl: Playlist | undefined;
     try {
+      queuePl = await playlistsStore.requireQueue();
+      const effectivePlaylistId = playlistId ?? queuePl.id;
+      if (contextName) {
+        this.activeContextName = contextName;
+      } else if (context?.type === "album" && context.album) {
+        this.activeContextName = context.album;
+      } else if (context?.type === "playlist" && context.playlistId) {
+        const pl = playlistsStore.playlists.find((p) => p.id === context.playlistId);
+        if (pl) this.activeContextName = pl.name;
+      } else if (effectivePlaylistId) {
+        const pl = playlistsStore.playlists.find((p) => p.id === effectivePlaylistId);
+        if (pl) this.activeContextName = pl.name;
+      } else {
+        this.activeContextName = undefined;
+      }
+
       await invoke("play_songs", {
         songIds,
         startIndex,
@@ -503,7 +506,7 @@ export class PlayerStore {
         context: context ?? null,
       });
     } catch (error) {
-      console.error("play_songs failed", error);
+      console.error("Failed to start playback:", error);
       toastStore.show(i18n.t("playerBar.playbackStartFailedToast"), "error");
       return;
     }
