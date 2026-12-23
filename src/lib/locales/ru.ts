@@ -2599,6 +2599,8 @@ export const ru = {
     hateAction: "Отметить «не нравится»",
   },
   common: {
+    showDetails: "Показать подробности",
+    hideDetails: "Скрыть подробности",
     closeDialog: "Закрыть диалог",
     aboutField: "Подробнее: {field}",
     albumArtAlt: "Обложка альбома",
@@ -3288,6 +3290,9 @@ export const ru = {
     resetFailed: "Не удалось сбросить обложку: {error}",
   },
   errors: {
+    offline: "Luminous не в сети. Включите режим «Онлайн» в разделе «Настройки › Интеграции».",
+    stationNameMissing: "Введите название станции.",
+    stationUrlInvalid: "URL станции должен начинаться с http:// или https://.",
     picardNotFound:
       "MusicBrainz Picard не найден. Установите его с picard.musicbrainz.org или укажите путь в настройках.",
     picardRemoteOnly:
@@ -3303,6 +3308,12 @@ export const ru = {
     serverDuplicate: "Эта учётная запись на этом сервере уже добавлена как «{name}».",
   },
   actionErrors: {
+    playStation: "Не удалось воспроизвести {name}.",
+    updateSavedStations: "Не удалось обновить сохранённые станции.",
+    reorderStations: "Не удалось изменить порядок станций.",
+    importNamedStationList: "Не удалось импортировать {name}.",
+    saveStation: "Не удалось сохранить станцию.",
+    importStationFile: "Не удалось импортировать файл станций.",
     openPicard: "Не удалось открыть MusicBrainz Picard.",
     loadBlocked: "Не удалось загрузить заблокированные совпадения.",
     unblock: "Не удалось разблокировать это совпадение.",
@@ -3841,7 +3852,7 @@ export const ru = {
     syncProgressDetail: "Получено станций: {count} (страница {page})",
     syncComplete: "Индекс станций обновлён ({count} станций)",
     syncCompleteSimple: "Индекс станций обновлён",
-    syncOfflineTitle: "Ошибка синхронизации каталога",
+    syncFailed: "Не удалось обновить каталог станций. Проверьте подключение и повторите попытку.",
     refreshIndex: "Обновить индекс",
     updatedHoursAgo: "Обновлено {count} ч назад",
     updatedDaysAgo: "Обновлено {count} дн. назад",
@@ -3915,7 +3926,6 @@ export const ru = {
       many: "Список «{name}» импортирован: {count} станций",
       other: "Список «{name}» импортирован: {count} станций",
     },
-    stationListImportFailed: "Не удалось импортировать «{name}»: {error}",
     showStationLists: "Показать",
     noSavedStations: "Закрепляйте станции из раздела «Обзор», чтобы они были под рукой.",
     browseStationsAction: "Обзор станций",

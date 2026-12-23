@@ -2395,6 +2395,8 @@ export const en = {
     hateAction: "Dislike song",
   },
   common: {
+    showDetails: "Show details",
+    hideDetails: "Hide details",
     closeDialog: "Close dialog",
     aboutField: "About {field}",
     albumArtAlt: "Album art",
@@ -3030,6 +3032,9 @@ export const en = {
     resetFailed: "Couldn't reset the cover art: {error}",
   },
   errors: {
+    offline: "Luminous is offline. Go online under integrations in settings.",
+    stationNameMissing: "Enter a name for the station.",
+    stationUrlInvalid: "The station URL must start with http:// or https://.",
     picardNotFound:
       "MusicBrainz Picard wasn't found. Install it from picard.musicbrainz.org, or set its path in settings.",
     picardRemoteOnly:
@@ -3045,6 +3050,12 @@ export const en = {
     serverDuplicate: "This account on this server is already added as “{name}”.",
   },
   actionErrors: {
+    playStation: "Couldn't play {name}.",
+    updateSavedStations: "Couldn't update your saved stations.",
+    reorderStations: "Couldn't reorder your stations.",
+    importNamedStationList: "Couldn't import {name}.",
+    saveStation: "Couldn't save the station.",
+    importStationFile: "Couldn't import the station file.",
     openPicard: "Couldn't open MusicBrainz Picard.",
     loadBlocked: "Couldn't load the blocked matches.",
     unblock: "Couldn't unblock this match.",
@@ -3544,7 +3555,7 @@ export const en = {
     syncProgressDetail: "{count} stations fetched (page {page})",
     syncComplete: "Station index updated ({count} stations)",
     syncCompleteSimple: "Station index updated",
-    syncOfflineTitle: "Directory sync failed",
+    syncFailed: "Couldn't update the station directory. Check your connection, then retry.",
     refreshIndex: "Refresh index",
     updatedHoursAgo: "Updated {count}h ago",
     updatedDaysAgo: "Updated {count}d ago",
@@ -3612,7 +3623,6 @@ export const en = {
       one: "Imported {name} with {count} station",
       other: "Imported {name} with {count} stations",
     },
-    stationListImportFailed: "Couldn't import {name}: {error}",
     showStationLists: "Show",
     noSavedStations: "Pin stations from discover to keep them handy here.",
     browseStationsAction: "Browse stations",

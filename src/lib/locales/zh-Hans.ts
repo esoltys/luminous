@@ -2246,6 +2246,8 @@ export const zhHans = {
     hateAction: "不喜欢此歌曲",
   },
   common: {
+    showDetails: "显示详情",
+    hideDetails: "隐藏详情",
     closeDialog: "关闭对话框",
     aboutField: "关于 {field}",
     albumArtAlt: "专辑封面",
@@ -2849,6 +2851,9 @@ export const zhHans = {
     resetFailed: "无法重置封面：{error}",
   },
   errors: {
+    offline: "Luminous 处于离线状态。请在“设置 › 集成”中开启联网。",
+    stationNameMissing: "请输入电台名称。",
+    stationUrlInvalid: "电台网址必须以 http:// 或 https:// 开头。",
     picardNotFound:
       "未找到 MusicBrainz Picard。请从 picard.musicbrainz.org 安装，或在设置中指定其路径。",
     picardRemoteOnly: "这些歌曲位于远程服务器上。MusicBrainz Picard 只能打开本地文件。",
@@ -2863,6 +2868,12 @@ export const zhHans = {
     serverDuplicate: "此服务器上的该账户已添加为“{name}”。",
   },
   actionErrors: {
+    playStation: "无法播放 {name}。",
+    updateSavedStations: "无法更新已保存的电台。",
+    reorderStations: "无法重新排列电台。",
+    importNamedStationList: "无法导入 {name}。",
+    saveStation: "无法保存该电台。",
+    importStationFile: "无法导入电台文件。",
     openPicard: "无法打开 MusicBrainz Picard。",
     loadBlocked: "无法加载已屏蔽的匹配项。",
     unblock: "无法取消屏蔽此匹配项。",
@@ -3323,7 +3334,7 @@ export const zhHans = {
     syncProgressDetail: "已获取 {count} 个电台（第 {page} 页）",
     syncComplete: "电台索引已更新（{count} 个电台）",
     syncCompleteSimple: "电台索引已更新",
-    syncOfflineTitle: "目录同步失败",
+    syncFailed: "无法更新电台目录。请检查网络连接后重试。",
     refreshIndex: "刷新索引",
     updatedHoursAgo: "更新于 {count} 小时前",
     updatedDaysAgo: "更新于 {count} 天前",
@@ -3387,7 +3398,6 @@ export const zhHans = {
     stationListImported: {
       other: "已导入 {name}，包含 {count} 个电台",
     },
-    stationListImportFailed: "无法导入 {name}：{error}",
     showStationLists: "显示",
     noSavedStations: "在“发现”中固定电台，即可方便在此处收听。",
     browseStationsAction: "浏览电台",

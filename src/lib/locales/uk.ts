@@ -2589,6 +2589,8 @@ export const uk = {
     hateAction: "Не подобається",
   },
   common: {
+    showDetails: "Показати подробиці",
+    hideDetails: "Приховати подробиці",
     closeDialog: "Закрити діалог",
     aboutField: "Про {field}",
     albumArtAlt: "Обкладинка альбому",
@@ -3275,6 +3277,9 @@ export const uk = {
     resetFailed: "Не вдалося скинути обкладинку: {error}",
   },
   errors: {
+    offline: "Luminous не в мережі. Увімкніть «Онлайн» у розділі «Налаштування › Інтеграції».",
+    stationNameMissing: "Введіть назву станції.",
+    stationUrlInvalid: "URL станції має починатися з http:// або https://.",
     picardNotFound:
       "MusicBrainz Picard не знайдено. Установіть його з picard.musicbrainz.org або вкажіть шлях у налаштуваннях.",
     picardRemoteOnly:
@@ -3290,6 +3295,12 @@ export const uk = {
     serverDuplicate: "Цей обліковий запис на цьому сервері вже додано як «{name}».",
   },
   actionErrors: {
+    playStation: "Не вдалося відтворити {name}.",
+    updateSavedStations: "Не вдалося оновити збережені станції.",
+    reorderStations: "Не вдалося змінити порядок станцій.",
+    importNamedStationList: "Не вдалося імпортувати {name}.",
+    saveStation: "Не вдалося зберегти станцію.",
+    importStationFile: "Не вдалося імпортувати файл станцій.",
     openPicard: "Не вдалося відкрити MusicBrainz Picard.",
     loadBlocked: "Не вдалося завантажити заблоковані збіги.",
     unblock: "Не вдалося розблокувати цей збіг.",
@@ -3829,7 +3840,7 @@ export const uk = {
     syncProgressDetail: "Отримано станцій: {count} (сторінка {page})",
     syncComplete: "Індекс станцій оновлено ({count} станцій)",
     syncCompleteSimple: "Індекс станцій оновлено",
-    syncOfflineTitle: "Помилка синхронізації каталогу",
+    syncFailed: "Не вдалося оновити каталог станцій. Перевірте з'єднання й спробуйте ще раз.",
     refreshIndex: "Оновити індекс",
     updatedHoursAgo: "Оновлено {count} год тому",
     updatedDaysAgo: "Оновлено {count} дн. тому",
@@ -3903,7 +3914,6 @@ export const uk = {
       many: "Список «{name}» імпортовано: {count} станцій",
       other: "Список «{name}» імпортовано: {count} станцій",
     },
-    stationListImportFailed: "Не вдалося імпортувати «{name}»: {error}",
     showStationLists: "Показати",
     noSavedStations: "Закріплюйте станції з розділу «Огляд», щоб вони були під рукою.",
     browseStationsAction: "Огляд станцій",

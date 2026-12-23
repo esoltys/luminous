@@ -2368,6 +2368,8 @@ export const hi = {
     hateAction: "गीत नापसंद करें",
   },
   common: {
+    showDetails: "विवरण दिखाएँ",
+    hideDetails: "विवरण छिपाएँ",
     closeDialog: "संवाद बंद करें",
     aboutField: "{field} के बारे में",
     albumArtAlt: "एल्बम आर्ट",
@@ -2997,6 +2999,9 @@ export const hi = {
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
   errors: {
+    offline: "Luminous ऑफ़लाइन है। सेटिंग › इंटीग्रेशन में ऑनलाइन चालू करें।",
+    stationNameMissing: "स्टेशन का नाम दर्ज करें।",
+    stationUrlInvalid: "स्टेशन URL http:// या https:// से शुरू होना चाहिए।",
     picardNotFound:
       "MusicBrainz Picard नहीं मिला। इसे picard.musicbrainz.org से इंस्टॉल करें, या सेटिंग में इसका पथ तय करें।",
     picardRemoteOnly: "ये गाने रिमोट सर्वर पर हैं। MusicBrainz Picard केवल स्थानीय फ़ाइलें खोल सकता है।",
@@ -3011,6 +3016,12 @@ export const hi = {
     serverDuplicate: "इस सर्वर का यह खाता पहले से “{name}” नाम से जुड़ा है।",
   },
   actionErrors: {
+    playStation: "{name} चलाया नहीं जा सका।",
+    updateSavedStations: "आपके सहेजे स्टेशन अपडेट नहीं हो सके।",
+    reorderStations: "आपके स्टेशनों का क्रम बदला नहीं जा सका।",
+    importNamedStationList: "{name} आयात नहीं हो सका।",
+    saveStation: "स्टेशन सहेजा नहीं जा सका।",
+    importStationFile: "स्टेशन फ़ाइल आयात नहीं हो सकी।",
     openPicard: "MusicBrainz Picard नहीं खोला जा सका।",
     loadBlocked: "अवरुद्ध मिलान लोड नहीं किए जा सके।",
     unblock: "इस मिलान को अनब्लॉक नहीं किया जा सका।",
@@ -3503,7 +3514,7 @@ export const hi = {
     syncProgressDetail: "{count} स्टेशन प्राप्त हुए (पृष्ठ {page})",
     syncComplete: "स्टेशन अनुक्रमणिका अपडेट हुई ({count} स्टेशन)",
     syncCompleteSimple: "स्टेशन अनुक्रमणिका अपडेट हुई",
-    syncOfflineTitle: "निर्देशिका सिंक विफल",
+    syncFailed: "स्टेशन निर्देशिका अपडेट नहीं हो सकी। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
     refreshIndex: "अनुक्रमणिका रीफ़्रेश करें",
     updatedHoursAgo: "{count} घंटे पहले अपडेट हुआ",
     updatedDaysAgo: "{count} दिन पहले अपडेट हुआ",
@@ -3571,7 +3582,6 @@ export const hi = {
       one: "{count} स्टेशन के साथ {name} आयात किया गया",
       other: "{count} स्टेशनों के साथ {name} आयात किया गया",
     },
-    stationListImportFailed: "{name} आयात नहीं किया जा सका: {error}",
     showStationLists: "दिखाएँ",
     noSavedStations: 'यहाँ सुविधा के लिए "खोजें" से स्टेशन पिन करें।',
     browseStationsAction: "स्टेशन ब्राउज़ करें",

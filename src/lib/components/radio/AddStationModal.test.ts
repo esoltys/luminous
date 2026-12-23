@@ -1,4 +1,4 @@
-import { render, fireEvent, waitFor } from "@testing-library/svelte";
+import { render, fireEvent, waitFor, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import AddStationModal from "./AddStationModal.svelte";
 import { radioStore } from "../../stores/radio.svelte";
@@ -123,9 +123,9 @@ describe("AddStationModal.svelte", () => {
 
     await fireEvent.click(getByTestId("test-station-connection"));
     await waitFor(() => {
-      expect(getByTestId("station-connection-result")).toHaveTextContent(
-        "Server returned HTTP 404",
-      );
+      expect(getByTestId("station-connection-result")).toHaveTextContent("Connection failed");
     });
+    await fireEvent.click(within(getByTestId("station-connection-result")).getByRole("button"));
+    expect(getByTestId("station-connection-result")).toHaveTextContent("Server returned HTTP 404");
   });
 });

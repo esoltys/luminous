@@ -27,6 +27,7 @@
   import AddStationModal from "./AddStationModal.svelte";
   import StationListModal from "./StationListModal.svelte";
   import Button from "../Button.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import IconActionButton from "../IconActionButton.svelte";
 
   let overflowButtonEl: HTMLButtonElement | null = $state(null);
@@ -160,7 +161,7 @@
       >
         <div class="flex items-center gap-2 min-w-0">
           <AlertCircle class="w-4 h-4 shrink-0 text-brand-text-secondary" />
-          <span class="truncate">{i18n.t("radio.syncOfflineTitle")}: {radioStore.syncError}</span>
+          <ErrorWithDetails failed={i18n.t("radio.syncFailed")} error={radioStore.syncError} />
         </div>
         <Button
           variant="accent-soft"

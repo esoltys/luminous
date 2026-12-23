@@ -13,6 +13,8 @@
   import Input from "../Input.svelte";
   import Modal from "../Modal.svelte";
   import Button from "../Button.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
+  import { formatCommandError } from "../../utils/frontendError";
   import { radioCountryName } from "../../utils/radioNames";
 
   interface Props {
@@ -31,7 +33,7 @@
   let url = $state("");
   let tags = $state("");
   let submitting = $state(false);
-  let error = $state<string | null>(null);
+  let error = $state<{ failed: string; reason: string } | null>(null);
   let testingConnection = $state(false);
   let connectionResult = $state<RadioConnectionTestResult | null>(null);
 
@@ -55,6 +57,12 @@
     if (connectionResult.bitrate) parts.push(`${connectionResult.bitrate} kbps`);
     return parts.join(" · ");
   });
+
+  /** Shows a failure in the dialog, keeping its raw text for "Show details" and the log. */
+  function fail(failed: string, err: unknown) {
+    console.error(failed, err);
+    error = { failed, reason: formatCommandError(err) };
+  }
 
   async function handleTestConnection() {
     if (!canTestConnection) return;
@@ -96,7 +104,7 @@
       onSaved?.();
       onClose();
     } catch (err) {
-      error = err instanceof Error ? err.message : String(err);
+      fail(i18n.t("actionErrors.saveStation"), err);
     } finally {
       submitting = false;
     }
@@ -122,7 +130,7 @@
         onClose();
       }
     } catch (err) {
-      error = err instanceof Error ? err.message : String(err);
+      fail(i18n.t("actionErrors.importStationFile"), err);
     } finally {
       submitting = false;
     }
@@ -146,7 +154,7 @@
         class="flex items-start gap-2 px-3 py-2 rounded-lg border border-brand-border bg-brand-main text-xs text-brand-text-primary"
       >
         <AlertCircle class="w-4 h-4 shrink-0 text-brand-accent-text mt-0.5" />
-        <span>{error}</span>
+        <ErrorWithDetails failed={error.failed} error={error.reason} />
       </div>
     {/if}
 
@@ -221,9 +229,10 @@
             <span class="min-w-0 break-all">{connectionSummary}</span>
           {:else}
             <AlertCircle class="w-4 h-4 shrink-0 text-brand-accent-text" />
-            <span class="min-w-0 break-all">
-              {connectionResult.error || i18n.t("radio.connectionFailed")}
-            </span>
+            <ErrorWithDetails
+              failed={i18n.t("radio.connectionFailed")}
+              error={connectionResult.error}
+            />
           {/if}
         </div>
       {/if}

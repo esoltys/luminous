@@ -2580,6 +2580,8 @@ export const fr: DeepStringRecord<typeof en> = {
     hateAction: "Marquer comme chanson non appréciée",
   },
   common: {
+    showDetails: "Afficher les détails",
+    hideDetails: "Masquer les détails",
     closeDialog: "Fermer la boîte de dialogue",
     aboutField: "À propos de {field}",
     albumArtAlt: "Pochette d'album",
@@ -3133,6 +3135,9 @@ export const fr: DeepStringRecord<typeof en> = {
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
   errors: {
+    offline: "Luminous est hors ligne. Activez En ligne dans Paramètres › Intégrations.",
+    stationNameMissing: "Saisissez un nom pour la station.",
+    stationUrlInvalid: "L'URL de la station doit commencer par http:// ou https://.",
     picardNotFound:
       "MusicBrainz Picard est introuvable. Installez-le depuis picard.musicbrainz.org ou indiquez son chemin dans les réglages.",
     picardRemoteOnly:
@@ -3148,6 +3153,12 @@ export const fr: DeepStringRecord<typeof en> = {
     serverDuplicate: "Ce compte sur ce serveur est déjà ajouté sous « {name} ».",
   },
   actionErrors: {
+    playStation: "Impossible de lire {name}.",
+    updateSavedStations: "Impossible de mettre à jour vos stations enregistrées.",
+    reorderStations: "Impossible de réorganiser vos stations.",
+    importNamedStationList: "Impossible d'importer {name}.",
+    saveStation: "Impossible d'enregistrer la station.",
+    importStationFile: "Impossible d'importer le fichier de station.",
     openPicard: "Impossible d'ouvrir MusicBrainz Picard.",
     loadBlocked: "Impossible de charger les correspondances bloquées.",
     unblock: "Impossible de débloquer cette correspondance.",
@@ -3656,7 +3667,8 @@ export const fr: DeepStringRecord<typeof en> = {
     syncProgressDetail: "{count} stations récupérées (page {page})",
     syncComplete: "Index des stations mis à jour ({count} stations)",
     syncCompleteSimple: "Index des stations mis à jour",
-    syncOfflineTitle: "Échec de la synchronisation du répertoire",
+    syncFailed:
+      "Impossible de mettre à jour l'annuaire des stations. Vérifiez votre connexion, puis réessayez.",
     refreshIndex: "Actualiser l'index",
     updatedHoursAgo: "Mis à jour il y a {count} h",
     updatedDaysAgo: "Mis à jour il y a {count} j",
@@ -3724,7 +3736,6 @@ export const fr: DeepStringRecord<typeof en> = {
       one: "Liste « {name} » importée : {count} station",
       other: "Liste « {name} » importée : {count} stations",
     },
-    stationListImportFailed: "Impossible d'importer « {name} » : {error}",
     showStationLists: "Afficher",
     noSavedStations: "Épinglez des stations depuis Découvrir pour les retrouver ici.",
     browseStationsAction: "Parcourir les stations",

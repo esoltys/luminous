@@ -184,7 +184,8 @@ describe("RadioView", () => {
     render(RadioView);
 
     const errBanner = await screen.findByTestId("radio-sync-error");
-    expect(errBanner).toHaveTextContent("DNS lookup failed");
+    expect(errBanner).toHaveTextContent("Couldn't update the station directory.");
+    expect(errBanner).not.toHaveTextContent("DNS lookup failed");
   });
 
   it("marks an HE-AAC station that plays at reduced quality", async () => {
@@ -845,7 +846,7 @@ describe("RadioView", () => {
     await waitFor(() => {
       const failed = tasksStore.tasks.find((t) => t.id === "radio-directory-sync");
       expect(failed?.status).toBe("failed");
-      expect(failed?.error).toContain("Network timeout");
+      expect(failed?.error).toContain("Couldn't update the station directory.");
     });
   });
 

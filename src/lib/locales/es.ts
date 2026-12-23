@@ -2461,6 +2461,8 @@ export const es = {
     hateAction: "No me gusta esta canción",
   },
   common: {
+    showDetails: "Ver detalles",
+    hideDetails: "Ocultar detalles",
     closeDialog: "Cerrar el cuadro de diálogo",
     aboutField: "Acerca de {field}",
     albumArtAlt: "Carátula del álbum",
@@ -3112,6 +3114,9 @@ export const es = {
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
   errors: {
+    offline: "Luminous está sin conexión. Activa En línea en Ajustes › Integraciones.",
+    stationNameMissing: "Escribe un nombre para la emisora.",
+    stationUrlInvalid: "La URL de la emisora debe empezar por http:// o https://.",
     picardNotFound:
       "No se encontró MusicBrainz Picard. Instálalo desde picard.musicbrainz.org o indica su ruta en Ajustes.",
     picardRemoteOnly:
@@ -3128,6 +3133,12 @@ export const es = {
     serverDuplicate: "Esta cuenta de este servidor ya se añadió como «{name}».",
   },
   actionErrors: {
+    playStation: "No se pudo reproducir {name}.",
+    updateSavedStations: "No se pudieron actualizar tus emisoras guardadas.",
+    reorderStations: "No se pudieron reordenar tus emisoras.",
+    importNamedStationList: "No se pudo importar {name}.",
+    saveStation: "No se pudo guardar la emisora.",
+    importStationFile: "No se pudo importar el archivo de emisoras.",
     openPicard: "No se pudo abrir MusicBrainz Picard.",
     loadBlocked: "No se pudieron cargar las coincidencias bloqueadas.",
     unblock: "No se pudo desbloquear esta coincidencia.",
@@ -3636,7 +3647,8 @@ export const es = {
     syncProgressDetail: "{count} emisoras obtenidas (página {page})",
     syncComplete: "Índice de emisoras actualizado ({count} emisoras)",
     syncCompleteSimple: "Índice de emisoras actualizado",
-    syncOfflineTitle: "Error al sincronizar el directorio",
+    syncFailed:
+      "No se pudo actualizar el directorio de emisoras. Comprueba tu conexión y vuelve a intentarlo.",
     refreshIndex: "Actualizar índice",
     updatedHoursAgo: "Actualizado hace {count} h",
     updatedDaysAgo: "Actualizado hace {count} d",
@@ -3704,7 +3716,6 @@ export const es = {
       one: "{name} importada con {count} emisora",
       other: "{name} importada con {count} emisoras",
     },
-    stationListImportFailed: "No se pudo importar {name}: {error}",
     showStationLists: "Mostrar",
     noSavedStations: "Ancla emisoras desde Descubrir para tenerlas a mano aquí.",
     browseStationsAction: "Explorar emisoras",

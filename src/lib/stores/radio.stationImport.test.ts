@@ -67,9 +67,10 @@ describe("radioStore.importStationLists (#2279)", () => {
 
     const toasts = toastStore.messages.map((m) => [m.variant, m.text]);
     expect(toasts).toEqual([
-      ["error", "Couldn't import soma_fm: disk gone"],
+      ["error", "Couldn't import soma_fm."],
       ["success", "Imported groove with 2 stations"],
     ]);
+    expect(toastStore.messages[0].detail).toBe("disk gone");
   });
 
   it("does nothing for an empty list", async () => {
