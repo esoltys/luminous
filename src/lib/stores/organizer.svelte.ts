@@ -1,3 +1,5 @@
+import { failureListStore, listedFailures } from "./failureList.svelte";
+import type { FileFailure } from "../types";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
 import { toastStore } from "./toast.svelte";
@@ -79,7 +81,7 @@ export function computeOrganizeConsequences(
 interface AutoOrganizeResult {
   moved_count: number;
   duplicates_count: number;
-  errors: string[];
+  errors: FileFailure[];
 }
 
 class OrganizerStore {
@@ -192,7 +194,11 @@ class OrganizerStore {
     // 3. File errors: sticky error (remains until manually dismissed)
     if (errors && errors.length > 0) {
       const text = i18n.t("organizer.toastErrors", { count: errors.length });
-      toastStore.show(text, "error");
+      const action = failureListStore.action(
+        i18n.t("organizer.failedFilesTitle"),
+        listedFailures(errors),
+      );
+      toastStore.show(text, "error", undefined, undefined, action);
     }
   }
 

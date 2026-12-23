@@ -364,7 +364,6 @@ export const zhHans = {
     showFailedSongs: "显示失败的歌曲",
     reviewSync: "查看同步",
     failedSongsTitle: "未同步到 {device} 的歌曲",
-    copyFailedSongs: "复制列表",
     syncReason: {
       fileChanged: "扫描媒体库后该文件已更改。请重新扫描媒体库，然后再次同步。",
       fileMissing: "电脑上缺少该文件。请重新扫描媒体库，然后再次同步。",
@@ -1736,6 +1735,7 @@ export const zhHans = {
     dragToReorder: "拖动以重新排序",
   },
   tagEditor: {
+    failedFilesTitle: "未恢复的标签",
     title: "编辑歌曲标签",
     titleField: "歌曲标题",
     artistField: "艺术家",
@@ -2244,7 +2244,18 @@ export const zhHans = {
     clearHateTooltip: "取消不喜欢",
     hateAction: "不喜欢此歌曲",
   },
+  fileFailure: {
+    fileMissing: "文件缺失。请重新扫描音乐库后重试。",
+    diskFull: "磁盘已满。请释放一些空间后重试。",
+    accessDenied: "访问被拒绝。请检查文件和文件夹权限，并确认没有其他应用正在使用该文件。",
+    folderNotCreated: "无法创建文件夹。请检查目标位置和文件夹模板。",
+    libraryNotUpdated: "文件已移动，但音乐库未更新。请重新扫描音乐库。",
+    notEditable: "远程歌曲和 CUE 分轨无法编辑。",
+    other: "处理此文件时出错。请重试。",
+  },
   common: {
+    copyList: "复制列表",
+    showFailedFiles: "显示失败的文件",
     showDetails: "显示详情",
     hideDetails: "隐藏详情",
     closeDialog: "关闭对话框",
@@ -2457,6 +2468,7 @@ export const zhHans = {
     confirmBtn: "检查标签",
   },
   organizer: {
+    failedFilesTitle: "未整理的文件",
     chipAlbumArtist: "专辑艺术家",
     chipArtist: "艺术家",
     chipAlbum: "专辑",

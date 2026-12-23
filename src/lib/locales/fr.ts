@@ -421,7 +421,6 @@ export const fr: DeepStringRecord<typeof en> = {
     showFailedSongs: "Voir les morceaux en échec",
     reviewSync: "Vérifier la synchronisation",
     failedSongsTitle: "Morceaux non synchronisés vers {device}",
-    copyFailedSongs: "Copier la liste",
     syncReason: {
       fileChanged:
         "Le fichier a changé depuis l'analyse de la bibliothèque. Analysez à nouveau la bibliothèque, puis resynchronisez.",
@@ -2032,6 +2031,7 @@ export const fr: DeepStringRecord<typeof en> = {
   },
 
   tagEditor: {
+    failedFilesTitle: "Balises non restaurées",
     title: "Modifier les étiquettes de la chanson",
     titleField: "Titre de la chanson",
     artistField: "Artiste",
@@ -2576,7 +2576,22 @@ export const fr: DeepStringRecord<typeof en> = {
     clearHateTooltip: "Ne plus marquer comme non appréciée",
     hateAction: "Marquer comme chanson non appréciée",
   },
+  fileFailure: {
+    fileMissing: "Le fichier est introuvable. Réanalysez la bibliothèque, puis réessayez.",
+    diskFull: "Le disque est plein. Libérez de l'espace, puis réessayez.",
+    accessDenied:
+      "Accès refusé. Vérifiez les autorisations du fichier et du dossier, et qu'aucune autre application ne l'utilise.",
+    folderNotCreated:
+      "Impossible de créer le dossier. Vérifiez la destination et votre modèle de dossiers.",
+    libraryNotUpdated:
+      "Le fichier a été déplacé, mais la bibliothèque n'a pas été mise à jour. Réanalysez la bibliothèque.",
+    notEditable:
+      "Les morceaux distants et les pistes de feuilles CUE ne peuvent pas être modifiés.",
+    other: "Un problème est survenu avec ce fichier. Réessayez.",
+  },
   common: {
+    copyList: "Copier la liste",
+    showFailedFiles: "Afficher les fichiers en échec",
     showDetails: "Afficher les détails",
     hideDetails: "Masquer les détails",
     closeDialog: "Fermer la boîte de dialogue",
@@ -2713,6 +2728,7 @@ export const fr: DeepStringRecord<typeof en> = {
     confirmBtn: "Vérifier les étiquettes",
   },
   organizer: {
+    failedFilesTitle: "Fichiers non organisés",
     chipAlbumArtist: "Artiste de l'album",
     chipArtist: "Artiste",
     chipAlbum: "Album",

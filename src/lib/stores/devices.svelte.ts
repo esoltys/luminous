@@ -1,3 +1,4 @@
+import { failureListStore } from "./failureList.svelte";
 import { invoke } from "@tauri-apps/api/core";
 import type {
   ConnectedDevice,
@@ -9,13 +10,26 @@ import type {
   SyncFailure,
   SyncSource,
 } from "../types";
-import { deviceName } from "../utils/devices";
+import { deviceName, songLabel } from "../utils/devices";
 import { createEventScope } from "../utils/eventScope";
 import { i18n } from "./i18n.svelte";
 import { toastStore } from "./toast.svelte";
 import { navigationStore } from "./navigation.svelte";
 
 const deviceToasts = toastStore.channel("devices");
+
+function syncFailureList(device: string, failures: SyncFailure[]) {
+  return {
+    title: i18n.t("devices.failedSongsTitle", { device }),
+    failures: failures.map(({ song, path, reason, message }) => ({
+      path,
+      // Playlists and removals aren't songs; they go by their path.
+      label: songLabel(song),
+      reasonKey: `devices.syncReason.${reason}`,
+      message,
+    })),
+  };
+}
 
 /**
  * Connected portable players and their syncs (#839): the device list
@@ -33,8 +47,6 @@ class DevicesStore {
   progress = $state<Record<string, SyncProgress>>({});
   /** The progress drawer is hidden; the sidebar row keeps showing progress. */
   drawerHidden = $state(false);
-  /** The failed files the dialog is listing, while it is open. */
-  shownFailures = $state<{ device: string; failures: SyncFailure[] } | null>(null);
   private events = createEventScope(import.meta.hot);
 
   constructor() {
@@ -374,7 +386,7 @@ class DevicesStore {
           undefined,
           {
             label: i18n.t("devices.showFailedSongs"),
-            onClick: () => (this.shownFailures = { device: name, failures }),
+            onClick: () => (failureListStore.shown = syncFailureList(name, failures)),
           },
         );
         break;

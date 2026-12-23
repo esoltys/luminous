@@ -412,7 +412,6 @@ export const it = {
     showFailedSongs: "Mostra brani non riusciti",
     reviewSync: "Rivedi sincronizzazione",
     failedSongsTitle: "Brani non sincronizzati con {device}",
-    copyFailedSongs: "Copia elenco",
     syncReason: {
       fileChanged:
         "Il file è cambiato dalla scansione della libreria. Ripeti la scansione, poi sincronizza di nuovo.",
@@ -1913,6 +1912,7 @@ export const it = {
     dragToReorder: "Trascina per riordinare",
   },
   tagEditor: {
+    failedFilesTitle: "Tag non ripristinati",
     title: "Modifica tag del brano",
     titleField: "Titolo del brano",
     artistField: "Artista",
@@ -2459,7 +2459,21 @@ export const it = {
     clearHateTooltip: "Annulla «non mi piace»",
     hateAction: "Non mi piace",
   },
+  fileFailure: {
+    fileMissing: "Il file è mancante. Ripeti la scansione della libreria, poi riprova.",
+    diskFull: "Il disco è pieno. Libera spazio, poi riprova.",
+    accessDenied:
+      "Accesso negato. Controlla i permessi di file e cartella e che nessun'altra app stia usando il file.",
+    folderNotCreated:
+      "Impossibile creare la cartella. Controlla la destinazione e il modello di cartelle.",
+    libraryNotUpdated:
+      "Il file è stato spostato, ma la libreria non è stata aggiornata. Ripeti la scansione della libreria.",
+    notEditable: "I brani remoti e le tracce dei fogli CUE non si possono modificare.",
+    other: "Qualcosa è andato storto con questo file. Riprova.",
+  },
   common: {
+    copyList: "Copia elenco",
+    showFailedFiles: "Mostra i file non riusciti",
     showDetails: "Mostra dettagli",
     hideDetails: "Nascondi dettagli",
     closeDialog: "Chiudi la finestra di dialogo",
@@ -2694,6 +2708,7 @@ export const it = {
     confirmBtn: "Controlla i tag",
   },
   organizer: {
+    failedFilesTitle: "File non organizzati",
     chipAlbumArtist: "Artista dell'album",
     chipArtist: "Artista",
     chipAlbum: "Album",

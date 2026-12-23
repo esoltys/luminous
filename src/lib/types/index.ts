@@ -1606,11 +1606,26 @@ export interface SongTagHistory {
 export type RestoreTarget =
   { type: "entry"; historyId: number } | { type: "batch"; batchId: string };
 
+/** A file the backend couldn't handle (`file_failure.rs`). */
+export interface FileFailure {
+  path: string;
+  reason:
+    | "fileMissing"
+    | "diskFull"
+    | "accessDenied"
+    | "folderNotCreated"
+    | "libraryNotUpdated"
+    | "notEditable"
+    | "other";
+  /** The raw error. */
+  message: string;
+}
+
 export interface RestoreTagHistoryResult {
   restoredTracks: number;
   unchangedTracks: number;
   skippedTracks: number;
-  errors: string[];
+  errors: FileFailure[];
 }
 
 export interface RadioDirectoryStatus {

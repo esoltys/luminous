@@ -47,7 +47,7 @@
   import AddStationModal from "./radio/AddStationModal.svelte";
   import { radioStore } from "../stores/radio.svelte";
   import DeviceSyncDrawer from "./devices/DeviceSyncDrawer.svelte";
-  import DeviceSyncFailuresModal from "./devices/DeviceSyncFailuresModal.svelte";
+  import FileFailuresModal from "./FileFailuresModal.svelte";
   import {
     SIDEBAR_MIN_WIDTH_PX,
     SIDEBAR_MAX_WIDTH_PX,
@@ -313,7 +313,7 @@
                 <ReadOnlyLibraryBanner />
                 {@render children()}
                 <DeviceSyncDrawer />
-                <DeviceSyncFailuresModal />
+                <FileFailuresModal />
               </main>
 
               <!-- Right Contextual Panel: docked, or a notch plus hover overlay when unpinned -->
