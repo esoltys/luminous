@@ -1084,6 +1084,10 @@ pub fn run() {
             app.manage(state);
             let managed_state = app.state::<AppState>();
 
+            managed_state
+                .onedrive
+                .set_database(Arc::clone(&managed_state.db));
+
             // Streaming from OneDrive only reads, so it stays installed.
             onedrive::stream::install(managed_state.onedrive.graph().clone());
 

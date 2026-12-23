@@ -1312,7 +1312,10 @@ pub fn spawn_scheduler(
         interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             interval.tick().await;
-            if !can_scan(&onedrive) || db.scan_gate.is_scanning() {
+            if !can_scan(&onedrive)
+                || !crate::commands::context::is_online(&db)
+                || db.scan_gate.is_scanning()
+            {
                 continue;
             }
             if let Err(e) = sync_and_notify(&app, &db, &onedrive, &cover_manager).await {

@@ -103,7 +103,11 @@ fn watch_dev_folder(app: &AppHandle) {
 /// Re-check every known add-on and announce its state.
 #[tauri::command]
 pub async fn refresh_addons(state: State<'_, AppState>) -> Result<(), String> {
-    state.addons.refresh_all().await;
+    if crate::commands::context::is_online(&state.db) {
+        state.addons.refresh_all().await;
+    } else {
+        state.addons.refresh_all_offline().await;
+    }
     Ok(())
 }
 
@@ -125,6 +129,9 @@ pub async fn acquire_addon(
         let _ = &app;
         0
     };
+    if !crate::commands::context::is_online(&state.db) {
+        return Err(crate::commands::context::OFFLINE_ERROR.to_string());
+    }
     state.addons.acquire(&id, hwnd).await;
     Ok(())
 }

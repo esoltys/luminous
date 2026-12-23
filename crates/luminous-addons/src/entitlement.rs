@@ -296,6 +296,13 @@ pub trait Provisioner: Send + Sync {
         id: String,
         key: [u8; 32],
     ) -> BoxFuture<Result<verifier::Manifest, bundle::InstallError>>;
+
+    /// Like [`Provisioner::install`], from the cached copy only: no network.
+    fn install_cached(
+        &self,
+        id: String,
+        key: [u8; 32],
+    ) -> BoxFuture<Result<verifier::Manifest, bundle::InstallError>>;
 }
 
 /// The provisioner for this build: the network, or in debug builds an unpacked
@@ -359,6 +366,15 @@ impl Provisioner for NetworkProvisioner {
         let base = self.bundle_base_url.clone();
         let dir = self.cache_dir.clone();
         Box::pin(async move { bundle::install(&base, &dir, &id, &key).await })
+    }
+
+    fn install_cached(
+        &self,
+        id: String,
+        key: [u8; 32],
+    ) -> BoxFuture<Result<verifier::Manifest, bundle::InstallError>> {
+        let dir = self.cache_dir.clone();
+        Box::pin(async move { bundle::install_cached(&dir, &id, &key) })
     }
 }
 
@@ -492,6 +508,31 @@ impl AddonManager {
     pub async fn refresh_all(self: &Arc<Self>) {
         for addon in KNOWN_ADDONS {
             self.refresh(addon.id).await;
+        }
+    }
+
+    /// Activate the add-ons owned recently enough to work without the network:
+    /// a remembered key and a cached bundle. Nothing is asked of the Store or
+    /// the server, and every other add-on stays unannounced (unavailable).
+    pub async fn refresh_all_offline(self: &Arc<Self>) {
+        for addon in KNOWN_ADDONS {
+            let Some(_guard) = self.claim(addon.id) else {
+                continue;
+            };
+            let Some(cached) = self.fresh_key(addon.id) else {
+                continue;
+            };
+            match self
+                .provisioner
+                .install_cached(addon.id.to_string(), cached.key)
+                .await
+            {
+                Ok(manifest) => {
+                    announce(self.events.as_ref(), &manifest);
+                    self.emit(addon.id, AddonState::Owned);
+                }
+                Err(e) => log::warn!("add-on {}: cached copy unusable: {e}", addon.id),
+            }
         }
     }
 
@@ -1008,6 +1049,13 @@ mod tests {
             };
             Box::pin(async move { r })
         }
+        fn install_cached(
+            &self,
+            id: String,
+            key: [u8; 32],
+        ) -> BoxFuture<Result<verifier::Manifest, bundle::InstallError>> {
+            self.install(id, key)
+        }
     }
 
     fn manager(b: FakeBackend, n: FakeNet) -> (Arc<AddonManager>, Arc<Recorder>) {
@@ -1072,6 +1120,39 @@ mod tests {
                 .with_clock(clock.clock()),
         );
         (m, rec)
+    }
+
+    #[tokio::test]
+    async fn offline_refresh_activates_remembered_add_ons_without_asking_anyone() {
+        let vault = Arc::new(MemVault::default());
+        let clock = Clock0::new();
+        vault.save(
+            "mothman",
+            &CachedKey {
+                key: [9; 32],
+                checked_at: clock.now(),
+            },
+        );
+        let net = FakeNet::default();
+        let tickets = Arc::clone(&net.tickets);
+        let releases = Arc::clone(&net.releases);
+        let installed_with = Arc::clone(&net.installed_with);
+        let (m, rec) = remembering_manager(FakeBackend::default(), net, &vault, &clock);
+
+        m.refresh_all_offline().await;
+
+        assert_eq!(*installed_with.lock(), vec![[9; 32]]);
+        assert_eq!(tickets.load(Ordering::SeqCst), 0);
+        assert_eq!(releases.load(Ordering::SeqCst), 0);
+        assert_eq!(rec.trail().last(), Some(&(AddonState::Owned, None)));
+
+        clock.advance(31 * DAY);
+        installed_with.lock().clear();
+        m.refresh_all_offline().await;
+        assert!(
+            installed_with.lock().is_empty(),
+            "a key past 30 days is not used"
+        );
     }
 
     #[test]

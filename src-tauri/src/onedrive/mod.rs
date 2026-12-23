@@ -69,6 +69,7 @@ struct OneDriveTokenSource {
     client_id: String,
     tokens: Arc<Mutex<Option<StoredTokens>>>,
     app: Arc<OnceLock<AppHandle>>,
+    db: Arc<OnceLock<Arc<crate::db::Database>>>,
 }
 
 impl OneDriveTokenSource {
@@ -158,9 +159,21 @@ impl OneDriveTokenSource {
     }
 }
 
+impl OneDriveTokenSource {
+    /// Every Graph request needs a token first, so refusing one here keeps all
+    /// OneDrive features quiet while the master toggle is Offline.
+    fn require_online(&self) -> Result<(), GraphError> {
+        match self.db.get() {
+            Some(db) if !crate::commands::context::is_online(db) => Err(GraphError::Offline),
+            _ => Ok(()),
+        }
+    }
+}
+
 impl TokenSource for OneDriveTokenSource {
     fn access_token(&self) -> BoxFuture<'_, Result<String, GraphError>> {
         Box::pin(async move {
+            self.require_online()?;
             let current = self.tokens.lock().clone().ok_or(GraphError::AuthRequired)?;
             if current.expires_at_epoch > now_epoch() + REFRESH_MARGIN_SECS {
                 return Ok(current.access_token);
@@ -170,7 +183,10 @@ impl TokenSource for OneDriveTokenSource {
     }
 
     fn force_refresh(&self) -> BoxFuture<'_, Result<String, GraphError>> {
-        Box::pin(async move { self.refresh_locked().await })
+        Box::pin(async move {
+            self.require_online()?;
+            self.refresh_locked().await
+        })
     }
 
     fn on_auth_expired(&self) -> BoxFuture<'_, ()> {
@@ -237,6 +253,7 @@ pub struct OneDriveManager {
     tokens: Arc<Mutex<Option<StoredTokens>>>,
     app: Arc<OnceLock<AppHandle>>,
     graph: GraphClient,
+    db: Arc<OnceLock<Arc<crate::db::Database>>>,
 }
 
 impl OneDriveManager {
@@ -254,7 +271,9 @@ impl OneDriveManager {
         };
         let tokens = Arc::new(Mutex::new(initial));
         let app = Arc::new(OnceLock::new());
+        let db = Arc::new(OnceLock::new());
         let token_source = Arc::new(OneDriveTokenSource {
+            db: Arc::clone(&db),
             http: http.clone(),
             client_id: client_id.clone(),
             tokens: Arc::clone(&tokens),
@@ -267,7 +286,13 @@ impl OneDriveManager {
             tokens,
             app,
             graph,
+            db,
         }
+    }
+
+    /// Gives the manager the database holding the Online/Offline toggle.
+    pub fn set_database(&self, db: Arc<crate::db::Database>) {
+        let _ = self.db.set(db);
     }
 
     pub fn set_app_handle(&self, app: AppHandle) {
@@ -517,6 +542,7 @@ mod tests {
             via_wam: false,
         })));
         let source = OneDriveTokenSource {
+            db: Arc::new(OnceLock::new()),
             http: reqwest::Client::new(),
             client_id: "cid".into(),
             tokens: Arc::clone(&tokens),
@@ -524,6 +550,38 @@ mod tests {
         };
         source.expire_session();
         assert!(tokens.lock().is_none());
+    }
+
+    #[tokio::test]
+    async fn offline_token_source_refuses_even_a_valid_token() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(crate::db::Database::new(dir.path().to_path_buf()).unwrap());
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, 'false')",
+                [crate::commands::context::ONLINE_ENABLED_KEY],
+            )
+            .unwrap();
+        let gate = Arc::new(OnceLock::new());
+        let _ = gate.set(db);
+        let source = OneDriveTokenSource {
+            db: gate,
+            http: reqwest::Client::new(),
+            client_id: "cid".into(),
+            tokens: Arc::new(Mutex::new(None)),
+            app: Arc::new(OnceLock::new()),
+        };
+
+        assert!(matches!(
+            source.access_token().await,
+            Err(GraphError::Offline)
+        ));
+        assert!(matches!(
+            source.force_refresh().await,
+            Err(GraphError::Offline)
+        ));
     }
 
     #[test]

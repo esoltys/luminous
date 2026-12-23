@@ -1169,6 +1169,14 @@ export function getCoverArtUrl(uri: string | null | undefined): string | null {
   return uri;
 }
 
+let remoteArtAllowed: () => boolean = () => true;
+
+/** The prefs store registers the Online/Offline toggle here; `resolveArtUrl`
+ * then drops remote artwork (e.g. station favicons) while Offline. */
+export function setRemoteArtGate(allowed: () => boolean): void {
+  remoteArtAllowed = allowed;
+}
+
 /**
  * Resolves an art_manual or art_automatic string (which may be a remote HTTP URL,
  * a cached embedded art filename like "album-123.jpg", or an absolute local file path)
@@ -1181,7 +1189,7 @@ export function resolveArtUrl(art: string | null | undefined, original = false):
   const lower = trimmed.toLowerCase();
   if (!trimmed || lower === "null" || lower === "undefined") return null;
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
+    return remoteArtAllowed() ? trimmed : null;
   }
   if (trimmed.startsWith("luminous-art://")) {
     return getCoverArtUrl(trimmed);

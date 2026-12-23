@@ -139,6 +139,14 @@ impl Provisioner for DevFolderProvisioner {
         let root = self.root.clone();
         Box::pin(async move { install_folder(&root, &id) })
     }
+
+    fn install_cached(
+        &self,
+        id: String,
+        key: [u8; 32],
+    ) -> BoxFuture<Result<Manifest, InstallError>> {
+        self.install(id, key)
+    }
 }
 
 /// Re-register and re-announce an add-on whenever a file under `<root>/<id>/` changes. A load
