@@ -32,6 +32,14 @@ pub enum UserError {
     Offline,
     StationNameMissing,
     StationUrlInvalid,
+    SongInstrumental,
+    /// No provider could be reached, so the search itself failed.
+    LyricsUnreachable,
+    /// The providers answered and none had lyrics.
+    LyricsNotFound,
+    LyricsMetadataMissing,
+    /// Offline, with nothing saved for the song.
+    LyricsOffline,
 }
 
 /// The wire form, so `anyhow::bail!` can carry a code as readily as a command.

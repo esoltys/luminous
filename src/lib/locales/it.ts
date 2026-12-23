@@ -1581,6 +1581,8 @@ export const it = {
     syncedLyricsTab: "Testi sincronizzati",
     plainTextTab: "Testo semplice",
     lyricsNotFound: "Nessun testo disponibile per questo brano",
+    searchFailed: "Impossibile cercare il testo",
+    searchFailedHint: "Qualcosa è andato storto durante la ricerca. Riprova.",
     searchOnline: "Cerca online…",
     instrumentalTitle: "Brano strumentale",
     instrumentalSubtitle: "Questo brano è contrassegnato come strumentale",
@@ -1609,11 +1611,6 @@ export const it = {
     retrySearch: "Riprova la ricerca",
     editorLabel: "Testo del brano (semplice o in formato LRC sincronizzato)",
     editorPlaceholder: "Incolla qui il testo LRC sincronizzato o semplice…",
-    noOnlineResults: "Nessun testo trovato presso alcun fornitore online.",
-    offlineNoLyrics:
-      "Nessun testo salvato per questo brano. Attiva «Online» in Impostazioni › Integrazioni per cercarlo.",
-    insufficientMetadata:
-      "Informazioni sul brano (artista/titolo) insufficienti per cercare il testo online.",
     sourceHelpLabel: "Fonte del testo",
     sourceEmbedded: "Incorporato",
     sourceEmbeddedTip: "Caricato dai tag dei metadati del file audio",
@@ -3113,6 +3110,14 @@ export const it = {
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
   errors: {
+    lyricsNotFound: "Nessun testo trovato presso alcun fornitore online.",
+    lyricsOffline:
+      "Nessun testo salvato per questo brano. Attiva «Online» in Impostazioni › Integrazioni per cercarlo.",
+    lyricsMetadataMissing:
+      "Informazioni sul brano (artista/titolo) insufficienti per cercare il testo online.",
+    songInstrumental: "Questo brano è contrassegnato come strumentale.",
+    lyricsUnreachable:
+      "Nessun fornitore di testi è raggiungibile. Controlla la connessione, poi riprova.",
     offline: "Luminous è offline. Attiva Online in Impostazioni › Integrazioni.",
     stationNameMissing: "Inserisci un nome per la stazione.",
     stationUrlInvalid: "L'URL della stazione deve iniziare con http:// o https://.",

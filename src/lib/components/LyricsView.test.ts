@@ -82,6 +82,21 @@ describe("LyricsView.svelte", () => {
     expect(getAllByText("Nothing playing").length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['{"code":"lyricsUnreachable"}', "Couldn't search for lyrics", "Check your connection"],
+    ['{"code":"lyricsNotFound"}', "No lyrics available", "No lyrics found"],
+    ["database is locked", "Couldn't search for lyrics", "Show details"],
+  ])("tells a failed search from an empty one: %s", async (error, heading, hint) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(invoke).mockImplementationOnce(() => Promise.reject(error));
+    playerStore.currentSong = { ...mockSong };
+
+    const { findByText, container } = render(LyricsView);
+
+    await findByText(new RegExp(heading));
+    expect(container).toHaveTextContent(hint);
+  });
+
   it("highlights the lyric line matching the current playback position, not an earlier line with identical text", async () => {
     playerStore.currentSong = mockSong;
     // 2:43 — between the second "Baby, it's Halloween" (2:41.37) and the

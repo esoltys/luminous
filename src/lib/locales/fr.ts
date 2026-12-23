@@ -1596,6 +1596,8 @@ export const fr: DeepStringRecord<typeof en> = {
     syncedLyricsTab: "Paroles synchronisées",
     plainTextTab: "Texte brut",
     lyricsNotFound: "Aucune parole disponible pour cette chanson",
+    searchFailed: "Impossible de rechercher les paroles",
+    searchFailedHint: "Une erreur s'est produite pendant la recherche. Réessayez.",
     searchOnline: "Rechercher en ligne…",
     instrumentalTitle: "Chanson instrumentale",
     instrumentalSubtitle: "Cette chanson est marquée comme instrumentale",
@@ -1624,11 +1626,6 @@ export const fr: DeepStringRecord<typeof en> = {
     retrySearch: "Réessayer la recherche",
     editorLabel: "Texte des paroles (brut ou format synchronisé LRC)",
     editorPlaceholder: "Coller les paroles au format LRC synchronisé ou texte brut ici…",
-    noOnlineResults: "Aucune parole trouvée auprès des fournisseurs en ligne.",
-    offlineNoLyrics:
-      "Aucune parole enregistrée pour cette chanson. Activez « En ligne » dans Paramètres › Intégrations pour les rechercher.",
-    insufficientMetadata:
-      "Informations insuffisantes (artiste/titre) pour rechercher des paroles en ligne.",
     sourceHelpLabel: "Source des paroles",
     sourceEmbedded: "Intégrées",
     sourceEmbeddedTip: "Chargées depuis les étiquettes du fichier audio",
@@ -3135,6 +3132,14 @@ export const fr: DeepStringRecord<typeof en> = {
     resetFailed: "Impossible de réinitialiser la pochette : {error}",
   },
   errors: {
+    lyricsNotFound: "Aucune parole trouvée auprès des fournisseurs en ligne.",
+    lyricsOffline:
+      "Aucune parole enregistrée pour cette chanson. Activez « En ligne » dans Paramètres › Intégrations pour les rechercher.",
+    lyricsMetadataMissing:
+      "Informations insuffisantes (artiste/titre) pour rechercher des paroles en ligne.",
+    songInstrumental: "Ce morceau est marqué comme instrumental.",
+    lyricsUnreachable:
+      "Aucun fournisseur de paroles n'est joignable. Vérifiez votre connexion, puis réessayez.",
     offline: "Luminous est hors ligne. Activez En ligne dans Paramètres › Intégrations.",
     stationNameMissing: "Saisissez un nom pour la station.",
     stationUrlInvalid: "L'URL de la station doit commencer par http:// ou https://.",

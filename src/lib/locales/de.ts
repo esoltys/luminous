@@ -1586,6 +1586,8 @@ export const de = {
     syncedLyricsTab: "Synchronisierte Songtexte",
     plainTextTab: "Nur Text",
     lyricsNotFound: "Für diesen Titel sind keine Songtexte verfügbar",
+    searchFailed: "Die Songtextsuche ist fehlgeschlagen",
+    searchFailedHint: "Bei der Suche ist ein Fehler aufgetreten. Versuche es erneut.",
     searchOnline: "Online suchen…",
     instrumentalTitle: "Instrumentaltitel",
     instrumentalSubtitle: "Dieser Titel ist als Instrumental markiert",
@@ -1615,11 +1617,6 @@ export const de = {
     retrySearch: "Suche wiederholen",
     editorLabel: "Songtext (reiner Text oder synchronisiertes LRC-Format)",
     editorPlaceholder: "Synchronisierten LRC-Songtext oder reinen Text hier einfügen…",
-    noOnlineResults: "Bei keinem Online-Anbieter wurde ein Songtext gefunden.",
-    offlineNoLyrics:
-      "Für diesen Titel sind keine Songtexte gespeichert. „Online“ unter Einstellungen › Integrationen einschalten, um danach zu suchen.",
-    insufficientMetadata:
-      "Nicht genügend Angaben zum Titel (Interpret/Titel), um online nach Songtexten zu suchen.",
     sourceHelpLabel: "Songtext-Quelle",
     sourceEmbedded: "Eingebettet",
     sourceEmbeddedTip: "Aus den Metadaten-Tags der Audiodatei geladen",
@@ -3124,6 +3121,14 @@ export const de = {
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
   errors: {
+    lyricsNotFound: "Bei keinem Online-Anbieter wurde ein Songtext gefunden.",
+    lyricsOffline:
+      "Für diesen Titel sind keine Songtexte gespeichert. „Online“ unter Einstellungen › Integrationen einschalten, um danach zu suchen.",
+    lyricsMetadataMissing:
+      "Nicht genügend Angaben zum Titel (Interpret/Titel), um online nach Songtexten zu suchen.",
+    songInstrumental: "Dieser Titel ist als instrumental markiert.",
+    lyricsUnreachable:
+      "Kein Songtext-Anbieter war erreichbar. Prüfe deine Verbindung und versuche es erneut.",
     offline: "Luminous ist offline. Aktiviere Online unter Einstellungen › Integrationen.",
     stationNameMissing: "Gib einen Namen für den Sender ein.",
     stationUrlInvalid: "Die Sender-URL muss mit http:// oder https:// beginnen.",

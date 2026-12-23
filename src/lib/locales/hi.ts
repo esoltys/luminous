@@ -1523,6 +1523,8 @@ export const hi = {
     syncedLyricsTab: "सिंक किए गए बोल",
     plainTextTab: "सादा पाठ",
     lyricsNotFound: "इस गीत के लिए कोई बोल उपलब्ध नहीं हैं",
+    searchFailed: "बोल खोजे नहीं जा सके",
+    searchFailedHint: "खोज के दौरान कुछ गड़बड़ हुई। दोबारा कोशिश करें।",
     searchOnline: "ऑनलाइन खोजें…",
     instrumentalTitle: "वाद्य गीत",
     instrumentalSubtitle: "यह गीत वाद्य (बिना बोल) चिह्नित है",
@@ -1550,10 +1552,6 @@ export const hi = {
     retrySearch: "खोज पुनः प्रयास करें",
     editorLabel: "बोल पाठ (सादा या LRC सिंक फ़ॉर्मेट)",
     editorPlaceholder: "सिंक किए गए LRC या सादे पाठ के बोल यहाँ पेस्ट करें…",
-    noOnlineResults: "किसी भी ऑनलाइन प्रदाता से कोई बोल नहीं मिले।",
-    offlineNoLyrics:
-      "इस गीत के लिए कोई सहेजे गए बोल नहीं हैं। उन्हें खोजने के लिए सेटिंग्स › एकीकरण में ऑनलाइन चालू करें।",
-    insufficientMetadata: "ऑनलाइन बोल खोजने के लिए पर्याप्त गीत जानकारी (कलाकार/शीर्षक) नहीं है।",
     sourceHelpLabel: "बोल स्रोत",
     sourceEmbedded: "अंतर्निहित",
     sourceEmbeddedTip: "ऑडियो फ़ाइल मेटाडेटा टैग से लोड किए गए",
@@ -2999,6 +2997,13 @@ export const hi = {
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
   errors: {
+    lyricsNotFound: "किसी भी ऑनलाइन प्रदाता से कोई बोल नहीं मिले।",
+    lyricsOffline:
+      "इस गीत के लिए कोई सहेजे गए बोल नहीं हैं। उन्हें खोजने के लिए सेटिंग्स › एकीकरण में ऑनलाइन चालू करें।",
+    lyricsMetadataMissing: "ऑनलाइन बोल खोजने के लिए पर्याप्त गीत जानकारी (कलाकार/शीर्षक) नहीं है।",
+    songInstrumental: "यह गाना वाद्य के रूप में चिह्नित है।",
+    lyricsUnreachable:
+      "किसी भी बोल प्रदाता तक पहुँचा नहीं जा सका। अपना कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
     offline: "Luminous ऑफ़लाइन है। सेटिंग › इंटीग्रेशन में ऑनलाइन चालू करें।",
     stationNameMissing: "स्टेशन का नाम दर्ज करें।",
     stationUrlInvalid: "स्टेशन URL http:// या https:// से शुरू होना चाहिए।",

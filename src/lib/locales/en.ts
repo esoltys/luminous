@@ -1539,6 +1539,8 @@ export const en = {
     syncedLyricsTab: "Synced lyrics",
     plainTextTab: "Plain text",
     lyricsNotFound: "No lyrics available for this song",
+    searchFailed: "Couldn't search for lyrics",
+    searchFailedHint: "Something went wrong during the search. Try again.",
     searchOnline: "Search online…",
     instrumentalTitle: "Instrumental song",
     instrumentalSubtitle: "This song is marked as instrumental",
@@ -1566,10 +1568,6 @@ export const en = {
     retrySearch: "Retry search",
     editorLabel: "Lyrics text (plain or LRC synced format)",
     editorPlaceholder: "Paste synced LRC or plain text lyrics here…",
-    noOnlineResults: "No lyrics found from any online provider.",
-    offlineNoLyrics:
-      "No saved lyrics for this song. Turn online on in settings › integrations to search for them.",
-    insufficientMetadata: "Not enough song info (artist/title) to search for lyrics online.",
     sourceHelpLabel: "Lyrics source",
     sourceEmbedded: "Embedded",
     sourceEmbeddedTip: "Loaded from audio file metadata tags",
@@ -3032,6 +3030,12 @@ export const en = {
     resetFailed: "Couldn't reset the cover art: {error}",
   },
   errors: {
+    lyricsNotFound: "No lyrics found from any online provider.",
+    lyricsOffline:
+      "No saved lyrics for this song. Turn online on in settings › integrations to search for them.",
+    lyricsMetadataMissing: "Not enough song info (artist/title) to search for lyrics online.",
+    songInstrumental: "This song is marked as instrumental.",
+    lyricsUnreachable: "No lyrics provider could be reached. Check your connection, then retry.",
     offline: "Luminous is offline. Go online under integrations in settings.",
     stationNameMissing: "Enter a name for the station.",
     stationUrlInvalid: "The station URL must start with http:// or https://.",

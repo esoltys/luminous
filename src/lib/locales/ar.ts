@@ -1768,6 +1768,8 @@ export const ar = {
     syncedLyricsTab: "كلمات متزامنة",
     plainTextTab: "نص عادي",
     lyricsNotFound: "لا تتوفر كلمات لهذه الأغنية",
+    searchFailed: "تعذّر البحث عن الكلمات",
+    searchFailedHint: "حدث خطأ أثناء البحث. أعد المحاولة.",
     searchOnline: "البحث عبر الإنترنت…",
     instrumentalTitle: "أغنية آلية (بدون غناء)",
     instrumentalSubtitle: "هذه الأغنية موسومة بأنها آلية",
@@ -1795,10 +1797,6 @@ export const ar = {
     retrySearch: "إعادة المحاولة",
     editorLabel: "نص الكلمات (نص عادي أو تنسيق LRC المتزامن)",
     editorPlaceholder: "الصق كلمات LRC متزامنة أو نصًا عاديًا هنا…",
-    noOnlineResults: "لم يتم العثور على كلمات لدى أي مزوّد عبر الإنترنت.",
-    offlineNoLyrics:
-      "لا توجد كلمات محفوظة لهذه الأغنية. شغّل «متصل» من الإعدادات › التكاملات للبحث عنها.",
-    insufficientMetadata: "لا تتوفر معلومات كافية (الفنان/العنوان) للبحث عن الكلمات عبر الإنترنت.",
     sourceHelpLabel: "مصدر الكلمات",
     sourceEmbedded: "مضمّنة",
     sourceEmbeddedTip: "محمّلة من وسوم البيانات الوصفية للملف الصوتي",
@@ -3400,6 +3398,12 @@ export const ar = {
     resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
   },
   errors: {
+    lyricsNotFound: "لم يتم العثور على كلمات لدى أي مزوّد عبر الإنترنت.",
+    lyricsOffline:
+      "لا توجد كلمات محفوظة لهذه الأغنية. شغّل «متصل» من الإعدادات › التكاملات للبحث عنها.",
+    lyricsMetadataMissing: "لا تتوفر معلومات كافية (الفنان/العنوان) للبحث عن الكلمات عبر الإنترنت.",
+    songInstrumental: "هذه الأغنية مُعلَّمة كمعزوفة.",
+    lyricsUnreachable: "تعذّر الوصول إلى أي مزوّد كلمات. تحقق من اتصالك ثم أعد المحاولة.",
     offline: "Luminous غير متصل. فعّل «متصل» من الإعدادات › التكاملات.",
     stationNameMissing: "أدخل اسمًا للمحطة.",
     stationUrlInvalid: "يجب أن يبدأ رابط المحطة بـ http:// أو https://.",

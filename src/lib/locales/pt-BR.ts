@@ -1571,6 +1571,8 @@ export const ptBR = {
     syncedLyricsTab: "Letra sincronizada",
     plainTextTab: "Texto simples",
     lyricsNotFound: "Nenhuma letra disponível para esta música",
+    searchFailed: "Não foi possível procurar a letra",
+    searchFailedHint: "Algo deu errado durante a busca. Tente novamente.",
     searchOnline: "Pesquisar on-line…",
     instrumentalTitle: "Música instrumental",
     instrumentalSubtitle: "Esta música está marcada como instrumental",
@@ -1599,11 +1601,6 @@ export const ptBR = {
     retrySearch: "Tentar novamente",
     editorLabel: "Texto da letra (simples ou sincronizada no formato LRC)",
     editorPlaceholder: "Cole aqui a letra sincronizada em LRC ou em texto simples…",
-    noOnlineResults: "Nenhuma letra encontrada nos provedores on-line.",
-    offlineNoLyrics:
-      "Nenhuma letra salva para esta música. Ative On-line em Configurações › Integrações para pesquisar.",
-    insufficientMetadata:
-      "Informações insuficientes (artista/título) para pesquisar a letra on-line.",
     sourceHelpLabel: "Fonte da letra",
     sourceEmbedded: "Incorporada",
     sourceEmbeddedTip: "Carregada das tags de metadados do arquivo de áudio",
@@ -3091,6 +3088,14 @@ export const ptBR = {
     resetFailed: "Não foi possível redefinir a capa: {error}",
   },
   errors: {
+    lyricsNotFound: "Nenhuma letra encontrada nos provedores on-line.",
+    lyricsOffline:
+      "Nenhuma letra salva para esta música. Ative On-line em Configurações › Integrações para pesquisar.",
+    lyricsMetadataMissing:
+      "Informações insuficientes (artista/título) para pesquisar a letra on-line.",
+    songInstrumental: "Esta música está marcada como instrumental.",
+    lyricsUnreachable:
+      "Nenhum provedor de letras pôde ser acessado. Verifique sua conexão e tente novamente.",
     offline: "O Luminous está offline. Ative Online em Configurações › Integrações.",
     stationNameMissing: "Digite um nome para a estação.",
     stationUrlInvalid: "A URL da estação deve começar com http:// ou https://.",
