@@ -412,7 +412,7 @@ Every point is a scratch-profile run, the mean of the newest two for that versio
 
 Measured on 2026-12-22 on Windows 11 with add-on 1.1.0 and 60 shader presets: nothing grew without settling. Totals were about 315 MB with the visualizer never opened, 675 MB over an hour on one preset and 830 MB while changing presets every 3 minutes. Quick changes peaked at 1.9 GB and fell back to about 845 MB. Full numbers are on the issue.
 
-Leaving the visualizer view used to keep its frame loaded (about 890 MB). Since #3151 the frame is released 5 seconds after the view is left: over 20 open/close cycles the total while closed was 404-485 MB, the same as after switching to the cover view (419-463 MB). Measured the same day with `--only reopen`.
+Leaving the visualizer view used to keep its frame loaded (about 890 MB). Since #3151 the frame is released 5 seconds after the view is left: over 20 open/close cycles the total while closed was 404-485 MB, about the same as after switching to the cover view (419-463 MB). Measured the same day with `--only reopen`.
 
 ## Candidate areas if numbers look high in the future
 

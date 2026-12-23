@@ -99,7 +99,7 @@ class ShaderStage implements VisualizerInstance {
   private picture: ImageBitmap | null = null;
   /** A preset has loaded that `picture` doesn't show yet. */
   private stale = false;
-  /** A file has been asked for. Until then the stage holds no frame. */
+  /** Set by the first load. Until then the stage holds no frame. */
   private started = false;
   private loading = false;
   private rendering = false;

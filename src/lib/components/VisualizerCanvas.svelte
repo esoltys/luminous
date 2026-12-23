@@ -56,8 +56,7 @@
   // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
   // small enough that the data rate (about 30 a second) is all it needs (#2861).
   const MAX_FPS: Record<VisualizerSize, number> = { mini: 30, full: 60 };
-  // Long enough that a quick toggle keeps the running visualizer and the flip animation
-  // away from it ends with its picture still up.
+  // How long an expensive instance survives out of sight, so a quick toggle keeps it running.
   const RELEASE_AFTER_MS = 5000;
 
   let canvas = $state<HTMLCanvasElement | null>(null);
@@ -116,7 +115,7 @@
 
   function frame(now: number) {
     rafId = 0;
-    if (!active || isHidden()) {
+    if (!isActive || isHidden()) {
       stopLoop();
       return;
     }
@@ -144,7 +143,7 @@
 
   /** Draws on the next animation frame the schedule allows; repeated calls share that one draw. */
   function requestFrame() {
-    if (!active || isHidden() || rafId) return;
+    if (!isActive || isHidden() || rafId) return;
     rafId = requestAnimationFrame(frame);
   }
 
@@ -201,7 +200,7 @@
 
   // Hold the feeds the preset needs only while active.
   $effect(() => {
-    if (!active) return;
+    if (!isActive) return;
     const needs = activePreset.needs;
     for (const feed of needs) FEEDS[feed].acquire();
     return () => {
@@ -211,7 +210,7 @@
 
   $effect(() => {
     void preview;
-    if (active) {
+    if (isActive) {
       untrack(requestFrame);
     } else {
       stopLoop();
