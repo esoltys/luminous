@@ -63,7 +63,7 @@
           "src": "assets/ar/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/ar/screenshots/dark/files.webp",
@@ -315,7 +315,7 @@
           "src": "assets/de/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/de/screenshots/dark/files.webp",
@@ -567,7 +567,7 @@
           "src": "assets/en-CA/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/en-CA/screenshots/dark/files.webp",
@@ -819,7 +819,7 @@
           "src": "assets/es/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/es/screenshots/dark/files.webp",
@@ -1071,7 +1071,7 @@
           "src": "assets/fr-CA/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/fr-CA/screenshots/dark/files.webp",
@@ -1323,7 +1323,7 @@
           "src": "assets/hi/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/hi/screenshots/dark/files.webp",
@@ -1575,7 +1575,7 @@
           "src": "assets/it/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/it/screenshots/dark/files.webp",
@@ -1827,7 +1827,7 @@
           "src": "assets/pt-BR/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/pt-BR/screenshots/dark/files.webp",
@@ -2079,7 +2079,7 @@
           "src": "assets/ru/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/ru/screenshots/dark/files.webp",
@@ -2331,7 +2331,7 @@
           "src": "assets/uk/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/uk/screenshots/dark/files.webp",
@@ -2583,7 +2583,7 @@
           "src": "assets/zh-Hans/screenshots/dark/artist-detail.webp",
           "name": "artist-detail",
           "width": 1440,
-          "height": 900
+          "height": 1120
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/files.webp",
