@@ -51,6 +51,7 @@
     "tauri:windows:build": "tauri-windows-bundle build --runner bun",
     "measure-memory": "bun run scripts/measure-memory.ts",
     "perf:memory": "bun run scripts/perf-memory-scenarios.ts",
+    "perf:visualizer": "bun run scripts/perf-visualizer-memory.ts",
     "perf:chart": "python scripts/perf-chart.py",
     "monitor-cdp": "bun run scripts/monitor-cdp.ts"
   },
