@@ -8,6 +8,7 @@
   import { i18n } from "../../stores/i18n.svelte";
   import type { RadioDirectorySyncProgress } from "../../types";
   import Button from "../Button.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
 
   let {
     syncing = false,
@@ -49,8 +50,7 @@
     >
       <AlertCircle class="w-4 h-4 mt-0.5 shrink-0 text-brand-text-secondary" />
       <div class="flex-1 min-w-0">
-        <p class="font-medium">{i18n.t("radio.syncOfflineTitle")}</p>
-        <p class="text-xs text-brand-text-secondary break-words mt-0.5">{error}</p>
+        <ErrorWithDetails failed={i18n.t("radio.syncFailed")} {error} />
       </div>
     </div>
   {/if}

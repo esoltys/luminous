@@ -641,7 +641,7 @@ pub async fn sync_radio_directory_inner(
     db: Arc<Database>,
 ) -> Result<RadioDirectorySyncStats, String> {
     if !crate::commands::context::is_online(&db) {
-        return Err(crate::commands::context::OFFLINE_ERROR.to_string());
+        return Err(String::from(crate::user_error::UserError::Offline));
     }
     let _guard = SyncGuard::acquire(RemoteKind::RadioBrowser, RADIO_BROWSER_SCHEDULER_ID)?;
     let client = RadioBrowserClient::new(RADIO_BROWSER_USER_AGENT);
@@ -2026,7 +2026,9 @@ fn upsert_stream_station_inner(
 ) -> Result<crate::models::Song> {
     let url = stream_url.trim();
     if !luminous_metadata::playlist::is_http_url(url) {
-        anyhow::bail!("Station URL must start with http:// or https://");
+        anyhow::bail!(String::from(
+            crate::user_error::UserError::StationUrlInvalid
+        ));
     }
 
     let sources_sql = &*crate::models::LIVE_STREAM_SOURCES_SQL;
@@ -2090,7 +2092,9 @@ pub fn add_custom_station(
 ) -> Result<RadioDirectoryStation> {
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        anyhow::bail!("Station name cannot be empty");
+        anyhow::bail!(String::from(
+            crate::user_error::UserError::StationNameMissing
+        ));
     }
     let song = upsert_stream_station_inner(conn, stream_url, Some(trimmed_name), Some(tags), true)?;
     let uuid = song
@@ -2118,11 +2122,15 @@ pub fn update_custom_station(
     }
     let trimmed_name = name.trim();
     if trimmed_name.is_empty() {
-        anyhow::bail!("Station name cannot be empty");
+        anyhow::bail!(String::from(
+            crate::user_error::UserError::StationNameMissing
+        ));
     }
     let url = stream_url.trim();
     if !luminous_metadata::playlist::is_http_url(url) {
-        anyhow::bail!("Station URL must start with http:// or https://");
+        anyhow::bail!(String::from(
+            crate::user_error::UserError::StationUrlInvalid
+        ));
     }
     let uri = station_uri(uuid);
     let genre = station_tags_to_genre(tags);
@@ -2207,7 +2215,7 @@ pub async fn resolve_station_url(raw_url: &str, online: bool) -> Result<Resolved
     let needs_fetch = reqwest::Url::parse(raw_url.trim())
         .is_ok_and(|url| playlist_extension_kind(&url).is_some());
     if needs_fetch && !online {
-        anyhow::bail!(crate::commands::context::OFFLINE_ERROR);
+        anyhow::bail!(String::from(crate::user_error::UserError::Offline));
     }
     let client = station_client(std::time::Duration::from_secs(15))?;
     resolve_station_url_with_client(&client, raw_url).await
@@ -2221,7 +2229,9 @@ pub async fn resolve_station_url_with_client(
     let parsed_url =
         reqwest::Url::parse(trimmed).map_err(|e| anyhow::anyhow!("Invalid station URL: {e}"))?;
     if !matches!(parsed_url.scheme(), "http" | "https") {
-        anyhow::bail!("Station URL must start with http:// or https://");
+        anyhow::bail!(String::from(
+            crate::user_error::UserError::StationUrlInvalid
+        ));
     }
 
     let Some(url_format) = playlist_extension_kind(&parsed_url) else {

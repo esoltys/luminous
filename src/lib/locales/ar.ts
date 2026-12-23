@@ -2679,6 +2679,8 @@ export const ar = {
     hateAction: "عدم الإعجاب بالأغنية",
   },
   common: {
+    showDetails: "عرض التفاصيل",
+    hideDetails: "إخفاء التفاصيل",
     closeDialog: "إغلاق مربع الحوار",
     aboutField: "حول {field}",
     albumArtAlt: "غلاف الألبوم",
@@ -3398,6 +3400,9 @@ export const ar = {
     resetFailed: "تعذّر إعادة تعيين الغلاف: {error}",
   },
   errors: {
+    offline: "Luminous غير متصل. فعّل «متصل» من الإعدادات › التكاملات.",
+    stationNameMissing: "أدخل اسمًا للمحطة.",
+    stationUrlInvalid: "يجب أن يبدأ رابط المحطة بـ http:// أو https://.",
     picardNotFound:
       "تعذّر العثور على MusicBrainz Picard. ثبّته من picard.musicbrainz.org أو حدّد مساره في الإعدادات.",
     picardRemoteOnly: "هذه الأغاني على خادم بعيد. لا يفتح MusicBrainz Picard إلا الملفات المحلية.",
@@ -3412,6 +3417,12 @@ export const ar = {
     serverDuplicate: "هذا الحساب على هذا الخادم مضاف من قبل باسم «{name}».",
   },
   actionErrors: {
+    playStation: "تعذّر تشغيل {name}.",
+    updateSavedStations: "تعذّر تحديث محطاتك المحفوظة.",
+    reorderStations: "تعذّرت إعادة ترتيب محطاتك.",
+    importNamedStationList: "تعذّر استيراد {name}.",
+    saveStation: "تعذّر حفظ المحطة.",
+    importStationFile: "تعذّر استيراد ملف المحطة.",
     openPicard: "تعذّر فتح MusicBrainz Picard.",
     loadBlocked: "تعذّر تحميل التطابقات المحظورة.",
     unblock: "تعذّر إلغاء حظر هذا التطابق.",
@@ -3979,7 +3990,7 @@ export const ar = {
     syncProgressDetail: "تم جلب {count} محطة (الصفحة {page})",
     syncComplete: "تم تحديث فهرس المحطات ({count} محطة)",
     syncCompleteSimple: "تم تحديث فهرس المحطات",
-    syncOfflineTitle: "فشلت مزامنة الدليل",
+    syncFailed: "تعذّر تحديث دليل المحطات. تحقق من اتصالك ثم أعد المحاولة.",
     refreshIndex: "تحديث الفهرس",
     updatedHoursAgo: "حُدّث منذ {count} س",
     updatedDaysAgo: "حُدّث منذ {count} ي",
@@ -4058,7 +4069,6 @@ export const ar = {
       many: "تم استيراد {name} مع {count} محطة",
       other: "تم استيراد {name} مع {count} محطة",
     },
-    stationListImportFailed: "تعذّر استيراد {name}: {error}",
     showStationLists: "إظهار",
     noSavedStations: "ثبّت محطات من «اكتشاف» لإبقائها في متناول يدك هنا.",
     browseStationsAction: "استعراض المحطات",

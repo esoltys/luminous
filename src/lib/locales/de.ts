@@ -2472,6 +2472,8 @@ export const de = {
     hateAction: "Titel nicht mögen",
   },
   common: {
+    showDetails: "Details anzeigen",
+    hideDetails: "Details ausblenden",
     closeDialog: "Dialog schließen",
     aboutField: "Über {field}",
     albumArtAlt: "Albumcover",
@@ -3122,6 +3124,9 @@ export const de = {
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
   errors: {
+    offline: "Luminous ist offline. Aktiviere Online unter Einstellungen › Integrationen.",
+    stationNameMissing: "Gib einen Namen für den Sender ein.",
+    stationUrlInvalid: "Die Sender-URL muss mit http:// oder https:// beginnen.",
     picardNotFound:
       "MusicBrainz Picard wurde nicht gefunden. Installiere es von picard.musicbrainz.org oder lege den Pfad in den Einstellungen fest.",
     picardRemoteOnly:
@@ -3137,6 +3142,12 @@ export const de = {
     serverDuplicate: "Dieses Konto auf diesem Server wurde bereits als „{name}“ hinzugefügt.",
   },
   actionErrors: {
+    playStation: "{name} konnte nicht abgespielt werden.",
+    updateSavedStations: "Deine gespeicherten Sender konnten nicht aktualisiert werden.",
+    reorderStations: "Deine Sender konnten nicht neu angeordnet werden.",
+    importNamedStationList: "{name} konnte nicht importiert werden.",
+    saveStation: "Der Sender konnte nicht gespeichert werden.",
+    importStationFile: "Die Senderdatei konnte nicht importiert werden.",
     openPicard: "MusicBrainz Picard konnte nicht geöffnet werden.",
     loadBlocked: "Die blockierten Treffer konnten nicht geladen werden.",
     unblock: "Die Blockierung dieses Treffers konnte nicht aufgehoben werden.",
@@ -3645,7 +3656,8 @@ export const de = {
     syncProgressDetail: "{count} Sender abgerufen (Seite {page})",
     syncComplete: "Senderindex aktualisiert ({count} Sender)",
     syncCompleteSimple: "Senderindex aktualisiert",
-    syncOfflineTitle: "Verzeichnissynchronisierung fehlgeschlagen",
+    syncFailed:
+      "Das Senderverzeichnis konnte nicht aktualisiert werden. Prüfe deine Verbindung und versuche es erneut.",
     refreshIndex: "Index aktualisieren",
     updatedHoursAgo: "Vor {count} Std. aktualisiert",
     updatedDaysAgo: "Vor {count} Tg. aktualisiert",
@@ -3713,7 +3725,6 @@ export const de = {
       one: "{name} mit {count} Sender importiert",
       other: "{name} mit {count} Sendern importiert",
     },
-    stationListImportFailed: "{name} konnte nicht importiert werden: {error}",
     showStationLists: "Anzeigen",
     noSavedStations: "Hefte Sender unter Entdecken an, um sie hier griffbereit zu haben.",
     browseStationsAction: "Sender durchsuchen",

@@ -22,7 +22,7 @@ import { playlistsStore } from "./playlists.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
-import { showError } from "../utils/actionError";
+import { failTaskWithError, showError } from "../utils/actionError";
 import { TOAST_DURATION_MS } from "../constants";
 import {
   DEFAULT_RADIO_VISIBLE_COLUMNS,
@@ -463,7 +463,7 @@ class RadioStore {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       this.syncError = message;
-      tasksStore.failTask(RADIO_SYNC_TASK_ID, message);
+      failTaskWithError(RADIO_SYNC_TASK_ID, i18n.t("radio.syncFailed"), err);
     } finally {
       this.syncing = false;
       this.syncCallInFlight = false;
@@ -610,17 +610,7 @@ class RadioStore {
       this.clearStationUnavailable(stationuuid);
       void this.loadMyStations();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toastStore.show(
-        msg.trim()
-          ? `"${name}" — ${msg}`
-          : i18n.t(
-              "playerBar.stationOfflineToast",
-              { title: name },
-              `"${name}" — Station offline.`,
-            ),
-        "error",
-      );
+      showError(i18n.t("actionErrors.playStation", { name }), err);
     }
   }
 
@@ -664,8 +654,7 @@ class RadioStore {
         await this.loadMyStations();
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toastStore.show(msg, "error");
+      showError(i18n.t("actionErrors.updateSavedStations"), err);
     }
   }
 
@@ -682,8 +671,7 @@ class RadioStore {
         this.savedStations = [station, ...this.savedStations];
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toastStore.show(msg, "error");
+      showError(i18n.t("actionErrors.updateSavedStations"), err);
     }
   }
 
@@ -709,8 +697,7 @@ class RadioStore {
       await invoke("reorder_saved_stations", { order: reordered.map((s) => s.stationuuid) });
     } catch (err) {
       this.savedStations = previous;
-      const msg = err instanceof Error ? err.message : String(err);
-      toastStore.show(msg, "error");
+      showError(i18n.t("actionErrors.reorderStations"), err);
     }
   }
 
@@ -847,13 +834,7 @@ class RadioStore {
           showMyStations,
         );
       } catch (err) {
-        toastStore.show(
-          i18n.t("radio.stationListImportFailed", {
-            name: list.name,
-            error: err instanceof Error ? err.message : String(err),
-          }),
-          "error",
-        );
+        showError(i18n.t("actionErrors.importNamedStationList", { name: list.name }), err);
       }
     }
     if (imported > 0) {

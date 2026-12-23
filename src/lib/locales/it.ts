@@ -2463,6 +2463,8 @@ export const it = {
     hateAction: "Non mi piace",
   },
   common: {
+    showDetails: "Mostra dettagli",
+    hideDetails: "Nascondi dettagli",
     closeDialog: "Chiudi la finestra di dialogo",
     aboutField: "Informazioni su {field}",
     albumArtAlt: "Copertina dell'album",
@@ -3111,6 +3113,9 @@ export const it = {
     resetFailed: "Impossibile ripristinare la copertina: {error}",
   },
   errors: {
+    offline: "Luminous è offline. Attiva Online in Impostazioni › Integrazioni.",
+    stationNameMissing: "Inserisci un nome per la stazione.",
+    stationUrlInvalid: "L'URL della stazione deve iniziare con http:// o https://.",
     picardNotFound:
       "MusicBrainz Picard non è stato trovato. Installalo da picard.musicbrainz.org o imposta il percorso nelle Impostazioni.",
     picardRemoteOnly:
@@ -3126,6 +3131,12 @@ export const it = {
     serverDuplicate: "Questo account su questo server è già stato aggiunto come «{name}».",
   },
   actionErrors: {
+    playStation: "Impossibile riprodurre {name}.",
+    updateSavedStations: "Impossibile aggiornare le stazioni salvate.",
+    reorderStations: "Impossibile riordinare le stazioni.",
+    importNamedStationList: "Impossibile importare {name}.",
+    saveStation: "Impossibile salvare la stazione.",
+    importStationFile: "Impossibile importare il file delle stazioni.",
     openPicard: "Impossibile aprire MusicBrainz Picard.",
     loadBlocked: "Impossibile caricare le corrispondenze bloccate.",
     unblock: "Impossibile sbloccare questa corrispondenza.",
@@ -3629,7 +3640,8 @@ export const it = {
     syncProgressDetail: "{count} stazioni scaricate (pagina {page})",
     syncComplete: "Indice stazioni aggiornato ({count} stazioni)",
     syncCompleteSimple: "Indice stazioni aggiornato",
-    syncOfflineTitle: "Sincronizzazione dell'elenco non riuscita",
+    syncFailed:
+      "Impossibile aggiornare l'elenco delle stazioni. Controlla la connessione, poi riprova.",
     refreshIndex: "Aggiorna indice",
     updatedHoursAgo: "Aggiornato {count} h fa",
     updatedDaysAgo: "Aggiornato {count} g fa",
@@ -3697,7 +3709,6 @@ export const it = {
       one: "{name} importata con {count} stazione",
       other: "{name} importata con {count} stazioni",
     },
-    stationListImportFailed: "Impossibile importare {name}: {error}",
     showStationLists: "Mostra",
     noSavedStations: "Fissa le stazioni da Scopri per trovarle qui.",
     browseStationsAction: "Sfoglia stazioni",

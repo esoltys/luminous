@@ -28,6 +28,10 @@ pub enum UserError {
     ServerDuplicate {
         name: String,
     },
+    /// The Online switch is off.
+    Offline,
+    StationNameMissing,
+    StationUrlInvalid,
 }
 
 impl From<UserError> for String {
