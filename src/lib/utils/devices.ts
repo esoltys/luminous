@@ -77,3 +77,8 @@ export function watchDeviceProfile(deviceId: string, onChange: () => void): () =
     unlisten?.();
   };
 }
+
+/** "Artist, Title", or whichever of the two a synced song has. */
+export function songLabel(song: { artist: string | null; title: string | null }): string {
+  return [song.artist, song.title].filter(Boolean).join(", ");
+}

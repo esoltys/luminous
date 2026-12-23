@@ -397,7 +397,23 @@ export const en = {
       one: "Sync to {device} stopped. {count} song was copied.",
       other: "Sync to {device} stopped. {count} songs were copied.",
     },
-    syncFailed: "The sync to {device} stopped with an error.",
+    syncFailed: "The sync to {device} stopped. {reason}",
+    showFailedSongs: "Show failed songs",
+    reviewSync: "Review sync",
+    failedSongsTitle: "Songs not synced to {device}",
+    copyFailedSongs: "Copy list",
+    syncReason: {
+      fileChanged:
+        "The file changed since the library was scanned. Rescan the library, then sync again.",
+      fileMissing: "The file is missing from your computer. Rescan the library, then sync again.",
+      deviceFull: "The device is full. Remove some songs from the sync, then try again.",
+      accessDenied: "Access was denied. Check the file and device permissions.",
+      conversionFailed: "The file couldn't be converted. Check that it plays.",
+      deviceDisconnected: "The device was disconnected. Reconnect it, then sync again.",
+      manifestNotWritable:
+        "The sync record couldn't be saved on the device. Check that the device isn't read-only.",
+      other: "The file couldn't be written or removed. Try syncing again.",
+    },
   },
   topNav: {
     filterExample: 'e.g. rating:>=4 year:<2000 genre:jazz "miles davis"',

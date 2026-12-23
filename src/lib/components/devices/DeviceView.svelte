@@ -20,6 +20,7 @@
   import { devicesStore } from "../../stores/devices.svelte";
   import { playerStore } from "../../stores/player.svelte";
   import { toastStore } from "../../stores/toast.svelte";
+  import { showError } from "../../utils/actionError";
   import { i18n } from "../../stores/i18n.svelte";
   import { formatStorageSize } from "../../utils/formatters";
   import { formatDateAdded } from "../../utils/date";
@@ -132,8 +133,7 @@
       if (!settings) return;
       preview = await devicesStore.planSync(device.id, settings);
     } catch (err) {
-      console.error("Failed to preview device sync:", err);
-      toastStore.show(i18n.t("devices.previewFailed", { device: name }), "error");
+      showError(i18n.t("devices.previewFailed", { device: name }), err);
     } finally {
       opening = false;
     }

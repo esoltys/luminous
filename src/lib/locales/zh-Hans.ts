@@ -360,7 +360,21 @@ export const zhHans = {
     syncStopped: {
       other: "已停止向 {device} 同步。已复制 {count} 首歌曲。",
     },
-    syncFailed: "向 {device} 同步时出错并已停止。",
+    syncFailed: "与 {device} 的同步已停止。{reason}",
+    showFailedSongs: "显示失败的歌曲",
+    reviewSync: "查看同步",
+    failedSongsTitle: "未同步到 {device} 的歌曲",
+    copyFailedSongs: "复制列表",
+    syncReason: {
+      fileChanged: "扫描媒体库后该文件已更改。请重新扫描媒体库，然后再次同步。",
+      fileMissing: "电脑上缺少该文件。请重新扫描媒体库，然后再次同步。",
+      deviceFull: "设备已满。请从同步中移除部分歌曲后重试。",
+      accessDenied: "访问被拒绝。请检查文件和设备的权限。",
+      conversionFailed: "无法转换该文件。请检查它能否播放。",
+      deviceDisconnected: "设备已断开连接。请重新连接后再次同步。",
+      manifestNotWritable: "无法在设备上保存同步记录。请检查设备是否为只读。",
+      other: "无法写入或删除该文件。请重新同步。",
+    },
   },
   topNav: {
     filterExample: '例如：rating:>=4 year:<2000 genre:jazz "miles davis"',

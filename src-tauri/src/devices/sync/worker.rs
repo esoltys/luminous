@@ -134,8 +134,59 @@ pub enum SyncOutcome {
     Stopped,
     /// The device went away or its manifest couldn't be written.
     Failed {
+        #[serde(default)]
+        reason: FailureReason,
         message: String,
     },
+}
+
+/// Why something couldn't be synced. The frontend words each one
+/// (`devices.syncReason.*`); `message` beside it is for copying and the log.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FailureReason {
+    /// The file isn't what the library recorded when it was last scanned.
+    FileChanged,
+    FileMissing,
+    DeviceFull,
+    AccessDenied,
+    ConversionFailed,
+    DeviceDisconnected,
+    ManifestNotWritable,
+    /// Also what summaries saved before reasons existed load as.
+    #[default]
+    Other,
+}
+
+impl FailureReason {
+    /// The reason for a failed operation on the device.
+    fn of_device(error: &io::Error) -> Self {
+        match error.kind() {
+            io::ErrorKind::StorageFull => Self::DeviceFull,
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+                Self::AccessDenied
+            }
+            _ => Self::Other,
+        }
+    }
+
+    /// The reason a file couldn't be read from this computer.
+    fn of_source(error: &io::Error) -> Self {
+        match error.kind() {
+            io::ErrorKind::NotFound => Self::FileMissing,
+            io::ErrorKind::PermissionDenied => Self::AccessDenied,
+            _ => Self::Other,
+        }
+    }
+
+    /// The reason `source` couldn't be prepared for the device.
+    fn of_preparing(source: &std::path::Path) -> Self {
+        if source.exists() {
+            Self::ConversionFailed
+        } else {
+            Self::FileMissing
+        }
+    }
 }
 
 /// A file that couldn't be written; the sync went on without it.
@@ -144,6 +195,8 @@ pub enum SyncOutcome {
 pub struct SyncFailure {
     pub path: String,
     pub song: SongLabel,
+    #[serde(default)]
+    pub reason: FailureReason,
     pub message: String,
 }
 
@@ -251,7 +304,7 @@ pub fn run(
 /// Why a sync stopped before its end.
 enum Halt {
     Cancelled,
-    Failed(String),
+    Failed(FailureReason, String),
 }
 
 struct Run<'a> {
@@ -280,7 +333,12 @@ impl Run<'_> {
             self.check_cancel()?;
             if let Err(e) = self.storage.remove(path) {
                 self.check_device(&e)?;
-                self.fail(path, SongLabel::default(), &e.to_string());
+                self.fail(
+                    path,
+                    SongLabel::default(),
+                    FailureReason::of_device(&e),
+                    &e.to_string(),
+                );
                 continue;
             }
             self.manifest.remove(path);
@@ -436,7 +494,8 @@ impl Run<'_> {
             Ok(prepared) => prepared,
             Err(luminous_transcode::Error::Cancelled) => return Err(Halt::Cancelled),
             Err(e) => {
-                self.fail(path, label, &e.to_string());
+                let reason = FailureReason::of_preparing(source);
+                self.fail(path, label, reason, &e.to_string());
                 return Ok(());
             }
         };
@@ -445,7 +504,8 @@ impl Run<'_> {
         // showed would also leave the manifest disagreeing with every later
         // plan.
         if write.entry.conversion != Some(prepared.decision) {
-            self.fail(path, label, "the file doesn't match the library; rescan it");
+            let message = "the file doesn't match the library; rescan it";
+            self.fail(path, label, FailureReason::FileChanged, message);
             return Ok(());
         }
         // A cache entry evicted since it was prepared is prepared again.
@@ -454,7 +514,8 @@ impl Run<'_> {
                 Ok(p) => p,
                 Err(luminous_transcode::Error::Cancelled) => return Err(Halt::Cancelled),
                 Err(e) => {
-                    self.fail(path, label, &e.to_string());
+                    let reason = FailureReason::of_preparing(source);
+                    self.fail(path, label, reason, &e.to_string());
                     return Ok(());
                 }
             };
@@ -462,7 +523,7 @@ impl Run<'_> {
         let mut file = match std::fs::File::open(&prepared.path) {
             Ok(file) => file,
             Err(e) => {
-                self.fail(path, label, &e.to_string());
+                self.fail(path, label, FailureReason::of_source(&e), &e.to_string());
                 return Ok(());
             }
         };
@@ -542,7 +603,12 @@ impl Run<'_> {
             Err(e) => {
                 self.progress.bytes_done = start + estimate;
                 self.check_device(&e)?;
-                self.fail(path, label.clone(), &e.to_string());
+                self.fail(
+                    path,
+                    label.clone(),
+                    FailureReason::of_device(&e),
+                    &e.to_string(),
+                );
                 Ok(false)
             }
         }
@@ -553,11 +619,12 @@ impl Run<'_> {
         self.dirty = true;
     }
 
-    fn fail(&mut self, path: &str, song: SongLabel, message: &str) {
+    fn fail(&mut self, path: &str, song: SongLabel, reason: FailureReason, message: &str) {
         log::warn!("Sync could not write {path}: {message}");
         self.summary.failures.push(SyncFailure {
             path: path.to_string(),
             song,
+            reason,
             message: message.to_string(),
         });
     }
@@ -575,9 +642,10 @@ impl Run<'_> {
     fn check_device(&self, error: &io::Error) -> Result<(), Halt> {
         match self.storage.space() {
             Ok(_) => Ok(()),
-            Err(_) => Err(Halt::Failed(format!(
-                "the device was disconnected ({error})"
-            ))),
+            Err(_) => Err(Halt::Failed(
+                FailureReason::DeviceDisconnected,
+                format!("the device was disconnected ({error})"),
+            )),
         }
     }
 
@@ -589,9 +657,13 @@ impl Run<'_> {
     }
 
     fn save_manifest(&mut self) -> Result<(), Halt> {
-        self.manifest
-            .write(self.storage)
-            .map_err(|e| Halt::Failed(format!("could not save the sync manifest: {e}")))?;
+        if let Err(e) = self.manifest.write(self.storage) {
+            self.check_device(&e)?;
+            return Err(Halt::Failed(
+                FailureReason::ManifestNotWritable,
+                format!("could not save the sync manifest: {e}"),
+            ));
+        }
         self.dirty = false;
         self.last_save = self.clock.now();
         Ok(())
@@ -636,13 +708,13 @@ impl Run<'_> {
         self.summary.outcome = match result {
             Ok(()) => SyncOutcome::Completed,
             Err(Halt::Cancelled) => SyncOutcome::Stopped,
-            Err(Halt::Failed(message)) => SyncOutcome::Failed { message },
+            Err(Halt::Failed(reason, message)) => SyncOutcome::Failed { reason, message },
         };
         self.set_step(SyncStep::Finishing);
         if self.dirty {
-            if let Err(Halt::Failed(message)) = self.save_manifest() {
+            if let Err(Halt::Failed(reason, message)) = self.save_manifest() {
                 if !matches!(self.summary.outcome, SyncOutcome::Failed { .. }) {
-                    self.summary.outcome = SyncOutcome::Failed { message };
+                    self.summary.outcome = SyncOutcome::Failed { reason, message };
                 }
             }
         }
@@ -692,3 +764,47 @@ fn depth(path: &str) -> usize {
 #[cfg(test)]
 #[path = "worker_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod reason_tests {
+    use super::*;
+
+    #[test]
+    fn a_reason_follows_the_error_and_where_it_happened() {
+        let of = |kind| io::Error::from(kind);
+        assert_eq!(
+            FailureReason::of_device(&of(io::ErrorKind::StorageFull)),
+            FailureReason::DeviceFull
+        );
+        assert_eq!(
+            FailureReason::of_device(&of(io::ErrorKind::NotFound)),
+            FailureReason::Other
+        );
+        assert_eq!(
+            FailureReason::of_source(&of(io::ErrorKind::NotFound)),
+            FailureReason::FileMissing
+        );
+        assert_eq!(
+            FailureReason::of_preparing(std::path::Path::new("no/such/file.flac")),
+            FailureReason::FileMissing
+        );
+    }
+
+    #[test]
+    fn a_summary_saved_without_reasons_still_loads() {
+        let failure: SyncFailure = serde_json::from_str(
+            r#"{"path":"a.mp3","song":{"artist":null,"album":null,"title":null},"message":"x"}"#,
+        )
+        .unwrap();
+        assert_eq!(failure.reason, FailureReason::Other);
+        let outcome: SyncOutcome =
+            serde_json::from_str(r#"{"kind":"failed","message":"x"}"#).unwrap();
+        assert!(matches!(
+            outcome,
+            SyncOutcome::Failed {
+                reason: FailureReason::Other,
+                ..
+            }
+        ));
+    }
+}

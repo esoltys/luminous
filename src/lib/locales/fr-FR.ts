@@ -417,7 +417,25 @@ export const frFR: DeepStringRecord<typeof en> = {
       one: "Synchronisation vers {device} arrêtée. {count} chanson a été copiée.",
       other: "Synchronisation vers {device} arrêtée. {count} chansons ont été copiées.",
     },
-    syncFailed: "La synchronisation vers {device} s'est arrêtée à cause d'une erreur.",
+    syncFailed: "La synchronisation vers {device} s'est arrêtée. {reason}",
+    showFailedSongs: "Voir les morceaux en échec",
+    reviewSync: "Vérifier la synchronisation",
+    failedSongsTitle: "Morceaux non synchronisés vers {device}",
+    copyFailedSongs: "Copier la liste",
+    syncReason: {
+      fileChanged:
+        "Le fichier a changé depuis l'analyse de la bibliothèque. Analysez à nouveau la bibliothèque, puis resynchronisez.",
+      fileMissing:
+        "Le fichier est introuvable sur votre ordinateur. Analysez à nouveau la bibliothèque, puis resynchronisez.",
+      deviceFull:
+        "L'appareil est plein. Retirez des morceaux de la synchronisation, puis réessayez.",
+      accessDenied: "Accès refusé. Vérifiez les autorisations du fichier et de l'appareil.",
+      conversionFailed: "Impossible de convertir le fichier. Vérifiez qu'il se lit.",
+      deviceDisconnected: "L'appareil a été déconnecté. Rebranchez-le, puis resynchronisez.",
+      manifestNotWritable:
+        "Impossible d'enregistrer le suivi de synchronisation sur l'appareil. Vérifiez qu'il n'est pas en lecture seule.",
+      other: "Impossible d'écrire ou de supprimer le fichier. Relancez la synchronisation.",
+    },
   },
   topNav: {
     filterExample: 'p. ex. rating:>=4 year:<2000 genre:jazz "miles davis"',

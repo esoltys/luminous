@@ -185,6 +185,8 @@ interface ToastChannel {
    * (and the kind's `settleMs`), then shown as one summed toast. Never use it for errors.
    */
   report(kind: ReportKind, count?: number): void;
+  /** An error that stays until dismissed; `detail` is copied with it but not shown. */
+  error(text: string, detail?: string, action?: ToastAction): number;
 }
 
 class ToastStore {
@@ -296,6 +298,7 @@ class ToastStore {
       show: (text, variant = "info", durationMs, url, action) =>
         this.showPlain(type, { text, variant, url, action }, durationMs),
       report: (kind, count = 1) => this.report(type, kind, count),
+      error: (text, detail, action) => this.add(type, { text, detail, action, variant: "error" }),
       startBatch: (text, variant = "info") => this.add(type, { text, variant }),
       finishBatch: (id, text, variant = "success", durationMs = TOAST_DURATION_MS) => {
         const msg = this.messages.find((m) => m.id === id);
@@ -536,7 +539,7 @@ class ToastStore {
 
   /** An error notification; `detail` is only copied. See `showError` in `utils/actionError`. */
   error(text: string, detail?: string, action?: ToastAction) {
-    return this.add("confirmations", { text, detail, action, variant: "error" });
+    return this.confirmations.error(text, detail, action);
   }
 
   /** Show the welcome on first launch or the note after an update, with the icon that suits it. */

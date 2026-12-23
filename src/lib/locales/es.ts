@@ -410,7 +410,26 @@ export const es = {
       one: "Sincronización con {device} detenida. Se copió {count} canción.",
       other: "Sincronización con {device} detenida. Se copiaron {count} canciones.",
     },
-    syncFailed: "La sincronización con {device} se detuvo por un error.",
+    syncFailed: "La sincronización con {device} se detuvo. {reason}",
+    showFailedSongs: "Ver canciones con errores",
+    reviewSync: "Revisar sincronización",
+    failedSongsTitle: "Canciones no sincronizadas con {device}",
+    copyFailedSongs: "Copiar lista",
+    syncReason: {
+      fileChanged:
+        "El archivo cambió desde que se escaneó la biblioteca. Vuelve a escanearla y sincroniza de nuevo.",
+      fileMissing:
+        "El archivo no está en tu equipo. Vuelve a escanear la biblioteca y sincroniza de nuevo.",
+      deviceFull:
+        "El dispositivo está lleno. Quita algunas canciones de la sincronización y vuelve a intentarlo.",
+      accessDenied: "Se denegó el acceso. Comprueba los permisos del archivo y del dispositivo.",
+      conversionFailed: "No se pudo convertir el archivo. Comprueba que se reproduce.",
+      deviceDisconnected:
+        "El dispositivo se desconectó. Vuelve a conectarlo y sincroniza de nuevo.",
+      manifestNotWritable:
+        "No se pudo guardar el registro de sincronización en el dispositivo. Comprueba que no sea de solo lectura.",
+      other: "No se pudo escribir o eliminar el archivo. Vuelve a sincronizar.",
+    },
   },
   topNav: {
     filterExample: 'p. ej. rating:>=4 year:<2000 genre:jazz "miles davis"',
