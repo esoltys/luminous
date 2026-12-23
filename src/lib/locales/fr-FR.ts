@@ -1870,6 +1870,8 @@ export const frFR: DeepStringRecord<typeof en> = {
     },
     trackSkippedRemoteToast: "Impossible de lire « {title} » — {message}. Morceau ignoré.",
     stationOfflineToast: "« {title} » — Station hors ligne.",
+    offlineRefusedToast:
+      "Luminous est hors ligne : les morceaux et stations en ligne ne peuvent pas être lus.",
     playbackStartFailedToast: "Impossible de démarrer la lecture.",
     liveBadge: "En direct",
     onAirLabel: "À l'antenne",

@@ -1966,6 +1966,7 @@ export const uk = {
     },
     trackSkippedRemoteToast: "Не вдалося відтворити «{title}» — {message}. Пропущено.",
     stationOfflineToast: "«{title}» — Станція не в мережі.",
+    offlineRefusedToast: "Luminous не в мережі, тому онлайн-треки та станції не відтворюються.",
     playbackStartFailedToast: "Не вдалося почати відтворення.",
     liveBadge: "Наживо",
     onAirLabel: "В ефірі",

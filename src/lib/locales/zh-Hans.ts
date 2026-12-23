@@ -1683,6 +1683,7 @@ export const zhHans = {
     },
     trackSkippedRemoteToast: "无法播放“{title}” — {message}，已跳过。",
     stationOfflineToast: "“{title}” — 电台离线。",
+    offlineRefusedToast: "Luminous 处于离线状态，无法播放在线歌曲和电台。",
     playbackStartFailedToast: "无法开始播放。",
     liveBadge: "直播",
     onAirLabel: "正在播出",

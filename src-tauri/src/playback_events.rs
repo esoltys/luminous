@@ -45,6 +45,8 @@ pub(crate) struct PlaybackErrorPayload {
     /// Why it failed, e.g. a Subsonic server's "Wrong username or password"
     /// (#1163), or `"Station offline"` for live streams. Never holds a signed URL.
     pub message: String,
+    /// True when the Offline switch turned the song away; nothing is wrong with it.
+    pub offline: bool,
 }
 
 /// Whether a song can be played, as just proven by a playback attempt. Sent even
@@ -489,6 +491,7 @@ pub(crate) async fn apply_event(
                         path: song.path.clone(),
                         is_live,
                         message: display_message,
+                        offline: outcome.refused_offline,
                     });
                     song_availability = outcome.is_unavailable.then_some(SongAvailabilityPayload {
                         song_id: song.id,
@@ -1478,6 +1481,7 @@ mod tests {
                     path: Some("radio://dead-station".to_string()),
                     is_live: true,
                     message: "Station offline".to_string(),
+                    offline: false,
                 }),
                 RecordedCall::SongAvailability(SongAvailabilityPayload {
                     song_id: 1,

@@ -730,6 +730,43 @@ describe("PlayerStore (mocked listeners)", () => {
     }
   });
 
+  it("says once that the app is Offline when it refused the songs (#3159)", async () => {
+    const originalListenImpl = vi.mocked(listen).getMockImplementation();
+    let errorCallback: ((event: { payload: unknown }) => void) | undefined;
+    vi.mocked(listen).mockImplementation(async (event: string, callback: any) => {
+      if (event === "playback-error") errorCallback = callback;
+      return () => {};
+    });
+    const showSpy = vi.spyOn(toastStore, "show");
+    vi.useFakeTimers();
+
+    try {
+      new PlayerStore();
+      await vi.advanceTimersByTimeAsync(50);
+      for (const songId of [1, 2]) {
+        errorCallback?.({
+          payload: {
+            songId,
+            title: `Station ${songId}`,
+            path: `radio://${songId}`,
+            isLive: true,
+            message: "Station offline",
+            offline: true,
+          },
+        });
+      }
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(showSpy.mock.calls).toEqual([
+        ["Luminous is offline, so online songs and stations can't play.", "error"],
+      ]);
+    } finally {
+      vi.useRealTimers();
+      showSpy.mockRestore();
+      vi.mocked(listen).mockImplementation(originalListenImpl!);
+    }
+  });
+
   it("follows backend isLive flag on Song and playback-error, and can_seek on playback-state (#2320)", async () => {
     expect(isLiveSong({ isLive: true })).toBe(true);
     expect(isLiveSong({ isLive: false })).toBe(false);

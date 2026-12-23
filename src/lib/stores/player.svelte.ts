@@ -141,6 +141,7 @@ export class PlayerStore {
     path: string | null;
     isLive: boolean;
     message: string;
+    offline: boolean;
   }[] = [];
   private _playbackErrorTimer: ReturnType<typeof setTimeout> | null = null;
   private _outputUnavailableToastId: number | null = null;
@@ -265,12 +266,14 @@ export class PlayerStore {
         path: string | null;
         isLive?: boolean;
         message: string;
+        offline?: boolean;
       }>("playback-error", (event) => {
         this._playbackErrorBatch.push({
           title: event.payload.title || i18n.t("collection.unknownSong"),
           path: event.payload.path,
           isLive: event.payload.isLive === true,
           message: event.payload.message,
+          offline: event.payload.offline === true,
         });
         if (this._playbackErrorTimer) clearTimeout(this._playbackErrorTimer);
         this._playbackErrorTimer = setTimeout(() => this.flushPlaybackErrorToast(), 400);
@@ -351,6 +354,12 @@ export class PlayerStore {
     this._playbackErrorBatch = [];
     this._playbackErrorTimer = null;
     if (failures.length === 0) return;
+
+    // Skipping past refused songs reads as one thing: the app is Offline.
+    if (failures.every((f) => f.offline)) {
+      toastStore.show(i18n.t("playerBar.offlineRefusedToast"), "error");
+      return;
+    }
 
     if (failures.length === 1) {
       const { title, path, isLive, message } = failures[0];

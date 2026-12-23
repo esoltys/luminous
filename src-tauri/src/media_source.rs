@@ -80,6 +80,12 @@ pub fn open_for_engine(db: &Database, location: &str) -> Result<OpenedSource, St
     )
 }
 
+/// Whether [`open_for_engine`] would turn `location` away for being Offline. Such
+/// a refusal says nothing about whether the song is still playable.
+pub(crate) fn is_refused_offline(db: &Database, location: &str) -> bool {
+    refuse_while_offline(db, location).is_err()
+}
+
 /// Refuses internet radio, web streams and OneDrive while the master toggle is
 /// Offline. Local files and the user's own WebDAV and Subsonic servers open.
 fn refuse_while_offline(db: &Database, location: &str) -> Result<(), String> {

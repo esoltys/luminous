@@ -37,6 +37,8 @@ pub struct PlaybackErrorOutcome {
     /// happened with no successful play in between — the caller should stop
     /// instead of advancing further.
     pub should_stop: bool,
+    /// True when the Offline switch turned the song away, so it was left unflagged.
+    pub refused_offline: bool,
     /// True if the failed song was flagged `unavailable` in the DB as a
     /// result (its file was confirmed gone at the moment of failure) — the
     /// caller should let the frontend know its cached library data is stale.
@@ -1165,7 +1167,12 @@ impl Player {
 
         let mut flagged_unavailable = false;
         let mut is_unavailable = false;
-        if let Some(song) = &self.current_song {
+        let refused_offline = self
+            .current_song
+            .as_ref()
+            .and_then(|s| s.path.as_deref())
+            .is_some_and(|path| crate::media_source::is_refused_offline(&self.db, path));
+        if let Some(song) = self.current_song.as_ref().filter(|_| !refused_offline) {
             // See `UnavailableOnError` / `PlaybackProfile::for_song` for source-specific policy.
             let should_flag_unavailable = match PlaybackProfile::for_song(song).unavailable_on_error
             {
@@ -1194,6 +1201,7 @@ impl Player {
             should_stop,
             flagged_unavailable,
             is_unavailable,
+            refused_offline,
         }
     }
 
@@ -1710,6 +1718,47 @@ mod tests {
             .unwrap();
         let db = Database::new(temp_dir.path().to_path_buf()).unwrap();
         (TestDir(Some(temp_dir)), db)
+    }
+
+    #[tokio::test]
+    async fn note_playback_error_leaves_a_station_refused_offline_alone() {
+        let (_temp_dir, db) = setup_test_db();
+        let db = Arc::new(db);
+        {
+            let conn = db.pool.get().unwrap();
+            conn.execute(
+                "INSERT INTO songs (id, source, path, title) VALUES (99, 2, 'radio://station', 'Station')",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, 'false')",
+                [crate::commands::context::ONLINE_ENABLED_KEY],
+            )
+            .unwrap();
+        }
+        let audio = Arc::new(Mutex::new(AudioEngine::new()));
+        let mut player = Player::new(db.clone(), audio);
+        player.current_song = Some(crate::models::Song {
+            id: 99,
+            source: crate::models::SongSource::Stream,
+            path: Some("radio://station".to_string()),
+            ..Default::default()
+        });
+
+        let outcome = player.note_playback_error();
+
+        assert!(outcome.refused_offline);
+        assert!(!outcome.flagged_unavailable && !outcome.is_unavailable);
+        let unavailable: i64 = db
+            .pool
+            .get()
+            .unwrap()
+            .query_row("SELECT unavailable FROM songs WHERE id = 99", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(unavailable, 0);
     }
 
     #[tokio::test]

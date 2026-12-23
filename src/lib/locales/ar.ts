@@ -2054,6 +2054,7 @@ export const ar = {
     },
     trackSkippedRemoteToast: "تعذّر تشغيل «{title}» — {message}. تم التخطي.",
     stationOfflineToast: "«{title}» — المحطة غير متصلة.",
+    offlineRefusedToast: "Luminous غير متصل، لذا لا يمكن تشغيل الأغاني والمحطات عبر الإنترنت.",
     playbackStartFailedToast: "تعذّر بدء التشغيل.",
     liveBadge: "مباشر",
     onAirLabel: "على الهواء",

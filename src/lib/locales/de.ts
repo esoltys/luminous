@@ -1856,6 +1856,8 @@ export const de = {
     },
     trackSkippedRemoteToast: "„{title}“ konnte nicht abgespielt werden – {message}. Übersprungen.",
     stationOfflineToast: "„{title}“ – Sender offline.",
+    offlineRefusedToast:
+      "Luminous ist offline – Online-Titel und -Sender können nicht abgespielt werden.",
     playbackStartFailedToast: "Wiedergabe konnte nicht gestartet werden.",
     liveBadge: "Live",
     onAirLabel: "Läuft gerade",
