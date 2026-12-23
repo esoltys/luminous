@@ -141,6 +141,12 @@ describe("refused playback", () => {
     return () => (refused = false);
   }
 
+  it("doesn't fail a song that started when the Queue can't be read back", async () => {
+    vi.mocked(invoke).mockResolvedValue(undefined);
+    await expect(playerStore.playSong(1)).resolves.toBeUndefined();
+    expect(toastStore.messages).toEqual([]);
+  });
+
   it.each([
     ["play_song", () => playerStore.playSong(1)],
     ["play_playlist_item", () => playerStore.playPlaylistItem(2, 0)],

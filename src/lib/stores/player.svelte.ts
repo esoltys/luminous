@@ -460,7 +460,10 @@ export class PlayerStore {
     );
     if (!started) return;
     await playlistsStore.refreshPlaylists();
-    const queuePl = await playlistsStore.requireQueue();
+    // The song is already playing, so a Queue that can't be read back only
+    // leaves the view where it was.
+    const queuePl = playlistsStore.queuePlaylist;
+    if (!queuePl) return;
     this.activeContextName = i18n.t("playerBar.queueTitle");
     await playlistsStore.selectPlaylist(queuePl.id);
   }
