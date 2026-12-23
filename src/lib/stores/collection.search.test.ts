@@ -54,6 +54,18 @@ describe("CollectionStore - search and tag filtering", () => {
     expect(collectionStore.searchResults).toHaveLength(0);
   });
 
+  it("drops the previous query's results when a search fails", async () => {
+    await collectionStore.search("Rock");
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    vi.mocked(invoke).mockRejectedValueOnce("database error");
+
+    await collectionStore.search("Jazz");
+
+    expect(collectionStore.searchResults).toEqual([]);
+    expect(collectionStore.folderSearchResults).toEqual([]);
+    expect(collectionStore.searchLoading).toBe(false);
+  });
+
   it("filters albums and artists by search query", () => {
     collectionStore.albums = [
       { album: "Dark Side", artist: "Pink Floyd" } as AlbumItem,

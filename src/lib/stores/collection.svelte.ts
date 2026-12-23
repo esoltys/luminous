@@ -1523,6 +1523,9 @@ class CollectionStore {
       this.folderSearchResults = Array.isArray(folders) ? folders : [];
     } catch (err) {
       console.error("Failed to execute search:", err);
+      // The previous query's matches must not stand in for this one's.
+      this.searchResults = [];
+      this.folderSearchResults = [];
     } finally {
       this.searchLoading = false;
     }
