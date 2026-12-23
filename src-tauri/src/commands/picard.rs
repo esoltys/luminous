@@ -1,5 +1,6 @@
 use crate::models;
 use crate::picard;
+use crate::user_error::UserError;
 use crate::AppState;
 use tauri::State;
 
@@ -70,15 +71,13 @@ pub async fn open_in_picard(state: State<'_, AppState>, song_ids: Vec<i64>) -> R
 
     if dirs.is_empty() {
         if remote_skipped > 0 {
-            return Err("The selected songs are on a remote server — MusicBrainz Picard can only open local files.".to_string());
+            return Err(UserError::PicardRemoteOnly.into());
         }
-        return Err("No local files found for the selected songs".to_string());
+        return Err(UserError::NoLocalFiles.into());
     }
 
     let custom_path = read_custom_picard_path(&state)?;
-    let exe = picard::find_picard(custom_path.as_deref()).ok_or_else(|| {
-        "MusicBrainz Picard not found. Install it from picard.musicbrainz.org, or set a custom path in Settings.".to_string()
-    })?;
+    let exe = picard::find_picard(custom_path.as_deref()).ok_or(UserError::PicardNotFound)?;
 
     picard::launch_picard(&exe, &dirs).map_err(|e| e.to_string())
 }
@@ -92,7 +91,7 @@ pub async fn open_paths_in_picard(
     paths: Vec<String>,
 ) -> Result<(), String> {
     if paths.is_empty() {
-        return Err("No files or folders to open in Picard".to_string());
+        return Err(UserError::NothingToOpen.into());
     }
 
     let mut path_bufs = Vec::new();
@@ -105,9 +104,7 @@ pub async fn open_paths_in_picard(
     }
 
     let custom_path = read_custom_picard_path(&state)?;
-    let exe = picard::find_picard(custom_path.as_deref()).ok_or_else(|| {
-        "MusicBrainz Picard not found. Install it from picard.musicbrainz.org, or set a custom path in Settings.".to_string()
-    })?;
+    let exe = picard::find_picard(custom_path.as_deref()).ok_or(UserError::PicardNotFound)?;
 
     picard::launch_picard(&exe, &path_bufs).map_err(|e| e.to_string())
 }

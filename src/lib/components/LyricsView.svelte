@@ -27,6 +27,7 @@
   import HelpTip from "./HelpTip.svelte";
   import Textarea from "./Textarea.svelte";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { rememberScroll } from "../utils/scrollMemory";
@@ -232,11 +233,7 @@
         await loadLyrics(songId, true);
       }
     } catch (e: any) {
-      console.error("[LyricsView] Failed to toggle instrumental status:", e);
-      toastStore.show(
-        i18n.t("lyrics.saveFailedPrefix", {}, "Failed to save: ") + e.toString(),
-        "error",
-      );
+      showError(i18n.t("actionErrors.saveLyrics"), e);
     }
   }
 
@@ -258,8 +255,7 @@
       }
       isEditing = false;
     } catch (e: any) {
-      console.error("[LyricsView] Failed to save lyrics manually:", e);
-      toastStore.show(i18n.t("lyrics.saveFailedPrefix") + e.toString(), "error");
+      showError(i18n.t("actionErrors.saveLyrics"), e);
     }
   }
 
@@ -290,8 +286,7 @@
       }
       toastStore.show(i18n.t("lyrics.rejectMatchSuccess"), "success");
     } catch (e: any) {
-      console.error("[LyricsView] Failed to reject lyrics match:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.rejectLyrics"), e);
     } finally {
       isRejecting = false;
     }

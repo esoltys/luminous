@@ -56,7 +56,7 @@
   import LibraryWelcome from "./LibraryWelcome.svelte";
   import LibraryFolderSuggestions from "./LibraryFolderSuggestions.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast } from "../utils/actionError";
+  import { withFailureToast, showError } from "../utils/actionError";
   import { rememberScroll } from "../utils/scrollMemory";
   import { getDaypartBucket } from "../utils/daypart";
   import { formatRelativeDate, formatWeekRange } from "../utils/date";
@@ -253,8 +253,7 @@
       const created = await playlistsStore.createPlaylistWithSongs(label, songIds);
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save moment mix as playlist:", err);
-      toastStore.show(String(err), "error");
+      showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     }
   }
 
@@ -267,8 +266,7 @@
       await playlistsStore.refreshPlaylists();
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save mix as playlist:", err);
-      toastStore.show(String(err), "error");
+      showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     }
   }
 

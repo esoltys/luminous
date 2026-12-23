@@ -24,7 +24,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { Snippet } from "svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast } from "../utils/actionError";
+  import { withFailureToast, showError } from "../utils/actionError";
   import { picardStore } from "../stores/picard.svelte";
   import { playlistsStore } from "../stores/playlists.svelte";
   import { pinnedStore } from "../stores/pinned.svelte";
@@ -520,7 +520,7 @@
                 "success",
               );
             } catch (e: any) {
-              toastStore.show(e.toString(), "error");
+              showError(i18n.t("actionErrors.rejectLyrics"), e);
             }
           }}
         />

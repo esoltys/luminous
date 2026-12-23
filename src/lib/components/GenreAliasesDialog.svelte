@@ -8,6 +8,7 @@
   import Button from "./Button.svelte";
   import Input from "./Input.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { tagsStore } from "../stores/tags.svelte";
   import { toastStore } from "../stores/toast.svelte";
 
@@ -50,7 +51,7 @@
       alias = "";
       canonical = "";
     } catch (e) {
-      toastStore.show(String(e), "error");
+      showError(i18n.t("actionErrors.saveGenreAlias"), e);
     } finally {
       busy = false;
     }
@@ -60,7 +61,7 @@
     try {
       await tagsStore.removeGenreAlias(name);
     } catch (e) {
-      toastStore.show(String(e), "error");
+      showError(i18n.t("actionErrors.removeGenreAlias"), e);
     }
   }
 

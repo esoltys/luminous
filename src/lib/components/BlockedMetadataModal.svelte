@@ -5,6 +5,7 @@
   import Button from "./Button.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import type { MetadataRejection } from "../types";
   import {
@@ -29,8 +30,7 @@
       const res = await invoke<MetadataRejection[]>("list_metadata_rejections");
       rejections = res ?? [];
     } catch (e: any) {
-      console.error("Failed to load metadata rejections:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.loadBlocked"), e);
     } finally {
       isLoading = false;
     }
@@ -43,8 +43,7 @@
       rejections = rejections.filter((r) => r.id !== id);
       toastStore.show(i18n.t("settings.unblockSuccess", {}, "Metadata match unblocked"), "success");
     } catch (e: any) {
-      console.error("Failed to unblock rejection:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.unblock"), e);
     } finally {
       isUnblocking = null;
     }

@@ -93,6 +93,7 @@ pub mod tags;
 pub mod taskbar;
 pub mod test_guard;
 pub mod tray;
+pub mod user_error;
 pub mod waveform;
 pub mod webdav;
 pub mod webview_recovery;

@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import { onDevScreenHooks } from "../scripting/devHooks";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { loudnessStore } from "../stores/loudness.svelte";
   import { navigationStore } from "../stores/navigation.svelte";
   import { focusSettingToggle } from "../utils/focusSetting";
@@ -349,8 +350,7 @@
       await invoke("export_parametric_profile", { path });
       toastStore.show(i18n.t("equalizer.exportSuccess", { name }));
     } catch (e) {
-      console.error("Failed to export profile:", e);
-      toastStore.show(i18n.t("equalizer.exportError", { error: String(e) }));
+      showError(i18n.t("actionErrors.exportProfile"), e);
     }
   }
 

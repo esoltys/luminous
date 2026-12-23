@@ -9,6 +9,7 @@
     type Theme,
   } from "../stores/theme.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import { onDestroy } from "svelte";
   import Button from "./Button.svelte";
@@ -156,8 +157,7 @@
         toastStore.show(i18n.t("settings.themeImportSuccess", { name: imported.name }));
       }
     } catch (err) {
-      console.error("Failed to import theme:", err);
-      toastStore.show(i18n.t("settings.themeImportError", { error: String(err) }));
+      showError(i18n.t("actionErrors.importTheme"), err);
     }
   }
 
@@ -173,8 +173,7 @@
         toastStore.show(i18n.t("settings.themeExportSuccess", { name: theme.name }));
       }
     } catch (err) {
-      console.error("Failed to export theme:", err);
-      toastStore.show(i18n.t("settings.themeExportError", { error: String(err) }));
+      showError(i18n.t("actionErrors.exportTheme"), err);
     }
   }
 </script>

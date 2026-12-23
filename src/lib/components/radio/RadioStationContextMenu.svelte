@@ -9,6 +9,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import { showError } from "../../utils/actionError";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { radioStore } from "../../stores/radio.svelte";
   import { toastStore } from "../../stores/toast.svelte";
@@ -49,7 +50,7 @@
         "success",
       );
     } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+      showError(i18n.t("actionErrors.addToPlaylist", { name: playlistName }), err);
     }
   }
 
@@ -58,7 +59,7 @@
       const pl = await radioStore.createManualStationList(name);
       await addToStationPlaylist(pl.id, pl.name);
     } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+      showError(i18n.t("actionErrors.createPlaylist", { name }), err);
     }
   }
 

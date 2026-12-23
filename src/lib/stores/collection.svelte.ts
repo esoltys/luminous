@@ -7,6 +7,7 @@ import { createEventScope } from "../utils/eventScope";
 import { artistMatchesQuery, parseArtistQuery } from "../utils/artistQuery";
 import { collectUniqueValues } from "../utils/multiValue";
 import { i18n } from "./i18n.svelte";
+import { showError } from "../utils/actionError";
 import { updateModalStore } from "./updateModal.svelte";
 import { appSettingsStore } from "./appSettings.svelte";
 import type {
@@ -1412,8 +1413,7 @@ class CollectionStore {
       this.startScan(false, "folder_relocated");
       return true;
     } catch (err) {
-      console.error("Failed to relocate directory:", err);
-      toastStore.show(i18n.t("settings.folderLocateFailedPrefix") + String(err), "error");
+      showError(i18n.t("actionErrors.locateFolder"), err);
       return false;
     }
   }

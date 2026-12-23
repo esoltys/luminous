@@ -272,7 +272,14 @@
         {#if toast.variant === "error"}
           <button
             type="button"
-            onclick={() => copyToClipboard(toast.id, toast.text)}
+            onclick={() =>
+              copyToClipboard(
+                toast.id,
+                toast.detail
+                  ? `${toast.text}
+${toast.detail}`
+                  : toast.text,
+              )}
             class="opacity-60 hover:opacity-100 transition-opacity p-0.5 rounded cursor-pointer"
             title={copiedToastId === toast.id
               ? i18n.t("toast.copied", {}, "Copied to clipboard")

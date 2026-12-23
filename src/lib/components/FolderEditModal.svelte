@@ -4,6 +4,7 @@
   import type { MusicDirectory } from "../types";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import { hierarchySidecarStore } from "../stores/hierarchySidecar.svelte";
   import Button from "./Button.svelte";
@@ -70,12 +71,7 @@
       else await collectionStore.updateDirectoryMetadata(directory.id, details);
       onClose();
     } catch (err) {
-      console.error("Failed to update directory metadata:", err);
-      toastStore.show(
-        i18n.t("settings.folderSaveFailedPrefix", {}, "Failed to save folder details: ") +
-          String(err),
-        "error",
-      );
+      showError(i18n.t("actionErrors.saveFolder"), err);
     } finally {
       saving = false;
     }

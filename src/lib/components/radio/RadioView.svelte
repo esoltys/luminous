@@ -14,6 +14,7 @@
   import { navigationStore } from "../../stores/navigation.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import { showError } from "../../utils/actionError";
   import CollectionHeader from "../CollectionHeader.svelte";
   import MoreIcon from "../MoreIcon.svelte";
   import Plus from "../PlusIcon.svelte";
@@ -61,7 +62,7 @@
         navigationStore.viewPlaylist(playlist.id);
       }
     } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+      showError(i18n.t("actionErrors.createStationList"), err);
     }
   }
 
@@ -84,7 +85,7 @@
         }
       }
     } catch (err) {
-      toastStore.show(err instanceof Error ? err.message : String(err), "error");
+      showError(i18n.t("actionErrors.importStationList"), err);
     }
   }
 
