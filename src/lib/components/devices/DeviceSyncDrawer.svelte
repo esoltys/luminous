@@ -7,7 +7,7 @@
   import { playerStore } from "../../stores/player.svelte";
   import { i18n, formatNumber } from "../../stores/i18n.svelte";
   import { formatStorageSize, STORAGE_MB } from "../../utils/formatters";
-  import { conversionLabel, deviceName } from "../../utils/devices";
+  import { conversionLabel, deviceName, songLabel } from "../../utils/devices";
   import type { SyncProgress } from "../../types";
   import Button from "../Button.svelte";
 
@@ -23,10 +23,6 @@
   const progress = $derived<SyncProgress | undefined>(id ? devicesStore.progress[id] : undefined);
   const name = $derived(device ? deviceName(device) : "");
   const open = $derived(!!device && !devicesStore.drawerHidden);
-
-  function songLabel(song: { artist: string | null; title: string | null }): string {
-    return [song.artist, song.title].filter(Boolean).join(", ");
-  }
 
   const step = $derived.by(() => {
     const s = progress?.step;

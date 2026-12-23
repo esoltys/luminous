@@ -8,6 +8,7 @@
   import Modal from "../Modal.svelte";
   import Button from "../Button.svelte";
   import { devicesStore } from "../../stores/devices.svelte";
+  import { songLabel } from "../../utils/devices";
   import { i18n } from "../../stores/i18n.svelte";
   import type { SyncFailure } from "../../types";
 
@@ -15,7 +16,7 @@
 
   /** The song, or the file for what isn't a song (a playlist, a removal). */
   function label({ song, path }: SyncFailure): string {
-    return [song.artist, song.title].filter(Boolean).join(", ") || path;
+    return songLabel(song) || path;
   }
 
   /** Every file with its raw error, for a bug report. */
@@ -32,7 +33,8 @@
     closeOnBackdropClick
   >
     <ul class="flex-1 min-h-0 overflow-y-auto divide-y divide-brand-border px-6">
-      {#each shown.failures as failure (failure.path)}
+      <!-- Unkeyed: one path can fail twice, once removed and once written. -->
+      {#each shown.failures as failure}
         <li class="py-3 flex flex-col gap-0.5">
           <span class="text-sm font-medium text-brand-text-primary">{label(failure)}</span>
           {#if label(failure) !== failure.path}

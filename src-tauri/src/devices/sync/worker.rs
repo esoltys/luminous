@@ -657,14 +657,13 @@ impl Run<'_> {
     }
 
     fn save_manifest(&mut self) -> Result<(), Halt> {
-        self.manifest.write(self.storage).map_err(|e| {
-            let reason = if self.storage.space().is_err() {
-                FailureReason::DeviceDisconnected
-            } else {
-                FailureReason::ManifestNotWritable
-            };
-            Halt::Failed(reason, format!("could not save the sync manifest: {e}"))
-        })?;
+        if let Err(e) = self.manifest.write(self.storage) {
+            self.check_device(&e)?;
+            return Err(Halt::Failed(
+                FailureReason::ManifestNotWritable,
+                format!("could not save the sync manifest: {e}"),
+            ));
+        }
         self.dirty = false;
         self.last_save = self.clock.now();
         Ok(())
