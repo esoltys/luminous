@@ -157,7 +157,6 @@
         toastStore.show(i18n.t("settings.themeImportSuccess", { name: imported.name }));
       }
     } catch (err) {
-      console.error("Failed to import theme:", err);
       showError(i18n.t("actionErrors.importTheme"), err);
     }
   }
@@ -174,7 +173,6 @@
         toastStore.show(i18n.t("settings.themeExportSuccess", { name: theme.name }));
       }
     } catch (err) {
-      console.error("Failed to export theme:", err);
       showError(i18n.t("actionErrors.exportTheme"), err);
     }
   }

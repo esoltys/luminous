@@ -84,7 +84,7 @@ describe("showError", () => {
   });
 
   it("translates an expected failure", () => {
-    showError("Couldn't open MusicBrainz Picard.", '{"code":"server_duplicate","name":"Home"}');
+    showError("Couldn't open MusicBrainz Picard.", '{"code":"serverDuplicate","name":"Home"}');
     expect(toastStore.messages.map((m) => [m.text, m.detail])).toEqual([
       ["This account on this server is already added as “Home”.", undefined],
     ]);

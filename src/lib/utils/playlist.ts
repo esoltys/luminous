@@ -327,7 +327,6 @@ export async function startSongRadio(song: Song): Promise<void> {
   try {
     await playerStore.startRadio({ type: "song", songId: song.id });
   } catch (err) {
-    console.error("Failed to start song radio:", err);
     showError(
       i18n.t("actionErrors.startRadio", { name: song.title || i18n.t("collection.unknownSong") }),
       err,
@@ -339,7 +338,6 @@ export async function startArtistRadio(artistName: string): Promise<void> {
   try {
     await playerStore.startRadio({ type: "artist", artist: artistName });
   } catch (err) {
-    console.error("Failed to start artist radio:", err);
     showError(i18n.t("actionErrors.startRadio", { name: artistName }), err);
   }
 }

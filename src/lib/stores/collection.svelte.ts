@@ -1413,7 +1413,6 @@ class CollectionStore {
       this.startScan(false, "folder_relocated");
       return true;
     } catch (err) {
-      console.error("Failed to relocate directory:", err);
       showError(i18n.t("actionErrors.locateFolder"), err);
       return false;
     }

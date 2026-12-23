@@ -10,7 +10,7 @@
   import { focusSettingToggle } from "../utils/focusSetting";
   import { collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { describeError } from "../utils/actionError";
+  import { failTaskWithError } from "../utils/actionError";
   import { tasksStore } from "../stores/tasks.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { organizeStore } from "../stores/organizer.svelte";
@@ -85,9 +85,7 @@
         tasksStore.completeTask(ARTWORK_SWEEP_TASK_ID, i18n.t("settings.artworkSweepNone"));
       }
     } catch (e: any) {
-      console.error("Failed to sweep artwork:", e);
-      const { text, detail } = describeError(i18n.t("actionErrors.sweepArtwork"), e);
-      tasksStore.failTask(ARTWORK_SWEEP_TASK_ID, text, undefined, detail);
+      failTaskWithError(ARTWORK_SWEEP_TASK_ID, i18n.t("actionErrors.sweepArtwork"), e);
     }
   }
 

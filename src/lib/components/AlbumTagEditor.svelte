@@ -12,7 +12,7 @@
   } from "phosphor-svelte";
   import { ALBUM_TAG_SAVE_TASK_ID, collectionStore } from "../stores/collection.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { showError, describeError } from "../utils/actionError";
+  import { showError, failTaskWithError } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
   import Modal from "./Modal.svelte";
@@ -123,7 +123,6 @@
       if (onSave) onSave();
       onClose();
     } catch (e: any) {
-      console.error("Failed to clear album artwork:", e);
       showError(i18n.t("actionErrors.clearArt"), e);
     } finally {
       isClearingArt = false;
@@ -181,9 +180,7 @@
       await collectionStore.refreshLibrary();
       done?.();
     } catch (e: any) {
-      console.error("Failed to save album tags:", e);
-      const { text, detail } = describeError(i18n.t("actionErrors.saveTags"), e);
-      tasksStore.failTask(ALBUM_TAG_SAVE_TASK_ID, text, undefined, detail);
+      failTaskWithError(ALBUM_TAG_SAVE_TASK_ID, i18n.t("actionErrors.saveTags"), e);
     }
   }
 

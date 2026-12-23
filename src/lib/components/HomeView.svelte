@@ -253,7 +253,6 @@
       const created = await playlistsStore.createPlaylistWithSongs(label, songIds);
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save moment mix as playlist:", err);
       showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     }
   }
@@ -267,7 +266,6 @@
       await playlistsStore.refreshPlaylists();
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save mix as playlist:", err);
       showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     }
   }

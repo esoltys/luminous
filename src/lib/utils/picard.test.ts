@@ -29,7 +29,7 @@ describe("openInPicard", () => {
   });
 
   it("surfaces a launch failure (e.g. Picard not found) as an error toast", async () => {
-    (invoke as any).mockRejectedValue('{"code":"picard_not_found"}');
+    (invoke as any).mockRejectedValue('{"code":"picardNotFound"}');
     await openInPicard([1]);
     expect(toastStore.error).toHaveBeenCalledWith(
       expect.stringContaining("MusicBrainz Picard wasn't found."),

@@ -71,7 +71,6 @@
       else await collectionStore.updateDirectoryMetadata(directory.id, details);
       onClose();
     } catch (err) {
-      console.error("Failed to update directory metadata:", err);
       showError(i18n.t("actionErrors.saveFolder"), err);
     } finally {
       saving = false;

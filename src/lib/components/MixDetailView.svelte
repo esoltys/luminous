@@ -192,7 +192,6 @@
       await playlistsStore.refreshPlaylists();
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
-      console.error("Failed to save daily mix as playlist:", err);
       showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     } finally {
       isSaving = false;
@@ -221,7 +220,6 @@
     try {
       await run();
     } catch (err) {
-      console.error(failureMessage, err);
       showError(i18n.t("actionErrors.updateMix"), err);
       await loadMix();
     }

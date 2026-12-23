@@ -2,14 +2,14 @@
 //!
 //! A command returns one as its `Err` string: JSON `{ "code": ..., ...details }`,
 //! which the UI turns into a translated message (`src/lib/utils/actionError.ts`).
-//! Every code needs an `errors.<camelCaseCode>` string in the locale files. Any
+//! Every code needs an `errors.<code>` string in the locale files. Any
 //! other `Err` string is treated as unexpected: the UI says what failed in its
 //! own words and keeps the text for copying and the log.
 
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "code", rename_all = "snake_case")]
+#[serde(tag = "code", rename_all = "camelCase")]
 pub enum UserError {
     PicardNotFound,
     /// Every selected song is on a remote server.
@@ -44,13 +44,13 @@ mod tests {
     fn serialises_as_a_code_with_its_details() {
         assert_eq!(
             String::from(UserError::PicardNotFound),
-            r#"{"code":"picard_not_found"}"#
+            r#"{"code":"picardNotFound"}"#
         );
         assert_eq!(
             String::from(UserError::ServerDuplicate {
                 name: "Home".into()
             }),
-            r#"{"code":"server_duplicate","name":"Home"}"#
+            r#"{"code":"serverDuplicate","name":"Home"}"#
         );
     }
 }

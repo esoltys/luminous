@@ -233,7 +233,6 @@
         await loadLyrics(songId, true);
       }
     } catch (e: any) {
-      console.error("[LyricsView] Failed to toggle instrumental status:", e);
       showError(i18n.t("actionErrors.saveLyrics"), e);
     }
   }
@@ -256,7 +255,6 @@
       }
       isEditing = false;
     } catch (e: any) {
-      console.error("[LyricsView] Failed to save lyrics manually:", e);
       showError(i18n.t("actionErrors.saveLyrics"), e);
     }
   }
@@ -288,7 +286,6 @@
       }
       toastStore.show(i18n.t("lyrics.rejectMatchSuccess"), "success");
     } catch (e: any) {
-      console.error("[LyricsView] Failed to reject lyrics match:", e);
       showError(i18n.t("actionErrors.rejectLyrics"), e);
     } finally {
       isRejecting = false;

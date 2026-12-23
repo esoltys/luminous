@@ -1,25 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
+import { en } from "../locales/en";
 import { i18n } from "../stores/i18n.svelte";
+import { tasksStore } from "../stores/tasks.svelte";
 import { toastStore } from "../stores/toast.svelte";
 import { formatCommandError } from "./frontendError";
 
 /** What the user was doing when it failed; each has its own `actionErrors` message. */
 export type FailedAction = "play" | "queue" | "addToPlaylist" | "createPlaylist" | "loadSongs";
-
-/** The backend's `UserError` codes (`user_error.rs`), each translated at `errors.<key>`. */
-const USER_ERROR_KEYS: Record<string, string> = {
-  picard_not_found: "picardNotFound",
-  picard_remote_only: "picardRemoteOnly",
-  no_local_files: "noLocalFiles",
-  nothing_to_open: "nothingToOpen",
-  file_not_found: "fileNotFound",
-  server_name_missing: "serverNameMissing",
-  server_username_missing: "serverUsernameMissing",
-  server_url_invalid: "serverUrlInvalid",
-  server_password_missing: "serverPasswordMissing",
-  server_api_key_missing: "serverApiKeyMissing",
-  server_duplicate: "serverDuplicate",
-};
 
 /** The translated message for an expected failure, or `null` for any other error. */
 export function userErrorMessage(err: unknown): string | null {
@@ -27,8 +14,8 @@ export function userErrorMessage(err: unknown): string | null {
   if (!raw.startsWith("{")) return null;
   try {
     const { code, ...details } = JSON.parse(raw);
-    const key = Object.hasOwn(USER_ERROR_KEYS, code) ? USER_ERROR_KEYS[code] : undefined;
-    return key ? i18n.t(`errors.${key}`, details) : null;
+    // A backend `UserError` code (`user_error.rs`) is its own `errors.*` key.
+    return Object.hasOwn(en.errors, code) ? i18n.t(`errors.${code}`, details) : null;
   } catch {
     return null;
   }
@@ -39,7 +26,7 @@ export function userErrorMessage(err: unknown): string | null {
  * anything else reads as `failed` (already translated, "Couldn't …"), with the
  * error's own text returned as `detail` and written to the log, never shown.
  */
-export function describeError(failed: string, err: unknown): { text: string; detail?: string } {
+function describeError(failed: string, err: unknown): { text: string; detail?: string } {
   console.error(failed, err);
   const expected = userErrorMessage(err);
   if (expected) return { text: expected };
@@ -52,6 +39,12 @@ export function describeError(failed: string, err: unknown): { text: string; det
 export function showError(failed: string, err: unknown): void {
   const { text, detail } = describeError(failed, err);
   toastStore.error(text, detail);
+}
+
+/** `describeError` as the failure of the running task `taskId`. */
+export function failTaskWithError(taskId: string, failed: string, err: unknown): void {
+  const { text, detail } = describeError(failed, err);
+  tasksStore.failTask(taskId, text, undefined, detail);
 }
 
 /**

@@ -320,7 +320,6 @@ export class PlaylistsStore {
       await invoke("resolve_playlist_file_conflict", { playlistId, keep });
       this.closeFileConflictToast(playlistId);
     } catch (err) {
-      console.error("Failed to resolve playlist file conflict:", err);
       showError(i18n.t("actionErrors.resolveConflict"), err);
     }
   }
