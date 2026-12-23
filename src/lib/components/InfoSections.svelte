@@ -289,11 +289,7 @@
           </div>
         {:else if !picardStore.available}
           <p class="text-xs text-brand-text-secondary leading-relaxed">
-            {i18n.t(
-              "playerBar.contextPicardNotInstalled",
-              {},
-              "Picard is not installed or could not be found. It is free, and it fills in tags from the MusicBrainz database.",
-            )}
+            {i18n.t("playerBar.contextPicardNotInstalled")}
           </p>
         {:else if picardStore.available && !canOpenPicard}
           <p class="text-xs text-brand-text-secondary leading-relaxed">

@@ -116,7 +116,7 @@ describe("SubsonicModal.svelte", () => {
     await fireEvent.click(getByRole("button", { name: "Test connection" }));
 
     expect(await findByTestId("subsonic-test-failed")).toHaveTextContent(
-      "Connection failed: Wrong username or password",
+      "Couldn't connect: Wrong username or password",
     );
     expect(queryByTestId("subsonic-use-password")).toBeNull();
   });

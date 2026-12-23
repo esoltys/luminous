@@ -176,10 +176,7 @@
       onClose();
     } catch (err) {
       console.error("Failed to save artist profile:", err);
-      toastStore.show(
-        i18n.t("artistProfileEditor.savedError", {}, "Failed to save artist profile"),
-        "error",
-      );
+      toastStore.show(i18n.t("artistProfileEditor.savedError"), "error");
     } finally {
       isSaving = false;
     }

@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { BroomIcon as Broom, WarningIcon as AlertTriangle } from "phosphor-svelte";
   import Modal from "./Modal.svelte";
+  import ErrorWithDetails from "./ErrorWithDetails.svelte";
   import Button from "./Button.svelte";
   import Checkbox from "./Checkbox.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
@@ -149,7 +150,9 @@
     {#if viewState === "error"}
       <div class="py-10 flex flex-col items-center gap-3 text-center">
         <AlertTriangle class="w-8 h-8 text-brand-text-primary" />
-        <p class="text-brand-text-primary">{i18n.t("tagCleanup.failedPrefix")}{errorMsg}</p>
+        <div class="text-brand-text-primary">
+          <ErrorWithDetails failed={i18n.t("tagCleanup.failed")} error={errorMsg} />
+        </div>
       </div>
     {:else if viewState === "confirm"}
       <p class="text-brand-text-secondary leading-relaxed">

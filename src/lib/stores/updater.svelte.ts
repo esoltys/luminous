@@ -326,7 +326,7 @@ class UpdaterStore {
       console.error("Failed to restart for update:", err);
       this.installStatus = "error";
       this.errorMessage = formatCommandError(err, i18n.t("settings.updateRestartFailed"));
-      toastStore.show(i18n.t("settings.updateInstallError", {}, "Update failed."), "error");
+      toastStore.show(i18n.t("settings.updateInstallError"), "error");
     }
   }
 

@@ -387,8 +387,7 @@
               </p>
             {:else if updaterStore.installStatus === "error"}
               <p class="text-xs text-brand-text-secondary">
-                {updaterStore.errorMessage ||
-                  i18n.t("settings.updateInstallError", {}, "Update failed.")}
+                {updaterStore.errorMessage || i18n.t("settings.updateInstallError")}
               </p>
             {:else}
               <p class="text-xs text-brand-text-secondary">

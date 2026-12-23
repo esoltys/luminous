@@ -123,7 +123,9 @@ describe("AddStationModal.svelte", () => {
 
     await fireEvent.click(getByTestId("test-station-connection"));
     await waitFor(() => {
-      expect(getByTestId("station-connection-result")).toHaveTextContent("Connection failed");
+      expect(getByTestId("station-connection-result")).toHaveTextContent(
+        "Couldn't connect to the stream",
+      );
     });
     await fireEvent.click(within(getByTestId("station-connection-result")).getByRole("button"));
     expect(getByTestId("station-connection-result")).toHaveTextContent("Server returned HTTP 404");

@@ -71,7 +71,7 @@ export async function refreshArtistMetadata(
   } catch (err) {
     console.error("Failed to refresh artist:", err);
     if (shouldNotify()) {
-      toastStore.show(i18n.t("artistDetail.refreshError", {}, "Failed to refresh artist"), "error");
+      toastStore.show(i18n.t("artistDetail.refreshError"), "error");
     }
     return false;
   }

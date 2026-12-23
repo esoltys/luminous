@@ -49,10 +49,7 @@
       }
     } catch (err) {
       console.error("Failed to export diagnostics:", err);
-      toastStore.show(
-        i18n.t("settings.exportDiagnosticsError", {}, "Failed to export diagnostics"),
-        "error",
-      );
+      toastStore.show(i18n.t("settings.exportDiagnosticsError"), "error");
     } finally {
       exportingDiagnostics = false;
     }

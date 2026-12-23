@@ -723,13 +723,17 @@ export const ptBR = {
     aboutLogoAlt: "Logotipo do Luminous",
     picardExecutableFilter: "Executável do Picard",
     ffmpegExecutableFilter: "Executável do FFmpeg",
-    fanartValidateFailed: "Falha ao validar a chave de API",
+    fanartValidateFailed:
+      "Falha ao validar a chave de API. Verifique a chave e sua conexão e tente novamente.",
     updateServerNoResponse: "Sem resposta do servidor de atualização",
-    updateDownloadFailed: "Falha ao baixar",
-    updateRestartFailed: "Falha ao reiniciar para atualizar",
-    musicbrainzLoginFailed: "Falha ao iniciar o login no MusicBrainz",
-    musicbrainzVerifyFailed: "Falha ao verificar o código de autorização",
-    musicbrainzStatsFailed: "Falha ao carregar estatísticas do MusicBrainz",
+    updateDownloadFailed: "Falha ao baixar. Verifique sua conexão e tente novamente.",
+    updateRestartFailed: "Falha ao reiniciar para atualizar. Feche o Luminous e abra-o novamente.",
+    musicbrainzLoginFailed:
+      "Falha ao iniciar o login no MusicBrainz. Verifique sua conexão e tente novamente.",
+    musicbrainzVerifyFailed:
+      "Falha ao verificar o código de autorização. Verifique o código e tente novamente.",
+    musicbrainzStatsFailed:
+      "Falha ao carregar estatísticas do MusicBrainz. Verifique sua conexão e tente novamente.",
     blockedMetadataTitle: "Metadados on-line bloqueados",
     blockedMetadataSubtitle:
       "Correspondências on-line que você rejeitou anteriormente. Desbloquear permite que o mecanismo volte a associá-las.",
@@ -863,7 +867,7 @@ export const ptBR = {
     updateAvailableTitle: "A versão {version} está disponível!",
     updateDownloadBtn: "Baixar atualização",
     updateDownloadGithubBtn: "Baixar no GitHub",
-    updateError: "Falha ao verificar atualizações",
+    updateError: "Falha ao verificar atualizações. Verifique sua conexão e tente novamente.",
     updateDirectReady: "Atualização no aplicativo pronta para instalação direta.",
     updateGithubLink: "Baixar pacote de atualização diretamente do GitHub Releases.",
     updateDownloadingBtn: "Baixando…",
@@ -1201,8 +1205,6 @@ export const ptBR = {
     statsSizeAlbumArt: "Capas de álbuns: {size}",
     statsSizeArtistArt: "Imagens de artistas: {size}",
     statsSizeThumbnails: "Miniaturas de capas de pastas: {size}",
-    invalidThemeFile: "Formato de arquivo de tema inválido",
-    importThemeFailed: "Falha ao importar o tema. Verifique o formato do arquivo.",
     importedThemeDefaultName: "Tema importado",
     webdavTitle: "WebDAV remoto",
     webdavSubtitle: "Conecte-se a servidores WebDAV remotos para streaming direto.",
@@ -2202,7 +2204,7 @@ export const ptBR = {
     refresh: "Atualizar artista",
     refreshTooltip: "Reexaminar metadados, imagens locais e biografia deste artista",
     refreshSuccess: "Imagens e biografia do artista atualizadas",
-    refreshError: "Falha ao atualizar artista",
+    refreshError: "Falha ao atualizar artista. Verifique sua conexão e tente novamente.",
     retrieveArtistDetails: "Obter detalhes do artista",
     retrieveArtistDetailsTooltip:
       "Buscar links do Discogs, AllMusic, Wikidata, IMDb e redes sociais no MusicBrainz",
@@ -2366,7 +2368,7 @@ export const ptBR = {
     refresh: "Atualizar álbum",
     refreshTooltip: "Reexaminar metadados e capas deste álbum",
     refreshSuccess: "Metadados e capa do álbum atualizados",
-    refreshError: "Falha ao atualizar metadados do álbum",
+    refreshError: "Falha ao atualizar metadados do álbum. Verifique sua conexão e tente novamente.",
     retrieveAlbumDetails: "Obter detalhes do álbum",
     retrieveAlbumDetailsTooltip:
       "Buscar links do Discogs, AllMusic, Wikidata e letras no MusicBrainz, além de capa e arte do disco no fanart.tv",
@@ -2381,7 +2383,6 @@ export const ptBR = {
       other: "{count} links adicionados do MusicBrainz",
     },
     retrieveDetailsNoResults: "Nenhum detalhe adicional encontrado no MusicBrainz",
-    retrieveDetailsError: "Falha ao obter detalhes do álbum",
     retrievingDetails: "Obtendo detalhes do álbum…",
     retrievingAlbumTask: "Obtendo informações do álbum",
     enrichmentComplete: "Detalhes do álbum obtidos",
@@ -2424,7 +2425,7 @@ export const ptBR = {
     copyButton: "Copiar imagem",
     saveButton: "Salvar imagem",
     copySuccess: "Cartão copiado para a área de transferência",
-    copyError: "Falha ao copiar o cartão",
+    copyError: "Falha ao copiar o cartão. Em vez disso, tente salvá-lo.",
     saveDialogTitle: "Salvar cartão para compartilhar",
     saveSuccess: "Cartão salvo",
     saveError: "Falha ao salvar o cartão",
@@ -2677,7 +2678,7 @@ export const ptBR = {
     closeBtn: "Fechar",
     done: "Limpeza de tags concluída. Campos removidos: {count}; músicas limpas: {songs}",
     partialErrors: "Arquivos que não puderam ser limpos: {count}",
-    failedPrefix: "Falha na limpeza de tags: ",
+    failed: "Falha na limpeza de tags.",
     backgroundBtn: "Executar em segundo plano",
     readyToReview: "Verificação de tags concluída. Músicas com lixo: {count}",
     reviewBtn: "Revisar",
@@ -2862,15 +2863,16 @@ export const ptBR = {
   },
   listenbrainz: {
     tokenRequired: "Insira um token de usuário",
-    validateFailed: "Falha ao validar o token",
+    validateFailed: "Falha ao validar o token. Verifique o token e sua conexão e tente novamente.",
     submittedPending: {
       one: "{count} reprodução pendente enviada",
       other: "{count} reproduções pendentes enviadas",
     },
     queueEmpty: "A fila está vazia",
-    flushFailed: "Falha no envio",
-    syncRatingsError: "Falha ao sincronizar classificações",
-    connectFailed: "Falha ao conectar o ListenBrainz",
+    flushFailed: "Falha no envio. Verifique sua conexão e tente novamente.",
+    syncRatingsError:
+      "Falha ao sincronizar classificações. Verifique sua conexão e tente novamente.",
+    connectFailed: "Falha ao conectar o ListenBrainz. Verifique sua conexão e tente novamente.",
     integrationDesc:
       "é um diário musical sem fins lucrativos e de código aberto que registra cada música que você ouve em diferentes aplicativos (“scrobbling”) e permite explorar seus hábitos de escuta sem vender seus dados pessoais.",
     enableLabel: "Ativar scrobbling do ListenBrainz",
@@ -2923,7 +2925,7 @@ export const ptBR = {
       'Clique em "Sim, permitir acesso" na página de autorização do Last.fm no navegador e depois em Concluir login abaixo.',
     finishAuthBtn: "Concluir login",
     cancelAuthBtn: "Cancelar",
-    authFailed: "Falha ao autorizar com o Last.fm",
+    authFailed: "Falha ao autorizar com o Last.fm. Tente entrar novamente.",
     credentialsHint:
       "O Last.fm exige sua própria chave de API, e a chave precisa de uma assinatura Last.fm Pro na conta proprietária. Insira a sua abaixo para conectar.",
     connectedWithoutKey:
@@ -3694,7 +3696,7 @@ export const ptBR = {
     testConnection: "Testar conexão",
     testingConnection: "Testando…",
     connectionOk: "Conectado",
-    connectionFailed: "Falha na conexão",
+    connectionFailed: "Falha na conexão. Verifique a URL e tente novamente.",
     customStationsImported: {
       one: "{count} estação importada",
       other: "{count} estações importadas",
