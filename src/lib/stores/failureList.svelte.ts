@@ -21,15 +21,20 @@ export function listedFailures(failures: FileFailure[]): ListedFailure[] {
   }));
 }
 
+export interface FailureList {
+  title: string;
+  failures: ListedFailure[];
+}
+
 /** The failed-files dialog, open while `shown` is set. */
 class FailureListStore {
-  shown = $state<{ title: string; failures: ListedFailure[] } | null>(null);
+  shown = $state<FailureList | null>(null);
 
   /** A notification button that opens the dialog. */
-  action(title: string, failures: ListedFailure[]): ToastAction {
+  action(list: FailureList): ToastAction {
     return {
       label: i18n.t("common.showFailedFiles"),
-      onClick: () => (this.shown = { title, failures }),
+      onClick: () => (this.shown = list),
     };
   }
 }

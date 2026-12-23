@@ -19,6 +19,20 @@ pub enum FileFailureReason {
     Other,
 }
 
+impl FileFailureReason {
+    /// What a filesystem error says went wrong, or `fallback` if it doesn't.
+    pub fn of_io(error: &io::Error, fallback: Self) -> Self {
+        match error.kind() {
+            io::ErrorKind::NotFound => Self::FileMissing,
+            io::ErrorKind::StorageFull => Self::DiskFull,
+            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+                Self::AccessDenied
+            }
+            _ => fallback,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FileFailure {
     pub path: String,
@@ -38,14 +52,6 @@ impl FileFailure {
     /// A failed filesystem operation on `path`. `fallback` is the reason when
     /// the error itself names none.
     pub fn of_io(path: impl Into<String>, fallback: FileFailureReason, error: &io::Error) -> Self {
-        let reason = match error.kind() {
-            io::ErrorKind::NotFound => FileFailureReason::FileMissing,
-            io::ErrorKind::StorageFull => FileFailureReason::DiskFull,
-            io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
-                FileFailureReason::AccessDenied
-            }
-            _ => fallback,
-        };
-        Self::new(path, reason, error)
+        Self::new(path, FileFailureReason::of_io(error, fallback), error)
     }
 }

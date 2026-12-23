@@ -601,16 +601,13 @@ pub fn resolve_restore_plan(
 }
 
 fn tag_write_failure(path: String, error: &anyhow::Error) -> FileFailure {
-    let message = format!("{error:#}");
-    let mut failure = match error
+    let reason = error
         .chain()
-        .find_map(|e| e.downcast_ref::<std::io::Error>())
-    {
-        Some(io) => FileFailure::of_io(path, FileFailureReason::Other, io),
-        None => FileFailure::new(path, FileFailureReason::Other, ""),
-    };
-    failure.message = message;
-    failure
+        .find_map(|cause| cause.downcast_ref::<std::io::Error>())
+        .map_or(FileFailureReason::Other, |io| {
+            FileFailureReason::of_io(io, FileFailureReason::Other)
+        });
+    FileFailure::new(path, reason, format!("{error:#}"))
 }
 
 /// Restores the specified fields on `song_id` to their target old values.

@@ -1,4 +1,4 @@
-import { failureListStore, listedFailures } from "./failureList.svelte";
+import { failureListStore, listedFailures, type FailureList } from "./failureList.svelte";
 import type { FileFailure } from "../types";
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope } from "../utils/eventScope";
@@ -194,10 +194,7 @@ class OrganizerStore {
     // 3. File errors: sticky error (remains until manually dismissed)
     if (errors && errors.length > 0) {
       const text = i18n.t("organizer.toastErrors", { count: errors.length });
-      const action = failureListStore.action(
-        i18n.t("organizer.failedFilesTitle"),
-        listedFailures(errors),
-      );
+      const action = failureListStore.action(organizeFailureList(errors));
       toastStore.show(text, "error", undefined, undefined, action);
     }
   }
@@ -214,3 +211,8 @@ class OrganizerStore {
 }
 
 export const organizeStore = new OrganizerStore();
+
+/** The dialog's list for the files an organize run couldn't handle. */
+export function organizeFailureList(errors: FileFailure[]): FailureList {
+  return { title: i18n.t("organizer.failedFilesTitle"), failures: listedFailures(errors) };
+}

@@ -512,10 +512,10 @@
           skipped: skippedTracks,
         })
       : i18n.t("tagEditor.restoreFailed");
-    const action = failureListStore.action(
-      i18n.t("tagEditor.failedFilesTitle"),
-      listedFailures(errors),
-    );
+    const action = failureListStore.action({
+      title: i18n.t("tagEditor.failedFilesTitle"),
+      failures: listedFailures(errors),
+    });
     toastStore.show(text, variant, undefined, undefined, action);
   }
 

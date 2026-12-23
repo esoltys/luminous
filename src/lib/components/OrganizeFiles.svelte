@@ -14,12 +14,13 @@
     organizeStore,
     computeOrganizeConsequences,
     type OrganizeConsequences,
+    organizeFailureList,
   } from "../stores/organizer.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import LinkButton from "./LinkButton.svelte";
   import ErrorWithDetails from "./ErrorWithDetails.svelte";
   import { formatCommandError } from "../utils/frontendError";
-  import { failureListStore, listedFailures } from "../stores/failureList.svelte";
+  import { failureListStore } from "../stores/failureList.svelte";
   import type { FileFailure } from "../types";
   import { TOAST_DURATION_MS } from "../constants";
   import {
@@ -206,10 +207,7 @@
   let failedFiles = $state<FileFailure[]>([]);
 
   function showFailedFiles() {
-    failureListStore.shown = {
-      title: i18n.t("organizer.failedFilesTitle"),
-      failures: listedFailures(failedFiles),
-    };
+    failureListStore.shown = organizeFailureList(failedFiles);
   }
   let successMessage = $state<string | null>(null);
 
@@ -722,10 +720,7 @@
           "warning",
           undefined,
           undefined,
-          failureListStore.action(
-            i18n.t("organizer.failedFilesTitle"),
-            listedFailures(failedFiles),
-          ),
+          failureListStore.action(organizeFailureList(failedFiles)),
         );
       } else {
         successMessage = i18n.plural("organizer.applySuccess", result.moved_count);
