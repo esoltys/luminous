@@ -410,7 +410,9 @@ Every point is a scratch-profile run, the mean of the newest two for that versio
 
 `scripts/perf-visualizer-memory.ts` plays shader presets through long play, preset changes, quick changes, resizes and open/close, and writes private bytes per process type to a CSV (usage is in the script header; a full run takes about 2¾ hours, `--scale 0.05` makes a trial).
 
-Measured on 2026-12-22 on Windows 11 with add-on 1.1.0 and 60 shader presets: nothing grew without settling. Totals were about 315 MB with the visualizer never opened, 675 MB over an hour on one preset and 830 MB while changing presets every 3 minutes. Quick changes peaked at 1.9 GB and fell back to about 845 MB. Leaving the visualizer view keeps its frame loaded (about 890 MB); showing the cover instead disposes it (460-690 MB). Full numbers are on the issue.
+Measured on 2026-12-22 on Windows 11 with add-on 1.1.0 and 60 shader presets: nothing grew without settling. Totals were about 315 MB with the visualizer never opened, 675 MB over an hour on one preset and 830 MB while changing presets every 3 minutes. Quick changes peaked at 1.9 GB and fell back to about 845 MB. Full numbers are on the issue.
+
+Leaving the visualizer view used to keep its frame loaded (about 890 MB). Since #3151 the frame is released 5 seconds after the view is left: over 20 open/close cycles the total while closed was 404-485 MB, the same as after switching to the cover view (419-463 MB). Measured the same day with `--only reopen`.
 
 ## Candidate areas if numbers look high in the future
 
