@@ -11,7 +11,7 @@ import {
 } from "../types";
 import { i18n } from "../stores/i18n.svelte";
 import { navigationStore, type AutoPlaylistRef } from "../stores/navigation.svelte";
-import { withFailureToast } from "./actionError";
+import { withFailureToast, showError } from "./actionError";
 import { countryDisplayName } from "./country";
 import { getLanguageDisplayName } from "./language";
 import { formatBpmRange, toTitleCase } from "./formatters";
@@ -328,7 +328,10 @@ export async function startSongRadio(song: Song): Promise<void> {
     await playerStore.startRadio({ type: "song", songId: song.id });
   } catch (err) {
     console.error("Failed to start song radio:", err);
-    toastStore.show(String(err), "error");
+    showError(
+      i18n.t("actionErrors.startRadio", { name: song.title || i18n.t("collection.unknownSong") }),
+      err,
+    );
   }
 }
 
@@ -337,7 +340,7 @@ export async function startArtistRadio(artistName: string): Promise<void> {
     await playerStore.startRadio({ type: "artist", artist: artistName });
   } catch (err) {
     console.error("Failed to start artist radio:", err);
-    toastStore.show(String(err), "error");
+    showError(i18n.t("actionErrors.startRadio", { name: artistName }), err);
   }
 }
 

@@ -54,7 +54,7 @@ describe("FolderEditModal.svelte", () => {
 
     await waitFor(() =>
       expect(toastStore.messages.map((m) => [m.text, m.variant])).toContainEqual([
-        "Failed to save folder details: database is locked",
+        "Couldn't save the folder details.",
         "error",
       ]),
     );

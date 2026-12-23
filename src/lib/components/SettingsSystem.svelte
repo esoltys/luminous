@@ -1,5 +1,6 @@
 <script lang="ts">
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import { prefs } from "../stores/prefs.svelte";
   import { playerStore } from "../stores/player.svelte";
   import { onMount } from "svelte";
@@ -163,7 +164,7 @@
     try {
       await prefs.openAsioControlPanel(prefs.audioOutputConfig.device_id);
     } catch (e) {
-      toastStore.show(String(e), "error");
+      showError(i18n.t("actionErrors.openAsio"), e);
     }
   }
 </script>

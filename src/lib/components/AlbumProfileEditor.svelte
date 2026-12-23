@@ -31,6 +31,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { tasksStore } from "../stores/tasks.svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError, describeError } from "../utils/actionError";
   import SocialIcon from "./SocialIcon.svelte";
   import { ALBUM_LINK_PLATFORMS, getPlatformInfo, localizePlatform } from "../utils/artistSocials";
   import { getAlbumFolderPath } from "../utils/pathUtils";
@@ -132,11 +133,7 @@
       await invoke("open_song_folder", { songIds });
     } catch (e: any) {
       console.error("Failed to open containing folder:", e);
-      toastStore.show(
-        i18n.t("albumTagEditor.openFolderFailedPrefix", {}, "Failed to open folder: ") +
-          e.toString(),
-        "error",
-      );
+      showError(i18n.t("actionErrors.openFolder"), e);
     } finally {
       isOpeningFolder = false;
     }
@@ -156,7 +153,7 @@
       toastStore.show(i18n.plural("albumTagEditor.clearArtSuccess", count), "success");
     } catch (e: any) {
       console.error("Failed to clear album artwork:", e);
-      toastStore.show(i18n.t("albumTagEditor.clearArtFailedPrefix") + e.toString(), "error");
+      showError(i18n.t("actionErrors.clearArt"), e);
     } finally {
       isClearingArt = false;
       showClearArtConfirm = false;
@@ -226,12 +223,11 @@
     } catch (e) {
       console.error("Failed to save album details:", e);
       if (songIds.length > 0) {
-        tasksStore.failTask(ALBUM_TAG_SAVE_TASK_ID, String(e));
+        const { text, detail } = describeError(i18n.t("actionErrors.saveAlbum"), e);
+        tasksStore.failTask(ALBUM_TAG_SAVE_TASK_ID, text, undefined, detail);
+      } else {
+        showError(i18n.t("actionErrors.saveAlbum"), e);
       }
-      toastStore.show(
-        i18n.t("albumProfileEditor.savedError", {}, "Failed to save album details"),
-        "error",
-      );
     } finally {
       isSaving = false;
     }

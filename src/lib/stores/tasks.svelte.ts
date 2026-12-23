@@ -164,13 +164,13 @@ class TasksStore {
     return true;
   }
 
-  failTask(id: string, error?: string, action?: ToastAction) {
+  failTask(id: string, error?: string, action?: ToastAction, detail?: string) {
     const task = this.tasks.find((t) => t.id === id);
     if (!task) return;
     task.status = "failed";
     if (error) task.error = error;
     task.finishedAt = Date.now();
-    toastStore.failTask(id, error || i18n.t("tasks.taskFailed"), action);
+    toastStore.failTask(id, error || i18n.t("tasks.taskFailed"), action, detail);
     this.scheduleAgeOut(id);
   }
 

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { toastStore } from "../stores/toast.svelte";
+import { i18n } from "../stores/i18n.svelte";
+import { showError } from "./actionError";
 
 /**
  * Launches MusicBrainz Picard with the given songs' files (#367) — a
@@ -12,7 +13,7 @@ export async function openInPicard(songIds: number[]): Promise<void> {
   try {
     await invoke("open_in_picard", { songIds });
   } catch (err) {
-    toastStore.show(String(err), "error");
+    showError(i18n.t("actionErrors.openPicard"), err);
   }
 }
 
@@ -25,6 +26,6 @@ export async function openPathsInPicard(paths: string[]): Promise<void> {
   try {
     await invoke("open_paths_in_picard", { paths });
   } catch (err) {
-    toastStore.show(String(err), "error");
+    showError(i18n.t("actionErrors.openPicard"), err);
   }
 }

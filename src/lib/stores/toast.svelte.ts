@@ -141,6 +141,8 @@ interface ToastTaskData {
 interface ToastMessage {
   id: number;
   text: string;
+  /** An error's own text: not shown, but copied along with `text`. */
+  detail?: string;
   variant: ToastVariant;
   type: NotificationType;
   url?: string;
@@ -496,10 +498,10 @@ class ToastStore {
   /**
    * Mark a task notification as failed, displaying error state.
    */
-  failTask(taskId: string, error: string, action?: ToastAction) {
+  failTask(taskId: string, error: string, action?: ToastAction, detail?: string) {
     const msg = this.messages.find((m) => m.task?.taskId === taskId);
     if (!msg || !msg.task) {
-      this.add("tasks", { text: error, variant: "error", action });
+      this.add("tasks", { text: error, variant: "error", action, detail });
       return;
     }
     msg.task = {
@@ -508,6 +510,7 @@ class ToastStore {
       error,
     };
     msg.text = error;
+    msg.detail = detail;
     msg.action = action;
     msg.requestedDurationMs = undefined;
     this.messages = [...this.messages];
@@ -529,6 +532,11 @@ class ToastStore {
   /** Show an "Action confirmations" notification; other types go through `channel()`. */
   show(...args: Parameters<ToastChannel["show"]>) {
     return this.confirmations.show(...args);
+  }
+
+  /** An error notification; `detail` is only copied. See `showError` in `utils/actionError`. */
+  error(text: string, detail?: string) {
+    return this.add("confirmations", { text, detail, variant: "error" });
   }
 
   /** Show the welcome on first launch or the note after an update, with the icon that suits it. */

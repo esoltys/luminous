@@ -688,7 +688,7 @@ describe("CollectionStore - directories, scanning, and library stats", () => {
       await expect(collectionStore.relocateDirectoryDialog("E:\\Music")).resolves.toBe(false);
 
       expect(toastStore.messages.map((m) => [m.text, m.variant])).toContainEqual([
-        "Couldn't re-link the folder: E:\\Music is not a watched folder",
+        "Couldn't re-link the folder.",
         "error",
       ]);
     });

@@ -74,7 +74,7 @@
   import { parseMultiValue, joinMultiValue } from "../utils/multiValue";
   import { autoPlaylistRefFromPlaylist } from "../utils/playlist";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast } from "../utils/actionError";
+  import { withFailureToast, describeError } from "../utils/actionError";
   import { orderPlaylists } from "../utils/playlistOrder";
   import { rememberScroll } from "../utils/scrollMemory";
   import { openInPicard } from "../utils/picard";
@@ -287,7 +287,8 @@
       );
     } catch (err) {
       console.error("Failed to retrieve artist data:", err);
-      tasksStore.failTask(taskId, String(err));
+      const { text, detail } = describeError(i18n.t("actionErrors.retrieveArtist"), err);
+      tasksStore.failTask(taskId, text, undefined, detail);
     } finally {
       retrievingAll = false;
     }

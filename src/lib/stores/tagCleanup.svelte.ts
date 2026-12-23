@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { i18n, formatNumber } from "./i18n.svelte";
+import { describeError } from "../utils/actionError";
 import { navigationStore } from "./navigation.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore } from "./toast.svelte";
@@ -109,7 +110,8 @@ class TagCleanupStore {
         );
       }
     } catch (e) {
-      tasksStore.failTask(REMOVE_TASK_ID, i18n.t("tagCleanup.failedPrefix") + String(e));
+      const { text, detail } = describeError(i18n.t("actionErrors.cleanTags"), e);
+      tasksStore.failTask(REMOVE_TASK_ID, text, undefined, detail);
     } finally {
       unlisten();
       this.removing = false;

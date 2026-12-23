@@ -301,7 +301,7 @@ pub async fn get_song_details(
 pub async fn get_file_song_details(path: String) -> Result<SongDetails, String> {
     let p = std::path::Path::new(&path);
     if !p.exists() {
-        return Err(format!("File not found: {path}"));
+        return Err(crate::user_error::UserError::FileNotFound { path }.into());
     }
     let song = crate::collection::read_tags(p).map_err(|e| e.to_string())?;
     Ok(SongDetails {
@@ -615,7 +615,7 @@ pub async fn save_file_tags(
 ) -> Result<(), String> {
     let p = std::path::PathBuf::from(&path);
     if !p.exists() {
-        return Err(format!("File not found: {path}"));
+        return Err(crate::user_error::UserError::FileNotFound { path }.into());
     }
     crate::test_guard::check_library_write_path(&p).map_err(|e| e.to_string())?;
 
@@ -1299,7 +1299,7 @@ pub async fn open_song_folder(
     drop(conn);
 
     let Some(dir) = dir else {
-        return Err("No local files found for the selected songs".to_string());
+        return Err(crate::user_error::UserError::NoLocalFiles.into());
     };
 
     app.opener()

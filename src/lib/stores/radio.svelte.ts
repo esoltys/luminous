@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { formatCommandError } from "../utils/frontendError";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
   Playlist,
@@ -23,6 +22,7 @@ import { playlistsStore } from "./playlists.svelte";
 import { tasksStore } from "./tasks.svelte";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
+import { showError } from "../utils/actionError";
 import { TOAST_DURATION_MS } from "../constants";
 import {
   DEFAULT_RADIO_VISIBLE_COLUMNS,
@@ -804,7 +804,7 @@ class RadioStore {
         toastStore.show(i18n.t("radio.stationNotFound"), "error");
       }
     } catch (e) {
-      toastStore.show(formatCommandError(e), "error");
+      showError(i18n.t("actionErrors.openStation"), e);
     }
   }
 

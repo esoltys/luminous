@@ -2,6 +2,7 @@
   import { untrack } from "svelte";
   import type { SubsonicAuthMode, SubsonicServer, SubsonicServerProbe } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { userErrorMessage } from "../utils/actionError";
   import { invoke } from "@tauri-apps/api/core";
   import { BADGE_ICON_CHOICES, BADGE_COLOR_CHOICES } from "../badgeChoices";
   import Button from "./Button.svelte";
@@ -112,7 +113,8 @@
   });
 
   function errorText(err: unknown): string {
-    return typeof err === "string" ? err : (err as any)?.message || String(err);
+    const text = typeof err === "string" ? err : (err as any)?.message || String(err);
+    return userErrorMessage(text) ?? text;
   }
 
   async function handleTestConnection() {

@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 vi.mock("../stores/toast.svelte", () => ({
-  toastStore: { show: vi.fn() },
+  toastStore: { show: vi.fn(), error: vi.fn() },
 }));
 
 describe("openInPicard", () => {
@@ -29,8 +29,11 @@ describe("openInPicard", () => {
   });
 
   it("surfaces a launch failure (e.g. Picard not found) as an error toast", async () => {
-    (invoke as any).mockRejectedValue("MusicBrainz Picard not found.");
+    (invoke as any).mockRejectedValue('{"code":"picard_not_found"}');
     await openInPicard([1]);
-    expect(toastStore.show).toHaveBeenCalledWith("MusicBrainz Picard not found.", "error");
+    expect(toastStore.error).toHaveBeenCalledWith(
+      expect.stringContaining("MusicBrainz Picard wasn't found."),
+      undefined,
+    );
   });
 });

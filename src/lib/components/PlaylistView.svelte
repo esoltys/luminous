@@ -29,6 +29,7 @@
   import { toastStore } from "../stores/toast.svelte";
   import { isLiveSong, resolveArtUrl } from "../types";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError } from "../utils/actionError";
   import type { PlaylistItem, QueuePopulationMode, RadioDirectoryStation, Song } from "../types";
   import {
     addSongsToQueueWithToast,
@@ -608,7 +609,7 @@
         toastStore.show(i18n.t("playlists.relinkMissingNone"), "info");
       }
     } catch (e) {
-      toastStore.show(String(e), "error");
+      showError(i18n.t("actionErrors.relinkMissing"), e);
     }
   }
 

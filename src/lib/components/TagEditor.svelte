@@ -19,6 +19,7 @@
     CheckIcon as Check,
   } from "phosphor-svelte";
   import { i18n } from "../stores/i18n.svelte";
+  import { showError, userErrorMessage } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
   import SongRating from "./SongRating.svelte";
   import FormField from "./FormField.svelte";
@@ -286,7 +287,7 @@
       }
     } catch (e: any) {
       console.error("Failed to load metadata:", e);
-      errorMsg = e.toString();
+      errorMsg = userErrorMessage(e) ?? e.toString();
     } finally {
       isLoading = false;
     }
@@ -302,7 +303,7 @@
       }
     } catch (e: any) {
       console.error("Failed to clear tag history:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.clearTagHistory"), e);
     } finally {
       isClearingHistory = false;
     }
@@ -467,7 +468,7 @@
       }
     } catch (e: any) {
       console.error("Failed to restore tag history entry:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.restoreTags"), e);
     } finally {
       isRestoring = false;
     }
@@ -508,7 +509,7 @@
       }
     } catch (e: any) {
       console.error("Failed to restore tag history batch:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.restoreTags"), e);
     } finally {
       isRestoring = false;
     }
@@ -595,7 +596,7 @@
       onClose();
     } catch (e: any) {
       console.error("Failed to save tags:", e);
-      toastStore.show(i18n.t("tagEditor.saveFailedPrefix") + e.toString(), "error");
+      showError(i18n.t("actionErrors.saveTags"), e);
     } finally {
       isSaving = false;
     }
@@ -631,10 +632,7 @@
       }
     } catch (e: any) {
       console.error("Failed to open containing folder:", e);
-      toastStore.show(
-        i18n.t("tagEditor.openFolderFailedPrefix", {}, "Failed to open folder: ") + e.toString(),
-        "error",
-      );
+      showError(i18n.t("actionErrors.openFolder"), e);
     } finally {
       isOpeningFolder = false;
     }
@@ -650,7 +648,7 @@
       toastStore.show(i18n.t("tagEditor.clearArtSuccess"), "success");
     } catch (e: any) {
       console.error("Failed to clear embedded artwork:", e);
-      toastStore.show(i18n.t("tagEditor.clearArtFailedPrefix") + e.toString(), "error");
+      showError(i18n.t("actionErrors.clearArt"), e);
     } finally {
       isClearingArt = false;
       showClearArtConfirm = false;
@@ -670,7 +668,7 @@
       );
     } catch (e: any) {
       console.error("Failed to reject remote cover:", e);
-      toastStore.show(e.toString(), "error");
+      showError(i18n.t("actionErrors.rejectCover"), e);
     } finally {
       isRejectingCover = false;
     }

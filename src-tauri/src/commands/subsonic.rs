@@ -11,6 +11,7 @@ use crate::subsonic::sync;
 use crate::subsonic::{
     load_auth, Auth, AuthMode, ServerProbe, SubsonicApiError, SubsonicClient, URI_SCHEME,
 };
+use crate::user_error::UserError;
 use crate::AppState;
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
@@ -84,11 +85,11 @@ fn stored_auth_mode(conn: &rusqlite::Connection, id: i64) -> Result<AuthMode, St
         .ok_or_else(|| format!("OpenSubsonic server {id} not found"))
 }
 
-fn missing_secret_message(mode: AuthMode) -> &'static str {
+fn missing_secret(mode: AuthMode) -> UserError {
     if mode == AuthMode::ApiKey {
-        "Enter your API key for the server"
+        UserError::ServerApiKeyMissing
     } else {
-        "Enter your password for the server"
+        UserError::ServerPasswordMissing
     }
 }
 
@@ -149,17 +150,17 @@ fn validate_input(input: &SaveSubsonicServerInput) -> Result<(String, String, St
         input.username.trim().to_string()
     };
     if name.is_empty() {
-        return Err("Enter a name for the server".into());
+        return Err(UserError::ServerNameMissing.into());
     }
     if username.is_empty() && mode != AuthMode::ApiKey {
-        return Err("Enter your username for the server".into());
+        return Err(UserError::ServerUsernameMissing.into());
     }
     match reqwest::Url::parse(&url) {
         Ok(u) if matches!(u.scheme(), "http" | "https") => {}
-        _ => return Err("Enter a full server URL, e.g. https://music.example.com".into()),
+        _ => return Err(UserError::ServerUrlInvalid.into()),
     }
     if input.id.is_none() && input.password.as_deref().unwrap_or("").is_empty() {
-        return Err(missing_secret_message(mode).into());
+        return Err(missing_secret(mode).into());
     }
     Ok((name, url, username))
 }
@@ -208,9 +209,7 @@ fn ensure_not_duplicate(
             && other_user.eq_ignore_ascii_case(username)
             && server_url_key(&other_url) == key
         {
-            return Err(format!(
-                "This account on this server is already added as \"{name}\""
-            ));
+            return Err(UserError::ServerDuplicate { name }.into());
         }
     }
     Ok(())
@@ -262,7 +261,7 @@ pub async fn save_subsonic_server(
         if password.is_none() {
             let stored = stored_auth_mode(&conn, server_id)?;
             if !secret_carries_over(stored, auth_mode) {
-                return Err(missing_secret_message(auth_mode).into());
+                return Err(missing_secret(auth_mode).into());
             }
         }
         conn.execute(
@@ -436,11 +435,11 @@ pub async fn test_subsonic_connection(
             let conn = state.db.pool.get().map_err(|e| e.to_string())?;
             let (_, stored) = load_credentials(&conn, id)?;
             if !secret_carries_over(stored.mode, mode) {
-                return Err(missing_secret_message(mode).into());
+                return Err(String::from(missing_secret(mode)).into());
             }
             stored.secret
         }
-        (None, None) => return Err(missing_secret_message(mode).into()),
+        (None, None) => return Err(String::from(missing_secret(mode)).into()),
     };
     tokio::task::spawn_blocking(move || {
         let client = SubsonicClient::new(
@@ -682,7 +681,7 @@ mod tests {
         i.password = None;
         assert_eq!(
             validate_input(&i).unwrap_err(),
-            "Enter your API key for the server"
+            String::from(UserError::ServerApiKeyMissing)
         );
 
         let mut i = input(None, "https://m.example.com", Some("pw"));
@@ -779,7 +778,10 @@ mod tests {
             "https://MUSIC.example.com/rest",
         ] {
             let err = ensure_not_duplicate(&conn, url, "Alice", None).unwrap_err();
-            assert!(err.contains("\"Home\""), "{url}: {err}");
+            let expected = UserError::ServerDuplicate {
+                name: "Home".into(),
+            };
+            assert_eq!(err, String::from(expected), "{url}");
         }
         // Editing server 1 itself is fine.
         ensure_not_duplicate(&conn, "https://music.example.com", "alice", Some(1)).unwrap();

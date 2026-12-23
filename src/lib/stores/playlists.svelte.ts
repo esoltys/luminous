@@ -5,7 +5,7 @@ import type { Playlist, PlaylistItem, QueuePopulationMode, Song } from "../types
 import { applySongStats, type SongStatsPayload } from "../utils/stats";
 import { toastStore } from "./toast.svelte";
 import { i18n } from "./i18n.svelte";
-import { withFailureToast } from "../utils/actionError";
+import { withFailureToast, showError } from "../utils/actionError";
 import { picardStore } from "./picard.svelte";
 import { getDaypartBucket } from "../utils/daypart";
 import { navigationStore } from "./navigation.svelte";
@@ -321,7 +321,7 @@ export class PlaylistsStore {
       this.closeFileConflictToast(playlistId);
     } catch (err) {
       console.error("Failed to resolve playlist file conflict:", err);
-      toastStore.show(String(err), "error");
+      showError(i18n.t("actionErrors.resolveConflict"), err);
     }
   }
 
@@ -341,7 +341,7 @@ export class PlaylistsStore {
       // e.g. on a network drive with no Recycle Bin: nothing was deleted.
       const path = this.playlists.find((p) => p.id === id)?.source_path;
       if (!path) {
-        toastStore.show(String(err), "error");
+        showError(i18n.t("actionErrors.deletePlaylist"), err);
         return;
       }
       toastStore.show(

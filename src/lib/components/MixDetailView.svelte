@@ -16,7 +16,7 @@
   import { playlistsStore } from "../stores/playlists.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { i18n } from "../stores/i18n.svelte";
-  import { withFailureToast } from "../utils/actionError";
+  import { withFailureToast, showError } from "../utils/actionError";
   import { getPlaylistDisplayName } from "../utils/playlist";
   import { HEADER_MOSAIC_COVERS, songsToCoverStack } from "../utils/covers";
   import { formatHoursMinutes } from "../utils/formatters";
@@ -193,7 +193,7 @@
       toastStore.show(i18n.t("home.dailyMixSaved", { name: created.name }), "info");
     } catch (err) {
       console.error("Failed to save daily mix as playlist:", err);
-      toastStore.show(String(err), "error");
+      showError(i18n.t("actionErrors.saveAsPlaylist"), err);
     } finally {
       isSaving = false;
     }
@@ -222,7 +222,7 @@
       await run();
     } catch (err) {
       console.error(failureMessage, err);
-      toastStore.show(String(err), "error");
+      showError(i18n.t("actionErrors.updateMix"), err);
       await loadMix();
     }
   }
