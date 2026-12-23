@@ -24,7 +24,7 @@ pub use clock::{DeviceId, Hlc, HlcClock};
 pub use crypto::{E2eeVault, EncryptedOp, KdfParams, VaultMetadata};
 pub use engine::{SubscriptionId, SyncConfig, SyncEngine, SyncReport, SyncStatus};
 pub use error::SyncError;
-pub use merge::{merge, merge_snapshot, release_held_ops, MergeOutcome};
+pub use merge::{merge, merge_snapshot, merge_uploaded, release_held_ops, MergeOutcome};
 pub use onedrive_format::{
     cover_file_path, device_folder_path, is_valid_cover_filename, ops_file_path,
     parse_sync_file_kind, plan_compaction, snapshot_file_path, validate_device_id, CompactionPlan,

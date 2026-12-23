@@ -54,8 +54,8 @@ pub struct SyncedState {
     /// must not add one again. A published snapshot drops `seen_op_ids`, so
     /// this is what stops its totals being counted twice.
     ///
-    /// Only the device itself can say this: [`Self::mark_own_ops_counted`] sets
-    /// it, and [`crate::merge_snapshot`] takes it from that device's snapshot.
+    /// Only the device itself can say this: [`crate::merge_uploaded`] sets it,
+    /// and [`crate::merge_snapshot`] takes it from that device's snapshot.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub counted_through: BTreeMap<DeviceId, Hlc>,
 
@@ -107,17 +107,6 @@ impl SyncedState {
         self.deferred_ops
             .values()
             .any(|op| op.needs_newer_build(build))
-    }
-
-    /// Records that the counters include `ops`, this device's own, merged just
-    /// now. Pass every batch a device uploads, in the order it uploads them: the
-    /// clocks must only rise, or an op below the mark would never be counted.
-    pub fn mark_own_ops_counted(&mut self, ops: &[SyncOp]) {
-        for op in ops {
-            if self.seen_op_ids.contains(&op.op_id) {
-                raise_mark(&mut self.counted_through, &op.device_id, &op.hlc);
-            }
-        }
     }
 
     /// Whether `device`'s counters already include what it stamped `hlc`.

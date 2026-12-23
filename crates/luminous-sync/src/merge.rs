@@ -1,10 +1,10 @@
 use crate::clock::{DeviceId, Hlc};
-use crate::ops::{DbVersion, LocalChange, OpId, SyncOp, SyncPayload};
+use crate::ops::{DbVersion, LocalChange, OpId, SyncKey, SyncOp, SyncPayload};
 use crate::state::{LwwRegister, PlayHistoryEntry, SyncedState};
 use serde::Serialize;
 use std::cmp::Ordering;
 use std::collections::btree_map::Entry;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Result of a pure [`merge`] call.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,6 +28,9 @@ pub struct MergeOutcome {
 /// - **Idempotent:** duplicate `op_id`s and repeated ops are silent no-ops.
 /// - **Forward-compatible:** ops this build may not apply ([`SyncOp::payload_for`])
 ///   are preserved in `state.deferred_ops` rather than dropped.
+///
+/// A play or skip op that `state.counted_through` covers adds nothing: a
+/// snapshot already brought it in.
 pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> MergeOutcome {
     let mut next = state.clone();
     let mut changes = Vec::new();
@@ -60,6 +63,26 @@ pub fn merge(state: &SyncedState, incoming: &[SyncOp], build: DbVersion) -> Merg
         applied_op_ids,
         deferred_count,
     }
+}
+
+/// [`merge`] for a batch this device has just uploaded, noting in
+/// `counted_through` that its counters now include it.
+///
+/// The device's own earlier mark doesn't apply to what it is only now counting:
+/// ops queued by builds from before #3142 can repeat a clock. Upload order must
+/// otherwise be clock order, or a device that reads a snapshot would skip an op
+/// the snapshot lacks.
+pub fn merge_uploaded(state: &SyncedState, uploaded: &[SyncOp], build: DbVersion) -> MergeOutcome {
+    let mut unmarked = state.clone();
+    let mut marks = std::mem::take(&mut unmarked.counted_through);
+    let mut outcome = merge(&unmarked, uploaded, build);
+    for op in uploaded {
+        if outcome.state.seen_op_ids.contains(&op.op_id) {
+            crate::state::raise_mark(&mut marks, &op.device_id, &op.hlc);
+        }
+    }
+    outcome.state.counted_through = marks;
+    outcome
 }
 
 /// Merges the ops in `state.deferred_ops` that `build` may apply, oldest first,
@@ -540,6 +563,27 @@ fn merge_lww_map<K: Ord + Clone, V: Clone + PartialEq + Serialize>(
     }
 }
 
+/// Raises `target`'s counters to `publisher`'s in `incoming`, and returns the
+/// songs whose counter rose.
+fn max_counters(
+    target: &mut BTreeMap<(SyncKey, DeviceId), u64>,
+    incoming: &BTreeMap<(SyncKey, DeviceId), u64>,
+    publisher: &DeviceId,
+) -> BTreeSet<SyncKey> {
+    let mut raised = BTreeSet::new();
+    for (key, &count) in incoming {
+        if &key.1 != publisher {
+            continue;
+        }
+        let entry = target.entry(key.clone()).or_insert(0);
+        if count > *entry {
+            *entry = count;
+            raised.insert(key.0.clone());
+        }
+    }
+    raised
+}
+
 /// Pure, deterministic merge of a compacted remote [`SyncedState`] snapshot
 /// into `state`.
 ///
@@ -575,43 +619,14 @@ pub fn merge_snapshot(
         crate::state::raise_mark(&mut next.counted_through, publisher, mark);
     }
 
-    let mut affected_play_keys = std::collections::BTreeSet::new();
-    for ((sync_key, dev_id), &count) in &snapshot.device_plays {
-        if dev_id != publisher {
-            continue;
-        }
-        let entry = next
-            .device_plays
-            .entry((sync_key.clone(), dev_id.clone()))
-            .or_insert(0);
-        if count > *entry {
-            *entry = count;
-            affected_play_keys.insert(sync_key.clone());
-        }
-    }
-    for sync_key in affected_play_keys {
+    for sync_key in max_counters(&mut next.device_plays, &snapshot.device_plays, publisher) {
         let total_plays = next.total_plays(&sync_key);
         changes.push(LocalChange::SetTotalPlayCount {
             sync_key,
             total_plays,
         });
     }
-
-    let mut affected_skip_keys = std::collections::BTreeSet::new();
-    for ((sync_key, dev_id), &count) in &snapshot.device_skips {
-        if dev_id != publisher {
-            continue;
-        }
-        let entry = next
-            .device_skips
-            .entry((sync_key.clone(), dev_id.clone()))
-            .or_insert(0);
-        if count > *entry {
-            *entry = count;
-            affected_skip_keys.insert(sync_key.clone());
-        }
-    }
-    for sync_key in affected_skip_keys {
+    for sync_key in max_counters(&mut next.device_skips, &snapshot.device_skips, publisher) {
         let total_skips = next.total_skips(&sync_key);
         changes.push(LocalChange::SetTotalSkipCount {
             sync_key,
@@ -1301,8 +1316,7 @@ mod tests {
 
     /// What `device` holds after uploading `own` and reading `others`.
     fn after_upload(device: &str, own: &[SyncOp], others: &[SyncOp]) -> SyncedState {
-        let mut state = merge(&SyncedState::default(), own, BUILD).state;
-        state.mark_own_ops_counted(own);
+        let state = merge_uploaded(&SyncedState::default(), own, BUILD).state;
         let state = merge(&state, others, BUILD).state;
         assert!(state.counted_through.contains_key(&DeviceId::new(device)));
         state
@@ -1383,6 +1397,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_batch_repeating_the_last_uploaded_clock_is_still_counted() {
+        let first = counted("m", 10, 5);
+        let mut second = counted("m", 10, 2);
+        for op in &mut second {
+            op.op_id = OpId::new(format!("again-{}", op.op_id.0));
+        }
+        let state = merge_uploaded(&SyncedState::default(), &first, BUILD).state;
+        let state = merge_uploaded(&state, &second, BUILD).state;
+        // Uploading a batch again, after a failed cycle, adds nothing.
+        let state = merge_uploaded(&state, &second, BUILD).state;
+        assert_eq!(
+            (state.total_plays("aud:1"), state.total_skips("aud:1")),
+            (7, 7)
+        );
     }
 
     #[test]

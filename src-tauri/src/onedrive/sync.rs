@@ -16,10 +16,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
     cover_file_path, device_folder_path, is_valid_cover_filename, merge, merge_snapshot,
-    ops_file_path, parse_sync_file_kind, plan_compaction, release_held_ops, snapshot_file_path,
-    DbVersion, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope, SyncEnvelopePayload, SyncError,
-    SyncFileKind, SyncOp, SyncedState, DEFAULT_COMPACT_MAX_OPS_BYTES,
-    DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES, SYNC_COVERS_DIR, SYNC_ROOT_DIR,
+    merge_uploaded, ops_file_path, parse_sync_file_kind, plan_compaction, release_held_ops,
+    snapshot_file_path, DbVersion, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope,
+    SyncEnvelopePayload, SyncError, SyncFileKind, SyncOp, SyncedState,
+    DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES,
+    SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -706,10 +707,8 @@ impl SyncCoordinator {
 
             store.upload_bytes(&path, &bytes).await?;
 
-            let outcome = merge(local_state, &ops, self.build);
-            *local_state = outcome.state;
             // Uploaded in queue order, which is clock order.
-            local_state.mark_own_ops_counted(&ops);
+            *local_state = merge_uploaded(local_state, &ops, self.build).state;
             save_local_state(state_path, device_id, now_ms, local_state)?;
 
             run_db(db, move |conn| {
