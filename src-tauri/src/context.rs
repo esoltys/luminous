@@ -174,6 +174,40 @@ pub struct WikipediaSummary {
     pub extract: String,
     pub page_url: Option<String>,
     pub thumbnail_url: Option<String>,
+    /// English shown because the requested language's article failed to load, so it
+    /// must not be cached as that language's answer.
+    pub stand_in: bool,
+}
+
+/// Tries `lang`'s article first, then English. A localized article that is missing,
+/// errors out, or has an empty extract falls through to English; the English
+/// attempt's own error is what propagates.
+async fn pick_localized_summary<F, Fut>(
+    sitelinks: &HashMap<String, String>,
+    lang: &str,
+    fetch: F,
+) -> Result<Option<WikipediaSummary>>
+where
+    F: Fn(String, String) -> Fut,
+    Fut: std::future::Future<Output = Result<WikipediaSummary>>,
+{
+    let mut stand_in = false;
+    if lang != "en" {
+        if let Some(title) = sitelinks.get(&format!("{lang}wiki")) {
+            match fetch(lang.to_string(), title.clone()).await {
+                Ok(summary) => return Ok(Some(summary)),
+                Err(_) => stand_in = true,
+            }
+        }
+    }
+    let Some(title) = sitelinks.get("enwiki") else {
+        return Ok(None);
+    };
+    let summary = fetch("en".to_string(), title.clone()).await?;
+    Ok(Some(WikipediaSummary {
+        stand_in,
+        ..summary
+    }))
 }
 
 /// Station enrichment fetched from Wikidata / Wikipedia.
@@ -1049,25 +1083,15 @@ impl ContextManager {
             .await
     }
 
-    /// Tries `lang`'s article first, then English. A localized article that
-    /// is missing, errors out, or has an empty extract falls through to
-    /// English; the English attempt's own error is what propagates.
     async fn fetch_localized_wikipedia_summary(
         &self,
         sitelinks: &HashMap<String, String>,
         lang: &str,
     ) -> Result<Option<WikipediaSummary>> {
-        if lang != "en" {
-            if let Some(title) = sitelinks.get(&format!("{lang}wiki")) {
-                if let Ok(summary) = self.fetch_wikipedia_summary(lang, title).await {
-                    return Ok(Some(summary));
-                }
-            }
-        }
-        let Some(title) = sitelinks.get("enwiki") else {
-            return Ok(None);
-        };
-        self.fetch_wikipedia_summary("en", title).await.map(Some)
+        pick_localized_summary(sitelinks, lang, |wiki, title| async move {
+            self.fetch_wikipedia_summary(&wiki, &title).await
+        })
+        .await
     }
 
     /// Returns the entity's Wikipedia sitelinks as `{site -> article title}`
@@ -1169,6 +1193,7 @@ impl ContextManager {
                 .and_then(|c| c.desktop)
                 .and_then(|d| d.page),
             thumbnail_url: parsed.thumbnail.and_then(|t| t.source),
+            stand_in: false,
         })
     }
 
@@ -1553,6 +1578,26 @@ fn looks_like_radio_text(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn english_shown_after_a_translation_error_is_marked_a_stand_in() {
+        let sitelinks = HashMap::from([
+            ("arwiki".to_string(), "A".to_string()),
+            ("enwiki".to_string(), "E".to_string()),
+        ]);
+        let fetch = |wiki: String, _title: String| async move {
+            if wiki == "en" {
+                Ok(WikipediaSummary::default())
+            } else {
+                Err(anyhow!("HTTP 429"))
+            }
+        };
+
+        let after_error = pick_localized_summary(&sitelinks, "ar", fetch).await;
+        assert!(after_error.unwrap().unwrap().stand_in);
+        let no_article = pick_localized_summary(&sitelinks, "fr", fetch).await;
+        assert!(!no_article.unwrap().unwrap().stand_in);
+    }
 
     #[test]
     fn test_is_events_cache_fresh() {
