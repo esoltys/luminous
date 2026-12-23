@@ -123,5 +123,11 @@ export interface VisualizerPreset {
   readonly headerSide?: "left" | "right";
   /** Set for a preset with variants; the immersive stage offers a searchable list of them. */
   readonly variants?: VisualizerVariants;
+  /**
+   * Set for a preset whose instance is expensive to keep: once it has been out of sight for
+   * a while, the host replaces it with a new one. Such an instance takes its resources when
+   * first drawn (`step`), not when created, so the replacement costs nothing until shown.
+   */
+  readonly releaseWhenInactive?: boolean;
   create(size: VisualizerSize): VisualizerInstance;
 }

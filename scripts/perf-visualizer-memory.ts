@@ -211,7 +211,8 @@ async function main() {
       await watch(minutes(3), 10, "settling");
     }
     if (only.includes("reopen")) {
-      // Leaving the view keeps the visualizer mounted; showing the cover instead disposes it.
+      // Leaving the view releases the visualizer after a few seconds; showing the cover instead
+      // disposes it at once. The wait below leaves both time to settle.
       for (const [name, leave] of [
         ["reopen-hide", "player-bar-visualizer-btn"],
         ["reopen-cover", "cover"],
@@ -225,7 +226,7 @@ async function main() {
           } else {
             await click(driver, leave);
           }
-          await sleep(8);
+          await sleep(15);
           await read(`closed ${i}`);
           await show();
           await sleep(3);

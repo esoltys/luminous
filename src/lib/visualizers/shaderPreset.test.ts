@@ -6,10 +6,14 @@ import type { VisualizerInstance } from "./types";
 
 const loads: string[] = [];
 let answers: Record<string, "shaders" | "invalid" | null> = {};
+let frames = 0;
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("./shaderFrame", () => ({
   ShaderFrame: class {
+    constructor() {
+      frames++;
+    }
     async load(name: string) {
       loads.push(name);
       return answers[name] ?? null;
@@ -45,8 +49,10 @@ function shown(instance: VisualizerInstance): string[] {
 /** Waits for the preset's chain of awaited folder reads and frame replies. */
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
+/** A stage that has had its first draw, so it has loaded. */
 async function stage() {
   const instance = shaderPreset("frame.html").create("full");
+  instance.step(0, false);
   await settle();
   return instance;
 }
@@ -55,6 +61,7 @@ describe("shader preset", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     loads.length = 0;
+    frames = 0;
     answers = {};
     files = ["a.milk", "b.milk", "c.milk"];
     vi.mocked(invoke).mockImplementation(async (command: string) =>
@@ -87,11 +94,41 @@ describe("shader preset", () => {
 
   it("keeps a file picked while another is still loading", async () => {
     const instance = shaderPreset("frame.html").create("full");
+    instance.step(0, false);
     appSettingsStore.set("shader_preset_file", "c.milk");
     instance.setVariant?.("c.milk");
     await settle();
     expect(loads).toEqual(["a.milk", "c.milk"]);
     expect(appSettingsStore.get("shader_preset_file")).toBe("c.milk");
+  });
+
+  it("loads nothing until first drawn, then keeps the host drawing while paused", async () => {
+    const instance = shaderPreset("frame.html").create("full");
+    instance.setVariant?.("b.milk");
+    await settle();
+    expect(frames).toBe(0);
+    expect(loads).toEqual([]);
+
+    expect(instance.step(0, false)).toBe(true);
+    await settle();
+    expect(loads).toEqual(["b.milk"]);
+  });
+
+  it("does not try an empty folder again on later draws", async () => {
+    files = [];
+    const instance = await stage();
+    vi.mocked(invoke).mockClear();
+    instance.step(16, false);
+    await settle();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("creates no frame when disposed while loading", async () => {
+    const instance = shaderPreset("frame.html").create("full");
+    instance.step(0, false);
+    instance.dispose?.();
+    await settle();
+    expect(frames).toBe(0);
   });
 
   it("draws a newly picked file while paused", async () => {

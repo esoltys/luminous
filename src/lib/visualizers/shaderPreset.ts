@@ -99,6 +99,8 @@ class ShaderStage implements VisualizerInstance {
   private picture: ImageBitmap | null = null;
   /** A preset has loaded that `picture` doesn't show yet. */
   private stale = false;
+  /** Set by the first load. Until then the stage holds no frame. */
+  private started = false;
   private loading = false;
   private rendering = false;
   private playing = false;
@@ -110,15 +112,13 @@ class ShaderStage implements VisualizerInstance {
   private colors: ThemeColors | null = null;
   private disposed = false;
 
-  constructor(private readonly url: string) {
-    void this.open(0);
-  }
+  constructor(private readonly url: string) {}
 
   setVariant(name: string): void {
     if (name === this.requested) return;
     this.requested = name;
-    // A load in progress picks this up when it finishes.
-    if (!this.loading) void this.open(0);
+    // The first draw, or a load in progress when it finishes, picks this up.
+    if (this.started && !this.loading) void this.open(0);
   }
 
   setTheme(colors: ThemeColors): void {
@@ -144,6 +144,9 @@ class ShaderStage implements VisualizerInstance {
   }
 
   step(dtMs: number, reducedMotion: boolean): boolean {
+    // Loading starts here rather than in `render`, so this answer keeps the host drawing
+    // until the preset arrives, even while paused. Once only: a failure isn't retried.
+    if (!this.started) void this.open(0);
     this.noticeMs = Math.max(0, this.noticeMs - dtMs);
     return (this.playing && !reducedMotion) || this.loading || this.rendering || this.noticeMs > 0;
   }
@@ -218,6 +221,7 @@ class ShaderStage implements VisualizerInstance {
    * over any that fail. The folder is listed again each time, so new files appear.
    */
   private async open(step: 0 | 1): Promise<void> {
+    this.started = true;
     this.loading = true;
     const asked = this.requested;
     try {
@@ -249,6 +253,8 @@ class ShaderStage implements VisualizerInstance {
       this.current = null;
       if (!files.length) this.say(i18n.t("visualizers.shaderFolderEmpty"));
     } catch (e) {
+      // Dropped while the frame was still starting.
+      if (this.disposed) return;
       console.error("Failed to open a shader preset:", e);
       this.say(i18n.t("visualizers.shaderUnavailable"));
     } finally {
@@ -303,6 +309,7 @@ export function shaderPreset(url: string): VisualizerPreset {
     labelKey: "visualizers.shaderPresets",
     needs: ["pcm"],
     variants: PRESET_FILES,
+    releaseWhenInactive: true,
     create(size: VisualizerSize): VisualizerInstance {
       return size === "mini" ? new StillSlot() : new ShaderStage(url);
     },
