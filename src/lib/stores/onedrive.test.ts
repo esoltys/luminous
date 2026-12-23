@@ -17,6 +17,7 @@ vi.mock("@tauri-apps/plugin-process", () => ({
   relaunch: vi.fn(),
 }));
 
+import { invoke } from "@tauri-apps/api/core";
 import { onedriveStore } from "./onedrive.svelte";
 import { navigationStore } from "./navigation.svelte";
 import { toastStore } from "./toast.svelte";
@@ -168,5 +169,12 @@ describe("onedriveStore session expiry", () => {
     expect(toastStore.messages).toHaveLength(1);
     expect(toastStore.messages[0].variant).toBe("warning");
     expect(toastStore.messages[0].action?.label).toBe("Sign in…");
+  });
+
+  it("names the action a backup error came from", async () => {
+    vi.mocked(invoke).mockRejectedValueOnce("Server error");
+    await onedriveStore.restoreBackup("item");
+    expect(onedriveStore.backupError).toBe("Server error");
+    expect(onedriveStore.backupFailed).toBe("restore");
   });
 });

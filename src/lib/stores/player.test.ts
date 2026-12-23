@@ -198,6 +198,20 @@ describe("PlayerStore", () => {
 
       errorCallback?.({
         payload: {
+          songId: 10,
+          title: "Cloud Song",
+          path: "onedrive://d/i",
+          message: '{"code":"oneDriveSessionExpired"}',
+        },
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(showSpy).toHaveBeenLastCalledWith(
+        'Couldn\'t play "Cloud Song" — Your Microsoft session expired. Sign in again. Skipped.',
+        "error",
+      );
+
+      errorCallback?.({
+        payload: {
           songId: 11,
           title: "Long",
           path: "http://nas/dav/Artist/Album/a_really_long_track_filename_here.flac",

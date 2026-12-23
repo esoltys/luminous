@@ -75,12 +75,10 @@
         role="alert"
       >
         <WarningCircle class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text" aria-hidden="true" />
-        <div>
-          <ErrorWithDetails
-            failed={i18n.t(`onedrive.backupFailed.${onedriveStore.backupFailed}`)}
-            error={onedriveStore.backupError}
-          />
-        </div>
+        <ErrorWithDetails
+          failed={i18n.t(`onedrive.backupFailed.${onedriveStore.backupFailed}`)}
+          error={onedriveStore.backupError}
+        />
       </div>
     {/if}
 

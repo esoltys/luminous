@@ -220,11 +220,12 @@ pub fn parse_snapshot_header(prefix: &[u8]) -> Result<(BackupHeader, usize), Str
     }
     let header: BackupHeader = serde_json::from_slice(&prefix[MAGIC.len() + 4..payload_offset])
         .map_err(|e| unreadable(format!("Corrupt backup header: {e}")))?;
-    if header.format_version == 0 || header.format_version > FORMAT_VERSION {
-        return Err(format!(
-            "Unsupported backup format version {}.",
-            header.format_version
-        ));
+    if header.format_version == 0 {
+        return Err(unreadable("Backup format version 0."));
+    }
+    if header.format_version > FORMAT_VERSION {
+        log::warn!("Backup format version {} is newer", header.format_version);
+        return Err(UserError::BackupNewer.into());
     }
     Ok((header, payload_offset))
 }
@@ -427,7 +428,7 @@ pub fn decode_and_verify_snapshot(
     let (gz_slice, covers_gz_slice) = match header.db_compressed_size {
         Some(db_len) => {
             let split = usize::try_from(db_len)
-                .map_err(|_| "Backup database length is out of range.".to_string())?;
+                .map_err(|_| unreadable("Backup database length is out of range."))?;
             if split > payload_slice.len() {
                 return Err(unreadable(
                     "The backup file is truncated (incomplete database stream).",
