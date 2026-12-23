@@ -4,7 +4,8 @@
    * preset and every place one is shown: turning on the data feeds the preset needs,
    * listening for their data, drawing on animation frames only while there's something
    * new to show and no more often than the view needs, pausing while the window is hidden,
-   * redrawing on resize, re-theming and handing over the current track.
+   * redrawing on resize, re-theming and handing over the current track. A preset marked
+   * `releaseWhenInactive` also gets a fresh instance after a while out of sight.
    */
   import { onDestroy, onMount, untrack } from "svelte";
   import { playerStore } from "../stores/player.svelte";
@@ -55,6 +56,9 @@
   // Most draws a second per view, whatever the display's refresh rate. The playbar slot is
   // small enough that the data rate (about 30 a second) is all it needs (#2861).
   const MAX_FPS: Record<VisualizerSize, number> = { mini: 30, full: 60 };
+  // Long enough that a quick toggle keeps the running visualizer and the flip animation
+  // away from it ends with its picture still up.
+  const RELEASE_AFTER_MS = 5000;
 
   let canvas = $state<HTMLCanvasElement | null>(null);
   let pointerInteractive = $state(false);
@@ -71,8 +75,9 @@
   let resizeObserver: ResizeObserver | null = null;
 
   // A caller's prop expression may read unrelated state (a settings value, say), which would
-  // re-run the effects below. Deriving makes them follow the preset and size themselves.
+  // re-run the effects below. Deriving makes them follow the values themselves.
   const activePreset = $derived(preset);
+  const isActive = $derived(active);
   const activeSize = $derived(size);
 
   const isPlaying = $derived(playerStore.state === "playing");
@@ -149,20 +154,30 @@
     lastFrameTime = 0;
   }
 
-  // A new preset (or size) gets a fresh instance, primed with the current theme and data.
+  /** Replaces the instance with a fresh one, primed with the current theme and data. */
+  function createInstance() {
+    instance?.dispose?.();
+    instance = activePreset.create(activeSize);
+    claimDraw = createDrawSchedule(MAX_FPS[activeSize]);
+    instance.setTheme(themeStore.resolvedColors);
+    instance.setTrack?.(track);
+    const variant = activePreset.variants?.selected();
+    if (variant != null) instance.setVariant?.(variant);
+    pushCurrent();
+    lastFrameTime = 0;
+    requestFrame();
+  }
+
   $effect.pre(() => {
-    const p = activePreset;
-    const s = activeSize;
-    untrack(() => {
-      instance?.dispose?.();
-      instance = p.create(s);
-      claimDraw = createDrawSchedule(MAX_FPS[s]);
-      instance.setTheme(themeStore.resolvedColors);
-      instance.setTrack?.(track);
-      pushCurrent();
-      lastFrameTime = 0;
-      requestFrame();
-    });
+    void activePreset;
+    void activeSize;
+    untrack(createInstance);
+  });
+
+  $effect(() => {
+    if (isActive || !activePreset.releaseWhenInactive) return;
+    const timer = setTimeout(createInstance, RELEASE_AFTER_MS);
+    return () => clearTimeout(timer);
   });
 
   $effect(() => {
