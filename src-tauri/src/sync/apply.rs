@@ -2632,8 +2632,11 @@ mod tests {
         )
         .state;
         // Apply as a full snapshot (the BTreeMap path that previously reversed alphabetical order).
-        let snap_outcome =
-            luminous_sync::merge_snapshot(&luminous_sync::SyncedState::default(), &state_a);
+        let snap_outcome = luminous_sync::merge_snapshot(
+            &luminous_sync::SyncedState::default(),
+            &state_a,
+            &ops_a[0].device_id,
+        );
         apply_changes_on_conn(&conn_b, &snap_outcome.changes).unwrap();
         assert_eq!(crate::pins::pinned_refs(&conn_b).unwrap(), expected_a);
 

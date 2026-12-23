@@ -545,7 +545,7 @@ impl SyncCoordinator {
                     SyncEnvelopePayload::Snapshot { state } => {
                         saw_snapshot = true;
                         self.promote_notification(app, db);
-                        merge_snapshot(&local_state, &state)
+                        merge_snapshot(&local_state, &state, &decoded.header.device_id)
                     }
                 };
                 local_state = outcome.state;
@@ -637,8 +637,8 @@ impl SyncCoordinator {
             self.promote_notification(app, db);
             let now_ms = now_epoch_ms();
             let snap_path = snapshot_file_path(&device_id, now_ms).map_err(|e| e.to_string())?;
-            let mut compacted_state = local_state.to_published_snapshot();
-            let referenced_aud = compacted_state.referenced_audio_keys();
+            let mut compacted_state = local_state.to_published_snapshot(&device_id);
+            let referenced_aud = local_state.referenced_audio_keys();
             let hints = run_db(db, move |conn| {
                 crate::sync_key::collect_sync_key_hints(conn, &referenced_aud)
                     .map_err(|e| anyhow::anyhow!("Failed to collect sync_key_hints: {e}"))
@@ -708,6 +708,8 @@ impl SyncCoordinator {
 
             let outcome = merge(local_state, &ops, self.build);
             *local_state = outcome.state;
+            // Uploaded in queue order, which is clock order.
+            local_state.mark_own_ops_counted(&ops);
             save_local_state(state_path, device_id, now_ms, local_state)?;
 
             run_db(db, move |conn| {
@@ -1781,6 +1783,52 @@ mod tests {
             "compaction should bound folder files, got: {paths:?}"
         );
         assert!(paths.iter().any(|p| p.contains("snapshot-")));
+    }
+
+    #[tokio::test]
+    async fn a_new_pc_counts_each_play_once_whichever_folder_it_reads_first() {
+        for (m_id, n_id) in [("pc-1", "pc-2"), ("pc-2", "pc-1")] {
+            let tmp = tempfile::tempdir().unwrap();
+            let store = MockAppFolderStore::default();
+            let pc = |name: &str, device_id: &str| {
+                let (db, song) = seed_profile_with_song(tmp.path(), name, "aud:same_song");
+                sync::set_meta(&db.pool.get().unwrap(), "device_id", device_id).unwrap();
+                (db, song, tmp.path().join(format!("{name}-data")))
+            };
+            let compact = SyncCoordinator::with_compaction_thresholds(1, u64::MAX);
+
+            let (m, _, m_dir) = pc("m", m_id);
+            add_plays(&m, 5);
+            sync_profile(&m, &store, &m_dir).await;
+            let m_ops: Vec<(String, Vec<u8>)> = store
+                .files
+                .lock()
+                .iter()
+                .filter(|(path, _)| path.contains("/ops-"))
+                .map(|(path, data)| (path.clone(), data.clone()))
+                .collect();
+            assert!(!m_ops.is_empty());
+
+            // N reads M's plays and compacts, then M compacts.
+            let (n, _, n_dir) = pc("n", n_id);
+            add_plays(&n, 2);
+            compact
+                .run_sync_with_store(None, &n, &store, &n_dir)
+                .await
+                .unwrap();
+            compact
+                .run_sync_with_store(None, &m, &store, &m_dir)
+                .await
+                .unwrap();
+            // M's old ops are still beside its snapshot, as when a delete fails.
+            for (path, data) in m_ops {
+                store.insert_raw(&path, data);
+            }
+
+            let (joiner, song, joiner_dir) = pc("j", "pc-3");
+            sync_profile(&joiner, &store, &joiner_dir).await;
+            assert_eq!(rating_and_plays(&joiner, song).1, 7, "M is {m_id}");
+        }
     }
 
     const NEWER: DbVersion = sync::BUILD + 1;
