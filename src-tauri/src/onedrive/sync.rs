@@ -17,8 +17,8 @@ use luminous_remote::onedrive::{BoxFuture, GraphClient, APP_FOLDER_SCOPE};
 use luminous_sync::{
     cover_file_path, device_folder_path, is_valid_cover_filename, merge, merge_snapshot,
     merge_uploaded, ops_file_path, parse_sync_file_kind, plan_compaction, release_held_ops,
-    snapshot_file_path, DbVersion, DeviceId, LocalChange, RemoteSyncFile, SyncEnvelope,
-    SyncEnvelopePayload, SyncError, SyncFileKind, SyncOp, SyncedState,
+    snapshot_file_path, DbVersion, DecodedEnvelope, DeviceId, LocalChange, RemoteSyncFile,
+    SyncEnvelope, SyncEnvelopePayload, SyncError, SyncFileKind, SyncOp, SyncedState,
     DEFAULT_COMPACT_MAX_OPS_BYTES, DEFAULT_COMPACT_MAX_OPS_FILES, MAX_SYNC_COVER_BYTES,
     SYNC_COVERS_DIR, SYNC_ROOT_DIR,
 };
@@ -444,6 +444,7 @@ impl SyncCoordinator {
         let mut all_changes: Vec<LocalChange> = released.changes;
         let mut pulled_files: Vec<PulledFile> = Vec::new();
         let mut holding_files = false;
+        let mut download_failed = false;
         let mut saw_snapshot = false;
         let own_folder = device_folder_path(&device_id).map_err(|e| e.to_string())?;
 
@@ -465,26 +466,33 @@ impl SyncCoordinator {
                 continue;
             }
 
-            let mut parsed: Vec<(u8, u64, RemoteFolderEntry)> = Vec::new();
+            let mut parsed: Vec<(bool, u64, RemoteFolderEntry)> = Vec::new();
             for f in files {
                 if f.is_folder {
                     continue;
                 }
                 match parse_sync_file_kind(&f.name) {
                     Some(SyncFileKind::Snapshot { timestamp_ms }) => {
-                        parsed.push((0, timestamp_ms, f))
+                        parsed.push((false, timestamp_ms, f))
                     }
-                    Some(SyncFileKind::Ops { timestamp_ms }) => parsed.push((1, timestamp_ms, f)),
+                    Some(SyncFileKind::Ops { timestamp_ms }) => {
+                        parsed.push((true, timestamp_ms, f))
+                    }
                     None => {}
                 }
             }
             // Apply snapshots before ops, oldest-to-newest within each tier.
-            parsed.sort_by_key(|(tier, ts, _)| (*tier, *ts));
+            parsed.sort_by_key(|(is_ops, ts, _)| (*is_ops, *ts));
 
             // A device's files count on the ones before them (plays recorded after
             // a snapshot add to its total), so once one is held the rest wait.
             let mut holding_device = false;
-            for (_, _, file) in parsed {
+            // Ops add to a snapshot's counters, which merge with `max`: ops
+            // merged without it would be swallowed once it is read. So while the
+            // newest snapshot can't be read, the ops wait. The device's next
+            // compaction replaces a snapshot that never can be.
+            let mut snapshot_unread = false;
+            for (is_ops, _, file) in parsed {
                 let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
                 let remote_dev = entry.name.clone();
                 let file_name = file.name.clone();
@@ -501,24 +509,25 @@ impl SyncCoordinator {
                 })
                 .await?;
                 match known {
-                    FileState::Merged => continue,
+                    FileState::Merged => {
+                        // A later snapshot covers an earlier one that failed.
+                        snapshot_unread &= is_ops;
+                        continue;
+                    }
                     FileState::Held => holding_device = true,
                     FileState::New => {}
                 }
-                if holding_device {
+                if holding_device || (is_ops && snapshot_unread) {
                     continue;
                 }
 
-                let raw = match store.download_bytes(&file.id).await {
-                    Ok(bytes) => bytes,
-                    Err(e) => {
-                        log::warn!("OneDrive sync skipping unreadable file {}: {e}", file.name);
-                        continue;
-                    }
-                };
-                let decoded = match SyncEnvelope::decode(&raw, self.build) {
-                    Ok(d) => d,
-                    Err(SyncError::NeedsNewerBuild) => {
+                let fetched = fetch_sync_file(store, &file.id, self.build).await;
+                if !is_ops {
+                    snapshot_unread = !matches!(fetched, FetchedFile::Read(_));
+                }
+                let decoded = match fetched {
+                    FetchedFile::Read(decoded) => *decoded,
+                    FetchedFile::NeedsNewerBuild => {
                         log::info!(
                             "OneDrive sync holding {} until Luminous is updated",
                             file.name
@@ -532,7 +541,12 @@ impl SyncCoordinator {
                         });
                         continue;
                     }
-                    Err(e) => {
+                    FetchedFile::Unavailable(e) => {
+                        log::warn!("OneDrive sync skipping unreadable file {}: {e}", file.name);
+                        download_failed = true;
+                        continue;
+                    }
+                    FetchedFile::Damaged(e) => {
                         log::warn!(
                             "OneDrive sync skipping corrupt/half-synced file {}: {e}",
                             file.name
@@ -599,9 +613,12 @@ impl SyncCoordinator {
 
         // Only once every remote change is in, held ones included: publishing
         // first would bring back a list another PC has deleted, or undo its
-        // newer edits. Each step stays due until it has run.
+        // newer edits. Each step stays due until it has run. A damaged file
+        // doesn't defer them, as it may never be readable.
         if holding_files || local_state.is_holding(self.build) {
             log::debug!("OneDrive sync is holding changes until Luminous is updated");
+        } else if download_failed {
+            log::debug!("OneDrive sync deferred publishing: a file could not be downloaded");
         } else {
             self.repair_overwritten_preferences(app, db, store).await?;
 
@@ -1252,6 +1269,31 @@ fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlit
     Ok(())
 }
 
+enum FetchedFile {
+    Read(Box<DecodedEnvelope>),
+    NeedsNewerBuild,
+    /// The download failed, so a later cycle may well succeed.
+    Unavailable(String),
+    /// The bytes arrived but don't decode.
+    Damaged(SyncError),
+}
+
+async fn fetch_sync_file<S: SyncAppFolderStore>(
+    store: &S,
+    item_id: &str,
+    build: DbVersion,
+) -> FetchedFile {
+    let raw = match store.download_bytes(item_id).await {
+        Ok(bytes) => bytes,
+        Err(e) => return FetchedFile::Unavailable(e),
+    };
+    match SyncEnvelope::decode(&raw, build) {
+        Ok(decoded) => FetchedFile::Read(Box::new(decoded)),
+        Err(SyncError::NeedsNewerBuild) => FetchedFile::NeedsNewerBuild,
+        Err(e) => FetchedFile::Damaged(e),
+    }
+}
+
 /// A remote file this cycle dealt with, to remember in
 /// `sync_onedrive_seen_files`.
 struct PulledFile {
@@ -1372,6 +1414,7 @@ mod tests {
     #[derive(Default)]
     struct MockAppFolderStore {
         files: parking_lot::Mutex<BTreeMap<String, Vec<u8>>>,
+        failing_downloads: parking_lot::Mutex<HashSet<String>>,
     }
 
     impl MockAppFolderStore {
@@ -1381,6 +1424,18 @@ mod tests {
 
         fn list_all_paths(&self) -> Vec<String> {
             self.files.lock().keys().cloned().collect()
+        }
+
+        /// The one file whose name starts with `prefix`.
+        fn path_of(&self, prefix: &str) -> String {
+            let mut found = self.list_all_paths();
+            found.retain(|p| p.rsplit('/').next().unwrap().starts_with(prefix));
+            assert_eq!(found.len(), 1, "{prefix}: {found:?}");
+            found.remove(0)
+        }
+
+        fn fail_next_download(&self, path: &str) {
+            self.failing_downloads.lock().insert(path.to_string());
         }
     }
 
@@ -1445,6 +1500,9 @@ mod tests {
             item_id: &'a str,
         ) -> BoxFuture<'a, Result<Vec<u8>, String>> {
             Box::pin(async move {
+                if self.failing_downloads.lock().remove(item_id) {
+                    return Err("connection reset".to_string());
+                }
                 self.files
                     .lock()
                     .get(item_id)
@@ -1960,6 +2018,91 @@ mod tests {
             sync_as(NEWER, &old_pc, &store, &old_dir).await;
             assert_eq!(rating_and_plays(&old_pc, old_song).1, 6);
         }
+    }
+
+    /// Syncs `db`, then folds its folder into one snapshot.
+    async fn sync_and_compact(db: &Arc<Database>, store: &MockAppFolderStore, dir: &Path) {
+        SyncCoordinator::with_compaction_thresholds(1, u64::MAX)
+            .run_sync_with_store(None, db, store, dir)
+            .await
+            .unwrap();
+    }
+
+    fn preference_repair_done(db: &Database) -> bool {
+        let conn = db.pool.get().unwrap();
+        sync::get_meta(&conn, KEY_PREFERENCE_REPAIR)
+            .unwrap()
+            .is_some()
+    }
+
+    #[tokio::test]
+    async fn plays_are_not_lost_when_a_snapshot_download_fails_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (pc_m, _) = seed_profile_with_song(tmp.path(), "m", "aud:same_song");
+        let (pc_j, song_j) = seed_profile_with_song(tmp.path(), "j", "aud:same_song");
+        let (dir_m, dir_j) = (tmp.path().join("sm"), tmp.path().join("sj"));
+        let store = MockAppFolderStore::default();
+
+        add_plays(&pc_m, 5);
+        sync_and_compact(&pc_m, &store, &dir_m).await;
+        add_plays(&pc_m, 1);
+        sync_profile(&pc_m, &store, &dir_m).await;
+
+        store.fail_next_download(&store.path_of("snapshot-"));
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 0);
+        assert!(!preference_repair_done(&pc_j));
+
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 6);
+        assert!(preference_repair_done(&pc_j));
+    }
+
+    #[tokio::test]
+    async fn a_damaged_snapshot_holds_its_devices_plays_until_it_is_replaced() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (pc_m, _) = seed_profile_with_song(tmp.path(), "m", "aud:same_song");
+        let (pc_j, song_j) = seed_profile_with_song(tmp.path(), "j", "aud:same_song");
+        let (dir_m, dir_j) = (tmp.path().join("sm"), tmp.path().join("sj"));
+        let store = MockAppFolderStore::default();
+
+        add_plays(&pc_m, 5);
+        sync_and_compact(&pc_m, &store, &dir_m).await;
+        add_plays(&pc_m, 1);
+        sync_profile(&pc_m, &store, &dir_m).await;
+        store.insert_raw(&store.path_of("snapshot-"), b"damaged".to_vec());
+
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 0);
+        // A file that may never read doesn't defer the one-time steps.
+        assert!(preference_repair_done(&pc_j));
+
+        add_plays(&pc_m, 1);
+        sync_and_compact(&pc_m, &store, &dir_m).await;
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 7);
+    }
+
+    #[tokio::test]
+    async fn an_ops_file_that_fails_once_does_not_hold_the_others() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (pc_m, _) = seed_profile_with_song(tmp.path(), "m", "aud:same_song");
+        let (pc_j, song_j) = seed_profile_with_song(tmp.path(), "j", "aud:same_song");
+        let (dir_m, dir_j) = (tmp.path().join("sm"), tmp.path().join("sj"));
+        let store = MockAppFolderStore::default();
+
+        add_plays(&pc_m, 2);
+        sync_profile(&pc_m, &store, &dir_m).await;
+        let first = store.path_of("ops-");
+        add_plays(&pc_m, 1);
+        sync_profile(&pc_m, &store, &dir_m).await;
+
+        store.fail_next_download(&first);
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 1);
+
+        sync_profile(&pc_j, &store, &dir_j).await;
+        assert_eq!(rating_and_plays(&pc_j, song_j).1, 3);
     }
 
     #[tokio::test]
