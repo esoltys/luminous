@@ -1856,7 +1856,7 @@ export const frFR: DeepStringRecord<typeof en> = {
       "Impossible de démarrer {mode} : l'appareil n'accepte aucun format stéréo que Luminous peut lui envoyer. Lecture par l'audio partagé pour l'instant.",
     outputFallbackUnavailable:
       "Impossible de démarrer {mode}. Lecture par l'audio partagé pour l'instant.",
-    outputFallbackRetry: "Réessayer",
+    tryAgain: "Réessayer",
     outputRestored:
       "{mode} fonctionne de nouveau. Vérifiez le volume, puis appuyez sur Lire pour reprendre.",
     tracksSkippedToast: {
@@ -1867,11 +1867,11 @@ export const frFR: DeepStringRecord<typeof en> = {
     stationOfflineToast: "« {title} » — Station hors ligne.",
     offlineRefusedToast:
       "Luminous est hors ligne : les morceaux et stations en ligne ne peuvent pas être lus.",
-    playbackStartFailedToast: "Impossible de démarrer la lecture.",
+    playbackStartFailedToast:
+      "Impossible de démarrer la lecture. Réessayez, ou redémarrez Luminous si le problème persiste.",
     liveBadge: "En direct",
     onAirLabel: "À l'antenne",
     openNothingPlayable: "Aucun fichier audio pris en charge à lire.",
-    playSongFailed: "Impossible de lire ce morceau.",
     noSongPlaying: "Aucune chanson en cours de lecture",
     menuTooltip: "Menu de la chanson",
     menuSongInfo: "Infos de la chanson",

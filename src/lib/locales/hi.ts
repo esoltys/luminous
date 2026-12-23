@@ -1771,7 +1771,7 @@ export const hi = {
     outputFallbackFormatUnsupported:
       "{mode} शुरू नहीं किया जा सका: डिवाइस ऐसा कोई स्टीरियो फ़ॉर्मेट स्वीकार नहीं करता जिसे Luminous भेज सके। फ़िलहाल साझा ऑडियो के माध्यम से चल रहा है।",
     outputFallbackUnavailable: "{mode} शुरू नहीं किया जा सका। फ़िलहाल साझा ऑडियो के माध्यम से चल रहा है।",
-    outputFallbackRetry: "पुनः प्रयास करें",
+    tryAgain: "पुनः प्रयास करें",
     outputRestored: "{mode} वापस आ गया है। अपना वॉल्यूम जाँचें, फिर जारी रखने के लिए चलाएँ दबाएँ।",
     tracksSkippedToast: {
       one: "{count} अनुपलब्ध गीत छोड़ा गया।",
@@ -1780,11 +1780,11 @@ export const hi = {
     trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका — {message}। छोड़ दिया गया।',
     stationOfflineToast: '"{title}" — स्टेशन ऑफ़लाइन है।',
     offlineRefusedToast: "Luminous ऑफ़लाइन है, इसलिए ऑनलाइन गाने और स्टेशन नहीं चल सकते।",
-    playbackStartFailedToast: "प्लेबैक शुरू नहीं हो सका।",
+    playbackStartFailedToast:
+      "प्लेबैक शुरू नहीं किया जा सका। दोबारा कोशिश करें, या बार-बार ऐसा हो तो Luminous को फिर से शुरू करें।",
     liveBadge: "लाइव",
     onAirLabel: "ऑन एयर",
     openNothingPlayable: "चलाने के लिए कोई समर्थित ऑडियो फ़ाइल नहीं मिली।",
-    playSongFailed: "यह गीत चलाया नहीं जा सका।",
     noSongPlaying: "अभी कोई गीत नहीं चल रहा है",
     menuTooltip: "गीत मेनू",
     menuSongInfo: "गीत जानकारी",

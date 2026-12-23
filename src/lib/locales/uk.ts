@@ -1951,7 +1951,7 @@ export const uk = {
       "Не вдалося увімкнути {mode}: пристрій не приймає жодного стереоформату, який може надіслати Luminous. Поки що відтворення йде через спільний звук.",
     outputFallbackUnavailable:
       "Не вдалося увімкнути {mode}. Поки що відтворення йде через спільний звук.",
-    outputFallbackRetry: "Повторити",
+    tryAgain: "Повторити",
     outputRestored: "{mode} знову працює. Перевірте гучність і натисніть «Відтворити».",
     tracksSkippedToast: {
       one: "Пропущено {count} недоступну пісню.",
@@ -1962,11 +1962,11 @@ export const uk = {
     trackSkippedRemoteToast: "Не вдалося відтворити «{title}» — {message}. Пропущено.",
     stationOfflineToast: "«{title}» — Станція не в мережі.",
     offlineRefusedToast: "Luminous не в мережі, тому онлайн-треки та станції не відтворюються.",
-    playbackStartFailedToast: "Не вдалося почати відтворення.",
+    playbackStartFailedToast:
+      "Не вдалося почати відтворення. Спробуйте ще раз або перезапустіть Luminous, якщо це повторюється.",
     liveBadge: "Наживо",
     onAirLabel: "В ефірі",
     openNothingPlayable: "Не знайдено підтримуваних аудіофайлів для відтворення.",
-    playSongFailed: "Не вдалося відтворити цю пісню.",
     noSongPlaying: "Зараз нічого не відтворюється",
     menuTooltip: "Меню пісні",
     menuSongInfo: "Про пісню",

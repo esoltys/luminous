@@ -1840,7 +1840,7 @@ export const es = {
       "No se pudo iniciar {mode}: el dispositivo no acepta ningún formato estéreo que Luminous pueda enviar. Reproduciendo con audio compartido por ahora.",
     outputFallbackUnavailable:
       "No se pudo iniciar {mode}. Reproduciendo con audio compartido por ahora.",
-    outputFallbackRetry: "Reintentar",
+    tryAgain: "Reintentar",
     outputRestored:
       "{mode} vuelve a funcionar. Compruebe el volumen y pulse Reproducir para continuar.",
     tracksSkippedToast: {
@@ -1851,11 +1851,11 @@ export const es = {
     stationOfflineToast: "«{title}» — Emisora sin conexión.",
     offlineRefusedToast:
       "Luminous está sin conexión; las canciones y emisoras en línea no se pueden reproducir.",
-    playbackStartFailedToast: "No se pudo iniciar la reproducción.",
+    playbackStartFailedToast:
+      "No se pudo iniciar la reproducción. Vuelve a intentarlo o reinicia Luminous si sigue ocurriendo.",
     liveBadge: "En vivo",
     onAirLabel: "Al aire",
     openNothingPlayable: "No se encontraron archivos de audio compatibles para reproducir.",
-    playSongFailed: "No se pudo reproducir esta canción.",
     noSongPlaying: "No hay ninguna canción en reproducción",
     menuTooltip: "Menú de la canción",
     menuSongInfo: "Información de la canción",

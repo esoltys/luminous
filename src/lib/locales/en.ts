@@ -1792,7 +1792,7 @@ export const en = {
     outputFallbackFormatUnsupported:
       "Couldn't start {mode}: the device accepts no stereo format Luminous can send. Playing through shared audio for now.",
     outputFallbackUnavailable: "Couldn't start {mode}. Playing through shared audio for now.",
-    outputFallbackRetry: "Try again",
+    tryAgain: "Try again",
     outputRestored: "{mode} is back. Check your volume, then press play to resume.",
     tracksSkippedToast: {
       one: "Skipped {count} unavailable song.",
@@ -1801,11 +1801,11 @@ export const en = {
     trackSkippedRemoteToast: 'Couldn\'t play "{title}" — {message}. Skipped.',
     stationOfflineToast: '"{title}" — station offline.',
     offlineRefusedToast: "Luminous is offline, so online songs and stations can't play.",
-    playbackStartFailedToast: "Couldn't start playback.",
+    playbackStartFailedToast:
+      "Couldn't start playback. Try again, or restart Luminous if it keeps happening.",
     liveBadge: "Live",
     onAirLabel: "On air",
     openNothingPlayable: "No supported audio files found to play.",
-    playSongFailed: "Couldn't play this song.",
     noSongPlaying: "No song currently playing",
     menuTooltip: "Song menu",
     menuSongInfo: "Song info",

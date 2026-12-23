@@ -1671,7 +1671,7 @@ export const zhHans = {
     outputFallbackFormatUnsupported:
       "无法启动 {mode}：该设备不接受 Luminous 可发送的任何立体声格式。暂改用共享音频播放。",
     outputFallbackUnavailable: "无法启动 {mode}。暂改用共享音频播放。",
-    outputFallbackRetry: "重试",
+    tryAgain: "重试",
     outputRestored: "{mode} 已恢复。请检查音量，然后按“播放”继续。",
     tracksSkippedToast: {
       other: "已跳过 {count} 首不可用歌曲。",
@@ -1679,11 +1679,10 @@ export const zhHans = {
     trackSkippedRemoteToast: "无法播放“{title}” — {message}，已跳过。",
     stationOfflineToast: "“{title}” — 电台离线。",
     offlineRefusedToast: "Luminous 处于离线状态，无法播放在线歌曲和电台。",
-    playbackStartFailedToast: "无法开始播放。",
+    playbackStartFailedToast: "无法开始播放。请重试；如果问题持续出现，请重启 Luminous。",
     liveBadge: "直播",
     onAirLabel: "正在播出",
     openNothingPlayable: "未找到可播放的受支持音频文件。",
-    playSongFailed: "无法播放此歌曲。",
     noSongPlaying: "当前没有播放歌曲",
     menuTooltip: "歌曲菜单",
     menuSongInfo: "歌曲信息",

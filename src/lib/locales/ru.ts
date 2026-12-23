@@ -1960,7 +1960,7 @@ export const ru = {
       "Не удалось включить {mode}: устройство не принимает ни один стереоформат, который может передать Luminous. Пока воспроизведение идёт через общий звук.",
     outputFallbackUnavailable:
       "Не удалось включить {mode}. Пока воспроизведение идёт через общий звук.",
-    outputFallbackRetry: "Повторить",
+    tryAgain: "Повторить",
     outputRestored: "{mode} снова работает. Проверьте громкость и нажмите «Воспроизвести».",
     tracksSkippedToast: {
       one: "Пропущена {count} недоступная песня.",
@@ -1971,11 +1971,11 @@ export const ru = {
     trackSkippedRemoteToast: "Не удалось воспроизвести «{title}» — {message}. Пропущено.",
     stationOfflineToast: "«{title}» — Станция не в сети.",
     offlineRefusedToast: "Luminous не в сети, поэтому онлайн-треки и станции не воспроизводятся.",
-    playbackStartFailedToast: "Не удалось начать воспроизведение.",
+    playbackStartFailedToast:
+      "Не удалось начать воспроизведение. Повторите попытку или перезапустите Luminous, если это повторяется.",
     liveBadge: "Эфир",
     onAirLabel: "В эфире",
     openNothingPlayable: "Поддерживаемые аудиофайлы для воспроизведения не найдены.",
-    playSongFailed: "Не удалось воспроизвести песню.",
     noSongPlaying: "Сейчас ничего не играет",
     menuTooltip: "Меню песни",
     menuSongInfo: "О песне",

@@ -1839,7 +1839,7 @@ export const it = {
       "Impossibile avviare {mode}: il dispositivo non accetta alcun formato stereo che Luminous possa inviare. Riproduzione tramite audio condiviso per ora.",
     outputFallbackUnavailable:
       "Impossibile avviare {mode}. Riproduzione tramite audio condiviso per ora.",
-    outputFallbackRetry: "Riprova",
+    tryAgain: "Riprova",
     outputRestored:
       "{mode} funziona di nuovo. Controlla il volume, poi premi Riproduci per continuare.",
     tracksSkippedToast: {
@@ -1850,11 +1850,11 @@ export const it = {
     stationOfflineToast: "«{title}» — Stazione offline.",
     offlineRefusedToast:
       "Luminous è offline: i brani e le stazioni online non possono essere riprodotti.",
-    playbackStartFailedToast: "Impossibile avviare la riproduzione.",
+    playbackStartFailedToast:
+      "Impossibile avviare la riproduzione. Riprova, o riavvia Luminous se continua a succedere.",
     liveBadge: "Dal vivo",
     onAirLabel: "In onda",
     openNothingPlayable: "Nessun file audio supportato da riprodurre.",
-    playSongFailed: "Impossibile riprodurre questo brano.",
     noSongPlaying: "Nessun brano in riproduzione",
     menuTooltip: "Menu del brano",
     menuSongInfo: "Info brano",

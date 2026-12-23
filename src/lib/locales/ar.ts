@@ -2037,7 +2037,7 @@ export const ar = {
     outputFallbackFormatUnsupported:
       "تعذّر بدء {mode}: لا يقبل الجهاز أي تنسيق ستيريو يمكن لـ Luminous إرساله. يجري التشغيل عبر الصوت المشترك حاليًا.",
     outputFallbackUnavailable: "تعذّر بدء {mode}. يجري التشغيل عبر الصوت المشترك حاليًا.",
-    outputFallbackRetry: "إعادة المحاولة",
+    tryAgain: "إعادة المحاولة",
     outputRestored: "عاد {mode} للعمل. تحقق من مستوى الصوت، ثم اضغط تشغيل للمتابعة.",
     tracksSkippedToast: {
       zero: "لم تُتخطَّ أي أغنية غير متاحة ({count}).",
@@ -2050,11 +2050,10 @@ export const ar = {
     trackSkippedRemoteToast: "تعذّر تشغيل «{title}» — {message}. تم التخطي.",
     stationOfflineToast: "«{title}» — المحطة غير متصلة.",
     offlineRefusedToast: "Luminous غير متصل، لذا لا يمكن تشغيل الأغاني والمحطات عبر الإنترنت.",
-    playbackStartFailedToast: "تعذّر بدء التشغيل.",
+    playbackStartFailedToast: "تعذّر بدء التشغيل. أعد المحاولة، أو أعد تشغيل Luminous إذا تكرر ذلك.",
     liveBadge: "مباشر",
     onAirLabel: "على الهواء",
     openNothingPlayable: "لم يتم العثور على ملفات صوتية مدعومة لتشغيلها.",
-    playSongFailed: "تعذّر تشغيل هذه الأغنية.",
     noSongPlaying: "لا توجد أغنية قيد التشغيل حاليًا",
     menuTooltip: "قائمة الأغنية",
     menuSongInfo: "معلومات الأغنية",

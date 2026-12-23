@@ -1829,7 +1829,7 @@ export const ptBR = {
       "Não foi possível iniciar {mode}: o dispositivo não aceita nenhum formato estéreo que o Luminous possa enviar. Reproduzindo pelo áudio compartilhado por enquanto.",
     outputFallbackUnavailable:
       "Não foi possível iniciar {mode}. Reproduzindo pelo áudio compartilhado por enquanto.",
-    outputFallbackRetry: "Tentar novamente",
+    tryAgain: "Tentar novamente",
     outputRestored: "{mode} voltou. Confira seu volume e pressione Reproduzir para continuar.",
     tracksSkippedToast: {
       one: "{count} música indisponível pulada.",
@@ -1839,11 +1839,11 @@ export const ptBR = {
     stationOfflineToast: "“{title}” — Rádio fora do ar.",
     offlineRefusedToast:
       "O Luminous está offline, então músicas e rádios on-line não podem ser tocadas.",
-    playbackStartFailedToast: "Não foi possível iniciar a reprodução.",
+    playbackStartFailedToast:
+      "Não foi possível iniciar a reprodução. Tente novamente ou reinicie o Luminous se o problema continuar.",
     liveBadge: "Ao vivo",
     onAirLabel: "No ar",
     openNothingPlayable: "Nenhum arquivo de áudio compatível encontrado para reproduzir.",
-    playSongFailed: "Não foi possível reproduzir esta música.",
     noSongPlaying: "Nenhuma música tocando no momento",
     menuTooltip: "Menu da música",
     menuSongInfo: "Informações da música",

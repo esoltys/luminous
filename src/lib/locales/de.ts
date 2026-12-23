@@ -1843,7 +1843,7 @@ export const de = {
       "{mode} konnte nicht gestartet werden: Das Gerät akzeptiert kein Stereoformat, das Luminous senden kann. Wiedergabe vorerst über geteiltes Audio.",
     outputFallbackUnavailable:
       "{mode} konnte nicht gestartet werden. Wiedergabe vorerst über geteiltes Audio.",
-    outputFallbackRetry: "Erneut versuchen",
+    tryAgain: "Erneut versuchen",
     outputRestored: "{mode} funktioniert wieder. Prüfe die Lautstärke und drücke dann Wiedergabe.",
     tracksSkippedToast: {
       one: "{count} nicht verfügbarer Titel übersprungen.",
@@ -1853,11 +1853,11 @@ export const de = {
     stationOfflineToast: "„{title}“ – Sender offline.",
     offlineRefusedToast:
       "Luminous ist offline – Online-Titel und -Sender können nicht abgespielt werden.",
-    playbackStartFailedToast: "Wiedergabe konnte nicht gestartet werden.",
+    playbackStartFailedToast:
+      "Die Wiedergabe konnte nicht gestartet werden. Versuche es erneut oder starte Luminous neu, falls es wieder passiert.",
     liveBadge: "Live",
     onAirLabel: "Läuft gerade",
     openNothingPlayable: "Es wurden keine unterstützten Audiodateien zum Abspielen gefunden.",
-    playSongFailed: "Dieser Titel konnte nicht abgespielt werden.",
     noSongPlaying: "Zurzeit wird kein Titel abgespielt",
     menuTooltip: "Titelmenü",
     menuSongInfo: "Songinfo",

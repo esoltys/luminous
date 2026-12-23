@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { en } from "../locales/en";
 import { i18n } from "../stores/i18n.svelte";
 import { tasksStore } from "../stores/tasks.svelte";
-import { toastStore } from "../stores/toast.svelte";
+import { toastStore, type ToastAction } from "../stores/toast.svelte";
 import { formatCommandError } from "./frontendError";
 
 /** What the user was doing when it failed; each has its own `actionErrors` message. */
@@ -35,10 +35,13 @@ function describeError(failed: string, err: unknown): { text: string; detail?: s
   return { text: failed, detail };
 }
 
-/** `describeError` as an error notification, whose copy button includes the detail. */
-export function showError(failed: string, err: unknown): void {
+/**
+ * `describeError` as an error notification, whose copy button includes the detail,
+ * with `action` as its button. Returns the toast's id.
+ */
+export function showError(failed: string, err: unknown, action?: ToastAction): number {
   const { text, detail } = describeError(failed, err);
-  toastStore.error(text, detail);
+  return toastStore.error(text, detail, action);
 }
 
 /** `describeError` as the failure of the running task `taskId`. */
