@@ -249,7 +249,7 @@
         label: i18n.t("curation.reverifyingProgress", {}, "Re-verifying audio files"),
         total: uniqueIds.length,
         progressEvent: "audio-reverify-progress",
-        errorFallback: i18n.t("curation.reverifyError", {}, "Failed to re-verify selected tracks"),
+        errorFallback: i18n.t("curation.reverifyError"),
         run: async () => {
           const count = await invoke<number>("reverify_audio_issues", { songIds: uniqueIds });
           return i18n.plural("curation.reverifiedCount", count, { count });
@@ -355,7 +355,7 @@
         label: i18n.t("curation.repairingProgress", {}, "Repairing audio files"),
         total: songs.length,
         progressEvent: "audio-repair-progress",
-        errorFallback: i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+        errorFallback: i18n.t("curation.fixError"),
         run: async () => {
           const report = await invoke<FixAudioIssuesReport>("fix_audio_issues", {
             songIds: songs.map((s) => s.id),
@@ -378,7 +378,7 @@
                       { fixed: report.fixed_ids.length, failed: report.errors.length },
                       `Repaired ${report.fixed_ids.length} file(s); ${report.errors.length} could not be repaired`,
                     )
-                  : i18n.t("curation.fixError", {}, "Failed to repair selected files"),
+                  : i18n.t("curation.fixError"),
             };
           }
           if (report.fixed_ids.length > 0) {

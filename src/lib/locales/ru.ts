@@ -807,13 +807,18 @@ export const ru = {
     aboutLogoAlt: "Логотип Luminous",
     picardExecutableFilter: "Исполняемый файл Picard",
     ffmpegExecutableFilter: "Исполняемый файл FFmpeg",
-    fanartValidateFailed: "Не удалось проверить ключ API",
+    fanartValidateFailed:
+      "Не удалось проверить ключ API. Проверьте ключ и подключение и повторите попытку.",
     updateServerNoResponse: "Нет ответа от сервера обновлений",
-    updateDownloadFailed: "Не удалось скачать",
-    updateRestartFailed: "Не удалось перезапустить для обновления",
-    musicbrainzLoginFailed: "Не удалось начать вход в MusicBrainz",
-    musicbrainzVerifyFailed: "Не удалось проверить код авторизации",
-    musicbrainzStatsFailed: "Не удалось загрузить статистику MusicBrainz",
+    updateDownloadFailed: "Не удалось скачать. Проверьте подключение и повторите попытку.",
+    updateRestartFailed:
+      "Не удалось перезапустить для обновления. Закройте Luminous и откройте снова.",
+    musicbrainzLoginFailed:
+      "Не удалось начать вход в MusicBrainz. Проверьте подключение и повторите попытку.",
+    musicbrainzVerifyFailed:
+      "Не удалось проверить код авторизации. Проверьте код и повторите попытку.",
+    musicbrainzStatsFailed:
+      "Не удалось загрузить статистику MusicBrainz. Проверьте подключение и повторите попытку.",
     blockedMetadataTitle: "Заблокированные онлайн-метаданные",
     blockedMetadataSubtitle:
       "Ранее отклонённые онлайн-совпадения. Разблокировка позволит снова автоматически сопоставлять их.",
@@ -946,7 +951,7 @@ export const ru = {
     updateAvailableTitle: "Доступна версия {version}!",
     updateDownloadBtn: "Скачать обновление",
     updateDownloadGithubBtn: "Скачать с GitHub",
-    updateError: "Не удалось проверить обновления",
+    updateError: "Не удалось проверить обновления. Проверьте подключение и повторите попытку.",
     updateDirectReady: "Обновление готово к установке прямо из приложения.",
     updateGithubLink: "Скачайте пакет обновления напрямую из релизов GitHub.",
     updateDownloadingBtn: "Скачивание…",
@@ -1296,8 +1301,6 @@ export const ru = {
     statsSizeAlbumArt: "Обложки альбомов: {size}",
     statsSizeArtistArt: "Изображения исполнителей: {size}",
     statsSizeThumbnails: "Миниатюры обложек папок: {size}",
-    invalidThemeFile: "Недопустимый формат файла темы",
-    importThemeFailed: "Не удалось импортировать тему. Проверьте формат файла.",
     importedThemeDefaultName: "Импортированная тема",
     webdavTitle: "Удалённый WebDAV",
     webdavSubtitle: "Подключайтесь к удалённым серверам WebDAV для потокового воспроизведения.",
@@ -2353,7 +2356,7 @@ export const ru = {
     refreshTooltip:
       "Заново просканировать метаданные, локальные изображения и биографию этого исполнителя",
     refreshSuccess: "Изображения и биография исполнителя обновлены",
-    refreshError: "Не удалось обновить исполнителя",
+    refreshError: "Не удалось обновить исполнителя. Проверьте подключение и повторите попытку.",
     retrieveArtistDetails: "Получить сведения об исполнителе",
     retrieveArtistDetailsTooltip:
       "Загрузить из MusicBrainz ссылки на Discogs, AllMusic, Wikidata, IMDb и социальные сети",
@@ -2518,7 +2521,8 @@ export const ru = {
     refresh: "Обновить альбом",
     refreshTooltip: "Заново просканировать метаданные и обложку этого альбома",
     refreshSuccess: "Метаданные и обложка альбома обновлены",
-    refreshError: "Не удалось обновить метаданные альбома",
+    refreshError:
+      "Не удалось обновить метаданные альбома. Проверьте подключение и повторите попытку.",
     retrieveAlbumDetails: "Получить сведения об альбоме",
     retrieveAlbumDetailsTooltip:
       "Загрузить из MusicBrainz ссылки на Discogs, AllMusic, Wikidata и тексты, а с fanart.tv — обложку и изображение диска",
@@ -2535,7 +2539,6 @@ export const ru = {
       other: "Добавлено {count} ссылки из MusicBrainz",
     },
     retrieveDetailsNoResults: "В MusicBrainz нет дополнительных сведений",
-    retrieveDetailsError: "Не удалось получить сведения об альбоме",
     retrievingDetails: "Получение сведений об альбоме…",
     retrievingAlbumTask: "Получение сведений об альбоме",
     enrichmentComplete: "Сведения об альбоме получены",
@@ -2580,7 +2583,7 @@ export const ru = {
     copyButton: "Копировать изображение",
     saveButton: "Сохранить изображение",
     copySuccess: "Карточка скопирована в буфер обмена",
-    copyError: "Не удалось скопировать карточку",
+    copyError: "Не удалось скопировать карточку. Попробуйте вместо этого сохранить её.",
     saveDialogTitle: "Сохранение карточки",
     saveSuccess: "Карточка сохранена",
     saveError: "Не удалось сохранить карточку",
@@ -2857,7 +2860,7 @@ export const ru = {
     closeBtn: "Закрыть",
     done: "Очистка тегов завершена. Удалено полей: {count}; очищено песен: {songs}",
     partialErrors: "Файлы, которые не удалось очистить: {count}",
-    failedPrefix: "Не удалось очистить теги: ",
+    failed: "Не удалось очистить теги.",
     backgroundBtn: "Выполнять в фоне",
     readyToReview: "Проверка тегов завершена. Композиции с лишними тегами: {count}",
     reviewBtn: "Проверить",
@@ -3056,7 +3059,8 @@ export const ru = {
   },
   listenbrainz: {
     tokenRequired: "Введите токен пользователя",
-    validateFailed: "Не удалось проверить токен",
+    validateFailed:
+      "Не удалось проверить токен. Проверьте токен и подключение и повторите попытку.",
     submittedPending: {
       one: "Отправлено {count} ожидающее прослушивание",
       few: "Отправлено {count} ожидающих прослушивания",
@@ -3064,9 +3068,11 @@ export const ru = {
       other: "Отправлено {count} ожидающего прослушивания",
     },
     queueEmpty: "Очередь пуста",
-    flushFailed: "Не удалось отправить",
-    syncRatingsError: "Не удалось синхронизировать оценки",
-    connectFailed: "Не удалось подключиться к ListenBrainz",
+    flushFailed: "Не удалось отправить. Проверьте подключение и повторите попытку.",
+    syncRatingsError:
+      "Не удалось синхронизировать оценки. Проверьте подключение и повторите попытку.",
+    connectFailed:
+      "Не удалось подключиться к ListenBrainz. Проверьте подключение и повторите попытку.",
     integrationDesc:
       "— некоммерческий дневник прослушивания с открытым исходным кодом: он запоминает каждую песню, которую вы слушаете в разных приложениях («скробблинг»), и позволяет изучать ваши музыкальные привычки без продажи личных данных.",
     enableLabel: "Включить скробблинг в ListenBrainz",
@@ -3120,7 +3126,7 @@ export const ru = {
       "Нажмите «Yes, allow access» на странице авторизации Last.fm в браузере, затем нажмите «Завершить вход» ниже.",
     finishAuthBtn: "Завершить вход",
     cancelAuthBtn: "Отмена",
-    authFailed: "Не удалось авторизоваться в Last.fm",
+    authFailed: "Не удалось авторизоваться в Last.fm. Попробуйте войти снова.",
     credentialsHint:
       "Last.fm требует ваш собственный ключ API, а для ключа нужна подписка Last.fm Pro на аккаунте, которому он принадлежит. Введите свой ключ ниже, чтобы подключиться.",
     connectedWithoutKey:
@@ -3923,7 +3929,7 @@ export const ru = {
     testConnection: "Проверить соединение",
     testingConnection: "Проверка…",
     connectionOk: "Подключено",
-    connectionFailed: "Ошибка подключения",
+    connectionFailed: "Ошибка подключения. Проверьте URL-адрес и повторите попытку.",
     customStationsImported: {
       one: "Импортирована {count} станция",
       few: "Импортировано {count} станции",

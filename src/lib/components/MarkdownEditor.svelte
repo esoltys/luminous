@@ -106,12 +106,7 @@
       );
     } catch (e) {
       console.error("Failed to open external editor:", e);
-      toastStore.show(
-        typeof e === "string"
-          ? e
-          : i18n.t("markdownEditor.openErrorToast", {}, "Failed to open external editor"),
-        "error",
-      );
+      toastStore.show(typeof e === "string" ? e : i18n.t("markdownEditor.openErrorToast"), "error");
     } finally {
       isOpeningExternal = false;
     }

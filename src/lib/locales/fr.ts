@@ -735,13 +735,18 @@ export const fr: DeepStringRecord<typeof en> = {
     aboutLogoAlt: "Logo de Luminous",
     picardExecutableFilter: "Exécutable Picard",
     ffmpegExecutableFilter: "Exécutable FFmpeg",
-    fanartValidateFailed: "Échec de la validation de la clé d'API",
+    fanartValidateFailed:
+      "Échec de la validation de la clé d'API. Vérifiez la clé et votre connexion, puis réessayez.",
     updateServerNoResponse: "Aucune réponse du serveur de mise à jour",
-    updateDownloadFailed: "Échec du téléchargement",
-    updateRestartFailed: "Échec du redémarrage pour la mise à jour",
-    musicbrainzLoginFailed: "Échec du démarrage de la connexion à MusicBrainz",
-    musicbrainzVerifyFailed: "Échec de la vérification du code d'autorisation",
-    musicbrainzStatsFailed: "Échec du chargement des statistiques MusicBrainz",
+    updateDownloadFailed: "Échec du téléchargement. Vérifiez votre connexion, puis réessayez.",
+    updateRestartFailed:
+      "Échec du redémarrage pour la mise à jour. Quittez Luminous et rouvrez-le.",
+    musicbrainzLoginFailed:
+      "Échec du démarrage de la connexion à MusicBrainz. Vérifiez votre connexion, puis réessayez.",
+    musicbrainzVerifyFailed:
+      "Échec de la vérification du code d'autorisation. Vérifiez le code, puis réessayez.",
+    musicbrainzStatsFailed:
+      "Échec du chargement des statistiques MusicBrainz. Vérifiez votre connexion, puis réessayez.",
     blockedMetadataTitle: "Métadonnées en ligne bloquées",
     blockedMetadataSubtitle:
       "Correspondances en ligne précédemment rejetées. Débloquez-les pour permettre à nouveau leur association.",
@@ -877,7 +882,8 @@ export const fr: DeepStringRecord<typeof en> = {
     updateAvailableTitle: "La version {version} est disponible!",
     updateDownloadBtn: "Télécharger la mise à jour",
     updateDownloadGithubBtn: "Télécharger sur GitHub",
-    updateError: "Échec de la vérification des mises à jour",
+    updateError:
+      "Échec de la vérification des mises à jour. Vérifiez votre connexion, puis réessayez.",
     updateDirectReady: "Mise à jour intégrée prête pour installation directe.",
     updateGithubLink: "Téléchargez la mise à jour directement depuis GitHub Releases.",
     updateDownloadingBtn: "Téléchargement…",
@@ -1224,8 +1230,6 @@ export const fr: DeepStringRecord<typeof en> = {
     statsSizeAlbumArt: "Pochettes d'album : {size}",
     statsSizeArtistArt: "Images d'artistes : {size}",
     statsSizeThumbnails: "Miniatures des images de dossier : {size}",
-    invalidThemeFile: "Format de fichier de thème invalide",
-    importThemeFailed: "Échec de l'importation du thème. Veuillez vérifier le format du fichier.",
     importedThemeDefaultName: "Thème importé",
     webdavTitle: "WebDAV distant",
     webdavSubtitle: "Connectez-vous à des serveurs WebDAV distants pour la lecture en continu.",
@@ -2338,7 +2342,8 @@ export const fr: DeepStringRecord<typeof en> = {
     refreshTooltip:
       "Réanalyser les métadonnées, les visuels locaux et la biographie pour cet artiste",
     refreshSuccess: "Visuels et biographie de l'artiste actualisés",
-    refreshError: "Échec de l'actualisation de l'artiste",
+    refreshError:
+      "Échec de l'actualisation de l'artiste. Vérifiez votre connexion, puis réessayez.",
     retrieveArtistDetails: "Récupérer les détails de l'artiste",
     retrieveArtistDetailsTooltip:
       "Récupérer les liens Discogs, AllMusic, Wikidata, IMDb et réseaux sociaux depuis MusicBrainz",
@@ -2503,7 +2508,7 @@ export const fr: DeepStringRecord<typeof en> = {
     refresh: "Actualiser l'album",
     refreshTooltip: "Actualiser les métadonnées et la pochette de cet album",
     refreshSuccess: "Métadonnées et pochette de l'album actualisées",
-    refreshError: "Échec de l'actualisation de l'album",
+    refreshError: "Échec de l'actualisation de l'album. Vérifiez votre connexion, puis réessayez.",
     retrieveAlbumDetails: "Récupérer les détails de l'album",
     retrieveAlbumDetailsTooltip:
       "Récupérer les liens Discogs, AllMusic, Wikidata et paroles depuis MusicBrainz, ainsi que la pochette et le visuel du disque depuis fanart.tv",
@@ -2518,7 +2523,6 @@ export const fr: DeepStringRecord<typeof en> = {
       other: "{count} liens ajoutés depuis MusicBrainz",
     },
     retrieveDetailsNoResults: "Aucun détail supplémentaire trouvé sur MusicBrainz",
-    retrieveDetailsError: "Échec de la récupération des détails de l'album",
     retrievingDetails: "Récupération des détails de l'album…",
     retrievingAlbumTask: "Récupération des informations de l'album",
     enrichmentComplete: "Détails de l'album récupérés",
@@ -2561,7 +2565,7 @@ export const fr: DeepStringRecord<typeof en> = {
     copyButton: "Copier l'image",
     saveButton: "Enregistrer l'image",
     copySuccess: "Carte de partage copiée dans le presse-papiers",
-    copyError: "Échec de la copie de la carte de partage",
+    copyError: "Échec de la copie de la carte de partage. Essayez plutôt de l'enregistrer.",
     saveDialogTitle: "Enregistrer la carte de partage",
     saveSuccess: "Carte de partage enregistrée",
     saveError: "Échec de l'enregistrement de la carte de partage",
@@ -2719,7 +2723,7 @@ export const fr: DeepStringRecord<typeof en> = {
     closeBtn: "Fermer",
     done: "Nettoyage des étiquettes terminé. Champs supprimés : {count}; chansons nettoyées : {songs}",
     partialErrors: "Fichiers qui n'ont pas pu être nettoyés : {count}",
-    failedPrefix: "Échec du nettoyage des étiquettes : ",
+    failed: "Échec du nettoyage des étiquettes.",
     backgroundBtn: "Exécuter en arrière-plan",
     readyToReview: "Vérification terminée. Chansons avec des étiquettes superflues : {count}",
     reviewBtn: "Examiner",
@@ -2907,15 +2911,18 @@ export const fr: DeepStringRecord<typeof en> = {
   },
   listenbrainz: {
     tokenRequired: "Veuillez saisir un jeton d'utilisateur",
-    validateFailed: "Échec de la validation du jeton",
+    validateFailed:
+      "Échec de la validation du jeton. Vérifiez le jeton et votre connexion, puis réessayez.",
     submittedPending: {
       one: "{count} écoute en attente soumise",
       other: "{count} écoutes en attente soumises",
     },
     queueEmpty: "La file d'attente est vide",
-    flushFailed: "Échec de l'envoi",
-    syncRatingsError: "Échec de la synchronisation des cotes",
-    connectFailed: "Échec de la connexion à ListenBrainz",
+    flushFailed: "Échec de l'envoi. Vérifiez votre connexion, puis réessayez.",
+    syncRatingsError:
+      "Échec de la synchronisation des cotes. Vérifiez votre connexion, puis réessayez.",
+    connectFailed:
+      "Échec de la connexion à ListenBrainz. Vérifiez votre connexion, puis réessayez.",
     integrationDesc:
       "est un carnet d'écoute musical à code source ouvert et sans but lucratif qui garde une trace de chaque morceau écouté sur différentes applications (« scrobbling ») et vous permet d'explorer vos habitudes d'écoute sans vendre vos données personnelles.",
     enableLabel: "Activer le scrobbling ListenBrainz",
@@ -2968,7 +2975,7 @@ export const fr: DeepStringRecord<typeof en> = {
       "Cliquez sur « Yes, allow access » sur la page d'autorisation Last.fm dans votre navigateur, puis cliquez sur Terminer la connexion ci-dessous.",
     finishAuthBtn: "Terminer la connexion",
     cancelAuthBtn: "Annuler",
-    authFailed: "Échec de l'autorisation avec Last.fm",
+    authFailed: "Échec de l'autorisation avec Last.fm. Reconnectez-vous.",
     credentialsHint:
       "Last.fm exige votre propre clé d'API, et une clé nécessite un abonnement Last.fm Pro sur le compte qui la détient. Entrez la vôtre ci-dessous pour vous connecter.",
     connectedWithoutKey:
@@ -3741,7 +3748,7 @@ export const fr: DeepStringRecord<typeof en> = {
     testConnection: "Tester la connexion",
     testingConnection: "Test en cours…",
     connectionOk: "Connecté",
-    connectionFailed: "Échec de la connexion",
+    connectionFailed: "Échec de la connexion. Vérifiez l'URL, puis réessayez.",
     customStationsImported: {
       one: "{count} station importée",
       other: "{count} stations importées",

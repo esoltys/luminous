@@ -1740,3 +1740,18 @@ describe("User guide sentence case", () => {
     expect(violations).toEqual([]);
   });
 });
+
+describe("English error voice", () => {
+  it('says "Couldn\'t", never "Failed to", "Could not" or "Unable to"', () => {
+    const offenders: string[] = [];
+    const walk = (node: unknown, path: string) => {
+      if (typeof node === "string") {
+        if (/failed to|could not|unable to/i.test(node)) offenders.push(`${path}: ${node}`);
+      } else if (node && typeof node === "object") {
+        for (const [key, child] of Object.entries(node)) walk(child, `${path}.${key}`);
+      }
+    };
+    walk(en, "en");
+    expect(offenders).toEqual([]);
+  });
+});
