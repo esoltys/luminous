@@ -22,6 +22,11 @@
     revealOnInteract?: boolean;
     /** Suppress star ratings (e.g. in narrow layouts) while keeping the heart toggle when active. */
     hideStars?: boolean;
+    /**
+     * For a row that shares this line with a name: below 16rem the stars give way so the name stays
+     * readable, leaving a heart for a five-star album. The row must mark that line `@container`.
+     */
+    heartWhenNarrow?: boolean;
   }
 
   let {
@@ -33,6 +38,7 @@
     isAlbum = false,
     revealOnInteract = false,
     hideStars = false,
+    heartWhenNarrow = false,
   }: Props = $props();
 
   let showStars = $derived(
@@ -77,6 +83,13 @@
   </div>
 {:else if showHeart}
   {@render heart()}
+{:else if showStars && heartWhenNarrow}
+  <div class="hidden @min-[16rem]:block">
+    <StarRating {rating} {onRate} {size} {revealOnInteract} />
+  </div>
+  {#if rating === 5}
+    <span class="flex @min-[16rem]:hidden">{@render heart()}</span>
+  {/if}
 {:else if showStars}
   <StarRating {rating} {onRate} {size} {revealOnInteract} />
 {/if}
