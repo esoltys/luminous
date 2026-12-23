@@ -126,12 +126,7 @@ impl CollectionScanner {
                 SONG_SELECT_COLS,
                 lib_where = library_song_where("")
             );
-            let mut stmt = conn.prepare(&sql)?;
-            let songs = stmt
-                .query_map(params![limit], row_to_song)?
-                .filter_map(|r| r.ok())
-                .collect();
-            return Ok(songs);
+            return query_songs(&conn, &sql, &[Box::new(limit)]);
         }
 
         let parsed = crate::filter_parser::parse_query(query_trimmed);
