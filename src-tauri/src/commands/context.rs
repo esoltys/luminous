@@ -803,12 +803,16 @@ impl ArtistCacheRow {
     fn bio_is_in(&self, wiki_lang: &str) -> bool {
         self.wikipedia_lang.as_deref().unwrap_or("en") == wiki_lang
     }
+
+    fn apply_bio(&self, result: &mut SongContextEnrichment) {
+        result.wikipedia_extract = self.wikipedia_extract.clone();
+        result.wikipedia_page_url = self.wikipedia_page_url.clone();
+        result.wikipedia_thumbnail_url = self.wikipedia_thumbnail_url.clone();
+    }
 }
 
 fn apply_artist_cache(result: &mut SongContextEnrichment, cached: &ArtistCacheRow) {
-    result.wikipedia_extract = cached.wikipedia_extract.clone();
-    result.wikipedia_page_url = cached.wikipedia_page_url.clone();
-    result.wikipedia_thumbnail_url = cached.wikipedia_thumbnail_url.clone();
+    cached.apply_bio(result);
     result.artist_sort_name = cached.sort_name.clone();
     result.artist_type = cached.artist_type.clone();
     result.artist_gender = cached.gender.clone();
@@ -893,9 +897,7 @@ fn apply_bio_result(
         }
         Err(_) => {
             if let Some(c) = cached.filter(|c| c.bio_is_in(wiki_lang)) {
-                result.wikipedia_extract = c.wikipedia_extract.clone();
-                result.wikipedia_page_url = c.wikipedia_page_url.clone();
-                result.wikipedia_thumbnail_url = c.wikipedia_thumbnail_url.clone();
+                c.apply_bio(result);
                 result.fetched_at = Some(c.fetched_at);
             }
         }

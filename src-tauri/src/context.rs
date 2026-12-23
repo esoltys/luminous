@@ -179,9 +179,22 @@ pub struct WikipediaSummary {
     pub stand_in: bool,
 }
 
+/// Wikipedia answered and has no summary to give, so asking again won't help.
+#[derive(Debug)]
+struct NoSummary;
+
+impl std::fmt::Display for NoSummary {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Wikipedia has no summary for this article")
+    }
+}
+
+impl std::error::Error for NoSummary {}
+
 /// Tries `lang`'s article first, then English. A localized article that is missing,
 /// errors out, or has an empty extract falls through to English; the English
-/// attempt's own error is what propagates.
+/// attempt's own error is what propagates. English returned after the translation
+/// failed for a passing reason, not [`NoSummary`], is marked as a stand-in.
 async fn pick_localized_summary<F, Fut>(
     sitelinks: &HashMap<String, String>,
     lang: &str,
@@ -196,7 +209,7 @@ where
         if let Some(title) = sitelinks.get(&format!("{lang}wiki")) {
             match fetch(lang.to_string(), title.clone()).await {
                 Ok(summary) => return Ok(Some(summary)),
-                Err(_) => stand_in = true,
+                Err(e) => stand_in = !e.is::<NoSummary>(),
             }
         }
     }
@@ -1175,6 +1188,9 @@ impl ContextManager {
             percent_encoding::utf8_percent_encode(title, percent_encoding::NON_ALPHANUMERIC)
         );
         let response = self.client.get(&url).send().await?;
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Err(NoSummary.into());
+        }
         if !response.status().is_success() {
             return Err(anyhow!(
                 "Wikipedia summary lookup failed: HTTP {}",
@@ -1184,7 +1200,7 @@ impl ContextManager {
         let parsed: WikipediaSummaryResponse = response.json().await?;
         let extract = parsed.extract.unwrap_or_default();
         if extract.trim().is_empty() {
-            return Err(anyhow!("Wikipedia summary had no extract text"));
+            return Err(NoSummary.into());
         }
         Ok(WikipediaSummary {
             extract,
@@ -1597,6 +1613,16 @@ mod tests {
         assert!(after_error.unwrap().unwrap().stand_in);
         let no_article = pick_localized_summary(&sitelinks, "fr", fetch).await;
         assert!(!no_article.unwrap().unwrap().stand_in);
+
+        let empty = |wiki: String, _title: String| async move {
+            if wiki == "en" {
+                Ok(WikipediaSummary::default())
+            } else {
+                Err(NoSummary.into())
+            }
+        };
+        let empty_translation = pick_localized_summary(&sitelinks, "ar", empty).await;
+        assert!(!empty_translation.unwrap().unwrap().stand_in);
     }
 
     #[test]
