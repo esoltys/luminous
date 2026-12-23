@@ -12,6 +12,7 @@
     FolderIcon as Folder,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { onedriveMusicStore, type OneDriveBrowseFolder } from "../../stores/onedriveMusic.svelte";
   import Button from "../Button.svelte";
@@ -104,7 +105,9 @@
 
     {#if error}
       <div class="flex items-start justify-between gap-3">
-        <InlineMessage role="alert">{error}</InlineMessage>
+        <InlineMessage role="alert">
+          <ErrorWithDetails failed={i18n.t("onedrive.browseFailed")} {error} />
+        </InlineMessage>
         <Button
           onclick={reconnect}
           variant="secondary"

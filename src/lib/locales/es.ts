@@ -3132,6 +3132,24 @@ export const es = {
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "No se pudo contactar con OneDrive. Comprueba tu conexión a internet y vuelve a intentarlo.",
+    oneDriveCancelled: "Se canceló el inicio de sesión de Microsoft o la solicitud de permiso.",
+    oneDriveOrgBlocked:
+      "La directiva de tu organización bloquea el acceso a Luminous. Contacta con tu administrador de TI.",
+    oneDriveMissing: "Esta cuenta de Microsoft no tiene OneDrive.",
+    oneDriveSessionExpired: "Tu sesión de Microsoft ha caducado. Vuelve a iniciar sesión.",
+    oneDriveThrottled: "OneDrive está ocupado. Vuelve a intentarlo en un momento.",
+    oneDriveResync:
+      "OneDrive pidió a Luminous que leyera la carpeta desde el principio. Vuelve a intentarlo.",
+    oneDriveSignInRequired: "Inicia sesión en Microsoft OneDrive primero.",
+    oneDrivePermissionRequired:
+      "Luminous necesita permiso para usar su carpeta de OneDrive. Vuelve a iniciar sesión para concederlo.",
+    libraryNeedsUpdate:
+      "Una versión más reciente de Luminous guardó esta biblioteca. Actualiza Luminous para sincronizarla.",
+    backupNewer:
+      "Esta copia de seguridad es de una versión más reciente de Luminous. Actualiza Luminous y después restáurala.",
+    backupUnreadable: "Esta copia de seguridad está dañada o no es de Luminous. Elige otra.",
     lyricsNotFound: "No se encontró la letra en ningún proveedor en línea.",
     lyricsOffline:
       "No hay letra guardada para esta canción. Activa «En línea» en Ajustes › Integraciones para buscarla.",
@@ -3879,6 +3897,16 @@ export const es = {
     offlineCached: "Sin conexión (mostrando últimos resultados)",
   },
   onedrive: {
+    accountFailed: "No se pudo conectar con tu cuenta de Microsoft.",
+    syncFailed: "No se pudo sincronizar con OneDrive.",
+    browseFailed: "No se pudieron cargar tus carpetas de OneDrive.",
+    musicFailed: "No se pudo actualizar tu música de OneDrive.",
+    backupFailed: {
+      backup: "No se pudo hacer la copia de seguridad en OneDrive.",
+      list: "No se pudieron listar tus copias de seguridad.",
+      restore: "No se pudo restaurar la copia de seguridad.",
+      settings: "No se pudieron cambiar los ajustes de la copia de seguridad.",
+    },
     integrationDesc:
       "Conecta tu cuenta personal de Microsoft para usar funciones de OneDrive como copias de seguridad en la nube, sincronización de la biblioteca y reproducción en streaming. No se admiten cuentas laborales ni educativas.",
     notSignedIn: "Sin iniciar sesión",

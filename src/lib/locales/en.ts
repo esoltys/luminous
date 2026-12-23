@@ -3046,6 +3046,22 @@ export const en = {
     resetFailed: "Couldn't reset the cover art: {error}",
   },
   errors: {
+    oneDriveUnreachable: "Couldn't reach OneDrive. Check your internet connection, then try again.",
+    oneDriveCancelled: "The Microsoft sign-in or permission request was cancelled.",
+    oneDriveOrgBlocked:
+      "Your organization's policy blocks access to Luminous. Contact your IT administrator.",
+    oneDriveMissing: "This Microsoft account doesn't have a OneDrive.",
+    oneDriveSessionExpired: "Your Microsoft session expired. Sign in again.",
+    oneDriveThrottled: "OneDrive is busy. Try again in a moment.",
+    oneDriveResync: "OneDrive asked Luminous to read the folder again from the start. Try again.",
+    oneDriveSignInRequired: "Sign in to Microsoft OneDrive first.",
+    oneDrivePermissionRequired:
+      "Luminous needs permission to use its OneDrive folder. Sign in again to grant it.",
+    libraryNeedsUpdate:
+      "A newer version of Luminous saved this library. Update Luminous to sync it.",
+    backupNewer:
+      "This backup is from a newer version of Luminous. Update Luminous, then restore it.",
+    backupUnreadable: "This backup is damaged or isn't a Luminous backup. Choose another one.",
     lyricsNotFound: "No lyrics found from any online provider.",
     lyricsOffline:
       "No saved lyrics for this song. Turn online on in settings › integrations to search for them.",
@@ -3779,6 +3795,16 @@ export const en = {
     offlineCached: "Offline (showing last results)",
   },
   onedrive: {
+    accountFailed: "Couldn't connect to your Microsoft account.",
+    syncFailed: "Couldn't sync with OneDrive.",
+    browseFailed: "Couldn't load your OneDrive folders.",
+    musicFailed: "Couldn't update your OneDrive music.",
+    backupFailed: {
+      backup: "Couldn't back up to OneDrive.",
+      list: "Couldn't list your backups.",
+      restore: "Couldn't restore the backup.",
+      settings: "Couldn't change the backup settings.",
+    },
     integrationDesc:
       "Connect your personal Microsoft account to use OneDrive features such as cloud backups, library sync, and music streaming. Work or school accounts are not supported.",
     notSignedIn: "Not signed in",

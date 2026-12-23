@@ -8,6 +8,7 @@
   } from "phosphor-svelte";
   import { collectionStore } from "../../stores/collection.svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
   import { toastStore } from "../../stores/toast.svelte";
   import { formatFileSize } from "../../utils/formatters";
@@ -243,7 +244,7 @@
       {/if}
 
       {#if onedriveStore.error || onedriveStore.syncError}
-        <p
+        <div
           class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
           role="alert"
         >
@@ -251,8 +252,11 @@
             class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
             aria-hidden="true"
           />
-          <span>{onedriveStore.error ?? onedriveStore.syncError}</span>
-        </p>
+          <ErrorWithDetails
+            failed={i18n.t(onedriveStore.error ? "onedrive.accountFailed" : "onedrive.syncFailed")}
+            error={onedriveStore.error ?? onedriveStore.syncError}
+          />
+        </div>
       {/if}
     </div>
   </div>
@@ -458,7 +462,7 @@
       {/if}
 
       {#if onedriveStore.backupError}
-        <p
+        <div
           class="flex items-start gap-1.5 text-xs text-brand-text-primary leading-relaxed"
           role="alert"
         >
@@ -466,8 +470,11 @@
             class="w-4 h-4 shrink-0 mt-0.5 text-brand-accent-text"
             aria-hidden="true"
           />
-          <span>{onedriveStore.backupError}</span>
-        </p>
+          <ErrorWithDetails
+            failed={i18n.t(`onedrive.backupFailed.${onedriveStore.backupFailed}`)}
+            error={onedriveStore.backupError}
+          />
+        </div>
       {/if}
     </div>
   </div>

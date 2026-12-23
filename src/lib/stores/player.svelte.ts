@@ -24,7 +24,7 @@ import { themeStore } from "./theme.svelte";
 import { toastStore } from "./toast.svelte";
 import { playlistsStore } from "./playlists.svelte";
 import { i18n } from "./i18n.svelte";
-import { showError } from "../utils/actionError";
+import { showError, userErrorMessage } from "../utils/actionError";
 import { prefs } from "./prefs.svelte";
 import { isRemotePath, shortenQuotedUrls } from "../utils/remoteSource";
 import { shuffleArray } from "../utils/shuffle";
@@ -368,7 +368,10 @@ export class PlayerStore {
       // A remote song (WebDAV/OpenSubsonic, #916) fails for reasons other than
       // a missing file — bad credentials, server down — so surface the
       // backend's reason instead of "file not found".
-      const reason = message && shortenQuotedUrls(message.trim().replace(/[.\s]+$/, ""));
+      // A coded failure (OneDrive) is translated; the template adds its own stop.
+      const reason =
+        message &&
+        shortenQuotedUrls((userErrorMessage(message) ?? message).trim().replace(/[.。।\s]+$/, ""));
       const isSpecificLiveReason =
         isLive &&
         reason &&

@@ -15,6 +15,7 @@
     TrashIcon as Trash2,
   } from "phosphor-svelte";
   import { i18n } from "../../stores/i18n.svelte";
+  import ErrorWithDetails from "../ErrorWithDetails.svelte";
   import { navigationStore } from "../../stores/navigation.svelte";
   import { playlistsStore } from "../../stores/playlists.svelte";
   import { onedriveStore } from "../../stores/onedrive.svelte";
@@ -55,7 +56,9 @@
   </p>
 
   {#if onedriveMusicStore.error}
-    <InlineMessage role="alert">{onedriveMusicStore.error}</InlineMessage>
+    <InlineMessage role="alert">
+      <ErrorWithDetails failed={i18n.t("onedrive.musicFailed")} error={onedriveMusicStore.error} />
+    </InlineMessage>
   {/if}
 
   {#if !onedriveStore.signedIn}

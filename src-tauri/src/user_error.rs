@@ -40,6 +40,22 @@ pub enum UserError {
     LyricsMetadataMissing,
     /// Offline, with nothing saved for the song.
     LyricsOffline,
+    /// Microsoft couldn't be reached, unlike `Offline`, which the user chose.
+    OneDriveUnreachable,
+    OneDriveCancelled,
+    OneDriveOrgBlocked,
+    /// The Microsoft account has no OneDrive.
+    OneDriveMissing,
+    OneDriveSessionExpired,
+    OneDriveThrottled,
+    /// A folder has to be read from scratch again.
+    OneDriveResync,
+    OneDriveSignInRequired,
+    OneDrivePermissionRequired,
+    /// This build may only read the library, which a newer one wrote.
+    LibraryNeedsUpdate,
+    BackupNewer,
+    BackupUnreadable,
 }
 
 /// The wire form, so `anyhow::bail!` can carry a code as readily as a command.

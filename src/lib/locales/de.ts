@@ -3144,6 +3144,24 @@ export const de = {
     resetFailed: "Das Cover konnte nicht zurückgesetzt werden: {error}",
   },
   errors: {
+    oneDriveUnreachable:
+      "OneDrive ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.",
+    oneDriveCancelled: "Die Microsoft-Anmeldung oder Berechtigungsanfrage wurde abgebrochen.",
+    oneDriveOrgBlocked:
+      "Die Richtlinie deiner Organisation blockiert den Zugriff auf Luminous. Wende dich an deine IT-Administration.",
+    oneDriveMissing: "Dieses Microsoft-Konto hat kein OneDrive.",
+    oneDriveSessionExpired: "Deine Microsoft-Sitzung ist abgelaufen. Melde dich erneut an.",
+    oneDriveThrottled: "OneDrive ist ausgelastet. Versuche es gleich noch einmal.",
+    oneDriveResync: "OneDrive verlangt, dass Luminous den Ordner neu einliest. Versuche es erneut.",
+    oneDriveSignInRequired: "Melde dich zuerst bei Microsoft OneDrive an.",
+    oneDrivePermissionRequired:
+      "Luminous braucht die Berechtigung für seinen OneDrive-Ordner. Melde dich erneut an, um sie zu erteilen.",
+    libraryNeedsUpdate:
+      "Eine neuere Version von Luminous hat diese Bibliothek gespeichert. Aktualisiere Luminous, um sie zu synchronisieren.",
+    backupNewer:
+      "Diese Sicherung stammt aus einer neueren Version von Luminous. Aktualisiere Luminous und stelle sie dann wieder her.",
+    backupUnreadable:
+      "Diese Sicherung ist beschädigt oder keine Luminous-Sicherung. Wähle eine andere.",
     lyricsNotFound: "Bei keinem Online-Anbieter wurde ein Songtext gefunden.",
     lyricsOffline:
       "Für diesen Titel sind keine Songtexte gespeichert. „Online“ unter Einstellungen › Integrationen einschalten, um danach zu suchen.",
@@ -3890,6 +3908,16 @@ export const de = {
     offlineCached: "Offline (letzte Ergebnisse angezeigt)",
   },
   onedrive: {
+    accountFailed: "Verbindung mit deinem Microsoft-Konto nicht möglich.",
+    syncFailed: "Synchronisierung mit OneDrive fehlgeschlagen.",
+    browseFailed: "Deine OneDrive-Ordner konnten nicht geladen werden.",
+    musicFailed: "Deine OneDrive-Musik konnte nicht aktualisiert werden.",
+    backupFailed: {
+      backup: "Sicherung in OneDrive fehlgeschlagen.",
+      list: "Deine Sicherungen konnten nicht aufgelistet werden.",
+      restore: "Die Sicherung konnte nicht wiederhergestellt werden.",
+      settings: "Die Sicherungseinstellungen konnten nicht geändert werden.",
+    },
     integrationDesc:
       "Verbinde dein persönliches Microsoft-Konto, um OneDrive-Funktionen wie Cloud-Backups, Mediathek-Synchronisierung und Musik-Streaming zu nutzen. Geschäfts- oder Schulkonten werden nicht unterstützt.",
     notSignedIn: "Nicht angemeldet",

@@ -8,6 +8,7 @@
 //! - Schema-checked restore into a staged profile with per-machine paths/settings extracted
 //!   as suggestions rather than applied blindly
 
+use crate::user_error::UserError;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Arc;
@@ -198,26 +199,33 @@ pub fn encode_snapshot(header: &BackupHeader, gzip_payload: &[u8]) -> Result<Vec
     Ok(out)
 }
 
+/// A backup file that can't be read; `detail` goes to the log.
+fn unreadable(detail: impl std::fmt::Display) -> String {
+    log::warn!("Unreadable backup: {detail}");
+    UserError::BackupUnreadable.into()
+}
+
 /// Parses only the `BackupHeader` from the leading bytes of a `.lbak` file.
 pub fn parse_snapshot_header(prefix: &[u8]) -> Result<(BackupHeader, usize), String> {
     if prefix.len() < MAGIC.len() + 4 || &prefix[..MAGIC.len()] != MAGIC {
-        return Err("Not a valid Luminous backup file.".to_string());
+        return Err(unreadable("Not a valid Luminous backup file."));
     }
     let len_bytes: [u8; 4] = prefix[MAGIC.len()..MAGIC.len() + 4]
         .try_into()
-        .map_err(|_| "Truncated backup header.".to_string())?;
+        .map_err(|_| unreadable("Truncated backup header."))?;
     let header_len = u32::from_le_bytes(len_bytes) as usize;
     let payload_offset = MAGIC.len() + 4 + header_len;
     if prefix.len() < payload_offset {
-        return Err("Truncated backup header.".to_string());
+        return Err(unreadable("Truncated backup header."));
     }
     let header: BackupHeader = serde_json::from_slice(&prefix[MAGIC.len() + 4..payload_offset])
-        .map_err(|e| format!("Corrupt backup header: {e}"))?;
-    if header.format_version == 0 || header.format_version > FORMAT_VERSION {
-        return Err(format!(
-            "Unsupported backup format version {}.",
-            header.format_version
-        ));
+        .map_err(|e| unreadable(format!("Corrupt backup header: {e}")))?;
+    if header.format_version == 0 {
+        return Err(unreadable("Backup format version 0."));
+    }
+    if header.format_version > FORMAT_VERSION {
+        log::warn!("Backup format version {} is newer", header.format_version);
+        return Err(UserError::BackupNewer.into());
     }
     Ok((header, payload_offset))
 }
@@ -279,7 +287,7 @@ fn is_safe_custom_cover_filename(name: &str) -> bool {
 
 fn decode_custom_covers_archive(raw: &[u8], dest_dir: &Path) -> Result<(), String> {
     if raw.len() < 4 {
-        return Err("Custom covers archive is truncated.".to_string());
+        return Err(unreadable("Custom covers archive is truncated."));
     }
     let count = u32::from_le_bytes(raw[..4].try_into().unwrap()) as usize;
     let mut pos = 4usize;
@@ -289,20 +297,20 @@ fn decode_custom_covers_archive(raw: &[u8], dest_dir: &Path) -> Result<(), Strin
 
     for _ in 0..count {
         if pos + 2 > raw.len() {
-            return Err("Custom covers archive is truncated.".to_string());
+            return Err(unreadable("Custom covers archive is truncated."));
         }
         let name_len = u16::from_le_bytes(raw[pos..pos + 2].try_into().unwrap()) as usize;
         pos += 2;
         if pos + name_len + 4 > raw.len() {
-            return Err("Custom covers archive is truncated.".to_string());
+            return Err(unreadable("Custom covers archive is truncated."));
         }
         let name = std::str::from_utf8(&raw[pos..pos + name_len])
-            .map_err(|_| "Custom covers archive contains invalid filename.".to_string())?;
+            .map_err(|_| unreadable("Custom covers archive contains invalid filename."))?;
         pos += name_len;
         let data_len = u32::from_le_bytes(raw[pos..pos + 4].try_into().unwrap()) as usize;
         pos += 4;
         if pos + data_len > raw.len() {
-            return Err("Custom covers archive is truncated.".to_string());
+            return Err(unreadable("Custom covers archive is truncated."));
         }
         let data = &raw[pos..pos + data_len];
         pos += data_len;
@@ -402,25 +410,29 @@ pub fn decode_and_verify_snapshot(
 ) -> Result<BackupHeader, String> {
     let (header, payload_offset) = parse_snapshot_header(envelope)?;
     if header.schema_version > CURRENT_SCHEMA_VERSION {
-        return Err(format!(
-            "This backup was created by a newer version of Luminous (schema v{}, app v{}). Update Luminous before restoring it.",
-            header.schema_version, header.app_version
-        ));
+        log::warn!(
+            "Backup is from a newer Luminous (schema v{}, app v{})",
+            header.schema_version,
+            header.app_version
+        );
+        return Err(UserError::BackupNewer.into());
     }
 
     let payload_slice = &envelope[payload_offset..];
     if payload_slice.is_empty() {
-        return Err("The backup file is truncated (missing database payload).".to_string());
+        return Err(unreadable(
+            "The backup file is truncated (missing database payload).",
+        ));
     }
 
     let (gz_slice, covers_gz_slice) = match header.db_compressed_size {
         Some(db_len) => {
             let split = usize::try_from(db_len)
-                .map_err(|_| "Backup database length is out of range.".to_string())?;
+                .map_err(|_| unreadable("Backup database length is out of range."))?;
             if split > payload_slice.len() {
-                return Err(
-                    "The backup file is truncated (incomplete database stream).".to_string()
-                );
+                return Err(unreadable(
+                    "The backup file is truncated (incomplete database stream).",
+                ));
             }
             (&payload_slice[..split], Some(&payload_slice[split..]))
         }
@@ -430,15 +442,15 @@ pub fn decode_and_verify_snapshot(
     let mut decoder = GzDecoder::new(gz_slice);
     let mut raw_bytes = Vec::new();
     decoder.read_to_end(&mut raw_bytes).map_err(|_| {
-        "The backup file is corrupt or truncated and could not be decompressed.".to_string()
+        unreadable("The backup file is corrupt or truncated and could not be decompressed.")
     })?;
 
     if raw_bytes.len() as u64 != header.uncompressed_size
         || sha256_hex(&raw_bytes) != header.uncompressed_sha256
     {
-        return Err(
-            "The backup file is corrupt or truncated (checksum verification failed).".to_string(),
-        );
+        return Err(unreadable(
+            "The backup file is corrupt or truncated (checksum verification failed).",
+        ));
     }
 
     if let Some(parent) = dest_db_path.parent() {
@@ -455,14 +467,14 @@ pub fn decode_and_verify_snapshot(
             let mut c_dec = GzDecoder::new(covers_gz);
             let mut raw_covers = Vec::new();
             c_dec.read_to_end(&mut raw_covers).map_err(|_| {
-                "The backup file is corrupt or truncated (custom covers decompression failed)."
-                    .to_string()
+                unreadable(
+                    "The backup file is corrupt or truncated (custom covers decompression failed).",
+                )
             })?;
             if raw_covers.len() as u64 != expected_size || sha256_hex(&raw_covers) != expected_sha {
-                return Err(
-                    "The backup file is corrupt or truncated (custom covers checksum failed)."
-                        .to_string(),
-                );
+                return Err(unreadable(
+                    "The backup file is corrupt or truncated (custom covers checksum failed).",
+                ));
             }
             decode_custom_covers_archive(&raw_covers, &pending_covers)?;
         }
@@ -749,7 +761,7 @@ impl BackupCoordinator {
     ) -> Result<OneDriveBackupStatus, String> {
         let _guard = self.op_lock.lock().await;
         if !onedrive.status().signed_in {
-            return Err("Sign in to Microsoft OneDrive before backing up.".to_string());
+            return Err(UserError::OneDriveSignInRequired.into());
         }
         onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
         emit_backup_status(app, db, true);
@@ -793,7 +805,7 @@ impl BackupCoordinator {
         interactive: bool,
     ) -> Result<Vec<BackupSnapshotInfo>, String> {
         if !onedrive.status().signed_in {
-            return Err("Sign in to Microsoft OneDrive to view backups.".to_string());
+            return Err(UserError::OneDriveSignInRequired.into());
         }
         if interactive {
             onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
@@ -851,7 +863,7 @@ impl BackupCoordinator {
     ) -> Result<RestoreSuggestions, String> {
         let _guard = self.op_lock.lock().await;
         if !onedrive.status().signed_in {
-            return Err("Sign in to Microsoft OneDrive to restore a backup.".to_string());
+            return Err(UserError::OneDriveSignInRequired.into());
         }
         onedrive.ensure_scope(app, APP_FOLDER_SCOPE).await?;
         let _ = app.emit(
@@ -1433,23 +1445,20 @@ mod tests {
         // Truncated snapshot
         let truncated = &envelope[..envelope.len() - 10];
         let err = decode_and_verify_snapshot(truncated, &dir.path().join("t.db")).unwrap_err();
-        assert!(
-            err.contains("corrupt") || err.contains("truncated"),
-            "{err}"
-        );
+        assert_eq!(err, String::from(UserError::BackupUnreadable));
 
         // Corrupt byte in payload
         let mut corrupt = envelope.clone();
         let last = corrupt.len() - 1;
         corrupt[last] ^= 0xFF;
         let err = decode_and_verify_snapshot(&corrupt, &dir.path().join("c.db")).unwrap_err();
-        assert!(err.contains("corrupt") || err.contains("checksum"), "{err}");
+        assert_eq!(err, String::from(UserError::BackupUnreadable));
 
         // Newer schema version
         header.schema_version = CURRENT_SCHEMA_VERSION + 1;
         let newer = encode_snapshot(&header, b"ignored").unwrap();
         let err = decode_and_verify_snapshot(&newer, &dir.path().join("n.db")).unwrap_err();
-        assert!(err.contains("newer version"), "{err}");
+        assert_eq!(err, String::from(UserError::BackupNewer));
     }
 
     #[tokio::test]

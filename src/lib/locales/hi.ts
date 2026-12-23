@@ -3008,6 +3008,20 @@ export const hi = {
     resetFailed: "कवर आर्ट रीसेट नहीं हो सका: {error}",
   },
   errors: {
+    oneDriveUnreachable: "OneDrive तक पहुँचा नहीं जा सका। अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।",
+    oneDriveCancelled: "Microsoft साइन-इन या अनुमति का अनुरोध रद्द कर दिया गया।",
+    oneDriveOrgBlocked: "आपके संगठन की नीति Luminous तक पहुँच रोकती है। अपने IT व्यवस्थापक से संपर्क करें।",
+    oneDriveMissing: "इस Microsoft खाते में OneDrive नहीं है।",
+    oneDriveSessionExpired: "आपका Microsoft सत्र समाप्त हो गया। दोबारा साइन इन करें।",
+    oneDriveThrottled: "OneDrive व्यस्त है। थोड़ी देर में दोबारा कोशिश करें।",
+    oneDriveResync: "OneDrive ने Luminous से फ़ोल्डर को शुरू से पढ़ने को कहा। दोबारा कोशिश करें।",
+    oneDriveSignInRequired: "पहले Microsoft OneDrive में साइन इन करें।",
+    oneDrivePermissionRequired:
+      "Luminous को अपने OneDrive फ़ोल्डर के उपयोग की अनुमति चाहिए। अनुमति देने के लिए दोबारा साइन इन करें।",
+    libraryNeedsUpdate:
+      "Luminous के नए संस्करण ने यह लाइब्रेरी सहेजी है। इसे सिंक करने के लिए Luminous अपडेट करें।",
+    backupNewer: "यह बैकअप Luminous के नए संस्करण का है। Luminous अपडेट करें, फिर इसे बहाल करें।",
+    backupUnreadable: "यह बैकअप क्षतिग्रस्त है या Luminous का बैकअप नहीं है। कोई दूसरा चुनें।",
     lyricsNotFound: "किसी भी ऑनलाइन प्रदाता से कोई बोल नहीं मिले।",
     lyricsOffline:
       "इस गीत के लिए कोई सहेजे गए बोल नहीं हैं। उन्हें खोजने के लिए सेटिंग्स › एकीकरण में ऑनलाइन चालू करें।",
@@ -3734,6 +3748,16 @@ export const hi = {
     offlineCached: "ऑफ़लाइन (अंतिम परिणाम दिखाए जा रहे हैं)",
   },
   onedrive: {
+    accountFailed: "आपके Microsoft खाते से कनेक्ट नहीं हो सका।",
+    syncFailed: "OneDrive के साथ सिंक नहीं हो सका।",
+    browseFailed: "आपके OneDrive फ़ोल्डर लोड नहीं हो सके।",
+    musicFailed: "आपका OneDrive संगीत अपडेट नहीं हो सका।",
+    backupFailed: {
+      backup: "OneDrive पर बैकअप नहीं हो सका।",
+      list: "आपके बैकअप की सूची नहीं मिल सकी।",
+      restore: "बैकअप बहाल नहीं हो सका।",
+      settings: "बैकअप सेटिंग बदली नहीं जा सकीं।",
+    },
     integrationDesc:
       "क्लाउड बैकअप, लाइब्रेरी सिंक और संगीत स्ट्रीमिंग जैसी OneDrive सुविधाओं के लिए अपना व्यक्तिगत Microsoft खाता कनेक्ट करें। कार्य या विद्यालय खाते समर्थित नहीं हैं।",
     notSignedIn: "साइन इन नहीं है",
