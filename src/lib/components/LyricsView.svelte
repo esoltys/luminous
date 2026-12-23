@@ -27,7 +27,9 @@
   import HelpTip from "./HelpTip.svelte";
   import Textarea from "./Textarea.svelte";
   import { i18n, formatNumber } from "../stores/i18n.svelte";
-  import { showError } from "../utils/actionError";
+  import { showError, userError } from "../utils/actionError";
+  import { formatCommandError } from "../utils/frontendError";
+  import ErrorWithDetails from "./ErrorWithDetails.svelte";
   import { toastStore } from "../stores/toast.svelte";
   import { prefs } from "../stores/prefs.svelte";
   import { rememberScroll } from "../utils/scrollMemory";
@@ -38,7 +40,14 @@
   let lyricsSource = $state<LyricsSource | null>(null);
   let userOffsetMs = $state(0);
   let isLoading = $state(false);
-  let errorMsg = $state("");
+  /** The last lookup's raw error. */
+  let lookupError = $state("");
+  /** Whether the lookup finished and found nothing, as opposed to failing. */
+  let foundNothing = $derived(
+    ["lyricsNotFound", "lyricsMetadataMissing", "lyricsOffline"].includes(
+      userError(lookupError)?.code ?? "",
+    ),
+  );
   let isEditing = $state(false);
   let editText = $state("");
   let containerEl = $state<HTMLDivElement | null>(null);
@@ -145,7 +154,7 @@
       console.log("[LyricsView] loadLyrics: no songId provided");
       lyricsText = "";
       lyricsSource = null;
-      errorMsg = "";
+      lookupError = "";
       return;
     }
 
@@ -153,7 +162,7 @@
       console.log("[LyricsView] loadLyrics: track is instrumental, skipping fetch");
       lyricsText = "";
       lyricsSource = null;
-      errorMsg = "";
+      lookupError = "";
       return;
     }
 
@@ -161,7 +170,7 @@
       `[LyricsView] loadLyrics: fetching lyrics for songId: ${songId}, forceRefresh: ${forceRefresh}`,
     );
     isLoading = true;
-    errorMsg = "";
+    lookupError = "";
     isEditing = false;
 
     try {
@@ -191,24 +200,12 @@
       editText = cleanEditText;
     } catch (e: any) {
       console.error("[LyricsView] Failed to load lyrics:", e);
-      const errStr = e.toString();
-      const errStrLower = errStr.toLowerCase();
-      if (errStrLower.includes("instrumental")) {
+      if (userError(e)?.code === "songInstrumental") {
         if (playerStore.currentSong && playerStore.currentSong.id === songId) {
           playerStore.currentSong.is_instrumental = true;
         }
-        errorMsg = "";
-      } else if (errStrLower.startsWith("offline:")) {
-        // Online lookup is switched off (#1398); only saved lyrics are available.
-        errorMsg = i18n.t("lyrics.offlineNoLyrics");
-      } else if (errStrLower.includes("no lyrics found on any online provider")) {
-        // Known backend error (src-tauri/src/lyrics.rs) — surface the translated
-        // message instead of the raw Rust error string.
-        errorMsg = i18n.t("lyrics.noOnlineResults");
-      } else if (errStrLower.includes("insufficient song metadata")) {
-        errorMsg = i18n.t("lyrics.insufficientMetadata");
       } else {
-        errorMsg = errStr;
+        lookupError = formatCommandError(e);
       }
       lyricsText = "";
       lyricsSource = null;
@@ -228,7 +225,7 @@
       if (isInstrumental) {
         lyricsText = "";
         lyricsSource = null;
-        errorMsg = "";
+        lookupError = "";
       } else {
         await loadLyrics(songId, true);
       }
@@ -637,12 +634,14 @@
           </div>
         {/if}
       </div>
-    {:else if errorMsg}
+    {:else if lookupError}
       <div class="w-full h-full flex flex-col items-center justify-center gap-3 p-8 text-center">
         <p class="text-sm font-semibold text-brand-text-primary">
-          {i18n.t("lyrics.lyricsNotFound")}
+          {i18n.t(foundNothing ? "lyrics.lyricsNotFound" : "lyrics.searchFailed")}
         </p>
-        <p class="text-xs text-brand-text-secondary max-w-sm">{errorMsg}</p>
+        <div class="text-xs text-brand-text-secondary max-w-sm">
+          <ErrorWithDetails failed={i18n.t("lyrics.searchFailedHint")} error={lookupError} />
+        </div>
         <div class="flex items-center gap-2 mt-2">
           {#if prefs.onlineEnabled}
             <Button

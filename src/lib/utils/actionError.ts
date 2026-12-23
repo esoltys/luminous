@@ -8,17 +8,23 @@ import { formatCommandError } from "./frontendError";
 /** What the user was doing when it failed; each has its own `actionErrors` message. */
 export type FailedAction = "play" | "queue" | "addToPlaylist" | "createPlaylist" | "loadSongs";
 
-/** The translated message for an expected failure, or `null` for any other error. */
-export function userErrorMessage(err: unknown): string | null {
+/** The backend `UserError` behind an expected failure, or `null` for any other error. */
+export function userError(err: unknown): { code: string } | null {
   const raw = formatCommandError(err);
   if (!raw.startsWith("{")) return null;
   try {
     const { code, ...details } = JSON.parse(raw);
-    // A backend `UserError` code (`user_error.rs`) is its own `errors.*` key.
-    return Object.hasOwn(en.errors, code) ? i18n.t(`errors.${code}`, details) : null;
+    return Object.hasOwn(en.errors, code) ? { code, ...details } : null;
   } catch {
     return null;
   }
+}
+
+/** The translated message for an expected failure, or `null` for any other error. */
+export function userErrorMessage(err: unknown): string | null {
+  const error = userError(err);
+  // A `UserError` code (`user_error.rs`) is its own `errors.*` key.
+  return error && i18n.t(`errors.${error.code}`, error);
 }
 
 /**

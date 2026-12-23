@@ -2,7 +2,9 @@
 //! and NetEase Cloud Music before falling back to Lyrics.ovh (plain text only).
 //! See `LyricsManager::fetch_lyrics` for the fallback chain.
 
+use crate::user_error::UserError;
 use anyhow::Result;
+use luminous_remote::lyrics::ProvidersUnreachable;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -500,9 +502,6 @@ pub fn subtitles_to_lrc(content: &str) -> String {
 /// `AppHandle`/`State` — integration tests exercise this directly (see
 /// `tests/lyrics_test.rs`) to verify the cache-hit path never reaches
 /// `lyrics_manager.fetch_lyrics`.
-/// Returned instead of querying online providers while the master toggle is Offline.
-pub const OFFLINE_LYRICS_ERROR: &str = "offline: online lyrics lookup is disabled";
-
 pub async fn get_lyrics_for_song(
     db: &crate::db::Database,
     lyrics_manager: &LyricsManager,
@@ -546,7 +545,7 @@ pub async fn get_lyrics_for_song(
         });
 
     if row.is_instrumental {
-        return Err("Song is marked as instrumental".to_string());
+        return Err(UserError::SongInstrumental.into());
     }
 
     let mut current_source = row.lyrics_source.as_deref().map(LyricsSource::from);
@@ -636,7 +635,7 @@ pub async fn get_lyrics_for_song(
                 });
             }
         }
-        return Err("insufficient song metadata (artist/title) to fetch online lyrics".to_string());
+        return Err(UserError::LyricsMetadataMissing.into());
     }
 
     let duration_sec = (len_ns / 1_000_000_000) as u32;
@@ -650,7 +649,7 @@ pub async fn get_lyrics_for_song(
                 text: lyrics,
                 source: current_source.unwrap_or(LyricsSource::Unknown),
             }),
-            _ => Err(OFFLINE_LYRICS_ERROR.to_string()),
+            _ => Err(UserError::LyricsOffline.into()),
         };
     }
 
@@ -700,6 +699,7 @@ pub async fn get_lyrics_for_song(
             })
         }
         Err(e) => {
+            let unreachable = e.is::<ProvidersUnreachable>();
             if let Some(lyrics) = cached_lyrics {
                 if !lyrics.trim().is_empty() {
                     // Mark as checked to prevent future online lookup spamming
@@ -709,17 +709,24 @@ pub async fn get_lyrics_for_song(
                         format!("[synced:false]\n{lyrics}")
                     };
                     let source = current_source.unwrap_or(LyricsSource::Unknown);
-                    let _ = conn.execute(
-                        "UPDATE songs SET lyrics = ?1, lyrics_source = ?2 WHERE id = ?3",
-                        rusqlite::params![marked_lyrics, source.as_str(), song_id],
-                    );
+                    // Nothing was checked if no provider answered.
+                    if !unreachable {
+                        let _ = conn.execute(
+                            "UPDATE songs SET lyrics = ?1, lyrics_source = ?2 WHERE id = ?3",
+                            rusqlite::params![marked_lyrics, source.as_str(), song_id],
+                        );
+                    }
                     return Ok(LyricsPayload {
                         text: marked_lyrics,
                         source,
                     });
                 }
             }
-            Err(e.to_string())
+            Err(if unreachable {
+                UserError::LyricsUnreachable.into()
+            } else {
+                UserError::LyricsNotFound.into()
+            })
         }
     }
 }
@@ -1142,7 +1149,7 @@ mod tests {
 
         let result =
             get_lyrics_for_song(&db, &LyricsManager::new(crate::APP_USER_AGENT), 1, false).await;
-        assert_eq!(result, Err(OFFLINE_LYRICS_ERROR.to_string()));
+        assert_eq!(result, Err(UserError::LyricsOffline.into()));
 
         // Cached lyrics are still served, and the cache is left unmarked.
         conn.execute("UPDATE songs SET lyrics = 'Cached line' WHERE id = 1", [])

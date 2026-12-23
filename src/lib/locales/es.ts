@@ -1582,6 +1582,8 @@ export const es = {
     syncedLyricsTab: "Letras sincronizadas",
     plainTextTab: "Texto sin formato",
     lyricsNotFound: "No hay letra disponible para esta canción",
+    searchFailed: "No se pudo buscar la letra",
+    searchFailedHint: "Algo ha fallado durante la búsqueda. Vuelve a intentarlo.",
     searchOnline: "Buscar en línea…",
     instrumentalTitle: "Canción instrumental",
     instrumentalSubtitle: "Esta canción está marcada como instrumental",
@@ -1610,11 +1612,6 @@ export const es = {
     retrySearch: "Repetir búsqueda",
     editorLabel: "Texto de la letra (sin formato o sincronizada en formato LRC)",
     editorPlaceholder: "Pega aquí la letra sincronizada en LRC o en texto sin formato…",
-    noOnlineResults: "No se encontró la letra en ningún proveedor en línea.",
-    offlineNoLyrics:
-      "No hay letra guardada para esta canción. Activa «En línea» en Ajustes › Integraciones para buscarla.",
-    insufficientMetadata:
-      "No hay suficiente información de la canción (artista y título) para buscar la letra en línea.",
     sourceHelpLabel: "Fuente de la letra",
     sourceEmbedded: "Incrustada",
     sourceEmbeddedTip: "Cargada desde las etiquetas de metadatos del archivo de audio",
@@ -3114,6 +3111,14 @@ export const es = {
     resetFailed: "No se pudo restablecer la carátula: {error}",
   },
   errors: {
+    lyricsNotFound: "No se encontró la letra en ningún proveedor en línea.",
+    lyricsOffline:
+      "No hay letra guardada para esta canción. Activa «En línea» en Ajustes › Integraciones para buscarla.",
+    lyricsMetadataMissing:
+      "No hay suficiente información de la canción (artista y título) para buscar la letra en línea.",
+    songInstrumental: "Esta canción está marcada como instrumental.",
+    lyricsUnreachable:
+      "No se pudo contactar con ningún proveedor de letras. Comprueba tu conexión y vuelve a intentarlo.",
     offline: "Luminous está sin conexión. Activa En línea en Ajustes › Integraciones.",
     stationNameMissing: "Escribe un nombre para la emisora.",
     stationUrlInvalid: "La URL de la emisora debe empezar por http:// o https://.",

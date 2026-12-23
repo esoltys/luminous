@@ -216,6 +216,37 @@ pub struct LyricsResult {
     pub provider: LyricsProvider,
 }
 
+/// No provider asked could be reached, so whether there are lyrics is unknown.
+#[derive(Debug)]
+pub struct ProvidersUnreachable;
+
+impl std::fmt::Display for ProvidersUnreachable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("no lyrics provider could be reached")
+    }
+}
+
+impl std::error::Error for ProvidersUnreachable {}
+
+/// One provider request's lyrics, if it had any, noting in `answered` whether
+/// the request got a reply.
+fn found(
+    answered: &mut Option<bool>,
+    provider: LyricsProvider,
+    fetched: Result<String>,
+) -> Option<LyricsResult> {
+    let unreachable = fetched.as_ref().err().is_some_and(|e| {
+        e.downcast_ref::<reqwest::Error>()
+            .is_some_and(|e| e.is_connect() || e.is_timeout() || e.is_request())
+    });
+    *answered = Some(answered.unwrap_or(false) || !unreachable);
+    fetched.ok().map(|text| LyricsResult {
+        is_synced: is_synced_lrc(&text),
+        text,
+        provider,
+    })
+}
+
 /// Holds the HTTP client and endpoint configuration used for provider requests.
 #[derive(Clone)]
 pub struct LyricsClient {
@@ -247,53 +278,6 @@ impl LyricsClient {
         self.fetch_with_fallback_excluding(query, &[]).await
     }
 
-    async fn try_fetch_lrclib(
-        &self,
-        artist: &str,
-        title: &str,
-        album: Option<&str>,
-        duration_sec: u32,
-    ) -> Option<LyricsResult> {
-        if let Ok(lyrics) = self.fetch_lrclib(artist, title, album, duration_sec).await {
-            let is_synced = is_synced_lrc(&lyrics);
-            return Some(LyricsResult {
-                text: lyrics,
-                is_synced,
-                provider: LyricsProvider::LrcLib,
-            });
-        }
-        None
-    }
-
-    async fn try_fetch_netease(
-        &self,
-        artist: &str,
-        title: &str,
-        duration_sec: u32,
-    ) -> Option<LyricsResult> {
-        if let Ok(lyrics) = self.fetch_netease(artist, title, duration_sec).await {
-            let is_synced = is_synced_lrc(&lyrics);
-            return Some(LyricsResult {
-                text: lyrics,
-                is_synced,
-                provider: LyricsProvider::NetEase,
-            });
-        }
-        None
-    }
-
-    async fn try_fetch_lyrics_ovh(&self, artist: &str, title: &str) -> Option<LyricsResult> {
-        if let Ok(lyrics) = self.fetch_lyrics_ovh(artist, title).await {
-            let is_synced = is_synced_lrc(&lyrics);
-            return Some(LyricsResult {
-                text: lyrics,
-                is_synced,
-                provider: LyricsProvider::LyricsOvh,
-            });
-        }
-        None
-    }
-
     /// Like `fetch_with_fallback`, but skips any providers specified in `excluded_providers` (#1581).
     pub async fn fetch_with_fallback_excluding(
         &self,
@@ -303,21 +287,25 @@ impl LyricsClient {
         let cleaned_artist = clean_featured_artist(&query.artist);
         let cleaned_title = clean_featured_title(&query.title);
         let has_cleaned = cleaned_artist != query.artist || cleaned_title != query.title;
+        // `None` until a provider is asked, then whether any of them replied.
+        let mut answered: Option<bool> = None;
 
         // 1. Try LRCLIB (primary provider)
         if !excluded_providers.contains(&LyricsProvider::LrcLib) {
             let mut lrclib_plain: Option<LyricsResult> = None;
 
             // 1a. Exact artist & title with album
-            if let Some(res) = self
-                .try_fetch_lrclib(
+            if let Some(res) = found(
+                &mut answered,
+                LyricsProvider::LrcLib,
+                self.fetch_lrclib(
                     &query.artist,
                     &query.title,
                     query.album.as_deref(),
                     query.duration_sec,
                 )
-                .await
-            {
+                .await,
+            ) {
                 if res.is_synced {
                     return Ok(res);
                 }
@@ -326,10 +314,12 @@ impl LyricsClient {
 
             // 1b. Exact artist & title without album
             if query.album.is_some() {
-                if let Some(res) = self
-                    .try_fetch_lrclib(&query.artist, &query.title, None, query.duration_sec)
-                    .await
-                {
+                if let Some(res) = found(
+                    &mut answered,
+                    LyricsProvider::LrcLib,
+                    self.fetch_lrclib(&query.artist, &query.title, None, query.duration_sec)
+                        .await,
+                ) {
                     if res.is_synced {
                         return Ok(res);
                     }
@@ -341,15 +331,17 @@ impl LyricsClient {
 
             // 1c. Cleaned artist/title variants if annotations were present
             if has_cleaned {
-                if let Some(res) = self
-                    .try_fetch_lrclib(
+                if let Some(res) = found(
+                    &mut answered,
+                    LyricsProvider::LrcLib,
+                    self.fetch_lrclib(
                         &cleaned_artist,
                         &cleaned_title,
                         query.album.as_deref(),
                         query.duration_sec,
                     )
-                    .await
-                {
+                    .await,
+                ) {
                     if res.is_synced {
                         return Ok(res);
                     }
@@ -359,10 +351,17 @@ impl LyricsClient {
                 }
 
                 if query.album.is_some() {
-                    if let Some(res) = self
-                        .try_fetch_lrclib(&cleaned_artist, &cleaned_title, None, query.duration_sec)
-                        .await
-                    {
+                    if let Some(res) = found(
+                        &mut answered,
+                        LyricsProvider::LrcLib,
+                        self.fetch_lrclib(
+                            &cleaned_artist,
+                            &cleaned_title,
+                            None,
+                            query.duration_sec,
+                        )
+                        .await,
+                    ) {
                         if res.is_synced {
                             return Ok(res);
                         }
@@ -383,10 +382,12 @@ impl LyricsClient {
         if !excluded_providers.contains(&LyricsProvider::NetEase) {
             let mut netease_plain: Option<LyricsResult> = None;
 
-            if let Some(res) = self
-                .try_fetch_netease(&query.artist, &query.title, query.duration_sec)
-                .await
-            {
+            if let Some(res) = found(
+                &mut answered,
+                LyricsProvider::NetEase,
+                self.fetch_netease(&query.artist, &query.title, query.duration_sec)
+                    .await,
+            ) {
                 if res.is_synced {
                     return Ok(res);
                 }
@@ -394,10 +395,12 @@ impl LyricsClient {
             }
 
             if has_cleaned {
-                if let Some(res) = self
-                    .try_fetch_netease(&cleaned_artist, &cleaned_title, query.duration_sec)
-                    .await
-                {
+                if let Some(res) = found(
+                    &mut answered,
+                    LyricsProvider::NetEase,
+                    self.fetch_netease(&cleaned_artist, &cleaned_title, query.duration_sec)
+                        .await,
+                ) {
                     if res.is_synced {
                         return Ok(res);
                     }
@@ -414,20 +417,28 @@ impl LyricsClient {
 
         // 3. Try Lyrics.ovh fallback (tertiary provider, plain text)
         if !excluded_providers.contains(&LyricsProvider::LyricsOvh) {
-            if let Some(res) = self.try_fetch_lyrics_ovh(&query.artist, &query.title).await {
+            if let Some(res) = found(
+                &mut answered,
+                LyricsProvider::LyricsOvh,
+                self.fetch_lyrics_ovh(&query.artist, &query.title).await,
+            ) {
                 return Ok(res);
             }
 
             if has_cleaned {
-                if let Some(res) = self
-                    .try_fetch_lyrics_ovh(&cleaned_artist, &cleaned_title)
-                    .await
-                {
+                if let Some(res) = found(
+                    &mut answered,
+                    LyricsProvider::LyricsOvh,
+                    self.fetch_lyrics_ovh(&cleaned_artist, &cleaned_title).await,
+                ) {
                     return Ok(res);
                 }
             }
         }
 
+        if answered == Some(false) {
+            return Err(ProvidersUnreachable.into());
+        }
         Err(anyhow!("no lyrics found on any online provider"))
     }
 
@@ -582,6 +593,22 @@ impl LyricsClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_unreachable_provider_is_not_an_answer_with_no_lyrics() {
+        // Nothing listens on port 1, so every request fails to connect.
+        let endpoints = LyricsEndpoints {
+            lrclib_base_url: "http://127.0.0.1:1".into(),
+            netease_base_url: "http://127.0.0.1:1".into(),
+            lyrics_ovh_base_url: "http://127.0.0.1:1".into(),
+        };
+        let client = LyricsClient::with_endpoints(endpoints, "test");
+        let error = client
+            .fetch_with_fallback(&LyricsQuery::new("Artist", "Title"))
+            .await
+            .unwrap_err();
+        assert!(error.is::<ProvidersUnreachable>(), "{error}");
+    }
 
     #[test]
     fn test_clean_featured_title() {
