@@ -406,6 +406,12 @@ Measured on 2026-12-15 in scratch profiles over a 4,407-track library (up from 4
 
 Every point is a scratch-profile run, the mean of the newest two for that version, over the same 3,247-track library. Private bytes are flat from 2.0 to 3.0 apart from the Albums grid, which has fallen from 795 MB to 698 MB, and the noisy idle and after-scan readings. Working set varies by under 5% in every scenario except the Albums grid. Playback CPU fell from 1.9% in 2.0 to about 1% from 2.5 on, startup stayed at 1.4-1.5s in every version, and scans got faster in 3.0. The CPU the first scan uses rose from 11 to 14 CPU-seconds in 3.0 and the Albums grid scroll from 4 to 14, and the binary tripled in 3.0.
 
+## Shader visualizer over a long session (#3119)
+
+`scripts/perf-visualizer-memory.ts` plays shader presets through long play, preset changes, quick changes, resizes and open/close, and writes private bytes per process type to a CSV (usage is in the script header; a full run takes about 2¾ hours, `--scale 0.05` makes a trial).
+
+Measured on 2026-12-22 on Windows 11 with add-on 1.1.0 and 60 shader presets: nothing grew without settling. Totals were about 315 MB with the visualizer never opened, 675 MB over an hour on one preset and 830 MB while changing presets every 3 minutes. Quick changes peaked at 1.9 GB and fell back to about 845 MB. Leaving the visualizer view keeps its frame loaded (about 890 MB); showing the cover instead disposes it (460-690 MB). Full numbers are on the issue.
+
 ## Candidate areas if numbers look high in the future
 
 - `src-tauri/src/db.rs` — the r2d2 pool caps at 8 connections, each with `PRAGMA cache_size=-32000`

@@ -31,7 +31,8 @@ const REPLY_TIMEOUT_MS = 5000;
 
 /**
  * One hidden frame. Calls may overlap: requests are sent one at a time, so each gets its
- * own answer. After a `hung` answer the frame is gone: dispose of it and make another.
+ * own answer. A reply that times out leaves the frame hung for good: later calls answer
+ * at once, and a picture that still arrives is closed. Dispose of it and make another.
  */
 export class ShaderFrame {
   private readonly element: HTMLIFrameElement;
@@ -41,6 +42,7 @@ export class ShaderFrame {
   private settle: ((reply: Reply | null) => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
+  private hung = false;
 
   constructor(url: string) {
     const element = document.createElement("iframe");
@@ -92,7 +94,7 @@ export class ShaderFrame {
   }
 
   private send(message: Record<string, unknown>): Promise<Reply | null> {
-    if (this.disposed) return Promise.resolve(null);
+    if (this.disposed || this.hung) return Promise.resolve(null);
     const reply = this.nextReply();
     // The frame's origin is opaque, so "*" is the only usable target.
     this.element.contentWindow?.postMessage({ luminousAddon: 1, ...message }, "*");
@@ -102,7 +104,10 @@ export class ShaderFrame {
   private nextReply(): Promise<Reply | null> {
     return new Promise((resolve) => {
       this.settle = resolve;
-      this.timer = setTimeout(() => this.finish(null), REPLY_TIMEOUT_MS);
+      this.timer = setTimeout(() => {
+        this.hung = true;
+        this.finish(null);
+      }, REPLY_TIMEOUT_MS);
     });
   }
 
@@ -115,6 +120,8 @@ export class ShaderFrame {
 
   private readonly onMessage = (event: MessageEvent<Reply>) => {
     if (event.source !== this.element.contentWindow || event.data?.luminousAddon !== 1) return;
-    this.finish(event.data);
+    // A picture nobody is waiting for would hold its memory until garbage collection.
+    if (this.settle) this.finish(event.data);
+    else event.data.bitmap?.close();
   };
 }

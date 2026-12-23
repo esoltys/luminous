@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { ShaderFrame } from "./shaderFrame";
 
 const SIZE = { width: 4, height: 4 };
@@ -23,7 +23,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("ShaderFrame", () => {
   let frame: ShaderFrame;
-  afterEach(() => frame.dispose());
+  afterEach(() => {
+    frame.dispose();
+    vi.useRealTimers();
+  });
 
   it("answers overlapping calls with their own replies", async () => {
     frame = new ShaderFrame("about:blank");
@@ -44,5 +47,24 @@ describe("ShaderFrame", () => {
 
     expect(await picture).toBe(bitmap);
     expect(await loaded).toBeNull();
+  });
+
+  it("is hung for good once a reply times out, and closes a picture that comes late", async () => {
+    vi.useFakeTimers();
+    frame = new ShaderFrame("about:blank");
+    const { sent, answer } = page();
+    answer({ kind: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+
+    const picture = frame.render([], [], SIZE);
+    const queued = frame.load("a.milk", "text", SIZE);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await picture).toBeNull();
+    expect(await queued).toBe("hung");
+    expect(sent).toEqual(["render"]);
+
+    const close = vi.fn();
+    answer({ kind: "frame", bitmap: { close } as unknown as ImageBitmap });
+    expect(close).toHaveBeenCalledOnce();
   });
 });
