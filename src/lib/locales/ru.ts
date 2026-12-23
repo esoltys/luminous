@@ -1975,6 +1975,7 @@ export const ru = {
     },
     trackSkippedRemoteToast: "Не удалось воспроизвести «{title}» — {message}. Пропущено.",
     stationOfflineToast: "«{title}» — Станция не в сети.",
+    offlineRefusedToast: "Luminous не в сети, поэтому онлайн-треки и станции не воспроизводятся.",
     playbackStartFailedToast: "Не удалось начать воспроизведение.",
     liveBadge: "Эфир",
     onAirLabel: "В эфире",

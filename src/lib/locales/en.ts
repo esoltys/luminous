@@ -1805,6 +1805,7 @@ export const en = {
     },
     trackSkippedRemoteToast: 'Couldn\'t play "{title}" — {message}. Skipped.',
     stationOfflineToast: '"{title}" — station offline.',
+    offlineRefusedToast: "Luminous is offline, so online songs and stations can't play.",
     playbackStartFailedToast: "Couldn't start playback.",
     liveBadge: "Live",
     onAirLabel: "On air",

@@ -1842,6 +1842,8 @@ export const ptBR = {
     },
     trackSkippedRemoteToast: "Não foi possível reproduzir “{title}” — {message}. Pulada.",
     stationOfflineToast: "“{title}” — Rádio fora do ar.",
+    offlineRefusedToast:
+      "O Luminous está offline, então músicas e rádios on-line não podem ser tocadas.",
     playbackStartFailedToast: "Não foi possível iniciar a reprodução.",
     liveBadge: "Ao vivo",
     onAirLabel: "No ar",

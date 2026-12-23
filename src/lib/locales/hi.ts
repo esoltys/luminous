@@ -1784,6 +1784,7 @@ export const hi = {
     },
     trackSkippedRemoteToast: '"{title}" चलाया नहीं जा सका — {message}। छोड़ दिया गया।',
     stationOfflineToast: '"{title}" — स्टेशन ऑफ़लाइन है।',
+    offlineRefusedToast: "Luminous ऑफ़लाइन है, इसलिए ऑनलाइन गाने और स्टेशन नहीं चल सकते।",
     playbackStartFailedToast: "प्लेबैक शुरू नहीं हो सका।",
     liveBadge: "लाइव",
     onAirLabel: "ऑन एयर",

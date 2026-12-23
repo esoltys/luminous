@@ -1854,6 +1854,8 @@ export const es = {
     },
     trackSkippedRemoteToast: "No se pudo reproducir «{title}»: {message}. Se omitió.",
     stationOfflineToast: "«{title}» — Emisora sin conexión.",
+    offlineRefusedToast:
+      "Luminous está sin conexión; las canciones y emisoras en línea no se pueden reproducir.",
     playbackStartFailedToast: "No se pudo iniciar la reproducción.",
     liveBadge: "En vivo",
     onAirLabel: "Al aire",

@@ -1853,6 +1853,8 @@ export const it = {
     },
     trackSkippedRemoteToast: "Impossibile riprodurre «{title}»: {message}. Brano saltato.",
     stationOfflineToast: "«{title}» — Stazione offline.",
+    offlineRefusedToast:
+      "Luminous è offline: i brani e le stazioni online non possono essere riprodotti.",
     playbackStartFailedToast: "Impossibile avviare la riproduzione.",
     liveBadge: "Dal vivo",
     onAirLabel: "In onda",
