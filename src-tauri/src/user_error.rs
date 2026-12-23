@@ -34,9 +34,16 @@ pub enum UserError {
     StationUrlInvalid,
 }
 
+/// The wire form, so `anyhow::bail!` can carry a code as readily as a command.
+impl std::fmt::Display for UserError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", serde_json::json!(self))
+    }
+}
+
 impl From<UserError> for String {
     fn from(error: UserError) -> Self {
-        serde_json::json!(error).to_string()
+        error.to_string()
     }
 }
 

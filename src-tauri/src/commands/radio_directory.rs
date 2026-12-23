@@ -515,7 +515,7 @@ pub async fn test_radio_station_url(
     state: State<'_, AppState>,
 ) -> Result<radio_directory::RadioConnectionTestResult, String> {
     if !crate::commands::context::is_online(&state.db) {
-        return Err(String::from(crate::user_error::UserError::Offline));
+        return Err(crate::user_error::UserError::Offline.into());
     }
     Ok(radio_directory::test_station_url(&url).await)
 }
