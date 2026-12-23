@@ -152,8 +152,8 @@
         {
           "src": "assets/ar/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/ar/screenshots/dark/radio-discover.webp",
@@ -404,8 +404,8 @@
         {
           "src": "assets/de/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/de/screenshots/dark/radio-discover.webp",
@@ -656,8 +656,8 @@
         {
           "src": "assets/en-CA/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/en-CA/screenshots/dark/radio-discover.webp",
@@ -908,8 +908,8 @@
         {
           "src": "assets/es/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/es/screenshots/dark/radio-discover.webp",
@@ -1160,8 +1160,8 @@
         {
           "src": "assets/fr-CA/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/fr-CA/screenshots/dark/radio-discover.webp",
@@ -1412,8 +1412,8 @@
         {
           "src": "assets/hi/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/hi/screenshots/dark/radio-discover.webp",
@@ -1664,8 +1664,8 @@
         {
           "src": "assets/it/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/it/screenshots/dark/radio-discover.webp",
@@ -1916,8 +1916,8 @@
         {
           "src": "assets/pt-BR/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/pt-BR/screenshots/dark/radio-discover.webp",
@@ -2168,8 +2168,8 @@
         {
           "src": "assets/ru/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/ru/screenshots/dark/radio-discover.webp",
@@ -2420,8 +2420,8 @@
         {
           "src": "assets/uk/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/uk/screenshots/dark/radio-discover.webp",
@@ -2672,8 +2672,8 @@
         {
           "src": "assets/zh-Hans/screenshots/dark/radio-my-stations.webp",
           "name": "radio-my-stations",
-          "width": 1440,
-          "height": 900
+          "width": 1284,
+          "height": 1044
         },
         {
           "src": "assets/zh-Hans/screenshots/dark/radio-discover.webp",
