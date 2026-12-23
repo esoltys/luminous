@@ -484,13 +484,12 @@ impl SyncCoordinator {
             // Apply snapshots before ops, oldest-to-newest within each tier.
             parsed.sort_by_key(|(is_ops, ts, _)| (*is_ops, *ts));
 
-            // A device's files count on the ones before them (plays recorded after
-            // a snapshot add to its total), so once one is held the rest wait.
+            // A device's ops add to its snapshot's counters, which merge with
+            // `max`: ops merged without the snapshot would be swallowed once it
+            // is read. So once a file is held for a newer build the rest wait,
+            // and while the newest snapshot can't be read the ops do. The
+            // device's next compaction replaces a snapshot that never can be.
             let mut holding_device = false;
-            // Ops add to a snapshot's counters, which merge with `max`: ops
-            // merged without it would be swallowed once it is read. So while the
-            // newest snapshot can't be read, the ops wait. The device's next
-            // compaction replaces a snapshot that never can be.
             let mut snapshot_unread = false;
             for (is_ops, _, file) in parsed {
                 let etag = file.etag.clone().unwrap_or_else(|| file.size.to_string());
@@ -511,7 +510,9 @@ impl SyncCoordinator {
                 match known {
                     FileState::Merged => {
                         // A later snapshot covers an earlier one that failed.
-                        snapshot_unread &= is_ops;
+                        if !is_ops {
+                            snapshot_unread = false;
+                        }
                         continue;
                     }
                     FileState::Held => holding_device = true,
@@ -766,26 +767,28 @@ impl SyncCoordinator {
                 if file.is_folder || parse_sync_file_kind(&file.name).is_none() {
                     continue;
                 }
-                let decoded = match store.download_bytes(&file.id).await {
-                    Ok(raw) => SyncEnvelope::decode(&raw, self.build).map_err(|e| e.to_string()),
-                    Err(e) => {
+                let skipped = match fetch_sync_file(store, &file.id, self.build).await {
+                    FetchedFile::Read(decoded) => {
+                        match decoded.payload {
+                            SyncEnvelopePayload::Ops { ops } => history
+                                .ops
+                                .extend(ops.into_iter().map(|op| op.interpreted_for(self.build))),
+                            SyncEnvelopePayload::Snapshot { state } => {
+                                history.snapshots.push(*state)
+                            }
+                        }
+                        continue;
+                    }
+                    FetchedFile::Unavailable(e) => {
                         download_failed = true;
-                        Err(e)
+                        e
                     }
+                    FetchedFile::NeedsNewerBuild => SyncError::NeedsNewerBuild.to_string(),
+                    FetchedFile::Damaged(e) => e.to_string(),
                 };
-                match decoded.map(|d| d.payload) {
-                    Ok(SyncEnvelopePayload::Ops { ops }) => {
-                        history
-                            .ops
-                            .extend(ops.into_iter().map(|op| op.interpreted_for(self.build)));
-                    }
-                    Ok(SyncEnvelopePayload::Snapshot { state }) => history.snapshots.push(*state),
-                    // Without it the history is partial, so this device can't be judged.
-                    Err(e) => {
-                        log::warn!("Preference repair skipping {}: {e}", file.name);
-                        history.snapshots.push(SyncedState::default());
-                    }
-                }
+                // Without it the history is partial, so this device can't be judged.
+                log::warn!("Preference repair skipping {}: {skipped}", file.name);
+                history.snapshots.push(SyncedState::default());
             }
             devices.push(history);
         }
@@ -1269,6 +1272,7 @@ fn write_sync_meta(conn: &Connection, key: &str, value: Option<&str>) -> rusqlit
     Ok(())
 }
 
+/// What became of one remote sync file.
 enum FetchedFile {
     Read(Box<DecodedEnvelope>),
     NeedsNewerBuild,
