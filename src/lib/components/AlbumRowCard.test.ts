@@ -153,4 +153,12 @@ describe("AlbumRowCard.svelte", () => {
     const heart = container.querySelector("button[aria-pressed]")!;
     expect(heart.closest("span.\\@min-\\[16rem\\]\\:hidden")).not.toBeNull();
   });
+
+  it("leaves no heart behind for a rating under five stars (#3191)", () => {
+    const { container } = render(AlbumRowCard, {
+      props: { album: { ...mockAlbum, rating: 3 } },
+    });
+
+    expect(container.querySelector("button[aria-pressed]")).toBeNull();
+  });
 });
