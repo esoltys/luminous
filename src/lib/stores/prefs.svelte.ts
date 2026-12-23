@@ -1,6 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { createEventScope, type EventScope } from "../utils/eventScope";
-import type { AudioDeviceInfo, AudioOutputConfig, AudioPipelineInfo } from "../types";
+import {
+  setRemoteArtGate,
+  type AudioDeviceInfo,
+  type AudioOutputConfig,
+  type AudioPipelineInfo,
+} from "../types";
 
 export type RatingStyle = "heart" | "stars" | "both";
 type SeekBarMode = "waveform" | "bands";
@@ -484,3 +489,4 @@ class PrefsStore {
 }
 
 export const prefs = new PrefsStore();
+setRemoteArtGate(() => prefs.onlineEnabled);

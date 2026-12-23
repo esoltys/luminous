@@ -417,8 +417,9 @@ async fn resolve_station_inputs(
     name: String,
     url: String,
     tags: Option<String>,
+    online: bool,
 ) -> Result<(String, String, String), String> {
-    let resolved = radio_directory::resolve_station_url(&url)
+    let resolved = radio_directory::resolve_station_url(&url, online)
         .await
         .map_err(|e| e.to_string())?;
     let final_name = if name.trim().is_empty() {
@@ -440,7 +441,8 @@ pub async fn add_custom_radio_station(
     tags: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<RadioDirectoryStation, String> {
-    let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags).await?;
+    let online = crate::commands::context::is_online(&state.db);
+    let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags, online).await?;
     crate::db::run_blocking(&state.db, move |conn| {
         radio_directory::add_custom_station(conn, &final_name, &stream_url, &tags)
     })
@@ -458,7 +460,8 @@ pub async fn update_custom_radio_station(
     tags: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<RadioDirectoryStation, String> {
-    let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags).await?;
+    let online = crate::commands::context::is_online(&state.db);
+    let (final_name, stream_url, tags) = resolve_station_inputs(name, url, tags, online).await?;
     crate::db::run_blocking(&state.db, move |conn| {
         radio_directory::update_custom_station(conn, &stationuuid, &final_name, &stream_url, &tags)
     })
@@ -509,6 +512,10 @@ pub async fn import_custom_radio_stations(
 #[tauri::command]
 pub async fn test_radio_station_url(
     url: String,
+    state: State<'_, AppState>,
 ) -> Result<radio_directory::RadioConnectionTestResult, String> {
+    if !crate::commands::context::is_online(&state.db) {
+        return Err(crate::commands::context::OFFLINE_ERROR.to_string());
+    }
     Ok(radio_directory::test_station_url(&url).await)
 }

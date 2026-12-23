@@ -221,6 +221,7 @@ async fn fetch_markdown(client: &reqwest::Client, url: &str) -> Option<String> {
 pub async fn fetch_release_highlights(
     version: String,
     locale: Option<String>,
+    state: tauri::State<'_, crate::AppState>,
 ) -> Result<ReleaseHighlights, String> {
     let Some(clean_version) = sanitize_version(&version) else {
         return Ok(ReleaseHighlights {
@@ -229,6 +230,14 @@ pub async fn fetch_release_highlights(
             release_url: RELEASE_NOTES_URL.to_string(),
         });
     };
+
+    if !crate::commands::context::is_online(&state.db) {
+        return Ok(ReleaseHighlights {
+            version: clean_version,
+            sections: Vec::new(),
+            release_url: RELEASE_NOTES_URL.to_string(),
+        });
+    }
 
     let install_info = detect_install_format();
     let user_agent = build_user_agent(&clean_version, &install_info.format);

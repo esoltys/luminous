@@ -1155,6 +1155,13 @@ fn append_cover_retry_changes(
     }
 }
 
+/// Whether the background loop may sync, going by the stored settings.
+fn should_poll(conn: &Connection) -> bool {
+    crate::commands::context::is_online_enabled(conn)
+        && sync::is_onedrive_sync_enabled(conn)
+        && !sync::is_paid_sync_enabled(conn)
+}
+
 /// Spawns the startup + 60-second background OneDrive sync polling loop.
 pub fn spawn_scheduler(
     app: AppHandle,
@@ -1167,9 +1174,7 @@ pub fn spawn_scheduler(
         loop {
             let should_run = onedrive.status().signed_in
                 && onedrive.has_scope(APP_FOLDER_SCOPE)
-                && db.pool.get().ok().is_some_and(|c| {
-                    sync::is_onedrive_sync_enabled(&c) && !sync::is_paid_sync_enabled(&c)
-                });
+                && db.pool.get().ok().is_some_and(|c| should_poll(&c));
 
             if should_run {
                 let app_dir = crate::paths::resolve_app_data_dir(&app);

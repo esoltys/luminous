@@ -218,6 +218,48 @@ fn to_assets(addin: &mut Addin) -> AddonAssets {
         .collect()
 }
 
+/// Verify and register the cached copy of an add-on, without the network.
+pub(crate) fn install_cached(
+    cache_dir: &Path,
+    id: &str,
+    addin_key: &[u8; 32],
+) -> Result<verifier::Manifest, InstallError> {
+    if !is_valid_id(id) {
+        return Err(InstallError::InvalidId);
+    }
+    let cache = Cache {
+        dir: cache_dir.to_path_buf(),
+    };
+    open_cached(&cache, id, addin_key, "not downloaded yet".to_string())
+}
+
+/// `missing` explains the failure when there is no cached copy.
+fn open_cached(
+    cache: &Cache,
+    id: &str,
+    addin_key: &[u8; 32],
+    missing: String,
+) -> Result<verifier::Manifest, InstallError> {
+    let (bundle, sig) = cache
+        .read_pair(id)
+        .ok_or(InstallError::Unreachable(missing))?;
+    let addin = open_checked(
+        id,
+        &bundle,
+        &sig,
+        &verifier::VENDOR_PUBLIC_KEY,
+        addin_key,
+        cache.installed_version(id).as_deref(),
+    )?;
+    Ok(register_verified(id, addin))
+}
+
+fn register_verified(id: &str, mut addin: Addin) -> verifier::Manifest {
+    let assets = to_assets(&mut addin);
+    super::register(id, assets, addin.manifest.allows_wasm());
+    addin.manifest
+}
+
 /// Download (or fall back to the cached copy when offline), verify, decrypt and
 /// register an add-on's assets in memory. Returns the verified manifest.
 ///
@@ -239,7 +281,7 @@ pub(crate) async fn install(
     let installed = cache.installed_version(id);
     let public_key = &verifier::VENDOR_PUBLIC_KEY;
 
-    let (mut addin, fresh) = match download(base_url, id).await {
+    let (addin, (bundle, sig)) = match download(base_url, id).await {
         Ok((bundle, sig)) => {
             let addin = open_checked(
                 id,
@@ -249,30 +291,13 @@ pub(crate) async fn install(
                 addin_key,
                 installed.as_deref(),
             )?;
-            (addin, Some((bundle, sig)))
+            (addin, (bundle, sig))
         }
-        Err(network) => {
-            let (bundle, sig) = cache
-                .read_pair(id)
-                .ok_or(InstallError::Unreachable(network))?;
-            let addin = open_checked(
-                id,
-                &bundle,
-                &sig,
-                public_key,
-                addin_key,
-                installed.as_deref(),
-            )?;
-            (addin, None)
-        }
+        Err(network) => return open_cached(&cache, id, addin_key, network),
     };
 
-    if let Some((bundle, sig)) = fresh {
-        cache.store(id, &bundle, &sig, &addin.manifest.version)?;
-    }
-    let assets = to_assets(&mut addin);
-    super::register(id, assets, addin.manifest.allows_wasm());
-    Ok(addin.manifest)
+    cache.store(id, &bundle, &sig, &addin.manifest.version)?;
+    Ok(register_verified(id, addin))
 }
 
 #[cfg(test)]

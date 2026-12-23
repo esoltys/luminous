@@ -63,6 +63,7 @@ pub fn opener(
 /// Open a stored song location for the playback engine, returning the reader
 /// together with any transport-reported MIME type and ICY metadata channel.
 pub fn open_for_engine(db: &Database, location: &str) -> Result<OpenedSource, String> {
+    refuse_while_offline(db, location)?;
     open_with_options(
         location,
         |path| {
@@ -77,6 +78,21 @@ pub fn open_for_engine(db: &Database, location: &str) -> Result<OpenedSource, St
         |loc| lookup_filesize(db, loc),
         |loc| resolve_live_stream_url(db, loc),
     )
+}
+
+/// Refuses internet radio, web streams and OneDrive while the master toggle is
+/// Offline. Local files and the user's own WebDAV and Subsonic servers open.
+fn refuse_while_offline(db: &Database, location: &str) -> Result<(), String> {
+    if crate::commands::context::is_online(db) {
+        return Ok(());
+    }
+    let third_party = location.starts_with(crate::onedrive::music_source::URI_SCHEME)
+        || location.starts_with(RADIO_URI_SCHEME)
+        || resolve_live_stream_url(db, location)?.is_some();
+    if third_party {
+        return Err(crate::commands::context::OFFLINE_ERROR.to_string());
+    }
+    Ok(())
 }
 
 /// Open a stored song location: a local path, an `http(s)://` URL (WebDAV
@@ -1683,6 +1699,38 @@ mod tests {
         })
         .await
         .unwrap();
+    }
+
+    #[test]
+    fn offline_refuses_third_party_media_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf()).unwrap();
+        let third_party = ["radio://station", "onedrive://drive/item"];
+        let own = [
+            "C:/music/a.flac",
+            "http://nas.local/a.flac",
+            "subsonic://1/2",
+        ];
+
+        for location in own.iter().chain(&third_party[1..]) {
+            assert!(refuse_while_offline(&db, location).is_ok(), "{location}");
+        }
+
+        db.pool
+            .get()
+            .unwrap()
+            .execute(
+                "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, 'false')",
+                [crate::commands::context::ONLINE_ENABLED_KEY],
+            )
+            .unwrap();
+
+        for location in third_party {
+            assert!(refuse_while_offline(&db, location).is_err(), "{location}");
+        }
+        for location in own {
+            assert!(refuse_while_offline(&db, location).is_ok(), "{location}");
+        }
     }
 
     #[test]

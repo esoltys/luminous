@@ -78,6 +78,12 @@ pub fn is_online_enabled(conn: &rusqlite::Connection) -> bool {
     stored.map(|v| v != "false").unwrap_or(true)
 }
 
+/// [`is_online_enabled`] for callers that hold the database, not a connection.
+/// An unreadable database counts as Offline.
+pub fn is_online(db: &crate::db::Database) -> bool {
+    db.pool.get().is_ok_and(|conn| is_online_enabled(&conn))
+}
+
 /// Persist the master toggle, apply its side effects (Discord, ListenBrainz)
 /// and tell every window via `online-mode-changed`.
 #[tauri::command]
@@ -96,6 +102,11 @@ pub async fn set_online_enabled(
     .await
     .map_err(|e| e.to_string())?;
     state.scrobbler.set_online(enabled).await;
+    if enabled {
+        // Add-ons skipped their Store check while Offline.
+        let addons = std::sync::Arc::clone(&state.addons);
+        tauri::async_runtime::spawn(async move { addons.refresh_all().await });
+    }
     let _ = tauri::Emitter::emit(&app, "online-mode-changed", enabled);
     Ok(())
 }

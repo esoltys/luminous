@@ -640,6 +640,9 @@ pub async fn sync_radio_directory_inner(
     app: AppHandle,
     db: Arc<Database>,
 ) -> Result<RadioDirectorySyncStats, String> {
+    if !crate::commands::context::is_online(&db) {
+        return Err(crate::commands::context::OFFLINE_ERROR.to_string());
+    }
     let _guard = SyncGuard::acquire(RemoteKind::RadioBrowser, RADIO_BROWSER_SCHEDULER_ID)?;
     let client = RadioBrowserClient::new(RADIO_BROWSER_USER_AGENT);
     let now = crate::clock::unix_now();
@@ -2200,7 +2203,12 @@ fn station_client(timeout: std::time::Duration) -> reqwest::Result<reqwest::Clie
 /// or `.m3u8` playlist, fetches it, validates `Content-Type`, and extracts the
 /// first `http(s)://` stream URL (#2009). Direct stream URLs are validated and
 /// returned without fetching.
-pub async fn resolve_station_url(raw_url: &str) -> Result<ResolvedStationUrl> {
+pub async fn resolve_station_url(raw_url: &str, online: bool) -> Result<ResolvedStationUrl> {
+    let needs_fetch = reqwest::Url::parse(raw_url.trim())
+        .is_ok_and(|url| playlist_extension_kind(&url).is_some());
+    if needs_fetch && !online {
+        anyhow::bail!(crate::commands::context::OFFLINE_ERROR);
+    }
     let client = station_client(std::time::Duration::from_secs(15))?;
     resolve_station_url_with_client(&client, raw_url).await
 }
@@ -3811,7 +3819,7 @@ mod tests {
             .await;
 
         let url = format!("{}/listen.pls", server.uri());
-        let resolved = resolve_station_url(&url).await.unwrap();
+        let resolved = resolve_station_url(&url, true).await.unwrap();
         assert_eq!(resolved.stream_url, format!("{}/live.mp3", server.uri()));
         let result = test_station_url(&url).await;
         assert!(result.ok, "{result:?}");
