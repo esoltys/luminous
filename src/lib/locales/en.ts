@@ -401,7 +401,6 @@ export const en = {
     showFailedSongs: "Show failed songs",
     reviewSync: "Review sync",
     failedSongsTitle: "Songs not synced to {device}",
-    copyFailedSongs: "Copy list",
     syncReason: {
       fileChanged:
         "The file changed since the library was scanned. Rescan the library, then sync again.",
@@ -1862,6 +1861,7 @@ export const en = {
     dragToReorder: "Drag to reorder",
   },
   tagEditor: {
+    failedFilesTitle: "Tags not restored",
     title: "Edit song tags",
     titleField: "Song title",
     artistField: "Artist",
@@ -2392,7 +2392,20 @@ export const en = {
     clearHateTooltip: "Clear dislike",
     hateAction: "Dislike song",
   },
+  fileFailure: {
+    fileMissing: "The file is missing. Rescan the library, then try again.",
+    diskFull: "The disk is full. Free some space, then try again.",
+    accessDenied:
+      "Access was denied. Check the file and folder permissions, and that no other app is using the file.",
+    folderNotCreated:
+      "The folder couldn't be created. Check the destination and your folder template.",
+    libraryNotUpdated: "The file moved, but the library wasn't updated. Rescan the library.",
+    notEditable: "Remote songs and CUE sheet tracks can't be edited.",
+    other: "Something went wrong with this file. Try again.",
+  },
   common: {
+    copyList: "Copy list",
+    showFailedFiles: "Show failed files",
     showDetails: "Show details",
     hideDetails: "Hide details",
     closeDialog: "Close dialog",
@@ -2621,6 +2634,7 @@ export const en = {
     confirmBtn: "Check tags",
   },
   organizer: {
+    failedFilesTitle: "Files not organized",
     chipAlbumArtist: "Album artist",
     chipArtist: "Artist",
     chipAlbum: "Album",

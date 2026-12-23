@@ -411,7 +411,6 @@ export const ptBR = {
     showFailedSongs: "Ver músicas com falha",
     reviewSync: "Revisar sincronização",
     failedSongsTitle: "Músicas não sincronizadas com {device}",
-    copyFailedSongs: "Copiar lista",
     syncReason: {
       fileChanged:
         "O arquivo mudou desde a varredura da biblioteca. Faça uma nova varredura e sincronize de novo.",
@@ -1901,6 +1900,7 @@ export const ptBR = {
     dragToReorder: "Arrastar para reordenar",
   },
   tagEditor: {
+    failedFilesTitle: "Tags não restauradas",
     title: "Editar tags da música",
     titleField: "Título da música",
     artistField: "Artista",
@@ -2439,7 +2439,20 @@ export const ptBR = {
     clearHateTooltip: "Remover marcação de não gostei",
     hateAction: "Não gostei da música",
   },
+  fileFailure: {
+    fileMissing: "O arquivo não foi encontrado. Verifique a biblioteca novamente e tente de novo.",
+    diskFull: "O disco está cheio. Libere espaço e tente novamente.",
+    accessDenied:
+      "Acesso negado. Verifique as permissões do arquivo e da pasta e se outro aplicativo está usando o arquivo.",
+    folderNotCreated: "Não foi possível criar a pasta. Verifique o destino e seu modelo de pastas.",
+    libraryNotUpdated:
+      "O arquivo foi movido, mas a biblioteca não foi atualizada. Verifique a biblioteca novamente.",
+    notEditable: "Músicas remotas e faixas de folhas CUE não podem ser editadas.",
+    other: "Algo deu errado com este arquivo. Tente novamente.",
+  },
   common: {
+    copyList: "Copiar lista",
+    showFailedFiles: "Mostrar arquivos com falha",
     showDetails: "Mostrar detalhes",
     hideDetails: "Ocultar detalhes",
     closeDialog: "Fechar caixa de diálogo",
@@ -2673,6 +2686,7 @@ export const ptBR = {
     confirmBtn: "Verificar tags",
   },
   organizer: {
+    failedFilesTitle: "Arquivos não organizados",
     chipAlbumArtist: "Artista do álbum",
     chipArtist: "Artista",
     chipAlbum: "Álbum",

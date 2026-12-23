@@ -6,6 +6,7 @@
 use crate::collection::is_audio_file;
 use crate::covermanager::{has_artwork_extension, is_album_art_stem, CoverManager};
 use crate::db::Database;
+use crate::file_failure::{FileFailure, FileFailureReason};
 use crate::models::{self, local_song_where, Song};
 use anyhow::{anyhow, Result};
 use rusqlite::params;
@@ -54,7 +55,7 @@ impl Default for OrganizeConfig {
 pub struct AutoOrganizeResult {
     pub moved_count: usize,
     pub duplicates_count: usize,
-    pub errors: Vec<String>,
+    pub errors: Vec<FileFailure>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -105,7 +106,7 @@ pub struct OrganizeApplyItem {
 pub struct OrganizeResult {
     pub moved_count: usize,
     pub skipped_count: usize,
-    pub errors: Vec<String>,
+    pub errors: Vec<FileFailure>,
 }
 
 /// Sanitize a path component by removing or replacing OS-illegal characters.
@@ -1384,7 +1385,7 @@ pub fn execute_companion_moves(
     conn: &rusqlite::Connection,
     moves: &[CompanionMove],
     self_writes: Option<&crate::collection::SelfWriteTracker>,
-) -> Vec<String> {
+) -> Vec<FileFailure> {
     let mut errors = Vec::new();
 
     for companion_move in moves {
@@ -1394,10 +1395,10 @@ pub fn execute_companion_moves(
 
         if let Some(parent) = companion_move.dst_path.parent() {
             if let Err(e) = create_dir_all_case_correct(parent) {
-                errors.push(format!(
-                    "Failed to create directory {}: {}",
-                    parent.display(),
-                    e
+                errors.push(FileFailure::of_io(
+                    companion_move.src_path.to_string_lossy(),
+                    FileFailureReason::FolderNotCreated,
+                    &e,
                 ));
                 continue;
             }
@@ -1438,11 +1439,10 @@ pub fn execute_companion_moves(
                 }
             }
             Err(e) => {
-                errors.push(format!(
-                    "Failed to move companion {} -> {}: {}",
-                    companion_move.src_path.display(),
-                    companion_move.dst_path.display(),
-                    e
+                errors.push(FileFailure::of_io(
+                    companion_move.src_path.to_string_lossy(),
+                    FileFailureReason::Other,
+                    &e,
                 ));
             }
         }
@@ -1457,7 +1457,7 @@ pub fn relocate_companion_files(
     items: &[OrganizeApplyItem],
     library_dirs: &[String],
     self_writes: Option<&crate::collection::SelfWriteTracker>,
-) -> Vec<String> {
+) -> Vec<FileFailure> {
     let moves = plan_companion_relocations(conn, items, library_dirs);
     execute_companion_moves(conn, &moves, self_writes)
 }
@@ -1599,10 +1599,10 @@ pub fn execute_apply(
 
         if let Some(dst_parent) = dst.parent() {
             if let Err(e) = create_dir_all_case_correct(dst_parent) {
-                errors.push(format!(
-                    "Failed to create directory {}: {}",
-                    dst_parent.display(),
-                    e
+                errors.push(FileFailure::of_io(
+                    &item.from_path,
+                    FileFailureReason::FolderNotCreated,
+                    &e,
                 ));
                 skipped_count += 1;
                 continue;
@@ -1624,7 +1624,11 @@ pub fn execute_apply(
         };
 
         if !effective_src.exists() {
-            errors.push(format!("Source file missing: {}", item.from_path));
+            errors.push(FileFailure::new(
+                &item.from_path,
+                FileFailureReason::FileMissing,
+                "Source file missing",
+            ));
             skipped_count += 1;
             continue;
         }
@@ -1661,9 +1665,10 @@ pub fn execute_apply(
                     "UPDATE songs SET path = ?1 WHERE id = ?2",
                     params![item.to_path, item.song_id],
                 ) {
-                    errors.push(format!(
-                        "Failed to update DB for song {}: {}",
-                        item.song_id, e
+                    errors.push(FileFailure::new(
+                        &item.to_path,
+                        FileFailureReason::LibraryNotUpdated,
+                        e,
                     ));
                 } else {
                     moved_count += 1;
@@ -1671,9 +1676,10 @@ pub fn execute_apply(
                 }
             }
             Err(e) => {
-                errors.push(format!(
-                    "Failed to move {} -> {}: {}",
-                    item.from_path, item.to_path, e
+                errors.push(FileFailure::of_io(
+                    &item.from_path,
+                    FileFailureReason::Other,
+                    &e,
                 ));
                 skipped_count += 1;
             }
@@ -1681,7 +1687,12 @@ pub fn execute_apply(
     }
 
     if let Err(e) = tx.commit() {
-        errors.push(format!("Transaction commit error: {}", e));
+        // Every file that moved is now somewhere the library doesn't know.
+        errors.extend(
+            moved_items
+                .iter()
+                .map(|(_, path)| FileFailure::new(path, FileFailureReason::LibraryNotUpdated, &e)),
+        );
     }
 
     if move_extra_files {

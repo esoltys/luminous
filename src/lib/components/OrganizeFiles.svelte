@@ -14,9 +14,14 @@
     organizeStore,
     computeOrganizeConsequences,
     type OrganizeConsequences,
+    organizeFailureList,
   } from "../stores/organizer.svelte";
   import ConfirmDialog from "./ConfirmDialog.svelte";
   import LinkButton from "./LinkButton.svelte";
+  import ErrorWithDetails from "./ErrorWithDetails.svelte";
+  import { formatCommandError } from "../utils/frontendError";
+  import { failureListStore } from "../stores/failureList.svelte";
+  import type { FileFailure } from "../types";
   import { TOAST_DURATION_MS } from "../constants";
   import {
     FolderIcon as Folder,
@@ -196,7 +201,14 @@
   let items = $state<OrganizePreviewItem[]>([]);
   let isLoading = $state(false);
   let isApplying = $state(false);
-  let errorMessage = $state<string | null>(null);
+  /** A preview or apply that failed outright. */
+  let requestError = $state<{ failed: string; reason: string } | null>(null);
+  /** The files the last apply couldn't organize. */
+  let failedFiles = $state<FileFailure[]>([]);
+
+  function showFailedFiles() {
+    failureListStore.shown = organizeFailureList(failedFiles);
+  }
   let successMessage = $state<string | null>(null);
 
   let activeSongIds = $derived(scope === "library" ? [] : songIds);
@@ -572,7 +584,7 @@
 
   async function fetchPreview() {
     isLoading = true;
-    errorMessage = null;
+    requestError = null;
 
     try {
       const res = await invoke<OrganizePreviewItem[]>("preview_organize", {
@@ -592,8 +604,7 @@
       items = res;
     } catch (err: any) {
       console.error("Preview failed:", err);
-      errorMessage =
-        typeof err === "string" ? err : err.message || i18n.t("organizer.previewFailed");
+      requestError = { failed: i18n.t("organizer.previewFailed"), reason: formatCommandError(err) };
       items = [];
     } finally {
       isLoading = false;
@@ -663,7 +674,8 @@
   async function executeApply() {
     if (!canApply) return;
     isApplying = true;
-    errorMessage = null;
+    requestError = null;
+    failedFiles = [];
 
     const itemsToApply = items
       .filter(
@@ -679,14 +691,15 @@
       }));
 
     try {
-      const result = await invoke<{ moved_count: number; skipped_count: number; errors: string[] }>(
-        "apply_organize",
-        {
-          items: itemsToApply,
-          cleanEmptyDirs: cleanEmptyDirs,
-          moveExtraFiles: moveExtraFiles,
-        },
-      );
+      const result = await invoke<{
+        moved_count: number;
+        skipped_count: number;
+        errors: FileFailure[];
+      }>("apply_organize", {
+        items: itemsToApply,
+        cleanEmptyDirs: cleanEmptyDirs,
+        moveExtraFiles: moveExtraFiles,
+      });
 
       // Persist confirmed template and options so future operations and Auto-Organize use them
       await organizeStore.updateConfig({
@@ -700,11 +713,14 @@
         move_extra_files: moveExtraFiles,
       });
 
-      if (result.errors && result.errors.length > 0) {
-        errorMessage = result.errors.join("; ");
+      failedFiles = result.errors ?? [];
+      if (failedFiles.length > 0) {
         toastStore.show(
-          i18n.t("organizer.toastErrors", { count: result.errors.length }),
+          i18n.t("organizer.toastErrors", { count: failedFiles.length }),
           "warning",
+          undefined,
+          undefined,
+          failureListStore.action(organizeFailureList(failedFiles)),
         );
       } else {
         successMessage = i18n.plural("organizer.applySuccess", result.moved_count);
@@ -713,15 +729,19 @@
           "success",
           TOAST_DURATION_MS,
         );
+      }
+      // Some files may have moved even when others failed. The modal stays open
+      // so the user can see the result, on a refreshed preview.
+      if (failedFiles.length === 0 || result.moved_count > 0) {
         onSuccess?.();
-        // Leave the modal open so the user can see the result — refresh the
-        // preview to reflect the just-applied moves instead of auto-closing.
         await fetchPreview();
       }
     } catch (err: any) {
       console.error("Failed to apply organize:", err);
-      errorMessage =
-        typeof err === "string" ? err : err.message || i18n.t("organizer.organizeFailed");
+      requestError = {
+        failed: i18n.t("organizer.organizeFailed"),
+        reason: formatCommandError(err),
+      };
     } finally {
       isApplying = false;
     }
@@ -1120,10 +1140,17 @@
 {/snippet}
 
 {#snippet actionMessages()}
-  {#if errorMessage}
-    <div class="text-brand-text-secondary flex items-center gap-2 font-medium text-xs">
+  {#if requestError || failedFiles.length > 0}
+    <div class="text-brand-text-secondary flex items-start gap-2 font-medium text-xs">
       <AlertTriangle class="w-4 h-4 shrink-0" />
-      <span>{errorMessage}</span>
+      {#if requestError}
+        <ErrorWithDetails failed={requestError.failed} error={requestError.reason} />
+      {:else}
+        <span>
+          {i18n.t("organizer.toastErrors", { count: failedFiles.length })}
+          <LinkButton onclick={showFailedFiles}>{i18n.t("common.showFailedFiles")}</LinkButton>
+        </span>
+      {/if}
     </div>
   {/if}
 {/snippet}
@@ -1136,7 +1163,7 @@
     </div>
   {/if}
 
-  {#if errorMessage}
+  {#if requestError || failedFiles.length > 0}
     <div class="max-w-3xl space-y-1.5">
       {@render actionMessages()}
     </div>

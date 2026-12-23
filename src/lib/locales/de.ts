@@ -415,7 +415,6 @@ export const de = {
     showFailedSongs: "Fehlgeschlagene Titel anzeigen",
     reviewSync: "Synchronisierung prüfen",
     failedSongsTitle: "Nicht mit {device} synchronisierte Titel",
-    copyFailedSongs: "Liste kopieren",
     syncReason: {
       fileChanged:
         "Die Datei wurde seit dem Scan der Mediathek geändert. Scanne die Mediathek neu und synchronisiere erneut.",
@@ -1918,6 +1917,7 @@ export const de = {
     dragToReorder: "Zum Umsortieren ziehen",
   },
   tagEditor: {
+    failedFilesTitle: "Nicht wiederhergestellte Tags",
     title: "Titel-Tags bearbeiten",
     titleField: "Titel",
     artistField: "Interpret",
@@ -2468,7 +2468,21 @@ export const de = {
     clearHateTooltip: "Abneigung zurücknehmen",
     hateAction: "Titel nicht mögen",
   },
+  fileFailure: {
+    fileMissing: "Die Datei fehlt. Durchsuche die Bibliothek erneut und versuche es noch einmal.",
+    diskFull: "Der Datenträger ist voll. Gib Speicherplatz frei und versuche es erneut.",
+    accessDenied:
+      "Zugriff verweigert. Prüfe die Datei- und Ordnerrechte und ob eine andere App die Datei verwendet.",
+    folderNotCreated:
+      "Der Ordner konnte nicht erstellt werden. Prüfe das Ziel und deine Ordnervorlage.",
+    libraryNotUpdated:
+      "Die Datei wurde verschoben, aber die Bibliothek nicht aktualisiert. Durchsuche die Bibliothek erneut.",
+    notEditable: "Entfernte Titel und CUE-Sheet-Titel können nicht bearbeitet werden.",
+    other: "Bei dieser Datei ist ein Fehler aufgetreten. Versuche es erneut.",
+  },
   common: {
+    copyList: "Liste kopieren",
+    showFailedFiles: "Fehlgeschlagene Dateien anzeigen",
     showDetails: "Details anzeigen",
     hideDetails: "Details ausblenden",
     closeDialog: "Dialog schließen",
@@ -2705,6 +2719,7 @@ export const de = {
     confirmBtn: "Tags prüfen",
   },
   organizer: {
+    failedFilesTitle: "Nicht organisierte Dateien",
     chipAlbumArtist: "Albuminterpret",
     chipArtist: "Interpret",
     chipAlbum: "Album",

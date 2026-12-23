@@ -399,7 +399,6 @@ export const hi = {
     showFailedSongs: "विफल गाने दिखाएँ",
     reviewSync: "सिंक की समीक्षा करें",
     failedSongsTitle: "{device} पर सिंक न हुए गाने",
-    copyFailedSongs: "सूची कॉपी करें",
     syncReason: {
       fileChanged: "लाइब्रेरी स्कैन होने के बाद फ़ाइल बदल गई है। लाइब्रेरी दोबारा स्कैन करें, फिर सिंक करें।",
       fileMissing: "फ़ाइल आपके कंप्यूटर पर नहीं मिली। लाइब्रेरी दोबारा स्कैन करें, फिर सिंक करें।",
@@ -1840,6 +1839,7 @@ export const hi = {
     dragToReorder: "क्रम बदलने के लिए खींचें",
   },
   tagEditor: {
+    failedFilesTitle: "बहाल न हुए टैग",
     title: "गीत टैग संपादित करें",
     titleField: "गीत शीर्षक",
     artistField: "कलाकार",
@@ -2365,7 +2365,19 @@ export const hi = {
     clearHateTooltip: "नापसंद हटाएँ",
     hateAction: "गीत नापसंद करें",
   },
+  fileFailure: {
+    fileMissing: "फ़ाइल नहीं मिली। लाइब्रेरी दोबारा स्कैन करें, फिर कोशिश करें।",
+    diskFull: "डिस्क भर गई है। कुछ जगह खाली करें, फिर कोशिश करें।",
+    accessDenied:
+      "पहुँच अस्वीकार हुई। फ़ाइल और फ़ोल्डर की अनुमतियाँ जाँचें, और देखें कि कोई दूसरा ऐप फ़ाइल का उपयोग तो नहीं कर रहा।",
+    folderNotCreated: "फ़ोल्डर नहीं बन सका। गंतव्य और अपना फ़ोल्डर टेम्पलेट जाँचें।",
+    libraryNotUpdated: "फ़ाइल हट गई, पर लाइब्रेरी अपडेट नहीं हुई। लाइब्रेरी दोबारा स्कैन करें।",
+    notEditable: "रिमोट गाने और CUE शीट के ट्रैक संपादित नहीं किए जा सकते।",
+    other: "इस फ़ाइल में कुछ गड़बड़ हुई। दोबारा कोशिश करें।",
+  },
   common: {
+    copyList: "सूची कॉपी करें",
+    showFailedFiles: "विफल फ़ाइलें दिखाएँ",
     showDetails: "विवरण दिखाएँ",
     hideDetails: "विवरण छिपाएँ",
     closeDialog: "संवाद बंद करें",
@@ -2593,6 +2605,7 @@ export const hi = {
     confirmBtn: "टैग जाँचें",
   },
   organizer: {
+    failedFilesTitle: "व्यवस्थित न हुई फ़ाइलें",
     chipAlbumArtist: "एल्बम कलाकार",
     chipArtist: "कलाकार",
     chipAlbum: "एल्बम",

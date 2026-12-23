@@ -414,7 +414,6 @@ export const es = {
     showFailedSongs: "Ver canciones con errores",
     reviewSync: "Revisar sincronización",
     failedSongsTitle: "Canciones no sincronizadas con {device}",
-    copyFailedSongs: "Copiar lista",
     syncReason: {
       fileChanged:
         "El archivo cambió desde que se escaneó la biblioteca. Vuelve a escanearla y sincroniza de nuevo.",
@@ -1914,6 +1913,7 @@ export const es = {
     dragToReorder: "Arrastra para reordenar",
   },
   tagEditor: {
+    failedFilesTitle: "Etiquetas sin restaurar",
     title: "Editar etiquetas de la canción",
     titleField: "Título de la canción",
     artistField: "Artista",
@@ -2457,7 +2457,21 @@ export const es = {
     clearHateTooltip: "Quitar «no me gusta»",
     hateAction: "No me gusta esta canción",
   },
+  fileFailure: {
+    fileMissing: "Falta el archivo. Vuelve a escanear la biblioteca e inténtalo de nuevo.",
+    diskFull: "El disco está lleno. Libera espacio e inténtalo de nuevo.",
+    accessDenied:
+      "Acceso denegado. Comprueba los permisos del archivo y la carpeta, y que ninguna otra aplicación lo esté usando.",
+    folderNotCreated:
+      "No se pudo crear la carpeta. Comprueba el destino y tu plantilla de carpetas.",
+    libraryNotUpdated:
+      "El archivo se movió, pero la biblioteca no se actualizó. Vuelve a escanear la biblioteca.",
+    notEditable: "Las canciones remotas y las pistas de hojas CUE no se pueden editar.",
+    other: "Algo falló con este archivo. Inténtalo de nuevo.",
+  },
   common: {
+    copyList: "Copiar lista",
+    showFailedFiles: "Mostrar archivos con error",
     showDetails: "Ver detalles",
     hideDetails: "Ocultar detalles",
     closeDialog: "Cerrar el cuadro de diálogo",
@@ -2692,6 +2706,7 @@ export const es = {
     confirmBtn: "Comprobar etiquetas",
   },
   organizer: {
+    failedFilesTitle: "Archivos sin organizar",
     chipAlbumArtist: "Artista del álbum",
     chipArtist: "Artista",
     chipAlbum: "Álbum",

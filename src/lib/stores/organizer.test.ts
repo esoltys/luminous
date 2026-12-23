@@ -116,11 +116,17 @@ describe("organizeStore", () => {
     organizeStore.handleResult({
       moved_count: 0,
       duplicates_count: 0,
-      errors: ["Permission denied"],
+      errors: [{ path: "a.mp3", reason: "accessDenied", message: "denied" }],
     });
 
     // Error toast fires immediately and omits durationMs (sticky)
-    expect(toastStore.show).toHaveBeenCalledWith(expect.stringContaining("1"), "error");
+    expect(toastStore.show).toHaveBeenCalledWith(
+      expect.stringContaining("1"),
+      "error",
+      undefined,
+      undefined,
+      expect.objectContaining({ label: "Show failed files" }),
+    );
   });
 
   it("remains silent when 0 files were moved and no duplicates/errors", () => {

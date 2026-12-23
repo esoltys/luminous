@@ -1530,12 +1530,15 @@ pub async fn restore_tag_history(
         let mut restored_ids = Vec::new();
 
         for (song_id, fields) in plan {
-            if let Ok(path_str) = conn.query_row(
-                "SELECT path FROM songs WHERE id = ?1",
-                rusqlite::params![song_id],
-                |r| r.get::<_, String>(0),
-            ) {
-                self_writes.mark_written(std::iter::once(std::path::PathBuf::from(&path_str)));
+            let path = conn
+                .query_row(
+                    "SELECT path FROM songs WHERE id = ?1",
+                    rusqlite::params![song_id],
+                    |r| r.get::<_, String>(0),
+                )
+                .ok();
+            if let Some(path) = &path {
+                self_writes.mark_written(std::iter::once(std::path::PathBuf::from(path)));
             }
 
             match crate::tag_history::restore_song_tags(
@@ -1558,7 +1561,11 @@ pub async fn restore_tag_history(
                 }
                 Err(e) => {
                     skipped_tracks += 1;
-                    errors.push(e);
+                    errors.push(crate::file_failure::FileFailure::new(
+                        path.unwrap_or_else(|| format!("Song {song_id}")),
+                        crate::file_failure::FileFailureReason::Other,
+                        e,
+                    ));
                 }
             }
         }

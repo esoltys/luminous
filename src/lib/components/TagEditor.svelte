@@ -21,6 +21,7 @@
   import { i18n } from "../stores/i18n.svelte";
   import { showError, userErrorMessage } from "../utils/actionError";
   import { toastStore } from "../stores/toast.svelte";
+  import { failureListStore, listedFailures } from "../stores/failureList.svelte";
   import SongRating from "./SongRating.svelte";
   import FormField from "./FormField.svelte";
   import LoadingSpinner from "./LoadingSpinner.svelte";
@@ -460,10 +461,7 @@
       } else if (result.unchangedTracks > 0) {
         toastStore.show(i18n.t("tagEditor.restoreNoOp"), "info");
       } else if (result.skippedTracks > 0) {
-        toastStore.show(
-          result.errors.length > 0 ? result.errors[0] : i18n.t("tagEditor.restoreFailed"),
-          "error",
-        );
+        reportSkippedRestores(result, "error");
       }
     } catch (e: any) {
       showError(i18n.t("actionErrors.restoreTags"), e);
@@ -482,13 +480,7 @@
 
       if (result.restoredTracks > 0) {
         if (result.skippedTracks > 0) {
-          toastStore.show(
-            i18n.t("tagEditor.restoreBatchPartial", {
-              restored: result.restoredTracks,
-              skipped: result.skippedTracks,
-            }),
-            "warning",
-          );
+          reportSkippedRestores(result, "warning");
         } else {
           toastStore.show(
             i18n.t("tagEditor.restoreBatchSuccess", { count: result.restoredTracks }),
@@ -500,16 +492,31 @@
       } else if (result.unchangedTracks > 0 && result.skippedTracks === 0) {
         toastStore.show(i18n.t("tagEditor.restoreNoOp"), "info");
       } else if (result.skippedTracks > 0) {
-        toastStore.show(
-          result.errors.length > 0 ? result.errors.join("; ") : i18n.t("tagEditor.restoreFailed"),
-          "error",
-        );
+        reportSkippedRestores(result, "error");
       }
     } catch (e: any) {
       showError(i18n.t("actionErrors.restoreTags"), e);
     } finally {
       isRestoring = false;
     }
+  }
+
+  /** Says how a restore fell short, with the skipped files and why a button away. */
+  function reportSkippedRestores(
+    { restoredTracks, skippedTracks, errors }: RestoreTagHistoryResult,
+    variant: "warning" | "error",
+  ) {
+    const text = restoredTracks
+      ? i18n.t("tagEditor.restoreBatchPartial", {
+          restored: restoredTracks,
+          skipped: skippedTracks,
+        })
+      : i18n.t("tagEditor.restoreFailed");
+    const action = failureListStore.action({
+      title: i18n.t("tagEditor.failedFilesTitle"),
+      failures: listedFailures(errors),
+    });
+    toastStore.show(text, variant, undefined, undefined, action);
   }
 
   async function syncActivePlaybackAndPlaylist() {

@@ -517,7 +517,6 @@ export const ar = {
     showFailedSongs: "عرض الأغاني المتعذرة",
     reviewSync: "مراجعة المزامنة",
     failedSongsTitle: "أغانٍ لم تتم مزامنتها إلى {device}",
-    copyFailedSongs: "نسخ القائمة",
     syncReason: {
       fileChanged: "تغيّر الملف منذ فحص المكتبة. أعد فحص المكتبة ثم زامن مرة أخرى.",
       fileMissing: "الملف غير موجود على حاسوبك. أعد فحص المكتبة ثم زامن مرة أخرى.",
@@ -2112,6 +2111,7 @@ export const ar = {
     dragToReorder: "اسحب لإعادة الترتيب",
   },
   tagEditor: {
+    failedFilesTitle: "وسوم لم تُستعَد",
     title: "تحرير وسوم الأغنية",
     titleField: "عنوان الأغنية",
     artistField: "الفنان",
@@ -2676,7 +2676,18 @@ export const ar = {
     clearHateTooltip: "مسح عدم الإعجاب",
     hateAction: "عدم الإعجاب بالأغنية",
   },
+  fileFailure: {
+    fileMissing: "الملف مفقود. أعد فحص المكتبة ثم حاول مرة أخرى.",
+    diskFull: "القرص ممتلئ. أخلِ بعض المساحة ثم حاول مرة أخرى.",
+    accessDenied: "رُفض الوصول. تحقق من أذونات الملف والمجلد، ومن أن تطبيقًا آخر لا يستخدم الملف.",
+    folderNotCreated: "تعذّر إنشاء المجلد. تحقق من الوجهة ومن قالب المجلدات.",
+    libraryNotUpdated: "نُقل الملف لكن المكتبة لم تُحدَّث. أعد فحص المكتبة.",
+    notEditable: "لا يمكن تعديل الأغاني البعيدة ولا مقاطع ملفات CUE.",
+    other: "حدث خطأ مع هذا الملف. حاول مرة أخرى.",
+  },
   common: {
+    copyList: "نسخ القائمة",
+    showFailedFiles: "عرض الملفات التي تعذّرت",
     showDetails: "عرض التفاصيل",
     hideDetails: "إخفاء التفاصيل",
     closeDialog: "إغلاق مربع الحوار",
@@ -2952,6 +2963,7 @@ export const ar = {
     confirmBtn: "فحص الوسوم",
   },
   organizer: {
+    failedFilesTitle: "ملفات لم تُنظَّم",
     chipAlbumArtist: "فنان الألبوم",
     chipArtist: "الفنان",
     chipAlbum: "الألبوم",

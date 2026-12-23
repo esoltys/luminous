@@ -35,6 +35,7 @@ pub mod document_portal;
 pub mod eq_store;
 pub mod fade;
 pub mod ffmpeg;
+pub mod file_failure;
 pub mod files;
 pub mod filter_parser;
 pub mod fresh_releases;

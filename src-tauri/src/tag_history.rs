@@ -3,6 +3,7 @@
 //! Records and prunes per-track tag change events across both user edits
 //! (tag editor, album editor, Files view, tag clean-up) and external scan updates.
 
+use crate::file_failure::{FileFailure, FileFailureReason};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -519,8 +520,8 @@ pub struct RestoreTagHistoryResult {
     pub unchanged_tracks: usize,
     /// Number of tracks skipped due to errors (e.g. missing file, unreadable, remote/CUE).
     pub skipped_tracks: usize,
-    /// Human-readable diagnostic messages for any skipped tracks.
-    pub errors: Vec<String>,
+    /// Why each skipped track was skipped.
+    pub errors: Vec<FileFailure>,
 }
 
 /// Outcome of attempting to restore tag values on an individual track.
@@ -528,7 +529,7 @@ pub struct RestoreTagHistoryResult {
 pub enum RestoreSongOutcome {
     Restored,
     Unchanged,
-    Skipped(String),
+    Skipped(FileFailure),
 }
 
 /// Field name and restored target value pair.
@@ -597,6 +598,16 @@ pub fn resolve_restore_plan(
             Ok(plan)
         }
     }
+}
+
+fn tag_write_failure(path: String, error: &anyhow::Error) -> FileFailure {
+    let reason = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<std::io::Error>())
+        .map_or(FileFailureReason::Other, |io| {
+            FileFailureReason::of_io(io, FileFailureReason::Other)
+        });
+    FileFailure::new(path, reason, format!("{error:#}"))
 }
 
 /// Restores the specified fields on `song_id` to their target old values.
@@ -702,8 +713,10 @@ pub fn restore_song_tags(
     ) = match query_res {
         Ok(vals) => vals,
         Err(rusqlite::Error::QueryReturnedNoRows) => {
-            return Ok(RestoreSongOutcome::Skipped(format!(
-                "Song {song_id} not found"
+            return Ok(RestoreSongOutcome::Skipped(FileFailure::new(
+                format!("Song {song_id}"),
+                FileFailureReason::Other,
+                "Song not found",
             )));
         }
         Err(e) => return Err(e.to_string()),
@@ -711,15 +724,19 @@ pub fn restore_song_tags(
 
     let song_source = crate::models::SongSource::from(source_val);
     if !song_source.is_local() || cue_path.is_some() {
-        return Ok(RestoreSongOutcome::Skipped(format!(
-            "Song {song_id} is remote or part of a CUE sheet and cannot be modified"
+        return Ok(RestoreSongOutcome::Skipped(FileFailure::new(
+            path_str,
+            FileFailureReason::NotEditable,
+            "Remote or part of a CUE sheet",
         )));
     }
 
     let file_path = Path::new(&path_str);
     if on_disk && !file_path.exists() {
-        return Ok(RestoreSongOutcome::Skipped(format!(
-            "File not found on disk: {path_str}"
+        return Ok(RestoreSongOutcome::Skipped(FileFailure::new(
+            path_str,
+            FileFailureReason::FileMissing,
+            "File not found on disk",
         )));
     }
 
@@ -945,15 +962,15 @@ pub fn restore_song_tags(
         };
 
         if let Err(e) = crate::test_guard::check_library_write_path(file_path) {
-            return Ok(RestoreSongOutcome::Skipped(format!(
-                "Test-mode guard refused writing tags to {path_str}: {e:#}"
+            return Ok(RestoreSongOutcome::Skipped(FileFailure::new(
+                path_str,
+                FileFailureReason::Other,
+                format!("Test-mode guard refused writing tags: {e:#}"),
             )));
         }
 
         if let Err(e) = luminous_metadata::audio::write_tags(file_path, &tag_req) {
-            return Ok(RestoreSongOutcome::Skipped(format!(
-                "Failed to write tags to {path_str}: {e:#}"
-            )));
+            return Ok(RestoreSongOutcome::Skipped(tag_write_failure(path_str, &e)));
         }
     }
 
@@ -1801,7 +1818,7 @@ mod tests {
         assert_eq!(restored, 1);
         assert_eq!(skipped, 1);
         assert_eq!(errors.len(), 1);
-        assert!(errors[0].contains("File not found on disk"));
+        assert_eq!(errors[0].reason, FileFailureReason::FileMissing);
 
         // Check track 1 was restored
         let track1_album: String = conn

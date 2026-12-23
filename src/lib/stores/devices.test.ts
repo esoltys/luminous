@@ -48,6 +48,7 @@ function backend() {
 backend();
 
 import { devicesStore } from "./devices.svelte";
+import { failureListStore } from "./failureList.svelte";
 import { i18n } from "./i18n.svelte";
 import { toastStore } from "./toast.svelte";
 import { navigationStore } from "./navigation.svelte";
@@ -131,8 +132,8 @@ describe("devicesStore", () => {
 
     toastStore.messages.at(-1)!.action!.onClick();
 
-    expect(devicesStore.shownFailures?.failures).toHaveLength(2);
-    devicesStore.shownFailures = null;
+    expect(failureListStore.shown?.failures).toHaveLength(2);
+    failureListStore.shown = null;
   });
 
   it("says why a sync stopped and leads back to the Sync tab", () => {
